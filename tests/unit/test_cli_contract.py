@@ -85,8 +85,18 @@ _ROUTES = {
 }
 
 
+_ROUTE_COUNT = 40
+_ROUTE_PARTS = 2
+_USAGE_ERROR = 2
+_POE2_GAME = 2
+
+
 def _argument(action: argparse.Action) -> str:
-    """Use argparse cardinalities, [] for repeats, ! for required flags."""
+    """Use argparse cardinalities, [] for repeats, ! for required flags.
+
+    Returns:
+        The argument spelling.
+    """
     name = "/".join(action.option_strings) or action.dest
     if isinstance(action, argparse._AppendAction):
         name += "[]"
@@ -113,7 +123,8 @@ def _inventory(parser: CommandParser, path: str = "") -> dict[str, list[str]]:
     if not path or callable(parser.get_default("func")):
         inventory[path or "pypoe"] = local
     else:
-        assert children and not local, f"Unclassified command group or missing handler: {path}"
+        assert children, f"Unclassified command group or missing handler: {path}"
+        assert not local, f"Unclassified command group or missing handler: {path}"
     for name, child in children.items():
         inventory.update(_inventory(child, f"{path} {name}".strip()))
     return inventory
@@ -134,8 +145,10 @@ def test_cutover_accounts_for_every_runnable_route_and_local_argument() -> None:
         ]
     )
     assert _inventory(_parser()) == expected
-    assert len(_ROUTES) == 40
-    assert all(len(route.split()) == 2 for route in _ROUTES if route not in {"start", "tui"})
+    assert len(_ROUTES) == _ROUTE_COUNT
+    assert all(
+        len(route.split()) == _ROUTE_PARTS for route in _ROUTES if route not in {"start", "tui"}
+    )
 
 
 @pytest.mark.parametrize(
@@ -176,7 +189,7 @@ def test_localized_export_links_and_exclusive_name_or_id(
     assert not parser.parse_args([*route, "--no-english-file-links"]).english_file_link
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(parser.parse_args([*route, flag, "A", f"{flag}-id=B"])))
-    assert exc.value.code == 2
+    assert exc.value.code == _USAGE_ERROR
     assert f"argument {flag}-id: not allowed with argument {flag}" in capsys.readouterr().err
 
 
@@ -187,7 +200,7 @@ def test_both_help_entry_points_show_the_same_command(
     assert main_cli(["help", *route.split()]) == 0
     direct = capsys.readouterr()
     assert direct.out.startswith(f"Usage: pypoe {route}")
-    assert direct.err == ""
+    assert not direct.err
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli([*route.split(), "--help"])))
     assert exc.value.code == 0
@@ -203,13 +216,13 @@ def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path: Path, 
             assert formats == resource.formats
         if topic in {"artwork", "todo"} or game not in resource.games:
             assert not formats
-        for format in formats:
+        for output_format in formats:
             for module in MODULES[game] if topic == "module" else [None]:
                 bundled = topic == "unique"
                 job = bulk_export(
                     topic,
                     game=game,
-                    format=format,
+                    format=output_format,
                     module=module,
                     language="French",
                     patch=None if bundled else "1.2",
@@ -220,9 +233,9 @@ def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path: Path, 
                 assert args.offline
                 assert args.output_dir == job.directory
                 assert getattr(args, "game", game) == game
-                assert ("--language" in job.argv) == (game == 2 and resource.language)
+                assert ("--language" in job.argv) == (game == _POE2_GAME and resource.language)
                 assert ("--data-dir" in job.argv) != bundled
-                assert ("--patch" in job.argv) == (game == 2 and not bundled)
+                assert ("--patch" in job.argv) == (game == _POE2_GAME and not bundled)
                 if topic == "gem" and game == 1:
                     assert formats == RESOURCES["item"].formats
                     assert job.report is None
@@ -610,7 +623,7 @@ def test_invalid_arguments_fail_before_launch() -> None:
 def test_blank_mod_filters_are_rejected(flag: str, value: str) -> None:
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(_parser().parse_args(["mod", "export", "--all", flag, value])))
-    assert exc.value.code == 2
+    assert exc.value.code == _USAGE_ERROR
 
 
 def test_local_file_options_expand_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -898,7 +911,7 @@ def test_local_drafts_keep_option_like_names_and_filters_literal(tmp_path: Path)
     args = _parser().parse_args(item.argv)
     assert args.name == ["--all"]
     assert not args.all
-    assert args.game == 2
+    assert args.game == _POE2_GAME
     assert args.format == "wikitext"
     assert args.language == "French"
     assert args.output is None

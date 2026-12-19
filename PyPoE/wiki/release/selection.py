@@ -8,18 +8,16 @@ from typing import Annotated
 
 import msgspec
 
-from PyPoE.export.catalog import ARTICLE_TOPICS
-from PyPoE.export.catalog import ARTWORK_TOPICS
-from PyPoE.export.catalog import LUA_TOPICS, comparisons
+from PyPoE.export.catalog import ARTICLE_TOPICS, ARTWORK_TOPICS, LUA_TOPICS, comparisons
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.release.diagnostics import load_row
-from PyPoE.wiki.release.shared_icons import Upload
 from PyPoE.wiki.release.shared_icons import (
+    Upload,
     icon_filename,
     is_shared_icon,
     link_icon,
+    unique_uploads,
 )
-from PyPoE.wiki.release.shared_icons import unique_uploads
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest
 

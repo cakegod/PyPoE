@@ -67,8 +67,11 @@ CopyChoice = Path | Literal["live"] | None
 def _linked(path: Path) -> bool:
     """Reject a selected folder and its direct parent, not higher ancestors.
 
-    Normal home paths can contain symlinks higher in the tree. The direct root
-    and parent are the local trust boundary used for copies and history.
+        Normal home paths can contain symlinks higher in the tree. The direct root
+        and parent are the local trust boundary used for copies and history.
+
+    Returns:
+        The computed value.
     """
     return path.is_symlink() or path.parent.is_symlink()
 
@@ -88,7 +91,11 @@ def _root_problem(
 
 
 def available_copy(path: Path | None, *, root: Path | None = None) -> bool:
-    """A selected copy must still be a regular file in its own folder."""
+    """A selected copy must still be a regular file in its own folder.
+
+    Returns:
+        The computed value.
+    """
     try:
         return bool(
             path
@@ -181,7 +188,8 @@ class WikiCopies(_LibraryChoices[Path]):
             self.current = self.app.session.wiki_copy
         self.scan()
 
-    def _root_problem(self, path: Path) -> str | None:
+    @staticmethod
+    def _root_problem(path: Path) -> str | None:
         return _root_problem(
             path,
             allow_missing=True,
@@ -420,7 +428,8 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         self.reader = SelectionReader(self.actions, self.status)
         self.scan()
 
-    def _root_problem(self, path: Path) -> str | None:
+    @staticmethod
+    def _root_problem(path: Path) -> str | None:
         return _root_problem(
             path,
             allow_missing=False,
@@ -471,9 +480,8 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
                 (finished.timestamp() if finished else float("-inf"), folder, label, kind, mode)
             )
         duplicates = Counter(label for _, _, label, _, _ in runs)
-        for _, folder, label, kind, mode in sorted(runs, reverse=True):
-            if duplicates[label] > 1:
-                label += f" · {folder.name}"
+        for _, folder, run_label, kind, mode in sorted(runs, reverse=True):
+            label = run_label + (f" · {folder.name}" if duplicates[run_label] > 1 else "")
             self.add(folder, None, label, kind)
             if mode != "preview":
                 continue

@@ -6,8 +6,7 @@ TITLE = "Module:Game/tags"
 _HEADER = "local data = {\n"
 _FOOTER = "}\nreturn data"
 _ENTRY = re.compile(
-    r"\t(?:([a-zA-Z_]\w*)|\['(\w+)'\]) = \{"
-    r"(?:\n\t\tname = '(?:[^'\\\n]|\\.)*',\n\t)?\},[ \t]*\n",
+    r"\t(?:([a-zA-Z_]\w*)|\['(\w+)'\]) = \{(?:\n\t\tname = '(?:[^'\\\n]|\\.)*',\n\t)?\},[ \t]*\n",
     re.ASCII,
 )
 
@@ -34,7 +33,12 @@ def tag_rows(text: str) -> dict[str, str]:
 
 
 def merge_tags(existing: str, generated: str) -> str:
-    """Older pages still depend on retired keys and wiki-maintained labels."""
+    """
+    Older pages still depend on retired keys and wiki-maintained labels.
+
+    Returns:
+        The computed value.
+    """
     known = tag_rows(existing)
     added = "".join(row for key, row in tag_rows(generated).items() if key not in known)
     if not added:

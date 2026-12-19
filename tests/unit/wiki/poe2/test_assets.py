@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -5,21 +6,22 @@ import pytest
 
 from PyPoE.export.context import DataContext
 from PyPoE.game.formats.identity import Language
-from PyPoE.wiki.assets import Artwork, file_name
+from PyPoE.wiki.assets import Artwork
+from PyPoE.wiki.images import file_name
 from PyPoE.wiki.assets import article_art as resolve_art
 from PyPoE.wiki.poe2 import assets
 
 from ._checks import expect_result
 
 
-def article_art(rr, index, text: str):
+def article_art(rr: object, index: object, text: str) -> Iterator[Artwork]:
     context = DataContext(".", Language("English"))
     context.rr = rr
     context.file_system = Mock(index=index)
     return resolve_art(context, text)
 
 
-def table(**values):
+def table(**values: object) -> SimpleNamespace:
     return SimpleNamespace(index={"Id": {k: [v] for k, v in values.items()}}, ensure_index=Mock())
 
 
@@ -53,7 +55,7 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch: pytest.Monkey
         )
     }
     fields = "{{Item|metadata_id=Metadata/A|rarity_id=normal"
-    monkeypatch.setattr(assets, "gem_variants", lambda *args: ())
+    monkeypatch.setattr(assets, "gem_variants", lambda *_args: ())
     assert list(article_art(rr, None, fields + "}}")) == [
         Artwork("Key inventory icon.png", "Art/A.dds", "inventory_icon")
     ]
@@ -73,7 +75,7 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch: pytest.Monkey
         }
         for i in ("a", "b")
     ]
-    monkeypatch.setattr(assets, "gem_variants", lambda *args: variants)
+    monkeypatch.setattr(assets, "gem_variants", lambda *_args: variants)
     with pytest.raises(ValueError, match="ambiguous"):
         expect_result(list(article_art(rr, None, fields + "}}")))
     result = list(article_art(rr, Mock(), fields + "|gem_effect_id=b|skill_id=b}}"))
@@ -98,9 +100,9 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch: pytest.Monkey
 
 @pytest.mark.parametrize("alias", ["snow_orb", "Sno:w orb"])
 def test_item_icon_checks_canonical_names_and_composition_without_blocking_shared_art(
-    monkeypatch: pytest.MonkeyPatch, alias
+    monkeypatch: pytest.MonkeyPatch, alias: str
 ) -> None:
-    monkeypatch.setattr(assets, "gem_variants", lambda *args: ())
+    monkeypatch.setattr(assets, "gem_variants", lambda *_args: ())
     icon = {"Composition": 0, "DDSFile": "Art/Snow.dds"}
     other = {"Name": alias, "ItemVisualIdentity": icon.copy()}
     rr = {

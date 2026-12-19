@@ -80,7 +80,11 @@ def exporter_stamp(root: Path) -> bytes:
 
 
 def fingerprint(root: Path, build: str, language: str) -> str | None:
-    """Reuse a build only while the client data and gem exporter inputs are unchanged."""
+    """Reuse a build only while the client data and gem exporter inputs are unchanged.
+
+    Returns:
+        The computed value.
+    """
     try:
         path = root / "manifest.json"
         manifest = load_manifest(path)

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,7 +19,7 @@ class LocalSpan:
     start: int
     length: int
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.start < 0 or self.length < 0:
             msg = "Invalid local file range"
             raise ValueError(msg)
@@ -29,7 +28,7 @@ class LocalSpan:
     def from_path(cls, source: str | Path | LocalSpan) -> LocalSpan:
         if isinstance(source, LocalSpan):
             return source
-        return cls(os.path.abspath(source), 0, Path(source).stat().st_size)
+        return cls(str(Path(source).absolute()), 0, Path(source).stat().st_size)
 
     @contextmanager
     def open(self, offset: int = 0) -> Generator[BinaryIO, None, None]:

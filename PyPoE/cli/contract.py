@@ -22,7 +22,14 @@ __all__ = ["is_local_label", "is_local_literal"]
 
 
 def _options(**values: str | Path | int | tuple[str | Path, ...] | None) -> tuple[str, ...]:
-    """Keep repeated options ordered and dash-prefixed values literal."""
+    """Keep repeated options ordered and dash-prefixed values literal.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised when the operation cannot complete.
+    """
     args = []
     for key, value in values.items():
         flag = "--" + key.replace("_", "-")
@@ -92,14 +99,22 @@ class UniqueInvocation:
 
 
 def unique_find(query: str, *, snapshot: Path | None = None) -> UniqueInvocation:
-    """An empty query lists canonical names, not aliases."""
+    """An empty query lists canonical names, not aliases.
+
+    Returns:
+        The computed value.
+    """
     return UniqueInvocation("find", query, snapshot)
 
 
 def unique_export(
     name: str, *, snapshot: Path | None = None, output: Path | None = None
 ) -> UniqueInvocation:
-    """Export one exact unique name; a dash and an omitted output both print."""
+    """Export one exact unique name; a dash and an omitted output both print.
+
+    Returns:
+        The computed value.
+    """
     return UniqueInvocation("export", name, snapshot, output)
 
 
@@ -165,7 +180,11 @@ def _draft_command(topic: str, game: int) -> str:
 
 
 def bulk_formats(topic: str, game: int) -> tuple[str, ...]:
-    """The first format is the editor default. No choices means no export."""
+    """The first format is the editor default. No choices means no export.
+
+    Returns:
+        The computed value.
+    """
     _game(game)
     resource = RESOURCES.get(_draft_command(topic, game))
     if not resource or game not in resource.games:
@@ -194,7 +213,14 @@ def bulk_export(
     alternate: bool = False,
     config: str | Path | None = None,
 ) -> BulkExport:
-    """Save local drafts independently of a wiki comparison."""
+    """Save local drafts independently of a wiki comparison.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised when the operation cannot complete.
+    """
     from PyPoE.support.settings import validate
 
     formats = bulk_formats(topic, game)
@@ -365,7 +391,14 @@ def release_preview(
     drafts: tuple[Path, ...] = (),
     mappings: tuple[Path, ...] = (),
 ) -> ReleasePreview:
-    """Compare one topic against a snapshot or an explicitly requested live read."""
+    """Compare one topic against a snapshot or an explicitly requested live read.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised when the operation cannot complete.
+    """
     from PyPoE.wiki.release import Comparison, new_run_name
     from PyPoE.wiki.sites import SITES
 
@@ -436,7 +469,11 @@ def release_preview(
 
 
 def release_verify(directory: Path, *, login_reader: bool = False) -> tuple[tuple[str, ...], Path]:
-    """Read the recorded publication and save a separate verification report."""
+    """Read the recorded publication and save a separate verification report.
+
+    Returns:
+        The computed value.
+    """
     from PyPoE.wiki.release import new_run_name
 
     run = local_path(directory, "publication directory")
@@ -483,7 +520,14 @@ class BuildVerification:
 def build_verify(
     *, game: int, patch: str, cache_dir: str | Path, tables: tuple[str, ...] = ()
 ) -> BuildVerification:
-    """Check CACHE_DIR/PATCH. Omit table filters to verify the whole build."""
+    """Check CACHE_DIR/PATCH. Omit table filters to verify the whole build.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised when the operation cannot complete.
+    """
     if isinstance(cache_dir, str):
         # Path("") would silently turn a blank form field into the current directory.
         if not cache_dir.strip() or "://" in cache_dir:
@@ -576,7 +620,14 @@ def gem_find(
 
 
 def selector(kind: str, name: str | None, metadata_id: str | None) -> str:
-    """The local forms accept one exact name or an explicit metadata ID."""
+    """The local forms accept one exact name or an explicit metadata ID.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised when the operation cannot complete.
+    """
     if name is None and metadata_id is not None:
         if (
             not isinstance(metadata_id, str)
@@ -605,7 +656,11 @@ def gem_inspect(
     language: str,
     patch: str | None = None,
 ) -> LocalRequest:
-    """Request source JSON on stdout; the CLI still requires a pinned local index."""
+    """Request source JSON on stdout; the CLI still requires a pinned local index.
+
+    Returns:
+        The computed value.
+    """
     return local_request("gem", "inspect", name, data_dir, language, patch, metadata_id=gem_id)
 
 
@@ -618,7 +673,11 @@ def item_export(
     language: str,
     patch: str | None = None,
 ) -> LocalRequest:
-    """Print or save one PoE 2 base-item draft without exporting images."""
+    """Print or save one PoE 2 base-item draft without exporting images.
+
+    Returns:
+        The computed value.
+    """
     return local_request(
         "item", "export", name, data_dir, language, patch, metadata_id=item_id, output=output
     )
@@ -634,7 +693,11 @@ def gem_export(
     language: str,
     patch: str | None = None,
 ) -> LocalRequest:
-    """Print or save matching PoE 2 variants, optionally narrowed to a granted-effect ID."""
+    """Print or save matching PoE 2 variants, optionally narrowed to a granted-effect ID.
+
+    Returns:
+        The computed value.
+    """
     return local_request(
         "gem",
         "export",
@@ -657,7 +720,11 @@ def _table_patch(game: int, patch: str | None, error: str) -> str | None:
 
 
 def table_find(query: str, *, game: int, patch: str | None = None) -> TableInvocation:
-    """Look up bundled schema labels, not the contents of a game installation."""
+    """Look up bundled schema labels, not the contents of a game installation.
+
+    Returns:
+        The computed value.
+    """
     layout = _table_patch(game, patch, "Table names vary by patch only for PoE 2.")
     _game(game)
     return TableInvocation(
@@ -676,7 +743,14 @@ def table_export(
     patch: str | None = None,
     output: Path | None = None,
 ) -> TableInvocation:
-    """Request JSON for exactly one table without consulting saved preferences."""
+    """Request JSON for exactly one table without consulting saved preferences.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised when the operation cannot complete.
+    """
     if not name.strip() or not language.strip():
         msg = "Choose one table and a language."
         raise ValueError(msg)

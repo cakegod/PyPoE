@@ -66,12 +66,15 @@ class SpecificationError(ValueError):
         RUNTIME_MISSING_FOREIGN_KEY = 3001
         RUNTIME_ROWSIZE_MISMATCH = 3002
 
-    def __init__(self, code, msg):
+    code: ERRORS
+    msg: str
+
+    def __init__(self, code: int, msg: str) -> None:
         super().__init__()
         self.code = self.ERRORS(code)
         self.msg = msg
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.code!r}: {self.msg}"
 
 

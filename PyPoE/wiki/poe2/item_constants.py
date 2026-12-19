@@ -1,5 +1,7 @@
 """PoE 2 item selection and naming exceptions, relative to Metadata/Items/."""
 
+from collections.abc import Iterator
+
 from PyPoE.wiki.item_fields import COMMON_WEAPONS
 from PyPoE.wiki.item_rules import LEGACY_ITEMS, ItemRule, family, item_rules
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
@@ -24,11 +26,11 @@ _ATLAS_BOOKS = (
 )
 
 
-def _atlas_books():
+def _atlas_books() -> Iterator[tuple[str, ItemRule]]:
     # The first book targets the series page. Only certain generic books share its icon.
     for kind, last, title in _ATLAS_BOOKS:
         for i in range(1, last + 1):
-            shared = kind != "Generic" or i in (1, 3, 6, 9, 12, 15)
+            shared = kind != "Generic" or i in {1, 3, 6, 9, 12, 15}
             yield (
                 f"QuestItems/SkillBooks/AtlasSkillBook{kind}{i}",
                 ItemRule(
@@ -119,10 +121,10 @@ _CLASSES = {
     "MemoryLine",
     "SanctumSpecialRelic",
     "SkillGemToken",
-    # Delve (poe1)
+    # Delve entries from PoE 1
     "DelveSocketableCurrency",
     "DelveStackableSocketableCurrency",
-    # Heist (poe1)
+    # Heist entries from PoE 1
     "HeistContract",
     "HeistEquipmentWeapon",
     "HeistEquipmentTool",

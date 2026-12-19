@@ -226,7 +226,11 @@ class Matches(OptionList):
         return self.scroll_offset == previous
 
     def accepts(self, event: OptionList.OptionSelected) -> bool:
-        """A queued selection is valid only while that same row is active."""
+        """A queued selection is valid only while that same row is active.
+
+        Returns:
+            The computed value.
+        """
         return (
             event.option_list is self
             and self.is_attached
@@ -274,7 +278,11 @@ class MarkableMatches(Matches):
 
     @staticmethod
     def checkbox(marked: bool | None, *, shared: bool = False) -> Content:
-        """Use a stable, clickable target in every icon mode. None reserves an empty column."""
+        """Use a stable, clickable target in every icon mode. None reserves an empty column.
+
+        Returns:
+            The computed value.
+        """
         if marked is None:
             return Content("    ")
         left, right = ("(", ")") if shared else ("[", "]")
@@ -414,8 +422,9 @@ class TerminalApp(App[None]):
         if isinstance(event, events.Resize):
             small = not usable(event.size, self.minimum_size)
             for screen in self.screen_stack:
-                for bar in screen.query(KeyBar):
-                    bar = bar.set_class(small, "too-small")
+                for widget in screen.query(KeyBar):
+                    bar = widget.set_class(small, "too-small")
+                    bar.refresh()
                 if small:
                     for choices in screen.query(Confirmation):
                         if choices.option_count:

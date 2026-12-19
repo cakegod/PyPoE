@@ -18,6 +18,12 @@ def load_for_poe2_patch(patch: object = None) -> Specification:
 
     Accepts a build tag with a string ``value``, a dotted version string, a
     numeric version tuple, or None for the legacy layout.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised when the operation cannot complete.
     """
     from .poe2 import for_patch, specification
 
@@ -61,6 +67,13 @@ def load(
 
     Built-ins use Python's import cache unless reload is set. Local modules
     are executed on each call and validated by default.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ImportError: Raised when the operation cannot complete.
+        ValueError: Raised when the operation cannot complete.
     """
     if validate is None:
         validate = path is not None

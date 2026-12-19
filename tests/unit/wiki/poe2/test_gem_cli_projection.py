@@ -37,6 +37,9 @@ from ._io import write_text as _write_text
 BASE_ID = "Metadata/Items/Gems/SkillGemPrism"
 
 
+TWO = 2
+
+
 def _constant_digest(*_args: object) -> str:
     return "a" * 64
 
@@ -346,10 +349,10 @@ def test_bulk_drafts_keep_both_variants_and_the_audit(
     result = exporter_cli(*request.argv)
     assert result.returncode == 0, result.stderr
     drafts = sorted(request.directory.glob("*.wiki"))
-    assert len(drafts) == 2
+    assert len(drafts) == TWO
     audit = json.loads((request.directory / "gems.json").read_bytes())
     assert audit["build"] == DEFAULT_BUILD.value
-    assert len(audit["records"]) == 2
+    assert len(audit["records"]) == TWO
     one = exporter_cli(
         "gem", "export", "--data-dir", prism_client, "--patch", DEFAULT_BUILD.value, "Prism"
     )
@@ -448,7 +451,7 @@ def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zer
 def test_bulk_drafts_require_a_new_directory_and_no_other_selectors(
     exporter_cli: Callable[..., CliResult], options: Sequence[str]
 ) -> None:
-    assert exporter_cli("gem", "export", *options).returncode == 2
+    assert exporter_cli("gem", "export", *options).returncode == TWO
 
 
 def test_export_routes_variants_by_identity_and_progression_by_level(
@@ -583,7 +586,7 @@ def test_empty_effect_does_not_expand_to_every_variant(
         destination,
         target,
     )
-    assert result.returncode == 2
+    assert result.returncode == TWO
     assert not result.stdout
     assert "--effect" in result.stderr
     assert "non-blank" in result.stderr

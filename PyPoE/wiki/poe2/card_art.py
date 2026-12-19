@@ -32,7 +32,12 @@ def card_images(
     *,
     cover_ids: tuple[str, ...] = (),
 ) -> tuple[CardImage, ...]:
-    """Use indexed client paths, never a URL derived from the localized name."""
+    """
+    Use indexed client paths, never a URL derived from the localized name.
+
+    Returns:
+        The computed value.
+    """
     images: list[CardImage] = []
     name = asset_stem(display_name)
     stem = re.fullmatch(r"SkillGem([A-Za-z0-9_]+)", posixpath.basename(metadata_id))
@@ -44,7 +49,7 @@ def card_images(
                 record = index.get_file_record(path)
             except FileNotFoundError:
                 continue
-            if record.span.size <= 0:
+            if record is None:
                 continue
             images.append(CardImage(path, name + " skill icon.png", "skill_card_icon"))
             break
@@ -58,7 +63,7 @@ def card_images(
             record = index.get_file_record(path)
         except FileNotFoundError:
             continue
-        if record.span.size < 0:
+        if record is None:
             continue
         images.append(CardImage(path, name + " skill cover.png", "skill_card_cover"))
         break

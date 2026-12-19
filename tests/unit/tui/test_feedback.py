@@ -299,7 +299,7 @@ async def test_navigation_keeps_absolute_label_columns(size: tuple[int, int]) ->
     app = Shell(session=Session())
     async with app.run_test(size=size) as pilot:
 
-        def position(label: str):
+        def position(label: str) -> int:
             lines = app.screen._compositor.render_strips()
             return next(line.text.index(label) for line in lines if label in line.text)
 
@@ -976,7 +976,7 @@ async def test_repeated_icon_change_refreshes_home_notice_glyph(tmp_path: Path) 
     app = Shell(session=Session(tmp_path / "preferences.toml"))
     async with app.run_test(size=(102, 30)) as pilot:
 
-        def notice_line():
+        def notice_line() -> str:
             return next(
                 line for line in screen_text(app).splitlines() if "Preferences saved." in line
             )

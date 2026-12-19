@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import pathlib
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import brotli
@@ -38,11 +39,13 @@ class FileSystemNode(AbstractFileSystemNode):
 class FileSystem:
     """Resolve indexed bundles, archived files and loose files in that order."""
 
+    root_path: str
+
     def __init__(self, root_path: str, *, sparse_lookup: bool = False) -> None:
         self.directory: FileSystemNode | None = None
         self.root_path = os.fspath(root_path)
         self.ggpk: GGPKFile | None = None
-        ggpk_path = os.path.join(root_path, "Content.ggpk")
+        ggpk_path = str(Path(root_path) / "Content.ggpk")
         if pathlib.Path(ggpk_path).exists():
             self.ggpk = GGPKFile()
             self.ggpk.read(ggpk_path, lazy=True)
@@ -58,7 +61,7 @@ class FileSystem:
         if relative.startswith("/") or ":" in relative or ".." in relative.split("/"):
             msg = f"Expected a relative game path: {path!r}"
             raise ValueError(msg)
-        return os.path.join(self.root_path, relative)
+        return str(Path(self.root_path) / relative)
 
     def _bundle(self, path: str) -> str | LocalSpan:
         return self.ggpk.file(path).local() if self.ggpk else self._local(path)
@@ -85,8 +88,7 @@ class FileSystem:
                 pass
 
         try:
-            with pathlib.Path(self._local(path)).open("rb") as f:
-                return f.read()
+            return pathlib.Path(self._local(path)).read_bytes()
         except FileNotFoundError:
             msg = f"Specified file '{path}' can not be found in the Index, content.ggpk or disk"
             raise FileNotFoundError(msg) from None
@@ -95,7 +97,14 @@ class FileSystem:
         return self.extract_dds(self._dds_target(path))
 
     def _dds_target(self, path: str) -> bytes:
-        """Follow aliases until a raw or Brotli-compressed texture is reached."""
+        """Follow aliases until a raw or Brotli-compressed texture is reached.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised when the operation cannot complete.
+        """
         seen = set()
         # A loose directory can contain distinct files differing only in case.
         while path not in seen:
@@ -108,7 +117,14 @@ class FileSystem:
         raise ValueError(msg)
 
     def extract_dds(self, data: bytes) -> bytes:
-        """Resolve DDS references and unpack compressed textures without converting pixels."""
+        """Resolve DDS references and unpack compressed textures without converting pixels.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ParserError: Raised when the operation cannot complete.
+        """
         if data[:1] == b"*":
             data = self._dds_target(data[1:].decode("utf-8"))
         if data[:4] == b"DDS ":
@@ -121,7 +137,14 @@ class FileSystem:
         return dec
 
     def build_directory(self) -> FileSystemNode:
-        """Merge the three sources for explicit directory walks."""
+        """Merge the three sources for explicit directory walks.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised when the operation cannot complete.
+        """
         root = FileSystemNode(None, FILE_SYSTEM_TYPES.ROOT, False, "", self)
 
         def add(
@@ -160,7 +183,7 @@ class FileSystem:
         for path, directories, files in os.walk(self.root_path):
             parent = disk.pop(path)
             for name in directories:
-                disk[os.path.join(path, name)] = add(parent, name, FILE_SYSTEM_TYPES.DISK)
+                disk[str(Path(path) / name)] = add(parent, name, FILE_SYSTEM_TYPES.DISK)
             for name in files:
                 node = add(parent, name, FILE_SYSTEM_TYPES.DISK, is_file=True)
                 if not node.is_file:

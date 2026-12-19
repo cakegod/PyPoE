@@ -28,8 +28,15 @@ _VALUE = "#ffffff"
 _ATTRS = (("strength", "Str"), ("dexterity", "Dex"), ("intelligence", "Int"))
 
 
+_MAX_LEVELS = 20
+
+
 def _tooltip_int(fields: dict[str, str], key: str, default: int, *, minimum: int = 0) -> int:
-    """Read an integer field, returning the default for invalid or out-of-range values."""
+    """Read an integer field, returning the default for invalid or out-of-range values.
+
+    Returns:
+        The computed value.
+    """
     try:
         value = int(fields.get(key, default))
     except (TypeError, ValueError):
@@ -51,7 +58,11 @@ def _span(first: str, last: str) -> str:
 def gem_properties(
     fields: dict[str, str], *, level: int | None = None
 ) -> Iterator[tuple[str, str]]:
-    """Use Skill.lua's display floor, not the first stored progression row."""
+    """Use Skill.lua's display floor, not the first stored progression row.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input.
+    """
     args = decode_gem(fields)
     static = dict(gem_table_rows("gem_static", args.get("gem_static", ""))[1:])
     rows = gem_table_rows("gem_levels", args.get("gem_levels", ""))
@@ -73,7 +84,7 @@ def gem_properties(
             msg = f"Level {level} outside visible gem progression"
             raise ValueError(msg)
         first = last = str(level)
-    if levels and (not support or len(levels) >= 20):
+    if levels and (not support or len(levels) >= _MAX_LEVELS):
         yield "Level", _span(first, last)
 
     def value(level: str, key: str) -> str:
@@ -260,7 +271,14 @@ def _card(kind: str, fields: dict[str, str]) -> Content:
 
 @lru_cache(maxsize=32)
 def render_infobox(kind: str, draft: str, *, selected_name: str = "") -> Content:
-    """Render complete top-level cards only. One gem may export multiple variants."""
+    """Render complete top-level cards only. One gem may export multiple variants.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input.
+    """
     templates = parse(draft).filter_templates(recursive=False)
     cards = [
         _card(kind, article_fields(str(t)))

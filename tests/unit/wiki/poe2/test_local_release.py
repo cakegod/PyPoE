@@ -53,7 +53,7 @@ def tables(
     client.quantifiers = {}
     tables_reader = dat_tables(client.specification)
     tables_reader.read_options = {}
-    object.__setattr__(client, "rr", tables_reader)
+    client.rr = tables_reader
 
     def context(
         root: str, language: str, patch: PatchVersion, *, game: int = 2

@@ -18,6 +18,7 @@ from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli, PoeTables, decode_objects
 
+_USAGE_ERROR = 2
 REPO = Path(__file__).resolve().parents[2]
 
 
@@ -49,6 +50,7 @@ def module_cli(tmp_path: Path) -> Callable[..., subprocess.CompletedProcess[str]
             encoding="utf-8",
             stdin=subprocess.DEVNULL,
             timeout=15,
+            check=False,
         )
 
     return run
@@ -118,7 +120,7 @@ def test_conflicting_options_are_usage_errors_even_with_an_unreadable_profile(
     exporter_cli: ExporterCli, words: tuple[str, ...], hint: str
 ) -> None:
     rejected = exporter_cli("--config", ".", *words)
-    assert rejected.returncode == 2
+    assert rejected.returncode == _USAGE_ERROR
     assert not rejected.stdout
     assert hint in rejected.stderr
     assert "Could not read config" not in rejected.stderr
@@ -145,7 +147,7 @@ def test_local_read_language_does_not_supply_a_source(
 
     for language in ("", "Frnech"):
         invalid = exporter_cli(*route, "--config", ".", "--language", language)
-        assert invalid.returncode == 2
+        assert invalid.returncode == _USAGE_ERROR
         assert not invalid.stdout
         assert "--language" in invalid.stderr
         assert "Could not read config" not in invalid.stderr
@@ -257,7 +259,7 @@ def test_dat_discovery_and_explicit_source_overrides(
     assert "Did you mean ItemClasses.dat?" in result.stderr
     assert target.read_bytes() == before
     result = exporter_cli("table", "export")
-    assert result.returncode == 2
+    assert result.returncode == _USAGE_ERROR
     assert not result.stdout
     assert "Give one or more table names" in result.stderr
 
@@ -329,14 +331,14 @@ def test_wiki_export_requires_the_exact_pinned_build(
 )
 def test_old_commands_are_not_routes(exporter_cli: ExporterCli, command: str) -> None:
     result = exporter_cli(command, "--help")
-    assert result.returncode == 2
+    assert result.returncode == _USAGE_ERROR
     assert "invalid choice" in result.stderr
 
 
 @pytest.mark.parametrize("flag", ["--wiki", "--wiki-password", "--wiki-purge-cache", "--publish"])
 def test_export_rejects_wiki_write_flags(exporter_cli: ExporterCli, flag: str) -> None:
     result = exporter_cli("ascendancy", "export", "Deadeye", flag)
-    assert result.returncode == 2
+    assert result.returncode == _USAGE_ERROR
     assert f"unrecognized arguments: {flag}" in result.stderr
 
 
@@ -550,7 +552,7 @@ def test_update_rejects_incomplete_or_unreviewed_arguments(
     exporter_cli: ExporterCli, arguments: tuple[str, ...], reason: str
 ) -> None:
     result = exporter_cli("wiki", *arguments)
-    assert result.returncode == 2
+    assert result.returncode == _USAGE_ERROR
     assert not result.stdout
     assert reason in result.stderr
 
@@ -623,7 +625,7 @@ def test_poe2_gem_skill_selector_points_to_the_canonical_export(
     exporter_cli: ExporterCli,
 ) -> None:
     result = exporter_cli("skill", "export", "--gem", "Falling Thunder")
-    assert result.returncode == 2, result.stderr
+    assert result.returncode == _USAGE_ERROR, result.stderr
     assert "use 'pypoe gem export NAME'" in result.stderr
     assert not result.stdout
 
@@ -633,7 +635,7 @@ def test_poe2_gem_skill_selector_points_to_the_canonical_export(
 )
 def test_retired_gem_routes_are_not_aliases(exporter_cli: ExporterCli, old: str, task: str) -> None:
     result = exporter_cli("export", old)
-    assert result.returncode == 2
+    assert result.returncode == _USAGE_ERROR
     assert "invalid choice" in result.stderr
     assert not result.stdout
     assert exporter_cli("gem", task, "--help").returncode == 0
@@ -654,7 +656,7 @@ def test_typo_suggestions_are_local_to_the_task(
     exporter_cli: ExporterCli, words: tuple[str, ...], hint: str
 ) -> None:
     result = exporter_cli(*words)
-    assert result.returncode == 2
+    assert result.returncode == _USAGE_ERROR
     assert f"Did you mean '{hint}'?" in result.stderr
     assert not result.stdout
 
@@ -723,7 +725,7 @@ def test_custom_snapshot_uses_the_same_names_for_search_and_export(
     unquoted = exporter_cli("unique", "export", "custom", "BOW", *options)
     assert unquoted.returncode == 1
     assert not unquoted.stdout
-    assert exporter_cli("unique", "find", "Custom", "b", *options).returncode == 2
+    assert exporter_cli("unique", "find", "Custom", "b", *options).returncode == _USAGE_ERROR
     assert exporter_cli("unique", "find", "Custom b", *options).stdout == result.stdout
     write_text(snapshot, "[]", encoding="utf-8")
     invalid = exporter_cli("unique", "find", *options)

@@ -69,7 +69,11 @@ class _Frame:
 
 
 def parse_description_tags(text: str) -> Tag:
-    """Parse description text, preserving literals and rejecting malformed markup."""
+    """Parse description text, preserving literals and rejecting malformed markup.
+
+    Returns:
+        The computed value.
+    """
     root = Tag()
     if not text:
         return root

@@ -6,13 +6,12 @@ import hashlib
 import json
 import re
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from io import BytesIO
 from itertools import chain
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, Protocol, TypedDict
+from typing import TYPE_CHECKING, Protocol, TypedDict, TypeGuard, cast
 
 from PIL import Image
 
@@ -27,12 +26,38 @@ from PyPoE.game.source.fetch import FetchGame
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.atomic import new_directory, require_new
 from PyPoE.support.progress import report_progress
-from PyPoE.wiki.assets import article_art, file_name
-from PyPoE.wiki.images import Artwork, decode_dds, flask_icon
+from PyPoE.wiki.assets import article_art
+from PyPoE.wiki.images import Artwork, decode_dds, file_name, flask_icon
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
 from PyPoE.wiki.sites import POE2, Site
 
+__all__ = [
+    "ArtworkFile",
+    "AssetPlan",
+    "ComparisonCache",
+    "PixelHashes",
+    "article_art",
+    "check_uploads",
+    "load_plan",
+    "pixel_change",
+    "pixel_hashes",
+    "read_image",
+    "require_distinct_images",
+    "stage_assets",
+    "write_plan",
+]
+
+PAIR_SIZE = 2
+POE2_GAME = 2
+FLASK_MIN_WIDTH = 315
+FLASK_MIN_HEIGHT = 212
+MAX_IMAGE_PIXELS = 8_388_608
+BULK_HASH_THRESHOLD = 5
+MAX_LIST_LIMIT = 5000
+
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+
     from PyPoE.wiki.api import Snapshot, WikiAPI
 
 
@@ -69,13 +94,20 @@ class ComparisonCache(Protocol):
     ) -> tuple[str, bytes | None]: ...
 
 
+def _is_dict(value: object) -> TypeGuard[dict[object, object]]:
+    return isinstance(value, dict)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
 def _json_value(text: str | bytes, *, pairs: bool = False) -> object:
-    parsed: object = json.loads(text, object_pairs_hook=list if pairs else None)
-    return parsed
+    return cast("object", json.loads(text, object_pairs_hook=list if pairs else None))
 
 
 def _object(value: object, error: str) -> dict[str, object]:
-    if not isinstance(value, dict):
+    if not _is_dict(value):
         raise ValueError(error)
     result: dict[str, object] = {}
     for key, item in value.items():
@@ -87,19 +119,20 @@ def _object(value: object, error: str) -> dict[str, object]:
 
 def _mapping(path: Path) -> list[Artwork]:
     pairs = _json_value(path.read_text(encoding="utf-8"), pairs=True)
-    if (
-        not isinstance(pairs, list)
-        or not pairs
-        or not all(
-            isinstance(pair, (list, tuple))
-            and len(pair) == 2
-            and all(isinstance(item, str) for item in pair)
-            for pair in pairs
-        )
-    ):
+    if not _is_list(pairs) or not pairs:
         msg = "Expected a JSON object mapping PNG filenames to Art/...dds paths"
         raise ValueError(msg)
-    return [Artwork(pair[0], pair[1], "explicit") for pair in pairs]
+    artworks: list[Artwork] = []
+    for pair in pairs:
+        if not isinstance(pair, (list, tuple)) or len(pair) != PAIR_SIZE:
+            msg = "Expected a JSON object mapping PNG filenames to Art/...dds paths"
+            raise ValueError(msg)
+        first, second = pair
+        if not isinstance(first, str) or not isinstance(second, str):
+            msg = "Expected a JSON object mapping PNG filenames to Art/...dds paths"
+            raise ValueError(msg)
+        artworks.append(Artwork(first, second, "explicit"))
+    return artworks
 
 
 def _batch(file: Path, patch: PatchVersion) -> Iterator[tuple[str, str]]:
@@ -191,7 +224,7 @@ def _gem_checks(
             msg = f"{path}: missing {marker}; regenerate with pypoe gem package"
             raise ValueError(msg)
         if (
-            game != 2
+            game != POE2_GAME
             or report.get("build") != patch.value
             or not report.get("bundle_index_sha256")
             or (digest is not None and report["bundle_index_sha256"] != digest)
@@ -208,7 +241,7 @@ def _gem_checks(
             checks.update(baseline.artwork)
             continue
         rows = report.get("variants")
-        if not isinstance(rows, list) or not rows:
+        if not _is_list(rows) or not rows:
             msg = f"{path}: incomplete gem export"
             raise ValueError(msg)
         for row in rows:
@@ -292,7 +325,7 @@ def _render(context: DataContext, art: Artwork) -> tuple[bytes, tuple[int, int]]
 
         image = compose(context, art, image)
     elif art.role == "flask":
-        if image.width < 315 or image.height < 212:
+        if image.width < FLASK_MIN_WIDTH or image.height < FLASK_MIN_HEIGHT:
             msg = "Not a three-layer flask texture"
             raise ValueError(msg)
         image = flask_icon(image.convert("RGBA"), 105, 212)
@@ -329,7 +362,7 @@ def pixel_hashes(data: bytes) -> PixelHashes:
     Raises:
         ValueError: Raised for invalid or unsupported input."""
     with Image.open(BytesIO(data), formats=["PNG"]) as source:
-        if getattr(source, "is_animated", False) or source.width * source.height > 8_388_608:
+        if getattr(source, "is_animated", False) or source.width * source.height > MAX_IMAGE_PIXELS:
             msg = "Cannot compare an animated or oversized image"
             raise ValueError(msg)
         image = source.convert("RGBA")
@@ -406,8 +439,10 @@ def _stage(
                 article = ArticleTemplate.read(text)
                 if "inventory_icon" in article.params:
                     article.template.remove("inventory_icon")
-                text = str(article.code)
-            found = list(article_art(context, text))
+                article_text = str(article.code)
+            else:
+                article_text = text
+            found = list(article_art(context, article_text))
             if target:
                 if sum(a.role in {"inventory_icon", "flask"} for a in found) != 1:
                     msg = f"No unique client inventory icon for {owner}"
@@ -632,7 +667,7 @@ def read_image(folder: Path, row: Mapping[str, object]) -> bytes:
 def load_plan(folder: Path, site: Site = POE2) -> tuple[AssetPlan, str]:
     raw = (folder / "plan.json").read_bytes()
     parsed = _json_value(raw)
-    if not isinstance(parsed, dict):
+    if not _is_dict(parsed):
         msg = "Invalid asset preview"
         raise ValueError(msg)
     plan = _object(parsed, "Invalid asset preview")
@@ -645,36 +680,36 @@ def load_plan(folder: Path, site: Site = POE2) -> tuple[AssetPlan, str]:
         raise ValueError(msg)
     version = PatchVersion(build)
     revisions = plan.get("revisions")
-    if revisions is not None and not isinstance(revisions, dict):
+    if revisions is not None and not _is_dict(revisions):
         msg = "Invalid asset preview"
         raise ValueError(msg)
     files = plan.get("files")
-    if files is not None and not isinstance(files, list):
+    if files is not None and not _is_list(files):
         msg = "Invalid asset preview"
         raise ValueError(msg)
     issues = plan.get("issues")
-    if issues is not None and not isinstance(issues, list):
+    if issues is not None and not _is_list(issues):
         msg = "Invalid asset preview"
         raise ValueError(msg)
     index_sha256 = plan.get("index_sha256")
     revision_map: dict[str, int] = {}
-    if isinstance(revisions, dict):
+    if _is_dict(revisions):
         revision_map.update(
             {
                 key: value
                 for key, value in revisions.items()
-                if isinstance(key, str) and type(value) is int
+                if isinstance(key, str) and isinstance(value, int)
             }
         )
     issue_rows: list[list[str]] = []
-    if isinstance(issues, list):
+    if _is_list(issues):
         for issue in issues:
-            if isinstance(issue, list):
-                issue_rows.append([str(value) for value in issue])
+            if _is_list(issue):
+                issue_rows.append(list(map(str, issue)))
     file_rows: list[dict[str, object]] = []
-    if isinstance(files, list):
+    if _is_list(files):
         for row in files:
-            if isinstance(row, dict):
+            if _is_dict(row):
                 validated = _object(row, "Invalid asset preview")
                 file_rows.append(validated)
     result: AssetPlan = {
@@ -724,29 +759,31 @@ def check_uploads(
     selected = {file_name(name) for name in selection}
     pending: dict[str, Mapping[str, object]] = {}
     seen: set[str] = set()
-    for row in plan.get("files", []):
-        raw_name = row.get("name")
-        name = file_name(raw_name)
-        if name != raw_name or name in seen:
-            msg = f"Invalid or repeated filename {name}"
-            raise ValueError(msg)
-        seen.add(name)
-        if row.get("status") != "missing" or name not in selected:
-            continue
-        sources = row.get("sources")
-        if (
-            row.get("remote_sha1") is not None
-            or not name.endswith(".png")
-            or not isinstance(sources, list)
-            or len(sources) != 1
-        ):
-            msg = f"Not a missing client PNG: {name}"
-            raise ValueError(msg)
-        image = read_image(folder, row)
-        if not image:
-            msg = f"Empty client PNG: {name}"
-            raise ValueError(msg)
-        pending[name] = row
+    plan_files = plan.get("files")
+    if plan_files is not None:
+        for row in plan_files:
+            raw_name = row.get("name")
+            name = file_name(raw_name)
+            if name != raw_name or name in seen:
+                msg = f"Invalid or repeated filename {name}"
+                raise ValueError(msg)
+            seen.add(name)
+            if row.get("status") != "missing" or name not in selected:
+                continue
+            sources = row.get("sources")
+            if (
+                row.get("remote_sha1") is not None
+                or not name.endswith(".png")
+                or not _is_list(sources)
+                or len(sources) != 1
+            ):
+                msg = f"Not a missing client PNG: {name}"
+                raise ValueError(msg)
+            image = read_image(folder, row)
+            if not image:
+                msg = f"Empty client PNG: {name}"
+                raise ValueError(msg)
+            pending[name] = row
     if selected - pending.keys():
         msg = "Select only missing filenames in this plan"
         raise ValueError(msg)
@@ -778,10 +815,10 @@ def check_uploads(
     # preview index is never authoritative for publishing. MediaWiki's own
     # duplicate warnings remain enabled for races after this check.
     by_hash: dict[str, str] = {}
-    if len(pending) >= 5 and api.list_limit == 5000:
-        for filename, digest in api.image_index().items():
-            if digest not in by_hash:
-                by_hash[digest] = filename
+    if len(pending) >= BULK_HASH_THRESHOLD and api.list_limit == MAX_LIST_LIMIT:
+        for filename, file_digest in api.image_index().items():
+            if file_digest not in by_hash:
+                by_hash[file_digest] = filename
     for name, row in pending.items():
         raw_sha1 = row.get("sha1")
         row_sha1 = raw_sha1 if isinstance(raw_sha1, str) else ""

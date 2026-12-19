@@ -4,7 +4,7 @@ import re
 from collections.abc import Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass
-from typing import Protocol, runtime_checkable
+from typing import Protocol, cast, runtime_checkable
 
 from mwparserfromhell.nodes import Tag, Text, Wikilink
 
@@ -50,14 +50,14 @@ _EXACT_REMOVAL = re.compile(
 _IMPLICIT_REMOVAL = re.compile(r"^Can no longer be found\.", re.IGNORECASE)
 _REMOVAL = re.compile(
     r"(?:"
-    r"\bno longer (?:drop(?:s)?(?: and have been disabled)?|be (?:obtained|found)|obtainable|in game)\b|"
-    r"\bcan no longer (?:drop|be obtained|be found)\b|"
-    r"\b(?:is|are) unable to drop\b|"
-    r"\b(?:has|have) been (?:removed|disabled)\b|"
-    r"\bdisabled from dropping\b|"
-    r"\bwill be deleted\b|"
-    r"\bmarks the removal of\b"
-    r")",
+    + r"\bno longer (?:drop(?:s)?(?: and have been disabled)?|be (?:obtained|found)|obtainable|in game)\b|"
+    + r"\bcan no longer (?:drop|be obtained|be found)\b|"
+    + r"\b(?:is|are) unable to drop\b|"
+    + r"\b(?:has|have) been (?:removed|disabled)\b|"
+    + r"\bdisabled from dropping\b|"
+    + r"\bwill be deleted\b|"
+    + r"\bmarks the removal of\b"
+    + r")",
     re.IGNORECASE,
 )
 
@@ -72,7 +72,6 @@ class _Parameter(Protocol):
     value: object
 
 
-@runtime_checkable
 class _Row(Protocol):
     name: _NameMatcher
 
@@ -96,21 +95,18 @@ class _Attribute(Protocol):
     value: object
 
 
-@runtime_checkable
 class _TagNode(Protocol):
     wiki_markup: object
     attributes: Sequence[_Attribute]
     contents: object
 
 
-@runtime_checkable
 class _ArticleCode(Protocol):
     def get_sections(
         self, *, matches: object = None, levels: Sequence[int] | None = None
     ) -> list[object]: ...
 
 
-@runtime_checkable
 class _Section(Protocol):
     def filter_templates(self, *, recursive: bool = True) -> list[object]:
         del recursive
@@ -118,24 +114,21 @@ class _Section(Protocol):
 
 
 def _rows(article: ArticleTemplate) -> list[_Row]:
-    code = article.code
-    if not isinstance(code, _ArticleCode):
-        return []
+    code = cast("_ArticleCode", cast("object", article.code))
     sections = code.get_sections(
         matches=r"(?i)^\s*(?:version history|legacy variants)\s*$", levels=[2]
     )
     rows: list[_Row] = []
     for section in sections:
-        if not isinstance(section, _Section):
-            continue
-        rows.extend(
-            row
-            for row in section.filter_templates(recursive=False)
-            if isinstance(row, _Row)
-            and row.name.matches("Version history table row")
-            and row.has(1)
-            and row.has(2)
-        )
+        section_code = cast("_Section", section)
+        for row in section_code.filter_templates(recursive=False):
+            template = cast("_Row", row)
+            if (
+                template.name.matches("Version history table row")
+                and template.has(1)
+                and template.has(2)
+            ):
+                rows.append(template)
     return rows
 
 
@@ -166,14 +159,14 @@ def _node_text(value: object) -> str:
     if isinstance(value, str):
         return value
     if isinstance(value, (list, tuple)):
-        return "".join(_node_text(node) for node in value)
+        return "".join(_node_text(node) for node in cast("Sequence[object]", value))
     if isinstance(value, Wikilink):
         return _node_text(value.text if value.text is not None else value.title)
     if isinstance(value, Tag):
-        if isinstance(value, _TagNode) and _hidden_tag(value):
+        tag = cast("_TagNode", cast("object", value))
+        if _hidden_tag(tag):
             return ""
-        contents = value.contents if isinstance(value, _TagNode) else None
-        return _node_text(contents)
+        return _node_text(tag.contents)
     if isinstance(value, _Nodes):
         return "".join(_node_text(node) for node in value.nodes)
     return ""

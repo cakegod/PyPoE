@@ -15,7 +15,7 @@ from dataclasses import dataclass, fields
 from enum import StrEnum
 from functools import cached_property, lru_cache
 from types import MappingProxyType, ModuleType
-from typing import Literal, TypeAlias, TypeVar, overload
+from typing import ClassVar, Literal, TypeAlias, TypeVar, final, overload
 
 from PyPoE.game import constants
 from PyPoE.game.constants.shared import NumericEnumMeta
@@ -80,7 +80,11 @@ LIST_TYPE_PREFIX = f"{FieldKind.REF}|{FieldKind.LIST}"
 
 
 def is_list_field_type(field_type: FieldType) -> bool:
-    """Whether the given type points at a list, e.g. ``ref|list|ulong``."""
+    """Whether the given type points at a list, e.g. ``ref|list|ulong``.
+
+    Returns:
+        The computed value.
+    """
     return field_type.startswith(LIST_TYPE_PREFIX)
 
 
@@ -125,7 +129,11 @@ class Specification(dict[FieldKey, "TableSpec"]):
         super().__init__(*args, **kwargs)
 
     def validate_relation(self, table_name: str, field: "Field") -> None:
-        """A reference must address a row number or a compatible named key."""
+        """A reference must address a row number or a compatible named key.
+
+        Raises:
+            SpecificationError: Raised when the operation cannot complete.
+        """
         path = f"{table_name}->{field.name}"
         errors = SpecificationError.ERRORS
         if type(field.key_offset) is not int:
@@ -179,7 +187,11 @@ class Specification(dict[FieldKey, "TableSpec"]):
             )
 
     def validate(self) -> None:
-        """Check all references once every table is available."""
+        """Check all references once every table is available.
+
+        Raises:
+            SpecificationError: Raised when the operation cannot complete.
+        """
         errors = SpecificationError.ERRORS
         for table_name, table in self.items():
             for field in table.fields.values():
@@ -206,7 +218,11 @@ class Specification(dict[FieldKey, "TableSpec"]):
                         )
 
     def layout_digest(self) -> str:
-        """Fingerprint physical fields in disk order, including reference metadata."""
+        """Fingerprint physical fields in disk order, including reference metadata.
+
+        Returns:
+            The computed value.
+        """
         import json
         from hashlib import sha256
 
@@ -217,7 +233,7 @@ class Specification(dict[FieldKey, "TableSpec"]):
         return {name: table.as_dict() for name, table in self.items()}
 
 
-ColumnLayout: TypeAlias = tuple[str, ...] | tuple[str, *tuple[str, ...], Mapping]
+ColumnLayout: TypeAlias = tuple[str, ...] | tuple[str, *tuple[str, ...], Mapping[str, object]]
 
 
 ID = ("ref|string", "Id")
@@ -249,10 +265,14 @@ def table(*layout: ColumnLayout, virtual_fields: Sequence["VirtualField"] = ()) 
     Use (type, name, ..., optional_metadata) for ordinary columns. A reference
     starts with ref, refs or unique_ref followed by the target table stem.
     Omit its column name only when it matches the target.
+
+    Returns:
+        The computed value.
     """
     return TableSpec(virtual_fields=virtual_fields, layout=layout)
 
 
+@final
 class TableSpec:
     """Physical fields in disk order, followed by derived fields.
 
@@ -260,7 +280,7 @@ class TableSpec:
     fields, while columns_zip only hides inputs to zipped fields.
     """
 
-    __slots__ = ("__dict__", "__weakref__", "_physical", "_virtual")
+    __slots__: ClassVar[tuple[str, ...]] = ("__dict__", "__weakref__", "_physical", "_virtual")
 
     @overload
     def __init__(
@@ -299,7 +319,14 @@ class TableSpec:
         expected: tuple[ColumnLayout, ...],
         replacement: tuple[ColumnLayout, ...],
     ) -> "TableSpec":
-        """Apply a generated historical edit only to the exact unexpanded groups."""
+        """Apply a generated historical edit only to the exact unexpanded groups.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised when the operation cannot complete.
+        """
         groups = self._physical
         end = start + len(expected)
         if (
@@ -319,7 +346,11 @@ class TableSpec:
         return self._named(self._virtual)
 
     def is_scalar_group(self, name: str) -> bool:
-        """Whether a virtual group names only fixed-width scalar columns."""
+        """Whether a virtual group names only fixed-width scalar columns.
+
+        Returns:
+            The computed value.
+        """
         virtual = self.virtual_fields.get(name)
         if virtual is None or virtual.mode != "group":
             return False
@@ -329,7 +360,14 @@ class TableSpec:
         )
 
     def aliases(self, table_name: str) -> dict[str, str]:
-        """Resolve single-column aliases in dependency order, independent of declaration order."""
+        """Resolve single-column aliases in dependency order, independent of declaration order.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            SpecificationError: Raised when the operation cannot complete.
+        """
         if not self.virtual_fields:
             return {}
         from graphlib import CycleError, TopologicalSorter
@@ -486,13 +524,21 @@ class Field:
             )
 
     def as_dict(self) -> dict[str, object]:
-        """The containing table already supplies the field name."""
+        """The containing table already supplies the field name.
+
+        Returns:
+            The computed value.
+        """
         return {name: getattr(self, name) for name in _FIELD_OPTIONS}
 
 
 @lru_cache(maxsize=1024)
 def _column(kind: str, name: str, key: str | None, unique: bool) -> Field:
-    """Common generated fields are immutable and can be shared across tables."""
+    """Common generated fields are immutable and can be shared across tables.
+
+    Returns:
+        The computed value.
+    """
     return Field(kind, name=name, key=key, unique=unique)
 
 
@@ -546,19 +592,21 @@ class VirtualField:
         return {"name": self.name, "fields": self.fields, "zip": self.zip, "alias": self.alias}
 
 
+@final
 class Alias(VirtualField):
     """Another name for one column."""
 
-    __slots__ = ()
+    __slots__: ClassVar[tuple[str, ...]] = ()
 
     def __init__(self, name: str, target: str) -> None:
         super().__init__(name, (target,), alias=True)
 
 
+@final
 class Zip(VirtualField):
     """Virtual field that zips the values of multiple list fields together."""
 
-    __slots__ = ()
+    __slots__: ClassVar[tuple[str, ...]] = ()
 
     def __init__(self, name: str, fields: Sequence[str]) -> None:
         super().__init__(name, fields, zip=True)

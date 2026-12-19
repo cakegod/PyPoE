@@ -15,6 +15,9 @@ from PyPoE.tui.readout import plain_text
 from PyPoE.tui.runner import LIMIT, Result
 
 
+_MAX_NAME_LENGTH = 256
+
+
 class Runner(Protocol):
     def __call__(self, argv: tuple[str, ...], /, *, durable: bool = False) -> Awaitable[Result]: ...
 
@@ -33,7 +36,9 @@ def parse_names(
 ) -> list[str]:
     if len(data) <= LIMIT:
         names = data.decode().replace("\r\n", "\n").removesuffix("\n").split("\n") if data else []
-        if len(names) <= limit and all(s.strip() and len(s) <= 256 and valid(s) for s in names):
+        if len(names) <= limit and all(
+            s.strip() and len(s) <= _MAX_NAME_LENGTH and valid(s) for s in names
+        ):
             return names
     msg = "Invalid or oversized name list. Try a narrower search."
     raise ValueError(msg)
@@ -45,7 +50,11 @@ class Table(NamedTuple):
     sample_total: int | None = None
 
     def row_text(self, index: int) -> str | None:
-        """Formatting can expand compact JSON. Never show only part of a field."""
+        """Formatting can expand compact JSON. Never show only part of a field.
+
+        Returns:
+            The computed value.
+        """
         fields = zip(self.columns, self.rows[index], strict=True)
         text = "\n".join(f"{key}: {value}" for key, value in fields)
         return text if len(text.encode()) <= LIMIT else None
@@ -77,7 +86,14 @@ def _object(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 
 def decode_table(name: str, data: bytes) -> Table:
-    """Map the CLI's single-table JSON response to literal cells, never a partial row."""
+    """Map the CLI's single-table JSON response to literal cells, never a partial row.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input.
+    """
     try:
         text = data.decode()
         json.loads(text, object_pairs_hook=_object)
@@ -124,7 +140,14 @@ def _invalid_constant(value: str) -> None:
 
 
 def inspect_report(data: bytes, request: LocalRequest, *, limit: int = LIMIT) -> str:
-    """Validate a complete report, then return its original JSON."""
+    """Validate a complete report, then return its original JSON.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input.
+    """
     from PyPoE.game.source.builds import PatchVersion
 
     if len(data) > limit:
@@ -188,7 +211,7 @@ async def save_result(runner: Runner, target: Path, argv: tuple[str, ...]) -> tu
         if result.returncode:
             error = f"{diagnostics.strip()}\nCLI exit {result.returncode}.".strip()
         else:
-            info = target.stat(follow_symlinks=False)
+            info = await asyncio.to_thread(target.stat, follow_symlinks=False)
             if result.stdout or not stat.S_ISREG(info.st_mode) or not info.st_size:
                 msg = "No new file was verified. Check the destination before retrying."
                 raise ValueError(msg)

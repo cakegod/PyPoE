@@ -1,11 +1,10 @@
 """Tests for PyPoE.game.formats.translations."""
 
-import os
 from collections import OrderedDict
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
-from typing import Literal, TypeAlias, TypedDict, cast
+from typing import ClassVar, Literal, TypeAlias, TypedDict, cast
 
 import pytest
 
@@ -15,23 +14,23 @@ from PyPoE.game.formats.identity import TranslationId
 from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.storage.filesystem import FileSystem
 
-cur_dir = os.path.split(os.path.realpath(__file__))[0]
-data_dir = os.path.join(cur_dir, "fixtures")
-dbase_path = os.path.join(data_dir, "Metadata", "StatDescriptions", "descriptions_base.txt")
-dextended_path = os.path.join(data_dir, "Metadata", "StatDescriptions", "descriptions_extended.txt")
+cur_dir = Path(__file__).resolve().parent
+data_dir = cur_dir / "fixtures"
+dbase_path = data_dir / "Metadata" / "StatDescriptions" / "descriptions_base.txt"
+dextended_path = data_dir / "Metadata" / "StatDescriptions" / "descriptions_extended.txt"
 
 
 @pytest.fixture(scope="module")
 def dbase() -> translations.TranslationFile:
     tf = translations.TranslationFile()
-    tf.read(dbase_path)
+    tf.read(str(dbase_path))
     return tf
 
 
 @pytest.fixture(scope="module")
 def dextended() -> translations.TranslationFile:
-    tf = translations.TranslationFile(base_dir=data_dir)
-    tf.read(dextended_path)
+    tf = translations.TranslationFile(base_dir=str(data_dir))
+    tf.read(str(dextended_path))
     return tf
 
 
@@ -53,7 +52,7 @@ def ggpk_tc(file_system: FileSystem) -> translations.TranslationFileCache:
 def tf_data(rr: RelationalReader) -> translations.TranslationFile:
     translation_quantifiers.install_data_dependant_quantifiers(rr)
     tf = translations.TranslationFile()
-    tf.read(dbase_path)
+    tf.read(str(dbase_path))
     return tf
 
 
@@ -117,45 +116,45 @@ def _translation_test_data(
 
 # Move it up here so install_data_dependant_quantifiers doesn't mess this test
 # up
-class TestTranslationFileCache:
-    def test_init(self, tcache: translations.TranslationFileCache) -> None:
-        assert tcache is not None
+def test_init(tcache: translations.TranslationFileCache) -> None:
+    assert tcache is not None
 
-    def test_get_file(
-        self,
-        tcache: translations.TranslationFileCache,
-        dbase: translations.TranslationFile,
-        dextended: translations.TranslationFile,
-    ) -> None:
-        assert tcache.get_file("Metadata/StatDescriptions/descriptions_base.txt") == dbase, (
-            "Files should be identical"
-        )
-        assert (
-            tcache.get_file("Metadata/StatDescriptions/descriptions_extended.txt") == dextended
-        ), "Files should be identical"
 
-    def test_getitem(
-        self,
-        tcache: translations.TranslationFileCache,
-        dbase: translations.TranslationFile,
-        dextended: translations.TranslationFile,
-    ) -> None:
-        assert tcache["descriptions_base.txt"] == dbase, "Files should be identical"
-        assert tcache["descriptions_extended.txt"] == dextended, "Files should be identical"
+def test_get_file(
+    tcache: translations.TranslationFileCache,
+    dbase: translations.TranslationFile,
+    dextended: translations.TranslationFile,
+) -> None:
+    assert tcache.get_file("Metadata/StatDescriptions/descriptions_base.txt") == dbase, (
+        "Files should be identical"
+    )
+    assert tcache.get_file("Metadata/StatDescriptions/descriptions_extended.txt") == dextended, (
+        "Files should be identical"
+    )
 
-    def test_is_cache_working(self, tcache: translations.TranslationFileCache) -> None:
-        a = tcache["descriptions_extended.txt"]
-        # Should have cached the included file
-        tcache.open_files["Metadata/StatDescriptions/descriptions_base.txt"]
 
-        assert tcache["descriptions_extended.txt"] is a, "Cache should return identical object"
+def test_getitem(
+    tcache: translations.TranslationFileCache,
+    dbase: translations.TranslationFile,
+    dextended: translations.TranslationFile,
+) -> None:
+    assert tcache["descriptions_base.txt"] == dbase, "Files should be identical"
+    assert tcache["descriptions_extended.txt"] == dextended, "Files should be identical"
+
+
+def test_is_cache_working(tcache: translations.TranslationFileCache) -> None:
+    a = tcache["descriptions_extended.txt"]
+    # Should have cached the included file
+    tcache.open_files["Metadata/StatDescriptions/descriptions_base.txt"]
+
+    assert tcache["descriptions_extended.txt"] is a, "Cache should return identical object"
 
 
 class TestTranslationResults:
     #
     # Data for this section
     #
-    data: dict[str, tuple[tuple[int, int, tuple[tuple[int, ...], ...]], ...]] = {
+    data: ClassVar[dict[str, tuple[tuple[int, int, tuple[tuple[int, ...], ...]], ...]]] = {
         "base": (
             # Size, Unique ID,  values
             (1, 1, ((1,),)),
@@ -584,7 +583,7 @@ def test_custom_translation_override_only_replaces_the_selected_game(
 ) -> None:
     unchanged = translations.get_custom_translation_file(sequel=other)
     try:
-        translations.set_custom_translation_file(dbase_path, sequel=game)
+        translations.set_custom_translation_file(str(dbase_path), sequel=game)
         assert translations.get_custom_translation_file(sequel=game) == dbase
         assert translations.get_custom_translation_file(sequel=other) is unchanged
     finally:
@@ -656,7 +655,10 @@ def test_localized_cache_keeps_english_fallback_through_includes(
 @pytest.mark.parametrize("language", [None, "English", "German", "French"])
 @pytest.mark.parametrize("share_includes", [False, True])
 def test_localized_override_keeps_the_same_stat_order(
-    tmp_path: Path, language: str | None, share_includes: bool
+    tmp_path: Path,
+    language: str | None,
+    *,
+    share_includes: bool,
 ) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
@@ -684,7 +686,7 @@ def test_translation_error_identifies_stat_and_does_not_print_client_text(
     source = "description\r\n\t1 strength\r\n\t1\r\n\t\tbroken\r\n"
     with pytest.raises(translations.ParserError, match="strength"):
         translations.TranslationFile().read(source.encode("utf-16"))
-    assert capsys.readouterr().out == ""
+    assert not capsys.readouterr().out
 
 
 def test_missing_companion_is_zero_in_the_text_and_result() -> None:
@@ -740,7 +742,9 @@ def test_merge_offsets_each_description_once_and_keeps_cached_order() -> None:
 
 @pytest.mark.parametrize("share_includes", [False, True])
 def test_merged_stat_order_accounts_for_removed_entries(
-    tmp_path: Path, share_includes: bool
+    tmp_path: Path,
+    *,
+    share_includes: bool,
 ) -> None:
     root = tmp_path / "Data" / "StatDescriptions"
     root.mkdir(parents=True)
@@ -984,9 +988,11 @@ def test_missing_tempest_enum_stops_registration_at_the_same_lookup(tmp_path: Pa
     spec.constants = ModuleType("incomplete")
     reader = RelationalReader(specification=spec, path_or_file_system=str(tmp_path))
     installed: dict[str, translations.TranslationQuantifier] = {}
-    with translations.use_translation_quantifiers(installed):
-        with pytest.raises(TypeError, match="Constants namespace is missing MOD_GENERATION_TYPE"):
-            translation_quantifiers.install_data_dependant_quantifiers(reader)
+    with (
+        translations.use_translation_quantifiers(installed),
+        pytest.raises(TypeError, match="Constants namespace is missing MOD_GENERATION_TYPE"),
+    ):
+        translation_quantifiers.install_data_dependant_quantifiers(reader)
     assert list(installed) == ["reminderstring", "custom_client_string", "mod_value_to_item_class"]
     assert not reader.open_files
 
@@ -1022,7 +1028,9 @@ def test_marker_and_text_quantifiers_are_handled_differently() -> None:
 
 @pytest.mark.parametrize("share_includes", [False, True])
 def test_include_overrides_and_removes_translations_without_reordering(
-    tmp_path: Path, share_includes: bool
+    tmp_path: Path,
+    *,
+    share_includes: bool,
 ) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
@@ -1060,7 +1068,9 @@ def test_include_overrides_and_removes_translations_without_reordering(
 
 @pytest.mark.parametrize("share_includes", [False, True])
 def test_quality_only_description_preserves_shared_normal_text(
-    tmp_path: Path, share_includes: bool
+    tmp_path: Path,
+    *,
+    share_includes: bool,
 ) -> None:
     directory = tmp_path / "Data" / "StatDescriptions"
     directory.mkdir(parents=True)
@@ -1153,7 +1163,7 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path
         encoding="utf-16",
     ) is not None
 
-    def load(defer: bool) -> translations.TranslationFile:
+    def load(*, defer: bool) -> translations.TranslationFile:
         cache = translations.TranslationFileCache(
             path_or_file_system=str(tmp_path),
             sequel=2,
@@ -1163,7 +1173,7 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path
         )
         return cache["child.csd"]
 
-    eager, lazy = load(False), load(True)
+    eager, lazy = load(defer=False), load(defer=True)
     for tags in (["mana"], ["low", "high"], ["life", "mana"], ["life"]):
         values: list[translations.StatInput] = list(range(1, len(tags) + 1))
         a, b = (tf.get_translation(tags, values) for tf in (eager, lazy))
@@ -1193,7 +1203,9 @@ def test_description_can_replace_suppression_and_reread_resets_it() -> None:
 
 @pytest.mark.parametrize("defer", [False, True])
 def test_client_crlf_suppresses_inherited_stat_with_punctuation(
-    tmp_path: Path, defer: bool
+    tmp_path: Path,
+    *,
+    defer: bool,
 ) -> None:
     root = tmp_path / "Data" / "StatDescriptions"
     root.mkdir(parents=True)
@@ -1369,7 +1381,10 @@ def test_reforge_placeholder_is_escaped() -> None:
 @pytest.mark.parametrize("defer", [False, True])
 @pytest.mark.parametrize("share_includes", [False, True])
 def test_no_description_before_include_suppresses_included_stat(
-    tmp_path: Path, share_includes: bool, defer: bool
+    tmp_path: Path,
+    *,
+    share_includes: bool,
+    defer: bool,
 ) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)

@@ -1478,7 +1478,7 @@ async def test_comparison_source_picker_preserves_other_choices_and_session_defa
         assert "--offline" in form.request().argv
         assert not {"seed", "discovery"}.intersection(o.id for o in form.actions.options)
         await pilot.press("home", "enter")
-        current_form = screen_of(shell.screen, WikiTask)
+        current_form = screen_of(shell.screen, WikiCopies)
         assert "Current" in str(highlighted(current_form.actions).prompt)
         await pilot.press(*"live", "enter")
         assert shell.screen is form

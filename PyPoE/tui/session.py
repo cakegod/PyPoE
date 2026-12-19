@@ -35,6 +35,9 @@ if TYPE_CHECKING:
     from collections.abc import Generator, Mapping
 
 
+_POE2 = 2
+
+
 def _set_setting(profile: Settings, key: str, value: str) -> None:
     """Set one validated preference and confirm the profile stored it.
 
@@ -91,7 +94,7 @@ class Source:
             return contract.unique_find("").argv
         if kind == "table":
             return contract.table_find(
-                "", game=self.game, patch=self.build if self.game == 2 else None
+                "", game=self.game, patch=self.build if self.game == _POE2 else None
             ).argv
         return self._request(kind, "find", "").argv
 
@@ -102,7 +105,7 @@ class Source:
         name: str,
         output: Path | None = None,
     ) -> contract.LocalRequest:
-        if self.game != 2 or kind not in {"item", "gem"}:
+        if self.game != _POE2 or kind not in {"item", "gem"}:
             msg = "Choose a PoE 2 base item or gem."
             raise ValueError(msg)
         if kind == "gem" and action != "find" and not self.build:
@@ -133,7 +136,7 @@ class Source:
                 game=self.game,
                 data_dir=self.directory(),
                 language=self.language,
-                patch=self.build if self.game == 2 else None,
+                patch=self.build if self.game == _POE2 else None,
                 compact=True,
                 output=output,
             ).argv
@@ -184,7 +187,12 @@ class ReaderLogin:
 
     @contextmanager
     def asset_session(self) -> Generator[WikiAPI, None, None]:
-        """Hold the verified connection for a batch, including multipart uploads."""
+        """Hold the verified connection for a batch, including multipart uploads.
+
+        Raises:
+            ValueError: Raised for invalid or unsupported input.
+            WikiRefusal: Raised for invalid or unsupported input.
+        """
         try:
             with self._lock:
                 if self.closed or not self.api or not self.api.reader_name:
@@ -203,7 +211,16 @@ class ReaderLogin:
     def request(
         self, method: str, values: Mapping[str, object], *, publishing: bool
     ) -> dict[str, object]:
-        """Serialize use of requests.Session. Never replay a publication request."""
+        """Serialize use of requests.Session. Never replay a publication request.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            TypeError: Raised for invalid or unsupported input.
+            ValueError: Raised for invalid or unsupported input.
+            WikiRefusal: Raised for invalid or unsupported input.
+        """
         params: dict[str, str | int] = {}
         for key, value in values.items():
             if isinstance(value, str) or type(value) is int:
@@ -396,7 +413,11 @@ class Session:
         }
 
     def settings(self) -> dict[str, str]:
-        """Only these preferences participate in Settings → Save changes."""
+        """Only these preferences participate in Settings → Save changes.
+
+        Returns:
+            The computed value.
+        """
         return {
             "language": self.source.language,
             "theme": self.theme,
@@ -438,7 +459,7 @@ class Session:
 
     @property
     def cache(self) -> Path:
-        return (DEFAULT_CACHE_POE2 if self.source.game == 2 else DEFAULT_CACHE_POE1).absolute()
+        return (DEFAULT_CACHE_POE2 if self.source.game == _POE2 else DEFAULT_CACHE_POE1).absolute()
 
     @property
     def default(self) -> str:
@@ -453,7 +474,7 @@ class Session:
             msg = "Choose a local folder."
             raise ValueError(msg)
         game = self.source.game
-        selected = resolve_data_root(poe2=game == 2, data_dir=path)
+        selected = resolve_data_root(poe2=game == _POE2, data_dir=path)
         root = selected.resolve()
         detected = client_build(root)
         if build:
@@ -469,7 +490,11 @@ class Session:
     def discover(
         self, game: int | None = None, *, folder: str | None = None, language: str | None = None
     ) -> None:
-        """Keep the CLI's priorities. Never silently replace an explicit broken path."""
+        """Keep the CLI's priorities. Never silently replace an explicit broken path.
+
+        Raises:
+            FileNotFoundError: Raised for invalid or unsupported input.
+        """
         switching = game is not None and folder is None
         pending_language: str | None = None
         config = Settings()
@@ -528,7 +553,7 @@ class Session:
             self._saved = self.preferences()
             return
         try:
-            folder_key = "poe2_data_dir" if game == 2 else "ggpk_path"
+            folder_key = "poe2_data_dir" if game == _POE2 else "ggpk_path"
             configured = config.option.get(folder_key, "")
             if isinstance(configured, str) and configured.strip():
                 folder = configured
@@ -537,7 +562,7 @@ class Session:
             else:
                 folder = None
                 build = None
-            if (game != 2 or not os.getenv("PYPOE2_DATA_DIR")) and folder:
+            if (game != _POE2 or not os.getenv("PYPOE2_DATA_DIR")) and folder:
                 self.select(str(folder), build)
                 if pending_language is not None:
                     self.source = replace(
@@ -546,11 +571,11 @@ class Session:
                     )
                 return
             try:
-                root = resolve_data_root(poe2=game == 2, settings=config)
+                root = resolve_data_root(poe2=game == _POE2, settings=config)
             except FileNotFoundError:
-                if game == 2 and os.getenv("PYPOE2_DATA_DIR"):
+                if game == _POE2 and os.getenv("PYPOE2_DATA_DIR"):
                     raise
-                roots = cached_roots(poe2=game == 2)
+                roots = cached_roots(poe2=game == _POE2)
                 root = next(
                     (
                         p
@@ -602,7 +627,7 @@ class Session:
         if only is None:
             _set_setting(profile, "game", str(source.game))
             _set_setting(profile, "recent", " ".join(self.recent))
-            folder_key = "poe2_data_dir" if source.game == 2 else "ggpk_path"
+            folder_key = "poe2_data_dir" if source.game == _POE2 else "ggpk_path"
             _set_setting(profile, folder_key, str(source.directory()) if source.root else "")
             _set_setting(profile, f"build{source.game}", source.build or "")
         settings = self.settings()

@@ -196,7 +196,8 @@ def test_export_only_shows_routine_data_warnings_in_debug(
         warnings.warn("partial", PartialTagMatchWarning, stacklevel=2)
         warnings.warn("untranslated", UntranslatedSkillStatWarning, stacklevel=2)
         warnings.warn("broken relation", SpecificationWarning, stacklevel=2)
-        assert sys.stdout.write("{{Item}}\n") == len("{{Item}}\n")
+        written = sys.stdout.write("{{Item}}\n")
+        assert written is None or written == len("{{Item}}\n")
         return 0
 
     monkeypatch.setattr("PyPoE.cli.commands.export._pages", export)

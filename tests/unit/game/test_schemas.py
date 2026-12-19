@@ -38,6 +38,11 @@ def test_poe2_client_layouts(build: str, reward_size: int, passive_size: int) ->
     assert "VeiledModArt.dat" not in load_for_poe2_patch("0.5.5.10")
 
 
+_OLD_MAP_PINS_SIZE = 226
+_NEW_MAP_PINS_SIZE = 258
+_BUILD_COUNT = 3
+
+
 def test_default_schema_is_the_current_poe1_client(tmp_path: Path) -> None:
     current = load(version=VERSION.GENERATED)
     assert load() is current
@@ -100,8 +105,8 @@ def test_shared_layouts_have_read_only_fields() -> None:
 def test_map_pins_select_the_new_passive_lists_only_for_the_new_build() -> None:
     old = load_for_poe2_patch("1.0.0.4.3")
     updated = load_for_poe2_patch("1.0.0.5.2")
-    assert Table("MapPins.dat", specification=old, x64=True).cast_size == 226
-    assert Table("MapPins.dat", specification=updated, x64=True).cast_size == 258
+    assert Table("MapPins.dat", specification=old, x64=True).cast_size == _OLD_MAP_PINS_SIZE
+    assert Table("MapPins.dat", specification=updated, x64=True).cast_size == _NEW_MAP_PINS_SIZE
     for key in ("RequiredPassiveSkills", "ExcludedPassiveSkills"):
         assert key not in old["MapPins.dat"].fields
         assert updated["MapPins.dat"].fields[key].key == "PassiveSkills.dat"
@@ -110,13 +115,13 @@ def test_map_pins_select_the_new_passive_lists_only_for_the_new_build() -> None:
 def test_direct_for_patch_normalizes_intermediate_builds_like_the_loader() -> None:
     old = for_patch((1, 0, 0, 4, 3))
     assert old.poe2_patch == (1, 0, 0, 2, 6)
-    assert Table("MapPins.dat", specification=old, x64=True).cast_size == 226
+    assert Table("MapPins.dat", specification=old, x64=True).cast_size == _OLD_MAP_PINS_SIZE
     later = for_patch((1, 0, 0, 2, 8))
     assert later.poe2_patch == (1, 0, 0, 2, 6)
-    assert Table("MapPins.dat", specification=later, x64=True).cast_size == 226
+    assert Table("MapPins.dat", specification=later, x64=True).cast_size == _OLD_MAP_PINS_SIZE
     current = for_patch((1, 0, 0, 5, 2))
     assert current.poe2_patch == (1, 0, 0, 5, 2)
-    assert Table("MapPins.dat", specification=current, x64=True).cast_size == 258
+    assert Table("MapPins.dat", specification=current, x64=True).cast_size == _NEW_MAP_PINS_SIZE
     assert for_patch((0, 0, 0, 1)).poe2_patch is None
 
 
@@ -124,7 +129,7 @@ def test_latest_schema_is_canonical_and_patch_field_maps_are_independent() -> No
     current = load(version=VERSION.POE2)
     assert current is load_for_poe2_patch("1.0.0.5.2")
     builds = [current, load_for_poe2_patch("1.0.0.1"), load_for_poe2_patch("0.5.5.10")]
-    assert len({id(build["AbyssObjects.dat"].fields) for build in builds}) == 3
+    assert len({id(build["AbyssObjects.dat"].fields) for build in builds}) == _BUILD_COUNT
 
 
 def test_reference_groups_default_only_the_identical_name_and_keep_unique_local() -> None:

@@ -265,12 +265,12 @@ MODULES = {
 }
 
 
-def map_command(kind: str):
+def map_command(kind: str) -> BuilderCommand:
     action = {"item": "export_maps", "series": "export_map_series", "atlas": "export_atlas_nodes"}
     return RESOURCES["map"].command(1, action[kind])
 
 
-def module_command(game: int, name: str):
+def module_command(game: int, name: str) -> BuilderCommand:
     if name not in MODULES[game]:
         raise KeyError(name)
     return _command(game, "lua", "Lua", name.replace("-", "_"))

@@ -33,7 +33,9 @@ from ._checks import expect_result
         "",
     ],
 )
-def test_projection_and_parser_agree_even_for_ambiguous_values(text: str, generated: bool) -> None:
+def test_projection_and_parser_agree_even_for_ambiguous_values(
+    text: str, *, generated: bool
+) -> None:
     read = article.ArticleTemplate.generated if generated else article.ArticleTemplate.read
     try:
         expected = read(text).fields

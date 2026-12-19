@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock, Mock
@@ -9,15 +11,15 @@ if TYPE_CHECKING:
     from PyPoE.game.formats.dat import DatRecord, IndexMap
 
 
-def record(**fields):
+def record(**fields: object) -> DatRecord:
     return cast("DatRecord", fields)
 
 
-def index(row):
+def index(row: object) -> SimpleNamespace:
     return SimpleNamespace(only=lambda: row)
 
 
-def stats(*flags, **values):
+def stats(*flags: str, **values: object) -> dict[str, object]:
     return {
         "ImplicitStats": [{"Id": flag} for flag in flags],
         "ConstantStats": [{"Id": key} for key in values],
@@ -26,7 +28,7 @@ def stats(*flags, **values):
 
 
 def test_command_uses_zero_based_offset_among_commandable_actions_only() -> None:
-    def command(**values):
+    def command(**values: object) -> DatRecord:
         return record(
             Id="CommandWaterDjinnESRechargePlayer",
             MinionType={"Id": "DjinnWater"},
@@ -110,7 +112,7 @@ def test_ball_lightning_secondary_crit_uses_parent_offset() -> None:
     parent = record(SpellCritChance=900)
     child = record(SpellCritChance=-200)
     assert section_critical_chance([child], [parent], strings) == "Critical Hit Chance: 7%"
-    assert section_critical_chance([child], [None], strings) == ""
+    assert not section_critical_chance([child], [None], strings)
 
 
 def test_socketed_support_has_its_own_cooldown_and_cost_multiplier() -> None:

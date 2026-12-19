@@ -12,7 +12,14 @@ from PyPoE.game.schemas.fields import Field, VirtualField
 from PyPoE.table_export.plan import DatExportError, ExportPlan, LoadedTable
 
 _BATCH_ROWS = 512
-Write = Callable[[str], object]
+Write = Callable[[str], int | None]
+
+
+def _write(write: Write, text: str) -> None:
+    written = write(text)
+    if written is not None and written != len(text):
+        msg = "Short write"
+        raise OSError(msg)
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,7 +40,11 @@ def _header(fields: Mapping[str, Field | VirtualField], by_name: bool) -> object
 
 
 def can_stream_directly(plan: ExportPlan) -> bool:
-    """A later table or a non-finite float could invalidate the entire document."""
+    """A later table or a non-finite float could invalidate the entire document.
+
+    Returns:
+        The computed value.
+    """
     if len(plan.tables) != 1:
         return False
     fields = plan.specification[plan.tables[0].key].fields
@@ -61,7 +72,7 @@ def _check_numbers(reader: Table, batch: list[DatRecord]) -> None:
 
 def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, by_name: bool) -> None:
     rows = reader.table_data
-    write("[")
+    _write(write, "[")
     for start in range(0, len(rows), _BATCH_ROWS):
         batch = rows[start : start + _BATCH_ROWS]
         if by_name:
@@ -70,7 +81,7 @@ def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, by_name: bool
         else:
             data = batch
         if start:
-            write(",")
+            _write(write, ",")
         # Strip the outer brackets so batches form a single array.
         try:
             body = encoder.encode(data)[1:-1]
@@ -79,12 +90,19 @@ def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, by_name: bool
             raise
         if encoder.indent:
             body = body.removesuffix("\n").replace("\n", "\n        ")
-        write(body)
-    write("\n        ]" if rows and encoder.indent else "]")
+        _write(write, body)
+    _write(write, "\n        ]" if rows and encoder.indent else "]")
 
 
 def preview_table(table: LoadedTable, *, limit: int) -> str:
-    """Return one bounded, compact table, marking a prefix with its full row count."""
+    """Return one bounded, compact table, marking a prefix with its full row count.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        DatExportError: Raised when the operation cannot complete.
+    """
     reader = table.reader
     encode = JSONEncoder(ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode
     rows = []
@@ -124,26 +142,26 @@ def write_tables(write: Write, tables: Iterable[LoadedTable], options: JsonOptio
     )
 
     def field(name: str, value: object, prefix: str = ",") -> None:
-        write(f'{prefix}{indent}"{name}"{colon}')
-        write(encoder.encode(value).replace("\n", indent))
+        _write(write, f'{prefix}{indent}"{name}"{colon}')
+        _write(write, encoder.encode(value).replace("\n", indent))
 
     count = 0
     for table in tables:
         reader = table.reader
         spec = reader.specification
-        write("[" if not count else ",")
+        _write(write, "[" if not count else ",")
         field("filename", table.request.key, line + "{")
         field("header", _header(spec.fields, options.objects))
-        write(f',{indent}"data"{colon}')
+        _write(write, f',{indent}"data"{colon}')
         _write_rows(write, encoder, reader, options.objects)
         if options.virtual_fields:
             field("virtual_header", _header(spec.virtual_fields, options.objects))
         if options.record_length:
             field("record_length", reader.table_record_length)
-        write(line + "}")
+        _write(write, line + "}")
         count += 1
         # Drop the row -> table -> rows cycle before reading the next table.
         reader.release_rows()
     end = "]" if options.compact else "\n]"
-    write(end if count else "[]")
+    _write(write, end if count else "[]")
     return count

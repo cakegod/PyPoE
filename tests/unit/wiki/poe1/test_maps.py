@@ -161,6 +161,7 @@ def test_map_export(
     mode: str,
     item_id: str,
     tier: int,
+    *,
     color: bool,
     composite: bool,
     store_images: bool,

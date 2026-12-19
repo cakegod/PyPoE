@@ -74,7 +74,7 @@ def main_cli(argv: Sequence[str] | None = None) -> int:
             closed = sys.stdout.close()
             if closed is not None:
                 msg = "Unexpected stdout close result"
-                raise OSError(msg)
+                raise OSError(msg) from None
         return 1
 
 

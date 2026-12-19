@@ -30,6 +30,13 @@ GEM = Snapshot(
 ALIAS = Snapshot("Thunder", 11, 124, "#REDIRECT [[Falling Thunder]]", "now", redirect=True)
 
 
+TWO = 2
+THIRTEEN = 13
+PAGE_LIMIT = 500
+SHARD_LIMIT = 501
+LIST_LIMIT = 5000
+
+
 def test_reports_real_legacy_gem_shape_and_maintenance_markers() -> None:
     result = audit.review(GEM)
     assert result.topic == "gems"
@@ -57,8 +64,8 @@ def test_audit_captures_wanted_reports_and_round_trips_offline(
         [],
         WikiRefusal("disabled", "Unavailable"),
     ]
-    monkeypatch.setattr(audit, "WikiAPI", lambda game: api)
-    monkeypatch.setattr(audit, "import_wiki", lambda *args: iter([GEM, ALIAS]))
+    monkeypatch.setattr(audit, "WikiAPI", lambda _game: api)
+    monkeypatch.setattr(audit, "import_wiki", lambda *_args: iter([GEM, ALIAS]))
     output = tmp_path / "live"
     assert main_cli(["wiki", "audit", "--live", "--output-dir", str(output)]) == 0
     stats = json.loads((output / "report.json").read_text())
@@ -105,8 +112,8 @@ def test_interrupted_audit_cannot_leave_a_replayable_prefix(
     _write_bytes(source, complete)
     assert exporter_cli(*args).returncode == 0
     assert list(read_snapshot(output / "pages.jsonl.gz")) == records
-    assert json.loads((output / "report.json").read_text())["pages"] == 2
-    assert json.loads((output / "issues.jsonl").read_text())["line"] == 2
+    assert json.loads((output / "report.json").read_text())["pages"] == TWO
+    assert json.loads((output / "issues.jsonl").read_text())["line"] == TWO
 
 
 def test_snapshot_resolves_redirects_loops_and_namespace_titles() -> None:
@@ -132,7 +139,7 @@ def test_revision_cache_resumes_without_reusing_deleted_rows(
     pages = [GEM, ALIAS]
     reads = []
 
-    def query(method: str, **params):
+    def query(method: str, **params: object) -> dict[str, object]:
         assert method == "GET"
         rows = []
         if "pageids" in params:
@@ -160,7 +167,7 @@ def test_revision_cache_resumes_without_reusing_deleted_rows(
     api = WikiAPI()
     monkeypatch.setattr(api, "_request", query)
 
-    def refresh():
+    def refresh() -> list[Snapshot]:
         return list(import_wiki(api, tmp_path / "db", [0]))
 
     assert refresh() == [replace(GEM, server_time="t1"), replace(ALIAS, server_time="t1")]
@@ -202,7 +209,7 @@ def test_no_publish_from_an_archive(tmp_path: Path, capsys: pytest.CaptureFixtur
                 ]
             )
         )
-    assert exc.value.code == 2
+    assert exc.value.code == TWO
     assert "--wiki-snapshot" in capsys.readouterr().err
 
     _write_text(path, "{")
@@ -220,7 +227,7 @@ def test_item_discovery_rechecks_revisions_and_only_downloads_changes(
     calls = []
     now = "first"
 
-    def query(method: str, **params):
+    def query(method: str, **params: object) -> dict[str, object]:
         calls.append(params)
         assert method == "GET"
         assert params["curtimestamp"] == 1
@@ -238,33 +245,33 @@ def test_item_discovery_rechecks_revisions_and_only_downloads_changes(
             assert params["geititle"] == "Template:Item"
             assert params["geinamespace"] == 0
             assert params["geifilterredir"] == "nonredirects"
-            assert params["geilimit"] == 500
+            assert params["geilimit"] == PAGE_LIMIT
             pages = list(rows.values())
             if "geicontinue" in params:
                 assert params["continue"] == "-||"
                 pages = pages[500:]
-            elif len(pages) > 500:
+            elif len(pages) > PAGE_LIMIT:
                 result["continue"] = {"geicontinue": "next", "continue": "-||"}
                 pages = pages[:500]
         return result | {"query": {"pages": pages}}
 
     monkeypatch.setattr(api, "_request", query)
 
-    def refresh():
+    def refresh() -> dict[int, Snapshot]:
         calls.clear()
         return {p.page_id: p for p in import_wiki(api, tmp_path / "db", [0], items_only=True)}
 
-    assert len(refresh()) == 501
-    assert len(calls) == 13  # two index reads plus eleven batches of content
+    assert len(refresh()) == SHARD_LIMIT
+    assert len(calls) == THIRTEEN  # two index reads plus eleven batches of content
     now = "second"
     assert refresh()[501].server_time == now
-    assert len(calls) == 2
+    assert len(calls) == TWO
     del rows[2]
     rows[501]["lastrevid"] = 502
     pages = refresh()
-    assert len(calls) == 2
+    assert len(calls) == TWO
     assert calls[-1]["pageids"] == "501"
-    assert 2 not in pages
+    assert TWO not in pages
     assert pages[501].text == "version 502"
 
 
@@ -281,7 +288,7 @@ def test_dump_seed_validates_live_revisions_and_never_feeds_publish(
     <page><title>Two</title><ns>0</ns><id>2</id><revision><id>2</id><text>Stale</text></revision></page>
     </mediawiki>"""
     _write_bytes(dump, gzip.compress(xml))
-    assert seed_dump(dump, cache) == 2
+    assert seed_dump(dump, cache) == TWO
     for damaged in (
         xml.replace(b"www.poe2wiki.net", b"example.org"),
         xml[:-20],
@@ -294,7 +301,7 @@ def test_dump_seed_validates_live_revisions_and_never_feeds_publish(
     api = WikiAPI()
     downloads = []
 
-    def request(method: str, **params):
+    def request(_method: str, **params: object) -> dict[str, object]:
         rows: list[dict] = [
             {"title": name, "ns": 0, "pageid": key, "lastrevid": 4}
             for key, name in enumerate(("One", "Two"), 1)
@@ -323,8 +330,8 @@ def test_authenticated_audit_reuses_read_limits_without_an_edit_token(
 ) -> None:
     api = Mock(title_limit=500, list_limit=5000, site=POE2)
     api.listings.return_value = []
-    monkeypatch.setattr(audit, "WikiAPI", lambda game: api)
-    monkeypatch.setattr(audit, "import_wiki", lambda *args: iter([GEM]))
+    monkeypatch.setattr(audit, "WikiAPI", lambda _game: api)
+    monkeypatch.setattr(audit, "import_wiki", lambda *_args: iter([GEM]))
     monkeypatch.setenv("PYPOE_READ_USER", "Test@Read")
     monkeypatch.setenv("PYPOE_READ_PASSWORD", "test-only")
     args = ["wiki", "audit", "--live", "--login-reader", "--output-dir", str(tmp_path)]
@@ -332,8 +339,8 @@ def test_authenticated_audit_reuses_read_limits_without_an_edit_token(
     api.login_reader.assert_called_once_with("Test@Read", "test-only")
     assert not api.enable_edits.called
     assert not api.login.called
-    assert api.listings.call_args.kwargs["qplimit"] == 5000
-    assert json.loads((tmp_path / "report.json").read_text())["read_batch_limit"] == 500
+    assert api.listings.call_args.kwargs["qplimit"] == LIST_LIMIT
+    assert json.loads((tmp_path / "report.json").read_text())["read_batch_limit"] == PAGE_LIMIT
 
 
 @pytest.mark.parametrize(
@@ -355,14 +362,14 @@ def test_authenticated_audit_reuses_read_limits_without_an_edit_token(
     ],
 )
 def test_incomplete_or_contradictory_item_index_stops_the_import(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, problem
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, problem: str
 ) -> None:
     api = WikiAPI()
     row = {"pageid": 1, "ns": 0, "title": "One", "lastrevid": 7}
     slot = {"contentmodel": "wikitext", "content": "{{Item}}"}
     page = row | {"revisions": [{"revid": 7, "slots": {"main": slot}}]}
 
-    def response(*rows):
+    def response(*rows: dict[str, object]) -> dict[str, object]:
         return {"query": {"pages": list(rows)}, "curtimestamp": "now"}
 
     invalid = {

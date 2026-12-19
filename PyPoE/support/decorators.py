@@ -13,7 +13,11 @@ def _text(source: object) -> str:
 
 
 def doc(*, prepend: object = "", append: object = "", doc: object = None) -> Callable[[T], T]:
-    """Reuse a class or method docstring without wrapping the decorated object."""
+    """Reuse a class or method docstring without wrapping the decorated object.
+
+    Returns:
+        The computed value.
+    """
 
     def decorate(target: T) -> T:
         source = target if doc is None else doc

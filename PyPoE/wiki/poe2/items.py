@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import math
-import os
 import re
 from collections import Counter, defaultdict
 from collections.abc import Mapping
+from contextlib import suppress
 from enum import Enum
 from functools import cached_property
-from typing import TYPE_CHECKING, ClassVar, TypeAlias, TypeGuard, overload
+from typing import TYPE_CHECKING, ClassVar, TypeAlias, TypeGuard, cast, overload
 
 from typing_extensions import override
 
@@ -50,6 +50,7 @@ from PyPoE.wiki.poe2.item_constants import (
 from PyPoE.wiki.poe2.skills import SectionEvidence, SkillParserShared
 
 if TYPE_CHECKING:
+    import os
     from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
 
     from PIL.Image import Image
@@ -80,7 +81,9 @@ def _is_object_list(value: object) -> TypeGuard[list[object]]:
 
 
 def _is_pair(value: object) -> TypeGuard[tuple[object, object]]:
-    return isinstance(value, tuple) and len(value) == _PAIR_SIZE
+    if not isinstance(value, tuple):
+        return False
+    return len(cast("tuple[object, ...]", value)) == _PAIR_SIZE
 
 
 def _lookup(row: object, key: str) -> object:
@@ -285,14 +288,14 @@ def _excluded_base(item: object) -> bool:
 
 
 @overload
-def _visible_items(items: Iterable[Row], *, gems: bool = False) -> Iterator[Row]: ...
+def visible_items(items: Iterable[Row], *, gems: bool = False) -> Iterator[Row]: ...
 
 
 @overload
-def _visible_items(items: Iterable[object], *, gems: bool = False) -> Iterator[object]: ...
+def visible_items(items: Iterable[object], *, gems: bool = False) -> Iterator[object]: ...
 
 
-def _visible_items(items: Iterable[object], *, gems: bool = False) -> Iterator[object]:
+def visible_items(items: Iterable[object], *, gems: bool = False) -> Iterator[object]:
     """Gem drafts follow the client class and variant rows, independently of base items.
 
     Yields:
@@ -332,7 +335,7 @@ def exportable_items(
         Items that have a usable name and pass the quest filter.
     """
     quests = None
-    for item in _visible_items(items, gems=gems):
+    for item in visible_items(items, gems=gems):
         if not _text(item, "Name"):
             continue
         if not gems and game_id(_lookup(item, "ItemClass")) == "QuestItem":
@@ -353,7 +356,7 @@ def item_implicit_mods(rr: RelationalReader) -> list[DatRecord]:
         TypeError: If an implicit modifier is not a DAT record.
     """
     rows: dict[int, DatRecord] = {}
-    for item in _visible_items(rr["BaseItemTypes.dat64"]):
+    for item in visible_items(rr["BaseItemTypes.dat64"]):
         if not _text(item, "Name"):
             continue
         for mod in _list(item, "Implicit_Mods"):
@@ -369,6 +372,9 @@ def context_names(kind: str, data: DataContext) -> set[str]:
 
     Returns:
         The available labels for the requested context kind.
+
+    Raises:
+        ValueError: If the input is invalid.
     """
     if kind == "gems":
         return gem_names(data.rr)
@@ -480,7 +486,12 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         return level if type(level) is int and level > 0 else None
 
     def _support_item_level(self, tier: object) -> int | None:
-        """Read a support gem's unlock item level from the uncut-gem tier ladder."""
+        """
+        Read a support gem's unlock item level from the uncut-gem tier ladder.
+
+        Returns:
+            The computed value.
+        """
         if not isinstance(tier, (int, float, str, bytes, bytearray)):
             return None
         try:
@@ -569,8 +580,10 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 ):
                     infobox["required_level"] = _integer(skill_gem, "MinLevelReq")
                 else:
-                    infobox.pop("required_level", None)
-                    infobox.pop("drop_level", None)
+                    with suppress(KeyError):
+                        del infobox["required_level"]
+                    with suppress(KeyError):
+                        del infobox["drop_level"]
 
             if support_text := _text(gem_type, "SupportText"):
                 infobox["gem_description"] = parser.process_keywords(support_text)
@@ -596,7 +609,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
 
         return True
 
-    @staticmethod
     def _type_inherent_skill(
         parser: ItemBuilder,
         fields: dict[str, object],
@@ -1163,7 +1175,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         extra=_type_soulcore_extra,
     )
 
-    @staticmethod
     def _type_uncutgem(
         parser: ItemBuilder,
         fields: dict[str, object],
@@ -1373,8 +1384,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     @override
     def _visible(self, items: Sequence[Row], options: BuilderOptions) -> Sequence[Row]:
         if options.item_scope == "gems":
-            return list(_visible_items(items, gems=True))
-        return list(_visible_items(items))
+            return list(visible_items(items, gems=True))
+        return list(visible_items(items))
 
     @override
     def _components(self, kind: str, definition: ITFile | None) -> Sequence[Component]:

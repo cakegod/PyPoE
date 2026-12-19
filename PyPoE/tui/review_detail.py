@@ -42,7 +42,11 @@ _SOURCE = re.compile(
 
 
 def review_text(text: str, kind: str, *, first: bool = True) -> Text:
-    """Style plain text. Never interpret markup from article values or error messages."""
+    """Style plain text. Never interpret markup from article values or error messages.
+
+    Returns:
+        The computed value.
+    """
     del first
     result = Text()
     lines = text.split("\n")

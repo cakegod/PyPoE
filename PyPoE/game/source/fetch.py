@@ -72,7 +72,14 @@ class FetchGame(Enum):
 
 
 def latest_build(game: FetchGame) -> PatchVersion:
-    """Return the live build for ``game``, or fail without substituting a different build."""
+    """Return the live build for ``game``, or fail without substituting a different build.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        RuntimeError: Raised when the operation cannot complete.
+    """
     request = urllib.request.Request(CURRENT_URL, headers={"User-Agent": f"PyPoE/{__version__}"})
     try:
         with urllib.request.urlopen(request, timeout=10) as response:  # ruff: ignore[suspicious-url-open-usage] - Fixed HTTPS version service.
@@ -113,7 +120,13 @@ def _download_failure(name: str, exc: BaseException) -> RuntimeError:
 
 
 def _download_to(url: str, destination: Path) -> None:
-    """Stream one complete response directly to a caller-owned staging path."""
+    """Stream one complete response directly to a caller-owned staging path.
+
+    Raises:
+        OSError: Raised when the operation cannot complete.
+        RuntimeError: Raised when the operation cannot complete.
+        _download_failure: Raised when the operation cannot complete.
+    """
     name = url.rsplit("/", 1)[-1]
     try:
         with urllib.request.urlopen(quote(url, safe=":/"), timeout=120) as response:  # ruff: ignore[suspicious-url-open-usage] - Fixed HTTPS CDN roots.
@@ -147,7 +160,11 @@ def _download_to(url: str, destination: Path) -> None:
 
 
 def download(url: str, destination: Path) -> None:
-    """Atomically publish a complete response, leaving no partial file on failure."""
+    """Atomically publish a complete response, leaving no partial file on failure.
+
+    Raises:
+        _download_failure: Raised when the operation cannot complete.
+    """
     name = url.rsplit("/", 1)[-1]
     try:
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -167,7 +184,11 @@ def verify_bundle(path: Path, file_records: Iterable[FileRecord]) -> int:
 
 
 def files_under(index: Index, path: str, suffix: str = "") -> list[FileRecord]:
-    """Return file records under ``path``, including subdirectories."""
+    """Return file records under ``path``, including subdirectories.
+
+    Returns:
+        The computed value.
+    """
     path = path.lower().rstrip("/")
     prefix = path + "/"
     records: list[FileRecord] = []
@@ -182,7 +203,11 @@ def files_under(index: Index, path: str, suffix: str = "") -> list[FileRecord]:
 
 
 def all_poe1_tables(index: Index) -> list[str]:
-    """Every top-level DAT table in the PoE 1 client."""
+    """Every top-level DAT table in the PoE 1 client.
+
+    Returns:
+        The computed value.
+    """
     try:
         files = index.get_dir_record("Data").files
     except FileNotFoundError:
@@ -228,7 +253,11 @@ def _download_command(
 
 
 def cache_check_command(game: FetchGame, cache: Path) -> str | None:
-    """Only suggest a check if it will target this exact PyPoE cache."""
+    """Only suggest a check if it will target this exact PyPoE cache.
+
+    Returns:
+        The computed value.
+    """
     try:
         manifest = load_manifest(cache / "manifest.json")
     except OSError:
@@ -258,7 +287,11 @@ def _report_selected(
 
 
 def _manifest_keys(names: tuple[str, ...], sequel: Sequel) -> list[str] | None:
-    """A bare request records its first candidate, not necessarily its actual path."""
+    """A bare request records its first candidate, not necessarily its actual path.
+
+    Returns:
+        The computed value.
+    """
     keys = []
     for name in names:
         if "/" in name:
@@ -439,7 +472,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], None] = print) -> Ex
     )
     total = manifest.size
     report(
-        "cache ready: %s, %d files, %.1f MB, %.1f s"
-        % (cache, len(manifest.files), total / 1024 / 1024, time.perf_counter() - started)
+        f"cache ready: {cache}, {len(manifest.files)} files, "
+        f"{total / 1024 / 1024:.1f} MB, {time.perf_counter() - started:.1f} s"
     )
     return ExitCode.SUCCESS

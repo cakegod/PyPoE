@@ -7,6 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 from PyPoE.cli.commands import gem_audit
+from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.model import POE2, Record
@@ -30,7 +31,7 @@ def test_shared_lines_must_belong_to_distinct_named_source_blocks() -> None:
     }
     source = {"hit": "Deals 10 damage<br>Knocks Back", "area": "Deals 10 damage<br>Radius 2 metres"}
 
-    def check(data, evidence):
+    def check(data: dict[str, str], evidence: dict[str, str]) -> list[dict[str, object]]:
         return list(checks._section_findings(data, {}, {}, evidence, primary=None))
 
     assert check(fields, source) == []
@@ -58,7 +59,7 @@ def test_grouped_sections_require_complete_lines_and_evidence_for_silent_owners(
     text = {"trigger": "", "spawn": "Duration 2", "burst": "Damage 40<br>Radius 2"}
     fields = {"skill_section1_text": "Duration 2\nDamage 40\nRadius 2"}
 
-    def check(evidence):
+    def check(evidence: dict[str, str]) -> list[dict[str, object]]:
         return list(
             checks._section_findings(fields, owners, levels, evidence, primary=owners["trigger"])
         )
@@ -108,7 +109,7 @@ def test_release_and_audit_share_the_rendered_variant_identity(
         "BaseItemTypes.dat64": [base],
     }
 
-    def render(source, options, bases):
+    def render(_source: object, options: BuilderOptions, bases: list[object]) -> ExporterResult:
         assert bases == [base]
         assert options.item_scope == "gems"
         assert not options.store_images
@@ -132,8 +133,8 @@ def test_release_and_audit_share_the_rendered_variant_identity(
         return result
 
     builder.build.side_effect = render
-    monkeypatch.setattr(projection, "BuilderCommand", lambda *a: builder)
-    monkeypatch.setattr(projection, "variant_findings", lambda *a: [])
+    monkeypatch.setattr(projection, "BuilderCommand", lambda *_a: builder)
+    monkeypatch.setattr(projection, "variant_findings", lambda *_a: [])
     on_export = Mock()
     build = projection.project_gems(Mock(), on_export=on_export)
     builder.open.assert_called_once()
@@ -278,7 +279,7 @@ def test_audit_checks_support_multiplier_and_timing_units() -> None:
         CostAmounts=[],
     )
 
-    def check():
+    def check() -> list[dict[str, object]]:
         return check_progression(
             args,
             primary={1: row(BaseMultiplier=0, SpellCritChance=550, AttackCritChance=0)},
@@ -334,7 +335,7 @@ def test_audit_can_pipe_json_and_still_signal_errors(
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(gem_audit, "pinned_index_sha256", lambda *_: "a" * 64)
     build = projection.GemBuild([], {}, Counter(error=1), 0)
-    monkeypatch.setattr(gem_audit, "project_gems", lambda *_, **options: build)
+    monkeypatch.setattr(gem_audit, "project_gems", lambda *_, **_options: build)
     assert (
         main_cli(
             ["gem", "check", "--data-dir", ".", "--patch", "1.0.0.1", "--format", "json", "-o", "-"]
@@ -348,7 +349,7 @@ def test_audit_can_pipe_json_and_still_signal_errors(
 
 
 def test_internal_status_uses_client_identity_and_primary_text_only() -> None:
-    def variant(effect="Normal", description="", support_text=""):
+    def variant(effect: str = "Normal", description: str = "", support_text: str = "") -> DatRecord:
         active = row(Description=description) if description else None
         return row(
             GrantedEffect=row(Id=effect, ActiveSkill=active),
@@ -371,7 +372,7 @@ def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values() 
         "gem_static": "field; value\nspirit_reservation_flat; 100",
     }
 
-    def check():
+    def check() -> list[dict[str, object]]:
         return check_progression(
             fields,
             primary={14: row(BaseMultiplier=0)},

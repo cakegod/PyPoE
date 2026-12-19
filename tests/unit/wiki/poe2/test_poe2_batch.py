@@ -19,6 +19,8 @@ from tests.conftest import CliResult
 
 from ._io import write_text as _write_text
 
+TWO = 2
+
 
 @pytest.fixture
 def run_batch(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Callable[..., int]:
@@ -41,7 +43,8 @@ def test_runs_builder_with_empty_table_and_reports_zero_pages(
             del kwargs
             self.rr = {"Table.dat": SimpleNamespace(table_rows=0)}
 
-        def by_rowid(self, args: BuilderOptions) -> ExporterResult:
+        @staticmethod
+        def by_rowid(args: BuilderOptions) -> ExporterResult:
             del args
             pytest.fail("empty table should not need a chunk")
 
@@ -67,7 +70,8 @@ def test_required_table_lookup_error_fails_batch(
             del name
             raise error
 
-        def by_rowid(self, args: BuilderOptions) -> ExporterResult:
+        @staticmethod
+        def by_rowid(args: BuilderOptions) -> ExporterResult:
             del args
             pytest.fail("failed table lookup should not need a chunk")
 
@@ -101,7 +105,7 @@ def test_absent_optional_snapshot_is_reported_as_not_run(
 
 @pytest.mark.parametrize("fail_fast", [False, True])
 def test_render_failure_returns_nonzero_and_obeys_fail_fast(
-    run_batch: Callable[..., int], capsys: pytest.CaptureFixture[str], fail_fast: bool
+    run_batch: Callable[..., int], capsys: pytest.CaptureFixture[str], *, fail_fast: bool
 ) -> None:
     calls: list[object] = []
 
@@ -112,7 +116,8 @@ def test_render_failure_returns_nonzero_and_obeys_fail_fast(
             del kwargs
             self.rr = {"Table.dat": SimpleNamespace(table_rows=3)}
 
-        def by_rowid(self, args: BuilderOptions) -> ExporterResult:
+        @staticmethod
+        def by_rowid(args: BuilderOptions) -> ExporterResult:
             calls.append((args.start, args.end))
             result = ExporterResult()
             options = BuilderOptions(format="broken" if args.start == 0 else "template")
@@ -124,7 +129,8 @@ def test_render_failure_returns_nonzero_and_obeys_fail_fast(
             del kwargs
             calls.append("next")
 
-        def run(self, args: BuilderOptions) -> list[Draft]:
+        @staticmethod
+        def run(args: BuilderOptions) -> list[Draft]:
             del args
             return []
 
@@ -155,7 +161,8 @@ def test_missing_optional_table_is_not_a_failure(
         def __getitem__(self, name: str) -> object:
             raise FileNotFoundError(name)
 
-        def by_rowid(self, args: BuilderOptions) -> ExporterResult:
+        @staticmethod
+        def by_rowid(args: BuilderOptions) -> ExporterResult:
             del args
             pytest.fail("missing optional table should not need a chunk")
 
@@ -167,13 +174,14 @@ def test_missing_optional_table_is_not_a_failure(
 
 
 def test_batch_hashes_the_exact_stream_written_to_disk(
-    run_batch: Callable[..., int], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     class Source:
         def __init__(self, **kwargs: object) -> None:
             del kwargs
 
-        def build(self, args: BuilderOptions) -> Iterator[Draft]:
+        @staticmethod
+        def build(args: BuilderOptions) -> Iterator[Draft]:
             del args
             yield Draft("items", "é", "ü", alternatives=("Skill:Test",))
 
@@ -182,7 +190,7 @@ def test_batch_hashes_the_exact_stream_written_to_disk(
     with batch.capture_pages() as digest:
         assert batch.Batch([job]).run(directory=output, fail_fast=True) == 0
     stream = (output / "pages.stream").read_bytes()
-    assert digest.pages == 2
+    assert digest.pages == TWO
     assert digest.byte_count == len(stream)
     assert digest.sha256 == hashlib.sha256(stream).hexdigest()
     assert (
@@ -198,7 +206,7 @@ def test_batch_hashes_the_exact_stream_written_to_disk(
 
 
 def test_nonempty_output_directory_preserves_console_state(
-    run_batch: Callable[..., int], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(batch.diagnostics, "quiet", False)
     (tmp_path / "existing").touch()
@@ -215,12 +223,13 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
         def __init__(self, **kwargs: object) -> None:
             del kwargs
 
-        def build(self, args: BuilderOptions) -> Iterator[Draft]:
+        @staticmethod
+        def build(args: BuilderOptions) -> Iterator[Draft]:
             del args
             yield Draft("items", names[0], "draft", alternatives=tuple(names[1:]))
 
     job = BatchJob("sample", BuilderCommand(Source, Source.build))
-    monkeypatch.setattr("PyPoE.export.jobs.release_jobs", lambda game: (job,))
+    monkeypatch.setattr("PyPoE.export.jobs.release_jobs", lambda _game: (job,))
     snapshot = tmp_path / "titles.json"
     # Namespaces ignore case, but the second word of an article title does not.
     _write_text(
@@ -247,13 +256,14 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
 
 @pytest.mark.parametrize("broken", [False, True])
 def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
-    run_batch: Callable[..., int], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, broken: bool
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, broken: bool
 ) -> None:
     class Source:
         def __init__(self, **kwargs: object) -> None:
             del kwargs
 
-        def build(self, args: BuilderOptions) -> ExporterResult:
+        @staticmethod
+        def build(args: BuilderOptions) -> ExporterResult:
             assert args.item_scope == "items"
             result = ExporterResult(
                 [Draft("items", "Ring (A)", "Data", match_only=True, hold="Missing tags")]
@@ -286,8 +296,8 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
 
 
 def test_peak_memory_units_follow_platform() -> None:
-    assert batch._peak_mb(1024, platform="linux") == 1.0
-    assert batch._peak_mb(1048576, platform="darwin") == 1.0
+    assert batch._peak_mb(1024, platform="linux") == pytest.approx(1.0)
+    assert batch._peak_mb(1048576, platform="darwin") == pytest.approx(1.0)
 
 
 def test_poe1_title_snapshot_uses_poe1_namespace_and_case(tmp_path: Path) -> None:
@@ -312,12 +322,13 @@ def test_poe1_batch_uses_its_own_namespace_and_includes_gems(
             assert context.game == parsed_args.game == 1
             assert parsed_args.item_scope is None
 
-        def build(self, args: BuilderOptions) -> list[Draft]:
+        @staticmethod
+        def build(args: BuilderOptions) -> list[Draft]:
             del args
             return [Draft("skills", "Skill:Example", "Skill data", game=1)]
 
     job = BatchJob("items", BuilderCommand(Source, Source.build))
-    monkeypatch.setattr("PyPoE.export.jobs.release_jobs", lambda game: (job,))
+    monkeypatch.setattr("PyPoE.export.jobs.release_jobs", lambda _game: (job,))
     folder = tmp_path / "drafts"
     result = exporter_cli(
         "batch", "export", "--game", "1", "--data-dir", tmp_path, "--output-dir", folder

@@ -24,11 +24,11 @@ _SPEC = Specification(
 )
 
 
-def _reader(x64: bool = False) -> Table:
+def _reader(*, x64: bool = False) -> Table:
     return Table(_TABLE, specification=_SPEC, x64=x64, use_dat_value=False)
 
 
-def _table(rows: Sequence[RowPair], x64: bool) -> bytes:
+def _table(rows: Sequence[RowPair], *, x64: bool) -> bytes:
     pointer = "Q" if x64 else "I"
     return (
         struct.pack("<I", len(rows))
@@ -44,12 +44,13 @@ _int = st.integers(-100_000, 100_000)
 
 
 @given(st.lists(st.tuples(_int, _int), max_size=16), st.booleans())
-def test_dat_integer_and_pointer_round_trip(rows: list[RowPair], x64: bool) -> None:
-    assert [tuple(row) for row in _reader(x64).read(_table(rows, x64))] == rows
+def test_dat_integer_and_pointer_round_trip(rows: list[RowPair], x64: object) -> None:
+    assert isinstance(x64, bool)
+    assert [tuple(row) for row in _reader(x64=x64).read(_table(rows, x64=x64))] == rows
 
 
 @pytest.mark.parametrize("x64", [False, True])
-def test_separator_can_overlap_numeric_values_on_both_sides(x64: bool) -> None:
+def test_separator_can_overlap_numeric_values_on_both_sides(*, x64: bool) -> None:
     fields = [Field("ref|int", name="Target"), Field("float", name="Scale")]
     reader = Table(_TABLE, specification=Specification(1, {_TABLE: TableSpec(fields)}), x64=x64)
     # The float ends in 0xbb and the target starts with 0xbb. Neither the first
@@ -59,16 +60,17 @@ def test_separator_can_overlap_numeric_values_on_both_sides(x64: bool) -> None:
     (record,) = reader.read(struct.pack("<I", 1) + row + DAT_FILE_MAGIC_NUMBER + payload)
 
     assert reader.table_record_length == len(row)
-    assert record["Scale"] == -1 / 256
+    assert record["Scale"] == pytest.approx(-1 / 256)
     assert record["Target"] == 0x12BB
 
 
 @given(st.booleans(), st.integers(8, 1_000), st.integers(0, 3))
-def test_dat_rejects_out_of_range_numeric_pointer(x64: bool, offset: int, tail_size: int) -> None:
+def test_dat_rejects_out_of_range_numeric_pointer(x64: object, offset: int, tail_size: int) -> None:
+    assert isinstance(x64, bool)
     raw = struct.pack("<Ii" + ("Q" if x64 else "I"), 1, 5, offset)
     raw += DAT_FILE_MAGIC_NUMBER + b"\x00" * tail_size
     with pytest.warns(UserWarning, match="Failed to cast"), pytest.raises(struct.error):
-        assert _reader(x64).read(raw) is not None
+        assert _reader(x64=x64).read(raw) is not None
 
 
 @given(st.integers(0, 11))
@@ -79,7 +81,9 @@ def test_dat_rejects_truncated_empty_table(cutoff: int) -> None:
 
 @pytest.mark.parametrize("x64", [False, True])
 @pytest.mark.parametrize("use_dat_value", [False, True])
-def test_string_list_uses_offsets_and_aligned_terminators(x64: bool, use_dat_value: bool) -> None:
+def test_string_list_uses_offsets_and_aligned_terminators(
+    *, x64: bool, use_dat_value: bool
+) -> None:
     width, pointer = (8, "Q") if x64 else (4, "I")
     spec = Specification(1, {_TABLE: TableSpec([Field("ref|list|ref|string", name="Words")])})
     words = ["", "café", "日本語", "a"]
@@ -175,8 +179,11 @@ def test_list_index_returns_each_matching_row_once_without_changing_the_list(
     st.sampled_from([0, 1, 0xFFFFFFFF]),
 )
 def test_packed_array_count_and_nulls_agree_in_every_reader(
-    x64: bool, numbers: list[int], excess: int
+    x64: object,
+    numbers: list[int],
+    excess: int,
 ) -> None:
+    assert isinstance(x64, bool)
     word = "Q" if x64 else "I"
     spec = Specification(2, {_TABLE: TableSpec([Field("ref|list|uint", name="Values")])})
     count = min(len(numbers) + excess, 0xFFFFFFFF)

@@ -6,6 +6,7 @@ from collections.abc import Collection
 from contextlib import ExitStack
 from io import BytesIO
 from pathlib import Path
+from typing import ClassVar
 from unittest.mock import Mock
 
 import pytest
@@ -22,7 +23,7 @@ from tests.conftest import write_bytes, write_text
 
 
 class _CallArgs:
-    kwargs: dict[str, object] = {}
+    kwargs: ClassVar[dict[str, object]] = {}
 
 
 class _Call:
@@ -37,7 +38,8 @@ class _Call:
 
     def assert_not_called(self) -> None: ...
     def assert_called_once(self) -> None: ...
-    def assert_called_once_with(self, *args: object, **kwargs: object) -> None:
+    @staticmethod
+    def assert_called_once_with(*args: object, **kwargs: object) -> None:
         del args, kwargs
 
 
@@ -69,8 +71,14 @@ class _ApiMock(Mock):
     list_limit: int
 
     @override
-    def reset_mock(self, visited: dict[int, int] | None = None) -> None:
-        super().reset_mock(visited)
+    def reset_mock(
+        self,
+        visited: dict[int, int] | None = None,
+        *,
+        return_value: bool = False,
+        side_effect: bool = False,
+    ) -> None:
+        super().reset_mock(visited, return_value=return_value, side_effect=side_effect)
 
 
 def test_only_publish_accepts_approved_writes() -> None:
@@ -106,23 +114,25 @@ def publish_files(
         sha256 = row.get("sha256")
         sha1 = row.get("sha1")
         if (
-            row.get("status") == "missing"
-            and isinstance(file_name, str)
-            and isinstance(sha256, str)
-            and isinstance(sha1, str)
-            and (names is None or file_name in names)
+            row.get("status") != "missing"
+            or not isinstance(file_name, str)
+            or not isinstance(sha256, str)
+            or not isinstance(sha1, str)
         ):
-            upload = Upload(file_name, sha256, sha1)
-            changes.append(
-                Change(
-                    "artwork",
-                    Snapshot("File:" + upload.name, 0, 0, "", "", 6),
-                    "",
-                    uploads=(upload,),
-                )
+            continue
+        if names is not None and file_name not in names:
+            continue
+        upload = Upload(file_name, sha256, sha1)
+        changes.append(
+            Change(
+                "artwork",
+                Snapshot("File:" + upload.name, 0, 0, "", "", 6),
+                "",
+                uploads=(upload,),
             )
+        )
     with TemporaryDirectory() as root:
-        with ReleaseLog(Path(root), DEFAULT_BUILD.value, False) as preview:
+        with ReleaseLog(Path(root), DEFAULT_BUILD.value, publish=False) as preview:
             preview.metadata.update(
                 data_dir="client",
                 cache_file="cache",
@@ -133,10 +143,12 @@ def publish_files(
             )
             for change in changes:
                 assert preview.propose(change)
-            assert preview.finish(True) == 0
+            assert preview.finish(completed=True) == 0
         review = Review.read(preview.directory)
         approval = approve(review, review.changes)
-        with ReleaseLog(Path(root), DEFAULT_BUILD.value, True, approval=approval.digest) as log:
+        with ReleaseLog(
+            Path(root), DEFAULT_BUILD.value, publish=True, approval=approval.digest
+        ) as log:
             writer = ReleaseWriter(
                 api, log, lambda: ("user", "password"), approval=approval, batch_size=batch_size
             )
@@ -162,7 +174,9 @@ def _zero_digest(*_: object) -> str:
 
 
 @pytest.fixture
-def plan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def plan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[_ApiMock, Path, dict[str, dict[str, object]]]:
     fs = _FsMock()
     buf = BytesIO()
     Image.new("RGBA", (3, 5), "red").save(buf, format="DDS")
@@ -206,11 +220,7 @@ def plan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         assert isinstance(item, dict)
         name = item.get("name")
         assert isinstance(name, str)
-        row: dict[str, object] = {}
-        for key, value in item.items():
-            if isinstance(key, str):
-                row[key] = value
-        rows[name] = row
+        rows[name] = {key: value for key, value in item.items() if isinstance(key, str)}
     return api, folder, rows
 
 
@@ -408,7 +418,7 @@ def test_shared_filename_groups_references_and_uploads_once(
 
     monkeypatch.setattr(assets, "article_art", fake_article_art)
     rows, _ = assets._stage(
-        tmp_path, api, Mock(), [], [("Key one", "a"), ("Key two", "b")], [], True
+        tmp_path, api, Mock(), [], [("Key one", "a"), ("Key two", "b")], [], check_existing=True
     )
     [row] = rows
     assert row["owners"] == ["Key one", "Key two"]
@@ -493,7 +503,7 @@ def test_compare_pixel_values_instead_of_png_encoding(
     monkeypatch.setattr(assets, "_render", render)
     mapping = tmp_path / "map.json"
     write_text(mapping, '{"Rune.png":"Art/Rune.dds"}')
-    rows, _ = assets._stage(tmp_path, api, Mock(), [], [], [mapping], True)
+    rows, _ = assets._stage(tmp_path, api, Mock(), [], [], [mapping], check_existing=True)
     assert rows[0]["status"] == expected
     assert rows[0]["remote_sha1"] != rows[0]["sha1"]
 
@@ -556,7 +566,16 @@ def test_bulk_pixels_use_the_index_and_defer_uncached_originals(
     mapping = tmp_path / "map.json"
     write_text(mapping, '{"Bow.png":"Art/Bow.dds","Club.png":"Art/Club.dds"}')
     rows, _ = assets._stage(
-        tmp_path, api, Mock(), [], [], [mapping], True, links=set(), previous=checks, image_index={}
+        tmp_path,
+        api,
+        Mock(),
+        [],
+        [],
+        [mapping],
+        check_existing=True,
+        links=set(),
+        previous=checks,
+        image_index={},
     )
     assert checks.deferred == 2
     assert checks.requests == 0

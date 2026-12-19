@@ -68,7 +68,7 @@ from ._checks import expect_result
     ],
 )
 def test_owned_groups_reconcile_optional_rows_and_retain_manual_text(
-    topic: str, namespace, template, identity, old: str, new: str, manual
+    topic: str, namespace: int, template: str, identity: str, old: str, new: str, manual: str
 ) -> None:
     prefix = "Lead\n{{" + template + "|" + identity + "|"
     suffix = "|" + manual + "|release_version=Early|custom2={{Link|a|b}}}}\n{{Todo|review}}\n"
@@ -121,7 +121,7 @@ def test_discovery_uses_game_ids_and_refuses_alias_collisions() -> None:
 @pytest.mark.parametrize("modern", [True, False])
 @pytest.mark.parametrize("reverse", [True, False])
 def test_unique_id_match_wins_over_same_title_with_different_metadata(
-    modern: bool, reverse: bool
+    *, modern: bool, reverse: bool
 ) -> None:
     a = Draft("gems", "Herald", "", ItemKey("Metadata/Gem", "Effect", "A"))
     b = replace(a, key=ItemKey("Metadata/Granted", "GrantedEffect", "B"))
@@ -183,7 +183,7 @@ def test_bundled_unique_inventory_is_comparison_only(tmp_path: Path) -> None:
         "metadata_id=Metadata/Bow|class_id=Bow|rarity_id=unique",
     ],
 )
-def test_item_creation_requires_the_declared_game_identity_and_class(properties) -> None:
+def test_item_creation_requires_the_declared_game_identity_and_class(properties: str) -> None:
     page = Draft("items", "Bow", "{{Item|" + properties + "}}", ItemKey("Metadata/Bow"))
     with pytest.raises(ValueError, match="identity"):
         expect_result(merge(page, Snapshot("Bow", 0, 0, "", "now")))
@@ -286,7 +286,7 @@ def test_liquid_emotion_merge_only_extends_an_exact_intro() -> None:
     ],
 )
 def test_liquid_emotion_refresh_without_history_requires_identical_roll_context(
-    old: str, refresh
+    *, old: str, refresh: bool
 ) -> None:
     prefix = (
         "{{Item|metadata_id=Metadata/Items/Currency/DistilledEmotion1|class_id=StackableCurrency"
@@ -306,7 +306,7 @@ def test_passive_without_stats_cannot_erase_an_editor_description() -> None:
         expect_result(merge(source, base))
 
 
-def _item(fields):
+def _item(fields: str) -> str:
     return "{{Item|metadata_id=Metadata/Items/Fixture|class_id=Bow|" + fields + "}}"
 
 
@@ -341,7 +341,7 @@ def test_release_guard_covers_numeric_fields_without_touching_editor_values() ->
         "energy_shield_min=-1|energy_shield_max=-1",
     ],
 )
-def test_invalid_item_ranges_are_not_proposed_even_on_creation(after) -> None:
+def test_invalid_item_ranges_are_not_proposed_even_on_creation(after: str) -> None:
     source = Draft("items", "Test", _item(after))
     with pytest.raises(ValueError, match=r"range|negative|fractional"):
         expect_result(merge(source, Snapshot("Test", 0, 0, "", "now")))
@@ -378,11 +378,11 @@ def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(
         )
 
     # A previous matching page may not stand in for changed source evidence.
-    baseline = Baseline(tmp_path, "1.0", True)
+    baseline = Baseline(tmp_path, "1.0", publish=True)
     baseline.confirm(new, replace(old, text=new.text))
     baseline.commit()
     baseline.close()
-    baseline = Baseline(tmp_path, "1.1", False)
+    baseline = Baseline(tmp_path, "1.1", publish=False)
     try:
         record = baseline.records[new.identity]
         assert record.current(new, old)
@@ -403,7 +403,7 @@ def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(
     ],
 )
 def test_alternate_stat_ranges_are_replaced_as_one_pair_or_held(bad: str) -> None:
-    def template(pair):
+    def template(pair: str) -> str:
         return "{{Passive skill|id=Node|" + pair + "}}"
 
     current = template("random_stats_min=2|random_stats_max=3")
@@ -434,7 +434,7 @@ def test_missing_area_fields_do_not_count_as_current_or_authorize_a_clear(key: s
 
 
 @pytest.mark.parametrize("subtype", ["TowerShield", "CrestShield", "Targe"])
-def test_poe2_shield_subtypes_keep_wiki_class_and_require_identity(subtype) -> None:
+def test_poe2_shield_subtypes_keep_wiki_class_and_require_identity(subtype: str) -> None:
     old = "{{Item|metadata_id=Metadata/Shield|class_id=Shield|block=20}}"
     page = Snapshot("Shield", 1, 2, old, "now")
     source = Draft(
@@ -670,7 +670,7 @@ def test_retired_item_rejects_wrong_name_and_weak_historical_evidence() -> None:
     )
     assert check_retired_item(source, matching, "1.0.0.5.2") is not None
 
-    def page(*fields, history="", template="{{Historical content}}"):
+    def page(*fields: str, history: str = "", template: str = "{{Historical content}}") -> Snapshot:
         body = "|".join(fields)
         return Snapshot(
             "Bow",
@@ -789,7 +789,7 @@ def test_retired_item_rejects_wrong_name_and_weak_historical_evidence() -> None:
     ],
 )
 def test_removal_note_ignores_markup_comments_templates_and_unrelated_removals(
-    line, name: str, accepted
+    line: str, name: str, *, accepted: bool
 ) -> None:
     text = (
         "{{Item|metadata_id=Metadata/Items/Test|class_id=Ring|name="
@@ -821,6 +821,6 @@ def test_malformed_historical_page_is_reviewed_instead_of_stopping_compare(tmp_p
         "now",
     )
     assert check_retired_item(source, page, "1.0.0.5.2") is None
-    with ReleaseLog(tmp_path, "1.0.0.5.2", False) as log:
-        assert _compare(Match(source, page), log, False, None, ()) is None
+    with ReleaseLog(tmp_path, "1.0.0.5.2", publish=False) as log:
+        assert _compare(Match(source, page), log, create=False, selection=None, fields=()) is None
         assert log.counts["items"]["review"] == 1

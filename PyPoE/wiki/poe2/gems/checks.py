@@ -5,10 +5,10 @@ import re
 from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from itertools import starmap, takewhile
-from typing import Protocol, TypeGuard
+from typing import Protocol, TypeGuard, cast
 
 from PyPoE.export.context import DataContext, use_data_context
-from PyPoE.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
+from PyPoE.game.formats.dat import DatRecord, IndexKey, IndexMap, IndexResult, RelationalReader
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.gems.comparison import SECTION_TEXT, normalized_field
@@ -18,6 +18,9 @@ from PyPoE.wiki.poe2.parser import process_keywords
 from PyPoE.wiki.poe2.skill_stats import Row, SkillLevels, hidden_stat_set
 from PyPoE.wiki.poe2.skills import SectionEvidence
 from PyPoE.wiki.skill_progression import StatValues
+
+_MAX_PROJECTED_LEVEL = 20
+_FULL_TRIGGER_CHANCE = 100
 
 
 class _CheckSource(Protocol):
@@ -47,7 +50,12 @@ def _canonical(value: str, key: str) -> object:
 
 
 def missing_fields(data: Mapping[str, object], arguments: Mapping[str, str]) -> list[str]:
-    """Check the actual wikitext survived formatting, including delimiters and wiki links."""
+    """
+    Check the actual wikitext survived formatting, including delimiters and wiki links.
+
+    Returns:
+        The computed value.
+    """
     expected = {
         key: _canonical(str(value), key) for key, value in data.items() if value is not None
     }
@@ -88,9 +96,7 @@ def _raw_list(row: Row, key: str) -> list[object]:
     value = _get(row, key)
     if not isinstance(value, list):
         return []
-    result: list[object] = []
-    result.extend(value)
-    return result
+    return list(cast("list[object]", value))
 
 
 def _number(row: Row, key: str, default: float = 0) -> int | float:
@@ -108,7 +114,7 @@ def _numbers(row: Row, key: str) -> list[int | float | None]:
     if not isinstance(value, list):
         return []
     result: list[int | float | None] = []
-    for item in value:
+    for item in cast("list[object]", value):
         if isinstance(item, (int, float)):
             result.append(item)
         elif item is None:
@@ -124,9 +130,13 @@ def _records(row: Row, key: str) -> list[Row]:
     if isinstance(value, DatRecord) or _is_mapping(value):
         return [value]
     if isinstance(value, IndexResult):
-        return list(value)
+        return list(cast("list[Row]", value))
     if isinstance(value, list):
-        return [item for item in value if isinstance(item, DatRecord) or _is_mapping(item)]
+        return [
+            item
+            for item in cast("list[object]", value)
+            if isinstance(item, DatRecord) or _is_mapping(item)
+        ]
     return []
 
 
@@ -205,7 +215,12 @@ def check_progression(
     support: bool,
     fixed_level: int | None = None,
 ) -> list[dict[str, object]]:
-    """Check the compact projection against the keyed DAT axes, not another export."""
+    """
+    Check the compact projection against the keyed DAT axes, not another export.
+
+    Returns:
+        The computed value.
+    """
     findings: list[dict[str, object]] = []
 
     table = gem_table_rows("gem_levels", args.get("gem_levels", ""))
@@ -230,7 +245,9 @@ def check_progression(
         _add_finding(
             findings, "error", "wrong_level_keys", expected=expected_keys, actual=sorted(levels)
         )
-    if gaps := sorted(level for level in primary.keys() - expected if level <= 20):
+    if gaps := sorted(
+        level for level in primary.keys() - expected if level <= _MAX_PROJECTED_LEVEL
+    ):
         _add_finding(findings, "review", "unprojected_primary_levels", levels=gaps)
     if not expected and not gaps:
         _add_finding(findings, "review", "no_primary_progression")
@@ -265,7 +282,7 @@ def check_progression(
     if extra := sorted(
         level
         for level in timing.keys() - primary.keys()
-        if fixed_level is None and not support and max(1, tier) <= level <= 20
+        if fixed_level is None and not support and max(1, tier) <= level <= _MAX_PROJECTED_LEVEL
     ):
         _add_finding(findings, "review", "effect_only_playable_rows", levels=extra)
 
@@ -278,7 +295,7 @@ def check_progression(
                 {"level": level, "expected": want, "actual": actual}
             )
 
-    mismatched_cost_shape = []
+    mismatched_cost_shape: list[int] = []
     cost_types_text = _comma_fields(static_value("cost_types") or "")
     expected_types = list(cost_types)
     if cost_types_text != expected_types:
@@ -363,7 +380,12 @@ def check_stats(
     *,
     fixed_level: int | None = None,
 ) -> list[dict[str, object]]:
-    """Check both directions, including omitted stats and level-zero (static) values."""
+    """
+    Check both directions, including omitted stats and level-zero (static) values.
+
+    Returns:
+        The computed value.
+    """
     findings: list[dict[str, object]] = []
 
     def read(table: str) -> dict[int, dict[str, str]]:
@@ -469,7 +491,12 @@ def check_stats(
 
 
 def internal_reason(variant: Row) -> str | None:
-    """Keep placeholders inspectable without proposing them as public wiki pages."""
+    """
+    Keep placeholders inspectable without proposing them as public wiki pages.
+
+    Returns:
+        The computed value.
+    """
     granted = _record_like(variant, "GrantedEffect")
     if granted is None:
         return None
@@ -490,7 +517,12 @@ def internal_reason(variant: Row) -> str | None:
 
 
 def check_description(arguments: Mapping[str, str], description: str) -> list[dict[str, object]]:
-    """Some gems describe their entire effect through translated stat lines."""
+    """
+    Some gems describe their entire effect through translated stat lines.
+
+    Returns:
+        The computed value.
+    """
     actual = arguments.get("gem_description", "").strip().replace("{{!}}", "|")
     expected = process_keywords(description or "").strip()
     if expected != actual:
@@ -510,12 +542,17 @@ def check_description(arguments: Mapping[str, str], description: str) -> list[di
 
 
 def _control_only(owner: Row, rows: Sequence[Row], *, primary: bool) -> bool:
-    """Untranslated trigger, targeting and movement controls do not make a tooltip."""
+    """
+    Untranslated trigger, targeting and movement controls do not make a tooltip.
+
+    Returns:
+        The computed value.
+    """
     if not rows or any(_get(row, "FloatStats") or _get(row, "AdditionalStats") for row in rows):
         return False
     for stat in _raw_list(owner, "ImplicitStats"):
         # A new public flag without a translation still needs an editor.
-        if stat is None or not isinstance(stat, (DatRecord, Mapping)):
+        if stat is None or not (isinstance(stat, DatRecord) or _is_mapping(stat)):
             return False
         if _get(stat, "IsPublic") and game_id(stat) not in {
             "disable_all_skill_indicators",
@@ -535,14 +572,17 @@ def _control_only(owner: Row, rows: Sequence[Row], *, primary: bool) -> bool:
     for stat, amount in zip(
         _raw_list(owner, "ConstantStats"), _raw_list(owner, "ConstantStatsValues"), strict=True
     ):
-        if stat is None or not isinstance(stat, (DatRecord, Mapping)):
+        if stat is None or not (isinstance(stat, DatRecord) or _is_mapping(stat)):
             return False
         key = game_id(stat)
         # The primary spear's reach is stored and independently checked in
         # gem_stats. It is not a second damage/radius line for the explosion.
         if primary and key == "main_hand_weapon_range_+" and not _get(stat, "IsPublic"):
             continue
-        if key == "support_%_chance_to_trigger_forward_sword_on_attack_hit" and amount == 100:
+        if (
+            key == "support_%_chance_to_trigger_forward_sword_on_attack_hit"
+            and amount == _FULL_TRIGGER_CHANCE
+        ):
             continue
         if key not in controls:
             return False
@@ -553,21 +593,30 @@ def _level_rows(value: object) -> Sequence[Row]:
     if isinstance(value, DatRecord) or _is_mapping(value):
         return [value]
     if isinstance(value, IndexResult):
-        return list(value)
+        return list(cast("list[Row]", value))
     if isinstance(value, list):
-        return [item for item in value if isinstance(item, DatRecord) or _is_mapping(item)]
+        return [
+            item
+            for item in cast("list[object]", value)
+            if isinstance(item, DatRecord) or _is_mapping(item)
+        ]
     return []
 
 
 def _section_findings(
     arguments: Mapping[str, str],
     owners: Mapping[str, Row],
-    levels: Mapping[object, object],
+    levels: Mapping[IndexKey, IndexResult],
     source_text: Mapping[str, str],
     *,
     primary: Row | None,
 ) -> Iterator[dict[str, object]]:
-    """Check the final wikitext against each stat set before grouping and display order."""
+    """
+    Check the final wikitext against each stat set before grouping and display order.
+
+    Yields:
+        The computed values.
+    """
 
     def body(value: str) -> str:
         return "\n".join(line.strip() for line in value.replace("<br>", "\n").splitlines()).strip()
@@ -600,14 +649,16 @@ def _section_findings(
         # Unnamed effects can be joined in one block. Display order can also
         # coalesce identical summons. Match whole lines, never partial numbers.
         blocks = [f"\n{text}\n" for _, text in sections]
-        unexplained = []
+        unexplained: list[str] = []
         for key, owner in owners.items():
             if key in source_text:
                 translated = body(source_text[key])
                 if translated and any(f"\n{translated}\n" in block for block in blocks):
                     continue
                 if not translated and _control_only(
-                    owner, _level_rows(levels.get(owner, ())), primary=owner == primary
+                    owner,
+                    _level_rows(levels.get(cast("IndexKey", owner))),
+                    primary=owner == primary,
                 ):
                     continue
             unexplained.append(key)
@@ -760,7 +811,7 @@ def variant_findings(
             # Missing CSD text for a private flag does not imply a missing
             # tooltip. Require positive evidence before excluding a stat.
             index = source.index_for("Stats.dat64", "Id")
-            unresolved = []
+            unresolved: list[str] = []
             for key in sorted(evidence.untranslated):
                 rows = index.get(key, ())
                 if len(rows) != 1 or rows[0]["IsPublic"] is not False:

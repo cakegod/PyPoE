@@ -4,22 +4,37 @@ import bz2
 import gzip
 import json
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import closing
 from dataclasses import asdict
 from pathlib import Path
+from typing import Protocol, cast
 from urllib.parse import urlsplit
 
-from defusedxml import ElementTree as ET
+from defusedxml import ElementTree
 
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import API_URL, Snapshot
 
 
+class _Element(Protocol):
+    tag: str
+    text: str | None
+    attrib: Mapping[str, str]
+
+    def findtext(self, path: str, default: str = ...) -> str: ...
+    def findall(self, path: str) -> list["_Element"]: ...
+    def find(self, path: str) -> "_Element | None": ...
+    def clear(self) -> None: ...
+
+
 def _pages(path: Path) -> Iterator[Snapshot]:
     opener = {".gz": gzip.open, ".bz2": bz2.open}.get(path.suffix, open)
     with opener(path, "rb") as stream:
-        events = ET.iterparse(stream, events=("start", "end"), forbid_dtd=True)
+        events = cast(
+            "Iterator[tuple[str, _Element]]",
+            ElementTree.iterparse(stream, events=("start", "end"), forbid_dtd=True),
+        )
         _, root = next(events)
         verified = False
         for event, element in events:
@@ -56,7 +71,15 @@ def _pages(path: Path) -> Iterator[Snapshot]:
 
 
 def seed_dump(path: Path, cache: Path) -> int:
-    """Keep dump text out of audit and publish reads, even after a preview."""
+    """
+    Keep dump text out of audit and publish reads, even after a preview.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
     cache.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(cache)) as db, db:
         cursor = db.execute(
@@ -81,7 +104,7 @@ def seed_dump(path: Path, cache: Path) -> int:
                 cursor.close()
                 count += 1
                 report_progress("Reading wiki dump", count, unit="pages")
-        except (ET.ParseError, EOFError, OSError) as exc:
+        except (ElementTree.ParseError, EOFError, OSError) as exc:
             msg = f"Cannot read wiki XML dump: {exc}"
             raise ValueError(msg) from exc
         if not count:

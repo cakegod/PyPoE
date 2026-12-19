@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import os
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, ClassVar, final
 
 from textual import events, work
 from textual.screen import ModalScreen
@@ -14,7 +14,7 @@ from typing_extensions import override
 
 from PyPoE.support.bot_login import BotLogin
 from PyPoE.tui.calls import focus_widget, require_scheduled, stop_event
-from PyPoE.tui.chrome import HeaderLine, navigation_label
+from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label
 from PyPoE.tui.controls import Confirm, Matches, command_option
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.readout import plain_text
@@ -23,6 +23,7 @@ from PyPoE.wiki.sites import POE2
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult
+    from textual.binding import BindingType
 
     from PyPoE.tui.shell import Shell
     from PyPoE.wiki.sites import Site
@@ -47,7 +48,7 @@ class ReaderSetup(ModalScreen[bool]):
         def app(self) -> Shell: ...
 
     AUTO_FOCUS = "#actions"
-    BINDINGS = [("escape", "back", "Cancel"), ("f1", "help", "Help")]
+    BINDINGS: ClassVar[list[BindingType]] = [("escape", "back", "Cancel"), ("f1", "help", "Help")]
     ACCOUNT_KEYS = "↑↓ Move  Esc Back  F1 Help  Ctrl+Q Quit"
     SHORTCUTS = "↑↓ Move  Tab Next  Esc Cancel  F1 Help  Ctrl+Q Quit"
     DEFAULT_CSS = """
@@ -227,7 +228,7 @@ class ReaderSetup(ModalScreen[bool]):
         self.keys.update(self.SHORTCUTS if self.password.display else self.ACCOUNT_KEYS)
         self.update_keys()
 
-    def remember_label(self):
+    def remember_label(self) -> NavigationLabel:
         return navigation_label(
             "on" if self.remember else "off",
             "Remember login in OS keyring",
@@ -255,7 +256,7 @@ class ReaderSetup(ModalScreen[bool]):
         if self.busy or not self.actions.accepts(event):
             return
         if event.option_id == "session":
-            self.submit(False, save=self.remember)
+            self.submit(focus_password=False, save=self.remember)
         elif event.option_id in {"BOT", "READ"}:
             role = event.option_id
             user = os.getenv(f"{self.site.env}_{role}_USER")
@@ -339,7 +340,7 @@ class ReaderSetup(ModalScreen[bool]):
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         stop_event(event)
-        self.submit(event.input is self.user, save=self.remember)
+        self.submit(focus_password=event.input is self.user, save=self.remember)
 
     def action_reuse(self) -> None:
         if not self.busy and not self.app.session.offline:
@@ -364,7 +365,7 @@ class ReaderSetup(ModalScreen[bool]):
             self.writing = self.busy = False
             self.restore_keys()
 
-    def submit(self, focus_password: bool, *, save: bool) -> None:
+    def submit(self, *, focus_password: bool, save: bool) -> None:
         if self.busy or self.app.session.offline:
             return
         user = self.user.value.strip()

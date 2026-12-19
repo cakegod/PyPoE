@@ -19,6 +19,8 @@ from PyPoE.tui.calls import gather_tasks, require_scheduled
 from PyPoE.tui.session import PublisherLogin, ReaderLogin
 from PyPoE.tui.wiki_channel import WikiChannel
 
+_PACKAGE_ROOT = Path(__file__).resolve().parents[2]
+
 progress_listener: ContextVar[Callable[[Progress], None] | None] = ContextVar(
     "progress_listener", default=None
 )
@@ -41,8 +43,15 @@ _RUNTIME_PATHS = (
 )
 
 
+_READ_CHUNK = 4096
+
+
 def plain_text(text: str) -> str:
-    """Escape nonprinting code points without changing accents or JSON string values."""
+    """Escape nonprinting code points without changing accents or JSON string values.
+
+    Returns:
+        The computed value.
+    """
     if type(text) is str:
         if text.isprintable():
             return text
@@ -74,7 +83,11 @@ async def _drain(stream: asyncio.StreamReader | None, limit: int = LIMIT) -> byt
 
 
 async def _diagnostics(stream: asyncio.StreamReader | None, limit: int, tag: str) -> bytes:
-    """Strip only this run's frames, even after diagnostic capture fills up."""
+    """Strip only this run's frames, even after diagnostic capture fills up.
+
+    Returns:
+        The computed value.
+    """
     listener = progress_listener.get()
     if not listener or stream is None:
         return await _drain(stream, limit)
@@ -93,11 +106,11 @@ async def _diagnostics(stream: asyncio.StreamReader | None, limit: int, tag: str
             end = pending.find(b"\n")
             if (
                 end < 0
-                and len(pending) < 4096
+                and len(pending) < _READ_CHUNK
                 and (pending.startswith(marker) or marker.startswith(pending))
             ):
                 break
-            if 0 < end < 4096 and pending.startswith(marker):
+            if 0 < end < _READ_CHUNK and pending.startswith(marker):
                 try:
                     event = Progress(**json.loads(pending[len(marker) : end]))
                     if (
@@ -141,7 +154,14 @@ def stop_progress(task: asyncio.Task[object]) -> None:
 async def run_cli(
     argv: tuple[str, ...], *, durable: bool = False, reader: ReaderLogin | None = None
 ) -> Result:
-    """Use the interpreter and package that started the app, not PATH or the user's cwd."""
+    """Use the interpreter and package that started the app, not PATH or the user's cwd.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input.
+    """
     environment = _RUNTIME_PATHS
     if (
         (
@@ -152,23 +172,29 @@ async def run_cli(
         and not {"--offline", "--wiki-snapshot"}.intersection(argv)
     ):
         if reader is not None:
-            return await _run(argv, durable, environment, channel=WikiChannel(reader))
+            return await _run(
+                argv, durable=durable, environment=environment, channel=WikiChannel(reader)
+            )
         msg = "Select a verified account under Settings → Wiki account."
         raise ValueError(msg)
-    return await _run(argv, durable, environment)
+    return await _run(argv, durable=durable, environment=environment)
 
 
 async def run_publication(request: ReleasePublication, publisher: PublisherLogin) -> Result:
-    """Only the confirmed release CLI can request reviewed edits."""
+    """Only the confirmed release CLI can request reviewed edits.
+
+    Returns:
+        The computed value.
+    """
     channel = await asyncio.to_thread(WikiChannel.reviewed, publisher.reader, request)
-    return await _run(request.argv, True, _RUNTIME_PATHS, channel=channel)
+    return await _run(request.argv, durable=True, environment=_RUNTIME_PATHS, channel=channel)
 
 
 async def _run(
     argv: tuple[str, ...],
+    *,
     durable: bool,
     environment: tuple[str, ...],
-    *,
     channel: WikiChannel | None = None,
 ) -> Result:
     env = {key: os.environ[key] for key in environment if key in os.environ}
@@ -188,7 +214,7 @@ async def _run(
     if channel is not None:
         process, service = await channel.spawn(
             *command,
-            cwd=Path(__file__).resolve().parents[2],
+            cwd=_PACKAGE_ROOT,
             env=env,
             stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
@@ -197,7 +223,7 @@ async def _run(
     else:
         process = await asyncio.create_subprocess_exec(
             *command,
-            cwd=Path(__file__).resolve().parents[2],
+            cwd=_PACKAGE_ROOT,
             env=env,
             stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,

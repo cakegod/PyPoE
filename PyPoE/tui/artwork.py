@@ -6,7 +6,7 @@ import asyncio
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, TypeGuard, final
+from typing import TYPE_CHECKING, ClassVar, TypeGuard, final
 
 import msgspec
 from textual.containers import VerticalScroll
@@ -31,11 +31,15 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
     from textual.app import ComposeResult
+    from textual.binding import BindingType
     from textual.widget import Widget
     from textual.widgets.option_list import Option
 
     from PyPoE.tui.shell import Shell
     from PyPoE.wiki.sites import Site
+
+
+_MAX_LISTED_ARTICLES = 5
 
 
 def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
@@ -72,7 +76,7 @@ class Artwork(AppearanceScreen[None]):
     status: StatusLine
     hint: RowActions
     keys: KeyBar
-    BINDINGS = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         ("escape", "back", "Back"),
     ]
     DEFAULT_CSS = """
@@ -133,8 +137,12 @@ class Artwork(AppearanceScreen[None]):
                 yield self.policy
                 yield Static(
                     plain_text(
-                        "\n".join(articles[:5])
-                        + (f"\nand {len(articles) - 5:,} more" if len(articles) > 5 else "")
+                        "\n".join(articles[:_MAX_LISTED_ARTICLES])
+                        + (
+                            f"\nand {len(articles) - _MAX_LISTED_ARTICLES:,} more"
+                            if len(articles) > _MAX_LISTED_ARTICLES
+                            else ""
+                        )
                     ),
                     markup=False,
                 )

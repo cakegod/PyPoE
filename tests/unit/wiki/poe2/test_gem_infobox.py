@@ -1,4 +1,5 @@
 from collections import UserDict
+from collections.abc import Callable
 
 import pytest
 
@@ -18,6 +19,10 @@ from PyPoE.wiki.poe2.items import ItemsParser
 from PyPoE.wiki.wikitext import find_template
 
 from ._checks import expect_result
+
+THREE = 3
+SUPPORT_LEVEL = 33
+HIGH_SUPPORT_LEVEL = 45
 
 
 def test_compact_fields_preserve_order_zero_missing_and_named_wikitext() -> None:
@@ -59,7 +64,9 @@ def test_support_tooltip_rules_share_fallbacks_and_prefer_exported_level() -> No
     assert (ATTRIBUTE_FLOOR, SUPPORT_ATTRIBUTE_BONUS) == (4, 5)
 
 
-def test_support_unlock_level_comes_from_uncut_gem_tier_rows(dat_tables) -> None:
+def test_support_unlock_level_comes_from_uncut_gem_tier_rows(
+    dat_tables: Callable[..., object],
+) -> None:
     tables = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
     tables.add(
         "UncutGemTiers.dat64",
@@ -87,8 +94,8 @@ def test_support_unlock_level_comes_from_uncut_gem_tier_rows(dat_tables) -> None
     parser = ItemsParser.__new__(ItemsParser)
     parser.rr = tables
     assert parser._support_item_level(1) is None
-    assert parser._support_item_level(3) == 33
-    assert parser._support_item_level(4) == 45
+    assert parser._support_item_level(3) == SUPPORT_LEVEL
+    assert parser._support_item_level(4) == HIGH_SUPPORT_LEVEL
     assert parser._support_item_level(2) is None
     assert parser._support_item_level("bad") is None
     del tables["UncutGemTiers.dat64"]
@@ -96,7 +103,7 @@ def test_support_unlock_level_comes_from_uncut_gem_tier_rows(dat_tables) -> None
 
 
 def test_gem_effect_emits_support_item_level_from_client_data(
-    dat_tables, monkeypatch: pytest.MonkeyPatch
+    dat_tables: Callable[..., object], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     tables = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
     tables.add(
@@ -115,7 +122,7 @@ def test_gem_effect_emits_support_item_level_from_client_data(
     parser = ItemsParser.__new__(ItemsParser)
     parser.rr = tables
     parser._parsed_args = None
-    monkeypatch.setattr(parser, "_skill", lambda **kwargs: None)
+    monkeypatch.setattr(parser, "_skill", lambda **_kwargs: None)
     skill_gem = Row(
         CraftingLevel=3,
         MinLevelReq=1,
@@ -133,8 +140,8 @@ def test_gem_effect_emits_support_item_level_from_client_data(
     }
     infobox = {"metadata_id": "Metadata/Items/Gems/SupportPrism"}
     assert parser._gem_effect(infobox, {"Name": "Support Prism"}, skill_gem, gem_type)
-    assert infobox["support_item_level"] == 33
-    assert infobox["gem_tier"] == 3
+    assert infobox["support_item_level"] == SUPPORT_LEVEL
+    assert infobox["gem_tier"] == THREE
 
 
 def test_compact_gem_rejects_nonconsecutive_presence_flags() -> None:
@@ -337,7 +344,7 @@ def test_legacy_grouped_stats_remain_readable() -> None:
     ],
 )
 @pytest.mark.parametrize("version", ["1", "3"])
-def test_invalid_flat_table(key: str, value, version) -> None:
+def test_invalid_flat_table(key: str, value: object, version: str) -> None:
     with pytest.raises(ValueError, match=key):
         expect_result(decode_gem({"gem_format": version, "gem_level_count": "1"} | {key: value}))
 

@@ -1,18 +1,48 @@
 """Merge generated template arguments without reserializing an editor's article."""
 
+from collections.abc import Mapping
 from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import Protocol, cast
 
 from mwparserfromhell import parse, parser
 from mwparserfromhell.nodes import Template
 from mwparserfromhell.nodes.extras import Parameter
 from mwparserfromhell.parser import tokens
+from mwparserfromhell.parser.builder import Builder
 from mwparserfromhell.wikicode import Wikicode
 
 # Presentation-only aliases that editors occasionally duplicate. MediaWiki
 # renders the last value, and an item edit collapses the stale copy.
 _REPEATABLE_PARAMS = {"Item": frozenset({"inventory_icon"})}
+_MIN_TEMPLATE_TOKENS = 3
+
+
+class _Tokenizer(Protocol):
+    def tokenize(self, text: str) -> list[Mapping[str, object]]: ...
+
+
+class _Builder(Protocol):
+    def build(self, tokenlist: list[Mapping[str, object]]) -> object: ...
+
+
+class _TemplateFilter(Protocol):
+    def filter_templates(self) -> list[Template]: ...
+
+
+class _CommentFilter(Protocol):
+    def filter_comments(self, *, recursive: bool = ...) -> list[object]: ...
+
+
+_USE_C = cast("bool", getattr(parser, "use_c", False))
+_CTOKENIZER = cast("type[_Tokenizer] | None", getattr(parser, "CTokenizer", None))
+_BUILDER = cast("type[_Builder]", Builder)
+_TEMPLATE_OPEN = cast("type[object]", tokens.TemplateOpen)
+_TEMPLATE_CLOSE = cast("type[object]", tokens.TemplateClose)
+_TEMPLATE_PARAM_SEPARATOR = cast("type[object]", tokens.TemplateParamSeparator)
+_TEMPLATE_PARAM_EQUALS = cast("type[object]", tokens.TemplateParamEquals)
+_TEXT = cast("type[object]", tokens.Text)
 
 
 @dataclass(slots=True)
@@ -26,14 +56,14 @@ class ArticleTemplate:
         code = parse(text)
         nodes = [
             node
-            for node in code.filter_templates()
+            for node in cast("_TemplateFilter", code).filter_templates()
             if node.name.matches((name, f"Template:{name}"))
         ]
         if len(nodes) != 1 or not any(node is nodes[0] for node in code.nodes):
             msg = f"Expected exactly one top-level {name} template"
             raise ValueError(msg)
         repeatable = _REPEATABLE_PARAMS.get(name, frozenset())
-        params = {}
+        params: dict[str, Parameter] = {}
         for param in nodes[0].params:
             key = str(param.name).strip()
             if not param.showkey or not key or (key in params and key not in repeatable):
@@ -44,7 +74,15 @@ class ArticleTemplate:
 
     @classmethod
     def generated(cls, text: str, name: str = "Item") -> "ArticleTemplate":
-        """An export owns exactly one infobox. Surrounding text belongs to the article."""
+        """
+        An export owns exactly one infobox. Surrounding text belongs to the article.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: If the input is invalid.
+        """
         block = cls.read(text, name)
         if str(block.template) != text.strip():
             msg = "Generated page is not a single infobox"
@@ -56,21 +94,31 @@ class ArticleTemplate:
         return {key: str(param.value).strip() for key, param in self.params.items()}
 
     def merge(self, source: "ArticleTemplate", owned: set[str], *, regroup: bool = False) -> str:
-        """Replace one complete group, including stale keys, in generated order."""
+        """
+        Replace one complete group, including stale keys, in generated order.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: If the input is invalid.
+        """
         before, after = self.fields, source.fields
         changed = {key for key in owned if before.get(key) != after.get(key)}
         if not changed:
             return str(self.code)
         for key in changed & self.params.keys():
             value = self.params[key].value
-            if not value.filter_comments():
+            if not cast("_CommentFilter", cast("object", value)).filter_comments():
                 continue
             # A commented-out parameter on the following line belongs to the
             # preceding value in the syntax tree. Leave the entire node intact
             # only if the generated value already matches exactly.
             if not regroup and after.get(key):
                 content = before[key]
-                for comment in reversed(value.filter_comments(recursive=False)):
+                for comment in reversed(
+                    cast("_CommentFilter", cast("object", value)).filter_comments(recursive=False)
+                ):
                     content = content.removesuffix(str(comment)).rstrip()
                 if content == after[key]:
                     changed.remove(key)
@@ -86,8 +134,8 @@ class ArticleTemplate:
                 param for key, param in source.params.items() if key in owned and key not in before
             ]
             return str(self.code)
-        group = [param for key, param in source.params.items() if key in owned]
-        kept = []
+        group: list[Parameter] = [param for key, param in source.params.items() if key in owned]
+        kept: list[Parameter] = []
         for key, param in self.params.items():
             if key not in owned:
                 kept.append(param)
@@ -109,69 +157,72 @@ def article_fields(text: str) -> dict[str, str]:
     return ArticleTemplate.read(text).fields
 
 
-def _named_fields(text: str, name: str, generated: bool) -> dict[str, str] | None:
+def _named_fields(text: str, name: str, *, generated: bool) -> dict[str, str] | None:
     """Project a leading infobox using the same tokenizer as the editable tree.
 
     Most parameters are one literal token. Build only structured values, leave
     article prose alone and fall back for any non-standard template or key.
+
+    Returns:
+        The computed value.
     """
-    if not parser.use_c or parser.CTokenizer is None or not text.startswith("{{" + name):
+    if not _USE_C or _CTOKENIZER is None or not text.startswith("{{" + name):
         return None
-    stream = parser.CTokenizer().tokenize(text)
-    if len(stream) < 3 or type(stream[0]) is not tokens.TemplateOpen:
+    stream = _CTOKENIZER().tokenize(text)
+    if len(stream) < _MIN_TEMPLATE_TOKENS or type(stream[0]) is not _TEMPLATE_OPEN:
         return None
-    values = {}
+    values: dict[str, str] = {}
     depth = 0
     key = ""
     start = end = 0
     for i, token in enumerate(stream):
         kind = type(token)
-        if kind is tokens.TemplateOpen:
+        if kind is _TEMPLATE_OPEN:
             # A second match even inside another template is ambiguous.
             if (
                 i + 2 >= len(stream)
-                or type(stream[i + 1]) is not tokens.Text
-                or type(stream[i + 2]) not in (tokens.TemplateParamSeparator, tokens.TemplateClose)
+                or type(stream[i + 1]) is not _TEXT
+                or type(stream[i + 2]) not in {_TEMPLATE_PARAM_SEPARATOR, _TEMPLATE_CLOSE}
             ):
                 return None
-            title = stream[i + 1]["text"].strip().replace("_", " ")
+            title = str(stream[i + 1]["text"]).strip().replace("_", " ")
             title = title[:1].upper() + title[1:]
-            if (title in (name, f"Template:{name}")) != (i == 0):
+            if (title in {name, f"Template:{name}"}) != (i == 0):
                 return None
             depth += 1
-        elif not end and kind in (tokens.TemplateParamSeparator, tokens.TemplateClose):
+        elif not end and kind in {_TEMPLATE_PARAM_SEPARATOR, _TEMPLATE_CLOSE}:
             if depth == 1:
                 if key:
                     value = stream[start:i]
-                    if len(value) == 1 and type(value[0]) is tokens.Text:
-                        values[key] = value[0]["text"].strip()
+                    if len(value) == 1 and type(value[0]) is _TEXT:
+                        values[key] = str(value[0]["text"]).strip()
                     else:
-                        values[key] = str(parser.Builder().build(value)).strip()
-                if kind is tokens.TemplateClose:
+                        values[key] = str(_BUILDER().build(value)).strip()
+                if kind is _TEMPLATE_CLOSE:
                     end = i + 1
                 else:
                     if (
                         i + 2 >= len(stream)
-                        or type(stream[i + 1]) is not tokens.Text
-                        or type(stream[i + 2]) is not tokens.TemplateParamEquals
+                        or type(stream[i + 1]) is not _TEXT
+                        or type(stream[i + 2]) is not _TEMPLATE_PARAM_EQUALS
                     ):
                         return None
-                    key = stream[i + 1]["text"].strip()
+                    key = str(stream[i + 1]["text"]).strip()
                     if not key or (key in values and key not in _REPEATABLE_PARAMS.get(name, ())):
                         return None
                     start = i + 3
-            if kind is tokens.TemplateClose:
+            if kind is _TEMPLATE_CLOSE:
                 depth -= 1
     if not end or (
-        generated and any(type(t) is not tokens.Text or t["text"].strip() for t in stream[end:])
+        generated and any(type(t) is not _TEXT or str(t["text"]).strip() for t in stream[end:])
     ):
         return None
     return values
 
 
 @lru_cache(maxsize=8192)
-def _comparison_fields(text: str, name: str, generated: bool) -> dict[str, str]:
-    if (values := _named_fields(text, name, generated)) is not None:
+def _comparison_fields(text: str, name: str, *, generated: bool) -> dict[str, str]:
+    if (values := _named_fields(text, name, generated=generated)) is not None:
         return values
     read = ArticleTemplate.generated if generated else ArticleTemplate.read
     return read(text, name).fields
@@ -186,8 +237,13 @@ prepared_drafts: ContextVar[dict[str, dict[str, str]] | None] = ContextVar(
 
 
 def comparison_fields(text: str, name: str = "Item", *, generated: bool = False) -> dict[str, str]:
-    """Share only exact-text read results. Editors always get a fresh tree."""
+    """
+    Share only exact-text read results. Editors always get a fresh tree.
+
+    Returns:
+        The computed value.
+    """
     items = prepared_drafts.get() if generated else prepared_items.get()
     if name == "Item" and items and text in items:
         return items[text].copy()
-    return _comparison_fields(text, name, generated).copy()
+    return _comparison_fields(text, name, generated=generated).copy()

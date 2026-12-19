@@ -107,7 +107,10 @@ def test_path_hash_normalizes_case_and_detects_directories() -> None:
 
 @pytest.mark.parametrize("local", [False, True])
 def test_decode_returns_only_requested_chunks_and_opens_local_spans_once(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, local: bool
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    local: bool,
 ) -> None:
     bundle = Bundle()
     blocks = [b"a" * 256, b"b" * 256, b"c" * 5]

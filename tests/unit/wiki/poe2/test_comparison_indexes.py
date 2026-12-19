@@ -18,7 +18,7 @@ from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
 
 
-def snapshot(tmp_path: Path):
+def snapshot(tmp_path: Path) -> tuple[Path, Snapshot]:
     path = tmp_path / "pages.jsonl.gz"
     page = Snapshot("Ring", 1, 2, "{{Item|name=Ring}}", "now")
     _write_bytes(path, gzip.compress((json.dumps(asdict(page)) + "\n").encode()))
@@ -69,9 +69,7 @@ def test_tampered_index_never_supplies_a_page_or_a_generated_field(
     assert prepared_items.get() is None
 
 
-def test_client_index_is_discarded_when_a_bundle_or_its_manifest_changes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_client_index_is_discarded_when_a_bundle_or_its_manifest_changes(tmp_path: Path) -> None:
     from PyPoE.game.source.builds import PatchVersion
     from PyPoE.wiki.release.client_index import client_key
 
@@ -139,7 +137,7 @@ def test_pixel_comparison_is_exact_for_all_channels() -> None:
 
     from PyPoE.wiki import artwork
 
-    def png(color):
+    def png(color: tuple[int, int, int, int]) -> bytes:
         data = BytesIO()
         Image.new("RGBA", (13, 10), color).save(data, "PNG")
         return data.getvalue()
@@ -185,7 +183,7 @@ def test_saved_file_resolves_only_the_actual_artwork_targets(
     }
     wiki = SnapshotWiki([Snapshot("File:" + name, 12, 31, "Summary", "now", 6)], site=POE2)
     log = cast("ReleaseLog", None)
-    monkeypatch.setattr(snapshot_artwork, "saved_plans", lambda log: [("now", tmp_path, plan)])
+    monkeypatch.setattr(snapshot_artwork, "saved_plans", lambda _log: [("now", tmp_path, plan)])
     assert list(snapshot_artwork._evidence(log, wiki, articles)) == [
         ("now", tmp_path, row, {"Bow"})
     ]
@@ -206,7 +204,7 @@ def test_snapshot_index_key_tracks_snapshot_and_parser_dependencies(
     versions = {}
     seen = []
 
-    def version(path):
+    def version(path: Path) -> tuple[str, int]:
         seen.append(path.name)
         return path.name, versions.get(path.name, 0)
 
@@ -230,7 +228,7 @@ def test_index_snapshot_skips_recursive_parse_errors(
     monkeypatch.setattr(indexes, "CACHE", tmp_path / "cache")
     path, page = snapshot(tmp_path)
 
-    def fail(text: str) -> None:
+    def fail(_text: str) -> None:
         raise RecursionError("deep template")
 
     monkeypatch.setattr(indexes, "comparison_fields", fail)

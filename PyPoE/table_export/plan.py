@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+import struct
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from struct import error as StructError
 from typing import TYPE_CHECKING
 
 from PyPoE.game import schemas
@@ -24,14 +24,22 @@ if TYPE_CHECKING:
 
 
 def search_schema(game: int, patch: PatchVersion | str | None) -> Specification:
-    """Bundled names never need a local game installation."""
+    """Bundled names never need a local game installation.
+
+    Returns:
+        The computed value.
+    """
     if game == 2:
         return schemas.load_for_poe2_patch(patch or DEFAULT_BUILD)
     return schemas.load()
 
 
 def _loose_language(root: Path, game: int, name: str) -> bool:
-    """Preserve exact local folder names, including custom translations."""
+    """Preserve exact local folder names, including custom translations.
+
+    Returns:
+        The computed value.
+    """
     if name == ".." or Path(name).name != name:
         return False
     data = root / "Data"
@@ -39,7 +47,11 @@ def _loose_language(root: Path, game: int, name: str) -> bool:
 
 
 def table_language(root: Path, game: int, name: str) -> str:
-    """Resolve the same language for direct exports and explicit terminal previews."""
+    """Resolve the same language for direct exports and explicit terminal previews.
+
+    Returns:
+        The computed value.
+    """
     if name in LANGUAGES or _loose_language(root, game, name):
         return name
     return validate("language", name)
@@ -162,7 +174,7 @@ def iter_dat_files(
             reader = DatFile(table.key, plan.specification).read(
                 data, use_dat_value=False, x64=table_is_64bit(file_path), defer_cells=defer_cells
             )
-        except StructError as exc:
+        except struct.error as exc:
             msg = f"Cannot decode {file_path}: {exc}"
             raise DatExportError(msg) from exc
         found = True

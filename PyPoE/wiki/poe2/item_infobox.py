@@ -52,11 +52,20 @@ def _order(key: str) -> tuple[int, int, int, str]:
 
 
 def format_item_infobox(data: Mapping[str, object]) -> str:
-    """Keep fields and continuation lines flush left without changing authored spacing."""
-    if "gem_format" in data or "gem_level_count" in data or "gem_fixed_level" in data:
-        if not decode_gem(data):
-            msg = "Gem infobox has no fields to format"
-            raise ValueError(msg)
+    """
+    Keep fields and continuation lines flush left without changing authored spacing.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
+    if (
+        "gem_format" in data or "gem_level_count" in data or "gem_fixed_level" in data
+    ) and not decode_gem(data):
+        msg = "Gem infobox has no fields to format"
+        raise ValueError(msg)
     formatted: dict[str, object] = {}
     for key in sorted(data, key=_order):
         value = data[key]

@@ -39,7 +39,7 @@ def test_fingerprint_tracks_client_and_exporter(
     index.parent.mkdir()
     _write_bytes(index, b"index")
 
-    def fingerprint():
+    def fingerprint() -> str | None:
         return gem_cache.fingerprint(tmp_path, version, "English")
 
     assert fingerprint() is None
@@ -141,7 +141,7 @@ def test_audit_cache_keeps_ids_but_not_ambiguous_names(tmp_path: Path) -> None:
     cache.collect("Metadata/D", "Moon", {"moon", "sun"}, None)
     cache.save(tmp_path, "build")
 
-    def get(name: str):
+    def get(name: str) -> str | None:
         return gem_cache.read(tmp_path, "build", gem_cache.query_key(name))
 
     assert get("Frost") is None

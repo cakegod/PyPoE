@@ -139,7 +139,15 @@ def _write_text(path: Path, text: str) -> None:
 
 
 def site_command(args: _SiteOptions) -> int:
-    """Extract a portable admin kit, optionally with diffs from live revisions."""
+    """
+    Extract a portable admin kit, optionally with diffs from live revisions.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
     output = args.output
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
@@ -251,7 +259,12 @@ def _render(api: WikiAPI, title: str, block: ArticleTemplate) -> Rendered:
 
 
 def preview_modifiers(api: WikiAPI, changes: Iterable[_ArticleChange]) -> None:
-    """Render one selected article per reader feature before the first save."""
+    """
+    Render one selected article per reader feature before the first save.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
     seen: set[tuple[str | None, bool]] = set()
     for change in changes:
         if "domain_name" not in change.text and "max_level" not in change.text:
@@ -277,7 +290,12 @@ def preview_modifiers(api: WikiAPI, changes: Iterable[_ArticleChange]) -> None:
 
 
 def preview_gem(api: WikiAPI, title: str, article: str) -> None:
-    """Probe the real wrapper, both modules and an actual proposed infobox without saving."""
+    """
+    Probe the real wrapper, both modules and an actual proposed infobox without saving.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
     block = ArticleTemplate.read(article)
     parser = _render(api, title, block)
     fields = block.fields

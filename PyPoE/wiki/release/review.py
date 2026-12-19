@@ -256,7 +256,7 @@ class Review:
         Raises:
             ValueError: Raised for invalid or unsupported input."""
         from PyPoE.wiki.artwork import load_plan
-        from PyPoE.wiki.assets import file_name
+        from PyPoE.wiki.images import file_name
 
         site = self.site
         plan_value, digest = load_plan(folder, site)

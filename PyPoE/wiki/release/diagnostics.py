@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Mapping
-from typing import TypeGuard
+from typing import TypeGuard, cast
 
 
 def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
@@ -58,8 +58,9 @@ def load_row(data: str | bytes) -> dict[str, object]:
     Raises:
         ValueError: The input is not valid strict JSON or not an object.
     """
-    parsed: object = json.loads(
-        data, object_pairs_hook=_json_object, parse_constant=_invalid_number
+    parsed = cast(
+        "object",
+        json.loads(data, object_pairs_hook=_json_object, parse_constant=_invalid_number),
     )
     return object_row(parsed)
 

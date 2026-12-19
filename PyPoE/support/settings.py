@@ -142,7 +142,11 @@ def _nonempty(raw: object) -> bool:
 
 
 def _migrate_legacy(document: ConfigObj) -> None:
-    """Move recognized [Terminal] preferences into the canonical [Config] section."""
+    """Move recognized [Terminal] preferences into the canonical [Config] section.
+
+    Raises:
+        ValueError: Raised when the operation cannot complete.
+    """
     if "Terminal" not in document:
         return
     legacy = document["Terminal"]
@@ -181,6 +185,8 @@ def _migrate_legacy(document: ConfigObj) -> None:
 
 
 class Settings:
+    document: ConfigObj
+
     def __init__(self) -> None:
         self.filename: Path | None = None
         self.document = ConfigObj()

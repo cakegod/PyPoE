@@ -9,7 +9,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import cached_property
 from threading import Event
-from typing import TypedDict, TypeGuard
+from typing import TypedDict, TypeGuard, cast
 from urllib.parse import quote_plus
 
 import requests
@@ -21,6 +21,11 @@ from PyPoE.wiki.sites import POE2, SITES, Site
 
 API_URL = POE2.api
 MAX_TITLES = 50
+MAX_URL_LENGTH = 6000
+MAX_ATTEMPTS = 4
+HTTP_OK = 200
+HTTP_TOO_MANY_REQUESTS = 429
+FILE_NAMESPACE = 6
 SCRIPT_ERRORS = "Category:Pages with script errors"
 
 # Per-job, not per-session: asyncio.to_thread propagates the supervising task's
@@ -74,7 +79,7 @@ def _batches(names: list[str], limit: int = MAX_TITLES) -> Iterator[str]:
     length = 0
     for name in names:
         size = len(quote_plus(name)) + 3
-        if group and (len(group) == limit or length + size > 6000):
+        if group and (len(group) == limit or length + size > MAX_URL_LENGTH):
             yield "|".join(group)
             group, length = [], 0
         group.append(name)
@@ -196,7 +201,7 @@ def _continuation(
 
     Raises:
         ValueError: Raised for invalid or unsupported input."""
-    if not isinstance(more, dict) or not more:
+    if not _is_dict(more) or not more:
         msg = "Invalid wiki continuation. Run again."
         raise ValueError(msg)
     token: dict[str, str | int] = {}
@@ -228,7 +233,7 @@ def page_queries(api: "WikiAPI", **values: str | int) -> Iterator[tuple[PageQuer
     more: dict[str, str | int] = {}
     seen: set[tuple[tuple[str, str | int], ...]] = set()
     while True:
-        response = api._request("GET", action="query", curtimestamp=1, **values, **more)
+        response = api.request("GET", action="query", curtimestamp=1, **values, **more)
         query, timestamp = response.get("query"), response.get("curtimestamp")
         # A namespace with no pages can legitimately omit the generator result.
         if (
@@ -236,13 +241,14 @@ def page_queries(api: "WikiAPI", **values: str | int) -> Iterator[tuple[PageQuer
             and values.get("generator") == "allpages"
             and response.get("batchcomplete")
         ):
-            query = {"pages": []}
+            empty_pages: list[dict[str, object]] = []
+            query = {"pages": empty_pages}
         if (
             response.get("warnings")
             or (response.get("batchcomplete") is False and "continue" not in response)
             or not isinstance(timestamp, str)
             or not timestamp
-            or not isinstance(query, dict)
+            or not _is_dict(query)
         ):
             msg = "Incomplete wiki page response. Run again."
             raise ValueError(msg)
@@ -258,7 +264,7 @@ def page_queries(api: "WikiAPI", **values: str | int) -> Iterator[tuple[PageQuer
         if "continue" not in response:
             return
         raw_continuation = response["continue"]
-        continuation = _dict(raw_continuation) if isinstance(raw_continuation, dict) else None
+        continuation = _dict(raw_continuation) if _is_dict(raw_continuation) else None
         # MediaWiki supplies iistart for older versions of a single file.
         # Only the current version is relevant; file_states still checks that
         # every requested title was returned, including confirmed absences.
@@ -281,15 +287,15 @@ def _write_interval(user: Mapping[str, object], action: str) -> float:
     Returns:
         The computed value."""
     limits = user.get("ratelimits")
-    groups = _dict(limits).get(action) if isinstance(limits, dict) else None
+    groups = _dict(limits).get(action) if _is_dict(limits) else None
     if not groups:
         rights = user.get("rights")
         return 0.5 if isinstance(rights, list) and "noratelimit" in rights else 1.0
-    if not isinstance(groups, dict):
+    if not _is_dict(groups):
         return 1.0
     interval = 0.5
     for quota_value in _dict(groups).values():
-        quota = _dict(quota_value) if isinstance(quota_value, dict) else None
+        quota = _dict(quota_value) if _is_dict(quota_value) else None
         hits = quota.get("hits") if quota is not None else None
         seconds = quota.get("seconds") if quota is not None else None
         if type(hits) is not int or hits <= 0 or type(seconds) is not int or seconds <= 0:
@@ -344,7 +350,10 @@ def recheck_pages(
     Raises:
         ValueError: Raised for invalid or unsupported input."""
     titles = [p.title for p in bases]
-    if any(p.missing for p in bases) or sum(len(quote_plus(t)) + 3 for t in titles) <= 6000:
+    if (
+        any(p.missing for p in bases)
+        or sum(len(quote_plus(t)) + 3 for t in titles) <= MAX_URL_LENGTH
+    ):
         if script_errors is not None:
             return api.snapshots(titles, script_errors=script_errors)
         return api.snapshots(titles)
@@ -464,8 +473,8 @@ class WikiAPI:
         writing = method == "POST" and action in self.write_intervals
         if writing and (pause := self.next_write - time.monotonic()) > 0:
             _wait(pause)
-        for attempt in range(4):
-            delay = 5 * 2**attempt
+        for attempt in range(MAX_ATTEMPTS):
+            delay: float = float(5 << attempt)
             if reading and method == "GET":
                 if (pause := self.next_query - time.monotonic()) > 0:
                     _wait(pause)
@@ -488,7 +497,11 @@ class WikiAPI:
                     else None,
                 )
             except requests.RequestException as exc:
-                if reading and attempt < 3 and not isinstance(exc, requests.exceptions.ProxyError):
+                if (
+                    reading
+                    and attempt < MAX_ATTEMPTS - 1
+                    and not isinstance(exc, requests.exceptions.ProxyError)
+                ):
                     _wait(delay)
                     continue
                 msg = f"Could not reach {self.site.label}. No edit will be retried automatically."
@@ -496,16 +509,20 @@ class WikiAPI:
             retry = response.headers.get("Retry-After", "")
             if retry.isdecimal():
                 delay = max(delay, int(retry))
-            if response.status_code != 200:
-                if reading and attempt < 3 and response.status_code in {429, 502, 503, 504}:
-                    if response.status_code == 429:
+            if response.status_code != HTTP_OK:
+                if (
+                    reading
+                    and attempt < MAX_ATTEMPTS - 1
+                    and response.status_code in {HTTP_TOO_MANY_REQUESTS, 502, 503, 504}
+                ):
+                    if response.status_code == HTTP_TOO_MANY_REQUESTS:
                         delay = max(delay, 60 * (attempt + 1))
                     _wait(delay)
                     continue
                 msg = f"{self.site.label} returned HTTP {response.status_code}"
                 raise ValueError(msg)
             try:
-                raw_result: object = response.json()
+                raw_result: object = cast("object", response.json())
             except ValueError as exc:
                 msg = f"{self.site.label} returned an unreadable response"
                 raise ValueError(msg) from exc
@@ -525,7 +542,11 @@ class WikiAPI:
             # A replacement authorizes a particular existing version. Even a
             # definite refusal needs a fresh file check before trying again.
             replacing = action == "upload" and ("filekey" in values or "stash" in values)
-            if replacing or attempt == 3 or code not in {"maxlag", "ratelimited", "readonly"}:
+            if (
+                replacing
+                or attempt == MAX_ATTEMPTS - 1
+                or code not in {"maxlag", "ratelimited", "readonly"}
+            ):
                 info = error.get("info", "")
                 raise WikiRefusal(code, info if isinstance(info, str) else "")
             _wait(delay)
@@ -702,7 +723,7 @@ class WikiAPI:
                     title = row.get("title")
                     if (
                         not isinstance(title, str)
-                        or row.get("ns") != 6
+                        or row.get("ns") != FILE_NAMESPACE
                         or title not in requested
                         or row.get("invalid")
                     ):
@@ -723,7 +744,7 @@ class WikiAPI:
                             urls[title[5:]] = url
                     elif (
                         row.get("missing") is True
-                        and row.get("imagerepository") == ""
+                        and not row.get("imagerepository")
                         and "pageid" not in row
                         and "imageinfo" not in row
                         and not row.get("redirect")
@@ -763,13 +784,13 @@ class WikiAPI:
                 stream=True,
                 headers={"Accept": "image/png", "Cache-Control": "no-transform"},
             ) as response:
-                if response.status_code == 429:
+                if response.status_code == HTTP_TOO_MANY_REQUESTS:
                     retry = response.headers.get("Retry-After", "")
                     wait = max(60, int(retry)) if retry.isdecimal() else 60
                     self.next_query = time.monotonic() + wait
                     msg = "ratelimited"
                     raise WikiRefusal(msg, "Image requests paused. Try again later.")
-                if response.status_code != 200:
+                if response.status_code != HTTP_OK:
                     msg = "Wiki image download failed"
                     raise ValueError(msg)
                 for block in response.iter_content(64 * 1024):
@@ -797,9 +818,7 @@ class WikiAPI:
             cached_data, _ = cached
             if isinstance(cached_data, Mapping):
                 cached_images: dict[str, str] = {
-                    key: value
-                    for key, value in cached_data.items()
-                    if isinstance(key, str) and isinstance(value, str)
+                    key: value for key, value in cached_data.items() if isinstance(value, str)
                 }
                 return cached_images
         images: dict[str, str] = {}
@@ -826,14 +845,14 @@ class WikiAPI:
             if (
                 result.get("warnings")
                 or result.get("batchcomplete") is not True
-                or not isinstance(raw_rows, list)
+                or not _is_list(raw_rows)
             ):
                 msg = "Incomplete wiki image index. Run again."
                 raise ValueError(msg)
             for row in _dicts(raw_rows, "Unexpected wiki image index entry. Run again."):
                 title, digest = row.get("title"), row.get("sha1")
                 if (
-                    row.get("ns") != 6
+                    row.get("ns") != FILE_NAMESPACE
                     or not isinstance(title, str)
                     or not title.startswith("File:")
                     or not title[5:]
@@ -875,7 +894,7 @@ class WikiAPI:
         )
         query = _dict(result.get("query", {}), "Cannot confirm wiki image checksum lookup")
         raw_rows = query.get("allimages")
-        if result.get("warnings") or not isinstance(raw_rows, list):
+        if result.get("warnings") or not _is_list(raw_rows):
             msg = "Cannot confirm wiki image checksum lookup"
             raise ValueError(msg)
         rows = _dicts(raw_rows, "Unexpected wiki image checksum result")
@@ -887,7 +906,7 @@ class WikiAPI:
         row = rows[0]
         title = row.get("title")
         if (
-            row.get("ns") != 6
+            row.get("ns") != FILE_NAMESPACE
             or not isinstance(title, str)
             or not title.startswith("File:")
             or row.get("sha1") != digest
@@ -914,7 +933,7 @@ class WikiAPI:
             **{"assert": "user"},
         )
         raw_upload = response.get("upload", {})
-        upload = _dict(raw_upload) if isinstance(raw_upload, dict) else {}
+        upload = _dict(raw_upload) if _is_dict(raw_upload) else {}
         filename = upload.get("filename", "")
         if (
             upload.get("result") != "Success"
@@ -947,7 +966,7 @@ class WikiAPI:
             raise ValueError(msg)
 
         def only_exists(warnings: object) -> bool:
-            if not isinstance(warnings, dict):
+            if not _is_dict(warnings):
                 return False
             values = _dict(warnings)
             exists = values.get("exists")
@@ -968,7 +987,7 @@ class WikiAPI:
         # see the warnings. Acknowledge only 'exists' for this exact filename.
         response = self._request("POST", data, stash=1, **params)
         raw_staged = response.get("upload")
-        staged = _dict(raw_staged) if isinstance(raw_staged, dict) else {}
+        staged = _dict(raw_staged) if _is_dict(raw_staged) else {}
         key = staged.get("filekey")
         if (
             response.get("warnings")
@@ -994,7 +1013,7 @@ class WikiAPI:
             **params,
         )
         raw_result = response.get("upload")
-        result = _dict(raw_result) if isinstance(raw_result, dict) else {}
+        result = _dict(raw_result) if _is_dict(raw_result) else {}
         filename = result.get("filename")
         if (
             response.get("warnings")
@@ -1027,7 +1046,7 @@ class WikiAPI:
         while True:
             result = self._request("GET", action="query", list=kind, **values, **more)
             raw_query = result.get("query")
-            if "warnings" in result or not isinstance(raw_query, dict):
+            if "warnings" in result or not _is_dict(raw_query):
                 msg = "Incomplete wiki listing response. Run again."
                 raise ValueError(msg)
             query = _dict(raw_query)
@@ -1036,11 +1055,11 @@ class WikiAPI:
                 raise ValueError(msg)
             raw_listing = query[kind]
             if kind == "querypage":
-                if not isinstance(raw_listing, dict):
+                if not _is_dict(raw_listing):
                     msg = "Incomplete wiki listing response. Run again."
                     raise ValueError(msg)
                 raw_listing = _dict(raw_listing).get("results")
-            if not isinstance(raw_listing, list):
+            if not _is_list(raw_listing):
                 msg = "Incomplete wiki listing response. Run again."
                 raise ValueError(msg)
             yield from _dicts(raw_listing, "Incomplete wiki listing response. Run again.")
@@ -1065,7 +1084,7 @@ class WikiAPI:
             lgpassword=password,
             lgtoken=logintoken,
         ).get("login")
-        login = _dict(raw_login) if isinstance(raw_login, dict) else {}
+        login = _dict(raw_login) if _is_dict(raw_login) else {}
         if login.get("result") != "Success":
             msg = "Bot login failed. Check the Bot Password login name and credential."
             raise ValueError(msg)
@@ -1089,7 +1108,7 @@ class WikiAPI:
             msg = "Could not verify the signed-in wiki account."
             raise ValueError(msg)
         raw_rights = user.get("rights")
-        if not isinstance(raw_rights, list):
+        if not _is_list(raw_rights):
             msg = "Could not verify the signed-in wiki account."
             raise ValueError(msg)
         rights_values: set[str] = set()

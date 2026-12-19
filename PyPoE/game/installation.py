@@ -46,20 +46,26 @@ def _steam_libraries(root: Path) -> Iterator[Path]:
 
 
 def _candidates(distributor: DISTRIBUTOR) -> Iterator[Path]:
-    if distributor & DISTRIBUTOR.GGG:
-        if path := _registry(r"Software\GrindingGearGames\Path of Exile", "InstallLocation"):
-            yield path
+    if distributor & DISTRIBUTOR.GGG and (
+        path := _registry(r"Software\GrindingGearGames\Path of Exile", "InstallLocation")
+    ):
+        yield path
     if distributor & DISTRIBUTOR.STEAM:
         for root in _steam_roots():
             for library in _steam_libraries(root):
                 yield library / "steamapps/common/Path of Exile"
-    if distributor & DISTRIBUTOR.GARENA:
-        if path := _registry(r"SOFTWARE\Wow6432Node\Garena\PoE", "Path", machine=True):
-            yield path
+    if distributor & DISTRIBUTOR.GARENA and (
+        path := _registry(r"SOFTWARE\Wow6432Node\Garena\PoE", "Path", machine=True)
+    ):
+        yield path
 
 
 def poe1_installation(distributor: DISTRIBUTOR = DISTRIBUTOR.DEFAULT) -> Path | None:
-    """Skip stale registry entries and empty Steam folders."""
+    """Skip stale registry entries and empty Steam folders.
+
+    Returns:
+        The computed value.
+    """
     from PyPoE.game.storage.bundle import Index
 
     for folder in _candidates(distributor):
@@ -69,7 +75,11 @@ def poe1_installation(distributor: DISTRIBUTOR = DISTRIBUTOR.DEFAULT) -> Path | 
 
 
 def matching_steam_client(root: Path, game: int, digest: str) -> Path | None:
-    """A sparse download may use installed bundles only with its exact index."""
+    """A sparse download may use installed bundles only with its exact index.
+
+    Returns:
+        The computed value.
+    """
     from PyPoE.game.source.manifest import sha256
     from PyPoE.game.storage.bundle import Index
 

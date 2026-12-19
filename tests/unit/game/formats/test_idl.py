@@ -1,23 +1,19 @@
 """Tests for PyPoE.game.formats.idl."""
 
-import os
-import pathlib
+from collections.abc import Iterable, Iterator
 from itertools import starmap
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TypeAlias
 
 import pytest
 
 from PyPoE.game.formats.common import ParserWarning
 from PyPoE.game.formats.idl import IDLFile, IDLRecord
 
-if TYPE_CHECKING:
-    from collections.abc import Iterable
-
-cur_dir = os.path.split(os.path.realpath(__file__))[0]
-idl_path = os.path.join(cur_dir, "fixtures", "test.idl")
-idl_path_result = os.path.join(cur_dir, "fixtures", "test_write.idl")
+cur_dir = Path(__file__).resolve().parent
+idl_path = cur_dir / "fixtures" / "test.idl"
+idl_path_result = cur_dir / "fixtures" / "test_write.idl"
 
 
 Row: TypeAlias = tuple[str, str, int, int, int, int]
@@ -51,13 +47,15 @@ def idl_record_extra() -> IDLRecord:
 
 
 class TestIDLRecord:
-    def test_init(self, idl_record: tuple[IDLRecord, Row]) -> None:
+    @staticmethod
+    def test_init(idl_record: tuple[IDLRecord, Row]) -> None:
         record, d = idl_record
         slots: Iterable[str] = record.__slots__
         for i, attr in enumerate(slots):
             assert getattr(record, attr) == d[i], f"Attribute {attr} mismatch"
 
-    def test_eq(self, idl_record: tuple[IDLRecord, Row], idl_record_extra: IDLRecord) -> None:
+    @staticmethod
+    def test_eq(idl_record: tuple[IDLRecord, Row], idl_record_extra: IDLRecord) -> None:
         record, d = idl_record
         assert record == record, "Record should be equal to itself"
         assert record == IDLRecord(*d), (
@@ -66,17 +64,19 @@ class TestIDLRecord:
         assert record != idl_record_extra, (
             "Record should not be equal to record initialized with different data"
         )
-        assert not record == 5, "Record should not be equal to other data types"
+        assert record != 5, "Record should not be equal to other data types"
 
-    def test_ne(self) -> None:
+    @staticmethod
+    def test_ne() -> None:
         record = IDLRecord(*data[0])
         other = IDLRecord(*data[0])
-        assert not (record != other)
+        assert record == other
         other.y2 += 1
         assert record != other
         assert record.__ne__(object()) is NotImplemented
 
-    def test_repr(self, idl_record: tuple[IDLRecord, Row]) -> None:
+    @staticmethod
+    def test_repr(idl_record: tuple[IDLRecord, Row]) -> None:
         record, values = idl_record
         arguments = ", ".join(
             f"{name}={value!r}" for name, value in zip(record.__slots__, values, strict=True)
@@ -85,10 +85,12 @@ class TestIDLRecord:
 
 
 class TestIDLFile:
-    def test_init(self, idl_file: IDLFile) -> None:
+    @staticmethod
+    def test_init(idl_file: IDLFile) -> None:
         assert isinstance(idl_file, IDLFile)
 
-    def test_append(self, idl_file: IDLFile, idl_records: list[IDLRecord]) -> None:
+    @staticmethod
+    def test_append(idl_file: IDLFile, idl_records: list[IDLRecord]) -> None:
         # Should work and not raise any errors
         for record in idl_records:
             idl_file.append(record)
@@ -97,20 +99,20 @@ class TestIDLFile:
             with pytest.raises(TypeError):
                 idl_file.append(invalid)
 
+    @staticmethod
     def test_extend_iterator(
-        self, idl_file: IDLFile, idl_records: list[IDLRecord], idl_record_extra: IDLRecord
+        idl_file: IDLFile, idl_records: list[IDLRecord], idl_record_extra: IDLRecord
     ) -> None:
         idl_file.append(idl_record_extra)
         idl_file.extend(iter(idl_records))
         assert idl_file == [idl_record_extra, *idl_records]
 
-    def test_extend_failure_is_atomic(
-        self, idl_file: IDLFile, idl_records: list[IDLRecord]
-    ) -> None:
+    @staticmethod
+    def test_extend_failure_is_atomic(idl_file: IDLFile, idl_records: list[IDLRecord]) -> None:
         first, second, third = idl_records
         idl_file.append(first)
 
-        def interrupted(record):
+        def interrupted(record: object) -> Iterator[object]:
             yield second
             yield record
             raise RuntimeError("read failed")
@@ -122,23 +124,25 @@ class TestIDLFile:
             idl_file.extend(interrupted(third))
         assert idl_file == [first]
 
-    def test_read(self, idl_file: IDLFile, idl_records: list[IDLRecord]) -> None:
+    @staticmethod
+    def test_read(idl_file: IDLFile, idl_records: list[IDLRecord]) -> None:
         with pytest.warns(ParserWarning, match="Malformed IDL line"):
             idl_file.read(idl_path)
 
         assert idl_file == idl_records, "The records read should match the testing records."
 
-    def test_write(self, idl_file: IDLFile, idl_records: list[IDLRecord]) -> None:
+    @staticmethod
+    def test_write(idl_file: IDLFile, idl_records: list[IDLRecord]) -> None:
         for record in idl_records:
             idl_file.append(record)
 
         with TemporaryDirectory() as d:
-            tmp_path = os.path.join(d, "test_write.idl")
+            tmp_path = Path(d) / "test_write.idl"
             idl_file.write(tmp_path)
 
-            assert (
-                pathlib.Path(tmp_path).read_bytes() == pathlib.Path(idl_path_result).read_bytes()
-            ), "Written file should be equal to the write test file."
+            assert tmp_path.read_bytes() == idl_path_result.read_bytes(), (
+                "Written file should be equal to the write test file."
+            )
 
 
 def test_local_binary_stream_lifetime_and_invalid_mutation(

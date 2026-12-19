@@ -180,7 +180,8 @@ class MaybeStrSpy(_Assertions):
 
 @final
 class FakeIndex:
-    def get_file_record(self, path: str) -> object:
+    @staticmethod
+    def get_file_record(path: str) -> object:
         del path
         return object()
 

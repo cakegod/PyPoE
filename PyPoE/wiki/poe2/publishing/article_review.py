@@ -4,6 +4,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from difflib import unified_diff
+from typing import Protocol, cast
 
 from mwparserfromhell.nodes.extras import Parameter
 
@@ -26,13 +27,16 @@ from PyPoE.wiki.wikitext import format_template
 HISTORICAL = re.compile(
     r"\{\{\s*(?:Template\s*:\s*)?(?:Historical[\s_]+content|Unreleased)\s*[|}]", re.IGNORECASE
 )
+
+
+class _CommentFilter(Protocol):
+    def filter_comments(self, *, recursive: bool = ...) -> list[object]: ...
+
+
 _BOT_RESTRICTIONS = re.compile(r"\{\{\s*(?:Template\s*:\s*)?(?:nobots|bots)\s*[|}]", re.IGNORECASE)
 
 _MECHANICS = re.compile(
-    r"(?:gem_tags|gem_tier|support_item_level|(?:strength|dexterity|intelligence)_percent|"
-    r"gem_description|active_skill_name|additional_skill_ids|is_support|support_gem_category|"
-    r"item_class_id_restriction|equipment_requirement|cast_time|max_level|stat_text|"
-    r"static_\w+|level[1-9]\d*(?:_\w+)?|quality_type[1-9]\d*_\w+)"
+    r"(?:gem_tags|gem_tier|support_item_level|(?:strength|dexterity|intelligence)_percent|gem_description|active_skill_name|additional_skill_ids|is_support|support_gem_category|item_class_id_restriction|equipment_requirement|cast_time|max_level|stat_text|static_\w+|level[1-9]\d*(?:_\w+)?|quality_type[1-9]\d*_\w+)"
 )
 
 
@@ -76,7 +80,12 @@ def require_editable_article(article: str) -> None:
 
 
 def require_guided_item(fields: Mapping[str, str], article: str = "") -> None:
-    """Only current ordinary base items can use field-by-field updates."""
+    """
+    Only current ordinary base items can use field-by-field updates.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
     require_editable_article(article)
     if (
         fields.get("class_id") in GEM_ITEM_CLASSES
@@ -131,16 +140,20 @@ def _check_guided_fields(
 
 
 _GEM_FIELDS = re.compile(
-    r"gem_effect_id|gem_tags|gem_tier|support_item_level|gem_min_level|gem_description|active_skill_name|"
-    r"additional_skill_ids|is_support|is_vaal_skill_gem|vaal_variant_id|support_gem_category|"
-    r"item_class_id_restriction|equipment_requirement|cast_time|max_level|stat_text|"
-    r"(?:strength|dexterity|intelligence)_percent|skill_section[1-9]\d*_(?:name|kind|text)|"
-    r"quality_type1_(?:stat[1-9]\d*_(?:id|value)|stat_text|breakpoints)"
+    r"gem_effect_id|gem_tags|gem_tier|support_item_level|gem_min_level|gem_description|active_skill_name|additional_skill_ids|is_support|is_vaal_skill_gem|vaal_variant_id|support_gem_category|item_class_id_restriction|equipment_requirement|cast_time|max_level|stat_text|(?:strength|dexterity|intelligence)_percent|skill_section[1-9]\d*_(?:name|kind|text)|quality_type1_(?:stat[1-9]\d*_(?:id|value)|stat_text|breakpoints)"
 )
 
 
 def merge_gem(article: str | None, generated: str, *, expected_key: ItemKey | None = None) -> str:
-    """Parse the same complete projection for creates, migrations and updates."""
+    """
+    Parse the same complete projection for creates, migrations and updates.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
     source = ArticleTemplate.generated(generated)
     after = source.fields
     gem = CompactGem.parse(after)
@@ -227,7 +240,15 @@ def _check_identity(fields: Mapping[str, str], item_id: str, *, gem_only: bool) 
 
 
 def _value(key: str, generated: str) -> str:
-    """Apply legacy escaping, rejecting strings that change the template structure."""
+    """
+    Apply legacy escaping, rejecting strings that change the template structure.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
     text = format_template({key: generated}, "Item", 1)
     block = ArticleTemplate.read(text)
     if str(block.code) != str(block.template) or list(block.params) != [key]:
@@ -237,7 +258,12 @@ def _value(key: str, generated: str) -> str:
 
 
 def article_diff(before: str, after: str) -> str:
-    """Keep the last removed and added lines separate even without final newlines."""
+    """
+    Keep the last removed and added lines separate even without final newlines.
+
+    Returns:
+        The computed value.
+    """
     return "".join(
         line if line.endswith("\n") else line + "\n"
         for line in unified_diff(
@@ -307,7 +333,15 @@ def review_article(
     *,
     gem_only: bool = True,
 ) -> ArticleReview:
-    """Report all differences; replace only explicitly selected mechanical fields."""
+    """
+    Report all differences; replace only explicitly selected mechanical fields.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
     block = ArticleTemplate.read(article)
     item, params, before = block.template, block.params, block.fields
     after = {key: str(value).strip() for key, value in generated.items() if value is not None}
@@ -343,7 +377,7 @@ def review_article(
             item.params.append(Parameter(key, f" {value}\n"))
         elif before[key] != value:
             param = params[key]
-            if param.value.filter_comments():
+            if cast("_CommentFilter", cast("object", param.value)).filter_comments():
                 msg = f"Selected field {key} contains an editor comment"
                 raise ValueError(msg)
             replace_value(param, value)

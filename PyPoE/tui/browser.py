@@ -7,7 +7,7 @@ import hashlib
 import io
 import shlex
 from functools import lru_cache
-from typing import TYPE_CHECKING, NamedTuple, final
+from typing import TYPE_CHECKING, ClassVar, NamedTuple, final
 
 from rich.cells import cell_len
 from textual.containers import Horizontal, Vertical
@@ -46,12 +46,20 @@ if TYPE_CHECKING:
 
     from textual import events
     from textual.app import ComposeResult
+    from textual.binding import BindingType
     from textual.css.styles import RulesMap
     from textual.strip import Strip
     from textual.style import Style
     from textual_image.widget import AutoImage, SixelImage, TGPImage
 
     from PyPoE.tui.shell import Shell
+
+
+_POE2 = 2
+
+
+_SELECTION_DELAY = 0.1
+_MAX_IMAGE_CACHE = 12
 
 
 @lru_cache(maxsize=256)
@@ -64,7 +72,7 @@ def _label(kind: str, label: str, width: int, _icons: str, _color: str) -> Conte
 class SearchOption(Option):
     """Reuse the search index and option across queries. Style only visible rows."""
 
-    def __init__(self, entry: tuple[str, str], mixed: bool) -> None:
+    def __init__(self, entry: tuple[str, str], *, mixed: bool) -> None:
         self.entry = entry
         kind, name = entry
         label = plain_text(name)
@@ -175,7 +183,7 @@ class Browser(AppearanceScreen[None]):
     report_details: str
     icon_id: str | None
     AUTO_FOCUS = "#query"
-    BINDINGS = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         ("escape", "back", "Back"),
         ("down", "browse", "Results"),
         ("left", "row(-1)", "Previous"),
@@ -351,8 +359,10 @@ class Browser(AppearanceScreen[None]):
         name: str,
         argv: tuple[str, ...],
         flush: asyncio.Event | None = None,
-    ):
-        if self.app.gems and (kind in {"unique", "table"} or (source.game == 2 and source.build)):
+    ) -> tuple[Result, str | None]:
+        if self.app.gems and (
+            kind in {"unique", "table"} or (source.game == _POE2 and source.build)
+        ):
             try:
                 return await self.app.gems.read(source, name, kind=kind, flush=flush)
             except (OSError, ValueError, RuntimeError):
@@ -399,7 +409,7 @@ class Browser(AppearanceScreen[None]):
                 self.failures.append(f"{RESOURCES[kind]}: {exc or 'Timed out'}")
             groups[kind] = entries
             for entry in entries:
-                self.rows[entry] = SearchOption(entry, self.kind == "all")
+                self.rows[entry] = SearchOption(entry, mixed=self.kind == "all")
             self.loaded = len(groups) == len(kinds)
             if not self.loaded and all_cached:
                 return
@@ -466,7 +476,7 @@ class Browser(AppearanceScreen[None]):
         # Equal labels may occupy separate rows. Textual uses each Option's
         # identity for mouse clicks, so only reuse it for the original row.
         row = self.rows.get(entry)
-        return row if row and row.entry is entry else SearchOption(entry, self.kind == "all")
+        return row if row and row.entry is entry else SearchOption(entry, mixed=self.kind == "all")
 
     def filter_names(self, index: int, *, keep: tuple[str, str] | None = None) -> None:
         raw = self.last_query = self.search.value
@@ -633,7 +643,7 @@ class Browser(AppearanceScreen[None]):
         self.update_title()
         self.refresh_actions()
 
-    def select_preview(self, immediate: bool = False) -> None:
+    def select_preview(self, *, immediate: bool = False) -> None:
         index = self.matches.highlighted
         if index is None or index >= len(self.filtered):
             return
@@ -648,7 +658,7 @@ class Browser(AppearanceScreen[None]):
         self.flush = asyncio.Event()
         # A partial name often changes again before the reader can start.
         typing = self.search.has_focus and self.search.value
-        if immediate or (not typing and now - self.last_selection > 0.1):
+        if immediate or (not typing and now - self.last_selection > _SELECTION_DELAY):
             self.flush.set()
         self.last_selection = now
         kind, name = entry
@@ -988,7 +998,7 @@ class Browser(AppearanceScreen[None]):
             if key not in cache:
                 saved = await asyncio.to_thread(preview_cache.get, key, days=1)
                 if saved and saved.startswith(b"\x89PNG"):
-                    if len(cache) >= 12:
+                    if len(cache) >= _MAX_IMAGE_CACHE:
                         del cache[next(iter(cache))]
                     cache[key] = saved
             if sequence != self.sequence or self.app.session.offline:
@@ -1016,7 +1026,7 @@ class Browser(AppearanceScreen[None]):
                     else:
                         png = await wiki_card.capture(title)
                 await asyncio.to_thread(preview_cache.put, key, png)
-                if len(cache) >= 12:
+                if len(cache) >= _MAX_IMAGE_CACHE:
                     del cache[next(iter(cache))]
                 cache[key] = png
             if sequence != self.sequence or self.app.session.offline:
@@ -1128,7 +1138,7 @@ class Browser(AppearanceScreen[None]):
             self.ready
             and bool(self.draft)
             and not self.review_warning
-            and self.source.game == 2
+            and self.source.game == _POE2
             and bool(self.source.root and self.source.build)
             and not self.app.session.offline
         )

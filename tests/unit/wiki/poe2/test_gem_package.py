@@ -12,12 +12,12 @@ from ._checks import expect_result
 
 
 class Record(UserDict):
-    def __init__(self, rowid: int, **fields) -> None:
+    def __init__(self, rowid: int, **fields: object) -> None:
         super().__init__(fields)
         self.rowid = rowid
 
 
-def _reader(bases, variant_index):
+def _reader(bases: list[object], variant_index: dict[int, object]) -> RelationalReader:
     return cast(
         "RelationalReader",
         {
@@ -96,7 +96,7 @@ def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch: pytest.M
     monkeypatch.setattr(
         source,
         "_index_for",
-        lambda table, column: (
+        lambda table, _column: (
             {soul: []}
             if table == "SoulCoreStats.dat64"
             else {7: soul}

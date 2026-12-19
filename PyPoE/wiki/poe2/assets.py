@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterator, Mapping
-from typing import TypeGuard
+from typing import TYPE_CHECKING, TypeGuard
 
-from PyPoE.export.context import DataContext
 from PyPoE.export.draft import ItemKey
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.wiki.game_id import game_id
@@ -16,6 +15,9 @@ from PyPoE.wiki.poe2.card_art import asset_stem, card_images
 from PyPoE.wiki.poe2.gems.infobox import gem_name
 from PyPoE.wiki.poe2.gems.source import gem_variants
 from PyPoE.wiki.poe2.item_constants import RULES
+
+if TYPE_CHECKING:
+    from PyPoE.export.context import DataContext
 
 RowLike = DatRecord | Mapping[str, object]
 
@@ -46,7 +48,12 @@ def _record(value: object) -> RowLike | None:
 
 
 def inventory_icons(rr: RelationalReader) -> defaultdict[str, list[DatRecord]]:
-    """Group candidate owners once per client, resolving textures only for requested names."""
+    """
+    Group candidate owners once per client, resolving textures only for requested names.
+
+    Returns:
+        The computed value.
+    """
     items = rr["BaseItemTypes.dat64"]
     items.ensure_index("Id")
     owners: defaultdict[str, list[DatRecord]] = defaultdict(list)
@@ -127,22 +134,25 @@ def item_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Art
     name = asset_stem(field_name or rule.name or base_name)
     visual = _record(_lookup(base, "ItemVisualIdentity"))
     # Never populate an editor's shared alias (e.g. "Item") with an individual icon.
-    if not fields.get("inventory_icon") or fields["inventory_icon"] == name:
-        if visual is not None and _lookup(visual, "DDSFile"):
-            composition = _lookup(visual, "Composition")
-            if composition not in (0, 1):
-                msg = f"Unsupported inventory composition: {composition}"
-                raise ValueError(msg)
-            filename = name + " inventory icon.png"
-            if not matches:
-                _check_inventory_icon(context, base, filename, visual)
-            path = _lookup(visual, "DDSFile")
-            if isinstance(path, str):
-                yield Artwork(
-                    filename,
-                    path,
-                    "flask" if composition == 1 else "inventory_icon",
-                )
+    if (
+        (not fields.get("inventory_icon") or fields["inventory_icon"] == name)
+        and visual is not None
+        and _lookup(visual, "DDSFile")
+    ):
+        composition = _lookup(visual, "Composition")
+        if composition not in {0, 1}:
+            msg = f"Unsupported inventory composition: {composition}"
+            raise ValueError(msg)
+        filename = name + " inventory icon.png"
+        if not matches:
+            _check_inventory_icon(context, base, filename, visual)
+        path = _lookup(visual, "DDSFile")
+        if isinstance(path, str):
+            yield Artwork(
+                filename,
+                path,
+                "flask" if composition == 1 else "inventory_icon",
+            )
     if matches:
         effect = _record(_lookup(matches[0], "GrantedEffect"))
         active = _record(_lookup(effect, "ActiveSkill")) if effect is not None else None

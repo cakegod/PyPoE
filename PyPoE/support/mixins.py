@@ -1,6 +1,7 @@
 """Represent objects using their constructor arguments and selected attributes."""
 
 import inspect
+from typing import ClassVar
 
 __all__ = ["ReprMixin"]
 
@@ -15,14 +16,14 @@ class ReprMixin:
     None meaning the label itself.
     """
 
-    __slots__ = ()
-    _REPR_PRIVATE_ATTRIBUTES = False
-    _REPR_ARGUMENTS_IGNORE_MISSING = False
-    _REPR_ARGUMENTS_TO_ATTRIBUTES = {}
-    _REPR_ARGUMENTS_IGNORE = set()
-    _REPR_EXTRA_ATTRIBUTES = {}
+    __slots__: ClassVar[tuple[str, ...]] = ()
+    _REPR_PRIVATE_ATTRIBUTES: ClassVar[bool] = False
+    _REPR_ARGUMENTS_IGNORE_MISSING: ClassVar[bool] = False
+    _REPR_ARGUMENTS_TO_ATTRIBUTES: ClassVar[dict[str, str]] = {}
+    _REPR_ARGUMENTS_IGNORE: ClassVar[set[str]] = set()
+    _REPR_EXTRA_ATTRIBUTES: ClassVar[dict[str, str | None]] = {}
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         args = []
         missing = object()
         names = self._REPR_ARGUMENTS_TO_ATTRIBUTES

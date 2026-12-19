@@ -64,6 +64,11 @@ def _refresh(out: Path, *args: str) -> None:
     snapshot.main(["--refresh", "--out", str(out), *args])
 
 
+TWO = 2
+THREE = 3
+FOUR = 4
+
+
 def test_patch_adds_reworks_and_preserves_history_then_only_reads_index(
     capture: tuple[Path, dict[str, str], list[str]], capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -77,8 +82,8 @@ def test_patch_adds_reworks_and_preserves_history_then_only_reads_index(
 
     first = out.read_bytes()
     result = json.loads(first)
-    assert result["count"] == 3
-    assert result["list_cards"] == 2
+    assert result["count"] == THREE
+    assert result["list_cards"] == TWO
     assert result["fetched_at"] == STAMP
     assert result["unlisted"] == ["Atziri's Rule"]
     changed, unchanged, new = result["uniques"]
@@ -108,9 +113,9 @@ def test_reviewed_rename_and_spelling_alias_resolve_to_one_draft(
     pages[snapshot.LIST_URL] = _index(_card("Test Former").replace("Level 2", "Level 1"), _card())
     _refresh(out, "--alias", "Widowhail", "Test Unique", "--alias", "Test Former", "Test Unique")
     result = json.loads(out.read_bytes())
-    assert result["count"] == 2
+    assert result["count"] == TWO
     assert result["unlisted"] == ["Atziri's Rule"]
-    assert result["uniques"][-1]["flavour_text"] == ""  # Don't transfer old prose across titles.
+    assert not result["uniques"][-1]["flavour_text"]  # Don't transfer old prose across titles.
     assert calls == [snapshot.LIST_URL, "https://poe2db.tw/us/Test_Unique"]
     _refresh(out)
     assert calls[-1] == snapshot.LIST_URL
@@ -176,7 +181,7 @@ def test_incomplete_or_conflicting_index_leaves_candidate_untouched(
     ],
 )
 def test_disputed_or_ambiguous_details_do_not_replace_candidate(
-    capture: tuple[Path, dict[str, str], list[str]], detail
+    capture: tuple[Path, dict[str, str], list[str]], detail: str
 ) -> None:
     out, pages, _ = capture
     before = SEED.read_bytes()
@@ -229,7 +234,7 @@ def test_refresh_requires_a_separate_output_before_fetch(
     ],
 )
 def test_malformed_custom_snapshot_never_writes_a_draft(
-    exporter_cli: Callable[..., CliResult], tmp_path: Path, bad_field, bad_value
+    exporter_cli: Callable[..., CliResult], tmp_path: Path, bad_field: str, bad_value: object
 ) -> None:
     path = tmp_path / "custom.json"
     target = tmp_path / "draft.txt"
@@ -256,7 +261,7 @@ def test_blank_later_row_is_rejected_before_refresh_or_split_export(
     capture: tuple[Path, dict[str, str], list[str]],
     exporter_cli: Callable[..., CliResult],
     field: str,
-    value,
+    value: object,
 ) -> None:
     out, _, calls = capture
     data = json.loads(SEED.read_bytes())
@@ -309,7 +314,9 @@ def test_empty_modifier_lists_and_absent_modifiers_are_valid(
     ],
 )
 def test_bad_aliases_fail_before_fetch_or_export(
-    capture: tuple[Path, dict[str, str], list[str]], aliases, exporter_cli: Callable[..., CliResult]
+    capture: tuple[Path, dict[str, str], list[str]],
+    aliases: dict[str, str],
+    exporter_cli: Callable[..., CliResult],
 ) -> None:
     out, _, calls = capture
     before = json.loads(SEED.read_bytes())
@@ -353,7 +360,7 @@ def test_stash_audit_resolves_display_names_without_treating_variants_as_drops(
         ("Shields", "Shield"),
     ],
 )
-def test_shield_class_matches_the_client_after_the_split(category: str, expected) -> None:
+def test_shield_class_matches_the_client_after_the_split(category: str, expected: str) -> None:
     assert snapshot.category_class(category) == expected
 
 
@@ -374,7 +381,7 @@ def test_failed_atomic_replacement_leaves_the_original(
     before = SEED.read_bytes()
     _write_bytes(out, before)
 
-    def interrupted(source, dest) -> None:
+    def interrupted(source: Path, dest: Path) -> None:
         assert source.parent.parent == dest.parent
         assert dest == out
         raise OSError("interrupted replacement")
@@ -397,9 +404,9 @@ def test_reviewed_same_url_rename_keeps_drop_evidence_not_flavour(
     capture: tuple[Path, dict[str, str], list[str]],
     capsys: pytest.CaptureFixture[str],
     exporter_cli: Callable[..., CliResult],
-    prior,
-    detail,
-    expected,
+    prior: str,
+    detail: str,
+    expected: str,
 ) -> None:
     out, pages, _ = capture
     seed = json.loads(SEED.read_bytes())
@@ -411,12 +418,12 @@ def test_reviewed_same_url_rename_keeps_drop_evidence_not_flavour(
     _refresh(out, "--alias", "Widowhail", "Test Unique")
 
     result = json.loads(out.read_bytes())
-    assert result["count"] == 2
+    assert result["count"] == TWO
     assert result["aliases"] == {"Widowhail": "Test Unique"}
     renamed = result["uniques"][-1]
     assert renamed["source_url"] == original["source_url"]
     assert renamed["drop_info"] == expected
-    assert renamed["flavour_text"] == ""
+    assert not renamed["flavour_text"]
     assert ("Review retained drop info: Test Unique" in capsys.readouterr().out) is (not detail)
     draft = exporter_cli("unique", "export", "Widowhail", "--unique-snapshot", out)
     assert draft.returncode == 0
@@ -446,7 +453,7 @@ def test_unlisted_needs_a_full_exact_popup_and_retains_drop_disabled(
     _refresh(out, "--unlisted", "Rare Bow", slug)
     result = json.loads(out.read_bytes())
     assert "Rare Bow" in result["unlisted"]
-    assert result["count"] == 4
+    assert result["count"] == FOUR
     draft = exporter_cli("unique", "export", "Rare Bow", "--unique-snapshot", out)
     assert draft.returncode == 0
     assert "|drop_enabled = false" in draft.stdout
@@ -538,7 +545,7 @@ def test_a_second_rename_updates_older_lookup_names(
     pages["https://poe2db.tw/us/Third"] = PAGE.replace("Test Unique", "Third")
     _refresh(out, "--alias", "Test Unique", "Third")
     result = json.loads(out.read_bytes())
-    assert result["count"] == 2
+    assert result["count"] == TWO
     assert result["aliases"] == {"Widowhail": "Third", "Test Unique": "Third"}
 
 

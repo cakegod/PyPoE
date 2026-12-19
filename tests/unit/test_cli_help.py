@@ -3,11 +3,11 @@
 import argparse
 import os
 import shlex
-import subprocess
 import sys
 import textwrap
 from collections.abc import Iterator
 from pathlib import Path
+from subprocess import DEVNULL, run
 from typing import NoReturn
 from unittest.mock import Mock
 
@@ -20,14 +20,16 @@ from PyPoE.support.settings import default_path
 from tests.conftest import write_bytes, write_text
 
 REPO = Path(__file__).resolve().parents[2]
+_USAGE_ERROR = 2
 
 
 def _guide_commands() -> list[object]:
     cases: list[object] = []
     for guide in sorted((REPO / "docs" / "guides").glob("*.md")):
         lines = enumerate(guide.read_text(encoding="utf-8").splitlines(), start=1)
-        for number, line in lines:
-            if line.startswith("pypoe "):
+        for number, raw_line in lines:
+            if raw_line.startswith("pypoe "):
+                line = raw_line
                 while line.endswith("\\"):
                     line = line[:-1] + next(lines)[1]
                 cases.append(pytest.param(line, id=f"{guide.name}:{number}"))
@@ -85,7 +87,7 @@ def test_help_paths_match_flags_without_loading_settings(
 def test_help_cannot_execute_an_action(extra: str, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exit_info:
         pytest.fail(str(main_cli(["help", "wiki", "publish", extra])))
-    assert exit_info.value.code == 2
+    assert exit_info.value.code == _USAGE_ERROR
     assert "pypoe wiki publish --help" in capsys.readouterr().err
 
 
@@ -142,7 +144,7 @@ def test_discovery_does_not_import_game_or_wiki_backends(tmp_path: Path) -> None
     env = dict(os.environ, HOME=str(home), APPDATA=str(home), USERPROFILE=str(home))
     env.update(PYTHONPATH=str(REPO), PYTHONIOENCODING="utf-8")
     # Start clean; other tests have already imported these backends.
-    result = subprocess.run(
+    result = run(
         [
             sys.executable,
             "-c",
@@ -178,8 +180,9 @@ def test_discovery_does_not_import_game_or_wiki_backends(tmp_path: Path) -> None
                 """),
         ],
         cwd=tmp_path,
+        check=False,
         env=env,
-        stdin=subprocess.DEVNULL,
+        stdin=DEVNULL,
         capture_output=True,
         encoding="utf-8",
         timeout=15,
@@ -204,7 +207,7 @@ def test_input_errors_offer_a_local_fix(
 ) -> None:
     with pytest.raises(SystemExit) as exit_info:
         pytest.fail(str(main_cli(words)))
-    assert exit_info.value.code == 2
+    assert exit_info.value.code == _USAGE_ERROR
     output = capsys.readouterr()
     assert hint in output.err
     assert not output.out
@@ -230,7 +233,7 @@ def test_unknown_flag_values_are_not_repeated(
 ) -> None:
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli([*prefix, *args])))
-    assert exc.value.code == 2
+    assert exc.value.code == _USAGE_ERROR
     output = capsys.readouterr()
     assert not output.out
     assert "--wiki-password" in output.err
@@ -257,7 +260,7 @@ def test_duplicate_options_stop_before_dispatch(
     monkeypatch.setattr("PyPoE.cli.frontend.run", unexpected)
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli(words)))
-    assert exc.value.code == 2
+    assert exc.value.code == _USAGE_ERROR
     output = capsys.readouterr()
     assert not output.out
     assert "only be supplied once" in output.err
@@ -312,7 +315,7 @@ def test_gem_names_are_one_operand(command: str) -> None:
     assert parser.parse_args(["gem", command, "Ice Nova"]).gem == "Ice Nova"
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli(["gem", command, "Ice", "Nova"])))
-    assert exc.value.code == 2
+    assert exc.value.code == _USAGE_ERROR
 
 
 def test_gem_text_and_art_are_separate_destinations(capsys: pytest.CaptureFixture[str]) -> None:
@@ -320,7 +323,7 @@ def test_gem_text_and_art_are_separate_destinations(capsys: pytest.CaptureFixtur
         pytest.fail(
             str(main_cli(["gem", "export", "Ice Nova", "--text", "ice.wiki", "-o", "package"]))
         )
-    assert exc.value.code == 2
+    assert exc.value.code == _USAGE_ERROR
     assert "--text" in capsys.readouterr().err
 
 
@@ -331,7 +334,7 @@ def test_unknown_short_flags_do_not_disclose_their_values(
 ) -> None:
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli([*prefix, *option])))
-    assert exc.value.code == 2
+    assert exc.value.code == _USAGE_ERROR
     output = capsys.readouterr()
     assert not output.out
     assert "-w" in output.err
@@ -346,7 +349,7 @@ def test_unknown_short_flag_in_cluster_cannot_disclose_value(
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli([*prefix, *option])))
     output = capsys.readouterr()
-    assert exc.value.code == 2
+    assert exc.value.code == _USAGE_ERROR
     assert not output.out
     assert "-w" in output.err
     assert "private" not in output.err
@@ -399,7 +402,7 @@ def test_blank_path_rejected_before_any_effect(
         pytest.fail(str(main_cli([*words, option, blank])))
     effect.assert_not_called()
     output = capsys.readouterr()
-    assert exc.value.code == 2
+    assert exc.value.code == _USAGE_ERROR
     assert not output.out
     assert option in output.err
     assert "non-blank" in output.err
@@ -408,7 +411,7 @@ def test_blank_path_rejected_before_any_effect(
 def test_explicit_current_directory_and_empty_search_are_valid() -> None:
     parser = _parser()
     search = parser.parse_args(["item", "find", "", "--data-dir", "."])
-    assert search.query == ""
+    assert not search.query
     assert search.data_dir == "."
     assert parser.parse_args(["build", "verify", "--cache-dir", "."]).cache == Path()
     preview = parser.parse_args(["wiki", "compare", "--live", "--state-dir", "."])
@@ -443,7 +446,7 @@ def test_offline_rejects_all_network_modes_before_dispatch(
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli([*args, "--offline"])))
     output = capsys.readouterr()
-    assert exc.value.code == 2
+    assert exc.value.code == _USAGE_ERROR
     assert "--offline" in output.err
     assert not output.out
 
@@ -482,7 +485,7 @@ def test_missing_or_conflicting_intent_cannot_dispatch(
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli(args)))
     output = capsys.readouterr()
-    assert exc.value.code == 2
+    assert exc.value.code == _USAGE_ERROR
     assert output.err
     assert not output.out
 
@@ -511,13 +514,16 @@ def test_unquoted_search_or_name_explains_how_to_fix_it(
 ) -> None:
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli([*route, "Ice", "Nova"])))
-    assert exc.value.code == 2
+    assert exc.value.code == _USAGE_ERROR
     assert "Quote a name or search phrase" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("quiet", [True, False])
 def test_no_matches_hint_is_only_for_an_interactive_terminal(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], quiet: bool
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    quiet: bool,
 ) -> None:
     for stream in (sys.stderr, sys.stdout):
         monkeypatch.setattr(stream, "isatty", lambda: True)

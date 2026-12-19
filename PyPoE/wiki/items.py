@@ -176,15 +176,7 @@ def _component(
             matched = matches
         if columns:
             accept = parser.accept_item_value if parser.page_issues is not None else None
-            target: DatRecord | IndexResult | Mapping[str, object]
-            if isinstance(matched, (DatRecord, IndexResult, Mapping)):
-                target = matched
-            else:
-                rows = _row_records(matched)
-                first_row = _row_record(rows[0]) if rows else None
-                if first_row is None:
-                    return extra is None or extra(parser, fields, item, matched) is not False
-                target = first_row
+            target: DatRecord | IndexResult | Mapping[str, object] = matched
             fields.update(project(target, columns, accept=accept))
         return extra is None or extra(parser, fields, item, matched) is not False
 
@@ -270,6 +262,7 @@ class ItemBuilder(TableSelection, WikiParser):
         return self._accept_item_value(key, value)
 
     def _in_skip_list(self, item: object) -> bool:
+        del item
         raise NotImplementedError
 
     def _items_named(self, reader: RelationalReader, name: str) -> list[DatRecord]:

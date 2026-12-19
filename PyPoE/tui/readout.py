@@ -137,7 +137,8 @@ class Readout(ModalScreen[None]):
         keys.extend(("Esc Back", "Ctrl+Q Quit"))
         self.keys.update("  ".join(keys))
 
-    def detail_keys(self) -> list[str]:
+    @staticmethod
+    def detail_keys() -> list[str]:
         return []
 
     def action_report(self) -> None:

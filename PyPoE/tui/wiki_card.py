@@ -23,6 +23,11 @@ _STYLE = "/load.php?lang=en&modules=site.styles&only=styles&skin=timeless"
 _USER_AGENT = "PyPoE infobox preview (https://github.com/cakegod/PyPoE)"
 
 
+_HTTP_OK = 200
+_MAX_CARD_HEIGHT = 4096
+_MAX_CARD_WIDTH = 700
+
+
 def wiki_url(title: str) -> str:
     return f"{_ORIGIN}/wiki/{quote(title.replace(' ', '_'), safe='')}"
 
@@ -38,7 +43,7 @@ def get_bytes(url: str, **params: str) -> bytes:
             timeout=(4, 10),
             allow_redirects=False,
         ) as response:
-            if response.status_code != 200:
+            if response.status_code != _HTTP_OK:
                 msg = f"Wiki returned HTTP {response.status_code}"
                 raise ValueError(msg)
             data = bytearray()
@@ -95,7 +100,7 @@ def _markup(title: str) -> str:
 
 async def _launch(pw: Playwright) -> Browser:
     executable = None
-    if not Path(pw.chromium.executable_path).exists():
+    if not await asyncio.to_thread(Path(pw.chromium.executable_path).exists):
         executable = next(
             (
                 path
@@ -169,7 +174,7 @@ class GemRenderer:
                     await document.fonts.ready;
                     return card.offsetHeight;
                 }""")
-                if not isinstance(height, (int, float)) or not 0 < height <= 4096:
+                if not isinstance(height, (int, float)) or not 0 < height <= _MAX_CARD_HEIGHT:
                     msg = "Gem card exceeds preview size"
                     raise ValueError(msg)
                 return await page.screenshot(
@@ -190,7 +195,15 @@ async def capture(title: str) -> bytes:
 
 
 async def render_card(markup: str) -> bytes:
-    """Use a fresh sandboxed browser, with no executable page scripts or direct network access."""
+    """Use a fresh sandboxed browser, with no executable page scripts or direct network access.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        RuntimeError: Raised for invalid or unsupported input.
+        ValueError: Raised for invalid or unsupported input.
+    """
     from playwright.async_api import Error, async_playwright
 
     try:
@@ -260,7 +273,7 @@ async def render_card(markup: str) -> bytes:
                 }""")
                 await page.wait_for_load_state("networkidle")
                 size = await card.bounding_box()
-                if not size or size["width"] > 700 or size["height"] > 4096:
+                if not size or size["width"] > _MAX_CARD_WIDTH or size["height"] > _MAX_CARD_HEIGHT:
                     msg = "Wiki styles unavailable or card too large"
                     raise ValueError(msg)
                 return await card.screenshot(animations="disabled")

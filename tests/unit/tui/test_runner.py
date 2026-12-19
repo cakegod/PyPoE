@@ -118,7 +118,7 @@ assert os.environ["TMPDIR"] == sys.argv[1]
 assert not any(key in os.environ for key in sys.argv[2:])
 """
 
-    async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
+    async def child(*_args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
         return await spawn(
             sys.executable, "-B", "-E", "-c", program, str(tmp_path), *blocked, **kwargs
         )

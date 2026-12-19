@@ -422,7 +422,7 @@ def _login(args: LoginArgs) -> int:
         api = WikiAPI(site.game)
         with api.session:
             rights = api.login_reader(*login)
-            if rights and "" in rights:
+            if isinstance(rights, frozenset) and "" in rights:
                 msg = "Invalid empty right from wiki login"
                 raise ValueError(msg)
         BotLogin.PUBLISHER.for_game(site.game).save(*login)

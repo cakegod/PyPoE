@@ -185,14 +185,14 @@ def test_local_publishing_login(
 
     store = {}
     vault = Mock()
-    vault.set_password.side_effect = lambda service, key, value: store.update({service: value})
-    vault.get_password.side_effect = lambda service, key: store.get(service)
-    vault.delete_password.side_effect = lambda service, key: store.pop(service)
+    vault.set_password.side_effect = lambda service, _key, value: store.update({service: value})
+    vault.get_password.side_effect = lambda service, _key: store.get(service)
+    vault.delete_password.side_effect = lambda service, _key: store.pop(service)
     monkeypatch.setattr(bot_login, "_vault", lambda: nullcontext(vault))
     monkeypatch.delenv("PYPOE_BOT_USER", raising=False)
     monkeypatch.delenv("PYPOE_BOT_PASSWORD", raising=False)
-    monkeypatch.setattr("builtins.input", lambda prompt: "Bot@Editor")
-    monkeypatch.setattr(wiki.getpass, "getpass", lambda prompt: "fake-password")
+    monkeypatch.setattr("builtins.input", lambda _prompt: "Bot@Editor")
+    monkeypatch.setattr(wiki.getpass, "getpass", lambda _prompt: "fake-password")
     login = Mock(side_effect=ValueError("Rejected"))
     monkeypatch.setattr(WikiAPI, "login_reader", login)
     assert main_cli(["wiki", "login"]) == 1
@@ -202,15 +202,15 @@ def test_local_publishing_login(
     login.assert_called_with("Bot@Editor", "fake-password")
     assert BotLogin.READER.load() is None
     monkeypatch.setattr("builtins.input", Mock(side_effect=AssertionError))
-    assert wiki._credentials(True, POE2) == ("Bot@Editor", "fake-password")
+    assert wiki._credentials(interactive=True, site=POE2) == ("Bot@Editor", "fake-password")
     with pytest.raises(ValueError, match="PYPOE_BOT_USER"):
-        expect_result(wiki._credentials(False, POE2))
+        expect_result(wiki._credentials(interactive=False, site=POE2))
     monkeypatch.setenv("PYPOE_BOT_USER", "Other@Bot")
     monkeypatch.setenv("PYPOE_BOT_PASSWORD", "other")
-    assert wiki._credentials(True, POE2) == ("Other@Bot", "other")
+    assert wiki._credentials(interactive=True, site=POE2) == ("Other@Bot", "other")
     assert BotLogin.PUBLISHER.for_game(1).load() is None
     with pytest.raises(ValueError, match="PYPOE1_BOT_USER"):
-        expect_result(wiki._credentials(False, POE1))
+        expect_result(wiki._credentials(interactive=False, site=POE1))
     assert main_cli(["wiki", "login", "--forget"]) == 0
     assert not store
     assert "fake-password" not in str(capsys.readouterr())

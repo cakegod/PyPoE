@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping
+from typing import cast
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.wiki.columns import Column, ColumnMap, positive
@@ -93,7 +94,7 @@ def currency(directions: Callable[[str], str] | None = None) -> ColumnMap:
 
 def _field(row: object, key: str) -> object:
     if isinstance(row, Mapping):
-        return row.get(key)
+        return cast("Mapping[str, object]", row).get(key)
     if isinstance(row, DatRecord):
         return row[key]
     if isinstance(row, IndexResult) and len(row) == 1:

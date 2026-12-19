@@ -140,7 +140,7 @@ class FileRecord(NamedRecord):
         if not isinstance(path, (str, Path)):
             msg = "The archive has no local path"
             raise ValueError(msg)
-        return LocalSpan(os.path.abspath(path), self.data_start, self.data_length)
+        return LocalSpan(str(Path(path).absolute()), self.data_start, self.data_length)
 
     def write(self, stream: WriteBuffer) -> None:
         _write_all(stream, self._header())
@@ -175,7 +175,9 @@ class DirectoryNode(AbstractFileSystemNode):
     record: Content
     hash: int | None
 
-    def __init__(self, parent: DirectoryNode | None, record: Content, entry_hash: int | None):
+    def __init__(
+        self, parent: DirectoryNode | None, record: Content, entry_hash: int | None
+    ) -> None:
         super().__init__(
             parent, FILE_SYSTEM_TYPES.GGPK, isinstance(record, FileRecord), record.name
         )
@@ -217,7 +219,7 @@ class GGPKFile:
         self.__init__()
         self.lazy = lazy
         self.source = (
-            os.path.abspath(file_path_or_raw)
+            str(Path(file_path_or_raw).absolute())
             if isinstance(file_path_or_raw, (str, Path))
             else file_path_or_raw
         )
@@ -330,7 +332,15 @@ class GGPKFile:
             yield entry.hash, record
 
     def file(self, path: str) -> FileRecord:
-        """Resolve only the directories on this path and cache their headers."""
+        """Resolve only the directories on this path and cache their headers.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            FileNotFoundError: Raised when the operation cannot complete.
+            ParserError: Raised when the operation cannot complete.
+        """
         with read_buffer(self.source) as stream:
             record: Content = self._root(stream)
             seen: set[int] = set()

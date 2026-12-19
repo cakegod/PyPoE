@@ -26,6 +26,7 @@ from pypoe.game.source.steam import matching_steam_client
 from pypoe.game.storage.common import ParserError
 from pypoe.support.atomic import new_directory, require_new
 from pypoe.support.errors import InvalidValueTypeError
+from pypoe.support.options import validate_options
 from pypoe.support.progress import report_progress
 from pypoe.wiki.assets import article_art
 from pypoe.wiki.images import Artwork, decode_dds, file_name, flask_icon
@@ -601,21 +602,23 @@ class _StageState:
         return row
 
 
-_STAGE_ALLOWED = frozenset(
-    {
-        "drafts",
-        "mappings",
-        "check_existing",
-        "keep_identical",
-        "shared_icons",
-        "image_index",
-        "links",
-        "supplied",
-        "attachments",
-        "previous",
-        "report_empty",
-    }
-)
+class _StageRequired(TypedDict):
+    drafts: Iterable[tuple[str, str]]
+    mappings: Iterable[Path]
+    check_existing: Flag
+
+
+class _StageOptions(_StageRequired, total=False):
+    keep_identical: bool
+    shared_icons: Mapping[str, str] | None
+    image_index: dict[str, str] | None
+    links: Iterable[tuple[str, str]] | None
+    supplied: Iterable[Artwork]
+    attachments: Mapping[str, tuple[str, Sequence[tuple[str, str]]]] | None
+    previous: ComparisonCache | None
+    report_empty: bool
+
+
 _STAGE_POSITIONAL = ("drafts", "mappings", "check_existing")
 
 
@@ -642,13 +645,7 @@ def _stage_settings(args: tuple[object, ...], options: dict[str, object]) -> _St
         if name in values:
             raise TypeError(f"stage() got multiple values for argument {name!r}")
         values[name] = value
-    if extra := sorted(values.keys() - _STAGE_ALLOWED):
-        raise TypeError(f"stage() got an unexpected keyword argument {extra[0]!r}")
-    missing = [name for name in _STAGE_POSITIONAL if name not in values]
-    if missing:
-        plural = "" if len(missing) == 1 else "s"
-        names = ", ".join(repr(name) for name in missing)
-        raise TypeError(f"stage() missing {len(missing)} required argument{plural}: {names}")
+    validate_options("stage", values, _StageOptions, argument_label="required argument")
     return _StageSettings(
         drafts=cast("Iterable[tuple[str, str]]", values["drafts"]),
         mappings=cast("Iterable[Path]", values["mappings"]),
@@ -791,26 +788,6 @@ class _StageAssetOptions(TypedDict, total=False):
     log: Callable[[str], None]
 
 
-_STAGE_ASSET_ALLOWED = frozenset(
-    {
-        "drafts",
-        "mappings",
-        "allow_download",
-        "check_existing",
-        "keep_identical",
-        "proposals",
-        "shared_icons",
-        "image_index",
-        "links",
-        "supplied",
-        "attachments",
-        "previous",
-        "report_empty",
-        "log",
-    }
-)
-
-
 @dataclass(frozen=True, slots=True)
 class _StageAssetSettings:
     drafts: Iterable[Path] = ()
@@ -830,8 +807,7 @@ class _StageAssetSettings:
 
 
 def _stage_asset_settings(options: _StageAssetOptions) -> _StageAssetSettings:
-    if extra := sorted(options.keys() - _STAGE_ASSET_ALLOWED):
-        raise TypeError(f"stage_assets() got an unexpected keyword argument {extra[0]!r}")
+    validate_options("stage_assets", options, _StageAssetOptions)
     return _StageAssetSettings(
         drafts=options.get("drafts", ()),
         mappings=options.get("mappings", ()),

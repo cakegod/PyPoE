@@ -484,7 +484,6 @@ class WikiParser:
         translation_file: str | None = None,
         **options: Unpack[_StatsOptions],
     ) -> list[str]:
-        validate_options("_get_stats", options, _StatsOptions)
         retained = options.get("retained_private")
         visibility = _StatsVisibility(
             retained if retained is not None else frozenset(), options.get("standalone", False)

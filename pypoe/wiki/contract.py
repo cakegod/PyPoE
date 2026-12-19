@@ -3,7 +3,6 @@
 Building a request does not read settings, access a snapshot, or run the task.
 """
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Required, TypedDict, Unpack, cast, overload
@@ -19,6 +18,7 @@ from pypoe.export.catalog import (
 )
 from pypoe.game.source.builds import PatchVersion
 from pypoe.support.names import is_local_label, is_local_literal
+from pypoe.support.options import validate_options
 
 _POE2 = 2
 
@@ -58,23 +58,6 @@ def _operand(value: str) -> tuple[str, ...]:
     if not value:
         return ()
     return ("--", value) if value.startswith("-") else (value,)
-
-
-def _validate_options(
-    options: Mapping[str, object],
-    required: tuple[str, ...],
-    allowed: frozenset[str],
-    function: str,
-) -> None:
-    if extra := sorted(options.keys() - allowed):
-        raise TypeError(f"{function}() got an unexpected keyword argument {extra[0]!r}")
-    missing = [key for key in required if key not in options]
-    if missing:
-        plural = "" if len(missing) == 1 else "s"
-        names = ", ".join(repr(key) for key in missing)
-        raise TypeError(
-            f"{function}() missing {len(missing)} required keyword-only argument{plural}: {names}"
-        )
 
 
 def validate_unique_name(name: str) -> None:
@@ -227,24 +210,6 @@ class _BulkExportOptions(TypedDict, total=False):
     format: str
 
 
-_BULK_REQUIRED = ("game", "patch", "data_dir", "output_dir", "language")
-_BULK_ALLOWED = frozenset(
-    {
-        "game",
-        "patch",
-        "data_dir",
-        "output_dir",
-        "language",
-        "output_format",
-        "module",
-        "series_id",
-        "alternate",
-        "config",
-        "format",
-    }
-)
-
-
 @dataclass(frozen=True, slots=True)
 class _BulkRequest:
     topic: str
@@ -360,7 +325,7 @@ def bulk_export(topic: str, **options: Unpack[_BulkExportOptions]) -> BulkExport
     Raises:
         ValueError: Raised when the operation cannot complete.
     """
-    _validate_options(options, _BULK_REQUIRED, _BULK_ALLOWED, "bulk_export")
+    validate_options("bulk_export", options, _BulkExportOptions)
     request = _bulk_request(topic, options)
     target = _bulk_target(request)
     folder = local_path(request.output_dir, "output directory")
@@ -458,29 +423,6 @@ class _ReleasePreviewOptions(TypedDict, total=False):
     mappings: tuple[Path, ...]
 
 
-_RELEASE_PREVIEW_ALLOWED = frozenset(
-    {
-        "snapshot",
-        "live",
-        "login_reader",
-        "discovery",
-        "seed_dump",
-        "game",
-        "create",
-        "reviewed",
-        "reviewed_sha256",
-        "cache_file",
-        "allow_download",
-        "titles",
-        "fields",
-        "modules",
-        "series_id",
-        "drafts",
-        "mappings",
-    }
-)
-
-
 @dataclass(frozen=True, slots=True)
 class _ReleasePreviewSettings:
     snapshot: str | Path | None = None
@@ -503,7 +445,7 @@ class _ReleasePreviewSettings:
 
 
 def _release_preview_settings(options: _ReleasePreviewOptions) -> _ReleasePreviewSettings:
-    _validate_options(options, (), _RELEASE_PREVIEW_ALLOWED, "release_preview")
+    validate_options("release_preview", options, _ReleasePreviewOptions)
     return _ReleasePreviewSettings(
         snapshot=options.get("snapshot"),
         live=options.get("live", False),
@@ -718,6 +660,12 @@ class _LocalExtras:
     output: Path | None
 
 
+class _LocalExtrasOptions(TypedDict, total=False):
+    metadata_id: str | None
+    effect: str | None
+    output: Path | None
+
+
 def _local_extras(args: tuple[object, ...], options: dict[str, object]) -> _LocalExtras:
     if len(args) > 1:
         raise TypeError("local_request() takes at most 6 positional arguments")
@@ -726,9 +674,7 @@ def _local_extras(args: tuple[object, ...], options: dict[str, object]) -> _Loca
     if not args and "patch" not in options:
         raise TypeError("local_request() missing required argument: 'patch'")
     patch = args[0] if args else options.pop("patch")
-    allowed = {"metadata_id", "effect", "output"}
-    if extra := sorted(options.keys() - allowed):
-        raise TypeError(f"local_request() got an unexpected keyword argument {extra[0]!r}")
+    validate_options("local_request", options, _LocalExtrasOptions)
     return _LocalExtras(
         cast("str | None", patch),
         cast("str | None", options.pop("metadata_id", None)),
@@ -871,12 +817,7 @@ def gem_inspect(name: str | None = None, **options: Unpack[_GemInspectOptions]) 
     Returns:
         The computed value.
     """
-    _validate_options(
-        options,
-        ("data_dir", "language"),
-        frozenset({"gem_id", "data_dir", "language", "patch"}),
-        "gem_inspect",
-    )
+    validate_options("gem_inspect", options, _GemInspectOptions)
     return local_request(
         "gem",
         "inspect",
@@ -902,12 +843,7 @@ def item_export(name: str | None = None, **options: Unpack[_ItemExportOptions]) 
     Returns:
         The computed value.
     """
-    _validate_options(
-        options,
-        ("data_dir", "language"),
-        frozenset({"item_id", "output", "data_dir", "language", "patch"}),
-        "item_export",
-    )
+    validate_options("item_export", options, _ItemExportOptions)
     return local_request(
         "item",
         "export",
@@ -935,12 +871,7 @@ def gem_export(name: str | None = None, **options: Unpack[_GemExportOptions]) ->
     Returns:
         The computed value.
     """
-    _validate_options(
-        options,
-        ("data_dir", "language"),
-        frozenset({"gem_id", "effect", "output", "data_dir", "language", "patch"}),
-        "gem_export",
-    )
+    validate_options("gem_export", options, _GemExportOptions)
     return local_request(
         "gem",
         "export",
@@ -994,12 +925,7 @@ def table_export(name: str, **options: Unpack[_TableExportOptions]) -> TableInvo
     Raises:
         ValueError: Raised when the operation cannot complete.
     """
-    _validate_options(
-        options,
-        ("game", "data_dir", "language"),
-        frozenset({"game", "data_dir", "language", "compact", "objects", "patch", "output"}),
-        "table_export",
-    )
+    validate_options("table_export", options, _TableExportOptions)
     game = options["game"]
     language = options["language"]
     if not name.strip() or not language.strip():

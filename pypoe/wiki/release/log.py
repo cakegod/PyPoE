@@ -105,7 +105,7 @@ class ReleaseLog(ExitStack):
     journal: TextIO | None
 
     def __init__(self, root: Path, build: str, **options: Unpack[_LogOptions]) -> None:
-        validate_options("ReleaseLog", options, _LogOptions)
+        validate_options("ReleaseLog.__init__", options, _LogOptions)
         publish = options["publish"]
         run_id = options.get("run_id")
         site = options.get("site", POE2)

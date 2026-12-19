@@ -16,6 +16,7 @@ from typing_extensions import override
 
 from pypoe.game.source.manifest import sha256
 from pypoe.support.diagnostics import console
+from pypoe.support.options import validate_options
 from pypoe.support.progress import report_progress
 from pypoe.wiki.api import PageQuery, Snapshot, WikiAPI, page_queries
 from pypoe.wiki.sites import POE2, Site
@@ -207,9 +208,6 @@ class _ImportOptions(TypedDict, total=False):
     preview: bool
 
 
-_IMPORT_ALLOWED = frozenset({"items_only", "exclude", "stats", "preview"})
-
-
 @dataclass(frozen=True, slots=True)
 class _ImportSettings:
     items_only: bool = False
@@ -219,8 +217,7 @@ class _ImportSettings:
 
 
 def _import_settings(options: _ImportOptions) -> _ImportSettings:
-    if extra := sorted(options.keys() - _IMPORT_ALLOWED):
-        raise TypeError(f"import_wiki() got an unexpected keyword argument {extra[0]!r}")
+    validate_options("import_wiki", options, _ImportOptions)
     return _ImportSettings(
         items_only=options.get("items_only", False),
         exclude=options.get("exclude"),

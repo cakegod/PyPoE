@@ -3,6 +3,7 @@
 import argparse
 import logging
 import sys
+import traceback
 import warnings
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
@@ -102,7 +103,8 @@ def run(
         raise
     except Exception as exc:
         if debug:
-            LOGGER.exception("Command failed")
+            LOGGER.debug("Command failed", exc_info=exc)
+            traceback.print_exc()
         else:
             console(_error_message(exc), msg=Msg.error)
         return ExitCode.FAILURE

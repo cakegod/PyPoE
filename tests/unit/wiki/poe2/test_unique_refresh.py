@@ -260,6 +260,8 @@ def test_refresh_requires_a_separate_output_before_fetch(
         ("drop_info", {}),
         ("is_corrupted", "false"),
         ("jewel_limit", True),
+        ("jewel_limit", 0),
+        ("jewel_limit", None),
     ],
 )
 def test_malformed_custom_snapshot_never_writes_a_draft(

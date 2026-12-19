@@ -43,6 +43,7 @@ def test_unique_pages_use_base_mods_flavour_and_drop_info() -> None:
     widowhail = " ".join(rows[0].text.split())
     assert "|rarity_id = unique" in widowhail
     assert "|name = Widowhail" in widowhail
+    assert "jewel_limit" not in widowhail
     assert "|class_id = Bow" in widowhail
     assert "|base_item = Crude Bow" in widowhail
     assert "|explicit1_text = (150-250)% increased bonuses gained from Equipped Quiver" in widowhail
@@ -71,6 +72,21 @@ def test_unique_selection_keeps_snapshot_order_and_collapses_aliases(tmp_path: P
     parser = UniquesParser(None, _args(path))
     for selection in ([second, first, "Old name"], ["old name", second]):
         assert [p.title for p in parser.all(_args(path, selection))] == [first, second]
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ('{"uniques": [], "uniques": []}', "Duplicate JSON key"),
+        ('{"uniques": [], "aliases": []}', "aliases"),
+        ('{"uniques": [], "aliases": {" ": "Test"}}', "aliases"),
+    ],
+)
+def test_malformed_snapshot_fails_before_selection(tmp_path: Path, text: str, message: str) -> None:
+    path = tmp_path / "snapshot.json"
+    _write_text(path, text)
+    with pytest.raises(ValueError, match=message):
+        expect_result(UniquesParser(None, _args(path)))
 
 
 def test_missing_unique_file_is_reported(tmp_path: Path) -> None:

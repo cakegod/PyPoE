@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from functools import partial
 from itertools import chain
@@ -22,6 +22,7 @@ from pypoe.wiki.release.approval import Approval, read_approval
 from pypoe.wiki.release.artwork import ReleaseArtwork
 from pypoe.wiki.release.diagnostics import is_object_dict, object_row
 from pypoe.wiki.release.log import Change, ReleaseLog
+from pypoe.wiki.release.report import ComparisonReport
 from pypoe.wiki.release.selection import Selection
 from pypoe.wiki.release.verify import preview_readers
 from pypoe.wiki.release.writer import ReleaseWriter, recover
@@ -44,22 +45,6 @@ TITLE_BATCH_LIMIT = 500
 class _PreviewArticle:
     title: str
     text: str
-
-
-def _is_str_sequence(value: object) -> TypeGuard[Sequence[str]]:
-    return isinstance(value, (list, tuple)) and all(
-        isinstance(item, str) for item in cast("Sequence[object]", value)
-    )
-
-
-def _artwork_sources(value: object) -> dict[str, dict[str, object]] | None:
-    if value is None:
-        return None
-    sources = object_row(value)
-    result: dict[str, dict[str, object]] = {}
-    for name, source in sources.items():
-        result[name] = object_row(source)
-    return result
 
 
 def _cached_patch(patch: PatchVersion, game: int = 2) -> Path:
@@ -347,7 +332,7 @@ class _CompareRunner:
         self.log.metadata.update(
             data_dir=str(self.root.absolute()), bundle_index_sha256=self.digest
         )
-        if self.approval and self.digest != self.approval.report["bundle_index_sha256"]:
+        if self.approval and self.digest != self.approval.report.details.bundle_index_sha256:
             raise ValueError("The client build changed. Compare again before publishing.")
 
     def _can_use_client(self) -> bool:
@@ -589,7 +574,7 @@ class _CompareRunner:
             drafts=opts.drafts,
             mappings=opts.mappings,
             check_existing=opts.check_existing,
-            sources=_artwork_sources(approval.report.get("artwork_sources")) if approval else None,
+            sources=approval.report.details.artwork_sources() if approval else None,
         )
         _publish(writer, {"artwork": files}, [], artwork)
 
@@ -654,61 +639,6 @@ class _PublishOptions(TypedDict, total=False):
     debug: bool
 
 
-@dataclass(frozen=True, slots=True)
-class _ApprovalReport:
-    game: int
-    build: str
-    data_dir: str
-    cache_file: str
-    create: bool
-    allow_download: bool
-    fields: tuple[str, ...]
-    modules: tuple[str, ...]
-    series_id: str | None
-    scope: str | None
-
-
-def _approval_report(report: dict[str, object]) -> _ApprovalReport:
-    error = "Approval report has invalid comparison settings."
-    game = report.get("game")
-    build = report.get("build")
-    data_dir = report.get("data_dir")
-    cache_file = report.get("cache_file")
-    create = report.get("create")
-    allow_download = report.get("allow_download", False)
-    raw_fields = report.get("fields", ())
-    raw_modules = report.get("modules", ())
-    series_id = report.get("series_id")
-    scope_value = report.get("scope")
-    if type(create) is not bool or type(allow_download) is not bool:
-        raise ValueError(error)
-    if (
-        type(game) is not int
-        or not isinstance(build, str)
-        or not isinstance(data_dir, str)
-        or not isinstance(cache_file, str)
-    ):
-        raise ValueError(error)
-    if not _is_str_sequence(raw_fields) or not _is_str_sequence(raw_modules):
-        raise ValueError(error)
-    if (series_id is not None and not isinstance(series_id, str)) or (
-        scope_value is not None and not isinstance(scope_value, str)
-    ):
-        raise ValueError(error)
-    return _ApprovalReport(
-        game,
-        build,
-        data_dir,
-        cache_file,
-        create,
-        allow_download,
-        tuple(raw_fields),
-        tuple(raw_modules),
-        series_id,
-        scope_value,
-    )
-
-
 def publish(
     path: Path,
     digest: str,
@@ -720,7 +650,7 @@ def publish(
     approval = read_approval(path, digest)
     if limit is not None and (limit < 1 or (approval.selection.uploads and limit < approval.limit)):
         raise ValueError("Set --limit high enough for all selected article edits and PNG uploads.")
-    report = _approval_report(approval.report)
+    report = approval.report.approval_settings()
     opts = Comparison(
         game=report.game,
         patch=PatchVersion(report.build),
@@ -810,13 +740,13 @@ def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = 
     raw_report = cast("object", json.loads((directory / "report.json").read_bytes()))
     if not is_object_dict(raw_report):
         raise ValueError("Choose a publishing run to verify.")
-    report = object_row(raw_report)
-    if report.get("mode") != "publish" or report.get("run_id") != directory.name:
+    report = ComparisonReport(object_row(raw_report))
+    details = report.details
+    if details.mode != "publish" or details.run_id != directory.name:
         raise ValueError("Choose a publishing run to verify.")
-    raw_reviewed = report.get("reviewed")
-    if not is_object_dict(raw_reviewed):
+    reviewed = details.reviewed
+    if reviewed is None:
         raise ValueError("This publication has no recorded approval.")
-    reviewed = object_row(raw_reviewed)
     reviewed_path = reviewed.get("path")
     reviewed_sha = reviewed.get("sha256", "")
     if not _is_text(reviewed_path) or not _is_text(reviewed_sha):
@@ -825,8 +755,8 @@ def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = 
     site = approval.selection.site
     if not approval.matches(report) or directory.parent != approval.path.parent.parent:
         raise ValueError("This publication does not match the approval site or build.")
-    build = report.get("build")
-    if not _is_text(build):
+    build = details.build
+    if build is None:
         raise ValueError("This publication does not match the approval site or build.")
     with ReleaseLog(
         directory.parents[1],

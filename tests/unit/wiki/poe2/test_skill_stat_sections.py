@@ -175,6 +175,20 @@ def test_command_action_without_active_skill_is_skipped(monkeypatch: pytest.Monk
     assert result == [("", "Radius 1", False)]
 
 
+def test_section_values_keep_null_stat_slots_and_level_direction() -> None:
+    base = stat_set("variant", "Variant")
+    base.update(ConstantStats=[None, Row(Id="flat")], ConstantStatsValues=[77, 3])
+    levels = [
+        Row(FloatStats=[None, Row(Id="penalty")], BaseResolvedValues=[999, amount])
+        for amount in (-15, -10)
+    ]
+    tags, values = section_values(base, levels, [{}, {}])
+    assert tags == ["flat", "penalty"]
+    assert values == {"flat": 3, "penalty": (-15, -10)}
+    tf = translations('description\n 1 penalty\n 1\n # "{0}% reduced" negate 1\n')
+    assert tf.get_translation(["penalty"], values).lines == ["(15-10)% reduced"]
+
+
 def test_section_stats_keep_companion_values_and_respect_ignored_stats() -> None:
     statset = stat_set("variant", "Variant", [("min", 7)], ignored=["min"])
     tags, values = section_values(

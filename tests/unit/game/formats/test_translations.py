@@ -1426,6 +1426,9 @@ def test_negative_modifier_roll_orders_display_magnitudes_not_progression() -> N
     assert result.lines == ["(10-15)% reduced"]
     assert result.matches[0].inputs == [(-15, -10)]
     assert tf.get_translation(["penalty"], inputs).lines == ["(10-15)% reduced"]
+    progression = {"penalty": translations.StatProgression(-15, -10)}
+    assert tf.get_translation(["penalty"], progression).lines == ["(15-10)% reduced"]
+
     multi = translations.TranslationFile(
         'description\n 2 a b\n 1\n # # "{0}% and {1}% reduced" negate 1 negate 2\n'.encode("utf-16")
     )

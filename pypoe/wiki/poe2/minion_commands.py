@@ -6,8 +6,8 @@ from pypoe.wiki.poe2.skill_stats import (
     Row,
     record_field,
     record_list_field,
-    stat_values,
 )
+from pypoe.wiki.skill_progression import StatValues
 
 # The command identifies a minion type or summon, not a row in MonsterVarieties.
 # Keep these links independent of translated names and row numbers.
@@ -45,7 +45,7 @@ def is_command(effect: Row) -> bool:
 
 def _commandable(effect: Row) -> bool:
     owner = record_field(effect, "StatSet")
-    return owner is not None and bool(stat_values(owner).values.get("is_commandable_skill"))
+    return owner is not None and bool(StatValues.from_set(owner).values.get("is_commandable_skill"))
 
 
 def _squire_target(rr: RelationalReader, offset: int) -> Row | None:
@@ -67,7 +67,7 @@ def command_target(rr: RelationalReader, command: Row) -> Row | None:
     minion = record_field(command, "MinionType")
     kind = game_id(minion) if minion is not None else None
     stset = record_field(command, "StatSet")
-    stats = stat_values(stset).values if stset is not None else {}
+    stats = StatValues.from_set(stset).values if stset is not None else {}
     offset = stats.get("command_minion_skill_index_offset", 0)
     if not isinstance(offset, int) or offset < 0:
         return None

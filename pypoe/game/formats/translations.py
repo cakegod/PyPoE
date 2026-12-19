@@ -45,7 +45,6 @@ __all__ = [
 
 CUSTOM_TRANSLATION_FILE = str(pathlib.Path(DATA_DIR) / "custom_descriptions.txt")
 _POE2_SEQUEL = 2
-_RANGE_LENGTH = 2
 _BoolFlag: TypeAlias = bool
 _DEFAULT_USE_PLACEHOLDER: _BoolFlag | Callable[[int], str] | None = False
 
@@ -102,21 +101,20 @@ StatNumber = int | float
 
 
 class StatRange(NamedTuple):
-    """
-    Inclusive range of stat values, i.e. the minimum and maximum of a stat.
-
-    A StatRange is a tuple, so it can be passed wherever a
-    ``(minimum, maximum)`` pair is accepted.
-    """
+    """Bounds of a roll. The display can sort the magnitudes after negation."""
 
     min: StatNumber
     max: StatNumber
 
 
-StatInput = StatNumber | StatRange
-"""Value to interpolate into a stat string. If a range is supplied, the range
-will be displayed instead."""
+class StatProgression(NamedTuple):
+    """Values at the first and last displayed levels, in that order."""
 
+    first: StatNumber
+    last: StatNumber
+
+
+StatInput = StatNumber | StatRange | StatProgression
 QuantifiedScalar = StatNumber | str | None
 QuantifiedValue = QuantifiedScalar | tuple[QuantifiedScalar, QuantifiedScalar]
 
@@ -241,7 +239,7 @@ class TranslationLanguage:
                 if lower == upper:
                     short_values.append(lower)
                 else:
-                    short_values.append(StatRange(lower, upper))
+                    short_values.append(item)
 
         # A matching quality line takes precedence over ordinary wording.
         # Keep the first equally specific line in client order.
@@ -339,7 +337,7 @@ class TranslationString:
         """
         del is_range
         quantified, extra_strings, markers, formats = (self.quantifier or _PLAIN).handle(values)
-        self._negate_standalone_ranges(quantified, values, standalone=standalone)
+        self._order_single_roll(quantified, values, standalone=standalone)
         pieces: list[str] = []
         formatted_values: list[tuple[str, str] | None] = [None] * len(quantified)
         used: set[int] = set()
@@ -380,33 +378,27 @@ class TranslationString:
         )
 
     @staticmethod
-    def _negate_standalone_ranges(
+    def _order_single_roll(
         quantified: list[QuantifiedValue], values: Sequence[StatInput], *, standalone: bool
     ) -> None:
-        # A standalone roll has no progression direction. Negating a single
-        # range's bounds can also reverse the displayed magnitude (e.g.
-        # -15..-10 gives 10-15% reduced). Never reorder correlated multi-roll
-        # descriptions or positive progression ranges.
+        # Only a single independent roll may be reordered. Keep paired rolls
+        # correlated and level progressions in their original direction.
         if sum(isinstance(v, tuple) for v in values) != 1:
             return
-        for i, pair in enumerate(quantified):
-            if not isinstance(pair, tuple):
+        for i, source in enumerate(values):
+            if not isinstance(source, tuple) or isinstance(source, StatProgression):
                 continue
-            lower, upper = pair
-            source = values[i]
-            negated = (
-                isinstance(source, tuple)
-                and len(source) == _RANGE_LENGTH
-                and source[0] < 0
-                and source[1] <= 0
-            )
-            if (
-                (standalone or negated)
-                and isinstance(lower, (int, float))
-                and isinstance(upper, (int, float))
-                and lower > upper >= 0
-            ):
-                quantified[i] = (upper, lower)
+            if not (standalone or (source[0] < 0 and source[1] <= 0)):
+                return
+            pair = quantified[i]
+            if isinstance(pair, tuple):
+                lower, upper = pair
+                if (
+                    isinstance(lower, (int, float))
+                    and isinstance(upper, (int, float))
+                    and lower > upper >= 0
+                ):
+                    quantified[i] = (upper, lower)
 
     @staticmethod
     def _format_client_string(

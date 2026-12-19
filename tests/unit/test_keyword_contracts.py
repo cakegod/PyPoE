@@ -9,14 +9,17 @@ import pytest
 
 from pypoe.cli.arguments import CommandParser
 from pypoe.export.batch import Batch
+from pypoe.game.formats.translations import TQNumberFormat
+from pypoe.game.schemas.fields import VirtualField
 from pypoe.game.simulation.poe1_formulas import gem_stat_requirement
-from pypoe.support.errors import InvalidValueTypeError
+from pypoe.support.progress import report_progress
 from pypoe.wiki.artwork import stage_assets
 from pypoe.wiki.contract import bulk_export, release_preview
 from pypoe.wiki.inventory import build_inventory
 from pypoe.wiki.items import equipment
 from pypoe.wiki.lua_modules import LuaModules
 from pypoe.wiki.parser_base import WikiParser
+from pypoe.wiki.poe2.skill_properties import effect_properties
 from pypoe.wiki.release.compare import compare_wiki
 from pypoe.wiki.release.log import ReleaseLog
 from pypoe.wiki.release.writer import ReleaseWriter
@@ -37,13 +40,23 @@ def _ignore_missing(_name: str) -> None:
     return None
 
 
-def test_error_type_preserves_both_contracts() -> None:
-    assert issubclass(InvalidValueTypeError, ValueError)
-    assert issubclass(InvalidValueTypeError, TypeError)
-    with pytest.raises(ValueError, match="Invalid gtype"):
+def test_shared_validator_rejects_unknown_keywords() -> None:
+    assert "unexpected keyword argument 'bogus'" in _type_error(
+        report_progress, "phase", bogus=True
+    )
+    assert "unexpected keyword argument 'bogus'" in _type_error(TQNumberFormat, "x", bogus=True)
+    assert "unexpected keyword argument 'bogus'" in _type_error(
+        VirtualField, "x", ("a",), bogus=True
+    )
+    assert "unexpected keyword argument 'bogus'" in _type_error(
+        effect_properties, None, None, None, None, bogus=True
+    )
+
+
+def test_invalid_gem_type_raises_exact_value_error() -> None:
+    with pytest.raises(ValueError, match="Invalid gtype") as caught:
         _ = gem_stat_requirement(1, 5, 100)
-    with pytest.raises(TypeError, match="Invalid gtype"):
-        _ = gem_stat_requirement(1, 5, 100)
+    assert type(caught.value) is ValueError
 
 
 def test_compare_wiki_validates_keywords() -> None:

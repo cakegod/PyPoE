@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, cast
+from typing import TYPE_CHECKING, ClassVar, TypedDict, cast
 
 from rich.text import Text
 from textual.containers import Horizontal
@@ -11,6 +11,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Static
 from typing_extensions import override
 
+from pypoe.support.options import validate_options
 from pypoe.tui.apptypes import app_of
 from pypoe.tui.calls import require_scheduled
 from pypoe.tui.chrome import HeaderLine, semantic_color
@@ -37,7 +38,12 @@ if TYPE_CHECKING:
     from textual.widget import Widget
 
 
-_READOUT_OPTIONS = frozenset(("report", "outcome", "diff", "kind", "pictures"))
+class _ReadoutOptions(TypedDict, total=False):
+    report: Path | None
+    outcome: str
+    diff: bool
+    kind: str
+    pictures: list[tuple[Path, dict[str, object]]] | None
 
 
 class Readout(ModalScreen[None]):
@@ -67,11 +73,8 @@ class Readout(ModalScreen[None]):
     keys: KeyBar
 
     def __init__(self, title: str, data: str | Path, **options: object) -> None:
+        validate_options("Readout", options, _ReadoutOptions)
         values = dict(options)
-        unknown = set(values) - _READOUT_OPTIONS
-        if unknown:
-            key = next(iter(unknown))
-            raise TypeError(f"Readout() got an unexpected keyword argument {key!r}")
         super().__init__()
         self.heading = title
         self.kind = cast("str", values.get("kind", "file"))

@@ -6,13 +6,14 @@ import asyncio
 from dataclasses import dataclass
 from pathlib import Path
 from time import monotonic
-from typing import TYPE_CHECKING, ClassVar, TypeGuard, cast, final
+from typing import TYPE_CHECKING, ClassVar, TypedDict, TypeGuard, cast, final
 
 from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 from typing_extensions import override
 
 from pypoe.export.catalog import ARTWORK_TOPICS, RESOURCES, SCOPES, SERIES_TOPICS, comparisons
+from pypoe.support.options import validate_options
 from pypoe.tui.appearance import AppearanceScreen
 from pypoe.tui.apptypes import TuiApp, app_node, app_of
 from pypoe.tui.calls import require_scheduled
@@ -517,6 +518,14 @@ class _WikiTaskModeMixin:
         require_scheduled(owner.dismiss(), "screen dismissal")
 
 
+class _WikiTaskOptions(TypedDict, total=False):
+    direct: bool
+    module: str | None
+    selection: Recheck | None
+    create: bool
+    build: str | None
+
+
 @final
 class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
     AUTO_FOCUS = "#actions"
@@ -551,11 +560,8 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
     )
 
     def __init__(self, source: Source, topic: str, *, export: bool, **options: object) -> None:
+        validate_options("WikiTask", options, _WikiTaskOptions)
         values = dict(options)
-        unknown = set(values) - {"direct", "module", "selection", "create", "build"}
-        if unknown:
-            key = next(iter(unknown))
-            raise TypeError(f"WikiTask() got an unexpected keyword argument {key!r}")
         super().__init__()
         self.source = source
         self.topic = topic

@@ -2,9 +2,10 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import cast
+from typing import TypedDict, cast
 
 from pypoe.game.formats.dat import IndexMap
+from pypoe.support.options import validate_options
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe2.skill_stats import (
     Row,
@@ -248,10 +249,14 @@ class _EffectOptions:
     parent_skill: Row | None
 
 
+class _EffectOptionKeys(TypedDict, total=False):
+    command: bool
+    copied: bool
+    parent_skill: Row | None
+
+
 def _effect_options(options: Mapping[str, object]) -> _EffectOptions:
-    allowed = {"command", "copied", "parent_skill"}
-    if unknown := sorted(options.keys() - allowed):
-        raise TypeError(f"Unexpected keyword argument {unknown[0]!r}")
+    validate_options("effect_properties", options, _EffectOptionKeys)
     return _EffectOptions(
         command=bool(options.get("command", False)),
         copied=bool(options.get("copied", False)),

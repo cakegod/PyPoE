@@ -10,7 +10,9 @@ import sys
 import time
 from contextlib import suppress
 from dataclasses import asdict, dataclass
-from typing import cast
+from typing import TypedDict, cast
+
+from pypoe.support.options import validate_options
 
 CHANNEL = "PYPOE_PROGRESS_TAG"
 _tag = os.environ.get(CHANNEL)
@@ -18,7 +20,14 @@ _last = 0.0
 _phase = ""
 _MIN_INTERVAL = 0.12
 _POSITIONAL_NAMES = ("done", "total", "unit")
-_PROGRESS_OPTIONS = frozenset((*_POSITIONAL_NAMES, "detail", "rate"))
+
+
+class _ProgressOptions(TypedDict, total=False):
+    done: int
+    total: int
+    unit: str
+    detail: str
+    rate: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,11 +43,8 @@ class Progress:
 def report_progress(phase: str, *positional: int | str, **options: object) -> None:
     if len(positional) > len(_POSITIONAL_NAMES):
         raise TypeError("report_progress() got too many positional arguments")
+    validate_options("report_progress", options, _ProgressOptions)
     values = dict(options)
-    unknown = set(values) - _PROGRESS_OPTIONS
-    if unknown:
-        key = next(iter(unknown))
-        raise TypeError(f"report_progress() got an unexpected keyword argument {key!r}")
     for name, value in zip(_POSITIONAL_NAMES, positional, strict=False):
         if name in values:
             raise TypeError(f"report_progress() got multiple values for argument {name!r}")

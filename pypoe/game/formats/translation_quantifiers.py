@@ -5,7 +5,7 @@ import warnings
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from functools import cached_property, partial
-from typing import Protocol, TypeGuard, cast, runtime_checkable
+from typing import Protocol, TypedDict, TypeGuard, cast, runtime_checkable
 
 from typing_extensions import override
 
@@ -19,6 +19,7 @@ from pypoe.game.formats.translations import (
     TranslationWarning,
     enum_member_value,
 )
+from pypoe.support.options import validate_options
 
 __all__ = ["install_data_dependant_quantifiers"]
 _POE2_SEQUEL = 2
@@ -103,9 +104,12 @@ class _Factory(Protocol):
     ) -> TranslationQuantifier: ...
 
 
-_LOOKUP_OPTIONS = frozenset(
-    ("index_column", "convert_type", "index_start", "value_column", "format_value")
-)
+class _LookupOptions(TypedDict, total=False):
+    index_column: str | None
+    convert_type: str | None
+    index_start: int
+    value_column: str
+    format_value: Callable[[object], str] | None
 
 
 def _lookup(table: str, label: str | None = None, **options: object) -> _Factory:
@@ -113,15 +117,9 @@ def _lookup(table: str, label: str | None = None, **options: object) -> _Factory
 
     Returns:
         A factory that builds the translation quantifier.
-
-    Raises:
-        TypeError: Unsupported options are supplied.
     """
+    validate_options("_lookup", options, _LookupOptions)
     values = dict(options)
-    unknown = set(values) - _LOOKUP_OPTIONS
-    if unknown:
-        key = next(iter(unknown))
-        raise TypeError(f"_lookup() got an unexpected keyword argument {key!r}")
     index_column = cast("str | None", values.get("index_column"))
     convert_type = cast("str | None", values.get("convert_type"))
     index_start = cast("int", values.get("index_start", 0))

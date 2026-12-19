@@ -32,6 +32,7 @@ from typing import (
     Protocol,
     SupportsIndex,
     TypeAlias,
+    TypedDict,
     TypeGuard,
     TypeVar,
     cast,
@@ -58,6 +59,7 @@ from pypoe.game.storage.cache import AbstractFileCache
 from pypoe.game.storage.common import AbstractFileReadOnly, ReadBuffer
 from pypoe.support.enums import NumericEnumMeta
 from pypoe.support.mixins import ReprMixin
+from pypoe.support.options import validate_options
 
 if TYPE_CHECKING:
     from pypoe.game.storage.filesystem import FileSystem
@@ -902,27 +904,13 @@ def _int_value(value: object) -> int:
     return value
 
 
-def _option_dict(
-    options: Mapping[str, object], allowed: frozenset[str], owner: str
-) -> dict[str, object]:
-    values = dict(options)
-    unknown = set(values) - allowed
-    if unknown:
-        key = next(iter(unknown))
-        raise TypeError(f"{owner}() got an unexpected keyword argument {key!r}")
-    return values
-
-
-_TABLE_OPTIONS = frozenset(
-    (
-        "use_dat_value",
-        "auto_build_index",
-        "x64",
-        "defer_relations",
-        "defer_cells",
-        "allow_trailing_columns",
-    )
-)
+class _TableOptions(TypedDict, total=False):
+    use_dat_value: bool
+    auto_build_index: bool | Literal["lazy"]
+    x64: bool
+    defer_relations: bool
+    defer_cells: bool
+    allow_trailing_columns: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -936,7 +924,8 @@ class _TableConfig:
 
     @classmethod
     def from_options(cls, options: Mapping[str, object]) -> _TableConfig:
-        values = _option_dict(options, _TABLE_OPTIONS, "Table.__init__")
+        validate_options("Table.__init__", options, _TableOptions)
+        values = dict(options)
         return cls(
             use_dat_value=cast("bool", values.get("use_dat_value", True)),
             auto_build_index=cast("bool | Literal['lazy']", values.get("auto_build_index", False)),
@@ -1503,10 +1492,7 @@ class DatFile(AbstractFileReadOnly[Table]):
         if not isinstance(allow_trailing_columns, bool):
             msg = "allow_trailing_columns must be a bool"
             raise TypeError(msg)
-        if options:
-            name = next(iter(options))
-            msg = f"Table got an unexpected keyword argument {name!r}"
-            raise TypeError(msg)
+        validate_options("Table", options, _TableOptions)
         self.reader = None
         reader = Table(
             self._file_name,
@@ -1533,20 +1519,17 @@ def _required_reader(file_name: str, file: DatFile) -> Table:
     return reader
 
 
-_READER_OPTIONS = frozenset(
-    (
-        "raise_error_on_missing_relation",
-        "specification",
-        "language",
-        "path_or_file_system",
-        "files",
-        "files_shortcut",
-        "instance_options",
-        "read_options",
-        "relation_columns",
-        "defer_relations",
-    )
-)
+class _ReaderOptions(TypedDict, total=False):
+    raise_error_on_missing_relation: bool
+    specification: Specification | None
+    language: Language | None
+    path_or_file_system: str | FileSystem | None
+    files: Iterable[str] | None
+    files_shortcut: bool
+    instance_options: Mapping[str, object] | None
+    read_options: Mapping[str, object] | None
+    relation_columns: RelationColumns | None
+    defer_relations: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -1564,7 +1547,8 @@ class _ReaderConfig:
 
     @classmethod
     def from_options(cls, options: Mapping[str, object]) -> _ReaderConfig:
-        values = _option_dict(options, _READER_OPTIONS, "RelationalReader.__init__")
+        validate_options("RelationalReader.__init__", options, _ReaderOptions)
+        values = dict(options)
         return cls(
             raise_error_on_missing_relation=cast(
                 "bool", values.get("raise_error_on_missing_relation", False)

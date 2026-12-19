@@ -5,13 +5,14 @@ from __future__ import annotations
 import asyncio
 from collections import Counter
 from functools import partial
-from typing import TYPE_CHECKING, ClassVar, TypeGuard, TypeVar, cast, final
+from typing import TYPE_CHECKING, ClassVar, TypedDict, TypeGuard, TypeVar, cast, final
 
 from textual.content import Content
 from textual.widgets import Input, Static
 from typing_extensions import override
 
 from pypoe.export.catalog import LUA_TOPICS, RECHECK_TOPICS, comparisons
+from pypoe.support.options import validate_options
 from pypoe.tui.appearance import AppearanceScreen
 from pypoe.tui.apptypes import TuiApp, app_of
 from pypoe.tui.calls import focus_widget, require_scheduled, stop_event
@@ -55,6 +56,15 @@ if TYPE_CHECKING:
 
 
 T = TypeVar("T")
+
+
+class _ReviewScreenOptions(TypedDict, total=False):
+    preview: ReleasePreview | None
+    cached_age: int | None
+    history: bool
+    saved: SavedSelection | None
+    marked: set[Decision] | None
+    outcomes: list[Decision] | None
 
 
 _SUMMARY_WIDTH = 65
@@ -853,18 +863,8 @@ class ReviewScreen(_ReviewSelectionMixin, _ReviewActionsMixin, AppearanceScreen[
         )
 
     def __init__(self, review: Review, exit_code: int, error: str = "", **options: object) -> None:
+        validate_options("ReviewScreen", options, _ReviewScreenOptions)
         values = dict(options)
-        unknown = set(values) - {
-            "preview",
-            "cached_age",
-            "history",
-            "saved",
-            "marked",
-            "outcomes",
-        }
-        if unknown:
-            key = next(iter(unknown))
-            raise TypeError(f"ReviewScreen() got an unexpected keyword argument {key!r}")
         preview = cast("ReleasePreview | None", values.get("preview"))
         cached_age = cast("int | None", values.get("cached_age"))
         history = cast("bool", values.get("history", False))

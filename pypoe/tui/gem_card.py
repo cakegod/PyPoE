@@ -9,10 +9,11 @@ from dataclasses import dataclass
 from functools import lru_cache
 from html import escape
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeGuard, cast
+from typing import TYPE_CHECKING, TypedDict, TypeGuard, cast
 
 import msgspec
 
+from pypoe.support.options import validate_options
 from pypoe.tui import preview_cache, wiki_card
 from pypoe.tui.infobox import gem_properties, text_value
 from pypoe.tui.runner import REPORT_LIMIT
@@ -171,7 +172,15 @@ def _description(value: str) -> str:
     )
 
 
-_DOCUMENT_OPTIONS = frozenset(("icon", "cover", "frame", "fonts", "separator"))
+class _DocumentRequired(TypedDict):
+    icon: str
+    cover: str
+    frame: str
+    fonts: str
+
+
+class _DocumentOptions(_DocumentRequired, total=False):
+    separator: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,14 +193,7 @@ class _CardAssets:
 
 
 def _card_assets(options: dict[str, object]) -> _CardAssets:
-    unknown = set(options) - _DOCUMENT_OPTIONS
-    if unknown:
-        key = next(iter(unknown))
-        raise TypeError(f"document() got an unexpected keyword argument {key!r}")
-    missing = {"icon", "cover", "frame", "fonts"} - set(options)
-    if missing:
-        key = next(iter(missing))
-        raise TypeError(f"document() missing required keyword-only argument {key!r}")
+    validate_options("document", options, _DocumentOptions)
     return _CardAssets(
         icon=cast("str", options["icon"]),
         cover=cast("str", options["cover"]),

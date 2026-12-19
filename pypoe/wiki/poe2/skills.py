@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, TypeVar, cast
+from typing import TYPE_CHECKING, ClassVar, TypedDict, TypeVar, cast
 
 from typing_extensions import override
 
@@ -20,6 +20,7 @@ from pypoe.game.formats.translations import (
 )
 from pypoe.game.simulation.poe2_formulas import gem_stat_requirement
 from pypoe.support.diagnostics import Msg, console
+from pypoe.support.options import validate_options
 from pypoe.wiki.description_tags import strip_keywords
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.gem_constants import gem_name
@@ -275,12 +276,15 @@ class _SkillOptions:
     evidence: SectionEvidence | None = None
 
 
-_SKILL_OPTION_KEYS = frozenset({"msg_name", "skill_gem", "gem_effect", "evidence"})
+class _SkillOptionKeys(TypedDict, total=False):
+    msg_name: str | None
+    skill_gem: Row | None
+    gem_effect: Row | None
+    evidence: SectionEvidence | None
 
 
 def _skill_options(options: Mapping[str, object]) -> _SkillOptions:
-    if unknown := sorted(options.keys() - _SKILL_OPTION_KEYS):
-        raise TypeError(f"skill() got an unexpected keyword argument {unknown[0]!r}")
+    validate_options("skill", options, _SkillOptionKeys)
     return _SkillOptions(
         msg_name=cast("str | None", options.get("msg_name")),
         skill_gem=cast("Row | None", options.get("skill_gem")),
@@ -319,14 +323,16 @@ class _SectionOptions:
     evidence: SectionEvidence | None = None
 
 
-_SECTION_OPTION_KEYS = frozenset(
-    {"meta_tooltip", "commands", "gem_title", "translation_path", "evidence"}
-)
+class _SectionOptionKeys(TypedDict, total=False):
+    meta_tooltip: bool
+    commands: Mapping[Row, Row] | None
+    gem_title: str
+    translation_path: str | None
+    evidence: SectionEvidence | None
 
 
 def _section_options(options: Mapping[str, object]) -> _SectionOptions:
-    if unknown := sorted(options.keys() - _SECTION_OPTION_KEYS):
-        raise TypeError(f"stat_sections() got an unexpected keyword argument {unknown[0]!r}")
+    validate_options("stat_sections", options, _SectionOptionKeys)
     return _SectionOptions(
         meta_tooltip=bool(options.get("meta_tooltip", False)),
         commands=cast("Mapping[Row, Row] | None", options.get("commands")),

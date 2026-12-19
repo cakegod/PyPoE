@@ -21,6 +21,7 @@ from typing import Literal, TypeAlias, TypedDict, TypeVar, cast, final, overload
 from pypoe.game import constants
 from pypoe.game.schemas.errors import SpecificationError
 from pypoe.support.enums import NumericEnumMeta
+from pypoe.support.options import validate_options
 
 __all__ = [
     "Alias",
@@ -594,6 +595,11 @@ def _column(kind: str, name: str, key: str | None, *, unique: bool) -> Field:
 _FIELD_OPTIONS = tuple(f.name for f in fields(Field) if f.name != "name")
 
 
+class _VirtualFieldOptions(TypedDict, total=False):
+    zip: bool
+    alias: bool
+
+
 @dataclass(frozen=True, slots=True, init=False)
 class VirtualField:
     """One derived operation with immutable, ordered inputs."""
@@ -623,11 +629,9 @@ class VirtualField:
     ) -> None: ...
 
     def __init__(self, name: str, fields: Sequence[str], **options: bool) -> None:
-        zip_ = options.pop("zip", False)
-        alias = options.pop("alias", False)
-        if options:
-            unexpected = next(iter(options))
-            raise TypeError(f"{name}: unexpected keyword argument {unexpected!r}")
+        validate_options(name, options, _VirtualFieldOptions)
+        zip_ = options.get("zip", False)
+        alias = options.get("alias", False)
         if zip_ and alias:
             raise ValueError(f"{name}: a virtual field cannot be both an alias and a zip")
         if isinstance(fields, str):

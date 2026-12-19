@@ -20,7 +20,7 @@ from enum import IntEnum
 from functools import cached_property
 from string import ascii_letters
 from types import ModuleType
-from typing import ClassVar, NamedTuple, NewType, TypeAlias, cast
+from typing import ClassVar, NamedTuple, NewType, TypeAlias, TypedDict, cast
 
 from typing_extensions import override
 
@@ -31,6 +31,7 @@ from pypoe.game.storage.cache import AbstractFileCache
 from pypoe.game.storage.common import AbstractFileReadOnly, ParserError, ParserWarning, ReadBuffer
 from pypoe.game.storage.filesystem import FileSystem
 from pypoe.support.decorators import doc
+from pypoe.support.options import validate_options
 
 __all__ = [
     "CUSTOM_HIDDEN",
@@ -47,17 +48,6 @@ _POE2_SEQUEL = 2
 _RANGE_LENGTH = 2
 _BoolFlag: TypeAlias = bool
 _DEFAULT_USE_PLACEHOLDER: _BoolFlag | Callable[[int], str] | None = False
-
-
-def _option_values(
-    options: Mapping[str, object], allowed: frozenset[str], owner: str
-) -> dict[str, object]:
-    values = dict(options)
-    unknown = set(values) - allowed
-    if unknown:
-        key = next(iter(unknown))
-        raise TypeError(f"{owner}() got an unexpected keyword argument {key!r}")
-    return values
 
 
 MarkerKind = NewType("MarkerKind", str)
@@ -721,7 +711,13 @@ class TranslationQuantifier:
 noop_quantifier = TranslationQuantifier(id="tq_noop")
 
 
-_NUMBER_FORMAT_OPTIONS = frozenset(("multiplier", "divisor", "addend", "exponent", "dp", "fixed"))
+class _NumberFormatOptions(TypedDict, total=False):
+    multiplier: float
+    divisor: float
+    addend: float
+    exponent: float
+    dp: int | None
+    fixed: bool
 
 
 class TQNumberFormat(TranslationQuantifier):
@@ -733,7 +729,8 @@ class TQNumberFormat(TranslationQuantifier):
     fixed: bool
 
     def __init__(self, identifier: str, **options: object) -> None:
-        values = _option_values(options, _NUMBER_FORMAT_OPTIONS, "TQNumberFormat")
+        validate_options("TQNumberFormat", options, _NumberFormatOptions)
+        values = dict(options)
         self.multiplier = cast("float", values.get("multiplier", 1))
         self.divisor = cast("float", values.get("divisor", 1))
         self.addend = cast("float", values.get("addend", 0))
@@ -762,18 +759,15 @@ class TQNumberFormat(TranslationQuantifier):
         return re.sub(r"\.?0+$", "", formatted)
 
 
-_RELATIONAL_OPTIONS = frozenset(
-    (
-        "index_column",
-        "value_column",
-        "predicate",
-        "placeholder",
-        "convert_type",
-        "format_value",
-        "index_start",
-        "arg_size",
-    )
-)
+class _RelationalOptions(TypedDict, total=False):
+    index_column: str | None
+    value_column: str
+    predicate: tuple[str, object] | None
+    placeholder: str | None
+    convert_type: str | None
+    format_value: Callable[[object], str] | None
+    index_start: int
+    arg_size: int
 
 
 class TQRelationalData(TranslationQuantifier):
@@ -790,7 +784,8 @@ class TQRelationalData(TranslationQuantifier):
     def __init__(
         self, identifier: str, relational_reader: RelationalReader, table: str, **options: object
     ) -> None:
-        values = _option_values(options, _RELATIONAL_OPTIONS, "TQRelationalData")
+        validate_options("TQRelationalData", options, _RelationalOptions)
+        values = dict(options)
         self._reader = relational_reader
         self._table_name = table
         self.index_column = cast("str | None", values.get("index_column"))
@@ -908,7 +903,13 @@ class _FormatContext:
 
 
 _TRANSLATION_ARG_NAMES = ("lang", "restriction", "use_placeholder")
-_TRANSLATION_OPTION_NAMES = frozenset((*_TRANSLATION_ARG_NAMES, "standalone"))
+
+
+class _TranslationOptions(TypedDict, total=False):
+    lang: str | None
+    restriction: str | None
+    use_placeholder: _BoolFlag | Callable[[int], str] | None
+    standalone: bool
 
 
 def _translation_context(args: tuple[object, ...], options: Mapping[str, object]) -> _FormatContext:
@@ -916,11 +917,8 @@ def _translation_context(args: tuple[object, ...], options: Mapping[str, object]
         raise TypeError(
             f"get_translation() takes at most {2 + len(_TRANSLATION_ARG_NAMES)} positional arguments"
         )
+    validate_options("get_translation", options, _TranslationOptions)
     values = dict(options)
-    unknown = set(values) - _TRANSLATION_OPTION_NAMES
-    if unknown:
-        key = next(iter(unknown))
-        raise TypeError(f"get_translation() got an unexpected keyword argument {key!r}")
     for name, value in zip(_TRANSLATION_ARG_NAMES, args, strict=False):
         if name in values:
             raise TypeError(f"get_translation() got multiple values for argument {name!r}")
@@ -1378,17 +1376,14 @@ class TranslationFile(AbstractFileReadOnly[None]):
         )
 
 
-_CACHE_OPTIONS = frozenset(
-    (
-        "files_shortcut",
-        "instance_options",
-        "read_options",
-        "merge_with_custom_file",
-        "sequel",
-        "share_includes",
-        "language",
-    )
-)
+class _CacheOptions(TypedDict, total=False):
+    files_shortcut: bool
+    instance_options: Mapping[str, object] | None
+    read_options: Mapping[str, object] | None
+    merge_with_custom_file: bool | TranslationFile | None
+    sequel: int
+    share_includes: bool
+    language: str | None
 
 
 @doc(append=AbstractFileCache)
@@ -1416,7 +1411,8 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         Raises:
             TypeError: The custom file option is not a supported value.
         """
-        values = _option_values(options, _CACHE_OPTIONS, "TranslationFileCache")
+        validate_options("TranslationFileCache", options, _CacheOptions)
+        values = dict(options)
         self.share_includes = cast("bool", values.get("share_includes", False))
         self.sequel = cast("int", values.get("sequel", 1))
         self.language = cast("str | None", values.get("language"))

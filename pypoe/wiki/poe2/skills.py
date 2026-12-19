@@ -7,11 +7,11 @@ import re
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, TypeVar
+from typing import TYPE_CHECKING, ClassVar, TypeVar, cast
 
 from typing_extensions import override
 
-from pypoe.game.formats.dat import DatRecord, RelationColumns
+from pypoe.game.formats.dat import DatRecord, IndexMap, RelationColumns
 from pypoe.game.formats.translations import (
     MissingIdentifierWarning,
     StatInput,
@@ -53,7 +53,7 @@ from pypoe.wiki.poe2.skill_stats import (
     value_list,
 )
 from pypoe.wiki.skill_effects import SkillBuilder, SkillProjection
-from pypoe.wiki.skill_progression import StatBlock, skill_progression
+from pypoe.wiki.skill_progression import SkillLevel, SkillProgression, StatBlock, skill_progression
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
@@ -66,6 +66,7 @@ _PERCENT = 100
 _MAX_LEVEL = 20
 _META_GEM_TYPE = 2
 _QUALITY_BREAKPOINT = 1000
+_DURATION = "base_skill_effect_duration"
 
 __all__ = [
     "SectionEvidence",
@@ -266,8 +267,140 @@ class SectionEvidence:
         return "; ".join(self.warnings + secondary)
 
 
+@dataclass(frozen=True, slots=True)
+class _SkillOptions:
+    msg_name: str | None = None
+    skill_gem: Row | None = None
+    gem_effect: Row | None = None
+    evidence: SectionEvidence | None = None
+
+
+_SKILL_OPTION_KEYS = frozenset({"msg_name", "skill_gem", "gem_effect", "evidence"})
+
+
+def _skill_options(options: Mapping[str, object]) -> _SkillOptions:
+    if unknown := sorted(options.keys() - _SKILL_OPTION_KEYS):
+        raise TypeError(f"skill() got an unexpected keyword argument {unknown[0]!r}")
+    return _SkillOptions(
+        msg_name=cast("str | None", options.get("msg_name")),
+        skill_gem=cast("Row | None", options.get("skill_gem")),
+        gem_effect=cast("Row | None", options.get("gem_effect")),
+        evidence=cast("SectionEvidence | None", options.get("evidence")),
+    )
+
+
+@dataclass(slots=True)
+class _SkillContext:
+    gra_eff: Row
+    infobox: dict[str, object]
+    parsed_args: BuilderOptions | None
+    options: _SkillOptions
+    msg_name: str = ""
+    stat_set: Row = dataclass_field(init=False)
+    source: SkillLevels = dataclass_field(init=False)
+    levels: list[SkillLevel] = dataclass_field(init=False)
+    gem_item: bool = dataclass_field(init=False)
+    act_skill: Row | None = dataclass_field(init=False)
+    tf: TranslationFile = dataclass_field(init=False)
+    commands: dict[Row, Row] = dataclass_field(init=False)
+    display: Row | None = dataclass_field(init=False)
+    is_support: bool = dataclass_field(init=False)
+    scaled_support: bool = dataclass_field(init=False)
+    max_level: int = dataclass_field(init=False)
+    first: int = dataclass_field(init=False)
+
+
+@dataclass(frozen=True, slots=True)
+class _SectionOptions:
+    meta_tooltip: bool = False
+    commands: Mapping[Row, Row] | None = None
+    gem_title: str = ""
+    translation_path: str | None = None
+    evidence: SectionEvidence | None = None
+
+
+_SECTION_OPTION_KEYS = frozenset(
+    {"meta_tooltip", "commands", "gem_title", "translation_path", "evidence"}
+)
+
+
+def _section_options(options: Mapping[str, object]) -> _SectionOptions:
+    if unknown := sorted(options.keys() - _SECTION_OPTION_KEYS):
+        raise TypeError(f"stat_sections() got an unexpected keyword argument {unknown[0]!r}")
+    return _SectionOptions(
+        meta_tooltip=bool(options.get("meta_tooltip", False)),
+        commands=cast("Mapping[Row, Row] | None", options.get("commands")),
+        gem_title=cast("str", options.get("gem_title", "")),
+        translation_path=cast("str | None", options.get("translation_path")),
+        evidence=cast("SectionEvidence | None", options.get("evidence")),
+    )
+
+
+@dataclass(slots=True)
+class _SectionContext:
+    effect: Row
+    gem_effect: Row | None
+    translation: TranslationFile
+    levels: Sequence[Row]
+    primary_text: str
+    options: _SectionOptions
+    additional_effects: list[Row | None] = dataclass_field(default_factory=list)
+    additional_stat_sets: list[Row | None] = dataclass_field(default_factory=list)
+    cleric_skill: bool = False
+    gem_levels: list[int] = dataclass_field(default_factory=list)
+    index: IndexMap = dataclass_field(init=False)
+    source_text: dict[str, str] | None = None
+    duration_sections: set[str] = dataclass_field(default_factory=set)
+    seen: set[str] = dataclass_field(default_factory=set)
+
+
+@dataclass(slots=True)
+class _StatSectionRequest:
+    stat_set: Row
+    rows: Sequence[Row | None]
+    inherited: Sequence[Mapping[str, StatNumber]]
+    tf: TranslationFile
+    default_label: str
+    lead: Sequence[str] = ()
+    parent_rows: Sequence[Row | None] = ()
+    primary_child: bool = False
+    tags: list[str] = dataclass_field(default_factory=list)
+    values: dict[str, StatInput] = dataclass_field(default_factory=dict)
+    attack: bool = False
+    inherited_duration: bool = False
+    duration_translated: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class _GrantedRule:
+    parent: Row
+    active: Row | None
+    tf: TranslationFile
+    is_support: bool
+    default_label: str
+
+
+@dataclass(frozen=True, slots=True)
+class _ActionIndexes:
+    strings: IndexMap
+    timing: IndexMap
+
+
+@dataclass(slots=True)
+class _ActionSkill:
+    action: Row
+    active: Row
+    parent: Row
+    parent_axis: dict[int, Row]
+    tf: TranslationFile
+    path: str
+    indexes: _ActionIndexes
+    standalone: bool
+
+
 class SkillParserShared(SkillProjection, parser.BaseParser):
     GEPL_COPY: tuple[str, ...] = parser.BaseParser.schema.skills.effect_fields
+    GESSPL_COPY: tuple[str, ...] = parser.BaseParser.schema.skills.stat_fields
     _GESSPL_COPY: tuple[str, ...] = parser.BaseParser.schema.skills.stat_fields
 
     def write_stats(
@@ -317,214 +450,261 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
         gra_eff: Row,
         infobox: dict[str, object],
         parsed_args: BuilderOptions | None,
-        msg_name: str | None = None,
-        skill_gem: Row | None = None,
-        gem_effect: Row | None = None,
-        evidence: SectionEvidence | None = None,
+        **options: object,
     ) -> None:
-        def warn(message: str) -> None:
-            if evidence is not None:
-                evidence.warnings.append(message)
-                if not gem_item:
-                    return
-            diagnostics = (
-                getattr(parsed_args, "skill_diagnostics", None) if parsed_args is not None else None
+        ctx = _SkillContext(gra_eff, infobox, parsed_args, _skill_options(options))
+        self._skill_run(ctx)
+
+    def _skill_run(self, ctx: _SkillContext) -> None:
+        self._skill_prepare(ctx)
+        self._skill_header(ctx)
+        self._skill_requirements(ctx)
+        self._skill_effect_fields(ctx)
+        self._skill_quality(ctx)
+        if not ctx.levels:
+            self._skill_warn(
+                ctx, f"{ctx.msg_name}: no primary stat-set level 1; exporting without progression."
             )
-            if diagnostics is not None:
-                diagnostics[message] += 1
-                if parsed_args is None or not parsed_args.debug:
-                    return
-            console(message, msg=Msg.warning)
+            return
+        self._skill_progression(ctx)
 
-        if msg_name is None:
-            msg_name = game_id(gra_eff)
+    @staticmethod
+    def _skill_warn(ctx: _SkillContext, message: str) -> None:
+        evidence = ctx.options.evidence
+        if evidence is not None:
+            evidence.warnings.append(message)
+            if not ctx.gem_item:
+                return
+        diagnostics = (
+            getattr(ctx.parsed_args, "skill_diagnostics", None)
+            if ctx.parsed_args is not None
+            else None
+        )
+        if diagnostics is not None:
+            diagnostics[message] += 1
+            if ctx.parsed_args is None or not ctx.parsed_args.debug:
+                return
+        console(message, msg=Msg.warning)
 
-        stat_set = record_field(gra_eff, "StatSet")
+    def _skill_prepare(self, ctx: _SkillContext) -> None:
+        options = ctx.options
+        ctx.msg_name = options.msg_name if options.msg_name is not None else game_id(ctx.gra_eff)
+        stat_set = record_field(ctx.gra_eff, "StatSet")
         if stat_set is None:
-            raise ValueError(f"{msg_name}: missing primary stat set")
+            raise ValueError(f"{ctx.msg_name}: missing primary stat set")
+        ctx.stat_set = stat_set
+        ctx.gem_item = options.gem_effect is not None
+        ctx.source = SkillLevels(self._index_for, ctx.gra_eff, options.skill_gem)
+        ctx.levels = ctx.source.projection()
+        if not ctx.levels and not ctx.gem_item:
+            raise ValueError(
+                f"{ctx.msg_name}: no primary stat-set level 1 for the legacy projection"
+            )
+        if options.evidence is not None and not ctx.gem_item:
+            options.evidence.check_progression(ctx.source.primary, ctx.source.timing)
+        ctx.act_skill = record_field(ctx.gra_eff, "ActiveSkill")
+        ctx.tf = self._skill_translation(ctx)
+        ctx.commands = self._skill_commands(ctx)
+        ctx.display = (
+            record_field(ctx.commands[ctx.gra_eff], "ActiveSkill")
+            if ctx.gra_eff in ctx.commands
+            else ctx.act_skill
+        )
 
-        gem_item = gem_effect is not None
-        source = SkillLevels(self._index_for, gra_eff, skill_gem)
-        levels = source.projection()
-        if not levels and not gem_item:
-            raise ValueError(f"{msg_name}: no primary stat-set level 1 for the legacy projection")
-        if evidence is not None and not gem_item:
-            evidence.check_progression(source.primary, source.timing)
+    def _skill_translation(self, ctx: _SkillContext) -> TranslationFile:
+        act_skill = ctx.act_skill
+        if not act_skill:
+            return self.tc["gem_stat_descriptions.csd"]
+        tf = self.tc[text_field(act_skill, "StatDescription")]
+        icon = text_field(act_skill, "Icon_DDSFile")
+        parsed_args = ctx.parsed_args
+        if parsed_args is not None and parsed_args.store_images and icon:
+            file_path_4k = posixpath.join(posixpath.dirname(icon), "4k", posixpath.basename(icon))
+            try:
+                data = self.file_system.get_file(file_path_4k)
+            except FileNotFoundError:
+                data = self.file_system.get_file(icon)
+            self._write_dds(
+                data=data,
+                out_path=Path(self._img_path, f"{ctx.msg_name} skill icon.dds"),
+                parsed_args=parsed_args,
+            )
+        return tf
 
-        act_skill = record_field(gra_eff, "ActiveSkill")
-        if act_skill:
-            tf = self.tc[text_field(act_skill, "StatDescription")]
-
-            icon = text_field(act_skill, "Icon_DDSFile")
-            if parsed_args is not None and parsed_args.store_images and icon:
-                file_path = icon
-                file_path_4k = posixpath.join(
-                    posixpath.dirname(file_path), "4k", posixpath.basename(file_path)
-                )
-                try:
-                    data = self.file_system.get_file(file_path_4k)
-                except FileNotFoundError:
-                    data = self.file_system.get_file(file_path)
-
-                self._write_dds(
-                    data=data,
-                    out_path=Path(self._img_path, f"{msg_name} skill icon.dds"),
-                    parsed_args=parsed_args,
-                )
-        else:
-            tf = self.tc["gem_stat_descriptions.csd"]
-
-        #
-        # Output handling for gem infobox
-        #
-
+    def _skill_commands(self, ctx: _SkillContext) -> dict[Row, Row]:
         commands: dict[Row, Row] = {}
+        gem_effect = ctx.options.gem_effect
         if gem_effect is not None:
-            effects = (gra_eff, *record_list_field(gem_effect, "AdditionalGrantedEffects"))
+            effects = (ctx.gra_eff, *record_list_field(gem_effect, "AdditionalGrantedEffects"))
             for granted in effects:
                 if granted and is_command(granted) and (action := command_target(self.rr, granted)):
                     commands[granted] = action
+        return commands
 
-        # The command is the player skill. Only its text comes from the minion.
-        display = (
-            record_field(commands[gra_eff], "ActiveSkill") if gra_eff in commands else act_skill
-        )
+    @staticmethod
+    def _skill_header(ctx: _SkillContext) -> None:
+        display = ctx.display
         if display:
             description = text_field(display, "Description")
             if description:
-                infobox["gem_description"] = parser.process_keywords(
+                ctx.infobox["gem_description"] = parser.process_keywords(
                     "<br>".join(description.splitlines())
                 )
             displayed = text_field(display, "DisplayedName")
             if displayed:
-                infobox["active_skill_name"] = gem_name(displayed) if gem_item else displayed
-        requirements = record_field(act_skill, "WeaponRequirements") if act_skill else None
-        if act_skill and requirements:
-            classes = record_list_field(requirements, "WieldableClasses")
-            infobox["item_class_id_restriction"] = ", ".join(
-                game_id(record_field(wc, "ItemClass")) for wc in classes
-            )
-            requirement_string = record_field(requirements, "String")
-            if requirement_string:
-                equipment = text_field(requirement_string, "Text")
-            else:
-                categories: list[str] = []
-                item_classes = [record_field(wc, "ItemClass") for wc in classes]
-                for item_class in sorted(
-                    (row for row in item_classes if row is not None), key=_rowid
-                ):
-                    category = record_field(item_class, "ItemClassCategory")
-                    name = text_field(item_class, "Name")
-                    if name:
-                        # Keep the category link target, but use the localized
-                        # class name for the tooltip, including irregular plurals.
-                        if category and re.fullmatch(r"\[[^|\]]+\]", text_field(category, "Text")):
-                            name = text_field(category, "Text")[:-1] + "|" + name + "]"
-                        categories.append(name)
-                    elif category and text_field(category, "Text"):
-                        categories.append(text_field(category, "Text"))
-                    elif self.lang == "English":
-                        categories.append(game_id(item_class))
-                equipment = ", ".join(categories)
-            infobox["equipment_requirement"] = parser.process_keywords(equipment)
+                ctx.infobox["active_skill_name"] = (
+                    gem_name(displayed) if ctx.gem_item else displayed
+                )
 
-        # From GrantedEffects.dat64
-        infobox["skill_id"] = game_id(gra_eff)
+    def _skill_requirements(self, ctx: _SkillContext) -> None:
+        requirements = record_field(ctx.act_skill, "WeaponRequirements") if ctx.act_skill else None
+        if not ctx.act_skill or not requirements:
+            return
+        classes = record_list_field(requirements, "WieldableClasses")
+        ctx.infobox["item_class_id_restriction"] = ", ".join(
+            game_id(record_field(wc, "ItemClass")) for wc in classes
+        )
+        requirement_string = record_field(requirements, "String")
+        equipment = (
+            text_field(requirement_string, "Text")
+            if requirement_string
+            else self._skill_equipment(classes)
+        )
+        ctx.infobox["equipment_requirement"] = parser.process_keywords(equipment)
 
-        if gem_item and (speed := self.projectile_speed(gra_eff)):
+    def _skill_equipment(self, classes: Sequence[Row]) -> str:
+        categories: list[str] = []
+        item_classes = [record_field(wc, "ItemClass") for wc in classes]
+        for item_class in sorted((row for row in item_classes if row is not None), key=_rowid):
+            category = record_field(item_class, "ItemClassCategory")
+            name = text_field(item_class, "Name")
+            if name:
+                # Keep the category link target, but use the localized
+                # class name for the tooltip, including irregular plurals.
+                if category and re.fullmatch(r"\[[^|\]]+\]", text_field(category, "Text")):
+                    name = text_field(category, "Text")[:-1] + "|" + name + "]"
+                categories.append(name)
+            elif category and text_field(category, "Text"):
+                categories.append(text_field(category, "Text"))
+            elif self.lang == "English":
+                categories.append(game_id(item_class))
+        return ", ".join(categories)
+
+    def _skill_effect_fields(self, ctx: _SkillContext) -> None:
+        infobox = ctx.infobox
+        infobox["skill_id"] = game_id(ctx.gra_eff)
+        if ctx.gem_item and (speed := self.projectile_speed(ctx.gra_eff)):
             infobox["projectile_speed"] = speed
-
-        is_support = bool_field(gra_eff, "IsSupport")
-        if is_support:
+        ctx.is_support = bool_field(ctx.gra_eff, "IsSupport")
+        if ctx.is_support:
             infobox["is_support"] = True
-            if gem_item and (level := source.timing.get(1)):
-                multiplier = int_field(level, "ReservationMultiplier", 0)
-                if multiplier and multiplier != _PERCENT:
-                    infobox["reservation_multiplier"] = multiplier
+            self._skill_support_reservation(ctx)
         else:
-            infobox["cast_time"] = number_field(gra_eff, "CastTime") / 1000
-
-        cost_types = record_list_field(gra_eff, "CostTypes")
+            infobox["cast_time"] = number_field(ctx.gra_eff, "CastTime") / 1000
+        cost_types = record_list_field(ctx.gra_eff, "CostTypes")
         if cost_types:
             infobox["static_cost_types"] = ",".join(game_id(ct) for ct in cost_types)
 
-        # Module:Skill derives max_level from the emitted progression. An explicit
-        # wikitext value is a string and cannot index its numeric level rows.
-
-        # Supports with a full progression scale with the socketed gem.
-        # Short legacy support progressions retain the single-level summary.
-        scaled_support = gem_item and is_support and len(levels) >= _MAX_LEVEL
-        limit = 1 if gem_item and is_support and not scaled_support else _MAX_LEVEL
-        max_level = min(limit, len(levels))
-        first = 0
-        if not source.fixed and gem_item and skill_gem is not None and not is_support:
-            tier = int_field(skill_gem, "CraftingLevel", 0)
-            if tier is not None and 1 < tier <= max_level:
-                infobox["gem_min_level"] = tier
-                first = tier - 1
-
-        self.write_quality(
-            infobox, gra_eff, tf, act_skill, visible=[row.stats for row in levels[first:max_level]]
-        )
-        if gem_effect is not None:
-            # Keep numeric quality slots owned by the primary effect. The
-            # displayed bonuses can also come from a separately granted skill.
-            key = "quality_type1_stat_text"
-            existing = infobox.get(key)
-            bonuses = existing.split("<br>") if isinstance(existing, str) and existing else []
-            for extra in (
-                *record_list_field(gem_effect, "AdditionalGrantedEffects"),
-                *commands.values(),
-            ):
-                if not extra:
-                    continue
-                owner = record_field(extra, "ActiveSkill")
-                path = (
-                    text_field(owner, "StatDescription")
-                    if owner
-                    else "meta_gem_stat_descriptions.csd"
-                )
-                secondary: dict[str, object] = {}
-                self.write_quality(secondary, extra, self.tc[path], owner)
-                secondary_value = secondary.get(key)
-                if isinstance(secondary_value, str) and secondary_value:
-                    bonuses.extend(secondary_value.split("<br>"))
-            if bonuses:
-                infobox[key] = "<br>".join(dict.fromkeys(bonuses))
-
-        if not levels:
-            warn(f"{msg_name}: no primary stat-set level 1; exporting without progression.")
+    @staticmethod
+    def _skill_support_reservation(ctx: _SkillContext) -> None:
+        if not ctx.gem_item:
             return
-        if source.fixed and source.fixed != 1:
-            infobox["gem_fixed_level"] = source.fixed
-        progression = skill_progression(
-            levels,
-            stat_set,
-            tf,
+        level = ctx.source.timing.get(1)
+        if level is None:
+            return
+        multiplier = int_field(level, "ReservationMultiplier", 0)
+        if multiplier and multiplier != _PERCENT:
+            ctx.infobox["reservation_multiplier"] = multiplier
+
+    def _skill_quality(self, ctx: _SkillContext) -> None:
+        levels = ctx.levels
+        ctx.scaled_support = ctx.gem_item and ctx.is_support and len(levels) >= _MAX_LEVEL
+        limit = 1 if ctx.gem_item and ctx.is_support and not ctx.scaled_support else _MAX_LEVEL
+        ctx.max_level = min(limit, len(levels))
+        ctx.first = 0
+        skill_gem = ctx.options.skill_gem
+        if not ctx.source.fixed and ctx.gem_item and skill_gem is not None and not ctx.is_support:
+            tier = int_field(skill_gem, "CraftingLevel", 0)
+            if tier is not None and 1 < tier <= ctx.max_level:
+                ctx.infobox["gem_min_level"] = tier
+                ctx.first = tier - 1
+        self.write_quality(
+            ctx.infobox,
+            ctx.gra_eff,
+            ctx.tf,
+            ctx.act_skill,
+            visible=[row.stats for row in levels[ctx.first : ctx.max_level]],
+        )
+        gem_effect = ctx.options.gem_effect
+        if gem_effect is not None:
+            self._skill_extra_quality(ctx, gem_effect)
+
+    def _skill_extra_quality(self, ctx: _SkillContext, gem_effect: Row) -> None:
+        infobox = ctx.infobox
+        key = "quality_type1_stat_text"
+        existing = infobox.get(key)
+        bonuses = existing.split("<br>") if isinstance(existing, str) and existing else []
+        extras = (
+            *record_list_field(gem_effect, "AdditionalGrantedEffects"),
+            *ctx.commands.values(),
+        )
+        for extra in extras:
+            if not extra:
+                continue
+            owner = record_field(extra, "ActiveSkill")
+            path = (
+                text_field(owner, "StatDescription") if owner else "meta_gem_stat_descriptions.csd"
+            )
+            secondary: dict[str, object] = {}
+            self.write_quality(secondary, extra, self.tc[path], owner)
+            secondary_value = secondary.get(key)
+            if isinstance(secondary_value, str) and secondary_value:
+                bonuses.extend(secondary_value.split("<br>"))
+        if bonuses:
+            infobox[key] = "<br>".join(dict.fromkeys(bonuses))
+
+    def _skill_progression(self, ctx: _SkillContext) -> None:
+        if ctx.source.fixed and ctx.source.fixed != 1:
+            ctx.infobox["gem_fixed_level"] = ctx.source.fixed
+        progression = self._skill_progression_data(ctx)
+        summary = progression.summary
+        self._write_block(ctx.infobox, summary, support=ctx.is_support)
+        body = self._skill_body(ctx, summary)
+        primary_text = parser.process_keywords(body)
+        sections = self._skill_sections(ctx, primary_text)
+        self._skill_write_sections(ctx, sections)
+        self._skill_write_levels(ctx, progression.levels)
+
+    def _skill_progression_data(self, ctx: _SkillContext) -> SkillProgression:
+        evidence = ctx.options.evidence
+        return skill_progression(
+            ctx.levels,
+            ctx.stat_set,
+            ctx.tf,
             self.lang,
             effect_fields=self.GEPL_COPY,
-            stat_fields=self._GESSPL_COPY,
-            first=first,
-            last=max_level - 1,
+            stat_fields=self.GESSPL_COPY,
+            first=ctx.first,
+            last=ctx.max_level - 1,
             missing=UntranslatedSkillStatWarning,
             untranslated=evidence.untranslated if evidence is not None else None,
-            warn_missing_range=lambda key: warn(
-                f'{msg_name}: no minimum or maximum level value for "{key}".'
+            warn_missing_range=lambda key: self._skill_warn(
+                ctx, f'{ctx.msg_name}: no minimum or maximum level value for "{key}".'
             ),
         )
-        summary = progression.summary
-        self._write_block(infobox, summary, support=is_support)
+
+    def _skill_body(self, ctx: _SkillContext, summary: StatBlock) -> str:
         body = self._format_lines(summary.lines)
         # Mana Burst has a public SupportText and a complete trigger condition
         # carrying an obsolete translation marker. Keep other DNT rows visible to audit.
-        if gem_item and game_id(gra_eff) == "SupportManaFlareTwoPlayer":
+        if ctx.gem_item and game_id(ctx.gra_eff) == "SupportManaFlareTwoPlayer":
             body = body.removeprefix("[DNT-UNUSED] ")
         # The client translation starts at two projectiles. For explicit counts
         # distinguish a single base projectile from an additional projectile.
         if self.lang == "English" and dict(summary.values).get("base_number_of_projectiles") == 1:
             head, _, tail = body.partition("<br>")
             body = "<br>".join(filter(None, (head, "Fires 1 [Projectile]", tail)))
-        if scaled_support:
+        if ctx.scaled_support:
             try:
                 hint = self._index_for("ClientStrings.dat64", "Id").get(
                     "ItemDisplaySkillGemLevelWillCopyGemLevelFromParent"
@@ -533,73 +713,86 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                 hint = None
             if hint:
                 body = "<br>".join(filter(None, (text_field(hint.only(), "Text"), body)))
-        primary_text = parser.process_keywords(body)
+        return body
+
+    def _skill_sections(self, ctx: _SkillContext, primary_text: str) -> list[tuple[str, str, bool]]:
+        skill_gem = ctx.options.skill_gem
         meta_tooltip = (
-            gem_item
+            ctx.gem_item
             and skill_gem is not None
             and int_field(skill_gem, "GemType", 0) == _META_GEM_TYPE
         )
-        gem_title = text_field(gem_effect, "Name") if gem_item and gem_effect else ""
-        sections = self.stat_sections(
-            gra_eff,
+        gem_effect = ctx.options.gem_effect
+        gem_title = text_field(gem_effect, "Name") if ctx.gem_item and gem_effect else ""
+        return self.stat_sections(
+            ctx.gra_eff,
             gem_effect,
-            tf,
-            [row.stats for row in levels[first:max_level]],
+            ctx.tf,
+            [row.stats for row in ctx.levels[ctx.first : ctx.max_level]],
             primary_text,
             meta_tooltip=meta_tooltip,
-            commands=commands,
-            gem_title=gem_title or msg_name,
-            translation_path=text_field(act_skill, "StatDescription") if act_skill else None,
-            evidence=evidence,
+            commands=ctx.commands,
+            gem_title=gem_title or ctx.msg_name,
+            translation_path=text_field(ctx.act_skill, "StatDescription")
+            if ctx.act_skill
+            else None,
+            evidence=ctx.options.evidence,
         )
-        if gem_item:
+
+    def _skill_write_sections(
+        self, ctx: _SkillContext, sections: Sequence[tuple[str, str, bool]]
+    ) -> None:
+        if ctx.gem_item:
             for i, (raw_label, text, section_support) in enumerate(sections, 1):
                 label = raw_label
                 if label and not parser.visible_name(label):
-                    warn(f"Client marks section {i} label as internal: {label}")
+                    self._skill_warn(ctx, f"Client marks section {i} label as internal: {label}")
                     label = ""
                 if label:
-                    infobox[f"skill_section{i}_name"] = self.section_label(label)
+                    ctx.infobox[f"skill_section{i}_name"] = self.section_label(label)
                 if section_support:
-                    infobox[f"skill_section{i}_kind"] = "support"
-                infobox[f"skill_section{i}_text"] = text.replace("<br>", "\n")
+                    ctx.infobox[f"skill_section{i}_kind"] = "support"
+                ctx.infobox[f"skill_section{i}_text"] = text.replace("<br>", "\n")
         else:
-            infobox["stat_text"] = self._format_lines(
+            ctx.infobox["stat_text"] = self._format_lines(
                 f"'''{label}'''<br>{text}" if label else text for label, text, _ in sections
             )
 
-        #
-        # Output handling for progression
-        #
-
-        for row, block in progression.levels[:20]:
+    def _skill_write_levels(
+        self, ctx: _SkillContext, levels: Sequence[tuple[SkillLevel, StatBlock]]
+    ) -> None:
+        for row, block in levels[:20]:
             level = row.number
             prefix = f"level{level}"
-            infobox[prefix] = True  # Legacy presence flag; the suffix is the level.
+            ctx.infobox[prefix] = True  # Legacy presence flag; the suffix is the level.
             prefix += "_"
-
+            skill_gem = ctx.options.skill_gem
             if (
                 skill_gem is not None
-                and not is_support
-                and (requirement := source.experience.get(level)) is not None
+                and not ctx.is_support
+                and (requirement := ctx.source.experience.get(level)) is not None
             ):
-                required_level = int_field(requirement, "Level", 0)
-                if required_level is None:
-                    required_level = 0
-                infobox[prefix + "level_requirement"] = required_level
+                self._skill_write_requirement(ctx, skill_gem, requirement, prefix)
+            self._write_block(ctx.infobox, block, prefix, support=ctx.is_support)
 
-                for attr, requirement_field in (
-                    ("Str", "strength_requirement"),
-                    ("Dex", "dexterity_requirement"),
-                    ("Int", "intelligence_requirement"),
-                ):
-                    attr_value = int_field(skill_gem, attr, 0)
-                    if attr_value:
-                        infobox[prefix + requirement_field] = gem_stat_requirement(
-                            required_level, attr_value
-                        )
-
-            self._write_block(infobox, block, prefix, support=is_support)
+    @staticmethod
+    def _skill_write_requirement(
+        ctx: _SkillContext, skill_gem: Row, requirement: Row, prefix: str
+    ) -> None:
+        required_level = int_field(requirement, "Level", 0)
+        if required_level is None:
+            required_level = 0
+        ctx.infobox[prefix + "level_requirement"] = required_level
+        for attr, requirement_field in (
+            ("Str", "strength_requirement"),
+            ("Dex", "dexterity_requirement"),
+            ("Int", "intelligence_requirement"),
+        ):
+            attr_value = int_field(skill_gem, attr, 0)
+            if attr_value:
+                ctx.infobox[prefix + requirement_field] = gem_stat_requirement(
+                    required_level, attr_value
+                )
 
     def projectile_speed(self, effect: Row) -> str | None:
         projectile = _PROJECTILE_IDS.get(game_id(effect))
@@ -766,276 +959,396 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
         translation: TranslationFile,
         levels: Sequence[Row],
         primary_text: str,
-        *,
-        meta_tooltip: bool = False,
-        commands: Mapping[Row, Row] | None = None,
-        gem_title: str = "",
-        translation_path: str | None = None,
-        evidence: SectionEvidence | None = None,
+        **options: object,
     ) -> list[tuple[str, str, bool]]:
-        additional_effects = (
-            record_slots_field(gem_effect, "AdditionalGrantedEffects") if gem_effect else []
+        ctx = _SectionContext(
+            effect,
+            gem_effect,
+            translation,
+            levels,
+            primary_text,
+            _section_options(options),
         )
-        additional_stat_sets = record_slots_field(effect, "AdditionalStatSets")
-        cleric_skill = bool(gem_title) and game_id(effect) == "SummonSkeletalClericsPlayer"
-        if (
-            not additional_stat_sets
-            and not additional_effects
-            and not commands
-            and not cleric_skill
-        ):
-            return [("", primary_text, False)] if primary_text else []
+        return self._stat_sections_run(ctx)
 
-        def label_for(stat_set: Row, default: str) -> str:
-            label = record_field(stat_set, "Label")
-            text = text_field(label, "Text") if label is not None else ""
-            if not text:
-                return default
-            # A local label such as "Pulse" can belong to both the attack and
-            # spell. Keep the client's context token for section_label to localize.
-            if (
-                gem_title
-                and not _CONTEXT_SUFFIX.search(text)
-                and (context := _CONTEXT_SUFFIX.search(default))
-            ):
-                return f"{text} {context[0]}"
-            return text
+    def _stat_sections_run(self, ctx: _SectionContext) -> list[tuple[str, str, bool]]:
+        self._stat_initialize(ctx)
+        if not self._stat_needs_sections(ctx):
+            return self._stat_flat(ctx)
+        if not self._stat_levels(ctx):
+            return self._stat_flat(ctx)
+        sections = self._stat_primary_sections(ctx)
+        groups = [sections]
+        groups.extend(self._stat_granted_group(ctx, granted) for granted in ctx.additional_effects)
+        ordered = display_sections(groups, self._stat_display_order(ctx))
+        self._stat_action_sections(ctx, ordered)
+        return self._stat_finish(ctx, ordered)
 
-        index = self._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet")
-        source_text = evidence.text if evidence is not None else None
+    @staticmethod
+    def _stat_initialize(ctx: _SectionContext) -> None:
+        ctx.additional_effects = (
+            record_slots_field(ctx.gem_effect, "AdditionalGrantedEffects") if ctx.gem_effect else []
+        )
+        ctx.additional_stat_sets = record_slots_field(ctx.effect, "AdditionalStatSets")
+        ctx.cleric_skill = (
+            bool(ctx.options.gem_title) and game_id(ctx.effect) == "SummonSkeletalClericsPlayer"
+        )
+
+    @staticmethod
+    def _stat_needs_sections(ctx: _SectionContext) -> bool:
+        return bool(
+            ctx.additional_stat_sets
+            or ctx.additional_effects
+            or ctx.options.commands
+            or ctx.cleric_skill
+        )
+
+    @staticmethod
+    def _stat_flat(ctx: _SectionContext) -> list[tuple[str, str, bool]]:
+        return [("", ctx.primary_text, False)] if ctx.primary_text else []
+
+    def _stat_levels(self, ctx: _SectionContext) -> bool:
+        ctx.index = self._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet")
+        evidence = ctx.options.evidence
+        ctx.source_text = evidence.text if evidence is not None else None
         gem_levels: list[int] = []
-        for row in levels:
+        for row in ctx.levels:
             level = int_field(row, "GemLevel")
             if level is None:
                 raise TypeError("Expected integer in 'GemLevel'")
             gem_levels.append(level)
-        if not gem_levels:
-            return [("", primary_text, False)] if primary_text else []
+        ctx.gem_levels = gem_levels
+        return bool(gem_levels)
 
-        def local_rows(stat_set: Row, axis: Sequence[int] | None = None) -> list[Row | None]:
-            target = gem_levels if axis is None else axis
-            rows = level_axis(lookup_rows(index, stat_set), "GemLevel")
-            if evidence is not None:
-                evidence.check(stat_set, rows, target)
-            return [rows.get(level) for level in target]
+    @staticmethod
+    def _stat_label(ctx: _SectionContext, stat_set: Row, default: str) -> str:
+        label = record_field(stat_set, "Label")
+        text = text_field(label, "Text") if label is not None else ""
+        if not text:
+            return default
+        # A local label such as "Pulse" can belong to both the attack and
+        # spell. Keep the client's context token for section_label to localize.
+        if (
+            ctx.options.gem_title
+            and not _CONTEXT_SUFFIX.search(text)
+            and (context := _CONTEXT_SUFFIX.search(default))
+        ):
+            return f"{text} {context[0]}"
+        return text
 
-        duration = "base_skill_effect_duration"
-        duration_sections: set[str] = set()
+    @staticmethod
+    def _stat_local_rows(
+        ctx: _SectionContext, stat_set: Row, axis: Sequence[int] | None = None
+    ) -> list[Row | None]:
+        target = ctx.gem_levels if axis is None else axis
+        rows = level_axis(lookup_rows(ctx.index, stat_set), "GemLevel")
+        evidence = ctx.options.evidence
+        if evidence is not None:
+            evidence.check(stat_set, rows, target)
+        return [rows.get(level) for level in target]
 
-        def section(
-            stat_set: Row,
-            rows: Sequence[Row | None],
-            inherited: Sequence[Mapping[str, StatNumber]],
-            tf: TranslationFile,
-            default_label: str,
-            lead: Sequence[str] = (),
-            parent_rows: Sequence[Row | None] = (),
-            *,
-            primary_child: bool = False,
-        ) -> tuple[str, str] | None:
-            tags, values = section_values(stat_set, rows, inherited)
-            attack = bool_field(stat_set, "UseSetAttackMulti", default=False)
-            if attack:
-                # Unlike companion stats, inherited weapon damage and projectile
-                # counts are visible properties of an independent attack hit.
-                tags.extend(
-                    key
-                    for key in values
-                    if key not in tags
-                    and (
-                        key.startswith(("main_hand_weapon_minimum_", "main_hand_weapon_maximum_"))
-                        or key
-                        in {
-                            "base_number_of_projectiles",
-                            "display_skill_hits_with_both_weapons_when_dual_wielding",
-                            "active_skill_damage_+%_final_while_dual_wielding",
-                            "active_skill_attack_speed_+%_final_while_dual_wielding",
-                            "attack_speed_modifiers_apply_to_over_time_cost",
-                        }
-                    )
+    @staticmethod
+    def _stat_section_tags(ctx: _SectionContext, request: _StatSectionRequest) -> None:
+        tags, values = section_values(request.stat_set, request.rows, request.inherited)
+        attack = bool_field(request.stat_set, "UseSetAttackMulti", default=False)
+        if attack:
+            # Unlike companion stats, inherited weapon damage and projectile
+            # counts are visible properties of an independent attack hit.
+            tags.extend(
+                key
+                for key in values
+                if key not in tags
+                and (
+                    key.startswith(("main_hand_weapon_minimum_", "main_hand_weapon_maximum_"))
+                    or key
+                    in {
+                        "base_number_of_projectiles",
+                        "display_skill_hits_with_both_weapons_when_dual_wielding",
+                        "active_skill_damage_+%_final_while_dual_wielding",
+                        "active_skill_attack_speed_+%_final_while_dual_wielding",
+                        "attack_speed_modifiers_apply_to_over_time_cost",
+                    }
                 )
-            # A second spell hit inherits damage and other visible effects
-            # unless the child explicitly ignores them (filtered in section_values).
-            if any(k.startswith("spell_minimum_base_") for k in inherited[0]):
-                tags.extend(k for k in values if k not in tags)
-            # Some effects store duration on the parent, but define its
-            # meaning only in a numbered child dictionary (Vine Arrow).
-            inherited_duration = (
-                primary_child
-                and tf is not translation
-                and not translation.describes(duration)
-                and tf.describes(duration)
-                and duration in values
-                and duration
-                not in {game_id(k) for k in record_list_field(stat_set, "IgnoredStats")}
-                and all(row.get(duration) == values[duration] for row in inherited)
-                and not any(row.get(duration) for row in level_values(stat_set, rows))
             )
-            if inherited_duration and duration not in tags:
-                tags.append(duration)
-            translated = tf.get_translation(tags, values, lang=self.lang)
-            lines = [
-                line
-                for _, line in sorted((m.translation.tf_index, m.text) for m in translated.matches)
-                if line
-            ]
-            if (
-                self.lang == "English"
-                and "base_number_of_projectiles" in tags
-                and values.get("base_number_of_projectiles") == 1
-            ):
-                lines.append("Fires 1 [Projectile]")
-            if rows and rows[0] is not None and rows[-1] is not None and (attack or parent_rows):
-                try:
-                    strings = self._index_for("ClientStrings.dat64", "Id")
-                except (KeyError, FileNotFoundError):
-                    strings = None
-                # UseSetAttackMulti governs inheritance. Independent hits can
-                # also carry an explicit BaseMultiplier without setting it.
-                if strings is not None:
-                    first_row, last_row = rows[0], rows[-1]
-                    if (
-                        attack
-                        or field(first_row, "BaseMultiplier")
-                        or field(last_row, "BaseMultiplier")
-                    ) and (damage := section_attack_damage(first_row, last_row, strings)):
-                        lines.insert(0, damage)
-                    if parent_rows and (
-                        crit := section_critical_chance(rows, parent_rows, strings)
-                    ):
-                        lines.insert(0, crit)
-            lines = [*lead, *lines]
-            text = parser.process_keywords(self._format_lines(lines)) if lines else ""
-            if source_text is not None and rows and all(row is not None for row in rows):
-                source_text[game_id(stat_set)] = text
-            if not text:
-                return None
-            if inherited_duration and any(
-                m.translation.ids == [duration] and m.text and m.string and m.string.slots
-                for m in translated.matches
-            ):
-                duration_sections.add(text)
-            return label_for(stat_set, default_label), text
+        # A second spell hit inherits damage and other visible effects
+        # unless the child explicitly ignores them (filtered in section_values).
+        if any(k.startswith("spell_minimum_base_") for k in request.inherited[0]):
+            tags.extend(k for k in values if k not in tags)
+        # Some effects store duration on the parent, but define its
+        # meaning only in a numbered child dictionary (Vine Arrow).
+        inherited_duration = (
+            request.primary_child
+            and request.tf is not ctx.translation
+            and not ctx.translation.describes(_DURATION)
+            and request.tf.describes(_DURATION)
+            and _DURATION in values
+            and _DURATION
+            not in {game_id(k) for k in record_list_field(request.stat_set, "IgnoredStats")}
+            and all(row.get(_DURATION) == values[_DURATION] for row in request.inherited)
+            and not any(row.get(_DURATION) for row in level_values(request.stat_set, request.rows))
+        )
+        if inherited_duration and _DURATION not in tags:
+            tags.append(_DURATION)
+        request.tags = tags
+        request.values = values
+        request.attack = attack
+        request.inherited_duration = inherited_duration
+        request.duration_translated = False
 
-        primary_set = record_field(effect, "StatSet")
-        if primary_set is None:
-            raise ValueError(f"{game_id(effect)}: missing stat set")
-        active = record_field(effect, "ActiveSkill") if meta_tooltip else None
-        default = text_field(active, "DisplayedName") if active else gem_title
-        if gem_title and bool_field(effect, "IsSupport") and self.lang == "English":
+    def _stat_section_lines(self, request: _StatSectionRequest) -> list[str]:
+        translated = request.tf.get_translation(request.tags, request.values, lang=self.lang)
+        lines = [
+            line
+            for _, line in sorted((m.translation.tf_index, m.text) for m in translated.matches)
+            if line
+        ]
+        if (
+            self.lang == "English"
+            and "base_number_of_projectiles" in request.tags
+            and request.values.get("base_number_of_projectiles") == 1
+        ):
+            lines.append("Fires 1 [Projectile]")
+        request.duration_translated = request.inherited_duration and any(
+            m.translation.ids == [_DURATION] and m.text and m.string and m.string.slots
+            for m in translated.matches
+        )
+        self._stat_prepend_hit_lines(request, lines)
+        return lines
+
+    def _stat_prepend_hit_lines(self, request: _StatSectionRequest, lines: list[str]) -> None:
+        if not request.rows or not (request.attack or request.parent_rows):
+            return
+        first_row, last_row = request.rows[0], request.rows[-1]
+        if first_row is None or last_row is None:
+            return
+        try:
+            strings = self._index_for("ClientStrings.dat64", "Id")
+        except (KeyError, FileNotFoundError):
+            return
+        # UseSetAttackMulti governs inheritance. Independent hits can
+        # also carry an explicit BaseMultiplier without setting it.
+        if (
+            request.attack
+            or field(first_row, "BaseMultiplier")
+            or field(last_row, "BaseMultiplier")
+        ) and (damage := section_attack_damage(first_row, last_row, strings)):
+            lines.insert(0, damage)
+        if request.parent_rows and (
+            crit := section_critical_chance(request.rows, request.parent_rows, strings)
+        ):
+            lines.insert(0, crit)
+
+    def _stat_section(
+        self, ctx: _SectionContext, request: _StatSectionRequest
+    ) -> tuple[str, str] | None:
+        self._stat_section_tags(ctx, request)
+        lines = self._stat_section_lines(request)
+        lines = [*request.lead, *lines]
+        text = parser.process_keywords(self._format_lines(lines)) if lines else ""
+        if (
+            ctx.source_text is not None
+            and request.rows
+            and all(row is not None for row in request.rows)
+        ):
+            ctx.source_text[game_id(request.stat_set)] = text
+        if not text:
+            return None
+        if request.duration_translated:
+            ctx.duration_sections.add(text)
+        return self._stat_label(ctx, request.stat_set, request.default_label), text
+
+    def _stat_primary_label(self, ctx: _SectionContext, primary_set: Row) -> str:
+        active = record_field(ctx.effect, "ActiveSkill") if ctx.options.meta_tooltip else None
+        default = text_field(active, "DisplayedName") if active else ctx.options.gem_title
+        if ctx.options.gem_title and bool_field(ctx.effect, "IsSupport") and self.lang == "English":
             default = "Support"
-        primary_label = label_for(primary_set, default)
-        if source_text is not None:
-            source_text[game_id(primary_set)] = primary_text
-        sections = [(primary_label, primary_text, False)] if primary_text else []
-        inherited: list[dict[str, StatNumber]] = level_values(primary_set, levels)
-        seen = {game_id(primary_set)}
-        for index_number, extra in enumerate(additional_stat_sets, 1):
-            if extra is None or hidden_stat_set(extra) or game_id(extra) in seen:
+        return self._stat_label(ctx, primary_set, default)
+
+    def _stat_primary_sections(self, ctx: _SectionContext) -> list[tuple[str, str, bool]]:
+        primary_set = record_field(ctx.effect, "StatSet")
+        if primary_set is None:
+            raise ValueError(f"{game_id(ctx.effect)}: missing stat set")
+        primary_label = self._stat_primary_label(ctx, primary_set)
+        if ctx.source_text is not None:
+            ctx.source_text[game_id(primary_set)] = ctx.primary_text
+        sections = [(primary_label, ctx.primary_text, False)] if ctx.primary_text else []
+        inherited = level_values(primary_set, ctx.levels)
+        ctx.seen = {game_id(primary_set)}
+        self._stat_child_sections(ctx, sections, inherited)
+        return sections
+
+    def _stat_child_sections(
+        self,
+        ctx: _SectionContext,
+        sections: list[tuple[str, str, bool]],
+        inherited: Sequence[Mapping[str, StatNumber]],
+    ) -> None:
+        translation_path = ctx.options.translation_path
+        for index_number, extra in enumerate(ctx.additional_stat_sets, 1):
+            if extra is None or hidden_stat_set(extra) or game_id(extra) in ctx.seen:
                 continue
-            seen.add(game_id(extra))
-            local_tf = self._section_translation(translation_path, index_number, translation)
-            if result := section(
+            ctx.seen.add(game_id(extra))
+            local_tf = self._section_translation(translation_path, index_number, ctx.translation)
+            request = _StatSectionRequest(
                 extra,
-                local_rows(extra),
+                self._stat_local_rows(ctx, extra),
                 inherited,
                 local_tf,
                 "",
-                parent_rows=levels,
+                parent_rows=ctx.levels,
                 primary_child=True,
-            ):
-                # An unnamed child can repeat a shared property verbatim
-                # (Forge of the Molten One). Keep every named or distinct hit.
-                if gem_title and not result[0] and result[1] in primary_text.split("<br>"):
-                    continue
-                sections.append((*result, False))
-
-        # GemEffects indexes whole granted effects (primary = 0), not individual
-        # stat sets. Keep empty slots so a hidden effect never shifts later IDs.
-        groups: list[list[tuple[str, str, bool]]] = [sections]
-        for granted in additional_effects:
-            sections: list[tuple[str, str, bool]] = []
-            groups.append(sections)
-            if granted is None:
-                continue
-            parent = record_field(granted, "StatSet")
-            if parent is None:
-                continue
-            active = record_field(granted, "ActiveSkill")
-            tf = self.tc[text_field(active, "StatDescription")] if active else translation
-            is_support = meta_tooltip and bool_field(granted, "IsSupport")
-            if is_support:
-                tf = self.tc["meta_gem_stat_descriptions.csd"]
-            default_label = (
-                "Support" if is_support else text_field(active, "DisplayedName") if active else ""
             )
-            # Frozen Vortex's secondary skill still carries an internal prefix.
-            # Only reuse a name corroborated by the public gem variant itself.
-            if gem_title and default_label == f"[DNT-UNUSED] {gem_title}":
-                default_label = gem_title
-            axis = gem_levels
-            # A support itself has one level, but its triggered active skill
-            # may scale with the supported gem. Never extend fixed skills.
-            if active and not bool_field(granted, "IsSupport") and bool_field(effect, "IsSupport"):
-                available = level_axis(lookup_rows(index, parent), "GemLevel")
-                own = legacy_level_keys(available)
-                if evidence is not None and own:
-                    # Check before a missing key truncates the copied progression.
-                    last = max(key for key in available if 1 <= key <= _MAX_LEVEL)
-                    evidence.check(parent, available, range(1, last + 1))
-                if len(own) > 1:
-                    axis = own[:20]
-            parent_rows = local_rows(parent, axis)
-            lead: list[str] = []
-            if is_support:
-                lead = self._additional_properties(granted, parent_rows, axis != gem_levels)
-            elif (
-                active and not bool_field(granted, "IsSupport") and granted not in (commands or {})
+            result = self._stat_section(ctx, request)
+            if result is None:
+                continue
+            # An unnamed child can repeat a shared property verbatim
+            # (Forge of the Molten One). Keep every named or distinct hit.
+            if (
+                ctx.options.gem_title
+                and not result[0]
+                and result[1] in ctx.primary_text.split("<br>")
             ):
-                main = record_field(effect, "ActiveSkill")
-                lead = self._additional_properties(granted, parent_rows, axis != gem_levels, main)
-                description = text_field(active, "Description")
-                main_description = text_field(main, "Description") if main else ""
-                if (
-                    description
-                    and (not main or description != main_description)
-                    and not description.startswith("[DNT")
-                ):
-                    lead.append(description)
-            extra_sets = record_slots_field(granted, "AdditionalStatSets")
-            for index_number, stat_set in enumerate((parent, *extra_sets)):
-                if stat_set is None or hidden_stat_set(stat_set) or game_id(stat_set) in seen:
-                    continue
-                seen.add(game_id(stat_set))
-                group_base: list[dict[str, StatNumber]] = (
-                    [{} for _ in axis] if stat_set == parent else level_values(parent, parent_rows)
-                )
-                path = text_field(active, "StatDescription") if active and not is_support else None
-                local_tf = self._section_translation(path, index_number, tf)
-                if result := section(
-                    stat_set,
-                    parent_rows if stat_set == parent else local_rows(stat_set, axis),
-                    group_base,
-                    local_tf,
-                    default_label,
-                    lead if stat_set == parent else (),
-                    parent_rows if stat_set != parent else (),
-                ):
-                    sections.append((*result, is_support))
+                continue
+            sections.append((*result, False))
 
-        order: list[int] = []
-        if gem_title and gem_effect:
-            order = [
-                value
-                for value in value_list(gem_effect, "GrantedEffectDisplayOrder")
-                if isinstance(value, int) and not isinstance(value, bool)
-            ]
-        sections = display_sections(groups, order)
+    @staticmethod
+    def _stat_granted_default(ctx: _SectionContext, active: Row | None, *, is_support: bool) -> str:
+        default_label = (
+            "Support" if is_support else text_field(active, "DisplayedName") if active else ""
+        )
+        gem_title = ctx.options.gem_title
+        # Frozen Vortex's secondary skill still carries an internal prefix.
+        # Only reuse a name corroborated by the public gem variant itself.
+        if gem_title and default_label == f"[DNT-UNUSED] {gem_title}":
+            default_label = gem_title
+        return default_label
 
+    def _stat_granted_setup(self, ctx: _SectionContext, granted: Row) -> _GrantedRule | None:
+        parent = record_field(granted, "StatSet")
+        if parent is None:
+            return None
+        active = record_field(granted, "ActiveSkill")
+        tf = self.tc[text_field(active, "StatDescription")] if active else ctx.translation
+        is_support = ctx.options.meta_tooltip and bool_field(granted, "IsSupport")
+        if is_support:
+            tf = self.tc["meta_gem_stat_descriptions.csd"]
+        default_label = self._stat_granted_default(ctx, active, is_support=is_support)
+        return _GrantedRule(parent, active, tf, is_support, default_label)
+
+    @staticmethod
+    def _stat_effect_axis(ctx: _SectionContext, granted: Row, rule: _GrantedRule) -> list[int]:
+        axis = ctx.gem_levels
+        # A support itself has one level, but its triggered active skill
+        # may scale with the supported gem. Never extend fixed skills.
+        if (
+            rule.active
+            and not bool_field(granted, "IsSupport")
+            and bool_field(ctx.effect, "IsSupport")
+        ):
+            available = level_axis(lookup_rows(ctx.index, rule.parent), "GemLevel")
+            own = legacy_level_keys(available)
+            evidence = ctx.options.evidence
+            if evidence is not None and own:
+                # Check before a missing key truncates the copied progression.
+                last = max(key for key in available if 1 <= key <= _MAX_LEVEL)
+                evidence.check(rule.parent, available, range(1, last + 1))
+            if len(own) > 1:
+                axis = own[:20]
+        return axis
+
+    def _stat_effect_lead(
+        self,
+        ctx: _SectionContext,
+        rule: _GrantedRule,
+        granted: Row,
+        parent_rows: Sequence[Row | None],
+        *,
+        axis_changed: bool,
+    ) -> list[str]:
+        if rule.is_support:
+            return self._additional_properties(granted, parent_rows, axis_changed)
+        if (
+            not rule.active
+            or bool_field(granted, "IsSupport")
+            or granted in (ctx.options.commands or {})
+        ):
+            return []
+        main = record_field(ctx.effect, "ActiveSkill")
+        lead = self._additional_properties(granted, parent_rows, axis_changed, main)
+        description = text_field(rule.active, "Description")
+        main_description = text_field(main, "Description") if main else ""
+        if (
+            description
+            and (not main or description != main_description)
+            and not description.startswith("[DNT")
+        ):
+            lead.append(description)
+        return lead
+
+    def _stat_granted_group(
+        self, ctx: _SectionContext, granted: Row | None
+    ) -> list[tuple[str, str, bool]]:
+        if granted is None:
+            return []
+        rule = self._stat_granted_setup(ctx, granted)
+        if rule is None:
+            return []
+        axis = self._stat_effect_axis(ctx, granted, rule)
+        parent_rows = self._stat_local_rows(ctx, rule.parent, axis)
+        lead = self._stat_effect_lead(
+            ctx, rule, granted, parent_rows, axis_changed=axis != ctx.gem_levels
+        )
+        extra_sets = record_slots_field(granted, "AdditionalStatSets")
+        group: list[tuple[str, str, bool]] = []
+        for index_number, stat_set in enumerate((rule.parent, *extra_sets)):
+            if stat_set is None or hidden_stat_set(stat_set) or game_id(stat_set) in ctx.seen:
+                continue
+            ctx.seen.add(game_id(stat_set))
+            group_base: list[dict[str, StatNumber]] = (
+                [{} for _ in axis]
+                if stat_set == rule.parent
+                else level_values(rule.parent, parent_rows)
+            )
+            path = (
+                text_field(rule.active, "StatDescription")
+                if rule.active and not rule.is_support
+                else None
+            )
+            local_tf = self._section_translation(path, index_number, rule.tf)
+            rows = (
+                parent_rows
+                if stat_set == rule.parent
+                else self._stat_local_rows(ctx, stat_set, axis)
+            )
+            request = _StatSectionRequest(
+                stat_set,
+                rows,
+                group_base,
+                local_tf,
+                rule.default_label,
+                lead if stat_set == rule.parent else (),
+                parent_rows if stat_set != rule.parent else (),
+            )
+            result = self._stat_section(ctx, request)
+            if result:
+                group.append((*result, rule.is_support))
+        return group
+
+    @staticmethod
+    def _stat_display_order(ctx: _SectionContext) -> list[int]:
+        if not (ctx.options.gem_title and ctx.gem_effect):
+            return []
+        return [
+            value
+            for value in value_list(ctx.gem_effect, "GrantedEffectDisplayOrder")
+            if isinstance(value, int) and not isinstance(value, bool)
+        ]
+
+    def _stat_actions(self, ctx: _SectionContext) -> list[tuple[Row | None, Row]]:
+        actions: list[tuple[Row | None, Row]] = list((ctx.options.commands or {}).items())
         # Skeletal Cleric acts autonomously. Its two skills belong to the
         # summoned monster, not to the player's command list.
-        actions: list[tuple[Row | None, Row]] = list((commands or {}).items())
-        if cleric_skill:
+        if ctx.cleric_skill:
             monsters = self._index_for("MonsterVarieties.dat64", "Id")
             cleric = monsters.get(
                 "Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonClericPlayerSummoned_"
@@ -1051,89 +1364,174 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                     for name in ("ResurrectSkeletonClericMinion", "HealSkeletonClericMinion")
                     if name in abilities
                 )
-        if actions:
-            strings = self._index_for("ClientStrings.dat64", "Id")
-            timing = self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")
-            for command, action in actions:
-                standalone = command == effect
-                if command and not standalone:
-                    owner = record_field(command, "StatSet")
-                    if owner is None:
-                        continue
-                    command_rows = [row for row in local_rows(owner) if row is not None]
-                    cost = effect_properties(
-                        command,
-                        lookup_rows(timing, command),
-                        command_rows,
-                        strings,
-                        command=True,
-                    )
-                    if cost:
-                        label = label_for(owner, "")
-                        text = parser.process_keywords(self._format_lines(cost))
-                        if sections and label and sections[-1][0] == label:
-                            sections[-1] = (label, text + "<br>" + sections[-1][1], False)
-                        else:
-                            sections.append((label, text, False))
+        return actions
 
-                active = record_field(action, "ActiveSkill")
-                if active is None:
-                    continue
-                path = text_field(active, "StatDescription")
-                tf = self.tc[path]
-                parent = record_field(action, "StatSet")
-                if parent is None:
-                    continue
-                parent_axis = level_axis(lookup_rows(index, parent), "GemLevel")
-                action_sets = record_slots_field(action, "AdditionalStatSets")
-                for number, owner in enumerate((parent, *action_sets)):
-                    if owner is None or hidden_stat_set(owner):
-                        continue
-                    axis = level_axis(lookup_rows(index, owner), "GemLevel")
-                    keys = sorted(key for key in axis if 1 <= key <= _MAX_LEVEL)
-                    if not keys:
-                        continue
-                    if gem_levels[0] in keys:
-                        keys = [key for key in keys if key >= gem_levels[0]]
-                    if evidence is not None:
-                        # A minion action can have its own fixed level. Only
-                        # infer missing keys between its visible endpoints.
-                        evidence.check(owner, axis, range(keys[0], keys[-1] + 1))
-                    rows = [axis[key] for key in keys]
-                    action_lead: list[str] = []
-                    if not number:
-                        description = text_field(active, "Description")
-                        if not standalone and description:
-                            action_lead.append(description)
-                        action_lead.extend(
-                            effect_properties(action, lookup_rows(timing, action), rows, strings)
-                        )
-                        if self.lang == "English" and (speed := self.projectile_speed(action)):
-                            action_lead.append(f"Projectile Speed: {speed} metres per second")
-                    action_base: list[dict[str, StatNumber]] = (
-                        level_values(parent, [parent_axis.get(key) for key in keys])
-                        if number
-                        else [{} for _ in keys]
-                    )
-                    local_tf = self._section_translation(path, number, tf)
-                    if result := section(
-                        owner,
-                        rows,
-                        action_base,
-                        local_tf,
-                        text_field(active, "DisplayedName"),
-                        action_lead,
-                    ):
-                        sections.append((*result, False))
+    def _stat_action_sections(
+        self, ctx: _SectionContext, sections: list[tuple[str, str, bool]]
+    ) -> None:
+        actions = self._stat_actions(ctx)
+        if not actions:
+            return
+        indexes = _ActionIndexes(
+            self._index_for("ClientStrings.dat64", "Id"),
+            self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect"),
+        )
+        for command, action in actions:
+            self._stat_action_cost(ctx, sections, command, indexes)
+            self._stat_action_skill(
+                ctx, sections, action, indexes, standalone=command == ctx.effect
+            )
 
-        if evidence is not None and any(text in duration_sections for _, text, _ in sections):
-            evidence.untranslated.discard(duration)
+    def _stat_action_cost(
+        self,
+        ctx: _SectionContext,
+        sections: list[tuple[str, str, bool]],
+        command: Row | None,
+        indexes: _ActionIndexes,
+    ) -> None:
+        if not command or command == ctx.effect:
+            return
+        owner = record_field(command, "StatSet")
+        if owner is None:
+            return
+        command_rows = [row for row in self._stat_local_rows(ctx, owner) if row is not None]
+        cost = effect_properties(
+            command,
+            lookup_rows(indexes.timing, command),
+            command_rows,
+            indexes.strings,
+            command=True,
+        )
+        if not cost:
+            return
+        label = self._stat_label(ctx, owner, "")
+        text = parser.process_keywords(self._format_lines(cost))
+        if sections and label and sections[-1][0] == label:
+            sections[-1] = (label, text + "<br>" + sections[-1][1], False)
+        else:
+            sections.append((label, text, False))
 
-        if gem_title and len(sections) > 1 and not any(label for label, _, _ in sections):
+    def _stat_action_skill(
+        self,
+        ctx: _SectionContext,
+        sections: list[tuple[str, str, bool]],
+        action: Row,
+        indexes: _ActionIndexes,
+        *,
+        standalone: bool,
+    ) -> None:
+        active = record_field(action, "ActiveSkill")
+        if active is None:
+            return
+        path = text_field(active, "StatDescription")
+        tf = self.tc[path]
+        parent = record_field(action, "StatSet")
+        if parent is None:
+            return
+        parent_axis = level_axis(lookup_rows(ctx.index, parent), "GemLevel")
+        state = _ActionSkill(action, active, parent, parent_axis, tf, path, indexes, standalone)
+        self._stat_action_sets(ctx, sections, state)
+
+    def _stat_action_sets(
+        self,
+        ctx: _SectionContext,
+        sections: list[tuple[str, str, bool]],
+        state: _ActionSkill,
+    ) -> None:
+        action_sets = record_slots_field(state.action, "AdditionalStatSets")
+        for number, owner in enumerate((state.parent, *action_sets)):
+            self._stat_action_owner(ctx, sections, state, owner, number)
+
+    def _stat_action_owner(
+        self,
+        ctx: _SectionContext,
+        sections: list[tuple[str, str, bool]],
+        state: _ActionSkill,
+        owner: Row | None,
+        number: int,
+    ) -> None:
+        if owner is None or hidden_stat_set(owner):
+            return
+        axis = level_axis(lookup_rows(ctx.index, owner), "GemLevel")
+        keys = sorted(key for key in axis if 1 <= key <= _MAX_LEVEL)
+        if not keys:
+            return
+        if ctx.gem_levels[0] in keys:
+            keys = [key for key in keys if key >= ctx.gem_levels[0]]
+        evidence = ctx.options.evidence
+        if evidence is not None:
+            # A minion action can have its own fixed level. Only
+            # infer missing keys between its visible endpoints.
+            evidence.check(owner, axis, range(keys[0], keys[-1] + 1))
+        rows = [axis[key] for key in keys]
+        action_lead = self._stat_action_lead(state, number, rows)
+        action_base: list[dict[str, StatNumber]] = (
+            level_values(state.parent, [state.parent_axis.get(key) for key in keys])
+            if number
+            else [{} for _ in keys]
+        )
+        local_tf = self._section_translation(state.path, number, state.tf)
+        result = self._stat_section(
+            ctx,
+            _StatSectionRequest(
+                owner,
+                rows,
+                action_base,
+                local_tf,
+                text_field(state.active, "DisplayedName"),
+                action_lead,
+            ),
+        )
+        if result:
+            sections.append((*result, False))
+
+    def _stat_action_lead(
+        self,
+        state: _ActionSkill,
+        number: int,
+        rows: Sequence[Row],
+    ) -> list[str]:
+        if number:
+            return []
+        lead: list[str] = []
+        if not state.standalone:
+            description = text_field(state.active, "Description")
+            if description:
+                lead.append(description)
+        lead.extend(
+            effect_properties(
+                state.action,
+                lookup_rows(state.indexes.timing, state.action),
+                rows,
+                state.indexes.strings,
+            )
+        )
+        if self.lang == "English" and (speed := self.projectile_speed(state.action)):
+            lead.append(f"Projectile Speed: {speed} metres per second")
+        return lead
+
+    @staticmethod
+    def _stat_finish(
+        ctx: _SectionContext, sections: list[tuple[str, str, bool]]
+    ) -> list[tuple[str, str, bool]]:
+        evidence = ctx.options.evidence
+        if evidence is not None and any(text in ctx.duration_sections for _, text, _ in sections):
+            evidence.untranslated.discard(_DURATION)
+        if (
+            ctx.options.gem_title
+            and len(sections) > 1
+            and not any(label for label, _, _ in sections)
+        ):
             # Some effects (e.g. Void Illusion) are unnamed pieces of one skill.
-            return [(gem_title, "<br>".join(text for _, text, _ in sections), False)]
-        if len(sections) == 1 and sections[0][1] == primary_text:
-            return [("", primary_text, False)]
+            return [
+                (
+                    ctx.options.gem_title,
+                    "<br>".join(text for _, text, _ in sections),
+                    False,
+                )
+            ]
+        if len(sections) == 1 and sections[0][1] == ctx.primary_text:
+            return [("", ctx.primary_text, False)]
         return sections
 
 

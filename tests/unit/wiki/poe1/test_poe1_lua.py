@@ -19,6 +19,71 @@ class Row(UserDict[str, object]):
     rowid: int = 4
 
 
+class _FailingIcon(UserString):
+    _failure: str | None = None
+
+    def __init__(self, seq: str | UserString = "") -> None:
+        super().__init__(seq)
+
+    # Keep the subtype through extension removal and basename extraction.
+    @override
+    def replace(
+        self, old: str | UserString, new: str | UserString, maxsplit: SupportsIndex = -1
+    ) -> _FailingIcon:
+        old_text = old.data if isinstance(old, UserString) else old
+        new_text = new.data if isinstance(new, UserString) else new
+        return type(self)(self.data.replace(old_text, new_text, maxsplit))
+
+    @override
+    def __getitem__(
+        self,
+        index: SupportsIndex
+        | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None],
+    ) -> _FailingIcon:
+        return type(self)(self.data[index])
+
+    @override
+    def __str__(self) -> str:
+        if self._failure == "conversion":
+            raise OSError("conversion")
+        return self.data
+
+    @override
+    def __format__(self, spec: str) -> str:
+        del spec
+        return "wrong filename"
+
+
+def _failing_icon_type(failure: str | None) -> type[_FailingIcon]:
+    class FailingIcon(_FailingIcon):
+        _failure: str | None = failure
+
+    return FailingIcon
+
+
+class _LazyIcon(Row):
+    reads: int
+    column: str
+    failure: str | None
+    icon_type: type[_FailingIcon]
+
+    def __init__(self, *, column: str, failure: str | None, **values: object) -> None:
+        super().__init__(values)
+        self.reads = 0
+        self.column = column
+        self.failure = failure
+        self.icon_type = _failing_icon_type(failure)
+
+    @override
+    def __getitem__(self, key: str) -> object:
+        if key != self.column:
+            return super().__getitem__(key)
+        self.reads += 1
+        if self.reads == _THIRD_READ and self.failure == "lookup":
+            raise OSError("lookup")
+        return self.icon_type("Art/Icon.dds") if self.reads == 1 else "Art/Fresh.dds"
+
+
 class PackRow(UserDict[str, object]):
     @override
     def __hash__(self) -> int:
@@ -258,54 +323,14 @@ def test_mercenary_icon_read_conversion_and_write_order(
     role: str,
     failure: str | None,
 ) -> None:
-    class Icon(UserString):
-        __slots__: tuple[str, ...] = ()
-        # Keep the subtype through extension removal and basename extraction.
-
-        @override
-        def replace(
-            self, old: str | UserString, new: str | UserString, maxsplit: SupportsIndex = -1
-        ) -> Icon:
-            old_text = old.data if isinstance(old, UserString) else old
-            new_text = new.data if isinstance(new, UserString) else new
-            return Icon(self.data.replace(old_text, new_text, maxsplit))
-
-        @override
-        def __getitem__(
-            self,
-            index: SupportsIndex
-            | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None],
-        ) -> Icon:
-            return Icon(self.data[index])
-
-        @override
-        def __str__(self) -> str:
-            if failure == "conversion":
-                raise OSError("conversion")
-            return self.data
-
-        @override
-        def __format__(self, spec: str) -> str:
-            return "wrong filename"
-
-    class LazyIcon(Row):
-        reads: int = 0
-
-        @override
-        def __getitem__(self, key: str) -> object:
-            if key != column:
-                return super().__getitem__(key)
-            self.reads += 1
-            if self.reads == _THIRD_READ and failure == "lookup":
-                raise OSError("lookup")
-            return Icon("Art/Icon.dds") if self.reads == 1 else "Art/Fresh.dds"
-
     parser = object.__new__(Lua)
     tables: dict[str, list[object]] = {
         f"Mercenary{name}.dat64": []
         for name in ("Classes", "Builds", "BuildExtraStats", "Skills", "Supports")
     }
-    tables[f"Mercenary{table}.dat64"].append(LazyIcon(Id="support", Stats=[]))
+    tables[f"Mercenary{table}.dat64"].append(
+        _LazyIcon(Id="support", Stats=[], column=column, failure=failure)
+    )
     events: list[object] = []
 
     def get_file(path: str) -> bytes:

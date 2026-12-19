@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import warnings
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, ClassVar, Literal, TypeGuard, cast
 
 from PIL import Image
@@ -117,6 +118,17 @@ def _str_value(value: object) -> str:
 
 def crop_map_icon(image: PILImage) -> PILImage:
     return image.crop((0, 0, 78, 78))
+
+
+@dataclass(frozen=True, slots=True)
+class _MapExportRow:
+    map_data: object
+    base_row: Row
+    infobox: dict[str, object]
+    title: str
+    alternatives: tuple[str, ...]
+    icon_name: str
+    tier: int
 
 
 _MID_TIER_MAX = 5
@@ -615,6 +627,151 @@ class MapsParser(ItemsParser):
             tablet_images=tablets,
         )(image)
 
+    def _validate_requested_maps(
+        self,
+        maps: Sequence[object],
+        map_series: object,
+        item_column: str,
+    ) -> None:
+        parsed_args = self.parsed_args
+        if not (requested := parsed_args.name):
+            return
+        missing = set(requested).difference(
+            row_text(row_field(row, item_column), "Name") for row in maps
+        )
+        if missing:
+            names = ", ".join(sorted(map(repr, missing)))
+            raise ValueError(f"No matching map in series {row_text(map_series, 'Name')!r}: {names}")
+
+    @staticmethod
+    def _map_base_row(map_data: object, item_column: str) -> Row:
+        base_item_type = as_row(row_field(map_data, item_column))
+        if base_item_type is None:
+            raise ValueError("Map data has no base item type")
+        return cast("Row", base_item_type)
+
+    def _map_row_tier(
+        self, map_data: object, map_series: object, *, mode: Literal["map_key", "legacy", "series"]
+    ) -> int:
+        if mode == "map_key":
+            return 0
+        if mode == "series":
+            return self._get_map_series_tier(map_data, map_series)
+        return _int_value(row_field(map_data, "Tier"))
+
+    @staticmethod
+    def _apply_map_component(
+        component: Component, infobox: dict[str, object], base_row: Row
+    ) -> None:
+        applied = cast("Callable[[Fields, Row], object]", component)(infobox, base_row)
+        del applied
+
+    @staticmethod
+    def _fill_map_identity(
+        infobox: dict[str, object],
+        map_data: object,
+        tier: int,
+    ) -> None:
+        infobox["map_tier"] = tier
+        infobox["map_area_level"] = 67 + tier
+        if row_field(map_data, "Unique_WorldAreasKey"):
+            infobox["unique_map_area_level"] = 67 + tier
+        # Maps drop at one tier lower, except tier 1 maps can drop early.
+        infobox["drop_level"] = 66 + tier if tier > 1 else 58
+
+    def _prepare_map_row(
+        self,
+        map_data: object,
+        map_series: object,
+        *,
+        mode: Literal["map_key", "legacy", "series"],
+    ) -> _MapExportRow | None:
+        map_keys = mode == "map_key"
+        item_column = "BaseItemType" if map_keys else "BaseItemTypesKey"
+        base_row = self._map_base_row(map_data, item_column)
+        name = self._format_map_name(base_row)
+        name_series = self._format_map_name(base_row, map_series)
+        tier = self._map_row_tier(map_data, map_series, mode=mode)
+        infobox: dict[str, object] = {}
+        definition = self._process_base_item_type(base_row, infobox)
+        del definition
+        alternatives: tuple[str, ...] = ()
+        if map_keys:
+            self._apply_map_component(self._type_map_key, infobox, base_row)
+            title = name
+        else:
+            self._apply_map_component(self._type_map, infobox, base_row)
+            page = self._process_name_conflicts(infobox, base_row, self.lang)
+            if page is None:
+                return None
+            self._fill_map_identity(infobox, map_data, tier)
+            title = f"Map:{name_series}"
+            if page != name_series:
+                alternatives = (f"Map:{page}",)
+        icon_name = self._map_icon_name(infobox, base_row, map_series, name, name_series)
+        return _MapExportRow(
+            map_data=map_data,
+            base_row=base_row,
+            infobox=infobox,
+            title=title,
+            alternatives=alternatives,
+            icon_name=icon_name,
+            tier=tier,
+        )
+
+    def _write_map_inventory_icon(
+        self,
+        row: _MapExportRow,
+        *,
+        mode: Literal["map_key", "legacy", "series"],
+        tablet_images: dict[str, PILImage | None] | None,
+    ) -> None:
+        parsed_args = self.parsed_args
+        if not parsed_args.store_images:
+            return
+        visual = as_row(row_field(row.base_row, "ItemVisualIdentity"))
+        dds_file_path = row_text(visual, "DDSFile") if visual is not None else ""
+        if not dds_file_path:
+            warnings.warn(
+                f'Missing inventory icon for "{row_text(row.base_row, "Name")}"',
+                stacklevel=2,
+            )
+            return
+        map_keys = mode == "map_key"
+        do_coloring, do_compositing = self._icon_options(row.base_row, mode)
+        icon_tier = _int_value(row_field(row.map_data, "MapTier")) if map_keys else row.tier
+        self._write_dds(
+            data=self.file_system.get_file(dds_file_path),
+            out_path=str(self._img_path / f"{row.icon_name} inventory icon.dds"),
+            parsed_args=parsed_args,
+            process=self._get_map_icon_process(
+                icon_tier,
+                row.base_row,
+                do_coloring=do_coloring,
+                do_compositing=do_compositing,
+                tablet_images=tablet_images,
+            ),
+        )
+
+    def _report_map_export(
+        self,
+        result: ExporterResult,
+        row: _MapExportRow,
+        map_series: object,
+        *,
+        mode: Literal["map_key", "legacy", "series"],
+        tablet_images: dict[str, PILImage | None] | None,
+    ) -> None:
+        Record(
+            "map",
+            f"{game_id(row.base_row)}#{game_id(map_series)}",
+            row.infobox,
+            title=row.title,
+            file_label=self._format_map_name(row.base_row),
+            alternatives=row.alternatives,
+        ).emit(result, self.schema, self.parsed_args)
+        self._write_map_inventory_icon(row, mode=mode, tablet_images=tablet_images)
+
     def _export_map_items(
         self,
         maps: Sequence[object],
@@ -623,101 +780,20 @@ class MapsParser(ItemsParser):
         mode: Literal["map_key", "legacy", "series"],
     ) -> ExporterResult:
         parsed_args = self.parsed_args
-        r = ExporterResult()
-        map_keys = mode == "map_key"
-        item_column = "BaseItemType" if map_keys else "BaseItemTypesKey"
+        result = ExporterResult()
+        item_column = "BaseItemType" if mode == "map_key" else "BaseItemTypesKey"
+        self._validate_requested_maps(maps, map_series, item_column)
         tablet_images: dict[str, PILImage | None] | None = None
-
-        # Check the series-filtered rows before writing any icons or partial drafts.
-        if requested := parsed_args.name:
-            missing = set(requested).difference(
-                row_text(row_field(row, item_column), "Name") for row in maps
-            )
-            if missing:
-                names = ", ".join(sorted(map(repr, missing)))
-                raise ValueError(
-                    f"No matching map in series {row_text(map_series, 'Name')!r}: {names}"
-                )
-
         if parsed_args.store_images:
             self._image_init(parsed_args)
             tablet_images = None if mode == "legacy" else self._get_map_tablet_images(map_series)
-
         for map_data in maps:
-            raw_base_item = row_field(map_data, item_column)
-            base_item_type = as_row(raw_base_item)
-            if base_item_type is None:
-                raise ValueError("Map data has no base item type")
-            base_row = cast("Row", base_item_type)
-            name = self._format_map_name(base_item_type)
-            name_series = self._format_map_name(base_item_type, map_series)
-            # Map keys only need a separate tier read when writing the icon.
-            tier = 0 if map_keys else _int_value(row_field(map_data, "Tier"))
-            if mode == "series":
-                tier = self._get_map_series_tier(map_data, map_series)
-
-            infobox: dict[str, object] = {}
-            definition = self._process_base_item_type(base_row, infobox)
-            del definition
-            alternatives: tuple[str, ...] = ()
-            if map_keys:
-                applied = cast("Callable[[Fields, Row], object]", self._type_map_key)(
-                    infobox, base_row
+            row = self._prepare_map_row(map_data, map_series, mode=mode)
+            if row is not None:
+                self._report_map_export(
+                    result, row, map_series, mode=mode, tablet_images=tablet_images
                 )
-                del applied
-                title = name
-            else:
-                applied = cast("Callable[[Fields, Row], object]", self._type_map)(infobox, base_row)
-                del applied
-                page = self._process_name_conflicts(infobox, base_row, self.lang)
-                if page is None:
-                    continue
-
-                infobox["map_tier"] = tier
-                infobox["map_area_level"] = 67 + tier
-                if row_field(map_data, "Unique_WorldAreasKey"):
-                    infobox["unique_map_area_level"] = 67 + tier
-                # Maps drop at one tier lower, except tier 1 maps can drop early.
-                infobox["drop_level"] = 66 + tier if tier > 1 else 58
-                title = f"Map:{name_series}"
-                if page != name_series:
-                    alternatives = (f"Map:{page}",)
-
-            icon_name = self._map_icon_name(infobox, base_item_type, map_series, name, name_series)
-            Record(
-                "map",
-                f"{game_id(base_item_type)}#{game_id(map_series)}",
-                infobox,
-                title=title,
-                file_label=name,
-                alternatives=alternatives,
-            ).emit(r, self.schema, parsed_args)
-
-            if parsed_args.store_images:
-                visual = as_row(row_field(base_item_type, "ItemVisualIdentity"))
-                dds_file_path = row_text(visual, "DDSFile") if visual is not None else ""
-                if not dds_file_path:
-                    warnings.warn(
-                        f'Missing inventory icon for "{row_text(base_item_type, "Name")}"',
-                        stacklevel=2,
-                    )
-                    continue
-
-                map_ico = str(self._img_path / f"{icon_name} inventory icon.dds")
-                do_coloring, do_compositing = self._icon_options(base_item_type, mode)
-                self._write_dds(
-                    data=self.file_system.get_file(dds_file_path),
-                    out_path=map_ico,
-                    parsed_args=parsed_args,
-                    process=self._get_map_icon_process(
-                        _int_value(row_field(map_data, "MapTier")) if map_keys else tier,
-                        base_item_type,
-                        do_coloring=do_coloring,
-                        do_compositing=do_compositing,
-                        tablet_images=tablet_images,
-                    ),
-                )
-        return r
+        return result
 
     def _export_legacy_maps(self, map_series: object) -> ExporterResult:
         legacy = self._is_legacy_series(game_id(map_series))

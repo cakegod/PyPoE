@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from io import BytesIO
 from typing import TYPE_CHECKING, Protocol, TypeGuard, cast
 
@@ -36,6 +37,16 @@ def _render_artwork(client: DataContext, art: Artwork) -> tuple[bytes, tuple[int
         vars(artwork)["_render"],
     )
     return render(client, art)
+
+
+@dataclass(frozen=True, slots=True)
+class _ArtCase:
+    name: str
+    table: str
+    row: dict[str, object]
+    field: str
+    stem: str
+    role: str
 
 
 _GET_FILE_CALL_COUNT = 2
@@ -176,9 +187,9 @@ class _TestMapsParser(MapsParser):
 
 
 @pytest.mark.parametrize(
-    ("name", "table", "row", "field", "stem", "role"),
+    "case",
     [
-        (
+        _ArtCase(
             "Mastery",
             "PassiveSkillMasteryGroups",
             {"Art": {"InactiveIcon": "Art/Cold.dds"}},
@@ -186,7 +197,7 @@ class _TestMapsParser(MapsParser):
             "Cold",
             "mastery_icon",
         ),
-        (
+        _ArtCase(
             "Area",
             "WorldAreas",
             {"LoadingScreens": ["Art/Cold.dds"]},
@@ -194,7 +205,7 @@ class _TestMapsParser(MapsParser):
             "Cold",
             "loading_screen",
         ),
-        (
+        _ArtCase(
             "Passive skill",
             "PassiveSkills",
             {"Icon_DDSFile": "Art/Cold.dds"},
@@ -202,7 +213,7 @@ class _TestMapsParser(MapsParser):
             "Cold",
             "passive_icon",
         ),
-        (
+        _ArtCase(
             "Passive skill|alternate_tree=Old",
             "AlternatePassiveSkills",
             {"DDSIcon": "Art/2DArt/SkillIcons/passives/Old/Cold.dds"},
@@ -214,22 +225,17 @@ class _TestMapsParser(MapsParser):
 )
 def test_direct_art_uses_the_matching_template_and_client_filename(
     client: DataContext,
-    name: str,
-    table: str,
-    row: dict[str, object],
-    field: str,
-    stem: str,
-    role: str,
+    case: _ArtCase,
 ) -> None:
-    assert _add(client, table + ".dat64", {"Id": "ice", **row}) is not None
-    text = "{{" + name + "|id=ice|" + field + "=" + stem + "}}"
+    assert _add(client, case.table + ".dat64", {"Id": "ice", **case.row}) is not None
+    text = "{{" + case.name + "|id=ice|" + case.field + "=" + case.stem + "}}"
     [icon] = article_art(client, text)
     assert icon.path.endswith("/Cold.dds")
-    assert icon.role == role
-    suffix = "passive skill icon" if role == "passive_icon" else role.replace("_", " ")
-    assert icon.name == f"{stem} {suffix}.png"
+    assert icon.role == case.role
+    suffix = "passive skill icon" if case.role == "passive_icon" else case.role.replace("_", " ")
+    assert icon.name == f"{case.stem} {suffix}.png"
     with pytest.raises(ValueError, match="differs"):
-        pytest.fail(str(list(article_art(client, text.replace(stem, "Other")))))
+        pytest.fail(str(list(article_art(client, text.replace(case.stem, "Other")))))
 
 
 def test_transfigured_skill_reuses_the_base_icon_only_for_the_same_texture(

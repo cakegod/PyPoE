@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from collections.abc import Iterator, Mapping, Sequence
-from typing import TYPE_CHECKING, Protocol, cast
+from typing import TYPE_CHECKING, Protocol, TypedDict, Unpack, cast
 
 import pytest
 from typing_extensions import override
@@ -61,6 +61,11 @@ def _record(tables: _TestTables, name: str, **fields: object) -> DatRecord:
     return tables.add(name, fields)[0]
 
 
+class _StatsOptions(TypedDict, total=False):
+    retained_private: frozenset[str] | None
+    standalone: bool
+
+
 class _TranslationsLike(Protocol):
     def get_translation(
         self,
@@ -86,18 +91,9 @@ class _TestBaseParser(parser.BaseParser):
         values: Iterable[int | tuple[int, int]] | None = None,
         mod: Row | Mapping[str, object] | None = None,
         translation_file: str | None = None,
-        *,
-        retained_private: frozenset[str] | None = None,
-        standalone: bool = False,
+        **options: Unpack[_StatsOptions],
     ) -> list[str]:
-        return self._get_stats(
-            stats,
-            values,
-            mod,
-            translation_file,
-            retained_private=retained_private,
-            standalone=standalone,
-        )
+        return self._get_stats(stats, values, mod, translation_file, **options)
 
 
 def test_incursion_template_keeps_ordered_titles_and_one_renderer(

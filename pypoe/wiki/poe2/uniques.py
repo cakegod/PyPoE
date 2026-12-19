@@ -55,6 +55,85 @@ def _string_list(value: object) -> bool:
     return _is_list(value) and all(isinstance(item, str) and item.strip() for item in value)
 
 
+def _unique_path(parsed_args: BuilderOptions | None) -> Path:
+    raw_path = getattr(parsed_args, "unique_file", None)
+    path = raw_path if isinstance(raw_path, (str, Path)) else DATA_FILE
+    return Path(path).expanduser()
+
+
+def _load_unique_data(path: Path) -> tuple[dict[str, object], list[object]]:
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError as exc:
+        raise FileNotFoundError(
+            f"Unique data file not found: {path}. Check the path to your JSON snapshot."
+        ) from exc
+    try:
+        data = msgspec.json.decode(raw, type=dict[str, object] | list[object])
+    except ValueError as exc:
+        raise ValueError(f'Unique data file "{path}" is not valid JSON: {exc}') from exc
+    if not isinstance(data, dict):
+        raise TypeError(f'Unique data file "{path}" has no uniques list')
+    raw_uniques = data.get("uniques")
+    if not _is_list(raw_uniques):
+        raise ValueError(f'Unique data file "{path}" has no uniques list')
+    return data, raw_uniques
+
+
+def _unique_metadata(data: dict[str, object]) -> tuple[str, str]:
+    fetched_at = data.get("fetched_at", "")
+    source = data.get("source", "")
+    return (
+        fetched_at if isinstance(fetched_at, str) else "",
+        source if isinstance(source, str) else "",
+    )
+
+
+def _parse_unique_row(path: Path, index: int, raw_row: object) -> UniqueRow:
+    if not _object_dict(raw_row):
+        raise ValueError(f"{path}: unique item {index} needs a name, base_item and class_id.")
+    row = raw_row
+    name, base_item, class_id = (
+        row.get("name"),
+        row.get("base_item"),
+        row.get("class_id"),
+    )
+    if not (
+        isinstance(name, str)
+        and name.strip()
+        and isinstance(base_item, str)
+        and base_item.strip()
+        and isinstance(class_id, str)
+        and class_id.strip()
+    ):
+        raise ValueError(f"{path}: unique item {index} needs a name, base_item and class_id.")
+    if type(row.get("is_corrupted", False)) is not bool:
+        raise ValueError(f"{path}: unique item {index} needs a boolean is_corrupted.")
+    jewel_limit = row.get("jewel_limit", 1)
+    if type(jewel_limit) is not int or jewel_limit < 1:
+        raise ValueError(f"{path}: unique item {index} needs a positive jewel_limit.")
+    for key in ("flavour_text", "drop_info", "review_note"):
+        if not isinstance(row.get(key, ""), str):
+            raise TypeError(f"{path}: unique item {index} needs a string for {key}.")
+    for key in ("implicit_mods", "explicit_mods"):
+        if not _string_list(row.get(key, [])):
+            raise ValueError(
+                f"{path}: unique item {index} needs a list of non-blank strings for {key}."
+            )
+    return msgspec.convert(row, type=UniqueRow)
+
+
+def _parse_aliases(path: Path, raw_aliases: object, names: KeysView[str]) -> dict[str, str]:
+    if not _object_dict(raw_aliases):
+        return {}
+    aliases: dict[str, str] = {}
+    for alias, target in raw_aliases.items():
+        if not alias.strip() or not isinstance(target, str) or target not in names:
+            raise ValueError(f"{path}: invalid unique aliases or unknown targets.")
+        aliases[alias] = target
+    return aliases
+
+
 class UniquesParser:
     """Read the committed poe2db JSON and render one ``{{Item}}`` page each."""
 
@@ -62,6 +141,10 @@ class UniquesParser:
     parsed_args: BuilderOptions | None
     path: Path
     names: KeysView[str]
+    fetched_at: str
+    source: str
+    uniques: list[UniqueRow]
+    aliases: dict[str, str]
     _choices: set[str]
 
     def __init__(
@@ -73,76 +156,16 @@ class UniquesParser:
     ) -> None:
         del base_path, context
         self.parsed_args = parsed_args
-        raw_path = getattr(parsed_args, "unique_file", None)
-        path = raw_path if isinstance(raw_path, (str, Path)) else DATA_FILE
-        self.path = Path(path).expanduser()
-        try:
-            raw = self.path.read_bytes()
-        except FileNotFoundError as exc:
-            raise FileNotFoundError(
-                f"Unique data file not found: {self.path}. Check the path to your JSON snapshot."
-            ) from exc
-        try:
-            data = msgspec.json.decode(raw, type=dict[str, object] | list[object])
-        except ValueError as exc:
-            raise ValueError(f'Unique data file "{self.path}" is not valid JSON: {exc}') from exc
-        if not isinstance(data, dict):
-            raise TypeError(f'Unique data file "{self.path}" has no uniques list')
-        raw_uniques = data.get("uniques")
-        if not _is_list(raw_uniques):
-            raise ValueError(f'Unique data file "{self.path}" has no uniques list')
-        fetched_at = data.get("fetched_at", "")
-        source = data.get("source", "")
-        self.fetched_at: str = fetched_at if isinstance(fetched_at, str) else ""
-        self.source: str = source if isinstance(source, str) else ""
-        rows: list[UniqueRow] = []
-        for index, raw_row in enumerate(raw_uniques, 1):
-            if not _object_dict(raw_row):
-                raise ValueError(
-                    f"{self.path}: unique item {index} needs a name, base_item and class_id."
-                )
-            row = raw_row
-            name, base_item, class_id = (
-                row.get("name"),
-                row.get("base_item"),
-                row.get("class_id"),
-            )
-            if not (
-                isinstance(name, str)
-                and name.strip()
-                and isinstance(base_item, str)
-                and base_item.strip()
-                and isinstance(class_id, str)
-                and class_id.strip()
-            ):
-                raise ValueError(
-                    f"{self.path}: unique item {index} needs a name, base_item and class_id."
-                )
-            if type(row.get("is_corrupted", False)) is not bool:
-                raise ValueError(f"{self.path}: unique item {index} needs a boolean is_corrupted.")
-            jewel_limit = row.get("jewel_limit", 1)
-            if type(jewel_limit) is not int or jewel_limit < 1:
-                raise ValueError(f"{self.path}: unique item {index} needs a positive jewel_limit.")
-            for key in ("flavour_text", "drop_info", "review_note"):
-                if not isinstance(row.get(key, ""), str):
-                    raise TypeError(f"{self.path}: unique item {index} needs a string for {key}.")
-            for key in ("implicit_mods", "explicit_mods"):
-                if not _string_list(row.get(key, [])):
-                    raise ValueError(
-                        f"{self.path}: unique item {index} needs a list of non-blank strings for {key}."
-                    )
-            rows.append(msgspec.convert(row, type=UniqueRow))
-        self.uniques: list[UniqueRow] = rows
-        raw_aliases = data.get("aliases", {})
-        if not _object_dict(raw_aliases):
-            raw_aliases = {}
-        self.aliases: dict[str, str] = {}
+        self.path = _unique_path(parsed_args)
+        data, raw_uniques = _load_unique_data(self.path)
+        self.fetched_at, self.source = _unique_metadata(data)
+        self.uniques = [
+            _parse_unique_row(self.path, index, raw_row)
+            for index, raw_row in enumerate(raw_uniques, 1)
+        ]
         self._position: dict[str, int] = {row.name: i for i, row in enumerate(self.uniques)}
         self.names = self._position.keys()
-        for alias, target in raw_aliases.items():
-            if not alias.strip() or not isinstance(target, str) or target not in self.names:
-                raise ValueError(f"{self.path}: invalid unique aliases or unknown targets.")
-            self.aliases[alias] = target
+        self.aliases = _parse_aliases(self.path, data.get("aliases", {}), self.names)
         self._choices = self.names | self.aliases.keys()
         if len({choice.casefold() for choice in self._choices}) != len(self.uniques) + len(
             self.aliases

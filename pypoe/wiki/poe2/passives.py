@@ -76,6 +76,17 @@ def _record(value: object) -> RowLike | None:
     return None
 
 
+def _item_override_target(row: object, owner: str, anchors: set[str]) -> str | None:
+    target = _record(_lookup(row, "Override"))
+    source = _record(_lookup(row, "SkillToOverride"))
+    owner_row = _record(_lookup(row, owner))
+    if source is None or target is None or owner_row is None or not _text(owner_row, "Id"):
+        return None
+    if owner == "AscendancyToOverrideFor" and _lookup(owner_row, "Disabled"):
+        return None
+    return game_id(target) if game_id(source) in anchors else None
+
+
 def _list_field(row: object, key: str) -> list[object]:
     value = _lookup(row, key)
     if isinstance(value, list):
@@ -188,13 +199,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             if not parser.visible_name(_text(row, "Name"))
         }
 
-    @cached_property
-    def _graph_replacements(self) -> set[str]:
-        """Variants and overrides reuse a graph position, not its stored edges.
-
-        Returns:
-            The metadata IDs whose graph position is reusable.
-        """
+    def _graph_anchors(self) -> tuple[set[str], set[str]]:
         anchors: set[str] = set()
         types: set[str] = set()
         for row in self.rr[self.table_name]:
@@ -207,7 +212,9 @@ class PassiveSkillParser(BasePassiveSkillParser):
             variant = _record(_lookup(row, "VariantType"))
             if variant is not None:
                 types.add(game_id(variant))
+        return anchors, types
 
+    def _override_replacements(self, anchors: set[str]) -> set[str]:
         replacements: set[str] = set()
         for table, owner in (
             ("ClassPassiveSkillOverrides.dat", "CharacterToOverrideFor"),
@@ -220,31 +227,31 @@ class PassiveSkillParser(BasePassiveSkillParser):
             except (KeyError, FileNotFoundError):
                 continue
             for row in rows:
-                target = _record(_lookup(row, "Override"))
-                source = _record(_lookup(row, "SkillToOverride"))
-                owner_row = _record(_lookup(row, owner))
-                if (
-                    source is None
-                    or target is None
-                    or owner_row is None
-                    or not _text(owner_row, "Id")
-                ):
-                    continue
-                if owner == "AscendancyToOverrideFor" and _lookup(owner_row, "Disabled"):
-                    continue
-                if game_id(source) in anchors:
-                    replacements.add(game_id(target))
-        if types and "PassiveSkillVariants.dat" in self.specification:
-            for row in self.rr["PassiveSkillVariants.dat"]:
-                variant = _record(_lookup(row, "Variant"))
-                variant_type = _record(_lookup(row, "Type"))
-                if (
-                    variant is not None
-                    and variant_type is not None
-                    and game_id(variant_type) in types
-                ):
-                    replacements.add(game_id(variant))
+                target = _item_override_target(row, owner, anchors)
+                if target is not None:
+                    replacements.add(target)
         return replacements
+
+    def _variant_replacements(self, types: set[str]) -> set[str]:
+        if not types or "PassiveSkillVariants.dat" not in self.specification:
+            return set()
+        replacements: set[str] = set()
+        for row in self.rr["PassiveSkillVariants.dat"]:
+            variant = _record(_lookup(row, "Variant"))
+            variant_type = _record(_lookup(row, "Type"))
+            if variant is not None and variant_type is not None and game_id(variant_type) in types:
+                replacements.add(game_id(variant))
+        return replacements
+
+    @cached_property
+    def _graph_replacements(self) -> set[str]:
+        """Variants and overrides reuse a graph position, not its stored edges.
+
+        Returns:
+            The metadata IDs whose graph position is reusable.
+        """
+        anchors, types = self._graph_anchors()
+        return self._override_replacements(anchors) | self._variant_replacements(types)
 
     def _connections(self, passive: Row, fields: dict[str, object]) -> None:
         graph_id = normalize(_int(passive, "PassiveSkillGraphId"))

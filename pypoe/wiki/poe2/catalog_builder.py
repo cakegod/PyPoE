@@ -6,6 +6,7 @@ import struct
 from collections.abc import Callable, Sequence
 from hashlib import sha256
 from pathlib import Path
+from typing import final
 
 from pypoe.export.context import DataContext
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile
@@ -40,27 +41,48 @@ _INLINE: dict[str, tuple[str, TableSpec, Callable[[bytes], Sequence[Sequence[obj
 }
 
 
-def build_catalog(
-    context: DataContext, output: Path
-) -> tuple[Catalog, dict[str, dict[str, object]]]:
-    if context.game != _POE2 or context.patch is None or context.language != "English":
-        raise ValueError("A pinned English PoE 2 client is required for catalog data")
-    report_progress("Finding game tables")
-    fs, spec = context.file_system, context.specification
-    if fs.index is None:
-        raise ValueError("An indexed PoE 2 client is required for table discovery")
-    records: dict[str, dict[str, object]] = {}
-    entries = list(poe2_tables(fs.index, spec))
-    expected = frozenset(e.key.removesuffix(".dat") for e in entries)
-    catalog = Catalog(
-        output / "data", context.patch.value, expected=expected, layout_digest=spec.layout_digest()
-    )
+@final
+class _CatalogBuilder:
+    """Decode each table once and retain only the catalog rows and shards."""
 
-    def fill_row(entry: TableFile, path: str, name: str, row: dict[str, object]) -> None:
-        raw = fs.get_file(path)
+    def __init__(self, context: DataContext, output: Path) -> None:
+        self.context = context
+        self.output = output
+        self.records: dict[str, dict[str, object]] = {}
+        self.file_system = context.file_system
+        self.spec = context.specification
+        self.entries: list[TableFile] = []
+        self.catalog: Catalog | None = None
+
+    def run(self) -> tuple[Catalog, dict[str, dict[str, object]]]:
+        if (
+            self.context.game != _POE2
+            or self.context.patch is None
+            or self.context.language != "English"
+        ):
+            raise ValueError("A pinned English PoE 2 client is required for catalog data")
+        report_progress("Finding game tables")
+        if self.file_system.index is None:
+            raise ValueError("An indexed PoE 2 client is required for table discovery")
+        self.entries = list(poe2_tables(self.file_system.index, self.spec))
+        expected = frozenset(entry.key.removesuffix(".dat") for entry in self.entries)
+        self.catalog = Catalog(
+            self.output / "data",
+            self.context.patch.value,
+            expected=expected,
+            layout_digest=self.spec.layout_digest(),
+        )
+        for number, entry in enumerate(self.entries, 1):
+            self._process_entry(number, entry)
+        self._write_outputs()
+        return self.catalog, self.records
+
+    def _fill_row(self, entry: TableFile, path: str, name: str, row: dict[str, object]) -> None:
+        catalog = self._require_catalog()
+        raw = self.file_system.get_file(path)
         row["sha256"] = sha256(raw).hexdigest()
         if entry.known:
-            table = DatFile(entry.key, spec).read(
+            table = DatFile(entry.key, self.spec).read(
                 raw, use_dat_value=False, x64=table_is_64bit(path)
             )
             row["fields"] = list(table.specification.fields)
@@ -89,19 +111,21 @@ def build_catalog(
             row["unindexed"] = catalog.unindexed[name]
         row["status"] = "ready"
 
-    for number, entry in enumerate(entries, 1):
+    def _process_entry(self, number: int, entry: TableFile) -> None:
+        catalog = self._require_catalog()
         name = entry.key.removesuffix(".dat")
-        report_progress("Building game tables", number - 1, len(entries), "tables", detail=name)
-        path = entry.path
-        row: dict[str, object] = {"path": path}
-        records[name] = row
-        if not path:
+        report_progress(
+            "Building game tables", number - 1, len(self.entries), "tables", detail=name
+        )
+        row: dict[str, object] = {"path": entry.path}
+        self.records[name] = row
+        if not entry.path:
             catalog.record(name, TableIssue.ABSENT)
             row["status"] = TableIssue.ABSENT
-            continue
+            return
         before = len(catalog.shards)
         try:
-            fill_row(entry, path, name, row)
+            self._fill_row(entry, entry.path, name, row)
         except _CATALOG_FAILURES as exc:
             issue = TableIssue.UNKNOWN if isinstance(exc, _UnknownLayoutError) else TableIssue.ERROR
             while len(catalog.shards) > before:
@@ -113,11 +137,25 @@ def build_catalog(
         if number % 32 == 0 and gc.collect() < 0:
             raise RuntimeError("Negative garbage collection count")
 
-    report_progress("Building game tables", len(entries), len(entries), "tables")
-    tables_text = json.dumps(records, ensure_ascii=False, indent=2) + "\n"
-    if (output / "tables.json").write_text(tables_text, encoding="utf-8") != len(tables_text):
-        raise OSError("Short write for tables.json")
-    manifest_bytes = catalog.manifest().encode()
-    if (output / "catalog.lua").write_bytes(manifest_bytes) != len(manifest_bytes):
-        raise OSError("Short write for catalog.lua")
-    return catalog, records
+    def _write_outputs(self) -> None:
+        catalog = self._require_catalog()
+        report_progress("Building game tables", len(self.entries), len(self.entries), "tables")
+        tables_text = json.dumps(self.records, ensure_ascii=False, indent=2) + "\n"
+        if (self.output / "tables.json").write_text(tables_text, encoding="utf-8") != len(
+            tables_text
+        ):
+            raise OSError("Short write for tables.json")
+        manifest_bytes = catalog.manifest().encode()
+        if (self.output / "catalog.lua").write_bytes(manifest_bytes) != len(manifest_bytes):
+            raise OSError("Short write for catalog.lua")
+
+    def _require_catalog(self) -> Catalog:
+        if self.catalog is None:
+            raise RuntimeError("Catalog builder has not started")
+        return self.catalog
+
+
+def build_catalog(
+    context: DataContext, output: Path
+) -> tuple[Catalog, dict[str, dict[str, object]]]:
+    return _CatalogBuilder(context, output).run()

@@ -1,6 +1,6 @@
 """PoE 1 icon sources and transformations used by the shared artwork review."""
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 
 from PIL import Image
 
@@ -83,6 +83,39 @@ def _map_art(
         yield Artwork(stem + " inventory icon.png", path, "map_icon", identity)
 
 
+def _card_art(
+    rr: RelationalReader, item: DatRecord, name: str, fields: Mapping[str, object]
+) -> Iterator[Artwork]:
+    if fields.get("card_art", name) != name:
+        return
+    cards = rr["DivinationCardArt.dat64"]
+    cards.ensure_index("BaseItemTypesKey")
+    matches = cards.index["BaseItemTypesKey"].get(item.rowid, ())
+    first = next(iter(matches), None) if len(matches) == 1 else None
+    source = row_text(first, "ArtFile") if first is not None else ""
+    if source:
+        yield Artwork(name + " card art.png", card_art_path(source), "card_art")
+
+
+def _inventory_art(
+    fields: Mapping[str, object],
+    name: str,
+    identity: str,
+    visual: RowValue | None,
+) -> Iterator[Artwork]:
+    path = row_text(visual, "DDSFile") if visual is not None else ""
+    if visual is None or not path or path in ItemsParser.PLACEHOLDER_IMAGES:
+        return
+    stem = name.replace(":", "")
+    if fields.get("inventory_icon", stem) != stem or fields.get("name", name) != name:
+        return
+    comp = _composition(row_field(visual, "Composition"))
+    if comp == ItemVisualCompositions.GEM and not identity:
+        raise ValueError("Gem artwork needs an exact variant")
+    role = "flask" if comp == ItemVisualCompositions.FLASK else "inventory_icon"
+    yield Artwork(stem + " inventory icon.png", path, role, identity)
+
+
 def item_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Artwork]:
     rr = context.rr
     parsed = ItemKey.from_fields(fields)
@@ -106,65 +139,51 @@ def item_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Art
         yield from skill_art(row_field(effect, "GrantedEffect"), fields, name)
         name = effect_name or name
         identity = f"{key}#{skill}"
-    elif kind == "DivinationCard" and fields.get("card_art", name) == name:
-        cards = rr["DivinationCardArt.dat64"]
-        cards.ensure_index("BaseItemTypesKey")
-        matches = cards.index["BaseItemTypesKey"].get(item.rowid, ())
-        first = next(iter(matches), None) if len(matches) == 1 else None
-        source = row_text(first, "ArtFile") if first is not None else ""
-        if source:
-            yield Artwork(name + " card art.png", card_art_path(source), "card_art")
-    path = row_text(visual, "DDSFile") if visual is not None else ""
-    if visual is None or not path or path in ItemsParser.PLACEHOLDER_IMAGES:
-        return
-    stem = name.replace(":", "")
-    if fields.get("inventory_icon", stem) != stem or fields.get("name", name) != name:
-        return
-    comp = _composition(row_field(visual, "Composition"))
-    if comp == ItemVisualCompositions.GEM and not identity:
-        raise ValueError("Gem artwork needs an exact variant")
-    role = "flask" if comp == ItemVisualCompositions.FLASK else "inventory_icon"
-    yield Artwork(stem + " inventory icon.png", path, role, identity)
+    elif kind == "DivinationCard":
+        yield from _card_art(rr, item, name, fields)
+    yield from _inventory_art(fields, name, identity, visual)
 
 
-def compose(context: DataContext, art: Artwork, image: Image.Image) -> Image.Image:
-    def layer(path: str) -> Image.Image:
-        index = context.file_system.index
-        if index is None:
-            raise FileNotFoundError("The client index is unavailable")
-        record = index.get_file_record(path)
-        del record
-        return decode_dds(context.file_system.dds(path)).convert("RGBA")
+def _compose_incursion(context: DataContext, art: Artwork, image: Image.Image) -> Image.Image:
+    record = context.ui_images[art.identity]
+    if record.source != art.path:
+        raise ValueError("The Incursion atlas changed")
+    return room_image(image, record)
 
-    if art.role == "atlas-nodes":
-        return crop_map_icon(image)
-    if art.role == "incursion_icon":
-        record = context.ui_images[art.identity]
-        if record.source != art.path:
-            raise ValueError("The Incursion atlas changed")
-        return room_image(image, record)
-    if art.role == "card_art":
-        return card_art(image)
-    if art.role == "flask":
-        if image.width < _FLASK_WIDTH or image.height < _FLASK_HEIGHT:
-            raise ValueError("Not a three-layer PoE 1 flask texture")
-        return inventory_icon(image.convert("RGBA"), flask=True)
-    if art.role == "map_icon":
-        key, _, series_id = art.identity.partition("#")
-        item = by_id(context.rr, "BaseItemTypes", key)
-        series = by_id(context.rr, "MapSeries", series_id)
-        visual = as_row(row_field(item, "ItemVisualIdentity"))
-        if visual is None or row_text(visual, "DDSFile") != art.path:
-            raise ValueError("The map sigil changed")
-        parser = MapsParser(context.base_path, context=context)
-        return parser.render_icon(
-            item,
-            series,
-            image.convert("RGBA"),
-            layer,
-        )
-    if art.role != "inventory_icon":
-        return image
+
+def _compose_flask(image: Image.Image) -> Image.Image:
+    if image.width < _FLASK_WIDTH or image.height < _FLASK_HEIGHT:
+        raise ValueError("Not a three-layer PoE 1 flask texture")
+    return inventory_icon(image.convert("RGBA"), flask=True)
+
+
+def _compose_map(
+    context: DataContext,
+    art: Artwork,
+    image: Image.Image,
+    layer: Callable[[str], Image.Image],
+) -> Image.Image:
+    key, _, series_id = art.identity.partition("#")
+    item = by_id(context.rr, "BaseItemTypes", key)
+    series = by_id(context.rr, "MapSeries", series_id)
+    visual = as_row(row_field(item, "ItemVisualIdentity"))
+    if visual is None or row_text(visual, "DDSFile") != art.path:
+        raise ValueError("The map sigil changed")
+    parser = MapsParser(context.base_path, context=context)
+    return parser.render_icon(
+        item,
+        series,
+        image.convert("RGBA"),
+        layer,
+    )
+
+
+def _compose_inventory(
+    context: DataContext,
+    art: Artwork,
+    image: Image.Image,
+    layer: Callable[[str], Image.Image],
+) -> Image.Image:
     if not art.identity:
         return inventory_icon(image, flask=False)
     key, _, skill = art.identity.partition("#")
@@ -192,3 +211,39 @@ def compose(context: DataContext, art: Artwork, image: Image.Image) -> Image.Ima
         GemStyles(_int_value(row_field(variant, "ItemColor"))),
         layer,
     )
+
+
+def _compose_role(
+    context: DataContext,
+    art: Artwork,
+    image: Image.Image,
+    layer: Callable[[str], Image.Image],
+) -> Image.Image:
+    role = art.role
+    if role == "atlas-nodes":
+        result = crop_map_icon(image)
+    elif role == "incursion_icon":
+        result = _compose_incursion(context, art, image)
+    elif role == "card_art":
+        result = card_art(image)
+    elif role == "flask":
+        result = _compose_flask(image)
+    elif role == "map_icon":
+        result = _compose_map(context, art, image, layer)
+    elif role == "inventory_icon":
+        result = _compose_inventory(context, art, image, layer)
+    else:
+        result = image
+    return result
+
+
+def compose(context: DataContext, art: Artwork, image: Image.Image) -> Image.Image:
+    def layer(path: str) -> Image.Image:
+        index = context.file_system.index
+        if index is None:
+            raise FileNotFoundError("The client index is unavailable")
+        record = index.get_file_record(path)
+        del record
+        return decode_dds(context.file_system.dds(path)).convert("RGBA")
+
+    return _compose_role(context, art, image, layer)

@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol, TypeGuard, runtime_checkable
 
 from pypoe.game.formats.dat import DatRecord, IndexResult
@@ -410,6 +410,286 @@ def _normalize_skipped(skipped: Iterable[object]) -> list[tuple[str, str]]:
     return result
 
 
+@dataclass(slots=True)
+class _IssueLog:
+    issues: list[ItemIssue] = field(default_factory=list)
+    seen: set[tuple[str, str, str]] = field(default_factory=set)
+
+    def add(self, code: str, metadata: str, title: str, detail: str) -> None:
+        key = (code, metadata, detail)
+        if key not in self.seen:
+            self.seen.add(key)
+            self.issues.append(ItemIssue(code, metadata, title, detail))
+
+
+@dataclass(slots=True)
+class _DraftAuditState:
+    context: _AuditContext
+    issues: _IssueLog
+    visible_by_metadata: dict[str, object]
+    drafted: set[str] = field(default_factory=set)
+    drafted_titles: dict[str, str] = field(default_factory=dict)
+    titles: dict[str, str] = field(default_factory=dict)
+    skipped_ids: set[str] = field(default_factory=set)
+
+
+def _missing_base_audit(drafts: int, skipped: int, held: int) -> ItemAudit:
+    return ItemAudit(
+        0,
+        0,
+        0,
+        drafts,
+        skipped,
+        held,
+        (
+            ItemIssue(
+                "missing_join",
+                "",
+                "BaseItemTypes.dat64",
+                "BaseItemTypes.dat64 is missing or unreadable",
+            ),
+        ),
+    )
+
+
+def _load_audit_rows(table: _TableLike) -> list[object] | None:
+    try:
+        return list(table)
+    except (
+        FileNotFoundError,
+        KeyError,
+        AttributeError,
+        TypeError,
+        ParserError,
+        ValueError,
+        MissingBundleError,
+    ):
+        return None
+
+
+def _collect_visible(rows: list[object], issues: _IssueLog) -> list[object]:
+    visible: list[object] = []
+    for row in rows:
+        try:
+            visible.extend(visible_items([row]))
+        except (KeyError, TypeError, AttributeError, ValueError, IndexError):
+            issues.add(
+                "malformed_source_row",
+                _row_id(row),
+                _row_name(row),
+                "BaseItemTypes row is malformed",
+            )
+    return visible
+
+
+def _check_source_duplicates(by_metadata: dict[str, list[object]], issues: _IssueLog) -> None:
+    for metadata, group in by_metadata.items():
+        if len(group) > 1:
+            duplicate_titles = ", ".join(_row_name(row) for row in group)
+            issues.add(
+                "duplicate_source_identity",
+                metadata,
+                duplicate_titles,
+                f"{len(group)} BaseItemTypes rows share {metadata}",
+            )
+
+
+def _draft_identity(draft: Draft, state: _DraftAuditState) -> str:
+    metadata = draft.key.metadata if draft.key else ""
+    if not metadata:
+        state.issues.add("unknown_draft_identity", "", draft.title, "Draft has no game metadata ID")
+        return ""
+    if metadata in state.drafted:
+        state.issues.add(
+            "duplicate_draft_identity",
+            metadata,
+            draft.title,
+            f"Drafts for {state.drafted_titles.get(metadata, '')} and {draft.title} share {metadata}",
+        )
+    else:
+        state.drafted_titles[metadata] = draft.title
+        state.drafted.add(metadata)
+    if metadata not in state.visible_by_metadata:
+        state.issues.add(
+            "unknown_draft_identity",
+            metadata,
+            draft.title,
+            "Draft has no visible BaseItemTypes row",
+        )
+    return metadata
+
+
+def _draft_fields(draft: Draft, metadata: str, issues: _IssueLog) -> Mapping[str, object]:
+    try:
+        return (
+            dict(draft.fields)
+            if draft.fields is not None
+            else comparison_fields(draft.text, generated=True)
+        )
+    except (ValueError, RecursionError) as exc:
+        issues.add("invalid_template", metadata, draft.title, str(exc))
+        return {}
+
+
+def _expected_class(context: _AuditContext, source: object) -> tuple[str, str]:
+    source_class = _row_kind(source)
+    expected = {"AtlasCurrency": "MapFragment"}.get(source_class, source_class)
+    if source_class == "StackableCurrency" and _definition_section(
+        _definitions(context, source), "Quest"
+    ):
+        expected = "QuestItem"
+    return source_class, expected
+
+
+def _check_draft_fields(
+    state: _DraftAuditState,
+    draft: Draft,
+    fields: Mapping[str, object],
+    source: object | None,
+    metadata: str,
+) -> None:
+    issues = state.issues
+    name = str(fields.get("name") or "").strip()
+    class_id = str(fields.get("class_id") or "").strip()
+    if not name:
+        issues.add("blank_name", metadata, draft.title, "Generated item has no name")
+    if not class_id:
+        issues.add("blank_class", metadata, draft.title, "Generated item has no class_id")
+    if source is None or not class_id:
+        return
+    source_class, expected_class = _expected_class(state.context, source)
+    if class_id != expected_class:
+        issues.add(
+            "class_mismatch",
+            metadata,
+            draft.title,
+            f"Generated class {class_id} differs from source class {source_class}",
+        )
+
+
+def _check_page_title(draft: Draft, metadata: str, state: _DraftAuditState) -> None:
+    if draft.match_only or draft.local_only or not draft.title:
+        return
+    if draft.title in state.titles:
+        state.issues.add(
+            "duplicate_page_title",
+            metadata,
+            draft.title,
+            f"Drafts for {state.titles[draft.title]} and {metadata} use the same page title",
+        )
+    else:
+        state.titles[draft.title] = metadata
+
+
+def _audit_draft(draft: Draft, state: _DraftAuditState) -> None:
+    metadata = _draft_identity(draft, state)
+    if not metadata:
+        return
+    fields = _draft_fields(draft, metadata, state.issues)
+    source = state.visible_by_metadata.get(metadata)
+    _check_draft_fields(state, draft, fields, source, metadata)
+    _check_page_title(draft, metadata, state)
+    if draft.hold:
+        code, detail = _issue_code(draft.hold)
+        state.issues.add(code, metadata, draft.title, detail)
+
+
+def _skipped_metadata(title: str, reason: str, visible: list[object], skipped_ids: set[str]) -> str:
+    matches = _METADATA.findall(title + " " + reason)
+    metadata = matches[0] if matches else ""
+    # A skipped row may name several IDs through repeated text; attach all
+    # IDs so none can be reported as silently missing.
+    skipped_ids.update(matches)
+    if not metadata:
+        # Older skip entries name the item; resolve only an unambiguous name.
+        named = [row for row in visible if _row_name(row) == title]
+        if len(named) == 1:
+            metadata = _row_id(named[0])
+            skipped_ids.add(metadata)
+    return metadata
+
+
+def _audit_skips(
+    state: _DraftAuditState, normalized_skipped: list[tuple[str, str]], visible: list[object]
+) -> None:
+    for title, reason in normalized_skipped:
+        metadata = _skipped_metadata(title, reason, visible, state.skipped_ids)
+        source = state.visible_by_metadata.get(metadata)
+        if source is None:
+            state.issues.add(
+                "unknown_skipped_row",
+                metadata,
+                title,
+                f"Skipped record has no visible BaseItemTypes row: {reason}",
+            )
+            continue
+        code, detail = _issue_code(reason)
+        state.issues.add(code, metadata, _row_name(source) or title, detail)
+
+
+def _audit_overlap(state: _DraftAuditState) -> None:
+    for metadata in sorted(state.drafted & state.skipped_ids):
+        source = state.visible_by_metadata.get(metadata)
+        title = _row_name(source) if source is not None else state.drafted_titles.get(metadata, "")
+        state.issues.add(
+            "drafted_and_skipped", metadata, title, "Row has both a draft and a skip record"
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class _JoinIndexes:
+    quest: Mapping[object, object] | None
+    currency: Mapping[object, object] | None
+    attribute: Mapping[object, object] | None
+
+
+def _source_join_issue(context: _AuditContext, row: object, indexes: _JoinIndexes) -> str | None:
+    metadata = _row_id(row)
+    kind = _row_kind(row)
+    rowid = _row_rowid(row)
+    if kind == "QuestItem" and (
+        indexes.quest is None or rowid is None or not _has(indexes.quest, rowid)
+    ):
+        return "No matching QuestItems.dat64 record"
+    if (
+        kind in _CURRENCY_JOIN_CLASSES
+        and not _currency_join_optional(context, row)
+        and (indexes.currency is None or rowid is None or not _has(indexes.currency, rowid))
+    ):
+        return "No matching CurrencyItems.dat64 record"
+    if (
+        kind in _ATTRIBUTE_CLASSES
+        and metadata not in MISSING_ATTRIBUTE_REQUIREMENTS
+        and (indexes.attribute is None or rowid is None or not _has(indexes.attribute, rowid))
+    ):
+        return "No matching AttributeRequirements.dat64 record"
+    return None
+
+
+def _audit_source_joins(state: _DraftAuditState, visible: list[object]) -> None:
+    rr = getattr(state.context, "rr", {})
+    indexes = _JoinIndexes(
+        _index(rr, "QuestItems.dat64"),
+        _index(rr, "CurrencyItems.dat64"),
+        _index(rr, "AttributeRequirements.dat64"),
+    )
+    for row in visible:
+        detail = _source_join_issue(state.context, row, indexes)
+        if detail is not None:
+            state.issues.add("missing_join", _row_id(row), _row_name(row), detail)
+
+
+def _audit_unaccounted(state: _DraftAuditState) -> None:
+    for metadata, row in state.visible_by_metadata.items():
+        if metadata not in state.drafted and metadata not in state.skipped_ids:
+            state.issues.add(
+                "unaccounted_row",
+                metadata,
+                _row_name(row),
+                "Visible BaseItemTypes row has no draft or skip record",
+            )
+
+
 def audit_base_items(
     context: _AuditContext, drafts: Iterable[Draft], skipped: Iterable[object] = ()
 ) -> ItemAudit:
@@ -428,236 +708,32 @@ def audit_base_items(
     rr = getattr(context, "rr", {})
     table = _table(rr, "BaseItemTypes.dat64")
     if table is None:
-        return ItemAudit(
-            0,
-            0,
-            0,
-            len(draft_list),
-            len(normalized_skipped),
-            held,
-            (
-                ItemIssue(
-                    "missing_join",
-                    "",
-                    "BaseItemTypes.dat64",
-                    "BaseItemTypes.dat64 is missing or unreadable",
-                ),
-            ),
-        )
-    try:
-        rows = list(table)
-    except (
-        FileNotFoundError,
-        KeyError,
-        AttributeError,
-        TypeError,
-        ParserError,
-        ValueError,
-        MissingBundleError,
-    ):
-        return ItemAudit(
-            0,
-            0,
-            0,
-            len(draft_list),
-            len(normalized_skipped),
-            held,
-            (
-                ItemIssue(
-                    "missing_join",
-                    "",
-                    "BaseItemTypes.dat64",
-                    "BaseItemTypes.dat64 is missing or unreadable",
-                ),
-            ),
-        )
-
-    issues: list[ItemIssue] = []
-    seen: set[tuple[str, str, str]] = set()
-
-    def add(code: str, metadata: str, title: str, detail: str) -> None:
-        key = (code, metadata, detail)
-        if key not in seen:
-            seen.add(key)
-            issues.append(ItemIssue(code, metadata, title, detail))
-
-    visible: list[object] = []
-    for row in rows:
-        try:
-            visible.extend(visible_items([row]))
-        except (KeyError, TypeError, AttributeError, ValueError, IndexError):
-            add(
-                "malformed_source_row",
-                _row_id(row),
-                _row_name(row),
-                "BaseItemTypes row is malformed",
-            )
+        return _missing_base_audit(len(draft_list), len(normalized_skipped), held)
+    rows = _load_audit_rows(table)
+    if rows is None:
+        return _missing_base_audit(len(draft_list), len(normalized_skipped), held)
+    issues = _IssueLog()
+    visible = _collect_visible(rows, issues)
     by_metadata: dict[str, list[object]] = defaultdict(list)
     for row in rows:
         by_metadata[_row_id(row)].append(row)
-    visible_by_metadata = {_row_id(row): row for row in visible}
-    excluded = len(rows) - len(visible)
-
-    # Duplicate client identities cannot be resolved by metadata_id alone.
-    for metadata, group in by_metadata.items():
-        if len(group) > 1:
-            duplicate_titles = ", ".join(_row_name(row) for row in group)
-            add(
-                "duplicate_source_identity",
-                metadata,
-                duplicate_titles,
-                f"{len(group)} BaseItemTypes rows share {metadata}",
-            )
-
-    drafted: set[str] = set()
-    drafted_titles: dict[str, str] = {}
-    titles: dict[str, str] = {}
+    state = _DraftAuditState(context, issues, {_row_id(row): row for row in visible})
+    _check_source_duplicates(by_metadata, issues)
     for draft in draft_list:
-        metadata = draft.key.metadata if draft.key else ""
-        if not metadata:
-            add("unknown_draft_identity", "", draft.title, "Draft has no game metadata ID")
-            continue
-        if metadata in drafted:
-            add(
-                "duplicate_draft_identity",
-                metadata,
-                draft.title,
-                f"Drafts for {drafted_titles.get(metadata, '')} and {draft.title} share {metadata}",
-            )
-        else:
-            drafted_titles[metadata] = draft.title
-            drafted.add(metadata)
-        if metadata not in visible_by_metadata:
-            add(
-                "unknown_draft_identity",
-                metadata,
-                draft.title,
-                "Draft has no visible BaseItemTypes row",
-            )
-        try:
-            fields = (
-                dict(draft.fields)
-                if draft.fields is not None
-                else comparison_fields(draft.text, generated=True)
-            )
-        except (ValueError, RecursionError) as exc:
-            add("invalid_template", metadata, draft.title, str(exc))
-            fields = {}
-        name = str(fields.get("name") or "").strip()
-        class_id = str(fields.get("class_id") or "").strip()
-        if not name:
-            add("blank_name", metadata, draft.title, "Generated item has no name")
-        if not class_id:
-            add("blank_class", metadata, draft.title, "Generated item has no class_id")
-        source = visible_by_metadata.get(metadata)
-        if source is not None:
-            source_class = _row_kind(source)
-            expected_class = {"AtlasCurrency": "MapFragment"}.get(source_class, source_class)
-            if source_class == "StackableCurrency" and _definition_section(
-                _definitions(context, source), "Quest"
-            ):
-                expected_class = "QuestItem"
-            if class_id and class_id != expected_class:
-                add(
-                    "class_mismatch",
-                    metadata,
-                    draft.title,
-                    f"Generated class {class_id} differs from source class {source_class}",
-                )
-        if not draft.match_only and not draft.local_only and draft.title:
-            if draft.title in titles:
-                add(
-                    "duplicate_page_title",
-                    metadata,
-                    draft.title,
-                    f"Drafts for {titles[draft.title]} and {metadata} use the same page title",
-                )
-            else:
-                titles[draft.title] = metadata
-        if draft.hold:
-            code, detail = _issue_code(draft.hold)
-            add(code, metadata, draft.title, detail)
-
-    skipped_ids: set[str] = set()
-    for title, reason in normalized_skipped:
-        matches = _METADATA.findall(title + " " + reason)
-        metadata = matches[0] if matches else ""
-        # A skipped row may name several IDs through repeated text; attach all
-        # IDs so none can be reported as silently missing.
-        skipped_ids.update(matches)
-        if not metadata:
-            # Older skip entries name the item; resolve only an unambiguous name.
-            named = [row for row in visible if _row_name(row) == title]
-            if len(named) == 1:
-                metadata = _row_id(named[0])
-                skipped_ids.add(metadata)
-        source = visible_by_metadata.get(metadata)
-        if source is None:
-            add(
-                "unknown_skipped_row",
-                metadata,
-                title,
-                f"Skipped record has no visible BaseItemTypes row: {reason}",
-            )
-            continue
-        code, detail = _issue_code(reason)
-        add(code, metadata, _row_name(source) or title, detail)
-
-    for metadata in sorted(drafted & skipped_ids):
-        source = visible_by_metadata.get(metadata)
-        title = _row_name(source) if source is not None else drafted_titles.get(metadata, "")
-        add(
-            "drafted_and_skipped",
-            metadata,
-            title,
-            "Row has both a draft and a skip record",
-        )
-
-    # Source joins the builder relies on. Only reviewed exceptions may skip
-    # them; missing tables are integrity problems, not an empty result set.
-    quest_index = _index(rr, "QuestItems.dat64")
-    currency_index = _index(rr, "CurrencyItems.dat64")
-    attribute_index = _index(rr, "AttributeRequirements.dat64")
-    for row in visible:
-        metadata = _row_id(row)
-        title = _row_name(row)
-        kind = _row_kind(row)
-        rowid = _row_rowid(row)
-        if kind == "QuestItem" and (
-            quest_index is None or rowid is None or not _has(quest_index, rowid)
-        ):
-            add("missing_join", metadata, title, "No matching QuestItems.dat64 record")
-        if (
-            kind in _CURRENCY_JOIN_CLASSES
-            and not _currency_join_optional(context, row)
-            and (currency_index is None or rowid is None or not _has(currency_index, rowid))
-        ):
-            add("missing_join", metadata, title, "No matching CurrencyItems.dat64 record")
-        if (
-            kind in _ATTRIBUTE_CLASSES
-            and metadata not in MISSING_ATTRIBUTE_REQUIREMENTS
-            and (attribute_index is None or rowid is None or not _has(attribute_index, rowid))
-        ):
-            add("missing_join", metadata, title, "No matching AttributeRequirements.dat64 record")
-
-    for metadata, row in visible_by_metadata.items():
-        if metadata not in drafted and metadata not in skipped_ids:
-            add(
-                "unaccounted_row",
-                metadata,
-                _row_name(row),
-                "Visible BaseItemTypes row has no draft or skip record",
-            )
-
-    issues.sort(key=lambda issue: (issue.metadata_id, issue.code, issue.detail))
+        _audit_draft(draft, state)
+    _audit_skips(state, normalized_skipped, visible)
+    _audit_overlap(state)
+    _audit_source_joins(state, visible)
+    _audit_unaccounted(state)
+    issues.issues.sort(key=lambda issue: (issue.metadata_id, issue.code, issue.detail))
     return ItemAudit(
         total_rows=len(rows),
         visible_rows=len(visible),
-        excluded_rows=excluded,
+        excluded_rows=len(rows) - len(visible),
         drafts=len(draft_list),
         skipped=len(normalized_skipped),
         held=held,
-        issues=tuple(issues),
+        issues=tuple(issues.issues),
     )
 
 

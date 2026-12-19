@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from collections import UserDict
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from typing import TYPE_CHECKING, Protocol, cast, overload, runtime_checkable
 
 import msgspec
@@ -664,14 +664,20 @@ def test_quest_variant_requires_a_distinct_flag_and_shared_visual(
         assert variant.match_only
 
 
+@dataclass(frozen=True, slots=True)
+class _ShieldCase:
+    class_id: str
+    patch: str
+
+
 @pytest.mark.parametrize(
-    ("class_id", "patch"),
+    "case",
     [
-        ("Shield", "0.5.5.10"),
-        ("Buckler", "1.0.0.2.8"),
-        ("TowerShield", "1.0.0.2.8"),
-        ("Targe", "1.0.0.2.8"),
-        ("CrestShield", "1.0.0.2.8"),
+        _ShieldCase("Shield", "0.5.5.10"),
+        _ShieldCase("Buckler", "1.0.0.2.8"),
+        _ShieldCase("TowerShield", "1.0.0.2.8"),
+        _ShieldCase("Targe", "1.0.0.2.8"),
+        _ShieldCase("CrestShield", "1.0.0.2.8"),
     ],
 )
 def test_shield_classes_keep_their_own_id_and_all_components(
@@ -679,9 +685,9 @@ def test_shield_classes_keep_their_own_id_and_all_components(
     monkeypatch: pytest.MonkeyPatch,
     exporter_cli: Callable[..., CliResult],
     item_context: Callable[..., DataContext],
-    class_id: str,
-    patch: str,
+    case: _ShieldCase,
 ) -> None:
+    class_id, patch = case.class_id, case.patch
     shield = item_row("Fixture Shield", "Shield", class_id, drop_level=17)
     context = item_context(shield, patch=patch)
     skill = {"GemEffects": [{"GrantedEffect": {"Id": "ShieldBlockPlayer"}}]}
@@ -1331,10 +1337,10 @@ def _augment(
     stats: Sequence[str],
     values: Sequence[int],
     csd: str,
-    *,
-    category: Mapping[str, object] | None = None,
     **extra: object,
 ) -> DataContext:
+    raw_category = extra.pop("category", None)
+    category = cast("Mapping[str, object] | None", raw_category)
     base = item_row("Augment", "Augment", "SoulCore")
     context = item_context(base, patch="1.0.0.4.3")
     expect_result(
@@ -1353,7 +1359,7 @@ def _augment(
                 "SoulCore": core,
                 "StatCategory": category or {"Display": "Armour"},
                 "Stats": [{"Id": key, "IsPublic": False} for key in stats],
-                "StatsValues": values,
+                "StatsValues": list(values),
             },
         )
     )
@@ -1363,24 +1369,37 @@ def _augment(
     return context
 
 
+@dataclass(frozen=True, slots=True)
+class _AugmentEffectCase:
+    keys: tuple[str, ...]
+    values: tuple[int, ...]
+    expected: str
+
+
 @pytest.mark.parametrize(
-    ("keys", "values", "expected"),
+    "case",
     [
-        (["local_physical_damage_+%"], [16], "Damage 16"),
-        (["local_physical_damage_+%", "local_weapon_no_physical_damage"], [16, 1], "No damage"),
-        (["base_number_of_crossbow_bolts"], [1], "Extra bolt"),
-        (
-            [
+        _AugmentEffectCase(("local_physical_damage_+%",), (16,), "Damage 16"),
+        _AugmentEffectCase(
+            ("local_physical_damage_+%", "local_weapon_no_physical_damage"), (16, 1), "No damage"
+        ),
+        _AugmentEffectCase(("base_number_of_crossbow_bolts",), (1,), "Extra bolt"),
+        _AugmentEffectCase(
+            (
                 "local_non_fox_idols_gain_additional_socketable_mods",
                 "display_additional_socketable_mods_for_idols",
-            ],
-            [1, 1],
+            ),
+            (1, 1),
             "Bonded",
         ),
-        (["local_maximum_suffixes_allowed_+", "local_maximum_mods_allowed_+"], [1, 1], "+1 suffix"),
-        (
-            ["companions_gain_onslaught_when_you_parry"],
-            [1],
+        _AugmentEffectCase(
+            ("local_maximum_suffixes_allowed_+", "local_maximum_mods_allowed_+"),
+            (1, 1),
+            "+1 suffix",
+        ),
+        _AugmentEffectCase(
+            ("companions_gain_onslaught_when_you_parry",),
+            (1,),
             "[[Companion]]s gain [[Onslaught]] when you [[Parry]] (Hidden)",
         ),
     ],
@@ -1388,22 +1407,20 @@ def _augment(
 def test_augment_describes_one_complete_effect(
     item_context: Callable[..., DataContext],
     tmp_path: Path,
-    keys: list[str],
-    values: list[int],
-    expected: str,
     monkeypatch: pytest.MonkeyPatch,
+    case: _AugmentEffectCase,
 ) -> None:
     context = _augment(
         item_context,
         tmp_path,
-        keys,
-        values,
+        case.keys,
+        case.values,
         'description\n 2 local_physical_damage_+% local_weapon_no_physical_damage\n 2\n # 1 "No damage"\n # 0 "Damage {0}"\ndescription\n 2 base_number_of_crossbow_bolts quality_display_base_number_of_crossbow_bolts_is_gem\n 1\n 1 # "Extra bolt"\ndescription\n 1 local_non_fox_idols_gain_additional_socketable_mods\n 1\n 1 "Bonded"\ndescription\n 1 local_maximum_suffixes_allowed_+\n 1\n 1 "{0:+d} suffix"\n',
     )
     monkeypatch.setattr("pypoe.wiki.poe2.parser._keyword_target", _keyword_target)
     [source] = _item_projections(context)
     assert not source.hold
-    assert article_fields(source.text)["augment_stat_text"] == "Armour: " + expected
+    assert article_fields(source.text)["augment_stat_text"] == "Armour: " + case.expected
 
 
 @pytest.mark.parametrize(

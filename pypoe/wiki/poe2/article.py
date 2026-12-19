@@ -202,6 +202,58 @@ def _param_value(value: list[Mapping[str, object]]) -> str:
     return str(_BUILDER().build(value)).strip()
 
 
+@dataclass(slots=True)
+class _NamedFieldScanner:
+    stream: list[Mapping[str, object]]
+    name: str
+    values: dict[str, str]
+    depth: int = 0
+    key: str = ""
+    start: int = 0
+    end: int = 0
+
+    def scan(self) -> bool:
+        if len(self.stream) < _MIN_TEMPLATE_TOKENS or type(self.stream[0]) is not _TEMPLATE_OPEN:
+            return False
+        for i, token in enumerate(self.stream):
+            if not self._step(i, token):
+                return False
+        return self.end > 0
+
+    def _step(self, i: int, token: Mapping[str, object]) -> bool:
+        kind = type(token)
+        if kind is _TEMPLATE_OPEN:
+            # A second match even inside another template is ambiguous.
+            if _template_title(self.stream, i, self.name) is None:
+                return False
+            self.depth += 1
+        elif not self.end and kind in {_TEMPLATE_PARAM_SEPARATOR, _TEMPLATE_CLOSE}:
+            return self._argument_boundary(i, kind)
+        return True
+
+    def _argument_boundary(self, i: int, kind: type[object]) -> bool:
+        if self.depth == 1:
+            if self.key:
+                self.values[self.key] = _param_value(self.stream[self.start : i])
+            if kind is _TEMPLATE_CLOSE:
+                self.end = i + 1
+            else:
+                next_key = _param_key(self.stream, i, self.name, self.values)
+                if next_key is None:
+                    return False
+                self.key = next_key
+                self.start = i + 3
+        if kind is _TEMPLATE_CLOSE:
+            self.depth -= 1
+        return True
+
+    def valid_tail(self, *, generated: bool) -> bool:
+        return not generated or not any(
+            type(token) is not _TEXT or str(token["text"]).strip()
+            for token in self.stream[self.end :]
+        )
+
+
 def _named_fields(text: str, name: str, *, generated: bool) -> dict[str, str] | None:
     """Project a leading infobox using the same tokenizer as the editable tree.
 
@@ -214,38 +266,10 @@ def _named_fields(text: str, name: str, *, generated: bool) -> dict[str, str] | 
     if not _USE_C or _CTOKENIZER is None or not text.startswith("{{" + name):
         return None
     stream = _CTOKENIZER().tokenize(text)
-    if len(stream) < _MIN_TEMPLATE_TOKENS or type(stream[0]) is not _TEMPLATE_OPEN:
+    scanner = _NamedFieldScanner(stream, name, {})
+    if not scanner.scan() or not scanner.valid_tail(generated=generated):
         return None
-    values: dict[str, str] = {}
-    depth = 0
-    key = ""
-    start = end = 0
-    for i, token in enumerate(stream):
-        kind = type(token)
-        if kind is _TEMPLATE_OPEN:
-            # A second match even inside another template is ambiguous.
-            if _template_title(stream, i, name) is None:
-                return None
-            depth += 1
-        elif not end and kind in {_TEMPLATE_PARAM_SEPARATOR, _TEMPLATE_CLOSE}:
-            if depth == 1:
-                if key:
-                    values[key] = _param_value(stream[start:i])
-                if kind is _TEMPLATE_CLOSE:
-                    end = i + 1
-                else:
-                    next_key = _param_key(stream, i, name, values)
-                    if next_key is None:
-                        return None
-                    key = next_key
-                    start = i + 3
-            if kind is _TEMPLATE_CLOSE:
-                depth -= 1
-    if not end or (
-        generated and any(type(t) is not _TEXT or str(t["text"]).strip() for t in stream[end:])
-    ):
-        return None
-    return values
+    return scanner.values
 
 
 @lru_cache(maxsize=8192)

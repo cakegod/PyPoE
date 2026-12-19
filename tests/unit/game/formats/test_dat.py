@@ -321,6 +321,10 @@ def test_record_identity_is_independent_of_loaded_cells(
     _assert_comparison(first, second, equal=False)
     _assert_comparison(first, same, equal=True)
     _assert_comparison(first, lookup, equal=True)
+    assert isinstance(lookup, dat.IndexResult)
+    assert lookup.only() is first
+    assert lookup[:] == [first]
+    assert list(first) == first[:]
     assert hash(first) == hash(lookup) == hash(same)
     _assert_comparison(second, lookup, equal=False)
     _assert_comparison(lookup, [first], equal=True)
@@ -773,8 +777,7 @@ def test_relational_reader_defers_foreign_keys_and_enums(
     rows = rr["Main.dat"]
     assert rows[-1]["ForeignKeyNone"] is None
     enum_index = rows.table_columns["ConstTest"]
-    raw_get = cast("Callable[[int], object]", _private_attribute(rows[0], "_list_get"))
-    raw_enum = raw_get(enum_index)
+    raw_enum = cast("list[object]", _private_attribute(rows[0], "_cells"))[enum_index]
     if use_dat_value:
         assert isinstance(raw_enum, dat.DatValue)
         raw_value: object = raw_enum.get_value()

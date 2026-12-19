@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import operator
 import struct
-import sys
 import warnings
 from collections import UserDict, defaultdict
 from collections.abc import (
@@ -222,7 +221,7 @@ class DatValue:
     pointers. Retain the target tree only for readers requesting this metadata.
     """
 
-    value: DatCell | tuple[int, ...] = None
+    value: DatCell = None
     offset: int | None = None
     size: int | None = None
     parent: DatValue | Table | None = None
@@ -327,21 +326,6 @@ def _is_sequence(value: object) -> TypeGuard[Sequence[object]]:
     return isinstance(value, (list, tuple))
 
 
-def _is_list(value: object) -> TypeGuard[list[object]]:
-    return isinstance(value, list)
-
-
-def _as_dat_cell(value: object) -> DatCell:
-    if _is_list(value):
-        return [_as_dat_cell(item) for item in value]
-    if (
-        isinstance(value, (int, float, str, bool, bytes, Enum, DatValue, DatRecord, IndexResult))
-        or value is None
-    ):
-        return value
-    raise TypeError(f"Unsupported cell type: {type(value).__name__}")
-
-
 def _index_key(value: object) -> IndexKey:
     if (
         isinstance(value, (int, float, str, bool, bytes, Enum, DatRecord, IndexResult))
@@ -418,36 +402,43 @@ class DatRecordParent(Protocol):
     def specification(self) -> TableSpec: ...
 
 
-class _HashEq:
-    """Identity hash and equality without inheriting list's unhashable marker."""
+class DatRecord(Sequence[DatCell]):
+    """A row has stable identity, even when its cells are lazy or edited."""
 
-    def _hash_key(self) -> object:
-        raise NotImplementedError
-
-    def _equals(self, other: object) -> bool:
-        del other
-        raise NotImplementedError(type(self).__name__)
-
-    @override
-    def __hash__(self) -> int:
-        return hash(self._hash_key())
-
-    @override
-    def __eq__(self, other: object) -> bool:
-        return self._equals(other)
-
-
-class DatRecord(_HashEq, list[DatCell]):
-    """Table row with positional, named and virtual column lookups."""
-
-    __slots__: tuple[str, ...] = ("parent", "rowid")
+    __slots__: tuple[str, ...] = ("_cells", "parent", "rowid")
+    _cells: list[DatCell]
     parent: DatRecordParent
     rowid: RowId
 
-    def __init__(self, parent: DatRecordParent, rowid: int) -> None:
-        super().__init__()
+    def __init__(
+        self, parent: DatRecordParent, rowid: int, cells: list[DatCell] | None = None
+    ) -> None:
         self.parent = parent
         self.rowid = RowId(rowid)
+        self._cells = [] if cells is None else cells
+
+    @override
+    def __len__(self) -> int:
+        return len(self._cells)
+
+    @override
+    def __iter__(self) -> Iterator[DatCell]:
+        return iter(self._cells)
+
+    def copy(self) -> list[DatCell]:
+        return list(self)
+
+    def extend(self, values: Iterable[DatCell]) -> None:
+        self._cells.extend(values)
+
+    def append(self, value: DatCell) -> None:
+        self._cells.append(value)
+
+    def __setitem__(self, index: SupportsIndex, value: DatCell) -> None:
+        self._cells[index] = value
+
+    def _cell(self, position: int) -> DatCell:
+        return self._cells[position]
 
     @overload
     def __getitem__(self, item: SupportsIndex) -> DatCell: ...
@@ -458,25 +449,18 @@ class DatRecord(_HashEq, list[DatCell]):
     @overload
     def __getitem__(self, item: str) -> DatCell: ...
 
-    def _list_get(self, index: SupportsIndex) -> DatCell:
-        return super().__getitem__(index)
-
-    def _cell(self, index: SupportsIndex | slice) -> DatCell | list[DatCell]:
-        if isinstance(index, slice):
-            return super().__getitem__(index)
-        return self._list_get(index)
-
     @override
-    def __getitem__(self, item: SupportsIndex | slice | str) -> DatCell | list[DatCell]:
-        if isinstance(item, slice):
-            return self._cell(item)
-        if not isinstance(item, str):
-            return self._cell(item)
-        column = self.parent.table_columns.get(item)
-        if column is not None:
+    def __getitem__(self, item: SupportsIndex | slice | str) -> DatCell:
+        if isinstance(item, str):
+            column = self.parent.table_columns.get(item)
+            if column is None:
+                return self._virtual(item)
             value = self._cell(column)
             return value.get_value() if isinstance(value, DatValue) else value
-        return self._virtual(item)
+        if isinstance(item, slice):
+            return [self._cell(i) for i in range(*item.indices(len(self)))]
+        position = operator.index(item)
+        return self._cell(position if position >= 0 else range(len(self))[position])
 
     def get(self, key: str, default: DatCell = None) -> DatCell:
         """Use a default for absent schema fields only. Link errors still propagate.
@@ -497,58 +481,32 @@ class DatRecord(_HashEq, list[DatCell]):
             return self[target]
         if field.alias:
             return next((value for key in field.fields if (value := self[key]) is not None), None)
-        values = [self[key] for key in field.fields]
-        if not field.zip:
-            return values
-        # A caller may consume only the first pair. Validate even nested zips up front.
-        columns = self._zip_columns(values)
-        padded = [self.parent.specification.is_scalar_group(key) for key in field.fields]
-        columns = self._pad_zip_columns(item, field, columns, padded)
-        return zip(*columns, strict=True)
+        if field.zip:
+            return self._zip_columns(item, field)
+        return [self[key] for key in field.fields]
 
-    @staticmethod
-    def _zip_columns(values: list[DatCell]) -> list[Sequence[DatCell]]:
-        columns: list[Sequence[DatCell]] = []
-        for value in values:
-            if isinstance(value, zip):
-                columns.append(tuple(_as_dat_cell(item) for item in value))
-            elif isinstance(value, list):
-                columns.append(value)
-            else:
-                msg = "Zip virtual field requires list-like inputs"
-                raise TypeError(msg)
-        return columns
-
-    def _unequal_lengths(
-        self, item: str, field: VirtualField, columns: list[Sequence[DatCell]]
-    ) -> ValueError:
-        sizes = ", ".join(f"{key}={len(v)}" for key, v in zip(field.fields, columns, strict=True))
-        return ValueError(
-            f"{self.parent.file_name} row {self.rowid}: {item} has unequal lengths: {sizes}"
-        )
-
-    def _pad_zip_columns(
-        self,
-        item: str,
-        field: VirtualField,
-        columns: list[Sequence[DatCell]],
-        padded: list[bool],
-    ) -> list[Sequence[DatCell]]:
-        if any(padded):
-            target = next((len(v) for v, pad in zip(columns, padded, strict=True) if not pad), None)
-            if target is None:
-                if len(set(map(len, columns))) > 1:
-                    raise self._unequal_lengths(item, field, columns)
-                return columns
-            if any(
-                (len(v) < target) if pad else (len(v) != target)
-                for v, pad in zip(columns, padded, strict=True)
-            ):
-                raise self._unequal_lengths(item, field, columns)
-            return [v[:target] if pad else v for v, pad in zip(columns, padded, strict=True)]
-        if len(set(map(len, columns))) > 1:
-            raise self._unequal_lengths(item, field, columns)
-        return columns
+    def _zip_columns(self, item: str, field: VirtualField) -> Iterator[tuple[DatCell, ...]]:
+        # Check all lengths before yielding. Fixed-width scalar groups may
+        # have trailing slots, but every variable-length list must agree.
+        columns: list[list[DatCell]] = []
+        lengths: set[int] = set()
+        for key in field.fields:
+            column = self[key]
+            if not isinstance(column, list):
+                raise TypeError(f"{item}: expected a list or scalar group in {key}")
+            columns.append(column)
+            if not self.parent.specification.is_scalar_group(key):
+                lengths.add(len(column))
+        lengths = lengths or set(map(len, columns))
+        size = min(lengths, default=0)
+        if len(lengths) > 1 or any(len(col) < size for col in columns):
+            sizes = ", ".join(
+                f"{key}={len(v)}" for key, v in zip(field.fields, columns, strict=True)
+            )
+            raise ValueError(
+                f"{self.parent.file_name} row {self.rowid}: {item} has unequal lengths: {sizes}"
+            )
+        return zip(*(col if len(col) == size else col[:size] for col in columns), strict=True)
 
     def _read_cell(self, table: Table, column: int) -> CastResult:
         if not table.owns_row(self):
@@ -573,21 +531,18 @@ class DatRecord(_HashEq, list[DatCell]):
         return "[" + ", ".join(fields) + "]"
 
     @override
-    def _hash_key(self) -> object:
-        return (self.parent.file_name, self.rowid)
+    def __hash__(self) -> int:
+        return hash((self.parent.file_name, self.rowid))
 
     @override
-    def _equals(self, other: object) -> bool:
-        if isinstance(other, DatRecord):
-            return self.parent.file_name == other.parent.file_name and self.rowid == other.rowid
+    def __eq__(self, other: object) -> bool:
         if isinstance(other, IndexResult):
-            return other.only() == self
-        return False
-
-    # Invert row identity, not list's comparison of possibly unread cells.
-    @override
-    def __ne__(self, other: object) -> bool:
-        return object.__ne__(self, other) is True
+            other = other.only()
+        return (
+            isinstance(other, DatRecord)
+            and self.rowid == other.rowid
+            and self.parent.file_name == other.parent.file_name
+        )
 
     def iter(self) -> Iterable[tuple[str, DatCell, int]]:
         """Yield column name, dereferenced value and positional index.
@@ -615,82 +570,57 @@ class _DeferredDatRecord(DatRecord):
     __slots__: tuple[str, ...] = ("_resolved",)
     _resolved: int
 
-    def __init__(self, parent: Table, rowid: int) -> None:
-        super().__init__(parent, rowid)
-        if parent.defer_cells:
-            self.extend(parent.blank_row)
+    def __init__(self, parent: Table, rowid: int, cells: list[DatCell] | None = None) -> None:
+        super().__init__(parent, rowid, parent.blank_row.copy() if cells is None else cells)
         self._resolved = 0
 
     @override
-    def _cell(self, index: SupportsIndex | slice) -> DatCell | list[DatCell]:
-        if isinstance(index, slice):
-            return [self[i] for i in range(*index.indices(len(self)))]
-        position = operator.index(index)
-        if position < 0:
-            position = range(len(self))[position]
+    def _cell(self, position: int) -> DatCell:
         parent = self.parent
         if not isinstance(parent, Table):
             raise TypeError("Deferred row requires a Table parent")
-        value: DatCell = self._list_get(position)
+        value = self._cells[position]
         if value is _UNREAD:
             value = self._read_cell(parent, position)
-            self[position] = value
+            self._cells[position] = value
         # Unique indexes can cache raw keys before resolvers are registered.
         resolve = parent.deferred_relations.get(position)
         if resolve is not None and value is not None and not self._resolved & (1 << position):
             value = resolve(value)
-            self[position] = value
+            self._cells[position] = value
             self._resolved |= 1 << position
         return value
 
-    # Use the sequence readers so lazy slots are resolved before inspection.
-    @override
-    def __contains__(self, value: object) -> bool:
-        return any(item == value for item in self)
-
-    @override
-    def __reversed__(self) -> Iterator[DatCell]:
-        return reversed(list(self))
-
-    @override
-    def count(self, value: DatCell) -> int:
-        return sum(1 for item in self if item == value)
-
-    @override
-    def index(
-        self, value: DatCell, start: SupportsIndex = 0, stop: SupportsIndex = sys.maxsize, /
-    ) -> int:
-        start_index = operator.index(start)
-        stop_index = operator.index(stop)
-        for position in range(len(self))[start_index:stop_index]:
-            if self[position] == value:
-                return position
-        raise ValueError(f"{value!r} is not in list")
-
     @override
     def __iter__(self) -> Iterator[DatCell]:
-        return (self[i] for i in range(len(self)))
-
-    @override
-    def copy(self) -> list[DatCell]:
-        return list(self)
+        return (self._cell(i) for i in range(len(self)))
 
 
-class IndexResult(_HashEq, list[DatRecord]):
-    """All rows matching an index key, once each in table order.
+@final
+class IndexResult(Sequence[DatRecord]):
+    """Matches in table order. Field access requires exactly one match."""
 
-    Iteration and integer indexes operate on the list. Column names and row
-    attributes require exactly one result, independent of schema uniqueness.
-    """
-
-    __slots__: tuple[str, ...] = ("_column", "_reader")
-    _reader: Table
-    _column: ColumnName
+    __slots__ = ("_column", "_reader", "_rows")
 
     def __init__(self, reader: Table, column: ColumnName) -> None:
-        super().__init__()
         self._reader = reader
         self._column = column
+        self._rows: list[DatRecord] = []
+
+    def append(self, row: DatRecord) -> None:
+        self._rows.append(row)
+
+    @override
+    def __len__(self) -> int:
+        return len(self._rows)
+
+    @override
+    def __iter__(self) -> Iterator[DatRecord]:
+        return iter(self._rows)
+
+    @override
+    def __repr__(self) -> str:
+        return repr(self._rows)
 
     def only(self) -> DatRecord:
         """Require one row when using an index result as a record.
@@ -701,35 +631,23 @@ class IndexResult(_HashEq, list[DatRecord]):
         Raises:
             KeyError: The result does not contain exactly one row.
         """
-        if len(self) != 1:
-            msg = (
-                f"Code accessing `{self._reader.file_name}.index['{self._column}']` assumed unique results, "
-                f"but there were {len(self)} matches for the requested key. "
-                f"Please update calling code to handle multiple results appropriately."
+        if len(self._rows) != 1:
+            raise KeyError(
+                f"{self._reader.file_name}.index[{self._column!r}] assumed unique results, but there were {len(self._rows)} matches for the requested key."
             )
-            raise KeyError(msg)
-
-        return self[0]
+        return self._rows[0]
 
     @override
-    def _hash_key(self) -> object:
-        return self.only()
+    def __hash__(self) -> int:
+        return hash(self.only())
 
     @override
-    def _equals(self, other: object) -> bool:
+    def __eq__(self, other: object) -> bool:
         if isinstance(other, DatRecord):
             return self.only() == other
-        if isinstance(other, list):
-            values = cast("list[object]", other)
-            return len(self) == len(values) and all(
-                left == right for left, right in zip(self, values, strict=True)
-            )
-        return False
-
-    # Delegate to __eq__ so both operators require one match only for records.
-    @override
-    def __ne__(self, other: object) -> bool:
-        return not (self == other)
+        if isinstance(other, IndexResult):
+            return self._rows == other._rows
+        return self._rows == other
 
     @overload
     def __getitem__(self, item: SupportsIndex) -> DatRecord: ...
@@ -744,47 +662,27 @@ class IndexResult(_HashEq, list[DatRecord]):
     def __getitem__(
         self, item: SupportsIndex | slice | str
     ) -> DatRecord | list[DatRecord] | DatCell:
-        if isinstance(item, str):
-            return self.only()[item]
-        if isinstance(item, slice):
-            return super().__getitem__(item)
-        return super().__getitem__(item)
+        return self.only()[item] if isinstance(item, str) else self._rows[item]
 
-    @overload
-    def __getattr__(self, name: Literal["rowid"]) -> RowId: ...
+    @property
+    def rowid(self) -> RowId:
+        return self.only().rowid
 
-    @overload
-    def __getattr__(self, name: Literal["parent"]) -> DatRecordParent: ...
+    @property
+    def parent(self) -> DatRecordParent:
+        return self.only().parent
 
-    @overload
-    def __getattr__(
-        self, name: Literal["iter"]
-    ) -> Callable[[], Iterable[tuple[str, DatCell, int]]]: ...
+    def keys(self) -> Iterable[str]:
+        return self.only().keys()
 
-    @overload
-    def __getattr__(self, name: Literal["keys"]) -> Callable[[], Iterable[str]]: ...
+    def iter(self) -> Iterable[tuple[str, DatCell, int]]:
+        return self.only().iter()
 
-    @overload
-    def __getattr__(self, name: Literal["raw"]) -> Callable[[str], object]: ...
+    def raw(self, key: str) -> object:
+        return self.only().raw(key)
 
-    @overload
-    def __getattr__(self, name: Literal["get"]) -> Callable[..., DatCell]: ...
-
-    def __getattr__(self, name: str) -> object:
-        row = self.only()
-        if name == "rowid":
-            return row.rowid
-        if name == "parent":
-            return row.parent
-        if name == "iter":
-            return row.iter
-        if name == "keys":
-            return row.keys
-        if name == "raw":
-            return row.raw
-        if name == "get":
-            return row.get
-        raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
+    def get(self, key: str, default: DatCell = None) -> DatCell:
+        return self.only().get(key, default)
 
 
 CastResult: TypeAlias = DatCell
@@ -896,6 +794,11 @@ def _dat_value(value: CastResult) -> DatValue:
 def _unpack_values(layout: struct.Struct, buffer: bytes, offset: int) -> tuple[int | float, ...]:
     values: tuple[int | float, ...] = layout.unpack_from(buffer, offset)
     return values
+
+
+def _scalar(value: float) -> int | float | None:
+    # Floats can numerically equal an integer sentinel without encoding a null.
+    return None if value in _NULL_VALUES and type(value) is int else value
 
 
 def _int_value(value: object) -> int:
@@ -1208,12 +1111,17 @@ class Table(ReprMixin):
         Raises:
             ValueError: A pointer offset or field specification is invalid.
         """
-        if cell.kind is CastType.VALUE:
-            return self._cast_scalar(spec, cell, offset, parent, data)
         if cell.kind is CastType.STRING:
             return self._cast_string(spec, offset, parent)
         if data is None:
             data = _unpack_values(cell.layout, self._file_raw, offset)
+        if cell.kind is CastType.VALUE:
+            value = _scalar(data[0])
+            return (
+                DatValue(value, offset, cell.layout.size, parent, spec)
+                if self.use_dat_value
+                else value
+            )
         count = _int_value(data[0])
         if not self.use_dat_value and cell.kind is CastType.LIST and not count:
             return []
@@ -1233,26 +1141,6 @@ class Table(ReprMixin):
             return child
         node.target = _dat_value(child)
         return node
-
-    def _cast_scalar(
-        self,
-        spec: SpecField,
-        cell: Cast,
-        offset: int,
-        parent: DatValue | None,
-        data: tuple[int | float, ...] | None,
-    ) -> CastResult:
-        value: int | float | None
-        if data is not None:
-            value = data[0]
-        else:
-            value = _unpack_values(cell.layout, self._file_raw, offset)[0]
-        # A float may compare equal to a reserved integer without encoding a null.
-        if value in _NULL_VALUES and type(value) is int:
-            value = None
-        return (
-            DatValue(value, offset, cell.layout.size, parent, spec) if self.use_dat_value else value
-        )
 
     def _cast_string(self, spec: SpecField, offset: int, parent: DatValue | None) -> CastResult:
         text, size = self._read_string(offset)
@@ -1332,11 +1220,13 @@ class Table(ReprMixin):
             raise IndexError(rowid)
         slot = self._plan.columns[column]
         offset = self._table_offset + rowid * self.table_record_length + slot.offset
+        if slot.cast.kind is CastType.VALUE and not self.use_dat_value:
+            return _scalar(_unpack_values(slot.cast.layout, self._file_raw, offset)[0])
         return self._cast_from_spec(slot.field, slot.cast, offset)
 
     def _process_row(self, rowid: int, strings: dict[int, str]) -> DatRecord:
         offset = self._table_offset + rowid * self.table_record_length
-        row = self._row_type(self, rowid)
+        row: list[DatCell] = []
         values = _unpack_values(self._plan.row, self._file_raw, offset)
         casts = self._plan.columns if self.use_dat_value else self._plan.pointers
         if not self.use_dat_value:
@@ -1353,11 +1243,11 @@ class Table(ReprMixin):
                     stacklevel=2,
                 )
                 raise
-        return row
+        return self._row_type(self, rowid, row)
 
     def _assign_cell(
         self,
-        row: DatRecord,
+        row: list[DatCell],
         slot: _ColumnCast,
         values: tuple[int | float, ...],
         strings: dict[int, str],
@@ -1704,9 +1594,9 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                 return rows
             self._missing(f"No row with {spec.key_id}={value!r} in {target.file_name}")
             return None
-        if not isinstance(value, (int, float)):
-            raise TypeError("Row index value must be numeric")
-        index = int(value) - spec.key_offset
+        if type(value) is not int:
+            raise TypeError("Row index must be an integer")
+        index = value - spec.key_offset
         if 0 <= index < target.table_rows:
             return target[index]
         self._missing(f"No row at index {index} in {target.file_name}")
@@ -1714,7 +1604,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
 
     def _resolve_enum(self, value: DatCell, spec: SpecField, target: EnumLookup) -> DatCell:
         try:
-            if not isinstance(value, (int, str)):
+            if not isinstance(value, (int, str)) or isinstance(value, bool):
                 raise TypeError("Enum value must be an int or str")
             return target[value]
         except (KeyError, ValueError) as exc:

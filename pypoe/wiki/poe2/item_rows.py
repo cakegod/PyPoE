@@ -87,18 +87,12 @@ def required_record(row: object, key: str) -> RowLike:
 
 
 def records(row: object, key: str) -> list[RowLike]:
-    value = lookup(row, key)
-    single = rowlike(value)
-    if single is not None:
-        return [single]
-    if _is_object_list(value):
-        return [found for item in value if (found := rowlike(item)) is not None]
-    return []
+    return row_values(lookup(row, key))
 
 
 def as_list(row: object, key: str) -> list[object]:
     value = lookup(row, key)
-    if _is_object_list(value):
+    if isinstance(value, IndexResult) or _is_object_list(value):
         return [*value]
     return []
 
@@ -151,6 +145,8 @@ def row_values(value: object) -> list[RowLike]:
     single = rowlike(value)
     if single is not None:
         return [single]
+    if isinstance(value, IndexResult):
+        return list(value)
     if _is_object_list(value):
         return [found for item in value if (found := rowlike(item)) is not None]
     return []

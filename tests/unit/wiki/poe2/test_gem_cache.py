@@ -53,10 +53,19 @@ def test_fingerprint_tracks_client_and_exporter(
     initial = fingerprint()
     assert initial
     assert initial != gem_cache.fingerprint(tmp_path, version, "French")
-    (source / "unrelated.py").touch()
+    for relative in (
+        "unrelated.py",
+        "wiki/unrelated.py",
+        "game/unrelated.py",
+        "resources/unrelated.txt",
+        "wiki/poe2/gems/unrelated.py",
+    ):
+        unrelated = source / relative
+        unrelated.parent.mkdir(parents=True, exist_ok=True)
+        _write_text(unrelated, relative, encoding="utf-8")
     assert fingerprint() == initial
-    critical = source / "wiki/poe2/gems/projection.py"
-    critical.parent.mkdir(parents=True)
+    critical = source / "wiki/poe2/gem_projection.py"
+    critical.parent.mkdir(parents=True, exist_ok=True)
     _write_text(critical, "first", encoding="utf-8")
     changed = fingerprint()
     assert changed
@@ -83,12 +92,16 @@ def test_exporter_stamp_tracks_preview_dependencies_and_rejects_links(tmp_path: 
     root = tmp_path / "pkg"
     root.mkdir()
     initial = gem_cache.exporter_stamp(root)
-    (root / "unrelated.py").touch()
+    for relative in ("unrelated.py", "wiki/unrelated.py", "game/unrelated.py"):
+        unrelated = root / relative
+        unrelated.parent.mkdir(parents=True, exist_ok=True)
+        _write_text(unrelated, relative, encoding="utf-8")
     assert gem_cache.exporter_stamp(root) == initial
     for relative in (
-        "wiki/poe2/gems/projection.py",
+        "wiki/poe2/gem_projection.py",
         "wiki/poe2/uniques.py",
         "resources/poe2/poe2db_uniques.json",
+        "resources/poe2/custom_descriptions.txt",
         "table_export/json.py",
         "game/storage/ggpk.py",
         "tui/gem_reader.py",
@@ -98,7 +111,7 @@ def test_exporter_stamp_tracks_preview_dependencies_and_rejects_links(tmp_path: 
         dependency.parent.mkdir(parents=True, exist_ok=True)
         _write_text(dependency, relative, encoding="utf-8")
         assert gem_cache.exporter_stamp(root) != before
-    critical = root / "wiki/poe2/gems/projection.py"
+    critical = root / "wiki/poe2/gem_projection.py"
     _write_text(critical, "second", encoding="utf-8")
     changed = gem_cache.exporter_stamp(root)
     _write_text(critical, "third", encoding="utf-8")
@@ -108,6 +121,28 @@ def test_exporter_stamp_tracks_preview_dependencies_and_rejects_links(tmp_path: 
     critical.symlink_to(tmp_path / "outside.py")
     with pytest.raises(OSError, match="linked"):
         expect_result(gem_cache.exporter_stamp(root))
+
+
+def test_package_stamp_tracks_bundled_dependencies_only(tmp_path: Path) -> None:
+    root = tmp_path / "pkg"
+    root.mkdir()
+    initial = gem_cache.package_stamp(root)
+    unrelated = root / "wiki/poe2/unrelated.py"
+    unrelated.parent.mkdir(parents=True)
+    _write_text(unrelated, "unrelated", encoding="utf-8")
+    assert gem_cache.package_stamp(root) == initial
+    dependency = root / "wiki/poe2/uniques.py"
+    _write_text(dependency, "first", encoding="utf-8")
+    changed = gem_cache.package_stamp(root)
+    assert changed != initial
+    resource = root / "resources/poe2/poe2db_uniques.json"
+    resource.parent.mkdir(parents=True)
+    _write_text(resource, "{}", encoding="utf-8")
+    assert gem_cache.package_stamp(root) != changed
+    resource.unlink()
+    resource.symlink_to(tmp_path / "outside.json")
+    with pytest.raises(OSError, match="linked"):
+        expect_result(gem_cache.package_stamp(root))
 
 
 def test_offline_text_export_matches_printed_gem(

@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-import os
 import sqlite3
 from collections import Counter
 from contextlib import closing
@@ -12,71 +11,228 @@ from typing import cast
 from pypoe import DIR, __version__
 from pypoe.game.source.manifest import load_manifest
 from pypoe.game.storage.bundle import Index
+from pypoe.support.fingerprint import fingerprint_paths, fingerprint_tree
 from pypoe.wiki.poe2.gems.infobox import gem_name
 
 _ALIAS_COLLISION_LIMIT = 2
 
-# Hash production exporter and preview roots only. A narrower hand-maintained
-# import list let cached previews and gem text survive dependency changes.
-_EXPORTER_DIRECTORIES = (
-    "export",
-    "game",
-    "resources",
-    "support",
-    "table_export",
-    "wiki",
-)
-_EXPORTER_FILES = (
+# Explicit runtime dependency manifests for gem exports and TUI previews.
+# Include every production module and resource that can change rendered output,
+# and update these lists when imports change. Tests cover representative
+# dependency changes and unrelated-file stability.
+_GEM_DEPENDENCIES = (
+    "cli/arguments.py",
     "cli/commands/gem_audit.py",
     "cli/commands/gem_package.py",
     "cli/commands/gem_review.py",
     "cli/data_paths.py",
-    "cli/gem_cache.py",
+    "cli/destinations.py",
+    "export/__init__.py",
+    "export/catalog.py",
+    "export/context.py",
+    "export/draft.py",
+    "export/jobs.py",
+    "export/options.py",
+    "export/render.py",
+    "export/result.py",
+    "game/__init__.py",
+    "game/constants/__init__.py",
+    "game/constants/poe1.py",
+    "game/constants/poe2.py",
+    "game/constants/shared.py",
+    "game/formats/dat.py",
+    "game/formats/identity.py",
+    "game/formats/idl.py",
+    "game/formats/it.py",
+    "game/formats/languages.py",
+    "game/formats/mat_table.py",
+    "game/formats/ot.py",
+    "game/formats/passive_graph.py",
+    "game/formats/stat_filters.py",
+    "game/formats/table_paths.py",
+    "game/formats/translation_quantifiers.py",
+    "game/formats/translations.py",
+    "game/installation.py",
+    "game/schemas/__init__.py",
+    "game/schemas/errors.py",
+    "game/schemas/fields.py",
+    "game/simulation/poe2_formulas.py",
+    "game/source/builds.py",
+    "game/source/cdn_filesystem.py",
+    "game/source/discovery.py",
+    "game/source/fetch.py",
+    "game/source/manifest.py",
+    "game/storage/__init__.py",
+    "game/storage/bundle.py",
+    "game/storage/cache.py",
+    "game/storage/common/__init__.py",
+    "game/storage/filesystem.py",
+    "game/storage/ggpk.py",
+    "game/storage/keyvalues.py",
+    "game/text.py",
+    "resources/poe1/custom_descriptions.txt",
+    "resources/poe2/custom_descriptions.txt",
+    "resources/poe2/poe2db_uniques.json",
+    "support/__init__.py",
+    "support/arguments.py",
+    "support/atomic.py",
+    "support/decorators.py",
+    "support/diagnostics.py",
+    "support/distributor.py",
+    "support/enums.py",
+    "support/exit_codes.py",
+    "support/fingerprint.py",
+    "support/mixins.py",
+    "support/murmur2.py",
+    "support/names.py",
+    "support/options.py",
+    "support/paths.py",
+    "support/progress.py",
+    "support/settings.py",
+    "support/strict_json.py",
+    "table_export/json.py",
+    "table_export/plan.py",
+    "tui/__init__.py",
+    "tui/calls.py",
     "tui/gem_reader.py",
+    "tui/preview_cache.py",
+    "tui/runner.py",
+    "wiki/__init__.py",
+    "wiki/columns.py",
+    "wiki/description_tags.py",
+    "wiki/game_id.py",
+    "wiki/gem_constants.py",
+    "wiki/gem_format.py",
+    "wiki/images.py",
+    "wiki/inventory.py",
+    "wiki/item_fields.py",
+    "wiki/item_infobox.py",
+    "wiki/item_rules.py",
+    "wiki/items.py",
+    "wiki/lua_modules.py",
+    "wiki/lua_tokens.py",
+    "wiki/model.py",
+    "wiki/numeric.py",
+    "wiki/parser_base.py",
+    "wiki/poe2/__init__.py",
+    "wiki/poe2/article.py",
+    "wiki/poe2/card_art.py",
+    "wiki/poe2/catalog.py",
+    "wiki/poe2/catalog_builder.py",
+    "wiki/poe2/gem_projection.py",
+    "wiki/poe2/gems/__init__.py",
+    "wiki/poe2/gems/cache.py",
+    "wiki/poe2/gems/checks.py",
+    "wiki/poe2/gems/comparison.py",
+    "wiki/poe2/gems/infobox.py",
+    "wiki/poe2/gems/source.py",
+    "wiki/poe2/item_audit.py",
+    "wiki/poe2/item_constants.py",
+    "wiki/poe2/item_infobox.py",
+    "wiki/poe2/items.py",
+    "wiki/poe2/keyword_links.py",
+    "wiki/poe2/minion_commands.py",
+    "wiki/poe2/parser.py",
+    "wiki/poe2/publishing/article_review.py",
+    "wiki/poe2/skill_properties.py",
+    "wiki/poe2/skill_stats.py",
+    "wiki/poe2/skills.py",
+    "wiki/poe2/uniques.py",
+    "wiki/render.py",
+    "wiki/selection.py",
+    "wiki/skill_effects.py",
+    "wiki/skill_fields.py",
+    "wiki/skill_progression.py",
+    "wiki/wikitext.py",
+)
+
+_BUNDLED_DEPENDENCIES = (
+    "export/catalog.py",
+    "export/context.py",
+    "export/draft.py",
+    "export/options.py",
+    "export/render.py",
+    "export/result.py",
+    "game/__init__.py",
+    "game/constants/__init__.py",
+    "game/constants/poe1.py",
+    "game/constants/poe2.py",
+    "game/constants/shared.py",
+    "game/formats/dat.py",
+    "game/formats/identity.py",
+    "game/formats/idl.py",
+    "game/formats/it.py",
+    "game/formats/ot.py",
+    "game/formats/table_paths.py",
+    "game/formats/translation_quantifiers.py",
+    "game/formats/translations.py",
+    "game/schemas/__init__.py",
+    "game/schemas/errors.py",
+    "game/schemas/fields.py",
+    "game/source/builds.py",
+    "game/source/fetch.py",
+    "game/source/manifest.py",
+    "game/storage/__init__.py",
+    "game/storage/bundle.py",
+    "game/storage/cache.py",
+    "game/storage/common/__init__.py",
+    "game/storage/filesystem.py",
+    "game/storage/ggpk.py",
+    "game/storage/keyvalues.py",
+    "resources/poe1/custom_descriptions.txt",
+    "resources/poe2/custom_descriptions.txt",
+    "resources/poe2/poe2db_uniques.json",
+    "support/__init__.py",
+    "support/atomic.py",
+    "support/decorators.py",
+    "support/diagnostics.py",
+    "support/distributor.py",
+    "support/enums.py",
+    "support/exit_codes.py",
+    "support/fingerprint.py",
+    "support/mixins.py",
+    "support/murmur2.py",
+    "support/names.py",
+    "support/options.py",
+    "support/paths.py",
+    "support/progress.py",
+    "support/settings.py",
+    "support/strict_json.py",
+    "table_export/plan.py",
+    "tui/gem_reader.py",
+    "wiki/__init__.py",
+    "wiki/columns.py",
+    "wiki/game_id.py",
+    "wiki/gem_constants.py",
+    "wiki/gem_format.py",
+    "wiki/item_infobox.py",
+    "wiki/lua_modules.py",
+    "wiki/lua_tokens.py",
+    "wiki/model.py",
+    "wiki/numeric.py",
+    "wiki/poe2/uniques.py",
+    "wiki/render.py",
+    "wiki/skill_fields.py",
+    "wiki/wikitext.py",
 )
 
 
-def _stamp(folder: Path) -> bytes:
-    # scandir avoids constructing and stat-ing every Path twice on each hit.
-    with os.scandir(folder) as files:
-        entries = sorted(files, key=lambda entry: entry.name)
-    digest = hashlib.sha256()
-    for entry in entries:
-        if entry.name == "__pycache__":
-            continue
-        if entry.is_symlink():
-            raise OSError("Cannot fingerprint linked inputs")
-        if entry.is_dir(follow_symlinks=False):
-            digest.update(_stamp(Path(entry.path)))
-        elif entry.is_file():
-            st = entry.stat()
-            digest.update(repr((entry.path, st.st_size, st.st_mtime_ns, st.st_ctime_ns)).encode())
-    return digest.digest()
-
-
 def exporter_stamp(root: Path) -> bytes:
-    digest = hashlib.sha256()
-    for relative in (*_EXPORTER_DIRECTORIES, *_EXPORTER_FILES):
-        path = root / relative
-        for parent in (path, *path.parents):
-            if parent == root.parent:
-                break
-            if parent.is_symlink():
-                raise OSError("Cannot fingerprint linked inputs")
-        if not path.exists():
-            # A missing input is part of the state: creating or removing an
-            # exporter module must change the stamp instead of hiding a failure.
-            digest.update(("missing:" + relative).encode())
-            continue
-        if not path.is_dir() and not path.is_file():
-            raise OSError(f"Cannot fingerprint non-file input: {path}")
-        if path.is_dir():
-            digest.update(("directory:" + relative).encode())
-            digest.update(_stamp(path))
-        else:
-            st = path.stat()
-            digest.update(repr((relative, st.st_size, st.st_mtime_ns, st.st_ctime_ns)).encode())
-    return digest.digest()
+    """Hash the production inputs for gem exports and local previews.
+
+    Returns:
+        The SHA-256 digest of the dependency files.
+    """
+    return fingerprint_paths(root, _GEM_DEPENDENCIES)
+
+
+def package_stamp(root: Path) -> bytes:
+    """Hash the production inputs for bundled previews.
+
+    Returns:
+        The SHA-256 digest of the dependency files.
+    """
+    return fingerprint_paths(root, _BUNDLED_DEPENDENCIES)
 
 
 def _manifest_fingerprint(root: Path, build: str, language: str) -> str | None:
@@ -88,7 +244,7 @@ def _manifest_fingerprint(root: Path, build: str, language: str) -> str | None:
         return None
     key = hashlib.sha256(path.read_bytes())
     key.update(repr((build, language, __version__)).encode())
-    key.update(_stamp(root / "Bundles2"))
+    key.update(fingerprint_tree(root / "Bundles2"))
     key.update(exporter_stamp(Path(DIR)))
     return key.hexdigest()
 

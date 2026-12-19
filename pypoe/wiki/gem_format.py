@@ -90,6 +90,128 @@ def support_item_level(fields: Mapping[str, str], tier: str) -> str | None:
         return None
 
 
+_STAT_SUFFIX = re.compile(r"stat[1-9][0-9]*_(?:id|value)\Z")
+_QUALITY_KEY = re.compile(r"quality_type([1-9][0-9]*)_(.+)\Z")
+_SKILL_SECTION = re.compile(r"skill_section[1-9][0-9]*_(?:name|kind|text)\Z")
+
+
+@dataclass(frozen=True, slots=True)
+class GemField:
+    """Capabilities of one gem infobox field key."""
+
+    editable: bool = False
+    owned: bool = False
+    progression: bool = False
+    stat_text: bool = False
+    tooltip: bool = False
+
+
+_EMPTY_GEM_FIELD = GemField()
+_GEM_FIELD_TABLE: Mapping[str, GemField] = {
+    "gem_format": GemField(owned=True, progression=True),
+    "gem_level_count": GemField(owned=True, progression=True),
+    "gem_fixed_level": GemField(owned=True, progression=True),
+    "gem_levels": GemField(owned=True, progression=True),
+    "gem_stats": GemField(owned=True, progression=True),
+    "gem_quality_stats": GemField(owned=True, progression=True),
+    "gem_level_text": GemField(owned=True, progression=True),
+    "gem_static": GemField(owned=True, progression=True),
+    "gem_effect_id": GemField(owned=True),
+    "is_vaal_skill_gem": GemField(owned=True),
+    "vaal_variant_id": GemField(owned=True),
+    "gem_tags": GemField(editable=True, owned=True),
+    "gem_tier": GemField(editable=True, owned=True),
+    "support_item_level": GemField(editable=True, owned=True),
+    "gem_min_level": GemField(editable=True, owned=True, progression=True),
+    "gem_description": GemField(editable=True, owned=True, tooltip=True),
+    "active_skill_name": GemField(editable=True, owned=True, tooltip=True),
+    "additional_skill_ids": GemField(editable=True, owned=True),
+    "is_support": GemField(editable=True, owned=True),
+    "support_gem_category": GemField(editable=True, owned=True),
+    "item_class_id_restriction": GemField(editable=True, owned=True),
+    "equipment_requirement": GemField(editable=True, owned=True),
+    "cast_time": GemField(editable=True, owned=True),
+    "max_level": GemField(editable=True, owned=True),
+    "stat_text": GemField(editable=True, owned=True, stat_text=True),
+    "strength_percent": GemField(editable=True, owned=True),
+    "dexterity_percent": GemField(editable=True, owned=True),
+    "intelligence_percent": GemField(editable=True, owned=True),
+    "static_cost_types": GemField(editable=True, owned=True, progression=True),
+}
+
+
+def quality_type_number(key: str) -> int | None:
+    """Return the quality type number when the key is a quality field.
+
+    Returns:
+        The number, or None when the key is not a quality field.
+    """
+    match = _QUALITY_KEY.fullmatch(key)
+    return int(match[1]) if match else None
+
+
+def _level_field(key: str) -> GemField | None:
+    match = _LEVEL.fullmatch(key)
+    if match is None:
+        return None
+    suffix = match[2]
+    if suffix is None:
+        return GemField(editable=True, owned=True, progression=True)
+    if suffix == "stat_text":
+        return GemField(editable=True, owned=True, progression=True, stat_text=True)
+    if suffix in _COLUMNS or _STAT_SUFFIX.fullmatch(suffix):
+        return GemField(editable=True, owned=True, progression=True)
+    return GemField(editable=True)
+
+
+def _static_field(key: str) -> GemField | None:
+    if not key.startswith("static_"):
+        return None
+    name = key.removeprefix("static_")
+    if name == "stat_text":
+        return GemField(editable=True, owned=True, progression=True, stat_text=True)
+    if name in _STATIC_COLUMNS or _STAT_SUFFIX.fullmatch(name):
+        return GemField(editable=True, owned=True, progression=True)
+    return GemField(editable=True)
+
+
+def _quality_field(key: str) -> GemField | None:
+    match = _QUALITY_KEY.fullmatch(key)
+    if match is None:
+        return None
+    number, suffix = int(match[1]), match[2]
+    if suffix == "stat_text":
+        return GemField(editable=True, owned=True, progression=True, stat_text=True, tooltip=True)
+    if suffix == "breakpoints":
+        return GemField(editable=True, owned=number == 1, progression=True, tooltip=True)
+    if _STAT_SUFFIX.fullmatch(suffix):
+        return GemField(editable=True, owned=True, progression=True, tooltip=True)
+    return GemField(editable=True, tooltip=True)
+
+
+def _section_field(key: str) -> GemField | None:
+    if _SKILL_SECTION.fullmatch(key):
+        return GemField(owned=True, tooltip=True)
+    if key.startswith(("skill_section", "quality_type")):
+        return GemField(tooltip=True)
+    return None
+
+
+def gem_field(key: str) -> GemField:
+    """Return the single-source capabilities of a gem infobox field key.
+
+    Returns:
+        The field capabilities; unknown keys have no capabilities.
+    """
+    if key in _GEM_FIELD_TABLE:
+        return _GEM_FIELD_TABLE[key]
+    for resolver in (_level_field, _static_field, _quality_field, _section_field):
+        field = resolver(key)
+        if field is not None:
+            return field
+    return _EMPTY_GEM_FIELD
+
+
 def progression_field(key: str) -> bool:
     """
     Fields consumed by the compact reader, including their legacy equivalents.
@@ -97,26 +219,7 @@ def progression_field(key: str) -> bool:
     Returns:
         The computed value.
     """
-    if key in GEM_TABLES or key in {
-        "gem_format",
-        "gem_level_count",
-        "gem_fixed_level",
-        "static_cost_types",
-    }:
-        return True
-    if match := _LEVEL.fullmatch(key):
-        if not match[2]:
-            return True
-        field = match[2]
-    elif key.startswith("static_"):
-        field = key.removeprefix("static_")
-    else:
-        return False
-    return (
-        field in _COLUMNS
-        or field == "stat_text"
-        or bool(re.fullmatch(r"stat[1-9]\d*_(?:id|value)", field))
-    )
+    return gem_field(key).progression
 
 
 _FIELD_ORDER = {

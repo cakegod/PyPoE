@@ -9,6 +9,7 @@ from typing import Protocol, cast
 from mwparserfromhell.nodes.extras import Parameter
 
 from pypoe.export.draft import ItemKey
+from pypoe.wiki.gem_format import gem_field, quality_type_number
 from pypoe.wiki.numeric import ITEM_RANGES, item_update
 from pypoe.wiki.poe2.article import ArticleTemplate, article_fields, replace_value
 from pypoe.wiki.poe2.gems.comparison import projection_fields
@@ -20,7 +21,6 @@ from pypoe.wiki.poe2.gems.infobox import (
     decode_gem,
     flat_gem,
     gem_table_rows,
-    progression_field,
 )
 from pypoe.wiki.wikitext import format_template
 
@@ -34,10 +34,6 @@ class _CommentFilter(Protocol):
 
 
 _BOT_RESTRICTIONS = re.compile(r"\{\{\s*(?:Template\s*:\s*)?(?:nobots|bots)\s*[|}]", re.IGNORECASE)
-
-_MECHANICS = re.compile(
-    r"(?:gem_tags|gem_tier|support_item_level|(?:strength|dexterity|intelligence)_percent|gem_description|active_skill_name|additional_skill_ids|is_support|support_gem_category|item_class_id_restriction|equipment_requirement|cast_time|max_level|stat_text|static_\w+|level[1-9]\d*(?:_\w+)?|quality_type[1-9]\d*_\w+)"
-)
 
 
 # Only these ordinary item fields are owned by the first guided publisher.
@@ -60,7 +56,7 @@ _BASE_MECHANICS = frozenset(
 
 
 def editable_field(key: str, *, gem: bool) -> bool:
-    return bool(_MECHANICS.fullmatch(key)) if gem else key in _BASE_MECHANICS
+    return gem_field(key).editable if gem else key in _BASE_MECHANICS
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,11 +133,6 @@ def _check_guided_fields(
         return
 
 
-_GEM_FIELDS = re.compile(
-    r"gem_effect_id|gem_tags|gem_tier|support_item_level|gem_min_level|gem_description|active_skill_name|additional_skill_ids|is_support|is_vaal_skill_gem|vaal_variant_id|support_gem_category|item_class_id_restriction|equipment_requirement|cast_time|max_level|stat_text|(?:strength|dexterity|intelligence)_percent|skill_section[1-9]\d*_(?:name|kind|text)|quality_type1_(?:stat[1-9]\d*_(?:id|value)|stat_text|breakpoints)"
-)
-
-
 def _validate_gem_compatibility(
     before: Mapping[str, str], gem: CompactGem, cls: str, key: ItemKey
 ) -> None:
@@ -163,7 +154,7 @@ def _validate_gem_tables(before: Mapping[str, str], after: Mapping[str, str], cl
         and ("gem_level_count" in before or "gem_levels" in before or "level1" in before)
     ):
         raise ValueError("Generated gem would erase the entire existing progression")
-    if any(re.match(r"quality_type(?!1_)\d+_stat", k) for k in before) or any(
+    if any((number := quality_type_number(k)) is not None and number != 1 for k in before) or any(
         row[0] != "1"
         for row in gem_table_rows("gem_quality_stats", before.get("gem_quality_stats", ""))[1:]
     ):
@@ -171,11 +162,7 @@ def _validate_gem_tables(before: Mapping[str, str], after: Mapping[str, str], cl
 
 
 def _owned_gem_fields(before: Mapping[str, str], after: Mapping[str, str], cls: str) -> set[str]:
-    owned = {
-        key
-        for key in before.keys() | after.keys()
-        if progression_field(key) or _GEM_FIELDS.fullmatch(key)
-    }
+    owned = {key for key in before.keys() | after.keys() if gem_field(key).owned}
     # Projectile links are partial and older tables have no reservation column
     # or support item level data. An absent value cannot establish obsolescence.
     for key in ("projectile_speed", "reservation_multiplier", "support_item_level"):

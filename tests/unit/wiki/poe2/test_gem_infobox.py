@@ -122,7 +122,7 @@ def test_gem_effect_emits_support_item_level_from_client_data(
     parser = ItemsParser.__new__(ItemsParser)
     parser.rr = tables
     parser._parsed_args = None
-    monkeypatch.setattr(parser, "_skill", lambda **_kwargs: None)
+    monkeypatch.setattr(parser, "skill", lambda **_kwargs: None)
     skill_gem = Row(
         CraftingLevel=3,
         MinLevelReq=1,

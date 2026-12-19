@@ -108,7 +108,7 @@ def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
     for batch in _batches(sorted(ids)):
         names = batch.split("|")
         query = 'mods.id IN ("' + '","'.join(names) + '")'
-        result = api.request(
+        result = api._request(
             "GET",
             action="cargoquery",
             tables="mods",

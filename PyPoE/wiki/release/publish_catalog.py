@@ -71,7 +71,7 @@ def _empty_data_prefix(writer: ReleaseWriter) -> str | None:
     Returns:
         The computed value."""
     report_progress("Checking for existing game table modules")
-    result = writer.api.request(
+    result = writer.api._request(
         "GET",
         action="query",
         list="allpages",
@@ -199,7 +199,7 @@ def plan_catalog(
             if not ready:
                 msg = "A site maintainer must install the Game data reader first."
                 raise ValueError(msg)
-            response = writer.api.request(
+            response = writer.api._request(
                 "GET", action="expandtemplates", text="{{#invoke:PyPoE|version}}", prop="wikitext"
             )
             expanded = response.get("expandtemplates")

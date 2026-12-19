@@ -591,7 +591,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         primary: dict[str, object] = {}
         evidence = SectionEvidence()
         with collect_partial_inputs() as missing:
-            self._skill(
+            self.skill(
                 gra_eff=ge,
                 infobox=primary,
                 parsed_args=self._parsed_args,
@@ -609,7 +609,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
 
         return True
 
-    @staticmethod
     def _type_inherent_skill(
         parser: ItemBuilder,
         fields: dict[str, object],
@@ -671,7 +670,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             raise ValueError(reason)
         self.page_issues.append(reason)
 
-    @staticmethod
     def _type_level(
         parser: ItemBuilder,
         fields: dict[str, object],
@@ -689,7 +687,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         "AttributeRequirements", *item_fields.ATTRIBUTES, missing="warn"
     )
 
-    @staticmethod
     def _type_attribute(
         parser: ItemBuilder,
         fields: dict[str, object],
@@ -704,7 +701,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             return bool(type(parser)._type_attribute_optional(parser, fields, item))
         return bool(type(parser)._type_attribute_strict(parser, fields, item))
 
-    @staticmethod
     def _apply_flask_buffs(
         parser: ItemBuilder,
         fields: dict[str, object],
@@ -910,7 +906,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         except (FileNotFoundError, KeyError):
             return False
 
-    @staticmethod
     def _type_omen_currency(
         parser: ItemBuilder,
         fields: dict[str, object],
@@ -1176,7 +1171,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         extra=_type_soulcore_extra,
     )
 
-    @staticmethod
     def _type_uncutgem(
         parser: ItemBuilder,
         fields: dict[str, object],
@@ -1210,7 +1204,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
 
         return True
 
-    @staticmethod
     def _base_gem_component(
         parser: ItemBuilder,
         fields: dict[str, object],

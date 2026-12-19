@@ -21,9 +21,9 @@ from PyPoE.cli.arguments import (
     register_command,
 )
 from PyPoE.cli.data_paths import add_data_arguments
-from PyPoE.export.resources import DRAFT_EXAMPLES, RESOURCES
 from PyPoE.export.catalog import RESOURCES as CATALOG
 from PyPoE.export.catalog import SELECTORS
+from PyPoE.export.resources import DRAFT_EXAMPLES, RESOURCES
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.support.arguments import TerminalArgs
 

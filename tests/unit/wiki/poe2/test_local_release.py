@@ -9,13 +9,13 @@ from typing import Protocol, cast
 
 import pytest
 
-from PyPoE.wiki.contract import bulk_export, release_preview
 from PyPoE.export import context as export_context
 from PyPoE.game.formats.dat import Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source import manifest
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.wiki.api import Snapshot
+from PyPoE.wiki.contract import bulk_export, release_preview
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from tests.conftest import CliResult
 

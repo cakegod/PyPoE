@@ -4,8 +4,8 @@ from types import ModuleType
 
 from PyPoE.game.constants import poe1 as poe1constants
 from PyPoE.game.constants import poe2 as poe2constants
-from PyPoE.support.enums import NumericEnum
 from PyPoE.support.distributor import DISTRIBUTOR
+from PyPoE.support.enums import NumericEnum
 
 __all__ = ["DISTRIBUTOR", "VERSION", "sequel"]
 

@@ -15,11 +15,11 @@ from PyPoE.cli.data_paths import parse_patch
 from PyPoE.export.context import DataContext
 from PyPoE.export.jobs import release_jobs
 from PyPoE.export.options import BuilderOptions
+from PyPoE.export.page_stream import PageDigest, encode_page, write_page_list
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.game.source.fetch import FetchGame, latest_build
 from PyPoE.support.settings import config
-from PyPoE.export.page_stream import PageDigest, encode_page, write_page_list
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import msgspec
-
 import pytest
 
 from PyPoE.export.options import BuilderOptions

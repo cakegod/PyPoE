@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from types import SimpleNamespace
 from collections.abc import Callable, Iterator, Mapping
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Protocol, cast
-from typing_extensions import override
 
 import pytest
+from typing_extensions import override
 
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.dat import DatRecord, RelationalReader

@@ -12,8 +12,8 @@ from PyPoE.export.options import BuilderOptions
 from PyPoE.export.result import ExporterResult
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.model import POE2, Record
-from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2 import gem_projection as projection
+from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems import checks
 from PyPoE.wiki.poe2.gems.checks import check_progression, check_stats, missing_fields
 from PyPoE.wiki.poe2.gems.comparison import projection_fields

@@ -14,10 +14,9 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 from typing_extensions import override
 
-from PyPoE.support.arguments import single_value
-from PyPoE.wiki import contract
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import cached_roots
+from PyPoE.support.arguments import single_value
 from PyPoE.support.settings import LANGUAGES, PREFERENCE_KEYS, SETTING_LABELS
 from PyPoE.tui.apptypes import app_node, app_of
 from PyPoE.tui.calls import cancel_workers, require_scheduled, stop_event
@@ -29,14 +28,13 @@ from PyPoE.tui.preview import literal
 from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.session import ICON_STYLES, Session, Source
+from PyPoE.wiki import contract
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from textual.app import ComposeResult
     from textual.binding import BindingType
-
-    from PyPoE.tui.session import Session
 
 
 PREFERENCES = (

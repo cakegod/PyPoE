@@ -32,11 +32,11 @@ if TYPE_CHECKING:
     from textual.widget import Widget
     from textual_image.widget import AutoImage, SixelImage, TGPImage
 
-    from PyPoE.wiki.contract import ReleasePreview
     from PyPoE.tui.apptypes import TuiApp
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.runner import Result
     from PyPoE.tui.session import Session
+    from PyPoE.wiki.contract import ReleasePreview
     from PyPoE.wiki.sites import Site
 
     from .helpers import ShellT
@@ -727,10 +727,10 @@ async def test_history_only_opens_reviews_from_the_selected_site(shell: ShellT) 
 async def test_publish_scope_and_titles_stay_visible_and_resize_disarms(
     shell: ShellT, site: Site
 ) -> None:
-    from PyPoE.wiki import contract
     from PyPoE.tui.publish import PublishBatch
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.session import ReaderLogin
+    from PyPoE.wiki import contract
 
     session = shell.session
     session.source = replace(session.source, game=site.game)
@@ -813,8 +813,8 @@ async def test_mark_only_visible_rows_restore_search_and_warning_positions(shell
 async def test_hidden_marks_must_be_revealed_before_batch_actions(
     shell: ShellT, route: str
 ) -> None:
-    from PyPoE.wiki import contract
     from PyPoE.tui.review import ReviewScreen
+    from PyPoE.wiki import contract
 
     session = shell.session
     session.offline = route == "save"
@@ -1521,10 +1521,10 @@ async def test_comparison_source_picker_preserves_other_choices_and_session_defa
 async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels_both(
     shell: ShellT,
 ) -> None:
-    from PyPoE.wiki import contract
     from PyPoE.tui.publish import PublishBatch
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.session import ReaderLogin
+    from PyPoE.wiki import contract
 
     session = shell.session
     session.offline = False
@@ -1780,10 +1780,10 @@ async def test_warning_priority(
 async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel(
     shell: ShellT,
 ) -> None:
-    from PyPoE.wiki import contract
     from PyPoE.tui.publish import PublishBatch, SharedIconPicker
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.session import ReaderLogin
+    from PyPoE.wiki import contract
 
     session = shell.session
     session.offline = False
@@ -1919,9 +1919,9 @@ async def test_native_image_leaves_a_clear_row_before_review_text(
 async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
     shell: ShellT, tmp_path: Path, live: bool
 ) -> None:
-    from PyPoE.wiki.contract import release_preview
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.runner import Result
+    from PyPoE.wiki.contract import release_preview
 
     shell.session.offline = not live
     copy = tmp_path / "pages.jsonl"
@@ -1986,9 +1986,9 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
 def test_recent_preview_expires_is_account_scoped_and_never_reuses_marked_rechecks(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.wiki.contract import release_preview
     from PyPoE.tui.comparison_cache import ComparisonCache
     from PyPoE.tui.session import ReaderLogin
+    from PyPoE.wiki.contract import release_preview
 
     cache = ComparisonCache()
     request = release_preview(

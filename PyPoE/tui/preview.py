@@ -10,9 +10,9 @@ from typing import NamedTuple, TypeGuard
 
 import msgspec
 
-from PyPoE.wiki.contract import LocalRequest
 from PyPoE.tui.readout import plain_text
 from PyPoE.tui.runner import LIMIT, Runner
+from PyPoE.wiki.contract import LocalRequest
 
 _MAX_NAME_LENGTH = 256
 

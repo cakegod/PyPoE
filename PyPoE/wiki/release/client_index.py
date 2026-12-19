@@ -13,15 +13,15 @@ import msgspec
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
-from PyPoE.wiki.inventory import Inventory, build_inventory
-from PyPoE.game.storage.common import ParserError
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import checked_manifest, pinned_index_sha256
 from PyPoE.game.storage.bundle import Index
+from PyPoE.game.storage.common import ParserError
 from PyPoE.support.file_version import file_version
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.images import Artwork
+from PyPoE.wiki.inventory import Inventory, build_inventory
 from PyPoE.wiki.poe2.article import comparison_fields, prepared_drafts
 from PyPoE.wiki.poe2.assets import item_art
 from PyPoE.wiki.poe2.publishing.article_review import require_editable_article

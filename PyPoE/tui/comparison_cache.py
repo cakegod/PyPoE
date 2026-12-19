@@ -14,8 +14,8 @@ from PyPoE.support.file_version import file_version
 from PyPoE.wiki.release import new_run_name, run_name
 
 if TYPE_CHECKING:
-    from PyPoE.wiki.contract import ReleasePreview
     from PyPoE.tui.session import ReaderLogin
+    from PyPoE.wiki.contract import ReleasePreview
     from PyPoE.wiki.release.review import Review
 
 InputSignature = tuple[tuple[int, int, int, int, int] | None, ...]

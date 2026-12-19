@@ -13,13 +13,13 @@ _ScreenType = TypeVar("_ScreenType")
 
 
 class _WorkerManager(Protocol):
-    def wait_for_complete(self) -> "Awaitable[None]": ...
+    def wait_for_complete(self) -> Awaitable[None]: ...
 
 
 class _TrueColor(Protocol):
     @property
     def hex(self) -> str: ...
-    def __iter__(self) -> "Iterator[int]": ...
+    def __iter__(self) -> Iterator[int]: ...
 
 
 class _Color(Protocol):
@@ -40,7 +40,7 @@ class _Segment(Protocol):
 class _Strip(Protocol):
     text: str
 
-    def __iter__(self) -> "Iterator[_Segment]": ...
+    def __iter__(self) -> Iterator[_Segment]: ...
     def crop(self, start: int, end: int | None = None) -> list[_Segment]: ...
 
 
@@ -52,9 +52,9 @@ class MockCall(Protocol):
     side_effect: object
     return_value: object
     call_count: int
-    call_args: "MockCall"
+    call_args: MockCall
 
-    def __getattr__(self, name: str) -> "MockCall": ...
+    def __getattr__(self, name: str) -> MockCall: ...
     def __call__(self, *args: object, **kwargs: object) -> object: ...
     def assert_not_called(self) -> None: ...
     def assert_called(self) -> None: ...
@@ -109,9 +109,9 @@ if TYPE_CHECKING:
     from textual.screen import Screen
     from textual.widgets.option_list import Option
 
-    from PyPoE.wiki.contract import ReleasePreview, ReleasePublication
     from PyPoE.tui.controls import Matches
     from PyPoE.tui.shell import Shell
+    from PyPoE.wiki.contract import ReleasePreview, ReleasePublication
 
     ShellT = Shell
 

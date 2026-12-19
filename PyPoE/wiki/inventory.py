@@ -13,8 +13,8 @@ from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.export.jobs import BatchJob, release_jobs
 from PyPoE.support import diagnostics
 from PyPoE.wiki.poe2.catalog import Catalog
-from PyPoE.wiki.poe2.gems.checks import finding_label
 from PyPoE.wiki.poe2.gem_projection import GemBuild, project_gems
+from PyPoE.wiki.poe2.gems.checks import finding_label
 
 if TYPE_CHECKING:
     from PyPoE.export.result import ExporterResult

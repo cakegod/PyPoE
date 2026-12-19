@@ -7,8 +7,8 @@ import pytest
 
 from PyPoE.export.context import DataContext
 from PyPoE.game.formats.identity import Language
-from PyPoE.wiki.images import Artwork, file_name
 from PyPoE.wiki.assets import article_art as resolve_art
+from PyPoE.wiki.images import Artwork, file_name
 from PyPoE.wiki.poe2 import assets
 
 from ._checks import expect_result

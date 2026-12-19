@@ -23,17 +23,17 @@ import pytest
 from PIL import Image
 from typing_extensions import override
 
-from PyPoE.wiki.contract import bulk_export, release_preview
 from PyPoE.cli.frontend import main_cli
 from PyPoE.export.catalog import SCOPES, Scope
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
-from PyPoE.wiki.inventory import Inventory
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki import workflow
 from PyPoE.wiki.api import Snapshot, WikiAPI, WikiRefusal
+from PyPoE.wiki.contract import bulk_export, release_preview
+from PyPoE.wiki.inventory import Inventory
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.release import Comparison
 from PyPoE.wiki.release.approval import Approval, approve

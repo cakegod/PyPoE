@@ -35,7 +35,6 @@ from typing import (
 )
 from urllib.parse import unquote
 
-
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping, Sequence
 

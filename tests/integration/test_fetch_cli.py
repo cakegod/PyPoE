@@ -16,15 +16,6 @@ from unittest.mock import Mock
 import pytest
 from typing_extensions import override
 
-from PyPoE.wiki.contract import (
-    build_verify,
-    bulk_export,
-    gem_export,
-    gem_find,
-    gem_inspect,
-    item_export,
-    item_find,
-)
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game import schemas
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
@@ -36,11 +27,20 @@ from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
 from PyPoE.game.source.manifest import cache_is_valid
 from PyPoE.game.storage import bundle
 from PyPoE.game.storage.bundle import Index, fnv1a_64
-from PyPoE.support.atomic import atomic_output
 from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.support.atomic import atomic_output
 from PyPoE.support.settings import default_path
 from PyPoE.tui.runner import run_cli
 from PyPoE.wiki import workflow
+from PyPoE.wiki.contract import (
+    build_verify,
+    bulk_export,
+    gem_export,
+    gem_find,
+    gem_inspect,
+    item_export,
+    item_find,
+)
 from tests.conftest import write_bytes, write_text
 
 from . import bundle as _bundle

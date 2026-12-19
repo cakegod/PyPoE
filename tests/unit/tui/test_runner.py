@@ -293,9 +293,9 @@ async def test_confirmed_publication_uses_displayed_bot_only(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
 
+    from PyPoE.tui.session import PublisherLogin, ReaderLogin
     from PyPoE.wiki.api import WikiAPI
     from PyPoE.wiki.contract import release_preview
-    from PyPoE.tui.session import PublisherLogin, ReaderLogin
 
     from . import approved_request, typed_mock
 
@@ -367,7 +367,7 @@ except ValueError as exc:
 else:
     raise AssertionError('repeated edit')
 """
-    from PyPoE.wiki.api import WikiAPI, WikiRefusal
+    from PyPoE.wiki.api import WikiRefusal
 
     api._reader = "Test"
     api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(

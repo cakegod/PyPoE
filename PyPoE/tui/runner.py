@@ -17,11 +17,11 @@ from typing import NamedTuple, Protocol, cast
 
 import msgspec
 
-from PyPoE.wiki.contract import ReleasePublication
 from PyPoE.support.progress import CHANNEL, Progress
 from PyPoE.tui.calls import gather_tasks, require_scheduled
 from PyPoE.tui.session import PublisherLogin, ReaderLogin
 from PyPoE.tui.wiki_channel import WikiChannel
+from PyPoE.wiki.contract import ReleasePublication
 
 _PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 

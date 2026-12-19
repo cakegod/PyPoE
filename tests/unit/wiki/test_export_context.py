@@ -7,7 +7,7 @@ from typing import Protocol, cast
 import pytest
 
 from PyPoE.export.catalog import MODULES, RESOURCES, SCOPES, Scope, comparisons
-from PyPoE.export.context import DataContext, active_data, use_data_context
+from PyPoE.export.context import DataContext, active_data, get_language, use_data_context
 from PyPoE.export.draft import ItemKey
 from PyPoE.export.jobs import release_jobs
 from PyPoE.export.options import BuilderOptions
@@ -16,7 +16,6 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.wiki.api import Snapshot, WikiAPI
 from PyPoE.wiki.model import POE1, Record
 from PyPoE.wiki.numeric import item_update
-from PyPoE.export.context import get_language
 from PyPoE.wiki.release import Comparison
 from PyPoE.wiki.release.verify import verify_articles
 

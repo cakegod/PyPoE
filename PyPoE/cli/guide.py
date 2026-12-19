@@ -13,12 +13,12 @@ from typing import Protocol, cast
 from PyPoE import DIR
 from PyPoE.cli.arguments import single_value, suggested_file
 from PyPoE.cli.commands.data import SearchArgs, name_search
-from PyPoE.wiki.contract import local_path
 from PyPoE.export.resources import DRAFT_EXAMPLES, NAMES
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
-from PyPoE.support.paths import DEFAULT_CACHE_POE2
 from PyPoE.game.source.discovery import resolve_data_root
+from PyPoE.support.paths import DEFAULT_CACHE_POE2
+from PyPoE.wiki.contract import local_path
 
 
 def _show(text: str) -> None:

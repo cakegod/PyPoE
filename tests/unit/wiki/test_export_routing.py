@@ -5,9 +5,9 @@ from __future__ import annotations
 import shlex
 import sys
 import warnings
+from enum import Enum
 from pathlib import Path
 from types import SimpleNamespace
-from enum import Enum
 from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
@@ -35,15 +35,12 @@ from PyPoE.wiki.selection import TableSelection
 
 if TYPE_CHECKING:
     import argparse
-    from collections.abc import Mapping, Sequence
-
-    from collections.abc import Callable
-
-    from PyPoE.cli.commands.export import ExportArgs
-    from PyPoE.wiki.selection import Row
+    from collections.abc import Callable, Mapping, Sequence
 
     from PyPoE.cli.arguments import CommandParser
+    from PyPoE.cli.commands.export import ExportArgs
     from PyPoE.game.source.fetch import FetchRequest
+    from PyPoE.wiki.selection import Row
 
 
 class _ModConstants(Protocol):

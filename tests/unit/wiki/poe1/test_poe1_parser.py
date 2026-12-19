@@ -14,8 +14,7 @@ from PyPoE.game.formats.translations import TranslationResult
 from PyPoE.game.schemas import load
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.poe1 import incursion, parser
-from PyPoE.wiki.poe1 import inter_wiki
+from PyPoE.wiki.poe1 import incursion, inter_wiki, parser
 from PyPoE.wiki.poe1.incursion import IncursionRoomParser
 from PyPoE.wiki.poe1.mods import ModParser
 from PyPoE.wiki.poe1.skills import SkillParser
@@ -26,9 +25,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from PyPoE.game.formats.dat import DatRecord, Table
-    from PyPoE.wiki.selection import Row
     from PyPoE.game.formats.translations import StatInput
     from PyPoE.game.schemas.fields import Specification
+    from PyPoE.wiki.selection import Row
 
 
 class _TestTables(Protocol):

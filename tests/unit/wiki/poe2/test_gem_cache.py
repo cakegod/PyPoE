@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.wiki.poe2.gems import cache as gem_cache
 from PyPoE.game.storage.bundle import Index
+from PyPoE.wiki.poe2.gems import cache as gem_cache
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes

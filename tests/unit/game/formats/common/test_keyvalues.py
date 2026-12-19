@@ -8,10 +8,10 @@ from typing import ClassVar
 
 import pytest
 
-from PyPoE.game.storage import keyvalues
-from PyPoE.game.storage.common import ParserError
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.formats.ot import OTFile
+from PyPoE.game.storage import keyvalues
+from PyPoE.game.storage.common import ParserError
 from PyPoE.game.storage.filesystem import FileSystem
 
 data_dir = Path(__file__).resolve().parents[1] / "fixtures"

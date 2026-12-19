@@ -177,10 +177,10 @@ def _compare(
     batch_size: int,
 ) -> None:
     from PyPoE.export.context import DataContext
-    from PyPoE.wiki.inventory import Inventory, build_inventory
     from PyPoE.game.formats.identity import Language
     from PyPoE.game.source.discovery import resolve_data_root
     from PyPoE.game.source.manifest import pinned_index_sha256
+    from PyPoE.wiki.inventory import Inventory, build_inventory
     from PyPoE.wiki.release.artwork import ReleaseArtwork
     from PyPoE.wiki.release.client_index import client_key, read_items, store_items
     from PyPoE.wiki.release.compare import compare_wiki

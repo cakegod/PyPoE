@@ -14,10 +14,10 @@ from typing import TypeGuard, final
 
 import msgspec
 
-from PyPoE.wiki.contract import ReleasePublication
 from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.session import PublisherLogin, ReaderLogin
 from PyPoE.wiki.api import WikiRefusal, read_stop
+from PyPoE.wiki.contract import ReleasePublication
 from PyPoE.wiki.job_api import CHANNEL, MAX_REQUEST
 from PyPoE.wiki.wikitext import content_digest
 

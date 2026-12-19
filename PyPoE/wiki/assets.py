@@ -13,7 +13,6 @@ from PyPoE.wiki.poe1.incursion import room_icon
 from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.publishing.article_review import require_editable_article
 
-
 POE2_GAME = 2
 
 

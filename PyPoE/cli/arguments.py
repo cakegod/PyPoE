@@ -28,8 +28,8 @@ from PyPoE.support.arguments import (
     ParserTarget,
     page_filename,
     register_argument,
-    suggested_file,
     single_value,
+    suggested_file,
 )
 from PyPoE.support.atomic import atomic_output, new_directory, require_new
 from PyPoE.support.diagnostics import console

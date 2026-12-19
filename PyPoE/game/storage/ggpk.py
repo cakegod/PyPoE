@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, ClassVar, NoReturn, cast, final
 
 from typing_extensions import override
 
+from PyPoE.game.storage import LocalSpan
 from PyPoE.game.storage.common import (
     FILE_SYSTEM_TYPES,
     AbstractFileSystemNode,
@@ -26,7 +27,6 @@ from PyPoE.game.storage.common import (
     WriteBuffer,
     read_buffer,
 )
-from PyPoE.game.storage import LocalSpan
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

@@ -1,3 +1,4 @@
+import ast
 import json
 import sqlite3
 from contextlib import closing
@@ -11,6 +12,8 @@ from pypoe.wiki.poe2.gems import cache as gem_cache
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
+
+_EXPECTED_BUNDLED_DEPENDENCY_COUNT = 69
 
 
 def test_cached_exports_are_scoped_and_disposable(tmp_path: Path) -> None:
@@ -143,6 +146,80 @@ def test_package_stamp_tracks_bundled_dependencies_only(tmp_path: Path) -> None:
     resource.symlink_to(tmp_path / "outside.json")
     with pytest.raises(OSError, match="linked"):
         expect_result(gem_cache.package_stamp(root))
+
+
+def _resolve_module(name: str, modules: dict[str, Path]) -> str | None:
+    parts = name.split(".")
+    if not parts or parts[0] != "pypoe" or len(parts) == 1:
+        return None
+    relative = parts[1:]
+    for size in range(len(relative), 0, -1):
+        prefix = "/".join(relative[:size])
+        for suffix in (".py", "/__init__.py"):
+            candidate = prefix + suffix
+            if candidate in modules:
+                return candidate
+    return None
+
+
+def _import_module(node: ast.ImportFrom, package: str) -> str:
+    if not node.level:
+        return node.module or ""
+    parts = package.split(".")
+    if node.level > 1:
+        parts = parts[: len(parts) - (node.level - 1)]
+    if node.module:
+        parts += node.module.split(".")
+    return ".".join(parts)
+
+
+def _imported_names(node: ast.AST, package: str) -> list[str]:
+    if isinstance(node, ast.Import):
+        return [alias.name for alias in node.names]
+    if not isinstance(node, ast.ImportFrom):
+        return []
+    module = _import_module(node, package)
+    if not module:
+        return []
+    return [module, *(module + "." + alias.name for alias in node.names)]
+
+
+def _imported_modules(root: Path, entries: tuple[str, ...]) -> set[str]:
+    modules = {str(path.relative_to(root)): path for path in root.rglob("*.py")}
+    seen: set[str] = set()
+    pending = list(entries)
+    while pending:
+        relative = pending.pop()
+        if relative in seen or relative not in modules:
+            continue
+        seen.add(relative)
+        parsed = ast.parse(modules[relative].read_text(encoding="utf-8"))
+        package = ("pypoe." + relative.removesuffix(".py").replace("/", ".")).rsplit(".", 1)[0]
+        for node in ast.walk(parsed):
+            for name in _imported_names(node, package):
+                target = _resolve_module(name, modules)
+                if target is not None:
+                    pending.append(target)
+    return seen
+
+
+def test_gem_dependency_manifests_cover_exporter_imports() -> None:
+    root = Path(gem_cache.__file__).resolve().parents[3]
+    imported = _imported_modules(
+        root,
+        (
+            "cli/commands/gem_audit.py",
+            "cli/commands/gem_package.py",
+            "cli/commands/gem_review.py",
+        ),
+    )
+    gem = gem_cache.gem_dependencies()
+    bundled = gem_cache.bundled_dependencies()
+    assert imported
+    assert imported <= set(gem)
+    assert set(bundled) < set(gem)
+    assert len(bundled) == _EXPECTED_BUNDLED_DEPENDENCY_COUNT
+    assert len(set(gem)) == len(gem)
 
 
 def test_offline_text_export_matches_printed_gem(

@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 
 @pytest.mark.parametrize(
-    ("topic", "namespace", "template", "identity", "old", "new", "manual"),
+    "case",
     [
         (
             "items",
@@ -72,8 +72,9 @@ if TYPE_CHECKING:
     ],
 )
 def test_owned_groups_reconcile_optional_rows_and_retain_manual_text(
-    topic: str, namespace: int, template: str, identity: str, old: str, new: str, manual: str
+    case: tuple[str, int, str, str, str, str, str],
 ) -> None:
+    topic, namespace, template, identity, old, new, manual = case
     prefix = "Lead\n{{" + template + "|" + identity + "|"
     suffix = "|" + manual + "|release_version=Early|custom2={{Link|a|b}}}}\n{{Todo|review}}\n"
     base = Snapshot("Page", 5, 6, prefix + old + suffix, "now", namespace)
@@ -619,6 +620,17 @@ def test_reviewed_metadata_migrations_require_identity_name_and_title_agreement(
     wrong_title = replace(blank_page, title="Other")
     with pytest.raises(ValueError, match="identity"):
         expect_result(merge(blank_source, wrong_title))
+
+
+def test_reviewed_metadata_migrations_reject_unknown_art_and_wrong_logbook() -> None:
+    new_metadata = "Metadata/Items/Pinnacle/BurningMonolithKey1"
+    title = "Ancient Crisis Fragment"
+    source = Draft(
+        "items",
+        title,
+        f"{{{{Item|metadata_id={new_metadata}|class_id=PinnacleKeyStackable|name={title}}}}}",
+        ItemKey(new_metadata),
+    )
     unknown_art = Snapshot(
         title,
         1,

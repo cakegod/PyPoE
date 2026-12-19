@@ -47,9 +47,104 @@ def _rows(value: object) -> list[object]:
     return []
 
 
+def _item_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Artwork]:
+    if context.game == 1:
+        from pypoe.wiki.poe1.assets import item_art
+
+        yield from item_art(context, fields)
+    else:
+        from pypoe.wiki.poe2.assets import item_art as poe2_items
+
+        yield from poe2_items(context, fields)
+
+
+def _skill_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Artwork]:
+    from pypoe.wiki.poe1.assets import skill_art
+
+    effect = by_id(context.rr, "GrantedEffects", _identity(fields, "skill_id", "GrantedEffects"))
+    yield from skill_art(effect, fields, _text(fields.get("skill_id")))
+
+
+def _incursion_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Artwork]:
+    room = by_id(context.rr, "IncursionRooms", _identity(fields, "id", "IncursionRooms"))
+    path = _text(_field(room, "UIIcon"))
+    if not path:
+        return
+    stem = _text(room_icon(path))
+    if _text(fields.get("icon") or stem) != stem:
+        raise ValueError("Incursion room icon differs from the client")
+    source = context.ui_images[path].source
+    yield Artwork(stem + " incursion room icon.png", source, "incursion_icon", path)
+
+
+def _mastery_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Artwork]:
+    group = by_id(
+        context.rr,
+        "PassiveSkillMasteryGroups",
+        _identity(fields, "id", "PassiveSkillMasteryGroups"),
+    )
+    path = _text(_field(_field(group, "Art"), "InactiveIcon"))
+    if not path:
+        return
+    stem = posixpath.basename(path).removesuffix(".dds")
+    if _text(fields.get("icon") or stem) != stem:
+        raise ValueError("Mastery icon differs from the client")
+    yield Artwork(stem + " mastery icon.png", path, "mastery_icon")
+
+
+def _high_passive_path(context: DataContext, path: str) -> str:
+    index = context.file_system.index
+    if context.game != POE2_GAME or index is None:
+        return path
+    directory, filename = posixpath.split(path)
+    high = posixpath.join(directory, "4k", filename)
+    try:
+        _ = index.get_file_record(high)
+    except FileNotFoundError:
+        return path
+    return high
+
+
+def _passive_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Artwork]:
+    table = "AlternatePassiveSkills" if fields.get("alternate_tree") else "PassiveSkills"
+    row = by_id(context.rr, table, _identity(fields, "id", table))
+    path = _text(_field(row, "Icon_DDSFile"))
+    if not path:
+        return
+    stem = passive_icon(path)
+    if _text(fields.get("icon") or stem) != stem:
+        raise ValueError("Passive icon differs from the client")
+    yield Artwork(
+        stem + " passive skill icon.png",
+        _high_passive_path(context, path),
+        "passive_icon",
+    )
+
+
+def _area_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Artwork]:
+    row = by_id(context.rr, "WorldAreas", _identity(fields, "id", "WorldAreas"))
+    loading = _rows(_field(row, "LoadingScreens"))
+    path = _text(loading[0]) if loading else ""
+    if not path:
+        return
+    stem = posixpath.basename(path).removesuffix(".dds")
+    if _text(fields.get("loading_screen") or stem) != stem:
+        raise ValueError("Area loading screen differs from the client")
+    yield Artwork(stem + " loading screen.png", path, "loading_screen")
+
+
+_HANDLERS = {
+    "Item": _item_art,
+    "Skill": _skill_art,
+    "Incursion room": _incursion_art,
+    "Mastery": _mastery_art,
+    "Passive skill": _passive_art,
+    "Area": _area_art,
+}
+
+
 def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
     require_editable_article(text)
-    rr, index = context.rr, context.file_system.index
     templates = ("Item", "Passive skill", "Area")
     if context.game == 1:
         templates += ("Skill", "Mastery", "Incursion room")
@@ -58,69 +153,5 @@ def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
             fields = comparison_fields(text, template)
         except ValueError:
             continue
-        if template == "Item":
-            if context.game == 1:
-                from pypoe.wiki.poe1.assets import item_art
-
-                yield from item_art(context, fields)
-            else:
-                from pypoe.wiki.poe2.assets import item_art as poe2_items
-
-                yield from poe2_items(context, fields)
-        elif template == "Skill":
-            from pypoe.wiki.poe1.assets import skill_art
-
-            effect = by_id(rr, "GrantedEffects", _identity(fields, "skill_id", "GrantedEffects"))
-            yield from skill_art(effect, fields, _text(fields.get("skill_id")))
-        elif template == "Incursion room":
-            room = by_id(rr, "IncursionRooms", _identity(fields, "id", "IncursionRooms"))
-            path = _text(_field(room, "UIIcon"))
-            if path:
-                stem = _text(room_icon(path))
-                if _text(fields.get("icon") or stem) != stem:
-                    raise ValueError("Incursion room icon differs from the client")
-                source = context.ui_images[path].source
-                yield Artwork(stem + " incursion room icon.png", source, "incursion_icon", path)
-        elif template == "Mastery":
-            group = by_id(
-                rr,
-                "PassiveSkillMasteryGroups",
-                _identity(fields, "id", "PassiveSkillMasteryGroups"),
-            )
-            art = _field(group, "Art")
-            path = _text(_field(art, "InactiveIcon"))
-            if path:
-                stem = posixpath.basename(path).removesuffix(".dds")
-                if _text(fields.get("icon") or stem) != stem:
-                    raise ValueError("Mastery icon differs from the client")
-                yield Artwork(stem + " mastery icon.png", path, "mastery_icon")
-        elif template == "Passive skill":
-            table = "AlternatePassiveSkills" if fields.get("alternate_tree") else "PassiveSkills"
-            row = by_id(rr, table, _identity(fields, "id", table))
-            path = _text(_field(row, "Icon_DDSFile"))
-            if path:
-                stem = passive_icon(path)
-                if _text(fields.get("icon") or stem) != stem:
-                    raise ValueError("Passive icon differs from the client")
-                if context.game == POE2_GAME and index is not None:
-                    directory, filename = posixpath.split(path)
-                    high = posixpath.join(directory, "4k", filename)
-                    try:
-                        high_record = index.get_file_record(high)
-                        del high_record
-                    except FileNotFoundError:
-                        pass
-                    else:
-                        path = high
-                yield Artwork(stem + " passive skill icon.png", path, "passive_icon")
-        else:
-            row = by_id(rr, "WorldAreas", _identity(fields, "id", "WorldAreas"))
-            loading = _rows(_field(row, "LoadingScreens"))
-            if loading:
-                path = _text(loading[0])
-                if path:
-                    stem = posixpath.basename(path).removesuffix(".dds")
-                    if _text(fields.get("loading_screen") or stem) != stem:
-                        raise ValueError("Area loading screen differs from the client")
-                    yield Artwork(stem + " loading screen.png", path, "loading_screen")
+        yield from _HANDLERS[template](context, fields)
         return

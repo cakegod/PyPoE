@@ -249,7 +249,7 @@ def test_support_item_level_is_reviewable_and_updated() -> None:
 
 
 @pytest.mark.parametrize(
-    ("name", "cls", "effect", "field", "old", "new"),
+    "case",
     [
         ("Lightning Arrow", "Active", "LightningArrowPlayer", "projectile_speed", "47", "54"),
         (
@@ -271,8 +271,9 @@ def test_support_item_level_is_reviewable_and_updated() -> None:
     ],
 )
 def test_update_client_gem_properties_without_guessing_unmapped_values(
-    name: str, cls: str, effect: str, field: str, old: str, new: str
+    case: tuple[str, str, str, str, str, str],
 ) -> None:
+    name, cls, effect, field, old, new = case
     gem = f"{{{{Item|gem_format=1|metadata_id=Metadata/Gem|class_id={cls} Skill Gem|skill_id={effect}|gem_effect_id=Fixture|name={name}"
     before = gem + f"|{field}={old}|skill_icon=Custom" + "}}\nHistory."
     generated = gem + f"|{field}={new}" + "}}"

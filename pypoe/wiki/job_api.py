@@ -112,11 +112,7 @@ class JobAPI(WikiAPI):
         if len(packet) > MAX_REQUEST:
             raise ValueError("Wiki request exceeds the session channel limit.")
         try:
-            written = self._stream.write(packet)
-            if written != len(packet):
-                raise ValueError("Wiki session disconnected. Check the report before retrying.")
-            self._stream.flush()
-            raw_reply: object = msgspec.json.decode(self._stream.readline(), type=object)
+            raw_reply = self._exchange(packet)
         except (OSError, ValueError, msgspec.DecodeError):
             raise ValueError(
                 "Wiki session disconnected. Check the report before retrying."
@@ -131,3 +127,10 @@ class JobAPI(WikiAPI):
             error = reply.get("error")
             raise ValueError(error if isinstance(error, str) else "Wiki session error")
         return _object_dict(reply.get("result"))
+
+    def _exchange(self, packet: bytes) -> object:
+        written = self._stream.write(packet)
+        if written != len(packet):
+            raise ValueError("Wiki session disconnected. Check the report before retrying.")
+        self._stream.flush()
+        return msgspec.json.decode(self._stream.readline(), type=object)

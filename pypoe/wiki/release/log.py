@@ -9,7 +9,7 @@ from contextlib import ExitStack, closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TextIO
+from typing import TextIO, TypedDict, Unpack
 
 import msgspec
 
@@ -71,6 +71,14 @@ def _append(stream: TextIO, row: Mapping[str, object]) -> None:
         raise OSError("Incomplete journal write")
 
 
+class _LogOptions(TypedDict, total=False):
+    publish: bool
+    run_id: str | None
+    site: Site
+    approval: str
+    verify: bool
+
+
 class ReleaseLog(ExitStack):
     """Plans never contain credentials. Store old revisions before sending edits."""
 
@@ -92,17 +100,12 @@ class ReleaseLog(ExitStack):
     history: Path
     journal: TextIO | None
 
-    def __init__(
-        self,
-        root: Path,
-        build: str,
-        *,
-        publish: bool,
-        run_id: str | None = None,
-        site: Site = POE2,
-        approval: str = "",
-        verify: bool = False,
-    ) -> None:
+    def __init__(self, root: Path, build: str, **options: Unpack[_LogOptions]) -> None:
+        publish = options.get("publish", False)
+        run_id = options.get("run_id")
+        site = options.get("site", POE2)
+        approval = options.get("approval", "")
+        verify = options.get("verify", False)
         super().__init__()
         self.site = site
         self.build = build
@@ -175,9 +178,7 @@ class ReleaseLog(ExitStack):
                 self.causes[cause] += 1
             _append(self.todos, row)
 
-    def propose(self, change: Change) -> bool:
-        base = change.base
-        previous = self.last.get(change.title) if change.topic != "artwork" else None
+    def _note_tooltip(self, change: Change, base: Snapshot) -> None:
         if change.tooltip_diff:
             self.note(
                 change.topic,
@@ -188,54 +189,67 @@ class ReleaseLog(ExitStack):
                 game_id=change.source.identity[1] if change.source else "",
                 diff=change.tooltip_diff,
             )
-        if not change.edits_text and (held := self.script_error_holds.get(base.page_id)):
-            self.note(
-                change.topic,
-                "error",
-                base.title,
-                f"Saved revision {held['saved']} was listed under Pages with script errors. "
-                + _SCRIPT_ERROR_ADVICE,
-                revision=base.revision,
-            )
+
+    def _reject_script_error(self, change: Change, base: Snapshot) -> bool:
+        if change.edits_text:
             return False
-        if change.source and not change.edits_text and not change.uploads:
-            if change.artwork_notes:
-                self.note(
-                    change.topic,
-                    "artwork_needed",
-                    change.title,
-                    "\n".join(change.artwork_notes),
-                    revision=base.revision,
-                )
-                return False
-            if change.tooltip_diff:
-                return False
-            self.baseline.confirm(change.source, base)
+        held = self.script_error_holds.get(base.page_id)
+        if held is None:
+            return False
+        self.note(
+            change.topic,
+            "error",
+            base.title,
+            f"Saved revision {held['saved']} was listed under Pages with script errors. "
+            + _SCRIPT_ERROR_ADVICE,
+            revision=base.revision,
+        )
+        return True
+
+    def _confirm_current(self, change: Change, base: Snapshot) -> None:
+        if change.source is None:
+            return
+        if change.artwork_notes:
             self.note(
                 change.topic,
-                "current",
+                "artwork_needed",
                 change.title,
+                "\n".join(change.artwork_notes),
                 revision=base.revision,
-                game_id=change.source.identity[1],
-                **({"class_id": change.source.item_class} if change.source.item_class else {}),
             )
-            return False
-        if change.source and change.source.identity in self.baseline.records:
-            if conflicts := self.baseline.conflict(change.source, base, change.text):
-                confirmed = self.baseline.records[change.source.identity]
+            return
+        if change.tooltip_diff:
+            return
+        self.baseline.confirm(change.source, base)
+        self.note(
+            change.topic,
+            "current",
+            change.title,
+            revision=base.revision,
+            game_id=change.source.identity[1],
+            **({"class_id": change.source.item_class} if change.source.item_class else {}),
+        )
+
+    def _has_conflict(
+        self, change: Change, base: Snapshot, previous: dict[str, object] | None
+    ) -> bool:
+        source = change.source
+        if source and source.identity in self.baseline.records:
+            if conflicts := self.baseline.conflict(source, base, change.text):
+                confirmed = self.baseline.records[source.identity]
                 self.note(
                     change.topic,
                     "conflict",
                     base.title,
                     f"Edited since {confirmed.build}: {', '.join(list(conflicts)[:8])}",
                     revision=base.revision,
-                    game_id=change.source.identity[1],
+                    game_id=source.identity[1],
                     confirmed_revision=confirmed.revision,
                     confirmed_build=confirmed.build,
                     conflicts=conflicts,
                     diff=article_diff(base.text, change.text),
                 )
-                return False
+                return True
             if previous and previous.get("saved"):
                 previous = None
         if (
@@ -252,6 +266,19 @@ class ReleaseLog(ExitStack):
                 previous_revision=previous.get("saved") or previous["revision"],
                 diff=article_diff(base.text, change.text),
             )
+            return True
+        return False
+
+    def propose(self, change: Change) -> bool:
+        base = change.base
+        previous = self.last.get(change.title) if change.topic != "artwork" else None
+        self._note_tooltip(change, base)
+        if self._reject_script_error(change, base):
+            return False
+        if change.source and not change.edits_text and not change.uploads:
+            self._confirm_current(change, base)
+            return False
+        if self._has_conflict(change, base, previous):
             return False
         source = change.source
         plan = PlanRow(

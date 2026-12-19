@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from hashlib import sha256
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypedDict, Unpack
 
 from pypoe.export.catalog import LUA_TOPICS
 from pypoe.support.progress import report_progress
@@ -28,7 +28,8 @@ if TYPE_CHECKING:
 
     from pypoe.export.draft import Draft
     from pypoe.wiki.api import Snapshot, WikiAPI
-    from pypoe.wiki.release.selection import Selection
+    from pypoe.wiki.release.selection import ReviewedEdit, Selection
+    from pypoe.wiki.release.state import Confirmed
 
 _POE2_GAME = 2
 _MODULE_NAMESPACE = 828
@@ -183,6 +184,205 @@ def _review_inputs(match: Match) -> dict[str, object]:
     return inputs
 
 
+@dataclass(frozen=True, slots=True)
+class _CompareRequest:
+    selection: Selection | None
+    fields: tuple[str, ...]
+    expected: ReviewedEdit | None
+    create: bool
+
+
+def _reject_match(match: Match, log: ReleaseLog) -> bool:
+    source, page = match.projection, match.page
+    if match.reason or source.hold or page is None or source.game != log.site.game:
+        log.note(
+            source.topic,
+            "review",
+            page.title if page else source.title,
+            match.reason
+            or source.hold
+            or "Unknown wiki target, invalid redirect or incomplete snapshot",
+            **_review_inputs(match),
+        )
+        return True
+    return False
+
+
+def _module_selection_allows(change: Change, request: _CompareRequest, log: ReleaseLog) -> bool:
+    expected, source = request.expected, change.source
+    if expected is None or source is None:
+        return False
+    if (log.publish or expected.identity) and expected.identity != source.identity[1]:
+        return False
+    if expected.uploads and not source.files:
+        return False
+    return expected.matches(change.base, change.text)
+
+
+def _compare_module(
+    match: Match, page: Snapshot, log: ReleaseLog, request: _CompareRequest, title: str
+) -> Change | None:
+    source = match.projection
+    change = _module(page, source, log, create=request.create)
+    if request.selection is not None and change is not None:
+        if not _module_selection_allows(change, request, log):
+            return None
+        del request.selection.pending[title]
+        if log.publish and request.expected is not None:
+            change = replace(change, uploads=request.expected.uploads)
+    return change
+
+
+def _needs_text_check(match: Match) -> bool:
+    source = match.projection
+    return (
+        source.game == _POE2_GAME
+        and source.topic == "items"
+        and any(key in source.text for key in TOOLTIPS)
+    )
+
+
+def _retirement_eligible(request: _CompareRequest, log: ReleaseLog, source: Draft) -> bool:
+    return (
+        request.selection is None
+        and not request.fields
+        and not log.publish
+        and source.game == _POE2_GAME
+        and source.topic == "items"
+    )
+
+
+def _review_merge_error(
+    match: Match, page: Snapshot, log: ReleaseLog, request: _CompareRequest, exc: ValueError
+) -> None:
+    source = match.projection
+    if isinstance(exc, UnavailableItem) and _retirement_eligible(request, log, source):
+        try:
+            history = check_retired_item(source, page, log.build)
+        except (ValueError, RecursionError):
+            history = None
+        if history:
+            log.note(
+                source.topic,
+                "historical",
+                page.title,
+                history.reason,
+                revision=page.revision,
+                game_id=source.identity[1],
+                checked_fields=history.fields,
+            )
+            return
+    log.note(
+        source.topic,
+        "review",
+        page.title,
+        str(exc),
+        **_review_inputs(match),
+    )
+
+
+def _merge_or_review(
+    match: Match, page: Snapshot, log: ReleaseLog, request: _CompareRequest
+) -> tuple[str, TooltipReview | None] | None:
+    source = match.projection
+    check_text = _needs_text_check(match)
+    try:
+        tooltips = TooltipReview(log.baseline.item_text(source)) if check_text else None
+        proposed = merge(source, page, tooltips=tooltips, fields=request.fields)
+        expected = request.expected
+        if expected and (
+            icon := expected.reuse_icon.name if expected.reuse_icon else expected.shared_icon
+        ):
+            proposed = link_icon(proposed, icon)
+    except ValueError as exc:
+        _review_merge_error(match, page, log, request, exc)
+        return None
+    return proposed, tooltips
+
+
+def _article_checkpoint(
+    match: Match, page: Snapshot, request: _CompareRequest, previous: Confirmed | None
+) -> Change | None:
+    source = match.projection
+    if (
+        not request.fields
+        and not _needs_text_check(match)
+        and request.expected is None
+        and previous is not None
+        and previous.current(source, page)
+    ):
+        # A text checkpoint cannot vouch for the existence of files on the wiki.
+        return Change(source.topic, page, page.text, source)
+    return None
+
+
+def _previous_conflict(
+    previous: Confirmed | None, source: Draft, page: Snapshot, log: ReleaseLog
+) -> bool:
+    if previous is None or previous.page_id == page.page_id:
+        return False
+    log.note(
+        source.topic,
+        "conflict",
+        page.title,
+        f"Previously matched {previous.title} (page {previous.page_id}). Confirm the new target.",
+        game_id=source.identity[1],
+        confirmed_revision=previous.revision,
+        page_id=page.page_id,
+        revision=page.revision,
+    )
+    return True
+
+
+def _selection_matches(
+    request: _CompareRequest, source: Draft, page: Snapshot, proposed: str, log: ReleaseLog
+) -> bool:
+    expected = request.expected
+    if expected is None:
+        return False
+    if (log.publish or expected.identity) and expected.identity != source.identity[1]:
+        return False
+    return expected.matches(page, proposed)
+
+
+def _compare_article(
+    match: Match, page: Snapshot, log: ReleaseLog, request: _CompareRequest, title: str
+) -> Change | None:
+    source = match.projection
+    previous = log.baseline.records.get(source.identity)
+    checkpoint = _article_checkpoint(match, page, request, previous)
+    if checkpoint is not None:
+        return checkpoint
+    if _previous_conflict(previous, source, page, log):
+        return None
+    if page.missing and not request.create:
+        log.note(source.topic, "missing", page.title, "No article. Allow creation with --create.")
+        return None
+    merged = _merge_or_review(match, page, log, request)
+    if merged is None:
+        return None
+    proposed, tooltips = merged
+    if request.selection is not None:
+        if not _selection_matches(request, source, page, proposed, log):
+            return None
+        del request.selection.pending[title]
+    expected = request.expected
+    return Change(
+        source.topic,
+        page,
+        proposed,
+        source,
+        expected.uploads if expected and log.publish else (),
+        shared_icon=expected.shared_icon if expected else "",
+        reuse_icon=expected.reuse_icon if expected else None,
+        tooltip_diff=(
+            "\n".join(tooltips.differences.values())
+            if tooltips and request.selection is None
+            else ""
+        ),
+    )
+
+
 def _compare(
     match: Match,
     log: ReleaseLog,
@@ -199,126 +399,17 @@ def _compare(
         expected = selection.pending.get(title)
         if expected is None or expected.topic != topic:
             return None
-    if match.reason or source.hold or page is None or source.game != log.site.game:
-        log.note(
-            topic,
-            "review",
-            page.title if page else source.title,
-            match.reason
-            or source.hold
-            or "Unknown wiki target, invalid redirect or incomplete snapshot",
-            **_review_inputs(match),
-        )
+    if _reject_match(match, log):
+        return None
+    if page is None:
         return None
     if topic == "uniques":
         _reference(page, source, log)
         return None
+    request = _CompareRequest(selection, fields, expected, create)
     if topic in LUA_TOPICS:
-        change = _module(page, source, log, create=create)
-        if selection and change:
-            if not expected:
-                return None
-            if (
-                ((log.publish or expected.identity) and expected.identity != source.identity[1])
-                or bool(expected.uploads and not source.files)
-                or not expected.matches(change.base, change.text)
-            ):
-                return None
-            del selection.pending[title]
-            if log.publish:
-                change = replace(change, uploads=expected.uploads)
-        return change
-    previous = log.baseline.records.get(source.identity)
-    # Previously confirmed articles can still contain editor text that needs
-    # a comparison, even if an unrelated field was saved on this revision.
-    check_text = (
-        source.game == _POE2_GAME
-        and topic == "items"
-        and any(key in source.text for key in TOOLTIPS)
-    )
-    if (
-        not fields
-        and not check_text
-        and expected is None
-        and previous
-        and previous.current(source, page)
-    ):
-        # A text checkpoint cannot vouch for the existence of files on the wiki.
-        return Change(topic, page, page.text, source)
-    if previous and previous.page_id != page.page_id:
-        log.note(
-            topic,
-            "conflict",
-            page.title,
-            f"Previously matched {previous.title} (page {previous.page_id}). Confirm the new target.",
-            game_id=source.identity[1],
-            confirmed_revision=previous.revision,
-            page_id=page.page_id,
-            revision=page.revision,
-        )
-        return None
-    if page.missing and not create:
-        log.note(topic, "missing", page.title, "No article. Allow creation with --create.")
-        return None
-    try:
-        tooltips = TooltipReview(log.baseline.item_text(source)) if check_text else None
-        proposed = merge(source, page, tooltips=tooltips, fields=fields)
-        if expected and (
-            icon := expected.reuse_icon.name if expected.reuse_icon else expected.shared_icon
-        ):
-            proposed = link_icon(proposed, icon)
-    except ValueError as exc:
-        unavailable = (
-            not selection
-            and not fields
-            and not log.publish
-            and source.game == _POE2_GAME
-            and topic == "items"
-        )
-        if isinstance(exc, UnavailableItem) and unavailable:
-            try:
-                history = check_retired_item(source, page, log.build)
-            except (ValueError, RecursionError):
-                history = None
-            if history:
-                log.note(
-                    topic,
-                    "historical",
-                    page.title,
-                    history.reason,
-                    revision=page.revision,
-                    game_id=source.identity[1],
-                    checked_fields=history.fields,
-                )
-                return None
-        log.note(
-            topic,
-            "review",
-            page.title,
-            str(exc),
-            **_review_inputs(match),
-        )
-        return None
-    if selection is not None:
-        if (
-            expected is None
-            or ((log.publish or expected.identity) and expected.identity != source.identity[1])
-            or not expected.matches(page, proposed)
-        ):
-            return None
-        del selection.pending[title]
-    return Change(
-        topic,
-        page,
-        proposed,
-        source,
-        expected.uploads if expected and log.publish else (),
-        shared_icon=expected.shared_icon if expected else "",
-        reuse_icon=expected.reuse_icon if expected else None,
-        tooltip_diff=(
-            "\n".join(tooltips.differences.values()) if tooltips and selection is None else ""
-        ),
-    )
+        return _compare_module(match, page, log, request, title)
+    return _compare_article(match, page, log, request, title)
 
 
 def _check_dependencies(
@@ -350,136 +441,183 @@ def _check_dependencies(
     return ready
 
 
-def compare_wiki(
-    api: WikiAPI,
-    log: ReleaseLog,
-    sources: Iterable[Draft],
-    topics: set[str],
-    *,
-    create: bool,
-    create_only: bool = False,
-    titles_filter: tuple[str, ...] = (),
-    fields: tuple[str, ...] = (),
-    selection: Selection | None = None,
-    item_pages: Iterable[Snapshot] | None = None,
-    live_api: WikiAPI | None = None,
-    check_artwork: Callable[[list[Change]], Iterable[Change]] | None = None,
-) -> dict[str, list[Change]]:
-    if api.site != log.site or (live_api and live_api.site != log.site):
-        raise ValueError("The wiki source belongs to a different site.")
-    if selection:
-        if selection.site != log.site:
-            raise ValueError("The reviewed pages belong to a different wiki.")
-        selection = selection.subset({t for t, e in selection.pending.items() if e.topic != "data"})
-    if live_api is not None:
-        log.recheck_script_errors(live_api, set(selection.pending) if selection else None)
-    wanted = {log.site.normalize(t)[0] for t in titles_filter}
-    ready: list[Draft] = []
-    for source in sources:
-        if any(
-            not title.strip() or re.search(r"[\n\r#|\[\]{}<>]|\b(?:DNT|UNUSED)\b", title)
-            for title in (source.title, *source.alternatives)
+class _CompareRequired(TypedDict):
+    create: bool
+
+
+class _CompareOptions(_CompareRequired, total=False):
+    create_only: bool
+    titles_filter: tuple[str, ...]
+    fields: tuple[str, ...]
+    selection: Selection | None
+    item_pages: Iterable[Snapshot] | None
+    live_api: WikiAPI | None
+    check_artwork: Callable[[list[Change]], Iterable[Change]] | None
+
+
+@dataclass(slots=True)
+class _ScanResult:
+    candidates: list[Change] = field(default_factory=list)
+    matched: set[int] = field(default_factory=set)
+    reviewed_titles: set[str] = field(default_factory=set)
+    unmatched: int = 0
+    proposed: int = 0
+
+
+@dataclass(slots=True)
+class _ScanInput:
+    batch: list[Draft]
+    pages: dict[str, Snapshot | None]
+    ready: list[Draft]
+    direct: dict[str, Snapshot | None]
+    wanted: set[str]
+
+
+@dataclass(slots=True)
+class _CompareRun:
+    api: WikiAPI
+    log: ReleaseLog
+    sources: Iterable[Draft]
+    topics: set[str]
+    create: bool
+    create_only: bool = False
+    titles_filter: tuple[str, ...] = ()
+    fields: tuple[str, ...] = ()
+    selection: Selection | None = None
+    item_pages: Iterable[Snapshot] | None = None
+    live_api: WikiAPI | None = None
+    check_artwork: Callable[[list[Change]], Iterable[Change]] | None = None
+
+    def _prepare(self) -> None:
+        if self.api.site != self.log.site or (
+            self.live_api is not None and self.live_api.site != self.log.site
         ):
-            if selection is not None:
-                continue
-            log.note(
-                source.topic,
-                "review",
-                source.title,
-                source.hold or "Invalid or internal game title",
+            raise ValueError("The wiki source belongs to a different site.")
+        if self.selection is not None:
+            if self.selection.site != self.log.site:
+                raise ValueError("The reviewed pages belong to a different wiki.")
+            self.selection = self.selection.subset(
+                {title for title, edit in self.selection.pending.items() if edit.topic != "data"}
             )
-        else:
-            ready.append(source)
-    # Partial selections cannot establish removals outside the requested records.
-    partial = create_only or selection or wanted or log.metadata.get("scope")
-    complete: set[str] = set() if partial else topics.copy()
-    if log.metadata.get("modules"):
-        complete.discard("modules")
-    if log.site.game == 1:
-        complete.difference_update({"maps", "atlas-nodes"})
-    delta, absent = log.baseline.compare(ready, complete)
-    log.metadata["client_delta"] = delta
-    unavailable = {topic for topic, counts in delta.items() if set(counts) == {"not_compared"}}
-    if selection is None:
-        for topic in sorted(unavailable):
-            count = delta[topic]["not_compared"]
-            log.note(
-                topic,
-                "review",
-                topic,
-                f"No usable client data: {count:,} previous records not compared",
+        if self.live_api is not None:
+            self.log.recheck_script_errors(
+                self.live_api, set(self.selection.pending) if self.selection else None
             )
-    for topic, record in absent:
-        if selection is None and not log.counts[topic]["error"]:
-            log.note(
-                topic,
-                "unmatched",
-                record.title,
-                f"Last confirmed in {record.build}. Check removal or a changed game ID.",
-                revision=record.revision,
+
+    def _ready_sources(self) -> list[Draft]:
+        ready: list[Draft] = []
+        for source in self.sources:
+            invalid = any(
+                not title.strip() or re.search(r"[\n\r#|\[\]{}<>]|\b(?:DNT|UNUSED)\b", title)
+                for title in (source.title, *source.alternatives)
             )
-    batch: list[Draft] = []
-    for source in ready:
-        if source.local_only:
-            if selection is None:
-                log.note(
+            if not invalid:
+                ready.append(source)
+            elif self.selection is None:
+                self.log.note(
                     source.topic,
-                    "review" if source.hold else "internal",
+                    "review",
                     source.title,
-                    source.hold or source.local_only,
-                    game_id=source.identity[1],
+                    source.hold or "Invalid or internal game title",
                 )
-        elif selection is None or selection.includes(source.topic, source.title):
-            batch.append(source)
-    total = len(batch)
-    report_progress(
-        "Checking marked pages" if selection else "Discovering wiki pages", 0, total, "records"
-    )
-    pages: dict[str, Snapshot | None] = {}
-    if item_pages is not None:
-        pages.update((page.title, page) for page in item_pages)
-    titles: dict[str, None] = (
-        dict.fromkeys(_discover(api, topics)) if item_pages is None and not selection else {}
-    )
-    if selection:
-        # Use the actual reviewed wiki title for ID matches, including renamed
-        # and shared-name items. Other topics must still resolve their aliases.
-        titles.update(
-            dict.fromkeys(
-                title for title, row in selection.pending.items() if row.topic in {"items", "gems"}
+        return ready
+
+    def _baseline_notes(self, ready: list[Draft], wanted: set[str]) -> set[str]:
+        partial = self.create_only or self.selection or wanted or self.log.metadata.get("scope")
+        complete: set[str] = set() if partial else self.topics.copy()
+        if self.log.metadata.get("modules"):
+            complete.discard("modules")
+        if self.log.site.game == 1:
+            complete.difference_update({"maps", "atlas-nodes"})
+        delta, absent = self.log.baseline.compare(ready, complete)
+        self.log.metadata["client_delta"] = delta
+        unavailable = {topic for topic, counts in delta.items() if set(counts) == {"not_compared"}}
+        if self.selection is None:
+            for topic in sorted(unavailable):
+                count = delta[topic]["not_compared"]
+                self.log.note(
+                    topic,
+                    "review",
+                    topic,
+                    f"No usable client data: {count:,} previous records not compared",
+                )
+        for topic, record in absent:
+            if self.selection is None and not self.log.counts[topic]["error"]:
+                self.log.note(
+                    topic,
+                    "unmatched",
+                    record.title,
+                    f"Last confirmed in {record.build}. Check removal or a changed game ID.",
+                    revision=record.revision,
+                )
+        return unavailable
+
+    def _batch_sources(self, ready: list[Draft]) -> list[Draft]:
+        batch: list[Draft] = []
+        for source in ready:
+            if source.local_only:
+                if self.selection is None:
+                    self.log.note(
+                        source.topic,
+                        "review" if source.hold else "internal",
+                        source.title,
+                        source.hold or source.local_only,
+                        game_id=source.identity[1],
+                    )
+            elif self.selection is None or self.selection.includes(source.topic, source.title):
+                batch.append(source)
+        return batch
+
+    def _titles_for(
+        self,
+        pages: dict[str, Snapshot | None],
+        batch: list[Draft],
+        wanted: set[str],
+    ) -> dict[str, None]:
+        titles: dict[str, None] = {}
+        if self.selection:
+            titles.update(
+                dict.fromkeys(
+                    title
+                    for title, row in self.selection.pending.items()
+                    if row.topic in {"items", "gems"}
+                )
             )
-        )
-    for source in batch:
-        # Reviewed items use their exact wiki title. Recheck declared alternatives
-        # as well so a newly occupied destination cannot slip through preflight.
-        if (selection or wanted) and source.key and not source.alternatives:
-            continue
-        if wanted and not any(log.site.normalize(t)[0] in wanted for t in source.titles):
-            continue
-        for title in source.titles:
-            if title not in pages:
-                titles[title] = None
-    if wanted:
-        titles.update(dict.fromkeys(titles_filter))
-    if item_pages is not None or selection:
-        log.metadata["direct_lookups"] = len(titles)
-    direct = api.snapshots(titles) if titles else {}
-    if selection and item_pages is not None:
-        # Keep the direct reads as edit bases. A contradictory second read must
-        # not silently displace a competing identity by title or by page ID.
+        if self.item_pages is None and not self.selection:
+            titles.update(dict.fromkeys(_discover(self.api, self.topics)))
+        for source in batch:
+            if (self.selection or wanted) and source.key and not source.alternatives:
+                continue
+            if wanted and not any(self.log.site.normalize(t)[0] in wanted for t in source.titles):
+                continue
+            for title in source.titles:
+                if title not in pages:
+                    titles[title] = None
+        if wanted:
+            titles.update(dict.fromkeys(self.titles_filter))
+        return titles
+
+    def _validate_direct(
+        self,
+        pages: dict[str, Snapshot | None],
+        direct: dict[str, Snapshot | None],
+        titles: dict[str, None],
+    ) -> None:
+        if self.selection is None or self.item_pages is None:
+            return
         if direct.keys() != titles.keys():
             raise ValueError("Incomplete reviewed wiki lookup. Preview again.")
         by_id = {page.page_id: page for page in pages.values() if page}
         for title, page in direct.items():
             previous = pages.get(title)
-            if previous and (not page or not previous.same_revision(page)):
+            if previous and (page is None or not previous.same_revision(page)):
                 raise ValueError(f"{title} changed during preflight. Preview again.")
             if (
                 page
                 and not page.missing
                 and previous is None
-                and title in selection.pending
-                and selection.pending[title].topic in {"items", "gems"}
+                and title in self.selection.pending
+                and self.selection.pending[title].topic in {"items", "gems"}
             ):
                 raise ValueError(f"{title} is missing from the item index. Preview again.")
             if (
@@ -488,115 +626,206 @@ def compare_wiki(
                 and not by_id.setdefault(page.page_id, page).same_revision(page)
             ):
                 raise ValueError(f"Conflicting page ID for {title}. Preview again.")
-    pages.update(direct)
-    if selection:
-        # A proposed creation can come back with normalized casing or spaces.
-        for source in batch:
-            if source.key and source.title not in pages:
-                pages[source.title] = direct.get(log.site.normalize(source.title)[0])
-    unique = {page.page_id: page for page in pages.values() if page and not page.missing}
-    index = ItemIndex()
-    items = topics.intersection({"items", "gems"})
-    for number, page in enumerate(unique.values()):
-        report_progress("Indexing wiki", number, len(unique), "pages")
-        if items and page.namespace == 0 and "{{" in page.text:
-            item_key = index.add(page)
-            del item_key
-        if "todos" in topics and page.model in {"wikitext", "Scribunto"}:
-            for line, task in tasks(page.text):
-                log.note(
-                    "todos",
-                    "todo",
-                    page.title,
-                    task,
-                    revision=page.revision,
-                    line=line,
-                )
-    changes: dict[str, list[Change]] = defaultdict(list)
-    candidates: list[Change] = []
-    proposed = 0
-    matched: set[int] = set()
-    unmatched = 0
-    reviewed_titles: set[str] = set()
-    for number, match in enumerate(index.resolve(batch, pages, inventory=ready)):
-        report_progress(
-            "Comparing",
-            number,
-            total,
-            "records",
-            detail=f"{proposed:,} text changes · {unmatched:,} unmatched",
-        )
+
+    def _load_pages(
+        self, batch: list[Draft], wanted: set[str]
+    ) -> tuple[dict[str, Snapshot | None], dict[str, Snapshot | None]]:
+        pages: dict[str, Snapshot | None] = {}
+        if self.item_pages is not None:
+            pages.update((page.title, page) for page in self.item_pages)
+        titles = self._titles_for(pages, batch, wanted)
+        if self.item_pages is not None or self.selection:
+            self.log.metadata["direct_lookups"] = len(titles)
+        direct = self.api.snapshots(titles) if titles else {}
+        self._validate_direct(pages, direct, titles)
+        pages.update(direct)
+        if self.selection:
+            for source in batch:
+                if source.key and source.title not in pages:
+                    pages[source.title] = direct.get(self.log.site.normalize(source.title)[0])
+        return pages, direct
+
+    def _index_pages(self, unique: dict[int, Snapshot], topics: set[str]) -> ItemIndex:
+        index = ItemIndex()
+        items = topics.intersection({"items", "gems"})
+        for number, page in enumerate(unique.values()):
+            report_progress("Indexing wiki", number, len(unique), "pages")
+            if items and page.namespace == 0 and "{{" in page.text:
+                _ = index.add(page)
+            if "todos" in topics and page.model in {"wikitext", "Scribunto"}:
+                for line, task in tasks(page.text):
+                    self.log.note(
+                        "todos",
+                        "todo",
+                        page.title,
+                        task,
+                        revision=page.revision,
+                        line=line,
+                    )
+        return index
+
+    def _process_match(
+        self,
+        match: Match,
+        result: _ScanResult,
+        direct: dict[str, Snapshot | None],
+        wanted: set[str],
+    ) -> None:
         if (
-            selection
+            self.selection
             and match.projection.key
             and match.page
             and direct.get(match.page.title) is not match.page
         ):
-            # Competing identities can block a change, never authorize one.
-            continue
+            return
         if wanted:
-            if not match.page or log.site.normalize(match.page.title)[0] not in wanted:
-                continue
-            reviewed_titles.add(log.site.normalize(match.page.title)[0])
+            if not match.page or self.log.site.normalize(match.page.title)[0] not in wanted:
+                return
+            result.reviewed_titles.add(self.log.site.normalize(match.page.title)[0])
         if match.page and not match.page.missing:
-            matched.add(match.page.page_id)
+            result.matched.add(match.page.page_id)
         else:
-            unmatched += 1
-        if create_only and match.page and not match.page.missing and not match.reason:
-            log.note(
+            result.unmatched += 1
+        if self.create_only and match.page and not match.page.missing and not match.reason:
+            self.log.note(
                 match.projection.topic, "present", match.page.title, revision=match.page.revision
             )
-            continue
-        if change := _compare(match, log, selection, fields, create=create):
-            candidates.append(change)
-            proposed += change.edits_text
-    for title in sorted(wanted - reviewed_titles):
-        log.note("run", "unmatched", title, "No matching client draft for this wiki page.")
-    if live_api is not None:
-        candidates = _check_dependencies(
-            live_api,
-            candidates,
-            log,
-            reviewed=selection is not None,
-        )
-    for change in check_artwork(candidates) if check_artwork else candidates:
-        if log.propose(change):
-            changes[change.topic].append(change)
-    if item_pages is not None:
-        log.metadata["unmatched_records"] = unmatched
-    if selection is not None:
-        for title, expected in selection.pending.items():
-            log.note(
+            return
+        if change := _compare(match, self.log, self.selection, self.fields, create=self.create):
+            result.candidates.append(change)
+            result.proposed += change.edits_text
+
+    def _scan_matches(self, index: ItemIndex, scan: _ScanInput) -> _ScanResult:
+        result = _ScanResult()
+        total = len(scan.batch)
+        for number, match in enumerate(index.resolve(scan.batch, scan.pages, inventory=scan.ready)):
+            report_progress(
+                "Comparing",
+                number,
+                total,
+                "records",
+                detail=f"{result.proposed:,} text changes · {result.unmatched:,} unmatched",
+            )
+            self._process_match(match, result, scan.direct, scan.wanted)
+        return result
+
+    def _block_failed_selection(self, changes: dict[str, list[Change]]) -> None:
+        if self.selection is None:
+            return
+        for title, expected in self.selection.pending.items():
+            self.log.note(
                 expected.topic,
                 "conflict",
                 title,
                 "Reviewed page, revision or proposed text no longer matches. Preview again.",
             )
-        if selection.pending or any(c["conflict"] or c["error"] for c in log.counts.values()):
+        if self.selection.pending or any(
+            counts["conflict"] or counts["error"] for counts in self.log.counts.values()
+        ):
             for group in changes.values():
                 for change in group:
-                    log.note(
+                    self.log.note(
                         change.topic, "blocked", change.title, "Reviewed batch failed preflight"
                     )
             changes.clear()
-    if "todos" in topics:
+
+    def _finalize(self, result: _ScanResult) -> dict[str, list[Change]]:
+        candidates = result.candidates
+        if self.live_api is not None:
+            candidates = _check_dependencies(
+                self.live_api,
+                candidates,
+                self.log,
+                reviewed=self.selection is not None,
+            )
+        changes: dict[str, list[Change]] = defaultdict(list)
+        produced = self.check_artwork(candidates) if self.check_artwork else candidates
+        for change in produced:
+            if self.log.propose(change):
+                changes[change.topic].append(change)
+        if self.item_pages is not None:
+            self.log.metadata["unmatched_records"] = result.unmatched
+        if self.selection is not None:
+            self._block_failed_selection(changes)
+        return changes
+
+    def _todo_topic(self, page: Snapshot) -> str | None:
+        topic = DATA_NAMESPACES[self.log.site.game].get(page.namespace)
+        if page.namespace != 0:
+            return topic
+        if re.search(r"\{\{\s*(?:Template:)?Item\s*[|}]", page.text, re.IGNORECASE):
+            return "items"
+        if re.search(r"\{\{\s*MonsterBox\s*[|}]", page.text, re.IGNORECASE):
+            return "monsters"
+        return topic
+
+    def _note_todo_unmatched(
+        self,
+        unique: dict[int, Snapshot],
+        matched: set[int],
+        unavailable: set[str],
+    ) -> None:
+        if "todos" not in self.topics:
+            return
         for page_id in unique.keys() - matched:
             page = unique[page_id]
-            topic = DATA_NAMESPACES[log.site.game].get(page.namespace)
-            if page.namespace == 0:
-                if re.search(r"\{\{\s*(?:Template:)?Item\s*[|}]", page.text, re.IGNORECASE):
-                    topic = "items"
-                elif re.search(r"\{\{\s*MonsterBox\s*[|}]", page.text, re.IGNORECASE):
-                    topic = "monsters"
-            if topic and topic not in unavailable and (topic in topics or topic == "monsters"):
-                log.note(
+            topic = self._todo_topic(page)
+            if topic and topic not in unavailable and (topic in self.topics or topic == "monsters"):
+                self.log.note(
                     topic,
                     "unmatched",
                     page.title,
                     "Wiki page without a matching export. Check for renamed, historical or unsupported data.",
                     revision=page.revision,
                 )
-    log.metadata["pages_read"] = len(unique)
-    log.metadata["pages_matched"] = len(matched)
-    log.baseline.commit()
-    return dict(changes)
+
+    def execute(self) -> dict[str, list[Change]]:
+        self._prepare()
+        wanted = {self.log.site.normalize(title)[0] for title in self.titles_filter}
+        ready = self._ready_sources()
+        unavailable = self._baseline_notes(ready, wanted)
+        batch = self._batch_sources(ready)
+        total = len(batch)
+        report_progress(
+            "Checking marked pages" if self.selection else "Discovering wiki pages",
+            0,
+            total,
+            "records",
+        )
+        pages, direct = self._load_pages(batch, wanted)
+        unique = {page.page_id: page for page in pages.values() if page and not page.missing}
+        index = self._index_pages(unique, self.topics)
+        scan = _ScanInput(batch, pages, ready, direct, wanted)
+        result = self._scan_matches(index, scan)
+        for title in sorted(wanted - result.reviewed_titles):
+            self.log.note("run", "unmatched", title, "No matching client draft for this wiki page.")
+        changes = self._finalize(result)
+        self._note_todo_unmatched(unique, result.matched, unavailable)
+        self.log.metadata["pages_read"] = len(unique)
+        self.log.metadata["pages_matched"] = len(result.matched)
+        self.log.baseline.commit()
+        return dict(changes)
+
+
+def compare_wiki(
+    api: WikiAPI,
+    log: ReleaseLog,
+    sources: Iterable[Draft],
+    topics: set[str],
+    **options: Unpack[_CompareOptions],
+) -> dict[str, list[Change]]:
+    run = _CompareRun(
+        api,
+        log,
+        sources,
+        topics,
+        create=options["create"],
+        create_only=options.get("create_only", False),
+        titles_filter=options.get("titles_filter", ()),
+        fields=options.get("fields", ()),
+        selection=options.get("selection"),
+        item_pages=options.get("item_pages"),
+        live_api=options.get("live_api"),
+        check_artwork=options.get("check_artwork"),
+    )
+    return run.execute()

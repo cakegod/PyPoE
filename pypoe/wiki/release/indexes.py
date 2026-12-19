@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import zlib
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING, TypeAlias, TypeVar
 
 import msgspec
 
@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 CACHE = DEFAULT_CACHE_POE2 / "comparison-index"
 _FORMAT = 1
 _T = TypeVar("_T")
+_SnapshotType: TypeAlias = Snapshot
 _SNAPSHOT_SIZE = 1_000_000
 
 
@@ -79,7 +80,7 @@ def read(name: str, key: str, model: type[_T]) -> _T | None:
 
 
 class WikiItems(msgspec.Struct):
-    pages: list[Snapshot]
+    pages: list[_SnapshotType]
     fields: dict[int, dict[str, str]]
     removals: dict[int, str]
 
@@ -103,6 +104,57 @@ def _snapshot_key(site: Site, report: dict[str, object]) -> str:
     )
 
 
+def _snapshot_version(
+    path: Path,
+) -> tuple[tuple[int, int, int, int, int], tuple[int, int, int, int, int] | None]:
+    report = path.with_name("report.json")
+    current = file_version(path)
+    if current is None:
+        raise FileNotFoundError(path)
+    return current, file_version(report) if report.is_file() else None
+
+
+def _snapshot_titles(wiki: SnapshotWiki) -> set[str]:
+    titles: set[str] = set()
+    for row in wiki.listings("embeddedin", eititle="Template:Item", einamespace=0):
+        title = row.get("title")
+        if isinstance(title, str):
+            titles.add(title)
+    return titles
+
+
+def _page_fields(page_text: str) -> tuple[dict[str, str], str | None] | None:
+    try:
+        values = comparison_fields(page_text)
+        removed = values.get("removal_version")
+        note = (
+            removal_note(ArticleTemplate.read(page_text), removed, str(values.get("name") or ""))
+            if removed
+            else None
+        )
+    except (ValueError, RecursionError):
+        return None
+    return values, note
+
+
+def _snapshot_fields(
+    pages: list[_SnapshotType], titles: set[str]
+) -> tuple[dict[int, dict[str, str]], dict[int, str]]:
+    fields: dict[int, dict[str, str]] = {}
+    removals: dict[int, str] = {}
+    for i, page in enumerate(pages):
+        if page.title not in titles:
+            continue
+        parsed = _page_fields(page.text)
+        if parsed is None:
+            continue
+        values, note = parsed
+        fields[i] = values
+        if note:
+            removals[i] = note
+    return fields, removals
+
+
 def index_snapshot(path: Path, site: Site, *, wiki: SnapshotWiki | None = None) -> WikiItems:
     """Parse the article source independently of all builds and release history.
 
@@ -111,40 +163,18 @@ def index_snapshot(path: Path, site: Site, *, wiki: SnapshotWiki | None = None) 
 
     Raises:
         ValueError: Raised for invalid or unsupported input."""
-    version = (
-        file_version(path),
-        file_version(path.with_name("report.json"))
-        if path.with_name("report.json").is_file()
-        else None,
-    )
+    version = _snapshot_version(path)
     if wiki is None:
         wiki = SnapshotWiki.open(path, site)
-    titles: set[str] = set()
-    for row in wiki.listings("embeddedin", eititle="Template:Item", einamespace=0):
-        title = row.get("title")
-        if isinstance(title, str):
-            titles.add(title)
+    titles = _snapshot_titles(wiki)
     pages = list(wiki.pages.values())
-    fields: dict[int, dict[str, str]] = {}
-    removals: dict[int, str] = {}
-    for i, page in enumerate(pages):
-        if page.title not in titles:
-            continue
-        try:
-            values = comparison_fields(page.text)
-            fields[i] = values
-            if removed := values.get("removal_version"):
-                removals[i] = removal_note(
-                    ArticleTemplate.read(page.text), removed, str(values.get("name") or "")
-                )
-        except (ValueError, RecursionError):
-            continue
+    fields, removals = _snapshot_fields(pages, titles)
     index = WikiItems(pages, fields, removals)
     if site == POE2 and 0 in wiki.complete:
         report = snapshot_report(path, site)
         snapshot_sha = report.get("snapshot_sha256")
         if isinstance(snapshot_sha, str) and snapshot_sha:
-            if version != (file_version(path), file_version(path.with_name("report.json"))):
+            if version != _snapshot_version(path):
                 raise ValueError("Snapshot changed while indexing. Compare again.")
             store("wiki-" + snapshot_sha, _snapshot_key(site, report), index)
     return index

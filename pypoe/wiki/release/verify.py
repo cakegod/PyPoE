@@ -158,6 +158,24 @@ def _records(
     return issues
 
 
+def _cargo_target(api: WikiAPI, topic: str, page: Snapshot) -> tuple[str, str] | None:
+    _render(api, page)
+    family = family_for(api.site.game, topic)
+    field = family.cargo
+    if not field:
+        return None
+    fields = ArticleTemplate.read(page.text, family.template).fields
+    if family.template == "Item":
+        item = ItemKey.from_fields(fields)
+        field, identity = "items." + item.column, item.metadata
+    else:
+        identity = fields[field.split(".")[1]]
+    if not identity:
+        msg = "Missing identity for the Cargo check."
+        invalid_value(msg)
+    return field, identity
+
+
 def verify_articles(api: WikiAPI, pages: list[tuple[str, Snapshot]]) -> dict[str, tuple[str, str]]:
     """One exact render per article and one Cargo lookup per table per batch.
 
@@ -168,21 +186,13 @@ def verify_articles(api: WikiAPI, pages: list[tuple[str, Snapshot]]) -> dict[str
     for number, (topic, page) in enumerate(pages):
         report_progress("Checking rendered pages", number, len(pages), "articles")
         try:
-            _render(api, page)
-            family = family_for(api.site.game, topic)
-            if field := family.cargo:
-                fields = ArticleTemplate.read(page.text, family.template).fields
-                if family.template == "Item":
-                    item = ItemKey.from_fields(fields)
-                    field, identity = "items." + item.column, item.metadata
-                else:
-                    identity = fields[field.split(".")[1]]
-                if not identity:
-                    msg = "Missing identity for the Cargo check."
-                    invalid_value(msg)
-                tables[field][page.page_id] = (page.title, identity)
+            target = _cargo_target(api, topic, page)
         except (KeyError, TypeError, ValueError) as exc:
             issues[page.title] = ("error", f"Could not verify the rendered page. {exc}")
+        else:
+            if target is not None:
+                field, identity = target
+                tables[field][page.page_id] = (page.title, identity)
     for field, targets in tables.items():
         try:
             issues.update(_records(api, field, targets))

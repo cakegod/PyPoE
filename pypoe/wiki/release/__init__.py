@@ -89,18 +89,13 @@ class Comparison:
     def build(self) -> PatchVersion:
         return self.patch or DEFAULT_BUILDS[self.game]
 
-    def targets(self) -> tuple[set[str], str | None]:
-        """Resolve the same constraints before CLI dispatch and terminal confirmation.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input."""
+    def _validate_flags(self) -> None:
         if any(
             type(flag) is not bool for flag in (self.create, self.login_reader, self.allow_download)
         ):
             raise ValueError("Choose whether to log in, include new pages or download artwork.")
+
+    def _select_topics(self) -> tuple[set[str], set[str]]:
         available = comparisons(self.game)
         keys = set(self.topics) or (available.keys() - SCOPES.keys() - {"artwork"})
         if not keys or not keys <= available.keys():
@@ -108,7 +103,9 @@ class Comparison:
         scopes = keys & SCOPES.keys()
         if (scopes or "artwork" in keys) and len(keys) > 1:
             raise ValueError("Use a comparison scope or artwork on its own.")
-        topics = {available[k] for k in keys}
+        return {available[k] for k in keys}, scopes
+
+    def _validate_topic_options(self) -> None:
         if self.modules and (
             "module" not in self.topics or not set(self.modules).issubset(MODULES[self.game])
         ):
@@ -117,23 +114,27 @@ class Comparison:
             not SERIES_TOPICS.intersection(self.topics) or not self.series_id.strip()
         ):
             raise ValueError("Choose a map series ID with --topic map or --topic atlas.")
+
+    def _validate_live_options(self, topics: set[str]) -> tuple[bool, bool]:
         live = self.snapshot is None
         if self.login_reader and not live:
             raise ValueError("--login-reader requires --live")
-        if self.allow_download and not (
-            live and topics & (ARTWORK_TOPICS[self.game] | {"artwork"})
-        ):
+        artwork = topics & (ARTWORK_TOPICS[self.game] | {"artwork"})
+        if self.allow_download and not (live and artwork):
             raise ValueError("--allow-download requires a live comparison with artwork.")
         live_items = live and "todos" not in topics and bool(topics & {"items", "gems"})
         if self.discovery is not None and (not live_items or self.discovery not in DISCOVERY):
             raise ValueError("--discovery requires a live gem or item comparison without todos.")
-        if self.seed_dump and (
-            self.game != _POE2_GAME
-            or not live
-            or self.discovery == "quick"
-            or not (live_items or "todos" in topics)
-        ):
-            raise ValueError("--seed-dump requires live PoE 2 item, gem or todo discovery.")
+        if self.check_existing and not (live and artwork):
+            raise ValueError("--check-existing requires a live comparison with artwork.")
+        if self.seed_dump:
+            if self.game != _POE2_GAME or not live or self.discovery == "quick":
+                raise ValueError("--seed-dump requires live PoE 2 item, gem or todo discovery.")
+            if not (live_items or "todos" in topics):
+                raise ValueError("--seed-dump requires live PoE 2 item, gem or todo discovery.")
+        return live, live_items
+
+    def _validate_fields(self, topics: set[str]) -> None:
         if self.fields and (not self.titles or not topics <= {"items", "gems"} or self.create):
             raise ValueError("Select fields on existing item or gem pages with --page.")
         for label, values in (("title", self.titles), ("field", self.fields)):
@@ -141,10 +142,8 @@ class Comparison:
                 raise ValueError(f"Choose a non-blank wiki {label}.")
         if self.titles and topics & {"data", "todos"}:
             raise ValueError("Choose an article topic with --page.")
-        if self.check_existing and not (
-            live and topics & (ARTWORK_TOPICS[self.game] | {"artwork"})
-        ):
-            raise ValueError("--check-existing requires a live comparison with artwork.")
+
+    def _validate_artwork_selection(self, topics: set[str], *, live: bool) -> None:
         if (self.drafts or self.mappings) and topics != {"artwork"}:
             raise ValueError("Choose --topic artwork for draft or mapped images.")
         if topics == {"artwork"} and (
@@ -153,11 +152,25 @@ class Comparison:
             raise ValueError(
                 "Compare artwork with --live and at least one --page, --draft or --mapping."
             )
+
+    def _validate_marks(self, topics: set[str]) -> None:
         if (self.marks is None) != (self.marks_digest is None) or (
             self.marks and not topics <= RECHECK_TOPICS
         ):
             raise ValueError("Choose saved page marks and their SHA-256 together.")
         if self.marks_digest is not None:
-            digest = review_digest(self.marks_digest)
-            del digest
+            _ = review_digest(self.marks_digest)
+
+    def targets(self) -> tuple[set[str], str | None]:
+        """Resolve the same constraints before CLI dispatch and terminal confirmation.
+
+        Returns:
+            The computed value."""
+        self._validate_flags()
+        topics, scopes = self._select_topics()
+        self._validate_topic_options()
+        live, _ = self._validate_live_options(topics)
+        self._validate_fields(topics)
+        self._validate_artwork_selection(topics, live=live)
+        self._validate_marks(topics)
         return topics, next(iter(scopes), None)

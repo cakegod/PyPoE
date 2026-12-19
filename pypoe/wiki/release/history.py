@@ -156,24 +156,30 @@ def _hidden_tag(tag: _TagNode) -> bool:
     return bool({"hidden", "d-none", "invisible"}.intersection(classes))
 
 
+def _tag_text(value: Tag) -> str:
+    tag = cast("_TagNode", cast("object", value))
+    return "" if _hidden_tag(tag) else _node_text(tag.contents)
+
+
+def _sequence_nodes(value: object) -> Sequence[object] | None:
+    if isinstance(value, (list, tuple)):
+        return cast("Sequence[object]", value)
+    if isinstance(value, _Nodes):
+        return value.nodes
+    return None
+
+
 def _node_text(value: object) -> str:
     if value is None:
         return ""
-    if isinstance(value, Text):
+    if isinstance(value, (Text, str)):
         return str(value)
-    if isinstance(value, str):
-        return value
-    if isinstance(value, (list, tuple)):
-        return "".join(_node_text(node) for node in cast("Sequence[object]", value))
     if isinstance(value, Wikilink):
         return _node_text(value.text if value.text is not None else value.title)
     if isinstance(value, Tag):
-        tag = cast("_TagNode", cast("object", value))
-        if _hidden_tag(tag):
-            return ""
-        return _node_text(tag.contents)
-    if isinstance(value, _Nodes):
-        return "".join(_node_text(node) for node in value.nodes)
+        return _tag_text(value)
+    if (nodes := _sequence_nodes(value)) is not None:
+        return "".join(_node_text(node) for node in nodes)
     return ""
 
 
@@ -325,26 +331,20 @@ def _explicit_true(value: str) -> bool:
     return value.strip().casefold() in {"true", "yes", "1"}
 
 
-def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement | None:
-    """Verify an explicitly retired article by identity, dates and availability.
+@dataclass(frozen=True, slots=True)
+class _RetirementDocument:
+    before: dict[str, str]
+    after: dict[str, str]
+    history: ArticleTemplate
+    historical: bool
+    released: str
+    removed: str
+    in_game_false: bool
 
-    Historical pages are read-only. Current-client mechanics can legitimately
-    drift after an item leaves the game, so they are not required to match;
-    identity, release/removal interval, availability and dated history evidence
-    are still validated.
 
-    Returns:
-        The computed value."""
-    try:
-        before = comparison_fields(page.text)
-        after = comparison_fields(source.text, generated=True)
-        history = ArticleTemplate.read(page.text)
-    except (ValueError, RecursionError):
-        return None
-    historical_text = re.sub(r"<!--.*?-->", "", page.text, flags=re.DOTALL)
-    if _UNRELEASED_TEMPLATE.search(historical_text):
-        return None
-    historical = bool(_HISTORICAL_TEMPLATE.search(historical_text))
+def _retirement_details(
+    before: dict[str, str], *, historical: bool
+) -> tuple[str, str, bool] | None:
     released = before.get("release_version", "").strip()
     removed = before.get("removal_version", "").strip()
     if (released and not _VERSION.fullmatch(released)) or (
@@ -364,79 +364,155 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
         return None
     if not before.get("name"):
         return None
-    name = before.get("name", "")
-    after_name = after.get("name", "")
+    return released, removed, in_game_false
+
+
+def _retirement_document(source: Draft, page: Snapshot) -> _RetirementDocument | None:
+    try:
+        before = comparison_fields(page.text)
+        after = comparison_fields(source.text, generated=True)
+        history = ArticleTemplate.read(page.text)
+    except (ValueError, RecursionError):
+        return None
+    historical_text = re.sub(r"<!--.*?-->", "", page.text, flags=re.DOTALL)
+    if _UNRELEASED_TEMPLATE.search(historical_text):
+        return None
+    historical = bool(_HISTORICAL_TEMPLATE.search(historical_text))
+    details = _retirement_details(before, historical=historical)
+    if details is None:
+        return None
+    released, removed, in_game_false = details
+    return _RetirementDocument(before, after, history, historical, released, removed, in_game_false)
+
+
+def _retirement_name(document: _RetirementDocument) -> str | None:
+    name = document.before.get("name", "")
+    after_name = document.after.get("name", "")
     name_matches = name == after_name
-    if historical and released and removed and not name_matches:
+    if document.historical and document.released and document.removed and not name_matches:
         name_matches = after_name.startswith(name + " ") and bool(
             _ROMAN.fullmatch(after_name[len(name) + 1 :])
         )
-    if not name_matches:
-        return None
+    return name if name_matches else None
+
+
+def _retirement_class_matches(before: dict[str, str], after: dict[str, str]) -> bool:
+    if before.get("class_id") == after.get("class_id"):
+        return True
+    return before.get("class_id") == "Shield" and after.get("class_id") in {
+        "TowerShield",
+        "CrestShield",
+        "Targe",
+    }
+
+
+def _retirement_identity_matches(document: _RetirementDocument, name: str) -> bool:
+    before, after = document.before, document.after
     if before.get("base_item"):
-        return None
-    if before.get("class_id") != after.get("class_id") and not (
-        before.get("class_id") == "Shield"
-        and after.get("class_id") in {"TowerShield", "CrestShield", "Targe"}
-    ):
-        return None
+        return False
+    if name != before.get("name", ""):
+        return False
+    if not _retirement_class_matches(before, after):
+        return False
     before_metadata = before.get("metadata_id", "")
     after_metadata = after.get("metadata_id", "")
     if (
         before_metadata != after_metadata
         and LEGACY_METADATA_ALIASES.get(before_metadata) != after_metadata
     ):
+        return False
+    return before.get("rarity_id", "normal") == "normal"
+
+
+def _removal_evidence(
+    document: _RetirementDocument,
+    page: Snapshot,
+    history: ArticleTemplate,
+    build_key: tuple[tuple[int, ...], str],
+) -> tuple[str, str] | None:
+    try:
+        release_key = _version_key(document.released)
+        removal_key = _version_key(document.removed)
+    except ValueError:
         return None
-    if before.get("rarity_id", "normal") != "normal":
+    if not (release_key < removal_key <= build_key):
+        return None
+    notes = prepared_removals.get()
+    note = (
+        notes[page.text]
+        if notes and page.text in notes
+        else removal_note(history, document.removed, document.before.get("name", ""))
+    )
+    return (document.removed, note) if note else None
+
+
+def _release_evidence(
+    document: _RetirementDocument,
+    history: ArticleTemplate,
+    build: str,
+    build_key: tuple[tuple[int, ...], str],
+) -> tuple[str, str] | None:
+    try:
+        release_key = _version_key(document.released)
+    except ValueError:
+        return None
+    if release_key > build_key:
+        return None
+    if not document.historical:
+        return "", ""
+    return _historical_removal(history, document.released, build, document.before.get("name", ""))
+
+
+def _retirement_evidence(
+    document: _RetirementDocument,
+    page: Snapshot,
+    history: ArticleTemplate,
+    build: str,
+    build_key: tuple[tuple[int, ...], str],
+) -> tuple[str, str] | None:
+    released, removed = document.released, document.removed
+    if released and removed:
+        return _removal_evidence(document, page, history, build_key)
+    if released:
+        return _release_evidence(document, history, build, build_key)
+    return None if removed else ("", "")
+
+
+def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement | None:
+    """Verify an explicitly retired article by identity, dates and availability.
+
+    Historical pages are read-only. Current-client mechanics can legitimately
+    drift after an item leaves the game, so they are not required to match;
+    identity, release/removal interval, availability and dated history evidence
+    are still validated.
+
+    Returns:
+        The computed value."""
+    document = _retirement_document(source, page)
+    if document is None:
+        return None
+    name = _retirement_name(document)
+    if name is None or not _retirement_identity_matches(document, name):
         return None
     try:
         build_key = _version_key(build)
     except ValueError:
         return None
-
-    note = ""
-    reason_version = removed
-    if released and removed:
-        try:
-            release_key = _version_key(released)
-            removal_key = _version_key(removed)
-        except ValueError:
-            return None
-        if not (release_key < removal_key <= build_key):
-            return None
-        notes = prepared_removals.get()
-        note = (
-            notes[page.text]
-            if notes and page.text in notes
-            else removal_note(history, removed, name)
-        )
-        if not note:
-            return None
-    elif released:
-        try:
-            release_key = _version_key(released)
-        except ValueError:
-            return None
-        if release_key > build_key:
-            return None
-        if historical:
-            evidence = _historical_removal(history, released, build, name)
-            if not evidence:
-                return None
-            reason_version, note = evidence
-    elif removed:
+    evidence = _retirement_evidence(document, page, document.history, build, build_key)
+    if evidence is None:
         return None
-
-    if not note and not in_game_false:
+    reason_version, note = evidence
+    if not note and not document.in_game_false:
         return None
+    fields = _retirement_fields(document.before, document.after)
     if note:
         reason = (
-            f"Matched metadata ID, name and class with {len(_retirement_fields(before, after))} "
+            f"Matched metadata ID, name and class with {len(fields)} "
             f"fields. Version {reason_version} records “{note}”"
         )
     else:
         reason = (
             "Matched metadata ID, name and class; page explicitly marks the item unavailable"
-            + (f" (release {released})" if released else "")
+            + (f" (release {document.released})" if document.released else "")
         )
-    return Retirement(reason, _retirement_fields(before, after))
+    return Retirement(reason, fields)

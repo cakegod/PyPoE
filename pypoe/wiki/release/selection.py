@@ -1,7 +1,7 @@
 """Constrain a fresh comparison to reviewed rows from plan.jsonl."""
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
 from typing import Annotated
@@ -57,7 +57,7 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
             raise ValueError("Invalid shared icon reference")
         return plan
 
-    def __post_init__(self) -> None:
+    def _validate_base(self) -> None:
         if bool(self.page_id) != bool(self.revision) or (not self.page_id and self.before):
             msg = "Inconsistent page ID, revision or original text"
             raise ValueError(msg)
@@ -76,6 +76,8 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
         if not self.uploads and self.before == self.after:
             msg = "Expected a complete change for a selected article topic"
             raise ValueError(msg)
+
+    def _validate_icons(self) -> None:
         if not (self.uploads or self.reuse_icon or self.shared_icon):
             return
         names = {f.name for f in self.uploads}
@@ -93,6 +95,10 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
             raise ValueError(msg)
         if icon and self.reuse_icon and (self.shared_icon or icon in names):
             raise ValueError(msg)
+
+    def __post_init__(self) -> None:
+        self._validate_base()
+        self._validate_icons()
 
     @property
     def status(self) -> str:
@@ -210,50 +216,65 @@ class Selection:
         if not topics or not topics <= WRITE_TOPICS.intersection(comparisons(site.game).values()):
             msg = "Choose only supported changes from a comparison."
             raise ValueError(msg)
-        pending: dict[str, ReviewedEdit] = {}
-        pages: set[int] = set()
-        titles: set[str] = set()
-        source_titles: set[tuple[str, str]] = set()
+        builder = _SelectionBuilder(topics, site, create, icons)
         digest = sha256()
         # Retain hashes only. Neither article text nor wiki revisions for the
         # writer can come from the file supplied by the editor.
         for number, line in enumerate(lines, 1):
             digest.update(line)
             try:
-                plan = PlanRow.read(load_row(line), site)
-                if icons:
-                    plan = plan.choose(icons)
-                topic, title, page = plan.topic, plan.title, plan.page_id
-                if topic not in topics:
-                    msg = "Expected a complete change for a selected article topic"
-                    invalid_value(msg)
-                source = plan.source_title or title
-                source_titles.add((topic, site.normalize(source)[0]))
-                name = site.normalize(title)[0]
-                if name in titles or (page and page in pages):
-                    msg = f"Duplicate reviewed page {title!r}"
-                    invalid_value(msg)
-                if not page and not create and topic != "artwork":
-                    msg = f"Reviewed creation of {title!r} requires --create"
-                    invalid_value(msg)
-                pages.add(page)
-                titles.add(name)
-                pending[title] = ReviewedEdit(
-                    topic,
-                    page,
-                    plan.revision,
-                    content_digest(plan.before),
-                    content_digest(plan.after),
-                    plan.uploads,
-                    plan.shared_icon,
-                    plan.reuse_icon,
-                    plan.identity,
-                    source,
-                )
+                builder.add_line(line)
             except (ValueError, KeyError, TypeError) as exc:
                 msg = f"Invalid review row {number}. {exc}"
                 raise ValueError(msg) from exc
-        if not pending:
+        if not builder.pending:
             msg = "A review requires at least one row from plan.jsonl."
             raise ValueError(msg)
-        return cls(pending, digest.hexdigest(), source_titles, site)
+        return cls(builder.pending, digest.hexdigest(), builder.source_titles, site)
+
+
+@dataclass(slots=True)
+class _SelectionBuilder:
+    topics: set[str]
+    site: Site
+    create: bool
+    icons: dict[str, str] | None
+    pending: dict[str, ReviewedEdit] = field(default_factory=dict)
+    pages: set[int] = field(default_factory=set)
+    titles: set[str] = field(default_factory=set)
+    source_titles: set[tuple[str, str]] = field(default_factory=set)
+
+    def add_line(self, line: bytes) -> None:
+        plan = PlanRow.read(load_row(line), self.site)
+        if self.icons:
+            plan = plan.choose(self.icons)
+        self._add_plan(plan)
+
+    def _add_plan(self, plan: PlanRow) -> None:
+        topic, title, page = plan.topic, plan.title, plan.page_id
+        if topic not in self.topics:
+            msg = "Expected a complete change for a selected article topic"
+            invalid_value(msg)
+        source = plan.source_title or title
+        self.source_titles.add((topic, self.site.normalize(source)[0]))
+        name = self.site.normalize(title)[0]
+        if name in self.titles or (page and page in self.pages):
+            msg = f"Duplicate reviewed page {title!r}"
+            invalid_value(msg)
+        if not page and not self.create and topic != "artwork":
+            msg = f"Reviewed creation of {title!r} requires --create"
+            invalid_value(msg)
+        self.pages.add(page)
+        self.titles.add(name)
+        self.pending[title] = ReviewedEdit(
+            topic,
+            page,
+            plan.revision,
+            content_digest(plan.before),
+            content_digest(plan.after),
+            plan.uploads,
+            plan.shared_icon,
+            plan.reuse_icon,
+            plan.identity,
+            source,
+        )

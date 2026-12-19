@@ -143,20 +143,17 @@ IMAGE_CHANGES = {
 }
 
 
-def warning_summary(record: Mapping[str, object]) -> str:
-    """One searchable line per result. Keep long values in the on-demand detail.
+def _artwork_summary(record: Mapping[str, object]) -> str | None:
+    if record.get("topic") != "artwork":
+        return None
+    if record.get("reason_code") == "pixel_mismatch":
+        return IMAGE_CHANGES.get(str(record.get("pixel_change", "")), "Pixels differ")
+    if record.get("reason_code") == "different":
+        return "File differs · Check pixels"
+    return None
 
-    Returns:
-        The computed value."""
-    if record.get("status") == "current" and record.get("class_id"):
-        return "Currency" if record["class_id"] == "StackableCurrency" else str(record["class_id"])
-    if record.get("topic") == "artwork":
-        if record.get("reason_code") == "pixel_mismatch":
-            return IMAGE_CHANGES.get(str(record.get("pixel_change", "")), "Pixels differ")
-        if record.get("reason_code") == "different":
-            return "File differs · Check pixels"
-    if record.get("status") not in {"review", "conflict"}:
-        return ""
+
+def _review_summary(record: Mapping[str, object]) -> str:
     conflicts = record.get("conflicts")
     if _is_mapping(conflicts) and conflicts:
         return ", ".join(conflicts)[:120]
@@ -167,6 +164,20 @@ def warning_summary(record: Mapping[str, object]) -> str:
     if reason.startswith("Edited since "):
         return reason.partition(": ")[2] or reason
     return " ".join(reason.split())[:120]
+
+
+def warning_summary(record: Mapping[str, object]) -> str:
+    """One searchable line per result. Keep long values in the on-demand detail.
+
+    Returns:
+        The computed value."""
+    if record.get("status") == "current" and record.get("class_id"):
+        return "Currency" if record["class_id"] == "StackableCurrency" else str(record["class_id"])
+    if (summary := _artwork_summary(record)) is not None:
+        return summary
+    if record.get("status") not in {"review", "conflict"}:
+        return ""
+    return _review_summary(record)
 
 
 def warning_search(record: Mapping[str, object]) -> str:
@@ -189,113 +200,184 @@ def warning_search(record: Mapping[str, object]) -> str:
     return " ".join(" ".join(parts).split())
 
 
-def _next_step(row: Mapping[str, object]) -> str:
-    reason = str(row.get("reason", "")).lower()
-    topic = row.get("topic")
-    if row["status"] == "conflict":
-        if "previously matched" in reason:
-            return (
-                "Check the article's page ID and move history. Match the game ID to the original "
-                "page before comparing again. A matching title alone cannot prove a move."
-            )
-        if reason.startswith("edited since "):
-            return (
-                "This older report lacks field values. Run Compare pages again with the same "
-                "build, wiki copy and confirmed edits to see all three versions."
-            )
+_CONFLICT_STEPS = (
+    (
+        "previously matched",
+        (
+            "Check the article's page ID and move history. Match the game ID to the original "
+            "page before comparing again. A matching title alone cannot prove a move."
+        ),
+    ),
+    (
+        "edited since ",
+        (
+            "This older report lacks field values. Run Compare pages again with the same "
+            "build, wiki copy and confirmed edits to see all three versions."
+        ),
+    ),
+)
+
+_FALLBACK_STEP = (
+    "Check the reported source data and the article for this build. Correct the source "
+    "or article, then run Compare pages again to verify the result."
+)
+
+_REASON_STEPS = (
+    (
+        ("bot restrictions",),
+        "any",
+        "Respect the page's editing restrictions. Leave this page for a human editor.",
+    ),
+    (
+        ("historical", "unavailable"),
+        "any",
+        (
+            "Check the release and removal dates against Version history. For a retired item, "
+            "compare with the last playable build. Keep its original stats and availability."
+        ),
+    ),
+    (
+        ("shared name", "ambiguous wiki", "target this title"),
+        "any",
+        (
+            "Find the article with this exact game ID. Compare the candidate pages and correct "
+            "duplicate IDs or the title mapping. Keep distinct variants on separate pages."
+        ),
+    ),
+    (
+        ("identity", "variant", "matches this article by id"),
+        "any",
+        (
+            "Compare metadata_id, class_id and any skill or variant IDs. Check for a rename or "
+            "a different base. Correct the article mapping before updating stats."
+        ),
+    ),
+    (
+        ("template", "ambiguous"),
+        "any",
+        (
+            "Check for a commented or repeated template and duplicate parameters. Confirm which "
+            "values belong in the active infobox before merging anything."
+        ),
+    ),
+    (
+        ("charm-slot",),
+        "any",
+        (
+            "Check the belt's implicit list and the charm range for this build. Verify the "
+            "modifier ID and range before restoring the link."
+        ),
+    ),
+    (
+        ("level", "manual"),
+        "all",
+        (
+            "Verify drop level and required level separately. Check the item's history against "
+            "the manual level exceptions in item_constants.py before changing either value."
+        ),
+    ),
+    (
+        ("no matching", ".dat"),
+        "all",
+        (
+            "Look up the game ID in BaseItemTypes and check its link in the named table. "
+            "Verify the build and item class. Missing data cannot prove a zero or an empty field."
+        ),
+    ),
+    (
+        ("item text differs",),
+        "any",
+        (
+            "Check the changed lines below. Keep editor notes and links when updating the "
+            "tooltip. If the generated wording is wrong, correct the translation first."
+        ),
+    ),
+    (
+        ("translation", "stat description"),
+        "any",
+        (
+            "Check the stat IDs, values and conditions in this build's stat descriptions. "
+            "Supply the missing translation or inputs, then regenerate and verify the wording."
+        ),
+    ),
+    (
+        ("graph", "connections"),
+        "any",
+        (
+            "Find this ID in the matching tree or area and verify its neighbours. "
+            "Preserve existing links until the export accounts for them."
+        ),
+    ),
+)
+_MODULE_STEP = (
+    "Check the generated entries against the existing Lua module. Preserve local "
+    "functions and validate changed IDs and counts before merging the data."
+)
+_TOPIC_STEPS = {
+    "data": "Check the recorded row numbers and keys. Read duplicate keys by row number.",
+    "areas": "Check WorldAreas, map pins and connections for this build before changing the area.",
+    "site": "Verify this dependency in the wiki copy before relying on pages that use it.",
+}
+
+
+def _artwork_step(row: Mapping[str, object], reason: str, topic: object) -> str | None:
+    if topic != "artwork":
+        return None
+    code = row.get("reason_code")
+    if code == "pixel_mismatch":
         return (
-            "Compare the page again. Check the latest text against the earlier attempt "
-            "before choosing a new change."
+            "Check the article and the file's other uses. If the client image is correct "
+            "for all of them, upload it as a new version on the File page. For one article "
+            "only, give the image a separate filename and change its link. Existing files "
+            "are never overwritten automatically."
         )
-    if "bot restrictions" in reason:
-        return "Respect the page's editing restrictions. Leave this page for a human editor."
-    if topic == "artwork" and (
-        row.get("reason_code") in {"pixel_mismatch", "different"}
-        or "pixel" in reason
-        or "hash" in reason
-    ):
-        if row.get("reason_code") == "pixel_mismatch":
-            return (
-                "Check the article and the file's other uses. If the client image is correct "
-                "for all of them, upload it as a new version on the File page. For one article "
-                "only, give the image a separate filename and change its link. Existing files "
-                "are never overwritten automatically."
-            )
+    if code in {"different", "pixel_mismatch"} or "pixel" in reason or "hash" in reason:
         return (
             "Compare the client preview with the original wiki PNG. Different file hashes "
             "can come from PNG compression. Verify the artwork and its owners before "
             "replacing a shared image. This check cannot overwrite an existing file."
         )
-    if topic == "artwork" and row.get("reason_code") in {"unavailable", "conflict"}:
+    if code in {"unavailable", "conflict"}:
         return (
             "Check the mapped client texture and every source for this File page. "
             "Fix the export or the article link, then compare again."
         )
-    if "historical" in reason or "unavailable" in reason:
-        return (
-            "Check the release and removal dates against Version history. For a retired item, "
-            "compare with the last playable build. Keep its original stats and availability."
-        )
-    if "shared name" in reason or "ambiguous wiki" in reason or "target this title" in reason:
-        return (
-            "Find the article with this exact game ID. Compare the candidate pages and correct "
-            "duplicate IDs or the title mapping. Keep distinct variants on separate pages."
-        )
-    if "identity" in reason or "variant" in reason or "matches this article by id" in reason:
-        return (
-            "Compare metadata_id, class_id and any skill or variant IDs. Check for a rename or "
-            "a different base. Correct the article mapping before updating stats."
-        )
-    if "template" in reason or "ambiguous" in reason:
-        return (
-            "Check for a commented or repeated template and duplicate parameters. Confirm which "
-            "values belong in the active infobox before merging anything."
-        )
-    if "charm-slot" in reason:
-        return (
-            "Check the belt's implicit list and the charm range for this build. Verify the "
-            "modifier ID and range before restoring the link."
-        )
-    if "level" in reason and "manual" in reason:
-        return (
-            "Verify drop level and required level separately. Check the item's history against "
-            "the manual level exceptions in item_constants.py before changing either value."
-        )
-    if "no matching" in reason and ".dat" in reason:
-        return (
-            "Look up the game ID in BaseItemTypes and check its link in the named table. "
-            "Verify the build and item class. Missing data cannot prove a zero or an empty field."
-        )
-    if "item text differs" in reason:
-        return (
-            "Check the changed lines below. Keep editor notes and links when updating the "
-            "tooltip. If the generated wording is wrong, correct the translation first."
-        )
-    if "translation" in reason or "stat description" in reason:
-        return (
-            "Check the stat IDs, values and conditions in this build's stat descriptions. "
-            "Supply the missing translation or inputs, then regenerate and verify the wording."
-        )
-    if "graph" in reason or "connections" in reason:
-        return (
-            "Find this ID in the matching tree or area and verify its neighbours. "
-            "Preserve existing links until the export accounts for them."
-        )
-    if "module" in reason or topic == "modules":
-        return (
-            "Check the generated entries against the existing Lua module. Preserve local "
-            "functions and validate changed IDs and counts before merging the data."
-        )
-    if topic == "data":
-        return "Check the recorded row numbers and keys. Read duplicate keys by row number."
-    if topic == "areas":
-        return "Check WorldAreas, map pins and connections for this build before changing the area."
-    if topic == "site":
-        return "Verify this dependency in the wiki copy before relying on pages that use it."
+    return None
+
+
+def _conflict_step(reason: str) -> str:
+    for marker, answer in _CONFLICT_STEPS:
+        if marker in reason:
+            return answer
     return (
-        "Check the reported source data and the article for this build. Correct the source "
-        "or article, then run Compare pages again to verify the result."
+        "Compare the page again. Check the latest text against the earlier attempt "
+        "before choosing a new change."
     )
+
+
+def _reason_step(reason: str, topic: object) -> str:
+    for markers, mode, answer in _REASON_STEPS:
+        matched = (
+            all(marker in reason for marker in markers)
+            if mode == "all"
+            else any(marker in reason for marker in markers)
+        )
+        if matched:
+            return answer
+    if "module" in reason or topic == "modules":
+        return _MODULE_STEP
+    if isinstance(topic, str):
+        return _TOPIC_STEPS.get(topic, _FALLBACK_STEP)
+    return _FALLBACK_STEP
+
+
+def _next_step(row: Mapping[str, object]) -> str:
+    reason = str(row.get("reason", "")).lower()
+    if row["status"] == "conflict":
+        return _conflict_step(reason)
+    if (answer := _artwork_step(row, reason, row.get("topic"))) is not None:
+        return answer
+    return _reason_step(reason, row.get("topic"))
 
 
 def _value(value: object) -> str:
@@ -306,37 +388,8 @@ def _value(value: object) -> str:
     return str(value)
 
 
-def warning_detail(row: Mapping[str, object]) -> str:
-    if row["status"] == "conflict" and row.get("conflicts"):
-        return _conflict_detail(row)
-    lines = [str(row.get("reason") or row["status"]), "", "How to resolve", _next_step(row)]
-    candidates = row.get("candidates")
-    if _is_str_list(candidates):
-        lines.extend(("", "Possible articles", *candidates))
-    availability = row.get("availability")
-    if _is_mapping(availability):
-        lines.extend(("", "Availability on the wiki"))
-        lines.extend(f"  {k}  {_value(v)}" for k, v in availability.items())
-    changes = row.get("differences")
-    if _is_mapping(changes):
-        lines.extend(("", "Field differences · for comparison only"))
-        for key, values in changes.items():
-            if not _is_mapping(values):
-                raise ValueError("Invalid field comparison. Reopen or regenerate the report.")
-            client = values.get("client")
-            lines.extend(
-                (
-                    key,
-                    f"  Wiki    {_value(values.get('wiki'))}",
-                    f"  Client  {_value(client) if client is not None else '(not generated)'}",
-                )
-            )
-    excerpt = row.get("wiki_excerpt")
-    if isinstance(excerpt, str):
-        lines.extend(
-            ("", "Wiki excerpt", excerpt, "", "Client excerpt", str(row.get("client_excerpt", "")))
-        )
-    skip = {
+_DETAIL_SKIP = frozenset(
+    {
         "title",
         "reason",
         "status",
@@ -349,11 +402,69 @@ def warning_detail(row: Mapping[str, object]) -> str:
         "reason_code",
         "pixel_change",
     }
-    labels = {"game_id": "Game ID", "revision": "Wiki revision", "page_id": "Page ID"}
-    lines.append("")
+)
+_DETAIL_LABELS = {"game_id": "Game ID", "revision": "Wiki revision", "page_id": "Page ID"}
+
+
+def _detail_candidates(row: Mapping[str, object]) -> list[str]:
+    candidates = row.get("candidates")
+    return ["", "Possible articles", *candidates] if _is_str_list(candidates) else []
+
+
+def _detail_availability(row: Mapping[str, object]) -> list[str]:
+    availability = row.get("availability")
+    if not _is_mapping(availability):
+        return []
+    return [
+        "",
+        "Availability on the wiki",
+        *(f"  {key}  {_value(value)}" for key, value in availability.items()),
+    ]
+
+
+def _detail_changes(row: Mapping[str, object]) -> list[str]:
+    changes = row.get("differences")
+    if not _is_mapping(changes):
+        return []
+    lines = ["", "Field differences · for comparison only"]
+    for key, values in changes.items():
+        if not _is_mapping(values):
+            raise ValueError("Invalid field comparison. Reopen or regenerate the report.")
+        client = values.get("client")
+        lines.extend(
+            (
+                key,
+                f"  Wiki    {_value(values.get('wiki'))}",
+                f"  Client  {_value(client) if client is not None else '(not generated)'}",
+            )
+        )
+    return lines
+
+
+def _detail_excerpt(row: Mapping[str, object]) -> list[str]:
+    excerpt = row.get("wiki_excerpt")
+    if not isinstance(excerpt, str):
+        return []
+    return ["", "Wiki excerpt", excerpt, "", "Client excerpt", str(row.get("client_excerpt", ""))]
+
+
+def _detail_metadata(row: Mapping[str, object]) -> list[str]:
+    lines = [""]
     for key, value in row.items():
-        if key not in skip:
-            lines.append(f"{labels.get(key, key.replace('_', ' ').capitalize())}  {value}")
+        if key not in _DETAIL_SKIP:
+            lines.append(f"{_DETAIL_LABELS.get(key, key.replace('_', ' ').capitalize())}  {value}")
+    return lines
+
+
+def warning_detail(row: Mapping[str, object]) -> str:
+    if row["status"] == "conflict" and row.get("conflicts"):
+        return _conflict_detail(row)
+    lines = [str(row.get("reason") or row["status"]), "", "How to resolve", _next_step(row)]
+    lines.extend(_detail_candidates(row))
+    lines.extend(_detail_availability(row))
+    lines.extend(_detail_changes(row))
+    lines.extend(_detail_excerpt(row))
+    lines.extend(_detail_metadata(row))
     diff = row.get("diff")
     if isinstance(diff, str):
         lines.extend(("", diff))

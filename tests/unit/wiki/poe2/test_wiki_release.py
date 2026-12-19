@@ -3,8 +3,8 @@
 import gzip
 import hashlib
 import json
-from collections.abc import Iterable, Iterator
-from dataclasses import asdict, replace
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from dataclasses import asdict, dataclass, replace
 from io import BytesIO
 from pathlib import Path
 from typing import NoReturn, TypedDict, cast
@@ -24,7 +24,7 @@ from pypoe.wiki import artwork as wiki_assets
 from pypoe.wiki import inventory as release_inventory
 from pypoe.wiki import snapshot as wiki_snapshot
 from pypoe.wiki import workflow
-from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusal
+from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusalError
 from pypoe.wiki.contract import ReleasePreview, ReleasePublication, release_preview, release_publish
 from pypoe.wiki.images import Artwork
 from pypoe.wiki.poe2.article import ArticleTemplate, article_fields
@@ -40,7 +40,7 @@ from pypoe.wiki.poe2.catalog import (
 from pypoe.wiki.poe2.site import ASSETS, GEM_ASSETS
 from pypoe.wiki.release.approval import Approval, approve
 from pypoe.wiki.release.contracts import FAMILIES, merge
-from pypoe.wiki.release.review import Review
+from pypoe.wiki.release.review import Decision, Review
 from pypoe.wiki.sites import POE2, Site
 from pypoe.wiki.snapshot import SnapshotWiki, import_wiki
 
@@ -378,14 +378,14 @@ class Wiki:
         self.events.append(("edit", base.title))
         if base.missing:
             if base.title in self.pages:
-                raise WikiRefusal("articleexists", "A different editor created this page")
+                raise WikiRefusalError("articleexists", "A different editor created this page")
         else:
             current = self.pages.get(base.title)
             if current is None or (current.page_id, current.revision) != (
                 base.page_id,
                 base.revision,
             ):
-                raise WikiRefusal("editconflict", "A different editor changed this page")
+                raise WikiRefusalError("editconflict", "A different editor changed this page")
         self.pages[base.title] = replace(
             base,
             page_id=base.page_id or max(p.page_id for p in self.pages.values()) + 1,
@@ -1378,23 +1378,29 @@ def test_foreign_page_cannot_be_recreated_through_an_old_title(wiki: Wiki, tmp_p
     assert len(wiki.writes) == TWO
 
 
+@dataclass(frozen=True, slots=True)
+class CatalogOptions:
+    issues: Mapping[str, TableIssue] | None = None
+    split: bool = False
+    extra: int = 0
+
+
 def make_catalog(
     wiki: Wiki,
     root: Path,
     build: str = _TEST_CATALOG_BUILD,
     *,
-    issues: dict[str, TableIssue] | None = None,
-    split: bool = False,
-    extra: int = 0,
+    options: CatalogOptions | None = None,
 ) -> Catalog:
-    issues = issues or {}
-    names = ("One", "Two", *(f"Table{i}" for i in range(extra)))
+    settings = options or CatalogOptions()
+    issues = settings.issues or {}
+    names = ("One", "Two", *(f"Table{i}" for i in range(settings.extra)))
     expected = frozenset((*names, *issues))
     catalog = Catalog(root / "datasets", build, expected=expected)
     for name in names:
         if name in issues:
             continue
-        if split and name == "Two":
+        if settings.split and name == "Two":
             rows = catalog.store('{{"First",3}}')
             keys = catalog.store('{["First"]=1}')
             digest = catalog.store(literal({"parts": [[1, rows]], "keyParts": [['Fi"rst', keys]]}))
@@ -1469,14 +1475,19 @@ def test_catalog_cannot_omit_an_unreadable_table(
         wiki,
         tmp_path,
         catalog.build,
-        issues={"FilterSearchOptions": issue},
+        options=CatalogOptions(issues={"FilterSearchOptions": issue}),
     )
     prior = wiki.writes.copy()
     flags = ("--topic", "data", "--create", "--patch", catalog.build)
     assert run(tmp_path, "rollout", *flags) == 1
     assert reports(tmp_path)[-1]["counts"]["data"] == {"blocked": 1}
     assert wiki.writes == prior
-    catalog = make_catalog(wiki, tmp_path, catalog.build, issues={"newtable": TableIssue.ABSENT})
+    catalog = make_catalog(
+        wiki,
+        tmp_path,
+        catalog.build,
+        options=CatalogOptions(issues={"newtable": TableIssue.ABSENT}),
+    )
     assert run(tmp_path, "rollout", *flags) == 0
     assert read_manifest(wiki.pages[CATALOG].text) == catalog.tables
 
@@ -1493,7 +1504,14 @@ def test_stage_limit_and_resume_before_single_activation(wiki: Wiki, tmp_path: P
     assert read_manifest(wiki.pages[CATALOG].text) == catalog.tables
     assert run(tmp_path, *flags) == 0
     assert len(wiki.writes) == THREE
-    expect_result(make_catalog(wiki, tmp_path, build="1.2.0.1", issues={"Two": TableIssue.ERROR}))
+    expect_result(
+        make_catalog(
+            wiki,
+            tmp_path,
+            build="1.2.0.1",
+            options=CatalogOptions(issues={"Two": TableIssue.ERROR}),
+        )
+    )
     assert run(tmp_path, "rollout", "--topic", "data", "--patch", "1.2.0.1") == 0
     active = read_manifest(wiki.pages[CATALOG].text)
     assert active["Two"].build == _TEST_CATALOG_BUILD
@@ -1738,7 +1756,9 @@ def test_quick_skips_discovery_but_exhaustive_finds_renamed_gem(wiki: Wiki, tmp_
 
 
 def test_smart_falls_back_on_unavailable_cargo(wiki: Wiki, tmp_path: Path) -> None:
-    wiki.request = Spy[dict[str, object]](side_effect=WikiRefusal("unknown_action", "no Cargo"))
+    wiki.request = Spy[dict[str, object]](
+        side_effect=WikiRefusalError("unknown_action", "no Cargo")
+    )
     assert run(tmp_path, "preview", "--topic", "gem") == 0
     [report] = reports(tmp_path)
     assert report["discovery"] == "exhaustive"
@@ -1838,6 +1858,73 @@ def test_publication_login_failure_never_falls_back_to_anonymous_reads(
     assert [row.status for row in outcomes] == ["Blocked", "Blocked"]
 
 
+@dataclass(slots=True)
+class _RecordedWikiRequests:
+    wiki: Wiki
+    rows: dict[int, Snapshot]
+    requests: list[str]
+    original: Callable[..., dict[str, object]]
+
+    def __call__(self, method: str, **params: str | int) -> dict[str, object]:
+        assert self.wiki.login_reader.called
+        assert self.wiki.title_limit == PAGE_LIMIT
+        action = params["action"]
+        if action == "cargoquery":
+            self._check_cargo(params)
+        if action == "query":
+            return self._query(params)
+        return self.original(method, **params)
+
+    @staticmethod
+    def _check_cargo(params: Mapping[str, str | int]) -> None:
+        fields = params["fields"]
+        assert isinstance(fields, str)
+        assert fields.endswith("=value")
+
+    def _query(self, params: Mapping[str, str | int]) -> dict[str, object]:
+        content = "pageids" in params
+        if content:
+            pageids = params["pageids"]
+            assert isinstance(pageids, str)
+            ids = list(map(int, pageids.split("|")))
+            assert len(ids) <= self.wiki.title_limit
+            self.requests.append("content")
+        else:
+            assert params["prop"] == "info"
+            assert params["geilimit"] == LIST_LIMIT
+            ids = list(self.rows)
+            self.requests.append("index")
+        return {
+            "curtimestamp": "now",
+            "query": {"pages": [self._page_info(pid, content=content) for pid in ids]},
+        }
+
+    def _page_info(self, pid: int, *, content: bool) -> dict[str, object]:
+        page = self.rows[pid]
+        info: dict[str, object] = {
+            "pageid": pid,
+            "title": page.title,
+            "lastrevid": page.revision,
+            "ns": 0,
+        }
+        if content:
+            slot = {"content": page.text, "contentmodel": "wikitext"}
+            info["revisions"] = [{"revid": page.revision, "slots": {"main": slot}}]
+        return info
+
+
+def _seed_unmarked_rows(wiki: Wiki, source: Draft, rows: dict[int, Snapshot]) -> None:
+    for i in range(1250):
+        name = f"Unmarked {i}"
+        metadata = f"Metadata/Other{i}"
+        rows[i + 100] = Snapshot(
+            name, i + 100, i + 200, BOW.text.replace("Metadata/Bow", metadata), "now"
+        )
+        wiki.inventory.pages[source.topic].append(
+            replace(source, title=name, key=ItemKey(metadata))
+        )
+
+
 @pytest.mark.parametrize("topic", ["gem", "item"])
 def test_marked_item_checks_only_read_the_real_selected_title(
     wiki: Wiki, tmp_path: Path, topic: str, monkeypatch: pytest.MonkeyPatch
@@ -1854,54 +1941,10 @@ def test_marked_item_checks_only_read_the_real_selected_title(
     assert target == ("Old Spark" if topic == "gem" else "Bow")
     source = GEM if topic == "gem" else BOW
     rows = {1: wiki.pages["Old Spark"], 4: wiki.pages["Bow"]}
-    for i in range(1250):
-        name = f"Unmarked {i}"
-        metadata = f"Metadata/Other{i}"
-        rows[i + 100] = Snapshot(
-            name, i + 100, i + 200, BOW.text.replace("Metadata/Bow", metadata), "now"
-        )
-        wiki.inventory.pages[source.topic].append(
-            replace(source, title=name, key=ItemKey(metadata))
-        )
-
+    _seed_unmarked_rows(wiki, source, rows)
     original = wiki.request
     requests: list[str] = []
-
-    def recorded(method: str, **params: str | int) -> dict[str, object]:
-        assert wiki.login_reader.called
-        assert wiki.title_limit == PAGE_LIMIT
-        if params["action"] == "cargoquery":
-            fields = params["fields"]
-            assert isinstance(fields, str)
-            assert fields.endswith("=value")
-        if params["action"] == "query":
-            content = "pageids" in params
-            if content:
-                pageids = params["pageids"]
-                assert isinstance(pageids, str)
-                ids = list(map(int, pageids.split("|")))
-                assert len(ids) <= wiki.title_limit
-                requests.append("content")
-            else:
-                assert params["prop"] == "info"
-                assert params["geilimit"] == LIST_LIMIT
-                ids = list(rows)
-                requests.append("index")
-            output: list[dict[str, object]] = []
-            for pid in ids:
-                page = rows[pid]
-                info: dict[str, object] = {
-                    "pageid": pid,
-                    "title": page.title,
-                    "lastrevid": page.revision,
-                    "ns": 0,
-                }
-                if content:
-                    slot = {"content": page.text, "contentmodel": "wikitext"}
-                    info["revisions"] = [{"revid": page.revision, "slots": {"main": slot}}]
-                output.append(info)
-            return {"curtimestamp": "now", "query": {"pages": output}}
-        return original(method, **params)
+    recorded = _RecordedWikiRequests(wiki, rows, requests, original)
 
     monkeypatch.setattr(wiki_snapshot, "import_wiki", import_wiki)
     monkeypatch.setenv("PYPOE_READ_USER", BOT_USER)
@@ -2002,11 +2045,13 @@ def test_reviewed_direct_lookup_must_agree_with_the_index(
 def test_failed_table_can_only_be_retained_with_intact_dependencies(
     wiki: Wiki, tmp_path: Path, part: str, damage: str
 ) -> None:
-    old = make_catalog(wiki, tmp_path, split=True)
+    old = make_catalog(wiki, tmp_path, options=CatalogOptions(split=True))
     _, rows, keys, root = old.shards
     assert run(tmp_path, "rollout", "--topic", "data", "--create") == 0
     previous = wiki.pages[CATALOG]
-    current = make_catalog(wiki, tmp_path, build="1.2.0.1", issues={"Two": TableIssue.ERROR})
+    current = make_catalog(
+        wiki, tmp_path, build="1.2.0.1", options=CatalogOptions(issues={"Two": TableIssue.ERROR})
+    )
     damaged = DATA_ROOT + {"root": root, "rows": rows, "keys": keys}[part]
     original = wiki.pages.pop(damaged)
     if damage == "changed":
@@ -2089,7 +2134,7 @@ def test_first_catalog_fast_path_requires_explicit_empty_prefix(
 
 
 def test_catalog_publication_never_assumes_empty_prefix(wiki: Wiki, tmp_path: Path) -> None:
-    catalog = make_catalog(wiki, tmp_path, extra=21)
+    catalog = make_catalog(wiki, tmp_path, options=CatalogOptions(extra=21))
     title = DATA_ROOT + next(iter(catalog.shards))
     wiki.pages[title] = Snapshot(title, 1, 1, "unexpected", "now", 828, "Scribunto")
     assert run(tmp_path, "rollout", "--topic", "data", "--create") == 1
@@ -2803,6 +2848,48 @@ def test_individual_fields_use_same_review_and_preserve_unselected_values(
     assert wiki.pages["Long Bow"].text == old.replace("min=6", "min=8")
 
 
+def _compare_icon_states(
+    name: str, payload: bytes, outcome: str
+) -> Callable[..., dict[str, str | None]]:
+    def states(
+        _names: Iterable[str], *, urls: dict[str, str] | None = None
+    ) -> dict[str, str | None]:
+        if urls is not None:
+            urls[name] = "https://www.poe2wiki.net/images/Bow.png"
+        digest = (
+            hashlib.sha1(payload, usedforsecurity=False).hexdigest()
+            if outcome == "pixel_mismatch"
+            else "b" * 40
+        )
+        return {name: digest}
+
+    return states
+
+
+def _changed_icon_states(name: str) -> Callable[..., dict[str, str | None]]:
+    def new_file(
+        _names: Iterable[str], *, urls: dict[str, str] | None = None
+    ) -> dict[str, str | None]:
+        if urls is not None:
+            urls[name] = "https://www.poe2wiki.net/images/Bow.png"
+        return {name: "d" * 40}
+
+    return new_file
+
+
+def _assert_repeated_icon_preview(tmp_path: Path, review: Review, currency: Decision) -> None:
+    repeat = release_preview(
+        "item", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, live=True
+    )
+    assert main_cli(repeat.argv) == 0
+    again = Review.read(repeat.directory)
+    assert again.completed
+    assert len(again.problems) == len(review.problems)
+    assert _get(again.report, "artwork", "cached") == 1
+    assert _get(again.report, "artwork", "image_requests") == 0
+    assert len(again.pictures(again.matched[0])) == len(review.pictures(currency))
+
+
 @pytest.mark.parametrize("outcome", ["different", "pixel_mismatch", "pixel_match"])
 def test_compare_pages_checks_existing_icon_even_when_text_is_current(
     wiki: Wiki, tmp_path: Path, outcome: str
@@ -2814,19 +2901,7 @@ def test_compare_pages_checks_existing_icon_even_when_text_is_current(
     buf = BytesIO()
     Image.new("RGBA", (4, 4), "green" if outcome == "pixel_match" else "red").save(buf, "PNG")
 
-    def states(
-        _names: Iterable[str], *, urls: dict[str, str] | None = None
-    ) -> dict[str, str | None]:
-        del _names
-        if urls is not None:
-            urls[name] = "https://www.poe2wiki.net/images/Bow.png"
-        return {
-            name: hashlib.sha1(buf.getvalue(), usedforsecurity=False).hexdigest()
-            if outcome == "pixel_mismatch"
-            else "b" * 40
-        }
-
-    wiki.file_states = Spy(side_effect=states)
+    wiki.file_states = Spy(side_effect=_compare_icon_states(name, buf.getvalue(), outcome))
     wiki.image_bytes = Spy(return_value=buf.getvalue())
     if outcome == "different":
         wiki.image_bytes.side_effect = ValueError("Wiki image changed during comparison")
@@ -2861,33 +2936,154 @@ def test_compare_pages_checks_existing_icon_even_when_text_is_current(
         assert "Bow" in _sequence(row["owners"])
         assert wiki_assets.read_image(folder, row)
         assert "pixel" in review.detail(issue).lower()
-    repeat = release_preview(
-        "item", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, live=True
-    )
-    assert main_cli(repeat.argv) == 0
-    again = Review.read(repeat.directory)
-    assert again.completed
-    assert len(again.problems) == len(review.problems)
-    assert _get(again.report, "artwork", "cached") == 1
-    assert _get(again.report, "artwork", "image_requests") == 0
-    assert len(again.pictures(again.matched[0])) == len(review.pictures(currency))
+    _assert_repeated_icon_preview(tmp_path, review, currency)
     wiki.image_bytes.assert_called_once()
 
-    def new_file(
-        names: Iterable[str], *, urls: dict[str, str] | None = None
-    ) -> dict[str, str | None]:
-        del names
-        if urls is not None:
-            urls[name] = "https://www.poe2wiki.net/images/Bow.png"
-        return {name: "d" * 40}
-
-    wiki.file_states = Spy(side_effect=new_file)
+    wiki.file_states = Spy(side_effect=_changed_icon_states(name))
     changed = release_preview(
         "item", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, live=True
     )
     assert main_cli(changed.argv) == 0
     assert wiki.image_bytes.call_count == TWO
     assert _get(Review.read(changed.directory).report, "artwork", "cached") == 0
+
+
+@dataclass(slots=True)
+class _SavedArtworkScenario:
+    wiki: Wiki
+    tmp_path: Path
+    name: str
+    file: Snapshot
+    page: Snapshot
+    original: Path
+    path: Path
+    original_png: bytes
+
+
+def _initial_artwork_scenario(wiki: Wiki, tmp_path: Path) -> _SavedArtworkScenario:
+    name = "Bow inventory icon.png"
+    wiki.pages["Bow"] = Snapshot("Bow", 3, 5, BOW.text, "now")
+    file = Snapshot("File:" + name, 12, 31, "Summary", "now", 6)
+    wiki.pages[file.title] = file
+    wiki.artwork = [Artwork(name, "Art/Bow.dds", "inventory_icon")]
+    wiki.files[name] = "b" * 40
+    assert run(tmp_path, "preview", "--topic", "artwork", "--page", "Bow", "--check-existing") == 0
+    [original] = tmp_path.glob("*/*/artwork/plan.json")
+    path = original.parent / "images" / name
+    return _SavedArtworkScenario(
+        wiki, tmp_path, name, file, wiki.pages["Bow"], original, path, path.read_bytes()
+    )
+
+
+def _case_match(scenario: _SavedArtworkScenario) -> None:
+    assert _get(load_dict(scenario.original.read_text()), "files", 0, "file_revision") == REVISION
+
+
+def _case_new_file_revision(scenario: _SavedArtworkScenario) -> None:
+    scenario.file = replace(scenario.file, revision=32)
+
+
+def _case_other_version(scenario: _SavedArtworkScenario) -> None:
+    meta = scenario.original.parents[1] / "report.json"
+    report = load_report(meta.read_text())
+    report["pypoe_version"] = "0.0.0"
+    _write_text(meta, json.dumps(report))
+
+
+def _case_changed_build(scenario: _SavedArtworkScenario) -> None:
+    plan = load_dict(scenario.original.read_text())
+    plan["index_sha256"] = "9" * 64
+    _write_text(scenario.original, json.dumps(plan))
+    meta = scenario.original.parents[1] / "report.json"
+    report = load_report(meta.read_text())
+    report["artwork"]["plan_sha256"] = hashlib.sha256(scenario.original.read_bytes()).hexdigest()
+    _write_text(meta, json.dumps(report))
+
+
+def _case_new_revision(scenario: _SavedArtworkScenario) -> None:
+    scenario.page = replace(scenario.page, revision=7)
+
+
+def _case_other_texture(scenario: _SavedArtworkScenario) -> None:
+    scenario.wiki.artwork = [Artwork(scenario.name, "Art/Next.dds", "inventory_icon")]
+
+
+def _case_corrupt_png(scenario: _SavedArtworkScenario) -> None:
+    _write_bytes(scenario.path, b"edited")
+
+
+def _case_linked_png(scenario: _SavedArtworkScenario) -> None:
+    target = scenario.tmp_path / "outside.png"
+    expect_result(scenario.path.rename(target))
+    scenario.path.symlink_to(target)
+
+
+def _case_changed_plan(scenario: _SavedArtworkScenario) -> None:
+    _write_bytes(scenario.original, scenario.original.read_bytes() + b"\n")
+
+
+def _case_changed_file(scenario: _SavedArtworkScenario) -> None:
+    scenario.wiki.files[scenario.name] = "c" * 40
+    assert run(scenario.tmp_path, "preview", "--topic", "item") == 0
+
+
+def _case_newer_check(scenario: _SavedArtworkScenario) -> None:
+    assert run(scenario.tmp_path, "preview", "--topic", "item") == 0
+
+
+def _case_file_redirect(scenario: _SavedArtworkScenario) -> None:
+    scenario.file = replace(scenario.file, redirect=True)
+
+
+def _noop_case(scenario: _SavedArtworkScenario) -> None:
+    del scenario
+
+
+_ARTWORK_CASES: Mapping[str, Callable[[_SavedArtworkScenario], None]] = {
+    "match": _case_match,
+    "new file revision": _case_new_file_revision,
+    "other version": _case_other_version,
+    "changed build": _case_changed_build,
+    "new revision": _case_new_revision,
+    "other texture": _case_other_texture,
+    "corrupt PNG": _case_corrupt_png,
+    "linked PNG": _case_linked_png,
+    "changed plan": _case_changed_plan,
+    "changed file": _case_changed_file,
+    "newer check": _case_newer_check,
+    "file redirect": _case_file_redirect,
+}
+
+
+def _prepare_artwork_case(wiki: Wiki, tmp_path: Path, case: str) -> _SavedArtworkScenario:
+    scenario = _initial_artwork_scenario(wiki, tmp_path)
+    _ARTWORK_CASES.get(case, _noop_case)(scenario)
+    return scenario
+
+
+def _assert_saved_artwork_review(
+    review: Review, preview: ReleasePreview, scenario: _SavedArtworkScenario
+) -> None:
+    [issue] = review.problems
+    assert issue.title == scenario.file.title
+    assert not issue.selectable
+    assert "saved" in review.detail(issue).lower()
+    assert "Bow" in review.detail(issue)
+    [(folder, row)] = review.pictures(issue)
+    assert folder == scenario.original.parent
+    assert row["saved_run"] == scenario.original.parents[1].name
+    assert not (preview.directory / "artwork" / "images").exists()
+    assert wiki_assets.read_image(folder, row) == scenario.original_png
+    _write_bytes(scenario.path, b"edited after comparison")
+    with pytest.raises(ValueError, match="changed since preview"):
+        expect_result(wiki_assets.read_image(folder, row))
+
+
+def _assert_artwork_problems(review: Review, case: str) -> None:
+    assert not any(review.pictures(x) for x in review.problems)
+    assert _get(review.report, "artwork", "checked") == 0
+    if case in {"corrupt PNG", "linked PNG"}:
+        assert "verification failed" in review.detail(review.problems[0])
 
 
 @pytest.mark.parametrize(
@@ -2910,57 +3106,15 @@ def test_compare_pages_checks_existing_icon_even_when_text_is_current(
 def test_snapshot_comparison_reuses_only_verified_existing_artwork(
     wiki: Wiki, tmp_path: Path, case: str
 ) -> None:
-    name = "Bow inventory icon.png"
-    wiki.pages["Bow"] = Snapshot("Bow", 3, 5, BOW.text, "now")
-    file = Snapshot("File:" + name, 12, 31, "Summary", "now", 6)
-    wiki.pages[file.title] = file
-    wiki.artwork = [Artwork(name, "Art/Bow.dds", "inventory_icon")]
-    wiki.files[name] = "b" * 40
-    assert run(tmp_path, "preview", "--topic", "artwork", "--page", "Bow", "--check-existing") == 0
-    [original] = tmp_path.glob("*/*/artwork/plan.json")
-    path = original.parent / "images" / name
-    original_png = path.read_bytes()
-    page = wiki.pages["Bow"]
-    if case == "match":
-        assert _get(load_dict(original.read_text()), "files", 0, "file_revision") == REVISION
-    if case == "new file revision":
-        file = replace(file, revision=32)
-    if case == "other version":
-        meta = original.parents[1] / "report.json"
-        report = load_report(meta.read_text())
-        report["pypoe_version"] = "0.0.0"
-        _write_text(meta, json.dumps(report))
-    if case == "changed build":
-        plan = load_dict(original.read_text())
-        plan["index_sha256"] = "9" * 64
-        _write_text(original, json.dumps(plan))
-        meta = original.parents[1] / "report.json"
-        report = load_report(meta.read_text())
-        report["artwork"]["plan_sha256"] = hashlib.sha256(original.read_bytes()).hexdigest()
-        _write_text(meta, json.dumps(report))
-    if case == "new revision":
-        page = replace(page, revision=7)
-    if case == "other texture":
-        wiki.artwork = [Artwork(name, "Art/Next.dds", "inventory_icon")]
-    if case == "corrupt PNG":
-        _write_bytes(path, b"edited")
-    if case == "linked PNG":
-        target = tmp_path / "outside.png"
-        expect_result(path.rename(target))
-        path.symlink_to(target)
-    if case == "changed plan":
-        _write_bytes(original, original.read_bytes() + b"\n")
-    if case in {"changed file", "newer check"}:
-        if case == "changed file":
-            wiki.files[name] = "c" * 40
-        assert run(tmp_path, "preview", "--topic", "item") == 0
+    scenario = _prepare_artwork_case(wiki, tmp_path, case)
     wiki.file_states = Spy[dict[str, str | None]](
         side_effect=AssertionError("No online file lookups")
     )
     snapshot = tmp_path / "offline.jsonl"
-    if case == "file redirect":
-        file = replace(file, redirect=True)
-    _write_text(snapshot, "".join(json.dumps(asdict(v)) + "\n" for v in (page, file)))
+    _write_text(
+        snapshot,
+        "".join(json.dumps(asdict(v)) + "\n" for v in (scenario.page, scenario.file)),
+    )
     preview = release_preview(
         "item", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, snapshot=snapshot
     )
@@ -2971,24 +3125,9 @@ def test_snapshot_comparison_reuses_only_verified_existing_artwork(
     wiki.file_states.assert_not_called()
     assert not wiki.upload_png.called
     if case in {"match", "newer check"}:
-        [issue] = review.problems
-        assert issue.title == file.title
-        assert not issue.selectable
-        assert "saved" in review.detail(issue).lower()
-        assert "Bow" in review.detail(issue)
-        [(folder, row)] = review.pictures(issue)
-        assert folder == original.parent
-        assert row["saved_run"] == original.parents[1].name
-        assert not (preview.directory / "artwork" / "images").exists()
-        assert wiki_assets.read_image(folder, row) == original_png
-        _write_bytes(path, b"edited after comparison")
-        with pytest.raises(ValueError, match="changed since preview"):
-            expect_result(wiki_assets.read_image(folder, row))
+        _assert_saved_artwork_review(review, preview, scenario)
     else:
-        assert not any(review.pictures(x) for x in review.problems)
-        assert _get(review.report, "artwork", "checked") == 0
-        if case in {"corrupt PNG", "linked PNG"}:
-            assert "verification failed" in review.detail(review.problems[0])
+        _assert_artwork_problems(review, case)
 
 
 @pytest.mark.parametrize("case", ["conflict", "unavailable"])

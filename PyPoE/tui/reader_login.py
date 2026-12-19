@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.binding import BindingType
 
+    from PyPoE.tui.apptypes import CallbackFlag
     from PyPoE.wiki.sites import Site
 
 
@@ -117,7 +118,7 @@ class ReaderSetup(ModalScreen[bool]):
             return
         await self.load_account()
 
-    async def restore_finished(self, pending: object) -> None:
+    async def restore_finished(self, pending: CallbackFlag) -> None:
         if not pending and self.is_active:
             self.busy = False
             self.actions.display = True
@@ -290,7 +291,7 @@ class ReaderSetup(ModalScreen[bool]):
             self.busy = False
 
     def _confirm_forget(self, pair: tuple[str, str]) -> None:
-        def answer(confirmed: object) -> None:
+        def answer(confirmed: CallbackFlag | None) -> None:
             if confirmed and self.is_active and not self.busy:
                 self.writing = self.busy = True
                 require_scheduled(
@@ -378,7 +379,7 @@ class ReaderSetup(ModalScreen[bool]):
             self.confirm_login(user, password, save=save)
 
     def confirm_login(self, user: str, password: str | None = None, *, save: bool = False) -> None:
-        def answer(approved: object) -> None:
+        def answer(approved: CallbackFlag | None) -> None:
             if approved and self.is_active and not app_of(self).session.offline and not self.busy:
                 self.busy = True
                 require_scheduled(self.verify(user, password, save=save), "login verification")

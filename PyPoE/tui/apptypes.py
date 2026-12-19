@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Protocol, cast
 if TYPE_CHECKING:
     import asyncio
     from collections.abc import Awaitable
+    from typing import TypeAlias
 
     from textual.app import App
     from textual.await_complete import AwaitComplete
@@ -23,6 +24,10 @@ if TYPE_CHECKING:
     from PyPoE.tui.runner import Result, Runner
     from PyPoE.tui.session import Session
     from PyPoE.tui.wiki_card import GemRenderer
+
+
+# Textual callbacks pass positional flags; keep the boolean type for type checkers.
+CallbackFlag: TypeAlias = bool
 
 
 class TuiApp(Protocol):

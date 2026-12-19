@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from textual.binding import BindingType
     from textual.screen import Screen
 
+    from PyPoE.tui.apptypes import CallbackFlag
     from PyPoE.tui.session import Session, Source
     from PyPoE.wiki.release.review import Decision, Review, SavedSelection
 
@@ -998,7 +999,7 @@ class WikiTask(AppearanceScreen[str | None]):
             if self.reviewed:
                 message += "\n\n" + "\n".join(row.title for row in self.reviewed.rows)
 
-            def answer(approved: object) -> None:
+            def answer(approved: CallbackFlag | None) -> None:
                 if not self.is_active:
                     return
                 if not approved:

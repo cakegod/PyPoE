@@ -36,6 +36,8 @@ if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.binding import BindingType
 
+    from PyPoE.tui.apptypes import CallbackFlag
+
 
 PREFERENCES = (
     ("language", SETTING_LABELS["language"], "settings language locale translation"),
@@ -480,7 +482,7 @@ class Manage(ModalScreen[None]):
             "background worker",
         )
 
-    def check_latest(self, approved: object) -> None:
+    def check_latest(self, approved: CallbackFlag | None) -> None:
         if approved and self.is_active and not self.session.offline:
             self.busy("Looking up the live build…")
             require_scheduled(self.run_worker(self.latest, group="check"), "background worker")
@@ -646,7 +648,7 @@ class Manage(ModalScreen[None]):
             app_of(self).push_screen(ReaderSetup(), self.account_changed), "screen change"
         )
 
-    def account_changed(self, changed: object) -> None:
+    def account_changed(self, changed: CallbackFlag | None) -> None:
         if changed:
             reader = self.session.reader
             message = (

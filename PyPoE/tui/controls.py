@@ -21,7 +21,7 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 from typing_extensions import override
 
-from PyPoE.tui.apptypes import app_of
+from PyPoE.tui.apptypes import CallbackFlag, app_of
 from PyPoE.tui.calls import (
     focus_widget,
     prevent_event,
@@ -579,7 +579,7 @@ class Confirm(ModalScreen[bool]):
 class DiscardMarks(Confirm):
     @classmethod
     def leave(cls, review: Screen[None], message: str) -> None:
-        def finish(discard: object) -> None:
+        def finish(discard: CallbackFlag | None) -> None:
             if discard:
                 require_scheduled(review.dismiss(), "screen dismissal")
 

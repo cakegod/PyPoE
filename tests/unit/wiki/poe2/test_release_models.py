@@ -61,8 +61,6 @@ def test_comparison_report_exposes_typed_details_and_preserves_row(tmp_path: Pat
     assert details.mode == "preview"
     assert details.completed is True
     assert details.topics == ("mods",)
-    assert details.fields == ("name",)
-    assert details.modules == ()
     assert details.counts == {"mods": {"current": 1}, "items": {"historical": 2}}
     assert details.artwork_sources() == {"Page": {"page": "Page"}}
     historical, current = report.preview_expected()
@@ -90,6 +88,30 @@ def test_comparison_report_rejects_malformed_envelopes(
     row = _row(directory) | change
     with pytest.raises(ValueError, match=message):
         ComparisonReport(row).validate(directory, "preview")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"create": 1},
+        {"data_dir": 1},
+        {"cache_file": None},
+        {"fields": "name"},
+        {"modules": ["mods", 1]},
+        {"allow_download": 1},
+        {"series_id": 1},
+        {"scope": 1},
+        {"game": True},
+        {"build": 1},
+    ],
+)
+def test_comparison_report_rejects_invalid_approval_settings(
+    tmp_path: Path, change: dict[str, object]
+) -> None:
+    directory = _directory(tmp_path)
+    report = ComparisonReport(_row(directory) | change)
+    with pytest.raises(ValueError, match=r"Approval report has invalid comparison settings\."):
+        report.approval_settings()
 
 
 def test_comparison_report_builds_context_and_approval_settings(tmp_path: Path) -> None:

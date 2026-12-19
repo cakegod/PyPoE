@@ -22,7 +22,6 @@ from pypoe.wiki.sites import SITES
 if TYPE_CHECKING:
     from pathlib import Path
 
-ReportMode = Literal["preview", "publish", "verify"]
 _MODES = frozenset({"preview", "publish", "verify"})
 _WIKI_ERROR = "This comparison does not identify a supported wiki. Compare again."
 _APPROVAL_ERROR = "Approval report has invalid comparison settings."
@@ -83,7 +82,6 @@ class ApprovalSettings:
 class ReportDetails:
     """Parsed scalar fields from a comparison report."""
 
-    wiki: str
     game: int | None
     site: str | None
     build: str | None
@@ -92,25 +90,16 @@ class ReportDetails:
     mode: str | None
     completed: bool
     finished: str | None
-    language: str | None
-    data_dir: str | None
-    cache_file: str | None
     scope: str | None
-    series_id: str | None
     bundle_index_sha256: str | None
-    publication: str | None
-    snapshot: str | None
     has_snapshot: bool
     create: bool | None
-    allow_download: bool
     reader_login_failed: bool
     publisher_login_failed: bool
     reviewed: dict[str, object] | None
     reviewed_present: bool
     artwork: dict[str, object] | None
     topics: tuple[str, ...]
-    fields: tuple[str, ...]
-    modules: tuple[str, ...]
     counts: dict[str, dict[str, int]]
     raw_artwork_sources: object
 
@@ -191,7 +180,6 @@ class ComparisonReport(Mapping[str, object]):
         game = self._row.get("game")
         create = self._row.get("create")
         return ReportDetails(
-            wiki=self._text("wiki") or "",
             game=game if type(game) is int else None,
             site=self._text("site"),
             build=self._text("build"),
@@ -200,25 +188,16 @@ class ComparisonReport(Mapping[str, object]):
             mode=self._text("mode"),
             completed=self._row.get("completed") is True,
             finished=self._text("finished"),
-            language=self._text("language"),
-            data_dir=self._text("data_dir"),
-            cache_file=self._text("cache_file"),
             scope=self._text("scope"),
-            series_id=self._text("series_id"),
             bundle_index_sha256=self._text("bundle_index_sha256"),
-            publication=self._text("publication"),
-            snapshot=self._text("snapshot"),
             has_snapshot="snapshot" in self._row,
             create=create if type(create) is bool else None,
-            allow_download=self._row.get("allow_download", False) is True,
             reader_login_failed=bool(self._row.get("reader_login_failed")),
             publisher_login_failed=bool(self._row.get("publisher_login_failed")),
             reviewed=self._optional_row("reviewed"),
             reviewed_present="reviewed" in self._row,
             artwork=self._optional_row("artwork"),
             topics=self._strings("topics"),
-            fields=self._strings("fields"),
-            modules=self._strings("modules"),
             counts=self._counts(),
             raw_artwork_sources=self._row.get("artwork_sources"),
         )

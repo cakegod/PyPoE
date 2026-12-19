@@ -1,5 +1,10 @@
 # PoE2Wiki data audit — 2026-12-15
 
+**Historical audit note.** The English `1.0.0.4.3` client cache and the
+`.cache/verify-live/` artifacts referenced below are not present in this
+checkout. Every build, snapshot and catalog count in this file is a historical
+observation from that run and cannot be reproduced here.
+
 ## English PoE 2 `1.0.0.4.3` — local drafts, not cleared for bulk release
 
 The [build service](https://data.exiledata.dev/current.json) reported `1.0.0.4.3`
@@ -81,8 +86,9 @@ compares the exporter to the decoder; it does not independently prove a schema.
 
 ## Local artifacts and reproduction
 
-The version-specific run is in `.cache/verify-live/` (ignored by Git). Use
-`revised/` and `revised-catalog/` rather than older runs in the parent folder.
+When retained, the version-specific run is in `.cache/verify-live/` (ignored
+by Git); that directory and the `1.0.0.4.3` cache are absent in this checkout.
+Use `revised/` and `revised-catalog/` rather than older runs in the parent folder.
 
 - `revised/drafts/{unheld,match-only,held,module}/`: JSONL with build, topic,
   game ID, title, status, match-only flag, hold and complete text. The module

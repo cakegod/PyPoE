@@ -87,7 +87,11 @@ Checked means a building block exists, not that it satisfies the end-to-end guar
 
 ### Offline baseline, not a completeness certificate
 
-Measured against two local cache indexes during review. Count index **rows**,
+**Historical sample note.** These measurements came from two local cache
+indexes during review. Neither index is retained in this checkout, so the
+counts and byte totals below cannot be reproduced here.
+
+Measured against those two local cache indexes. Count index **rows**,
 then test whether each row's referenced bundle path exists on disk. Sum the
 uncompressed row lengths for logical bytes. No download, payload validation or
 full decode was performed. Neither sample had duplicate file hashes; test those

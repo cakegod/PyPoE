@@ -1,5 +1,9 @@
 # PoE2Wiki comparison warnings — 17 December 2026
 
+**Historical data note.** The English build `1.0.0.4.3`, downloaded snapshot and
+confirmed-edit database used for this report are not retained in this checkout.
+The counts below are observations from that run and cannot be reproduced here.
+
 **4,488 warning rows, not 4,488 broken pages.** Two thirds (2,943) mention a
 passive missing from the available client graphs. The strongest connection
 between topics is that all 68 base-item conflicts involve missing modifiers.

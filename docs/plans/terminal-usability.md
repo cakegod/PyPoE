@@ -1,5 +1,10 @@
 # Terminal usability review
 
+**Historical review note.** Some numbers below came from local client caches,
+offline test snapshots and terminal captures from this review; those artifacts
+are not retained in this checkout. Treat the results as historical observations,
+not reproducible repository data; the test commands remain current.
+
 The baseline is `84a95a72` on `fix/survey`. The user-facing entry points are
 `pypoe tui` and `pypoe tui table`. An editor should be able to find a resource,
 inspect what will be saved and return to the same place. Network reads, local

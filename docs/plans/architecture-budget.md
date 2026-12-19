@@ -1,5 +1,9 @@
 # Architectural replacement decision (Batch 0)
 
+**Historical measurements.** The line counts and timings below come from the
+referenced commits and local game caches that are not retained in this
+checkout. They record earlier runs and cannot be reproduced here.
+
 References: `4d06ac99` (size and behavior) and `a7d141b5` (pre-redesign).
 Run `python tools/redesign/inventory.py REV > inventory.json` on each. Counts
 exclude only the three generated base schema modules, not the patch or rules.

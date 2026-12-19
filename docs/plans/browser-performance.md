@@ -7,6 +7,11 @@ verification and export commands independent of the preview cache.
 
 ## Baseline and targets
 
+**Historical benchmark note.** The local PoE 2 `1.0.0.2.8` client cache and
+preview cache used for this probe are not retained in this checkout. The times
+and name counts below are historical records and cannot be reproduced here.
+Only the bundled unique count of 514 can be checked from repository data.
+
 One sequential probe on this checkout, PoE 2 build `1.0.0.2.8`, English,
 Python 3.15.2, fresh XDG preview cache, OS page cache not controlled. Timed
 `run_cli(Source.find/export(...))` or `GemReader.read` with a single reader,

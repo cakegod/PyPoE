@@ -54,6 +54,8 @@ class SampleOptions:
     profile: Path | None
     kind: str
     warm: int
+    runs: int = 1
+    child: bool = False
 
 
 class Recorder:
@@ -109,8 +111,8 @@ class Recorder:
                     raise RuntimeError(str(view.status.content))
                 await asyncio.sleep(0.001)
             refreshed = asyncio.Event()
-            assert view.call_after_refresh(refreshed.set) is not None
-            assert await refreshed.wait()
+            _ = view.call_after_refresh(refreshed.set)
+            _ = await refreshed.wait()
         self.elapsed(label, start)
 
     async def select(self, view: Browser, index: int, label: str) -> None:
@@ -281,8 +283,8 @@ async def sample(options: SampleOptions) -> defaultdict[str, list[float]]:
             await _measure_queries(view, recorder, session.aliases)
             if options.kind in {"item", "gem"}:
                 await _measure_metadata(pilot, view, recorder, options.kind)
-            assert watcher.cancel() is not None
-            assert await asyncio.gather(watcher, return_exceptions=True) is not None
+            _ = watcher.cancel()
+            _ = await asyncio.gather(watcher, return_exceptions=True)
     recorder.data.update({k: [v] for k, v in recorder.counts.items()})
     return recorder.data
 
@@ -306,52 +308,29 @@ async def _run_benchmark_child(
     return msgspec.json.decode(stdout, type=dict[str, list[float]])
 
 
-def _parse_options(args: argparse.Namespace) -> SampleOptions:
-    root = getattr(args, "root", None)
-    build = getattr(args, "build", None)
-    published = getattr(args, "published", False)
-    profile = getattr(args, "profile", None)
-    kind = getattr(args, "kind", "all")
-    warm = getattr(args, "warm", 2)
-    if not isinstance(root, str) or not isinstance(build, str):
-        raise TypeError("ROOT and BUILD are required")
-    if not isinstance(published, bool) or not isinstance(kind, str):
-        raise TypeError("Invalid published or kind option")
-    if not isinstance(warm, int) or isinstance(warm, bool):
-        raise TypeError("Invalid warm option")
-    if profile is not None and not isinstance(profile, Path):
-        raise TypeError("Invalid profile option")
-    return SampleOptions(Path(root), build, published, profile, kind, warm)
-
-
 async def _main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    assert parser.add_argument("root") is not None
-    assert parser.add_argument("build") is not None
-    assert (
-        parser.add_argument(
-            "--kind", choices=("all", "gem", "item", "table", "unique"), default="all"
-        )
-        is not None
+    _ = parser.add_argument("root", type=Path)
+    _ = parser.add_argument("build")
+    _ = parser.add_argument(
+        "--kind", choices=("all", "gem", "item", "table", "unique"), default="all"
     )
-    assert parser.add_argument("--published", action="store_true") is not None
-    assert parser.add_argument("--profile", type=Path) is not None
-    assert parser.add_argument("--runs", type=int, default=1) is not None
-    assert parser.add_argument("--warm", type=int, default=2) is not None
-    assert parser.add_argument("--child", action="store_true", help=argparse.SUPPRESS) is not None
-    args = parser.parse_args()
-    options = _parse_options(args)
+    _ = parser.add_argument("--published", action="store_true")
+    _ = parser.add_argument("--profile", type=Path)
+    _ = parser.add_argument("--runs", type=int, default=1)
+    _ = parser.add_argument("--warm", type=int, default=2)
+    _ = parser.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
+    options = msgspec.convert(vars(parser.parse_args()), type=SampleOptions)
+    if options.runs < 1 or options.warm < 0:
+        parser.error("--runs must be positive and --warm must be non-negative")
     raw_args = tuple(sys.argv[1:])
-    if getattr(args, "child", False):
+    if options.child:
         print(json.dumps(await sample(options)))
         return
     if options.profile:
         options.profile.mkdir(parents=True, exist_ok=True)
-    runs = getattr(args, "runs", 1)
-    if not isinstance(runs, int) or isinstance(runs, bool):
-        raise TypeError("Invalid runs option")
     values: defaultdict[str, list[float]] = defaultdict(list)
-    for _ in range(runs):
+    for _ in range(options.runs):
         with tempfile.TemporaryDirectory() as cache:
             for phase in ("cold", "reopen"):
                 output = await _run_benchmark_child(

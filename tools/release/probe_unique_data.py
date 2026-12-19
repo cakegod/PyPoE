@@ -123,25 +123,16 @@ def _check_bases(
 
 def _parse_options(argv: Sequence[str] | None) -> tuple[argparse.ArgumentParser, _Options]:
     parser = argparse.ArgumentParser(description=__doc__)
-    assert (
-        parser.add_argument(
-            "--data-dir", type=Path, required=True, help="Local PoE 2 build directory"
-        )
-        is not None
+    _ = parser.add_argument(
+        "--data-dir", type=Path, required=True, help="Local PoE 2 build directory"
     )
-    assert (
-        parser.add_argument(
-            "--snapshot", dest="unique_file", type=Path, help="Compare a candidate snapshot"
-        )
-        is not None
+    _ = parser.add_argument(
+        "--snapshot", dest="unique_file", type=Path, help="Compare a candidate snapshot"
     )
-    assert (
-        parser.add_argument(
-            "--check-bases",
-            action="store_true",
-            help="Also validate base/class pairs against local BaseItemTypes and ItemClasses.",
-        )
-        is not None
+    _ = parser.add_argument(
+        "--check-bases",
+        action="store_true",
+        help="Also validate base/class pairs against local BaseItemTypes and ItemClasses.",
     )
     options = parser.parse_args(argv, namespace=_Options())
     if options.check_bases and options.unique_file is None:

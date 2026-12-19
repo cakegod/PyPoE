@@ -58,7 +58,11 @@ def _load_snapshot(path: Path) -> _Snapshot:
         raise FileNotFoundError(
             f"Unique data file not found: {path}. Check the path to your JSON snapshot."
         ) from exc
-    except (ValueError, TypeError) as exc:
+    except TypeError as exc:
+        raise ValueError(
+            f'Unique data file "{path}" has no uniques list. Use a JSON object with a "uniques" array.'
+        ) from exc
+    except ValueError as exc:
         raise ValueError(f'Invalid unique data file "{path}": {exc}') from exc
 
 

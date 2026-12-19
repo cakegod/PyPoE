@@ -647,9 +647,17 @@ def _publish_images(workspace: str, directory: Path, images: Destination) -> Non
     with TemporaryDirectory(prefix=".pypoe-images-", dir=directory.parent) as publish:
         ready = Path(publish, "img")
         _ = shutil.move(str(staged), str(ready))
-        renamed = ready.rename(directory)
-        if renamed != directory:
-            raise OSError("Could not move staged artwork.")
+        try:
+            directory.mkdir()
+        except FileExistsError:
+            images.check()
+            raise OSError("Could not move staged artwork.") from None
+        try:
+            for entry in ready.iterdir():
+                _ = entry.rename(directory / entry.name)
+        except BaseException:
+            shutil.rmtree(directory, ignore_errors=True)
+            raise
     console(f"Saved artwork in {directory}")
 
 

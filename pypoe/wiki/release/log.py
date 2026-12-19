@@ -22,6 +22,7 @@ from pypoe.wiki.poe2.publishing.article_review import article_diff
 from pypoe.wiki.release import PROBLEMS, new_run_name, run_name
 from pypoe.wiki.release._errors import invalid_value
 from pypoe.wiki.release.diagnostics import load_row
+from pypoe.wiki.release.journal import JournalEntry
 from pypoe.wiki.release.selection import PlanRow
 from pypoe.wiki.release.shared_icons import Upload
 from pypoe.wiki.release.state import Baseline
@@ -90,7 +91,7 @@ class ReleaseLog(ExitStack):
     build: str
     publish: bool
     approval: str
-    attempts: dict[str, dict[str, object]]
+    attempts: dict[str, JournalEntry]
     causes: Counter[str]
     directory: Path
     baseline: Baseline
@@ -99,8 +100,8 @@ class ReleaseLog(ExitStack):
     coverage: TextIO
     todos: TextIO
     plan: TextIO
-    last: dict[str, dict[str, object]]
-    script_error_holds: dict[int, dict[str, object]]
+    last: dict[str, JournalEntry]
+    script_error_holds: dict[int, JournalEntry]
     history: Path
     journal: TextIO | None
 
@@ -150,19 +151,20 @@ class ReleaseLog(ExitStack):
         if self.history.exists():
             with self.history.open(encoding="utf-8") as history:
                 for line in history:
-                    entry = load_row(line)
-                    title = entry.get("title")
+                    raw = load_row(line)
+                    entry = JournalEntry(raw)
+                    title = raw.get("title")
                     if not isinstance(title, str):
                         continue
                     self.last[title] = entry
-                    if approval and entry.get("approval") == approval:
+                    if approval and raw.get("approval") == approval:
                         self.attempts[title] = entry
-                    if entry.get("saved") is None:
+                    if raw.get("saved") is None:
                         continue
-                    page_id = entry.get("page_id")
+                    page_id = raw.get("page_id")
                     if type(page_id) is not int:
                         continue
-                    if entry.get("script_error"):
+                    if raw.get("script_error"):
                         self.script_error_holds[page_id] = entry
                     else:
                         removed_hold = self.script_error_holds.pop(page_id, None)
@@ -205,7 +207,7 @@ class ReleaseLog(ExitStack):
             change.topic,
             "error",
             base.title,
-            f"Saved revision {held['saved']} was listed under Pages with script errors. "
+            f"Saved revision {held.get('saved')} was listed under Pages with script errors. "
             + _SCRIPT_ERROR_ADVICE,
             revision=base.revision,
         )
@@ -235,9 +237,7 @@ class ReleaseLog(ExitStack):
             **({"class_id": change.source.item_class} if change.source.item_class else {}),
         )
 
-    def _has_conflict(
-        self, change: Change, base: Snapshot, previous: dict[str, object] | None
-    ) -> bool:
+    def _has_conflict(self, change: Change, base: Snapshot, previous: JournalEntry | None) -> bool:
         source = change.source
         if source and source.identity in self.baseline.records:
             if conflicts := self.baseline.conflict(source, base, change.text):
@@ -255,12 +255,12 @@ class ReleaseLog(ExitStack):
                     diff=article_diff(base.text, change.text),
                 )
                 return True
-            if previous and previous.get("saved"):
+            if previous and previous.saved:
                 previous = None
         if (
             previous
-            and previous["after"] != content_digest(base.text)
-            and (previous.get("saved") or base.revision != previous["revision"])
+            and previous.after != content_digest(base.text)
+            and (previous.saved or base.revision != previous.revision)
         ):
             self.note(
                 change.topic,
@@ -268,7 +268,7 @@ class ReleaseLog(ExitStack):
                 base.title,
                 "Page changed after an earlier bot attempt",
                 revision=base.revision,
-                previous_revision=previous.get("saved") or previous["revision"],
+                previous_revision=previous.saved or previous.revision,
                 diff=article_diff(base.text, change.text),
             )
             return True
@@ -308,24 +308,31 @@ class ReleaseLog(ExitStack):
         self.note(change.topic, plan.status.lower(), base.title, revision=base.revision)
         return True
 
-    def record(self, entry: Mapping[str, object]) -> None:
+    def record(self, entry: Mapping[str, object]) -> JournalEntry:
         """Flush the attempt to disk before a network write, including PNGs.
+
+        Returns:
+            The recorded journal entry.
 
         Raises:
             RuntimeError: Raised for invalid or unsupported input."""
         if self.journal is None:
             msg = "Cannot publish from a preview"
             raise RuntimeError(msg)
-        row: dict[str, object] = {**entry, "approval": self.approval, "run": self.directory.name}
+        row = dict(entry)
+        row["approval"] = self.approval
+        row["run"] = self.directory.name
         title = row.get("title")
         if not isinstance(title, str):
             msg = "Invalid journal entry"
             invalid_value(msg)
+        recorded = JournalEntry(row)
         self.plan.flush()
         _append(self.journal, row)
         self.journal.flush()
         os.fsync(self.journal.fileno())
-        self.attempts[title] = self.last[title] = row
+        self.attempts[title] = self.last[title] = recorded
+        return recorded
 
     def checkpoint(self, change: Change) -> None:
         self.record(
@@ -351,33 +358,30 @@ class ReleaseLog(ExitStack):
         recovered: bool = False,
     ) -> None:
         entry = self.attempts[page.title]
-        topic = entry.get("topic")
-        if not isinstance(topic, str):
-            msg = "Invalid journal entry"
-            invalid_value(msg)
+        topic = entry.topic
         outcome = issue[0] if issue else "verified"
-        row: dict[str, object] = {
-            **entry,
-            "page_id": page.page_id,
-            "saved": page.revision,
-            "status": outcome,
-        }
+        row = dict(entry)
+        row["page_id"] = page.page_id
+        row["saved"] = page.revision
+        row["status"] = outcome
         if script_error:
             row["script_error"] = True
-            self.script_error_holds[page.page_id] = row
         else:
             removed = row.pop("script_error", None)
             del removed
+        stored = self.record(row)
+        if script_error:
+            self.script_error_holds[page.page_id] = stored
+        else:
             held = self.script_error_holds.pop(page.page_id, None)
             del held
-        self.record(row)
         if not issue and source:
             self.baseline.confirm(source, page)
         self.note(
             topic,
             "current" if recovered else "saved",
             page.title,
-            revision=entry["revision"],
+            revision=entry.revision,
             new_revision=page.revision,
         )
         if issue:
@@ -434,11 +438,11 @@ class ReleaseLog(ExitStack):
             page = pages.get(title)
             if page is None or page.title in errors or page.page_id != entry.get("page_id"):
                 continue
-            cleared = {key: value for key, value in entry.items() if key != "script_error"}
+            cleared = entry.without("script_error")
             self.last[title] = cleared
             removed_hold = self.script_error_holds.pop(page_id, None)
             del removed_hold
-            _append(journal, cleared)
+            _append(journal, cleared.to_row())
             changed = True
         if changed:
             journal.flush()

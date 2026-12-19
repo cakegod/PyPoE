@@ -17,7 +17,6 @@ from pypoe.wiki.poe2.publishing.article_review import article_diff
 from pypoe.wiki.release import PROBLEMS, run_name
 from pypoe.wiki.release._errors import invalid_value
 from pypoe.wiki.release.diagnostics import (
-    is_object_dict,
     load_row,
     object_list,
     object_row,
@@ -27,6 +26,7 @@ from pypoe.wiki.release.diagnostics import (
     warning_search,
     warning_summary,
 )
+from pypoe.wiki.release.report import ComparisonReport, ReportDetails
 from pypoe.wiki.release.selection import WRITE_TOPICS, PlanRow, Selection
 from pypoe.wiki.release.shared_icons import Upload, is_shared_icon, shared_icons, unique_uploads
 from pypoe.wiki.sites import SITES, Site
@@ -68,60 +68,25 @@ class _ReportLoad:
     error: str | None
 
 
-def _validate_report(load: _ReportLoad, directory: Path) -> None:
-    report = load.report
-    if report.get("run_id") != directory.name:
-        invalid_value("The report belongs to a different run.")
-    if load.mode is None:
-        raw_mode = report.get("mode")
-        load.mode = raw_mode if isinstance(raw_mode, str) else None
-    if load.mode not in {"preview", "publish", "verify"} or report.get("mode") != load.mode:
-        invalid_value(f"Expected a release {load.mode} report.")
-    if not valid_counts(report.get("counts")):
-        invalid_value("Invalid comparison counts.")
-    for option in ("topics", "fields", "modules"):
-        values = string_list(report.get(option, []))
-        if values is None or not all(v.strip() for v in values):
-            invalid_value(f"Invalid comparison {option}.")
-    series = report.get("series_id")
-    if series is not None and (not isinstance(series, str) or not series.strip()):
-        invalid_value("Invalid map series ID.")
-
-
 def _read_report(directory: Path, mode: str | None) -> _ReportLoad:
     load = _ReportLoad({}, mode, None)
     try:
         load.report = load_row((directory / "report.json").read_bytes())
-    except (OSError, ValueError, RecursionError) as exc:
-        load.error = f"Could not read report.json. {exc}"
-        return load
-    try:
-        _validate_report(load, directory)
+        load.mode = ComparisonReport(load.report).validate(directory, load.mode)
     except (OSError, ValueError, RecursionError) as exc:
         load.error = f"Could not read report.json. {exc}"
     return load
 
 
 def _report_totals(report: dict[str, object]) -> str:
-    report_counts = _row(report.get("counts"))
     return "\n".join(
-        f"{topic.title()}   "
-        + " · ".join(
-            f"{n:,} {status}" for status, n in _row(counts_value).items() if type(n) is int
-        )
-        for topic, counts_value in report_counts.items()
+        f"{topic.title()}   " + " · ".join(f"{n:,} {status}" for status, n in counts.items())
+        for topic, counts in ComparisonReport(report).details.counts.items()
     )
 
 
 def _preview_expected(report: dict[str, object]) -> tuple[int, dict[str, int]]:
-    counts = _row(report.get("counts", {}))
-    historical_value = _row(counts.get("items", {})).get("historical", 0)
-    historical = historical_value if type(historical_value) is int else 0
-    current: dict[str, int] = {}
-    for topic in ARTICLE_TOPICS:
-        value = _row(counts.get(topic, {})).get("current", 0)
-        current[topic] = value if type(value) is int else 0
-    return historical, current
+    return ComparisonReport(report).preview_expected()
 
 
 def _row(value: object) -> dict[str, object]:
@@ -131,22 +96,6 @@ def _row(value: object) -> dict[str, object]:
 def _text(row: dict[str, object], key: str, default: str = "") -> str:
     value = row.get(key)
     return value if isinstance(value, str) else default
-
-
-def valid_counts(counts: object) -> bool:
-    """Only non-negative integer counts can establish a clean comparison.
-
-    Returns:
-        The computed value."""
-    if not is_object_dict(counts):
-        return False
-    for values_value in counts.values():
-        if not is_object_dict(values_value):
-            return False
-        for n in values_value.values():
-            if type(n) is not int or n < 0:
-                return False
-    return True
 
 
 def field_summary(before: str, after: str) -> str:
@@ -322,6 +271,10 @@ class Review:
     article_images: dict[str, list[str]] = field(default_factory=dict)
     image_folder: Path | None = None
 
+    @property
+    def report_info(self) -> ComparisonReport:
+        return ComparisonReport(self.report)
+
     def _load_artwork_issues(self, plan: dict[str, object], path: Path) -> None:
         raw_issues = object_list(plan.get("issues", []))
         if raw_issues is None:
@@ -431,6 +384,7 @@ class Review:
         plan_value, digest = load_plan(folder, site)
         plan = _row(plan_value)
         self.image_folder = folder
+        articles = False
         if saved:
             self.report = {
                 "build": plan["build"],
@@ -440,15 +394,16 @@ class Review:
                 "site": site.api,
             }
         else:
-            artwork = _row(self.report.get("artwork", {}))
-            if plan["build"] != self.report.get("build") or digest != artwork.get("plan_sha256"):
+            info = self.report_info.details
+            artwork = info.artwork or {}
+            if plan["build"] != info.build or digest != artwork.get("plan_sha256"):
                 msg = "Artwork changed since comparison. Check the files again."
                 raise ValueError(msg)
+            articles = info.topics != ("artwork",)
         path = folder / "plan.json"
         if saved:
             self._load_artwork_issues(plan, path)
         known = {d.title for d in self.problems + self.changes}
-        articles = not saved and self.report.get("topics") != ["artwork"]
         raw_files = object_list(plan.get("files", []))
         if raw_files is None:
             raise ValueError("Invalid artwork file list.")
@@ -576,7 +531,7 @@ class Review:
         return PublicationStatus.FAILED, detail
 
     def _publication_status(
-        self, original: Decision, problem: Decision | None
+        self, original: Decision, problem: Decision | None, details: ReportDetails
     ) -> tuple[PublicationStatus, str]:
         key = original.topic, original.title
         if problem is not None and problem.status == "pending":
@@ -611,7 +566,7 @@ class Review:
         ):
             # A recovered upload has a file checksum, never a page revision.
             status, detail = PublicationStatus.ARTWORK_VERIFIED, "Reviewed PNG"
-        elif self.report.get("publisher_login_failed") or self.report.get("reader_login_failed"):
+        elif details.publisher_login_failed or details.reader_login_failed:
             status, detail = (
                 PublicationStatus.BLOCKED,
                 "Sign-in failed. Check Settings → Wiki account. No edits attempted.",
@@ -644,10 +599,11 @@ class Review:
         Returns:
             The computed value."""
         issues = self._issue_by_key()
+        details = self.report_info.details
         results: list[Decision] = []
         for original in selected:
             key = original.topic, original.title
-            status, detail = self._publication_status(original, issues.get(key))
+            status, detail = self._publication_status(original, issues.get(key), details)
             if original.uploads:
                 status, files = self._upload_details(original.uploads, status)
                 detail += "\n\n" + "\n".join(files)
@@ -725,7 +681,7 @@ class Review:
 
         Raises:
             ValueError: Raised for invalid or unsupported input."""
-        if not self.completed or self.report.get("mode") != "preview":
+        if not self.completed or self.report_info.details.mode != "preview":
             raise ValueError("Choose a completed preview before saving changes.")
         wanted = set(chosen)
         rows = [d for d in self.changes if d in wanted and d.selectable]
@@ -839,7 +795,11 @@ class Review:
             yield from self._record_lines(name, path, stream)
 
     def _coverage_record(
-        self, entry: Decision, row: dict[str, object], held: set[tuple[str, str]]
+        self,
+        entry: Decision,
+        row: dict[str, object],
+        held: set[tuple[str, str]],
+        details: ReportDetails,
     ) -> Decision | None:
         key = entry.topic, entry.title
         result: Decision | None
@@ -861,11 +821,11 @@ class Review:
                 result = entry
         elif (
             entry.status == "current"
-            and "reviewed" in self.report
+            and details.reviewed_present
             and entry.topic not in {"site", "artwork"}
         ):
             self.current.add(key)
-            result = replace(entry, status="verified") if self.report["mode"] == "verify" else entry
+            result = replace(entry, status="verified") if details.mode == "verify" else entry
         elif entry.status == "deferred":
             result = entry
         else:
@@ -876,17 +836,17 @@ class Review:
         """Show recorded outcomes only. A pending check overrides a saved revision."""
         held = {(p.topic, p.title) for p in self.problems if p.status in {"pending", "error"}}
         counts: Counter[tuple[str, str]] = Counter()
+        details = self.report_info.details
         for raw_entry, row in self._records("coverage.jsonl"):
             entry = raw_entry
             counts[entry.topic, entry.status] += 1
-            kept = self._coverage_record(entry, row, held)
+            kept = self._coverage_record(entry, row, held, details)
             if kept is not None:
                 self.references.append(kept)
         self.references = [e for e in self.references if (e.topic, e.title) not in held]
-        report_counts = _row(self.report.get("counts", {}))
-        for topic, totals in report_counts.items():
-            for status, n in _row(totals).items():
-                if type(n) is int and n > counts[topic, status]:
+        for topic, totals in details.counts.items():
+            for status, n in totals.items():
+                if n > counts[topic, status]:
                     self.errors.append(f"Missing {status} records for {topic} in coverage.jsonl.")
 
     def _load_rows(self, mode: str | None) -> None:
@@ -930,11 +890,11 @@ class Review:
                 )
 
     def _load_preview_artwork(self, directory: Path, mode: str | None) -> None:
-        artwork_value = self.report.get("artwork")
-        if not (mode == "preview" and is_object_dict(artwork_value)):
+        info = self.report_info.details
+        art = info.artwork
+        if not (mode == "preview" and art is not None):
             return
-        art = object_row(artwork_value)
-        if not (art.get("plan_sha256") or self.report.get("topics") == ["artwork"]):
+        if not (art.get("plan_sha256") or info.topics == ("artwork",)):
             return
         try:
             self.load_artwork(directory / "artwork")
@@ -950,9 +910,9 @@ class Review:
             for group in (self.changes, self.problems)
             for entry in group
         )
-        for topic, counts_value in _row(self.report.get("counts")).items():
-            for status, n in _row(counts_value).items():
-                if type(n) is int and status in _REVIEW_ROWS and n > rows[topic, status]:
+        for topic, counts in self.report_info.details.counts.items():
+            for status, n in counts.items():
+                if status in _REVIEW_ROWS and n > rows[topic, status]:
                     self.errors.append(f"Missing {status} records for {topic}.")
 
     @classmethod

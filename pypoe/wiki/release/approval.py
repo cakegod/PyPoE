@@ -1,19 +1,18 @@
 """A reviewed subset of a completed comparison. Never publish stored page text."""
 
 import json
-import re
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Iterator, Mapping
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Literal
 
 import msgspec
 
-from pypoe.export.catalog import SCOPES, comparisons
-from pypoe.game.source.builds import PatchVersion
+from pypoe.export.catalog import SCOPES
 from pypoe.support.atomic import atomic_output
-from pypoe.wiki.release.diagnostics import load_row, object_list
+from pypoe.wiki.release.diagnostics import load_row
+from pypoe.wiki.release.report import ComparisonReport
 from pypoe.wiki.release.review import Decision, Review
 from pypoe.wiki.release.selection import Selection
 from pypoe.wiki.release.shared_icons import shared_icons
@@ -42,15 +41,6 @@ class _Operation(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
     uploads: dict[str, _Digest]
 
 
-class _Context(TypedDict):
-    game: Literal[1, 2]
-    site: str
-    build: str
-    scope: str | None
-    bundle_index_sha256: str
-    run_id: str
-
-
 class _Record(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
     format: Literal[1]
     game: Literal[1, 2]
@@ -70,18 +60,20 @@ class _Record(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
 class Approval:
     path: Path
     digest: str
-    report: dict[str, object]
+    report: ComparisonReport
     selection: Selection
 
     @property
     def reference(self) -> dict[str, object]:
         return {"path": str(self.path), "sha256": self.digest, "count": len(self.selection.pending)}
 
-    def matches(self, report: dict[str, object]) -> bool:
+    def matches(self, report: ComparisonReport | Mapping[str, object]) -> bool:
+        view = report if isinstance(report, ComparisonReport) else ComparisonReport(report)
+        details = view.details
         return (
-            self.selection.site.owns_report(report)
-            and report.get("build") == self.report["build"]
-            and report.get("reviewed") == self.reference
+            self.selection.site.owns_report(view)
+            and details.build == self.report.details.build
+            and details.reviewed == self.reference
         )
 
     @property
@@ -93,66 +85,6 @@ class Approval:
         return sum(
             not row.page_id and row.topic != "artwork" for row in self.selection.pending.values()
         )
-
-
-def _context(directory: Path, report: dict[str, object]) -> _Context:
-    game = report.get("game")
-    if type(game) is not int or game not in SITES:
-        msg = "This comparison does not identify a supported wiki. Compare again."
-        raise ValueError(msg)
-    site = report.get("site")
-    if not isinstance(site, str) or site != SITES[game].api:
-        msg = "This comparison does not identify a supported wiki. Compare again."
-        raise ValueError(msg)
-    available = comparisons(game)
-    build = report.get("build")
-    scope = report.get("scope")
-    digest = report.get("bundle_index_sha256")
-    run_id = report.get("run_id")
-    topics = object_list(report.get("topics", ()))
-    topic_names = [item for item in topics or () if isinstance(item, str)]
-    msg = "Approval requires a completed live comparison of a pinned English build."
-    if (
-        not isinstance(build, str)
-        or not isinstance(digest, str)
-        or not re.fullmatch(r"[0-9a-f]{64}", digest)
-        or not isinstance(run_id, str)
-        or run_id != directory.name
-    ):
-        raise ValueError(msg)
-    if (
-        (scope is not None and not isinstance(scope, str))
-        or (isinstance(scope, str) and scope not in SCOPES.keys() & available.keys())
-        or topics is None
-    ):
-        raise ValueError(msg)
-    if (
-        len(topic_names) != len(topics)
-        or not set(topic_names) <= set(available.values())
-        or report.get("mode") != "preview"
-    ):
-        raise ValueError(msg)
-    if (
-        report.get("completed") is not True
-        or "snapshot" in report
-        or type(report.get("create")) is not bool
-        or report.get("language") != "English"
-        or not report.get("data_dir")
-    ):
-        raise ValueError(msg)
-    build_version = PatchVersion(build)
-    if directory.parent.name != build_version.value:
-        msg = "The comparison folder does not match the reviewed build."
-        raise ValueError(msg)
-    game_value: Literal[1, 2] = 1 if game == 1 else 2
-    return _Context(
-        game=game_value,
-        site=site,
-        build=build,
-        scope=scope if isinstance(scope, str) else None,
-        bundle_index_sha256=digest,
-        run_id=run_id,
-    )
 
 
 def _marked_lines(directory: Path, rows: tuple[_Mark, ...]) -> Iterator[bytes]:
@@ -181,7 +113,7 @@ def _validate_selection_rows(
 
 
 def _selection(
-    directory: Path, report: dict[str, object], rows: tuple[_Mark, ...], icons: dict[str, str]
+    directory: Path, report: ComparisonReport, rows: tuple[_Mark, ...], icons: dict[str, str]
 ) -> Selection:
     """Read only marked offsets. The hash pins the exact titles, revisions, text and files.
 
@@ -190,14 +122,12 @@ def _selection(
 
     Raises:
         ValueError: Raised for invalid or unsupported input."""
-    raw_scope = report.get("scope")
-    scope = SCOPES.get(raw_scope) if isinstance(raw_scope, str) else None
-    raw_topics = object_list(report.get("topics"))
-    if raw_topics is None:
-        raise ValueError("Approval requires a completed live comparison of a pinned English build.")
-    known_topics = {item for item in raw_topics if isinstance(item, str)}
-    game = report.get("game")
-    if type(game) is not int or game not in SITES:
+    details = report.details
+    scope_name = details.scope
+    scope = SCOPES.get(scope_name) if scope_name else None
+    known_topics = set(details.topics)
+    game = details.game
+    if game is None or game not in SITES:
         raise ValueError("This comparison does not identify a supported wiki. Compare again.")
     topics = {row.topic for row in rows}
     if not topics <= known_topics or (scope and topics != {scope.topic}):
@@ -205,7 +135,7 @@ def _selection(
     selection = Selection.parse(
         _marked_lines(directory, rows),
         topics,
-        create=report.get("create") is True,
+        create=details.create is True,
         site=SITES[game],
         icons=icons,
     )
@@ -243,12 +173,13 @@ def approve(
         ValueError: Raised for invalid or unsupported input."""
     root = review.directory.resolve()
     wanted = review.selected(chosen)
-    context = _context(root, review.report)
+    view = ComparisonReport(review.report)
+    context = view.context(root)
     icons = icons or {}
     if set(icons) != shared_icons(wanted).keys():
         raise ValueError("Choose one name per shared inventory icon before approval.")
     rows = tuple(_Mark(d.offset, d.topic, d.title, d.digest.hex()) for d in wanted)
-    selection = _selection(root, review.report, rows, icons)
+    selection = _selection(root, view, rows, icons)
     report = (root / "report.json").read_bytes()
     if msgspec.json.encode(load_row(report), order="sorted") != msgspec.json.encode(
         review.report, order="sorted"
@@ -256,7 +187,12 @@ def approve(
         raise ValueError("The report changed. Open the comparison again.")
     record = _Record(
         format=1,
-        **context,
+        game=context.game,
+        site=context.site,
+        build=context.build,
+        scope=context.scope,
+        bundle_index_sha256=context.bundle_index_sha256,
+        run_id=context.run_id,
         report_sha256=sha256(report).hexdigest(),
         plan_bytes=(root / "plan.jsonl").stat().st_size,
         rows=rows,
@@ -272,17 +208,33 @@ def approve(
         written = output.write_bytes(raw)
         if written != len(raw):
             raise OSError("Incomplete approval write.")
-    return Approval(path, digest, review.report, selection)
+    return Approval(path, digest, view, selection)
 
 
-def _load_approval(root: Path, raw: bytes) -> tuple[dict[str, object], Selection]:
+def _load_approval(root: Path, raw: bytes) -> tuple[ComparisonReport, Selection]:
     record = msgspec.convert(load_row(raw), type=_Record)
     report_bytes = (root / "report.json").read_bytes()
-    report = load_row(report_bytes)
+    report = ComparisonReport(load_row(report_bytes))
+    context = report.context(root)
     if (
         record.report_sha256 != sha256(report_bytes).hexdigest()
         or record.plan_bytes != (root / "plan.jsonl").stat().st_size
-        or any(getattr(record, key) != value for key, value in _context(root, report).items())
+    ):
+        raise ValueError("The approval does not match its comparison or wiki.")
+    if (
+        record.game,
+        record.site,
+        record.build,
+        record.scope,
+        record.bundle_index_sha256,
+        record.run_id,
+    ) != (
+        context.game,
+        context.site,
+        context.build,
+        context.scope,
+        context.bundle_index_sha256,
+        context.run_id,
     ):
         raise ValueError("The approval does not match its comparison or wiki.")
     selection = _selection(root, report, record.rows, record.icons)

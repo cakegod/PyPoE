@@ -26,7 +26,7 @@ from pypoe.wiki.release.diagnostics import (
     warning_search,
     warning_summary,
 )
-from pypoe.wiki.release.report import ComparisonReport
+from pypoe.wiki.release.report import ComparisonReport, ReportDetails
 from pypoe.wiki.release.report import valid_counts as report_valid_counts
 from pypoe.wiki.release.selection import WRITE_TOPICS, PlanRow, Selection
 from pypoe.wiki.release.shared_icons import Upload, is_shared_icon, shared_icons, unique_uploads
@@ -681,8 +681,8 @@ class Review:
 
     @property
     def site(self) -> Site:
-        game = self.report_info.details.game
-        return SITES[game] if game is not None and game in SITES else SITES[2]
+        game = self.report.get("game", 2)
+        return SITES[game] if type(game) is int else SITES[2]
 
     def selected(self, chosen: Collection[Decision]) -> list[Decision]:
         """Validate marks and keep the plan's order for both saving and approval.
@@ -806,7 +806,11 @@ class Review:
             yield from self._record_lines(name, path, stream)
 
     def _coverage_record(
-        self, entry: Decision, row: dict[str, object], held: set[tuple[str, str]]
+        self,
+        entry: Decision,
+        row: dict[str, object],
+        held: set[tuple[str, str]],
+        details: ReportDetails,
     ) -> Decision | None:
         key = entry.topic, entry.title
         result: Decision | None
@@ -828,15 +832,11 @@ class Review:
                 result = entry
         elif (
             entry.status == "current"
-            and self.report_info.details.reviewed_present
+            and details.reviewed_present
             and entry.topic not in {"site", "artwork"}
         ):
             self.current.add(key)
-            result = (
-                replace(entry, status="verified")
-                if self.report_info.details.mode == "verify"
-                else entry
-            )
+            result = replace(entry, status="verified") if details.mode == "verify" else entry
         elif entry.status == "deferred":
             result = entry
         else:
@@ -847,14 +847,15 @@ class Review:
         """Show recorded outcomes only. A pending check overrides a saved revision."""
         held = {(p.topic, p.title) for p in self.problems if p.status in {"pending", "error"}}
         counts: Counter[tuple[str, str]] = Counter()
+        details = self.report_info.details
         for raw_entry, row in self._records("coverage.jsonl"):
             entry = raw_entry
             counts[entry.topic, entry.status] += 1
-            kept = self._coverage_record(entry, row, held)
+            kept = self._coverage_record(entry, row, held, details)
             if kept is not None:
                 self.references.append(kept)
         self.references = [e for e in self.references if (e.topic, e.title) not in held]
-        for topic, totals in self.report_info.details.counts.items():
+        for topic, totals in details.counts.items():
             for status, n in totals.items():
                 if n > counts[topic, status]:
                     self.errors.append(f"Missing {status} records for {topic} in coverage.jsonl.")

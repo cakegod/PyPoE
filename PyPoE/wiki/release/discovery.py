@@ -29,7 +29,7 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) ->
     offset = 0
     while True:
         report_progress("Checking Cargo identities", offset, unit="rows")
-        data = api.request(
+        data = api._request(
             "GET",
             action="cargoquery",
             tables="items",

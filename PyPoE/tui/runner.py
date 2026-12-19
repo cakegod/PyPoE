@@ -102,9 +102,9 @@ def _progress_event(payload: bytes) -> Progress | None:
     phase = fields.get("phase")
     done = fields.get("done")
     total = fields.get("total")
-    unit = fields.get("unit")
-    detail = fields.get("detail")
-    rate = fields.get("rate")
+    unit = fields.get("unit", "")
+    detail = fields.get("detail", "")
+    rate = fields.get("rate", 0)
     if not (
         type(phase) is str
         and phase.isprintable()

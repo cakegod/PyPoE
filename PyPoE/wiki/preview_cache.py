@@ -91,7 +91,7 @@ class PreviewCache:
             return None
         # Do not filter by namespace on the server: a move into the namespace
         # can be logged under its old title. Hidden and unknown events invalidate.
-        result = api.request(
+        result = api._request(
             "GET",
             action="query",
             list="recentchanges",

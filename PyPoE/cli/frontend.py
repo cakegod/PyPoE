@@ -87,6 +87,8 @@ def _validate_gem(task: CommandParser, args: _FrontendArgs) -> None:
         return
     if args.action == "export":
         _validate_gem_export(task, args)
+        if args.all:
+            return
     if args.action == "inspect":
         _validate_gem_inspect(task, args)
     from PyPoE.cli.contract import selector

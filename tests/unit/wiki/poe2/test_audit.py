@@ -43,6 +43,11 @@ def _json_dict(path: Path) -> dict[str, object]:
     return msgspec.json.decode(path.read_bytes(), type=dict[str, object])
 
 
+class _ClosingSession:
+    def close(self) -> None:
+        return None
+
+
 class _FakeAuditAPI:
     site: Site = POE2
     title_limit: int = 500
@@ -53,6 +58,7 @@ class _FakeAuditAPI:
         self.login_reader: Spy[frozenset[str]] = Spy(return_value=frozenset())
         self.login: VoidSpy = VoidSpy()
         self.enable_edits: VoidSpy = VoidSpy()
+        self.session = _ClosingSession()
 
 
 def test_reports_real_legacy_gem_shape_and_maintenance_markers() -> None:

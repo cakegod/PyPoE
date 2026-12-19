@@ -235,7 +235,7 @@ class ReaderLogin:
                     msg = "Wiki session ended. Sign in again in Settings → Wiki account."
                     raise ValueError(msg)
                 try:
-                    return api.request(method, **params)
+                    return api._request(method, **params)
                 except WikiRefusal as exc:
                     if exc.code not in _EXPIRED:
                         raise
@@ -247,7 +247,7 @@ class ReaderLogin:
                     raise ValueError(msg)
                 self._renew(api)
                 try:
-                    return api.request(method, **params)
+                    return api._request(method, **params)
                 except WikiRefusal as exc:
                     if exc.code in _EXPIRED:
                         self.closed = True

@@ -775,10 +775,10 @@ def test_local_lookups_and_inspection_ignore_only_the_ambient_profile(
 
 
 @pytest.mark.parametrize(
-    ("language", "item", "gem", "description"),
+    "case",
     [
-        ("English", "Urn Relic", "Uncut Skill Gem", "Grants a level # gem."),
-        ("French", "Relique d'urne", "Gemme brute", "Confère une gemme de niveau #."),
+        pytest.param(("English", "Urn Relic", "Uncut Skill Gem", "Grants a level # gem.")),
+        pytest.param(("French", "Relique d'urne", "Gemme brute", "Confère une gemme de niveau #.")),
     ],
 )
 async def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
@@ -786,12 +786,9 @@ async def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
     exporter_cli: ExporterCli,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
-    language: str,
-    *,
-    item: str,
-    gem: str,
-    description: str,
+    case: tuple[str, str, str, str],
 ) -> None:
+    language, item, gem, description = case
     root = local_discovery_source
     profile = default_path()
     profile.parent.mkdir()
@@ -1128,6 +1125,29 @@ def test_explicit_schema_cannot_override_a_versioned_loose_folder(tmp_path: Path
         pytest.fail(str(cache_manifest.poe2_build(root, PatchVersion("1.2.4"))))
 
 
+def _catalog_report_paths(output: Path) -> tuple[Path, Path]:
+    [report] = output.glob("0.0.0/*/report.json")
+    tables = decode_object((report.parent / "tables.json").read_text())
+    classes = tables["ItemClasses"]
+    assert isinstance(classes, dict)
+    assert classes["count"] == 0
+    assert classes["status"] == "ready"
+    bases = tables["BaseItemTypes"]
+    assert isinstance(bases, dict)
+    assert bases["status"] == "absent"
+    [path] = (report.parent / "data").glob("*.lua")
+    plan = [decode_object(row) for row in (report.parent / "plan.jsonl").read_text().splitlines()]
+    assert [r["title"] for r in plan][-2:] == [
+        "Module:PyPoE/data/" + path.stem,
+        "Module:PyPoE/catalog",
+    ]
+    report_data = decode_object(report.read_text())
+    report_sources = object_dict(report_data["sources"])
+    report_data_source = object_dict(report_sources["data"])
+    assert report_data_source["tables"] == 1
+    return report, path
+
+
 def test_release_catalog_from_a_real_cache_and_saved_wiki(
     fetch_fixture: FetchFixture, tmp_path: Path
 ) -> None:
@@ -1186,25 +1206,7 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(
         )
         == 0
     )
-    [report] = output.glob("0.0.0/*/report.json")
-    tables = decode_object((report.parent / "tables.json").read_text())
-    classes = tables["ItemClasses"]
-    assert isinstance(classes, dict)
-    assert classes["count"] == 0
-    assert classes["status"] == "ready"
-    bases = tables["BaseItemTypes"]
-    assert isinstance(bases, dict)
-    assert bases["status"] == "absent"
-    [path] = (report.parent / "data").glob("*.lua")
-    plan = [decode_object(row) for row in (report.parent / "plan.jsonl").read_text().splitlines()]
-    assert [r["title"] for r in plan][-2:] == [
-        "Module:PyPoE/data/" + path.stem,
-        "Module:PyPoE/catalog",
-    ]
-    report_data = decode_object(report.read_text())
-    report_sources = object_dict(report_data["sources"])
-    report_data_source = object_dict(report_sources["data"])
-    assert report_data_source["tables"] == 1
+    report, path = _catalog_report_paths(output)
     assert calls == []
     draft = bulk_export(
         "data",

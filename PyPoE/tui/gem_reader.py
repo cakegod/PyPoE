@@ -20,7 +20,6 @@ from PyPoE import DIR, __version__
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.tui import preview_cache
 from PyPoE.tui.calls import gather_tasks, wait_process
-from PyPoE.tui.errors import raise_error
 from PyPoE.tui.runner import LIMIT, RUNTIME_PATHS, Result
 from PyPoE.wiki.poe2.gems.cache import fingerprint
 
@@ -139,7 +138,7 @@ def _preview_reply(result: tuple[str, str | None], log: str) -> tuple[int, str, 
     text, icon = result
     if len(text.encode()) > LIMIT:
         msg = "Preview exceeds 64 KiB."
-        raise_error(ValueError(msg))
+        raise ValueError(msg)
     return 0, text, log[:LIMIT], icon
 
 
@@ -147,11 +146,11 @@ def _parse_request(line: str) -> Request:
     raw_request = msgspec.json.decode(line, type=object)
     if not _is_list(raw_request) or len(raw_request) != _REQUEST_FIELDS:
         msg = "Invalid preview request"
-        raise_error(ValueError(msg))
+        raise ValueError(msg)
     request_parts = raw_request
     if not all(isinstance(part, str) for part in request_parts):
         msg = "Invalid preview request"
-        raise_error(ValueError(msg))
+        raise ValueError(msg)
     return Request(str(request_parts[0]), str(request_parts[1]), str(request_parts[2]))
 
 
@@ -445,6 +444,45 @@ class GemReader:
                 if self.pending and self.pending.done():
                     self.pending = None
 
+    async def _cached_result(
+        self,
+        request: Request,
+        key: str,
+        *,
+        unique_names: bool,
+        generation: int,
+    ) -> tuple[Result, str | None] | None:
+        data = await asyncio.to_thread(preview_cache.get, key)
+        if not data:
+            return None
+        if generation != self.generation:
+            raise asyncio.CancelledError
+        with suppress(ValueError, TypeError, RecursionError):
+            decoded = msgspec.json.decode(data, type=object)
+            if not (_is_list(decoded) and len(decoded) == (4 if unique_names else 3)):
+                return None
+            text, log, icon = decoded[:3]
+            if not (
+                isinstance(text, str)
+                and isinstance(log, str)
+                and (icon is None or isinstance(icon, str))
+                and 0 < len(text.encode()) <= LIMIT
+                and len(log.encode()) <= LIMIT
+            ):
+                return None
+            if unique_names:
+                aliases = decoded[3]
+                canonical = set(text.splitlines())
+                if not _is_dict(aliases) or not all(
+                    isinstance(v, str) and v in canonical for v in aliases.values()
+                ):
+                    raise ValueError("Invalid cached aliases")
+                self.aliases = {
+                    name: value for name, value in aliases.items() if isinstance(value, str)
+                }
+            return self._remember(request, (Result(0, text.encode(), log.encode()), icon))
+        return None
+
     async def read(
         self,
         source: Source,
@@ -459,43 +497,19 @@ class GemReader:
             return cached
         key = await self._key(source, request)
         generation = self.generation
-        if key and (data := await asyncio.to_thread(preview_cache.get, key)):
-            if generation != self.generation:
-                raise asyncio.CancelledError
-            with suppress(ValueError, TypeError, RecursionError):
-                decoded = msgspec.json.decode(data, type=object)
-                if _is_list(decoded) and len(decoded) == (4 if unique_names else 3):
-                    cached_parts = decoded
-                    text, log, icon = cached_parts[:3]
-                    if (
-                        isinstance(text, str)
-                        and isinstance(log, str)
-                        and (icon is None or isinstance(icon, str))
-                        and 0 < len(text.encode()) <= LIMIT
-                        and len(log.encode()) <= LIMIT
-                    ):
-                        if unique_names:
-                            aliases = cached_parts[3]
-                            canonical = set(text.splitlines())
-                            if not _is_dict(aliases) or not all(
-                                isinstance(v, str) and v in canonical for v in aliases.values()
-                            ):
-                                raise ValueError("Invalid cached aliases")
-                            self.aliases = {
-                                key: value
-                                for key, value in aliases.items()
-                                if isinstance(value, str)
-                            }
-                        return self._remember(
-                            request, (Result(0, text.encode(), log.encode()), icon)
-                        )
+        if key and (
+            cached := await self._cached_result(
+                request, key, unique_names=unique_names, generation=generation
+            )
+        ):
+            return cached
         await coalesce(flush)
         if generation != self.generation:
-            raise_error(asyncio.CancelledError)
+            raise asyncio.CancelledError
         if kind in {"unique", "table"} and not name:
             result, aliases = await asyncio.to_thread(_bundled_names, source, kind)
             if generation != self.generation:
-                raise_error(asyncio.CancelledError)
+                raise asyncio.CancelledError
             if unique_names:
                 self.aliases = aliases
             icon = None

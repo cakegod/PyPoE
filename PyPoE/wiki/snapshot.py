@@ -124,7 +124,7 @@ def read_snapshot(path: Path, site: Site = POE2) -> Iterator[Snapshot]:
 
 
 def _cached_page(
-    raw: str, key: int, state: tuple[int, str, str], ns: int, items_only: bool
+    raw: str, key: int, state: tuple[int, str, str], ns: int, *, items_only: bool
 ) -> Snapshot:
     revision, title, timestamp = state
     error = f"Unreadable wiki cache for {title!r}. Use a fresh cache."
@@ -144,7 +144,7 @@ def _cached_page(
 
 
 def _index_queries(
-    api: WikiAPI, ns: int, listing: Mapping[str, str | int], preview: bool
+    api: WikiAPI, ns: int, listing: Mapping[str, str | int], *, preview: bool
 ) -> Iterator[tuple[PageQuery, str]]:
     # Only complete game namespaces are eligible. Item transclusion membership
     # can change without an edit to the article itself.
@@ -217,7 +217,7 @@ def import_wiki(
                 if items_only
                 else {"generator": "allpages", "gapnamespace": ns, "gaplimit": api.list_limit}
             )
-            for query, timestamp in _index_queries(api, ns, listing, preview):
+            for query, timestamp in _index_queries(api, ns, listing, preview=preview):
                 for row in query.get("pages", ()):
                     key, title, revision = row.get("pageid"), row.get("title"), row.get("lastrevid")
                     if (
@@ -272,7 +272,9 @@ def import_wiki(
                         ).fetchone(),
                     )
                     if result:
-                        seeded[key] = _cached_page(result[0], key, current[key], ns, items_only)
+                        seeded[key] = _cached_page(
+                            result[0], key, current[key], ns, items_only=items_only
+                        )
                 pending = [key for key in pending if key not in seeded]
             if stats is not None:
                 stats.update(
@@ -340,7 +342,7 @@ def import_wiki(
             )
             for key, raw in cached_rows:
                 if key in current and key not in seeded:
-                    yield _cached_page(raw, key, current.pop(key), ns, items_only)
+                    yield _cached_page(raw, key, current.pop(key), ns, items_only=items_only)
             if current.keys() != seeded.keys():
                 raise ValueError("Incomplete wiki cache. Run again.")
             yield from seeded.values()

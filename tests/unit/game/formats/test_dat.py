@@ -8,7 +8,7 @@ from collections.abc import Callable, Iterable
 from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
-from typing import Literal, cast
+from typing import Literal, TypedDict, Unpack, cast
 
 import pytest
 
@@ -84,17 +84,17 @@ def rr_temp_dir(tmp_path_factory: pytest.TempPathFactory) -> str:
     return str(directory.parent)
 
 
-def _reader(
-    root: str | Path,
-    *,
-    wrapped: bool = False,
-    auto_index: bool | Literal["lazy"] = False,
-    defer_cells: bool = False,
-    defer_relations: bool = False,
-    raise_error_on_missing_relation: bool = False,
-    relation_columns: dat.RelationColumns | None = None,
-    language: Language | None = None,
-) -> dat.RelationalReader:
+class _ReaderOptions(TypedDict, total=False):
+    wrapped: bool
+    auto_index: bool | Literal["lazy"]
+    defer_cells: bool
+    defer_relations: bool
+    raise_error_on_missing_relation: bool
+    relation_columns: dat.RelationColumns | None
+    language: Language | None
+
+
+def _reader(root: str | Path, **options: Unpack[_ReaderOptions]) -> dat.RelationalReader:
     main = TableSpec(
         [
             Field("int", name="ForeignKey", key="Other.dat"),
@@ -110,14 +110,14 @@ def _reader(
         path_or_file_system=root if isinstance(root, str) else str(root),
         specification=Specification(1, {"Main.dat": main, "Other.dat": other}),
         read_options={
-            "use_dat_value": wrapped,
-            "auto_build_index": auto_index,
-            "defer_cells": defer_cells,
+            "use_dat_value": options.get("wrapped", False),
+            "auto_build_index": options.get("auto_index", False),
+            "defer_cells": options.get("defer_cells", False),
         },
-        defer_relations=defer_relations,
-        raise_error_on_missing_relation=raise_error_on_missing_relation,
-        relation_columns=relation_columns,
-        language=language,
+        defer_relations=options.get("defer_relations", False),
+        raise_error_on_missing_relation=options.get("raise_error_on_missing_relation", False),
+        relation_columns=options.get("relation_columns"),
+        language=options.get("language"),
     )
 
 
@@ -466,7 +466,7 @@ def test_reading_only_a_prefix_requires_explicit_opt_in(rr_temp_dir: str) -> Non
 
 
 @pytest.mark.parametrize(
-    ("row", "column", "key_id", "offset"),
+    "case",
     [
         (2, "ForeignKeyMismatch", None, 0),  # Row 3 is beyond the end.
         (0, "ForeignKey", "Value", 0),  # No target has Value=0.
@@ -476,13 +476,11 @@ def test_reading_only_a_prefix_requires_explicit_opt_in(rr_temp_dir: str) -> Non
 @pytest.mark.parametrize("deferred", [False, True])
 def test_missing_foreign_key(
     rr_temp_dir: str,
-    row: int,
-    column: str,
-    key_id: str | None,
-    offset: int,
+    case: tuple[int, str, str | None, int],
     *,
     deferred: bool,
 ) -> None:
+    row, column, key_id, offset = case
     rr = _reader(rr_temp_dir, raise_error_on_missing_relation=True, defer_relations=deferred)
     fields = dict(rr.specification["Main.dat"].fields)
     fields[column] = replace(fields[column], key="Other.dat", key_id=key_id, key_offset=offset)

@@ -66,7 +66,7 @@ def read_buffer(source: object) -> Generator[ReadBuffer, None, None]:
 
 class AbstractFileReadOnly(ReprMixin, Generic[ReadResult_co]):
     def _read(self, buffer: ReadBuffer, *args: object, **kwargs: object) -> ReadResult_co:
-        del buffer, args, kwargs
+        del self, buffer, args, kwargs
         raise NotImplementedError
 
     def read(self, file_path_or_raw: object, *args: object, **kwargs: object) -> ReadResult_co:
@@ -76,7 +76,7 @@ class AbstractFileReadOnly(ReprMixin, Generic[ReadResult_co]):
 
 class AbstractFile(AbstractFileReadOnly[None]):
     def _write(self, buffer: WriteBuffer) -> None:
-        del buffer
+        del self, buffer
         raise NotImplementedError
 
     def write(self, file_path_or_raw: object) -> None:

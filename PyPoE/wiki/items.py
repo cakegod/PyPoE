@@ -703,7 +703,7 @@ class ItemBuilder(TableSelection, WikiParser):
                 reason = reason or f"Missing required {kind} data"
                 pages.skipped.append((name, f"{reason} for {game_id(item)}"))
             for variant in variants:
-                self._emit_item(pages, item, variant, kind, gem, reason)
+                self._emit_item(pages, item, variant, kind, gem=gem, reason=reason)
         return pages
 
     def _emit_item(
@@ -712,6 +712,7 @@ class ItemBuilder(TableSelection, WikiParser):
         item: Row,
         fields: Fields,
         kind: str,
+        *,
         gem: bool,
         reason: str,
     ) -> None:

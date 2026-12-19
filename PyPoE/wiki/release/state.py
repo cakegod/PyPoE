@@ -88,7 +88,7 @@ class Baseline:
     has_item_text: bool
     records: dict[tuple[str, str], Confirmed]
 
-    def __init__(self, root: Path, build: str, publish: bool, *, site: Site = POE2) -> None:
+    def __init__(self, root: Path, build: str, *, publish: bool, site: Site = POE2) -> None:
         self.build = build
         self.publish = publish
         path = root / ("poe2wiki.sqlite3" if site.game == _POE2_GAME else "poewiki.sqlite3")

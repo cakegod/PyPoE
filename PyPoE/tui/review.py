@@ -26,7 +26,6 @@ from PyPoE.tui.controls import (
     ReviewActions,
     command_option,
 )
-from PyPoE.tui.errors import raise_error
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.preview import literal
@@ -951,7 +950,7 @@ class ReviewScreen(AppearanceScreen[None]):
         report = checked.report
         error = literal(result.stderr)
         if not report:
-            raise_error(ValueError(error or " ".join(checked.errors)))
+            raise ValueError(error or " ".join(checked.errors))
         if (
             not app_of(self).session.source.site.owns_report(report)
             or report.get("reviewed") != self.review.report["reviewed"]
@@ -959,7 +958,7 @@ class ReviewScreen(AppearanceScreen[None]):
             or report.get("build") != self.review.report.get("build")
         ):
             msg = "This verification belongs to a different publication."
-            raise_error(ValueError(msg))
+            raise ValueError(msg)
         self.status.show("Verification report saved.")
         require_scheduled(
             app_of(self).push_screen(ReviewScreen(checked, result.returncode, error)),
@@ -1029,10 +1028,11 @@ class ReviewScreen(AppearanceScreen[None]):
         if entry.status == "artwork_needed":
             return "Needs art"
         if entry.topic == "artwork" and entry.status == "review":
-            if entry.reason_code == "pixel_mismatch":
-                return "Art differs"
-            if entry.reason_code == "different":
-                return "Check art"
+            art = {"pixel_mismatch": "Art differs", "different": "Check art"}.get(
+                entry.reason_code or ""
+            )
+            if art is not None:
+                return art
         if (
             entry.status == "current"
             and entry.path.name == "coverage.jsonl"
@@ -1050,21 +1050,24 @@ class ReviewScreen(AppearanceScreen[None]):
     def label(self, entry: Decision) -> str:
         return f"{self.display_status(entry):<10} {entry.title}{self.artwork_label(entry)}"
 
+    def _current_artwork_label(self, entry: Decision) -> str:
+        rows = self.review.artwork_for(entry)
+        states = {row["status"] for row in rows}
+        if "pixel_mismatch" in states:
+            return " · Artwork differs · Enter to compare"
+        if "different" in states:
+            return " · Check artwork · Enter to preview"
+        if states and states <= {"identical", "pixel_match"}:
+            return " · Artwork matches"
+        return " · Artwork unchecked"
+
     def artwork_label(self, entry: Decision) -> str:
         if entry.outcome:
             return ""
         if self.artwork:
             return " · Same PNG, choose one name" if self.duplicate(entry) else ""
         if entry.status == "current" and not self.publication:
-            rows = self.review.artwork_for(entry)
-            states = {row["status"] for row in rows}
-            if "pixel_mismatch" in states:
-                return " · Artwork differs · Enter to compare"
-            if "different" in states:
-                return " · Check artwork · Enter to preview"
-            if states and states <= {"identical", "pixel_match"}:
-                return " · Artwork matches"
-            return " · Artwork unchecked"
+            return self._current_artwork_label(entry)
         shared = sum(file.sha256 in self.shared for file in entry.uploads)
         other = len(entry.uploads) - shared
         label = " · Shared icon" if shared else ""
@@ -1254,18 +1257,23 @@ class ReviewScreen(AppearanceScreen[None]):
     def on_descendant_focus(self) -> None:
         self.update_keys()
 
+    def _legacy_artwork_active(self) -> bool:
+        return self.selectable and not self.chosen and self.legacy_artwork and self.mode == "all"
+
     def on_option_list_option_highlighted(self, event: Matches.OptionHighlighted) -> None:
+        if event.option_list is not self.results:
+            self.update_keys()
+            return
         if (
-            event.option_list is self.results
-            and self.selectable
-            and not self.chosen
-            and self.legacy_artwork
-            and self.mode == "all"
-            and not self.publication
-            and not app_of(self).session.offline
-            and self.remaining
-            and any(o.id == "artwork" for o in self.batch_actions.options)
-            != bool(self.highlighted_change())
+            not self._legacy_artwork_active()
+            or self.publication
+            or app_of(self).session.offline
+            or not self.remaining
+        ):
+            self.update_keys()
+            return
+        if any(o.id == "artwork" for o in self.batch_actions.options) != bool(
+            self.highlighted_change()
         ):
             self.refresh_actions(0)
         self.update_keys()

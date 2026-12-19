@@ -391,23 +391,22 @@ def _float_table(table: str, last: float) -> bytes:
 
 
 @pytest.mark.parametrize(
-    ("table", "column", "bad"),
+    "case",
     [
-        ("AttackSkillDamageScalingValues", "Scaling", float("nan")),
-        ("SurgeEffects", "Data0", float("inf")),
-        ("AttackSkillDamageScalingValues", "Scaling", -float("inf")),
+        pytest.param(("AttackSkillDamageScalingValues", "Scaling", float("nan"))),
+        pytest.param(("SurgeEffects", "Data0", float("inf"))),
+        pytest.param(("AttackSkillDamageScalingValues", "Scaling", -float("inf"))),
     ],
 )
 def test_nonfinite_json_names_the_cell_before_writing(
     tmp_path: Path,
     exporter_cli: ExporterCli,
     monkeypatch: pytest.MonkeyPatch,
-    table: str,
-    column: str,
-    *,
-    bad: float,
+    case: tuple[str, str, float],
 ) -> None:
     from PyPoE.table_export import json as writer
+
+    table, column, bad = case
 
     monkeypatch.setattr(writer, "_BATCH_ROWS", 1)
     path = tmp_path / "Data/Balance" / f"{table}.datc64"

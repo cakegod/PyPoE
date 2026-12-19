@@ -20,7 +20,7 @@ from enum import IntEnum
 from functools import cached_property
 from string import ascii_letters
 from types import ModuleType
-from typing import ClassVar, NamedTuple, NewType
+from typing import ClassVar, NamedTuple, NewType, TypeAlias
 
 from typing_extensions import override
 
@@ -45,6 +45,8 @@ __all__ = [
 CUSTOM_TRANSLATION_FILE = str(pathlib.Path(DATA_DIR) / "custom_descriptions.txt")
 _POE2_SEQUEL = 2
 _RANGE_LENGTH = 2
+_BoolFlag: TypeAlias = bool
+_DEFAULT_USE_PLACEHOLDER: _BoolFlag | Callable[[int], str] | None = False
 
 MarkerKind = NewType("MarkerKind", str)
 """Kind of marker a translation quantifier attaches to a formatted line."""
@@ -319,7 +321,7 @@ class TranslationString:
         self,
         values: Sequence[StatInput],
         is_range: Sequence[bool] | None = None,
-        use_placeholder: bool | Callable[[int], str] | None = False,
+        use_placeholder: _BoolFlag | Callable[[int], str] | None = _DEFAULT_USE_PLACEHOLDER,
         custom_formatter: Callable[[QuantifiedScalar], str] | None = None,
         *,
         standalone: bool = False,
@@ -335,30 +337,7 @@ class TranslationString:
         """
         del is_range
         quantified, extra_strings, markers, formats = (self.quantifier or _PLAIN).handle(values)
-        # A standalone roll has no progression direction. Negating a single
-        # range's bounds can also reverse the displayed magnitude (e.g.
-        # -15..-10 gives 10-15% reduced). Never reorder correlated multi-roll
-        # descriptions or positive progression ranges.
-        if sum(isinstance(v, tuple) for v in values) == 1:
-            for i, pair in enumerate(quantified):
-                if not isinstance(pair, tuple):
-                    continue
-                lower, upper = pair
-                source = values[i]
-                negated = (
-                    isinstance(source, tuple)
-                    and len(source) == _RANGE_LENGTH
-                    and source[0] < 0
-                    and source[1] <= 0
-                )
-                if (
-                    (standalone or negated)
-                    and isinstance(lower, (int, float))
-                    and isinstance(upper, (int, float))
-                    and lower > upper >= 0
-                ):
-                    quantified[i] = (upper, lower)
-
+        self._negate_standalone_ranges(quantified, values, standalone=standalone)
         pieces: list[str] = []
         formatted_values: list[tuple[str, str] | None] = [None] * len(quantified)
         used: set[int] = set()
@@ -372,12 +351,10 @@ class TranslationString:
                     stacklevel=2,
                 )
                 raise
-
             pieces.append(prefix)
             signed_value = value[1] if isinstance(value, tuple) else value
             if _show_plus(spec, signed_value):
                 pieces.append("+")
-
             if use_placeholder is True:
                 text = ascii_letters[23 + i]
             elif callable(use_placeholder):
@@ -391,35 +368,73 @@ class TranslationString:
                 formatted_values[tagid] = (text, text)
             pieces.append(text)
             used.add(tagid)
-
         unused = [value for i, value in enumerate(quantified) if i not in used]
         pieces.append(self.tail)
-        string = "".join(pieces)
-
-        # In custom descriptions files, a special translation quantifier
-        # allows us to use a client string for the stat description.
-        # This requires data dependent quantifiers to be installed.
-        if "custom_client_string" in extra_strings:
-            # Keep scalar formatting and escaped braces, but never render a Python tuple.
-            arguments = [
-                _ClientRange(fmt.range_format(value, custom_formatter), value[1])
-                if isinstance(value, tuple)
-                else _ClientRange((custom_formatter or fmt.format)(value), value)
-                for value, fmt in zip(quantified, formats, strict=True)
-            ]
-            try:
-                string = extra_strings["custom_client_string"].format(*arguments)
-            except IndexError:
-                warnings.warn(
-                    "Client string format expects more values than were given. Check custom descriptions file.",
-                    TranslationWarning,
-                    stacklevel=2,
-                )
-                raise
-
+        string = self._format_client_string(
+            "".join(pieces), quantified, formats, custom_formatter, extra_strings
+        )
         return TranslationStringFormatResult(
             string, unused, quantified, extra_strings, formatted_values, frozenset(markers)
         )
+
+    @staticmethod
+    def _negate_standalone_ranges(
+        quantified: list[QuantifiedValue], values: Sequence[StatInput], *, standalone: bool
+    ) -> None:
+        # A standalone roll has no progression direction. Negating a single
+        # range's bounds can also reverse the displayed magnitude (e.g.
+        # -15..-10 gives 10-15% reduced). Never reorder correlated multi-roll
+        # descriptions or positive progression ranges.
+        if sum(isinstance(v, tuple) for v in values) != 1:
+            return
+        for i, pair in enumerate(quantified):
+            if not isinstance(pair, tuple):
+                continue
+            lower, upper = pair
+            source = values[i]
+            negated = (
+                isinstance(source, tuple)
+                and len(source) == _RANGE_LENGTH
+                and source[0] < 0
+                and source[1] <= 0
+            )
+            if (
+                (standalone or negated)
+                and isinstance(lower, (int, float))
+                and isinstance(upper, (int, float))
+                and lower > upper >= 0
+            ):
+                quantified[i] = (upper, lower)
+
+    @staticmethod
+    def _format_client_string(
+        string: str,
+        quantified: list[QuantifiedValue],
+        formats: Sequence["TranslationQuantifier"],
+        custom_formatter: Callable[[QuantifiedScalar], str] | None,
+        extra_strings: dict[str, str],
+    ) -> str:
+        # In custom descriptions files, a special translation quantifier
+        # allows us to use a client string for the stat description.
+        # This requires data dependent quantifiers to be installed.
+        if "custom_client_string" not in extra_strings:
+            return string
+        # Keep scalar formatting and escaped braces, but never render a Python tuple.
+        arguments = [
+            _ClientRange(fmt.range_format(value, custom_formatter), value[1])
+            if isinstance(value, tuple)
+            else _ClientRange((custom_formatter or fmt.format)(value), value)
+            for value, fmt in zip(quantified, formats, strict=True)
+        ]
+        try:
+            return extra_strings["custom_client_string"].format(*arguments)
+        except IndexError:
+            warnings.warn(
+                "Client string format expects more values than were given. Check custom descriptions file.",
+                TranslationWarning,
+                stacklevel=2,
+            )
+            raise
 
     def match_range(self, values: Sequence[StatNumber]) -> int:
         rating = 0
@@ -565,42 +580,85 @@ class TranslationQuantifierHandler:
         del is_range
         quantified: list[QuantifiedValue] = list(values)
         formats = [noop_quantifier] * len(values)
-        for handler_name, indices in self.index_handlers.items():
-            quantifier = self._lookup_quantifier(handler_name)
+        self._apply_index_handlers(quantified, formats, values)
+        self._normalize_numbers(quantified)
+        strings = self._apply_string_handlers()
+        return quantified, strings, frozenset(self.marker_handlers), formats
+
+    def _apply_index_handlers(
+        self,
+        quantified: list[QuantifiedValue],
+        formats: list["TranslationQuantifier"],
+        values: Sequence[StatInput],
+    ) -> None:
+        for name, indices in self.index_handlers.items():
+            quantifier = self._lookup_quantifier(name)
             if quantifier.handler is None:
                 continue
+            handler = (name, quantifier)
             if quantifier.arg_size > 1:
-                # A composite lookup replaces only its first slot. Read companion
-                # keys from the raw inputs, even if a prior rule formatted them.
-                size = quantifier.arg_size
-                for start in range(0, len(indices), size):
-                    slots = indices[start : start + size]
-                    if len(slots) != size or any(not 1 <= i <= len(values) for i in slots):
-                        raise ValueError(f"Invalid stat positions for {handler_name}: {slots}")
-                    target = slots[0] - 1
-                    quantified[target] = quantifier.handler(*(values[i - 1] for i in slots))
-                    formats[target] = quantifier
-                continue
-            if invalid := [position for position in indices if not 1 <= position <= len(values)]:
-                raise ValueError(f"Invalid stat positions for {handler_name}: {invalid}")
-            for position in indices:
-                index = position - 1
-                value = quantified[index]
-                if isinstance(value, tuple):
-                    quantified[index] = (quantifier.handler(value[0]), quantifier.handler(value[1]))
-                else:
-                    quantified[index] = quantifier.handler(value)
-                formats[index] = quantifier
+                self._apply_composite_quantifier(indices, handler, quantified, formats, values)
+            else:
+                self._apply_simple_quantifier(indices, handler, quantified, formats, values)
 
+    @staticmethod
+    def _apply_composite_quantifier(
+        indices: list[int],
+        handler: tuple[str, "TranslationQuantifier"],
+        quantified: list[QuantifiedValue],
+        formats: list["TranslationQuantifier"],
+        values: Sequence[StatInput],
+    ) -> None:
+        name, quantifier = handler
+        callback = quantifier.handler
+        if callback is None:
+            return
+        size = quantifier.arg_size
+        for start in range(0, len(indices), size):
+            slots = indices[start : start + size]
+            if len(slots) != size or any(not 1 <= i <= len(values) for i in slots):
+                raise ValueError(f"Invalid stat positions for {name}: {slots}")
+            # A composite lookup replaces only its first slot. Read companion
+            # keys from the raw inputs, even if a prior rule formatted them.
+            target = slots[0] - 1
+            quantified[target] = callback(*(values[i - 1] for i in slots))
+            formats[target] = quantifier
+
+    @staticmethod
+    def _apply_simple_quantifier(
+        indices: list[int],
+        handler: tuple[str, "TranslationQuantifier"],
+        quantified: list[QuantifiedValue],
+        formats: list["TranslationQuantifier"],
+        values: Sequence[StatInput],
+    ) -> None:
+        name, quantifier = handler
+        callback = quantifier.handler
+        if callback is None:
+            return
+        if invalid := [position for position in indices if not 1 <= position <= len(values)]:
+            raise ValueError(f"Invalid stat positions for {name}: {invalid}")
+        for position in indices:
+            index = position - 1
+            value = quantified[index]
+            if isinstance(value, tuple):
+                quantified[index] = (callback(value[0]), callback(value[1]))
+            else:
+                quantified[index] = callback(value)
+            formats[index] = quantifier
+
+    @classmethod
+    def _normalize_numbers(cls, quantified: list[QuantifiedValue]) -> None:
         for i, value in enumerate(quantified):
             if isinstance(value, tuple):
                 quantified[i] = (
-                    self._whole_float_to_int(value[0]),
-                    self._whole_float_to_int(value[1]),
+                    cls._whole_float_to_int(value[0]),
+                    cls._whole_float_to_int(value[1]),
                 )
             else:
-                quantified[i] = self._whole_float_to_int(value)
+                quantified[i] = cls._whole_float_to_int(value)
 
+    def _apply_string_handlers(self) -> dict[str, str]:
         strings: dict[str, str] = {}
         for handler_name, args in self.string_handlers.items():
             quantifier = self._lookup_quantifier(handler_name)
@@ -610,8 +668,7 @@ class TranslationQuantifierHandler:
             if not isinstance(value, str):
                 raise TypeError(f"Translation quantifier {handler_name!r} did not return text")
             strings[handler_name] = value
-
-        return quantified, strings, frozenset(self.marker_handlers), formats
+        return strings
 
 
 _PLAIN = TranslationQuantifierHandler()
@@ -831,6 +888,14 @@ class TranslationResult:
 
 
 # Keep the original order, with constant-time removal by object identity.
+@dataclass(frozen=True, slots=True)
+class _FormatContext:
+    lang: str | None
+    restriction: str | None
+    use_placeholder: _BoolFlag | Callable[[int], str] | None
+    standalone: bool
+
+
 class TranslationFile(AbstractFileReadOnly[None]):
     """Stat descriptions indexed by ID, with local entries overriding a shared include.
 
@@ -970,68 +1035,98 @@ class TranslationFile(AbstractFileReadOnly[None]):
         self.suppressed.clear()
         self._included = None
         data = _decode_descriptions(buffer.read())
-
-        # Browser readers usually need just a handful of the 11k descriptions.
-        # Only independent, single-ID blocks can be postponed. Keep compound
-        # IDs, duplicates, removals and non-leading merges in source order.
-        deferred: dict[int, str] = {}
-        counts: Counter[str] = Counter()
-        tokens = regex_tokens.finditer(data)
-        if defer_descriptions and self._parent and self._parent.share_includes:
-            headers = list(_preview_tokens(data))
-            tokens = iter(headers)
-            if not any(h["include"] for h in headers[1:]):
-                for header in headers:
-                    if header["no_description"]:
-                        counts[header["no_description"]] += 1
-                    elif header["description"] and (ids := regex_ids.search(data, header.end())):
-                        names = ids[2].split()
-                        counts.update(names)
-                        if len(names) == 1:
-                            deferred[header.start()] = names[0]
-
+        tokens, deferred, counts = self._tokens_and_deferred(
+            data, defer_descriptions=defer_descriptions
+        )
         match = next(tokens, None)
         while match is not None:
             match_next = next(tokens, None)
             if match["description"]:
-                end = match_next.start() if match_next else len(data)
-                key = deferred.get(match.start())
-                if key and counts[key] == 1:
-                    self._pending[TranslationId(key)] = (match, end, self.next_index)
-                else:
-                    translation = self._read_description(data, match, end, self.next_index)
-                    if translation is not None:
-                        self._add(translation)
-                self.next_index += 1
+                self._read_description_token(data, match, match_next, deferred, counts)
             elif match.group("no_description"):
                 self._suppress(TranslationId(match["no_description"]))
             elif match.group("include"):
-                if self._parent:
-                    include_file = match.group("include").replace("\\", "/")
-                    other = self._parent.get_file(include_file)
-                    # Skill-specific files typically start with the same huge
-                    # dictionary. Keep only local overrides for forward lookups.
-                    if (
-                        self._parent.share_includes
-                        and not self.next_index
-                        and not self.suppressed
-                        and data.count('include "') == 1
-                    ):
-                        self._included = other
-                        self.suppressed.update(other.suppressed)
-                        self.next_index = other.next_index
-                    else:
-                        self.merge(other)
-                elif self._base_dir:
-                    path = str(pathlib.Path(self._base_dir) / match.group("include"))
-                    self.merge(TranslationFile(path, base_dir=self._base_dir))
-                else:
-                    warnings.warn(
-                        "Translation file includes other file, but no base_dir or parent specified. Skipping.",
-                        TranslationWarning,
-                        stacklevel=2,
-                    )
+                self._read_include(data, match)
             match = match_next
+
+    def _tokens_and_deferred(
+        self, data: str, *, defer_descriptions: bool
+    ) -> tuple[Iterator[re.Match[str]], dict[int, str], Counter[str]]:
+        # Browser readers usually need just a handful of the 11k descriptions.
+        # Only independent, single-ID blocks can be postponed. Keep compound
+        # IDs, duplicates, removals and non-leading merges in source order.
+        tokens = regex_tokens.finditer(data)
+        deferred: dict[int, str] = {}
+        counts: Counter[str] = Counter()
+        parent = self._parent
+        if not (defer_descriptions and parent and parent.share_includes):
+            return tokens, deferred, counts
+        headers = list(_preview_tokens(data))
+        if any(header["include"] for header in headers[1:]):
+            return iter(headers), deferred, counts
+        for header in headers:
+            self._count_preview_header(data, header, deferred, counts)
+        return iter(headers), deferred, counts
+
+    @staticmethod
+    def _count_preview_header(
+        data: str,
+        header: re.Match[str],
+        deferred: dict[int, str],
+        counts: Counter[str],
+    ) -> None:
+        if header["no_description"]:
+            counts[header["no_description"]] += 1
+        elif header["description"] and (ids := regex_ids.search(data, header.end())):
+            names = ids[2].split()
+            counts.update(names)
+            if len(names) == 1:
+                deferred[header.start()] = names[0]
+
+    def _read_description_token(
+        self,
+        data: str,
+        match: re.Match[str],
+        match_next: re.Match[str] | None,
+        deferred: dict[int, str],
+        counts: Counter[str],
+    ) -> None:
+        end = match_next.start() if match_next else len(data)
+        key = deferred.get(match.start())
+        if key and counts[key] == 1:
+            self._pending[TranslationId(key)] = (match, end, self.next_index)
+        else:
+            translation = self._read_description(data, match, end, self.next_index)
+            if translation is not None:
+                self._add(translation)
+        self.next_index += 1
+
+    def _read_include(self, data: str, match: re.Match[str]) -> None:
+        if self._parent:
+            include_file = match.group("include").replace("\\", "/")
+            other = self._parent.get_file(include_file)
+            # Skill-specific files typically start with the same huge
+            # dictionary. Keep only local overrides for forward lookups.
+            if (
+                self._parent.share_includes
+                and not self.next_index
+                and not self.suppressed
+                and data.count('include "') == 1
+            ):
+                self._included = other
+                self.suppressed.update(other.suppressed)
+                self.next_index = other.next_index
+            else:
+                self.merge(other)
+        elif self._base_dir:
+            path = str(pathlib.Path(self._base_dir) / match.group("include"))
+            self.merge(TranslationFile(path, base_dir=self._base_dir))
+        else:
+            warnings.warn(
+                "Translation file includes other file, but no base_dir or parent specified. Skipping.",
+                TranslationWarning,
+                stacklevel=3,
+            )
 
     def suppresses(self, stat: str) -> bool:
         """Explicit no_description is different from an unresolved dictionary key.
@@ -1140,7 +1235,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         values: Mapping[str, StatInput] | list[StatInput],
         lang: str | None = "English",
         restriction: str | None = None,
-        use_placeholder: bool | Callable[[int], str] | None = False,
+        use_placeholder: _BoolFlag | Callable[[int], str] | None = _DEFAULT_USE_PLACEHOLDER,
         *,
         standalone: bool = False,
     ) -> TranslationResult:
@@ -1155,17 +1250,37 @@ class TranslationFile(AbstractFileReadOnly[None]):
         Returns:
             The matched translations, formatted output, and missing inputs.
         """
+        tag_ids, normalized = self._normalize_translations(tags, values)
+        found, missing = self._collect_translations(tag_ids, normalized, restriction)
+        context = _FormatContext(lang, restriction, use_placeholder, standalone)
+        partial: list[str] = []
+        results = [self._format_match(tr, normalized, context, partial) for tr in found]
+        if partial:
+            warnings.warn(
+                "Partial tag match (omitted inputs treated as zero): " + "; ".join(partial),
+                PartialTagMatchWarning,
+                stacklevel=2,
+            )
+        return TranslationResult(tag_ids, normalized, results, missing)
+
+    def _normalize_translations(
+        self, tags: Sequence[str], values: Mapping[str, StatInput] | list[StatInput]
+    ) -> tuple[list[TranslationId], Mapping[str, StatInput]]:
         if isinstance(tags, str):
             tags = [tags]
-        if isinstance(values, list):
-            values = dict(zip(tags, values, strict=False))
-
+        normalized: Mapping[str, StatInput] = (
+            dict(zip(tags, values, strict=False)) if isinstance(values, list) else values
+        )
         aliases = self._VIRTUAL_STAT_LOOKUP
         tag_ids = [TranslationId(aliases.get(tag, tag)) for tag in tags]
         for key, alias in aliases.items():
-            if key in values:
-                values = {**values, alias: values[key]}
+            if key in normalized:
+                normalized = {**normalized, alias: normalized[key]}
+        return tag_ids, normalized
 
+    def _collect_translations(
+        self, tag_ids: list[TranslationId], values: Mapping[str, StatInput], restriction: str | None
+    ) -> tuple[list[Translation], list[tuple[TranslationId, StatInput]]]:
         found: list[Translation] = []
         missing: list[tuple[TranslationId, StatInput]] = []
         for tag in tag_ids:
@@ -1173,13 +1288,12 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 warnings.warn(
                     f"tag {tag} not present in supplied values {values}",
                     TranslationWarning,
-                    stacklevel=2,
+                    stacklevel=3,
                 )
                 continue
             value = values[tag]
             if value in {0, (0, 0)}:
                 continue
-
             matches = self.lookup(tag)
             if matches and (len(matches) > 1 or matches[0].quality_only):
                 quality = restriction == "gem_quality" and any(t.quality_only for t in matches)
@@ -1187,52 +1301,44 @@ class TranslationFile(AbstractFileReadOnly[None]):
             if not matches:
                 missing.append((tag, value))
                 continue
+            found.extend(tr for tr in matches if tr not in found)
+        return found, missing
 
-            for tr in matches:
-                if tr not in found:
-                    found.append(tr)
-
-        results: list[TranslationMatch] = []
-        partial: list[str] = []
-        for tr in found:
-            omitted = tuple(key for key in tr.ids if values.get(key) is None)
-            if omitted and not standalone:
-                partial.append(", ".join(tr.ids))
-                if (missing_inputs := _PARTIAL_INPUTS.get()) is not None:
-                    missing_inputs.update(omitted)
-            numbers = [0 if (number := values.get(key)) is None else number for key in tr.ids]
-            language = tr.get_language(lang)
-            match = language.get_string(numbers, restriction) if language else None
-            output = None
-            branch = None
-            if match:
-                candidate, inputs = match
-                if not (
-                    standalone
-                    and omitted
-                    and any(tr.ids[i] in omitted for _, i, _ in candidate.slots)
-                ):
-                    branch = candidate
-                    output = branch.format_string(
-                        inputs, use_placeholder=use_placeholder, standalone=standalone
-                    )
-            results.append(
-                TranslationMatch(
-                    tr,
-                    numbers,
-                    () if standalone else omitted,
-                    branch,
-                    output,
+    @staticmethod
+    def _format_match(
+        tr: Translation,
+        values: Mapping[str, StatInput],
+        context: _FormatContext,
+        partial: list[str],
+    ) -> TranslationMatch:
+        omitted = tuple(key for key in tr.ids if values.get(key) is None)
+        if omitted and not context.standalone:
+            partial.append(", ".join(tr.ids))
+            if (missing_inputs := _PARTIAL_INPUTS.get()) is not None:
+                missing_inputs.update(omitted)
+        numbers = [0 if (number := values.get(key)) is None else number for key in tr.ids]
+        language = tr.get_language(context.lang)
+        match = language.get_string(numbers, context.restriction) if language else None
+        output = None
+        branch = None
+        if match:
+            candidate, inputs = match
+            if not (
+                context.standalone
+                and omitted
+                and any(tr.ids[i] in omitted for _, i, _ in candidate.slots)
+            ):
+                branch = candidate
+                output = branch.format_string(
+                    inputs, use_placeholder=context.use_placeholder, standalone=context.standalone
                 )
-            )
-
-        if partial:
-            warnings.warn(
-                "Partial tag match (omitted inputs treated as zero): " + "; ".join(partial),
-                PartialTagMatchWarning,
-                stacklevel=2,
-            )
-        return TranslationResult(tag_ids, values, results, missing)
+        return TranslationMatch(
+            tr,
+            numbers,
+            () if context.standalone else omitted,
+            branch,
+            output,
+        )
 
 
 @doc(append=AbstractFileCache)

@@ -187,8 +187,15 @@ def test_map_export(
         assert kwargs["parsed_args"] is parser.parsed_args
         events.append(("write", kwargs["out_path"], kwargs["data"], kwargs["process"]))
 
-    def icon_process(*args: object) -> str:
-        events.append(("process", *args))
+    def icon_process(
+        map_tier: int,
+        item: object,
+        *,
+        do_coloring: bool,
+        do_compositing: bool,
+        tablet_images: dict[str, Image.Image | None] | None,
+    ) -> str:
+        events.append(("process", map_tier, item, do_coloring, do_compositing, tablet_images))
         return "icon processor"
 
     def image_init(args: BuilderOptions) -> None:

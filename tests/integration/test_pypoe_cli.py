@@ -371,10 +371,22 @@ def test_quick_unique_is_offline_and_has_clean_output(
 
 
 @pytest.mark.parametrize(
-    ("complete", "incomplete", "missing"),
+    "case",
     [
-        (("Invoker", "Deadeye"), ("DeadeyeX", "Invoker", "Wrong Name"), ("DeadeyeX", "Wrong Name")),
-        (("--id", "Monk1", "--id", "Ranger1"), ("--id", "Monk1", "--id", "Ranger9"), ("Ranger9",)),
+        pytest.param(
+            (
+                ("Invoker", "Deadeye"),
+                ("DeadeyeX", "Invoker", "Wrong Name"),
+                ("DeadeyeX", "Wrong Name"),
+            )
+        ),
+        pytest.param(
+            (
+                ("--id", "Monk1", "--id", "Ranger1"),
+                ("--id", "Monk1", "--id", "Ranger9"),
+                ("Ranger9",),
+            )
+        ),
     ],
     ids=["names", "ids"],
 )
@@ -382,11 +394,9 @@ def test_incomplete_selection_cannot_replace_a_complete_draft(
     poe2_tables: PoeTables,
     exporter_cli: ExporterCli,
     tmp_path: Path,
-    complete: tuple[str, ...],
-    incomplete: tuple[str, ...],
-    *,
-    missing: tuple[str, ...],
+    case: tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]],
 ) -> None:
+    complete, incomplete, missing = case
     root, table = poe2_tables
     # Id, Name and FlavourText from two enabled ascendancies.
     table(
@@ -804,37 +814,38 @@ def test_table_search_suggests_a_real_name(exporter_cli: ExporterCli) -> None:
 
 
 @pytest.mark.parametrize(
-    ("args", "target", "code", "reason"),
+    "case",
     [
         pytest.param(
-            ("table", "export", "ItemClasses", "-o"), ".", 1, "output file", id="table-needs-file"
+            (("table", "export", "ItemClasses", "-o"), ".", 1, "output file"), id="table-needs-file"
         ),
         pytest.param(
-            ("unique", "export", "--all", "--unique-snapshot", "missing.json", "--output-dir"),
-            "existing",
-            2,
-            "expected a directory, found a file",
+            (
+                ("unique", "export", "--all", "--unique-snapshot", "missing.json", "--output-dir"),
+                "existing",
+                2,
+                "expected a directory, found a file",
+            ),
             id="split-unique-needs-directory",
         ),
         pytest.param(
-            ("gem", "package", "Ice Nova", "--output-dir"),
-            "existing",
-            2,
-            "expected a directory",
+            (("gem", "package", "Ice Nova", "--output-dir"), "existing", 2, "expected a directory"),
             id="gem-no-overwrite",
         ),
         pytest.param(
-            ("wiki", "compare", "--live", "--page", "Short Bow", "--state-dir"),
-            "existing",
-            2,
-            "expected a directory",
+            (
+                ("wiki", "compare", "--live", "--page", "Short Bow", "--state-dir"),
+                "existing",
+                2,
+                "expected a directory",
+            ),
             id="comparison-state-directory",
         ),
         pytest.param(
-            ("site", "export", "--output-dir"), "-", 2, "not stdout", id="site-cannot-stream"
+            (("site", "export", "--output-dir"), "-", 2, "not stdout"), id="site-cannot-stream"
         ),
         pytest.param(
-            ("batch", "export", "--output-dir"), "-", 2, "not stdout", id="batch-cannot-stream"
+            (("batch", "export", "--output-dir"), "-", 2, "not stdout"), id="batch-cannot-stream"
         ),
     ],
 )
@@ -842,12 +853,9 @@ def test_output_paths_checked_before_loading_or_fetching_data(
     exporter_cli: ExporterCli,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    args: tuple[str, ...],
-    target: str,
-    *,
-    code: int,
-    reason: str,
+    case: tuple[tuple[str, ...], str, int, str],
 ) -> None:
+    args, target, code, reason = case
     existing = tmp_path / "existing"
     write_text(existing, "unchanged", encoding="utf-8")
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path / "absent-client"))

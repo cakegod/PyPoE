@@ -13,7 +13,6 @@ from textual.widgets import Static
 from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.chrome import semantic_color
-from PyPoE.tui.errors import raise_error
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.runner import plain_text
 from PyPoE.wiki.artwork import read_image
@@ -81,7 +80,7 @@ class Picture(Static):
         raw_name = self.row["name"]
         if not isinstance(raw_name, str):
             msg = f"Expected text name, got {type(raw_name).__name__}"
-            raise_error(TypeError(msg))
+            raise TypeError(msg)
         name = plain_text(raw_name)
         wiki = self.row.get("original")
         source, symbol, tint = ("Wiki", "wiki", "run") if wiki else ("Client", "data", "active")
@@ -93,7 +92,7 @@ class Picture(Static):
         if widget:
             if not isinstance(image, io.BytesIO):
                 msg = f"Expected native image, got {type(image).__name__}"
-                raise_error(TypeError(msg))
+                raise TypeError(msg)
             self.update("")
             picture = widget(image)
             # The worker may finish before the first layout pass. Reading
@@ -116,5 +115,5 @@ class Picture(Static):
         else:
             if not isinstance(image, Text):
                 msg = f"Expected text image, got {type(image).__name__}"
-                raise_error(TypeError(msg))
+                raise TypeError(msg)
             self.update(Text.assemble(label, "\n", image))

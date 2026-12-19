@@ -78,6 +78,67 @@ async def finish(app: Shell, pilot: Pilot[Shell] | Pilot[None]) -> None:
     await pilot.pause()
 
 
+async def _check_editor_results(
+    app: Shell, pilot: Pilot[Shell] | Pilot[None], drafts: Path, *, tables: bool
+) -> None:
+    from PyPoE.tui.readout import Readout
+    from PyPoE.tui.review import Reports, ReviewScreen
+    from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
+
+    screen = app.screen
+    assert isinstance(screen, ReviewScreen)
+    typed_screen = cast("_ReviewScreen", cast("object", screen))
+    review_data = typed_screen.review
+    entries = typed_screen.entries
+    assert review_data.completed
+    assert typed_screen.exit_code == 0
+    directory = review_data.directory
+    assert review_data.problems[0].status == "review"
+    if tables:
+        assert len(review_data.changes) == _EXPECTED_CATALOG_CHANGES
+        assert not screen.selectable
+        assert review_data.changes[-1].title == "Module:PyPoE/catalog"
+        assert Counter((row.topic, row.status) for row in entries) == {
+            ("data", "Create"): 2131,
+        }
+        assert Counter((row.topic, row.status) for row in review_data.problems) == {
+            ("data", "review"): 18,
+            ("site", "review"): 3,
+        }
+        assert (drafts / "tables.json").read_bytes() == (directory / "tables.json").read_bytes()
+        assert (drafts / "catalog.lua").read_bytes() == (directory / "catalog.lua").read_bytes()
+    else:
+        assert not review_data.changes
+        assert Counter(row.status for row in entries) == {
+            "missing": 13,
+            "review": 40,
+        }
+        await pilot.press("slash", *"monster packs", "enter")
+        assert isinstance(app.screen, Readout)
+        await pilot.press("escape", "escape")
+    await pilot.press("tab", "end", "enter")
+    reports = app.screen
+    assert isinstance(reports, Reports)
+    paths = cast("list[Path]", attr(reports, "paths"))
+    if tables:
+        assert directory / "tables.json" in paths
+    else:
+        [pack] = [p for p in paths if "packs_data" in p.name]
+        assert pack.read_bytes() == (drafts / "lua_module_monster_packs.lua").read_bytes()
+        assert pack.stat().st_size > LIMIT
+        assert "ExpeditionSubArea_Kalguur_Act3" in pack.read_text(encoding="utf-8")
+        await pilot.press(*"packs_data", "enter")
+        assert isinstance(app.screen, Readout)
+        assert app.screen.data == pack
+        await pilot.press("right")
+        assert app.screen.index == 1
+        await pilot.press("escape", "escape")
+    await pilot.press("escape", "escape")
+    assert isinstance(app.screen, WikiTask)
+    await pilot.press("escape")
+    assert isinstance(app.screen, WikiUpdates)
+
+
 @pytest.mark.parametrize("topic", ["module", "data"])
 async def test_pinned_editor_retains_drafts_diffs_and_reports(
     editor: Callable[[], Shell], tmp_path: Path, topic: str
@@ -86,8 +147,7 @@ async def test_pinned_editor_retains_drafts_diffs_and_reports(
 
     from PyPoE.tui.choices import LocalPath
     from PyPoE.tui.readout import Readout
-    from PyPoE.tui.review import Reports, ReviewScreen
-    from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
+    from PyPoE.tui.wiki_updates import WikiTask
 
     app = editor()
     drafts = tmp_path / "offline drafts"
@@ -128,58 +188,7 @@ async def test_pinned_editor_retains_drafts_diffs_and_reports(
         assert not app.screen.export
         await pilot.press("end", "enter")
         await finish(app, pilot)
-        screen = app.screen
-        assert isinstance(screen, ReviewScreen)
-        typed_screen = cast("_ReviewScreen", cast("object", screen))
-        review_data = typed_screen.review
-        entries = typed_screen.entries
-        assert review_data.completed
-        assert typed_screen.exit_code == 0
-        directory = review_data.directory
-        assert review_data.problems[0].status == "review"
-        if tables:
-            assert len(review_data.changes) == _EXPECTED_CATALOG_CHANGES
-            assert not screen.selectable
-            assert review_data.changes[-1].title == "Module:PyPoE/catalog"
-            assert Counter((row.topic, row.status) for row in entries) == {
-                ("data", "Create"): 2131,
-            }
-            assert Counter((row.topic, row.status) for row in review_data.problems) == {
-                ("data", "review"): 18,
-                ("site", "review"): 3,
-            }
-            assert (drafts / "tables.json").read_bytes() == (directory / "tables.json").read_bytes()
-            assert (drafts / "catalog.lua").read_bytes() == (directory / "catalog.lua").read_bytes()
-        else:
-            assert not review_data.changes
-            assert Counter(row.status for row in entries) == {
-                "missing": 13,
-                "review": 40,
-            }
-            await pilot.press("slash", *"monster packs", "enter")
-            assert isinstance(app.screen, Readout)
-            await pilot.press("escape", "escape")
-        await pilot.press("tab", "end", "enter")
-        reports = app.screen
-        assert isinstance(reports, Reports)
-        paths = cast("list[Path]", attr(reports, "paths"))
-        if tables:
-            assert directory / "tables.json" in paths
-        else:
-            [pack] = [p for p in paths if "packs_data" in p.name]
-            assert pack.read_bytes() == (drafts / "lua_module_monster_packs.lua").read_bytes()
-            assert pack.stat().st_size > LIMIT
-            assert "ExpeditionSubArea_Kalguur_Act3" in pack.read_text(encoding="utf-8")
-            await pilot.press(*"packs_data", "enter")
-            assert isinstance(app.screen, Readout)
-            assert app.screen.data == pack
-            await pilot.press("right")
-            assert app.screen.index == 1
-            await pilot.press("escape", "escape")
-        await pilot.press("escape", "escape")
-        assert isinstance(app.screen, WikiTask)
-        await pilot.press("escape")
-        assert isinstance(app.screen, WikiUpdates)
+        await _check_editor_results(app, pilot, drafts, tables=tables)
         profile = app.session.path
         assert profile is not None
         assert not profile.exists()

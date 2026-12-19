@@ -53,20 +53,17 @@ def test_null_stat_link_does_not_hide_a_later_link_to_row_zero(
 
 
 @pytest.mark.parametrize(
-    ("missing_table", "name", "slot", "index"),
-    [(False, "Broken", "Stat1", 1), (True, "Sparse", "Stat3", 0)],
+    "case",
+    [pytest.param((False, "Broken", "Stat1", 1)), pytest.param((True, "Sparse", "Stat3", 0))],
     ids=["out-of-range", "missing-table"],
 )
 def test_unresolved_stat_cannot_replace_a_mod_draft(
     tablet_patch: Path,
     exporter_cli: ExporterCli,
     tmp_path: Path,
-    *,
-    missing_table: bool,
-    name: str,
-    slot: str,
-    index: int,
+    case: tuple[bool, str, str, int],
 ) -> None:
+    missing_table, name, slot, index = case
     if missing_table:
         (tablet_patch / "Data" / "Balance" / "Stats.datc64").unlink()
     output = tmp_path / "tablets.wiki"

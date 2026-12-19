@@ -16,7 +16,6 @@ from PyPoE.tui.calls import focus_widget, require_scheduled, stop_event
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirmation, Document, Matches, SingleInput
-from PyPoE.tui.errors import raise_error
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.preview import literal
 from PyPoE.tui.readout import Readout, plain_text
@@ -374,7 +373,7 @@ class PublishBatch(ModalScreen[None]):
             != publisher
         ):
             msg = "The wiki account changed. Confirm again before publishing."
-            raise_error(ValueError(msg))
+            raise ValueError(msg)
         with self.status.activity("Checking selected changes", keys=self.keys):
             saved = await asyncio.to_thread(
                 approve, self.owner.review, self.originals, icons=self.icons
@@ -386,7 +385,7 @@ class PublishBatch(ModalScreen[None]):
             or saved.selection.edit_count != len(self.changes) - self.artwork_only
         ):
             msg = "The selection changed. Compare again before publishing."
-            raise_error(ValueError(msg))
+            raise ValueError(msg)
         request = contract.release_publish(
             self.preview,
             approval=saved.path,

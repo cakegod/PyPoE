@@ -1,6 +1,6 @@
 """Tests for PyPoE.game.formats.translations."""
 
-from collections import OrderedDict
+from collections import OrderedDict, UserDict
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -82,6 +82,14 @@ FunctionalityCase: TypeAlias = tuple[
     TranslationKwargs,
     TranslationKwargs | None,
 ]
+
+
+def _write_csd(path: Path, *parts: str) -> None:
+    assert path.write_text("".join(parts), encoding="utf-16") is not None
+
+
+def _csd_bytes(*parts: str) -> bytes:
+    return "".join(parts).encode("utf-16")
 
 
 def get_test(
@@ -429,21 +437,6 @@ class TestTranslationResults:
 
     test_data: list[tuple[list[str], object, str]] = _translation_test_data(data)
 
-    @staticmethod
-    def functionality(
-        tf: translations.TranslationFile,
-        tags: list[str],
-        values: list[translations.StatInput],
-        result: list[str],
-        message: str,
-        kwargs: TranslationKwargs,
-        rkwargs: TranslationKwargs | None,
-    ) -> None:
-        del rkwargs
-        assert tf.get_translation(tags, values, **kwargs).lines == result, (
-            f"{message}: 'normal failed'"
-        )
-
     #
     # Actual tests
     #
@@ -466,27 +459,22 @@ class TestTranslationResults:
     ) -> None:
         assert dbase.get_translation(tags, list(values)).lines[0] == result
 
-    @pytest.mark.parametrize(
-        ("tags", "values", "result", "message", "kwargs", "rkwargs"), functionality_tests
-    )
+    @staticmethod
+    @pytest.mark.parametrize("case", functionality_tests)
     def test_functionality(
-        self,
         dbase: translations.TranslationFile,
-        tags: list[str],
-        values: list[translations.StatInput],
-        result: list[str],
-        message: str,
-        kwargs: TranslationKwargs,
-        rkwargs: TranslationKwargs | None,
+        case: FunctionalityCase,
     ) -> None:
-        self.functionality(dbase, tags, values, result, message, kwargs, rkwargs)
+        tags, values, result, message, kwargs, _rkwargs = case
+        assert dbase.get_translation(tags, values, **kwargs).lines == result, (
+            f"{message}: 'normal failed'"
+        )
 
     @staticmethod
     def test_live_functionality(ggpk_tc: translations.TranslationFileCache) -> None:
         del ggpk_tc
         pytest.skip(
-            "no live translation fixture: live_functionality_tests is empty; "
-            + "add a real table under tests/unit/game/formats/fixtures"
+            "no live translation fixture: live_functionality_tests is empty; add a real table under tests/unit/game/formats/fixtures"
         )
 
     @staticmethod
@@ -635,13 +623,13 @@ def test_localized_cache_keeps_english_fallback_through_includes(
     assert (source / "specific.csd").write_text(
         'include "Data/StatDescriptions/base.csd"\n', encoding="utf-16"
     ) is not None
-    assert (source / "base.csd").write_text(
-        'description\n 1 damage\n 1\n # "Damage {0}"\n'
-        + 'lang "French"\n 1\n # "Dégâts {0}"\n'
-        + 'lang "German"\n 1\n # "Schaden {0}"\n'
-        + 'description\n 1 life\n 1\n # "Life {0}"\n',
-        encoding="utf-16",
-    ) is not None
+    _write_csd(
+        source / "base.csd",
+        'description\n 1 damage\n 1\n # "Damage {0}"\n',
+        'lang "French"\n 1\n # "Dégâts {0}"\n',
+        'lang "German"\n 1\n # "Schaden {0}"\n',
+        'description\n 1 life\n 1\n # "Life {0}"\n',
+    )
     cache = translations.TranslationFileCache(
         path_or_file_system=str(tmp_path), sequel=2, language=language
     )
@@ -750,12 +738,12 @@ def test_merged_stat_order_accounts_for_removed_entries(
 ) -> None:
     root = tmp_path / "Data" / "StatDescriptions"
     root.mkdir(parents=True)
-    assert (root / "base.csd").write_text(
-        'description\n 2 old companion\n 1\n # # "Old {0} {1}"\n'
-        + 'description\n 1 life\n 1\n # "Life {0}"\n'
-        + "no_description old\n",
-        encoding="utf-16",
-    ) is not None
+    _write_csd(
+        root / "base.csd",
+        'description\n 2 old companion\n 1\n # # "Old {0} {1}"\n',
+        'description\n 1 life\n 1\n # "Life {0}"\n',
+        "no_description old\n",
+    )
     assert (root / "child.csd").write_text(
         'include "Data/StatDescriptions/base.csd"\ndescription\n 1 mana\n 1\n # "Mana {0}"\n',
         encoding="utf-16",
@@ -774,13 +762,10 @@ def test_merged_stat_order_accounts_for_removed_entries(
 
 def test_custom_hidden_is_a_marker_not_text(tmp_path: Path) -> None:
     source = tmp_path / "custom.csd"
-    assert (
-        source.write_text(
-            'description\n 1 first\n 1\n # "First {0}" custom_hidden\n'
-            + 'description\n 1 second\n 1\n # "Second {0}"\n',
-            encoding="utf-16",
-        )
-        is not None
+    _write_csd(
+        source,
+        'description\n 1 first\n 1\n # "First {0}" custom_hidden\n',
+        'description\n 1 second\n 1\n # "Second {0}"\n',
     )
     translation_file = translations.TranslationFile()
     translation_file.read(str(source))
@@ -868,7 +853,7 @@ def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables
 
 
 def test_client_lookup_uses_unsigned_wager_hash_and_soul_index() -> None:
-    class Reader(dict[str, object]):
+    class Reader(UserDict[str, object]):
         specification: Specification = Specification(2)
 
     def indexed(column: str, rows: object) -> SimpleNamespace:
@@ -910,7 +895,7 @@ def test_client_lookup_uses_unsigned_wager_hash_and_soul_index() -> None:
 
 
 def test_poe2_drop_choices_are_not_item_class_rows() -> None:
-    class Reader(dict[str, object]):
+    class Reader(UserDict[str, object]):
         specification: Specification = Specification(2)
 
     reader = Reader()
@@ -938,7 +923,7 @@ def test_poe2_drop_choices_are_not_item_class_rows() -> None:
 
 
 def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows() -> None:
-    class Reader(dict[str, object]):
+    class Reader(UserDict[str, object]):
         specification: Specification = Specification(2)
 
     reader = Reader()
@@ -1042,18 +1027,18 @@ def test_include_overrides_and_removes_translations_without_reordering(
 ) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
-    assert (source / "base.csd").write_text(
-        'description\n 1 damage\n 1\n # "Old damage {0}"\n'
-        + 'description\n 1 obsolete\n 1\n # "Obsolete {0}"\n'
-        + 'description\n 1 life\n 1\n # "Life {0}"\n',
-        encoding="utf-16",
-    ) is not None
-    assert (source / "skill.csd").write_text(
-        'include "Data/StatDescriptions/base.csd"\n'
-        + "no_description obsolete\n"
-        + 'description\n 1 damage\n 1\n # "New damage {0}"\n',
-        encoding="utf-16",
-    ) is not None
+    _write_csd(
+        source / "base.csd",
+        'description\n 1 damage\n 1\n # "Old damage {0}"\n',
+        'description\n 1 obsolete\n 1\n # "Obsolete {0}"\n',
+        'description\n 1 life\n 1\n # "Life {0}"\n',
+    )
+    _write_csd(
+        source / "skill.csd",
+        'include "Data/StatDescriptions/base.csd"\n',
+        "no_description obsolete\n",
+        'description\n 1 damage\n 1\n # "New damage {0}"\n',
+    )
     cache = translations.TranslationFileCache(
         path_or_file_system=str(tmp_path), sequel=2, share_includes=share_includes
     )
@@ -1085,12 +1070,12 @@ def test_quality_only_description_preserves_shared_normal_text(
     assert (directory / "base.csd").write_text(
         'description\n 1 radius\n 1\n # "Radius {0}"\n', encoding="utf-16"
     ) is not None
-    assert (directory / "child.csd").write_text(
-        'include "Data/StatDescriptions/base.csd"\n'
-        + 'description\n 1 radius\n 1\n # gem_quality "Extra {0}"\n'
-        + 'description\n 1 charge\n 2\n # "Charges {0}"\n # gem_quality "More {0}"\n',
-        encoding="utf-16",
-    ) is not None
+    _write_csd(
+        directory / "child.csd",
+        'include "Data/StatDescriptions/base.csd"\n',
+        'description\n 1 radius\n 1\n # gem_quality "Extra {0}"\n',
+        'description\n 1 charge\n 2\n # "Charges {0}"\n # gem_quality "More {0}"\n',
+    )
     cache = translations.TranslationFileCache(
         path_or_file_system=str(tmp_path), sequel=2, share_includes=share_includes
     )
@@ -1163,14 +1148,14 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path
         'description\n 1 unused\n 1\n # "Unused {0}"\n'
     )
     assert (source / "base.csd").write_text(base, encoding="utf-16") is not None
-    assert (source / "child.csd").write_text(
-        'include "Data/StatDescriptions/base.csd"\n'
-        + 'description\n 1 life\n 1\n # "Health {0}"\n'
-        + 'description\n 2 low high\n 1\n # # "Range {0} to {1}"\n'
-        + 'description\n 1 mana\n 1\n # gem_quality "Extra {0}"\n'
-        + 'description\n 1 gone\n 1\n # "Gone {0}"\nno_description gone\n',
-        encoding="utf-16",
-    ) is not None
+    _write_csd(
+        source / "child.csd",
+        'include "Data/StatDescriptions/base.csd"\n',
+        'description\n 1 life\n 1\n # "Health {0}"\n',
+        'description\n 2 low high\n 1\n # # "Range {0} to {1}"\n',
+        'description\n 1 mana\n 1\n # gem_quality "Extra {0}"\n',
+        'description\n 1 gone\n 1\n # "Gone {0}"\nno_description gone\n',
+    )
 
     def load(*, defer: bool) -> translations.TranslationFile:
         cache = translations.TranslationFileCache(
@@ -1290,7 +1275,7 @@ def test_one_based_quantifier_never_wraps_missing_ids_to_the_last_row() -> None:
 
 
 def test_keystone_uses_original_tree_and_revision_not_just_stat_value() -> None:
-    class Reader(dict[str, object]):
+    class Reader(UserDict[str, object]):
         specification: Specification = Specification(1)
 
     rows = [
@@ -1374,7 +1359,7 @@ def test_single_quantifier_rejects_out_of_range_stat_positions(position: int) ->
 
 
 def test_reforge_placeholder_is_escaped() -> None:
-    class Reader(dict[str, object]):
+    class Reader(UserDict[str, object]):
         specification: Specification = Specification(2)
 
     reader = Reader()
@@ -1386,10 +1371,10 @@ def test_reforge_placeholder_is_escaped() -> None:
         )
         file = translations.TranslationFile()
         file.read(
-            (
-                'description\n 1 reforge\n 1\n # "Using {0}" '
-                + "conquerors_reforge_currency_hash_index 1\n"
-            ).encode("utf-16")
+            _csd_bytes(
+                'description\n 1 reforge\n 1\n # "Using {0}" ',
+                "conquerors_reforge_currency_hash_index 1\n",
+            )
         )
         assert file.get_translation(["reforge"], [1]).lines == ["Using &lt;Reforge Currency&gt;"]
 
@@ -1404,11 +1389,11 @@ def test_no_description_before_include_suppresses_included_stat(
 ) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
-    assert (source / "base.csd").write_text(
-        'description\n 1 hidden\n 1\n # "Hidden {0}"\n'
-        + 'description\n 1 visible\n 1\n # "Visible {0}"\n',
-        encoding="utf-16",
-    ) is not None
+    _write_csd(
+        source / "base.csd",
+        'description\n 1 hidden\n 1\n # "Hidden {0}"\n',
+        'description\n 1 visible\n 1\n # "Visible {0}"\n',
+    )
     assert (source / "child.csd").write_text(
         'no_description hidden\ninclude "Data/StatDescriptions/base.csd"\n', encoding="utf-16"
     ) is not None

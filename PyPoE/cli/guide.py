@@ -39,6 +39,35 @@ def _ask(prompt: str, default: str = "") -> str:
     return line.strip() or default
 
 
+def _browse_matches(matches: list[str]) -> tuple[str | None, str]:
+    offset = 0
+    while True:
+        group = matches[offset : offset + 8]
+        more = offset + len(group) < len(matches)
+        if more or offset:
+            _show(f"Matches {offset + 1}-{offset + len(group)} of {len(matches)}")
+        for i, name in enumerate(group, 1):
+            _show(f"  {i}  {name}")
+        try:
+            answer = _ask(
+                "Pick a number or type a new search." + (" Enter for more." if more else "")
+            )
+        except _BackError:
+            if offset:
+                offset -= 8
+                continue
+            return None, ""
+        if not answer and more:
+            offset += 8
+            continue
+        if answer in {str(i) for i in range(1, len(group) + 1)}:
+            return group[int(answer) - 1], ""
+        if not answer or answer.isdecimal():
+            _show(f"Choose 1 to {len(group)}, type a new search or enter back.")
+            continue
+        return None, answer
+
+
 def _pick(search: Callable[[str], list[str]], example: str, query: str = "") -> str:
     while True:
         if not query:
@@ -54,34 +83,9 @@ def _pick(search: Callable[[str], list[str]], example: str, query: str = "") -> 
             return exact[0]
         if len(matches) == 1:
             return matches[0]
-        offset = 0
-        while True:
-            group = matches[offset : offset + 8]
-            more = offset + len(group) < len(matches)
-            if more or offset:
-                _show(f"Matches {offset + 1}-{offset + len(group)} of {len(matches)}")
-            for i, name in enumerate(group, 1):
-                _show(f"  {i}  {name}")
-            try:
-                answer = _ask(
-                    "Pick a number or type a new search." + (" Enter for more." if more else "")
-                )
-            except _BackError:
-                if offset:
-                    offset -= 8
-                    continue
-                query = ""
-                break
-            if not answer and more:
-                offset += 8
-                continue
-            if answer in {str(i) for i in range(1, len(group) + 1)}:
-                return group[int(answer) - 1]
-            if not answer or answer.isdecimal():
-                _show(f"Choose 1 to {len(group)}, type a new search or enter back.")
-                continue
-            query = answer
-            break
+        selected, query = _browse_matches(matches)
+        if selected is not None:
+            return selected
 
 
 def _destination_path(name: str, answer: str) -> Path | None:

@@ -59,6 +59,7 @@ if TYPE_CHECKING:
     from PyPoE.export.options import BuilderOptions
     from PyPoE.export.render import ExporterResult
     from PyPoE.game.formats.dat import IndexKey
+    from PyPoE.game.formats.identity import GameId
     from PyPoE.game.formats.it import ITFile
     from PyPoE.wiki.item_rules import ItemRule
     from PyPoE.wiki.items import Component
@@ -385,6 +386,30 @@ def context_names(kind: str, data: DataContext) -> set[str]:
     return set(choices)
 
 
+def _choice_label(
+    item: Row,
+    name: str,
+    *,
+    kinds: Mapping[GameId, int],
+    levels: Counter[int],
+    language: str,
+) -> str | None:
+    key, kind = game_id(item), game_id(_lookup(item, "ItemClass"))
+    level = _lookup(item, "DropLevel")
+    if type(level) is not int:
+        return None
+    suffix = DRAFT_SUFFIXES.get(key)
+    if language == "English" and key in RULES:
+        suffix = RULES[key].suffix
+    if suffix is not None:
+        return name + (suffix or " (Normal)")
+    if kind == "QuestItem" and kinds[kind] == 1:
+        return f"{name} (Quest Item)"
+    if levels[level] == 1:
+        return f"{name} (drop level {level})"
+    return f"{name} ({id_words(kind if kinds[kind] == 1 else key)})"
+
+
 def item_choices(rr: RelationalReader, language: str) -> dict[str, Row]:
     """Map each editor-facing choice to one base item, independent of wiki page names.
 
@@ -407,23 +432,11 @@ def item_choices(rr: RelationalReader, language: str) -> dict[str, Row]:
             level for item in items if type(level := _lookup(item, "DropLevel")) is int
         )
         for item in items:
-            key, kind = game_id(item), game_id(_lookup(item, "ItemClass"))
-            level = _lookup(item, "DropLevel")
-            if type(level) is not int:
+            label = _choice_label(item, name, kinds=kinds, levels=levels, language=language)
+            if label is None:
                 continue
-            suffix = DRAFT_SUFFIXES.get(key)
-            if language == "English" and key in RULES:
-                suffix = RULES[key].suffix
-            if suffix is not None:
-                label = name + (suffix or " (Normal)")
-            elif kind == "QuestItem" and kinds[kind] == 1:
-                label = f"{name} (Quest Item)"
-            elif levels[level] == 1:
-                label = f"{name} (drop level {level})"
-            else:
-                label = f"{name} ({id_words(kind if kinds[kind] == 1 else key)})"
             if label in choices or label in groups:
-                label = f"{name} ({key})"
+                label = f"{name} ({game_id(item)})"
             choices[label] = item
     return choices
 
@@ -447,6 +460,14 @@ OPTIONAL_CURRENCY_SECTIONS = {
     "BrequelFruit": "BrequelFruit",
     "Currency": "Usable",
 }
+
+
+def _client_label(strings: IndexMap, key: str) -> str:
+    entry = _as_record(strings.get(key))
+    text = _text(entry, "Text") if entry is not None else ""
+    if not text:
+        raise ValueError(f"empty client string {key}")
+    return text
 
 
 class ItemsParser(ItemBuilder, SkillParserShared):
@@ -481,9 +502,25 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         level = _lookup(row, "DropLevel")
         return level if type(level) is int and level > 0 else None
 
+    def _support_row_level(self, row: RowLike) -> int | None:
+        item_class = _lookup(row, "ItemClass")
+        if item_class is None:
+            return None
+        try:
+            if game_id(item_class) != "UncutSupportGemStackable":
+                return None
+        except (KeyError, TypeError):
+            return None
+        base = _lookup(row, "BaseItemTypes")
+        if type(base) is int:
+            try:
+                base = self.rr["BaseItemTypes.dat64"][base]
+            except (FileNotFoundError, KeyError, IndexError):
+                return None
+        return self._base_drop_level(base)
+
     def _support_item_level(self, tier: object) -> int | None:
-        """
-        Read a support gem's unlock item level from the uncut-gem tier ladder.
+        """Read a support gem's unlock item level from the uncut-gem tier ladder.
 
         Returns:
             The computed value.
@@ -501,21 +538,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         except (FileNotFoundError, KeyError):
             return None
         for row in _row_values(rows):
-            item_class = _lookup(row, "ItemClass")
-            if item_class is None:
-                continue
-            try:
-                if game_id(item_class) != "UncutSupportGemStackable":
-                    continue
-            except (KeyError, TypeError):
-                continue
-            base = _lookup(row, "BaseItemTypes")
-            if type(base) is int:
-                try:
-                    base = self.rr["BaseItemTypes.dat64"][base]
-                except (FileNotFoundError, KeyError, IndexError):
-                    continue
-            if level := self._base_drop_level(base):
+            if level := self._support_row_level(row):
                 return level
         return None
 
@@ -552,37 +575,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             infobox["additional_skill_ids"] = ", ".join(game_id(a) for a in additional)
 
         if _lookup(ge, "IsSupport"):
-            if (
-                item_level := self._support_item_level(_lookup(skill_gem, "CraftingLevel"))
-            ) is not None:
-                infobox["support_item_level"] = item_level
-            support = self._index_for("SupportGems.dat64", "SkillGem").get(_rowid(skill_gem))
-            support_gem = _as_record(support)
-            if support_gem is not None:
-                infobox["support_gem_category"] = ", ".join(
-                    _text(f, "Text") for f in _records(support_gem, "Family")
-                )
-                flavour = _record(support_gem, "FlavourText")
-                if flavour is not None:
-                    infobox["flavour_text"] = parser.parse_and_handle_description_tags(
-                        rr=self.rr,
-                        text=_text(flavour, "Text"),
-                    )
-
-                # Untiered supports can have an explicit unlock level, like lineage gems.
-                if _lookup(support_gem, "IsLineage") or (
-                    not _lookup(skill_gem, "CraftingLevel")
-                    and _integer(skill_gem, "MinLevelReq") > 1
-                ):
-                    infobox["required_level"] = _integer(skill_gem, "MinLevelReq")
-                else:
-                    with suppress(KeyError):
-                        del infobox["required_level"]
-                    with suppress(KeyError):
-                        del infobox["drop_level"]
-
-            if support_text := _text(gem_type, "SupportText"):
-                infobox["gem_description"] = parser.process_keywords(support_text)
+            self._support_details(infobox, skill_gem, gem_type)
 
         primary: dict[str, object] = {}
         evidence = SectionEvidence()
@@ -605,17 +598,39 @@ class ItemsParser(ItemBuilder, SkillParserShared):
 
         return True
 
-    def _type_inherent_skill(
-        self: ItemBuilder,
-        fields: dict[str, object],
-        item: Row,
-        linked: Row | None = None,
-    ) -> bool:
-        del linked
-        if not isinstance(self, ItemsParser):
-            raise TypeError("Expected ItemsParser")
-        parser = self
-        by_item = parser.index_for("ItemInherentSkills.dat64", "BaseItemType")
+    def _support_details(
+        self, infobox: dict[str, object], skill_gem: Row, gem_type: RowLike
+    ) -> None:
+        item_level = self._support_item_level(_lookup(skill_gem, "CraftingLevel"))
+        if item_level is not None:
+            infobox["support_item_level"] = item_level
+        support = self._index_for("SupportGems.dat64", "SkillGem").get(_rowid(skill_gem))
+        support_gem = _as_record(support)
+        if support_gem is not None:
+            infobox["support_gem_category"] = ", ".join(
+                _text(family, "Text") for family in _records(support_gem, "Family")
+            )
+            flavour = _record(support_gem, "FlavourText")
+            if flavour is not None:
+                infobox["flavour_text"] = parser.parse_and_handle_description_tags(
+                    rr=self.rr,
+                    text=_text(flavour, "Text"),
+                )
+            # Untiered supports can have an explicit unlock level, like lineage gems.
+            if _lookup(support_gem, "IsLineage") or (
+                not _lookup(skill_gem, "CraftingLevel") and _integer(skill_gem, "MinLevelReq") > 1
+            ):
+                infobox["required_level"] = _integer(skill_gem, "MinLevelReq")
+            else:
+                with suppress(KeyError):
+                    del infobox["required_level"]
+                with suppress(KeyError):
+                    del infobox["drop_level"]
+        if support_text := _text(gem_type, "SupportText"):
+            infobox["gem_description"] = parser.process_keywords(support_text)
+
+    def _inherent_base_skills(self, item: Row) -> dict[str, RowLike | None]:
+        by_item = self.index_for("ItemInherentSkills.dat64", "BaseItemType")
         skills: dict[str, RowLike | None] = {}
         for item_row in _row_values(by_item.get(_rowid(item))):
             for skill in _records(item_row, "SkillsGranted"):
@@ -625,25 +640,27 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 effect = _record(effects[0], "GrantedEffect")
                 if effect is not None:
                     skills[game_id(effect)] = effect
+        return skills
 
-        class_id = game_id(_lookup(item, "ItemClass"))
-        if parser._character_skills:
-            for mod in _records(item, "Implicit_Mods"):
-                for row in _row_values(_index_get(parser._character_skills, mod)):
-                    # Conditional off-hand grants don't apply to every item.
-                    if not _lookup(row, "Flag0"):
-                        skill_gem = _record(row, "SkillGem")
-                        if skill_gem is None:
-                            continue
-                        effects = _records(skill_gem, "GemEffects")
-                        if not effects:
-                            continue
-                        effect = _record(effects[0], "GrantedEffect")
-                        if effect is not None:
-                            skills[game_id(effect)] = effect
-        elif class_id == "Spear" and "SpearThrowPlayer" not in skills:
-            skills["SpearThrowPlayer"] = None
+    def _add_character_skills(self, item: Row, skills: dict[str, RowLike | None]) -> None:
+        for mod in _records(item, "Implicit_Mods"):
+            for row in _row_values(_index_get(self._character_skills, mod)):
+                # Conditional off-hand grants don't apply to every item.
+                if _lookup(row, "Flag0"):
+                    continue
+                skill_gem = _record(row, "SkillGem")
+                if skill_gem is None:
+                    continue
+                effects = _records(skill_gem, "GemEffects")
+                if not effects:
+                    continue
+                effect = _record(effects[0], "GrantedEffect")
+                if effect is not None:
+                    skills[game_id(effect)] = effect
 
+    def _write_inherent_skills(
+        self, fields: dict[str, object], skills: Mapping[str, RowLike | None], class_id: str
+    ) -> None:
         for number, (skill_id, effect) in enumerate(skills.items(), 1):
             prefix = f"inherent_skill{number}_"
             fields[prefix + "id"] = skill_id
@@ -651,7 +668,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 fields[prefix + "min_level"] = 0
                 fields[prefix + "max_level"] = 0
             elif class_id in INHERENT_SKILL_LEVEL_CLASSES:
-                levels = parser.index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")
+                levels = self.index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")
                 maximum = max(
                     (_integer(row, "Level") for row in _row_values(_index_get(levels, effect))),
                     default=0,
@@ -659,6 +676,23 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 if maximum > 1:
                     # The wiki derives the minimum from the item's required level.
                     fields[prefix + "max_level"] = min(maximum, INHERENT_SKILL_MAX_LEVEL)
+
+    def _type_inherent_skill(
+        self: ItemBuilder,
+        fields: dict[str, object],
+        item: Row,
+        linked: Row | None = None,
+    ) -> bool:
+        del linked
+        if not isinstance(self, ItemsParser):
+            raise TypeError("Expected ItemsParser")
+        skills = self._inherent_base_skills(item)
+        class_id = game_id(_lookup(item, "ItemClass"))
+        if self._character_skills:
+            self._add_character_skills(item, skills)
+        elif class_id == "Spear" and "SpearThrowPlayer" not in skills:
+            skills["SpearThrowPlayer"] = None
+        self._write_inherent_skills(fields, skills, class_id)
         return True
 
     def _item_issue(self, reason: str) -> None:
@@ -752,6 +786,33 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         missing="warn",
     )
 
+    def _process_currency_text(self, infobox: dict[str, object]) -> None:
+        for key in ("description", "help_text"):
+            value = infobox.get(key)
+            if isinstance(value, str) and value:
+                infobox[key] = parser.process_keywords(
+                    parser.parse_and_handle_description_tags(rr=self.rr, text=value)
+                )
+
+    def _stack_description(self) -> str:
+        try:
+            strings = self._index_for("ClientStrings.dat64", "Id")
+            hint = _as_record(strings.get("ItemDisplayStackDescription"))
+        except (FileNotFoundError, KeyError, AttributeError, TypeError):
+            return ""
+        return _text(hint, "Text") if hint is not None else ""
+
+    def _attach_stack_help(self, infobox: dict[str, object], currency_row: RowLike) -> None:
+        # The client displays this separately from CurrencyItems.Directions.
+        # Keep the wiki's choice of whether to include it in the tooltip.
+        help_text = _text(infobox, "help_text")
+        if (
+            help_text
+            and _number(currency_row, "StackSize") > 1
+            and (text := self._stack_description())
+        ):
+            self._item_help = ItemHelp(expanded=help_text + " " + text)
+
     def _currency_extra(
         self: ItemBuilder,
         infobox: dict[str, object],
@@ -763,25 +824,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         currency_row = _as_record(currency)
         if currency_row is None:
             raise TypeError(f"Expected currency record, got {type(currency).__name__}")
-        for key in ("description", "help_text"):
-            value = infobox.get(key)
-            if isinstance(value, str) and value:
-                infobox[key] = parser.process_keywords(
-                    parser.parse_and_handle_description_tags(rr=self.rr, text=value)
-                )
-        # The client displays this separately from CurrencyItems.Directions.
-        # Keep the wiki's choice of whether to include it in the tooltip.
-        help_text = _text(infobox, "help_text")
-        if help_text and _number(currency_row, "StackSize") > 1:
-            try:
-                strings = self._index_for("ClientStrings.dat64", "Id")
-                hint = _as_record(strings.get("ItemDisplayStackDescription"))
-                text = _text(hint, "Text") if hint is not None else ""
-            except (FileNotFoundError, KeyError, AttributeError, TypeError):
-                pass
-            else:
-                if text:
-                    self._item_help = ItemHelp(expanded=help_text + " " + text)
+        self._process_currency_text(infobox)
+        self._attach_stack_help(infobox, currency_row)
         action = _text(currency_row, "Action")
         if action and action.startswith("conquerors_reforge_"):
             cls = type(self)
@@ -798,30 +842,70 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 infobox["description"] = (intro + "<br><br>" if intro else "") + "<br>".join(lines)
         return True
 
-    def _liquid_emotion_outcomes(self, item: Row, *, fractured: bool) -> list[str]:
+    def _liquid_rows(self, item: Row) -> list[RowLike]:
         # Both ordinary and Time-Lost jewels have outcomes. Only the former
         # also have the amulet instilling component in BlightCraftingItems.
         if isinstance(item, DatRecord):
             index = self._index_for("LiquidEmotionOutcomes.dat64", "BaseItemType")
-            rows = _row_values(_index_get(index, item))
-        else:
-            rows = [
-                found
-                for row in self.rr["LiquidEmotionOutcomes.dat64"]
-                if _lookup(row, "BaseItemType") == item and (found := _rowlike(row)) is not None
-            ]
+            return _row_values(_index_get(index, item))
+        return [
+            found
+            for row in self.rr["LiquidEmotionOutcomes.dat64"]
+            if _lookup(row, "BaseItemType") == item and (found := _rowlike(row)) is not None
+        ]
+
+    def _liquid_mod_text(self, mod: RowLike, strings: IndexMap, *, fractured: bool) -> str:
+        stats = self._get_stats(
+            mod=mod, retained_private=frozenset({"local_jewel_effect_base_radius"})
+        )
+        text = self._format_lines(stats)
+        if not text:
+            raise ValueError(f"no text for {game_id(mod)}")
+        radius = _integer(mod, "RadiusJewelType")
+        if radius in {1, 2}:
+            wrapper = _client_label(
+                strings,
+                "ModStatJewelAddToSmall" if radius == 1 else "ModStatJewelAddToNotable",
+            )
+            if "{0}" not in wrapper:
+                raise ValueError("missing radius stat placeholder")
+            text = wrapper.replace("{0}", text)
+        elif radius != _JEWEL_RADIUS_NORMAL:
+            raise ValueError(f"unknown jewel radius type {radius}")
+        # The wiki lists the roll text in plain language. Several
+        # internal jewel keywords have no matching wiki article.
+        text = parser.strip_keywords(text)
+        if fractured:
+            text = "{{c|fractured|" + text + "}}"
+        return text
+
+    def _liquid_lines(
+        self,
+        choices: Mapping[str, tuple[RowLike | None, RowLike | None]],
+        strings: IndexMap,
+        *,
+        fractured: bool,
+    ) -> list[str]:
+        lines: list[str] = []
+        for jewel, pair in choices.items():
+            heading = jewel
+            for slot, mod in zip(("Prefix", "Suffix"), pair, strict=True):
+                if mod is None:
+                    continue
+                text = self._liquid_mod_text(mod, strings, fractured=fractured)
+                # Contempt mentions the opposite affix in its effect. Use the
+                # outcome slot itself, including when the first slot is empty.
+                affix = _client_label(strings, "UnifiedCraftingCategory" + slot)
+                lines.append(f"{_client_label(strings, heading)} {affix}: {text}")
+                heading = "LiquidEmotionAllGemsEitherMod"
+        return lines
+
+    def _liquid_emotion_outcomes(self, item: Row, *, fractured: bool) -> list[str]:
+        rows = self._liquid_rows(item)
         if len(rows) != 1:
             raise ValueError(f"expected one LiquidEmotionOutcomes row, found {len(rows)}")
         row = rows[0]
         strings = self._index_for("ClientStrings.dat64", "Id")
-
-        def label(key: str) -> str:
-            entry = _as_record(strings.get(key))
-            text = _text(entry, "Text") if entry is not None else ""
-            if not text:
-                raise ValueError(f"empty client string {key}")
-            return text
-
         choices: dict[str, tuple[RowLike | None, RowLike | None]] = {
             "LiquidEmotion" + attribute: (
                 _as_record(_lookup(row, jewel + "Prefix")),
@@ -838,39 +922,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         first = choices["LiquidEmotionStr"]
         if all(pair == first for pair in choices.values()):
             choices = {"LiquidEmotionAllGems": first}
-
-        lines: list[str] = []
-        for jewel, pair in choices.items():
-            heading = jewel
-            for slot, mod in zip(("Prefix", "Suffix"), pair, strict=True):
-                if mod is None:
-                    continue
-                stats = self._get_stats(
-                    mod=mod, retained_private=frozenset({"local_jewel_effect_base_radius"})
-                )
-                text = self._format_lines(stats)
-                if not text:
-                    raise ValueError(f"no text for {game_id(mod)}")
-                radius = _integer(mod, "RadiusJewelType")
-                if radius in {1, 2}:
-                    wrapper = label(
-                        "ModStatJewelAddToSmall" if radius == 1 else "ModStatJewelAddToNotable"
-                    )
-                    if "{0}" not in wrapper:
-                        raise ValueError("missing radius stat placeholder")
-                    text = wrapper.replace("{0}", text)
-                elif radius != _JEWEL_RADIUS_NORMAL:
-                    raise ValueError(f"unknown jewel radius type {radius}")
-                # The wiki lists the roll text in plain language. Several
-                # internal jewel keywords have no matching wiki article.
-                text = parser.strip_keywords(text)
-                if fractured:
-                    text = "{{c|fractured|" + text + "}}"
-                # Contempt mentions the opposite affix in its effect. Use the
-                # outcome slot itself, including when the first slot is empty.
-                affix = label("UnifiedCraftingCategory" + slot)
-                lines.append(f"{label(heading)} {affix}: {text}")
-                heading = "LiquidEmotionAllGemsEitherMod"
+        lines = self._liquid_lines(choices, strings, fractured=fractured)
         if not lines:
             raise ValueError("no jewel modifiers")
         return lines
@@ -944,6 +996,44 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         "Maps", Column("Tier", "map_tier"), extra=_type_map_extra, missing="warn"
     )
 
+    def _essence_target(self, raw_target: object) -> str:
+        target_row = _as_record(raw_target)
+        if type(raw_target) is int:
+            try:
+                target_row = _as_record(self.rr["EssenceTargetItemCategories.dat64"][raw_target])
+            except (KeyError, FileNotFoundError):
+                target_row = None
+        return parser.process_keywords(_text(target_row, "Text")) if target_row else ""
+
+    def _essence_mod_text(self, mod: RowLike) -> str:
+        desc = _text(mod, "Text")
+        # Extract from Mod or DisplayMod if no explicit text
+        if desc:
+            return desc
+        for mod_key in ("Mod", "DisplayMod"):
+            effect = _as_record(_lookup(mod, mod_key))
+            if effect is None:
+                continue
+            ids, values = self._read_mod_stats(effect)
+            kind = _record(effect, "ModType")
+            stat_values: list[int | StatValues] = [*values]
+            if kind is not None:
+                linked = [
+                    game_id(stat)
+                    for _, _, stat, _ in mod_slots(effect, linked_only=True)
+                    if stat is not None
+                ]
+                if linked == [game_id(s) for s in _list(kind, "Stat")]:
+                    _item_conditions(ids, stat_values)
+            return "<br>".join(self._get_stats(ids, stat_values, mod=effect))
+        return desc
+
+    def _essence_line(self, mod: RowLike) -> str | None:
+        target = self._essence_target(_lookup(mod, "TargetItemCategory"))
+        text = parser.process_keywords(self._essence_mod_text(mod) or "")
+        line = ": ".join(filter(None, (target, text)))
+        return line or None
+
     def _type_essence_extra(
         self: ItemBuilder,
         infobox: dict[str, object],
@@ -960,43 +1050,11 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         if intro:
             lines.append(intro)
         essence_index = self._index_for("EssenceMods.dat64", "Essence")
-        for mod in _row_values(_index_get(essence_index, essence_row)):
-            raw_target = _lookup(mod, "TargetItemCategory")
-            target_row = _as_record(raw_target)
-            if type(raw_target) is int:
-                try:
-                    target_row = _as_record(
-                        self.rr["EssenceTargetItemCategories.dat64"][raw_target]
-                    )
-                except (KeyError, FileNotFoundError):
-                    target_row = None
-            target = parser.process_keywords(_text(target_row, "Text")) if target_row else ""
-            desc = _text(mod, "Text")
-
-            # Extract from Mod or DisplayMod if no explicit text
-            if not desc:
-                for mod_key in ("Mod", "DisplayMod"):
-                    effect = _as_record(_lookup(mod, mod_key))
-                    if effect is not None:
-                        ids, values = self._read_mod_stats(effect)
-                        kind = _record(effect, "ModType")
-                        stat_values: list[int | StatValues] = [*values]
-                        if kind is not None:
-                            linked = [
-                                game_id(stat)
-                                for _, _, stat, _ in mod_slots(effect, linked_only=True)
-                                if stat is not None
-                            ]
-                            if linked == [game_id(s) for s in _list(kind, "Stat")]:
-                                _item_conditions(ids, stat_values)
-                        stats = self._get_stats(ids, stat_values, mod=effect)
-                        desc = "<br>".join(stats)
-                        break
-
-            text = parser.process_keywords(desc or "")
-            if line := ": ".join(filter(None, (target, text))):
-                lines.append(line)
-
+        lines.extend(
+            line
+            for mod in _row_values(_index_get(essence_index, essence_row))
+            if (line := self._essence_line(mod)) is not None
+        )
         if lines:
             infobox["description"] = "<br>".join(lines)
         return True
@@ -1065,48 +1123,37 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         _item_conditions(ids, values)
         return self._get_stats(ids, values, translation_file="stat_descriptions.csd")
 
-    def _type_soulcore_extra(
-        self: ItemBuilder,
-        infobox: dict[str, object],
-        base_item_type: Row,
-        soulcore: object,
+    def _soulcore_currency(
+        self, infobox: dict[str, object], base_item_type: Row, soulcore_row: RowLike
     ) -> bool:
-        if not isinstance(self, ItemsParser):
-            raise TypeError("Expected ItemsParser")
         cls = type(self)
-        soulcore_row = _as_record(soulcore)
-        if soulcore_row is None:
-            raise TypeError(f"Expected soulcore record, got {type(soulcore).__name__}")
-        # Ancient Augments carry their directions on SoulCores itself. They
-        # have a limit and dedicated effects, but no currency stack record.
         limit = _lookup(soulcore_row, "Limit")
-        directions = _record(soulcore_row, "Description")
-        ancient = bool(limit and game_id(limit) == "AncientAugment")
-        if ancient:
+        if limit and game_id(limit) == "AncientAugment":
             if self._currency_row_exists(base_item_type):
-                handled = cls._type_currency(self, infobox, base_item_type)
-            else:
-                handled = cls._optional_currency(self, infobox, base_item_type)
-            direction_text = _text(directions, "Text")
-            if directions is not None and direction_text:
-                self._item_help = ItemHelp(inherited=_text(infobox, "help_text"))
-                infobox["help_text"] = parser.process_keywords(direction_text)
-        elif _base_item_id(
+                return bool(cls._type_currency(self, infobox, base_item_type))
+            return bool(cls._optional_currency(self, infobox, base_item_type))
+        if _base_item_id(
             base_item_type
         ) in OPTIONAL_SOULCORE_CURRENCY and not self._currency_row_exists(base_item_type):
-            handled = cls._optional_currency(self, infobox, base_item_type)
-        else:
-            handled = cls._type_currency(self, infobox, base_item_type)
-        # Some have extra desc that is not in game
-        if _text(infobox, "description"):
-            del infobox["description"]
+            return bool(cls._optional_currency(self, infobox, base_item_type))
+        return bool(cls._type_currency(self, infobox, base_item_type))
 
-        # Group translated lines by destination, keeping client order within each group.
+    def _soulcore_ancient_help(self, infobox: dict[str, object], soulcore_row: RowLike) -> None:
+        limit = _lookup(soulcore_row, "Limit")
+        if not (limit and game_id(limit) == "AncientAugment"):
+            return
+        directions = _record(soulcore_row, "Description")
+        direction_text = _text(directions, "Text")
+        if directions is not None and direction_text:
+            self._item_help = ItemHelp(inherited=_text(infobox, "help_text"))
+            infobox["help_text"] = parser.process_keywords(direction_text)
+
+    def _soulcore_lines(self, soulcore_row: RowLike) -> tuple[list[str], list[str], list[RowLike]]:
         ordinary: list[str] = []
         bonded: list[str] = []
+        # Group translated lines by destination, keeping client order within each group.
         index = self._index_for("SoulCoreStats.dat64", "SoulCore")
-        raw_targets = _index_get(index, soulcore_row)
-        targets = _row_values(raw_targets)
+        targets = _row_values(_index_get(index, soulcore_row))
         for row in targets:
             category = _required_record(row, "StatCategory")
             classes = _records(category, "TargetItemClasses")
@@ -1118,26 +1165,50 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 text = self._augment_lines(entries, _list(row, field + "Values"))
                 if text:
                     lines.append(f"{target}: {'<br>'.join(text)}")
+        return ordinary, bonded, targets
 
+    def _soulcore_help(self, infobox: dict[str, object], target: RowLike) -> None:
+        classes = _required_record(target, "StatCategory")
+        class_rows = _records(classes, "TargetItemClasses")
+        help_text = _text(infobox, "help_text")
+        if len(class_rows) != 1 or "in a Weapon or Armour " not in help_text:
+            return
+        # The editor may have named the sole permitted equipment class.
+        name = _base_item_id(class_rows[0])
+        if not name:
+            return
+        lower = name.casefold()
+        phrase = (
+            f"in {name} "
+            if lower.endswith("s")
+            else f"in {'an' if lower[0] in 'aeiou' else 'a'} {name} "
+        )
+        previous = self._item_help
+        expanded = (previous.expanded or help_text).replace("in a Weapon or Armour ", phrase)
+        self._item_help = ItemHelp(expanded=expanded, inherited=previous.inherited)
+
+    def _type_soulcore_extra(
+        self: ItemBuilder,
+        infobox: dict[str, object],
+        base_item_type: Row,
+        soulcore: object,
+    ) -> bool:
+        if not isinstance(self, ItemsParser):
+            raise TypeError("Expected ItemsParser")
+        soulcore_row = _as_record(soulcore)
+        if soulcore_row is None:
+            raise TypeError(f"Expected soulcore record, got {type(soulcore).__name__}")
+        # Ancient Augments carry their directions on SoulCores itself. They
+        # have a limit and dedicated effects, but no currency stack record.
+        handled = self._soulcore_currency(infobox, base_item_type, soulcore_row)
+        self._soulcore_ancient_help(infobox, soulcore_row)
+        # Some have extra desc that is not in game
+        if _text(infobox, "description"):
+            del infobox["description"]
+        ordinary, bonded, targets = self._soulcore_lines(soulcore_row)
+        directions = _record(soulcore_row, "Description")
         if self.lang == "English" and len(targets) == 1 and not directions:
-            classes = _required_record(targets[0], "StatCategory")
-            class_rows = _records(classes, "TargetItemClasses")
-            help_text = _text(infobox, "help_text")
-            if len(class_rows) == 1 and "in a Weapon or Armour " in help_text:
-                # The editor may have named the sole permitted equipment class.
-                name = _base_item_id(class_rows[0])
-                if name:
-                    lower = name.casefold()
-                    phrase = (
-                        f"in {name} "
-                        if lower.endswith("s")
-                        else f"in {'an' if lower[0] in 'aeiou' else 'a'} {name} "
-                    )
-                    previous = self._item_help
-                    expanded = (previous.expanded or help_text).replace(
-                        "in a Weapon or Armour ", phrase
-                    )
-                    self._item_help = ItemHelp(expanded=expanded, inherited=previous.inherited)
+            self._soulcore_help(infobox, targets[0])
         if ordinary:
             infobox["augment_stat_text"] = parser.process_keywords("<br>".join(ordinary))
         if bonded:

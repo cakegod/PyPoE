@@ -539,19 +539,20 @@ class WikiTask(AppearanceScreen[str | None]):
         )
 
     def matching_note(self) -> str:
+        note = "Exhaustive checks every item article, including unrelated items."
         if self.topic in SCOPES:
-            return SCOPES[self.topic].note
-        if self.topic == "data":
-            return "Checks the catalog and matches data modules by content hash."
-        if self.topic not in {"item", "gem"}:
-            return "Matches wiki pages by title."
-        if not self.live:
-            return "Checks item articles in the saved copy."
-        if self.reviewed:
-            return "Rechecks use the full item index to detect renamed or duplicate articles."
-        if self.matching_mode == "smart":
-            return "Smart skips unrelated item articles using the wiki index."
-        return "Exhaustive checks every item article, including unrelated items."
+            note = SCOPES[self.topic].note
+        elif self.topic == "data":
+            note = "Checks the catalog and matches data modules by content hash."
+        elif self.topic not in {"item", "gem"}:
+            note = "Matches wiki pages by title."
+        elif not self.live:
+            note = "Checks item articles in the saved copy."
+        elif self.reviewed:
+            note = "Rechecks use the full item index to detect renamed or duplicate articles."
+        elif self.matching_mode == "smart":
+            note = "Smart skips unrelated item articles using the wiki index."
+        return note
 
     def refresh_mode(self, focus: str = "run") -> None:
         self.update_header()
@@ -1061,37 +1062,45 @@ class WikiTask(AppearanceScreen[str | None]):
         )
         return message, failed
 
-    async def execute(self) -> None:
+    async def _prepare_request(self) -> contract.BulkExport | contract.ReleasePreview:
+        reviewed = None
+        if self.reviewed:
+            with self.status.activity("Checking selected changes", keys=self.keys):
+                reviewed = await asyncio.to_thread(self.reviewed.prepare)
+        return self.request(reviewed)
+
+    async def _run_request(
+        self, request: contract.BulkExport | contract.ReleasePreview
+    ) -> tuple[str, bool]:
         verb = "Saving" if self.export else "Comparing"
+        with self.status.activity(
+            f"{verb} {self.topic_label}", str(request.directory), keys=self.keys
+        ):
+            if isinstance(request, contract.BulkExport):
+                return await self.save_drafts(request)
+            rows = self.reviewed.rows if self.reviewed else None
+            screen = await ReviewScreen.compare(app_of(self), request, rows)
+            failed = bool(screen.exit_code) or not screen.review.completed
+            message = (
+                "Cached comparison in "
+                if screen.cached_age is not None
+                else "Check reports in "
+                if failed
+                else "Reports saved in "
+            ) + str(screen.review.directory)
+            if self.direct:
+                require_scheduled(app_of(self).switch_screen(screen), "screen switch")
+            else:
+                require_scheduled(app_of(self).push_screen(screen), "screen change")
+            return message, failed
+
+    async def execute(self) -> None:
         message, failed = "Interrupted. Check the destination.", True
         stopped = False
-        request = None
+        request: contract.BulkExport | contract.ReleasePreview | None = None
         try:
-            reviewed = None
-            if self.reviewed:
-                with self.status.activity("Checking selected changes", keys=self.keys):
-                    reviewed = await asyncio.to_thread(self.reviewed.prepare)
-            request = self.request(reviewed)
-            with self.status.activity(
-                f"{verb} {self.topic_label}", str(request.directory), keys=self.keys
-            ):
-                if isinstance(request, contract.BulkExport):
-                    message, failed = await self.save_drafts(request)
-                else:
-                    rows = self.reviewed.rows if self.reviewed else None
-                    screen = await ReviewScreen.compare(app_of(self), request, rows)
-                    failed = bool(screen.exit_code) or not screen.review.completed
-                    message = (
-                        "Cached comparison in "
-                        if screen.cached_age is not None
-                        else "Check reports in "
-                        if failed
-                        else "Reports saved in "
-                    ) + str(screen.review.directory)
-                    if self.direct:
-                        require_scheduled(app_of(self).switch_screen(screen), "screen switch")
-                    else:
-                        require_scheduled(app_of(self).push_screen(screen), "screen change")
+            request = await self._prepare_request()
+            message, failed = await self._run_request(request)
         except asyncio.CancelledError:
             message = "Comparison stopped."
             if self.export:

@@ -186,9 +186,10 @@ def _review_inputs(match: Match) -> dict[str, object]:
 def _compare(
     match: Match,
     log: ReleaseLog,
-    create: bool,
     selection: Selection | None,
     fields: tuple[str, ...],
+    *,
+    create: bool,
 ) -> Change | None:
     source, page = match.projection, match.page
     topic = source.topic
@@ -546,7 +547,7 @@ def compare_wiki(
                 match.projection.topic, "present", match.page.title, revision=match.page.revision
             )
             continue
-        if change := _compare(match, log, create, selection, fields):
+        if change := _compare(match, log, selection, fields, create=create):
             candidates.append(change)
             proposed += change.edits_text
     for title in sorted(wanted - reviewed_titles):

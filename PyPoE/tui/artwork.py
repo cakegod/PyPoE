@@ -20,7 +20,6 @@ from PyPoE.tui.calls import focus_widget, require_scheduled
 from PyPoE.tui.choices import LocalPath
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.controls import Matches, SingleInput, command_option
-from PyPoE.tui.errors import raise_error
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.readout import plain_text
 from PyPoE.tui.review import ReviewScreen
@@ -286,10 +285,10 @@ class Artwork(AppearanceScreen[None]):
                 "screen change",
             )
             return
+        if self.output.rejected is not None:
+            self.status.show(plain_text("Enter one folder or plan.json file."), "error")
+            return
         try:
-            if self.output.rejected is not None:
-                msg = "Enter one folder or plan.json file."
-                raise_error(ValueError(msg))
             folder = local_path(single_value(self.output.value), "preview folder or plan.json file")
         except ValueError as exc:
             self.status.show(plain_text(str(exc)), "error")
@@ -325,22 +324,20 @@ class Artwork(AppearanceScreen[None]):
         source = session.source
         build = source.build
         if session.offline:
-            raise_error(
-                ValueError(
-                    "Offline · Enable online access to check artwork."
-                    if self.proposed
-                    else "Offline · Open a saved artwork folder instead."
-                )
+            raise ValueError(
+                "Offline · Enable online access to check artwork."
+                if self.proposed
+                else "Offline · Open a saved artwork folder instead."
             )
         if source.site != self.site or not build or not source.root:
             msg = f"Select a local PoE {self.site.game} build in Game data first."
-            raise_error(ValueError(msg))
+            raise ValueError(msg)
         if self.build and build != self.build:
             msg = f"Select the matching PoE {self.site.game} build {self.build} first."
-            raise_error(ValueError(msg))
+            raise ValueError(msg)
         if any(field.rejected is not None for field in self.query(SingleInput)):
             msg = "Enter one line per field."
-            raise_error(ValueError(msg))
+            raise ValueError(msg)
         titles: list[str] = []
         drafts: list[Path] = []
         maps: list[Path] = []
@@ -360,7 +357,7 @@ class Artwork(AppearanceScreen[None]):
             )
             if not (titles or drafts or maps):
                 msg = "Enter a wiki title, draft path or mapping file."
-                raise_error(ValueError(msg))
+                raise ValueError(msg)
         return _ArtworkCheck(source.directory(), build, titles, drafts, maps)
 
     def action_check(self) -> None:

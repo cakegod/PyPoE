@@ -43,6 +43,7 @@ from PyPoE.game.schemas.fields import (
     FieldName,
     Specification,
     TableSpec,
+    VirtualField,
     is_list_field_type,
 )
 from PyPoE.game.storage.cache import AbstractFileCache
@@ -340,47 +341,53 @@ def _index_key(value: object) -> IndexKey:
     raise TypeError(f"Unsupported index key type: {type(value).__name__}")
 
 
-def _compare(left: object, right: object, operation: Literal["lt", "le", "gt", "ge"]) -> bool:
+_ComparableT = TypeVar("_ComparableT", int, float, str, bytes)
+
+
+def _compare_ordered(
+    left: _ComparableT, right: _ComparableT, operation: Literal["lt", "le", "gt", "ge"]
+) -> bool:
+    if operation == "lt":
+        return left < right
+    if operation == "le":
+        return left <= right
+    if operation == "gt":
+        return left > right
+    return left >= right
+
+
+def _compare_pair(
+    left: object, right: object, operation: Literal["lt", "le", "gt", "ge"]
+) -> bool | None:
     if isinstance(left, (int, float)) and isinstance(right, (int, float)):
-        if operation == "lt":
-            return left < right
-        if operation == "le":
-            return left <= right
-        if operation == "gt":
-            return left > right
-        return left >= right
+        return _compare_ordered(left, right, operation)
     if isinstance(left, str) and isinstance(right, str):
-        if operation == "lt":
-            return left < right
-        if operation == "le":
-            return left <= right
-        if operation == "gt":
-            return left > right
-        return left >= right
+        return _compare_ordered(left, right, operation)
     if isinstance(left, bytes) and isinstance(right, bytes):
-        if operation == "lt":
-            return left < right
-        if operation == "le":
-            return left <= right
-        if operation == "gt":
-            return left > right
-        return left >= right
-    if _is_sequence(left) and _is_sequence(right):
-        left_items = left
-        right_items = right
-        for left_item, right_item in zip(left_items, right_items, strict=False):
-            if left_item == right_item:
-                continue
-            return _compare(
-                _unwrap(left_item), _unwrap(right_item), "lt" if operation in {"lt", "le"} else "gt"
-            )
-        if len(left_items) == len(right_items):
-            return operation in {"le", "ge"}
-        return (
-            len(left_items) < len(right_items)
-            if operation in {"lt", "le"}
-            else len(left_items) > len(right_items)
+        return _compare_ordered(left, right, operation)
+    return None
+
+
+def _compare_sequences(
+    left: Sequence[object], right: Sequence[object], operation: Literal["lt", "le", "gt", "ge"]
+) -> bool:
+    for left_item, right_item in zip(left, right, strict=False):
+        if left_item == right_item:
+            continue
+        return _compare(
+            _unwrap(left_item), _unwrap(right_item), "lt" if operation in {"lt", "le"} else "gt"
         )
+    if len(left) == len(right):
+        return operation in {"le", "ge"}
+    return len(left) < len(right) if operation in {"lt", "le"} else len(left) > len(right)
+
+
+def _compare(left: object, right: object, operation: Literal["lt", "le", "gt", "ge"]) -> bool:
+    result = _compare_pair(left, right, operation)
+    if result is not None:
+        return result
+    if _is_sequence(left) and _is_sequence(right):
+        return _compare_sequences(left, right, operation)
     raise TypeError(f"Cannot compare {type(left).__name__} and {type(right).__name__}")
 
 
@@ -484,6 +491,13 @@ class DatRecord(_HashEq, list[DatCell]):
         if not field.zip:
             return values
         # A caller may consume only the first pair. Validate even nested zips up front.
+        columns = self._zip_columns(values)
+        padded = [self.parent.specification.is_scalar_group(key) for key in field.fields]
+        columns = self._pad_zip_columns(item, field, columns, padded)
+        return zip(*columns, strict=True)
+
+    @staticmethod
+    def _zip_columns(values: list[DatCell]) -> list[Sequence[DatCell]]:
         columns: list[Sequence[DatCell]] = []
         for value in values:
             if isinstance(value, zip):
@@ -493,31 +507,38 @@ class DatRecord(_HashEq, list[DatCell]):
             else:
                 msg = "Zip virtual field requires list-like inputs"
                 raise TypeError(msg)
-        padded = [self.parent.specification.is_scalar_group(key) for key in field.fields]
+        return columns
 
-        def unequal() -> ValueError:
-            sizes = ", ".join(
-                f"{key}={len(v)}" for key, v in zip(field.fields, columns, strict=True)
-            )
-            return ValueError(
-                f"{self.parent.file_name} row {self.rowid}: {item} has unequal lengths: {sizes}"
-            )
+    def _unequal_lengths(
+        self, item: str, field: VirtualField, columns: list[Sequence[DatCell]]
+    ) -> ValueError:
+        sizes = ", ".join(f"{key}={len(v)}" for key, v in zip(field.fields, columns, strict=True))
+        return ValueError(
+            f"{self.parent.file_name} row {self.rowid}: {item} has unequal lengths: {sizes}"
+        )
 
+    def _pad_zip_columns(
+        self,
+        item: str,
+        field: VirtualField,
+        columns: list[Sequence[DatCell]],
+        padded: list[bool],
+    ) -> list[Sequence[DatCell]]:
         if any(padded):
             target = next((len(v) for v, pad in zip(columns, padded, strict=True) if not pad), None)
             if target is None:
                 if len(set(map(len, columns))) > 1:
-                    raise unequal()
-            else:
-                if any(
-                    (len(v) < target) if pad else (len(v) != target)
-                    for v, pad in zip(columns, padded, strict=True)
-                ):
-                    raise unequal()
-                columns = [v[:target] if pad else v for v, pad in zip(columns, padded, strict=True)]
-        elif len(set(map(len, columns))) > 1:
-            raise unequal()
-        return zip(*columns, strict=True)
+                    raise self._unequal_lengths(item, field, columns)
+                return columns
+            if any(
+                (len(v) < target) if pad else (len(v) != target)
+                for v, pad in zip(columns, padded, strict=True)
+            ):
+                raise self._unequal_lengths(item, field, columns)
+            return [v[:target] if pad else v for v, pad in zip(columns, padded, strict=True)]
+        if len(set(map(len, columns))) > 1:
+            raise self._unequal_lengths(item, field, columns)
+        return columns
 
     def _read_cell(self, table: Table, column: int) -> CastResult:
         if not table.owns_row(self):
@@ -1037,12 +1058,25 @@ class Table(ReprMixin):
             return (column,)
         return column
 
-    def build_index(self, column: str | Iterable[str] | None = None) -> None:
-        """Rebuild the specified indexes or all unique indexes, including aliases.
+    def _index_rows(self, name: str, lookup: defaultdict[IndexKey, IndexResult]) -> None:
+        if is_list_field_type(self.specification.fields[name].type):
+            for row in self:
+                values = row[name]
+                if not isinstance(values, (list, tuple)):
+                    raise TypeError("List field row value is not a sequence")
+                items: Sequence[object] = values
+                if not items:
+                    continue
+                # Preserve first occurrence order without changing the source list.
+                keys = items if len(items) == 1 else dict.fromkeys(items)
+                for key in keys:
+                    lookup[_index_key(key)].append(row)
+        else:
+            for row in self:
+                lookup[_index_key(row[name])].append(row)
 
-        Raises:
-            TypeError: A list index contains a non-sequence value.
-        """
+    def build_index(self, column: str | Iterable[str] | None = None) -> None:
+        """Rebuild the specified indexes or all unique indexes, including aliases."""
         columns = {self.resolve_alias(name) for name in self._index_columns(column)}
         for name in columns:
             # Unique keys are original IDs, even after following a relation.
@@ -1052,21 +1086,7 @@ class Table(ReprMixin):
             lookup: defaultdict[IndexKey, IndexResult] = defaultdict(
                 partial(IndexResult, self, name)
             )
-            if is_list_field_type(self.specification.fields[name].type):
-                for row in self:
-                    values = row[name]
-                    if not isinstance(values, (list, tuple)):
-                        raise TypeError("List field row value is not a sequence")
-                    items: Sequence[object] = values
-                    if not items:
-                        continue
-                    # Preserve first occurrence order without changing the source list.
-                    keys = items if len(items) == 1 else dict.fromkeys(items)
-                    for key in keys:
-                        lookup[_index_key(key)].append(row)
-            else:
-                for row in self:
-                    lookup[_index_key(row[name])].append(row)
+            self._index_rows(name, lookup)
             self.index[name] = lookup
         for alias, target in self._aliases.items():
             if target in columns:
@@ -1147,26 +1167,11 @@ class Table(ReprMixin):
 
         Raises:
             ValueError: A pointer offset or field specification is invalid.
-            struct.error: The binary data is truncated.
         """
         if cell.kind is CastType.VALUE:
-            value = (
-                data[0]
-                if data is not None
-                else _unpack_values(cell.layout, self._file_raw, offset)[0]
-            )
-            # A float may compare equal to a reserved integer without encoding a null.
-            if value in _NULL_VALUES and type(value) is int:
-                value = None
-            return (
-                DatValue(value, offset, cell.layout.size, parent, spec)
-                if self.use_dat_value
-                else value
-            )
+            return self._cast_scalar(spec, cell, offset, parent, data)
         if cell.kind is CastType.STRING:
-            text, size = self._read_string(offset)
-            return DatValue(text, offset, size, parent, spec) if self.use_dat_value else text
-
+            return self._cast_string(spec, offset, parent)
         if data is None:
             data = _unpack_values(cell.layout, self._file_raw, offset)
         count = _int_value(data[0])
@@ -1180,47 +1185,95 @@ class Table(ReprMixin):
             if cell.kind is not CastType.LIST or count
             else 0
         )
-        node = None
-        if self.use_dat_value:
-            pointer = (
-                tuple(_int_value(value) for value in data)
-                if cell.kind is CastType.LIST
-                else _int_value(data[0])
-            )
-            node = DatValue(pointer, offset, cell.layout.size, parent, spec)
-
-        # The same mode applies to every descendant of the pointer.
+        node = self._dat_node(spec, cell, offset, parent, data)
         if cell.kind is CastType.LIST:
-            end = start + count * target.layout.size
-            if count and end > len(self._file_raw):
-                raise struct.error(f"Truncated list {spec.name} in {self.file_name}")
-            if node is None and target.kind is CastType.VALUE:
-                if code := cell.array_code:
-                    values: tuple[int | float, ...] = struct.unpack_from(
-                        f"<{count}{code}", self._file_raw, start
-                    )
-                    if code not in _NULL_CODES:
-                        return list(values)
-                    return [None if value in _NULL_VALUES else value for value in values]
-                unpacked: list[DatCell] = []
-                for position in range(count):
-                    value = _unpack_values(
-                        target.layout, self._file_raw, start + position * target.layout.size
-                    )[0]
-                    unpacked.append(None if value in _NULL_VALUES else value)
-                return unpacked
-            children: list[DatCell] = [
-                self._cast_from_spec(spec, target, start + i * target.layout.size, node)
-                for i in range(count)
-            ]
-            if node is None:
-                return children
-            node.target = [_dat_value(value) for value in children]
+            return self._cast_list(spec, cell, start, count, node)
+        child = self._cast_from_spec(spec, target, start, node)
+        if node is None:
+            return child
+        node.target = _dat_value(child)
+        return node
+
+    def _cast_scalar(
+        self,
+        spec: SpecField,
+        cell: Cast,
+        offset: int,
+        parent: DatValue | None,
+        data: tuple[int | float, ...] | None,
+    ) -> CastResult:
+        value: int | float | None
+        if data is not None:
+            value = data[0]
         else:
-            child = self._cast_from_spec(spec, target, start, node)
-            if node is None:
-                return child
-            node.target = _dat_value(child)
+            value = _unpack_values(cell.layout, self._file_raw, offset)[0]
+        # A float may compare equal to a reserved integer without encoding a null.
+        if value in _NULL_VALUES and type(value) is int:
+            value = None
+        return (
+            DatValue(value, offset, cell.layout.size, parent, spec) if self.use_dat_value else value
+        )
+
+    def _cast_string(self, spec: SpecField, offset: int, parent: DatValue | None) -> CastResult:
+        text, size = self._read_string(offset)
+        return DatValue(text, offset, size, parent, spec) if self.use_dat_value else text
+
+    def _dat_node(
+        self,
+        spec: SpecField,
+        cell: Cast,
+        offset: int,
+        parent: DatValue | None,
+        data: tuple[int | float, ...],
+    ) -> DatValue | None:
+        if not self.use_dat_value:
+            return None
+        pointer = (
+            tuple(_int_value(value) for value in data)
+            if cell.kind is CastType.LIST
+            else _int_value(data[0])
+        )
+        return DatValue(pointer, offset, cell.layout.size, parent, spec)
+
+    def _cast_list_values(self, cell: Cast, target: Cast, start: int, count: int) -> list[DatCell]:
+        if code := cell.array_code:
+            values: tuple[int | float, ...] = struct.unpack_from(
+                f"<{count}{code}", self._file_raw, start
+            )
+            if code not in _NULL_CODES:
+                return list(values)
+            return [None if value in _NULL_VALUES else value for value in values]
+        unpacked: list[DatCell] = []
+        for position in range(count):
+            value = _unpack_values(
+                target.layout, self._file_raw, start + position * target.layout.size
+            )[0]
+            unpacked.append(None if value in _NULL_VALUES else value)
+        return unpacked
+
+    def _cast_list(
+        self,
+        spec: SpecField,
+        cell: Cast,
+        start: int,
+        count: int,
+        node: DatValue | None,
+    ) -> CastResult:
+        target = cell.target
+        if target is None:
+            raise ValueError(f"Missing pointer target for {spec.name}")
+        end = start + count * target.layout.size
+        if count and end > len(self._file_raw):
+            raise struct.error(f"Truncated list {spec.name} in {self.file_name}")
+        if node is None and target.kind is CastType.VALUE:
+            return self._cast_list_values(cell, target, start, count)
+        children: list[DatCell] = [
+            self._cast_from_spec(spec, target, start + i * target.layout.size, node)
+            for i in range(count)
+        ]
+        if node is None:
+            return children
+        node.target = [_dat_value(value) for value in children]
         return node
 
     def raw_cell(self, rowid: int, column: int) -> CastResult:
@@ -1251,33 +1304,44 @@ class Table(ReprMixin):
             for position in self._plan.nullable:
                 if values[position] in _NULL_VALUES:
                     row[position] = None
-        for column, spec, cell, relative, parts, part_start in casts:
+        for slot in casts:
             try:
-                # The client reuses string offsets, especially for empty labels.
-                if not self.use_dat_value and spec.type == "ref|string":
-                    start = self._pointer_start(_int_value(values[part_start]))
-                    if start not in strings:
-                        strings[start] = self._read_string(start)[0]
-                    row[column] = strings[start]
-                    continue
-                if not self.use_dat_value and cell.kind is CastType.LIST:
-                    # The count and offset occupy a single output column.
-                    del row[column + 1]
-                    if not values[part_start]:
-                        row[column] = []
-                        continue
-                value = self._cast_from_spec(spec, cell, offset + relative, data=values[parts])
+                self._assign_cell(row, slot, values, strings, offset)
             except Exception:
                 warnings.warn(
-                    f"Failed to cast {spec.name} at offset {offset + relative} in {self.file_name}",
+                    f"Failed to cast {slot.field.name} at offset {offset + slot.offset} in {self.file_name}",
                     stacklevel=2,
                 )
                 raise
-            if self.use_dat_value:
-                row.append(value)
-            else:
-                row[column] = value
         return row
+
+    def _assign_cell(
+        self,
+        row: DatRecord,
+        slot: _ColumnCast,
+        values: tuple[int | float, ...],
+        strings: dict[int, str],
+        offset: int,
+    ) -> None:
+        column, spec, cell, relative, parts, part_start = slot
+        # The client reuses string offsets, especially for empty labels.
+        if not self.use_dat_value and spec.type == "ref|string":
+            start = self._pointer_start(_int_value(values[part_start]))
+            if start not in strings:
+                strings[start] = self._read_string(start)[0]
+            row[column] = strings[start]
+            return
+        if not self.use_dat_value and cell.kind is CastType.LIST:
+            # The count and offset occupy a single output column.
+            del row[column + 1]
+            if not values[part_start]:
+                row[column] = []
+                return
+        value = self._cast_from_spec(spec, cell, offset + relative, data=values[parts])
+        if self.use_dat_value:
+            row.append(value)
+        else:
+            row[column] = value
 
     def _data_start(self) -> int:
         """Prefer the schema boundary; fall back to aligned separators for wider rows.
@@ -1531,50 +1595,57 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
 
         Returns:
             The resolved cell value.
-
-        Raises:
-            TypeError: The value does not match the relation specification.
         """
         if value is None:
             return None
         if isinstance(value, DatValue):
-            if value.child is not None:
-                resolved_child = self._resolve(value.child, spec, target)
-                if resolved_child is None:
-                    raise TypeError("Child value resolved to nothing")
-            elif value.children is not None:
-                for child in value.children:
-                    resolved_child = self._resolve(child, spec, target)
-                    if resolved_child is None:
-                        raise TypeError("Child value resolved to nothing")
-            else:
-                if isinstance(value.value, tuple):
-                    raise TypeError("Cannot resolve a pointer offset tuple")
-                value.value = self._resolve(value.value, spec, target)
-            return value
+            return self._resolve_value(value, spec, target)
         if isinstance(value, list):
             return [self._resolve(item, spec, target) for item in value]
         if isinstance(target, Table):
-            if spec.key_id:
-                rows = target.index[spec.key_id].get(_index_key(value))
-                if rows:
-                    return rows
-                self._missing(f"No row with {spec.key_id}={value!r} in {target.file_name}")
-            elif not isinstance(value, (int, float)):
-                raise TypeError("Row index value must be numeric")
-            else:
-                index = int(value) - spec.key_offset
-                if 0 <= index < target.table_rows:
-                    return target[index]
-                self._missing(f"No row at index {index} in {target.file_name}")
-            return None
+            return self._resolve_table(value, spec, target)
         if spec.enum:
-            try:
-                if not isinstance(value, (int, str)):
-                    raise TypeError("Enum value must be an int or str")
-                return target[value]
-            except (KeyError, ValueError) as exc:
-                self._missing(f"Unknown value {value} for {spec.enum}", exc)
+            return self._resolve_enum(value, spec, target)
+        return None
+
+    def _resolve_value(
+        self, value: DatValue, spec: SpecField, target: EnumLookup | Table
+    ) -> DatValue:
+        if value.child is not None:
+            if self._resolve(value.child, spec, target) is None:
+                raise TypeError("Child value resolved to nothing")
+        elif value.children is not None:
+            for child in value.children:
+                if self._resolve(child, spec, target) is None:
+                    raise TypeError("Child value resolved to nothing")
+        else:
+            if isinstance(value.value, tuple):
+                raise TypeError("Cannot resolve a pointer offset tuple")
+            value.value = self._resolve(value.value, spec, target)
+        return value
+
+    def _resolve_table(self, value: DatCell, spec: SpecField, target: Table) -> DatCell:
+        if spec.key_id:
+            rows = target.index[spec.key_id].get(_index_key(value))
+            if rows:
+                return rows
+            self._missing(f"No row with {spec.key_id}={value!r} in {target.file_name}")
+            return None
+        if not isinstance(value, (int, float)):
+            raise TypeError("Row index value must be numeric")
+        index = int(value) - spec.key_offset
+        if 0 <= index < target.table_rows:
+            return target[index]
+        self._missing(f"No row at index {index} in {target.file_name}")
+        return None
+
+    def _resolve_enum(self, value: DatCell, spec: SpecField, target: EnumLookup) -> DatCell:
+        try:
+            if not isinstance(value, (int, str)):
+                raise TypeError("Enum value must be an int or str")
+            return target[value]
+        except (KeyError, ValueError) as exc:
+            self._missing(f"Unknown value {value} for {spec.enum}", exc)
         return None
 
     def _deferred_value(self, file_name: str, spec: SpecField, value: DatCell) -> DatCell:

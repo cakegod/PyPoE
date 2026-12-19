@@ -27,7 +27,6 @@ from pypoe.wiki.release.diagnostics import (
     warning_summary,
 )
 from pypoe.wiki.release.report import ComparisonReport, ReportDetails
-from pypoe.wiki.release.report import valid_counts as report_valid_counts
 from pypoe.wiki.release.selection import WRITE_TOPICS, PlanRow, Selection
 from pypoe.wiki.release.shared_icons import Upload, is_shared_icon, shared_icons, unique_uploads
 from pypoe.wiki.sites import SITES, Site
@@ -88,15 +87,6 @@ def _report_totals(report: dict[str, object]) -> str:
 
 def _preview_expected(report: dict[str, object]) -> tuple[int, dict[str, int]]:
     return ComparisonReport(report).preview_expected()
-
-
-def valid_counts(counts: object) -> bool:
-    """Only non-negative integer counts can establish a clean comparison.
-
-    Returns:
-        The computed value.
-    """
-    return report_valid_counts(counts)
 
 
 def _row(value: object) -> dict[str, object]:

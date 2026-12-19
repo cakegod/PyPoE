@@ -51,8 +51,7 @@ def test_comparison_report_exposes_typed_details_and_preserves_row(tmp_path: Pat
 
     assert dict(report) == row
     assert report["run_id"] == directory.name
-    assert report.to_row() == row
-    assert json.loads(json.dumps(report.to_row())) == row
+    assert json.loads(json.dumps(dict(report))) == row
 
     details = report.details
     assert details.game == GAME

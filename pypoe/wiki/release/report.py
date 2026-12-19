@@ -131,9 +131,6 @@ class ComparisonReport(Mapping[str, object]):
     def read(cls, path: Path) -> ComparisonReport:
         return cls(load_row(path.read_bytes()))
 
-    def to_row(self) -> dict[str, object]:
-        return dict(self._row)
-
     def __getitem__(self, key: str) -> object:
         return self._row[key]
 

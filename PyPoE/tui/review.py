@@ -52,6 +52,8 @@ if TYPE_CHECKING:
     from textual.binding import BindingType
     from textual.widgets.option_list import Option
 
+    from PyPoE.tui.apptypes import CallbackFlag
+
 
 T = TypeVar("T")
 
@@ -94,7 +96,7 @@ class SelectionReader:
         actions.watch(actions, "has_focus", self.focus_changed, init=False)
         actions.watch(actions.screen, "stack_updates", self.cancel, init=False)
 
-    def focus_changed(self, focused: object) -> None:
+    def focus_changed(self, focused: CallbackFlag) -> None:
         if not focused:
             self.cancel()
 
@@ -905,7 +907,7 @@ class ReviewScreen(AppearanceScreen[None]):
         session = app_of(self).session
         reader = session.reader
 
-        def start(confirmed: object) -> None:
+        def start(confirmed: CallbackFlag | None) -> None:
             if not confirmed or app_of(self).write_task:
                 return
             if not self.can_verify or session.reader is not reader:

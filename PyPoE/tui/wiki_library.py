@@ -12,7 +12,7 @@ import msgspec
 from typing_extensions import override
 
 from PyPoE.export.catalog import comparisons
-from PyPoE.tui.apptypes import app_of
+from PyPoE.tui.apptypes import CallbackFlag, app_of
 from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import NavigationLabel, topic_kind
@@ -293,7 +293,7 @@ class WikiCopies(_LibraryChoices[Path]):
     def _choose_download(self) -> None:
         reader = app_of(self).session.reader
 
-        def approved(yes: object) -> None:
+        def approved(yes: CallbackFlag | None) -> None:
             if yes and self.is_active:
                 if (
                     reader is not app_of(self).session.reader

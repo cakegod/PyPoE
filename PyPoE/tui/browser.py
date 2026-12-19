@@ -61,6 +61,8 @@ if TYPE_CHECKING:
     from textual.style import Style
     from textual_image.widget import AutoImage, SixelImage, TGPImage
 
+    from PyPoE.tui.apptypes import CallbackFlag
+
 
 _POE2 = 2
 
@@ -940,7 +942,7 @@ class Browser(AppearanceScreen[None]):
         )
 
     def confirm_card(self, sequence: int, title: str) -> None:
-        def load(approved: object) -> None:
+        def load(approved: CallbackFlag | None) -> None:
             if (
                 approved
                 and self.is_active
@@ -1100,7 +1102,7 @@ class Browser(AppearanceScreen[None]):
         )
         self.details.scroll_home(animate=False, immediate=True)
 
-    def action_edge(self, last: object) -> None:
+    def action_edge(self, last: CallbackFlag) -> None:
         if self.table and self.table.rows:
             self.row = len(self.table.rows) - 1 if last else 0
             self.render_row()

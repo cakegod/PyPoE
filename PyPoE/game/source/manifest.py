@@ -3,14 +3,16 @@
 import hashlib
 import json
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from typing import cast
 
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.storage.bundle import Index
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.progress import report_progress
+from PyPoE.support.strict_json import loads as strict_loads
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,8 +33,9 @@ class FileDigest:
     def from_json(cls, entry: object) -> "FileDigest | None":
         if not isinstance(entry, dict):
             return None
-        size = entry.get("size")
-        digest = entry.get("sha256")
+        data = cast("Mapping[object, object]", entry)
+        size = data.get("size")
+        digest = data.get("sha256")
         if not isinstance(size, int) or isinstance(size, bool) or not isinstance(digest, str):
             return None
         try:
@@ -73,31 +76,29 @@ def bundle_path(name: str) -> PurePosixPath:
 
 def load_manifest(path: Path) -> CacheManifest | None:
     try:
-        with Path(path).open(encoding="utf-8") as handle:
-            manifest: object = json.load(handle)
-    except (FileNotFoundError, ValueError):
-        return None
-    if not isinstance(manifest, dict):
+        manifest = strict_loads(Path(path).read_text(encoding="utf-8"))
+    except (FileNotFoundError, OSError, ValueError, TypeError):
         return None
     patch = manifest.get("patch")
     files = manifest.get("files")
     tables = manifest.get("tables")
     if not isinstance(patch, str) or not isinstance(files, dict) or not isinstance(tables, dict):
         return None
-
+    file_map = cast("Mapping[object, object]", files)
+    table_map = cast("Mapping[object, object]", tables)
     try:
         version = PatchVersion(patch)
     except ValueError:
         return None
     valid_files: dict[str, FileDigest] = {}
-    for key, entry in files.items():
+    for key, entry in file_map.items():
         if isinstance(key, str):
             digest = FileDigest.from_json(entry)
             if digest is not None:
                 valid_files[key] = digest
-    valid_tables = {
+    valid_tables: dict[str, str] = {
         key: value
-        for key, value in tables.items()
+        for key, value in table_map.items()
         if isinstance(key, str) and isinstance(value, str)
     }
     return CacheManifest(version, valid_files, valid_tables, manifest.get("partial") is True)
@@ -193,7 +194,7 @@ def save_manifest(path: Path, manifest: CacheManifest) -> CacheManifest:
             previous.tables | manifest.tables,
             previous.partial and manifest.partial,
         )
-    data = {
+    data: dict[str, object] = {
         "patch": manifest.patch.value,
         "files": {
             name: {"size": entry.size, "sha256": entry.sha256}

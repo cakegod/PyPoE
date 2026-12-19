@@ -1,10 +1,14 @@
 """Compact styling shared by the terminal shell and its screens."""
 
+from __future__ import annotations
+
+import weakref
+from contextvars import ContextVar
 from dataclasses import replace
-from typing import final
+from typing import TYPE_CHECKING, Protocol, final
 
 from rich.cells import cell_len
-from textual.app import ComposeResult, active_app
+from textual.app import ComposeResult
 from textual.containers import Horizontal
 from textual.content import Content
 from textual.css.styles import RulesMap
@@ -17,6 +21,20 @@ from textual.widgets import Static
 from typing_extensions import override
 
 from PyPoE.tui.icons import ALIASES, icon_slot
+
+if TYPE_CHECKING:
+
+    class _ThemeApp(Protocol):
+        theme: str
+
+
+_THEME_APP: ContextVar[weakref.ref[_ThemeApp] | None] = ContextVar("pypoe_theme_app", default=None)
+
+
+def use_theme_app(app: _ThemeApp) -> None:
+    """Remember the active app so colours follow its selected theme."""
+    _THEME_APP.set(weakref.ref(app))
+
 
 # PoE2Wiki MediaWiki:Common.css --poe-color-{gemitem,whiteitem,uniqueitem,magicitem}.
 RESOURCE_COLORS = {
@@ -118,8 +136,9 @@ def semantic_color(key: str) -> str:
     Returns:
         The computed value.
     """
-    app = active_app.get(None)
-    theme = CONTRAST_THEME if app and app.theme == CONTRAST_THEME.name else POE_THEME
+    ref = _THEME_APP.get()
+    app = ref() if ref is not None else None
+    theme = CONTRAST_THEME if app is not None and app.theme == CONTRAST_THEME.name else POE_THEME
     key = ALIASES.get(key, key)
     if key == "run":
         return theme.primary or "#e5c07b"

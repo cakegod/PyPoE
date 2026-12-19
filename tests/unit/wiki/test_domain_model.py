@@ -1,6 +1,6 @@
 """The catalog must select one implementation per domain, not per game."""
 
-from typing import ClassVar, Literal
+from typing import Literal
 
 import pytest
 
@@ -11,7 +11,7 @@ from PyPoE.wiki.model import POE1, POE2, Record
 
 
 class ClientRow(dict[str, object]):
-    __hash__: ClassVar[object] = object.__hash__
+    pass
 
 
 @pytest.mark.parametrize(

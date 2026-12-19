@@ -7,8 +7,9 @@ import shlex
 import subprocess
 import sys
 import warnings
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 from PyPoE.cli.arguments import (
     CommandGroup,
@@ -319,9 +320,11 @@ def _review(args: ReviewArgs) -> int:
             print(f"{r.status} · {r.title}")
             if args.diff or args.page:
                 print(review.detail(r))
-        for reason, n in review.report.get("causes", {}).items():
-            if n > 1:
-                print(f"{n:,} cases · {reason}")
+        causes = review.report.get("causes")
+        if isinstance(causes, Mapping):
+            for reason, n in cast("Mapping[str, object]", causes).items():
+                if isinstance(n, int) and n > 1:
+                    print(f"{n:,} cases · {reason}")
         if "snapshot" in review.report:
             print("Offline comparison. Compare live revisions before approving.")
         elif review.changes:
@@ -372,7 +375,7 @@ def _publish(args: PublishArgs) -> int:
     return publish(
         args.approval.expanduser(),
         args.sha256,
-        lambda site: _credentials(interactive, site),
+        lambda site: _credentials(interactive=interactive, site=site),
         limit=args.limit,
         batch_size=args.batch_size,
         run_id=args.run_id,
@@ -422,7 +425,7 @@ def _login(args: LoginArgs) -> int:
         api = WikiAPI(site.game)
         with api.session:
             rights = api.login_reader(*login)
-            if isinstance(rights, frozenset) and "" in rights:
+            if type(rights) is frozenset and "" in rights:
                 msg = "Invalid empty right from wiki login"
                 raise ValueError(msg)
         BotLogin.PUBLISHER.for_game(site.game).save(*login)
@@ -430,7 +433,7 @@ def _login(args: LoginArgs) -> int:
     return 0
 
 
-def _credentials(interactive: bool, site: Site) -> tuple[str, str]:
+def _credentials(*, interactive: bool, site: Site) -> tuple[str, str]:
     user = os.environ.get(f"{site.env}_BOT_USER", "")
     password = os.environ.get(f"{site.env}_BOT_PASSWORD", "")
     if interactive:

@@ -8,13 +8,15 @@ import sys
 from collections.abc import Callable
 from copy import copy
 from pathlib import Path
+from typing import Protocol, cast
 
 from PyPoE import DIR
 from PyPoE.cli.arguments import single_value, suggested_file
-from PyPoE.cli.commands.data import name_search
+from PyPoE.cli.commands.data import SearchArgs, name_search
 from PyPoE.cli.contract import local_path
 from PyPoE.cli.resources import DRAFT_EXAMPLES, NAMES
-from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
+from PyPoE.game.formats.identity import Language
+from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion
 from PyPoE.game.source.discovery import resolve_data_root
 
 
@@ -22,7 +24,7 @@ def _show(text: str) -> None:
     print(text, file=sys.stderr, flush=True)
 
 
-class _Back(Exception):
+class _BackError(Exception):
     """Return one step without abandoning the guide."""
 
 
@@ -32,7 +34,7 @@ def _ask(prompt: str, default: str = "") -> str:
     if not line or line.strip().casefold() in {"q", "quit"}:
         raise EOFError
     if line.strip().casefold() == "back":
-        raise _Back
+        raise _BackError
     return line.strip() or default
 
 
@@ -63,7 +65,7 @@ def _pick(search: Callable[[str], list[str]], example: str, query: str = "") -> 
                 answer = _ask(
                     "Pick a number or type a new search." + (" Enter for more." if more else "")
                 )
-            except _Back:
+            except _BackError:
                 if offset:
                     offset -= 8
                     continue
@@ -104,7 +106,18 @@ def _destination(name: str) -> Path | None:
             _show(str(exc))
 
 
-def _local_data(args: argparse.Namespace, *, needs_build: bool) -> bool:
+class _GuideArgs(Protocol):
+    config: Path | None
+    data_dir: str | None
+    language: Language | None
+    offline: bool
+    patch: PatchVersion | None
+    resource: str | None
+    query: str | None
+    debug: bool
+
+
+def _local_data(args: _GuideArgs, *, needs_build: bool) -> bool:
     from PyPoE.game.source.manifest import download_needed, poe2_build
     from PyPoE.support.settings import config
 
@@ -180,28 +193,26 @@ def _choose_resource() -> str:
         _show(f"Enter a number from 1 to {len(resources)}, or q to quit.")
 
 
-def _draft(
-    args: argparse.Namespace, resource: str, query: str, execute: Callable[[list[str]], int]
-) -> int:
+def _draft(args: _GuideArgs, resource: str, query: str, execute: Callable[[list[str]], int]) -> int:
     example = DRAFT_EXAMPLES[resource]
     options = []
     if resource != "unique":
         if not _local_data(args, needs_build=resource == "gem"):
             _show("Download skipped. Choose 1 to try an included item offline.")
-            raise _Back
+            raise _BackError
         if args.patch:
             options = ["--patch", args.patch.value]
         if args.data_dir:
             options.extend(["--data-dir", args.data_dir])
         if args.config:
             options.extend(["--config", str(args.config)])
-    search = name_search(resource, args)
+    search = name_search(resource, cast("SearchArgs", cast("object", args)))
     while True:
         name = _pick(search, example, query)
         try:
             path = _destination(name)
             break
-        except _Back:
+        except _BackError:
             query = ""
 
     command = [resource, "export"]
@@ -227,12 +238,13 @@ def start(args: argparse.Namespace, execute: Callable[[list[str]], int]) -> int:
     _show(
         "PoE 2 wiki drafts\nCreate a local infobox. Nothing is published.\nType back to go back or q to quit.\n"
     )
-    resource, query = args.resource, args.query or ""
+    typed = cast("_GuideArgs", cast("object", args))
+    resource, query = typed.resource, typed.query or ""
     while True:
         try:
             # Resolving a build pins this export, not future menu choices.
-            return _draft(copy(args), resource or _choose_resource(), query, execute)
-        except _Back:
+            return _draft(copy(typed), resource or _choose_resource(), query, execute)
+        except _BackError:
             resource, query = None, ""
         except EOFError:
             _show("Cancelled. No draft saved.")

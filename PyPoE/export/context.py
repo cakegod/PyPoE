@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from PyPoE.game.schemas.fields import Specification
 
 _ACTIVE_DATA_CONTEXT: ContextVar[DataContext | None] = ContextVar("export_data", default=None)
+_POE2 = 2
 
 
 def active_data() -> DataContext | None:
@@ -150,7 +151,7 @@ class DataContext:
 
     @cached_property
     def keywords(self) -> Table:
-        if self.game != 2:
+        if self.game != _POE2:
             msg = "Keyword popups require PoE 2"
             raise ValueError(msg)
         return _read_keywords(self.file_system, self.specification)

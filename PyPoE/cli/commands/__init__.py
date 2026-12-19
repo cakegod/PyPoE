@@ -2,8 +2,10 @@
 
 import argparse
 from collections.abc import Callable
+from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from typing import cast
 
 from PyPoE import __version__
 from PyPoE.cli.arguments import (
@@ -18,6 +20,7 @@ from PyPoE.cli.arguments import (
     register_argument,
     register_command,
 )
+from PyPoE.cli.commands.terminal import TerminalArgs
 from PyPoE.cli.data_paths import add_data_arguments
 from PyPoE.cli.resources import DRAFT_EXAMPLES, RESOURCES
 from PyPoE.export.catalog import RESOURCES as CATALOG
@@ -32,7 +35,7 @@ def _display_value(value: str) -> str:
     return nonblank(value)
 
 
-def add_tui(commands: CommandGroup, launch: Callable[[argparse.Namespace], int] | None) -> None:
+def add_tui(commands: CommandGroup, launch: Callable[[TerminalArgs], int] | None) -> None:
     from PyPoE.cli.commands.data import add_game
 
     example = "  pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data"
@@ -80,7 +83,7 @@ def add_tui(commands: CommandGroup, launch: Callable[[argparse.Namespace], int] 
 def command_tree(
     *,
     color: bool = True,
-    launch: Callable[[argparse.Namespace], int] | None = None,
+    launch: Callable[[TerminalArgs], int] | None = None,
     guide: Callable[[argparse.Namespace], int] | None = None,
 ) -> CommandParser:
     from PyPoE.cli.commands import data
@@ -269,10 +272,26 @@ def _gems(gem: CommandParser) -> None:
         add_data_arguments(task)
 
 
+@dataclass(slots=True)
+class _AuditRequest:
+    snapshot: Path | None
+    login_reader: bool
+    game: int
+    output: Path | None
+    cache: Path
+
+
 def _audit(args: argparse.Namespace) -> int:
     from PyPoE.wiki.audit import audit_command
 
-    return audit_command(args)
+    request = _AuditRequest(
+        snapshot=cast("Path | None", getattr(args, "snapshot", None)),
+        login_reader=cast("bool", getattr(args, "login_reader", False)),
+        game=cast("int", getattr(args, "game", 2)),
+        output=cast("Path | None", getattr(args, "output", None)),
+        cache=cast("Path", args.cache),
+    )
+    return audit_command(request)
 
 
 def _wiki(wiki: CommandParser) -> None:
@@ -312,7 +331,17 @@ def _site(site: CommandParser) -> None:
     task.set_defaults(func=_export_site)
 
 
+@dataclass(slots=True)
+class _SiteRequest:
+    output: Path
+    live: bool
+
+
 def _export_site(args: argparse.Namespace) -> int:
     from PyPoE.wiki.poe2.site import site_command
 
-    return site_command(args)
+    request = _SiteRequest(
+        output=cast("Path", getattr(args, "output", Path("poe2wiki-site"))),
+        live=cast("bool", getattr(args, "live", False)),
+    )
+    return site_command(request)

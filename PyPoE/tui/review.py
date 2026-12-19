@@ -14,6 +14,7 @@ from typing_extensions import override
 from PyPoE.cli.contract import ReleasePreview, release_verify
 from PyPoE.export.catalog import LUA_TOPICS, RECHECK_TOPICS, comparisons
 from PyPoE.tui.appearance import AppearanceScreen
+from PyPoE.tui.apptypes import TuiApp, app_of
 from PyPoE.tui.calls import focus_widget, require_scheduled, stop_event
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, NavigationLabel, semantic_color
@@ -49,8 +50,6 @@ if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.binding import BindingType
     from textual.widgets.option_list import Option
-
-    from PyPoE.tui.shell import Shell
 
 
 T = TypeVar("T")
@@ -232,12 +231,6 @@ def publication_summary(results: list[Decision]) -> tuple[str, str]:
 
 @final
 class ReviewScreen(AppearanceScreen[None]):
-    if TYPE_CHECKING:
-
-        @property
-        @override
-        def app(self) -> Shell: ...
-
     chosen: set[Decision]
 
     @property
@@ -290,7 +283,7 @@ class ReviewScreen(AppearanceScreen[None]):
         if not self.selectable:
             return text + " This report is read-only."
         text += " Mark all applies to matching changes across pages. Save review keeps your marks locally."
-        if self.app.session.offline:
+        if app_of(self).session.offline:
             return text + " Publishing is disabled offline."
         if self.can_resume:
             text += " Compare marked changes online before publishing."
@@ -316,7 +309,7 @@ class ReviewScreen(AppearanceScreen[None]):
     @classmethod
     async def compare(
         cls,
-        app: Shell,
+        app: TuiApp,
         request: ReleasePreview,
         reviewed: tuple[Decision, ...] | None = None,
         *,
@@ -494,7 +487,7 @@ class ReviewScreen(AppearanceScreen[None]):
         mode = (
             "Offline copy"
             if "snapshot" in report
-            else self.app.session.source.site.live
+            else app_of(self).session.source.site.live
             if report
             else "Comparison"
         )
@@ -656,7 +649,7 @@ class ReviewScreen(AppearanceScreen[None]):
 
     @override
     def on_mount(self) -> None:
-        self.bundle_policy = self.app.session.artwork_download
+        self.bundle_policy = app_of(self).session.artwork_download
         self.reader = SelectionReader(self.results, self.status)
         self.filter()
         if not self.entries:
@@ -666,7 +659,7 @@ class ReviewScreen(AppearanceScreen[None]):
     def resumed(self, appearance_changed: bool) -> None:
         if appearance_changed:
             self.action_page(0, index=self.results.highlighted or 0)
-        elif self.bundle_policy != self.app.session.artwork_download:
+        elif self.bundle_policy != app_of(self).session.artwork_download:
             self.refresh_actions(len(self.chosen.difference(self.entries)))
         if self.return_to_articles:
             self.return_to_articles = False
@@ -723,11 +716,12 @@ class ReviewScreen(AppearanceScreen[None]):
             self.filter()
 
     def action_back(self) -> None:
-        if self.app.write_task:
+        task = app_of(self).write_task
+        if task:
             if self.verifying or self.refreshing:
                 from PyPoE.tui.runner import stop_progress
 
-                stop_progress(self.app.write_task)
+                stop_progress(task)
             return
         if self.search.display:
             self.search.value = ""
@@ -742,41 +736,41 @@ class ReviewScreen(AppearanceScreen[None]):
             require_scheduled(self.dismiss(), "screen dismissal")
 
     def action_compare_again(self) -> None:
-        if self.app.write_task or not self.preview or self.cached_age is None:
+        if app_of(self).write_task or not self.preview or self.cached_age is None:
             return
         if self.chosen or self.unsaved_marks:
             self.status.show("Save or clear the marked changes before refreshing.", "warning")
             return
-        if self.preview.game != self.app.session.source.game or (
+        if self.preview.game != app_of(self).session.source.game or (
             self.preview.live
             and (
-                self.app.session.offline
-                or ("--login-reader" in self.preview.argv) != bool(self.app.session.reader)
+                app_of(self).session.offline
+                or ("--login-reader" in self.preview.argv) != bool(app_of(self).session.reader)
             )
         ):
             self.status.show("Wiki settings changed. Start a new comparison.", "warning")
             return
         self.refreshing = True
         self.keys.update("Esc Stop")
-        self.app.write_task = asyncio.create_task(self.compare_again(self.preview))
+        app_of(self).write_task = asyncio.create_task(self.compare_again(self.preview))
 
     async def compare_again(self, preview: ReleasePreview) -> None:
         try:
             with self.status.activity("Refreshing comparison", keys=self.keys):
-                new = await self.compare(self.app, fresh_request(preview), refresh=True)
+                new = await self.compare(app_of(self), fresh_request(preview), refresh=True)
             if self.search.value:
                 new.query_text = self.search.value
                 new.search.value = self.search.value
             if self.mode in {"all", "images", "warnings", "changes"}:
                 new.mode = self.mode
-            require_scheduled(self.app.switch_screen(new), "screen switch")
+            require_scheduled(app_of(self).switch_screen(new), "screen switch")
         except asyncio.CancelledError:
             self.status.show("Refresh stopped · Cached results · F5 Refresh", "warning")
         except (OSError, ValueError, RuntimeError) as exc:
             self.status.show(plain_text(str(exc)) + " · Cached results · F5 Refresh", "error")
         finally:
             self.refreshing = False
-            self.app.write_task = None
+            app_of(self).write_task = None
             self.update_keys()
 
     @property
@@ -800,10 +794,10 @@ class ReviewScreen(AppearanceScreen[None]):
         self.return_to_articles = True
         if len(paths) == 1:
             require_scheduled(
-                self.app.push_screen(Readout(paths[0].name, paths[0])), "screen change"
+                app_of(self).push_screen(Readout(paths[0].name, paths[0])), "screen change"
             )
         else:
-            require_scheduled(self.app.push_screen(Reports(paths)), "screen change")
+            require_scheduled(app_of(self).push_screen(Reports(paths)), "screen change")
 
     def action_mark(self) -> None:
         index = self.results.highlighted
@@ -811,7 +805,7 @@ class ReviewScreen(AppearanceScreen[None]):
             not self.selectable
             or not self.results.has_focus
             or index is None
-            or self.app.write_task
+            or app_of(self).write_task
             or not self.results.reveal_highlight()
         ):
             return
@@ -833,7 +827,7 @@ class ReviewScreen(AppearanceScreen[None]):
         )
 
     def action_mark_filtered(self) -> None:
-        if not self.selectable or self.app.write_task:
+        if not self.selectable or app_of(self).write_task:
             return
         rows = self.bulk_rows()
         if rows <= self.chosen:
@@ -851,8 +845,8 @@ class ReviewScreen(AppearanceScreen[None]):
             self.selectable
             and self.preview
             and self.preview.live
-            and self.app.session.source.game == self.preview.game
-            and not self.app.session.offline
+            and app_of(self).session.source.game == self.preview.game
+            and not app_of(self).session.offline
             and not any((d.topic, d.title) in self.uncertain for d in self.chosen)
         )
 
@@ -862,7 +856,7 @@ class ReviewScreen(AppearanceScreen[None]):
             self.selectable
             and self.review.changes[0].topic in RECHECK_TOPICS
             and not self.can_publish
-            and not self.app.session.offline
+            and not app_of(self).session.offline
         )
 
     def reveal_hidden(self) -> bool:
@@ -872,8 +866,13 @@ class ReviewScreen(AppearanceScreen[None]):
         return False
 
     def resume_review(self) -> None:
-        if self.can_resume and self.chosen and not self.app.write_task and not self.reveal_hidden():
-            source = self.app.session.source
+        if (
+            self.can_resume
+            and self.chosen
+            and not app_of(self).write_task
+            and not self.reveal_hidden()
+        ):
+            source = app_of(self).session.source
             if not source.site.owns_report(self.review.report):
                 self.status.display = True
                 self.status.show("Select the matching game in Game data before comparing.", "error")
@@ -888,11 +887,11 @@ class ReviewScreen(AppearanceScreen[None]):
                 self.status.display = True
                 self.status.show("This saved topic is unavailable for the selected game.", "error")
                 return
-            self.app.recheck(self.review, topic, rows, saved)
+            app_of(self).recheck(self.review, topic, rows, saved)
 
     @property
     def can_verify(self) -> bool:
-        session = self.app.session
+        session = app_of(self).session
         return (
             self.run_mode == "publish"
             and not session.offline
@@ -903,21 +902,21 @@ class ReviewScreen(AppearanceScreen[None]):
     def confirm_verify(self) -> None:
         if not self.can_verify:
             return
-        session = self.app.session
+        session = app_of(self).session
         reader = session.reader
 
         def start(confirmed: bool | None) -> None:
-            if not confirmed or self.app.write_task:
+            if not confirmed or app_of(self).write_task:
                 return
             if not self.can_verify or session.reader is not reader:
                 self.status.show("Wiki settings changed. Confirm again.", "error")
                 return
             self.verifying = True
             self.keys.update("Esc Stop")
-            self.app.write_task = asyncio.create_task(self.verify(reader is not None))
+            app_of(self).write_task = asyncio.create_task(self.verify(reader is not None))
 
         require_scheduled(
-            self.app.push_screen(
+            app_of(self).push_screen(
                 Confirm(
                     "Verify saved changes?",
                     f"{session.source.site.domain} · {reader.user if reader else 'Anonymous'}\nBuild {self.review.report['build']} · {self.review.directory.name}\nCheck attempted writes for this approval online. No wiki edits or uploads.",
@@ -932,14 +931,14 @@ class ReviewScreen(AppearanceScreen[None]):
         try:
             argv, folder = release_verify(self.review.directory, login_reader=login_reader)
             with self.status.activity("Verifying saved changes", keys=self.keys):
-                result = await self.app.run_wiki_task(argv)
+                result = await app_of(self).run_wiki_task(argv)
                 checked = await asyncio.to_thread(Review.read, folder, mode="verify")
             report = checked.report
             error = literal(result.stderr)
             if not report:
                 raise ValueError(error or " ".join(checked.errors))
             if (
-                not self.app.session.source.site.owns_report(report)
+                not app_of(self).session.source.site.owns_report(report)
                 or report.get("reviewed") != self.review.report["reviewed"]
                 or report.get("publication") != self.review.directory.name
                 or report.get("build") != self.review.report.get("build")
@@ -948,7 +947,7 @@ class ReviewScreen(AppearanceScreen[None]):
                 raise ValueError(msg)
             self.status.show("Verification report saved.")
             require_scheduled(
-                self.app.push_screen(ReviewScreen(checked, result.returncode, error)),
+                app_of(self).push_screen(ReviewScreen(checked, result.returncode, error)),
                 "screen change",
             )
         except asyncio.CancelledError:
@@ -957,21 +956,21 @@ class ReviewScreen(AppearanceScreen[None]):
             self.status.show(plain_text(str(exc)), "error")
         finally:
             self.verifying = False
-            self.app.write_task = None
+            app_of(self).write_task = None
             self.update_keys()
 
     def start_selection(self, *, publish: bool) -> None:
-        if not self.selectable or self.app.write_task or self.reveal_hidden():
+        if not self.selectable or app_of(self).write_task or self.reveal_hidden():
             return
         if not self.chosen:
-            self.app.notify("Mark a change with Space first.")
+            app_of(self).notify("Mark a change with Space first.")
             return
         if publish and self.can_publish and self.preview:
-            self.app.confirm_changes(
+            app_of(self).confirm_changes(
                 self, self.preview, [r for r in self.remaining if r in self.chosen]
             )
         else:
-            self.app.write_task = asyncio.create_task(self.save_selection())
+            app_of(self).write_task = asyncio.create_task(self.save_selection())
 
     def save_or_reuse(self, chosen: frozenset[Decision]) -> SavedSelection:
         if self.saved and chosen == self.original_marks and self.saved.matches(self.review, chosen):
@@ -987,18 +986,19 @@ class ReviewScreen(AppearanceScreen[None]):
             self.original_marks = chosen
             self.saved = saved
             self.status.show(f"Saved · {saved.path.name}", "success")
-            if self.app.screen is self:
+            if app_of(self).screen is self:
                 self.results = self.results.focus()
                 if not self.can_publish:
                     self.return_to_articles = True
-                    self.app.show_saved(self, saved)
+                    app_of(self).show_saved(self, saved)
         except (OSError, RuntimeError, ValueError) as exc:
             self.status.show("Selection not saved", "error")
             require_scheduled(
-                self.app.push_screen(Readout("Could not save selection", str(exc))), "screen change"
+                app_of(self).push_screen(Readout("Could not save selection", str(exc))),
+                "screen change",
             )
         finally:
-            self.app.write_task = None
+            app_of(self).write_task = None
 
     def remember_position(self) -> None:
         index = self.results.highlighted
@@ -1201,7 +1201,7 @@ class ReviewScreen(AppearanceScreen[None]):
                     add("resume", f"Compare {label} online…")
                 add("save", "Save review")
             if self.selectable:
-                capacity = 1 if self.app.session.offline else 2
+                capacity = 1 if app_of(self).session.offline else 2
                 actions.extend([None] * (capacity - len(actions)))
 
             if self.art_changes and not self.artwork and self.mode == self.initial_mode:
@@ -1220,14 +1220,14 @@ class ReviewScreen(AppearanceScreen[None]):
                 duplicates = self.artwork and any(count > 1 for count in self.duplicates.values())
                 if bulk := self.results.bulk_action(verb, len(rows), skip_duplicates=duplicates):
                     actions.append(bulk)
-                if self.legacy_artwork and not self.app.session.offline:
+                if self.legacy_artwork and not app_of(self).session.offline:
                     if self.chosen or self.highlighted_change():
                         scope = "all marks" if self.chosen else "highlighted change"
-                        add("artwork", f"{self.app.session.artwork_action} · {scope}")
+                        add("artwork", f"{app_of(self).session.artwork_action} · {scope}")
                     else:
                         actions.append(None)
         add("files", "View reports")
-        self.bundle_policy = self.app.session.artwork_download
+        self.bundle_policy = app_of(self).session.artwork_download
         self.batch_actions.offer(actions)
         self.update_keys()
 
@@ -1252,7 +1252,7 @@ class ReviewScreen(AppearanceScreen[None]):
             and self.legacy_artwork
             and self.mode == "all"
             and not self.publication
-            and not self.app.session.offline
+            and not app_of(self).session.offline
             and self.remaining
             and any(o.id == "artwork" for o in self.batch_actions.options)
             != bool(self.highlighted_change())
@@ -1281,17 +1281,17 @@ class ReviewScreen(AppearanceScreen[None]):
         )
 
     def action_artwork(self) -> None:
-        if self.selectable and not self.app.write_task:
+        if self.selectable and not app_of(self).write_task:
             # Filters change the visible rows, not the scope of a marked artwork check.
             decisions = [row for row in self.remaining if row in self.chosen]
             if not self.chosen and (row := self.highlighted_change()):
                 decisions.append(row)
             build = self.review.report.get("build")
             if decisions and isinstance(build, str):
-                self.app.check_artwork(decisions, build)
+                app_of(self).check_artwork(decisions, build)
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        if self.app.write_task:
+        if app_of(self).write_task:
             return
         if self.batch_actions.accepts(event):
             if event.option_id == "back":
@@ -1321,10 +1321,10 @@ class ReviewScreen(AppearanceScreen[None]):
             self.reader.open(
                 "Opening review…",
                 lambda: self.review.detail(entry),
-                lambda detail: self.app.push_screen(
+                lambda detail: app_of(self).push_screen(
                     ReviewDetail(self, entry, detail, row_glyph(self.display_status(entry)))
                 ),
-                lambda error: self.app.push_screen(Readout("Could not read the record", error)),
+                lambda error: app_of(self).push_screen(Readout("Could not read the record", error)),
             )
 
 
@@ -1340,4 +1340,4 @@ class Reports(ActionMenu):
     def choose(self, key: str) -> None:
         path = self.paths[int(key)]
         if not path.is_symlink():
-            require_scheduled(self.app.push_screen(Readout(path.name, path)), "screen change")
+            require_scheduled(app_of(self).push_screen(Readout(path.name, path)), "screen change")

@@ -19,7 +19,8 @@ from PyPoE.wiki.api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.release import PROBLEMS, new_run_name, run_name
 from PyPoE.wiki.release.diagnostics import load_row
-from PyPoE.wiki.release.selection import PlanRow, Upload
+from PyPoE.wiki.release.selection import PlanRow
+from PyPoE.wiki.release.shared_icons import Upload
 from PyPoE.wiki.release.state import Baseline
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest

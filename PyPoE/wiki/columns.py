@@ -42,8 +42,11 @@ def positive(value: float) -> bool:
     return value > 0
 
 
+MAX_AREA_LEVEL = 100
+
+
 def _below_100(value: object) -> bool:
-    return isinstance(value, (int, float)) and value < 100
+    return isinstance(value, (int, float)) and value < MAX_AREA_LEVEL
 
 
 def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
@@ -59,7 +62,7 @@ def _loading_screen(value: object) -> object:
 
 
 def _lua_present(value: object) -> bool:
-    return value is not None and value != ""
+    return value is not None and (not isinstance(value, str) or bool(value))
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,12 +143,12 @@ def project(
     return result
 
 
-def lua_column(source: str, target: str, format: Callable[..., object] | None = None) -> Column:
+def lua_column(source: str, target: str, formatter: Callable[..., object] | None = None) -> Column:
     """The sparse Lua tables omit empty strings and missing values but keep zero.
 
     Returns:
         The computed value."""
-    return Column(source, target, format, when=_lua_present)
+    return Column(source, target, formatter, when=_lua_present)
 
 
 def merge_rows(

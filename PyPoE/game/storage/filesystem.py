@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import brotli
+from typing_extensions import override
 
 from PyPoE.game.formats.common import FILE_SYSTEM_TYPES, AbstractFileSystemNode, ParserError
 from PyPoE.game.storage.bundle import Index
@@ -29,6 +30,7 @@ class FileSystemNode(AbstractFileSystemNode):
     file_system: FileSystem
 
     @property
+    @override
     def data(self) -> bytes:
         if not self.is_file:
             msg = "Only files can have their data extracted"
@@ -105,7 +107,7 @@ class FileSystem:
         Raises:
             ValueError: Raised when the operation cannot complete.
         """
-        seen = set()
+        seen: set[str] = set()
         # A loose directory can contain distinct files differing only in case.
         while path not in seen:
             seen.add(path)
@@ -136,87 +138,101 @@ class FileSystem:
             raise ParserError(msg)
         return dec
 
-    def build_directory(self) -> FileSystemNode:
-        """Merge the three sources for explicit directory walks.
+    def _add_node(
+        self,
+        parent: FileSystemNode,
+        name: str,
+        source: FILE_SYSTEM_TYPES,
+        *,
+        is_file: bool = False,
+        merge_case: bool = False,
+    ) -> FileSystemNode:
+        existing = parent.children.get(name)
+        if not is_file:
+            if not (isinstance(existing, FileSystemNode) and existing.is_directory) and merge_case:
+                existing = next(
+                    (
+                        child
+                        for child in parent.children.values()
+                        if isinstance(child, FileSystemNode)
+                        and child.is_directory
+                        and child.name.casefold() == name.casefold()
+                    ),
+                    None,
+                )
+            if isinstance(existing, FileSystemNode) and existing.is_directory:
+                return existing
+        node = FileSystemNode(
+            parent=parent,
+            file_system_type=source,
+            is_file=is_file,
+            name=name,
+            file_system=self,
+        )
+        parent.children[name] = node
+        return node
 
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised when the operation cannot complete.
-        """
-        root = FileSystemNode(None, FILE_SYSTEM_TYPES.ROOT, False, "", self)
-
-        def add(
-            parent: FileSystemNode,
-            name: str,
-            source: FILE_SYSTEM_TYPES,
-            is_file: bool = False,
-            *,
-            merge_case: bool = False,
-        ) -> FileSystemNode:
-            existing = parent.children.get(name)
-            if not is_file:
-                if (
-                    not (isinstance(existing, FileSystemNode) and existing.is_directory)
-                    and merge_case
-                ):
-                    existing = next(
-                        (
-                            child
-                            for child in parent.children.values()
-                            if isinstance(child, FileSystemNode)
-                            and child.is_directory
-                            and child.name.casefold() == name.casefold()
-                        ),
-                        None,
-                    )
-                if isinstance(existing, FileSystemNode) and existing.is_directory:
-                    return existing
-            node = FileSystemNode(parent, source, is_file, name, self)
-            parent.children[name] = node
-            return node
-
+    def _add_disk(self, root: FileSystemNode) -> None:
         # Keep the actual parent for each walk. Resolving a path again can
         # attach children to the wrong sibling when names differ only by case.
         disk = {self.root_path: root}
         for path, directories, files in os.walk(self.root_path):
             parent = disk.pop(path)
             for name in directories:
-                disk[str(Path(path) / name)] = add(parent, name, FILE_SYSTEM_TYPES.DISK)
+                disk[str(Path(path) / name)] = self._add_node(parent, name, FILE_SYSTEM_TYPES.DISK)
             for name in files:
-                node = add(parent, name, FILE_SYSTEM_TYPES.DISK, is_file=True)
+                node = self._add_node(parent, name, FILE_SYSTEM_TYPES.DISK, is_file=True)
                 if not node.is_file:
                     msg = f"Expected file node for {name}"
                     raise ValueError(msg)
 
-        if self.ggpk:
-            pending: list[tuple[AbstractFileSystemNode, FileSystemNode]] = [
-                (self.ggpk.build_directory(), root)
-            ]
-            while pending:
-                directory, parent = pending.pop()
-                for child in reversed(directory.children.values()):
-                    node = add(
-                        parent,
-                        child.name,
-                        FILE_SYSTEM_TYPES.GGPK,
-                        child.is_file,
-                    )
-                    if child.is_directory:
-                        pending.append((child, node))
+    def _add_ggpk(self, root: FileSystemNode) -> None:
+        if not self.ggpk:
+            return
+        pending: list[tuple[AbstractFileSystemNode, FileSystemNode]] = [
+            (self.ggpk.build_directory(), root)
+        ]
+        while pending:
+            directory, parent = pending.pop()
+            for child in reversed(directory.children.values()):
+                node = self._add_node(
+                    parent,
+                    child.name,
+                    FILE_SYSTEM_TYPES.GGPK,
+                    is_file=child.is_file,
+                )
+                if child.is_directory:
+                    pending.append((child, node))
 
-        if self.index:
-            # Bundle paths are lower-case; merge them into matching disk or GGPK folders.
-            for record in self.index.directories.values():
-                parent = root
-                for name in filter(None, record.path.split("/")):
-                    parent = add(parent, name, FILE_SYSTEM_TYPES.BUNDLE, merge_case=True)
-                for name in record.files:
-                    node = add(parent, name, FILE_SYSTEM_TYPES.BUNDLE, is_file=True)
-                    if not node.is_file:
-                        msg = f"Expected file node for {name}"
-                        raise ValueError(msg)
+    def _add_index(self, root: FileSystemNode) -> None:
+        if not self.index:
+            return
+        # Bundle paths are lower-case; merge them into matching disk or GGPK folders.
+        for record in self.index.directories.values():
+            parent = root
+            for name in filter(None, record.path.split("/")):
+                parent = self._add_node(parent, name, FILE_SYSTEM_TYPES.BUNDLE, merge_case=True)
+            for name in record.files:
+                node = self._add_node(parent, name, FILE_SYSTEM_TYPES.BUNDLE, is_file=True)
+                if not node.is_file:
+                    msg = f"Expected file node for {name}"
+                    raise ValueError(msg)
 
+    def build_directory(self) -> FileSystemNode:
+        """Merge the three sources for explicit directory walks.
+
+        Returns:
+            The computed value.
+        """
+        root = FileSystemNode(
+            parent=None,
+            file_system_type=FILE_SYSTEM_TYPES.ROOT,
+            is_file=False,
+            name="",
+            file_system=self,
+        )
+        self._add_disk(root)
+        self._add_ggpk(root)
+        self._add_index(root)
         self.directory = root
         return root

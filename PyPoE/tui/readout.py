@@ -11,6 +11,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Static
 from typing_extensions import override
 
+from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.chrome import HeaderLine, semantic_color
 from PyPoE.tui.controls import Document
@@ -36,17 +37,9 @@ if TYPE_CHECKING:
     from textual.binding import BindingType
     from textual.widget import Widget
 
-    from PyPoE.tui.shell import Shell
-
 
 class Readout(ModalScreen[None]):
     """Read one bounded page at a time, keeping file offsets safe for UTF-8."""
-
-    if TYPE_CHECKING:
-
-        @property
-        @override
-        def app(self) -> Shell: ...
 
     AUTO_FOCUS: ClassVar[str | None] = "#messages"
     BINDINGS: ClassVar[list[BindingType]] = [
@@ -144,7 +137,7 @@ class Readout(ModalScreen[None]):
     def action_report(self) -> None:
         if self.report and not self.report.is_symlink():
             require_scheduled(
-                self.app.push_screen(Readout(self.report.name, self.report)), "screen change"
+                app_of(self).push_screen(Readout(self.report.name, self.report)), "screen change"
             )
 
     def read_page(self, start: int) -> tuple[str, int, bool]:

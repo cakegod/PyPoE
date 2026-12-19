@@ -3,6 +3,7 @@
 import hashlib
 import struct
 from collections.abc import Iterable
+from operator import itemgetter
 from pathlib import Path
 from typing import Protocol
 
@@ -55,7 +56,7 @@ def write_page_list(directory: Path, rows: Iterable[tuple[str, str]]) -> str | N
 
     Raises:
         OSError: Raised for invalid or unsupported input."""
-    ordered = sorted(rows, key=lambda row: row[1])
+    ordered = sorted(rows, key=itemgetter(1))
     if not ordered:
         return None
     text = "".join(f"{digest}\t{title}\n" for digest, title in ordered)

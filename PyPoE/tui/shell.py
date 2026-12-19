@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import sys
 from typing import TYPE_CHECKING, ClassVar, final
 
 from textual import events, work
@@ -14,6 +16,7 @@ from typing_extensions import override
 
 from PyPoE.cli.resources import ALL_RESOURCES, RESOURCES
 from PyPoE.support.bot_login import BotLogin
+from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.browser import Browser
 from PyPoE.tui.calls import require_scheduled, stop_event
 from PyPoE.tui.choices import ActionMenu, matches_query, ranked_choices
@@ -25,16 +28,18 @@ from PyPoE.tui.chrome import (
     SourceLabel,
     destination_kind,
     navigation_label,
+    use_theme_app,
 )
 from PyPoE.tui.comparison_cache import ComparisonCache
 from PyPoE.tui.controls import Confirm, DiscardMarks, Matches, TerminalApp
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, shortcut_help
 from PyPoE.tui.gem_reader import GemReader
+from PyPoE.tui.icons import use_icon_app
 from PyPoE.tui.manage import Manage, settings_rows
-from PyPoE.tui.preview import Runner, save_result
+from PyPoE.tui.preview import save_result
 from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.readout import Readout, plain_text
-from PyPoE.tui.runner import Result, run_cli, run_publication
+from PyPoE.tui.runner import Result, Runner, run_cli, run_publication
 from PyPoE.tui.session import PublisherLogin, Session
 from PyPoE.tui.wiki_card import GemRenderer
 from PyPoE.tui.wiki_updates import open_wiki, task_verb, wiki_destinations
@@ -88,8 +93,6 @@ def destinations(session: Session, query: str = "") -> list[tuple[str, str, str]
 class Destinations(Matches):
     """Search navigates to the same screens as the visible hierarchy."""
 
-    app: Shell
-
     @override
     def on_resize(self) -> None:
         self.populate()
@@ -99,12 +102,12 @@ class Destinations(Matches):
     active_query = ""
 
     def populate(self) -> None:
-        query = self.app.search.value.strip()
+        query = app_of(self).search.value.strip()
         current = self.highlighted_option
         if current and not self.active_query:
             self.section = current.id or self.section
         options: list[Option] = []
-        session = self.app.session
+        session = app_of(self).session
         if query:
             for key, label, aliases in ranked_choices(destinations(session, query), query):
                 if matches_query(query, label, aliases):
@@ -123,6 +126,32 @@ class Destinations(Matches):
         self.restore(selected)
 
 
+def _terminal_cell_size() -> tuple[int, int]:
+    """Read terminal cell pixels without consuming probe responses again."""
+    width = height = 0
+    try:
+        if sys.__stdout__ is not None and sys.__stdout__.isatty():
+            from array import array
+            from fcntl import ioctl
+            from termios import TIOCGWINSZ
+
+            buffer = array("H", [0, 0, 0, 0])
+            ioctl(sys.__stdout__, TIOCGWINSZ, buffer)
+            rows, columns, screen_width, screen_height = buffer
+            if rows and columns:
+                width = int(screen_width / columns)
+                height = int(screen_height / rows)
+    except (ImportError, OSError):
+        pass
+    if width == 0 or height == 0:
+        env_width = os.environ.get("TEXTUAL_CELL_WIDTH", "")
+        env_height = os.environ.get("TEXTUAL_CELL_HEIGHT", "")
+        if env_width.isdigit() and env_height.isdigit():
+            width = int(env_width)
+            height = int(env_height)
+    return (width or 10, height or 20)
+
+
 @final
 class Shell(TerminalApp):
     header: HeaderLine
@@ -135,8 +164,8 @@ class Shell(TerminalApp):
     row_actions: RowActions
     keys: KeyBar
     image_widget: type[AutoImage | SixelImage | TGPImage] | None
-    HORIZONTAL_BREAKPOINTS: ClassVar[list[tuple[int, str]]] = [(0, "slim"), (56, "wide")]
-    VERTICAL_BREAKPOINTS: ClassVar[list[tuple[int, str]]] = [(0, "compact"), (19, "regular")]
+    HORIZONTAL_BREAKPOINTS: list[tuple[int, str]] | None = [(0, "slim"), (56, "wide")]
+    VERTICAL_BREAKPOINTS: list[tuple[int, str]] | None = [(0, "compact"), (19, "regular")]
     restoring_reader = reactive(False)
     AUTO_FOCUS = "#home"
     BINDINGS: ClassVar[list[BindingType]] = [
@@ -162,6 +191,8 @@ class Shell(TerminalApp):
             self.session.discover()
         self.context = SourceLabel(markup=False)
         self.theme = self.session.theme
+        use_theme_app(self)
+        use_icon_app(self)
         self.runner = runner
         self.gems = GemReader() if runner is run_cli else None
         self.renderer = GemRenderer()
@@ -192,8 +223,9 @@ class Shell(TerminalApp):
         except (ImportError, OSError):
             return
         if renderable.Image in {renderable.SixelImage, renderable.TGPImage}:
-            self.cell_pixels = max(1, widget.get_cell_size().width)
-            self.cell_height = max(1, widget.get_cell_size().height)
+            cell_width, cell_height = _terminal_cell_size()
+            self.cell_pixels = max(1, cell_width)
+            self.cell_height = max(1, cell_height)
             if renderable.Image is renderable.SixelImage:
                 self.sixel_height = self.cell_height
             self.image_widget = widget.Image
@@ -431,7 +463,7 @@ class Shell(TerminalApp):
             self.session.recent = [key, *[k for k in self.session.recent if k != key]][:3]
             require_scheduled(self.push_screen(Browser(key)), "screen change")
         else:
-            open_wiki(self, key)
+            open_wiki(app_of(self), key)
 
     def managed(self, menu: Manage | None = None) -> None:
         if self.session.reader:

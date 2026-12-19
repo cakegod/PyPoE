@@ -20,7 +20,7 @@ try:
 except ImportError:  # Windows
     resource = None
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from PyPoE.export import context as export_context
 from PyPoE.game.source.discovery import resolve_data_root
@@ -45,6 +45,25 @@ __all__ = ["Batch", "PageDigest", "capture_pages", "encode_page"]
 
 
 _capture: ContextVar[PageDigest | None] = ContextVar("page_digest", default=None)
+_POE2 = 2
+_PAIR_LENGTH = 2
+
+
+def _write_stream(stream: TextIO, line: str) -> None:
+    payload = line + "\n"
+    written = stream.write(payload)
+    if written is not None and written != len(payload):
+        msg = "Short write to output stream"
+        raise OSError(msg)
+    stream.flush()
+
+
+def _stdout(line: str) -> None:
+    _write_stream(sys.stdout, line)
+
+
+def _stderr(line: str) -> None:
+    _write_stream(sys.stderr, line)
 
 
 def _schedule_exit(stack: ExitStack, callback: Callable[[], object]) -> None:
@@ -201,25 +220,42 @@ class Batch:
             return None
         try:
             with Path(path).open(encoding="utf-8") as handle:
-                data: object = json.load(handle)
+                data = cast("object", json.load(handle))
         except (OSError, ValueError) as exc:
             raise ValueError(f"could not read --wiki-titles {path}: {exc}") from exc
         if isinstance(data, list):
-            return {self._title_key(str(title), site) for title in data}
-        if not isinstance(data, dict):
+            items = cast("list[object]", data)
+            return {self._title_key(str(title), site) for title in items}
+        if type(data) is not dict:
             msg = "--wiki-titles must contain a JSON object or list"
             raise ValueError(msg)
-        titles = set()
-        for values in data.values():
+        mapping = cast("dict[str, object]", data)
+        titles: set[str] = set()
+        for values in mapping.values():
             if isinstance(values, str):
                 titles.add(self._title_key(values, site))
             elif isinstance(values, list):
-                titles.update(self._title_key(str(title), site) for title in values)
+                entries = cast("list[object]", values)
+                titles.update(self._title_key(str(title), site) for title in entries)
         return titles
 
     @staticmethod
     def _title_key(title: str, site: Site = SITES[2]) -> str:
         return site.normalize(title)[0]
+
+    @staticmethod
+    def _result_issues(result: object, name: str) -> list[tuple[str, str]]:
+        raw = getattr(result, name, ())
+        if not isinstance(raw, (list, tuple)):
+            return []
+        pairs: list[tuple[str, str]] = []
+        for entry in cast("list[object] | tuple[object, ...]", raw):
+            if isinstance(entry, tuple):
+                pair = cast("tuple[object, ...]", entry)
+                if len(pair) == _PAIR_LENGTH:
+                    label, reason = pair
+                    pairs.append((str(label), str(reason)))
+        return pairs
 
     def _render_result(
         self,
@@ -229,12 +265,11 @@ class Batch:
         site: Site | None = None,
     ) -> PageCounts:
         site = site or SITES[2]
-        counts = PageCounts(
-            skipped=len(getattr(result, "skipped", ())),
-            failures=len(getattr(result, "failures", ())),
-        )
+        skipped = self._result_issues(result, "skipped")
+        failures = self._result_issues(result, "failures")
+        counts = PageCounts(skipped=len(skipped), failures=len(failures))
         capture = _capture.get()
-        for name, reason in getattr(result, "failures", ()):
+        for name, reason in failures:
             console(f"Failed to render {name}: {reason}", msg=Msg.error)
         for row in result:
             if not row.title:
@@ -250,7 +285,7 @@ class Batch:
                 counts.held += int(bool(row.hold))
                 if title is None:
                     counts.local_drafts += 1
-                elif row.game == 2 and title.startswith(("Skill:", "Monster:")):
+                elif row.game == _POE2 and title.startswith(("Skill:", "Monster:")):
                     counts.blocked += 1
                 elif titles is not None:
                     if self._title_key(title, site) in titles:
@@ -267,16 +302,17 @@ class Batch:
         data: export_context.DataContext,
         counts: PageCounts,
         titles: AbstractSet[str] | None,
-        fail_fast: bool,
         files: PageFiles | None,
         sampler: MemorySampler | None,
         site: Site,
+        *,
+        fail_fast: bool,
     ) -> str | None:
         source, args = job.open(
-            data, item_scope="items" if data.game == 2 and job.name == "items" else None
+            data, item_scope="items" if data.game == _POE2 and job.name == "items" else None
         )
         if sampler:
-            print(f"INIT {job.name} {sampler.current:.1f} MB", file=sys.stderr, flush=True)
+            _stderr(f"INIT {job.name} {sampler.current:.1f} MB")
         try:
             windows = job.windows(source)
         except FileNotFoundError:
@@ -309,7 +345,7 @@ class Batch:
     ) -> int:
         site = SITES[game]
         titles = self._existing_titles(title_snapshot, site)
-        base_path = str(resolve_data_root(poe2=game == 2, data_dir=data_dir, patch=patch))
+        base_path = str(resolve_data_root(poe2=game == _POE2, data_dir=data_dir, patch=patch))
         console(f"PoE {game} data: {base_path}")
         data = export_context.DataContext(base_path, get_language(), patch, game=game)
         if directory is not None and directory.exists() and any(directory.iterdir()):
@@ -334,13 +370,9 @@ class Batch:
 
             for index, job in enumerate(self.jobs, 1):
                 if not quiet:
-                    print(
-                        f"[{index}/{len(self.jobs)}] Building {job.name}…",
-                        file=sys.stderr,
-                        flush=True,
-                    )
+                    _stderr(f"[{index}/{len(self.jobs)}] Building {job.name}…")
                 if debug:
-                    print(f"START {job.name}", file=sys.stderr, flush=True)
+                    _stderr(f"START {job.name}")
                 if sampler:
                     sampler.reset()
                 start = time.perf_counter()
@@ -354,7 +386,9 @@ class Batch:
 
                 reason = None
                 try:
-                    reason = self._build(job, data, counts, titles, fail_fast, files, sampler, site)
+                    reason = self._build(
+                        job, data, counts, titles, files, sampler, site, fail_fast=fail_fast
+                    )
                 except Exception as exc:
                     counts.failures += 1
                     if debug:
@@ -367,18 +401,18 @@ class Batch:
                 elapsed = time.perf_counter() - start
                 results.append(BuilderReport(job.name, counts, elapsed, reason))
                 if debug:
-                    print(f"TIME {job.name} {elapsed:.1f}s", file=sys.stderr, flush=True)
+                    _stderr(f"TIME {job.name} {elapsed:.1f}s")
                 if sampler:
-                    print(f"PEAK {job.name} {sampler.peak:.1f} MB", file=sys.stderr, flush=True)
+                    _stderr(f"PEAK {job.name} {sampler.peak:.1f} MB")
                 if trace:
+                    import tracemalloc
+
                     current, peak = tracemalloc.get_traced_memory()
-                    print(
-                        f"TRACE {job.name} current={current / 1048576:.1f} peak={peak / 1048576:.1f} MB",
-                        file=sys.stderr,
-                        flush=True,
+                    _stderr(
+                        f"TRACE {job.name} current={current / 1048576:.1f} peak={peak / 1048576:.1f} MB"
                     )
                     for stat in tracemalloc.take_snapshot().statistics("lineno")[:10]:
-                        print(f"TRACE {stat}", file=sys.stderr, flush=True)
+                        _stderr(f"TRACE {stat}")
                 if counts.failures and fail_fast:
                     break
 
@@ -398,9 +432,11 @@ class Batch:
             BuilderReport(job.name, PageCounts(), 0, "stopped after failure")
             for job in self.jobs[len(results) :]
         )
-        self._print_summary(results, total_time, peak, titles is not None, game)
+        self._print_summary(results, total_time, peak, game, titles_supplied=titles is not None)
         exclusions = (
-            ["skill gems"] if game == 2 and any(job.name == "items" for job in self.jobs) else []
+            ["skill gems"]
+            if game == _POE2 and any(job.name == "items" for job in self.jobs)
+            else []
         )
         report = {
             "execution_complete": not failed,
@@ -410,7 +446,7 @@ class Batch:
             "jobs": [asdict(r) for r in results],
         }
         if not report["coverage_complete"]:
-            print("Coverage incomplete. Check skipped, held, local-only and excluded records.")
+            _stdout("Coverage incomplete. Check skipped, held, local-only and excluded records.")
         if files:
             # Finalize only after the manifest and stream have closed successfully.
             with atomic_output(files.directory / "report.json") as path:
@@ -420,9 +456,8 @@ class Batch:
                     raise OSError(msg)
             status = "INCOMPLETE" if failed else "WROTE"
             digest = files.digest
-            print(
-                f"{status} {digest.pages} pages STREAM_BYTES {digest.byte_count} "
-                f"SHA256 {digest.sha256} in {directory}"
+            _stdout(
+                f"{status} {digest.pages} pages STREAM_BYTES {digest.byte_count} SHA256 {digest.sha256} in {directory}"
             )
         return int(failed)
 
@@ -431,45 +466,42 @@ class Batch:
         results: Sequence[BuilderReport],
         total_time: float,
         peak_mb: float,
-        titles_supplied: bool,
         game: int,
+        *,
+        titles_supplied: bool,
     ) -> None:
-        print(f"PoE {game} builder summary")
-        print(
-            f"{'Builder':<22} {'Pages':>8} {'New':>7} {'Update':>7} "
-            f"{'Blocked':>8} {'Failures':>8} {'Time':>9}"
+        _stdout(f"PoE {game} builder summary")
+        _stdout(
+            f"{'Builder':<22} {'Pages':>8} {'New':>7} {'Update':>7} {'Blocked':>8} {'Failures':>8} {'Time':>9}"
         )
-        print("-" * 79)
+        _stdout("-" * 79)
 
         def print_row(name: str, counts: PageCounts, elapsed: float) -> None:
             new = counts.created if titles_supplied else "-"
             updated = counts.updated if titles_supplied else "-"
-            print(
-                f"{name:<22} {counts.pages:8} {new:>7} {updated:>7} {counts.blocked:8} "
-                f"{counts.failures:8} {elapsed:8.1f}s"
+            _stdout(
+                f"{name:<22} {counts.pages:8} {new:>7} {updated:>7} {counts.blocked:8} {counts.failures:8} {elapsed:8.1f}s"
             )
 
         totals = PageCounts()
         for row in results:
             print_row(row.name, row.counts, row.elapsed)
             totals.add(row.counts)
-        print("-" * 79)
+        _stdout("-" * 79)
         print_row("TOTAL", totals, total_time)
         if peak_mb:
-            print(f"Peak memory: {peak_mb:.1f} MB")
+            _stdout(f"Peak memory: {peak_mb:.1f} MB")
         else:
-            print("Peak memory: not available on this platform")
+            _stdout("Peak memory: not available on this platform")
         for row in results:
             if row.counts.gaps:
                 counts = row.counts
-                print(
+                _stdout(
                     f"{row.name}: {counts.local_drafts} local only, {counts.held} held, {counts.skipped} skipped"
                 )
             if row.not_run:
-                print(f"Not run: {row.name} ({row.not_run})")
-        if game == 2 and any(row.name == "items" for row in results):
-            print("For PoE 2 gems use pypoe gem export --all --output-dir gems.")
+                _stdout(f"Not run: {row.name} ({row.not_run})")
+        if game == _POE2 and any(row.name == "items" for row in results):
+            _stdout("For PoE 2 gems use pypoe gem export --all --output-dir gems.")
         if not titles_supplied:
-            print(
-                "Created and updated are '-' because no --wiki-titles snapshot was supplied.",
-            )
+            _stdout("Created and updated are '-' because no --wiki-titles snapshot was supplied.")

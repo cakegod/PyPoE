@@ -1,7 +1,7 @@
 from PyPoE.support.murmur2 import murmur2_64a
 
 
-def test_murmur64a_complete_words_and_every_tail_length():
+def test_murmur64a_complete_words_and_every_tail_length() -> None:
     # Fixed unsigned reference vectors for one full word plus zero to eight bytes.
     data = bytes(range(0xF0, 0x100))
     assert [murmur2_64a(data[:n]) for n in range(8, 17)] == [
@@ -15,5 +15,7 @@ def test_murmur64a_complete_words_and_every_tail_length():
         0x737FAA731688CC10,
         0x6694EB73D3CC6D1D,
     ]
-    assert murmur2_64a(b"") == 0xF42A94E69CFF42FE
-    assert murmur2_64a(b"\0", -1) == murmur2_64a(b"\0", 2**65 - 1) == 0x69B8B619127C8FD4
+    empty_hash = 0xF42A94E69CFF42FE
+    seeded_hash = 0x69B8B619127C8FD4
+    assert murmur2_64a(b"") == empty_hash
+    assert murmur2_64a(b"\0", -1) == murmur2_64a(b"\0", 2**65 - 1) == seeded_hash

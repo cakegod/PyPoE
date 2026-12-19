@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import subprocess
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
 from mwparserfromhell import parse
+from mwparserfromhell.nodes import Template
 from PIL import Image
 
 from PyPoE.export.render import render
@@ -20,6 +21,10 @@ from tests.conftest import write_text
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from pathlib import Path
+
+
+class _TemplateFilter(Protocol):
+    def filter_templates(self, *, recursive: bool = ...) -> list[Template]: ...
 
 
 class _LuaFormatter(Protocol):
@@ -52,7 +57,7 @@ def test_compact_item_keeps_every_parsed_value() -> None:
     assert "|name = A{{!}}B" in compact
 
     def parsed(text: str) -> list[tuple[str, str]]:
-        (item,) = parse(text).filter_templates(recursive=False)
+        (item,) = cast("_TemplateFilter", parse(text)).filter_templates(recursive=False)
         return [(str(p.name).strip(), str(p.value).strip()) for p in item.params]
 
     assert parsed(compact) == parsed(aligned)

@@ -5,12 +5,17 @@ import re
 from dataclasses import dataclass
 from io import BytesIO
 from struct import pack, unpack_from
+from typing import cast
 
 import numpy as np
 from numpy.typing import NDArray
 from PIL import Image
 
 from PyPoE.game.formats.dat import DatRecord, RelationalReader
+
+MAX_FILENAME_BYTES = 240
+DDS_HEADER_SIZE = 128
+DDS_DX10_HEADER_SIZE = 148
 
 
 def file_name(name: object) -> str:
@@ -25,7 +30,7 @@ def file_name(name: object) -> str:
         msg = f"Invalid asset filename: {name!r}"
         raise ValueError(msg)
     name = " ".join(name.replace("_", " ").split())
-    if not name or name.startswith(".") or len(name.encode()) > 240:
+    if not name or name.startswith(".") or len(name.encode()) > MAX_FILENAME_BYTES:
         msg = f"Invalid asset filename: {name!r}"
         raise ValueError(msg)
     return name[0].upper() + name[1:]
@@ -43,7 +48,7 @@ class Artwork:
         """Only composed artwork needs a game identity as well as a texture."""
         return (self.path, self.role, self.identity) if self.identity else (self.path, self.role)
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not file_name(self.name).endswith(".png"):
             msg = "Client textures require a .png filename"
             raise ValueError(msg)
@@ -128,23 +133,25 @@ def decode_dds(data: bytes) -> Image.Image:
 
     Raises:
         OSError: Raised for invalid or unsupported input."""
-    if data.startswith(b"DDS ") and len(data) >= 128:
+    if data.startswith(b"DDS ") and len(data) >= DDS_HEADER_SIZE:
         fourcc = data[84:88]
         if fourcc == b"DXT4":
             # Incursion atlases use DXT4; keep the original DXT5 interpretation.
             data = data[:84] + b"DXT5" + data[88:]
-        elif fourcc == b"DX10" and len(data) >= 148:
-            (dxgi_format,) = unpack_from("<I", data, 128)
+        elif fourcc == b"DX10" and len(data) >= DDS_DX10_HEADER_SIZE:
+            (dxgi_format,) = unpack_from("<I", data, DDS_HEADER_SIZE)
             if dxgi_format in _DXGI_SRGB_BLOCKS:
                 data = data[:128] + pack("<I", _DXGI_SRGB_BLOCKS[dxgi_format]) + data[132:]
             elif dxgi_format in _DXGI_RAW_MODES:
                 mode, raw_mode, bytes_per_pixel = _DXGI_RAW_MODES[dxgi_format]
                 flags, height, width, pitch = unpack_from("<4I", data, 8)
                 stride = max(width * bytes_per_pixel, pitch if flags & 8 else 0)
-                if not width or not height or stride * height > len(data) - 148:
+                if not width or not height or stride * height > len(data) - DDS_DX10_HEADER_SIZE:
                     msg = "Incomplete DDS pixel data"
                     raise OSError(msg)
-                image = Image.frombytes(mode, (width, height), data[148:], "raw", raw_mode, stride)
+                image = Image.frombytes(
+                    mode, (width, height), data[DDS_DX10_HEADER_SIZE:], "raw", raw_mode, stride
+                )
                 if mode == "LA":
                     red, green = image.split()
                     return Image.merge("RGB", (red, green, Image.new("L", image.size)))
@@ -171,19 +178,26 @@ def crop_icon(image: Image.Image, x: int, y: int, width: int, height: int) -> Im
     return image.crop((x, y, x + width, y + height))
 
 
+SRGB_LINEAR_THRESHOLD = 0.04045
+SRGB_GAMMA_THRESHOLD = 0.0031308
+
+
 def _srgb_to_linear(img: NDArray[np.float32]) -> NDArray[np.float32]:
     # Evaluate the power in double precision before rounding to the image dtype.
     # A float32 power can turn a round trip through the gem shader from 64 to 63.
     linear: NDArray[np.float32] = np.float_power((img + 0.055) / 1.055, 2.4).astype(img.dtype)
-    return np.where(img < 0.04045, img / 12.92, linear)
+    result = np.array(linear, copy=True)
+    low = img < SRGB_LINEAR_THRESHOLD
+    result[low] = img[low] / 12.92
+    return result
 
 
-def _linear_to_srgb(img: NDArray[np.float32]) -> NDArray[np.float32]:
-    return np.piecewise(
-        img,
-        [img < 0.0031308, img >= 0.0031308],
-        [lambda v: v * 12.92, lambda v: 1.055 * v ** (1.0 / 2.4) - 0.055],
-    )
+def _linear_to_srgb(img: NDArray[np.float32]) -> NDArray[np.float64]:
+    result = np.array(img, dtype=np.float64, copy=True)
+    high = img >= SRGB_GAMMA_THRESHOLD
+    result[high] = 1.055 * np.float_power(img[high], 1.0 / 2.4) - 0.055
+    result[~high] = img[~high] * 12.92
+    return result
 
 
 def resize_icon(img: Image.Image, limit: int) -> Image.Image:
@@ -197,11 +211,13 @@ def resize_icon(img: Image.Image, limit: int) -> Image.Image:
 
 
 def shade_sigil(_self: object, tex: Image.Image, color: RgbColor) -> Image.Image:
-    color_array = np.reshape(np.array((*color, 255)), (1, 1, 4)) / 255.0
+    color_array = np.array((*color, 255), dtype=np.float32).reshape((1, 1, 4)) / 255.0
     samples = np.asarray(tex, np.float32) / 255.0
-    tex_colour = np.dstack((_srgb_to_linear(samples[:, :, :3]), samples[:, :, 3]))
+    tex_colour = np.empty((*samples.shape[:2], 4), dtype=np.float32)
+    tex_colour[..., :3] = _srgb_to_linear(samples[..., :3])
+    tex_colour[..., 3] = samples[..., 3]
     final = color_array * tex_colour
-    final[:, :, :3] = _linear_to_srgb(final[:, :, :3])
+    final[..., :3] = _linear_to_srgb(final[..., :3])
     return Image.fromarray(np.uint8(final * 255.0))
 
 
@@ -211,18 +227,22 @@ _shade_sigil = shade_sigil
 def _rgb_to_hsv(
     rgb: NDArray[np.float32],
 ) -> tuple[NDArray[np.float32], NDArray[np.float32], NDArray[np.float32]]:
-    red, green, blue = np.moveaxis(rgb, -1, 0)
+    red, green, blue = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     value = rgb.max(axis=-1)
     chroma = value - rgb.min(axis=-1)
     # Avoid division by zero for black and grayscale pixels.
-    spread = np.where(chroma > 0, chroma, 1.0)
-    hue = np.select(
-        [blue == value, green == value],
-        [4.0 + (red - green) / spread, 2.0 + (blue - red) / spread],
-        default=(green - blue) / spread,
-    )
-    hue = np.where(chroma > 0, (hue / 6.0) % 1.0, 0.0)
-    saturation = np.divide(chroma, value, out=np.zeros_like(value), where=value > 0)
+    spread = np.array(chroma, copy=True)
+    spread[chroma == 0] = 1.0
+    hue = (green - blue) / spread
+    blue_mask = cast("NDArray[np.bool_]", blue == value)
+    green_mask = cast("NDArray[np.bool_]", (green == value) & ~blue_mask)
+    hue[green_mask] = 2.0 + (blue[green_mask] - red[green_mask]) / spread[green_mask]
+    hue[blue_mask] = 4.0 + (red[blue_mask] - green[blue_mask]) / spread[blue_mask]
+    hue = ((hue / 6.0) % 1.0).astype(np.float32)
+    hue[chroma == 0] = 0.0
+    saturation = np.zeros_like(value)
+    nonzero = value > 0
+    saturation[nonzero] = chroma[nonzero] / value[nonzero]
     return hue, saturation, value
 
 
@@ -233,13 +253,26 @@ def _hsv_to_rgb(
     whole = sextant.astype(int)
     frac = sextant - whole
     sector = whole % 6
-    low = value * (1.0 - saturation)
-    falling = value * (1.0 - saturation * frac)
-    rising = value * (1.0 - saturation * (1.0 - frac))
-    red = np.choose(sector, [value, falling, low, low, rising, value])
-    green = np.choose(sector, [rising, value, value, falling, low, low])
-    blue = np.choose(sector, [low, low, rising, value, value, falling])
-    return np.stack((red, green, blue), axis=-1).astype(value.dtype, copy=False)
+    low: NDArray[np.float32] = (value * (1.0 - saturation)).astype(np.float32)
+    falling: NDArray[np.float32] = (value * (1.0 - saturation * frac)).astype(np.float32)
+    rising: NDArray[np.float32] = (value * (1.0 - saturation * (1.0 - frac))).astype(np.float32)
+    red = np.array(value, copy=True)
+    green = np.array(value, copy=True)
+    blue = np.array(value, copy=True)
+    sectors: tuple[tuple[NDArray[np.float32], NDArray[np.float32], NDArray[np.float32]], ...] = (
+        (value, rising, low),
+        (falling, value, low),
+        (low, value, rising),
+        (low, falling, value),
+        (rising, low, value),
+        (value, low, falling),
+    )
+    for index, target in enumerate(sectors):
+        mask = cast("NDArray[np.bool_]", sector == index)
+        red[mask], green[mask], blue[mask] = target[0][mask], target[1][mask], target[2][mask]
+    result = np.empty((*value.shape, 3), dtype=value.dtype)
+    result[..., 0], result[..., 1], result[..., 2] = red, green, blue
+    return result
 
 
 def shade_gem(base: Image.Image, constants: GemShadeConstants) -> Image.Image:
@@ -254,8 +287,8 @@ def shade_gem(base: Image.Image, constants: GemShadeConstants) -> Image.Image:
 
     hue, saturation, value = _rgb_to_hsv(rgb)
     hue = np.maximum(np.modf(hue + constants.hue_factor)[0], 0.024)
-    saturation = np.clip(saturation + constants.sat_factor, 0.0, 1.0)
-    value = np.clip(value + constants.val_factor, 0.0, 1.0)
+    saturation = np.minimum(np.maximum(saturation + constants.sat_factor, 0.0), 1.0)
+    value = np.minimum(np.maximum(value + constants.val_factor, 0.0), 1.0)
     shifted = _hsv_to_rgb(hue, saturation, value)
     rgba[..., :3] = shifted * (1.0 - mix) + rgb * mix
     return Image.fromarray(np.uint8(_linear_to_srgb(rgba) * 255.0))

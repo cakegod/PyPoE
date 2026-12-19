@@ -5,16 +5,19 @@ from __future__ import annotations
 import re
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import ClassVar, NewType
+from typing import TYPE_CHECKING, ClassVar, NewType, cast
 
-from PyPoE.export.options import BuilderOptions
-from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader, Table
-from PyPoE.game.formats.identity import GameId
-from PyPoE.game.formats.passive_graph import GraphGroupNode, PSGFile
-from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.game.formats.passive_graph import PSGFile
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.game_id import game_id
+
+if TYPE_CHECKING:
+    from PyPoE.export.options import BuilderOptions
+    from PyPoE.export.render import ExporterResult
+    from PyPoE.game.formats.identity import GameId
+    from PyPoE.game.formats.passive_graph import GraphGroupNode
+    from PyPoE.game.storage.filesystem import FileSystem
 
 Row = DatRecord | IndexResult
 
@@ -43,7 +46,7 @@ def select_indexed_rows(table: Table, column: str, terms: Iterable[str]) -> list
         if not match:
             missing.append(str(term))
         elif unique:
-            rows.append(match.only())
+            rows.append(match)
         else:
             rows.extend(match)
     if missing:
@@ -60,7 +63,7 @@ def select_indexed_rows(table: Table, column: str, terms: Iterable[str]) -> list
 class TableSelection:
     """Select rows from one DAT table, preserving the caller's order."""
 
-    rr: RelationalReader = None  # type: ignore[assignment]
+    rr: RelationalReader = cast("RelationalReader", object())
     table_name: ClassVar[str]
 
     def export(self, parsed_args: BuilderOptions, rows: Sequence[Row], /) -> ExporterResult:
@@ -84,11 +87,11 @@ class TableSelection:
         return self.export(parsed_args, list(rows))
 
 
-def normalize(id: int) -> PassiveNodeId:
-    if id < 0 or id > 2**16 - 1:
-        msg = f"PassiveSkillGraphId {id} out of range"
+def normalize(node_id: int) -> PassiveNodeId:
+    if node_id < 0 or node_id > 2**16 - 1:
+        msg = f"PassiveSkillGraphId {node_id} out of range"
         raise ValueError(msg)
-    return PassiveNodeId(id)
+    return PassiveNodeId(node_id)
 
 
 def index_passive_graph(

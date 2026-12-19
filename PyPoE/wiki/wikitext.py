@@ -61,15 +61,15 @@ def format_template(
     template_name: str,
     indent: int,
 ) -> str:
-    out = ["{{%s\n" % template_name]
+    out = [f"{{{{{template_name}\n"]
     for k, v in ordered_dict.items():
         if v is not None:
-            v = str(v)
-            if "{{" not in v and "[[" not in v:
-                v = v.replace("|", "{{!}}")
+            text = str(v)
+            if "{{" not in text and "[[" not in text:
+                text = text.replace("|", "{{!}}")
             key = f"|{k} =" if indent == 0 else f"|{k:<{indent}}="
-            space = "" if v.startswith("\n") else " "
-            out.append(f"{key}{space}{v}\n")
+            space = "" if text.startswith("\n") else " "
+            out.append(f"{key}{space}{text}\n")
     out.append("}}")
     return "".join(out)
 

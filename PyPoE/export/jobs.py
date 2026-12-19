@@ -21,6 +21,9 @@ from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.table_paths import table_key
 from PyPoE.support.diagnostics import Msg, console, review, single_line
 
+_POE2 = 2
+_PREVIEW_LIMIT = 5
+
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable, Iterator, Sequence
 
@@ -40,7 +43,7 @@ def select_pages(
         ValueError: Raised when the operation cannot complete.
     """
     if (
-        args.game != 2
+        args.game != _POE2
         or kind not in {"item", "area", "ascendancy", "passive"}
         or not (args.id or args.name)
     ):
@@ -52,16 +55,17 @@ def select_pages(
         selection = replace(args, **{selector: (term,)})
         try:
             result = command.build(source, selection)
-            problems = result.failures or result.skipped
-            if not result or problems:
-                reason = problems[0][1] if problems else "No matching exportable record"
-                if kind == "item":
-                    reason += ". For PoE 2 gems use 'pypoe gem export NAME'."
-                missing.append(f"{term!r}: {reason}")
-                continue
-            pages.extend(result)
         except (LookupError, OSError, TypeError, ValueError) as exc:
             missing.append(f"{term!r}: {exc}")
+            continue
+        problems = result.failures or result.skipped
+        if not result or problems:
+            reason = problems[0][1] if problems else "No matching exportable record"
+            if kind == "item":
+                reason += ". For PoE 2 gems use 'pypoe gem export NAME'."
+            missing.append(f"{term!r}: {reason}")
+            continue
+        pages.extend(result)
     if missing:
         raise ValueError("Cannot export " + "; ".join(map(single_line, missing)))
     return pages
@@ -80,15 +84,15 @@ def check_pages(pages: ExporterResult, options: BuilderOptions) -> int:
     def report(records: Sequence[tuple[str, str]], label: str, level: Msg) -> None:
         if records:
             console(label.format(len(records)), msg=level)
-            for title, reason in records if options.debug else records[:5]:
+            for title, reason in records if options.debug else records[:_PREVIEW_LIMIT]:
                 console(single_line(f"  {title} · {reason}"), msg=level)
-            if len(records) > 5 and not options.debug:
+            if len(records) > _PREVIEW_LIMIT and not options.debug:
                 console("Use --debug for the complete list.")
 
     report(pages.failures, "Failed to render {:,} records.", Msg.error)
     report(pages.skipped, "Skipped {:,} unsupported records.", Msg.default)
     if not pages:
-        if options.item_scope == "items" and options.game == 2:
+        if options.item_scope == "items" and options.game == _POE2:
             msg = "No matching base item. For PoE 2 gems use 'pypoe gem export NAME'."
             raise ValueError(msg)
         msg = "No matching export. Check the in-game or snapshot spelling and your filters."
@@ -97,9 +101,9 @@ def check_pages(pages: ExporterResult, options: BuilderOptions) -> int:
     for page in pages:
         if page.hold:
             held += 1
-            if held <= 5 or options.debug:
+            if held <= _PREVIEW_LIMIT or options.debug:
                 review(f"{page.out_file} · {page.hold}")
-    if held > 5 and not options.debug:
+    if held > _PREVIEW_LIMIT and not options.debug:
         review(f"needed for {held:,} drafts. Use --debug for all reasons.")
     return held
 
@@ -191,11 +195,11 @@ def release_jobs(
 ) -> Iterator[BatchJob]:
     """Choose builders before loading any game tables. New topics follow the stable batch order.
 
-    Raises:
-        TypeError: Raised when the operation cannot complete.
-
     Yields:
         The computed value.
+
+    Raises:
+        TypeError: Raised when the operation cannot complete.
     """
     if topics and len(topics) == 1 and (scope := SCOPES.get(next(iter(topics)))):
         if game in scope.games:
@@ -223,7 +227,7 @@ def release_jobs(
             yield BatchJob(topic, cmd, optional_file=data_file, topic=topic)
         elif resource.builder:
             # PoE 1 local batches keep the entire job together, as in the original digest.
-            chunk = resource.chunk[game - 1] if topics or game == 2 else 0
+            chunk = resource.chunk[game - 1] if topics or game == _POE2 else 0
             for alternate in (False, True) if key == "passive" else (False,):
                 cmd = resource.command(game, "by_rowid", alternate=alternate)
                 raw_table = getattr(cmd.parser_class, "table_name", None)
@@ -232,7 +236,7 @@ def release_jobs(
                     raise TypeError(msg)
                 table = raw_table
                 name = topic
-                if game == 2:
+                if game == _POE2:
                     table = table_key(table)
                     name = topic if key in {"item", "mod"} else key
                 if alternate:

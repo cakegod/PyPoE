@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from typing_extensions import override
 
-from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.columns import ColumnMap, project
 from PyPoE.wiki.game_id import game_id
@@ -15,16 +13,23 @@ from PyPoE.wiki.model import Record
 from PyPoE.wiki.parser_base import WikiParser
 from PyPoE.wiki.selection import Row, TableSelection
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from PyPoE.export.options import BuilderOptions
+
 
 class AreaBuilder(TableSelection, WikiParser):
     table_name: ClassVar[str] = "WorldAreas.datc64"
     _COPY_KEYS: ClassVar[ColumnMap]
 
-    def _available(self, area: Row, key: str, pages: ExporterResult) -> bool:
+    @staticmethod
+    def _available(area: Row, key: str, pages: ExporterResult) -> bool:
         del area, key, pages
         raise NotImplementedError
 
-    def _annotate(self, area: Row, record: Record) -> None:
+    @staticmethod
+    def _annotate(area: Row, record: Record) -> None:
         del area, record
         raise NotImplementedError
 

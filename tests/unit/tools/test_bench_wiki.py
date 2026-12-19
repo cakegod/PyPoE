@@ -1,17 +1,28 @@
 """An empty, failed or different export cannot count as a speedup."""
 
+from dataclasses import dataclass
+
 import pytest
 
 from PyPoE.export import batch
 from tools.release import bench_wiki as bench
 
 
-def result(body: bytes = b"text", *, cpu: float = 1, rc: int = 0, failures: int = 0):
+@dataclass(frozen=True, slots=True)
+class _Run:
+    wall: float
+    cpu: float
+    rss_mb: float
+    digest: batch.PageDigest
+    rc: int
+
+
+def result(body: bytes = b"text", *, cpu: float = 1, rc: int = 0, failures: int = 0) -> _Run:
     digest = batch.PageDigest()
     if body:
         digest.update(batch.encode_page("Page", body))
     digest.failures = failures
-    return bench._Run(wall=2, cpu=cpu, rss_mb=5, digest=digest, rc=rc)
+    return _Run(wall=2, cpu=cpu, rss_mb=5, digest=digest, rc=rc)
 
 
 @pytest.mark.parametrize(
@@ -20,7 +31,8 @@ def result(body: bytes = b"text", *, cpu: float = 1, rc: int = 0, failures: int 
 def test_bad_options_fail_before_export(args: list[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(bench.main(args)))
-    assert exc.value.code == 2
+    usage_error = 2
+    assert exc.value.code == usage_error
 
 
 def test_repeated_exports_compare_page_content(

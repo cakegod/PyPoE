@@ -70,13 +70,16 @@ def test_broken_pipe_at_shutdown_has_no_traceback(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     class ClosedReader:
-        def write(self, text: str) -> int:
+        @staticmethod
+        def write(text: str) -> int:
             return len(text)
 
-        def flush(self) -> NoReturn:
+        @staticmethod
+        def flush() -> NoReturn:
             raise BrokenPipeError
 
-        def close(self) -> NoReturn:
+        @staticmethod
+        def close() -> NoReturn:
             raise BrokenPipeError
 
     with monkeypatch.context() as context:

@@ -4,7 +4,7 @@ import os
 import re
 from collections.abc import Mapping
 from functools import cached_property
-from typing import ClassVar, Protocol
+from typing import ClassVar, Protocol, cast
 
 from typing_extensions import override
 
@@ -49,22 +49,32 @@ def _get_poe2_data_path(
     )
 
 
+class _PassiveSkillSizes(Protocol):
+    KEYSTONE: object
+    NOTABLE: object
+
+
 class _ParserConstants(Protocol):
     MOD_TRANSLATION_MAP: Mapping[str, str]
+    PASSIVE_SKILL_SIZES: _PassiveSkillSizes
+
+
+def _as_constants(module: object) -> _ParserConstants:
+    return cast("_ParserConstants", module)
 
 
 class BaseParser(WikiParser):
     schema: ClassVar[GameAdapter] = POE2
-    _constants: ClassVar[_ParserConstants] = constants
+    _constants: ClassVar[_ParserConstants] = _as_constants(constants)
 
     @override
-    def _source(self, options: BuilderOptions | None) -> DataContext:
-        language = (options.language if options is not None else None) or get_language()
-        root = _get_poe2_data_path(self.base_path, options)
-        if options is not None:
+    def _source(self, _options: BuilderOptions | None) -> DataContext:
+        language = (_options.language if _options is not None else None) or get_language()
+        root = _get_poe2_data_path(self.base_path, _options)
+        if _options is not None:
             console(f"PoE 2 data: {root}")
         return export_context.DataContext(
-            root, language, options.patch if options is not None else None
+            root, language, _options.patch if _options is not None else None
         )
 
     def _mod_skill_index(self, table: str) -> IndexMap:

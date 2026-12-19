@@ -1,22 +1,24 @@
 import gzip
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, replace
 from pathlib import Path
-from unittest.mock import Mock
+from typing import NoReturn, cast
 
+import msgspec
 import pytest
 
 from PyPoE.cli.frontend import main_cli
 from PyPoE.wiki import audit
 from PyPoE.wiki.api import Snapshot, WikiAPI, WikiRefusal
-from PyPoE.wiki.sites import POE2
+from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.snapshot import SnapshotWiki, import_wiki, read_snapshot
 from tests.conftest import CliResult
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
+from ._spy import Spy, VoidSpy
 
 GEM = Snapshot(
     "Falling Thunder",
@@ -35,6 +37,22 @@ THIRTEEN = 13
 PAGE_LIMIT = 500
 SHARD_LIMIT = 501
 LIST_LIMIT = 5000
+
+
+def _json_dict(path: Path) -> dict[str, object]:
+    return msgspec.json.decode(path.read_bytes(), type=dict[str, object])
+
+
+class _FakeAuditAPI:
+    site: Site = POE2
+    title_limit: int = 500
+    list_limit: int = 5000
+
+    def __init__(self) -> None:
+        self.listings: Spy[Iterable[dict[str, object]]] = Spy(return_value=iter(()))
+        self.login_reader: Spy[frozenset[str]] = Spy(return_value=frozenset())
+        self.login: VoidSpy = VoidSpy()
+        self.enable_edits: VoidSpy = VoidSpy()
 
 
 def test_reports_real_legacy_gem_shape_and_maintenance_markers() -> None:
@@ -58,29 +76,40 @@ def test_reports_real_legacy_gem_shape_and_maintenance_markers() -> None:
 def test_audit_captures_wanted_reports_and_round_trips_offline(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    api = Mock(site=POE2)
+    api = _FakeAuditAPI()
     api.listings.side_effect = [
         [{"title": "Equipped", "value": "370"}],
         [],
         WikiRefusal("disabled", "Unavailable"),
     ]
-    monkeypatch.setattr(audit, "WikiAPI", lambda _game: api)
-    monkeypatch.setattr(audit, "import_wiki", lambda *_args: iter([GEM, ALIAS]))
+
+    def api_factory(_game: int = TWO) -> _FakeAuditAPI:
+        return api
+
+    def imported_gems(*_args: object) -> Iterable[Snapshot]:
+        return iter([GEM, ALIAS])
+
+    monkeypatch.setattr(audit, "WikiAPI", api_factory)
+    monkeypatch.setattr(audit, "import_wiki", imported_gems)
     output = tmp_path / "live"
     assert main_cli(["wiki", "audit", "--live", "--output-dir", str(output)]) == 0
-    stats = json.loads((output / "report.json").read_text())
+    stats = _json_dict(output / "report.json")
     assert stats["topics"] == {"gems": 1, "redirects": 1}
-    assert stats["issues"]["Wantedpages"] == 1
-    assert len(stats["unavailable"]) == 1
+    assert cast("dict[str, object]", stats["issues"])["Wantedpages"] == 1
+    assert len(cast("list[object]", stats["unavailable"])) == 1
     snapshot = output / "pages.jsonl.gz"
     assert list(read_snapshot(snapshot)) == [GEM, ALIAS]
-    monkeypatch.setattr(audit, "WikiAPI", lambda: pytest.fail("No network for a replay"))
+
+    def no_api() -> NoReturn:
+        pytest.fail("No network for a replay")
+
+    monkeypatch.setattr(audit, "WikiAPI", no_api)
     other = tmp_path / "offline"
     assert (
         main_cli(["wiki", "audit", "--wiki-snapshot", str(snapshot), "--output-dir", str(other)])
         == 0
     )
-    report = json.loads((other / "report.json").read_text())
+    report = _json_dict(other / "report.json")
     assert report["topics"] == stats["topics"]
     assert report["missing_fields"] == stats["missing_fields"]
 
@@ -92,7 +121,10 @@ def test_interrupted_audit_cannot_leave_a_replayable_prefix(
     monkeypatch: pytest.MonkeyPatch,
     suffix: str,
 ) -> None:
-    monkeypatch.setattr(audit, "WikiAPI", lambda: pytest.fail("No network for a replay"))
+    def no_api() -> NoReturn:
+        pytest.fail("No network for a replay")
+
+    monkeypatch.setattr(audit, "WikiAPI", no_api)
     source = tmp_path / f"capture{suffix}"
     output = tmp_path / "audit"
     records = [replace(GEM, text="Éditorial\n{{Todo|verify}}"), ALIAS]
@@ -137,23 +169,24 @@ def test_revision_cache_resumes_without_reusing_deleted_rows(
 ) -> None:
     now = "t1"
     pages = [GEM, ALIAS]
-    reads = []
+    reads: list[object] = []
 
     def query(method: str, **params: object) -> dict[str, object]:
         assert method == "GET"
-        rows = []
-        if "pageids" in params:
-            reads.append(params["pageids"])
+        rows: list[dict[str, object]] = []
+        pageids = params.get("pageids")
+        if isinstance(pageids, str):
+            reads.append(pageids)
         for page in pages:
-            row = {
+            row: dict[str, object] = {
                 "pageid": page.page_id,
                 "ns": page.namespace,
                 "title": page.title,
                 "redirect": page.redirect,
                 "lastrevid": page.revision,
             }
-            if "pageids" in params:
-                if str(page.page_id) not in params["pageids"].split("|"):
+            if isinstance(pageids, str):
+                if str(page.page_id) not in pageids.split("|"):
                     continue
                 row["revisions"] = [
                     {
@@ -223,18 +256,22 @@ def test_item_discovery_rechecks_revisions_and_only_downloads_changes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     api = WikiAPI()
-    rows = {i: {"title": f"Item {i}", "ns": 0, "pageid": i, "lastrevid": i} for i in range(1, 502)}
-    calls = []
+    rows: dict[int, dict[str, object]] = {
+        i: {"title": f"Item {i}", "ns": 0, "pageid": i, "lastrevid": i} for i in range(1, 502)
+    }
+    calls: list[dict[str, object]] = []
     now = "first"
 
     def query(method: str, **params: object) -> dict[str, object]:
         calls.append(params)
         assert method == "GET"
         assert params["curtimestamp"] == 1
-        result = {"curtimestamp": now}
+        result: dict[str, object] = {"curtimestamp": now}
         if "pageids" in params:
-            pages = []
-            for key in params["pageids"].split("|"):
+            pageids = params["pageids"]
+            assert isinstance(pageids, str)
+            pages: list[dict[str, object]] = []
+            for key in pageids.split("|"):
                 row = rows[int(key)]
                 revision = row["lastrevid"]
                 slot = {"contentmodel": "wikitext", "content": f"version {revision}"}
@@ -299,16 +336,17 @@ def test_dump_seed_validates_live_revisions_and_never_feeds_publish(
             expect_result(seed_dump(dump, cache))
 
     api = WikiAPI()
-    downloads = []
+    downloads: list[object] = []
 
     def request(_method: str, **params: object) -> dict[str, object]:
-        rows: list[dict] = [
+        rows: list[dict[str, object]] = [
             {"title": name, "ns": 0, "pageid": key, "lastrevid": 4}
             for key, name in enumerate(("One", "Two"), 1)
         ]
-        if "pageids" in params:
-            downloads.append(params["pageids"])
-            rows = [r for r in rows if str(r["pageid"]) in params["pageids"].split("|")]
+        pageids = params.get("pageids")
+        if isinstance(pageids, str):
+            downloads.append(pageids)
+            rows = [r for r in rows if str(r["pageid"]) in pageids.split("|")]
             for row in rows:
                 row["revisions"] = [
                     {"revid": 4, "slots": {"main": {"content": "Live", "contentmodel": "wikitext"}}}
@@ -328,10 +366,17 @@ def test_dump_seed_validates_live_revisions_and_never_feeds_publish(
 def test_authenticated_audit_reuses_read_limits_without_an_edit_token(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    api = Mock(title_limit=500, list_limit=5000, site=POE2)
-    api.listings.return_value = []
-    monkeypatch.setattr(audit, "WikiAPI", lambda _game: api)
-    monkeypatch.setattr(audit, "import_wiki", lambda *_args: iter([GEM]))
+    api = _FakeAuditAPI()
+    api.listings.return_value = iter(())
+
+    def api_factory(_game: int = TWO) -> _FakeAuditAPI:
+        return api
+
+    def imported_gem(*_args: object) -> Iterable[Snapshot]:
+        return iter([GEM])
+
+    monkeypatch.setattr(audit, "WikiAPI", api_factory)
+    monkeypatch.setattr(audit, "import_wiki", imported_gem)
     monkeypatch.setenv("PYPOE_READ_USER", "Test@Read")
     monkeypatch.setenv("PYPOE_READ_PASSWORD", "test-only")
     args = ["wiki", "audit", "--live", "--login-reader", "--output-dir", str(tmp_path)]
@@ -339,6 +384,7 @@ def test_authenticated_audit_reuses_read_limits_without_an_edit_token(
     api.login_reader.assert_called_once_with("Test@Read", "test-only")
     assert not api.enable_edits.called
     assert not api.login.called
+    assert api.listings.call_args is not None
     assert api.listings.call_args.kwargs["qplimit"] == LIST_LIMIT
     assert json.loads((tmp_path / "report.json").read_text())["read_batch_limit"] == PAGE_LIMIT
 
@@ -365,14 +411,14 @@ def test_incomplete_or_contradictory_item_index_stops_the_import(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, problem: str
 ) -> None:
     api = WikiAPI()
-    row = {"pageid": 1, "ns": 0, "title": "One", "lastrevid": 7}
-    slot = {"contentmodel": "wikitext", "content": "{{Item}}"}
-    page = row | {"revisions": [{"revid": 7, "slots": {"main": slot}}]}
+    row: dict[str, object] = {"pageid": 1, "ns": 0, "title": "One", "lastrevid": 7}
+    slot: dict[str, object] = {"contentmodel": "wikitext", "content": "{{Item}}"}
+    page: dict[str, object] = row | {"revisions": [{"revid": 7, "slots": {"main": slot}}]}
 
     def response(*rows: dict[str, object]) -> dict[str, object]:
         return {"query": {"pages": list(rows)}, "curtimestamp": "now"}
 
-    invalid = {
+    invalid: dict[str, list[dict[str, object]]] = {
         "warnings": [response(row) | {"warnings": {"truncated": True}}],
         "no pages": [{"query": {}, "curtimestamp": "now"}],
         "empty index": [response()],
@@ -396,7 +442,7 @@ def test_incomplete_or_contradictory_item_index_stops_the_import(
             ),
         ],
     }
-    request = Mock(side_effect=invalid[problem] + [response(page)])
+    request = Spy[dict[str, object]](side_effect=invalid[problem] + [response(page)])
     monkeypatch.setattr(api, "_request", request)
     cache = tmp_path / "pages.db"
     with pytest.raises(ValueError, match=r"[Ww]iki|changed"):
@@ -404,6 +450,7 @@ def test_incomplete_or_contradictory_item_index_stops_the_import(
     request.side_effect = [response(row), response(page)]
     [restored] = import_wiki(api, cache, [0], items_only=True)
     assert restored.text == "{{Item}}"
+    assert request.call_args is not None
     assert request.call_args.kwargs["pageids"] == "1"
 
 
@@ -411,8 +458,8 @@ def test_empty_allpages_namespace_is_not_an_incomplete_item_index(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     api = WikiAPI()
-    empty = {"batchcomplete": True, "curtimestamp": "now"}
-    monkeypatch.setattr(api, "_request", Mock(return_value=empty))
+    empty: dict[str, object] = {"batchcomplete": True, "curtimestamp": "now"}
+    monkeypatch.setattr(api, "_request", Spy[dict[str, object]](return_value=empty))
     assert not list(import_wiki(api, tmp_path / "db", [0]))
     with pytest.raises(ValueError, match="Incomplete wiki"):
         expect_result(list(import_wiki(api, tmp_path / "db", [0], items_only=True)))
@@ -429,7 +476,9 @@ def test_cached_body_must_still_match_the_indexed_identity(
     slot = {"contentmodel": "wikitext", "content": GEM.text}
     page = info | {"revisions": [{"revid": GEM.revision, "slots": {"main": slot}}]}
     rows = (info, page, info)
-    request = Mock(side_effect=[{"query": {"pages": [r]}, "curtimestamp": "now"} for r in rows])
+    request = Spy[dict[str, object]](
+        side_effect=[{"query": {"pages": [r]}, "curtimestamp": "now"} for r in rows]
+    )
     monkeypatch.setattr(api, "_request", request)
     cache = tmp_path / "pages.db"
     assert list(import_wiki(api, cache, [0], items_only=True)) == [GEM]

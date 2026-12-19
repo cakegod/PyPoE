@@ -291,7 +291,7 @@ def _tattoo_impl(parser: ItemBuilder, fields: Fields, item: Row, linked: Row | N
     data = next(
         iter(
             parser_module.index_rows(
-                parser._index_for("PassiveSkillTattoos.dat64", "BaseItemTypesKey"),
+                parser.index_for("PassiveSkillTattoos.dat64", "BaseItemTypesKey"),
                 item,
             )
         ),
@@ -380,7 +380,7 @@ def _type_graft_impl(
 ) -> bool:
     del linked
     grafts = parser_module.index_rows(
-        parser._index_for("BrequelGraftTypes.dat64", "BaseItemType"),
+        parser.index_for("BrequelGraftTypes.dat64", "BaseItemType"),
         parser_module.row_id(item),
     )
     graft = parser_module.as_row(grafts[0]) if grafts else None
@@ -851,7 +851,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
                 "Staff",
             ),
         ),
-        **dict.fromkeys(GEM_CLASSES, (ItemBuilder._type_gem,)),
+        **dict.fromkeys(GEM_CLASSES, (cast("Component", ItemBuilder._type_gem),)),
         **dict.fromkeys(
             (
                 "Currency",

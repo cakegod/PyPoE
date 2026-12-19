@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING, final
 from PIL import Image
 from rich.text import Text
 from textual.widgets import Static
-from typing_extensions import override
 
+from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.chrome import semantic_color
 from PyPoE.tui.icons import icon_slot
@@ -20,8 +20,6 @@ from PyPoE.wiki.artwork import read_image
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
-
-    from PyPoE.tui.shell import Shell
 
 
 def _picture(
@@ -55,12 +53,6 @@ def _picture(
 
 @final
 class Picture(Static):
-    if TYPE_CHECKING:
-
-        @property
-        @override
-        def app(self) -> Shell: ...
-
     # Native graphics can clear cells in the last partial Sixel band below
     # the bitmap. Reserve a full row inside each column, also when paired.
     DEFAULT_CSS = """
@@ -77,7 +69,7 @@ class Picture(Static):
 
     async def render_png(self) -> None:
         try:
-            widget = self.app.image_widget
+            widget = app_of(self).image_widget
             width, height, image = await asyncio.to_thread(
                 _picture, self.folder, self.row, native=bool(widget), height_limit=24
             )
@@ -101,19 +93,19 @@ class Picture(Static):
                 picture = widget(image)
                 # The worker may finish before the first layout pass. Reading
                 # self.size then would fix the preview at one column forever.
-                cell_height = self.app.sixel_height or self.app.cell_height
+                cell_height = app_of(self).sixel_height or app_of(self).cell_height
                 columns = max(
                     1,
                     min(
                         42,
-                        round(width / self.app.cell_pixels),
-                        round(12 * cell_height * width / height / self.app.cell_pixels),
+                        round(width / app_of(self).cell_pixels),
+                        round(12 * cell_height * width / height / app_of(self).cell_pixels),
                     ),
                 )
                 picture.styles.width = columns
                 picture.styles.max_width = "100%"
                 picture.styles.height = max(
-                    1, round(columns * self.app.cell_pixels * height / width / cell_height)
+                    1, round(columns * app_of(self).cell_pixels * height / width / cell_height)
                 )
                 await self.mount(Static(label, markup=False), picture)
             else:

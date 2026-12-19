@@ -33,6 +33,7 @@ from PyPoE.wiki.parser_base import WikiParser
 from PyPoE.wiki.selection import Row, TableSelection, filter_ids
 
 Fields: TypeAlias = dict[str, object]
+ROWID_PROGRESS_LIMIT = 100
 ComponentResult: TypeAlias = bool | list[Fields]
 
 
@@ -176,7 +177,15 @@ def _component(
             matched = matches
         if columns:
             accept = parser.accept_item_value if parser.page_issues is not None else None
-            target: DatRecord | IndexResult | Mapping[str, object] = matched
+            target: DatRecord | IndexResult | Mapping[str, object]
+            if isinstance(matched, (DatRecord, IndexResult, Mapping)):
+                target = matched
+            else:
+                rows = _row_records(matched)
+                first_row = _row_record(rows[0]) if rows else None
+                if first_row is None:
+                    return extra is None or extra(parser, fields, item, matched) is not False
+                target = first_row
             fields.update(project(target, columns, accept=accept))
         return extra is None or extra(parser, fields, item, matched) is not False
 
@@ -304,7 +313,7 @@ class ItemBuilder(TableSelection, WikiParser):
         return ids
 
     def _print_item_rowid(self, export_row_count: int, base_item_type: Row) -> None:
-        print_granularity = 1 if export_row_count <= 100 else 500
+        print_granularity = 1 if export_row_count <= ROWID_PROGRESS_LIMIT else 500
         if self.num_processed % print_granularity == 0:
             console(
                 f"Processing item with rowid {base_item_type.rowid}: {_row_text(base_item_type, 'Name')}"
@@ -353,6 +362,47 @@ class ItemBuilder(TableSelection, WikiParser):
     def _item_rule(self, item: Row, language: str) -> ItemRule:
         del language
         return self._rules.get(game_id(item), DEFAULT)
+
+    def item_rule(self, item: Row, language: str) -> ItemRule:
+        return self._item_rule(item, language)
+
+    def definition(self, name: str, *, inherited: bool) -> ITFile | None:
+        return self._definition(name, inherited=inherited)
+
+    def process_base_item_type(self, item: Row, fields: Fields) -> ITFile | None:
+        return self._process_base_item_type(item, fields)
+
+    def item_variants(
+        self,
+        fields: Fields,
+        item: Row,
+        components: Sequence[Component],
+        *,
+        strict: bool = True,
+    ) -> list[Fields]:
+        return self._item_variants(fields, item, components, strict=strict)
+
+    def visible(self, items: Sequence[Row], options: BuilderOptions) -> Sequence[Row]:
+        return self._visible(items, options)
+
+    def begin_item(self) -> None:
+        self._begin_item()
+
+    def cleared(self, fields: Mapping[str, object]) -> frozenset[str]:
+        return self._cleared(fields)
+
+    def type_gem(self, fields: Fields, item: Row, linked: Row | None = None) -> bool | list[Fields]:
+        return self._type_gem(fields, item, linked)
+
+    def inventory_icon_name(
+        self,
+        infobox: Fields,
+        item: Row,
+        class_id: str,
+        page: str,
+        parsed_args: BuilderOptions,
+    ) -> str:
+        return self._inventory_icon_name(infobox, item, class_id, page, parsed_args)
 
     def _process_name_conflicts(
         self, infobox: Fields, base_item_type: Row, language: str
@@ -491,7 +541,6 @@ class ItemBuilder(TableSelection, WikiParser):
                 return None
             definition = ITFile(parent_or_file_system=self.file_system)
             definition.read(raw)
-            return definition
         except MissingBundleError:
             raise
         except (OSError, KeyError, ParserError, UnicodeError) as exc:
@@ -499,6 +548,8 @@ class ItemBuilder(TableSelection, WikiParser):
                 raise
             self.page_issues.append(f"Incomplete item definition {name}.it: {exc}")
             return None
+        else:
+            return definition
 
     _IGNORE_DROP_LEVEL_CLASSES: ClassVar[tuple[str, ...]] = ()
     _keywords: Callable[[str], str] = staticmethod(str)
@@ -572,7 +623,7 @@ class ItemBuilder(TableSelection, WikiParser):
             raise ValueError(msg)
 
         variants: list[Fields] = []
-        style = POE2_GEM_STYLES.DEFAULT if self.game == 2 else POE1_GEM_STYLES.DEFAULT
+        style = POE2_GEM_STYLES.DEFAULT if self.game == POE2.game else POE1_GEM_STYLES.DEFAULT
         for gem, effect in item_fields.gem_effects(gems, style, strict=self._strict_items):
             variant = fields.copy()
             if gem["IsVaalVariant"]:

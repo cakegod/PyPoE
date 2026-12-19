@@ -609,6 +609,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
 
         return True
 
+    @staticmethod
     def _type_inherent_skill(
         parser: ItemBuilder,
         fields: dict[str, object],
@@ -619,7 +620,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         if not isinstance(parser, ItemsParser):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
-        by_item = parser._index_for("ItemInherentSkills.dat64", "BaseItemType")
+        by_item = parser.index_for("ItemInherentSkills.dat64", "BaseItemType")
         skills: dict[str, RowLike | None] = {}
         for item_row in _row_values(by_item.get(_rowid(item))):
             for skill in _records(item_row, "SkillsGranted"):
@@ -655,7 +656,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 fields[prefix + "min_level"] = 0
                 fields[prefix + "max_level"] = 0
             elif class_id in INHERENT_SKILL_LEVEL_CLASSES:
-                levels = parser._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")
+                levels = parser.index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")
                 maximum = max(
                     (_integer(row, "Level") for row in _row_values(_index_get(levels, effect))),
                     default=0,
@@ -1175,6 +1176,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         extra=_type_soulcore_extra,
     )
 
+    @staticmethod
     def _type_uncutgem(
         parser: ItemBuilder,
         fields: dict[str, object],

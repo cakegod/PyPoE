@@ -5,6 +5,8 @@ from typing import Protocol, runtime_checkable
 from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.game.formats.identity import GameId
 
+_TWO_UNDERSCORES = 2
+
 
 @runtime_checkable
 class GameIdSource(Protocol):
@@ -56,7 +58,9 @@ def _title_identity(identity: str) -> str:
             while j < len(identity) and identity[j] == "_":
                 j += 1
             count = j - i
-            parts.append("~" if count == 1 else "~~" if count == 2 else f"~-{count}~")
+            parts.append(
+                "~" if count == 1 else "~~" if count == _TWO_UNDERSCORES else f"~-{count}~"
+            )
             i = j
             continue
         parts.append("-~" if char == "~" else "--" if char == "-" else char)

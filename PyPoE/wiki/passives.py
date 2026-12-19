@@ -6,15 +6,12 @@ import re
 import warnings
 from collections.abc import Iterable, Mapping, Sequence
 from functools import cached_property
-from typing import ClassVar, cast
+from typing import TYPE_CHECKING, ClassVar, cast
 
 from typing_extensions import override
 
-from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.dat import DatRecord, IndexResult
-from PyPoE.game.formats.identity import GameId
-from PyPoE.game.formats.passive_graph import GraphGroupNode
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, project
 from PyPoE.wiki.game_id import game_id
@@ -23,6 +20,11 @@ from PyPoE.wiki.model import GameAdapter, Record
 from PyPoE.wiki.numeric import random_stats
 from PyPoE.wiki.parser_base import WikiParser
 from PyPoE.wiki.selection import PassiveNodeId, Row, TableSelection, filter_ids, index_passive_graph
+
+if TYPE_CHECKING:
+    from PyPoE.export.options import BuilderOptions
+    from PyPoE.game.formats.identity import GameId
+    from PyPoE.game.formats.passive_graph import GraphGroupNode
 
 
 def _row_value(row: object, key: str) -> object:
@@ -115,7 +117,6 @@ def add_stat_slots(
 class PassiveBuilder(TableSelection, WikiParser):
     table_name: ClassVar[str] = "PassiveSkills.datc64"
     page_issues: list[str] | None = None
-    parsed_args: BuilderOptions
     _COPY_KEYS: ClassVar[ColumnMap]
     _exclude_prefixes: tuple[str, ...] = ()
     _review: bool = False
@@ -125,7 +126,7 @@ class PassiveBuilder(TableSelection, WikiParser):
 
     @override
     def export(self, parsed_args: BuilderOptions, passives: Sequence[Row], /) -> ExporterResult:
-        self.parsed_args = parsed_args
+        self._store_parsed_args(parsed_args)
         pages = ExporterResult()
         rows: list[Row] = []
         for row in filter_ids(passives, parsed_args.re_id):

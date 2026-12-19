@@ -2,15 +2,17 @@
 
 import re
 import string
+import sys
 import urllib.request
 from argparse import ArgumentParser, Namespace
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from difflib import SequenceMatcher
 from itertools import groupby
+from operator import itemgetter
 from pathlib import Path
 from textwrap import indent
-from typing import Annotated, Literal, TypeAlias
+from typing import Annotated, Literal, Protocol, Self, TypeAlias, cast
 from urllib.parse import urlsplit
 
 import msgspec
@@ -20,8 +22,8 @@ from PyPoE.game import schemas
 from PyPoE.game.constants import VERSION
 from PyPoE.game.schemas.fields import Alias, Field, Game, Specification, TableSpec, VirtualField
 from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
-from PyPoE.support import strict_json
 from PyPoE.support.atomic import atomic_output
+from PyPoE.support.strict_json import loads as _loads
 
 SCHEMA_URL = "https://github.com/poe-tool-dev/dat-schema/releases/download/latest/schema.min.json"
 
@@ -89,12 +91,31 @@ def add_arguments(parser: ArgumentParser) -> None:
     )
 
 
+def _game_option(args: Namespace) -> Game:
+    values: dict[str, object] = vars(args)
+    raw = values.get("game")
+    if type(raw) is not int or raw not in {1, 2}:
+        msg = f"Unknown schema game: {raw!r}"
+        raise ValueError(msg)
+    return 1 if raw == 1 else 2
+
+
 def generate(args: Namespace) -> None:
-    target = Path(args.output).expanduser()
+    values: dict[str, object] = vars(args)
+    raw_output = values.get("output")
+    if not isinstance(raw_output, (str, Path)):
+        msg = "Expected an output file path"
+        raise TypeError(msg)
+    raw_source = values.get("source")
+    if raw_source is not None and not isinstance(raw_source, str):
+        msg = "Expected a schema source path or URL"
+        raise TypeError(msg)
+    target = Path(raw_output).expanduser()
     if target != Path("-") and target.is_dir():
         msg = f"Expected an output file, found a directory: {target}"
         raise ValueError(msg)
-    origin = args.source or SCHEMA_URL
+    origin = raw_source or SCHEMA_URL
+    game = _game_option(args)
     if (
         "://" not in origin
         and target != Path("-")
@@ -106,11 +127,12 @@ def generate(args: Namespace) -> None:
         msg = f"{target} already exists. Choose a new file before downloading."
         raise ValueError(msg)
     data = _read_schema(origin)
-    text = _module(
-        f"specification = Specification({args.game}, {_literal(_tables(data, args.game))})"
-    )
+    text = _module(f"specification = Specification({game}, {_literal(_tables(data, game))})")
     if target == Path("-"):
-        print(text, end="")
+        written = sys.stdout.write(text)
+        if written is not None and written != len(text):
+            msg = "Short write to standard output"
+            raise OSError(msg)
         return
     target.parent.mkdir(parents=True, exist_ok=True)
     with atomic_output(target, overwrite=False) as temporary:
@@ -132,6 +154,14 @@ class _Schema(msgspec.Struct, frozen=True):
     tables: tuple[_Table, ...]
 
 
+class _Response(Protocol):
+    def __enter__(self) -> Self: ...
+
+    def __exit__(self, *args: object) -> None: ...
+
+    def read(self) -> bytes: ...
+
+
 def _read_schema(source: str) -> tuple[_Table, ...]:
     if "://" not in source:
         text = Path(source).expanduser().read_text(encoding="utf-8")
@@ -139,12 +169,13 @@ def _read_schema(source: str) -> tuple[_Table, ...]:
         if urlsplit(source).scheme not in {"http", "https"}:
             msg = "Schema URL must use HTTP or HTTPS; pass local paths directly"
             raise ValueError(msg)
-        with urllib.request.urlopen(source, timeout=60) as response:  # ruff: ignore[suspicious-url-open-usage] - Scheme validated above.
+        response = cast("_Response", urllib.request.urlopen(source, timeout=60))  # ruff: ignore[suspicious-url-open-usage] - Scheme validated above.
+        with response:
             text = response.read().decode()
-    return msgspec.convert(strict_json.loads(text), type=_Schema).tables
+    return msgspec.convert(_loads(text), type=_Schema).tables
 
 
-def _expand(name: str, interval: bool) -> tuple[str, ...]:
+def _expand(name: str, *, interval: bool) -> tuple[str, ...]:
     if interval:
         base = name.removesuffix("Value")
         return f"{base}Min", f"{base}Max"
@@ -202,10 +233,25 @@ class _Column(msgspec.Struct, frozen=True):
 
 _Physical: TypeAlias = tuple[str, str, dict[str, object]]
 _Layout: TypeAlias = tuple[list[_Physical], tuple[str, ...]]
+_POE2_GAME = 2
+_MIN_NUMBERED_NAMES = 4
+
+
+def _column_owners(table: str, columns: list[_Column]) -> dict[str, int]:
+    owners: dict[str, int] = {}
+    for index, col in enumerate(columns, 1):
+        if not col.name:
+            continue
+        for field in _expand(col.name, interval=col.interval):
+            if field in owners:
+                msg = f"{table}: columns {owners[field]} and {index} both define {field!r}."
+                raise ValueError(msg)
+            owners[field] = index
+    return owners
 
 
 def _physical(table: str, raw: tuple[object, ...]) -> list[Field]:
-    columns = []
+    columns: list[_Column] = []
     for i, item in enumerate(raw, 1):
         try:
             columns.append(msgspec.convert(item, type=_Column))
@@ -213,23 +259,15 @@ def _physical(table: str, raw: tuple[object, ...]) -> list[Field]:
             msg = f"{table} column {i}: {exc}"
             raise ValueError(msg) from exc
     # Reserve interval endpoints too, even when authored names occur later.
-    owners: dict[str, int] = {}
-    for index, col in enumerate(columns, 1):
-        if col.name:
-            for field in _expand(col.name, col.interval):
-                if field in owners:
-                    msg = f"{table}: columns {owners[field]} and {index} both define {field!r}."
-                    raise ValueError(msg)
-                owners[field] = index
-
+    owners = _column_owners(table, columns)
     counts: Counter[str] = Counter()
-    physical = []
+    physical: list[Field] = []
     for col in columns:
         if col.name:
-            names = _expand(col.name, col.interval)
+            names = _expand(col.name, interval=col.interval)
         else:
             while True:
-                names = _expand(f"{col.prefix}{counts[col.prefix]}", col.interval)
+                names = _expand(f"{col.prefix}{counts[col.prefix]}", interval=col.interval)
                 counts[col.prefix] += 1
                 if owners.keys().isdisjoint(names):
                     break
@@ -238,7 +276,7 @@ def _physical(table: str, raw: tuple[object, ...]) -> list[Field]:
 
 
 def _tables(data: tuple[_Table, ...], game: Game) -> dict[str, _Layout]:
-    version = VERSION.POE2 if game == 2 else VERSION.GENERATED
+    version = VERSION.POE2 if game == _POE2_GAME else VERSION.GENERATED
     schema = schemas.load(version=version)
     candidate = Specification(game)
     for table in data:
@@ -256,7 +294,20 @@ def _tables(data: tuple[_Table, ...], game: Game) -> dict[str, _Layout]:
     return dict(sorted(_installed(candidate).items()))
 
 
-def _group(kind: str, names: list[str], options: dict[str, object]) -> str:
+def _numbered_group(kind: str, names: list[str]) -> str | None:
+    if (
+        len(names) < _MIN_NUMBERED_NAMES
+        or (match := re.fullmatch(r"(.*?)([0-9]+)", names[0])) is None
+    ):
+        return None
+    prefix, start = match[1], int(match[2])
+    if names != [f"{prefix}{i}" for i in range(start, start + len(names))]:
+        return None
+    offset = f", start={start}" if start else ""
+    return f"numbered({kind!r}, {prefix!r}, {len(names)}{offset})"
+
+
+def _special_group(kind: str, names: list[str], options: dict[str, object]) -> str | None:
     if kind == "ref|string":
         if names == ["Id"] and options == {"unique": True}:
             return "UNIQUE_ID"
@@ -276,16 +327,21 @@ def _group(kind: str, names: list[str], options: dict[str, object]) -> str:
         and options["file_path"]
     ):
         return f"file({options['file_ext']!r}, {', '.join(map(repr, names))})"
-    if not options and len(names) >= 4 and (match := re.fullmatch(r"(.*?)([0-9]+)", names[0])):
-        prefix, start = match[1], int(match[2])
-        if names == [f"{prefix}{i}" for i in range(start, start + len(names))]:
-            offset = f", start={start}" if start else ""
-            return f"numbered({kind!r}, {prefix!r}, {len(names)}{offset})"
+    return None if options else _numbered_group(kind, names)
+
+
+def _group(kind: str, names: list[str], options: dict[str, object]) -> str:
+    special = _special_group(kind, names, options)
+    if special is not None:
+        return special
     return repr((kind, *names, options) if options else (kind, *names))
 
 
+_GROUP_KEY = cast("Callable[[_Physical], tuple[str, dict[str, object]]]", itemgetter(1, 2))
+
+
 def _groups(columns: list[_Physical]) -> Iterator[str]:
-    for (kind, options), group in groupby(columns, key=lambda column: column[1:]):
+    for (kind, options), group in groupby(columns, key=_GROUP_KEY):
         yield _group(kind, [column[0] for column in group], options)
 
 
@@ -312,10 +368,10 @@ def _installed(schema: Specification) -> dict[str, _Layout]:
     Returns:
         The computed value.
     """
-    defaults = {}
-    layouts = {}
+    defaults: dict[str, dict[str, object]] = {}
+    layouts: dict[str, _Layout] = {}
     for key, spec in schema.items():
-        columns = []
+        columns: list[_Physical] = []
         for name, field in spec.fields.items():
             if field.type not in defaults:
                 defaults[field.type] = Field(field.type).as_dict()
@@ -371,9 +427,10 @@ def _changes(current: dict[str, _Layout], earlier: dict[str, _Layout]) -> Iterat
         before = list(_groups(columns))
         after = list(_groups(old[0]))
         changes = SequenceMatcher(None, before, after, autojunk=False)
-        for op, start, end, a, b in reversed(changes.get_opcodes()):
+        for op, raw_start, raw_end, raw_a, raw_b in reversed(changes.get_opcodes()):
             if op == "equal":
                 continue
+            start, end, a, b = raw_start, raw_end, raw_a, raw_b
             # Include an unchanged neighbour so insertions also check their location.
             if op == "insert" and before:
                 if start:
@@ -469,8 +526,7 @@ def bundled_modules(source: str | None = None) -> dict[str, str]:
     return {
         "shared.py": _module(f"def shared_tables():\n    return {_literal(common)}"),
         "poe1.py": _module(
-            "from PyPoE.game.schemas.shared import shared_tables\n\n"
-            f"_tables = shared_tables() | {_literal(first_only)}\nspecification = Specification(1, sorted(_tables.items()))"
+            f"from PyPoE.game.schemas.shared import shared_tables\n\n_tables = shared_tables() | {_literal(first_only)}\nspecification = Specification(1, sorted(_tables.items()))"
         ),
         "poe2.py": _poe2(second, common, legacy, initial, prior),
     }

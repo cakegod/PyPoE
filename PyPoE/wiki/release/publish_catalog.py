@@ -71,7 +71,7 @@ def _empty_data_prefix(writer: ReleaseWriter) -> str | None:
     Returns:
         The computed value."""
     report_progress("Checking for existing game table modules")
-    result = writer.api._request(
+    result = writer.api.request(
         "GET",
         action="query",
         list="allpages",
@@ -94,7 +94,7 @@ def _empty_data_prefix(writer: ReleaseWriter) -> str | None:
     return None
 
 
-def _shard_groups(catalog: Catalog | CatalogRelease) -> Iterator[list[str]]:
+def shard_groups(catalog: Catalog | CatalogRelease) -> Iterator[list[str]]:
     """Keep the old 20 full-size module budget, packing more small shards.
 
     Yields:
@@ -130,7 +130,7 @@ def _stage(
     activate = selected is None or CATALOG in selected
     report_progress(phase, 0, total, "modules")
     completed = 0
-    for group in _shard_groups(catalog):
+    for group in shard_groups(catalog):
         if selected is not None and not activate:
             group = [title for title in group if title in selected]
             if not group:
@@ -199,7 +199,7 @@ def plan_catalog(
             if not ready:
                 msg = "A site maintainer must install the Game data reader first."
                 raise ValueError(msg)
-            response = writer.api._request(
+            response = writer.api.request(
                 "GET", action="expandtemplates", text="{{#invoke:PyPoE|version}}", prop="wikitext"
             )
             expanded = response.get("expandtemplates")

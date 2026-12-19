@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import io
 import json
 import os
@@ -11,16 +12,16 @@ from collections import OrderedDict
 from collections.abc import Mapping
 from contextlib import redirect_stderr, redirect_stdout, suppress
 from pathlib import Path
-from typing import TYPE_CHECKING, NamedTuple, TypeGuard, final
+from typing import TYPE_CHECKING, NamedTuple, TypeGuard, cast, final
 
 import msgspec
 
 from PyPoE import DIR, __version__
-from PyPoE.cli.gem_cache import _stamp, fingerprint
+from PyPoE.cli.gem_cache import fingerprint
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.tui import preview_cache
 from PyPoE.tui.calls import gather_tasks, wait_process
-from PyPoE.tui.runner import _RUNTIME_PATHS, LIMIT, Result
+from PyPoE.tui.runner import LIMIT, RUNTIME_PATHS, Result
 
 _PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 
@@ -100,11 +101,30 @@ def _is_list(value: object) -> TypeGuard[list[object]]:
     return isinstance(value, list)
 
 
+def _package_stamp(folder: Path) -> bytes:
+    """Hash one exporter package directory and reject linked inputs."""
+    with os.scandir(folder) as files:
+        entries = sorted(files, key=lambda entry: entry.name)
+    digest = hashlib.sha256()
+    for entry in entries:
+        if entry.name == "__pycache__":
+            continue
+        if entry.is_symlink():
+            msg = "Cannot fingerprint linked inputs"
+            raise OSError(msg)
+        if entry.is_dir(follow_symlinks=False):
+            digest.update(_package_stamp(Path(entry.path)))
+        elif entry.is_file():
+            st = entry.stat()
+            digest.update(repr((entry.path, st.st_size, st.st_mtime_ns, st.st_ctime_ns)).encode())
+    return digest.digest()
+
+
 def _field(row: object, key: str) -> object:
     if isinstance(row, DatRecord):
         return row.get(key)
     if isinstance(row, Mapping):
-        return row.get(key)
+        return cast("Mapping[str, object]", row).get(key)
     return None
 
 
@@ -206,7 +226,7 @@ def _serve() -> None:
             if game_id(effect) == (rows[0].fields or {}).get("skill_id") and isinstance(
                 active, (DatRecord, Mapping)
             ):
-                icon_value = _field(active, "Icon_DDSFile")
+                icon_value = _field(cast("Mapping[str, object]", active), "Icon_DDSFile")
                 icon = icon_value if isinstance(icon_value, str) else ""
                 break
         return text, icon
@@ -305,7 +325,7 @@ class GemReader:
                 source.language,
                 source.build or "",
                 str(source.game),
-                env={key: os.environ[key] for key in _RUNTIME_PATHS if key in os.environ},
+                env={key: os.environ[key] for key in RUNTIME_PATHS if key in os.environ},
                 cwd=_PACKAGE_ROOT,
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
@@ -349,7 +369,7 @@ class GemReader:
             if request.kind == "unique" or (request.kind == "table" and not request.selector):
                 if self.bundled is None:
                     try:
-                        stamp = await asyncio.to_thread(_stamp, Path(DIR))
+                        stamp = await asyncio.to_thread(_package_stamp, Path(DIR))
                     except OSError:
                         return None
                     if generation != self.generation:

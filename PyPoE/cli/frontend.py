@@ -6,6 +6,8 @@ import warnings
 from collections.abc import Sequence
 from contextlib import nullcontext, redirect_stdout, suppress
 from functools import partial
+from pathlib import Path
+from typing import Protocol, cast
 
 from colorama import colorama_text
 
@@ -14,6 +16,8 @@ from PyPoE.cli.commands import command_tree
 from PyPoE.cli.commands.terminal import launch
 from PyPoE.cli.console import run
 from PyPoE.export.catalog import RESOURCES as CATALOG
+from PyPoE.game.formats.identity import Language
+from PyPoE.game.source.builds import PatchVersion
 
 
 def _start(args: argparse.Namespace) -> int:
@@ -25,7 +29,56 @@ def _start(args: argparse.Namespace) -> int:
 _parser = partial(command_tree, launch=launch, guide=_start)
 
 
-def _validate_gem(task: CommandParser, args: argparse.Namespace) -> None:
+class _FrontendArgs(Protocol):
+    task: str
+    action: str | None
+    command_parser: CommandParser
+    config: Path | None
+    debug: bool
+    quiet: bool
+    offline: bool
+    mem: int | None
+    format: str | None
+    live: bool
+    allow_download: bool
+    upstream: bool
+    source: str | None
+    forget: bool
+    game: int | None
+    data_dir: str | None
+    patch: PatchVersion | None
+    language: Language | None
+    needs_config: bool
+    fail_on_change: bool
+    baseline: Path | None
+    all: bool
+    output_dir: Path | None
+    effect: str | None
+    base_revision: int | None
+    article: Path | None
+    gem: str | None
+    gem_id: str | None
+
+
+def _validate_gem_export(task: CommandParser, args: _FrontendArgs) -> None:
+    if args.all:
+        if not args.output_dir or args.effect:
+            task.error("Use --all with --output-dir DIR and no --effect.")
+        return
+    if args.output_dir:
+        task.error("--output-dir requires --all. For one gem, use -o FILE.")
+
+
+def _validate_gem_inspect(task: CommandParser, args: _FrontendArgs) -> None:
+    if args.base_revision is None:
+        return
+    if args.article is None:
+        task.error("--base-revision requires --article")
+    if args.base_revision <= 0:
+        task.error("--base-revision must be positive")
+
+
+def _validate_gem(task: CommandParser, args: _FrontendArgs) -> None:
     if args.action == "find":
         return
     if args.action == "check":
@@ -33,17 +86,9 @@ def _validate_gem(task: CommandParser, args: argparse.Namespace) -> None:
             task.error("--fail-on-change requires --baseline")
         return
     if args.action == "export":
-        if args.all:
-            if not args.output_dir or args.effect:
-                task.error("Use --all with --output-dir DIR and no --effect.")
-            return
-        if args.output_dir:
-            task.error("--output-dir requires --all. For one gem, use -o FILE.")
-    if args.action == "inspect" and args.base_revision is not None:
-        if args.article is None:
-            task.error("--base-revision requires --article")
-        if args.base_revision <= 0:
-            task.error("--base-revision must be positive")
+        _validate_gem_export(task, args)
+    if args.action == "inspect":
+        _validate_gem_inspect(task, args)
     from PyPoE.cli.contract import selector
 
     try:
@@ -52,21 +97,25 @@ def _validate_gem(task: CommandParser, args: argparse.Namespace) -> None:
         task.error(str(exc))
 
 
+def _run_default() -> int:
+    words = sys.argv[1:]
+    if not words and all(
+        stream and stream.isatty() for stream in (sys.stdin, sys.stdout, sys.stderr)
+    ):
+        words = ["start"]
+    result = _execute(words)
+    flushed = sys.stdout.flush()
+    if flushed is not None:
+        msg = "Unexpected stdout flush result"
+        raise OSError(msg)
+    return result
+
+
 def main_cli(argv: Sequence[str] | None = None) -> int:
     if argv is not None:
         return _execute(argv)
     try:
-        words = sys.argv[1:]
-        if not words and all(
-            stream and stream.isatty() for stream in (sys.stdin, sys.stdout, sys.stderr)
-        ):
-            words = ["start"]
-        result = _execute(words)
-        flushed = sys.stdout.flush()
-        if flushed is not None:
-            msg = "Unexpected stdout flush result"
-            raise OSError(msg)
-        return result
+        return _run_default()
     except BrokenPipeError:
         # A downstream reader such as head closed the pipe. Do not retry
         # the buffered write at interpreter shutdown.
@@ -78,26 +127,7 @@ def main_cli(argv: Sequence[str] | None = None) -> int:
         return 1
 
 
-def _execute(argv: Sequence[str]) -> int:
-    parser = _parser()
-    if argv and argv[0] == "help":
-        parser.show_help(argv[1:])
-        return 0
-    args, unknown = parser.parse_known_args(
-        argv, argparse.Namespace(config=None, debug=False, quiet=False, offline=False, mem=None)
-    )
-
-    task = args.command_parser
-    del args.command_parser
-    if unknown:
-        # Never echo the value of an unsupported flag (it may be a secret).
-        flag = next((token for token in unknown if token.startswith("-")), None)
-        detail = flag.split("=", 1)[0] if flag else " ".join(unknown)
-        task.error(f"unrecognized arguments: {detail}")
-    if not hasattr(args, "func"):
-        task.print_help()
-        return 0
-
+def _validate_task(task: CommandParser, args: _FrontendArgs) -> None:
     needs_network = (
         getattr(args, "live", False)
         or getattr(args, "allow_download", False)
@@ -126,28 +156,53 @@ def _execute(argv: Sequence[str]) -> int:
         and args.language is not None
     ):
         task.error(f"--language for {args.task} export is PoE 2 only. For PoE 1 use --config FILE.")
-    if args.task == "gem":
-        _validate_gem(task, args)
+
+
+def _execute(argv: Sequence[str]) -> int:
+    parser = _parser()
+    if argv and argv[0] == "help":
+        parser.show_help(argv[1:])
+        return 0
+    args, unknown = parser.parse_known_args(
+        argv, argparse.Namespace(config=None, debug=False, quiet=False, offline=False, mem=None)
+    )
+
+    typed = cast("_FrontendArgs", cast("object", args))
+    task = typed.command_parser
+    attributes = cast("dict[str, object]", vars(args))
+    del attributes["command_parser"]
+    if unknown:
+        # Never echo the value of an unsupported flag (it may be a secret).
+        flag = next((token for token in unknown if token.startswith("-")), None)
+        detail = flag.split("=", 1)[0] if flag else " ".join(unknown)
+        task.error(f"unrecognized arguments: {detail}")
+    if not hasattr(args, "func"):
+        task.print_help()
+        return 0
+
+    _validate_task(task, typed)
+    if typed.task == "gem":
+        _validate_gem(task, typed)
 
     def prepare() -> None:
         explicit_source = (
-            args.config is None
-            and getattr(args, "data_dir", None)
-            and getattr(args, "language", None)
+            typed.config is None
+            and getattr(typed, "data_dir", None)
+            and getattr(typed, "language", None)
         )
-        if getattr(args, "needs_config", False) and not explicit_source:
+        if getattr(typed, "needs_config", False) and not explicit_source:
             from PyPoE.support.settings import config
 
-            config.load(args.config)
+            config.load(typed.config)
 
     # JSON escapes all control characters. Keep Colorama on stderr but send
     # the document to the original stream, without ANSI scans or per-chunk flushes.
     output = (
-        redirect_stdout(sys.stdout) if getattr(args, "format", None) == "json" else nullcontext()
+        redirect_stdout(sys.stdout) if getattr(typed, "format", None) == "json" else nullcontext()
     )
     with colorama_text(), output, warnings.catch_warnings():
-        if not args.debug and (
-            getattr(args, "action", None) == "export" or args.task in {"gem", "wiki"}
+        if not typed.debug and (
+            getattr(typed, "action", None) == "export" or typed.task in {"gem", "wiki"}
         ):
             from PyPoE.game.formats.translations import (
                 DuplicateIdentifierWarning,

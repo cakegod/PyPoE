@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PyPoE.game.formats.dat import Cast, CastType, Table
@@ -11,6 +10,8 @@ from PyPoE.support.atomic import atomic_output
 from PyPoE.table_export.plan import DatExportError
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from pyarrow import DataType
 
 _BATCH_ROWS = 16_384

@@ -3,7 +3,7 @@
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from functools import cached_property
-from typing import TypeGuard
+from typing import ClassVar, TypeGuard
 
 from typing_extensions import override
 
@@ -103,7 +103,7 @@ def _distinct(rows: Iterable[object]) -> str:
 
 
 class AreaParser(AreaBuilder, parser.BaseParser):
-    _COPY_KEYS: ColumnMap = (
+    _COPY_KEYS: ClassVar[ColumnMap] = (
         *AREA_LEVEL,
         Column("Tags", "tags", joined_ids, when=bool),
         LOADING_SCREEN,

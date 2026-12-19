@@ -68,7 +68,7 @@ class DescriptionTags:
         if unique:
             words = self.rr["Words.dat64"].index["Text"].get(name)
             first = next(iter(words), None) if words else None
-            if isinstance(first, Mapping) or isinstance(first, DatRecord):
+            if isinstance(first, (Mapping, DatRecord)):
                 word = first.get(self._WORDLIST_COLUMN)
             else:
                 word = None
@@ -90,7 +90,7 @@ class DescriptionTags:
             hstr = f"{count}x {self._link(item)}"
         elif name not in self.plain:
             hstr = self._link(hstr, unique=colour == "unique")
-        return "{{c|%s|%s}}" % (colour, hstr)
+        return f"{{{{c|{colour}|{hstr}}}}}"
 
     def render(self, text: str) -> str:
         try:

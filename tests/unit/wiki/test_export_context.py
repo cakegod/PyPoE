@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 from pathlib import Path
-from unittest.mock import Mock
+from typing import Protocol, cast
 
 import pytest
 
@@ -13,7 +13,7 @@ from PyPoE.export.jobs import release_jobs
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.identity import Language
-from PyPoE.wiki.api import Snapshot
+from PyPoE.wiki.api import Snapshot, WikiAPI
 from PyPoE.wiki.model import POE1, Record
 from PyPoE.wiki.numeric import item_update
 from PyPoE.wiki.parser_base import get_language
@@ -26,6 +26,10 @@ _POE1_JOB_COUNT = 25
 _POE1_MODULE_COUNT = 13
 _ALPHA_REVID = 12
 _EXPECTED_REQUESTS = 4
+
+
+class _NamedCallable(Protocol):
+    __name__: str
 
 
 def _interrupted() -> None:
@@ -72,7 +76,7 @@ def test_comparison_scope_changes_selection_without_expanding_release() -> None:
     assert args.start == _START_ROW
     [job] = release_jobs({"implicit"})
     scope = SCOPES["implicit"]
-    assert job.command.action.__name__ == scope.action
+    assert cast("_NamedCallable", job.command.action).__name__ == scope.action
     assert scope.create_only
     assert job.topic == "mods"
     assert all(other.command != job.command for other in release_jobs())
@@ -201,9 +205,11 @@ def test_item_keys_preserve_the_storage_column_and_distinguish_legacy_from_curre
 
 
 @pytest.mark.parametrize("game", [1, 2])
-def test_verify_queries_the_identity_column_used_in_each_infobox(game: int) -> None:
-    api = Mock()
-    api.site.game = game
+def test_verify_queries_the_identity_column_used_in_each_infobox(
+    game: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    api = WikiAPI(game)
+    calls: list[str] = []
     pages = [
         ("gems", Snapshot("Alpha", 11, 12, "{{Item|metadata_id=Metadata/A|skill_id=X}}", "now")),
         ("gems", Snapshot("Beta", 13, 14, "{{Item|base_item_id=Metadata/B|skill_id=Y}}", "now")),
@@ -211,6 +217,7 @@ def test_verify_queries_the_identity_column_used_in_each_infobox(game: int) -> N
 
     def request(method: str, action: str, **args: object) -> dict[str, object]:
         del method
+        calls.append(action)
         if action == "parse":
             oldid = args["oldid"]
             assert isinstance(oldid, int)
@@ -237,9 +244,9 @@ def test_verify_queries_the_identity_column_used_in_each_infobox(game: int) -> N
         assert where == f"items._pageID IN ({pid})"
         return {"cargoquery": [{"title": {"pid": pid, "value": metadata}}]}
 
-    api._request.side_effect = request
+    monkeypatch.setattr(api, "_request", request)
     assert verify_articles(api, pages) == {}
-    assert api._request.call_count == _EXPECTED_REQUESTS
+    assert len(calls) == _EXPECTED_REQUESTS
 
 
 @pytest.mark.parametrize(

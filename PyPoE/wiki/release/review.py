@@ -6,10 +6,12 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from hashlib import sha256
 from pathlib import Path
-from typing import BinaryIO
+from typing import BinaryIO, Protocol, cast
 
 from mwparserfromhell import parse
+from mwparserfromhell.nodes import Template
 
+from PyPoE.export.catalog import ARTICLE_TOPICS
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.release import PROBLEMS, run_name
@@ -24,16 +26,13 @@ from PyPoE.wiki.release.diagnostics import (
     warning_search,
     warning_summary,
 )
-from PyPoE.wiki.release.selection import (
-    ARTICLE_TOPICS,
-    WRITE_TOPICS,
-    PlanRow,
-    Selection,
-    Upload,
-    unique_uploads,
-)
-from PyPoE.wiki.release.shared_icons import is_shared_icon, shared_icons
+from PyPoE.wiki.release.selection import WRITE_TOPICS, PlanRow, Selection
+from PyPoE.wiki.release.shared_icons import Upload, is_shared_icon, shared_icons, unique_uploads
 from PyPoE.wiki.sites import SITES, Site
+
+
+class _TemplateFilter(Protocol):
+    def filter_templates(self, *, recursive: bool = ...) -> list[Template]: ...
 
 
 class PublicationStatus(StrEnum):
@@ -92,7 +91,7 @@ def field_summary(before: str, after: str) -> str:
     def fields(text: str) -> dict[tuple[str, str], str]:
         result: dict[tuple[str, str], str] = {}
         seen: set[str] = set()
-        for template in parse(text).filter_templates(recursive=False):
+        for template in cast("_TemplateFilter", parse(text)).filter_templates(recursive=False):
             name = str(template.name).strip()
             if name in seen:
                 msg = "Repeated template"

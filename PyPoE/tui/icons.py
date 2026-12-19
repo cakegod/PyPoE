@@ -1,6 +1,27 @@
 """One icon family and one fixed terminal gutter, independent of the label."""
 
-from textual.app import active_app
+from __future__ import annotations
+
+import weakref
+from contextvars import ContextVar
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+
+    class _StyleSession(Protocol):
+        icons: str
+
+    class _StyleApp(Protocol):
+        session: _StyleSession
+
+
+_STYLE_APP: ContextVar[weakref.ref[_StyleApp] | None] = ContextVar("pypoe_icon_app", default=None)
+
+
+def use_icon_app(app: _StyleApp) -> None:
+    """Remember the active app so icon rendering follows its session style."""
+    _STYLE_APP.set(weakref.ref(app))
+
 
 # Nerd Fonts v3 Material Design glyphs, paired with a single-cell Unicode
 # alternative. Prefer similarly proportioned shapes; e.g. the plain plus,
@@ -118,8 +139,9 @@ MINIMAL_ICONS = {
 
 
 def icon_style() -> str:
-    app = active_app.get(None)
-    return getattr(getattr(app, "session", None), "icons", "nerd")
+    ref = _STYLE_APP.get()
+    app = ref() if ref is not None else None
+    return app.session.icons if app is not None else "nerd"
 
 
 def icon(name: str) -> str:

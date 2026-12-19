@@ -5,7 +5,7 @@ Building a request does not read settings, access a snapshot, or run the task.
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 from PyPoE.export.catalog import (
     ARTWORK_TOPICS,
@@ -18,10 +18,12 @@ from PyPoE.export.catalog import (
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.names import is_local_label, is_local_literal
 
+_POE2 = 2
+
 __all__ = ["is_local_label", "is_local_literal"]
 
 
-def _options(**values: str | Path | int | tuple[str | Path, ...] | None) -> tuple[str, ...]:
+def _options(**values: object) -> tuple[str, ...]:
     """Keep repeated options ordered and dash-prefixed values literal.
 
     Returns:
@@ -30,7 +32,7 @@ def _options(**values: str | Path | int | tuple[str | Path, ...] | None) -> tupl
     Raises:
         ValueError: Raised when the operation cannot complete.
     """
-    args = []
+    args: list[str] = []
     for key, value in values.items():
         flag = "--" + key.replace("_", "-")
         if value is None or value is False:
@@ -38,7 +40,8 @@ def _options(**values: str | Path | int | tuple[str | Path, ...] | None) -> tupl
         if value is True:
             args.append(flag)
             continue
-        for item in value if isinstance(value, tuple) else (value,):
+        items = cast("tuple[object, ...]", value) if isinstance(value, tuple) else (value,)
+        for item in items:
             text = str(item)
             if "\0" in text:
                 msg = "Command arguments cannot contain NUL."
@@ -137,7 +140,7 @@ def _game(game: int) -> None:
 
 
 def _exact_patch(patch: str | None) -> None:
-    if not isinstance(patch, str):
+    if type(patch) is not str:
         msg = "Choose an exact patch."
         raise ValueError(msg)
     if not PatchVersion(patch).value:
@@ -154,7 +157,7 @@ def _absolute(path: Path, label: str) -> Path:
 
 
 def local_path(value: str | Path, label: str) -> Path:
-    text = str(value) if isinstance(value, (str, Path)) else ""
+    text = str(value)
     if (
         not text.strip()
         or "://" in text
@@ -164,7 +167,7 @@ def local_path(value: str | Path, label: str) -> Path:
     ):
         msg = f"Choose a local {label}."
         raise ValueError(msg)
-    return _absolute(Path(value), label)
+    return _absolute(Path(text), label)
 
 
 @dataclass(frozen=True, slots=True)
@@ -248,7 +251,7 @@ def bulk_export(
     if topic == "unique":
         args = _options(all=True, format=format, output_dir=folder)
         return BulkExport(("unique", "export", "--offline", *args), folder)
-    if game == 2 or patch is not None:
+    if game == _POE2 or patch is not None:
         _exact_patch(patch)
     if data_dir is None:
         msg = "Choose a local game directory."
@@ -273,9 +276,9 @@ def bulk_export(
         exclude_gems=game == 1 and topic == "item",
         game=game if len(resource.games) > 1 and command != "gem" else None,
         format=format if len(formats) > 1 else None,
-        patch=patch if game == 2 else None,
+        patch=patch if game == _POE2 else None,
         data_dir=root,
-        language=validate("language", language) if game == 2 and resource.language else None,
+        language=validate("language", language) if game == _POE2 and resource.language else None,
         output_dir=folder,
     )
     argv = ("map" if kind else command, "export", "--offline", *args, *_operand(module or ""))
@@ -346,27 +349,6 @@ def release_publish(
     )
 
 
-# Repeated CLI options have singular names. Both directions use the same mapping.
-COMPARISON_FLAGS = (
-    "series_id",
-    "discovery",
-    "seed_dump",
-    "allow_download",
-    "login_reader",
-    "check_existing",
-    "marks",
-    "create",
-)
-COMPARISON_LISTS = {
-    "topics": "topic",
-    "modules": "module",
-    "titles": "page",
-    "fields": "field",
-    "drafts": "draft",
-    "mappings": "mapping",
-}
-
-
 def release_preview(
     topic: str,
     *,
@@ -403,9 +385,6 @@ def release_preview(
     from PyPoE.wiki.sites import SITES
 
     _game(game)
-    if not isinstance(topic, str):
-        msg = "Choose one release topic."
-        raise ValueError(msg)
     _exact_patch(patch)
     if type(live) is not bool or live == (snapshot is not None):
         msg = "Choose a wiki snapshot or explicitly request a live comparison."
@@ -413,7 +392,7 @@ def release_preview(
     if cache_file is not None and not live:
         msg = "Choose a live comparison to use a wiki revision cache."
         raise ValueError(msg)
-    if not all(isinstance(group, tuple) for group in (titles, fields, modules, drafts, mappings)):
+    if not all(type(group) is tuple for group in (titles, fields, modules, drafts, mappings)):
         msg = "Choose separate values for repeated options."
         raise ValueError(msg)
     root = local_path(data_dir, "game directory")
@@ -452,8 +431,20 @@ def release_preview(
         cache_file=local_path(cache_file, "wiki revision cache")
         if cache_file is not None
         else None,
-        **{flag: getattr(selection, field) for field, flag in COMPARISON_LISTS.items()},
-        **{key: getattr(selection, key) for key in COMPARISON_FLAGS},
+        topic=selection.topics,
+        module=selection.modules,
+        page=selection.titles,
+        field=selection.fields,
+        draft=selection.drafts,
+        mapping=selection.mappings,
+        series_id=selection.series_id,
+        discovery=selection.discovery,
+        seed_dump=selection.seed_dump,
+        allow_download=selection.allow_download,
+        login_reader=selection.login_reader,
+        check_existing=selection.check_existing,
+        marks=selection.marks,
+        create=selection.create,
         marks_sha256=selection.marks_digest,
     )
     return ReleasePreview(
@@ -494,7 +485,7 @@ class BuildVerification:
     def __post_init__(self) -> None:
         _game(self.game)
         _exact_patch(self.patch)
-        if not isinstance(self.cache_dir, Path) or not str(self.cache_dir).strip():
+        if not str(self.cache_dir).strip():
             msg = "Choose a local cache parent."
             raise ValueError(msg)
         parent = _absolute(self.cache_dir, "cache parent")
@@ -502,9 +493,8 @@ class BuildVerification:
             msg = "Choose a cache parent without control characters."
             raise ValueError(msg)
         object.__setattr__(self, "cache_dir", parent)
-        if not isinstance(self.tables, tuple) or any(
-            not isinstance(name, str) or not name.strip() or not name.isprintable()
-            for name in self.tables
+        if type(self.tables) is not tuple or any(
+            not name.strip() or not name.isprintable() for name in self.tables
         ):
             msg = "Give each table name as a separate non-blank value."
             raise ValueError(msg)
@@ -572,10 +562,7 @@ def local_request(
         msg = "A local search accepts a query and prints names to stdout."
         raise ValueError(msg)
     if effect is not None and (
-        (resource, action) != ("gem", "export")
-        or not isinstance(effect, str)
-        or not effect.strip()
-        or not effect.isprintable()
+        (resource, action) != ("gem", "export") or not effect.strip() or not effect.isprintable()
     ):
         msg = "Give a non-blank granted-effect ID or omit the effect filter."
         raise ValueError(msg)
@@ -630,8 +617,7 @@ def selector(kind: str, name: str | None, metadata_id: str | None) -> str:
     """
     if name is None and metadata_id is not None:
         if (
-            not isinstance(metadata_id, str)
-            or not metadata_id.startswith("Metadata/")
+            not metadata_id.startswith("Metadata/")
             or not metadata_id.removeprefix("Metadata/").strip()
         ):
             msg = "--id needs the exact Metadata/... identifier."
@@ -714,7 +700,7 @@ def gem_export(
 def _table_patch(game: int, patch: str | None, error: str) -> str | None:
     if patch is None:
         return None
-    if game != 2:
+    if game != _POE2:
         raise ValueError(error)
     return PatchVersion(patch).value
 

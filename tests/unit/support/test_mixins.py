@@ -26,26 +26,26 @@ def test_defaults(r: Repr) -> None:
 
 
 def test_private(r: Repr) -> None:
-    r._REPR_PRIVATE_ATTRIBUTES = True
+    vars(r)["_REPR_PRIVATE_ATTRIBUTES"] = True
     assert repr(r) == f"Repr<{hex(id(r))}>(a=5, b=42)"
 
 
 def test_override(r: Repr) -> None:
-    r._REPR_ARGUMENTS_TO_ATTRIBUTES = {"b": "extra"}
+    vars(r)["_REPR_ARGUMENTS_TO_ATTRIBUTES"] = {"b": "extra"}
     assert repr(r) == f"Repr<{hex(id(r))}>(a=5, b=1337)"
 
 
 def test_override_missing(r: Repr) -> None:
-    r._REPR_ARGUMENTS_TO_ATTRIBUTES = {"b": "extra"}
-    r._REPR_ARGUMENTS_IGNORE_MISSING = True
+    vars(r)["_REPR_ARGUMENTS_TO_ATTRIBUTES"] = {"b": "extra"}
+    vars(r)["_REPR_ARGUMENTS_IGNORE_MISSING"] = True
     assert repr(r) == f"Repr<{hex(id(r))}>(b=1337)"
 
 
 def test_ingore(r: Repr) -> None:
-    r._REPR_ARGUMENTS_IGNORE = {"a"}
+    vars(r)["_REPR_ARGUMENTS_IGNORE"] = {"a"}
     assert repr(r) == f"Repr<{hex(id(r))}>()"
 
 
 def test_extra_attributes(r: Repr) -> None:
-    r._REPR_EXTRA_ATTRIBUTES = OrderedDict((("b", "_b"), ("extra", None)))
+    vars(r)["_REPR_EXTRA_ATTRIBUTES"] = OrderedDict((("b", "_b"), ("extra", None)))
     assert repr(r) == f"Repr<{hex(id(r))}>(a=5, b=42, extra=1337)"

@@ -8,8 +8,7 @@ import time
 from collections import OrderedDict
 from contextlib import closing
 from pathlib import Path
-from typing import final
-
+from typing import cast, final
 
 _MAX_CACHE_BYTES = 4 * 1024 * 1024
 _MAX_ENTRIES = 16
@@ -31,11 +30,20 @@ def get(key: str, *, days: int = 7) -> bytes | None:
         with closing(
             sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=0.1)
         ) as db:
-            row = db.execute(
-                "SELECT value,digest FROM previews WHERE key=? AND stored>? AND length(value)<=4194304",
-                (_digest(key), int(time.time()) - days * 86400),
-            ).fetchone()
-            if row and isinstance(row[0], bytes) and hashlib.sha256(row[0]).digest() == row[1]:
+            row = cast(
+                "tuple[object, ...] | None",
+                db.execute(
+                    "SELECT value,digest FROM previews WHERE key=? AND stored>? AND length(value)<=4194304",
+                    (_digest(key), int(time.time()) - days * 86400),
+                ).fetchone(),
+            )
+            if (
+                row
+                and len(row) >= 2
+                and isinstance(row[0], bytes)
+                and isinstance(row[1], bytes)
+                and hashlib.sha256(row[0]).digest() == row[1]
+            ):
                 return row[0]
     except (OSError, sqlite3.Error):
         pass

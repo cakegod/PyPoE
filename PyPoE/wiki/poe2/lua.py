@@ -14,6 +14,7 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tables import LuaTables
 from PyPoE.wiki.lua_tables import indexed_rows as _indexed_rows
 from PyPoE.wiki.lua_tables import unique_key as _unique
+from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.parser import BaseParser, strip_keywords
 

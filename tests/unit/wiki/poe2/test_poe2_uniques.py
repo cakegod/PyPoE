@@ -134,7 +134,7 @@ def test_named_refresh_merges_fresh_pages_without_recrawling(
     class _UrlRequest(Protocol):
         full_url: str
 
-    def fetch_page(request: _UrlRequest, _timeout: int) -> Response:
+    def fetch_page(request: _UrlRequest, timeout: int) -> Response:
         requests.append(request.full_url)
         return Response(pages[request.full_url].encode())
 

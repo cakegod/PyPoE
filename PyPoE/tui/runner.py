@@ -1,5 +1,7 @@
 """Run a local PyPoE request without sharing the terminal or app state."""
 
+from __future__ import annotations
+
 import asyncio
 import json
 import math
@@ -7,11 +9,13 @@ import os
 import secrets
 import signal
 import sys
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from contextvars import ContextVar
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, Protocol, cast
+
+import msgspec
 
 from PyPoE.cli.contract import ReleasePublication
 from PyPoE.support.progress import CHANNEL, Progress
@@ -30,7 +34,7 @@ LIMIT = 64 * 1024
 REPORT_LIMIT = 4 * 1024 * 1024
 
 # Ordinary previews and exports inherit runtime paths only.
-_RUNTIME_PATHS = (
+RUNTIME_PATHS = (
     "SYSTEMROOT",
     "WINDIR",
     "PATH",
@@ -71,6 +75,10 @@ class Result(NamedTuple):
     stderr: bytes
 
 
+class Runner(Protocol):
+    def __call__(self, argv: tuple[str, ...], /, *, durable: bool = False) -> Awaitable[Result]: ...
+
+
 async def _drain(stream: asyncio.StreamReader | None, limit: int = LIMIT) -> bytes:
     if stream is None:
         msg = "Missing CLI output pipe."
@@ -80,6 +88,42 @@ async def _drain(stream: asyncio.StreamReader | None, limit: int = LIMIT) -> byt
         if len(data) <= limit:
             data.extend(block[: limit + 1 - len(data)])
     return bytes(data)
+
+
+def _progress_event(payload: bytes) -> Progress | None:
+    """Decode and validate one progress record from the child channel."""
+    try:
+        raw = msgspec.json.decode(payload, type=object)
+    except msgspec.DecodeError:
+        return None
+    if not isinstance(raw, dict):
+        return None
+    fields = cast("dict[str, object]", raw)
+    phase = fields.get("phase")
+    done = fields.get("done")
+    total = fields.get("total")
+    unit = fields.get("unit")
+    detail = fields.get("detail")
+    rate = fields.get("rate")
+    if not (
+        type(phase) is str
+        and phase.isprintable()
+        and type(unit) is str
+        and unit.isprintable()
+        and type(detail) is str
+        and detail.isprintable()
+    ):
+        return None
+    if not (type(done) is int and 0 <= done < 2**63 and type(total) is int and 0 <= total < 2**63):
+        return None
+    if not (
+        isinstance(rate, (int, float))
+        and not isinstance(rate, bool)
+        and math.isfinite(rate)
+        and rate >= 0
+    ):
+        return None
+    return Progress(phase, done, total, unit, detail, float(rate))
 
 
 async def _diagnostics(stream: asyncio.StreamReader | None, limit: int, tag: str) -> bytes:
@@ -111,24 +155,11 @@ async def _diagnostics(stream: asyncio.StreamReader | None, limit: int, tag: str
             ):
                 break
             if 0 < end < _READ_CHUNK and pending.startswith(marker):
-                try:
-                    event = Progress(**json.loads(pending[len(marker) : end]))
-                    if (
-                        all(
-                            type(v) is str and v.isprintable()
-                            for v in (event.phase, event.unit, event.detail)
-                        )
-                        and all(
-                            type(n) is int and 0 <= n < 2**63 for n in (event.done, event.total)
-                        )
-                        and math.isfinite(event.rate)
-                        and event.rate >= 0
-                    ):
-                        listener(event)
-                        pending = pending[end + 1 :]
-                        continue
-                except (ValueError, TypeError, OverflowError, RecursionError):
-                    pass
+                event = _progress_event(pending[len(marker) : end])
+                if event is not None:
+                    listener(event)
+                    pending = pending[end + 1 :]
+                    continue
             if len(data) <= limit:
                 data.append(30)
             pending = pending[1:]
@@ -140,7 +171,7 @@ async def _diagnostics(stream: asyncio.StreamReader | None, limit: int, tag: str
 _STOP = object()
 
 
-def stop_progress(task: asyncio.Task[object]) -> None:
+def stop_progress(task: asyncio.Task[None]) -> None:
     def stop() -> None:
         if task.done() or task.cancelling():
             return
@@ -162,7 +193,7 @@ async def run_cli(
     Raises:
         ValueError: Raised for invalid or unsupported input.
     """
-    environment = _RUNTIME_PATHS
+    environment = RUNTIME_PATHS
     if (
         (
             argv[:3] in {("wiki", "compare", "--live"), ("wiki", "audit", "--live")}
@@ -187,7 +218,7 @@ async def run_publication(request: ReleasePublication, publisher: PublisherLogin
         The computed value.
     """
     channel = await asyncio.to_thread(WikiChannel.reviewed, publisher.reader, request)
-    return await _run(request.argv, durable=True, environment=_RUNTIME_PATHS, channel=channel)
+    return await _run(request.argv, durable=True, environment=RUNTIME_PATHS, channel=channel)
 
 
 async def _run(

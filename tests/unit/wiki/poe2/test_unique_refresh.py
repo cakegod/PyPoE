@@ -3,6 +3,9 @@
 import json
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
+
+import msgspec
 
 import pytest
 
@@ -17,6 +20,18 @@ FIXTURES = Path(__file__).parent / "fixtures"
 SEED = FIXTURES / "poe2db_uniques.json"
 PAGE = (FIXTURES / "poe2db" / "page.html").read_text(encoding="utf-8")
 STAMP = "2026-12-13T00:00:00+00:00"
+
+
+def _json(raw: str | bytes) -> dict[str, object]:
+    data = raw.encode() if isinstance(raw, str) else raw
+    return msgspec.json.decode(data, type=dict[str, object])
+
+
+def _uniques(data: dict[str, object]) -> list[dict[str, object]]:
+    value = data.get("uniques")
+    if not isinstance(value, list):
+        raise TypeError("Expected a uniques list")
+    return cast("list[dict[str, object]]", value)
 
 
 def _card(
@@ -73,7 +88,7 @@ def test_patch_adds_reworks_and_preserves_history_then_only_reads_index(
     capture: tuple[Path, dict[str, str], list[str]], capsys: pytest.CaptureFixture[str]
 ) -> None:
     out, pages, calls = capture
-    original = json.loads(SEED.read_text())["uniques"]
+    original = _uniques(_json(SEED.read_bytes()))
     pages[snapshot.LIST_URL] = _index(_card(), _card("Widowhail"))
     # Another item with the same title but a different base must never win by order.
     pages["https://poe2db.tw/us/Test_Unique"] = PAGE.replace("Test Base", "Fists of Stone") + PAGE
@@ -81,12 +96,12 @@ def test_patch_adds_reworks_and_preserves_history_then_only_reads_index(
     _refresh(out)
 
     first = out.read_bytes()
-    result = json.loads(first)
+    result = _json(first)
     assert result["count"] == THREE
     assert result["list_cards"] == TWO
     assert result["fetched_at"] == STAMP
     assert result["unlisted"] == ["Atziri's Rule"]
-    changed, unchanged, new = result["uniques"]
+    changed, unchanged, new = _uniques(result)
     assert unchanged == original[1]
     assert changed["base_item"] == "Test Base"
     assert changed["flavour_text"] == original[0]["flavour_text"]
@@ -112,10 +127,10 @@ def test_reviewed_rename_and_spelling_alias_resolve_to_one_draft(
     out, pages, calls = capture
     pages[snapshot.LIST_URL] = _index(_card("Test Former").replace("Level 2", "Level 1"), _card())
     _refresh(out, "--alias", "Widowhail", "Test Unique", "--alias", "Test Former", "Test Unique")
-    result = json.loads(out.read_bytes())
+    result = _json(out.read_bytes())
     assert result["count"] == TWO
     assert result["unlisted"] == ["Atziri's Rule"]
-    assert not result["uniques"][-1]["flavour_text"]  # Don't transfer old prose across titles.
+    assert not _uniques(result)[-1]["flavour_text"]  # Don't transfer old prose across titles.
     assert calls == [snapshot.LIST_URL, "https://poe2db.tw/us/Test_Unique"]
     _refresh(out)
     assert calls[-1] == snapshot.LIST_URL
@@ -196,12 +211,12 @@ def test_review_hold_cannot_be_overwritten_by_the_scraper(
     capture: tuple[Path, dict[str, str], list[str]], capsys: pytest.CaptureFixture[str]
 ) -> None:
     out, pages, calls = capture
-    old = json.loads(SEED.read_bytes())
-    old["uniques"][0]["review_note"] = "Temporary official hotfix differs from source."
+    old = _json(SEED.read_bytes())
+    _uniques(old)[0]["review_note"] = "Temporary official hotfix differs from source."
     _write_text(out, json.dumps(old))
     pages[snapshot.LIST_URL] = _index(_card("Widowhail"))
     _refresh(out)
-    assert json.loads(out.read_bytes())["uniques"] == old["uniques"]
+    assert _uniques(_json(out.read_bytes())) == _uniques(old)
     assert calls == [snapshot.LIST_URL]
     assert "Held for manual review (1): Widowhail" in capsys.readouterr().out
     with pytest.raises(SystemExit):
@@ -238,8 +253,8 @@ def test_malformed_custom_snapshot_never_writes_a_draft(
 ) -> None:
     path = tmp_path / "custom.json"
     target = tmp_path / "draft.txt"
-    data = json.loads(SEED.read_bytes())
-    data["uniques"][0][bad_field] = bad_value
+    data = _json(SEED.read_bytes())
+    _uniques(data)[0][bad_field] = bad_value
     _write_text(path, json.dumps(data))
     result = exporter_cli("unique", "export", "Widowhail", "--unique-snapshot", path, "-o", target)
     assert result.returncode == 1
@@ -264,8 +279,8 @@ def test_blank_later_row_is_rejected_before_refresh_or_split_export(
     value: object,
 ) -> None:
     out, _, calls = capture
-    data = json.loads(SEED.read_bytes())
-    data["uniques"][1][field] = value
+    data = _json(SEED.read_bytes())
+    _uniques(data)[1][field] = value
     before = json.dumps(data).encode()
     _write_bytes(out, before)
     drafts = out.parent / "drafts"
@@ -292,9 +307,10 @@ def test_empty_modifier_lists_and_absent_modifiers_are_valid(
     exporter_cli: Callable[..., CliResult], tmp_path: Path
 ) -> None:
     path = tmp_path / "custom.json"
-    data = json.loads(SEED.read_bytes())
-    row = data["uniques"][0]
-    row.pop("implicit_mods")
+    data = _json(SEED.read_bytes())
+    row = _uniques(data)[0]
+    removed = row.pop("implicit_mods")
+    del removed
     row["explicit_mods"] = []
     _write_text(path, json.dumps(data))
     result = exporter_cli("unique", "export", "Widowhail", "--unique-snapshot", path)
@@ -319,7 +335,7 @@ def test_bad_aliases_fail_before_fetch_or_export(
     exporter_cli: Callable[..., CliResult],
 ) -> None:
     out, _, calls = capture
-    before = json.loads(SEED.read_bytes())
+    before = _json(SEED.read_bytes())
     before["aliases"] = aliases
     _write_text(out, json.dumps(before))
     with pytest.raises(SystemExit, match="aliases"):
@@ -368,7 +384,11 @@ def test_old_index_capture_never_rolls_back_a_candidate(
     capture: tuple[Path, dict[str, str], list[str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     out, pages, _ = capture
-    monkeypatch.setattr(snapshot, "fetch", lambda url, *_: (pages[url], "2026-01-01T00:00:00Z"))
+
+    def old_fetch(url: str, *_args: object) -> tuple[str, str]:
+        return pages[url], "2026-01-01T00:00:00Z"
+
+    monkeypatch.setattr(snapshot, "fetch", old_fetch)
     with pytest.raises(SystemExit, match="predates"):
         _refresh(out)
     assert not out.exists()
@@ -409,18 +429,18 @@ def test_reviewed_same_url_rename_keeps_drop_evidence_not_flavour(
     expected: str,
 ) -> None:
     out, pages, _ = capture
-    seed = json.loads(SEED.read_bytes())
-    original = seed["uniques"][0]
+    seed = _json(SEED.read_bytes())
+    original = _uniques(seed)[0]
     original["drop_info"] = prior
     _write_text(out, json.dumps(seed))
     pages[snapshot.LIST_URL] = _index(_card().replace("/us/Test_Unique", "/us/Widowhail"))
     pages[original["source_url"]] = PAGE.replace("「Test Boss」Dropped by", detail)
     _refresh(out, "--alias", "Widowhail", "Test Unique")
 
-    result = json.loads(out.read_bytes())
+    result = _json(out.read_bytes())
     assert result["count"] == TWO
     assert result["aliases"] == {"Widowhail": "Test Unique"}
-    renamed = result["uniques"][-1]
+    renamed = _uniques(result)[-1]
     assert renamed["source_url"] == original["source_url"]
     assert renamed["drop_info"] == expected
     assert not renamed["flavour_text"]
@@ -451,8 +471,8 @@ def test_unlisted_needs_a_full_exact_popup_and_retains_drop_disabled(
         "「Test Boss」Dropped by", "「Drop disabled」"
     )
     _refresh(out, "--unlisted", "Rare Bow", slug)
-    result = json.loads(out.read_bytes())
-    assert "Rare Bow" in result["unlisted"]
+    result = _json(out.read_bytes())
+    assert "Rare Bow" in cast("list[object]", result["unlisted"])
     assert result["count"] == FOUR
     draft = exporter_cli("unique", "export", "Rare Bow", "--unique-snapshot", out)
     assert draft.returncode == 0
@@ -461,7 +481,7 @@ def test_unlisted_needs_a_full_exact_popup_and_retains_drop_disabled(
     calls.clear()
     _refresh(out)
     assert calls == [snapshot.LIST_URL]
-    assert json.loads(out.read_bytes()) == result
+    assert _json(out.read_bytes()) == result
 
 
 @pytest.mark.parametrize(
@@ -486,9 +506,7 @@ def test_same_base_special_variant_is_not_the_normal_draft(
     )
     pages["https://poe2db.tw/us/Test_Unique"] = special + PAGE
     _refresh(out)
-    assert json.loads(out.read_bytes())["uniques"][-1]["explicit_mods"] == [
-        "+(10—20) to maximum Mana"
-    ]
+    assert _uniques(_json(out.read_bytes()))[-1]["explicit_mods"] == ["+(10—20) to maximum Mana"]
 
 
 @pytest.mark.parametrize(
@@ -499,7 +517,7 @@ def test_bad_provenance_never_replaces_a_candidate(
     capture: tuple[Path, dict[str, str], list[str]], field: str, bad: str
 ) -> None:
     out, _, calls = capture
-    old = json.loads(SEED.read_bytes())
+    old = _json(SEED.read_bytes())
     old[field] = bad
     before = json.dumps(old).encode()
     _write_bytes(out, before)
@@ -517,18 +535,19 @@ def test_stale_detail_cannot_replace_a_newer_named_capture(
     name: str,
 ) -> None:
     out, pages, _ = capture
-    seed = json.loads(SEED.read_bytes())
+    seed = _json(SEED.read_bytes())
     # The detail is newer than the old index, but older than the last named capture.
-    seed["uniques"][0]["fetched_at"] = "2026-12-12T00:00:00Z"
+    _uniques(seed)[0]["fetched_at"] = "2026-12-12T00:00:00Z"
     before = json.dumps(seed).encode()
     _write_bytes(out, before)
     pages[snapshot.LIST_URL] = _index(_card(name).replace("/us/Test_Unique", "/us/Widowhail"))
     pages["https://poe2db.tw/us/Widowhail"] = PAGE.replace("Test Unique", name)
-    monkeypatch.setattr(
-        snapshot,
-        "fetch",
-        lambda url, *_: (pages[url], STAMP if url == snapshot.LIST_URL else "2026-12-11T00:00:00Z"),
-    )
+
+    def dated_fetch(url: str, *_args: object) -> tuple[str, str]:
+        stamp = STAMP if url == snapshot.LIST_URL else "2026-12-11T00:00:00Z"
+        return pages[url], stamp
+
+    monkeypatch.setattr(snapshot, "fetch", dated_fetch)
     alias = ["--alias", "Widowhail", name] if name != "Widowhail" else []
     with pytest.raises(SystemExit, match="could not be parsed"):
         _refresh(out, *alias)
@@ -544,7 +563,7 @@ def test_a_second_rename_updates_older_lookup_names(
     pages[snapshot.LIST_URL] = _index(_card("Third"))
     pages["https://poe2db.tw/us/Third"] = PAGE.replace("Test Unique", "Third")
     _refresh(out, "--alias", "Test Unique", "Third")
-    result = json.loads(out.read_bytes())
+    result = _json(out.read_bytes())
     assert result["count"] == TWO
     assert result["aliases"] == {"Widowhail": "Third", "Test Unique": "Third"}
 

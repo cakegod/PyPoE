@@ -74,7 +74,7 @@ def _connection_ids(rows: object) -> object:
 class AreaParser(AreaBuilder, parser.BaseParser):
     _SKIP_AREAS_BY_ID: ClassVar[frozenset[str]] = _SKIP_AREAS_BY_ID
 
-    _COPY_KEYS: ColumnMap = (
+    _COPY_KEYS: ClassVar[ColumnMap] = (
         *AREA_LEVEL,
         Column("AreaTypeTags", "area_type_tags", joined_ids, when=bool),
         Column("TagsKeys", "tags", joined_ids, when=bool),

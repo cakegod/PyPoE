@@ -3,10 +3,10 @@
 import json
 import sys
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft, ItemKey
@@ -15,6 +15,23 @@ from PyPoE.support import diagnostics
 from PyPoE.wiki.poe2.catalog import Catalog
 from PyPoE.wiki.poe2.gems.checks import finding_label
 from PyPoE.wiki.poe2.gems.projection import GemBuild, project_gems
+
+if TYPE_CHECKING:
+    from PyPoE.export.render import ExporterResult
+
+_POE2 = 2
+
+
+def _stderr(line: str) -> None:
+    payload = line + "\n"
+    written = sys.stderr.write(payload)
+    if written is not None and written != len(payload):
+        msg = "Short write to terminal"
+        raise OSError(msg)
+    flushed = sys.stderr.flush()
+    if flushed is not None:
+        msg = "Unexpected stderr flush result"
+        raise OSError(msg)
 
 
 @dataclass(slots=True)
@@ -29,7 +46,7 @@ class Inventory:
     def add_gems(self, build: GemBuild, selected: set[str] | None = None) -> None:
         failed = {record["id"] for record in build.records if record.get("status") == "error"}
         for row in build.records:
-            if row["status"] == "internal":
+            if row.get("status") == "internal":
                 continue
             key = ItemKey(row["id"], row["effect"] or "", row["variant"] or "")
             reasons = ", ".join(
@@ -46,7 +63,7 @@ class Inventory:
                 row["name"],
                 build.text[row["id"], row["variant"]],
                 key,
-                hold=reasons or ("" if row["status"] == "checked" else "Check gem data"),
+                hold=reasons or ("" if row.get("status") == "checked" else "Check gem data"),
             )
             if selected is None or page.identity[1] in selected:
                 self.pages["gems"].append(page)
@@ -94,7 +111,14 @@ def _build_job(
                 key=lambda row: row.rowid,
             )
 
+    export = getattr(source, "export", None) if selected is not None else None
+
     def window(start: int, end: int | None) -> Iterator[Draft]:
+        if selected is not None and not callable(export):
+            label = job.name if end is None else f"{job.name} rows {start}..{end - 1}"
+            msg = f"{job.name} source cannot export selected rows"
+            inventory.failures.append((topic, label, f"TypeError: {msg}"))
+            return
         try:
             if selected is None:
                 pages = job.command.build(source, replace(args, start=start, end=end))
@@ -102,11 +126,8 @@ def _build_job(
                 from PyPoE.export.context import use_data_context
 
                 with use_data_context(context):
-                    export = getattr(source, "export", None)
-                    if not callable(export):
-                        msg = f"{job.name} source cannot export selected rows"
-                        raise AttributeError(msg)
-                    pages = export(args, selected[start:end])
+                    export_fn = cast("Callable[..., ExporterResult]", export)
+                    pages = export_fn(args, selected[start:end])
         except Exception as exc:
             # One malformed record should not hide every good page in its window.
             if isinstance(exc, ValueError) and end is not None and end - start > 1:
@@ -145,7 +166,7 @@ def _build_job(
             yield from window(start, end)
     inactive_ranges = getattr(source, "inactive_ranges", None)
     placeholder_names = getattr(source, "placeholder_names", None)
-    if context.game == 2 and topic == "mods" and (inactive_ranges or placeholder_names):
+    if context.game == _POE2 and topic == "mods" and (inactive_ranges or placeholder_names):
         inventory.sources[topic] = {
             "inactive_ranges": inactive_ranges,
             "placeholder_names": placeholder_names,
@@ -157,19 +178,19 @@ def build_inventory(
     topics: set[str],
     output: Path,
     digest: str,
-    debug: bool = False,
     *,
+    debug: bool = False,
     targets: dict[str, set[str]] | None = None,
     series_id: str | None = None,
     modules: tuple[str, ...] = (),
 ) -> Inventory:
     inventory = Inventory()
     with diagnostics.quiet_mode(diagnostics.quiet or not debug) as quiet:
-        if context.game == 2 and "data" in topics:
+        if context.game == _POE2 and "data" in topics:
             from PyPoE.export.catalog_builder import build_catalog
 
             if not quiet:
-                print("Indexing client tables…", file=sys.stderr, flush=True)
+                _stderr("Indexing client tables…")
             catalog, tables = build_catalog(context, output)
             inventory.catalog = catalog
             available = catalog.tables
@@ -181,7 +202,7 @@ def build_inventory(
                 "report": "tables.json",
             }
             for name in sorted(catalog.failures):
-                inventory.failures.append(("data", name, tables[name]["reason"]))
+                inventory.failures.append(("data", name, str(tables[name].get("reason", ""))))
             for name, issues in catalog.unindexed.items():
                 count = sum(map(len, issues.values()))
                 reason = (
@@ -190,9 +211,9 @@ def build_inventory(
                 )
                 inventory.skipped.append(("data", name, reason))
         selected = targets.get("gems", set()) if targets is not None else None
-        if context.game == 2 and "gems" in topics and (selected is None or selected):
+        if context.game == _POE2 and "gems" in topics and (selected is None or selected):
             if not quiet:
-                print("Building gems and checking client values…", file=sys.stderr, flush=True)
+                _stderr("Building gems and checking client values…")
             gems = project_gems(
                 context,
                 debug=debug,
@@ -212,7 +233,7 @@ def build_inventory(
             del gems, audit
         for job in release_jobs(topics, modules, game=context.game):
             if not quiet:
-                print(f"Building {job.name}…", file=sys.stderr, flush=True)
+                _stderr(f"Building {job.name}…")
             try:
                 for page in _build_job(job, context, topics, inventory, targets, series_id):
                     inventory.pages[page.topic].append(page)
@@ -220,11 +241,19 @@ def build_inventory(
                 if debug:
                     raise
                 inventory.failures.append((job.topic, job.name, f"{type(exc).__name__}: {exc}"))
-    if context.game == 2 and "items" in topics and targets is None:
+    if context.game == _POE2 and "items" in topics and targets is None:
         from PyPoE.wiki.poe2.item_audit import audit_base_items
 
+        class _AuditSource:
+            rr: object
+            it: object
+
+            def __init__(self, data: DataContext) -> None:
+                self.rr = data.rr
+                self.it = data.it
+
         inventory.audit = audit_base_items(
-            context, inventory.pages.get("items", ()), inventory.skipped
+            _AuditSource(context), inventory.pages.get("items", ()), inventory.skipped
         ).as_dict()
     if targets is not None:
         for topic in sorted(topics & {"items", "gems"}):

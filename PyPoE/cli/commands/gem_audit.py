@@ -5,7 +5,7 @@ import json
 import sys
 from collections import Counter
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 from PyPoE.cli import gem_cache
 from PyPoE.cli.arguments import (
@@ -73,7 +73,7 @@ def audit(args: GemAuditArgs) -> int:
     with destination.after_validation():
         language = get_language()
         baseline = (
-            Baseline.parse(json.loads(previous.read_bytes()), language)
+            Baseline.parse(cast("object", json.loads(previous.read_bytes())), language)
             if previous is not None
             else None
         )
@@ -97,9 +97,12 @@ def audit(args: GemAuditArgs) -> int:
     if baseline is not None:
         diff = compare_audits(baseline, records)
         report["comparison"] = diff
-        changed = any(diff[key] for key in ("added", "removed", "changed"))
+        changed = any(cast("list[object]", diff[key]) for key in ("added", "removed", "changed"))
+        added = cast("list[object]", diff["added"])
+        removed = cast("list[object]", diff["removed"])
+        modified = cast("list[object]", diff["changed"])
         console(
-            f"Since {diff['build']}: {len(diff['added'])} added, {len(diff['removed'])} removed, {len(diff['changed'])} changed."
+            f"Since {diff['build']}: {len(added)} added, {len(removed)} removed, {len(modified)} changed."
         )
     status = int(bool(counts["error"]) or (args.fail_on_change and changed))
     if args.format == "json":
@@ -107,14 +110,14 @@ def audit(args: GemAuditArgs) -> int:
             json.dumps(report, ensure_ascii=json_needs_ascii(path), indent=2), path, overwrite=False
         )
         return status
-    lines = []
+    lines: list[str] = []
     lines.append(
         f"PoE 2 {args.patch.value} · {len(records):,} gems · {counts['checked']:,} checked · {counts['internal']} internal · {counts['review']} to review · {counts['error']} errors"
     )
     reasons = Counter(
         str(finding["check"])
         for item in records
-        if item["status"] == "review"
+        if item.get("status") == "review"
         for finding in item["findings"]
         if finding["severity"] == "review"
     )

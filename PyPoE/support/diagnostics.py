@@ -4,7 +4,9 @@ import os
 import sys
 from collections.abc import Generator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from enum import Enum
+from typing import Protocol
 
 from colorama import Fore, Style
 
@@ -15,7 +17,7 @@ class Msg(Enum):
     warning = Style.BRIGHT + Fore.YELLOW
 
 
-quiet: bool = False
+_quiet: ContextVar[bool] = ContextVar("quiet", default=False)
 
 
 @contextmanager
@@ -25,24 +27,24 @@ def quiet_mode(enabled: bool = True) -> Generator[bool, None, None]:
     Yields:
         The computed value.
     """
-    global quiet
-    previous, quiet = quiet, enabled
+    previous = _quiet.get()
+    token = _quiet.set(enabled)
     try:
         yield previous
     finally:
-        quiet = previous
+        _quiet.reset(token)
 
 
 def console(message: object, msg: Msg = Msg.default) -> None:
     """Write progress and diagnostics to stderr. Errors always reach the editor."""
-    if quiet and msg != Msg.error:
+    if _quiet.get() and msg != Msg.error:
         return
     if msg != Msg.default:
         label = "Warning:" if msg == Msg.warning else "Error:"
         if sys.stderr.isatty() and not os.getenv("NO_COLOR") and os.getenv("TERM") != "dumb":
             label = f"{msg.value}{label}{Style.RESET_ALL}"
         message = f"{label} {message}"
-    print(message, file=sys.stderr, flush=True)
+    _write(sys.stderr, str(message))
 
 
 def single_line(message: str) -> str:
@@ -56,12 +58,38 @@ def single_line(message: str) -> str:
 
 def review(message: str) -> None:
     """A usable but incomplete draft must stay visibly distinct even under --quiet."""
-    print(f"Review {single_line(message)}", file=sys.stderr, flush=True)
+    _write(sys.stderr, f"Review {single_line(message)}")
 
 
 def summary_line(line: str) -> None:
     """Keep human-readable stdout summaries usable on legacy terminals."""
     try:
-        print(line)
+        _write(sys.stdout, line)
     except UnicodeEncodeError:
-        print(line.replace(" · ", " | ").encode("ascii", "backslashreplace").decode())
+        _write(sys.stdout, line.replace(" · ", " | ").encode("ascii", "backslashreplace").decode())
+
+
+class _TextStream(Protocol):
+    def write(self, text: str, /) -> int | None:
+        del self, text
+        raise NotImplementedError
+
+    def flush(self) -> object:
+        del self
+        raise NotImplementedError
+
+
+def _write(stream: _TextStream, line: str) -> None:
+    written = stream.write(f"{line}\n")
+    if written is not None and written != len(line) + 1:
+        msg = "Short write"
+        raise OSError(msg)
+    if stream.flush() is not None:
+        msg = "Unexpected flush result"
+        raise OSError(msg)
+
+
+def __getattr__(name: str) -> bool:
+    if name == "quiet":
+        return _quiet.get()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

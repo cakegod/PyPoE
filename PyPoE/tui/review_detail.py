@@ -13,9 +13,20 @@ from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.readout import Readout
 
 if TYPE_CHECKING:
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.shell import Shell
+    from pathlib import Path
+    from typing import Protocol
+
     from PyPoE.wiki.release.review import Decision
+
+    class _PictureReview(Protocol):
+        def pictures(self, entry: Decision) -> list[tuple[Path, dict[str, object]]]: ...
+
+    class _ReviewSource(Protocol):
+        @property
+        def review(self) -> _PictureReview: ...
+
+        def label(self, entry: Decision) -> str: ...
+
 
 _SECTIONS = {
     "How to resolve": "help",
@@ -100,13 +111,7 @@ def review_text(text: str, kind: str, *, first: bool = True) -> Text:
 
 @final
 class ReviewDetail(Readout):
-    if TYPE_CHECKING:
-
-        @property
-        @override
-        def app(self) -> Shell: ...
-
-    def __init__(self, screen: ReviewScreen, entry: Decision, text: str, kind: str) -> None:
+    def __init__(self, screen: _ReviewSource, entry: Decision, text: str, kind: str) -> None:
         super().__init__(
             screen.label(entry),
             text,

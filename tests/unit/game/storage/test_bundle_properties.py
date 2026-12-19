@@ -118,7 +118,7 @@ def test_decode_returns_only_requested_chunks_and_opens_local_spans_once(
     if local:
         path = tmp_path / "archive"
         assert path.write_bytes(b"prefix" + raw + b"suffix") is not None
-        bundle._open_local(LocalSpan(str(path), 6, len(raw)))
+        bundle.open_local(LocalSpan(str(path), 6, len(raw)))
     else:
         bundle.read(raw)
     opens: list[int] = []
@@ -234,7 +234,7 @@ def test_local_index_defers_paths_and_handles_split_records(
 
 def test_malformed_path_terminates() -> None:
     with pytest.raises(ValueError, match="Unterminated path"):
-        assert Index._make_paths(struct.pack("<I", 1) + b"bad") is not None
+        assert Index.make_paths(struct.pack("<I", 1) + b"bad") is not None
 
 
 def test_directory_name_does_not_expand_or_retain_its_whole_file_list(
@@ -246,7 +246,7 @@ def test_directory_name_does_not_expand_or_retain_its_whole_file_list(
     index.read(make_bundle([make_raw_index([(5, 7, 9)], paths)]))
     directory = index.get_dir_record("")
     assert directory.path == "Data"
-    assert directory._paths is None
+    assert directory.loaded_paths is None
     assert directory.files == [f"File{i}" for i in range(90)]
     assert index.files[5].file_offset == 7
 
@@ -259,14 +259,14 @@ def test_local_bundle_retains_only_requested_chunks(
     assert path.write_bytes(make_bundle(chunks)) is not None
     monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", _identity_decompress)
     bundle = Bundle()
-    bundle._open_local(str(path))
+    bundle.open_local(str(path))
     assert bundle.data == {}
     assert bundle.extract(BundleSpan(510, 5)) == b"bbccc"
     assert bundle.data == {1: chunks[1], 2: chunks[2]}
     assert bundle.decompress() == b"".join(chunks)
     assert path.write_bytes(make_bundle(chunks)[:-1]) is not None
     with pytest.raises(struct.error):
-        Bundle()._open_local(str(path))
+        Bundle().open_local(str(path))
 
 
 def test_bundle_verification_decodes_every_chunk_without_caching(
@@ -292,4 +292,4 @@ def test_local_source_cannot_borrow_bytes_from_a_neighbour(tmp_path: Path) -> No
     assert path.write_bytes(b"prefix" + chunk + b"following") is not None
     for length in (59, 62, len(chunk) - 1):
         with pytest.raises(struct.error, match="Truncated bundle"):
-            Bundle()._open_local(LocalSpan(str(path), 6, length))
+            Bundle().open_local(LocalSpan(str(path), 6, length))

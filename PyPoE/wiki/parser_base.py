@@ -62,7 +62,7 @@ def mod_slots(
     Yields:
         The generated values."""
     columns: Iterable[str] = ()
-    if isinstance(mod, DatRecord) or isinstance(mod, Mapping):
+    if isinstance(mod, (DatRecord, Mapping)):
         columns = mod.keys()
     elif len(mod) == 1:
         mod = mod.only()
@@ -195,6 +195,9 @@ class WikiParser:
 
     @parsed_args.setter
     def parsed_args(self, value: BuilderOptions) -> None:
+        self._parsed_args = value
+
+    def _store_parsed_args(self, value: BuilderOptions) -> None:
         self._parsed_args = value
 
     def _index_for(self, table_name: str, column: str) -> IndexMap:
@@ -406,6 +409,7 @@ class WikiParser:
                 warnings.warn(
                     f"Mod {mod_id}: Missing translations for ids {ids_list} and values {values_list}",
                     MissingIdentifierWarning,
+                    stacklevel=2,
                 )
         return [line.replace("\n", "<br>") for line in lines]
 
@@ -413,6 +417,44 @@ class WikiParser:
         if parsed_args.store_images:
             self._img_path = Path(self.base_path, "img")
             self._img_path.mkdir(parents=True, exist_ok=True)
+
+    def read_mod_stats(
+        self,
+        mod: Row | Mapping[str, object],
+        excluded_stats: Iterable[object] = (),
+        *,
+        include_display: bool = False,
+    ) -> tuple[list[str], list[StatValues]]:
+        return self._read_mod_stats(mod, excluded_stats, include_display=include_display)
+
+    def get_stats(
+        self,
+        stats: Iterable[str] | None = None,
+        values: Iterable[int | StatValues] | None = None,
+        mod: Row | Mapping[str, object] | None = None,
+        translation_file: str | None = None,
+        *,
+        retained_private: frozenset[str] | None = None,
+        standalone: bool = False,
+    ) -> list[str]:
+        return self._get_stats(
+            stats,
+            values,
+            mod,
+            translation_file,
+            retained_private=retained_private,
+            standalone=standalone,
+        )
+
+    def write_dds(
+        self,
+        data: bytes,
+        out_path: str | os.PathLike[str],
+        parsed_args: BuilderOptions,
+        process: Callable[[Image], Image] | None = None,
+        image: Image | None = None,
+    ) -> None:
+        self._write_dds(data, out_path, parsed_args, process, image)
 
     def _write_dds(
         self,
@@ -431,7 +473,7 @@ class WikiParser:
         path = path.with_name(filename)
         if parsed_args.convert_images == "md5sum":
             checksum = md5(data, usedforsecurity=False).hexdigest()
-            written = Path(path.with_suffix(".md5sum")).write_text(checksum)
+            written = Path(path.with_suffix(".md5sum")).write_text(checksum, encoding="utf-8")
             if written != len(checksum):
                 msg = f"Incomplete checksum write for {path}"
                 raise OSError(msg)
@@ -444,13 +486,12 @@ class WikiParser:
             if out_img:
                 suffix = parsed_args.convert_images
                 out_img.save(path.with_suffix(suffix))
-                console('Converted "%s" to %s' % (path, suffix.lstrip(".")))
+                console(f'Converted "{path}" to {suffix.lstrip(".")}')
         else:
             # A missing alias target or failed decompression must not truncate an old icon.
             texture = self.file_system.extract_dds(data)
-            with Path(path).open("wb") as f:
-                written = f.write(texture)
-                if written != len(texture):
-                    msg = f"Incomplete image write for {path}"
-                    raise OSError(msg)
-                console('Wrote "%s"' % path)
+            written = Path(path).write_bytes(texture)
+            if written != len(texture):
+                msg = f"Incomplete image write for {path}"
+                raise OSError(msg)
+            console(f'Wrote "{path}"')

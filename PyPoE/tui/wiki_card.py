@@ -6,7 +6,7 @@ import asyncio
 import shutil
 from functools import lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeGuard, final
+from typing import TYPE_CHECKING, TypeGuard, cast, final
 from urllib.parse import quote, urlsplit
 
 import msgspec
@@ -168,17 +168,24 @@ class GemRenderer:
                     msg = "Gem renderer unavailable"
                     raise ValueError(msg)
                 await page.set_content(html)
-                height = await page.evaluate("""async () => {
+                raw_height: object = cast(
+                    "object",
+                    await page.evaluate("""async () => {
                     const card=document.getElementById('gem-card');
                     card.getBoundingClientRect();
                     await document.fonts.ready;
                     return card.offsetHeight;
-                }""")
-                if not isinstance(height, (int, float)) or not 0 < height <= _MAX_CARD_HEIGHT:
+                }"""),
+                )
+                if (
+                    not isinstance(raw_height, (int, float))
+                    or isinstance(raw_height, bool)
+                    or not 0 < raw_height <= _MAX_CARD_HEIGHT
+                ):
                     msg = "Gem card exceeds preview size"
                     raise ValueError(msg)
                 return await page.screenshot(
-                    clip={"x": 0, "y": 0, "width": 660, "height": height}, full_page=True
+                    clip={"x": 0, "y": 0, "width": 660, "height": raw_height}, full_page=True
                 )
             except Error as exc:
                 await self.close()
@@ -248,8 +255,10 @@ async def render_card(markup: str) -> bytes:
                     raise RuntimeError(msg)
                 # Inert template: only mount the main card, not the article's other
                 # images, recommendation hover boxes, scripts or navigation.
-                found = await page.evaluate(
-                    """html => {
+                found: object = cast(
+                    "object",
+                    await page.evaluate(
+                        """html => {
                     const template = document.createElement('template');
                     template.innerHTML = html;
                     const card = template.content.querySelector('.infobox-page-container > .item-box');
@@ -260,9 +269,10 @@ async def render_card(markup: str) -> bytes:
                     document.querySelector('.infobox-page-container').append(card);
                     return true;
                 }""",
-                    markup,
+                        markup,
+                    ),
                 )
-                if not found:
+                if found is not True:
                     msg = "No main wiki infobox"
                     raise ValueError(msg)
                 card = page.locator(".infobox-page-container > .item-box").first

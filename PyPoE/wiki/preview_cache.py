@@ -6,7 +6,7 @@ from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
-from typing import Protocol, TypeGuard
+from typing import Protocol, TypeGuard, cast
 
 import msgspec
 
@@ -25,8 +25,11 @@ def _is_list(value: object) -> TypeGuard[list[object]]:
     return isinstance(value, list)
 
 
+ROW_COLUMNS = 3
+
+
 def _is_three_tuple(value: object) -> TypeGuard[tuple[object, object, object]]:
-    return isinstance(value, tuple) and len(value) == 3
+    return isinstance(value, tuple) and len(cast("tuple[object, ...]", value)) == ROW_COLUMNS
 
 
 class PreviewCache:
@@ -65,10 +68,13 @@ class PreviewCache:
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='preview_indexes'"
             ).fetchone():
                 return None
-            raw_row: object = db.execute(
-                "SELECT timestamp, digest, data FROM preview_indexes WHERE ns=? AND owner=?",
-                (ns, self.owner),
-            ).fetchone()
+            raw_row: object = cast(
+                "object",
+                db.execute(
+                    "SELECT timestamp, digest, data FROM preview_indexes WHERE ns=? AND owner=?",
+                    (ns, self.owner),
+                ).fetchone(),
+            )
         if not _is_three_tuple(raw_row):
             return None
         timestamp, digest, payload = raw_row

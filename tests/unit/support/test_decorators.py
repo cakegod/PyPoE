@@ -15,7 +15,11 @@ class Reader:
 
     @classmethod
     def create(cls) -> "Reader":
-        """Create"""
+        """Create.
+
+        Returns:
+            A new reader instance.
+        """
         return cls()
 
 
@@ -23,7 +27,11 @@ _DocTarget = type[Reader] | Callable[..., object]
 
 
 def _targets() -> tuple[_DocTarget, _DocTarget, _DocTarget]:
-    """Common documentation."""
+    """Common documentation.
+
+    Returns:
+        The class, method and classmethod targets.
+    """
     return Reader, Reader.read, Reader.create
 
 

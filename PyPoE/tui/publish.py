@@ -12,6 +12,7 @@ from textual.widgets.option_list import Option
 from typing_extensions import override
 
 from PyPoE.cli import contract
+from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.calls import focus_widget, require_scheduled, stop_event
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
@@ -23,26 +24,17 @@ from PyPoE.tui.review import ReviewScreen, SelectionReader, count_text, publish_
 from PyPoE.tui.session import PublisherLogin
 from PyPoE.wiki.release.approval import approve
 from PyPoE.wiki.release.review import Decision, Review, SavedSelection
-from PyPoE.wiki.release.selection import unique_uploads
-from PyPoE.wiki.release.shared_icons import SUFFIX, icon_filename
+from PyPoE.wiki.release.shared_icons import SUFFIX, icon_filename, unique_uploads
 from PyPoE.wiki.sites import SITES
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.binding import BindingType
 
-    from PyPoE.tui.shell import Shell
-
 
 @final
 class SharedIconPicker(ModalScreen[None]):
     """Choose one filename per shared PNG before the normal publication review."""
-
-    if TYPE_CHECKING:
-
-        @property
-        @override
-        def app(self) -> Shell: ...
 
     header: HeaderLine
     status: StatusLine
@@ -109,7 +101,7 @@ class SharedIconPicker(ModalScreen[None]):
         self.show_group()
 
     def action_help(self) -> None:
-        self.app.action_context_help()
+        app_of(self).action_context_help()
 
     def show_group(self) -> None:
         digest, names = self.groups[self.index]
@@ -167,7 +159,7 @@ class SharedIconPicker(ModalScreen[None]):
             self.choose(self.groups[self.index][1][event.option_index])
 
     def choose(self, value: str) -> None:
-        if not self.is_active or self.app.write_task or not usable(self.app.size):
+        if not self.is_active or app_of(self).write_task or not usable(app_of(self).size):
             return
         digest, _ = self.groups[self.index]
         try:
@@ -186,7 +178,7 @@ class SharedIconPicker(ModalScreen[None]):
         except (ValueError, OSError, TypeError, KeyError) as exc:
             self.status.show(plain_text(str(exc)), "error")
             return
-        require_scheduled(self.app.switch_screen(dialog), "screen switch")
+        require_scheduled(app_of(self).switch_screen(dialog), "screen switch")
 
     def action_back(self) -> None:
         if self.custom.has_focus and self.custom.value:
@@ -202,12 +194,6 @@ class SharedIconPicker(ModalScreen[None]):
 @final
 class PublishBatch(ModalScreen[None]):
     """Only a confirmed batch produces a selection file or starts a release."""
-
-    if TYPE_CHECKING:
-
-        @property
-        @override
-        def app(self) -> Shell: ...
 
     status: StatusLine
     messages: Document
@@ -292,7 +278,7 @@ class PublishBatch(ModalScreen[None]):
         try:
             self.check_source()
             self.publisher = PublisherLogin.resolve(
-                self.app.session.reader, create=bool(self.creates), upload=bool(self.files)
+                app_of(self).session.reader, create=bool(self.creates), upload=bool(self.files)
             )
         except (ValueError, OSError) as exc:
             self.blocked(str(exc))
@@ -304,7 +290,11 @@ class PublishBatch(ModalScreen[None]):
         self.actions.offer(publish_label(self.changes))
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        if self.app.write_task or not usable(self.app.size) or not self.actions.accepts(event):
+        if (
+            app_of(self).write_task
+            or not usable(app_of(self).size)
+            or not self.actions.accepts(event)
+        ):
             return
         if self.publisher and event.option_index == 1:
             self.action_publish()
@@ -321,7 +311,7 @@ class PublishBatch(ModalScreen[None]):
         )
 
     def check_source(self) -> None:
-        if self.app.session.offline:
+        if app_of(self).session.offline:
             msg = "Publishing is disabled offline."
             raise ValueError(msg)
         if not self.preview.live:
@@ -334,7 +324,7 @@ class PublishBatch(ModalScreen[None]):
         if len({file.sha256 for file in files.values()}) != len(files):
             msg = "These identical PNGs cannot share an inventory icon link. Return to the results and unmark the conflicting articles with Space."
             raise ValueError(msg)
-        source = self.app.session.source
+        source = app_of(self).session.source
         if (
             source.site != self.site
             or not self.site.owns_report(self.owner.review.report)
@@ -345,19 +335,19 @@ class PublishBatch(ModalScreen[None]):
             raise ValueError(msg)
 
     def action_publish(self) -> None:
-        if not self.publisher or self.app.write_task or not usable(self.app.size):
+        if not self.publisher or app_of(self).write_task or not usable(app_of(self).size):
             return
         self.actions.disabled = True
         self.row_actions.update("")
         self.keys.update("Publishing · Wait for verification before quitting")
-        self.app.write_task = asyncio.create_task(self.publish(self.publisher))
+        app_of(self).write_task = asyncio.create_task(self.publish(self.publisher))
 
     async def publish(self, publisher: PublisherLogin) -> None:
         try:
             self.check_source()
             if (
                 PublisherLogin.resolve(
-                    self.app.session.reader, create=bool(self.creates), upload=bool(self.files)
+                    app_of(self).session.reader, create=bool(self.creates), upload=bool(self.files)
                 )
                 != publisher
             ):
@@ -387,7 +377,7 @@ class PublishBatch(ModalScreen[None]):
             # for any title without a final result, even if the runner failed.
             try:
                 with self.status.activity("Checking revisions and publishing", keys=self.keys):
-                    result = await self.app.publish_reviewed(request, publisher)
+                    result = await app_of(self).publish_reviewed(request, publisher)
                 code, error = result.returncode, literal(result.stderr)
             except (OSError, RuntimeError) as exc:
                 code, error = 1, str(exc) or "Connection lost during publication."
@@ -398,7 +388,7 @@ class PublishBatch(ModalScreen[None]):
             results = await asyncio.to_thread(report.publication_results, self.changes)
             self.owner.apply_publication(self.originals, results)
             require_scheduled(
-                self.app.switch_screen(ReviewScreen(report, code, error, outcomes=results)),
+                app_of(self).switch_screen(ReviewScreen(report, code, error, outcomes=results)),
                 "screen switch",
             )
         except (ValueError, RuntimeError, OSError) as exc:
@@ -411,10 +401,10 @@ class PublishBatch(ModalScreen[None]):
             self.row_actions.update("Enter Back")
             self.keys.update("Esc Back · Check live pages before retrying")
         finally:
-            self.app.write_task = None
+            app_of(self).write_task = None
 
     def action_back(self) -> None:
-        if self.app.write_task:
+        if app_of(self).write_task:
             return
         require_scheduled(self.dismiss(), "screen dismissal")
 
@@ -423,7 +413,7 @@ class PublishBatch(ModalScreen[None]):
 class SavedReview(Choices):
     """The default action is always to return to the local review."""
 
-    reader: SelectionReader
+    reader: SelectionReader | None
     heading = "Review saved locally"
     kind = "success"
     help_text = "Saving a review never edits the wiki. Only a fresh live comparison can proceed to a separate publishing confirmation."
@@ -432,6 +422,7 @@ class SavedReview(Choices):
         super().__init__()
         self.selection = selection
         self.owner = owner
+        self.reader = None
 
     @override
     def on_mount(self) -> None:
@@ -447,11 +438,11 @@ class SavedReview(Choices):
     def choose(self, key: str) -> None:
         if key == "back":
             require_scheduled(self.dismiss(), "screen dismissal")
-        elif key == "file":
+        elif key == "file" and self.reader is not None:
             self.reader.open(
                 "Opening saved review…",
                 self.read_file,
-                lambda data: self.app.push_screen(Readout(self.selection.path.name, data)),
+                lambda data: app_of(self).push_screen(Readout(self.selection.path.name, data)),
                 self.invalid_file,
             )
 

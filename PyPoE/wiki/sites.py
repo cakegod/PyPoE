@@ -8,6 +8,7 @@ from types import MappingProxyType
 from PyPoE.game.source.builds import DEFAULT_CACHE_POE2
 
 DEFAULT_WIKI_CACHE = DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3"
+POE2_GAME = 2
 
 _COMMON = {
     0: "",
@@ -38,7 +39,7 @@ class Site:
     namespaces: Mapping[int, str] = field(init=False, compare=False)
     prefixes: Mapping[str, int] = field(init=False, compare=False)
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         names = {**_COMMON, 4: self.project, 10000: self.extra}
         object.__setattr__(self, "namespaces", MappingProxyType(names))
         object.__setattr__(
@@ -49,7 +50,7 @@ class Site:
 
     @property
     def label(self) -> str:
-        return "PoE2Wiki" if self.game == 2 else "PoEWiki"
+        return "PoE2Wiki" if self.game == POE2_GAME else "PoEWiki"
 
     @property
     def live(self) -> str:
@@ -61,7 +62,7 @@ class Site:
         Returns:
             The computed value."""
         if "game" not in report and "site" not in report:
-            return self.game == 2 and report.get("mode") == "preview"
+            return self.game == POE2_GAME and report.get("mode") == "preview"
         game = report.get("game")
         return isinstance(game, int) and game == self.game and report.get("site") == self.api
 
@@ -75,11 +76,11 @@ class Site:
 
     @property
     def env(self) -> str:
-        return "PYPOE" if self.game == 2 else "PYPOE1"
+        return "PYPOE" if self.game == POE2_GAME else "PYPOE1"
 
     def state(self, root: Path) -> Path:
         # Keep existing PoE 2 history and caches in place.
-        return root if self.game == 2 else root / self.domain
+        return root if self.game == POE2_GAME else root / self.domain
 
     def cache_path(self, cache: Path) -> Path:
         """Keep an explicit cache path; namespace only the shared default cache for PoE 1.

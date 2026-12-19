@@ -127,7 +127,7 @@ def _translate(
         if not tf.suppresses(key):
             if untranslated is not None:
                 untranslated.add(key)
-            warnings.warn(f"Missing translation for {key}", missing)
+            warnings.warn(f"Missing translation for {key}", missing, stacklevel=2)
         groups[key,] = _Translation((_number(value),), "", -1)
     return groups
 

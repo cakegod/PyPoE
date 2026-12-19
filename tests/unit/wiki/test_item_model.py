@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from typing_extensions import override
@@ -18,8 +18,16 @@ from PyPoE.wiki.poe2.items import ItemsParser as Poe2
 from tests.conftest import write_text
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
     from pathlib import Path
+
+    from PyPoE.wiki.items import Component
+    from PyPoE.wiki.selection import Row
+
+
+def _row(value: object) -> Row:
+    return cast("Row", value)
+
 
 _MIDDLE_LEVEL = 2
 _READ_COUNT = 3
@@ -35,7 +43,8 @@ def definition(path: Path, tag: str) -> None:
 def parser(request: pytest.FixtureRequest, tmp_path: Path) -> Poe1 | Poe2:
     definition(tmp_path / "Base.it", "shared")
     definition(tmp_path / "Child.it", "specific")
-    cls: type[Poe1 | Poe2] = Poe1 if request.param is Poe1 else Poe2
+    param: object = cast("object", request.param)
+    cls: type[Poe1 | Poe2] = Poe1 if param is Poe1 else Poe2
     builder = object.__new__(cls)
     builder.data_context = DataContext(str(tmp_path), Language("English"), game=builder.game)
     builder.file_system = builder.data_context.file_system
@@ -45,16 +54,16 @@ def parser(request: pytest.FixtureRequest, tmp_path: Path) -> Poe1 | Poe2:
 def test_base_cache_is_per_path_and_retries_missing_files(
     parser: Poe1 | Poe2, tmp_path: Path
 ) -> None:
-    base = parser._definition("Base", inherited=True)
+    base = parser.definition("Base", inherited=True)
     with pytest.raises(FileNotFoundError):
-        pytest.fail(str(parser._definition("Other", inherited=True)))
+        pytest.fail(str(parser.definition("Other", inherited=True)))
     definition(tmp_path / "Other.it", "another")
-    other = parser._definition("Other", inherited=True)
+    other = parser.definition("Other", inherited=True)
     (tmp_path / "Base.it").unlink()
     (tmp_path / "Other.it").unlink()
     assert base is not other
-    assert parser._definition("Base", inherited=True) is base
-    assert parser._definition("Other", inherited=True) is other
+    assert parser.definition("Base", inherited=True) is base
+    assert parser.definition("Other", inherited=True) is other
 
 
 def test_child_does_not_change_inherited_fields(parser: Poe1 | Poe2) -> None:
@@ -76,7 +85,7 @@ def test_child_does_not_change_inherited_fields(parser: Poe1 | Poe2) -> None:
         item.update(ItemClass=kind, FlavourText=None, Implicit_Mods=mods)
     for key, tags in [("Child", "native, specific, shared"), ("Sibling", "native, shared")]:
         fields: dict[str, object] = {}
-        assert parser._process_base_item_type(dict(item, Id=key), fields) is not None
+        assert parser.process_base_item_type(_row(dict(item, Id=key)), fields) is not None
         assert fields == {
             "rarity_id": "normal",
             "name": "Example",
@@ -102,7 +111,8 @@ def test_rejected_variant_does_not_discard_later_siblings(parser: Poe1 | Poe2) -
         del builder, row
         return fields["level"] != _MIDDLE_LEVEL
 
-    assert parser._item_variants({}, item, [expand, keep]) == [{"level": 1}, {"level": 3}]
+    components = cast("list[Component]", cast("object", [expand, keep]))
+    assert parser.item_variants({}, _row(item), components) == [{"level": 1}, {"level": 3}]
 
 
 def test_plant_booster_joins_from_harvest_object_not_seed(
@@ -124,7 +134,10 @@ def test_plant_booster_joins_from_harvest_object_not_seed(
 
     monkeypatch.setattr(builder, "_index_for", index_for)
     fields: dict[str, object] = {}
-    assert builder._type_harvest_plant_booster(fields, item)
+    component = cast(
+        "Callable[[dict[str, object], object], bool]", builder._type_harvest_plant_booster
+    )
+    assert component(fields, item)
     assert fields == {"plant_booster_radius": 3}
 
 
@@ -137,7 +150,7 @@ def test_only_read_zero_can_remove_a_suppressed_field(parser: Poe1 | Poe2) -> No
             self.reads += 1
             return super().__getitem__(key)
 
-    parser._begin_item()
+    parser.begin_item()
     row = Source(ReqStr=0, ReqDex=False)
     fields = project(
         row,
@@ -146,11 +159,11 @@ def test_only_read_zero_can_remove_a_suppressed_field(parser: Poe1 | Poe2) -> No
             Column("ReqDex", "required_dexterity", when=positive),
             Column("SpiritGranted", "spirit", when=positive),
         ),
-        accept=parser._accept_item_value,
+        accept=parser.accept_item_value,
     )
     assert row.reads == _READ_COUNT
     assert not fields
-    assert parser._cleared(fields) == {"required_strength"}
+    assert parser.cleared(fields) == {"required_strength"}
     assert parser.page_issues == [
         "Missing client value for required_dexterity",
         "Missing client value for spirit",
@@ -190,12 +203,12 @@ def test_localized_gem_variant_uses_its_english_effect_for_art(
     monkeypatch.setattr(parser, "_index_for", index_for)
     monkeypatch.setattr(parser, "_gem_effect", gem_effect)
     monkeypatch.setattr(parser, "_process_name_conflicts", name_conflicts)
-    result = parser._type_gem({"name": "Variante", "base_item_id": "Gem"}, item)
+    result = parser.type_gem({"name": "Variante", "base_item_id": "Gem"}, _row(item))
     assert isinstance(result, list)
     variant = result[0]
     assert (
-        parser._inventory_icon_name(
-            variant, item, "Active Skill Gem", "Variante", parser.parsed_args
+        parser.inventory_icon_name(
+            variant, _row(item), "Active Skill Gem", "Variante", parser.parsed_args
         )
         == "Variant"
     )
@@ -204,8 +217,8 @@ def test_localized_gem_variant_uses_its_english_effect_for_art(
 
 @pytest.mark.parametrize("value", [False, 0.0, float("nan"), -1, "0", None])
 def test_invalid_client_zero_does_not_authorize_an_edit(parser: Poe1 | Poe2, value: object) -> None:
-    parser._begin_item()
-    assert not parser._accept_item_value("required_strength", value)
+    parser.begin_item()
+    assert not parser.accept_item_value("required_strength", value)
     assert parser.page_issues
     assert "required_strength" in parser.page_issues[0]
-    assert not parser._cleared({})
+    assert not parser.cleared({})

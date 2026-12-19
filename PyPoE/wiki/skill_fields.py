@@ -1,8 +1,8 @@
 """Legacy skill fields shared by the two wiki renderers."""
 
 from collections.abc import Callable, Iterable, Mapping, MutableMapping
-from typing import cast
 from dataclasses import dataclass
+from typing import cast
 
 from PyPoE.wiki.columns import Column
 from PyPoE.wiki.game_id import game_id

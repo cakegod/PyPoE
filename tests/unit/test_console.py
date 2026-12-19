@@ -1,3 +1,4 @@
+import csv
 import sys
 from argparse import ArgumentParser, Namespace
 from pathlib import Path
@@ -89,3 +90,33 @@ def test_broken_pipe_at_shutdown_has_no_traceback(
         context.setenv("APPDATA", str(tmp_path))
         assert main_cli() == 1
     assert not capsys.readouterr().err
+
+
+def test_unlisted_error_is_formatted(capsys: pytest.CaptureFixture[str]) -> None:
+    def fail(_: Namespace) -> NoReturn:
+        raise csv.Error("bad row")
+
+    def prepare() -> None:
+        return None
+
+    args = Namespace(quiet=False, mem=None, func=fail, debug=False)
+    assert run(ArgumentParser(), args, prepare) == ExitCode.FAILURE
+    error = capsys.readouterr().err
+    assert "bad row" in error
+    assert "Run with --debug for a traceback." in error
+
+
+def test_debug_prints_traceback_for_unlisted_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def fail(_: Namespace) -> NoReturn:
+        raise csv.Error("bad row")
+
+    def prepare() -> None:
+        return None
+
+    args = Namespace(quiet=False, mem=None, func=fail, debug=True)
+    assert run(ArgumentParser(), args, prepare) == ExitCode.FAILURE
+    error = capsys.readouterr().err
+    assert "Traceback (most recent call last):" in error
+    assert "csv.Error: bad row" in error

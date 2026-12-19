@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
-from typing import ClassVar, final
+from typing import final
 
 from pypoe.game.constants.shared import (
     BETRAYAL_UPGRADE_SLOTS,
@@ -22,9 +21,8 @@ from pypoe.game.constants.shared import (
     GameModes,
     PassiveSkillTypes,
     SocketColour,
-    named_enum_member,
 )
-from pypoe.support.enums import NumericEnum, NumericEnumMeta
+from pypoe.support.enums import NamedEnum, NumericEnum
 
 __all__ = [
     "ATTRIBUTES",
@@ -63,19 +61,16 @@ __all__ = [
 
 
 @final
-class ATTRIBUTES(Enum, metaclass=NumericEnumMeta):
-    id: ClassVar[int]
-    name_lower: ClassVar[str]
-    abbr_lower: ClassVar[str]
-    colour: ClassVar[str]
-
+class ATTRIBUTES(NamedEnum):
     STRENGTH = (1, "strength", "str", "red")
     DEXTERITY = (2, "dexterity", "dex", "green")
     INTELLIGENCE = (3, "intelligence", "int", "blue")
     NONE = (4, "none", "none", "white")
 
-    def __new__(cls, identifier: int, lower: str, abbr: str, colour: str) -> ATTRIBUTES:
-        return named_enum_member(cls, identifier, lower, abbr_lower=abbr, colour=colour)
+    def __init__(self, identifier: int, lower: str, abbr: str, colour: str) -> None:
+        super().__init__(identifier, lower)
+        self.abbr_lower = abbr
+        self.colour = colour
 
 
 class MapGeneration(NumericEnum):
@@ -219,10 +214,7 @@ class GemStyles(NumericEnum):
 
 
 @final
-class CardAnimatedEffects(Enum, metaclass=NumericEnumMeta):
-    id: ClassVar[int]
-    name_lower: ClassVar[str]
-
+class CardAnimatedEffects(NamedEnum):
     SHAPER = (0, "shaper")
     ELDER = (1, "elder")
     CRUSADER = (2, "crusader")
@@ -231,23 +223,14 @@ class CardAnimatedEffects(Enum, metaclass=NumericEnumMeta):
     ADJUDICATOR = (5, "warlord")
     ZANA = (6, "zana")
 
-    def __new__(cls, identifier: int, lower: str) -> CardAnimatedEffects:
-        return named_enum_member(cls, identifier, lower)
-
 
 @final
-class LifeforceTypes(Enum, metaclass=NumericEnumMeta):
-    id: ClassVar[int]
-    name_lower: ClassVar[str]
-
+class LifeforceTypes(NamedEnum):
     WILD = (1, "wild")
     VIVID = (2, "vivid")
     PRIMAL = (3, "primal")
     SACRED = (4, "sacred")
     RANCOUR = (5, "rancour")
-
-    def __new__(cls, identifier: int, lower: str) -> LifeforceTypes:
-        return named_enum_member(cls, identifier, lower)
 
 
 # Compatibility aliases for the legacy UPPER_CASE class names.

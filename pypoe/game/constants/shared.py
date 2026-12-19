@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import ClassVar, TypeVar, final
+from typing import ClassVar, final
 
-from pypoe.support.enums import NumericEnum, NumericEnumMeta
-
-_EnumT = TypeVar("_EnumT", bound=Enum)
+from pypoe.support.enums import NamedEnum, NumericEnum
 
 __all__ = [
     "BETRAYAL_UPGRADE_SLOTS",
@@ -27,22 +25,7 @@ __all__ = [
     "GameModes",
     "PassiveSkillTypes",
     "SocketColour",
-    "named_enum_member",
 ]
-
-
-def named_enum_member(
-    cls: type[_EnumT], identifier: int, lower: str, **attributes: object
-) -> _EnumT:
-    obj = object.__new__(cls)
-    for name, value in {
-        "_value_": identifier,
-        "id": identifier,
-        "name_lower": lower,
-        **attributes,
-    }.items():
-        setattr(obj, name, value)
-    return obj
 
 
 MOD_MAX_STATS = 8
@@ -91,12 +74,8 @@ class SocketColour(Enum):
 
 
 @final
-class RARITY(Enum, metaclass=NumericEnumMeta):
+class RARITY(NamedEnum):
     """Item rarity, including its numeric code, lower-case name and colour."""
-
-    id: ClassVar[int]
-    name_lower: ClassVar[str]
-    colour: ClassVar[str]
 
     NORMAL = (0, "normal", "white")
     MAGIC = (1, "magic", "blue")
@@ -104,8 +83,9 @@ class RARITY(Enum, metaclass=NumericEnumMeta):
     UNIQUE = (3, "unique", "brown")
     ANY = (5, "any", "any")
 
-    def __new__(cls, identifier: int, lower: str, colour: str) -> RARITY:
-        return named_enum_member(cls, identifier, lower, colour=colour)
+    def __init__(self, identifier: int, lower: str, colour: str) -> None:
+        super().__init__(identifier, lower)
+        self.colour = colour
 
 
 class WORDLISTS(NumericEnum):

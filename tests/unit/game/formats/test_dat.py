@@ -617,6 +617,19 @@ def test_relations_and_enums(
         assert row["ConstTest"] is constants.ModDomain(i + 1)
 
 
+@pytest.mark.parametrize("deferred", [False, True])
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_named_enum_relations(rr_temp_dir: str, *, wrapped: bool, deferred: bool) -> None:
+    rr = _reader(rr_temp_dir, wrapped=wrapped, defer_relations=deferred)
+    fields = dict(rr.specification["Main.dat"].fields)
+    fields["ConstTest"] = Field("int", name="ConstTest", enum="ATTRIBUTES")
+    rr.specification["Main.dat"] = TableSpec(list(fields.values()))
+    assert rr["Main.dat"][0]["ConstTest"] is constants.ATTRIBUTES.STRENGTH
+    assert constants.ATTRIBUTES.STRENGTH.abbr_lower == "str"
+    assert constants.CardAnimatedEffects(3).name_lower == "redeemer"
+    assert constants.RARITY(2).colour == "yellow"
+
+
 def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir: str) -> None:
     raw = _reader(rr_temp_dir, relation_columns={})
     assert raw["Main.dat"][1]["ForeignKey"] == 1

@@ -56,11 +56,6 @@ class _HasRowId(Protocol):
     def rowid(self) -> object: ...
 
 
-@runtime_checkable
-class _IndexLike(Protocol):
-    def get(self, key: object) -> object: ...
-
-
 def row_id(row: object) -> int:
     """Return a row's integer rowid.
 
@@ -112,28 +107,23 @@ def row_field(row: object, key: str) -> object:
     Returns:
         The raw field value, or None when the row has no such field.
     """
-    if isinstance(row, DatRecord):
-        return row[key]
-    if _is_mapping(row):
+    if isinstance(row, (DatRecord, IndexResult)) or _is_mapping(row):
         return row[key]
     return None
 
 
 def row_lookup(row: object, key: str) -> object:
-    """Read an optional field without failing when the column is absent.
-
-    Returns:
-        The raw field value, or None when the field is absent.
-    """
-    if isinstance(row, DatRecord):
-        return row.get(key)
-    if _is_mapping(row):
+    # Optional columns can be absent, but their links must still resolve.
+    if isinstance(row, IndexResult):
+        row = row.only()
+    if isinstance(row, DatRecord) or _is_mapping(row):
         return row.get(key)
     return None
 
 
-def _is_object_mapping(value: object) -> TypeGuard[Mapping[object, object]]:
-    return isinstance(value, Mapping)
+@runtime_checkable
+class _IndexLike(Protocol):
+    def get(self, key: object, /) -> object: ...
 
 
 def value_rows(value: object) -> list[RowValue]:
@@ -157,18 +147,10 @@ def value_rows(value: object) -> list[RowValue]:
 
 
 def index_rows(index: object, key: object) -> list[RowValue]:
-    """Look up a key in an index whose runtime shape can be a plain mapping.
-
-    Returns:
-        The records stored for the key, or an empty list.
-    """
-    if _is_object_mapping(index):
-        for entry_key, value in index.items():
-            if entry_key == key:
-                return value_rows(value)
-    elif isinstance(index, _IndexLike):
-        return value_rows(index.get(key))
-    return []
+    # Iterating an index materializes every lazy result.
+    if not isinstance(index, _IndexLike):
+        raise TypeError(f"Expected a DAT index, got {type(index).__name__}")
+    return value_rows(index.get(key))
 
 
 def row_text(row: object, key: str) -> str:
@@ -193,17 +175,7 @@ def row_values(row: object, key: str) -> list[object]:
 
 
 def row_records(row: object, key: str) -> list[RowValue]:
-    value = row_field(row, key)
-    if isinstance(value, DatRecord) or _is_mapping(value):
-        return [value]
-    if _is_sequence(value):
-        records: list[RowValue] = []
-        for item in value:
-            record = as_row(item)
-            if record is not None:
-                records.append(record)
-        return records
-    return []
+    return value_rows(row_field(row, key))
 
 
 def skill_icon_name(active: object) -> str:

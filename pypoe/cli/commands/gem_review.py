@@ -89,7 +89,7 @@ def _article_comparison(
 
 def review(args: GemReviewArgs) -> int:
     from pypoe.export.catalog import BuilderCommand
-    from pypoe.export.context import new_data_context
+    from pypoe.export.context import DataContext
     from pypoe.game.source.manifest import pinned_index_sha256, sha256
     from pypoe.wiki.poe2.gems.source import read_gem_source
     from pypoe.wiki.poe2.items import ItemsParser
@@ -105,7 +105,7 @@ def review(args: GemReviewArgs) -> int:
 
     data_root, args.patch = gem_source(args)
     digest = pinned_index_sha256(data_root, args.patch)
-    context = new_data_context(str(data_root), read_language(args), args.patch)
+    context = DataContext(str(data_root), read_language(args), args.patch)
     archive = read_gem_source(context, args.gem)
     report: dict[str, object] = {
         "report_version": 1,

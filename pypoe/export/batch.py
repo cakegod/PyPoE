@@ -538,9 +538,7 @@ class Batch:
             )
         )
         console(f"PoE {config.game} data: {base_path}")
-        data = export_context.new_data_context(
-            base_path, get_language(), config.patch, game=config.game
-        )
+        data = export_context.DataContext(base_path, get_language(), config.patch, game=config.game)
         directory = config.directory
         if directory is not None and directory.exists() and any(directory.iterdir()):
             console(f"Output directory is not empty: {directory}", msg=Msg.error)

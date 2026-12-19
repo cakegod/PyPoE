@@ -815,6 +815,33 @@ def test_existing_images_dir_does_not_mask_missing_export_data(
     assert "already exists" not in result.stderr
 
 
+def test_blocked_images_parent_does_not_mask_missing_export_data(
+    tmp_path: Path, exporter_cli: Callable[..., CliResult]
+) -> None:
+    blocker = tmp_path / "blocker"
+    write_text(blocker, "not a folder", encoding="utf-8")
+    images = blocker / "images"
+    fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/minimal_data"
+    result = exporter_cli(
+        "item",
+        "export",
+        "Crude Bow",
+        "--game",
+        "2",
+        "--data-dir",
+        str(fixture),
+        "--offline",
+        "--quiet",
+        "--images-dir",
+        str(images),
+    )
+    assert result.returncode == 1
+    assert "BaseItemTypes.dat64" in result.stderr
+    assert "A parent is not a folder" not in result.stderr
+    assert blocker.read_text(encoding="utf-8") == "not a folder"
+    assert not images.exists()
+
+
 def test_build_verification_freezes_the_callers_parent_and_filters(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import shutil
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -421,7 +422,7 @@ def _lua(lua: argparse.ArgumentParser) -> None:
 
 def _catalog(args: ExportArgs) -> int:
     from pypoe.cli.data_paths import gem_source
-    from pypoe.export.context import new_data_context
+    from pypoe.export.context import DataContext
     from pypoe.game.formats.identity import Language
     from pypoe.game.source.manifest import pinned_index_sha256
     from pypoe.wiki.poe2.catalog_builder import build_catalog
@@ -433,7 +434,7 @@ def _catalog(args: ExportArgs) -> int:
     if len(pinned_index_sha256(root, patch)) != _HEX_DIGEST_LENGTH:
         raise ValueError("Unexpected index digest length.")
     with new_directory(args.output_dir) as folder:
-        catalog, _ = build_catalog(new_data_context(str(root), Language("English"), patch), folder)
+        catalog, _ = build_catalog(DataContext(str(root), Language("English"), patch), folder)
     console(f"Saved {len(catalog.tables):,} tables to {args.output_dir}")
     if catalog.unindexed:
         console(
@@ -612,7 +613,6 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
         The computed value.
 
     Raises:
-        OSError: Raised when the operation cannot complete.
         UsageError: Raised when the operation cannot complete.
     """
     if directory is None:
@@ -623,21 +623,34 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
         if images.is_relative_to(pages) or pages.is_relative_to(images):
             raise UsageError("Choose a separate --images-dir for artwork.")
     images = Destination(directory, kind="--images-dir")
-    directory.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix=".pypoe-images-", dir=directory.parent) as temp:
+    with TemporaryDirectory(prefix=".pypoe-images-") as temp:
         completed = False
         try:
             yield temp
             completed = True
         finally:
             if completed:
-                images.check()
-                staged = Path(temp, "img")
-                if staged.is_dir():
-                    renamed = staged.rename(directory)
-                    if renamed != directory:
-                        raise OSError("Could not move staged artwork.")
-                    console(f"Saved artwork in {directory}")
+                _publish_images(temp, directory, images)
+
+
+def _publish_images(workspace: str, directory: Path, images: Destination) -> None:
+    """Publish staged artwork after validation succeeds.
+
+    Raises:
+        OSError: Raised when the operation cannot complete.
+    """
+    images.check()
+    staged = Path(workspace, "img")
+    if not staged.is_dir():
+        return
+    directory.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".pypoe-images-", dir=directory.parent) as publish:
+        ready = Path(publish, "img")
+        _ = shutil.move(str(staged), str(ready))
+        renamed = ready.rename(directory)
+        if renamed != directory:
+            raise OSError("Could not move staged artwork.")
+    console(f"Saved artwork in {directory}")
 
 
 def _convert_images(image_format: str | None, image_dir: Path | None) -> str | None:

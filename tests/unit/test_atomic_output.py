@@ -90,11 +90,18 @@ def test_staged_artwork_defers_destination_conflict_until_validation_passes(
     )
     images = tmp_path / "art"
     images.mkdir()
+    nested = tmp_path / "missing" / "art"
     with (
         pytest.raises(ValueError, match="semantic"),
         image_workspace(images, None),
     ):
         raise ValueError("semantic")
+    with (
+        pytest.raises(ValueError, match="semantic"),
+        image_workspace(nested, None),
+    ):
+        raise ValueError("semantic")
+    assert not nested.parent.exists()
     with (
         pytest.raises(ValueError, match="Choose a new --images-dir"),
         image_workspace(images, None),

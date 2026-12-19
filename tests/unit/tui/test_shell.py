@@ -827,7 +827,7 @@ async def test_quick_input_and_paste_filter_before_selecting(ui: UI) -> None:
         for char in "draft passive":
             assert app.post_message(events.Key("space" if char == " " else char, char))
         assert app.post_message(events.Key("enter", "\r"))
-        await pilot.pause()
+        await settle(app, pilot)
         form = screen_of(app.screen, WikiTask)
         assert form.topic == "passive"
         assert form.export

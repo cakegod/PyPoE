@@ -10,11 +10,12 @@ import json
 import os
 import socket
 import sys
-from typing import NoReturn, Protocol, TypeGuard
+from typing import Protocol, TypeGuard
 
 import msgspec
 from typing_extensions import override
 
+from pypoe.support.invalid import invalid
 from pypoe.wiki.api import WikiAPI, WikiRefusalError
 from pypoe.wiki.sites import SITES, Site
 
@@ -34,17 +35,13 @@ def _is_dict(value: object) -> TypeGuard[dict[object, object]]:
     return isinstance(value, dict)
 
 
-def _invalid(error: str) -> NoReturn:
-    raise ValueError(error)
-
-
 def _object_dict(value: object) -> dict[str, object]:
     if not _is_dict(value):
         raise ValueError("Expected a JSON object response")
     result: dict[str, object] = {}
     for key, item in value.items():
         if not isinstance(key, str):
-            _invalid("Expected string JSON object keys")
+            invalid("Expected string JSON object keys")
         result[key] = item
     return result
 
@@ -91,7 +88,7 @@ class JobAPI(WikiAPI):
         result = self._send("image", url=url, expected=expected)
         image = result.get("png")
         if not isinstance(image, str):
-            _invalid("Invalid wiki image response")
+            invalid("Invalid wiki image response")
         return base64.b64decode(image, validate=True)
 
     @override

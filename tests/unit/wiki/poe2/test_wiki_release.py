@@ -529,7 +529,7 @@ def wiki(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Wiki:
     monkeypatch.setattr(workflow, "_cached_patch", cached_patch)
     monkeypatch.setattr(manifest, "pinned_index_sha256", pinned_digest)
     monkeypatch.setattr(wiki_assets, "pinned_index_sha256", manifest.pinned_index_sha256)
-    monkeypatch.setattr(wiki_assets, "DataContext", FakeDataContext)
+    monkeypatch.setattr("pypoe.export.context.DataContext", FakeDataContext)
     buf = BytesIO()
     Image.new("RGBA", (4, 4), "green").save(buf, format="DDS")
     api.bundle.dds.return_value = buf.getvalue()

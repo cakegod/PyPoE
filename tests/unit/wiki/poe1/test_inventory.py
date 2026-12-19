@@ -177,7 +177,7 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
     )
     assert partial.pages == selected.pages
     assert [key for _, key, _ in partial.failures] == [missing]
-    monkeypatch.setattr("pypoe.wiki.poe1.parser.DataContext", _context_factory(data))
+    monkeypatch.setattr("pypoe.export.context.DataContext", _context_factory(data))
     for topic in ("gem", "item"):
         request = bulk_export(
             topic,
@@ -258,7 +258,7 @@ def test_passive_drafts_match_both_wiki_trees_including_ruthless_and_zero(
         ArticleTemplate.read(alternate.text, "Passive skill").fields.items()
         >= {"alternate_tree": "Old", "stat1_min": "0", "stat1_max": "7"}.items()
     )
-    monkeypatch.setattr("pypoe.wiki.poe1.parser.DataContext", _context_factory(data))
+    monkeypatch.setattr("pypoe.export.context.DataContext", _context_factory(data))
     for page in (main, alternate):
         job = bulk_export(
             "passive",
@@ -302,7 +302,7 @@ def test_mastery_export_keeps_named_drafts_without_icons_and_skips_orphans(
         )
         is not None
     )
-    monkeypatch.setattr("pypoe.wiki.poe1.parser.DataContext", _context_factory(data))
+    monkeypatch.setattr("pypoe.export.context.DataContext", _context_factory(data))
     job = bulk_export(
         "mastery",
         game=1,

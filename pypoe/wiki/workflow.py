@@ -276,10 +276,10 @@ class _CompareRunner:
         self._metadata()
         self._resolve_data()
         self._prepare_selection()
-        from pypoe.export.context import new_data_context
+        from pypoe.export.context import DataContext
         from pypoe.game.formats.identity import Language
 
-        self.context = new_data_context(
+        self.context = DataContext(
             str(self.root), Language("English"), self.opts.build, game=self.site.game
         )
         api = self._open_api()

@@ -210,7 +210,7 @@ def plan(
     Image.new("RGBA", (3, 5), "red").save(buf, format="DDS")
     fs.dds.return_value = buf.getvalue()
     monkeypatch.setattr(assets, "CdnFileSystem", Mock(return_value=fs))
-    monkeypatch.setattr(assets, "DataContext", Mock())
+    monkeypatch.setattr("pypoe.export.context.DataContext", Mock())
     monkeypatch.setattr(assets, "pinned_index_sha256", _zero_digest)
     page = Snapshot("Other topic", 2, 123, "[[File:A.png]]", "timestamp")
     api = _ApiMock(spec=WikiAPI, site=POE2)
@@ -772,7 +772,7 @@ def test_poe1_mapped_art_uses_its_own_client_cdn_and_review(
     context = Mock()
     fs = _FsMock()
     bundles = Mock(return_value=fs)
-    monkeypatch.setattr(assets, "DataContext", context)
+    monkeypatch.setattr("pypoe.export.context.DataContext", context)
     monkeypatch.setattr(assets, "CdnFileSystem", bundles)
 
     def one_digest(*_: object) -> str:

@@ -152,14 +152,14 @@ class _PreviewWorker:
     checked: bool
 
     def __init__(self, root: str, language: str, build: str, game: int) -> None:
-        from pypoe.export.context import new_data_context
+        from pypoe.export.context import DataContext
         from pypoe.game.formats.identity import Language
         from pypoe.game.source.builds import PatchVersion
 
         self.root = root
         self.game = game
         self.patch = PatchVersion(build) if build else None
-        self.context = new_data_context(root, Language(language), self.patch, game=game)
+        self.context = DataContext(root, Language(language), self.patch, game=game)
         self.sources = {}
         self.checked = False
 

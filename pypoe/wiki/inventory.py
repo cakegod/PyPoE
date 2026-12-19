@@ -17,6 +17,7 @@ from pypoe.export.result import ExporterResult
 from pypoe.game.formats.dat import DatRecord
 from pypoe.game.storage.common import ParserError
 from pypoe.support import diagnostics
+from pypoe.support.options import validate_options
 from pypoe.wiki.poe2.catalog import Catalog
 from pypoe.wiki.poe2.gem_projection import GemBuild, project_gems
 from pypoe.wiki.poe2.gems.checks import finding_label
@@ -410,6 +411,7 @@ def build_inventory(
     digest: str,
     **options: Unpack[_InventoryOptions],
 ) -> Inventory:
+    validate_options("build_inventory", options, _InventoryOptions)
     inventory = Inventory()
     run = _inventory_run(context, topics, output, digest, options)
     with diagnostics.quiet_mode(diagnostics.quiet or not run.debug) as quiet:

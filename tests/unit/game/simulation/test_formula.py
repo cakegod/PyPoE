@@ -137,7 +137,7 @@ def test_stat_requirement(
 
 def test_stat_requirement_invalid_gtype() -> None:
     invalid_gtype: object = 5
-    with pytest.raises(TypeError, match="Invalid gtype"):
+    with pytest.raises(ValueError, match="Invalid gtype"):
         assert poe1formula.gem_stat_requirement(1, invalid_gtype, 100) is not None
 
 

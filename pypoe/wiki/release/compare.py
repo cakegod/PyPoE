@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict, Unpack
 
 from pypoe.export.catalog import LUA_TOPICS
+from pypoe.support.options import validate_options
 from pypoe.support.progress import report_progress
 from pypoe.wiki.audit_text import discover, tasks
 from pypoe.wiki.poe2.article import comparison_fields
@@ -814,6 +815,7 @@ def compare_wiki(
     topics: set[str],
     **options: Unpack[_CompareOptions],
 ) -> dict[str, list[Change]]:
+    validate_options("compare_wiki", options, _CompareOptions)
     run = _CompareRun(
         api,
         log,

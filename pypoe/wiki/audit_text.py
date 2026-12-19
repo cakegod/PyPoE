@@ -4,6 +4,8 @@ import re
 from collections.abc import Iterable, Iterator
 from typing import Protocol
 
+from pypoe.support.errors import InvalidValueTypeError
+
 
 class _ListingAPI(Protocol):
     def listings(self, kind: str, **values: str | int) -> Iterable[dict[str, object]]: ...
@@ -23,7 +25,7 @@ def tasks(text: str) -> Iterator[tuple[int, str]]:
 def page_title(page: dict[str, object]) -> str:
     value = page.get("title")
     if not isinstance(value, str):
-        raise TypeError("Invalid wiki listing page title")
+        raise InvalidValueTypeError("Invalid wiki listing page title")
     return value
 
 

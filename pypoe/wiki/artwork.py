@@ -25,6 +25,7 @@ from pypoe.game.source.manifest import pinned_index_sha256
 from pypoe.game.source.steam import matching_steam_client
 from pypoe.game.storage.common import ParserError
 from pypoe.support.atomic import new_directory, require_new
+from pypoe.support.errors import InvalidValueTypeError
 from pypoe.support.progress import report_progress
 from pypoe.wiki.assets import article_art
 from pypoe.wiki.images import Artwork, decode_dds, file_name, flask_icon
@@ -118,7 +119,7 @@ def _object(value: object, error: str) -> dict[str, object]:
     result: dict[str, object] = {}
     for key, item in value.items():
         if not isinstance(key, str):
-            raise TypeError(error)
+            raise InvalidValueTypeError(error)
         result[key] = item
     return result
 
@@ -130,13 +131,17 @@ def _mapping(path: Path) -> list[Artwork]:
     artworks: list[Artwork] = []
     for pair in pairs:
         if not isinstance(pair, (list, tuple)):
-            raise TypeError("Expected a JSON object mapping PNG filenames to Art/...dds paths")
+            raise InvalidValueTypeError(
+                "Expected a JSON object mapping PNG filenames to Art/...dds paths"
+            )
         items = cast("Sequence[object]", pair)
         if len(items) != PAIR_SIZE:
             raise ValueError("Expected a JSON object mapping PNG filenames to Art/...dds paths")
         first, second = items[0], items[1]
         if not isinstance(first, str) or not isinstance(second, str):
-            raise TypeError("Expected a JSON object mapping PNG filenames to Art/...dds paths")
+            raise InvalidValueTypeError(
+                "Expected a JSON object mapping PNG filenames to Art/...dds paths"
+            )
         artworks.append(Artwork(first, second, "explicit"))
     return artworks
 
@@ -226,7 +231,7 @@ def _package_gem_checks(report: Mapping[str, object], path: Path) -> dict[ItemKe
             or not isinstance(variant, (str, type(None)))
             or not isinstance(effect, (str, type(None)))
         ):
-            raise TypeError(f"{path}: missing gem identity")
+            raise InvalidValueTypeError(f"{path}: missing gem identity")
         key = ItemKey(metadata, effect or "", variant or "")
         if key in checks:
             raise ValueError(f"{path}: duplicate gem identity {key}")
@@ -939,7 +944,7 @@ def _plan_version(plan: Mapping[str, object], site: Site) -> PatchVersion:
         raise ValueError(f"Expected an asset preview for {site.domain}.")
     build = plan.get("build")
     if not isinstance(build, str):
-        raise TypeError("Invalid asset preview")
+        raise InvalidValueTypeError("Invalid asset preview")
     return PatchVersion(build)
 
 

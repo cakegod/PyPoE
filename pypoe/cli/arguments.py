@@ -33,6 +33,7 @@ from pypoe.support.arguments import (
 )
 from pypoe.support.atomic import atomic_output, new_directory, require_new
 from pypoe.support.diagnostics import console
+from pypoe.support.options import validate_options
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterable, Iterator, Mapping, Sequence
@@ -441,6 +442,7 @@ class CommandParser(argparse.ArgumentParser):
         prog: str | None = None,
         **options: Unpack[ParserOptions],
     ) -> None:
+        validate_options("CommandParser", options, ParserOptions)
         usage = options.get("usage")
         description = options.get("description")
         epilog = options.get("epilog")

@@ -1,20 +1,20 @@
 """Run a CLI command with resource limits and a consistent exit status."""
 
 import argparse
-import struct
+import logging
 import sys
-import traceback
 import warnings
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from typing import cast
 
 from pypoe.cli.arguments import UsageError
-from pypoe.game.storage.common import ParserError
 from pypoe.support import diagnostics
 from pypoe.support.diagnostics import Msg, console
 from pypoe.support.exit_codes import ExitCode
 from pypoe.support.names import NoNameMatches
+
+LOGGER = logging.getLogger(__name__)
 
 
 @contextmanager
@@ -100,20 +100,9 @@ def run(
         return ExitCode.INTERRUPTED
     except BrokenPipeError:
         raise
-    except (
-        OSError,
-        ValueError,
-        TypeError,
-        RuntimeError,
-        MemoryError,
-        ImportError,
-        argparse.ArgumentTypeError,
-        LookupError,
-        ParserError,
-        struct.error,
-    ) as exc:
+    except Exception as exc:
         if debug:
-            traceback.print_exc()
+            LOGGER.exception("Command failed")
         else:
             console(_error_message(exc), msg=Msg.error)
         return ExitCode.FAILURE

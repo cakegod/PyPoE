@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
@@ -21,19 +22,21 @@ if TYPE_CHECKING:
 MAX_PASSIVE_ID = 65535
 
 
+def _private(obj: object, name: str) -> object:
+    return cast("object", object.__getattribute__(obj, name))
+
+
 def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     parser = object.__new__(PassiveSkillParser)
     parser.page_issues = []
-    parser.specification = SimpleNamespace(poe2_patch=None)
-    monkeypatch.setattr(
-        parser,
-        "_get_stats",
-        lambda stats, values, **_kwargs: [
-            stat for stat, value in zip(stats, values, strict=True) if value
-        ],
-    )
+    object.__setattr__(parser, "specification", SimpleNamespace(poe2_patch=None))
+
+    def fake_stats(stats: Sequence[str], values: Sequence[object], **_kwargs: object) -> list[str]:
+        return [stat for stat, value in zip(stats, values, strict=True) if value]
+
+    monkeypatch.setattr(parser, "_get_stats", fake_stats)
     passive = {
         "Id": "test",
         "GrantedSkill": {"BaseItemType": {"Name": "Example"}},
@@ -53,8 +56,9 @@ def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(
             }
         ],
     }
-    fields = {}
-    text = parser._stats(passive, fields)
+    fields: dict[str, object] = {}
+    stats = cast("Callable[[object, dict[str, object]], str]", _private(parser, "_stats"))
+    text = stats(passive, fields)
     assert parser.page_issues == [
         "Stat7Value is -8 but has no stat ID",
     ]
@@ -75,17 +79,31 @@ def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     source = object.__new__(PassiveSkillParser)
-    source._skill_trees = {
-        "Default": {1: SimpleNamespace(connections=[]), 2: SimpleNamespace(connections=[3])},
-        "Atlas": {2: SimpleNamespace(connections=[4])},
+    object.__setattr__(
+        source,
+        "_skill_trees",
+        {
+            "Default": {1: SimpleNamespace(connections=[]), 2: SimpleNamespace(connections=[3])},
+            "Atlas": {2: SimpleNamespace(connections=[4])},
+        },
+    )
+    object.__setattr__(source, "_hidden_nodes", {"Hidden"})
+    object.__setattr__(source, "_graph_replacements", set())
+    by_id: dict[int, dict[str, object]] = {
+        3: {"Id": "Visible"},
+        4: {"Id": "Hidden"},
     }
-    source._hidden_nodes = {"Hidden"}
-    source._graph_replacements = set()
-    by_id = {3: {"Id": "Visible"}, 4: {"Id": "Hidden"}}
-    monkeypatch.setattr(source, "_index_for", lambda *_: by_id)
+
+    def index_for(*_args: object, **_kwargs: object) -> dict[int, dict[str, object]]:
+        return by_id
+
+    monkeypatch.setattr(source, "_index_for", index_for)
+    connections = cast(
+        "Callable[[object, dict[str, object]], None]", _private(source, "_connections")
+    )
     for number, expected in ((1, ""), (2, "hidden passive Hidden"), (5, "absent from all")):
         source.page_issues = []
-        source._connections({"Id": "example", "PassiveSkillGraphId": number, "SkillType": 0}, {})
+        connections({"Id": "example", "PassiveSkillGraphId": number, "SkillType": 0}, {})
         if expected:
             assert expected in source.page_issues[0]
         else:
@@ -94,6 +112,9 @@ def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(
 
 def test_tree_links_handle_duplicate_rows_and_missing_connections() -> None:
     class Row:
+        id: str
+        rowid: int
+
         def __init__(self, item_id: str, rowid: int) -> None:
             self.id, self.rowid = item_id, rowid
 
@@ -109,7 +130,7 @@ def test_tree_links_handle_duplicate_rows_and_missing_connections() -> None:
         "IndexMap",
         {2: [Row("Hidden", 5), Row("Visible", 3)], 3: [Row("Only", 4)]},
     )
-    fields = {}
+    fields: dict[str, object] = {}
     add_tree_links(fields, normalize(1), trees, by_id)
     assert fields == {
         "tree1_id": "Default",
@@ -131,7 +152,7 @@ def test_passive_graph_merges_duplicates_and_drops_unknown_edges(
             return cls
 
         def __init__(self) -> None:
-            self.groups = []
+            self.groups: list[SimpleNamespace] = []
 
         def read(self, _data: object) -> None:
             duplicate = SimpleNamespace(passive_skill=2, connections=[1, 99])
@@ -140,7 +161,11 @@ def test_passive_graph_merges_duplicates_and_drops_unknown_edges(
             self.groups = [SimpleNamespace(nodes=[first, duplicate, other])]
 
     monkeypatch.setattr(selection, "PSGFile", Graph)
-    file_system = cast("FileSystem", SimpleNamespace(get_file=lambda _: b""))
+
+    def get_file(_name: str) -> bytes:
+        return b""
+
+    file_system = cast("FileSystem", cast("object", SimpleNamespace(get_file=get_file)))
     nodes = selection.index_passive_graph(file_system, "tree.psg")
     assert nodes[normalize(2)].connections == [3]
     assert nodes[normalize(3)].connections == [2]
@@ -148,7 +173,7 @@ def test_passive_graph_merges_duplicates_and_drops_unknown_edges(
 
 def test_replacements_require_a_graph_anchor_and_an_owner(monkeypatch: pytest.MonkeyPatch) -> None:
     source = object.__new__(PassiveSkillParser)
-    source._skill_trees = {"Default": {12: SimpleNamespace(connections=[])}}
+    object.__setattr__(source, "_skill_trees", {"Default": {12: SimpleNamespace(connections=[])}})
     base, absent = (
         {"Id": key, "Name": key, "PassiveSkillGraphId": number, "VariantType": {"Id": key}}
         for key, number in (("base", 12), ("orphan", 13))
@@ -177,4 +202,4 @@ def test_replacements_require_a_graph_anchor_and_an_owner(monkeypatch: pytest.Mo
     }
     monkeypatch.setattr(source, "rr", tables, raising=False)
     monkeypatch.setattr(source, "specification", tables, raising=False)
-    assert source._graph_replacements == {"valid", "base_variant"}
+    assert cast("set[str]", _private(source, "_graph_replacements")) == {"valid", "base_variant"}

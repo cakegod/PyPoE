@@ -369,6 +369,7 @@ class SnapshotWiki(WikiAPI):
     def __init__(
         self, pages: Iterable[Snapshot], *, site: Site = POE2, complete: Iterable[int] = ()
     ) -> None:
+        object.__init__(self)
         self.site = site
         self.complete = frozenset(complete)
         self.pages = {site.normalize(p.title)[0]: p for p in pages}

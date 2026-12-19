@@ -15,6 +15,7 @@ from PyPoE.wiki.poe2.site.tags import tag_rows
 from PyPoE.wiki.release.contracts import family_for
 from PyPoE.wiki.release.diagnostics import object_list, object_row
 from PyPoE.wiki.release.log import Change
+from PyPoE.wiki.request_api import send_request
 
 
 def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:
@@ -108,7 +109,8 @@ def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
     for batch in _batches(sorted(ids)):
         names = batch.split("|")
         query = 'mods.id IN ("' + '","'.join(names) + '")'
-        result = api._request(
+        result = send_request(
+            api,
             "GET",
             action="cargoquery",
             tables="mods",

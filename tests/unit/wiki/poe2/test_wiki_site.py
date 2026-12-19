@@ -1,20 +1,44 @@
 from argparse import Namespace
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import redirect_stdout
 from dataclasses import replace
 from hashlib import sha256
+from io import StringIO
 from pathlib import Path
-from typing import TypedDict
-from unittest.mock import Mock
+from typing import TypedDict, cast
 
 import msgspec
 import pytest
+from typing_extensions import override
 
-from PyPoE.wiki.api import Snapshot
+from PyPoE.wiki.api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.site import GEM_ASSETS, preview_gem, site_command
 from tests.conftest import CliResult
 
 from ._checks import expect_result
+
+
+_site_command = cast("Callable[[object], int]", site_command)
+
+
+class _FakeAPI:
+    def __init__(self) -> None:
+        self.response: dict[str, object] = {}
+        self.calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
+        self.save_calls: int = 0
+
+    def request(self, *args: object, **kwargs: object) -> dict[str, object]:
+        self.calls.append((args, kwargs))
+        return self.response
+
+    def save(self, *_args: object, **_kwargs: object) -> None:
+        self.save_calls += 1
+
+
+class BrokenPipe(StringIO):
+    @override
+    def write(self, _text: str) -> int:
+        raise BrokenPipeError
 
 
 class Asset(TypedDict):
@@ -55,7 +79,7 @@ def test_offline_site_kit_contains_one_source_for_every_target(
         )
 
     monkeypatch.setattr(Path, "write_text", crlf_default)
-    expect_result(site_command(Namespace(output=tmp_path, live=False)))
+    expect_result(_site_command(Namespace(output=tmp_path, live=False)))
     manifest = load_site(tmp_path / "site.json")
     assert manifest["gem_format"] == 1
     assert [row["title"] for row in manifest["assets"]] == [
@@ -74,7 +98,7 @@ def test_offline_site_kit_contains_one_source_for_every_target(
     assert "decorate_gem" in (tmp_path / "Skill.lua").read_text()
     assert "#invoke:Item|main" in (tmp_path / "Item.wiki").read_text()
     with pytest.raises(ValueError, match="empty output"):
-        expect_result(site_command(Namespace(output=tmp_path, live=False)))
+        expect_result(_site_command(Namespace(output=tmp_path, live=False)))
 
 
 def test_site_kit_is_complete_when_stdout_cannot_encode_status(
@@ -92,10 +116,9 @@ def test_site_kit_is_complete_when_stdout_cannot_encode_status(
 
 
 def test_closed_status_pipe_does_not_leave_a_partial_kit(tmp_path: Path) -> None:
-    pipe = Mock()
-    pipe.write.side_effect = BrokenPipeError
+    pipe = BrokenPipe()
     with redirect_stdout(pipe), pytest.raises(BrokenPipeError):
-        expect_result(site_command(Namespace(output=tmp_path, live=False)))
+        expect_result(_site_command(Namespace(output=tmp_path, live=False)))
     manifest = load_site(tmp_path / "site.json")
     assert all((tmp_path / asset["path"]).is_file() for asset in manifest["assets"])
 
@@ -112,17 +135,21 @@ def test_automatic_upgrades_require_known_predecessors() -> None:
 
 
 def test_preview_uses_only_infobox_and_requires_correct_rendered_identity() -> None:
-    api = Mock()
+    fake = _FakeAPI()
+    api = cast("WikiAPI", cast("object", fake))
     article = "{{Item|gem_format=1|gem_effect_id=Spark|gem_level_count=20}}\nArticle prose"
     card = '<span class="item-box -gem" data-gem-format="1" data-gem-effect-id="Spark" data-gem-level-count="20"></span>'
-    api.request.return_value = {"parse": {"text": card}}
+    fake.response = {"parse": {"text": card}}
     preview_gem(api, "Spark", article)
-    assert "Article prose" not in api.request.call_args.kwargs["text"]
+    assert len(fake.calls) == 1
+    request_text = fake.calls[0][1]["text"]
+    assert isinstance(request_text, str)
+    assert "Article prose" not in request_text
     for bad in ("", card.replace("Spark", "Other"), card + '<span class="error">Lua error</span>'):
-        api.request.return_value = {"parse": {"text": bad}}
+        fake.response = {"parse": {"text": bad}}
         with pytest.raises(ValueError, match="live Item preview"):
             preview_gem(api, "Spark", article)
-    api.save.assert_not_called()
+    assert fake.save_calls == 0
 
 
 def test_mod_reader_preserves_surrounding_code_and_refuses_a_custom_display() -> None:
@@ -150,20 +177,22 @@ def test_mod_preflight_renders_one_selected_example_per_shape_and_stops_on_stale
     from PyPoE.wiki.poe2.site import preview_modifiers
     from PyPoE.wiki.release.log import Change
 
-    api = Mock()
+    preview = cast("Callable[[object, Iterable[object]], None]", preview_modifiers)
+    fake = _FakeAPI()
+    api = cast("WikiAPI", cast("object", fake))
     base = Snapshot("Modifier:One", 0, 0, "", "now", 10004)
     text = "{{Mod|id=One|domain=36|domain_name=Tablet|required_level=1|max_level=68}}"
     sample = Change("mods", base, text + "\nHistory")
     untouched = Change("mods", base, "{{Mod|id=One|domain=1}}")
-    preview_modifiers(api, [untouched])
-    api.request.assert_not_called()
+    preview(api, [untouched])
+    assert not fake.calls
     html = '<div class="modbox"><td>Tablet (36)</td><td>1 (client maximum 68)</td></div>'
-    api.request.return_value = {"parse": {"text": html}}
-    preview_modifiers(api, [sample, sample])
-    assert api.request.call_count == 1
-    assert api.request.call_args.kwargs["text"] == text
+    fake.response = {"parse": {"text": html}}
+    preview(api, [sample, sample])
+    assert len(fake.calls) == 1
+    assert fake.calls[0][1]["text"] == text
     for bad in ("", html.replace("Tablet", "Vault key"), html + '<span class="scribunto-error">'):
-        api.request.return_value = {"parse": {"text": bad}}
+        fake.response = {"parse": {"text": bad}}
         with pytest.raises(ValueError, match=r"Mod\.lua\.diff"):
-            preview_modifiers(api, [sample])
-    api.save.assert_not_called()
+            preview(api, [sample])
+    assert fake.save_calls == 0

@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 def record(**fields: object) -> DatRecord:
-    return cast("DatRecord", fields)
+    return cast("DatRecord", cast("object", fields))
 
 
 def index(row: object) -> SimpleNamespace:
@@ -44,7 +44,8 @@ def test_command_uses_zero_based_offset_among_commandable_actions_only() -> None
         index={"Id": {"Metadata/Monsters/MarakethWaterDjinn/WaterDjinn": index(monster)}},
     )
     rr = MagicMock()
-    rr.__getitem__.return_value = table
+    get_item = cast("Mock", object.__getattribute__(rr, "__getitem__"))
+    get_item.return_value = table
     assert is_command(command())
     assert command_target(rr, command()) is first
     assert command_target(rr, command(command_minion_skill_index_offset=1)) is second

@@ -7,6 +7,7 @@ from collections import Counter
 from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -908,7 +909,8 @@ def _wire_value(value: object) -> str:
     if isinstance(value, (int, float)):
         return f"#{float(value):.17g};"
     assert isinstance(value, (tuple, list))
-    return "[" + "".join(map(_wire_value, value)) + "]"
+    items = cast("list[object] | tuple[object, ...]", value)
+    return "[" + "".join(map(_wire_value, items)) + "]"
 
 
 def test_pinned_table_reader(

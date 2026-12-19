@@ -1,10 +1,17 @@
 """The catalog must select one implementation per domain, not per game."""
 
-from typing import Literal
+from typing import Literal, cast
 
 import pytest
 
-from PyPoE.export.catalog import BOTH, MODULES, RESOURCES, module_command
+from PyPoE.export.catalog import (
+    BOTH,
+    MODULES,
+    RESOURCES,
+    BuilderCommand,
+    BuilderParser,
+    module_command,
+)
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.dat import IndexMap
 from PyPoE.wiki.model import POE1, POE2, Record
@@ -14,6 +21,14 @@ class ClientRow(dict[str, object]):
     pass
 
 
+def _parser_type(command: BuilderCommand) -> type[object]:
+    return cast("type[object]", cast("object", command.parser_class))
+
+
+def _schema(command: BuilderCommand) -> object:
+    return cast("object", type.__getattribute__(_parser_type(command), "schema"))
+
+
 @pytest.mark.parametrize(
     "resource", [name for name, spec in RESOURCES.items() if spec.builder and spec.games == BOTH]
 )
@@ -21,16 +36,16 @@ def test_shared_export(resource: str) -> None:
     spec = RESOURCES[resource]
     first, second = (spec.command(game, "export") for game in BOTH)
     assert first.action is second.action
-    assert first.parser_class.schema is POE1
-    assert second.parser_class.schema is POE2
+    assert _schema(first) is POE1
+    assert _schema(second) is POE2
 
 
 @pytest.mark.parametrize("name", sorted(set(MODULES[1]) & set(MODULES[2])))
 def test_shared_module(name: str) -> None:
     first, second = (module_command(game, name) for game in BOTH)
     assert first.action is second.action
-    assert first.parser_class.schema is POE1
-    assert second.parser_class.schema is POE2
+    assert _schema(first) is POE1
+    assert _schema(second) is POE2
 
 
 @pytest.mark.parametrize("game", BOTH)
@@ -47,7 +62,7 @@ def test_native_area_columns_produce_the_same_domain_fields(
     game: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     command = RESOURCES["area"].command(game, "export")
-    source = object.__new__(command.parser_class)
+    source = object.__new__(_parser_type(command))
 
     def index_for(*args: object) -> IndexMap:
         del args
@@ -62,7 +77,7 @@ def test_native_area_columns_produce_the_same_domain_fields(
         else {"Tags": tags, "RequiredFlags": [], "Connections": []}
     )
     row = ClientRow(Id="The_Beach", Name="Beach", **native)
-    [page] = command.build(source, BuilderOptions(game=game), [row])
+    [page] = command.build(cast("BuilderParser", source), BuilderOptions(game=game), [row])
     assert (page.game, page.title, page.out_file) == (game, "Area:The~Beach", "area_The_Beach.txt")
     assert page.identity == ("areas", "The_Beach")
     assert "coast" in page.text
@@ -75,7 +90,7 @@ def test_exact_skill_render_failure_rejects_the_whole_selection(
     from PyPoE.wiki import render
 
     command = RESOURCES["skill"].command(game, "export")
-    source = object.__new__(command.parser_class)
+    source = object.__new__(_parser_type(command))
 
     def index_for(*args: object) -> IndexMap:
         del args
@@ -104,7 +119,13 @@ def test_exact_skill_render_failure_rejects_the_whole_selection(
     monkeypatch.setattr(render, "render", fail_second)
     rows = [ClientRow(Id=key) for key in ("A", "B")]
     with pytest.raises(ValueError, match=r"B.*broken field"):
-        pytest.fail(str(command.build(source, BuilderOptions(game=game, id=("A", "B")), rows)))
-    pages = command.build(source, BuilderOptions(game=game), rows)
+        pytest.fail(
+            str(
+                command.build(
+                    cast("BuilderParser", source), BuilderOptions(game=game, id=("A", "B")), rows
+                )
+            )
+        )
+    pages = command.build(cast("BuilderParser", source), BuilderOptions(game=game), rows)
     assert [page.title for page in pages] == ["Skill:A"]
     assert pages.failures == [("Skill:B", "ValueError: broken field")]

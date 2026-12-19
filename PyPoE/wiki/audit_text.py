@@ -6,9 +6,7 @@ from typing import Protocol
 
 
 class _ListingAPI(Protocol):
-    site: object
-
-    def listings(self, *args: object, **kwargs: object) -> Iterable[dict[str, object]]: ...
+    def listings(self, kind: str, **values: str | int) -> Iterable[dict[str, object]]: ...
 
 
 _TASK = re.compile(

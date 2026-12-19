@@ -26,6 +26,7 @@ from typing import (
     TypeAlias,
     TypeGuard,
     TypeVar,
+    cast,
     final,
     overload,
 )
@@ -33,20 +34,20 @@ from weakref import WeakKeyDictionary
 
 from typing_extensions import override
 
-from PyPoE.game.storage.common import AbstractFileReadOnly, ReadBuffer
-from PyPoE.game.storage.cache import AbstractFileCache
 from PyPoE.game.formats.identity import Language, RowId, TableName
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
 from PyPoE.game.schemas import load
 from PyPoE.game.schemas.errors import SpecificationError, SpecificationWarning
 from PyPoE.game.schemas.fields import Field as SpecField
-from PyPoE.support.enums import NumericEnumMeta
 from PyPoE.game.schemas.fields import (
     FieldName,
     Specification,
     TableSpec,
     is_list_field_type,
 )
+from PyPoE.game.storage.cache import AbstractFileCache
+from PyPoE.game.storage.common import AbstractFileReadOnly, ReadBuffer
+from PyPoE.support.enums import NumericEnumMeta
 from PyPoE.support.mixins import ReprMixin
 
 if TYPE_CHECKING:
@@ -406,7 +407,26 @@ class DatRecordParent(Protocol):
     def specification(self) -> TableSpec: ...
 
 
-class DatRecord(list[DatCell]):
+class _HashEq:
+    """Identity hash and equality without inheriting list's unhashable marker."""
+
+    def _hash_key(self) -> object:
+        raise NotImplementedError
+
+    def _equals(self, other: object) -> bool:
+        del other
+        raise NotImplementedError(type(self).__name__)
+
+    @override
+    def __hash__(self) -> int:
+        return hash(self._hash_key())
+
+    @override
+    def __eq__(self, other: object) -> bool:
+        return self._equals(other)
+
+
+class DatRecord(_HashEq, list[DatCell]):
     """Table row with positional, named and virtual column lookups."""
 
     __slots__: tuple[str, ...] = ("parent", "rowid")
@@ -529,11 +549,11 @@ class DatRecord(list[DatCell]):
         return "[" + ", ".join(fields) + "]"
 
     @override
-    def __hash__(self) -> int:
-        return hash((self.parent.file_name, self.rowid))
+    def _hash_key(self) -> object:
+        return (self.parent.file_name, self.rowid)
 
     @override
-    def __eq__(self, other: object) -> bool:
+    def _equals(self, other: object) -> bool:
         if isinstance(other, DatRecord):
             return self.parent.file_name == other.parent.file_name and self.rowid == other.rowid
         if isinstance(other, IndexResult):
@@ -565,11 +585,11 @@ class _Unread(Enum):
 _UNREAD = _Unread.UNREAD
 
 
-@final
 class _DeferredDatRecord(DatRecord):
     """Decode and resolve only the cells an exporter needs."""
 
     __slots__: tuple[str, ...] = ("_resolved",)
+    _resolved: int
 
     def __init__(self, parent: Table, rowid: int) -> None:
         super().__init__(parent, rowid)
@@ -634,8 +654,7 @@ class _DeferredDatRecord(DatRecord):
         return list(self)
 
 
-@final
-class IndexResult(list[DatRecord]):
+class IndexResult(_HashEq, list[DatRecord]):
     """All rows matching an index key, once each in table order.
 
     Iteration and integer indexes operate on the list. Column names and row
@@ -643,6 +662,8 @@ class IndexResult(list[DatRecord]):
     """
 
     __slots__: tuple[str, ...] = ("_column", "_reader")
+    _reader: Table
+    _column: ColumnName
 
     def __init__(self, reader: Table, column: ColumnName) -> None:
         super().__init__()
@@ -669,19 +690,24 @@ class IndexResult(list[DatRecord]):
         return self[0]
 
     @override
-    def __eq__(self, other: object) -> bool:
+    def _hash_key(self) -> object:
+        return self.only()
+
+    @override
+    def _equals(self, other: object) -> bool:
         if isinstance(other, DatRecord):
             return self.only() == other
-        return super().__eq__(other)
+        if isinstance(other, list):
+            values = cast("list[object]", other)
+            return len(self) == len(values) and all(
+                left == right for left, right in zip(self, values, strict=True)
+            )
+        return False
 
     # Delegate to __eq__ so both operators require one match only for records.
     @override
     def __ne__(self, other: object) -> bool:
         return not (self == other)
-
-    @override
-    def __hash__(self) -> int:
-        return hash(self.only())
 
     @overload
     def __getitem__(self, item: SupportsIndex) -> DatRecord: ...

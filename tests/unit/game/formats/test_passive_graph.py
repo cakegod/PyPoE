@@ -1,12 +1,12 @@
 """Tests for PyPoE.game.formats.passive_graph"""
 
 import struct
-from unittest.mock import Mock
+from typing import cast
 
 import pytest
 
 from PyPoE.game.formats import passive_graph as psg
-from PyPoE.game.formats.dat import RelationalReader
+from PyPoE.game.formats.dat import RelationalReader, Table
 from PyPoE.game.storage.filesystem import FileSystem
 
 
@@ -16,7 +16,7 @@ def test_psg(file_system: FileSystem, rr: RelationalReader) -> None:
         raw = file_system.get_file(path)
     except FileNotFoundError:
         pytest.skip(f"{path} is not in this data-only cache (data root: {file_system.root_path})")
-    f = psg.PSGFile(rr["PassiveSkills.dat"])
+    f = cast("psg.PSGFile[object]", psg.PSGFile(rr["PassiveSkills.dat"]))
     f.read(raw)
 
 
@@ -55,10 +55,21 @@ def test_psg_decodes_local_graph() -> None:
 
 def test_optional_table_preserves_record_identity() -> None:
     root, connection = object(), object()
-    reader = Mock(index={"PassiveSkillGraphId": {12: root, 34: connection}})
-    graph: psg.PSGFile[object] = psg.PSGFile(reader)
+
+    class _Table:
+        def __init__(self) -> None:
+            self.index: dict[str, dict[int, object]] = {
+                "PassiveSkillGraphId": {12: root, 34: connection}
+            }
+            self.ensured: list[str] = []
+
+        def ensure_index(self, column: str) -> None:
+            self.ensured.append(column)
+
+    reader = _Table()
+    graph: psg.PSGFile[object] = psg.PSGFile(cast("Table", cast("object", reader)))
     graph.read(passive_graph())
-    reader.ensure_index.assert_called_once_with("PassiveSkillGraphId")
+    assert reader.ensured == ["PassiveSkillGraphId"]
     assert graph.table is reader
     assert graph.root_passives[0] is root
     assert graph.groups[0].nodes[0].passive_skill is root

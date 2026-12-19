@@ -610,15 +610,16 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         return True
 
     def _type_inherent_skill(
-        parser: ItemBuilder,
+        self: ItemBuilder,
         fields: dict[str, object],
         item: Row,
         linked: Row | None = None,
     ) -> bool:
         del linked
-        if not isinstance(parser, ItemsParser):
+        if not isinstance(self, ItemsParser):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
+        parser = self
         by_item = parser.index_for("ItemInherentSkills.dat64", "BaseItemType")
         skills: dict[str, RowLike | None] = {}
         for item_row in _row_values(by_item.get(_rowid(item))):
@@ -671,12 +672,12 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         self.page_issues.append(reason)
 
     def _type_level(
-        parser: ItemBuilder,
+        self: ItemBuilder,
         fields: dict[str, object],
         item: Row,
         linked: Row | None = None,
     ) -> bool:
-        del parser, linked
+        del self, linked
         fields["required_level"] = _lookup(item, "DropLevel")
         return True
 
@@ -688,29 +689,31 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     )
 
     def _type_attribute(
-        parser: ItemBuilder,
+        self: ItemBuilder,
         fields: dict[str, object],
         item: Row,
         linked: Row | None = None,
     ) -> bool:
         del linked
-        if not isinstance(parser, ItemsParser):
+        if not isinstance(self, ItemsParser):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
+        parser = self
         if _base_item_id(item) in MISSING_ATTRIBUTE_REQUIREMENTS:
             return bool(type(parser)._type_attribute_optional(parser, fields, item))
         return bool(type(parser)._type_attribute_strict(parser, fields, item))
 
     def _apply_flask_buffs(
-        parser: ItemBuilder,
+        self: ItemBuilder,
         fields: dict[str, object],
         item: Row,
         linked: Row | None = None,
     ) -> bool:
         del item
-        if not isinstance(parser, ItemsParser):
+        if not isinstance(self, ItemsParser):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
+        parser = self
         flask_row = _as_record(linked)
         if flask_row is None:
             msg = f"Expected flask record, got {type(linked).__name__}"
@@ -907,15 +910,16 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             return False
 
     def _type_omen_currency(
-        parser: ItemBuilder,
+        self: ItemBuilder,
         fields: dict[str, object],
         item: Row,
         linked: Row | None = None,
     ) -> bool:
         del linked
-        if not isinstance(parser, ItemsParser):
+        if not isinstance(self, ItemsParser):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
+        parser = self
         if _base_item_id(item) in OPTIONAL_OMEN_CURRENCY and not parser._currency_row_exists(item):
             return bool(type(parser)._optional_currency(parser, fields, item))
         return bool(type(parser)._type_currency(parser, fields, item))
@@ -1172,15 +1176,16 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     )
 
     def _type_uncutgem(
-        parser: ItemBuilder,
+        self: ItemBuilder,
         fields: dict[str, object],
         item: Row,
         linked: Row | None = None,
     ) -> bool:
         del linked
-        if not isinstance(parser, ItemsParser):
+        if not isinstance(self, ItemsParser):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
+        parser = self
         class_id = game_id(_lookup(item, "ItemClass"))
         if class_id == "UncutSkillGemStackable":
             if "Quest" in game_id(item):
@@ -1205,15 +1210,16 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         return True
 
     def _base_gem_component(
-        parser: ItemBuilder,
+        self: ItemBuilder,
         fields: dict[str, object],
         item: Row,
         linked: Row | None = None,
     ) -> bool | list[dict[str, object]]:
         del linked
-        if not isinstance(parser, ItemsParser):
+        if not isinstance(self, ItemsParser):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
+        parser = self
         return parser._type_gem(fields, item)
 
     _cls_map: ClassVar[Mapping[str, Sequence[Component]]] = {

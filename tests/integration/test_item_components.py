@@ -1,7 +1,10 @@
 """Shared item projections must still use each game's joins, units and bounds."""
 
+from typing import Protocol, cast
+
 import pytest
 from mwparserfromhell import parse
+from mwparserfromhell.nodes import Template
 
 from PyPoE.export.context import DataContext
 from PyPoE.wiki.inventory import build_inventory
@@ -9,6 +12,14 @@ from PyPoE.game.formats.identity import Language
 from tests.conftest import write_text
 
 from ._typing import ExporterCli, PoeTables
+
+
+class _Parsed(Protocol):
+    def filter_templates(self) -> list[Template]: ...
+
+
+def _templates(text: str) -> list[Template]:
+    return cast("_Parsed", cast("object", parse(text))).filter_templates()
 
 
 @pytest.mark.parametrize("game", [1, 2])
@@ -50,7 +61,7 @@ def test_export_equipment_components(
     assert result.returncode == 0, result.stderr
     weapon, armour = [
         {str(p.name).strip(): str(p.value).strip() for p in template.params}
-        for template in parse(result.stdout).filter_templates()
+        for template in _templates(result.stdout)
     ]
     assert (
         weapon["required_strength"],

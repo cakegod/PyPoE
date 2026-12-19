@@ -11,6 +11,7 @@ import pytest
 from PyPoE.cli.frontend import main_cli
 from PyPoE.wiki import audit
 from PyPoE.wiki.api import Snapshot, WikiAPI, WikiRefusal
+from PyPoE.wiki.audit_text import tasks
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.snapshot import SnapshotWiki, import_wiki, read_snapshot
 from tests.conftest import CliResult
@@ -53,6 +54,8 @@ class _FakeAuditAPI:
     title_limit: int = 500
     list_limit: int = 5000
 
+    session: _ClosingSession
+
     def __init__(self) -> None:
         self.listings: Spy[Iterable[dict[str, object]]] = Spy(return_value=iter(()))
         self.login_reader: Spy[frozenset[str]] = Spy(return_value=frozenset())
@@ -67,7 +70,7 @@ def test_reports_real_legacy_gem_shape_and_maintenance_markers() -> None:
     assert "gem_effect_id" in result.missing
     assert "format" in result.reason
     text = "Prose\n{{Update|reason=Check {{il|Bow}}}} {{Stub}}\n<!-- TODO: add map -->"
-    assert list(audit.tasks(text)) == [
+    assert list(tasks(text)) == [
         (2, "{{Update|reason=Check {{il|Bow}}}}"),
         (2, "{{Stub}}"),
         (3, "<!-- TODO: add map -->"),

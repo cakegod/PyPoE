@@ -62,6 +62,7 @@ def _record(tables: _TestTables, name: str, **fields: object) -> DatRecord:
 
 
 class _TestItemsParser(ItemsParser):
+    @override
     def visible(self, items: Sequence[SelectionRow], options: BuilderOptions) -> list[SelectionRow]:
         return self._visible(items, options)
 

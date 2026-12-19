@@ -8,7 +8,7 @@ from collections.abc import Callable, Iterable
 from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 import pytest
 
@@ -152,7 +152,7 @@ def test_lists_keep_later_fields_aligned_and_empty_values_independent(
     assert [first[key] for key in spec.fields] == [[], 17, [37, None], None, "Test"]
     empty = first["Empty"]
     assert isinstance(empty, list)
-    empty.append(1)
+    cast("list[object]", empty).append(1)
     assert second["Empty"] == []
 
 
@@ -166,7 +166,9 @@ def test_shared_strings_are_decoded_once_per_read(
     table = dat.Table(
         "Test.dat", specification=Specification(1, {"Test.dat": spec}), use_dat_value=False, x64=x64
     )
-    decode = table._read_string
+    decode = cast(
+        "Callable[[int], tuple[str, int]]", object.__getattribute__(table, "_read_string")
+    )
     reads: list[int] = []
 
     def track(offset: int) -> tuple[str, int]:
@@ -355,7 +357,7 @@ def test_dat_file(testspec_dat_file: bytes, *, use_dat_value: bool) -> None:
     (row,) = df.read(testspec_dat_file, use_dat_value=use_dat_value)
 
     assert df.reader is not None
-    assert df.reader._file_raw == b""
+    assert cast("object", vars(df.reader)["_file_raw"]) == b""
     for name, _, value in test_data:
         assert row[name] == value
     assert row["ref|string"] == test_str
@@ -614,9 +616,9 @@ def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir: str) -> Non
 def test_partial_scan_keeps_unvisited_rows_sparse(rr_temp_dir: str) -> None:
     table = _reader(rr_temp_dir, defer_cells=True)["Other.dat"]
     rows = iter(table)
-    assert table._rows == [None] * 3
+    assert cast("list[object]", vars(table)["_rows"]) == [None] * 3
     assert next(rows) is table[0]
-    assert table._rows[1:] == [None, None]
+    assert cast("list[object]", vars(table)["_rows"])[1:] == [None, None]
     assert list(rows) == table.table_data[1:]
 
 
@@ -660,21 +662,21 @@ def test_sparse_reads_share_rows_with_slices_scans_and_reload(rr_temp_dir: str) 
     rr = _reader(rr_temp_dir, defer_cells=True, auto_index="lazy", defer_relations=True)
     table = rr["Other.dat"]
     assert not table.index
-    assert table._rows == [None] * 3
+    assert cast("list[object]", vars(table)["_rows"]) == [None] * 3
     index = table.index["Value"]
     assert list(index) == [10, 20, 30]
     assert index.get(99) is None
     assert 99 not in index
     assert index[99] == []
     assert 99 in index
-    assert table._rows == [None] * 3
+    assert cast("list[object]", vars(table)["_rows"]) == [None] * 3
     last = index[30].only()
     assert last is table[-1]
     assert last.rowid == 2
     assert last[0] == 30
-    assert table._rows[:2] == [None, None]
+    assert cast("list[object]", vars(table)["_rows"])[:2] == [None, None]
     assert table[::-2] == [last, table[0]]
-    assert table._rows[1] is None
+    assert cast("list[object]", vars(table)["_rows"])[1] is None
     with pytest.raises(IndexError):
         assert bool(table[-4])
     assert table.table_data[-1] is last is table[2]
@@ -743,8 +745,14 @@ def test_relational_reader_defers_foreign_keys_and_enums(
     rows = rr["Main.dat"]
     assert rows[-1]["ForeignKeyNone"] is None
     enum_index = rows.table_columns["ConstTest"]
-    raw_enum = list.__getitem__(rows[0], enum_index)
-    assert type(raw_enum.get_value() if use_dat_value else raw_enum) is int
+    raw_get = cast("Callable[[int], object]", object.__getattribute__(rows[0], "_list_get"))
+    raw_enum = raw_get(enum_index)
+    if use_dat_value:
+        assert isinstance(raw_enum, dat.DatValue)
+        raw_value: object = raw_enum.get_value()
+    else:
+        raw_value = raw_enum
+    assert type(raw_value) is int
     assert rows[0]["ConstTest"] is constants.MOD_DOMAIN(1)
     assert set(rr.open_files) == {"Data/Main.dat"}
     target = _only(rows[1]["ForeignKeyCellValue"])
@@ -870,7 +878,7 @@ def test_bad_reread_cannot_mix_previous_rows_with_new_file_metadata(
     assert table.table_data == []
     assert not table.index
     assert table.table_rows == table.file_length == table.table_record_length == 0
-    assert table._file_raw == b""
+    assert cast("object", vars(table)["_file_raw"]) == b""
 
 
 @pytest.mark.parametrize("kind", ["ref|string", "ref|int", "ref|list|int"])
@@ -1029,14 +1037,15 @@ def test_row_plan_is_shared_only_for_the_same_layout_and_pointer_width() -> None
     spec = layout("Title")
     first = reader(spec, use_dat_value=False)
     second = reader(spec, defer_cells=True)
-    assert first._plan is second._plan
+    first_plan = cast("object", vars(first)["_plan"])
+    assert first_plan is cast("object", vars(second)["_plan"])
     assert first.table_columns is not second.table_columns
     assert first.index is not second.index
     wide = reader(spec, x64=True)
-    assert wide._plan is not first._plan
+    assert cast("object", vars(wide)["_plan"]) is not first_plan
     assert (first.cast_size, wide.cast_size) == (4, 8)
     changed = reader(layout("Description"))
-    assert changed._plan is not first._plan
+    assert cast("object", vars(changed)["_plan"]) is not first_plan
     assert list(changed.table_columns) == ["Description"]
 
 
@@ -1116,10 +1125,10 @@ def test_row_plans_survive_a_catalogue_scan_without_retaining_discarded_schemas(
         spec = Specification(
             2, {f"Table{i}.dat": TableSpec([Field("int", name="Value")]) for i in range(300)}
         )
-        first = dat.Table("Table0.dat", specification=spec)._plan
+        first = cast("object", vars(dat.Table("Table0.dat", specification=spec))["_plan"])
         for name in spec:
             assert dat.Table(name, specification=spec) is not None
-        assert dat.Table("Table0.dat", specification=spec)._plan is first
+        assert cast("object", vars(dat.Table("Table0.dat", specification=spec))["_plan"]) is first
         return weakref.ref(spec["Table0.dat"])
 
     reference = scan()

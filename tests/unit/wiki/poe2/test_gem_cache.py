@@ -115,12 +115,18 @@ def test_offline_text_export_matches_printed_gem(
 ) -> None:
     from PyPoE.cli.commands import gem_package
     from PyPoE.cli.frontend import main_cli
-    from PyPoE.game.source.builds import DEFAULT_BUILD
+    from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
+
+    def fake_source(_args: object) -> tuple[Path, PatchVersion]:
+        return tmp_path, DEFAULT_BUILD
+
+    def fake_fingerprint(*_args: object) -> str:
+        return "test"
 
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("APPDATA", str(tmp_path))
-    monkeypatch.setattr(gem_package, "gem_source", lambda _args: (tmp_path, DEFAULT_BUILD))
-    monkeypatch.setattr(gem_cache, "fingerprint", lambda *_: "test")
+    monkeypatch.setattr(gem_package, "gem_source", fake_source)
+    monkeypatch.setattr(gem_cache, "fingerprint", fake_fingerprint)
     gem_cache.store(tmp_path, "test", {gem_cache.query_key("Ice Nova"): "{{Item|name=Ice Nova}}"})
     destination = tmp_path / "my drafts" / "Ice Nova.wiki"
     assert main_cli(["gem", "export", "Ice Nova"]) == 0

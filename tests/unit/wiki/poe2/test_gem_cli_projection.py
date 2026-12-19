@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from functools import partial
 from io import BytesIO
 from pathlib import Path
@@ -24,7 +24,7 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
 from PyPoE.game.storage.bundle import Index
-from PyPoE.wiki.artwork import _drafts
+from PyPoE.wiki import artwork as _artwork
 from PyPoE.wiki.assets import article_art
 from PyPoE.wiki.poe2 import items
 from PyPoE.wiki.poe2.article import article_fields
@@ -32,6 +32,8 @@ from PyPoE.wiki.poe2.gems.infobox import compact_gem, gem_table_rows
 from tests.conftest import CliResult
 
 from ._checks import expect_result
+
+_drafts = cast("Callable[..., Iterable[tuple[str, str]]]", getattr(_artwork, "_drafts"))
 from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
 
@@ -865,7 +867,7 @@ def test_gem_inspect_pipe_preserves_the_hashed_source(
 ) -> None:
     (tmp_path / "Bundles2").mkdir()
     _write_bytes(tmp_path / "Bundles2" / "_.index.bin", b"fixture")
-    source = {"item": {"Id": BASE_ID, "Name": "Prï雪m"}}
+    source: dict[str, object] = {"item": {"Id": BASE_ID, "Name": "Prï雪m"}}
 
     def read_source(*_args: object) -> dict[str, object]:
         return source

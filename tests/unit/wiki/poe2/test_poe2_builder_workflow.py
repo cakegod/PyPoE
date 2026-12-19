@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import json
-from collections import UserDict
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import asdict, replace
-from typing import TYPE_CHECKING, Protocol, overload, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, cast, overload, runtime_checkable
 
+import msgspec
 import pytest
 
 from PyPoE.wiki.contract import bulk_export, release_preview
@@ -31,6 +31,7 @@ from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.items import ItemsParser
 from PyPoE.wiki.release.contracts import merge
 from PyPoE.wiki.release.tooltips import TooltipReview
+from PyPoE.wiki.selection import Row
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
@@ -47,7 +48,7 @@ TWO = 2
 THREE = 3
 
 
-class ItemRow(UserDict[str, object]):
+class ItemRow(dict[str, object]):
     rowid: int = 0
 
 
@@ -56,14 +57,14 @@ class Table:
     table_data: Table
     table_rows: int
     _index: dict[str, object]
-    _rows: list[dict[str, object]]
+    _rows: list[ItemRow]
 
     def __init__(
         self,
-        rows: Iterable[dict[str, object]] = (),
+        rows: Iterable[Mapping[str, object]] = (),
         **indexes: object,
     ) -> None:
-        self._rows = list(rows)
+        self._rows = [row if isinstance(row, ItemRow) else ItemRow(row) for row in rows]
         self.specification = TableSpec()
         self.table_data = self
         self.table_rows = len(self._rows)
@@ -73,31 +74,31 @@ class Table:
     def index(self) -> dict[str, object]:
         return self._index
 
-    def __iter__(self) -> Iterator[dict[str, object]]:
+    def __iter__(self) -> Iterator[ItemRow]:
         return iter(self._rows)
 
     def __len__(self) -> int:
         return len(self._rows)
 
     @overload
-    def __getitem__(self, item: int) -> dict[str, object]: ...
+    def __getitem__(self, item: int) -> ItemRow: ...
 
     @overload
-    def __getitem__(self, item: slice) -> list[dict[str, object]]: ...
+    def __getitem__(self, item: slice) -> list[ItemRow]: ...
 
-    def __getitem__(self, item: int | slice) -> dict[str, object] | list[dict[str, object]]:
+    def __getitem__(self, item: int | slice) -> ItemRow | list[ItemRow]:
         return self._rows[item]
 
-    def append(self, row: dict[str, object]) -> None:
-        self._rows.append(row)
+    def append(self, row: Mapping[str, object]) -> None:
+        self._rows.append(row if isinstance(row, ItemRow) else ItemRow(row))
         self.table_rows = len(self._rows)
 
-    def extend(self, rows: Iterable[dict[str, object]]) -> None:
-        self._rows.extend(rows)
+    def extend(self, rows: Iterable[Mapping[str, object]]) -> None:
+        self._rows.extend(row if isinstance(row, ItemRow) else ItemRow(row) for row in rows)
         self.table_rows = len(self._rows)
 
     def build_index(self, column: str) -> None:
-        groups: dict[object, list[dict[str, object]]] = {}
+        groups: dict[object, list[ItemRow]] = {}
         for row in self._rows:
             groups.setdefault(row[column], []).append(row)
         self._index[column] = groups
@@ -138,11 +139,21 @@ class _TableStore(Protocol):
 
 
 def _tables(context: DataContext) -> _TableStore:
-    reader = context.rr
-    if not isinstance(reader, _TableStore):
-        msg = "Expected in-memory test tables"
-        raise TypeError(msg)
-    return reader
+    return cast("_TableStore", cast("object", context.rr))
+
+
+def _rows(values: Iterable[object]) -> Sequence[Row]:
+    return cast("Sequence[Row]", cast("object", list(values)))
+
+
+def _private(obj: object, name: str) -> object:
+    return cast("object", object.__getattribute__(obj, name))
+
+
+def _load_json(data: str | bytes) -> dict[str, object]:
+    parsed = msgspec.json.decode(data, type=object)
+    assert isinstance(parsed, dict)
+    return cast("dict[str, object]", cast("dict[object, object]", parsed))
 
 
 def _context_factory(context: DataContext) -> Callable[..., DataContext]:
@@ -169,7 +180,7 @@ def item_context(
     def make(*items: ItemRow, patch: str | None = None) -> DataContext:
         context = export_context.DataContext(str(tmp_path), Language("English"), patch)
         tables = dat_tables(context.specification)
-        context.rr = tables
+        object.__setattr__(context, "rr", tables)
         tables["BaseItemTypes.dat64"] = Table(items)
         expect_result(tables.add("ItemInherentSkills.dat64"))
         base = tmp_path / "Metadata/Items/Test/Base.it"
@@ -225,11 +236,22 @@ def test_ascendancy_export_only_needs_its_own_table(
 ) -> None:
     context = export_context.DataContext(str(tmp_path), Language("English"), "1.0.0.1")
     context.quantifiers = {}
-    context.rr = {
-        "Ascendancy.dat": Table(
-            [{"Name": "Deadeye", "Id": "Ranger1", "Disabled": False, "FlavourText": "Aim true."}]
-        )
-    }
+    object.__setattr__(
+        context,
+        "rr",
+        {
+            "Ascendancy.dat": Table(
+                [
+                    {
+                        "Name": "Deadeye",
+                        "Id": "Ranger1",
+                        "Disabled": False,
+                        "FlavourText": "Aim true.",
+                    }
+                ]
+            )
+        },
+    )
     monkeypatch.setattr(export_context, "DataContext", _context_factory(context))
     assert main_cli(["ascendancy", "export", "--all", "--data-dir", str(tmp_path)]) == 0
     result = capsys.readouterr().out
@@ -291,12 +313,14 @@ def test_localized_item_icon_matches_exported_filename(
     item = _tables(item_data)[source.table_name][0]
     art = {"DDSFile": "icon.dds", "Composition": None}
     item.update(Name="Sceptre:Étoilé", ItemVisualIdentity=art)
-    source.english_reader = {source.table_name: Table([ItemRow(item, Name="Staff")])}
-    source._rules = {str(item["Id"]): ItemRule(page="Star:Staff")}
+    object.__setattr__(
+        source, "english_reader", {source.table_name: Table([ItemRow(item, Name="Staff")])}
+    )
+    object.__setattr__(source, "_rules", {str(item["Id"]): ItemRule(page="Star:Staff")})
     _write_bytes(tmp_path / "icon.dds", b"fixture")
     args = replace(args, store_images=True, convert_images="md5sum")
 
-    [page] = source.export(args, [item])
+    [page] = source.export(args, _rows([item]))
     assert page.title == "Sceptre:Étoilé"
     assert f"|inventory_icon = {icon}" in page.text
     assert (tmp_path / "img" / f"{icon} inventory icon.md5sum").is_file()
@@ -314,11 +338,15 @@ def test_english_art_never_renames_localized_items(
     source.lang = Language("French")
     item = _tables(item_data)[source.table_name][0]
     item["Name"] = "Bâton"
-    source.english_reader = {source.table_name: Table([ItemRow(item, Name="Staff")])}
-    source._rules = {
-        str(item["Id"]): ItemRule(name=override.get("name"), icon=override.get("icon"))
-    }
-    [page] = source.export(args, [item])
+    object.__setattr__(
+        source, "english_reader", {source.table_name: Table([ItemRow(item, Name="Staff")])}
+    )
+    object.__setattr__(
+        source,
+        "_rules",
+        {str(item["Id"]): ItemRule(name=override.get("name"), icon=override.get("icon"))},
+    )
+    [page] = source.export(args, _rows([item]))
     assert page.fields
     assert page.fields["name"] == page.title == "Bâton"
     assert page.fields["inventory_icon"] == expected
@@ -352,15 +380,16 @@ def test_exports_keep_data_dependent_quantifiers_in_their_own_context(tmp_path: 
     name = "passive_hash"
     global_quantifier = handler.handlers[name]
 
+    lookup_quantifier = cast("Callable[[str], object]", _private(handler, "_lookup_quantifier"))
     with use_data_context(first):
         assert get_language() == "French"
         first_quantifier = TranslationQuantifier(id=name, handler=_first_quantifier)
         with use_data_context(second):
             assert get_language() == "English"
             second_quantifier = TranslationQuantifier(id=name, handler=_second_quantifier)
-            assert handler._lookup_quantifier(name) is second_quantifier
+            assert lookup_quantifier(name) is second_quantifier
         assert get_language() == "French"
-        assert handler._lookup_quantifier(name) is first_quantifier
+        assert lookup_quantifier(name) is first_quantifier
     assert handler.handlers[name] is global_quantifier
 
 
@@ -372,7 +401,7 @@ def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path: 
 
     def fields() -> dict[str, object]:
         context = export_context.DataContext(str(root), Language("English"))
-        return context.specification["GrantedEffects.dat"].fields
+        return dict(context.specification["GrantedEffects.dat"].fields)
 
     assert "Unknown7" in fields()
     _write_text(
@@ -407,7 +436,7 @@ def test_uncut_gem_inventory_round_trips_without_progression(
     source, args = job.open(item_data, english_file_link=False)
     assert isinstance(source, ItemsParser)
     args = replace(args, item_scope="gems")
-    [page] = source.export(args, [base])
+    [page] = source.export(args, _rows([base]))
     fields = article_fields(page.text)
     assert fields["gem_format"] == str(GEM_FORMAT)
     assert fields["description"] == "Grants a level # gem."
@@ -416,12 +445,18 @@ def test_uncut_gem_inventory_round_trips_without_progression(
     assert not review_article(page.text, fields, base_id).diff
 
     args = replace(args, item_scope="items")
-    assert not source.export(args, [base])
+    assert not source.export(args, _rows([base]))
 
     _tables(item_data)["SkillGems.dat64"] = Table(BaseItemType={})
     with pytest.raises(ValueError, match="No named skill gems"):
         expect_result(project_gems(item_data))
-    for targets in ({base_id}, {base_id, "Metadata/Missing"}, {base_id + "#Wrong"}, set()):
+    target_sets: tuple[set[str], ...] = (
+        {base_id},
+        {base_id, "Metadata/Missing"},
+        {base_id + "#Wrong"},
+        set(),
+    )
+    for targets in target_sets:
         inventory = build_inventory(
             item_data, {"gems"}, tmp_path, "digest", targets={"gems": targets}
         )
@@ -548,8 +583,10 @@ def test_bulk_and_release_use_the_same_local_ring_variants(
     )
     result = exporter_cli(*job.argv)
     assert not result.returncode, result.stderr
-    assert json.loads(job.report.read_bytes())["counts"]["items"] == {"review": 2, "update": 1}
-    change = json.loads((job.directory / "plan.jsonl").read_bytes())
+    report = _load_json(job.report.read_bytes())
+    counts = cast("dict[str, object]", report["counts"])
+    assert counts["items"] == {"review": 2, "update": 1}
+    change = _load_json((job.directory / "plan.jsonl").read_bytes())
     assert change["title"] == "Old Ring"
     assert change["after"] == expected
 
@@ -1070,7 +1107,7 @@ def test_only_the_item_specific_definition_is_optional(
         _write_text(base, "invalid", encoding="utf-16")
     else:
         _write_text(child, 'version 1\nextends "Missing"\n', encoding="utf-16")
-    [page] = source.export(args, [item])
+    [page] = source.export(args, _rows([item]))
     assert "Incomplete item definition" in page.hold
     assert ".it" in page.hold
     if broken == "missing":
@@ -1081,7 +1118,7 @@ def test_only_the_item_specific_definition_is_optional(
         child.unlink()
     else:
         _write_bytes(base, data)
-    [retried] = source.export(args, [item])
+    [retried] = source.export(args, _rows([item]))
     assert not retried.hold
     assert "|tags = test" in retried.text
 
@@ -1360,10 +1397,7 @@ def test_augment_describes_one_complete_effect(
         tmp_path,
         keys,
         values,
-        'description\n 2 local_physical_damage_+% local_weapon_no_physical_damage\n 2\n # 1 "No damage"\n # 0 "Damage {0}"\n'
-        'description\n 2 base_number_of_crossbow_bolts quality_display_base_number_of_crossbow_bolts_is_gem\n 1\n 1 # "Extra bolt"\n'
-        'description\n 1 local_non_fox_idols_gain_additional_socketable_mods\n 1\n 1 "Bonded"\n'
-        'description\n 1 local_maximum_suffixes_allowed_+\n 1\n 1 "{0:+d} suffix"\n',
+        'description\n 2 local_physical_damage_+% local_weapon_no_physical_damage\n 2\n # 1 "No damage"\n # 0 "Damage {0}"\ndescription\n 2 base_number_of_crossbow_bolts quality_display_base_number_of_crossbow_bolts_is_gem\n 1\n 1 # "Extra bolt"\ndescription\n 1 local_non_fox_idols_gain_additional_socketable_mods\n 1\n 1 "Bonded"\ndescription\n 1 local_maximum_suffixes_allowed_+\n 1\n 1 "{0:+d} suffix"\n',
     )
     monkeypatch.setattr("PyPoE.wiki.poe2.parser._keyword_target", _keyword_target)
     [source] = _item_projections(context)
@@ -1400,8 +1434,7 @@ def test_augment_incomplete_or_independent_stats_still_require_review(
         tmp_path,
         keys,
         values,
-        'description\n 2 foo missing_number\n 1\n # # "Damage {0} to {1}"\n'
-        'description\n 1 local_maximum_suffixes_allowed_+\n 1\n 1 "{0:+d} suffix"\n',
+        'description\n 2 foo missing_number\n 1\n # # "Damage {0} to {1}"\ndescription\n 1 local_maximum_suffixes_allowed_+\n 1\n 1 "{0:+d} suffix"\n',
     )
     if reason == "missing_number":
         with pytest.warns(PartialTagMatchWarning):
@@ -1488,7 +1521,8 @@ def test_missing_quest_table_does_not_break_item_pickers(
     from PyPoE.wiki.poe2.items import exportable_items
 
     context = item_context(item_row("Lost Key", "LostKey", "QuestItem"))
-    assert list(exportable_items(context.rr, _tables(context)["BaseItemTypes.dat64"])) == []
+    base_items = cast("Iterable[Row]", cast("object", _tables(context)["BaseItemTypes.dat64"]))
+    assert list(exportable_items(context.rr, base_items)) == []
 
 
 def test_missing_client_stack_string_does_not_break_stackable_item(

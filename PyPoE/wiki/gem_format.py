@@ -10,12 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from PyPoE.export.draft import ItemKey
-from PyPoE.wiki.gem_constants import (
-    GEM_CLASSES,
-    GEM_ITEM_CLASSES,
-    UNCUT_GEM_CLASSES,
-    gem_name,
-)
+from PyPoE.wiki.gem_constants import GEM_CLASSES, GEM_ITEM_CLASSES
 
 GEM_FORMAT = 1
 _MAX_GEM_LEVELS = 200

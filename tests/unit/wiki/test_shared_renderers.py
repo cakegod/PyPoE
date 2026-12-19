@@ -115,7 +115,11 @@ def texture() -> Image.Image:
     return image
 
 
-@pytest.mark.parametrize("shade", [MapsParser._shade_sigil, poe2_item.ItemsParser._shade_sigil])
+def _shade_sigil(parser_class: type[object]) -> Callable[..., Image.Image]:
+    return cast("Callable[..., Image.Image]", object.__getattribute__(parser_class, "_shade_sigil"))
+
+
+@pytest.mark.parametrize("shade", [_shade_sigil(MapsParser), _shade_sigil(poe2_item.ItemsParser)])
 def test_sigil_shader_preserves_channels_and_input(
     shade: Callable[..., Image.Image], texture: Image.Image
 ) -> None:

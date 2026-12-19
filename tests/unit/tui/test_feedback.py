@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, NoReturn
+from typing import TYPE_CHECKING, NoReturn, cast
 
 import pytest
 
@@ -23,7 +23,16 @@ from PyPoE.tui.session import Session
 from PyPoE.tui.shell import Shell
 from PyPoE.tui.wiki_updates import WikiTask
 
-from . import highlighted, pick_setting, rendered_color, screen_of, toggle_setting
+from . import (
+    compositor,
+    highlighted,
+    pick_setting,
+    rendered_color,
+    screen_of,
+    toggle_setting,
+    typed_mock,
+    wait_workers,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -36,7 +45,7 @@ if TYPE_CHECKING:
 
 
 def screen_text(app: Shell) -> str:
-    return "\n".join(line.text.rstrip() for line in app.screen._compositor.render_strips())
+    return "\n".join(line.text.rstrip() for line in compositor(app.screen).render_strips())
 
 
 def test_progress_never_guesses_a_total_or_shows_stale_throughput() -> None:
@@ -109,7 +118,7 @@ async def test_compact_search_scope_and_failed_preview() -> None:
     app = Shell(session=Session(), runner=runner)
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"zzz", "enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.pause()
         text = screen_text(app)
         assert "Unique items and tables only" in text
@@ -120,7 +129,7 @@ async def test_compact_search_scope_and_failed_preview() -> None:
         assert isinstance(app.screen, Browser)
         assert app.screen.search.has_focus
         await pilot.press("escape", "a")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.pause()
         text = screen_text(app)
         assert "Preview failed" in text
@@ -243,7 +252,7 @@ async def test_nerd_font_default_and_continuous_row(
         app.home.highlighted = app.home.get_option_index("settings")
         await pilot.pause()
         row = next(
-            line for line in app.screen._compositor.render_strips() if "Settings" in line.text
+            line for line in compositor(app.screen).render_strips() if "Settings" in line.text
         )
         assert icon("settings") in row.text
         assert ord(icon("settings")) >= 0xF0000
@@ -300,12 +309,12 @@ async def test_navigation_keeps_absolute_label_columns(size: tuple[int, int]) ->
     async with app.run_test(size=size) as pilot:
 
         def position(label: str) -> int:
-            lines = app.screen._compositor.render_strips()
+            lines = compositor(app.screen).render_strips()
             return next(line.text.index(label) for line in lines if label in line.text)
 
         assert any(
             "Settings" in line.text and "Language, display, account" in line.text
-            for line in app.screen._compositor.render_strips()
+            for line in compositor(app.screen).render_strips()
         )
         title = position("Home")
         column = position("Browse")
@@ -617,7 +626,7 @@ async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(
 
     pending = Event()
     proceed = Event()
-    vault = Mock()
+    vault = typed_mock(Mock())
     monkeypatch.setattr(bot_login, "_vault", lambda: nullcontext(vault))
     saved = '["Preview@Reader","initial-secret"]'
     vault.get_password.return_value = saved
@@ -637,18 +646,18 @@ async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(
         for stale in (None, '["Replacement@Reader","fake"]', '["Preview@Reader","rotated"]'):
             vault.get_password.return_value = saved
             await pilot.press("end", "enter")
-            await app.workers.wait_for_complete()
+            await wait_workers(app)
             assert "initial-secret" not in screen_text(app)
             vault.get_password.return_value = stale
             await pilot.press("down", "enter")
-            await app.workers.wait_for_complete()
+            await wait_workers(app)
             assert app.screen is setup
             assert session.reader
             assert "Nothing deleted" in str(setup.status.content)
             vault.delete_password.assert_not_called()
         vault.get_password.return_value = saved
         await pilot.press("end", "enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         try:
             await pilot.press("down", "enter")
             assert await asyncio.to_thread(pending.wait, 1)
@@ -658,7 +667,7 @@ async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(
             assert setup.writing
         finally:
             proceed.set()
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.pause()
         assert not session.reader
         vault.delete_password.assert_called_once()
@@ -745,7 +754,7 @@ async def test_pasted_path_cannot_submit_old_value_or_occupied_destination(
             assert dialog.destination.has_focus
             assert not writes
         await pilot.press("backspace", "d", "enter")
-        assert dialog._phase == "review"
+        assert cast("str", object.__getattribute__(dialog, "_phase")) == "review"
         assert not writes
         await pilot.press("escape")
         dialog.destination.value = "taken"
@@ -863,12 +872,12 @@ async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion
 
     app = Shell(session=Session(offline=True), initial="unique", runner=run)
     async with app.run_test(size=(102, 30)) as pilot:
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.press(*"mjolnex")
         for key, char in (("backspace", "\x7f"), ("r", "r"), ("enter", "\r")):
             assert app.post_message(events.Key(key, char))
         await pilot.pause()
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.pause()
         browser = screen_of(app.screen, Browser)
         assert browser.actions.has_focus
@@ -1028,7 +1037,7 @@ async def test_verification_replaces_sign_in_controls_and_cancellation_ignores_l
     from PyPoE.tui.session import ReaderLogin
 
     started, release = Event(), Event()
-    checks = []
+    checks: list[str] = []
 
     def check(user: str, password: str, game: int) -> ReaderLogin:
         assert game == 2
@@ -1081,7 +1090,7 @@ async def test_remembered_account_restores_once_without_blocking_navigation(
     from PyPoE.tui.session import ReaderLogin
 
     started, release = Event(), Event()
-    checks = []
+    checks: list[str] = []
 
     def check(user: str, password: str, game: int) -> ReaderLogin:
         assert game == 2
@@ -1114,7 +1123,7 @@ async def test_remembered_account_restores_once_without_blocking_navigation(
             assert not app.screen.actions.display
         finally:
             release.set()
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.pause()
         reader = app.session.reader
         assert reader is not None
@@ -1135,7 +1144,8 @@ async def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(
     from PyPoE.support.bot_login import BotLogin
     from PyPoE.tui.session import ReaderLogin
 
-    loads, checks = [], []
+    loads: list[str] = []
+    checks: list[str] = []
 
     def load(role: str) -> tuple[str, str] | None:
         loads.append(role)
@@ -1159,7 +1169,7 @@ async def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(
     original = session.reader
     app = Shell(session=session)
     async with app.run_test(size=(102, 30)) as pilot:
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.pause()
         assert loads == ([] if mode in {"offline", "active"} else [BotLogin.READER])
         assert checks == (["Example@Reader"] if mode == "failed" else [])
@@ -1238,7 +1248,7 @@ async def test_poe1_reader_restoration_disposes_a_late_login_after_switching_gam
             session.source = Source(game=2)
         finally:
             release.set()
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         assert result.closed
         assert not result.password
         assert session.reader is None
@@ -1253,7 +1263,7 @@ async def test_settings_only_offers_credentials_for_the_active_site(
     from PyPoE.tui.reader_login import ReaderSetup
     from PyPoE.tui.session import ReaderLogin, Source
 
-    logins = []
+    logins: list[tuple[str, str, int]] = []
 
     def check(user: str, password: str, game: int) -> ReaderLogin:
         logins.append((user, password, game))
@@ -1272,10 +1282,10 @@ async def test_settings_only_offers_credentials_for_the_active_site(
     session = Session()
     session.source = Source(game=1)
     app = Shell(session=session)
-    urls = []
+    urls: list[str] = []
     monkeypatch.setattr(app, "confirm_browser", urls.append)
     async with app.run_test(size=(102, 30)) as pilot:
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         setup = ReaderSetup()
         await app.push_screen(setup)
         await pilot.pause()
@@ -1292,7 +1302,7 @@ async def test_settings_only_offers_credentials_for_the_active_site(
         assert "www.poewiki.net" in screen_text(app)
         assert not logins
         await pilot.press("down", "enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         assert logins == [("PYPOE1@Read", "PYPOE1-secret", 1)]
         assert session.reader
         assert session.reader.game == 1

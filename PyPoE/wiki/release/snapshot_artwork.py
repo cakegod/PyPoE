@@ -39,10 +39,8 @@ def _evidence(
     latest: dict[str, object] = {}
     seen: set[str] = set()
     for finished, folder, plan in saved_plans(log):
-        plan_files = plan.get("files")
-        plan_revisions = plan.get("revisions")
-        if plan_files is None or plan_revisions is None:
-            continue
+        plan_files = plan["files"]
+        plan_revisions = plan["revisions"]
         for row in plan_files:
             try:
                 raw_name = row.get("name")

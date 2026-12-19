@@ -1,14 +1,15 @@
-from collections import UserDict
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
-from unittest.mock import Mock
 
 import pytest
+from typing_extensions import override
 
 from PyPoE.cli.commands import gem_audit
+from PyPoE.export.context import DataContext
 from PyPoE.export.options import BuilderOptions
-from PyPoE.export.render import ExporterResult
+from PyPoE.export.result import ExporterResult
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.model import POE2, Record
 from PyPoE.wiki.poe2.article import article_fields
@@ -19,8 +20,35 @@ from PyPoE.wiki.poe2.gems.comparison import projection_fields
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 
 
+class _Builder:
+    rr: dict[str, object]
+    open_calls: int
+    build_calls: int
+    render: Callable[[object, BuilderOptions, list[object]], ExporterResult] | None
+
+    def __init__(self, rr: dict[str, object]) -> None:
+        self.rr = rr
+        self.open_calls = 0
+        self.build_calls = 0
+        self.render = None
+
+    def open(self, *_args: object, **_kwargs: object) -> SimpleNamespace:
+        self.open_calls += 1
+        return SimpleNamespace(rr=self.rr, data_context=None)
+
+    def build(self, source: object, options: BuilderOptions, bases: list[object]) -> ExporterResult:
+        self.build_calls += 1
+        assert self.render is not None
+        return self.render(source, options, bases)
+
+
 def row(**fields: object) -> DatRecord:
-    return cast("DatRecord", fields)
+    return cast("DatRecord", cast("object", fields))
+
+
+_section_findings = cast(
+    "Callable[..., Iterator[dict[str, object]]]", getattr(checks, "_section_findings")
+)
 
 
 def test_shared_lines_must_belong_to_distinct_named_source_blocks() -> None:
@@ -33,7 +61,7 @@ def test_shared_lines_must_belong_to_distinct_named_source_blocks() -> None:
     source = {"hit": "Deals 10 damage<br>Knocks Back", "area": "Deals 10 damage<br>Radius 2 metres"}
 
     def check(data: dict[str, str], evidence: dict[str, str]) -> list[dict[str, object]]:
-        return list(checks._section_findings(data, {}, {}, evidence, primary=None))
+        return list(_section_findings(data, {}, {}, evidence, primary=None))
 
     assert check(fields, source) == []
     for changed in (
@@ -47,8 +75,30 @@ def test_shared_lines_must_belong_to_distinct_named_source_blocks() -> None:
 
 
 def test_grouped_sections_require_complete_lines_and_evidence_for_silent_owners() -> None:
-    class Owner(UserDict):
-        __hash__ = object.__hash__
+    class Owner(Mapping[str, object]):
+        _values: dict[str, object]
+
+        def __init__(self, **values: object) -> None:
+            self._values = dict(values)
+
+        @override
+        def __getitem__(self, key: str) -> object:
+            return self._values[key]
+
+        @override
+        def __iter__(self) -> Iterator[str]:
+            return iter(self._values)
+
+        @override
+        def __len__(self) -> int:
+            return len(self._values)
+
+        def __setitem__(self, key: str, value: object) -> None:
+            self._values[key] = value
+
+        @override
+        def __hash__(self) -> int:
+            return id(self)
 
     silent = Owner(
         ImplicitStats=[row(Id="is_hazard", IsPublic=False)],
@@ -61,22 +111,19 @@ def test_grouped_sections_require_complete_lines_and_evidence_for_silent_owners(
     fields = {"skill_section1_text": "Duration 2\nDamage 40\nRadius 2"}
 
     def check(evidence: dict[str, str]) -> list[dict[str, object]]:
-        return list(
-            checks._section_findings(fields, owners, levels, evidence, primary=owners["trigger"])
-        )
+        return list(_section_findings(fields, owners, levels, evidence, primary=owners["trigger"]))
 
     assert check(text) == []
     assert check(text | {"burst": "Damage 4"})[0]["unaccounted_owners"] == ["burst"]
     assert check({"spawn": "Duration 2"})[0]["unaccounted_owners"] == ["burst", "trigger"]
     silent["ImplicitStats"] = [row(Id="public_bonus", IsPublic=True)]
     assert check(text)[0]["unaccounted_owners"] == ["trigger"]
-    silent.update(
-        ImplicitStats=[],
-        ConstantStats=[row(Id="active_skill_base_area_of_effect_radius")],
-        ConstantStatsValues=[30],
-    )
+    silent["ImplicitStats"] = []
+    silent["ConstantStats"] = [row(Id="active_skill_base_area_of_effect_radius")]
+    silent["ConstantStatsValues"] = [30]
     assert check(text)[0]["unaccounted_owners"] == ["trigger"]
-    silent.update(ConstantStats=[], ConstantStatsValues=[])
+    silent["ConstantStats"] = []
+    silent["ConstantStatsValues"] = []
     levels[silent] = [row(FloatStats=[row(Id="bonus")], AdditionalStats=[])]
     assert check(text)[0]["unaccounted_owners"] == ["trigger"]
     assert check(text | {"trigger": "Duration 2"}) == []
@@ -85,8 +132,8 @@ def test_grouped_sections_require_complete_lines_and_evidence_for_silent_owners(
 def test_release_and_audit_share_the_rendered_variant_identity(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    class Base(UserDict):
-        rowid = 12
+    class Base(dict[str, object]):
+        rowid: int = 12
 
     cls = "Active Skill Gem"
     base = Base(Id="Metadata/Items/Gems/Shared", Name="Shared", ItemClass={"Id": cls})
@@ -104,24 +151,28 @@ def test_release_and_audit_share_the_rendered_variant_identity(
         {"GemEffects": variants, "IsVaalVariant": False},
         {"GemEffects": [hidden], "IsVaalVariant": True},
     ]
-    builder = Mock()
-    builder.open.return_value.rr = {
-        "SkillGems.dat64": SimpleNamespace(index={"BaseItemType": {12: gems}}),
-        "BaseItemTypes.dat64": [base],
-    }
+    base_id = str(base["Id"])
+    builder = _Builder(
+        {
+            "SkillGems.dat64": SimpleNamespace(index={"BaseItemType": {12: gems}}),
+            "BaseItemTypes.dat64": [base],
+        }
+    )
 
     def render(_source: object, options: BuilderOptions, bases: list[object]) -> ExporterResult:
         assert bases == [base]
         assert options.item_scope == "gems"
         assert not options.store_images
-        options.skill_diagnostics["test"] += 1
+        diagnostics = options.skill_diagnostics
+        assert diagnostics is not None
+        diagnostics["test"] += 1
         result = ExporterResult()
         for key in ("A", "B"):
             Record(
                 "gem",
-                base["Id"],
+                base_id,
                 {
-                    "metadata_id": base["Id"],
+                    "metadata_id": base_id,
                     "name": "Shared",
                     "class_id": cls,
                     "skill_id": "SharedPlayer",
@@ -133,26 +184,40 @@ def test_release_and_audit_share_the_rendered_variant_identity(
             ).emit(result, POE2, options)
         return result
 
-    builder.build.side_effect = render
-    monkeypatch.setattr(projection, "BuilderCommand", lambda *_a: builder)
-    monkeypatch.setattr(projection, "variant_findings", lambda *_a: [])
-    on_export = Mock()
-    build = projection.project_gems(Mock(), on_export=on_export)
-    builder.open.assert_called_once()
-    builder.build.assert_called_once()
+    builder.render = render
+
+    def make_command(*_args: object) -> _Builder:
+        return builder
+
+    def no_findings(*_args: object, **_kwargs: object) -> list[dict[str, object]]:
+        return []
+
+    monkeypatch.setattr(projection, "BuilderCommand", make_command)
+    monkeypatch.setattr(projection, "variant_findings", no_findings)
+    exports: list[tuple[str, str, set[str], str | None]] = []
+
+    def on_export(metadata: str, name: str, names: set[str], text: str | None) -> None:
+        exports.append((metadata, name, names, text))
+
+    context = cast("DataContext", cast("object", SimpleNamespace(patch=None)))
+    build = projection.project_gems(context, on_export=on_export)
+    assert builder.open_calls == 1
+    assert builder.build_calls == 1
     assert build.counts == {"checked": 2}
     assert build.rendering_warnings == 1
-    on_export.assert_called_once_with(
-        base["Id"],
-        "Shared",
-        {"shared"},
-        "\n\n".join(build.text[base["Id"], key] for key in ("A", "B")),
-    )
+    assert exports == [
+        (
+            base_id,
+            "Shared",
+            {"shared"},
+            "\n\n".join(build.text[base_id, key] for key in ("A", "B")),
+        )
+    ]
     from PyPoE.wiki.inventory import Inventory
 
     inventory = Inventory()
-    inventory.add_gems(build, {base["Id"] + "#B"})
-    assert [page.identity for page in inventory.pages["gems"]] == [("gems", base["Id"] + "#B")]
+    inventory.add_gems(build, {base_id + "#B"})
+    assert [page.identity for page in inventory.pages["gems"]] == [("gems", base_id + "#B")]
     for data in build.records:
         assert data["variant"] in {"A", "B"}
         text = build.text[data["id"], data["variant"]]
@@ -333,10 +398,17 @@ def test_audit_can_pipe_json_and_still_signal_errors(
 
     from PyPoE.cli.frontend import main_cli
 
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(gem_audit, "pinned_index_sha256", lambda *_: "a" * 64)
+    def fake_pin(*_args: object) -> str:
+        return "a" * 64
+
     build = projection.GemBuild([], {}, Counter(error=1), 0)
-    monkeypatch.setattr(gem_audit, "project_gems", lambda *_, **_options: build)
+
+    def fake_project(*_args: object, **_options: object) -> projection.GemBuild:
+        return build
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(gem_audit, "pinned_index_sha256", fake_pin)
+    monkeypatch.setattr(gem_audit, "project_gems", fake_project)
     assert (
         main_cli(
             ["gem", "check", "--data-dir", ".", "--patch", "1.0.0.1", "--format", "json", "-o", "-"]

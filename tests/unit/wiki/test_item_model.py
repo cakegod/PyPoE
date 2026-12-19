@@ -135,7 +135,8 @@ def test_plant_booster_joins_from_harvest_object_not_seed(
     monkeypatch.setattr(builder, "_index_for", index_for)
     fields: dict[str, object] = {}
     component = cast(
-        "Callable[[dict[str, object], object], bool]", builder._type_harvest_plant_booster
+        "Callable[[dict[str, object], object], bool]",
+        object.__getattribute__(builder, "_type_harvest_plant_booster"),
     )
     assert component(fields, item)
     assert fields == {"plant_booster_radius": 3}

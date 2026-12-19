@@ -6,15 +6,11 @@ from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
-from typing import Protocol, TypeGuard, cast
+from typing import TypeGuard, cast
 
 import msgspec
 
-
-class _RequestAPI(Protocol):
-    def request(
-        self, method: str, upload: bytes | None = None, /, **values: str | int
-    ) -> dict[str, object]: ...
+from PyPoE.wiki.request_api import send_request
 
 
 def _is_mapping(value: object) -> TypeGuard[Mapping[object, object]]:
@@ -59,7 +55,7 @@ class PreviewCache:
             ).close()
 
     def load(
-        self, api: _RequestAPI, ns: int
+        self, api: object, ns: int
     ) -> tuple[Mapping[str, object] | Sequence[object], str] | None:
         if not self.path.is_file():
             return None
@@ -91,7 +87,8 @@ class PreviewCache:
             return None
         # Do not filter by namespace on the server: a move into the namespace
         # can be logged under its old title. Hidden and unknown events invalidate.
-        result = api._request(
+        result = send_request(
+            api,
             "GET",
             action="query",
             list="recentchanges",

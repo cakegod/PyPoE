@@ -35,12 +35,15 @@ ROW_COUNT = 120
 def table(fields: list[Field], rows: list[list[object]]) -> Table:
     return cast(
         "Table",
-        SimpleNamespace(
-            specification=TableSpec(fields),
-            table_rows=len(rows),
-            cast_size=1,
-            table_record_length=1,
-            table_data=rows,
+        cast(
+            "object",
+            SimpleNamespace(
+                specification=TableSpec(fields),
+                table_rows=len(rows),
+                cast_size=1,
+                table_record_length=1,
+                table_data=rows,
+            ),
         ),
     )
 
@@ -57,7 +60,7 @@ def records(override: int = 0) -> Table:
     ]
     examples = {111: 'a\nb\t"x"\\y ç 😀', 112: '"; error("x"); --'}
     tags = {11: [None, 1, None, 0, 1], 12: [], 13: [None, None], 14: [0, 99, 1]}
-    rows = [
+    rows: list[list[object]] = [
         [
             f"Row{n:03}",
             n - 2 + (override if n == 0 else 0),
@@ -73,7 +76,7 @@ def records(override: int = 0) -> Table:
 
 
 def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(
-    tmp_path: Path, lua: object
+    tmp_path: Path, lua: str
 ) -> None:
     catalog = Catalog(tmp_path, "1.2.3.4", page_bytes=PAGE_BYTES)
     expect_result(catalog.add("Records", records()))

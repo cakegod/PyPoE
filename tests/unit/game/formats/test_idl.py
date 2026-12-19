@@ -4,7 +4,7 @@ from collections.abc import Iterable, Iterator
 from itertools import starmap
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TypeAlias
+from typing import TypeAlias, cast
 
 import pytest
 
@@ -37,7 +37,7 @@ def idl_records() -> list[IDLRecord]:
 
 @pytest.fixture(params=data)
 def idl_record(request: pytest.FixtureRequest) -> tuple[IDLRecord, Row]:
-    param: Row = request.param
+    param = cast("Row", request.param)
     return IDLRecord(*param), param
 
 
@@ -112,9 +112,9 @@ class TestIDLFile:
         first, second, third = idl_records
         idl_file.append(first)
 
-        def interrupted(record: object) -> Iterator[object]:
+        def interrupted(record: IDLRecord | None) -> Iterator[IDLRecord]:
             yield second
-            yield record
+            yield cast("IDLRecord", record)
             raise RuntimeError("read failed")
 
         with pytest.raises(TypeError, match="IDLRecord"):
@@ -162,8 +162,9 @@ def test_local_binary_stream_lifetime_and_invalid_mutation(
     data.write(path)
     data.read(path)
     assert data == idl_records
+    missing: object = None
     with pytest.raises(TypeError):
-        data[:] = [idl_records[0], None]
+        data[:] = [idl_records[0], cast("IDLRecord", cast("object", missing))]
     assert data == idl_records
 
 

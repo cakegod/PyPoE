@@ -1,5 +1,6 @@
 import struct
 from pathlib import Path
+from typing import cast
 
 import pytest
 from hypothesis import given
@@ -164,7 +165,7 @@ def test_extract_decodes_overlapping_chunks_once(monkeypatch: pytest.MonkeyPatch
     chunks = [b"a" * 256, b"b" * 256, b"c" * 8]
     bundle = Bundle()
     bundle.read(make_bundle(chunks))
-    decoded = []
+    decoded: list[bytes] = []
 
     def decode(chunk: bytes, size: int) -> bytes:
         decoded.append(chunk)
@@ -186,11 +187,11 @@ def test_sparse_index_uses_last_duplicate_and_supports_large_lookups() -> None:
     index = _UncompressedIndex(sparse_lookup=True)
     key = 2**64 - 1
     index.read(make_bundle([make_raw_index([(key, 1, 3), (key, 2, 4)])]))
-    assert index._file_lookup is None
+    assert cast("object", vars(index)["_file_lookup"]) is None
     assert index.files[key].file_offset == 2
     for missing in range(129):
         assert missing not in index.files
-    assert index._file_lookup is not None
+    assert cast("object", vars(index)["_file_lookup"]) is not None
     assert index.files[key].file_offset == 2
 
 
@@ -214,7 +215,7 @@ def test_local_index_defers_paths_and_handles_split_records(
     chunks = [raw[i : i + 256] for i in range(0, len(raw), 256)]
     path = tmp_path / "index.bin"
     assert path.write_bytes(make_bundle(chunks)) is not None
-    decoded = []
+    decoded: list[bytes] = []
 
     def decode(chunk: bytes, size: int) -> bytes:
         decoded.append(chunk)

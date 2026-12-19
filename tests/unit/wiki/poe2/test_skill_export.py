@@ -18,6 +18,14 @@ from ._checks import expect_result
 from ._io import write_text as _write_text
 
 
+def _row(**fields: object) -> dict[str, object]:
+    return fields
+
+
+def _row_from(base: Mapping[str, object], **fields: object) -> dict[str, object]:
+    return {**base, **fields}
+
+
 class _Tables(Protocol):
     def add(self, name: str, *rows: Mapping[str, object]) -> Table: ...
 
@@ -49,35 +57,35 @@ def skill_tables(
     active = rr.add(
         "ActiveSkills.dat64",
         *(
-            {"Id": name, "DisplayedName": name, "StatDescription": "echo.csd"}
+            _row(Id=name, DisplayedName=name, StatDescription="echo.csd")
             for name in ("Echo", "Broken", "Embedded", "Gap", "Orphan")
         ),
     )
     sets = rr.add(
         "GrantedEffectStatSets.dat64",
         *(
-            {
-                "Id": key,
-                "ConstantStats": [],
-                "ConstantStatsValues": [],
-                "ImplicitStats": [],
-                "IgnoredStats": [],
-            }
+            _row(
+                Id=key,
+                ConstantStats=[],
+                ConstantStatsValues=[],
+                ImplicitStats=[],
+                IgnoredStats=[],
+            )
             for key in ("EchoStats", "BrokenStats", "GapStats", "PulseStats")
         ),
     )
     effects = rr.add(
         "GrantedEffects.dat64",
         *(
-            {
-                "Id": key,
-                "ActiveSkill": active[skill],
-                "StatSet": sets[owner],
-                "AdditionalStatSets": [],
-                "IsSupport": False,
-                "CastTime": 1000,
-                "CostTypes": [],
-            }
+            _row(
+                Id=key,
+                ActiveSkill=active[skill],
+                StatSet=sets[owner],
+                AdditionalStatSets=[],
+                IsSupport=False,
+                CastTime=1000,
+                CostTypes=[],
+            )
             for key, skill, owner in (
                 ("EchoPlayer", 0, 0),
                 ("BrokenPlayer", 1, 1),
@@ -99,8 +107,12 @@ def skill_tables(
         rr.add(
             "GrantedEffectsPerLevel.dat64",
             *(
-                dict.fromkeys(POE2_FIELDS.effect_fields, 0)
-                | {"GrantedEffect": effects[i], "Level": n, "CostAmounts": []}
+                _row_from(
+                    dict.fromkeys(POE2_FIELDS.effect_fields, 0),
+                    GrantedEffect=effects[i],
+                    Level=n,
+                    CostAmounts=[],
+                )
                 for i, levels in ((0, (2, 1)), (1, (2,)), (3, (3, 1)))
                 for n in levels
             ),

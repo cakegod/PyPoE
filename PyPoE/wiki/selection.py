@@ -35,6 +35,12 @@ def filter_ids(rows: Iterable[Row], expression: str | None) -> Iterable[Row]:
     return (row for row in rows if match(game_id(row)))
 
 
+def _single_index_row(match: Row) -> Row:
+    if isinstance(match, IndexResult):
+        return match.only()
+    return match
+
+
 def select_indexed_rows(table: Table, column: str, terms: Iterable[str]) -> list[Row]:
     table.ensure_index(column)
     index = table.index[column]
@@ -46,11 +52,7 @@ def select_indexed_rows(table: Table, column: str, terms: Iterable[str]) -> list
         if not match:
             missing.append(str(term))
         elif unique:
-            raw: object = match
-            if isinstance(raw, IndexResult):
-                rows.append(raw.only())
-            else:
-                rows.append(cast("Row", raw))
+            rows.append(_single_index_row(match))
         else:
             rows.extend(match)
     if missing:

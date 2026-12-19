@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, cast, final
 import pytest
 
 from PyPoE.game.source import cdn_filesystem as command
+from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki.poe2.card_art import CardImage, card_images
 
 from ._checks import expect_result
@@ -43,12 +44,12 @@ def test_card_art_prefers_indexed_high_res_icon_and_optional_cover() -> None:
     )
     index = Assets.fromkeys((icon.casefold(), high.casefold(), cover.casefold()), True)
     metadata = "Metadata/Items/Gems/SkillGemFallingThunder"
-    assert card_images(cast("Index", index), metadata, "Falling Thunder", icon) == (
+    assert card_images(cast("Index", cast("object", index)), metadata, "Falling Thunder", icon) == (
         CardImage(high, "Falling Thunder skill icon.png", "skill_card_icon"),
         CardImage(cover, "Falling Thunder skill cover.png", "skill_card_cover"),
     )
     del index[high.casefold()], index[cover.casefold()]
-    assert card_images(cast("Index", index), metadata, "Falling Thunder", icon) == (
+    assert card_images(cast("Index", cast("object", index)), metadata, "Falling Thunder", icon) == (
         CardImage(icon, "Falling Thunder skill icon.png", "skill_card_icon"),
     )
 
@@ -81,7 +82,7 @@ def test_art_downloads_each_indexed_bundle_once_and_follows_alias(
     cdn = "https://patch-poe2.poecdn.com/1.0.0.1/Bundles2"
     fs = object.__new__(command.CdnFileSystem)
     fs.fallback = None
-    fs.index = cast("Index", records)
+    fs.index = cast("Index", cast("object", records))
     fs.root_path = str(tmp_path)
     fs.ggpk = None
     fs.temp = tmp_path / "temp"
@@ -92,7 +93,7 @@ def test_art_downloads_each_indexed_bundle_once_and_follows_alias(
         assert isinstance(entry, _Entry)
         return entry.get_file()
 
-    monkeypatch.setattr(command.FileSystem, "get_file", get_file)
+    monkeypatch.setattr(FileSystem, "get_file", get_file)
     with pytest.raises(FileNotFoundError, match="--allow-download"):
         expect_result(fs.dds("alias.dds"))
     assert not fetched

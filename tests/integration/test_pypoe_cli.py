@@ -8,6 +8,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -967,9 +968,14 @@ def test_offline_check_suggests_repairs_for_the_selected_build_and_tables(
 def test_image_workspace_is_never_an_input_source(
     exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.export.jobs import BuilderCommand
+    from PyPoE.export.catalog import BuilderCommand
     from PyPoE.export.options import BuilderOptions
-    from PyPoE.wiki.poe2.parser import _get_poe2_data_path
+    from PyPoE.wiki.poe2 import parser as poe2_parser
+
+    _get_poe2_data_path = cast(
+        "Callable[[str | os.PathLike[str] | None, BuilderOptions | None], str]",
+        object.__getattribute__(poe2_parser, "_get_poe2_data_path"),
+    )
 
     selected = tmp_path / DEFAULT_CACHE_POE2 / DEFAULT_BUILD.value
     (selected / "Data" / "Balance").mkdir(parents=True)

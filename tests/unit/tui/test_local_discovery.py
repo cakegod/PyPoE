@@ -70,7 +70,13 @@ def test_invalid_or_clipped_json_never_becomes_a_source_summary() -> None:
             assert inspect_report(data, request)
     with pytest.raises(ValueError, match="complete gem source"):
         assert inspect_report(
-            _report(source={"item": {"Id": "Metadata/Other"}, "tables": {"Items": [{}]}}), request
+            _report(
+                source={
+                    "item": {"Id": "Metadata/Other"},
+                    "tables": {"Items": [{"row": 1}]},
+                }
+            ),
+            request,
         )
     with pytest.raises(ValueError, match="No partial report"):
         assert inspect_report(valid.ljust(LIMIT + 1), request)

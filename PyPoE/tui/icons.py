@@ -9,10 +9,12 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
 
     class _StyleSession(Protocol):
-        icons: str
+        @property
+        def icons(self) -> str: ...
 
     class _StyleApp(Protocol):
-        session: _StyleSession
+        @property
+        def session(self) -> _StyleSession: ...
 
 
 _STYLE_APP: ContextVar[weakref.ref[_StyleApp] | None] = ContextVar("pypoe_icon_app", default=None)
@@ -20,7 +22,10 @@ _STYLE_APP: ContextVar[weakref.ref[_StyleApp] | None] = ContextVar("pypoe_icon_a
 
 def use_icon_app(app: _StyleApp) -> None:
     """Remember the active app so icon rendering follows its session style."""
-    _STYLE_APP.set(weakref.ref(app))
+    token = _STYLE_APP.set(weakref.ref(app))
+    if token.var.get() != weakref.ref(app):
+        msg = "The icon app was not retained"
+        raise RuntimeError(msg)
 
 
 # Nerd Fonts v3 Material Design glyphs, paired with a single-cell Unicode

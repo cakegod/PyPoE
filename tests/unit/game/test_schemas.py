@@ -1,11 +1,21 @@
+from collections.abc import Callable, MutableMapping
 from pathlib import Path
+from typing import cast
 
 import pytest
 
 from PyPoE.game.constants import VERSION
 from PyPoE.game.formats.dat import RelationalReader, Table
 from PyPoE.game.schemas import load, load_for_poe2_patch
-from PyPoE.game.schemas.fields import Alias, Field, Specification, TableSpec, VirtualField, Zip
+from PyPoE.game.schemas.fields import (
+    Alias,
+    ColumnLayout,
+    Field,
+    Specification,
+    TableSpec,
+    VirtualField,
+    Zip,
+)
 from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
 from PyPoE.game.schemas.poe2 import for_patch
 
@@ -82,7 +92,7 @@ def test_virtual_column_views_are_independent_and_keep_disk_order() -> None:
 
 def test_generated_layout_is_lazy_and_caches_the_same_fields() -> None:
     table = TableSpec(layout=(("int", "Id", {"unique": True}), ("ref|string", "Name")))
-    assert isinstance(table._physical, tuple)
+    assert isinstance(cast("object", vars(table)["_physical"]), tuple)
     assert "virtual_fields" not in vars(table)
     assert list(table.columns_unique) == ["Id"]
     assert table.fields["Id"] is table.fields["Id"]
@@ -91,14 +101,18 @@ def test_generated_layout_is_lazy_and_caches_the_same_fields() -> None:
         assert TableSpec(layout=(("int", "A", "A"),)).as_dict() is not None
 
 
+def _delete_field(fields: MutableMapping[str, Field], name: str) -> None:
+    del fields[name]
+
+
 def test_shared_layouts_have_read_only_fields() -> None:
     first = load()["AbyssObjects.dat"]
     second = load(version=VERSION.POE2)["AbyssObjects.dat"]
     assert first.as_dict() == second.as_dict()
     with pytest.raises(AttributeError):
-        first.fields["Id"].key = "Wrong.dat"  # ty: ignore[invalid-assignment]
+        setattr(first.fields["Id"], "key", "Wrong.dat")
     with pytest.raises(TypeError):
-        del first.fields["Id"]  # ty: ignore[not-subscriptable]
+        _delete_field(cast("MutableMapping[str, Field]", cast("object", first.fields)), "Id")
     assert first.as_dict() == second.as_dict()
 
 
@@ -151,14 +165,15 @@ def test_reference_groups_default_only_the_identical_name_and_keep_unique_local(
 
 @pytest.mark.parametrize("group", [("refs",), ("ref", ""), ("unique_ref", {"key": "Mods.dat"})])
 def test_malformed_reference_groups_fail_before_decoding(group: tuple[object, ...]) -> None:
+    layout = cast("tuple[ColumnLayout, ...]", (group,))
     with pytest.raises(ValueError, match=r"column group|target table"):
-        assert TableSpec(layout=(group,)).as_dict() is not None
+        assert TableSpec(layout=layout).as_dict() is not None
 
 
 @pytest.mark.parametrize("game", [True, 0, 3, "1", None])
 def test_invalid_game_cannot_silently_select_poe2_constants(game: object) -> None:
     with pytest.raises(ValueError, match="Unknown schema game"):
-        assert Specification(game) is not None
+        assert Specification(cast("int", game)) is not None
 
 
 def test_duplicate_derived_columns_cannot_silently_replace_an_alias() -> None:
@@ -168,8 +183,9 @@ def test_duplicate_derived_columns_cannot_silently_replace_an_alias() -> None:
 
 
 def test_virtual_operations_are_exclusive() -> None:
+    constructor = cast("Callable[..., VirtualField]", VirtualField)
     with pytest.raises(ValueError, match="both an alias and a zip"):
-        assert VirtualField("Broken", ("A", "B"), alias=True, zip=True) is not None
+        assert constructor("Broken", ("A", "B"), alias=True, zip=True) is not None
 
 
 def test_virtual_inputs_cannot_split_a_column_name_into_characters() -> None:
@@ -188,8 +204,8 @@ def test_historical_edit_checks_name_type_target_and_order_before_decoding() -> 
         with pytest.raises(ValueError, match="Stale schema"):
             assert table.replace_groups(0, wrong, ()) is not None
     previous = table.replace_groups(0, original, (("int", "Value"),))
-    assert isinstance(previous._physical, tuple)
-    assert isinstance(table._physical, tuple)
+    assert isinstance(cast("object", vars(previous)["_physical"]), tuple)
+    assert isinstance(cast("object", vars(table)["_physical"]), tuple)
     assert list(previous.fields) == ["Value"]
     assert list(table.fields) == ["Min", "Max", "Key"]
     with pytest.raises(ValueError, match="Stale schema"):

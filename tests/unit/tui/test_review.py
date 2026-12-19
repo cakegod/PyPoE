@@ -7,7 +7,7 @@ import hashlib
 import json
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING, NoReturn, TypedDict
+from typing import TYPE_CHECKING, NoReturn, TypedDict, cast
 
 import pytest
 
@@ -15,14 +15,25 @@ from PyPoE.tui.calls import write_bytes, write_text
 from PyPoE.wiki.release.review import Decision, PublicationStatus, Review
 from PyPoE.wiki.sites import POE1, POE2
 
-from . import action_label, highlighted, rendered_color, screen_of, toggle_setting
+from . import (
+    action_label,
+    compositor,
+    highlighted,
+    rendered_color,
+    screen_of,
+    toggle_setting,
+    wait_workers,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
 
     from textual.pilot import Pilot
+    from textual.widget import Widget
+    from textual_image.widget import AutoImage, SixelImage, TGPImage
 
     from PyPoE.wiki.contract import ReleasePreview
+    from PyPoE.tui.apptypes import TuiApp
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.runner import Result
     from PyPoE.tui.session import Session
@@ -130,7 +141,7 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
             path.read_bytes(), usedforsecurity=False
         ).hexdigest()
     digest = write_plan(art, {"format": 1, "build": BUILD, "wiki": POE2.api, "files": [image]})
-    report: dict[str, object] = json.loads((folder / "report.json").read_text())
+    report = cast("dict[str, object]", json.loads((folder / "report.json").read_text()))
     report.update(
         artwork={"plan_sha256": digest},
         counts={"items": {"review": 1, "current": 1}, "artwork": {"review": 1}},
@@ -175,7 +186,7 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
     screen = ReviewScreen(review, 0, history=True)
 
     def visible() -> str:
-        return "\n".join(s.text for s in shell.screen._compositor.render_strips())
+        return "\n".join(s.text for s in compositor(shell.screen).render_strips())
 
     async with shell.run_test(size=(102, 30)) as pilot:
         await shell.push_screen(screen)
@@ -188,7 +199,7 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
         assert not screen.bulk_rows()
         screen.results = screen.results.focus()
         await pilot.press("enter")
-        await shell.workers.wait_for_complete()
+        await wait_workers(shell)
         await pilot.pause()
         assert isinstance(shell.screen, Readout)
         assert "Client · " + name in visible()
@@ -243,7 +254,7 @@ async def test_conflict_details_share_theme_icons_and_keep_wiki_markup_literal(
     async with shell.run_test(size=(120, 35)) as pilot:
         await shell.push_screen(screen)
         await pilot.press("enter")
-        await shell.workers.wait_for_complete()
+        await wait_workers(shell)
         await pilot.pause()
         detail = shell.screen
         assert isinstance(detail, Readout)
@@ -303,9 +314,15 @@ def test_bad_counts_keep_readable_diffs_but_disable_selection(
         assert review.save_selection(review.changes)
 
 
-@pytest.mark.parametrize(
-    "bad", [{"fields": {}}, {"modules": [None]}, {"series_id": 1}, {"topics": [[]]}]
-)
+_BAD_FILTERS: list[_BadFilters] = [
+    {"fields": {}},
+    {"modules": [None]},
+    {"series_id": 1},
+    {"topics": [cast("object", [])]},
+]
+
+
+@pytest.mark.parametrize("bad", _BAD_FILTERS)
 def test_bad_history_filters_cannot_expand_a_recheck(tmp_path: Path, bad: _BadFilters) -> None:
     review = Review.read(comparison(tmp_path, **bad))
     assert review.errors
@@ -338,7 +355,7 @@ async def test_damaged_history_is_not_a_clean_comparison(shell: ShellT) -> None:
             history.actions.restore(key)
             await pilot.pause()
             await pilot.press("enter")
-            await shell.workers.wait_for_complete()
+            await wait_workers(shell)
             await pilot.pause()
             view = shell.screen
             assert isinstance(view, ReviewScreen)
@@ -377,7 +394,10 @@ def test_publication_summary_names_saved_with_errors(
 
 
 def test_every_publication_status_has_an_explicit_glyph() -> None:
-    from PyPoE.tui.review import _ROW_GLYPHS, row_glyph
+    from PyPoE.tui import review as review_module
+    from PyPoE.tui.review import row_glyph
+
+    row_glyphs = cast("dict[object, str]", object.__getattribute__(review_module, "_ROW_GLYPHS"))
 
     expected = {
         PublicationStatus.PUBLISHED: "success",
@@ -390,7 +410,7 @@ def test_every_publication_status_has_an_explicit_glyph() -> None:
         PublicationStatus.FAILED: "error",
     }
     assert {status: row_glyph(status) for status in PublicationStatus} == expected
-    assert {status.casefold() for status in PublicationStatus} <= _ROW_GLYPHS.keys()
+    assert {status.casefold() for status in PublicationStatus} <= row_glyphs.keys()
     assert row_glyph("published") == "success"
     assert row_glyph("saved with errors") == "error"
     assert row_glyph("Update") == "changed"
@@ -437,7 +457,7 @@ async def test_icon_change_refreshes_outcome_row_glyph(shell: ShellT, tmp_path: 
         def status_line() -> str:
             return next(
                 line.text
-                for line in screen._compositor.render_strips()
+                for line in compositor(screen).render_strips()
                 if "Published 1 article" in line.text
             )
 
@@ -697,7 +717,7 @@ async def test_history_only_opens_reviews_from_the_selected_site(shell: ShellT) 
         assert history.root == root
         assert list(history.files.values()) == [(expected, None)]
         await pilot.press("enter")
-        await shell.workers.wait_for_complete()
+        await wait_workers(shell)
         assert isinstance(shell.screen, ReviewScreen)
         assert shell.screen.selectable
         assert shell.screen.review.directory == expected
@@ -735,7 +755,7 @@ async def test_publish_scope_and_titles_stay_visible_and_resize_disarms(
         screen.start_selection(publish=True)
         await pilot.pause()
         dialog = screen_of(shell.screen, PublishBatch)
-        visible = "\n".join(s.text for s in dialog._compositor.render_strips())
+        visible = "\n".join(s.text for s in compositor(dialog).render_strips())
         for expected in (f"www.{site.domain}", "Test@Bot", BUILD, "40 articles", "Mod 000"):
             assert expected in visible
         await pilot.press("pagedown")
@@ -777,7 +797,7 @@ async def test_mark_only_visible_rows_restore_search_and_warning_positions(shell
         assert screen.chosen == {review.changes[101]}
         await pilot.press(*"Mod 020")
         assert title() == "Mod 020"
-        assert "Mod 020" in "\n".join(s.text for s in screen._compositor.render_strips())
+        assert "Mod 020" in "\n".join(s.text for s in compositor(screen).render_strips())
         await pilot.press("escape")
         assert title() == "Mod 101"
         await pilot.press("tab", "down", "enter", "down")
@@ -917,7 +937,7 @@ async def test_completed_comparison_explains_blocked_fields_without_allowing_mar
         assert "Ambiguous" in str(screen.results.options[1].prompt)
         assert "How to resolve" in str(screen.row_actions.content)
         await pilot.press("space", "enter")
-        await shell.workers.wait_for_complete()
+        await wait_workers(shell)
         await pilot.pause()
         detail = screen_of(shell.screen, Readout)
         assert detail.diff
@@ -927,7 +947,7 @@ async def test_completed_comparison_explains_blocked_fields_without_allowing_mar
         await pilot.press("escape", *"ambiguous")
         assert [d.title for d in screen.entries] == ["Ring"]
         await pilot.press("enter")
-        await shell.workers.wait_for_complete()
+        await wait_workers(shell)
         await pilot.pause()
         detail = screen_of(shell.screen, Readout)
         assert isinstance(detail.data, str)
@@ -983,7 +1003,7 @@ async def test_save_restores_article_and_rejects_replaced_file(shell: ShellT) ->
         assert saved
         assert screen.chosen == {review.changes[1]}
         await pilot.press("enter", "enter")
-        await shell.workers.wait_for_complete()
+        await wait_workers(shell)
         await pilot.pause()
         detail = screen_of(shell.screen, Readout)
         assert isinstance(detail.data, str)
@@ -996,7 +1016,7 @@ async def test_save_restores_article_and_rejects_replaced_file(shell: ShellT) ->
         assert list(folder.glob("reviewed*")) == [saved.path]
         write_text(saved.path, (folder / "plan.jsonl").read_text().splitlines()[0] + "\n")
         await pilot.press("down", "enter")
-        await shell.workers.wait_for_complete()
+        await wait_workers(shell)
         await pilot.pause()
         assert isinstance(shell.screen, SavedReview)
         assert shell.screen.status.has_class("error")
@@ -1048,7 +1068,7 @@ async def test_slow_diff_cannot_open_after_navigation(
             assert not screen.status.has_class("working")
         finally:
             release.set()
-        await shell.workers.wait_for_complete()
+        await wait_workers(shell)
         await pilot.pause()
         assert shell.screen is screen
         assert not screen.status.display
@@ -1189,7 +1209,7 @@ async def test_import_retry_keeps_path_and_full_error_in_help(
     path = tmp_path / "import with spaces.jsonl"
     path.touch()
     copies = WikiCopies()
-    calls = []
+    calls: list[tuple[str, ...]] = []
     error = "Copy could not be read. " + "Long audit error. " * 12 + "Specific line 101."
 
     async def audit(argv: tuple[str, ...], *, durable: bool = False) -> Result:
@@ -1216,7 +1236,7 @@ async def test_import_retry_keeps_path_and_full_error_in_help(
         if shell.write_task:
             await shell.write_task
         await pilot.pause()
-        displayed = "\n".join(line.text for line in copies._compositor.render_strips())
+        displayed = "\n".join(line.text for line in compositor(copies).render_strips())
         assert "Import failed" in displayed
         assert "Import a wiki" in displayed
         await pilot.press("f1")
@@ -1300,7 +1320,7 @@ async def test_slow_review_read_cannot_open_over_the_next_screen(
             assert not screen.status.has_class("working")
         finally:
             release.set()
-        await shell.workers.wait_for_complete()
+        await wait_workers(shell)
         await pilot.pause()
         assert shell.screen is screen
 
@@ -1344,7 +1364,7 @@ async def test_filtered_results_stay_visible_and_paging_cannot_change_commands(
         await pilot.press("escape")
         await pilot.resize_terminal(102, 30)
         await pilot.press("slash", "0", "down")
-        lines = [line.text for line in screen._compositor.render_strips()]
+        lines = [line.text for line in compositor(screen).render_strips()]
         assert any("Mod 000" in line and "▌" in line for line in lines), lines
         assert "Esc Clear" in str(screen.keys.content)
         assert any("Saved comparison" in row for row in lines)
@@ -1354,7 +1374,7 @@ async def test_filtered_results_stay_visible_and_paging_cannot_change_commands(
         await pilot.press("up", "down", "space")
         assert len(screen.chosen) == 2
         await pilot.press("enter")
-        await shell.workers.wait_for_complete()
+        await wait_workers(shell)
         await pilot.pause()
         assert isinstance(shell.screen, Readout)
 
@@ -1381,7 +1401,7 @@ async def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(she
         assert "Enter View diff" in row
         await pilot.resize_terminal(102, 30)
         await pilot.pause()
-        rendered = "\n".join(line.text for line in screen._compositor.render_strips())
+        rendered = "\n".join(line.text for line in compositor(screen).render_strips())
         assert rendered.count("測") == rendered.count("試") == 40
         assert "Enter View diff" in rendered
         assert "Space Mark" in rendered
@@ -1399,7 +1419,7 @@ async def test_marking_keeps_review_borders_and_selected_title_stationary(
     screen = ReviewScreen(Review.read(folder), 0, history=True)
 
     def geometry() -> tuple[int, object, object, object]:
-        rows = screen._compositor.render_strips()
+        rows = compositor(screen).render_strips()
         selected = next(i for i, line in enumerate(rows) if "Mod 099" in line.text)
         return selected, screen.results.region, screen.batch_actions.region, screen.keys.region
 
@@ -1427,17 +1447,24 @@ async def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(
     async with shell.run_test(size=(102, 30)) as pilot:
         await shell.push_screen(screen)
         await pilot.pause()
-        for symbol, expected in [("[ ]", {review.changes[1]}), ("[x]", set())]:
-            y, line = next(
+        cases: list[tuple[str, set[object]]] = [("[ ]", {review.changes[1]}), ("[x]", set())]
+
+        def target() -> tuple[str, int]:
+            y, text = next(
                 (y, row.text)
-                for y, row in enumerate(screen._compositor.render_strips())
+                for y, row in enumerate(compositor(screen).render_strips())
                 if "Mod 001" in row.text
             )
+            return text, y
+
+        for symbol, expected in cases:
+            line, y = target()
             assert await pilot.click(offset=(line.index(symbol), y))
             assert shell.screen is screen
             assert screen.chosen == expected
+        line, y = target()
         assert await pilot.click(offset=(line.index("Mod 001"), y))
-        await shell.workers.wait_for_complete()
+        await wait_workers(shell)
         await pilot.pause()
         detail = screen_of(shell.screen, Readout)
         assert isinstance(detail.data, str)
@@ -1517,7 +1544,9 @@ async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels
         counts={"areas": {"update": 1, "artwork": 1}},
     )
     plan = folder / "plan.jsonl"
-    rows = [json.loads(line) for line in plan.read_text().splitlines()]
+    rows = cast(
+        "list[dict[str, object]]", [json.loads(line) for line in plan.read_text().splitlines()]
+    )
     for row in rows:
         row["topic"] = "areas"
         row["uploads"] = [{"name": "Town.png", "sha256": "a" * 64, "sha1": "b" * 40}]
@@ -1533,7 +1562,7 @@ async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels
         await pilot.press("enter")
         dialog = screen_of(shell.screen, PublishBatch)
         assert dialog.actions.highlighted == 0
-        visible = "\n".join(line.text for line in dialog._compositor.render_strips())
+        visible = "\n".join(line.text for line in compositor(dialog).render_strips())
         assert visible.count("Town.png") == 1
         assert "Mod 000" in visible
         assert "Mod 001" in visible
@@ -1661,7 +1690,7 @@ async def test_outcome_detail_keeps_error_glyph_and_color(
     async def check(pilot: Pilot[None], screen: ReviewScreen) -> None:
         del screen
         await pilot.press("enter")
-        await shell.workers.wait_for_complete()
+        await wait_workers(shell)
         await pilot.pause()
         detail = shell.screen
         assert isinstance(detail, Readout)
@@ -1775,7 +1804,7 @@ async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel
         topics=["items"],
         counts={"items": {"create": 1, "artwork": 1}},
     )
-    rows = []
+    rows: list[dict[str, object]] = []
     for i, name in enumerate(("Strawberry", "Potato")):
         text = "{{Item|name=" + name + "}}"
         rows.append(
@@ -1821,15 +1850,15 @@ async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel
         assert dialog.actions.highlighted == 0
         assert not dialog.artwork_only
         assert "Potato · inventory_icon = Strawberry" in "\n".join(
-            s.text for s in dialog._compositor.render_strips()
+            s.text for s in compositor(dialog).render_strips()
         )
         await pilot.press("escape", "enter")
-        picker = shell.screen
+        picker = screen_of(shell.screen, SharedIconPicker)
         borders = picker.actions.region, picker.custom.region
         await pilot.press(*"Vault Key")
         assert borders == (picker.actions.region, picker.custom.region)
         await pilot.press("enter")
-        assert shell.screen.files == ["Vault Key inventory icon.png"]
+        assert screen_of(shell.screen, PublishBatch).files == ["Vault Key inventory icon.png"]
         await pilot.press("escape")
         assert shell.screen is screen
         assert screen.chosen == set(review.changes)
@@ -1844,16 +1873,18 @@ async def test_native_image_leaves_a_clear_row_before_review_text(
 
     from PyPoE.tui.readout import Readout
 
-    widget = pytest.importorskip("textual_image.widget")
+    widget = cast("object", pytest.importorskip("textual_image.widget"))
     from textual_image._terminal import CellSize
     from textual_image.widget import _base, sixel
+
+    sixel_image = cast("type[SixelImage]", getattr(widget, "SixelImage"))
 
     def cell() -> tuple[int, int]:
         return CellSize(9, 20)
 
     monkeypatch.setattr(_base, "get_cell_size", cell)
     monkeypatch.setattr(sixel, "get_cell_size", cell)
-    shell.image_widget = widget.SixelImage
+    shell.image_widget = cast("type[AutoImage | SixelImage | TGPImage]", sixel_image)
     shell.cell_pixels, shell.sixel_height = cell()
     name = "Sanguar Oil inventory icon.png"
     path = tmp_path / "images" / name
@@ -1871,16 +1902,16 @@ async def test_native_image_leaves_a_clear_row_before_review_text(
     async with shell.run_test(size=(129, 27)) as pilot:
         detail = Readout("Check art", note, pictures=pictures)
         await shell.push_screen(detail)
-        await shell.workers.wait_for_complete()
+        await wait_workers(shell)
         for width in (129, 82, 120):
             await pilot.resize_terminal(width, 27)
             await pilot.pause()
-            images = list(detail.query(widget.SixelImage))
+            images = list(detail.query(cast("type[Widget]", sixel_image)))
             assert len(images) == len(pictures)
             for image in images:
                 assert image.region.height >= 5
                 assert image.region.bottom < detail.content_text.region.y
-            lines = shell.screen._compositor.render_strips()
+            lines = compositor(shell.screen).render_strips()
             assert note in lines[detail.content_text.region.y].text
 
 
@@ -1909,7 +1940,7 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
             live=live,
         )
 
-    sent = []
+    sent: list[tuple[str, ...]] = []
 
     async def compare(argv: tuple[str, ...], **kwargs: object) -> Result:
         del kwargs
@@ -1923,8 +1954,9 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
 
     shell.runner = compare
     async with shell.run_test(size=(110, 31)) as pilot:
-        first = await ReviewScreen.compare(shell, task())
-        screen = await ReviewScreen.compare(shell, task())
+        app = cast("TuiApp", cast("object", shell))
+        first = await ReviewScreen.compare(app, task())
+        screen = await ReviewScreen.compare(app, task())
         await shell.push_screen(screen)
         await pilot.pause()
         assert len(sent) == 1
@@ -1944,10 +1976,10 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
             write_text(data / "manifest.json", "new data")
         else:
             write_text(copy, "new snapshot")
-        changed = await ReviewScreen.compare(shell, task())
+        changed = await ReviewScreen.compare(app, task())
         assert len(sent) == 3
         write_text(changed.review.directory / "plan.jsonl", "tampered")
-        assert await ReviewScreen.compare(shell, task())
+        assert await ReviewScreen.compare(app, task())
         assert len(sent) == 4
 
 
@@ -2094,8 +2126,13 @@ async def test_standalone_artwork_warning_has_status_summary(shell: ShellT, tmp_
 
 
 def test_comparison_cache_inputs_include_saved_run_artwork(tmp_path: Path) -> None:
+    from PyPoE.tui import comparison_cache as comparison_module
     from PyPoE.wiki.contract import ReleasePreview
-    from PyPoE.tui.comparison_cache import _inputs
+
+    inputs = cast(
+        "Callable[[ReleasePreview], object]",
+        object.__getattribute__(comparison_module, "_inputs"),
+    )
 
     folder = tmp_path / BUILD / "run1"
     art = folder / "artwork"
@@ -2114,9 +2151,9 @@ def test_comparison_cache_inputs_include_saved_run_artwork(tmp_path: Path) -> No
         create=False,
         game=2,
     )
-    before = _inputs(request)
+    before = inputs(request)
     write_bytes(saved, b"two")
-    assert _inputs(request) != before
+    assert inputs(request) != before
 
 
 def test_preview_rejects_missing_or_extra_current_coverage(tmp_path: Path) -> None:

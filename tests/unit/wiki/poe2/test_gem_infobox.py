@@ -1,8 +1,10 @@
 from collections import UserDict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from typing import Protocol, cast
 
 import pytest
 
+from PyPoE.game.formats.dat import Table
 from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
@@ -23,6 +25,16 @@ from ._checks import expect_result
 THREE = 3
 SUPPORT_LEVEL = 33
 HIGH_SUPPORT_LEVEL = 45
+
+
+class _GemTables(Protocol):
+    def add(self, name: str, *rows: Mapping[str, object]) -> Table: ...
+    def __getitem__(self, name: str) -> Table: ...
+    def __delitem__(self, name: str) -> None: ...
+
+
+def _private(obj: object, name: str) -> object:
+    return cast("object", object.__getattribute__(obj, name))
 
 
 def test_compact_fields_preserve_order_zero_missing_and_named_wikitext() -> None:
@@ -65,10 +77,10 @@ def test_support_tooltip_rules_share_fallbacks_and_prefer_exported_level() -> No
 
 
 def test_support_unlock_level_comes_from_uncut_gem_tier_rows(
-    dat_tables: Callable[..., object],
+    dat_tables: Callable[..., _GemTables],
 ) -> None:
     tables = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
-    tables.add(
+    tiers = tables.add(
         "UncutGemTiers.dat64",
         {
             "ItemClass": {"Id": "UncutSupportGemStackable"},
@@ -91,22 +103,24 @@ def test_support_unlock_level_comes_from_uncut_gem_tier_rows(
             "BaseItemTypes": {"DropLevel": 45},
         },
     )
+    assert tiers.table_rows == 4
     parser = ItemsParser.__new__(ItemsParser)
-    parser.rr = tables
-    assert parser._support_item_level(1) is None
-    assert parser._support_item_level(3) == SUPPORT_LEVEL
-    assert parser._support_item_level(4) == HIGH_SUPPORT_LEVEL
-    assert parser._support_item_level(2) is None
-    assert parser._support_item_level("bad") is None
+    object.__setattr__(parser, "rr", tables)
+    support_level = cast("Callable[[object], int | None]", _private(parser, "_support_item_level"))
+    assert support_level(1) is None
+    assert support_level(3) == SUPPORT_LEVEL
+    assert support_level(4) == HIGH_SUPPORT_LEVEL
+    assert support_level(2) is None
+    assert support_level("bad") is None
     del tables["UncutGemTiers.dat64"]
-    assert parser._support_item_level(3) is None
+    assert support_level(3) is None
 
 
 def test_gem_effect_emits_support_item_level_from_client_data(
-    dat_tables: Callable[..., object], monkeypatch: pytest.MonkeyPatch
+    dat_tables: Callable[..., _GemTables], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     tables = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
-    tables.add(
+    tiers = tables.add(
         "UncutGemTiers.dat64",
         {
             "ItemClass": {"Id": "UncutSupportGemStackable"},
@@ -114,15 +128,21 @@ def test_gem_effect_emits_support_item_level_from_client_data(
             "BaseItemTypes": {"DropLevel": 33},
         },
     )
-    tables.add("SupportGems.dat64")
+    support_gems = tables.add("SupportGems.dat64")
+    assert tiers.table_rows == 1
+    assert support_gems.table_rows == 0
 
-    class Row(UserDict):
-        rowid = 0
+    class Row(UserDict[str, object]):
+        rowid: int = 0
 
     parser = ItemsParser.__new__(ItemsParser)
-    parser.rr = tables
-    parser._parsed_args = None
-    monkeypatch.setattr(parser, "skill", lambda **_kwargs: None)
+    object.__setattr__(parser, "rr", tables)
+    object.__setattr__(parser, "_parsed_args", None)
+
+    def no_skill(**_kwargs: object) -> None:
+        return None
+
+    monkeypatch.setattr(parser, "skill", no_skill)
     skill_gem = Row(
         CraftingLevel=3,
         MinLevelReq=1,
@@ -130,7 +150,7 @@ def test_gem_effect_emits_support_item_level_from_client_data(
         DexterityRequirementPercent=0,
         IntelligenceRequirementPercent=100,
     )
-    gem_type = {
+    gem_type: dict[str, object] = {
         "Id": "SupportPrism",
         "Name": "Support Prism",
         "GemTags": [],
@@ -138,8 +158,12 @@ def test_gem_effect_emits_support_item_level_from_client_data(
         "AdditionalGrantedEffects": [],
         "SupportText": "",
     }
-    infobox = {"metadata_id": "Metadata/Items/Gems/SupportPrism"}
-    assert parser._gem_effect(infobox, {"Name": "Support Prism"}, skill_gem, gem_type)
+    infobox: dict[str, object] = {"metadata_id": "Metadata/Items/Gems/SupportPrism"}
+    gem_effect = cast(
+        "Callable[[dict[str, object], object, object, object], bool]",
+        _private(parser, "_gem_effect"),
+    )
+    assert gem_effect(infobox, {"Name": "Support Prism"}, skill_gem, gem_type)
     assert infobox["support_item_level"] == SUPPORT_LEVEL
     assert infobox["gem_tier"] == THREE
 
@@ -226,9 +250,8 @@ def test_stat_breaks_and_numeric_alignment_preserve_projection() -> None:
     text = format_item_infobox(data)
     assert "\nFirst<br>\n[[Second|2]]" in text
     assert (
-        "\nlevel ; level_requirement ; cost_amounts\n"
-        "1     ;                   ; 0\n"
-        "10    ; 36                ; 15" in text
+        "\nlevel ; level_requirement ; cost_amounts\n1     ;                   ; 0\n10    ; 36                ; 15"
+        in text
     )
     assert projection_fields(find_template(text, "Item")["kwargs"]) == projection_fields(data)
 

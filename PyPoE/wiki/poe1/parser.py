@@ -8,14 +8,14 @@ from typing import TYPE_CHECKING, ClassVar, Protocol, TypeAlias, TypeGuard, cast
 
 from typing_extensions import override
 
-from PyPoE.export.context import DataContext
+from PyPoE.export.context import DataContext, get_language
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.wiki.description_tags import KEYWORD, DescriptionTags, strip_keywords
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.model import POE1, GameAdapter
-from PyPoE.wiki.parser_base import WikiParser, get_language
+from PyPoE.wiki.parser_base import ParserConstants, WikiParser
 from PyPoE.wiki.poe1.inter_wiki import link_english
 from PyPoE.wiki.wikitext import find_template
 
@@ -219,23 +219,13 @@ def skill_icon_name(active: object) -> str:
     return row_text(active, "DisplayedName")
 
 
-class _PassiveSkillSizes(Protocol):
-    KEYSTONE: object
-    NOTABLE: object
-
-
-class _ParserConstants(Protocol):
-    MOD_TRANSLATION_MAP: Mapping[str, str]
-    PASSIVE_SKILL_SIZES: _PassiveSkillSizes
-
-
-def _as_constants(module: object) -> _ParserConstants:
-    return cast("_ParserConstants", module)
+def _as_constants(module: object) -> ParserConstants:
+    return cast("ParserConstants", module)
 
 
 class BaseParser(WikiParser):
     schema: ClassVar[GameAdapter] = POE1
-    _constants: ClassVar[_ParserConstants] = _as_constants(constants)
+    _constants: ClassVar[ParserConstants] = _as_constants(constants)
 
     @override
     def _source(self, _options: BuilderOptions | None) -> DataContext:

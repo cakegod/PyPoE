@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Iterator, Mapping
 from typing import TYPE_CHECKING, Protocol, cast
 from typing_extensions import override
 
@@ -15,7 +15,6 @@ from PyPoE.wiki.poe2 import item_constants as poe2
 from PyPoE.wiki.poe2.items import ItemsParser as Poe2Items
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from PyPoE.wiki.item_rules import ItemRule
     from PyPoE.wiki.selection import ItemExclusions, Row
 
@@ -69,10 +68,13 @@ def test_pantheon_titles_use_the_linked_panel_and_ignore_table_order(
 ) -> None:
     class Panel(Mapping[str, object]):
         _values: dict[str, object]
-        __hash__: Callable[[object], int] = object.__hash__
 
         def __init__(self, **values: object) -> None:
             self._values = values
+
+        @override
+        def __hash__(self) -> int:
+            return object.__hash__(self)
 
         @override
         def __getitem__(self, key: str) -> object:
@@ -102,11 +104,9 @@ def test_pantheon_titles_use_the_linked_panel_and_ignore_table_order(
         return index
 
     monkeypatch.setattr(builder, "_index_for", index_for)
-    assert (
-        builder._soul_titles["BrineKingUpgrade2"].page
-        == "Captured Soul (The Brine King upgrade 2 of 3)"
-    )
-    assert builder._soul_titles["AbberathUpgrade1"].page == "Captured Soul (Abberath upgrade)"
+    titles = cast("dict[str, ItemRule]", object.__getattribute__(builder, "_soul_titles"))
+    assert titles["BrineKingUpgrade2"].page == "Captured Soul (The Brine King upgrade 2 of 3)"
+    assert titles["AbberathUpgrade1"].page == "Captured Soul (Abberath upgrade)"
 
 
 @pytest.mark.parametrize(

@@ -12,6 +12,7 @@ from PyPoE.game.formats import translation_quantifiers, translations
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.identity import TranslationId
 from PyPoE.game.schemas.fields import Specification
+from PyPoE.game.storage.common import ParserError
 from PyPoE.game.storage.filesystem import FileSystem
 
 cur_dir = Path(__file__).resolve().parent
@@ -37,7 +38,7 @@ def dextended() -> translations.TranslationFile:
 @pytest.fixture(scope="module")
 def tcache() -> translations.TranslationFileCache:
     return translations.TranslationFileCache(
-        path_or_file_system=data_dir,
+        path_or_file_system=str(data_dir),
     )
 
 
@@ -481,7 +482,7 @@ class TestTranslationResults:
         del ggpk_tc
         pytest.skip(
             "no live translation fixture: live_functionality_tests is empty; "
-            "add a real table under tests/unit/game/formats/fixtures"
+            + "add a real table under tests/unit/game/formats/fixtures"
         )
 
     @staticmethod
@@ -531,12 +532,9 @@ class TestTranslationResults:
             row = table.index["Id"]["ReminderTextLowLife"]
         except KeyError:
             pytest.skip("ClientStrings has no ReminderTextLowLife row in this game version")
-        if isinstance(row, list):
-            if not row:
-                pytest.skip("ClientStrings has no ReminderTextLowLife row in this game version")
-            row = row[0]
-        elif hasattr(row, "only"):
-            row = row.only()
+        if not row:
+            pytest.skip("ClientStrings has no ReminderTextLowLife row in this game version")
+        row = row[0]
         tags = [
             "test_quantifier_reminderstring",
         ]
@@ -635,9 +633,9 @@ def test_localized_cache_keeps_english_fallback_through_includes(
     ) is not None
     assert (source / "base.csd").write_text(
         'description\n 1 damage\n 1\n # "Damage {0}"\n'
-        'lang "French"\n 1\n # "Dégâts {0}"\n'
-        'lang "German"\n 1\n # "Schaden {0}"\n'
-        'description\n 1 life\n 1\n # "Life {0}"\n',
+        + 'lang "French"\n 1\n # "Dégâts {0}"\n'
+        + 'lang "German"\n 1\n # "Schaden {0}"\n'
+        + 'description\n 1 life\n 1\n # "Life {0}"\n',
         encoding="utf-16",
     ) is not None
     cache = translations.TranslationFileCache(
@@ -684,7 +682,7 @@ def test_translation_error_identifies_stat_and_does_not_print_client_text(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     source = "description\r\n\t1 strength\r\n\t1\r\n\t\tbroken\r\n"
-    with pytest.raises(translations.ParserError, match="strength"):
+    with pytest.raises(ParserError, match="strength"):
         translations.TranslationFile().read(source.encode("utf-16"))
     assert not capsys.readouterr().out
 
@@ -750,8 +748,8 @@ def test_merged_stat_order_accounts_for_removed_entries(
     root.mkdir(parents=True)
     assert (root / "base.csd").write_text(
         'description\n 2 old companion\n 1\n # # "Old {0} {1}"\n'
-        'description\n 1 life\n 1\n # "Life {0}"\n'
-        "no_description old\n",
+        + 'description\n 1 life\n 1\n # "Life {0}"\n'
+        + "no_description old\n",
         encoding="utf-16",
     ) is not None
     assert (root / "child.csd").write_text(
@@ -775,7 +773,7 @@ def test_custom_hidden_is_a_marker_not_text(tmp_path: Path) -> None:
     assert (
         source.write_text(
             'description\n 1 first\n 1\n # "First {0}" custom_hidden\n'
-            'description\n 1 second\n 1\n # "Second {0}"\n',
+            + 'description\n 1 second\n 1\n # "Second {0}"\n',
             encoding="utf-16",
         )
         is not None
@@ -885,7 +883,9 @@ def test_client_lookup_uses_unsigned_wager_hash_and_soul_index() -> None:
     reader["UniqueSoulEntrapment.dat64"] = indexed("Unknown0", {1: [{"Id": "Steel"}]})
     reader["SkillGemsForUniqueStat.dat64"] = indexed("Index", {0: []})
     with translations.use_translation_quantifiers({}):
-        translation_quantifiers.install_data_dependant_quantifiers(cast("RelationalReader", reader))
+        translation_quantifiers.install_data_dependant_quantifiers(
+            cast("RelationalReader", cast("object", reader))
+        )
         file = translations.TranslationFile()
         file.read(
             (
@@ -920,7 +920,9 @@ def test_poe2_drop_choices_are_not_item_class_rows() -> None:
         {**row, "Id": "DarkshrineDrop5RareWands", "Stat2": None},
     ]
     with translations.use_translation_quantifiers({}):
-        translation_quantifiers.install_data_dependant_quantifiers(cast("RelationalReader", reader))
+        translation_quantifiers.install_data_dependant_quantifiers(
+            cast("RelationalReader", cast("object", reader))
+        )
         file = translations.TranslationFile()
         file.read(
             'description\n 2 a b\n 1\n # # "{0} Rare {1}" mod_value_to_item_class 2\n'.encode(
@@ -946,7 +948,9 @@ def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows() ->
     reader["Mods.dat64"] = SimpleNamespace(table_data=[{"Name": "Shrouded"}, {"Name": "Hungering"}])
 
     with translations.use_translation_quantifiers({}):
-        translation_quantifiers.install_data_dependant_quantifiers(cast("RelationalReader", reader))
+        translation_quantifiers.install_data_dependant_quantifiers(
+            cast("RelationalReader", cast("object", reader))
+        )
         file = translations.TranslationFile()
         file.read(
             (
@@ -1036,14 +1040,14 @@ def test_include_overrides_and_removes_translations_without_reordering(
     source.mkdir(parents=True)
     assert (source / "base.csd").write_text(
         'description\n 1 damage\n 1\n # "Old damage {0}"\n'
-        'description\n 1 obsolete\n 1\n # "Obsolete {0}"\n'
-        'description\n 1 life\n 1\n # "Life {0}"\n',
+        + 'description\n 1 obsolete\n 1\n # "Obsolete {0}"\n'
+        + 'description\n 1 life\n 1\n # "Life {0}"\n',
         encoding="utf-16",
     ) is not None
     assert (source / "skill.csd").write_text(
         'include "Data/StatDescriptions/base.csd"\n'
-        "no_description obsolete\n"
-        'description\n 1 damage\n 1\n # "New damage {0}"\n',
+        + "no_description obsolete\n"
+        + 'description\n 1 damage\n 1\n # "New damage {0}"\n',
         encoding="utf-16",
     ) is not None
     cache = translations.TranslationFileCache(
@@ -1079,8 +1083,8 @@ def test_quality_only_description_preserves_shared_normal_text(
     ) is not None
     assert (directory / "child.csd").write_text(
         'include "Data/StatDescriptions/base.csd"\n'
-        'description\n 1 radius\n 1\n # gem_quality "Extra {0}"\n'
-        'description\n 1 charge\n 2\n # "Charges {0}"\n # gem_quality "More {0}"\n',
+        + 'description\n 1 radius\n 1\n # gem_quality "Extra {0}"\n'
+        + 'description\n 1 charge\n 2\n # "Charges {0}"\n # gem_quality "More {0}"\n',
         encoding="utf-16",
     ) is not None
     cache = translations.TranslationFileCache(
@@ -1120,8 +1124,8 @@ def test_custom_overrides_keep_the_shared_dictionary_lazy(tmp_path: Path) -> Non
     )
     child = cache["child.csd"]
     assert child.get_translation(["life", "mana"], [1, 2]).lines == ["Life 1", "Custom 2"]
-    assert child._included is cache["base.csd"]
-    assert set(child._hash) == {"mana"}
+    assert cast("object", vars(child)["_included"]) is cache["base.csd"]
+    assert set(cast("set[str]", vars(child)["_hash"])) == {"mana"}
     assert [t.ids for t in child.translations] == [["life"], ["mana"]]
     assert custom.translations[0].tf_index == 0
 
@@ -1156,10 +1160,10 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path
     assert (source / "base.csd").write_text(base, encoding="utf-16") is not None
     assert (source / "child.csd").write_text(
         'include "Data/StatDescriptions/base.csd"\n'
-        'description\n 1 life\n 1\n # "Health {0}"\n'
-        'description\n 2 low high\n 1\n # # "Range {0} to {1}"\n'
-        'description\n 1 mana\n 1\n # gem_quality "Extra {0}"\n'
-        'description\n 1 gone\n 1\n # "Gone {0}"\nno_description gone\n',
+        + 'description\n 1 life\n 1\n # "Health {0}"\n'
+        + 'description\n 2 low high\n 1\n # # "Range {0} to {1}"\n'
+        + 'description\n 1 mana\n 1\n # gem_quality "Extra {0}"\n'
+        + 'description\n 1 gone\n 1\n # "Gone {0}"\nno_description gone\n',
         encoding="utf-16",
     ) is not None
 
@@ -1181,8 +1185,9 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path
     assert not lazy.describes("gone")
     assert lazy.suppresses("gone")
     assert not lazy.suppresses("missing")
-    assert lazy._included is not None
-    assert "unused" in lazy._included._pending
+    included = cast("translations.TranslationFile | None", vars(lazy)["_included"])
+    assert included is not None
+    assert "unused" in cast("set[str]", vars(included)["_pending"])
     assert lazy == eager
     assert [t.tf_index for t in lazy.translations] == [t.tf_index for t in eager.translations]
 
@@ -1307,7 +1312,9 @@ def test_keystone_uses_original_tree_and_revision_not_just_stat_value() -> None:
         ).lines
 
     with translations.use_translation_quantifiers({}):
-        translation_quantifiers.install_data_dependant_quantifiers(cast("RelationalReader", reader))
+        translation_quantifiers.install_data_dependant_quantifiers(
+            cast("RelationalReader", cast("object", reader))
+        )
         assert render(1, 2, 0) == ["2: Zerphi"]
         assert render(1, 2, 1) == ["2: Mazcotl"]
         assert render(2, 2, 0) == ["4: Rakiata"]
@@ -1330,7 +1337,7 @@ def test_custom_client_string_formats_scalar_quantifier_values() -> None:
     def client_text(name: str) -> str:
         return "{0}" if name == "plain" else "Signed {0:+d}"
 
-    overrides = {}
+    overrides: dict[str, translations.TranslationQuantifier] = {}
     with translations.use_translation_quantifiers(overrides):
         assert (
             translations.TranslationQuantifier(
@@ -1369,11 +1376,15 @@ def test_reforge_placeholder_is_escaped() -> None:
     reader.specification.poe2_patch = (1, 0, 0, 1)
     reader["ConquerorsCurrencyTypes.dat64"] = SimpleNamespace(table_rows=0)
     with translations.use_translation_quantifiers({}):
-        translation_quantifiers.install_data_dependant_quantifiers(cast("RelationalReader", reader))
+        translation_quantifiers.install_data_dependant_quantifiers(
+            cast("RelationalReader", cast("object", reader))
+        )
         file = translations.TranslationFile()
         file.read(
-            'description\n 1 reforge\n 1\n # "Using {0}" '
-            "conquerors_reforge_currency_hash_index 1\n".encode("utf-16")
+            (
+                'description\n 1 reforge\n 1\n # "Using {0}" '
+                + "conquerors_reforge_currency_hash_index 1\n"
+            ).encode("utf-16")
         )
         assert file.get_translation(["reforge"], [1]).lines == ["Using &lt;Reforge Currency&gt;"]
 
@@ -1390,7 +1401,7 @@ def test_no_description_before_include_suppresses_included_stat(
     source.mkdir(parents=True)
     assert (source / "base.csd").write_text(
         'description\n 1 hidden\n 1\n # "Hidden {0}"\n'
-        'description\n 1 visible\n 1\n # "Visible {0}"\n',
+        + 'description\n 1 visible\n 1\n # "Visible {0}"\n',
         encoding="utf-16",
     ) is not None
     assert (source / "child.csd").write_text(

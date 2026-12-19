@@ -1,4 +1,6 @@
 from collections import Counter
+from collections.abc import Mapping
+from typing import cast
 
 import pytest
 
@@ -36,13 +38,31 @@ def record(
     }
 
 
-def baseline(*records: Record) -> dict[str, object]:
+def _status(row: Mapping[str, object]) -> str:
+    status = row.get("status")
+    assert isinstance(status, str)
+    return status
+
+
+def _fields(row: Record) -> dict[str, str]:
+    fields = row.get("fields")
+    assert fields is not None
+    return fields
+
+
+def _rows(result: dict[str, object], key: str) -> list[dict[str, object]]:
+    rows = result[key]
+    assert isinstance(rows, list)
+    return cast("list[dict[str, object]]", rows)
+
+
+def baseline(*records: Mapping[str, object]) -> dict[str, object]:
     return {
         "audit_version": AUDIT_VERSION,
         "language": "English",
         "build": "1.0.0.1",
         "bundle_index_sha256": "a" * 64,
-        "counts": dict(Counter(row["status"] for row in records)),
+        "counts": dict(Counter(_status(row) for row in records)),
         "records": list(records),
     }
 
@@ -74,12 +94,12 @@ def test_compare_matches_stable_ids_not_display_names_or_shared_effects() -> Non
     original = baseline(record(), record(variant="Lost"), record("Metadata/Other"))
     previous = Baseline.parse(original, "English")
     renamed = record(name="Renamed")
-    del renamed["fields"]["gem_levels[2].cost_amounts"]
+    del _fields(renamed)["gem_levels[2].cost_amounts"]
     added = record(variant="New")
     result = compare_audits(previous, [renamed, added, record("Metadata/Other")])
-    assert [r["variant"] for r in result["added"]] == ["New"]
-    assert [r["variant"] for r in result["removed"]] == ["Lost"]
-    assert [r["fields"] for r in result["changed"]] == [
+    assert [r["variant"] for r in _rows(result, "added")] == ["New"]
+    assert [r["variant"] for r in _rows(result, "removed")] == ["Lost"]
+    assert [r["fields"] for r in _rows(result, "changed")] == [
         {
             "name": {"before": "Gem", "after": "Renamed"},
             "gem_levels[2].cost_amounts": {"before": "0", "after": None},
@@ -97,7 +117,7 @@ def test_failed_export_is_not_evidence_of_removal_and_new_findings_are_changes()
     result = compare_audits(Baseline.parse(old, "English"), [flagged, failed])
     assert result["unavailable"] == ["Metadata/Example"]
     assert result["removed"] == []
-    assert [r["id"] for r in result["changed"]] == ["Metadata/Other"]
+    assert [r["id"] for r in _rows(result, "changed")] == ["Metadata/Other"]
 
 
 def test_explicit_zero_counts_are_equivalent_to_omitting_unused_statuses() -> None:
@@ -133,7 +153,7 @@ def test_internal_variants_stay_in_baselines_but_are_not_release_targets() -> No
     expect_result(Baseline.parse(baseline(internal), "English"))
     result = compare_audits(Baseline.parse(baseline(prior), "English"), [internal])
     assert result["removed"] == []
-    assert [r["previous_status"] for r in result["changed"]] == ["checked"]
+    assert [r["previous_status"] for r in _rows(result, "changed")] == ["checked"]
 
     inventory = Inventory()
     inventory.add_gems(GemBuild([internal], {}, Counter(internal=1), 0))
@@ -144,7 +164,8 @@ def test_internal_variants_stay_in_baselines_but_are_not_release_targets() -> No
 def test_parsed_baseline_cannot_be_changed_by_mutating_the_input() -> None:
     raw = baseline(record())
     saved = Baseline.parse(raw, "English")
-    raw["records"][0]["fields"]["name"] = "Broken"
+    rows = cast("list[Record]", raw["records"])
+    _fields(rows[0])["name"] = "Broken"
     assert not compare_audits(saved, [record()])["changed"]
 
 
@@ -164,14 +185,16 @@ def test_parsed_baseline_cannot_be_changed_by_mutating_the_input() -> None:
         {"status": "review", "findings": ["unknown"]},
     ],
 )
-def test_baseline_requires_consistent_identity_and_findings(change: str) -> None:
+def test_baseline_requires_consistent_identity_and_findings(change: dict[str, object]) -> None:
     with pytest.raises(ValueError, match=r"(?i)baseline"):
         expect_result(Baseline.parse(baseline(record() | change), "English"))
 
 
 def test_a_filtered_baseline_cannot_hide_omissions_by_deleting_totals() -> None:
     raw = baseline(record(), record(variant="Lost"))
-    raw["records"].pop()
+    rows = cast("list[Record]", raw["records"])
+    removed = rows.pop()
+    assert removed["variant"] == "Lost"
     del raw["counts"]
     with pytest.raises(ValueError, match="baseline"):
         expect_result(Baseline.parse(raw, "English"))

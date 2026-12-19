@@ -1,31 +1,45 @@
 from collections import UserDict
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import cast
 
 import pytest
 
-from PyPoE.game.formats.dat import DatRecord, RelationalReader
+from PyPoE.game.formats.dat import DatCell, DatRecord, DatRecordParent, RelationalReader
 from PyPoE.wiki.poe2.gems.source import gem_names, select_gem
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 
 from ._checks import expect_result
 
 
-class Record(UserDict):
+class Record(UserDict[str, object]):
+    rowid: int
+
     def __init__(self, rowid: int, **fields: object) -> None:
         super().__init__(fields)
         self.rowid = rowid
 
 
-def _reader(bases: list[object], variant_index: dict[int, object]) -> RelationalReader:
+def _ignore_index(_column: str) -> None:
+    return None
+
+
+def _private(obj: object, name: str) -> object:
+    return cast("object", object.__getattribute__(obj, name))
+
+
+def _reader(bases: Sequence[object], variant_index: Mapping[int, object]) -> RelationalReader:
     return cast(
         "RelationalReader",
-        {
-            "BaseItemTypes.dat64": bases,
-            "SkillGems.dat64": SimpleNamespace(
-                index={"BaseItemType": variant_index}, ensure_index=lambda _: None
-            ),
-        },
+        cast(
+            "object",
+            {
+                "BaseItemTypes.dat64": bases,
+                "SkillGems.dat64": SimpleNamespace(
+                    index={"BaseItemType": variant_index}, ensure_index=_ignore_index
+                ),
+            },
+        ),
     )
 
 
@@ -67,21 +81,35 @@ def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch: pytest.M
     from PyPoE.game.schemas.fields import Field, TableSpec
     from PyPoE.wiki.poe2.items import ItemsParser
 
-    type_parent = SimpleNamespace(
-        file_name="SoulCoreTypes.dat",
-        table_columns={"Id": 0, "Name": 1},
-        specification=TableSpec([Field("ref|string", name="Id"), Field("ref|string", name="Name")]),
+    type_parent = cast(
+        "DatRecordParent",
+        cast(
+            "object",
+            SimpleNamespace(
+                file_name="SoulCoreTypes.dat",
+                table_columns={"Id": 0, "Name": 1},
+                specification=TableSpec(
+                    [Field("ref|string", name="Id"), Field("ref|string", name="Name")]
+                ),
+            ),
+        ),
     )
-    soul_parent = SimpleNamespace(
-        file_name="SoulCores.dat",
-        table_columns={"RequiredLevel": 0, "Limit": 1, "Type": 2, "Description": 3},
-        specification=TableSpec(
-            [
-                Field("int", name="RequiredLevel"),
-                Field("ref|out", name="Limit"),
-                Field("ref|out", name="Type"),
-                Field("ref|string", name="Description"),
-            ]
+    soul_parent = cast(
+        "DatRecordParent",
+        cast(
+            "object",
+            SimpleNamespace(
+                file_name="SoulCores.dat",
+                table_columns={"RequiredLevel": 0, "Limit": 1, "Type": 2, "Description": 3},
+                specification=TableSpec(
+                    [
+                        Field("int", name="RequiredLevel"),
+                        Field("ref|out", name="Limit"),
+                        Field("ref|out", name="Type"),
+                        Field("ref|string", name="Description"),
+                    ]
+                ),
+            ),
         ),
     )
     type_row = DatRecord(type_parent, 0)
@@ -92,20 +120,22 @@ def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch: pytest.M
     source = object.__new__(ItemsParser)
     source.page_issues = []
     source.lang = "English"
-    source._source_numbers = {}
-    monkeypatch.setattr(
-        source,
-        "_index_for",
-        lambda table, _column: (
-            {soul: []}
-            if table == "SoulCoreStats.dat64"
-            else {7: soul}
-            if table == "SoulCores.dat64"
-            else {}
-        ),
+    object.__setattr__(source, "_source_numbers", {})
+
+    def index_for(table: str, _column: str) -> Mapping[object, object]:
+        result: dict[object, object] = {}
+        if table == "SoulCoreStats.dat64":
+            result[soul] = []
+        elif table == "SoulCores.dat64":
+            result[7] = soul
+        return result
+
+    monkeypatch.setattr(source, "_index_for", index_for)
+    fields: dict[str, object] = {}
+    soulcore = cast(
+        "Callable[[dict[str, object], object], bool]", _private(source, "_type_soulcore")
     )
-    fields = {}
-    assert source._type_soulcore(fields, base)
+    assert soulcore(fields, base)
     assert "No matching CurrencyItems.dat64 record" in source.page_issues
     assert fields == {"augment_type_id": "SoulCoreStrength", "augment_type": "Strength"}
 
@@ -114,9 +144,12 @@ def test_uncut_gem_rejects_unknown_class_with_clear_error() -> None:
     from PyPoE.wiki.poe2.items import ItemsParser
 
     source = object.__new__(ItemsParser)
-    item = {"Id": "Metadata/Gem", "ItemClass": {"Id": "Other"}}
+    item: dict[str, object] = {"Id": "Metadata/Gem", "ItemClass": {"Id": "Other"}}
+    uncutgem = cast(
+        "Callable[[dict[str, object], object], bool]", _private(source, "_type_uncutgem")
+    )
     with pytest.raises(ValueError, match="Unknown uncut gem class: Other"):
-        source._type_uncutgem({}, item)
+        assert uncutgem({}, item)
 
 
 def test_gem_item_condition_renders_compact_wikitext() -> None:
@@ -147,24 +180,39 @@ def test_only_uncut_gems_can_have_no_skill_row() -> None:
     from PyPoE.game.schemas.fields import Field, TableSpec
     from PyPoE.wiki.poe2.gems.source import gem_source
 
-    base = SimpleNamespace(
-        file_name="BaseItemTypes.dat",
-        table_columns={"Id": 0, "ItemClass": 1},
-        specification=TableSpec(
-            [Field("ref|string", name="Id"), Field("ref|out", name="ItemClass")]
+    base = cast(
+        "DatRecordParent",
+        cast(
+            "object",
+            SimpleNamespace(
+                file_name="BaseItemTypes.dat",
+                table_columns={"Id": 0, "ItemClass": 1},
+                specification=TableSpec(
+                    [Field("ref|string", name="Id"), Field("ref|out", name="ItemClass")]
+                ),
+            ),
         ),
     )
     item = DatRecord(base, 0)
-    item.extend(["Metadata/Gem", {"Id": "UncutSupportGemStackable"}])
-    skills = SimpleNamespace(index={"BaseItemType": {}}, ensure_index=lambda _: None)
-    reader = cast("RelationalReader", {base.file_name: base, "SkillGems.dat64": skills})
+    item.extend(
+        [
+            cast("DatCell", "Metadata/Gem"),
+            cast("DatCell", cast("object", {"Id": "UncutSupportGemStackable"})),
+        ]
+    )
+    skills = SimpleNamespace(index={"BaseItemType": {}}, ensure_index=_ignore_index)
+    reader = cast(
+        "RelationalReader",
+        cast("object", {"BaseItemTypes.dat": base, "SkillGems.dat64": skills}),
+    )
     source = gem_source(reader, item)
     assert source["variants"] == []
     tables = source["tables"]
     assert isinstance(tables, dict)
-    assert list(tables) == [base.file_name]
+    tables_dict = cast("dict[str, object]", cast("object", tables))
+    assert list(tables_dict) == ["BaseItemTypes.dat"]
 
-    item[1] = {"Id": "Support Skill Gem"}
+    item[1] = cast("DatCell", cast("object", {"Id": "Support Skill Gem"}))
     with pytest.raises(ValueError, match="No SkillGems row"):
         expect_result(gem_source(reader, item))
 

@@ -1,14 +1,17 @@
 """Focused test for inherent skill level ranges on weapons."""
 
 from collections import UserDict
+from collections.abc import Callable
 from typing import TYPE_CHECKING, cast, final
 
 import pytest
+from typing_extensions import override
 
 from PyPoE.wiki.poe2.items import ItemsParser
 
 if TYPE_CHECKING:
     from PyPoE.game.formats.dat import RelationalReader
+    from PyPoE.wiki.selection import Row
 
 
 MAX_INHERENT_LEVEL = 20
@@ -23,20 +26,30 @@ class _Table:
         assert column in self.index
 
 
-@final
 class _Record(UserDict[str, object]):
+    rowid: int
+
     def __init__(self, rowid: int, **values: object) -> None:
         super().__init__(**values)
         self.rowid = rowid
 
+    @override
     def __hash__(self) -> int:
         return hash(self["Id"])
 
 
 def _parser(**tables: object) -> ItemsParser:
     parser = object.__new__(ItemsParser)
-    parser.rr = cast("RelationalReader", tables)
+    parser.rr = cast("RelationalReader", cast("object", tables))
     return parser
+
+
+def _inherent_skill(parser: ItemsParser, infobox: dict[str, object], item: _Record) -> bool:
+    handler = cast(
+        "Callable[[ItemsParser, dict[str, object], Row], bool]",
+        vars(ItemsParser)["_type_inherent_skill"],
+    )
+    return handler(parser, infobox, cast("Row", cast("object", item)))
 
 
 def _base_item(cls_id: str = "Wand", rowid: int = 1) -> _Record:
@@ -62,7 +75,7 @@ def test_inherent_skill_on_weapon_gets_level_range(kind: str) -> None:
     )
 
     infobox: dict[str, object] = {}
-    assert ItemsParser._type_inherent_skill(parser, infobox, _base_item(kind)) is True
+    assert _inherent_skill(parser, infobox, _base_item(kind)) is True
     assert infobox["inherent_skill1_id"] == "TestPlayer"
     assert "inherent_skill1_min_level" not in infobox
     assert infobox["inherent_skill1_max_level"] == MAX_INHERENT_LEVEL
@@ -85,7 +98,7 @@ def test_inherent_skill_keeps_level_caps_separate() -> None:
         }
     )
     infobox: dict[str, object] = {}
-    parser._type_inherent_skill(infobox, _base_item())
+    assert _inherent_skill(parser, infobox, _base_item()) is True
     assert infobox == {
         "inherent_skill1_id": "Skill0",
         "inherent_skill1_max_level": 12,
@@ -97,7 +110,7 @@ def test_inherent_skill_keeps_level_caps_separate() -> None:
 def test_spear_throw_needs_no_level_lookup() -> None:
     parser = _parser(**{"ItemInherentSkills.dat64": _Table({"BaseItemType": {}})})
     infobox: dict[str, object] = {}
-    parser._type_inherent_skill(infobox, _base_item("Spear"))
+    assert _inherent_skill(parser, infobox, _base_item("Spear")) is True
     assert infobox == {
         "inherent_skill1_id": "SpearThrowPlayer",
         "inherent_skill1_min_level": 0,

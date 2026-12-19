@@ -6,7 +6,7 @@ import asyncio
 import json
 from pathlib import Path
 from shutil import copytree
-from typing import TypedDict, Unpack
+from typing import TypedDict, Unpack, cast
 
 import pytest
 
@@ -126,11 +126,11 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
         assert not (await save(target))[0]
         assert b"TestFlask" in target.read_bytes()
         assert dat.read_bytes() == original
-        payload: object = json.loads(target.read_bytes())
-        assert isinstance(payload, list)
-        first: object = payload[0]
-        assert isinstance(first, dict)
-        assert len(first["data"]) == 105
+        payload = cast("list[object]", json.loads(target.read_bytes()))
+        first = cast("dict[str, object]", payload[0])
+        data = first["data"]
+        assert isinstance(data, list)
+        assert len(cast("list[object]", data)) == 105
         alias.unlink()
         alias.symlink_to(tmp_path, target_is_directory=True)
         with pytest.raises(ValueError, match="folder changed"):

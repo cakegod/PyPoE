@@ -4,14 +4,28 @@ import json
 import re
 from dataclasses import asdict
 from pathlib import Path
+from typing import Protocol, cast
 
 import pytest
 from mwparserfromhell import parse
+from mwparserfromhell.nodes import Template
 
 from tests.conftest import write_bytes, write_text
 
 from . import pin_loose_tables
 from ._typing import ExporterCli, PoeTables
+
+
+class _Parsed(Protocol):
+    def filter_templates(self) -> list[Template]: ...
+
+
+class _Workers(Protocol):
+    async def wait_for_complete(self) -> None: ...
+
+
+def _templates(text: str) -> list[Template]:
+    return cast("_Parsed", cast("object", parse(text))).filter_templates()
 
 
 @pytest.fixture
@@ -86,7 +100,7 @@ def test_map_export_joins_the_selected_series_and_tier(
         "map", "export", name, "--patch", map_patch, "--series", series, "--quiet"
     )
     assert result.returncode == 0, result.stderr
-    [item] = parse(result.stdout).filter_templates()
+    [item] = _templates(result.stdout)
     assert item.name.matches("Item")
     fields = {str(p.name).strip(): str(p.value).strip() for p in item.params}
     assert fields["metadata_id"] == "Metadata/Items/Maps/" + base
@@ -129,7 +143,7 @@ def test_off_atlas_tiers_come_from_series_columns_and_carry_forward(
         assert result.returncode == 0, result.stderr
         return [
             (str(item.get("metadata_id").value).strip(), int(str(item.get("map_tier").value)))
-            for item in parse(result.stdout).filter_templates()
+            for item in _templates(result.stdout)
         ]
 
     assert exported("Necropolis") == [
@@ -146,7 +160,7 @@ def test_complete_map_selection_keeps_each_requested_key_once(
     names = ("Vaal Temple Map", "Beach Map", "Vaal Temple Map")
     result = exporter_cli("map", "export", *names, "--patch", map_patch, "--quiet")
     assert result.returncode == 0, result.stderr
-    items = parse(result.stdout).filter_templates()
+    items = _templates(result.stdout)
     assert sorted(str(item.get("name").value).strip() for item in items) == sorted(set(names))
 
 
@@ -279,7 +293,8 @@ async def test_tui_selects_series_by_id_for_drafts_and_comparisons(
             if topic != "map-series":
                 form.actions.restore("series")
                 await pilot.press("enter")
-                await app.workers.wait_for_complete()
+                workers = cast("_Workers", cast("object", app.workers))
+                await workers.wait_for_complete()
                 await pilot.pause()
                 assert isinstance(app.screen, ActionMenu), form.status.content
                 if topic == "map":
@@ -355,10 +370,11 @@ def test_map_comparison_preserves_prose_and_saves_exact_series_lua(
     assert review.completed, review.errors
     assert review.report["series_id"] == "Necropolis"
     assert review.report["generated"] == {"maps": 1, "map-series": 1, "atlas-nodes": 1}
-    proposals = {
-        row["title"]: row["after"]
-        for row in map(json.loads, (folder / "plan.jsonl").read_text().splitlines())
-    }
+    rows = (
+        cast("dict[str, object]", json.loads(line))
+        for line in (folder / "plan.jsonl").read_text().splitlines()
+    )
+    proposals = {cast("str", row["title"]): cast("str", row["after"]) for row in rows}
     assert proposals == {
         title: "Lead\n" + current + "Notes",
         pages[1].title: series.strip(),
@@ -468,7 +484,7 @@ def test_series_id_disambiguates_maps_with_the_same_series_name(
     for series_id in ("Map2", "MapAtlas"):
         result = exporter_cli(*args, "--series-id", series_id)
         assert result.returncode == 0, result.stderr
-        [item] = parse(result.stdout).filter_templates()
+        [item] = _templates(result.stdout)
         assert (
             str(item.get("metadata_id").value).strip() == f"Metadata/Items/Maps/{series_id}Arcade"
         )

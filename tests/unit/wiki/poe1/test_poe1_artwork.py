@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from io import BytesIO
-from typing import TYPE_CHECKING, Protocol, TypeGuard
+from typing import TYPE_CHECKING, Protocol, TypeGuard, cast
 
 import pytest
 from PIL import Image
@@ -15,7 +15,7 @@ from PyPoE.game.constants.poe1 import ATTRIBUTES, GEM_STYLES, ITEM_VISUAL_COMPOS
 from PyPoE.game.formats.dat import DatRecord, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.wiki.artwork import _render
+from PyPoE.wiki import artwork
 from PyPoE.wiki.assets import article_art
 from PyPoE.wiki.images import Artwork
 from PyPoE.wiki.poe1.incursion import IncursionRoomParser
@@ -28,6 +28,15 @@ if TYPE_CHECKING:
 
     from PyPoE.game.schemas.fields import Specification
     from PyPoE.game.storage.bundle import Index
+
+
+def _render_artwork(client: DataContext, art: Artwork) -> tuple[bytes, tuple[int, int]]:
+    render = cast(
+        "Callable[[DataContext, Artwork], tuple[bytes, tuple[int, int]]]",
+        vars(artwork)["_render"],
+    )
+    return render(client, art)
+
 
 _GET_FILE_CALL_COUNT = 2
 _NECROPOLIS_GENERATION = 4
@@ -274,7 +283,7 @@ def test_client_inventory_layers_match_the_local_png_and_ignore_editor_aliases(
     text = "{{Item|metadata_id=Metadata/Ice|class_id=Flask}}"
     [icon] = article_art(client, text)
     assert icon.name == "Ice inventory icon.png"
-    data, size = _render(client, icon)
+    data, size = _render_artwork(client, icon)
     assert size == dimensions
     parser = object.__new__(_TestItemsParser)
     local = parser.icon_process({}, item)
@@ -309,7 +318,7 @@ def test_gem_art_rebuilds_the_exact_style_from_the_reviewed_variant(
     [art] = article_art(client, text)
     assert art.name == (name or "Ice") + " inventory icon.png"
     assert art.source == ("Art/Ice.dds", "inventory_icon", "Metadata/Ice#IceA")
-    data, size = _render(client, Artwork(art.name, *art.source))
+    data, size = _render_artwork(client, Artwork(art.name, *art.source))
     assert size == (78, 78)
     parser = object.__new__(_TestItemsParser)
     monkeypatch.setattr(parser, "file_system", client.file_system, raising=False)
@@ -344,7 +353,7 @@ def test_unknown_inventory_and_gem_codes_do_not_fall_back_to_default_art(
     [art] = article_art(client, text)
     _fs(client).dds_call.return_value = dds(Image.new("RGBA", (234, 78)))
     with pytest.raises(ValueError, match="98"):
-        pytest.fail(str(_render(client, art)))
+        pytest.fail(str(_render_artwork(client, art)))
 
 
 def test_card_art_is_separate_from_inventory_and_never_uses_an_editor_alias(
@@ -362,7 +371,7 @@ def test_card_art_is_separate_from_inventory_and_never_uses_an_editor_alias(
     )
     assert icon.name == "Ice inventory icon.png"
     _fs(client).dds_call.return_value = dds(Image.new("RGBA", (512, 512), "green"))
-    assert _render(client, card)[1] == (390, 280)
+    assert _render_artwork(client, card)[1] == (390, 280)
     assert list(article_art(client, text[:-2] + "|card_art=Other}}")) == [icon]
 
 
@@ -388,7 +397,7 @@ def test_incursion_review_crops_the_same_rectangle_as_local_export(
     [draft] = source.export(BuilderOptions(store_images=True), [room])
     [art] = article_art(client, draft.text)
     assert art == Artwork("Palace incursion room icon.png", "Art/Atlas.dds", "incursion_icon", path)
-    png, size = _render(client, art)
+    png, size = _render_artwork(client, art)
     assert size == (11, 14)
     assert png == (tmp_path / "img" / art.name).read_bytes()
     assert fs.get_file_call.call_count == _GET_FILE_CALL_COUNT
@@ -396,7 +405,7 @@ def test_incursion_review_crops_the_same_rectangle_as_local_export(
         pytest.fail(str(list(article_art(client, draft.text.replace("Palace", "Other")))))
     fs.dds_call.return_value = dds(Image.new("RGBA", (11, 14)))
     with pytest.raises(ValueError, match="outside"):
-        pytest.fail(str(_render(client, art)))
+        pytest.fail(str(_render_artwork(client, art)))
 
 
 @pytest.mark.parametrize(
@@ -460,7 +469,7 @@ def test_map_review_uses_the_client_generation_tier_and_plate(
         "Art/Base.dds": dds(base),
         "Art/Shaper.dds": dds(shaper),
     }.__getitem__
-    png, size = _render(client, art)
+    png, size = _render_artwork(client, art)
     assert size == (78, 78)
     processor = _TestMapsParser(client.base_path, context=client).map_icon_process(
         12,

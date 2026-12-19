@@ -1,13 +1,13 @@
 from collections.abc import Iterator
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import Mock
 
 import pytest
 
 from PyPoE.export.context import DataContext
 from PyPoE.game.formats.identity import Language
-from PyPoE.wiki.assets import Artwork
-from PyPoE.wiki.images import file_name
+from PyPoE.wiki.images import Artwork, file_name
 from PyPoE.wiki.assets import article_art as resolve_art
 from PyPoE.wiki.poe2 import assets
 
@@ -16,7 +16,7 @@ from ._checks import expect_result
 
 def article_art(rr: object, index: object, text: str) -> Iterator[Artwork]:
     context = DataContext(".", Language("English"))
-    context.rr = rr
+    object.__setattr__(context, "rr", rr)
     context.file_system = Mock(index=index)
     return resolve_art(context, text)
 
@@ -55,7 +55,11 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch: pytest.Monkey
         )
     }
     fields = "{{Item|metadata_id=Metadata/A|rarity_id=normal"
-    monkeypatch.setattr(assets, "gem_variants", lambda *_args: ())
+
+    def no_variants(*_args: object) -> tuple[dict[str, object], ...]:
+        return ()
+
+    monkeypatch.setattr(assets, "gem_variants", no_variants)
     assert list(article_art(rr, None, fields + "}}")) == [
         Artwork("Key inventory icon.png", "Art/A.dds", "inventory_icon")
     ]
@@ -75,7 +79,11 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch: pytest.Monkey
         }
         for i in ("a", "b")
     ]
-    monkeypatch.setattr(assets, "gem_variants", lambda *_args: variants)
+
+    def fake_variants(*_args: object) -> list[dict[str, object]]:
+        return cast("list[dict[str, object]]", variants)
+
+    monkeypatch.setattr(assets, "gem_variants", fake_variants)
     with pytest.raises(ValueError, match="ambiguous"):
         expect_result(list(article_art(rr, None, fields + "}}")))
     result = list(article_art(rr, Mock(), fields + "|gem_effect_id=b|skill_id=b}}"))
@@ -102,9 +110,12 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch: pytest.Monkey
 def test_item_icon_checks_canonical_names_and_composition_without_blocking_shared_art(
     monkeypatch: pytest.MonkeyPatch, alias: str
 ) -> None:
-    monkeypatch.setattr(assets, "gem_variants", lambda *_args: ())
+    def no_variants(*_args: object) -> tuple[dict[str, object], ...]:
+        return ()
+
+    monkeypatch.setattr(assets, "gem_variants", no_variants)
     icon = {"Composition": 0, "DDSFile": "Art/Snow.dds"}
-    other = {"Name": alias, "ItemVisualIdentity": icon.copy()}
+    other: dict[str, object] = {"Name": alias, "ItemVisualIdentity": icon.copy()}
     rr = {
         "BaseItemTypes.dat64": table(
             **{
@@ -125,7 +136,8 @@ def test_item_icon_checks_canonical_names_and_composition_without_blocking_share
     ]
     uncut = "{{Item|metadata_id=Metadata/Items/Gems/SkillGemUncut1|name=Uncut Skill Gem|rarity_id=normal}}"
     assert [a.name for a in article_art(rr, None, uncut)] == ["Uncut Skill Gem inventory icon.png"]
-    other["ItemVisualIdentity"]["Composition"] = 1
+    visual = cast("dict[str, object]", other["ItemVisualIdentity"])
+    visual["Composition"] = 1
     with pytest.raises(ValueError, match="Ambiguous"):
         expect_result(list(article_art(rr, None, item + "}}")))
     assert not list(article_art(rr, None, item + "|inventory_icon=Shared}}"))

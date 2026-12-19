@@ -1,6 +1,5 @@
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from unittest.mock import Mock
 
 import pytest
 
@@ -31,12 +30,21 @@ def response(now: datetime, **values: object) -> dict[str, object]:
         {"query": {}},
     ],
 )
-def test_preview_index_rejects_changes_or_incomplete_feed(tmp_path: Path, extra: object) -> None:
+def test_preview_index_rejects_changes_or_incomplete_feed(
+    tmp_path: Path, extra: dict[str, object]
+) -> None:
     now = datetime.now(UTC)
     cache = PreviewCache(tmp_path / "pages.db", "Account")
     cache.store(6, now.isoformat(), {"A.png": "a" * 40})
-    api = Mock()
-    api._request.return_value = response(now, **extra)
+    api = WikiAPI()
+
+    def request(
+        method: str, upload: bytes | None = None, /, **values: str | int
+    ) -> dict[str, object]:
+        del method, upload, values
+        return response(now, **extra)
+
+    object.__setattr__(api, "_request", request)
     assert cache.load(api, 6) is None
     assert not cache.reused
 
@@ -50,18 +58,26 @@ def test_preview_file_cache_is_short_lived_account_bound_and_not_used_for_publis
     api.preview_cache = cache
     api.list_limit = 1
     rows = [{"ns": 6, "title": f"File:{n}.png", "sha1": n * 40} for n in "ab"]
-    api._request = Mock(
-        side_effect=[
-            response(now, query={"allimages": rows}),
-            response(now),
-            response(now, query={"allimages": rows[1:]}),
-        ]
-    )
+    responses = [
+        response(now, query={"allimages": rows}),
+        response(now),
+        response(now, query={"allimages": rows[1:]}),
+    ]
+    calls: list[dict[str, str | int]] = []
+
+    def request(
+        method: str, upload: bytes | None = None, /, **values: str | int
+    ) -> dict[str, object]:
+        del method, upload
+        calls.append(dict(values))
+        return responses[len(calls) - 1]
+
+    object.__setattr__(api, "_request", request)
     images = api.image_index(preview=True)
     assert api.image_index(preview=True) == images
     assert cache.reused == [6]
     assert api.image_index() == {"b.png": "b" * 40}
-    assert [c.kwargs["list"] for c in api._request.call_args_list] == [
+    assert [values["list"] for values in calls] == [
         "allimages",
         "recentchanges",
         "allimages",
@@ -69,7 +85,7 @@ def test_preview_file_cache_is_short_lived_account_bound_and_not_used_for_publis
     assert PreviewCache(cache.path, "Other").load(api, 6) is None
     cache.store(6, (now - timedelta(hours=1)).isoformat(), images)
     assert cache.load(api, 6) is None
-    assert api._request.call_count == THREE
+    assert len(calls) == THREE
 
 
 def test_quiet_namespace_preview_uses_one_feed_check_and_cached_revisions(tmp_path: Path) -> None:
@@ -83,14 +99,22 @@ def test_quiet_namespace_preview_uses_one_feed_check_and_cached_revisions(tmp_pa
     full = [
         row | {"revisions": [{"revid": row["lastrevid"], "slots": {"main": main}}]} for row in info
     ]
-    api._request = Mock(
-        side_effect=[
-            response(now, query={"pages": info}),
-            response(now, query={"pages": full}),
-            response(now),
-        ]
-    )
+    responses = [
+        response(now, query={"pages": info}),
+        response(now, query={"pages": full}),
+        response(now),
+    ]
+    calls: list[dict[str, str | int]] = []
+
+    def request(
+        method: str, upload: bytes | None = None, /, **values: str | int
+    ) -> dict[str, object]:
+        del method, upload
+        calls.append(dict(values))
+        return responses[len(calls) - 1]
+
+    object.__setattr__(api, "_request", request)
     first = list(import_wiki(api, path, [10012], preview=True))
     assert list(import_wiki(api, path, [10012], preview=True)) == first
-    assert api._request.call_count == THREE
-    assert api._request.call_args.kwargs["list"] == "recentchanges"
+    assert len(calls) == THREE
+    assert calls[-1]["list"] == "recentchanges"

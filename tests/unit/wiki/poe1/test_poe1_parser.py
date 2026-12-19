@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from collections.abc import Iterator, Mapping, Sequence
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
 from typing_extensions import override
@@ -15,17 +15,18 @@ from PyPoE.game.schemas import load
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import incursion, parser
+from PyPoE.wiki.poe1 import inter_wiki
 from PyPoE.wiki.poe1.incursion import IncursionRoomParser
-from PyPoE.wiki.poe1.inter_wiki import _compile
 from PyPoE.wiki.poe1.mods import ModParser
 from PyPoE.wiki.poe1.skills import SkillParser
 from PyPoE.wiki.wikitext import find_template
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
     from pathlib import Path
 
-    from PyPoE.game.formats.dat import DatRecord, IndexResult, Table
+    from PyPoE.game.formats.dat import DatRecord, Table
+    from PyPoE.wiki.selection import Row
     from PyPoE.game.formats.translations import StatInput
     from PyPoE.game.schemas.fields import Specification
 
@@ -79,8 +80,25 @@ class _TestSkillParser(SkillParser):
 
 
 class _TestBaseParser(parser.BaseParser):
-    def get_stats(self, mod: DatRecord | IndexResult) -> list[str]:
-        return self._get_stats(mod=mod)
+    @override
+    def get_stats(
+        self,
+        stats: Iterable[str] | None = None,
+        values: Iterable[int | tuple[int, int]] | None = None,
+        mod: Row | Mapping[str, object] | None = None,
+        translation_file: str | None = None,
+        *,
+        retained_private: frozenset[str] | None = None,
+        standalone: bool = False,
+    ) -> list[str]:
+        return self._get_stats(
+            stats,
+            values,
+            mod,
+            translation_file,
+            retained_private=retained_private,
+            standalone=standalone,
+        )
 
 
 def test_incursion_template_keeps_ordered_titles_and_one_renderer(
@@ -220,11 +238,16 @@ def test_mod_export_only_looks_up_known_prices_once(
         "ModTypeKey": None,
     }
     args = BuilderOptions()
-    assert "sell_price1_name" not in parser.export(args, [mod])[0].text
+    assert (
+        "sell_price1_name"
+        not in parser.export(args, [cast("DatRecord", cast("object", mod))])[0].text
+    )
     assert not lookups
 
     mod["ModTypeKey"] = {"Name": "Strength", "ModSellPriceTypesKeys": [{"Id": "Medium"}]}
-    pages = parser.export(args, [mod, mod])
+    pages = parser.export(
+        args, [cast("DatRecord", cast("object", mod)), cast("DatRecord", cast("object", mod))]
+    )
     assert lookups == [("BaseItemTypes.dat64", "Id")]
     for page in pages:
         fields = find_template(page.text, "Mod")["kwargs"]
@@ -262,7 +285,7 @@ def test_poe1_mod_export_holds_multiple_granted_buffs(
         "GenerationType": None,
         "GameMode": None,
     }
-    [page] = parser.export(BuilderOptions(game=1), [mod])
+    [page] = parser.export(BuilderOptions(game=1), [cast("DatRecord", cast("object", mod))])
     assert "Multiple granted buffs" in page.hold
     fields = find_template(page.text, "Mod")["kwargs"]
     assert fields["granted_buff_id"] == "BuffA"
@@ -470,14 +493,15 @@ def test_interwiki_linker(string: str, result: str) -> None:
 
 
 def test_link_rules_keep_priority_and_treat_plain_names_literally() -> None:
-    link = _compile((("Fire(?:ball)?", "Skill"), "Fireball", "A.B"))
+    compile_rules = cast("Callable[..., Callable[[str], str]]", vars(inter_wiki)["_compile"])
+    link = compile_rules((("Fire(?:ball)?", "Skill"), "Fireball", "A.B"))
     assert link("Fireball, A.B, AxB") == "[[Skill|Fireball]], [[A.B]], AxB"
-    alternatives = _compile((("Fire|Cold", "Element"), ("Burn(?:|ing)", "Burn")))
+    alternatives = compile_rules((("Fire|Cold", "Element"), ("Burn(?:|ing)", "Burn")))
     assert alternatives("Cold Burning") == "[[Element|Cold]] [[Burn|Burning]]"
-    punctuation = _compile(("?Fire", r"\Cold", "+Life"))
+    punctuation = compile_rules(("?Fire", r"\Cold", "+Life"))
     assert punctuation(r"x?Fire y\Cold z+Life") == r"x[[?Fire]] y[[\Cold]] z[[+Life]]"
     with pytest.raises(ValueError, match="non-capturing"):
-        pytest.fail(str(_compile((("Fire(ball)", "Skill"),))))
+        pytest.fail(str(compile_rules((("Fire(ball)", "Skill"),))))
 
 
 def test_cached_links_are_english_only(monkeypatch: pytest.MonkeyPatch) -> None:

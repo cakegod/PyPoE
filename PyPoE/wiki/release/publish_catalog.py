@@ -20,6 +20,7 @@ from PyPoE.wiki.poe2.catalog import (
 from PyPoE.wiki.release.diagnostics import is_object_dict, object_row
 from PyPoE.wiki.release.log import Change
 from PyPoE.wiki.release.writer import ReleaseWriter
+from PyPoE.wiki.request_api import send_request
 from PyPoE.wiki.wikitext import content_digest
 
 # Keep the worst-case revision payload below MediaWiki's result byte ceiling.
@@ -71,7 +72,8 @@ def _empty_data_prefix(writer: ReleaseWriter) -> str | None:
     Returns:
         The computed value."""
     report_progress("Checking for existing game table modules")
-    result = writer.api._request(
+    result = send_request(
+        writer.api,
         "GET",
         action="query",
         list="allpages",
@@ -199,8 +201,12 @@ def plan_catalog(
             if not ready:
                 msg = "A site maintainer must install the Game data reader first."
                 raise ValueError(msg)
-            response = writer.api._request(
-                "GET", action="expandtemplates", text="{{#invoke:PyPoE|version}}", prop="wikitext"
+            response = send_request(
+                writer.api,
+                "GET",
+                action="expandtemplates",
+                text="{{#invoke:PyPoE|version}}",
+                prop="wikitext",
             )
             expanded = response.get("expandtemplates")
             version = object_row(expanded).get("wikitext", "") if is_object_dict(expanded) else ""

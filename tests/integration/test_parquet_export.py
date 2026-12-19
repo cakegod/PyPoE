@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
 
 import msgspec
 import pytest
@@ -238,7 +239,7 @@ def test_parquet_releases_finished_rows_before_loading_next_table(
     write_bytes(tmp_path / "Data/Stats.datc64", bytes(4) + DAT_FILE_MAGIC_NUMBER)
     readers: WeakSet[Table] = WeakSet()
     retained: list[tuple[str, int]] = []
-    read = Table._load
+    read = cast("Callable[[Table, bytes], None]", object.__getattribute__(Table, "_load"))
 
     def track(reader: Table, raw: bytes) -> None:
         retained.append((reader.file_name, sum(len(t.table_data) for t in readers)))

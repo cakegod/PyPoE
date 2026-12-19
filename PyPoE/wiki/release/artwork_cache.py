@@ -67,7 +67,6 @@ def saved_plans(log: ReleaseLog) -> Iterator[tuple[str, Path, AssetPlan]]:
                 and plan.get("build") == log.build
                 and plan.get("index_sha256") == log.metadata.get("bundle_index_sha256")
                 and isinstance(plan.get("files"), list)
-                and isinstance(plan.get("revisions"), dict)
             ):
                 yield finished, folder, plan
         except INVALID_PREVIEW:

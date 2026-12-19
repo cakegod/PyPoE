@@ -42,13 +42,13 @@ data: dict[str, dict[str, object]] = {
 
 
 class KeyValuesFile(keyvalues.KeyValueFile):
-    EXTENSION: str = ".kv"
+    EXTENSION: ClassVar[str] = ".kv"
     ORDERED: ClassVar[set[tuple[str, str]]] = {("Hash", "key")}
     APPEND: ClassVar[set[tuple[str, str]]] = {("Append", "key")}
 
 
 class KeyValuesFileCache(keyvalues.KeyValueCache[KeyValuesFile]):
-    FILE_TYPE: ClassVar[type[KeyValuesFile]] = KeyValuesFile
+    FILE_TYPE: type[KeyValuesFile] | None = KeyValuesFile
 
 
 _read_file_name = "keyvalues.kv"

@@ -3,20 +3,31 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from PyPoE.cli.commands.export import _command
-from PyPoE.cli.frontend import _parser
+from PyPoE.cli import frontend
+from PyPoE.cli.commands import export as export_commands
 from PyPoE.export.catalog import BuilderCommand
 from PyPoE.wiki.items import ItemBuilder
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from PyPoE.cli.arguments import CommandParser
     from PyPoE.cli.commands.export import ExportArgs
 
 _EXIT_OK = 0
 _EXIT_USAGE = 2
 
 
+def _root_parser() -> CommandParser:
+    return cast("Callable[[], CommandParser]", object.__getattribute__(frontend, "_parser"))()
+
+
 def _command_for(args: argparse.Namespace) -> BuilderCommand:
-    return _command(cast("ExportArgs", cast("object", args)))
+    command = cast(
+        "Callable[[ExportArgs], BuilderCommand]",
+        object.__getattribute__(export_commands, "_command"),
+    )
+    return command(cast("ExportArgs", cast("object", args)))
 
 
 def _arg_value(args: argparse.Namespace, name: str) -> object:
@@ -25,7 +36,7 @@ def _arg_value(args: argparse.Namespace, name: str) -> object:
 
 @pytest.mark.parametrize("game", ["1", "2"])
 def test_item_filter_flags_and_help(game: str, capsys: pytest.CaptureFixture[str]) -> None:
-    parser = _parser()
+    parser = _root_parser()
     command = ["item", "export", "--game", game]
     defaults = parser.parse_args(command)
     assert (

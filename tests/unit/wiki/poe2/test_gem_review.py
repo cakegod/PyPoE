@@ -1,5 +1,6 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Protocol, cast
 
 import pytest
 from mwparserfromhell import parse
@@ -16,16 +17,30 @@ FALLING_THUNDER = "Metadata/Items/Gems/SkillGemFallingThunder"
 FIXTURE = Path(__file__).parent / "fixtures" / "falling_thunder_legacy.wiki"
 
 
+class _Parameter(Protocol):
+    name: object
+    value: object
+
+
+class _ParsedTemplate(Protocol):
+    params: Sequence[_Parameter]
+
+
+class _Parsed(Protocol):
+    def filter_templates(self, *, recursive: bool = ...) -> Sequence[_ParsedTemplate]: ...
+
+
 def candidate(article: str) -> dict[str, str]:
+    parsed = cast("_Parsed", cast("object", parse(article)))
     return {
         str(param.name).strip(): str(param.value).strip()
-        for param in parse(article).filter_templates(recursive=False)[0].params
+        for param in parsed.filter_templates(recursive=False)[0].params
     }
 
 
 def test_falling_thunder_legacy_round_trip_and_selective_update() -> None:
     original = FIXTURE.read_text(encoding="utf-8") + "\n\nManually maintained prose.\n"
-    generated = candidate(original)
+    generated: dict[str, object] = dict(candidate(original))
     unchanged = review_article(original, generated, FALLING_THUNDER)
     assert unchanged.proposed == original
     assert not unchanged.diff
@@ -35,7 +50,9 @@ def test_falling_thunder_legacy_round_trip_and_selective_update() -> None:
     generated["level1_cost_amounts"] = 0
     generated["stat_text"] = "{{C|skill|Melee}}<br>[[Damage conversion|Converts]] damage"
     result = review_article(original, generated, FALLING_THUNDER, ["stat_text"])
-    expected = original.replace(candidate(original)["stat_text"], generated["stat_text"])
+    expected = original.replace(
+        candidate(original)["stat_text"], cast("str", generated["stat_text"])
+    )
     assert result.proposed == expected
     assert {change["field"] for change in result.changes} == {
         "level1_cost_amounts",
@@ -46,11 +63,12 @@ def test_falling_thunder_legacy_round_trip_and_selective_update() -> None:
 
 
 def test_inspect_article_report_has_differences_but_no_edit_proposal() -> None:
-    from PyPoE.cli.commands.gem_review import _article_comparison
+    from PyPoE.cli.commands import gem_review
 
     original = FIXTURE.read_text(encoding="utf-8")
     generated = candidate(original) | {"stat_text": "Changed"}
-    report = _article_comparison(original, "generated text", generated, FALLING_THUNDER, 123)
+    compare = cast("Callable[..., dict[str, object]]", getattr(gem_review, "_article_comparison"))
+    report = compare(original, "generated text", generated, FALLING_THUNDER, 123)
     assert set(report) == {
         "base_revision",
         "source_sha256",
@@ -58,18 +76,38 @@ def test_inspect_article_report_has_differences_but_no_edit_proposal() -> None:
         "field_differences",
     }
     assert report["base_revision"] == BASE_REVISION
-    differences = report["field_differences"]
-    assert isinstance(differences, list)
-    assert any(isinstance(row, dict) and row.get("field") == "stat_text" for row in differences)
+    raw = report["field_differences"]
+    assert isinstance(raw, list)
+    differences = cast("list[object]", raw)
+    assert any(
+        isinstance(row, dict) and cast("dict[str, object]", row).get("field") == "stat_text"
+        for row in differences
+    )
+
+
+def _append_template(text: str) -> str:
+    return text + "\n{{Item|metadata_id=other}}"
+
+
+def _duplicate_stat_text(text: str) -> str:
+    return text.replace("|stat_text", "|stat_text=manual\n|stat_text")
+
+
+def _replace_identity(text: str) -> str:
+    return text.replace(FALLING_THUNDER, "WrongId")
+
+
+def _replace_skill(text: str) -> str:
+    return text.replace("FallingThunderPlayer", "WrongSkill")
 
 
 @pytest.mark.parametrize(
     ("alter", "error"),
     [
-        (lambda s: s + "\n{{Item|metadata_id=other}}", "top-level"),
-        (lambda s: s.replace("|stat_text", "|stat_text=manual\n|stat_text"), "Ambiguous"),
-        (lambda s: s.replace(FALLING_THUNDER, "WrongId"), "identity"),
-        (lambda s: s.replace("FallingThunderPlayer", "WrongSkill"), "skill variants"),
+        (_append_template, "top-level"),
+        (_duplicate_stat_text, "Ambiguous"),
+        (_replace_identity, "identity"),
+        (_replace_skill, "skill variants"),
     ],
 )
 def test_ambiguous_or_mismatched_articles_are_not_edited(
@@ -111,8 +149,8 @@ def test_legacy_proposal_cannot_write_into_a_compact_article() -> None:
         expect_result(review_article(compact, candidate(original), FALLING_THUNDER, ["stat_text"]))
 
 
-def export_thunder() -> dict[str, str]:
-    fields = candidate(FIXTURE.read_text(encoding="utf-8"))
+def export_thunder() -> str:
+    fields: dict[str, object] = dict(candidate(FIXTURE.read_text(encoding="utf-8")))
     fields["gem_effect_id"] = "ThunderVariant"
     fields["skill_section1_text"] = fields.pop("stat_text")
     fields["level20_cost_amounts"] = 0
@@ -232,10 +270,7 @@ def test_support_item_level_is_reviewable_and_updated() -> None:
 def test_update_client_gem_properties_without_guessing_unmapped_values(
     name: str, cls: str, effect: str, field: str, old: str, new: str
 ) -> None:
-    gem = (
-        "{{Item|gem_format=1|metadata_id=Metadata/Gem|class_id=" + cls + " Skill Gem"
-        "|skill_id=" + effect + "|gem_effect_id=Fixture|name=" + name
-    )
+    gem = f"{{{{Item|gem_format=1|metadata_id=Metadata/Gem|class_id={cls} Skill Gem|skill_id={effect}|gem_effect_id=Fixture|name={name}"
     before = gem + f"|{field}={old}|skill_icon=Custom" + "}}\nHistory."
     generated = gem + f"|{field}={new}" + "}}"
     expected = before.replace(f"{field}={old}", f"{field}={new}")
@@ -253,10 +288,7 @@ def test_update_client_gem_properties_without_guessing_unmapped_values(
     ],
 )
 def test_migrate_wide_or_flat_gem_to_current_layout(layout: str) -> None:
-    old = (
-        "{{Item|metadata_id=" + FALLING_THUNDER + "|class_id=Active Skill Gem"
-        "|skill_id=FallingThunderPlayer" + layout + "}}"
-    )
+    old = f"{{{{Item|metadata_id={FALLING_THUNDER}|class_id=Active Skill Gem|skill_id=FallingThunderPlayer{layout}}}}}"
     source = export_thunder()
     result = merge_gem(old, source)
     fields = candidate(result)

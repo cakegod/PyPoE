@@ -5,8 +5,9 @@ from __future__ import annotations
 import asyncio
 import sys
 import time
+from collections.abc import Callable, Coroutine
 from pathlib import Path
-from typing import TYPE_CHECKING, TypedDict, Unpack, cast
+from typing import TYPE_CHECKING, TypeAlias, TypedDict, Unpack, cast
 from unittest.mock import Mock
 
 import pytest
@@ -21,8 +22,12 @@ from pypoe.wiki.sites import POE2
 from .helpers import attr, set_attr
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Coroutine, Mapping
+    from collections.abc import Mapping
 
+
+_ProgressDiagnostics: TypeAlias = Callable[
+    [asyncio.StreamReader, int, str], Coroutine[object, object, bytes]
+]
 
 _USAGE_ERROR = 2
 _EXPECTED_REQUEST_COUNT = 3
@@ -178,10 +183,7 @@ async def test_progress_survives_fragmentation_and_full_diagnostics() -> None:
     events: list[Progress] = []
     token = runner.progress_listener.set(events.append)
     try:
-        diagnostics = cast(
-            "Callable[[asyncio.StreamReader, int, str], Coroutine[object, object, bytes]]",
-            attr(runner, "_diagnostics"),
-        )
+        diagnostics = cast("_ProgressDiagnostics", attr(runner, "_diagnostics"))
         job = asyncio.create_task(diagnostics(stream, 8, "test"))
         for char in b'warning!!\x1etest:{"phase":"Checking","done":4,"total":5}\r\n':
             stream.feed_data(bytes([char]))

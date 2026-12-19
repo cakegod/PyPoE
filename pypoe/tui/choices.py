@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, final
+from typing import TYPE_CHECKING, ClassVar, cast, final
 
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
@@ -144,7 +144,20 @@ class ChoiceList(Matches):
         return hint, move.strip()
 
 
-class Choices(AppearanceScreen[object]):
+class _ChoiceSelectionMixin:
+    """Cohesive screen behavior extracted from Choices."""
+
+    def problem(self, message: str) -> None:
+        owner = cast("Choices", cast("object", self))
+        owner.status.show(plain_text(message), "error")
+
+    def choose(self, key: str) -> None:
+        owner = cast("Choices", cast("object", self))
+        del owner, key
+        raise NotImplementedError
+
+
+class Choices(_ChoiceSelectionMixin, AppearanceScreen[object]):
     """A searchable list. Labels and aliases are both searchable, IDs are not."""
 
     header: HeaderLine
@@ -299,16 +312,9 @@ class Choices(AppearanceScreen[object]):
             self.actions = self.actions.focus()
             self.actions.action_select()
 
-    def problem(self, message: str) -> None:
-        self.status.show(plain_text(message), "error")
-
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if not app_of(self).write_task and self.actions.accepts(event) and event.option_id:
             self.choose(event.option_id)
-
-    def choose(self, key: str) -> None:
-        del self, key
-        raise NotImplementedError
 
 
 class ActionMenu(Choices):

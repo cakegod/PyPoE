@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
     from textual.widgets import OptionList
 
     from pypoe.game.source.builds import PatchVersion
+    from pypoe.tui.browser import Browser
     from pypoe.tui.feedback import StatusLine
     from pypoe.tui.shell import Shell
 
@@ -151,68 +153,85 @@ async def settle(app: Shell, pilot: Pilot[None]) -> None:
 async def test_home_search_inspect_export_and_resume(
     ui: UI, size: tuple[int, int], tmp_path: Path
 ) -> None:
+    app, calls = ui
+    async with app.run_test(size=size) as p:
+        await _inspect_home_flow(app, calls, p)
+        await _save_home_flow(app, calls, p, tmp_path)
+
+
+async def _inspect_home_flow(
+    app: Shell, calls: list[tuple[tuple[str, ...], bool]], p: Pilot[None]
+) -> None:
     from pypoe.tui.browser import Browser
     from pypoe.tui.readout import Readout
+
+    assert not calls
+    assert app.home.has_focus
+    await p.press("enter", "enter")
+    await settle(app, p)
+    browser = screen_of(app.screen, Browser)
+    assert browser.search.has_focus
+    await p.press(*"nova", "enter")
+    await settle(app, p)
+    assert browser.actions.has_focus
+    assert browser.details.display
+    assert "Cold damage" in str(browser.body.content)
+    assert [argv[1] for argv, _ in calls] == ["find", "export"]
+    for argv, durable in calls:
+        assert not durable
+        assert "--offline" in argv
+        assert "French" in argv
+        assert "1.2.3" in argv
+    await p.press(*"json", "enter")
+    await settle(app, p)
+    readout = screen_of(app.screen, Readout)
+    assert isinstance(readout.data, str)
+    assert len(readout.data) > 2 * readout.SIZE
+    source = readout.data
+    assert source.startswith('{\n  "report_version": 1,\n')
+    assert r"Éclair\u202fnoir " + "abc" * 30000 + r"\u00a0fin" in source
+    await p.press("right")
+    assert readout.index == 1
+    assert "pypoe gem inspect" not in readout.data
+    await p.press("escape", "end", "enter")
+    readout = screen_of(app.screen, Readout)
+    assert isinstance(readout.data, str)
+    assert readout.data.count("pypoe gem inspect") == 1
+    await p.press("escape", "home", "down", "enter")
+    readout = screen_of(app.screen, Readout)
+    assert isinstance(readout.data, str)
+    assert "{{Item" in readout.data
+
+
+async def _save_home_flow(
+    app: Shell,
+    calls: list[tuple[tuple[str, ...], bool]],
+    p: Pilot[None],
+    tmp_path: Path,
+) -> None:
+    from pypoe.tui.browser import Browser
     from pypoe.tui.save import SaveNew
 
-    app, calls = ui
-
-    async with app.run_test(size=size) as p:
-        assert not calls
-        assert app.home.has_focus
-        await p.press("enter", "enter")
-        await settle(app, p)
-        browser = screen_of(app.screen, Browser)
-        assert browser.search.has_focus
-        await p.press(*"nova", "enter")
-        await settle(app, p)
-        assert browser.actions.has_focus
-        assert browser.details.display
-        assert "Cold damage" in str(browser.body.content)
-        assert [argv[1] for argv, _ in calls] == ["find", "export"]
-        for argv, durable in calls:
-            assert not durable
-            assert "--offline" in argv
-            assert "French" in argv
-            assert "1.2.3" in argv
-        await p.press(*"json", "enter")
-        await settle(app, p)
-        readout = screen_of(app.screen, Readout)
-        assert isinstance(readout.data, str)
-        assert len(readout.data) > 2 * readout.SIZE
-        source = readout.data
-        assert source.startswith('{\n  "report_version": 1,\n')
-        assert r"Éclair\u202fnoir " + "abc" * 30000 + r"\u00a0fin" in source
-        await p.press("right")
-        assert readout.index == 1
-        assert "pypoe gem inspect" not in readout.data
-        await p.press("escape", "end", "enter")
-        readout = screen_of(app.screen, Readout)
-        assert isinstance(readout.data, str)
-        assert readout.data.count("pypoe gem inspect") == 1
-        await p.press("escape", "home", "down", "enter")
-        readout = screen_of(app.screen, Readout)
-        assert isinstance(readout.data, str)
-        assert "{{Item" in readout.data
-        await p.press("escape", "home", "enter")
-        dialog = screen_of(app.screen, SaveNew)
-        target = tmp_path / "draft.wiki"
-        dialog.destination.value = str(target)
-        await p.press("enter")
-        assert not target.exists()
-        await p.press("down", "enter")
-        assert calls[-1][1]
-        assert target.read_text() == "draft"
-        await p.press("escape", "escape", "escape")
-        assert not browser.search.value
-        assert browser.search.has_focus
-        await p.press("escape")
-        assert app.home.has_focus
-        await p.press("enter", "enter")
-        await settle(app, p)
-        assert isinstance(app.screen, Browser)
-        assert not app.screen.search.value
-        assert sum(argv[1] == "find" for argv, _ in calls) == 1
+    await p.press("escape", "home", "enter")
+    dialog = screen_of(app.screen, SaveNew)
+    target = tmp_path / "draft.wiki"
+    dialog.destination.value = str(target)
+    await p.press("enter")
+    assert not target.exists()
+    await p.press("down", "enter")
+    assert calls[-1][1]
+    assert target.read_text() == "draft"
+    await p.press("escape", "escape", "escape")
+    browser = screen_of(app.screen, Browser)
+    assert not browser.search.value
+    assert browser.search.has_focus
+    await p.press("escape")
+    assert app.home.has_focus
+    await p.press("enter", "enter")
+    await settle(app, p)
+    assert isinstance(app.screen, Browser)
+    assert not app.screen.search.value
+    assert sum(argv[1] == "find" for argv, _ in calls) == 1
 
 
 async def test_home_global_search_and_language_switch(ui: UI) -> None:
@@ -442,14 +461,10 @@ async def test_gem_names_keep_their_color_in_selected_rows_and_preview(ui: UI) -
 async def test_published_card_and_local_export_are_distinct(
     ui: UI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import io
-
     from PIL import Image
     from textual.widgets import Static
 
     from pypoe.tui import wiki_card
-    from pypoe.tui.browser import Browser
-    from pypoe.tui.readout import Readout
 
     class Picture(Static):
         image: io.BytesIO | None = None
@@ -468,48 +483,68 @@ async def test_published_card_and_local_export_are_distinct(
     monkeypatch.setattr(app, "image_widget", Picture)
     monkeypatch.setattr(wiki_card, "capture", capture)
     monkeypatch.setattr(app, "open_url", urls.append)
-
     async with app.run_test(size=(120, 36)) as pilot:
-        await pilot.press(*"gems", "enter", *"nova")
-        await settle(app, pilot)
-        view = screen_of(app.screen, Browser)
-        assert view.ready
-        assert view.picture is not None
-        assert titles == ["Ice Nova"]
-        assert not urls
-        assert view.picture.display
-        assert not view.body.display
-        assert "Published card" in str(view.status.content)
-        assert isinstance(view.picture.image, io.BytesIO)
-        assert view.picture.image.getvalue() == data.getvalue()
-        await pilot.press("enter")
-        await settle(app, pilot)
-        assert view.actions.has_focus
-        assert titles == ["Ice Nova"]
-        await pilot.press(*"browser", "enter", "enter")
-        assert not urls
-        await pilot.press(*"browser", "enter", "down", "enter")
-        await pilot.press(*"local text", "enter")
-        assert urls == ["https://www.poe2wiki.net/wiki/Ice_Nova"]
-        assert not view.picture.display
-        assert view.body.display
-        assert "Local draft" in str(view.status.content)
-        await pilot.press("escape", "enter")
-        await settle(app, pilot)
-        assert app.screen is view
-        assert view.body.display
-        assert titles == ["Ice Nova"]
-        await pilot.press(*"card", "enter")
-        await settle(app, pilot)
-        assert view.picture.display
-        await pilot.press(*"wikitext", "enter")
-        assert titles == ["Ice Nova"]
-        report = screen_of(app.screen, Readout)
-        assert isinstance(report.data, str)
-        assert "{{Item" in report.data
-        await pilot.press("escape", "escape", "slash", "x")
-        assert not view.picture.display
-        assert view.picture.image is None
+        await _check_published_card(app, pilot, titles, urls, data)
+        await _check_preview_toggle(app, pilot, titles)
+
+
+async def _check_published_card(
+    app: Shell,
+    pilot: Pilot[None],
+    titles: list[str],
+    urls: list[str],
+    data: io.BytesIO,
+) -> None:
+    from pypoe.tui.browser import Browser
+
+    await pilot.press(*"gems", "enter", *"nova")
+    await settle(app, pilot)
+    view = screen_of(app.screen, Browser)
+    assert view.ready
+    assert view.picture is not None
+    assert titles == ["Ice Nova"]
+    assert not urls
+    assert view.picture.display
+    assert not view.body.display
+    assert "Published card" in str(view.status.content)
+    assert isinstance(view.picture.image, io.BytesIO)
+    assert view.picture.image.getvalue() == data.getvalue()
+    await pilot.press("enter")
+    await settle(app, pilot)
+    assert view.actions.has_focus
+    assert titles == ["Ice Nova"]
+    await pilot.press(*"browser", "enter", "enter")
+    assert not urls
+    await pilot.press(*"browser", "enter", "down", "enter")
+    await pilot.press(*"local text", "enter")
+    assert urls == ["https://www.poe2wiki.net/wiki/Ice_Nova"]
+    assert not view.picture.display
+    assert view.body.display
+    assert "Local draft" in str(view.status.content)
+
+
+async def _check_preview_toggle(app: Shell, pilot: Pilot[None], titles: list[str]) -> None:
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.readout import Readout
+
+    view = screen_of(app.screen, Browser)
+    assert view.picture is not None
+    await pilot.press("escape", "enter")
+    await settle(app, pilot)
+    assert app.screen is view
+    assert view.body.display
+    assert titles == ["Ice Nova"]
+    await pilot.press(*"card", "enter")
+    await settle(app, pilot)
+    assert view.picture.display
+    await pilot.press(*"wikitext", "enter")
+    assert titles == ["Ice Nova"]
+    report = screen_of(app.screen, Readout)
+    assert isinstance(report.data, str)
+    assert "{{Item" in report.data
+    await pilot.press("escape", "escape", "slash", "x")
+    assert not view.picture.display
+    assert view.picture.image is None
 
 
 @pytest.mark.parametrize("offline", [False, True])
@@ -1291,6 +1326,24 @@ async def test_home_and_wiki_return_the_same_ranked_tasks_even_when_menu_terms_m
         assert not calls
 
 
+def _browser_pane_borders(view: Browser) -> tuple[object, ...]:
+    choices = view.actions if view.actions.display else view.matches
+    field = view.action_filter if view.actions.display else view.search
+    assert view.matches.display != view.actions.display
+    assert view.search.display != view.action_filter.display
+    return (
+        choices.region,
+        view.details.region,
+        view.status.region,
+        field.region,
+        view.keys.region,
+    )
+
+
+def _browser_pane_visible(view: Browser) -> str:
+    return "\n".join(line.text for line in compositor(view).render_strips())
+
+
 @pytest.mark.parametrize("size", [(102, 30), (165, 48)])
 async def test_browser_panes_stay_fixed_and_actions_keep_the_preview(
     ui: UI, size: tuple[int, int]
@@ -1307,45 +1360,33 @@ async def test_browser_panes_stay_fixed_and_actions_keep_the_preview(
         await settle(app, pilot)
         view = screen_of(app.screen, Browser)
 
-        def borders() -> tuple[object, ...]:
-            choices = view.actions if view.actions.display else view.matches
-            field = view.action_filter if view.actions.display else view.search
-            assert view.matches.display != view.actions.display
-            assert view.search.display != view.action_filter.display
-            return (
-                choices.region,
-                view.details.region,
-                view.status.region,
-                field.region,
-                view.keys.region,
-            )
-
-        def visible() -> str:
-            return "\n".join(line.text for line in compositor(view).render_strips())
-
-        initial = borders()
+        initial = _browser_pane_borders(view)
         await pilot.press(*"ice")
         await settle(app, pilot)
-        assert visible().count("Ice Nova") == 1
-        assert initial == borders()
+        assert _browser_pane_visible(view).count("Ice Nova") == 1
+        assert initial == _browser_pane_borders(view)
         selected = view.matches.highlighted_option
         before = list(calls)
         await pilot.press("enter")
         assert view.actions.has_focus
-        assert initial == borders()
-        assert visible().count("Save as…") == visible().count("Ice Nova") == 1
-        assert visible().count("Enter") == 1
+        assert initial == _browser_pane_borders(view)
+        assert (
+            _browser_pane_visible(view).count("Save as…")
+            == _browser_pane_visible(view).count("Ice Nova")
+            == 1
+        )
+        assert _browser_pane_visible(view).count("Enter") == 1
         await pilot.press("down", "down")
         assert app.post_message(events.Paste("not an action"))
         await pilot.pause()
-        assert initial == borders()
-        assert "Enter" not in visible()
+        assert initial == _browser_pane_borders(view)
+        assert "Enter" not in _browser_pane_visible(view)
         await pilot.press("escape")
         assert highlighted_id(view.actions) == "artwork"
         assert app.post_message(events.Paste("wiki text"))
         await pilot.pause()
-        assert visible().count("View wikitext") == 1
-        assert initial == borders()
+        assert _browser_pane_visible(view).count("View wikitext") == 1
+        assert initial == _browser_pane_borders(view)
         await pilot.press("enter")
         text_view = screen_of(app.screen, Readout)
         assert isinstance(text_view.data, str)
@@ -1355,10 +1396,10 @@ async def test_browser_panes_stay_fixed_and_actions_keep_the_preview(
         assert view.search.value == "ice"
         assert view.matches.highlighted_option is selected
         assert calls == before
-        assert borders() == initial
+        assert _browser_pane_borders(view) == initial
         await pilot.press("slash", "z")
-        assert "No matches" in visible()
-        assert initial == borders()
+        assert "No matches" in _browser_pane_visible(view)
+        assert initial == _browser_pane_borders(view)
         assert not view.actions.display
         assert not view.current
 

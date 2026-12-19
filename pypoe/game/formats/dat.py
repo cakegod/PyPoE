@@ -902,6 +902,51 @@ def _int_value(value: object) -> int:
     return value
 
 
+def _option_dict(
+    options: Mapping[str, object], allowed: frozenset[str], owner: str
+) -> dict[str, object]:
+    values = dict(options)
+    unknown = set(values) - allowed
+    if unknown:
+        key = next(iter(unknown))
+        raise TypeError(f"{owner}() got an unexpected keyword argument {key!r}")
+    return values
+
+
+_TABLE_OPTIONS = frozenset(
+    (
+        "use_dat_value",
+        "auto_build_index",
+        "x64",
+        "defer_relations",
+        "defer_cells",
+        "allow_trailing_columns",
+    )
+)
+
+
+@dataclass(frozen=True, slots=True)
+class _TableConfig:
+    use_dat_value: bool = True
+    auto_build_index: bool | Literal["lazy"] = False
+    x64: bool = False
+    defer_relations: bool = False
+    defer_cells: bool = False
+    allow_trailing_columns: bool = False
+
+    @classmethod
+    def from_options(cls, options: Mapping[str, object]) -> _TableConfig:
+        values = _option_dict(options, _TABLE_OPTIONS, "Table.__init__")
+        return cls(
+            use_dat_value=cast("bool", values.get("use_dat_value", True)),
+            auto_build_index=cast("bool | Literal['lazy']", values.get("auto_build_index", False)),
+            x64=cast("bool", values.get("x64", False)),
+            defer_relations=cast("bool", values.get("defer_relations", False)),
+            defer_cells=cast("bool", values.get("defer_cells", False)),
+            allow_trailing_columns=cast("bool", values.get("allow_trailing_columns", False)),
+        )
+
+
 @final
 class Table(ReprMixin):
     """Decode rows with a compiled binary layout and index them by column."""
@@ -912,23 +957,21 @@ class Table(ReprMixin):
         self,
         file_name: str,
         *,
-        use_dat_value: bool = True,
         specification: Specification | None,
-        auto_build_index: bool | Literal["lazy"] = False,
-        x64: bool = False,
-        defer_relations: bool = False,
-        defer_cells: bool = False,
-        allow_trailing_columns: bool = False,
+        **options: object,
     ) -> None:
-        self._allow_trailing_columns = allow_trailing_columns
-        self.auto_build_index = auto_build_index
-        self._row_type = _DeferredDatRecord if defer_relations or defer_cells else DatRecord
-        self._defer_cells = defer_cells
-        self.x64 = x64
-        if auto_build_index == "lazy" and not defer_cells:
+        config = _TableConfig.from_options(options)
+        self._allow_trailing_columns = config.allow_trailing_columns
+        self.auto_build_index = config.auto_build_index
+        self._row_type = (
+            _DeferredDatRecord if config.defer_relations or config.defer_cells else DatRecord
+        )
+        self._defer_cells = config.defer_cells
+        self.x64 = config.x64
+        if config.auto_build_index == "lazy" and not config.defer_cells:
             raise ValueError("Lazy indexes require deferred cells")
         self.index: MutableMapping[ColumnName, IndexMap] = (
-            _LazyIndexes(self) if auto_build_index == "lazy" else {}
+            _LazyIndexes(self) if config.auto_build_index == "lazy" else {}
         )
         self.data_offset = 0
         self.file_length = 0
@@ -942,7 +985,7 @@ class Table(ReprMixin):
         file_name = file_name.replace(".datc64", ".dat64")
         self.file_name: TableName = TableName(file_name)
 
-        self.use_dat_value = use_dat_value
+        self.use_dat_value = config.use_dat_value
         # Process specification
         if specification is None:
             raise SpecificationError(
@@ -951,11 +994,11 @@ class Table(ReprMixin):
             )
         self.specification: TableSpec = specification[table_key(file_name)]
 
-        plan = self._plan = _row_plan(self.specification, file_name, x64=x64)
+        plan = self._plan = _row_plan(self.specification, file_name, x64=config.x64)
         self.table_columns = plan.positions.copy()
         self.deferred_relations: dict[int, Callable[[DatCell], DatCell]] = {}
         self.cast_size = plan.row.size
-        self._blank_row: list[DatCell] = [_UNREAD] * len(plan.columns) if defer_cells else []
+        self._blank_row: list[DatCell] = [_UNREAD] * len(plan.columns) if config.defer_cells else []
         self._aliases = plan.aliases
 
     def column_cast(self, name: str) -> Cast:
@@ -1490,6 +1533,54 @@ def _required_reader(file_name: str, file: DatFile) -> Table:
     return reader
 
 
+_READER_OPTIONS = frozenset(
+    (
+        "raise_error_on_missing_relation",
+        "specification",
+        "language",
+        "path_or_file_system",
+        "files",
+        "files_shortcut",
+        "instance_options",
+        "read_options",
+        "relation_columns",
+        "defer_relations",
+    )
+)
+
+
+@dataclass(frozen=True, slots=True)
+class _ReaderConfig:
+    raise_error_on_missing_relation: bool = False
+    specification: Specification | None = None
+    language: Language | None = None
+    path_or_file_system: str | FileSystem | None = None
+    files: Iterable[str] | None = None
+    files_shortcut: bool = True
+    instance_options: Mapping[str, object] | None = None
+    read_options: Mapping[str, object] | None = None
+    relation_columns: RelationColumns | None = None
+    defer_relations: bool = False
+
+    @classmethod
+    def from_options(cls, options: Mapping[str, object]) -> _ReaderConfig:
+        values = _option_dict(options, _READER_OPTIONS, "RelationalReader.__init__")
+        return cls(
+            raise_error_on_missing_relation=cast(
+                "bool", values.get("raise_error_on_missing_relation", False)
+            ),
+            specification=cast("Specification | None", values.get("specification")),
+            language=cast("Language | None", values.get("language")),
+            path_or_file_system=cast("str | FileSystem | None", values.get("path_or_file_system")),
+            files=cast("Iterable[str] | None", values.get("files")),
+            files_shortcut=cast("bool", values.get("files_shortcut", True)),
+            instance_options=cast("Mapping[str, object] | None", values.get("instance_options")),
+            read_options=cast("Mapping[str, object] | None", values.get("read_options")),
+            relation_columns=cast("RelationColumns | None", values.get("relation_columns")),
+            defer_relations=cast("bool", values.get("defer_relations", False)),
+        )
+
+
 @final
 class RelationalReader(AbstractFileCache[DatFile, Table]):
     """Resolve foreign keys to rows and enum values to game constants.
@@ -1501,34 +1592,24 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
 
     FILE_TYPE: type[DatFile] | None = DatFile
 
-    def __init__(
-        self,
-        *,
-        raise_error_on_missing_relation: bool = False,
-        specification: Specification | None = None,
-        language: Language | None = None,
-        path_or_file_system: str | FileSystem | None = None,
-        files: Iterable[str] | None = None,
-        files_shortcut: bool = True,
-        instance_options: Mapping[str, object] | None = None,
-        read_options: Mapping[str, object] | None = None,
-        relation_columns: RelationColumns | None = None,
-        defer_relations: bool = False,
-    ) -> None:
-        self.raise_error_on_missing_relation = raise_error_on_missing_relation
-        self._relation_columns: RelationColumns | None = relation_columns
-        self._defer_relations = defer_relations
+    def __init__(self, **options: object) -> None:
+        config = _ReaderConfig.from_options(options)
+        self.raise_error_on_missing_relation = config.raise_error_on_missing_relation
+        self._relation_columns: RelationColumns | None = config.relation_columns
+        self._defer_relations = config.defer_relations
         self._tables: dict[str, Table | None] = {}
-        if specification is None:
-            specification = load()
+        specification = config.specification if config.specification is not None else load()
         self.specification = specification
-        self._language: Language | None = language
+        self._language: Language | None = config.language
         super().__init__(
-            path_or_file_system,
-            files,
-            files_shortcut=files_shortcut,
-            instance_options={**(instance_options or {}), "specification": specification},
-            read_options=read_options,
+            config.path_or_file_system,
+            config.files,
+            files_shortcut=config.files_shortcut,
+            instance_options={
+                **(config.instance_options or {}),
+                "specification": specification,
+            },
+            read_options=config.read_options,
         )
 
     @override

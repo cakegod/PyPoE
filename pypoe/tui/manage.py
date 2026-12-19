@@ -6,7 +6,7 @@ import asyncio
 import shlex
 from dataclasses import replace
 from functools import partial
-from typing import TYPE_CHECKING, ClassVar, final
+from typing import TYPE_CHECKING, ClassVar, cast, final
 
 from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
@@ -68,8 +68,137 @@ def settings_rows() -> list[tuple[str, str, str]]:
     return [*PREFERENCES, *ACTIONS]
 
 
+class _ManageInteractionMixin:
+    """Cohesive screen behavior extracted from Manage."""
+
+    def edited_settings(self) -> set[str]:
+        owner = cast("Manage", cast("object", self))
+        settings = owner.session.settings()
+        changed = {key for key, value in settings.items() if value != owner.original_settings[key]}
+        changed.update(owner.session.repair_settings.intersection(settings))
+        return changed
+
+    def update_account(self) -> None:
+        owner = cast("Manage", cast("object", self))
+        owner.actions = owner.actions.replace_option_prompt(
+            "account", owner.setting_label("account")
+        )
+
+    def setting_value(self, key: str) -> str:
+        owner = cast("Manage", cast("object", self))
+        reader = owner.session.reader
+        return {
+            "language": owner.session.source.language,
+            "theme": "On" if owner.session.theme == "contrast" else "Off",
+            "account": "Unavailable offline"
+            if owner.session.offline
+            else reader.user
+            if reader
+            else "Signing in…"
+            if app_of(owner).restoring_reader
+            else "Signed out",
+            "icons": ICON_STYLES[owner.session.icons],
+            "artwork_bundles": owner.session.artwork_bundle_label,
+            "reference": "Commands and examples",
+        }[key]
+
+    def setting_label(self, key: str) -> CommandLabel | NavigationLabel:
+        owner = cast("Manage", cast("object", self))
+        value = plain_text(owner.setting_value(key))
+        title = owner.labels[key].ljust(owner.column)
+        if key in ACTION_KEYS:
+            return CommandLabel(key, title, hint=value)
+        return navigation_label(key, title, value)
+
+    def action_help(self) -> None:
+        owner = cast("Manage", cast("object", self))
+        if owner.mode not in {"busy", "download"}:
+            app_of(owner).action_context_help()
+
+    def on_resize(self) -> None:
+        owner = cast("Manage", cast("object", self))
+        require_scheduled(owner.call_after_refresh(owner.update_source_keys), "refresh callback")
+
+    def on_descendant_focus(self) -> None:
+        owner = cast("Manage", cast("object", self))
+        owner.update_source_keys()
+
+    def update_source_keys(self) -> None:
+        owner = cast("Manage", cast("object", self))
+        if owner.settings or owner.mode != "menu":
+            return
+        owner.summary.can_focus = bool(owner.summary.max_scroll_y)
+        if owner.summary.has_focus and not owner.summary.can_focus:
+            owner.actions = owner.actions.focus()
+        if owner.summary.has_focus:
+            move = "↑↓ Scroll  Tab Actions"
+        else:
+            move = "↑↓ Move" + ("  Tab Source" if owner.summary.can_focus else "")
+        owner.keys.update(f"{move}  Esc Back  F1 Help  Ctrl+Q Quit")
+        owner.update_row_actions()
+
+    def update_row_actions(self) -> None:
+        owner = cast("Manage", cast("object", self))
+        if owner.mode == "confirm":
+            owner.row_actions.update(Confirmation.ROW)
+            return
+        if owner.mode != "menu":
+            owner.row_actions.update("")
+            return
+        option = owner.actions.highlighted_option
+        if not owner.settings:
+            if owner.summary.has_focus or option is None:
+                owner.row_actions.update("")
+            elif isinstance(option.prompt, CommandLabel):
+                owner.row_actions.update("Enter")
+            else:
+                owner.row_actions.update("Enter Select")
+            return
+        verb = (
+            "Save"
+            if option and option.id == "save"
+            else "Change"
+            if option and option.id in PREFERENCE_KEYS
+            else "Open"
+        )
+        owner.row_actions.update(f"Enter {verb}")
+
+    def prompt(self, mode: str, hint: str, value: str = "") -> None:
+        owner = cast("Manage", cast("object", self))
+        owner.mode = mode
+        owner.actions.display = False
+        owner.field.rejected = None
+        owner.field.value = value
+        owner.summary.can_focus = False
+        owner.field.border_title = hint
+        owner.field.display = True
+        owner.field = owner.field.focus()
+        owner.message.show("")
+        owner.row_actions.update("")
+        verb = {
+            "folder": "Use folder",
+            "identify": "Use build",
+            "specific": "Review download",
+            "tables": "Verify tables",
+        }[mode]
+        owner.keys.update(f"Enter {verb}  Esc Cancel  F1 Help  Ctrl+Q Quit")
+
+    def on_option_list_option_highlighted(self) -> None:
+        owner = cast("Manage", cast("object", self))
+        if owner.mode == "menu":
+            owner.update_row_actions()
+
+    def busy(self, message: str) -> None:
+        owner = cast("Manage", cast("object", self))
+        owner.mode = "busy"
+        owner.actions.display = owner.field.display = False
+        owner.message.show(message, "working")
+        owner.row_actions.update("")
+        owner.keys.update("Esc Cancel")
+
+
 @final
-class Manage(ModalScreen[None]):
+class Manage(_ManageInteractionMixin, ModalScreen[None]):
     header: HeaderLine
     actions: Matches
     info: Static
@@ -179,43 +308,6 @@ class Manage(ModalScreen[None]):
         if self.settings and not self.session.offline and app_of(self).restoring_reader:
             self.watch(app_node(self), "restoring_reader", self.update_account, init=False)
 
-    def edited_settings(self) -> set[str]:
-        settings = self.session.settings()
-        changed = {key for key, value in settings.items() if value != self.original_settings[key]}
-        changed.update(self.session.repair_settings.intersection(settings))
-        return changed
-
-    def update_account(self) -> None:
-        self.actions = self.actions.replace_option_prompt("account", self.setting_label("account"))
-
-    def setting_value(self, key: str) -> str:
-        reader = self.session.reader
-        return {
-            "language": self.session.source.language,
-            "theme": "On" if self.session.theme == "contrast" else "Off",
-            "account": "Unavailable offline"
-            if self.session.offline
-            else reader.user
-            if reader
-            else "Signing in…"
-            if app_of(self).restoring_reader
-            else "Signed out",
-            "icons": ICON_STYLES[self.session.icons],
-            "artwork_bundles": self.session.artwork_bundle_label,
-            "reference": "Commands and examples",
-        }[key]
-
-    def setting_label(self, key: str) -> CommandLabel | NavigationLabel:
-        value = plain_text(self.setting_value(key))
-        title = self.labels[key].ljust(self.column)
-        if key in ACTION_KEYS:
-            return CommandLabel(key, title, hint=value)
-        return navigation_label(key, title, value)
-
-    def action_help(self) -> None:
-        if self.mode not in {"busy", "download"}:
-            app_of(self).action_context_help()
-
     def refresh_menu(self, message: str = "", kind: str = "info", *, selected: str = "") -> None:
         self.save_error = ""
         require_scheduled(self.remove_class("confirming"), "class update")
@@ -226,80 +318,12 @@ class Manage(ModalScreen[None]):
         self.field.display = False
         source = self.session.source
         self.header.context.update(source.build_label if self.settings else source.summary)
-        options: list[Option | None] = []
         if self.settings:
-            dirty = bool(self.edited_settings())
-            info = "Unsaved changes" if dirty else ""
-            self.summary.display = False
-            self.actions.border_title = info
-
-            rows = settings_rows()
-            self.labels = {key: title for key, title, _ in rows}
-            self.column = max(map(len, self.labels.values())) + 2
-            options = [Option(self.setting_label(key), id=key) for key, _, _ in PREFERENCES]
-            options.append(None)
-            options.extend(Option(self.setting_label(key), id=key) for key, _, _ in ACTIONS)
-            if dirty:
-                options.append(None)
-                options.append(
-                    Option(
-                        CommandLabel("save", "Save changes".ljust(self.column)),
-                        id="save",
-                    )
-                )
-            back = "Esc Discard changes" if dirty else "Esc Back"
-            self.keys.update(f"↑↓ Move  {back}  {GLOBAL_KEYS}")
-            if not message:
-                message = self.session.settings_repair_warning
-                kind = "warning" if message else kind
+            options, info, message, kind = self._settings_menu_options(message, kind)
         else:
-            self.summary.display = True
-            self.actions.border_title = "Builds and actions"
-            try:
-                self.roots = cached_roots(poe2=source.game == _POE2)
-            except OSError as exc:
-                self.roots = ()
-                message = str(exc)
-            info = f"Folder: {source.root}\n" if source.root else ""
-            info += f"Default build {self.session.default} · {len(self.roots)} cached"
-            if self.session.offline:
-                info += " · Offline"
-            for i, root in enumerate(self.roots):
-                active = root == source.selected
-                if active and not selected:
-                    selected = f"cache{i}"
-                options.append(
-                    Option(
-                        navigation_label(
-                            "active" if active else "pending",
-                            plain_text(root.name),
-                            plain_text(f"  {'Active' if active else 'Cached'}  {root.parent}"),
-                        ),
-                        id=f"cache{i}",
-                    )
-                )
-            if options:
-                options.append(None)
-            options.append(command_option("folder", "Add game or build folder…", "edit"))
-            if source.root and not source.build:
-                options.append(command_option("identify", "Identify unknown build…", "edit"))
-            if source.root and source.build == source.root.name:
-                options.extend(
-                    [
-                        command_option("verify", "Verify active build", "run"),
-                        command_option("tables", "Verify selected tables…", "table"),
-                    ]
-                )
-            options.append(command_option("switch", f"Switch to PoE {3 - source.game}"))
-            if not self.session.offline:
-                options.append(None)
-                options.extend(
-                    [
-                        command_option("latest", "Check latest build online…", "live"),
-                        command_option("specific", "Download specific build…", "download"),
-                    ]
-                )
-            require_scheduled(self.call_after_refresh(self.update_source_keys), "refresh callback")
+            options, info, message, kind, selected = self._source_menu_options(
+                message, kind, selected
+            )
         self.info.update(plain_text(info))
         self.actions = self.actions.set_options(options)
         self.actions.restore(selected or None)
@@ -307,103 +331,113 @@ class Manage(ModalScreen[None]):
         self.update_row_actions()
         self.message.show(plain_text(message), kind)
 
-    def on_resize(self) -> None:
-        require_scheduled(self.call_after_refresh(self.update_source_keys), "refresh callback")
+    def _settings_menu_options(
+        self, message: str, kind: str
+    ) -> tuple[list[Option | None], str, str, str]:
+        dirty = bool(self.edited_settings())
+        info = "Unsaved changes" if dirty else ""
+        self.summary.display = False
+        self.actions.border_title = info
+        rows = settings_rows()
+        self.labels = {key: title for key, title, _ in rows}
+        self.column = max(map(len, self.labels.values())) + 2
+        options: list[Option | None] = [
+            Option(self.setting_label(key), id=key) for key, _, _ in PREFERENCES
+        ]
+        options.append(None)
+        options.extend(Option(self.setting_label(key), id=key) for key, _, _ in ACTIONS)
+        if dirty:
+            options.extend(
+                (None, Option(CommandLabel("save", "Save changes".ljust(self.column)), id="save"))
+            )
+        back = "Esc Discard changes" if dirty else "Esc Back"
+        self.keys.update(f"↑↓ Move  {back}  {GLOBAL_KEYS}")
+        if not message:
+            message = self.session.settings_repair_warning
+            kind = "warning" if message else kind
+        return options, info, message, kind
 
-    def on_descendant_focus(self) -> None:
-        self.update_source_keys()
+    def _source_cache_options(
+        self, source: Source, selected: str
+    ) -> tuple[list[Option | None], str]:
+        options: list[Option | None] = []
+        for index, root in enumerate(self.roots):
+            active = root == source.selected
+            if active and not selected:
+                selected = f"cache{index}"
+            options.append(
+                Option(
+                    navigation_label(
+                        "active" if active else "pending",
+                        plain_text(root.name),
+                        plain_text(f"  {'Active' if active else 'Cached'}  {root.parent}"),
+                    ),
+                    id=f"cache{index}",
+                )
+            )
+        return options, selected
 
-    def update_source_keys(self) -> None:
-        if self.settings or self.mode != "menu":
-            return
-        self.summary.can_focus = bool(self.summary.max_scroll_y)
-        if self.summary.has_focus and not self.summary.can_focus:
-            self.actions = self.actions.focus()
-        if self.summary.has_focus:
-            move = "↑↓ Scroll  Tab Actions"
-        else:
-            move = "↑↓ Move" + ("  Tab Source" if self.summary.can_focus else "")
-        self.keys.update(f"{move}  Esc Back  F1 Help  Ctrl+Q Quit")
-        self.update_row_actions()
+    def _source_action_options(self, source: Source) -> list[Option | None]:
+        options: list[Option | None] = [
+            command_option("folder", "Add game or build folder…", "edit")
+        ]
+        if source.root and not source.build:
+            options.append(command_option("identify", "Identify unknown build…", "edit"))
+        if source.root and source.build == source.root.name:
+            options.extend(
+                (
+                    command_option("verify", "Verify active build", "run"),
+                    command_option("tables", "Verify selected tables…", "table"),
+                )
+            )
+        options.append(command_option("switch", f"Switch to PoE {3 - source.game}"))
+        if not self.session.offline:
+            options.append(None)
+            options.extend(
+                (
+                    command_option("latest", "Check latest build online…", "live"),
+                    command_option("specific", "Download specific build…", "download"),
+                )
+            )
+        return options
 
-    def update_row_actions(self) -> None:
-        if self.mode == "confirm":
-            self.row_actions.update(Confirmation.ROW)
-            return
-        if self.mode != "menu":
-            self.row_actions.update("")
-            return
-        option = self.actions.highlighted_option
-        if not self.settings:
-            if self.summary.has_focus or option is None:
-                self.row_actions.update("")
-            elif isinstance(option.prompt, CommandLabel):
-                self.row_actions.update("Enter")
-            else:
-                self.row_actions.update("Enter Select")
-            return
-        verb = (
-            "Save"
-            if option and option.id == "save"
-            else "Change"
-            if option and option.id in PREFERENCE_KEYS
-            else "Open"
-        )
-        self.row_actions.update(f"Enter {verb}")
-
-    def prompt(self, mode: str, hint: str, value: str = "") -> None:
-        self.mode = mode
-        self.actions.display = False
-        self.field.rejected = None
-        self.field.value = value
-        self.summary.can_focus = False
-        self.field.border_title = hint
-        self.field.display = True
-        self.field = self.field.focus()
-        self.message.show("")
-        self.row_actions.update("")
-        verb = {
-            "folder": "Use folder",
-            "identify": "Use build",
-            "specific": "Review download",
-            "tables": "Verify tables",
-        }[mode]
-        self.keys.update(f"Enter {verb}  Esc Cancel  F1 Help  Ctrl+Q Quit")
-
-    def on_option_list_option_highlighted(self) -> None:
-        if self.mode == "menu":
-            self.update_row_actions()
-
-    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if self.mode == "confirm" and self.confirmation.accepts(event):
-            if event.option_id == "confirm":
-                self.action_download()
-            else:
-                self.action_back()
-            return
-        if self.mode != "menu" or not self.actions.accepts(event):
-            return
-        action = event.option.id or ""
-        try:
-            self._perform_action(action, event.option_index)
-        except (ValueError, RuntimeError, OSError) as exc:
-            self.refresh_menu(str(exc), "error")
-
-    def _perform_action(self, action: str, option_index: int) -> None:
+    def _source_menu_options(
+        self, message: str, kind: str, selected: str
+    ) -> tuple[list[Option | None], str, str, str, str]:
         source = self.session.source
-        if self.settings:
-            if action == "save":
-                self.action_save()
-                return
-            if action == "reference":
-                from pypoe.tui.reference import CLIReference
+        self.summary.display = True
+        self.actions.border_title = "Builds and actions"
+        try:
+            self.roots = cached_roots(poe2=source.game == _POE2)
+        except OSError as exc:
+            self.roots = ()
+            message = str(exc)
+        info = f"Folder: {source.root}\n" if source.root else ""
+        info += f"Default build {self.session.default} · {len(self.roots)} cached"
+        if self.session.offline:
+            info += " · Offline"
+        options, selected = self._source_cache_options(source, selected)
+        if options:
+            options.append(None)
+        options.extend(self._source_action_options(source))
+        require_scheduled(self.call_after_refresh(self.update_source_keys), "refresh callback")
+        return options, info, message, kind, selected
 
-                require_scheduled(app_of(self).push_screen(CLIReference()), "screen change")
-            elif action == "account":
-                self.open_account()
-            elif action in PREFERENCE_KEYS:
-                self.open_choice(action)
-        elif action.startswith("cache"):
+    def _perform_setting_action(self, action: str) -> None:
+        if action == "save":
+            self.action_save()
+        elif action == "reference":
+            from pypoe.tui.reference import CLIReference
+
+            require_scheduled(app_of(self).push_screen(CLIReference()), "screen change")
+        elif action == "account":
+            self.open_account()
+        elif action in PREFERENCE_KEYS:
+            self.open_choice(action)
+
+    def _perform_source_action(self, action: str, option_index: int) -> None:
+        source = self.session.source
+        if action.startswith("cache"):
             self.session.select(str(self.roots[option_index]))
             require_scheduled(self.dismiss(), "screen dismissal")
         elif action == "switch":
@@ -435,6 +469,27 @@ class Manage(ModalScreen[None]):
         elif action == "tables":
             self.prompt(action, "Comma-separated table names")
 
+    def _perform_action(self, action: str, option_index: int) -> None:
+        if self.settings:
+            self._perform_setting_action(action)
+        else:
+            self._perform_source_action(action, option_index)
+
+    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
+        if self.mode == "confirm" and self.confirmation.accepts(event):
+            if event.option_id == "confirm":
+                self.action_download()
+            else:
+                self.action_back()
+            return
+        if self.mode != "menu" or not self.actions.accepts(event):
+            return
+        action = event.option.id or ""
+        try:
+            self._perform_action(action, event.option_index)
+        except (ValueError, RuntimeError, OSError) as exc:
+            self.refresh_menu(str(exc), "error")
+
     def on_input_submitted(self, event: Input.Submitted) -> None:
         stop_event(event)
         if not self.is_active or not self.field.has_focus:
@@ -458,13 +513,6 @@ class Manage(ModalScreen[None]):
             self.confirm(PatchVersion(value).value)
         elif self.mode == "tables":
             self.verify(tuple(part.strip() for part in value.split(",")))
-
-    def busy(self, message: str) -> None:
-        self.mode = "busy"
-        self.actions.display = self.field.display = False
-        self.message.show(message, "working")
-        self.row_actions.update("")
-        self.keys.update("Esc Cancel")
 
     def verify(self, tables: tuple[str, ...]) -> None:
         source = self.session.source

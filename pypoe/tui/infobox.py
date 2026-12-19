@@ -63,6 +63,183 @@ def _span(first: str, last: str) -> str:
     return first if first == last else f"({first}-{last})"
 
 
+class _GemProperties:
+    """Resolved gem progression and static values for tooltip properties."""
+
+    fields: dict[str, str]
+    static: dict[str, str]
+    levels: dict[str, dict[str, str]]
+    support: bool
+    first: str
+    last: str
+    level_error: str | None
+
+    def __init__(self, fields: dict[str, str], *, level: int | None = None) -> None:
+        self.fields = fields
+        args = decode_gem(fields)
+        static_rows = gem_table_rows("gem_static", args.get("gem_static", ""))
+        self.static = dict(static_rows[1:])
+        rows = gem_table_rows("gem_levels", args.get("gem_levels", ""))
+        self.levels = {row[0]: dict(zip(rows[0], row, strict=True)) for row in rows[1:]}
+        self.support = fields.get("class_id") == "Support Skill Gem"
+        self.first, self.last, self.level_error = self._visible_range(level)
+
+    def _visible_range(self, level: int | None) -> tuple[str, str, str | None]:
+        first = self.fields.get("gem_fixed_level") or self.fields.get("gem_min_level", "1")
+        if first not in self.levels:
+            first = "1"
+        last = next(reversed(self.levels), first)
+        if level is None:
+            return first, last, None
+        if str(level) not in self.levels or level < int(first):
+            return first, last, f"Level {level} outside visible gem progression"
+        selected = str(level)
+        return selected, selected, None
+
+    def value(self, level: str, key: str) -> str:
+        return self.levels.get(level, {}).get(key) or self.static.get(key, "")
+
+    def numeric(self, key: str, default: int = 0, fmt: str = "g") -> str:
+        a, b = self.value(self.first, key), self.value(self.last, key)
+        if not a or not b:
+            return ""
+        a_value, b_value = float(a), float(b)
+        if math.isclose(a_value, b_value) and math.isclose(b_value, default):
+            return ""
+        return _span(format(a_value, fmt), format(b_value, fmt))
+
+    def category_tier(self) -> Iterator[tuple[str, str]]:
+        if category := self.fields.get("support_gem_category"):
+            yield "Category", text_value(category)
+        if self.fields.get("gem_tier", "0") != "0":
+            tier = self.fields["gem_tier"]
+            if self.support and (threshold := support_item_level(self.fields, tier)):
+                tier += f" (Item Level {threshold})"
+            yield "Tier", tier
+
+    def level_property(self) -> Iterator[tuple[str, str]]:
+        if self.levels and (not self.support or len(self.levels) >= _MAX_LEVELS):
+            yield "Level", _span(self.first, self.last)
+
+    def cost_property(self) -> Iterator[tuple[str, str]]:
+        costs: list[str] = []
+        for kind, a, b in zip(
+            self.static.get("cost_types", "").split(","),
+            self.value(self.first, "cost_amounts").split(","),
+            self.value(self.last, "cost_amounts").split(","),
+            strict=False,
+        ):
+            if not (kind and a and b):
+                continue
+            divisor = 60 if "PerMinute" in kind else 1
+            amount = _span(
+                f"{round(float(a) / divisor, 2):g}",
+                f"{round(float(b) / divisor, 2):g}",
+            )
+            unit = kind.strip().replace("Percent", "").replace("PerMinute", " per second")
+            if unit in {"ES", "ES per second"}:
+                unit = unit.replace("ES", "Energy Shield")
+            costs.append(f"{amount}{'%' if 'Percent' in kind else ''} {unit}")
+        if costs:
+            yield "Cost", ", ".join(costs)
+
+    def reservation_properties(self) -> Iterator[tuple[str, str]]:
+        if spirit := self.numeric("spirit_reservation_flat"):
+            yield (
+                "Additional Reservation" if self.support else "Reservation",
+                f"{spirit} Spirit",
+            )
+        if multiplier := self.numeric("cost_multiplier", 100):
+            yield "Cost Multiplier", multiplier + "%"
+        if multiplier := self.fields.get("reservation_multiplier"):
+            yield "Reservation Multiplier", multiplier + "%"
+
+    def timing_properties(self) -> Iterator[tuple[str, str]]:
+        uses = self.numeric("stored_uses")
+        if cooldown := self.numeric("cooldown", fmt=".2f"):
+            suffix = f" ({uses} Times)" if uses and uses != "1" else ""
+            yield "Cooldown Time", cooldown + " s" + suffix
+        elif uses and uses != "1":
+            yield "Stored Uses", uses
+        tags = self.fields.get("gem_tags", "").split(", ")
+        if "cast_time" in self.fields and ("Spell" in tags or "Warcry" in tags):
+            seconds = float(self.fields["cast_time"])
+            yield (
+                "Cast Time" if "Spell" in tags else "Use Time",
+                f"{seconds:.2f} s" if seconds else "Instant",
+            )
+        if attack := self.numeric("attack_time", fmt=".2f"):
+            yield "Attack Time", attack + " s"
+        if crit := self.numeric("critical_strike_chance", fmt=".2f"):
+            yield "Critical Strike Chance", crit + "%"
+
+    def damage_properties(self) -> Iterator[tuple[str, str]]:
+        for key, label, suffix in (
+            ("attack_speed_multiplier", "Attack Speed", "% of base"),
+            ("damage_multiplier", "Attack Damage", "% of base"),
+            ("damage_effectiveness", "Effectiveness of Added Damage", "%"),
+        ):
+            if amount := self.numeric(key, 100):
+                yield label, amount + suffix
+        if speed := self.fields.get("projectile_speed"):
+            yield "Projectile Speed", f"{speed} metres per second"
+
+    def _level_requirement(self, start: str, end: str) -> str | None:
+        if not (
+            start
+            and end
+            and (
+                int(start)
+                or int(end)
+                or any(self.value(self.first, attr + "_requirement") for attr, _ in _ATTRS)
+            )
+        ):
+            return None
+        required = _span(str(max(1, int(start))), str(max(1, int(end))))
+        return f"Level {required}"
+
+    def _attribute_requirements(self, start: str, requirements: list[str]) -> None:
+        floor = str(ATTRIBUTE_FLOOR)
+        for attr, short in _ATTRS:
+            if (
+                self.first == self.last == "1"
+                and start in {"0", "1"}
+                and self.value(self.first, attr + "_requirement") == "0"
+                and self.fields.get(attr + "_percent", "0") != "0"
+            ):
+                requirements.append(f"{floor} {short}")
+            elif amount := self.numeric(attr + "_requirement"):
+                # The progression hides sub-threshold stats; a level-one
+                # tooltip still shows the base floor for a scaling attribute.
+                if start in {"0", "1"} and self.value(self.first, attr + "_requirement") == "0":
+                    amount = _span(floor, self.value(self.last, attr + "_requirement"))
+                requirements.append(f"{amount} {short}")
+
+    def _support_requirements(self) -> Iterator[tuple[str, str]]:
+        weights = {attr: _tooltip_int(self.fields, attr + "_percent", 0) for attr, _ in _ATTRS}
+        total = sum(weights.values())
+        for attr, short in _ATTRS:
+            if total and weights[attr] * 2 > total:
+                yield "Support Requirements", f"+{SUPPORT_ATTRIBUTE_BONUS} {short}"
+
+    def requirements(self) -> Iterator[tuple[str, str]]:
+        requirements: list[str] = []
+        if self.levels and not self.support:
+            start = self.value(self.first, "level_requirement")
+            end = self.value(self.last, "level_requirement")
+            if level := self._level_requirement(start, end):
+                requirements.append(level)
+            self._attribute_requirements(start, requirements)
+        if self.support and self.fields.get("required_level", "0") not in {"0", "1"}:
+            requirements.append("Level " + self.fields["required_level"])
+        if requirements:
+            yield "Requires", ", ".join(requirements)
+        if weapon := self.fields.get("equipment_requirement"):
+            yield "Requires", text_value(weapon)
+        if self.support:
+            yield from self._support_requirements()
+
+
 def gem_properties(
     fields: dict[str, str], *, level: int | None = None
 ) -> Iterator[tuple[str, str]]:
@@ -74,131 +251,16 @@ def gem_properties(
     Raises:
         ValueError: Raised for invalid or unsupported input.
     """
-    args = decode_gem(fields)
-    static = dict(gem_table_rows("gem_static", args.get("gem_static", ""))[1:])
-    rows = gem_table_rows("gem_levels", args.get("gem_levels", ""))
-    levels = {row[0]: dict(zip(rows[0], row, strict=True)) for row in rows[1:]}
-    support = fields.get("class_id") == "Support Skill Gem"
-    if category := fields.get("support_gem_category"):
-        yield "Category", text_value(category)
-    if fields.get("gem_tier", "0") != "0":
-        tier = fields["gem_tier"]
-        if support and (threshold := support_item_level(fields, tier)):
-            tier += f" (Item Level {threshold})"
-        yield "Tier", tier
-    first = fields.get("gem_fixed_level") or fields.get("gem_min_level", "1")
-    if first not in levels:
-        first = "1"
-    last = next(reversed(levels), first)
-    if level is not None:
-        if str(level) not in levels or level < int(first):
-            raise ValueError(f"Level {level} outside visible gem progression")
-        first = last = str(level)
-    if levels and (not support or len(levels) >= _MAX_LEVELS):
-        yield "Level", _span(first, last)
-
-    def value(level: str, key: str) -> str:
-        return levels.get(level, {}).get(key) or static.get(key, "")
-
-    def numeric(key: str, default: int = 0, fmt: str = "g") -> str:
-        a, b = value(first, key), value(last, key)
-        if not a or not b:
-            return ""
-        a_value, b_value = float(a), float(b)
-        if math.isclose(a_value, b_value) and math.isclose(b_value, default):
-            return ""
-        return _span(format(a_value, fmt), format(b_value, fmt))
-
-    costs: list[str] = []
-    for kind, a, b in zip(
-        static.get("cost_types", "").split(","),
-        value(first, "cost_amounts").split(","),
-        value(last, "cost_amounts").split(","),
-        strict=False,
-    ):
-        if kind and a and b:
-            divisor = 60 if "PerMinute" in kind else 1
-            amount = _span(f"{round(float(a) / divisor, 2):g}", f"{round(float(b) / divisor, 2):g}")
-            unit = kind.strip().replace("Percent", "").replace("PerMinute", " per second")
-            if unit in {"ES", "ES per second"}:
-                unit = unit.replace("ES", "Energy Shield")
-            costs.append(f"{amount}{'%' if 'Percent' in kind else ''} {unit}")
-    if costs:
-        yield "Cost", ", ".join(costs)
-    if spirit := numeric("spirit_reservation_flat"):
-        yield "Additional Reservation" if support else "Reservation", f"{spirit} Spirit"
-    if multiplier := numeric("cost_multiplier", 100):
-        yield "Cost Multiplier", multiplier + "%"
-    if multiplier := fields.get("reservation_multiplier"):
-        yield "Reservation Multiplier", multiplier + "%"
-    uses = numeric("stored_uses")
-    if cooldown := numeric("cooldown", fmt=".2f"):
-        suffix = f" ({uses} Times)" if uses and uses != "1" else ""
-        yield "Cooldown Time", cooldown + " s" + suffix
-    elif uses and uses != "1":
-        yield "Stored Uses", uses
-    tags = fields.get("gem_tags", "").split(", ")
-    if "cast_time" in fields and ("Spell" in tags or "Warcry" in tags):
-        seconds = float(fields["cast_time"])
-        yield (
-            "Cast Time" if "Spell" in tags else "Use Time",
-            f"{seconds:.2f} s" if seconds else "Instant",
-        )
-    if attack := numeric("attack_time", fmt=".2f"):
-        yield "Attack Time", attack + " s"
-    if crit := numeric("critical_strike_chance", fmt=".2f"):
-        yield "Critical Strike Chance", crit + "%"
-    for key, label, suffix in (
-        ("attack_speed_multiplier", "Attack Speed", "% of base"),
-        ("damage_multiplier", "Attack Damage", "% of base"),
-        ("damage_effectiveness", "Effectiveness of Added Damage", "%"),
-    ):
-        if amount := numeric(key, 100):
-            yield label, amount + suffix
-
-    if speed := fields.get("projectile_speed"):
-        yield "Projectile Speed", f"{speed} metres per second"
-    requirements: list[str] = []
-    if levels and not support:
-        start, end = value(first, "level_requirement"), value(last, "level_requirement")
-        if (
-            start
-            and end
-            and (
-                int(start)
-                or int(end)
-                or any(value(first, attr + "_requirement") for attr, _ in _ATTRS)
-            )
-        ):
-            required = _span(str(max(1, int(start))), str(max(1, int(end))))
-            requirements.append(f"Level {required}")
-        floor = str(ATTRIBUTE_FLOOR)
-        for attr, short in _ATTRS:
-            if (
-                first == last == "1"
-                and start in {"0", "1"}
-                and value(first, attr + "_requirement") == "0"
-                and fields.get(attr + "_percent", "0") != "0"
-            ):
-                requirements.append(f"{floor} {short}")
-            elif amount := numeric(attr + "_requirement"):
-                # The progression hides sub-threshold stats; a level-one
-                # tooltip still shows the base floor for a scaling attribute.
-                if start in {"0", "1"} and value(first, attr + "_requirement") == "0":
-                    amount = _span(floor, value(last, attr + "_requirement"))
-                requirements.append(f"{amount} {short}")
-    if support and fields.get("required_level", "0") not in {"0", "1"}:
-        requirements.append("Level " + fields["required_level"])
-    if requirements:
-        yield "Requires", ", ".join(requirements)
-    if weapon := fields.get("equipment_requirement"):
-        yield "Requires", text_value(weapon)
-    if support:
-        weights = {attr: _tooltip_int(fields, attr + "_percent", 0) for attr, _ in _ATTRS}
-        total = sum(weights.values())
-        for attr, short in _ATTRS:
-            if total and weights[attr] * 2 > total:
-                yield "Support Requirements", f"+{SUPPORT_ATTRIBUTE_BONUS} {short}"
+    properties = _GemProperties(fields, level=level)
+    if properties.level_error is not None:
+        raise ValueError(properties.level_error)
+    yield from properties.category_tier()
+    yield from properties.level_property()
+    yield from properties.cost_property()
+    yield from properties.reservation_properties()
+    yield from properties.timing_properties()
+    yield from properties.damage_properties()
+    yield from properties.requirements()
 
 
 def _item_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
@@ -232,53 +294,93 @@ def _item_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
         yield "Requires", ", ".join(requirements)
 
 
-def _card(kind: str, fields: dict[str, str]) -> Content:
-    if not (name := fields.get("name", "")):
-        raise ValueError("Item template has no name. See View wikitext.")
-    color = RESOURCE_COLORS[kind]
-    lines = Content.assemble((text_value(name), f"bold {color}"))
+class _CardBuilder:
+    """Build one Item infobox card in display order."""
 
-    def add(text: str, style: str = "", *, section: bool = False) -> None:
-        nonlocal lines
+    kind: str
+    fields: dict[str, str]
+    color: str
+    lines: Content
+
+    def __init__(self, kind: str, fields: dict[str, str]) -> None:
+        if not (name := fields.get("name", "")):
+            raise ValueError("Item template has no name. See View wikitext.")
+        self.kind = kind
+        self.fields = fields
+        self.color = RESOURCE_COLORS[kind]
+        self.lines = Content.assemble((text_value(name), f"bold {self.color}"))
+
+    def add(self, text: str, style: str = "", *, section: bool = False) -> None:
         if text:
-            lines += Content.assemble("\n\n" if section else "\n", (text, style))
+            self.lines += Content.assemble("\n\n" if section else "\n", (text, style))
 
-    if kind == "gem":
-        add(text_value(fields.get("gem_tags", "")), "#7f7f7f")
-        properties = gem_properties(fields)
-    else:
-        add(text_value(fields.get("base_item") or fields.get("class_id", "")), color)
-        properties = _item_properties(fields)
-    for label, value in properties:
-        lines += Content.assemble(f"\n{label}: ", (value, _VALUE))
-    add(text_value(fields.get("gem_description", "")), "#baad85", section=True)
-    # Item.lua separates support effects from active effects with the quality block.
-    sections = [
-        key.removesuffix("_text") for key in fields if re.fullmatch(r"skill_section\d+_text", key)
-    ]
-    if not sections:
-        add(text_value(fields.get("stat_text", "")), _MOD, section=True)
-    for support in (False, True):
-        for key in sections:
-            if (fields.get(key + "_kind") == "support") != support:
-                continue
-            heading = text_value(fields.get(key + "_name", ""))
-            if heading:
-                add(f"── {heading} ──", f"bold {color}", section=True)
-            add(text_value(fields[key + "_text"]), _MOD, section=not heading)
-        if not support and (quality := fields.get("quality_type1_stat_text")):
-            add("Additional Effects From Quality:", _VALUE, section=True)
-            add(text_value(quality), _MOD)
-    for group in ("implicit", "explicit"):
-        mods = [text_value(v) for k, v in fields.items() if re.fullmatch(group + r"\d+_text", k)]
-        add("\n".join(mods), _MOD, section=True)
-    for key, style in (
-        ("description", ""),
-        ("flavour_text", RESOURCE_COLORS["unique"]),
-        ("help_text", "italic"),
-    ):
-        add(text_value(fields.get(key, "")), style, section=True)
-    return lines
+    def add_header(self) -> None:
+        fields = self.fields
+        if self.kind == "gem":
+            self.add(text_value(fields.get("gem_tags", "")), "#7f7f7f")
+            properties = gem_properties(fields)
+        else:
+            self.add(text_value(fields.get("base_item") or fields.get("class_id", "")), self.color)
+            properties = _item_properties(fields)
+        for label, value in properties:
+            self.lines += Content.assemble(f"\n{label}: ", (value, _VALUE))
+
+    def add_description(self) -> None:
+        if description := self.fields.get("gem_description"):
+            self.add(text_value(description), "#baad85", section=True)
+
+    def add_sections(self) -> None:
+        fields = self.fields
+        # Item.lua separates support effects from active effects with the quality block.
+        sections = [
+            key.removesuffix("_text")
+            for key in fields
+            if re.fullmatch(r"skill_section\d+_text", key)
+        ]
+        if not sections:
+            self.add(text_value(fields.get("stat_text", "")), _MOD, section=True)
+        for support in (False, True):
+            for key in sections:
+                if (fields.get(key + "_kind") == "support") != support:
+                    continue
+                self._add_section(key)
+            if not support and (quality := fields.get("quality_type1_stat_text")):
+                self.add("Additional Effects From Quality:", _VALUE, section=True)
+                self.add(text_value(quality), _MOD)
+
+    def _add_section(self, key: str) -> None:
+        fields = self.fields
+        heading = text_value(fields.get(key + "_name", ""))
+        if heading:
+            self.add(f"── {heading} ──", f"bold {self.color}", section=True)
+        self.add(text_value(fields[key + "_text"]), _MOD, section=not heading)
+
+    def add_mods(self) -> None:
+        for group in ("implicit", "explicit"):
+            mods = [
+                text_value(value)
+                for key, value in self.fields.items()
+                if re.fullmatch(group + r"\d+_text", key)
+            ]
+            self.add("\n".join(mods), _MOD, section=True)
+
+    def add_details(self) -> None:
+        for key, style in (
+            ("description", ""),
+            ("flavour_text", RESOURCE_COLORS["unique"]),
+            ("help_text", "italic"),
+        ):
+            self.add(text_value(self.fields.get(key, "")), style, section=True)
+
+
+def _card(kind: str, fields: dict[str, str]) -> Content:
+    card = _CardBuilder(kind, fields)
+    card.add_header()
+    card.add_description()
+    card.add_sections()
+    card.add_mods()
+    card.add_details()
+    return card.lines
 
 
 @lru_cache(maxsize=32)

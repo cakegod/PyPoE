@@ -10,12 +10,15 @@ import sys
 import time
 from contextlib import suppress
 from dataclasses import asdict, dataclass
+from typing import cast
 
 CHANNEL = "PYPOE_PROGRESS_TAG"
 _tag = os.environ.get(CHANNEL)
 _last = 0.0
 _phase = ""
 _MIN_INTERVAL = 0.12
+_POSITIONAL_NAMES = ("done", "total", "unit")
+_PROGRESS_OPTIONS = frozenset((*_POSITIONAL_NAMES, "detail", "rate"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,9 +31,23 @@ class Progress:
     rate: float = 0
 
 
-def report_progress(
-    phase: str, done: int = 0, total: int = 0, unit: str = "", *, detail: str = "", rate: float = 0
-) -> None:
+def report_progress(phase: str, *positional: int | str, **options: object) -> None:
+    if len(positional) > len(_POSITIONAL_NAMES):
+        raise TypeError("report_progress() got too many positional arguments")
+    values = dict(options)
+    unknown = set(values) - _PROGRESS_OPTIONS
+    if unknown:
+        key = next(iter(unknown))
+        raise TypeError(f"report_progress() got an unexpected keyword argument {key!r}")
+    for name, value in zip(_POSITIONAL_NAMES, positional, strict=False):
+        if name in values:
+            raise TypeError(f"report_progress() got multiple values for argument {name!r}")
+        values[name] = value
+    done = cast("int", values.get("done", 0))
+    total = cast("int", values.get("total", 0))
+    unit = cast("str", values.get("unit", ""))
+    detail = cast("str", values.get("detail", ""))
+    rate = cast("float", values.get("rate", 0))
     global _last, _phase
     if not _tag:
         return

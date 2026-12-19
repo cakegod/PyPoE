@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from textual.pilot import Pilot
     from textual.screen import Screen
 
     from pypoe.tui.runner import Result
@@ -344,6 +345,24 @@ async def test_navigation_keeps_absolute_label_columns(size: tuple[int, int]) ->
         assert position("Article matching") == column
 
 
+async def _exercise_wiki_controls_navigation(
+    app: Shell, pilot: Pilot[None], form: WikiTask
+) -> None:
+    await pilot.press("home")
+    assert "Enter Change source" in screen_text(app)
+    await pilot.press("down")
+    assert "Enter Change matching" in screen_text(app)
+    await pilot.press("down", "down")
+    assert screen_text(app).count("Enter Toggle") == 1
+    assert "Space Toggle" not in screen_text(app)
+    assert icon("on") in screen_text(app)
+    await pilot.press("space")
+    assert form.create
+    await pilot.press("enter")
+    assert not form.create
+    assert icon("off") in screen_text(app)
+
+
 async def test_wiki_control_types_and_resize(tmp_path: Path) -> None:
     from pypoe.tui.choices import LocalPath
     from pypoe.tui.session import Source
@@ -365,19 +384,7 @@ async def test_wiki_control_types_and_resize(tmp_path: Path) -> None:
         assert form.info.region.bottom <= form.actions.region.y
         assert text.count("Live PoE2Wiki") == 1
         assert not form.status.display
-        await pilot.press("home")
-        assert "Enter Change source" in screen_text(app)
-        await pilot.press("down")
-        assert "Enter Change matching" in screen_text(app)
-        await pilot.press("down", "down")
-        assert screen_text(app).count("Enter Toggle") == 1
-        assert "Space Toggle" not in screen_text(app)
-        assert icon("on") in screen_text(app)
-        await pilot.press("space")
-        assert form.create
-        await pilot.press("enter")
-        assert not form.create
-        assert icon("off") in screen_text(app)
+        await _exercise_wiki_controls_navigation(app, pilot, form)
         await pilot.resize_terminal(102, 30)
         await pilot.pause()
         assert form.actions.highlighted_option
@@ -1357,10 +1364,32 @@ async def test_home_setting_shortcuts_uniformly_locate_the_settings_row(
         assert menu.actions.has_focus
 
 
-async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path: Path) -> None:
+async def _check_settings_pickers(app: Shell, pilot: Pilot[None], menu: Manage) -> None:
     from pypoe.support.settings import PREFERENCE_KEYS, SETTING_LABELS
     from pypoe.tui.choices import ActionMenu
-    from pypoe.tui.chrome import CommandLabel, NavigationLabel, semantic_color
+    from pypoe.tui.chrome import semantic_color
+
+    for key in PREFERENCE_KEYS:
+        menu.actions.restore(key)
+        await pilot.press("enter")
+        await pilot.pause()
+        picker = app.screen
+        assert isinstance(picker, ActionMenu)
+        assert picker.heading == SETTING_LABELS[key]
+        assert picker.kind == key
+        assert "Enter Select" in str(picker.row_actions.content)
+        options = [o.id for o in picker.actions.options if o.id]
+        kinds = {picker.choice_kind(option) for option in options}
+        assert len({semantic_color(kind) for kind in kinds}) == 1
+        assert len({icon(kind) for kind in kinds}) == 1
+        await pilot.press("escape")
+        await pilot.pause()
+        assert app.screen is menu
+
+
+async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path: Path) -> None:
+    from pypoe.support.settings import PREFERENCE_KEYS
+    from pypoe.tui.chrome import CommandLabel, NavigationLabel
 
     session = Session(tmp_path / "preferences.conf", offline=True)
     app = Shell(session=session)
@@ -1390,22 +1419,7 @@ async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path
         assert any("───" in line for line in lines[bundles + 1 : account])
         assert "Unavailable offline" in lines[account]
         assert "Commands and examples" in screen_text(app)
-        for key in PREFERENCE_KEYS:
-            menu.actions.restore(key)
-            await pilot.press("enter")
-            await pilot.pause()
-            picker = app.screen
-            assert isinstance(picker, ActionMenu)
-            assert picker.heading == SETTING_LABELS[key]
-            assert picker.kind == key
-            assert "Enter Select" in str(picker.row_actions.content)
-            options = [o.id for o in picker.actions.options if o.id]
-            kinds = {picker.choice_kind(option) for option in options}
-            assert len({semantic_color(kind) for kind in kinds}) == 1
-            assert len({icon(kind) for kind in kinds}) == 1
-            await pilot.press("escape")
-            await pilot.pause()
-            assert app.screen is menu
+        await _check_settings_pickers(app, pilot, menu)
         menu.actions.restore("account")
         await pilot.press("enter")
         await pilot.pause()

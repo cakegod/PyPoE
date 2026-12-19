@@ -5,7 +5,7 @@ import warnings
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from functools import cached_property, partial
-from typing import Protocol, TypeGuard, runtime_checkable
+from typing import Protocol, TypeGuard, cast, runtime_checkable
 
 from typing_extensions import override
 
@@ -103,21 +103,30 @@ class _Factory(Protocol):
     ) -> TranslationQuantifier: ...
 
 
-def _lookup(
-    table: str,
-    label: str | None = None,
-    *,
-    index_column: str | None = None,
-    convert_type: str | None = None,
-    index_start: int = 0,
-    value_column: str = "Name",
-    format_value: Callable[[object], str] | None = None,
-) -> _Factory:
+_LOOKUP_OPTIONS = frozenset(
+    ("index_column", "convert_type", "index_start", "value_column", "format_value")
+)
+
+
+def _lookup(table: str, label: str | None = None, **options: object) -> _Factory:
     """Bind a fresh reader later. Client range labels are escaped wiki text.
 
     Returns:
         A factory that builds the translation quantifier.
+
+    Raises:
+        TypeError: Unsupported options are supplied.
     """
+    values = dict(options)
+    unknown = set(values) - _LOOKUP_OPTIONS
+    if unknown:
+        key = next(iter(unknown))
+        raise TypeError(f"_lookup() got an unexpected keyword argument {key!r}")
+    index_column = cast("str | None", values.get("index_column"))
+    convert_type = cast("str | None", values.get("convert_type"))
+    index_start = cast("int", values.get("index_start", 0))
+    value_column = cast("str", values.get("value_column", "Name"))
+    format_value = cast("Callable[[object], str] | None", values.get("format_value"))
     placeholder = f"&lt;{label}&gt;" if label else None
 
     def factory(
@@ -335,17 +344,7 @@ class _IndexedChoice(TranslationQuantifier):
         return self.label
 
 
-def install_data_dependant_quantifiers(relational_reader: RelationalReader) -> None:
-    """Bind the applicable quantifiers without loading their tables."""
-    spec = relational_reader.specification
-    constants = spec.constants
-    is_1_0 = spec.sequel == _POE2_SEQUEL and (getattr(spec, "poe2_patch", None) or ()) >= (
-        1,
-        0,
-        0,
-        1,
-    )
-
+def _install_text_quantifiers(relational_reader: RelationalReader) -> None:
     def reminder(key: str) -> str:
         return _text(
             relational_reader["ReminderText.dat64"].one("Id", key.strip())["Text"],
@@ -369,6 +368,10 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader) -> N
     text = TranslationQuantifier.QuantifierTypes.STRING
     _register(TranslationQuantifier("reminderstring", type=text, handler=reminder))
     _register(TranslationQuantifier("custom_client_string", type=text, handler=client_string))
+
+
+def _install_common(relational_reader: RelationalReader, *, is_1_0: bool) -> None:
+    constants = relational_reader.specification.constants
     for name, factory in _COMMON.items():
         if name == "mod_value_to_item_class" and is_1_0:
             _register(_DropClass(name, relational_reader))
@@ -377,75 +380,99 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader) -> N
             _register(factory(name, relational_reader, predicate=("GenerationType", generation)))
         else:
             _register(factory(name, relational_reader))
+
+
+def _monster_mods(relational_reader: RelationalReader) -> Iterator[tuple[int, str]]:
+    mods = relational_reader["Mods.dat64"].table_data
+    for entry in relational_reader["IndexableMonsterMods.dat64"]:
+        index = _integer(entry["ModsRow"], "ModsRow")
+        if not 0 <= index < len(mods):
+            raise ValueError(f"Unknown monster modifier row {index}")
+        mod = mods[index]
+        name = _text(mod["Id"] if mod["Name"] == "TBD" else mod["Name"], "Mods")
+        yield _integer(entry["Index"], "Index"), name
+
+
+def _affinities(relational_reader: RelationalReader, tier: str) -> Iterator[tuple[int, str]]:
+    for entry in relational_reader["Affinities.dat64"]:
+        if _row_text(entry["AffinityTier"], "Id", "AffinityTier") == tier:
+            yield (
+                _integer(entry["Unknown0"], "Unknown0"),
+                _text(entry["Id"], "Affinities"),
+            )
+
+
+def _install_poe2_1_0(relational_reader: RelationalReader) -> None:
+    _register(
+        TQRelationalData(
+            identifier="soul_entrapment_soul_name",
+            relational_reader=relational_reader,
+            table="UniqueSoulEntrapment.dat64",
+            index_column="Unknown0",
+            value_column="Id",
+        )
+    )
+    _register(
+        _IndexedChoice(
+            "headhunter_indexable_monster_mod_name",
+            "a specific Monster Modifier",
+            partial(_monster_mods, relational_reader),
+        )
+    )
+    # Affinity indices restart at one in each tier. The middle tier's
+    # internal key is Medium, while all of its display names use Moderate.
+    for tier, label in (
+        ("Lesser", "Lesser"),
+        ("Medium", "Moderate"),
+        ("Greater", "Greater"),
+    ):
+        _register(
+            _IndexedChoice(
+                f"{tier.lower()}_affinity",
+                f"a {label} Affinity",
+                partial(_affinities, relational_reader, tier),
+            )
+        )
+    _register(
+        TQRelationalData(
+            identifier="conquerors_reforge_currency_hash_index",
+            relational_reader=relational_reader,
+            table="ConquerorsCurrencyTypes.dat64",
+            value_column="BaseItemType",
+            format_value=_row_name,
+            placeholder="&lt;Reforge Currency&gt;",
+        )
+    )
+
+
+def _install_poe1(relational_reader: RelationalReader) -> None:
+    for name, factory in _POE1.items():
+        _register(factory(name, relational_reader))
+
+
+def _install_poe2(relational_reader: RelationalReader) -> None:
+    for name, factory in _POE2.items():
+        _register(factory(name, relational_reader))
+
+
+def install_data_dependant_quantifiers(relational_reader: RelationalReader) -> None:
+    """Bind the applicable quantifiers without loading their tables."""
+    spec = relational_reader.specification
+    is_1_0 = spec.sequel == _POE2_SEQUEL and (getattr(spec, "poe2_patch", None) or ()) >= (
+        1,
+        0,
+        0,
+        1,
+    )
+    _install_text_quantifiers(relational_reader)
+    _install_common(relational_reader, is_1_0=is_1_0)
     if spec.sequel == 1:
-        for name, factory in _POE1.items():
-            _register(factory(name, relational_reader))
-
-    # Patch-only names are not part of the unbound parser defaults.
-    if spec.sequel == _POE2_SEQUEL:
+        _install_poe1(relational_reader)
+    elif spec.sequel == _POE2_SEQUEL:
+        # Patch-only names are not part of the unbound parser defaults.
         if is_1_0:
-            _register(
-                TQRelationalData(
-                    identifier="soul_entrapment_soul_name",
-                    relational_reader=relational_reader,
-                    table="UniqueSoulEntrapment.dat64",
-                    index_column="Unknown0",
-                    value_column="Id",
-                )
-            )
-
-            def monster_mods() -> Iterator[tuple[int, str]]:
-                mods = relational_reader["Mods.dat64"].table_data
-                for entry in relational_reader["IndexableMonsterMods.dat64"]:
-                    index = _integer(entry["ModsRow"], "ModsRow")
-                    if not 0 <= index < len(mods):
-                        raise ValueError(f"Unknown monster modifier row {index}")
-                    mod = mods[index]
-                    name = _text(mod["Id"] if mod["Name"] == "TBD" else mod["Name"], "Mods")
-                    yield _integer(entry["Index"], "Index"), name
-
-            _register(
-                _IndexedChoice(
-                    "headhunter_indexable_monster_mod_name",
-                    "a specific Monster Modifier",
-                    monster_mods,
-                )
-            )
-
-            def affinities(tier: str) -> Iterator[tuple[int, str]]:
-                for entry in relational_reader["Affinities.dat64"]:
-                    if _row_text(entry["AffinityTier"], "Id", "AffinityTier") == tier:
-                        yield (
-                            _integer(entry["Unknown0"], "Unknown0"),
-                            _text(entry["Id"], "Affinities"),
-                        )
-
-            # Affinity indices restart at one in each tier. The middle tier's
-            # internal key is Medium, while all of its display names use Moderate.
-            for tier, label in (
-                ("Lesser", "Lesser"),
-                ("Medium", "Moderate"),
-                ("Greater", "Greater"),
-            ):
-                _register(
-                    _IndexedChoice(
-                        f"{tier.lower()}_affinity", f"a {label} Affinity", partial(affinities, tier)
-                    )
-                )
-
-            _register(
-                TQRelationalData(
-                    identifier="conquerors_reforge_currency_hash_index",
-                    relational_reader=relational_reader,
-                    table="ConquerorsCurrencyTypes.dat64",
-                    value_column="BaseItemType",
-                    format_value=_row_name,
-                    placeholder="&lt;Reforge Currency&gt;",
-                )
-            )
-
-        for name, factory in _POE2.items():
-            _register(factory(name, relational_reader))
+            _install_poe2_1_0(relational_reader)
+        _install_poe2(relational_reader)
 
 
 class _RoundedRate(TQNumberFormat):

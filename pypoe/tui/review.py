@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections import Counter
 from functools import partial
-from typing import TYPE_CHECKING, ClassVar, TypeGuard, TypeVar, final
+from typing import TYPE_CHECKING, ClassVar, TypeGuard, TypeVar, cast, final
 
 from textual.content import Content
 from textual.widgets import Input, Static
@@ -231,8 +231,433 @@ def publication_summary(results: list[Decision]) -> tuple[str, str]:
     return " · ".join(message), level
 
 
+class _ReviewSelectionMixin:
+    """Cohesive screen behavior extracted from ReviewScreen."""
+
+    def apply_publication(self, batch: list[Decision], results: list[Decision]) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        owner.uncertain.update(
+            (row.topic, row.title)
+            for row in results
+            if row.status
+            in {
+                PublicationStatus.UNVERIFIED,
+                PublicationStatus.SAVED_WITH_ERRORS,
+                PublicationStatus.PENDING,
+            }
+        )
+        # A partial run can contain both edited and failed pages in plan.jsonl.
+        resolved = {(row.topic, row.title) for row in results if row.status in VERIFIED_STATUSES}
+        verified = {row for row in batch if (row.topic, row.title) in resolved}
+        owner.chosen -= verified
+        owner.original_marks -= verified
+        if verified:
+            owner.saved = None
+        owner.remaining = [row for row in owner.remaining if row not in verified]
+        owner.shared = shared_icons(owner.remaining)
+        owner.return_to_articles = True
+        if not owner.remaining:
+            owner.initial_mode = owner.mode = "all"
+            owner.search.display = False
+            owner.search.value = ""
+        owner.filter()
+        summary, level = publication_summary(results)
+        owner.status.display = True
+        owner.status.show(f"{summary} · {len(owner.remaining):,} left", level)
+
+    def on_key(self, event: events.Key) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        owner.results.navigate(event, owner.batch_actions)
+
+    def action_browse(self) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        if owner.search.value != owner.query_text:
+            owner.filter()
+        if owner.entries:
+            owner.results = owner.results.focus()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        stop_event(event)
+        if event.value == owner.search.value:
+            owner.action_browse()
+            if owner.entries:
+                owner.results.action_select()
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        if event.value == owner.search.value and event.value != owner.query_text:
+            owner.filter()
+
+    def action_back(self) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        task = app_of(owner).write_task
+        if task:
+            if owner.verifying or owner.refreshing:
+                from pypoe.tui.runner import stop_progress
+
+                stop_progress(task)
+            return
+        if owner.search.display:
+            owner.search.value = ""
+            owner.search.display = False
+            owner.filter()
+            owner.action_browse()
+        elif owner.mode != owner.initial_mode:
+            owner.switch(owner.initial_mode)
+        elif owner.unsaved_marks:
+            DiscardMarks.leave(owner, owner.unsaved_marks)
+        else:
+            require_scheduled(owner.dismiss(), "screen dismissal")
+
+    def action_compare_again(self) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        if app_of(owner).write_task or not owner.preview or owner.cached_age is None:
+            return
+        if owner.chosen or owner.unsaved_marks:
+            owner.status.show("Save or clear the marked changes before refreshing.", "warning")
+            return
+        if owner.preview.game != app_of(owner).session.source.game or (
+            owner.preview.live
+            and (
+                app_of(owner).session.offline
+                or ("--login-reader" in owner.preview.argv) != bool(app_of(owner).session.reader)
+            )
+        ):
+            owner.status.show("Wiki settings changed. Start a new comparison.", "warning")
+            return
+        owner.refreshing = True
+        owner.keys.update("Esc Stop")
+        app_of(owner).write_task = asyncio.create_task(owner.compare_again(owner.preview))
+
+    def action_files(self) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        directory = owner.review.directory
+        paths = [p for p in sorted(directory.glob("*")) if not p.is_symlink() and p.is_file()]
+        modules = directory / "modules"
+        if not modules.is_symlink():
+            paths.extend(
+                p for p in sorted(modules.glob("*.lua")) if not p.is_symlink() and p.is_file()
+            )
+        if not paths:
+            owner.status.display = True
+            owner.status.show("No report files found in this review.", "warning")
+            return
+        owner.return_to_articles = True
+        if len(paths) == 1:
+            require_scheduled(
+                app_of(owner).push_screen(Readout(paths[0].name, paths[0])), "screen change"
+            )
+        else:
+            require_scheduled(app_of(owner).push_screen(Reports(paths)), "screen change")
+
+    def action_mark(self) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        index = owner.results.highlighted
+        if (
+            not owner.selectable
+            or not owner.results.has_focus
+            or index is None
+            or app_of(owner).write_task
+            or not owner.results.reveal_highlight()
+        ):
+            return
+        entry = owner.entries[owner.start + index]
+        if entry.selectable:
+            if owner.artwork and entry not in owner.chosen:
+                owner.chosen = {
+                    row for row in owner.chosen if row.uploads[0].sha256 != entry.uploads[0].sha256
+                }
+            owner.chosen.symmetric_difference_update([entry])
+            owner.redraw_selection()
+
+    def bulk_rows(self) -> set[Decision]:
+        owner = cast("ReviewScreen", cast("object", self))
+        return {row for row in owner.entries if row.selectable and not owner.duplicate(row)}
+
+    def duplicate(self, row: Decision) -> bool:
+        owner = cast("ReviewScreen", cast("object", self))
+        return bool(
+            owner.artwork and row.uploads and owner.duplicates.get(row.uploads[0].sha256, 0) > 1
+        )
+
+    def action_mark_filtered(self) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        if not owner.selectable or app_of(owner).write_task:
+            return
+        rows = owner.bulk_rows()
+        if rows <= owner.chosen:
+            owner.chosen -= rows
+        else:
+            owner.chosen |= rows
+        owner.redraw_selection()
+
+    def redraw_selection(self) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        owner.action_page(0, index=owner.results.highlighted or 0)
+
+    def reveal_hidden(self) -> bool:
+        owner = cast("ReviewScreen", cast("object", self))
+        if hidden := owner.chosen.difference(owner.entries):
+            owner.switch("changes", next(row for row in owner.remaining if row in hidden))
+            return True
+        return False
+
+
+class _ReviewActionsMixin:
+    """Cohesive screen behavior extracted from ReviewScreen."""
+
+    def resume_review(self) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        if (
+            owner.can_resume
+            and owner.chosen
+            and not app_of(owner).write_task
+            and not owner.reveal_hidden()
+        ):
+            source = app_of(owner).session.source
+            if not source.site.owns_report(owner.review.report):
+                owner.status.display = True
+                owner.status.show(
+                    "Select the matching game in Game data before comparing.", "error"
+                )
+                return
+            rows = tuple(row for row in owner.remaining if row in owner.chosen)
+            saved = owner.saved if owner.chosen == set(owner.original_marks) else None
+            choices = comparisons(source.game)
+            topic = owner.review.report.get("scope") or next(
+                (k for k, v in choices.items() if v == rows[0].topic), None
+            )
+            if not isinstance(topic, str) or choices.get(topic) != rows[0].topic:
+                owner.status.display = True
+                owner.status.show("This saved topic is unavailable for the selected game.", "error")
+                return
+            app_of(owner).recheck(owner.review, topic, rows, saved)
+
+    def confirm_verify(self) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        if not owner.can_verify:
+            return
+        session = app_of(owner).session
+        reader = session.reader
+
+        def start(confirmed: CallbackFlag | None) -> None:
+            if not confirmed or app_of(owner).write_task:
+                return
+            if not owner.can_verify or session.reader is not reader:
+                owner.status.show("Wiki settings changed. Confirm again.", "error")
+                return
+            owner.verifying = True
+            owner.keys.update("Esc Stop")
+            app_of(owner).write_task = asyncio.create_task(
+                owner.verify(login_reader=reader is not None)
+            )
+
+        require_scheduled(
+            app_of(owner).push_screen(
+                Confirm(
+                    "Verify saved changes?",
+                    f"{session.source.site.domain} · {reader.user if reader else 'Anonymous'}\nBuild {owner.review.report['build']} · {owner.review.directory.name}\nCheck attempted writes for this approval online. No wiki edits or uploads.",
+                    "Verify online",
+                ),
+                start,
+            ),
+            "screen change",
+        )
+
+    def start_selection(self, *, publish: bool) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        if not owner.selectable or app_of(owner).write_task or owner.reveal_hidden():
+            return
+        if not owner.chosen:
+            app_of(owner).notify("Mark a change with Space first.")
+            return
+        if publish and owner.can_publish and owner.preview:
+            app_of(owner).confirm_changes(
+                owner, owner.preview, [r for r in owner.remaining if r in owner.chosen]
+            )
+        else:
+            app_of(owner).write_task = asyncio.create_task(owner.save_selection())
+
+    def save_or_reuse(self, chosen: frozenset[Decision]) -> SavedSelection:
+        owner = cast("ReviewScreen", cast("object", self))
+        if (
+            owner.saved
+            and chosen == owner.original_marks
+            and owner.saved.matches(owner.review, chosen)
+        ):
+            return owner.saved
+        return owner.review.save_selection(chosen)
+
+    def remember_position(self) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        index = owner.results.highlighted
+        if not owner.query_text and index is not None:
+            owner.positions[owner.mode] = owner.entries[owner.start + index]
+
+    def switch(self, mode: str, target: Decision | None = None) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        owner.remember_position()
+        owner.mode = mode
+        if target is not None:
+            owner.positions[mode] = target
+        owner.search.value = ""
+        owner.search.display = False
+        owner.filter(remember=False)
+        owner.results = owner.results.focus()
+
+    def display_status(self, entry: Decision) -> str:
+        owner = cast("ReviewScreen", cast("object", self))
+        if entry.status == "artwork_needed":
+            return "Needs art"
+        if entry.topic == "artwork" and entry.status == "review":
+            art = {"pixel_mismatch": "Art differs", "different": "Check art"}.get(
+                entry.reason_code or ""
+            )
+            if art is not None:
+                return art
+        if (
+            entry.status == "current"
+            and entry.path.name == "coverage.jsonl"
+            and not owner.publication
+        ):
+            return "Text OK"
+        if entry.topic == "items" and entry.summary.startswith("No matching QuestItems.dat64"):
+            return "Quest data"
+        return (
+            entry.status.replace("_", " ").capitalize()
+            if not (owner.artwork and entry.status == "Artwork")
+            else "Missing"
+        )
+
+    def label(self, entry: Decision) -> str:
+        owner = cast("ReviewScreen", cast("object", self))
+        return f"{owner.display_status(entry):<10} {entry.title}{owner.artwork_label(entry)}"
+
+    def searchable(self, entry: Decision) -> str:
+        owner = cast("ReviewScreen", cast("object", self))
+        images = owner.review.images.get(entry.title)
+        targets: object = []
+        if isinstance(images, dict):
+            targets = images.get("targets", images.get("owners", []))
+        joined = " ".join(str(term) for term in targets) if _is_sequence(targets) else ""
+        return f"{owner.label(entry)} {entry.summary} {entry.search} {joined}".casefold()
+
+    def filter(self, *, remember: bool = True) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        if remember:
+            owner.remember_position()
+        owner.query_text = owner.search.value
+        if owner.outcomes is not None:
+            owner.entries = list(owner.outcomes)
+        elif owner.mode == "warnings":
+            owner.entries = list(owner.problems)
+        elif owner.mode == "images":
+            owner.entries = list(owner.art_changes)
+        elif owner.mode == "changes":
+            owner.entries = [*owner.art_changes, *owner.remaining]
+            if owner.query_text.strip():
+                owner.entries.extend(owner.review.matched)
+        else:
+            owner.entries = [
+                *owner.problems,
+                *owner.remaining,
+                *owner.review.references,
+                *owner.review.matched,
+            ]
+        if owner.art_changes and owner.mode != "changes" and owner.outcomes is None:
+            owner.entries.sort(key=lambda row: owner.art_order.get(row, len(owner.art_order)))
+        owner.total = len(owner.entries)
+        position = 0
+        if terms := owner.query_text.casefold().split():
+            owner.entries = [
+                e for e in owner.entries if all(term in owner.searchable(e) for term in terms)
+            ]
+        elif (previous := owner.positions.get(owner.mode)) and previous in owner.entries:
+            position = owner.entries.index(previous)
+        owner.start = position - position % owner.SIZE
+        owner.action_page(0, index=position % owner.SIZE)
+
+    def action_page(self, delta: int, *, index: int = 0) -> None:
+        owner = cast("ReviewScreen", cast("object", self))
+        if delta and not owner.results.has_focus:
+            return
+        start = owner.start + owner.SIZE * delta
+        if start < 0 or (start and start >= len(owner.entries)):
+            return
+        owner.start = start
+        visible = owner.entries[start : start + owner.SIZE]
+        options: list[NavigationLabel] = []
+        for row in visible:
+            status = owner.display_status(row)
+            mark = (
+                owner.results.checkbox(marked=(row in owner.chosen if row.selectable else None))
+                if owner.selectable
+                else Content("")
+            )
+            glyph = row_glyph(status)
+            color = semantic_color(glyph)
+            options.append(
+                NavigationLabel(
+                    Content.assemble(
+                        mark,
+                        (icon_slot(glyph), f"not bold {color}"),
+                        (f" {plain_text(status):<10}", color),
+                    ),
+                    Content.assemble(
+                        plain_text(row.title) + owner.artwork_label(row),
+                        (
+                            " · "
+                            + plain_text(row.summary[:_SUMMARY_WIDTH])
+                            + ("…" if len(row.summary) > _SUMMARY_WIDTH else "")
+                            if row.summary
+                            else "",
+                            semantic_color("secondary"),
+                        ),
+                    ),
+                )
+            )
+        owner.results = owner.results.set_options(options)
+        owner.results.highlighted = index if visible else None
+        require_scheduled(
+            owner.results.call_after_refresh(owner.results.scroll_to_highlight), "refresh callback"
+        )
+        hidden = len(owner.chosen.difference(owner.entries)) if owner.chosen else 0
+        noun = {"warnings": "warning", "all": owner.noun, "changes": "change", "images": "image"}[
+            owner.mode
+        ]
+        title = count_text(owner.total, noun)
+        if len(visible) < len(owner.entries):
+            page = f"{start + 1:,}-{start + len(visible):,} of {len(owner.entries):,}"
+            title = (
+                f"{page} matches · {title}"
+                if owner.total != len(owner.entries)
+                else f"{page} {noun}s"
+            )
+        elif owner.total != len(owner.entries):
+            title = f"{len(owner.entries):,} of {title}"
+        if owner.selectable:
+            title += f" · {len(owner.chosen):,} marked"
+        owner.results.border_title = title
+        owner.results.display = bool(visible or owner.search.value)
+        owner.results.can_focus = bool(visible)
+        owner.refresh_actions(hidden)
+
+    def highlighted_entry(self) -> Decision | None:
+        owner = cast("ReviewScreen", cast("object", self))
+        index = owner.results.highlighted
+        if index is not None and owner.start + index < len(owner.entries):
+            return owner.entries[owner.start + index]
+        return None
+
+    def highlighted_change(self) -> Decision | None:
+        owner = cast("ReviewScreen", cast("object", self))
+        row = owner.highlighted_entry()
+        return row if row and row.selectable else None
+
+
 @final
-class ReviewScreen(AppearanceScreen[None]):
+class ReviewScreen(_ReviewSelectionMixin, _ReviewActionsMixin, AppearanceScreen[None]):
     chosen: set[Decision]
 
     @property
@@ -308,6 +733,26 @@ class ReviewScreen(AppearanceScreen[None]):
     ]
     SIZE = 100
 
+    @staticmethod
+    def _validate_review(request: ReleasePreview, review: Review, error: str) -> None:
+        if review.report and not SITES[request.game].owns_report(review.report):
+            raise ValueError("This comparison belongs to a different wiki.")
+        if review.report.get("reader_login_failed"):
+            raise ValueError("Sign-in failed. Check Settings → Wiki account. No pages edited.")
+        if request.topic == "artwork" and not review.completed:
+            raise ValueError(error or " ".join(review.errors) or "Artwork check interrupted.")
+
+    @staticmethod
+    def _marked_changes(
+        reviewed: tuple[Decision, ...] | None, returncode: int, review: Review
+    ) -> set[Decision] | None:
+        if reviewed is None or returncode or not review.completed:
+            return None
+        expected = {(row.topic, row.title) for row in reviewed}
+        if any((row.topic, row.title) not in expected for row in review.changes):
+            raise ValueError("Recheck returned unexpected pages. Open the comparison again.")
+        return set(review.changes)
+
     @classmethod
     async def compare(
         cls,
@@ -331,8 +776,7 @@ class ReviewScreen(AppearanceScreen[None]):
         key = cache.key(request, app.session.reader) if reviewed is None else None
         if key:
             if refresh:
-                if key in cache.entries:
-                    del cache.entries[key]
+                _ = cache.entries.pop(key, None)
             elif hit := await asyncio.to_thread(cache.find, key):
                 return cls(hit.review, hit.code, preview=hit.request, cached_age=hit.age)
         result = await app.run_wiki_task(request.argv)
@@ -340,66 +784,19 @@ class ReviewScreen(AppearanceScreen[None]):
         if not request.directory.is_dir():
             raise ValueError(error or "No report was saved. Check the reports folder.")
         review = await asyncio.to_thread(Review.read, request.directory)
-        if review.report and not SITES[request.game].owns_report(review.report):
-            raise ValueError("This comparison belongs to a different wiki.")
-        if review.report.get("reader_login_failed"):
-            raise ValueError("Sign-in failed. Check Settings → Wiki account. No pages edited.")
-        if request.topic == "artwork" and not review.completed:
-            raise ValueError(error or " ".join(review.errors) or "Artwork check interrupted.")
-        marked = None
-        if reviewed is not None and not result.returncode and review.completed:
-            expected = {(row.topic, row.title) for row in reviewed}
-            if any((row.topic, row.title) not in expected for row in review.changes):
-                raise ValueError("Recheck returned unexpected pages. Open the comparison again.")
-            marked = set(review.changes)
+        self_validate = cls._validate_review
+        self_validate(request, review, error)
+        marked = cls._marked_changes(reviewed, result.returncode, review)
         if key:
             await asyncio.to_thread(cache.remember, key, request, review, result.returncode)
         return cls(review, result.returncode, error, preview=request, marked=marked)
 
-    def __init__(
-        self,
-        review: Review,
-        exit_code: int,
-        error: str = "",
-        *,
-        preview: ReleasePreview | None = None,
-        cached_age: int | None = None,
-        history: bool = False,
-        saved: SavedSelection | None = None,
-        marked: set[Decision] | None = None,
-        outcomes: list[Decision] | None = None,
-    ) -> None:
-        super().__init__()
-        self.review = review
-        self.cached_age = cached_age
-        self.refreshing = False
-        self.artwork = review.report.get("topics") == ["artwork"]
-        self.noun = review_noun(_strings(review.report.get("topics", ())))
+    def _init_artwork(self, review: Review, *, history: bool) -> None:
         self.duplicates: Counter[str] = (
             Counter(f.sha256 for d in review.changes for f in d.uploads)
             if self.artwork
             else Counter()
         )
-        self.exit_code = exit_code
-        self.error = error
-        self.outcomes = outcomes
-        self.run_mode = review.report.get("mode")
-        self.publication = outcomes is not None or self.run_mode in {"publish", "verify"}
-        self.verifying = False
-        self.uncertain: set[tuple[str, str]] = set()
-        self.mode = "all" if self.publication or exit_code or not review.changes else "changes"
-        self.initial_mode = self.mode
-        self.remaining = (
-            []
-            if self.publication
-            else [
-                *review.changes,
-                *(r for r in review.problems if r.status == "artwork_needed"),
-            ]
-        )
-        self.problems = [
-            r for r in review.problems if self.publication or r.status != "artwork_needed"
-        ]
         self.art_changes = [
             r
             for r in self.problems
@@ -426,16 +823,9 @@ class ReviewScreen(AppearanceScreen[None]):
             and "snapshot" not in review.report
             and not any(row.uploads for row in review.changes)
         )
-        self.return_to_articles = False
-        self.history = history
-        self.saved = saved
-        self.original_marks = frozenset(marked or ())
-        self.entries: list[Decision] = []
-        self.positions: dict[str, Decision] = {}
-        self.query_text = ""
-        self.start = 0
-        self.preview = preview
-        self.chosen = marked or set()
+
+    def _selectable(self, preview: ReleasePreview | None, exit_code: int, *, history: bool) -> bool:
+        review = self.review
         topic = (
             review.changes[0].topic
             if history and review.changes
@@ -443,7 +833,7 @@ class ReviewScreen(AppearanceScreen[None]):
             if preview
             else None
         )
-        self.selectable = bool(
+        return bool(
             (preview or history)
             and not exit_code
             and review.completed
@@ -461,6 +851,64 @@ class ReviewScreen(AppearanceScreen[None]):
             and all(entry.topic == topic and entry.selectable for entry in review.changes)
             and review.changes
         )
+
+    def __init__(self, review: Review, exit_code: int, error: str = "", **options: object) -> None:
+        values = dict(options)
+        unknown = set(values) - {
+            "preview",
+            "cached_age",
+            "history",
+            "saved",
+            "marked",
+            "outcomes",
+        }
+        if unknown:
+            key = next(iter(unknown))
+            raise TypeError(f"ReviewScreen() got an unexpected keyword argument {key!r}")
+        preview = cast("ReleasePreview | None", values.get("preview"))
+        cached_age = cast("int | None", values.get("cached_age"))
+        history = cast("bool", values.get("history", False))
+        saved = cast("SavedSelection | None", values.get("saved"))
+        marked = cast("set[Decision] | None", values.get("marked"))
+        outcomes = cast("list[Decision] | None", values.get("outcomes"))
+        super().__init__()
+        self.review = review
+        self.cached_age = cached_age
+        self.refreshing = False
+        self.artwork = review.report.get("topics") == ["artwork"]
+        self.noun = review_noun(_strings(review.report.get("topics", ())))
+        self.exit_code = exit_code
+        self.error = error
+        self.outcomes = outcomes
+        self.run_mode = review.report.get("mode")
+        self.publication = outcomes is not None or self.run_mode in {"publish", "verify"}
+        self.verifying = False
+        self.uncertain: set[tuple[str, str]] = set()
+        self.mode = "all" if self.publication or exit_code or not review.changes else "changes"
+        self.initial_mode = self.mode
+        self.remaining = (
+            []
+            if self.publication
+            else [
+                *review.changes,
+                *(r for r in review.problems if r.status == "artwork_needed"),
+            ]
+        )
+        self.problems = [
+            r for r in review.problems if self.publication or r.status != "artwork_needed"
+        ]
+        self._init_artwork(review, history=history)
+        self.return_to_articles = False
+        self.history = history
+        self.saved = saved
+        self.original_marks = frozenset(marked or ())
+        self.entries: list[Decision] = []
+        self.positions: dict[str, Decision] = {}
+        self.query_text = ""
+        self.start = 0
+        self.preview = preview
+        self.chosen = marked or set()
+        self.selectable = self._selectable(preview, exit_code, history=history)
         self.results = MarkableMatches(
             id="results", classes="inline-actions article-list", markup=False
         )
@@ -479,9 +927,7 @@ class ReviewScreen(AppearanceScreen[None]):
         self.total = 0
         self.reader: SelectionReader | None = None
 
-    @override
-    def compose(self) -> ComposeResult:
-        report = self.review.report
+    def _compose_header(self, report: dict[str, object]) -> HeaderLine:
         mode = (
             "Offline copy"
             if "snapshot" in report
@@ -506,110 +952,136 @@ class ReviewScreen(AppearanceScreen[None]):
         self.header.context.update(
             plain_text(f"{mode} · {report['build']}" if report.get("build") else mode)
         )
-        yield self.header
-        level = "info"
-        if self.outcomes is not None:
-            info, level = publication_summary(self.outcomes)
-        elif self.publication:
-            count = len(self.review.references)
-            if not self.review.completed or self.exit_code:
-                info, level = "Incomplete · Check the recorded results", "error"
-            elif self.problems or any(r.status == "deferred" for r in self.review.references):
-                info, level = "Some results need review", "warning"
-            elif not count:
-                info = "No saved revisions or files were recorded."
-            elif self.run_mode == "verify":
-                info, level = f"Verified {count_text(count, 'write')}", "success"
-            else:
-                info = count_text(count, "recorded result")
-        elif not self.review.completed or (
-            self.exit_code
+        return self.header
+
+    def _publication_status(self) -> tuple[str, str]:
+        count = len(self.review.references)
+        if not self.review.completed or self.exit_code:
+            return "Incomplete · Check the recorded results", "error"
+        if self.problems or any(r.status == "deferred" for r in self.review.references):
+            return "Some results need review", "warning"
+        if not count:
+            return "No saved revisions or files were recorded.", "info"
+        if self.run_mode == "verify":
+            return f"Verified {count_text(count, 'write')}", "success"
+        return count_text(count, "recorded result"), "info"
+
+    def _comparison_incomplete(self) -> bool:
+        return not self.review.completed or (
+            bool(self.exit_code)
             and (
                 self.exit_code != 1
                 or not any(r.status == "conflict" for r in self.problems)
                 or any(r.status in {"blocked", "error", "pending"} for r in self.problems)
             )
-        ):
-            info, level = "Comparison incomplete · Check the errors", "error"
-        elif any(r.status in {"conflict", "review"} for r in self.problems) and not self.artwork:
-            counts = Counter(r.status for r in self.problems)
-            counts["review"] -= len(self.art_changes)
-            info = "\n".join(
-                f"{count_text(counts[kind], kind)} · {description}"
-                for kind, description in (
-                    ("conflict", "Blocked by a change to the article or its target"),
-                    ("review", "Check the article or game data"),
-                )
-                if counts[kind]
+        )
+
+    def _conflict_status(self) -> tuple[str, str]:
+        counts = Counter(r.status for r in self.problems)
+        counts["review"] -= len(self.art_changes)
+        info = "\n".join(
+            f"{count_text(counts[kind], kind)} · {description}"
+            for kind, description in (
+                ("conflict", "Blocked by a change to the article or its target"),
+                ("review", "Check the article or game data"),
             )
-            level = "warning"
+            if counts[kind]
+        )
+        return info, "warning"
+
+    def _current_status(self) -> tuple[str, str]:
+        report = self.review.report
+        counts = report.get("counts")
+        current = 0
+        if _is_object_dict(counts):
+            current = sum(
+                _int_value(c.get("current")) for c in counts.values() if _is_object_dict(c)
+            )
+        if current == 1:
+            info = f"1 {self.noun} is up to date."
+        elif current:
+            info = f"All {current:,} {self.noun}s are up to date."
+        else:
+            info = "No changes needed."
+        return info, "success"
+
+    def _status_summary(self) -> tuple[str, str]:
+        if self.outcomes is not None:
+            result = publication_summary(self.outcomes)
+        elif self.publication:
+            result = self._publication_status()
+        elif self._comparison_incomplete():
+            result = ("Comparison incomplete · Check the errors", "error")
+        elif any(r.status in {"conflict", "review"} for r in self.problems) and not self.artwork:
+            result = self._conflict_status()
         elif self.artwork and self.problems:
-            info = f"{count_text(len(self.problems), self.noun)} · Check the artwork"
-            level = "warning"
+            result = (
+                f"{count_text(len(self.problems), self.noun)} · Check the artwork",
+                "warning",
+            )
         elif self.artwork and self.review.references and not self.remaining and not self.problems:
             info = (
                 "Local files · Enter to view a PNG."
                 if self.history
                 else "All files are present. Enter to inspect a PNG."
             )
+            result = (info, "info")
         elif not self.remaining and not self.problems:
-            counts = report.get("counts")
-            current = 0
-            if _is_object_dict(counts):
-                current = sum(
-                    _int_value(c.get("current")) for c in counts.values() if _is_object_dict(c)
-                )
-            info = (
-                f"1 {self.noun} is up to date."
-                if current == 1
-                else f"All {current:,} {self.noun}s are up to date."
-                if current
-                else "No changes needed."
-            )
-            level = "success"
+            result = self._current_status()
         else:
-            info = ""
+            result = ("", "info")
+        return result
+
+    @staticmethod
+    def _retired_note(info: str, report: dict[str, object]) -> str:
         counts_value = report.get("counts")
         retired = 0
         if _is_object_dict(counts_value) and _is_object_dict(items := counts_value.get("items")):
             retired = _int_value(items.get("historical"))
         if retired and not info:
-            info += (
+            return info + (
                 f"\n{retired:,} historical base items matched the client and their removal history."
             )
+        return info
+
+    def _artwork_info(self, info: str, report: dict[str, object]) -> str:
         art = report.get("artwork")
-        if not self.publication and _is_object_dict(art):
-            if self.art_changes:
-                details = " · ".join(
-                    f"{self.art_counts[kind]:,} {label}"
-                    for kind, label in (
-                        ("unverified", "unverified"),
-                        ("size", "size"),
-                        ("outline", "outline"),
-                        ("opacity", "opacity"),
-                        ("color", "color only"),
-                        ("pixels", "pixels"),
-                    )
-                    if self.art_counts[kind]
+        if self.publication or not _is_object_dict(art):
+            return info
+        if self.art_changes:
+            details = " · ".join(
+                f"{self.art_counts[kind]:,} {label}"
+                for kind, label in (
+                    ("unverified", "unverified"),
+                    ("size", "size"),
+                    ("outline", "outline"),
+                    ("opacity", "opacity"),
+                    ("color", "color only"),
+                    ("pixels", "pixels"),
                 )
-                info = f"Artwork · {details}" + (f"\n{info}" if info else "")
-            elif not self.artwork and "checked" in art:
-                checked = _int_value(art.get("checked"))
-                if art.get("source") == "saved":
-                    info += "\n" + (
-                        count_text(checked, "saved artwork check")
-                        if checked
-                        else "Artwork unchecked · No matching saved images in this copy"
-                    )
-                else:
-                    info += f"\n{checked:,} existing images checked"
-            if not self.artwork:
-                if unavailable := _int_value(art.get("unavailable")):
-                    info += f" · {unavailable:,} unavailable"
-                if self.cached_age is None and "image_requests" in art and "cached" in art:
-                    cached = _int_value(art.get("cached"))
-                    requests = _int_value(art.get("image_requests"))
-                    info += f"\nImages · {cached:,} checks reused · {requests:,} requested"
+                if self.art_counts[kind]
+            )
+            return f"Artwork · {details}" + (f"\n{info}" if info else "")
+        if not self.artwork and "checked" in art:
+            checked = _int_value(art.get("checked"))
+            if art.get("source") == "saved":
+                info += "\n" + (
+                    count_text(checked, "saved artwork check")
+                    if checked
+                    else "Artwork unchecked · No matching saved images in this copy"
+                )
+            else:
+                info += f"\n{checked:,} existing images checked"
+        if not self.artwork:
+            if unavailable := _int_value(art.get("unavailable")):
+                info += f" · {unavailable:,} unavailable"
+            if self.cached_age is None and "image_requests" in art and "cached" in art:
+                cached = _int_value(art.get("cached"))
+                requests = _int_value(art.get("image_requests"))
+                info += f"\nImages · {cached:,} checks reused · {requests:,} requested"
+        return info
+
+    def _location_notes(self, info: str, report: dict[str, object]) -> str:
         if report.get("discovery") == "quick":
             info += "\nQuick: renamed or duplicate pages may be missed."
         elif (
@@ -622,20 +1094,32 @@ class ReviewScreen(AppearanceScreen[None]):
             info += "\nCopies may omit pages."
         if self.cached_age is not None:
             info = f"Cached · {self.cached_age}s old when opened · 0 requests · F5 Refresh\n" + info
+        return info
+
+    def _issue_text(self) -> str:
+        if self.outcomes and self.error and self.review.errors:
+            return self.error
+        if self.review.errors:
+            return self.review.errors[0]
+        if self.error and self.exit_code and not self.problems:
+            return self.error
+        if self.outcomes and self.outcomes[0].status not in VERIFIED_STATUSES:
+            return self.outcomes[0].outcome.split("\n", 1)[0]
+        return ""
+
+    @override
+    def compose(self) -> ComposeResult:
+        report = self.review.report
+        yield self._compose_header(report)
+        info, level = self._status_summary()
+        info = self._retired_note(info, report)
+        info = self._artwork_info(info, report)
+        info = self._location_notes(info, report)
         self.status.update(info.lstrip())
         self.status = self.status.set_classes(level)
         self.status.display = bool(info)
         yield self.status
-        issue = ""
-        if self.outcomes and self.error and self.review.errors:
-            issue = self.error
-        elif self.review.errors:
-            issue = self.review.errors[0]
-        elif self.error and self.exit_code and not self.problems:
-            issue = self.error
-        elif self.outcomes and self.outcomes[0].status not in VERIFIED_STATUSES:
-            issue = self.outcomes[0].outcome.split("\n", 1)[0]
-        if issue:
+        if issue := self._issue_text():
             yield Static(plain_text(issue), id="warning", markup=False)
         yield self.results
         yield self.batch_actions
@@ -662,95 +1146,6 @@ class ReviewScreen(AppearanceScreen[None]):
         if self.return_to_articles:
             self.return_to_articles = False
             focus_widget(self.results if self.entries else self.batch_actions)
-
-    def apply_publication(self, batch: list[Decision], results: list[Decision]) -> None:
-        self.uncertain.update(
-            (row.topic, row.title)
-            for row in results
-            if row.status
-            in {
-                PublicationStatus.UNVERIFIED,
-                PublicationStatus.SAVED_WITH_ERRORS,
-                PublicationStatus.PENDING,
-            }
-        )
-        # A partial run can contain both edited and failed pages in plan.jsonl.
-        resolved = {(row.topic, row.title) for row in results if row.status in VERIFIED_STATUSES}
-        verified = {row for row in batch if (row.topic, row.title) in resolved}
-        self.chosen -= verified
-        self.original_marks -= verified
-        if verified:
-            self.saved = None
-        self.remaining = [row for row in self.remaining if row not in verified]
-        self.shared = shared_icons(self.remaining)
-        self.return_to_articles = True
-        if not self.remaining:
-            self.initial_mode = self.mode = "all"
-            self.search.display = False
-            self.search.value = ""
-        self.filter()
-        summary, level = publication_summary(results)
-        self.status.display = True
-        self.status.show(f"{summary} · {len(self.remaining):,} left", level)
-
-    def on_key(self, event: events.Key) -> None:
-        self.results.navigate(event, self.batch_actions)
-
-    def action_browse(self) -> None:
-        if self.search.value != self.query_text:
-            self.filter()
-        if self.entries:
-            self.results = self.results.focus()
-
-    def on_input_submitted(self, event: Input.Submitted) -> None:
-        stop_event(event)
-        if event.value == self.search.value:
-            self.action_browse()
-            if self.entries:
-                self.results.action_select()
-
-    def on_input_changed(self, event: Input.Changed) -> None:
-        if event.value == self.search.value and event.value != self.query_text:
-            self.filter()
-
-    def action_back(self) -> None:
-        task = app_of(self).write_task
-        if task:
-            if self.verifying or self.refreshing:
-                from pypoe.tui.runner import stop_progress
-
-                stop_progress(task)
-            return
-        if self.search.display:
-            self.search.value = ""
-            self.search.display = False
-            self.filter()
-            self.action_browse()
-        elif self.mode != self.initial_mode:
-            self.switch(self.initial_mode)
-        elif self.unsaved_marks:
-            DiscardMarks.leave(self, self.unsaved_marks)
-        else:
-            require_scheduled(self.dismiss(), "screen dismissal")
-
-    def action_compare_again(self) -> None:
-        if app_of(self).write_task or not self.preview or self.cached_age is None:
-            return
-        if self.chosen or self.unsaved_marks:
-            self.status.show("Save or clear the marked changes before refreshing.", "warning")
-            return
-        if self.preview.game != app_of(self).session.source.game or (
-            self.preview.live
-            and (
-                app_of(self).session.offline
-                or ("--login-reader" in self.preview.argv) != bool(app_of(self).session.reader)
-            )
-        ):
-            self.status.show("Wiki settings changed. Start a new comparison.", "warning")
-            return
-        self.refreshing = True
-        self.keys.update("Esc Stop")
-        app_of(self).write_task = asyncio.create_task(self.compare_again(self.preview))
 
     async def compare_again(self, preview: ReleasePreview) -> None:
         try:
@@ -780,66 +1175,6 @@ class ReviewScreen(AppearanceScreen[None]):
             return f"Unsaved changes to {self.noun} marks will be lost."
         return ""
 
-    def action_files(self) -> None:
-        directory = self.review.directory
-        paths = [p for p in sorted(directory.glob("*")) if not p.is_symlink() and p.is_file()]
-        modules = directory / "modules"
-        if not modules.is_symlink():
-            paths.extend(
-                p for p in sorted(modules.glob("*.lua")) if not p.is_symlink() and p.is_file()
-            )
-        if not paths:
-            self.status.display = True
-            self.status.show("No report files found in this review.", "warning")
-            return
-        self.return_to_articles = True
-        if len(paths) == 1:
-            require_scheduled(
-                app_of(self).push_screen(Readout(paths[0].name, paths[0])), "screen change"
-            )
-        else:
-            require_scheduled(app_of(self).push_screen(Reports(paths)), "screen change")
-
-    def action_mark(self) -> None:
-        index = self.results.highlighted
-        if (
-            not self.selectable
-            or not self.results.has_focus
-            or index is None
-            or app_of(self).write_task
-            or not self.results.reveal_highlight()
-        ):
-            return
-        entry = self.entries[self.start + index]
-        if entry.selectable:
-            if self.artwork and entry not in self.chosen:
-                self.chosen = {
-                    row for row in self.chosen if row.uploads[0].sha256 != entry.uploads[0].sha256
-                }
-            self.chosen.symmetric_difference_update([entry])
-            self.redraw_selection()
-
-    def bulk_rows(self) -> set[Decision]:
-        return {row for row in self.entries if row.selectable and not self.duplicate(row)}
-
-    def duplicate(self, row: Decision) -> bool:
-        return bool(
-            self.artwork and row.uploads and self.duplicates.get(row.uploads[0].sha256, 0) > 1
-        )
-
-    def action_mark_filtered(self) -> None:
-        if not self.selectable or app_of(self).write_task:
-            return
-        rows = self.bulk_rows()
-        if rows <= self.chosen:
-            self.chosen -= rows
-        else:
-            self.chosen |= rows
-        self.redraw_selection()
-
-    def redraw_selection(self) -> None:
-        self.action_page(0, index=self.results.highlighted or 0)
-
     @property
     def can_publish(self) -> bool:
         return bool(
@@ -860,36 +1195,6 @@ class ReviewScreen(AppearanceScreen[None]):
             and not app_of(self).session.offline
         )
 
-    def reveal_hidden(self) -> bool:
-        if hidden := self.chosen.difference(self.entries):
-            self.switch("changes", next(row for row in self.remaining if row in hidden))
-            return True
-        return False
-
-    def resume_review(self) -> None:
-        if (
-            self.can_resume
-            and self.chosen
-            and not app_of(self).write_task
-            and not self.reveal_hidden()
-        ):
-            source = app_of(self).session.source
-            if not source.site.owns_report(self.review.report):
-                self.status.display = True
-                self.status.show("Select the matching game in Game data before comparing.", "error")
-                return
-            rows = tuple(row for row in self.remaining if row in self.chosen)
-            saved = self.saved if self.chosen == set(self.original_marks) else None
-            choices = comparisons(source.game)
-            topic = self.review.report.get("scope") or next(
-                (k for k, v in choices.items() if v == rows[0].topic), None
-            )
-            if not isinstance(topic, str) or choices.get(topic) != rows[0].topic:
-                self.status.display = True
-                self.status.show("This saved topic is unavailable for the selected game.", "error")
-                return
-            app_of(self).recheck(self.review, topic, rows, saved)
-
     @property
     def can_verify(self) -> bool:
         session = app_of(self).session
@@ -898,36 +1203,6 @@ class ReviewScreen(AppearanceScreen[None]):
             and not session.offline
             and session.source.site.owns_report(self.review.report)
             and isinstance(self.review.report.get("reviewed"), dict)
-        )
-
-    def confirm_verify(self) -> None:
-        if not self.can_verify:
-            return
-        session = app_of(self).session
-        reader = session.reader
-
-        def start(confirmed: CallbackFlag | None) -> None:
-            if not confirmed or app_of(self).write_task:
-                return
-            if not self.can_verify or session.reader is not reader:
-                self.status.show("Wiki settings changed. Confirm again.", "error")
-                return
-            self.verifying = True
-            self.keys.update("Esc Stop")
-            app_of(self).write_task = asyncio.create_task(
-                self.verify(login_reader=reader is not None)
-            )
-
-        require_scheduled(
-            app_of(self).push_screen(
-                Confirm(
-                    "Verify saved changes?",
-                    f"{session.source.site.domain} · {reader.user if reader else 'Anonymous'}\nBuild {self.review.report['build']} · {self.review.directory.name}\nCheck attempted writes for this approval online. No wiki edits or uploads.",
-                    "Verify online",
-                ),
-                start,
-            ),
-            "screen change",
         )
 
     async def verify(self, *, login_reader: bool) -> None:
@@ -965,24 +1240,6 @@ class ReviewScreen(AppearanceScreen[None]):
             "screen change",
         )
 
-    def start_selection(self, *, publish: bool) -> None:
-        if not self.selectable or app_of(self).write_task or self.reveal_hidden():
-            return
-        if not self.chosen:
-            app_of(self).notify("Mark a change with Space first.")
-            return
-        if publish and self.can_publish and self.preview:
-            app_of(self).confirm_changes(
-                self, self.preview, [r for r in self.remaining if r in self.chosen]
-            )
-        else:
-            app_of(self).write_task = asyncio.create_task(self.save_selection())
-
-    def save_or_reuse(self, chosen: frozenset[Decision]) -> SavedSelection:
-        if self.saved and chosen == self.original_marks and self.saved.matches(self.review, chosen):
-            return self.saved
-        return self.review.save_selection(chosen)
-
     async def save_selection(self) -> None:
         self.status.display = True
         try:
@@ -1008,47 +1265,6 @@ class ReviewScreen(AppearanceScreen[None]):
             if not self.can_publish:
                 self.return_to_articles = True
                 app_of(self).show_saved(self, saved)
-
-    def remember_position(self) -> None:
-        index = self.results.highlighted
-        if not self.query_text and index is not None:
-            self.positions[self.mode] = self.entries[self.start + index]
-
-    def switch(self, mode: str, target: Decision | None = None) -> None:
-        self.remember_position()
-        self.mode = mode
-        if target is not None:
-            self.positions[mode] = target
-        self.search.value = ""
-        self.search.display = False
-        self.filter(remember=False)
-        self.results = self.results.focus()
-
-    def display_status(self, entry: Decision) -> str:
-        if entry.status == "artwork_needed":
-            return "Needs art"
-        if entry.topic == "artwork" and entry.status == "review":
-            art = {"pixel_mismatch": "Art differs", "different": "Check art"}.get(
-                entry.reason_code or ""
-            )
-            if art is not None:
-                return art
-        if (
-            entry.status == "current"
-            and entry.path.name == "coverage.jsonl"
-            and not self.publication
-        ):
-            return "Text OK"
-        if entry.topic == "items" and entry.summary.startswith("No matching QuestItems.dat64"):
-            return "Quest data"
-        return (
-            entry.status.replace("_", " ").capitalize()
-            if not (self.artwork and entry.status == "Artwork")
-            else "Missing"
-        )
-
-    def label(self, entry: Decision) -> str:
-        return f"{self.display_status(entry):<10} {entry.title}{self.artwork_label(entry)}"
 
     def _current_artwork_label(self, entry: Decision) -> str:
         rows = self.review.artwork_for(entry)
@@ -1079,180 +1295,77 @@ class ReviewScreen(AppearanceScreen[None]):
             label += " · Artwork needs review"
         return label
 
-    def searchable(self, entry: Decision) -> str:
-        images = self.review.images.get(entry.title)
-        targets: object = []
-        if isinstance(images, dict):
-            targets = images.get("targets", images.get("owners", []))
-        joined = " ".join(str(term) for term in targets) if _is_sequence(targets) else ""
-        return f"{self.label(entry)} {entry.summary} {entry.search} {joined}".casefold()
-
-    def filter(self, *, remember: bool = True) -> None:
-        if remember:
-            self.remember_position()
-        self.query_text = self.search.value
-        if self.outcomes is not None:
-            self.entries = list(self.outcomes)
-        elif self.mode == "warnings":
-            self.entries = list(self.problems)
-        elif self.mode == "images":
-            self.entries = list(self.art_changes)
-        elif self.mode == "changes":
-            self.entries = [*self.art_changes, *self.remaining]
-            if self.query_text.strip():
-                self.entries.extend(self.review.matched)
-        else:
-            self.entries = [
-                *self.problems,
-                *self.remaining,
-                *self.review.references,
-                *self.review.matched,
-            ]
-        if self.art_changes and self.mode != "changes" and self.outcomes is None:
-            self.entries.sort(key=lambda row: self.art_order.get(row, len(self.art_order)))
-        self.total = len(self.entries)
-        position = 0
-        if terms := self.query_text.casefold().split():
-            self.entries = [
-                e for e in self.entries if all(term in self.searchable(e) for term in terms)
-            ]
-        elif (previous := self.positions.get(self.mode)) and previous in self.entries:
-            position = self.entries.index(previous)
-        self.start = position - position % self.SIZE
-        self.action_page(0, index=position % self.SIZE)
-
-    def action_page(self, delta: int, *, index: int = 0) -> None:
-        if delta and not self.results.has_focus:
-            return
-        start = self.start + self.SIZE * delta
-        if start < 0 or (start and start >= len(self.entries)):
-            return
-        self.start = start
-        visible = self.entries[start : start + self.SIZE]
-        options: list[NavigationLabel] = []
-        for row in visible:
-            status = self.display_status(row)
-            mark = (
-                self.results.checkbox(marked=(row in self.chosen if row.selectable else None))
-                if self.selectable
-                else Content("")
-            )
-            glyph = row_glyph(status)
-            color = semantic_color(glyph)
-            options.append(
-                NavigationLabel(
-                    Content.assemble(
-                        mark,
-                        (icon_slot(glyph), f"not bold {color}"),
-                        (f" {plain_text(status):<10}", color),
-                    ),
-                    Content.assemble(
-                        plain_text(row.title) + self.artwork_label(row),
-                        (
-                            " · "
-                            + plain_text(row.summary[:_SUMMARY_WIDTH])
-                            + ("…" if len(row.summary) > _SUMMARY_WIDTH else "")
-                            if row.summary
-                            else "",
-                            semantic_color("secondary"),
-                        ),
-                    ),
-                )
-            )
-        self.results = self.results.set_options(options)
-        self.results.highlighted = index if visible else None
-        require_scheduled(
-            self.results.call_after_refresh(self.results.scroll_to_highlight), "refresh callback"
+    def _add_done_actions(self, actions: list[Option | None]) -> None:
+        actions.append(
+            command_option("back", "Back to review" if self.outcomes is not None else "Done")
         )
-        hidden = len(self.chosen.difference(self.entries)) if self.chosen else 0
-        noun = {"warnings": "warning", "all": self.noun, "changes": "change", "images": "image"}[
-            self.mode
-        ]
-        title = count_text(self.total, noun)
-        if len(visible) < len(self.entries):
-            page = f"{start + 1:,}-{start + len(visible):,} of {len(self.entries):,}"
-            title = (
-                f"{page} matches · {title}"
-                if self.total != len(self.entries)
-                else f"{page} {noun}s"
-            )
-        elif self.total != len(self.entries):
-            title = f"{len(self.entries):,} of {title}"
+        if self.can_verify:
+            actions.append(command_option("verify", "Verify saved changes…"))
+
+    def _add_chosen_actions(self, actions: list[Option | None], hidden: int) -> None:
+        if hidden:
+            actions.append(command_option("show", f"Show {count_text(hidden, 'hidden mark')}"))
+            return
+        if not self.chosen:
+            return
+        label = count_text(len(self.chosen), self.noun)
+        if self.can_publish:
+            if groups := shared_icons(self.chosen):
+                label = (
+                    "Choose shared icon name"
+                    if len(groups) == 1
+                    else f"Name {len(groups)} shared icons"
+                )
+                actions.append(command_option("publish", label + "…"))
+            else:
+                actions.append(command_option("publish", publish_label(self.chosen) + "…"))
+        elif self.can_resume:
+            actions.append(command_option("resume", f"Compare {label} online…"))
+        actions.append(command_option("save", "Save review"))
+
+    def _add_filter_actions(self, actions: list[Option | None]) -> None:
         if self.selectable:
-            title += f" · {len(self.chosen):,} marked"
-        self.results.border_title = title
-        self.results.display = bool(visible or self.search.value)
-        self.results.can_focus = bool(visible)
-        self.refresh_actions(hidden)
+            capacity = 1 if app_of(self).session.offline else 2
+            actions.extend([None] * (capacity - len(actions)))
+        if self.art_changes and not self.artwork and self.mode == self.initial_mode:
+            actions.append(command_option("images", f"Artwork ({len(self.art_changes):,})"))
+        if self.remaining and self.mode == self.initial_mode:
+            if self.problems:
+                actions.append(command_option("warnings", f"Warnings ({len(self.problems):,})"))
+            if self.mode != "all" and (
+                self.problems or self.review.references or self.review.matched
+            ):
+                actions.append(command_option("all", f"All {self.noun}s"))
+
+    def _add_bulk_actions(self, actions: list[Option | None]) -> None:
+        if not self.selectable:
+            return
+        rows = self.bulk_rows()
+        verb = "Unmark" if rows <= self.chosen else "Mark"
+        duplicates = self.artwork and any(count > 1 for count in self.duplicates.values())
+        if bulk := self.results.bulk_action(verb, len(rows), skip_duplicates=duplicates):
+            actions.append(bulk)
+        if self.legacy_artwork and not app_of(self).session.offline:
+            if self.chosen or self.highlighted_change():
+                scope = "all marks" if self.chosen else "highlighted change"
+                actions.append(
+                    command_option("artwork", f"{app_of(self).session.artwork_action} · {scope}")
+                )
+            else:
+                actions.append(None)
 
     def refresh_actions(self, hidden: int) -> None:
         actions: list[Option | None] = []
-
-        def add(key: str, label: str) -> None:
-            actions.append(command_option(key, label))
-
         if self.publication or (not self.remaining and not self.problems):
-            add("back", "Back to review" if self.outcomes is not None else "Done")
-            if self.can_verify:
-                add("verify", "Verify saved changes…")
+            self._add_done_actions(actions)
         else:
-            if hidden:
-                add("show", f"Show {count_text(hidden, 'hidden mark')}")
-            elif self.chosen:
-                label = count_text(len(self.chosen), self.noun)
-                if self.can_publish:
-                    if groups := shared_icons(self.chosen):
-                        label = (
-                            "Choose shared icon name"
-                            if len(groups) == 1
-                            else f"Name {len(groups)} shared icons"
-                        )
-                        add("publish", label + "…")
-                    else:
-                        add("publish", publish_label(self.chosen) + "…")
-                elif self.can_resume:
-                    add("resume", f"Compare {label} online…")
-                add("save", "Save review")
-            if self.selectable:
-                capacity = 1 if app_of(self).session.offline else 2
-                actions.extend([None] * (capacity - len(actions)))
-
-            if self.art_changes and not self.artwork and self.mode == self.initial_mode:
-                add("images", f"Artwork ({len(self.art_changes):,})")
-            if self.remaining and self.mode == self.initial_mode:
-                if self.problems:
-                    add("warnings", f"Warnings ({len(self.problems):,})")
-                if self.mode != "all" and (
-                    self.problems or self.review.references or self.review.matched
-                ):
-                    add("all", f"All {self.noun}s")
-
-            if self.selectable:
-                rows = self.bulk_rows()
-                verb = "Unmark" if rows <= self.chosen else "Mark"
-                duplicates = self.artwork and any(count > 1 for count in self.duplicates.values())
-                if bulk := self.results.bulk_action(verb, len(rows), skip_duplicates=duplicates):
-                    actions.append(bulk)
-                if self.legacy_artwork and not app_of(self).session.offline:
-                    if self.chosen or self.highlighted_change():
-                        scope = "all marks" if self.chosen else "highlighted change"
-                        add("artwork", f"{app_of(self).session.artwork_action} · {scope}")
-                    else:
-                        actions.append(None)
-        add("files", "View reports")
+            self._add_chosen_actions(actions, hidden)
+            self._add_filter_actions(actions)
+            self._add_bulk_actions(actions)
+        actions.append(command_option("files", "View reports"))
         self.bundle_policy = app_of(self).session.artwork_download
         self.batch_actions.offer(actions)
         self.update_keys()
-
-    def highlighted_entry(self) -> Decision | None:
-        index = self.results.highlighted
-        if index is not None and self.start + index < len(self.entries):
-            return self.entries[self.start + index]
-        return None
-
-    def highlighted_change(self) -> Decision | None:
-        row = self.highlighted_entry()
-        return row if row and row.selectable else None
 
     def on_descendant_focus(self) -> None:
         self.update_keys()
@@ -1308,33 +1421,28 @@ class ReviewScreen(AppearanceScreen[None]):
             if decisions and isinstance(build, str):
                 app_of(self).check_artwork(decisions, build)
 
-    def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        if app_of(self).write_task:
-            return
-        if self.batch_actions.accepts(event):
-            if event.option_id == "back":
-                self.action_back()
-            elif event.option_id == "files":
-                self.action_files()
-            elif event.option_id == "show":
-                if not self.reveal_hidden():
-                    return
-            elif event.option_id in {"warnings", "all", "images"}:
-                self.switch(event.option_id)
-            elif event.option_id == "toggle":
-                self.action_mark_filtered()
-            elif event.option_id == "artwork":
-                self.action_artwork()
-            elif event.option_id == "verify":
-                self.confirm_verify()
-            elif event.option_id == "resume":
-                self.resume_review()
-            elif event.option_id in {"save", "publish"}:
-                self.start_selection(publish=event.option_id == "publish")
-            return
-        if not self.results.accepts(event):
-            return
-        entry = self.entries[self.start + event.option_index]
+    def _handle_batch_action(self, option_id: str) -> None:
+        if option_id == "back":
+            self.action_back()
+        elif option_id == "files":
+            self.action_files()
+        elif option_id == "show":
+            _ = self.reveal_hidden()
+        elif option_id in {"warnings", "all", "images"}:
+            self.switch(option_id)
+        elif option_id == "toggle":
+            self.action_mark_filtered()
+        elif option_id == "artwork":
+            self.action_artwork()
+        elif option_id == "verify":
+            self.confirm_verify()
+        elif option_id == "resume":
+            self.resume_review()
+        elif option_id in {"save", "publish"}:
+            self.start_selection(publish=option_id == "publish")
+
+    def _open_selected_result(self, option_index: int) -> None:
+        entry = self.entries[self.start + option_index]
         if self.reader is not None:
             self.reader.open(
                 "Opening review…",
@@ -1344,6 +1452,16 @@ class ReviewScreen(AppearanceScreen[None]):
                 ),
                 lambda error: app_of(self).push_screen(Readout("Could not read the record", error)),
             )
+
+    def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
+        if app_of(self).write_task:
+            return
+        if self.batch_actions.accepts(event):
+            self._handle_batch_action(event.option_id or "")
+            return
+        if not self.results.accepts(event):
+            return
+        self._open_selected_result(event.option_index)
 
 
 @final

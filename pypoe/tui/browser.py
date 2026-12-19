@@ -7,7 +7,7 @@ import hashlib
 import io
 import shlex
 from functools import lru_cache
-from typing import TYPE_CHECKING, ClassVar, NamedTuple, final
+from typing import TYPE_CHECKING, ClassVar, NamedTuple, cast, final
 
 from rich.cells import cell_len
 from textual.containers import Horizontal, Vertical
@@ -169,8 +169,551 @@ class ResourceAction(NamedTuple):
     aliases: str = ""
 
 
+class _BrowserSearchMixin:
+    """Cohesive screen behavior extracted from Browser."""
+
+    def reload(self, *, position: tuple[str, int] | None = None) -> None:
+        owner = cast("Browser", cast("object", self))
+        if owner.generation and owner.source == app_of(owner).session.source:
+            for kind in RESOURCES:
+                key = (owner.source, kind)
+                if key in app_of(owner).session.names:
+                    del app_of(owner).session.names[key]
+            gems = app_of(owner).gems
+            if gems is not None:
+                gems.invalidate()
+        owner.generation += 1
+        owner.show_results()
+        owner.rows.clear()
+        owner.loaded = False
+        owner.submitted = False
+        owner.reset_preview()
+        owner.matches = owner.matches.clear_options()
+        owner.entries.clear()
+        owner.filtered.clear()
+        owner.failures.clear()
+        owner.source = app_of(owner).session.source
+        owner.key = (owner.source, owner.kind)
+        query, owner.initial = position or app_of(owner).session.positions.get(
+            owner.key, (owner.search.value, 0)
+        )
+        owner.initial_query = query
+        owner.before_search = 0
+        owner.last_query = query
+        owner.search.value = query
+        owner.search.placeholder = (
+            "Find a bundled schema name"
+            if owner.kind == "table"
+            else "Name or Metadata/… ID"
+            if owner.kind in {"gem", "item"}
+            else "Name"
+        )
+        owner.limited = owner.kind == "all" and (not owner.source.root or owner.source.game == 1)
+        owner.index_progress = "Loading names…"
+        owner.update_scope()
+        owner.matches.border_title = "Results"
+        owner.search = owner.search.focus()
+        owner.show_loading()
+        require_scheduled(
+            owner.run_worker(owner.load_names(owner.generation), group="names", exclusive=True),
+            "background worker",
+        )
+
+    async def read_resource(
+        self,
+        source: Source,
+        kind: str,
+        name: str,
+        argv: tuple[str, ...],
+        flush: asyncio.Event | None = None,
+    ) -> tuple[Result, str | None]:
+        owner = cast("Browser", cast("object", self))
+        gems = app_of(owner).gems
+        if gems is not None and (
+            kind in {"unique", "table"} or (source.game == _POE2 and source.build)
+        ):
+            try:
+                return await gems.read(source, name, kind=kind, flush=flush)
+            except (OSError, ValueError, RuntimeError):
+                # Broken transport only; normal validation errors are Result values.
+                pass
+        else:
+            await coalesce(flush)
+        return await app_of(owner).runner(argv), None
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        owner = cast("Browser", cast("object", self))
+        if event.input is owner.action_filter:
+            if event.value == owner.action_filter.value:
+                owner.refresh_actions()
+        elif owner.search.display and event.value == owner.search.value:
+            owner.submitted = False
+            if event.value != owner.initial_query:
+                owner.initial = 0
+            if event.value and not owner.last_query:
+                owner.before_search = owner.matches.highlighted or 0
+            owner.filter_names(0 if event.value else owner.before_search)
+
+    def option_for(self, entry: tuple[str, str]) -> SearchOption:
+        # Equal labels may occupy separate rows. Textual uses each Option's
+        # identity for mouse clicks, so only reuse it for the original row.
+        owner = cast("Browser", cast("object", self))
+        row = owner.rows.get(entry)
+        return row if row and row.entry is entry else SearchOption(entry, mixed=owner.kind == "all")
+
+    def update_scope(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        label = "PoE 2 · Included snapshot" if owner.kind == "unique" else owner.source.summary
+        if owner.failures and owner.entries:
+            missing = ", ".join(error.partition(":")[0] for error in owner.failures)
+            label = f"Unavailable: {missing} · {label}"
+        elif owner.limited:
+            label = f"Unique items and tables only · {label}"
+        owner.header.context.update(plain_text(label))
+
+    def show_loading(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        owner.show_status(
+            "Opening after names load…" if owner.submitted else owner.index_progress, "working"
+        )
+        owner.preview_keys()
+
+    def show_status(self, message: str, kind: str = "info") -> None:
+        owner = cast("Browser", cast("object", self))
+        owner.preview_message = message, kind
+        owner.update_title()
+
+    def update_title(self) -> None:
+        """The result row owns the name until it is hidden or truncated."""
+        owner = cast("Browser", cast("object", self))
+        message, severity = owner.preview_message
+        title = Content("")
+        owner.subject.display = False
+        option = owner.matches.highlighted_option
+        if owner.current and isinstance(option, SearchOption):
+            kind, _ = owner.current
+            row = option.prompt
+            if isinstance(row, SearchRow) and (
+                owner.actions.display
+                or cell_len(row.label) + 6 > owner.matches.scrollable_content_region.width
+            ):
+                label = resource_label(kind, row.label)
+                if label.cell_length + cell_len(message) + 6 <= owner.status.content_size.width:
+                    title = label + " · "
+                else:
+                    owner.subject.update(label)
+                    owner.subject.display = True
+        owner.status.show(title + message, severity)
+
+    def reset_preview(self, *, clear: bool = True) -> None:
+        owner = cast("Browser", cast("object", self))
+        owner.sequence += 1
+        owner.card_pending = None
+        cancel_workers(owner, "preview")
+        cancel_workers(owner, "published")
+        owner.show_local()
+        owner.current = None
+        owner.ready = False
+        owner.preview_failed = False
+        owner.table = None
+        owner.draft = owner.diagnostics = owner.report_details = owner.review_warning = ""
+        if clear:
+            owner.details = owner.details.remove_class("wiki-card")
+            owner.body.update("")
+
+    def on_option_list_option_highlighted(self, event: Matches.OptionHighlighted) -> None:
+        owner = cast("Browser", cast("object", self))
+        if event.option is owner.matches.highlighted_option and owner.matches.has_focus:
+            owner.select_preview()
+        elif event.option_list is owner.actions:
+            owner.preview_keys()
+
+    def action_browse(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        choices = owner.actions if owner.actions.display else owner.matches
+        if choices.option_count and not owner.details.has_focus:
+            owner.submitted = False
+            choices = choices.focus()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        owner = cast("Browser", cast("object", self))
+        stop_event(event)
+        if not owner.is_active or not event.input.display or event.value != event.input.value:
+            return
+        if event.input is owner.action_filter:
+            if owner.actions.option_count:
+                owner.actions = owner.actions.focus()
+                owner.actions.action_select()
+        elif not owner.loaded:
+            owner.submitted = True
+            owner.show_loading()
+        elif owner.filtered:
+            owner.open_preview()
+        elif owner.failures:
+            owner.retry()
+
+    def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
+        owner = cast("Browser", cast("object", self))
+        if app_of(owner).session.source != owner.source:
+            return
+        if owner.actions.accepts(event):
+            owner.choose_action(event.option_id)
+        elif owner.matches.accepts(event):
+            if owner.loaded:
+                owner.open_preview()
+            else:
+                owner.submitted = True
+                owner.show_loading()
+
+    def show_results(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        owner.matches.display = owner.search.display = True
+        owner.actions.display = owner.action_filter.display = False
+        owner.action_filter.value = ""
+        owner.actions.before_search = None
+        owner.actions = owner.actions.clear_options()
+        owner.commands.clear()
+
+    def open_preview(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        owner.submitted = False
+        owner.select_preview(immediate=True)
+        if not owner.current:
+            return
+        owner.matches.display = owner.search.display = False
+        owner.actions.display = owner.action_filter.display = True
+        owner.set_focus(owner.actions)
+        owner.update_title()
+        owner.refresh_actions()
+
+    def action_back(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        if owner.submitted:
+            owner.submitted = False
+            owner.show_loading()
+        elif owner.details.has_focus:
+            owner.focus_list()
+        elif owner.actions.display and owner.action_filter.value:
+            owner.action_filter.value = ""
+            owner.actions = owner.actions.focus()
+        elif owner.actions.display:
+            owner.show_results()
+            owner.matches = owner.matches.focus()
+            require_scheduled(
+                owner.matches.call_after_refresh(owner.matches.scroll_to_highlight),
+                "refresh callback",
+            )
+            require_scheduled(owner.call_after_refresh(owner.update_title), "refresh callback")
+        elif owner.search.value:
+            owner.search.value = ""
+            owner.search = owner.search.focus()
+        else:
+            owner.remember()
+            require_scheduled(owner.dismiss(), "screen dismissal")
+
+
+class _BrowserActionMixin:
+    """Cohesive screen behavior extracted from Browser."""
+
+    def refresh_actions(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        if owner.actions.display:
+            commands = [
+                command
+                for command in owner.available_actions()
+                if matches_query(owner.action_filter.value, command.label, command.aliases)
+            ]
+            if commands != owner.commands:
+                owner.commands = commands
+                options = [
+                    command_option(c.key, c.label, "external" if c.key == "wiki" else c.key)
+                    for c in commands
+                ]
+                owner.actions.populate(options, "Actions")
+            if not commands:
+                owner.actions.border_title = (
+                    "No matches"
+                    if owner.action_filter.value and owner.preview_complete
+                    else "Actions"
+                )
+        owner.preview_keys()
+
+    def choose_action(self, key: str | None) -> None:
+        owner = cast("Browser", cast("object", self))
+        command = next((command for command in owner.commands if command.key == key), None)
+        if (
+            command is None
+            or app_of(owner).write_task
+            or owner.search.value != owner.last_query
+            or not matches_query(owner.action_filter.value, command.label, command.aliases)
+            or command not in owner.available_actions()
+        ):
+            return
+        if owner.action_filter.value:
+            owner.action_filter.value = ""
+            owner.actions.before_search = None
+            owner.refresh_actions()
+        command.run()
+
+    def retry_preview(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        if not owner.preview_failed or app_of(owner).session.source != owner.source:
+            return
+        gems = app_of(owner).gems
+        if gems is not None:
+            gems.invalidate()
+        owner.reset_preview()
+        owner.refresh_actions()
+        owner.select_preview(immediate=True)
+
+    def retry(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        owner.remember()
+        owner.reload()
+
+    def show_local(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        if owner.picture is not None:
+            owner.picture.display = False
+            owner.picture.image = None
+        owner.body.display = True
+
+    def wiki_title(self) -> str | None:
+        owner = cast("Browser", cast("object", self))
+        if app_of(owner).session.offline or not owner.current or not owner.draft:
+            return None
+        # Never pass a search string, game ID, path or wikitext to a remote service.
+        from pypoe.wiki.poe2.article import article_fields
+
+        try:
+            name = article_fields(owner.draft).get("name", "")
+        except ValueError:
+            return None
+        return name if is_local_label(name) and not name.startswith("Metadata/") else None
+
+    def action_wiki(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        if title := owner.wiki_title():
+            app_of(owner).confirm_browser(wiki_card.wiki_url(title))
+
+    def auto_card(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        if owner.picture is None or owner.picture.display:
+            return
+        if title := owner.wiki_title():
+            # Cards load automatically. Manual loading still asks for approval.
+            owner.request_card(title, ask=False, approved=True)
+
+    def request_card(self, title: str, *, ask: bool, approved: bool = False) -> None:
+        owner = cast("Browser", cast("object", self))
+        if owner.card_pending == (owner.sequence, title):
+            return
+        owner.card_pending = (owner.sequence, title)
+        require_scheduled(
+            owner.run_worker(
+                owner.load_published(owner.sequence, title, ask=ask, approved=approved),
+                group="published",
+                exclusive=True,
+            ),
+            "background worker",
+        )
+
+    def confirm_card(self, sequence: int, title: str) -> None:
+        owner = cast("Browser", cast("object", self))
+
+        def load(approved: CallbackFlag | None) -> None:
+            if (
+                approved
+                and owner.is_active
+                and sequence == owner.sequence
+                and title == owner.wiki_title()
+            ):
+                require_scheduled(
+                    owner.run_worker(
+                        owner.load_published(sequence, title, approved=True),
+                        group="published",
+                        exclusive=True,
+                    ),
+                    "background worker",
+                )
+
+        require_scheduled(
+            app_of(owner).push_screen(
+                Confirm(
+                    "Load online card?",
+                    f"{title}\n\nRead the article or download artwork and fonts from poe2wiki.net and cdn.poe2db.tw for this card. Assets may be cached locally.",
+                    "Load this card",
+                ),
+                load,
+            ),
+            "screen change",
+        )
+
+    def render_row(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        table = owner.table
+        if not table or not owner.current:
+            return
+        if not table.rows:
+            owner.show_status("No rows", "warning")
+            owner.body.update("\n".join(table.columns))
+            return
+        if table.sample_total:
+            label = f"Sample {owner.row + 1}/{len(table.rows)} · {table.sample_total:,} total"
+        else:
+            label = f"Row {owner.row + 1} of {len(table.rows)}"
+        owner.show_status(label)
+        text = table.row_text(owner.row)
+        owner.body.update(
+            text if text is not None else "Row exceeds 64 KiB. See Actions → Technical details."
+        )
+        owner.details.scroll_home(animate=False, immediate=True)
+
+    def action_edge(self, last: CallbackFlag) -> None:
+        owner = cast("Browser", cast("object", self))
+        if owner.table and owner.table.rows:
+            owner.row = len(owner.table.rows) - 1 if last else 0
+            owner.render_row()
+
+    def action_row(self, delta: int) -> None:
+        owner = cast("Browser", cast("object", self))
+        if owner.table and owner.table.rows:
+            owner.row = max(0, min(owner.row + delta, len(owner.table.rows) - 1))
+            owner.render_row()
+
+    def action_diagnostics(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        info = (
+            "Included PoE 2 unique item database"
+            if owner.current and owner.current[0] == "unique"
+            else owner.source.label
+        )
+        commands = [info, *owner.failures]
+        for kind in RESOURCES if owner.kind == "all" else [owner.kind]:
+            if (owner.source, kind) in app_of(owner).session.names:
+                try:
+                    commands.append(shlex.join(("pypoe", *owner.source.find(kind))))
+                except (ValueError, RuntimeError, OSError) as exc:
+                    commands.append(str(exc))
+        commands.append(owner.diagnostics)
+        if owner.report_details:
+            commands.append(owner.report_details)
+        require_scheduled(
+            app_of(owner).push_screen(
+                Readout("Technical details", plain_text("\n\n".join(commands)), kind="info")
+            ),
+            "screen change",
+        )
+
+
+class _BrowserViewMixin:
+    """Cohesive screen behavior extracted from Browser."""
+
+    def action_report(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        if owner.current and owner.current[0] == "gem" and owner.source.build:
+            report = Report(owner.source, owner.current[1])
+            sequence = owner.sequence
+
+            def remember(_: None) -> None:
+                if owner.sequence == sequence:
+                    owner.report_details = report.diagnostics
+
+            require_scheduled(app_of(owner).push_screen(report, remember), "screen change")
+
+    def action_draft(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        if owner.draft:
+            require_scheduled(
+                app_of(owner).push_screen(Readout("Wiki draft", owner.draft, kind="draft")),
+                "screen change",
+            )
+
+    def action_save_new(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        if not owner.current or not owner.ready or not owner.is_active or owner.submitted:
+            return
+        index = owner.matches.highlighted
+        if (
+            index is None
+            or owner.current != owner.filtered[index]
+            or owner.last_query != owner.search.value
+        ):
+            return
+        kind, name = owner.current
+        source = owner.source
+        info = "Included unique item database" if kind == "unique" else source.label
+        if owner.review_warning:
+            info = f"Needs review: {owner.review_warning}\n{info}"
+        spec = SaveSpec(
+            RESOURCES[kind],
+            plain_text(f"{name}\n{info}"),
+            "Export all rows." if kind == "table" else "Export the complete local wiki draft.",
+            ".json" if kind == "table" else "",
+            name.removesuffix(".dat")
+            if kind == "table"
+            else name.rsplit("/", 1)[-1]
+            if name.startswith("Metadata/")
+            else name,
+        )
+
+        selected = owner.matches.highlighted_option
+
+        def start(target: Path) -> None:
+            if (
+                not selected
+                or owner.matches.highlighted_option is not selected
+                or owner.current != (kind, name)
+                or app_of(owner).session.source != source
+                or not owner.ready
+            ):
+                raise ValueError("Selection changed. Preview it again.")
+            app_of(owner).start_save(dialog, target, source.export(kind, name, target))
+
+        dialog = SaveNew(spec, start)
+        require_scheduled(app_of(owner).push_screen(dialog), "screen change")
+
+    def on_resize(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        require_scheduled(owner.call_after_refresh(owner.update_title), "refresh callback")
+        require_scheduled(owner.call_after_refresh(owner.preview_keys), "refresh callback")
+
+    def on_descendant_focus(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        if owner.matches.has_focus:
+            owner.submitted = False
+            owner.select_preview()
+        owner.preview_keys()
+
+    def on_key(self, event: events.Key) -> None:
+        owner = cast("Browser", cast("object", self))
+        if event.key not in {"tab", "shift+tab"}:
+            return
+        stop_event(event)
+        prevent_event(event)
+        if owner.details.has_focus:
+            owner.focus_list()
+        elif owner.details.can_focus:
+            owner.details = owner.details.focus()
+        else:
+            owner.action_browse()
+
+    def focus_list(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        choices = owner.actions if owner.actions.display else owner.matches
+        field = owner.action_filter if owner.actions.display else owner.search
+        focus_widget(choices if choices.option_count else field)
+
+    def remember(self) -> None:
+        owner = cast("Browser", cast("object", self))
+        app_of(owner).session.positions[owner.key] = (
+            owner.search.value,
+            owner.matches.highlighted or 0,
+        )
+
+
 @final
-class Browser(AppearanceScreen[None]):
+class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, AppearanceScreen[None]):
     help_text = (
         "Search by name, then open a result to see its actions beside the preview. "
         "Typing in Actions filters the commands. Returning to results keeps your selection. "
@@ -222,7 +765,7 @@ class Browser(AppearanceScreen[None]):
         self.loaded = False
         self.submitted = False
         self.commands: list[ResourceAction] = []
-        self.preview_message = ("", "info")
+        self.preview_message: tuple[str, str] = ("", "info")
         self.generation = 0
         self.rows: dict[tuple[str, str], SearchOption] = {}
         self.source = Source()
@@ -317,73 +860,6 @@ class Browser(AppearanceScreen[None]):
             self.commands.clear()
         self.refresh_actions()
 
-    def reload(self, *, position: tuple[str, int] | None = None) -> None:
-        if self.generation and self.source == app_of(self).session.source:
-            for kind in RESOURCES:
-                key = (self.source, kind)
-                if key in app_of(self).session.names:
-                    del app_of(self).session.names[key]
-            gems = app_of(self).gems
-            if gems is not None:
-                gems.invalidate()
-        self.generation += 1
-        self.show_results()
-        self.rows.clear()
-        self.loaded = False
-        self.submitted = False
-        self.reset_preview()
-        self.matches = self.matches.clear_options()
-        self.entries.clear()
-        self.filtered.clear()
-        self.failures.clear()
-        self.source = app_of(self).session.source
-        self.key = (self.source, self.kind)
-        query, self.initial = position or app_of(self).session.positions.get(
-            self.key, (self.search.value, 0)
-        )
-        self.initial_query = query
-        self.before_search = 0
-        self.last_query = query
-        self.search.value = query
-        self.search.placeholder = (
-            "Find a bundled schema name"
-            if self.kind == "table"
-            else "Name or Metadata/… ID"
-            if self.kind in {"gem", "item"}
-            else "Name"
-        )
-        self.limited = self.kind == "all" and (not self.source.root or self.source.game == 1)
-        self.index_progress = "Loading names…"
-        self.update_scope()
-        self.matches.border_title = "Results"
-        self.search = self.search.focus()
-        self.show_loading()
-        require_scheduled(
-            self.run_worker(self.load_names(self.generation), group="names", exclusive=True),
-            "background worker",
-        )
-
-    async def read_resource(
-        self,
-        source: Source,
-        kind: str,
-        name: str,
-        argv: tuple[str, ...],
-        flush: asyncio.Event | None = None,
-    ) -> tuple[Result, str | None]:
-        gems = app_of(self).gems
-        if gems is not None and (
-            kind in {"unique", "table"} or (source.game == _POE2 and source.build)
-        ):
-            try:
-                return await gems.read(source, name, kind=kind, flush=flush)
-            except (OSError, ValueError, RuntimeError):
-                # Broken transport only; normal validation errors are Result values.
-                pass
-        else:
-            await coalesce(flush)
-        return await app_of(self).runner(argv), None
-
     async def _cached_kind_entries(
         self, source: Source, kind: str, generation: int
     ) -> list[tuple[str, str]] | None:
@@ -458,18 +934,6 @@ class Browser(AppearanceScreen[None]):
 
         await gather_tasks(*(index(kind) for kind in kinds))
 
-    def on_input_changed(self, event: Input.Changed) -> None:
-        if event.input is self.action_filter:
-            if event.value == self.action_filter.value:
-                self.refresh_actions()
-        elif self.search.display and event.value == self.search.value:
-            self.submitted = False
-            if event.value != self.initial_query:
-                self.initial = 0
-            if event.value and not self.last_query:
-                self.before_search = self.matches.highlighted or 0
-            self.filter_names(0 if event.value else self.before_search)
-
     def _matching_names(self, raw: str) -> list[tuple[str, str]]:
         if not raw.strip():
             return self.entries.copy()
@@ -499,12 +963,6 @@ class Browser(AppearanceScreen[None]):
                     seen.add(entry)
         found.sort(key=lambda entry: ranks[entry[0]][entry[1]])
         return found
-
-    def option_for(self, entry: tuple[str, str]) -> SearchOption:
-        # Equal labels may occupy separate rows. Textual uses each Option's
-        # identity for mouse clicks, so only reuse it for the original row.
-        row = self.rows.get(entry)
-        return row if row and row.entry is entry else SearchOption(entry, mixed=self.kind == "all")
 
     def filter_names(self, index: int, *, keep: tuple[str, str] | None = None) -> None:
         raw = self.last_query = self.search.value
@@ -560,120 +1018,6 @@ class Browser(AppearanceScreen[None]):
             self.show_status("Empty index · Check Game data", "warning")
         else:
             self.show_status("Try another name.")
-
-    def update_scope(self) -> None:
-        label = "PoE 2 · Included snapshot" if self.kind == "unique" else self.source.summary
-        if self.failures and self.entries:
-            missing = ", ".join(error.partition(":")[0] for error in self.failures)
-            label = f"Unavailable: {missing} · {label}"
-        elif self.limited:
-            label = f"Unique items and tables only · {label}"
-        self.header.context.update(plain_text(label))
-
-    def show_loading(self) -> None:
-        self.show_status(
-            "Opening after names load…" if self.submitted else self.index_progress, "working"
-        )
-        self.preview_keys()
-
-    def show_status(self, message: str, kind: str = "info") -> None:
-        self.preview_message = message, kind
-        self.update_title()
-
-    def update_title(self) -> None:
-        """The result row owns the name until it is hidden or truncated."""
-        message, severity = self.preview_message
-        title = Content("")
-        self.subject.display = False
-        option = self.matches.highlighted_option
-        if self.current and isinstance(option, SearchOption):
-            kind, _ = self.current
-            row = option.prompt
-            if isinstance(row, SearchRow) and (
-                self.actions.display
-                or cell_len(row.label) + 6 > self.matches.scrollable_content_region.width
-            ):
-                label = resource_label(kind, row.label)
-                if label.cell_length + cell_len(message) + 6 <= self.status.content_size.width:
-                    title = label + " · "
-                else:
-                    self.subject.update(label)
-                    self.subject.display = True
-        self.status.show(title + message, severity)
-
-    def reset_preview(self, *, clear: bool = True) -> None:
-        self.sequence += 1
-        self.card_pending = None
-        cancel_workers(self, "preview")
-        cancel_workers(self, "published")
-        self.show_local()
-        self.current = None
-        self.ready = False
-        self.preview_failed = False
-        self.table = None
-        self.draft = self.diagnostics = self.report_details = self.review_warning = ""
-        if clear:
-            self.details = self.details.remove_class("wiki-card")
-            self.body.update("")
-
-    def on_option_list_option_highlighted(self, event: Matches.OptionHighlighted) -> None:
-        if event.option is self.matches.highlighted_option and self.matches.has_focus:
-            self.select_preview()
-        elif event.option_list is self.actions:
-            self.preview_keys()
-
-    def action_browse(self) -> None:
-        choices = self.actions if self.actions.display else self.matches
-        if choices.option_count and not self.details.has_focus:
-            self.submitted = False
-            choices = choices.focus()
-
-    def on_input_submitted(self, event: Input.Submitted) -> None:
-        stop_event(event)
-        if not self.is_active or not event.input.display or event.value != event.input.value:
-            return
-        if event.input is self.action_filter:
-            if self.actions.option_count:
-                self.actions = self.actions.focus()
-                self.actions.action_select()
-        elif not self.loaded:
-            self.submitted = True
-            self.show_loading()
-        elif self.filtered:
-            self.open_preview()
-        elif self.failures:
-            self.retry()
-
-    def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        if app_of(self).session.source != self.source:
-            return
-        if self.actions.accepts(event):
-            self.choose_action(event.option_id)
-        elif self.matches.accepts(event):
-            if self.loaded:
-                self.open_preview()
-            else:
-                self.submitted = True
-                self.show_loading()
-
-    def show_results(self) -> None:
-        self.matches.display = self.search.display = True
-        self.actions.display = self.action_filter.display = False
-        self.action_filter.value = ""
-        self.actions.before_search = None
-        self.actions = self.actions.clear_options()
-        self.commands.clear()
-
-    def open_preview(self) -> None:
-        self.submitted = False
-        self.select_preview(immediate=True)
-        if not self.current:
-            return
-        self.matches.display = self.search.display = False
-        self.actions.display = self.action_filter.display = True
-        self.set_focus(self.actions)
-        self.update_title()
-        self.refresh_actions()
 
     def select_preview(self, *, immediate: bool = False) -> None:
         index = self.matches.highlighted
@@ -874,80 +1218,6 @@ class Browser(AppearanceScreen[None]):
             "info", "Technical details", self.action_diagnostics, "diagnostics source commands"
         )
 
-    def refresh_actions(self) -> None:
-        if self.actions.display:
-            commands = [
-                command
-                for command in self.available_actions()
-                if matches_query(self.action_filter.value, command.label, command.aliases)
-            ]
-            if commands != self.commands:
-                self.commands = commands
-                options = [
-                    command_option(c.key, c.label, "external" if c.key == "wiki" else c.key)
-                    for c in commands
-                ]
-                self.actions.populate(options, "Actions")
-            if not commands:
-                self.actions.border_title = (
-                    "No matches"
-                    if self.action_filter.value and self.preview_complete
-                    else "Actions"
-                )
-        self.preview_keys()
-
-    def choose_action(self, key: str | None) -> None:
-        command = next((command for command in self.commands if command.key == key), None)
-        if (
-            command is None
-            or app_of(self).write_task
-            or self.search.value != self.last_query
-            or not matches_query(self.action_filter.value, command.label, command.aliases)
-            or command not in self.available_actions()
-        ):
-            return
-        if self.action_filter.value:
-            self.action_filter.value = ""
-            self.actions.before_search = None
-            self.refresh_actions()
-        command.run()
-
-    def retry_preview(self) -> None:
-        if not self.preview_failed or app_of(self).session.source != self.source:
-            return
-        gems = app_of(self).gems
-        if gems is not None:
-            gems.invalidate()
-        self.reset_preview()
-        self.refresh_actions()
-        self.select_preview(immediate=True)
-
-    def retry(self) -> None:
-        self.remember()
-        self.reload()
-
-    def show_local(self) -> None:
-        if self.picture is not None:
-            self.picture.display = False
-            self.picture.image = None
-        self.body.display = True
-
-    def wiki_title(self) -> str | None:
-        if app_of(self).session.offline or not self.current or not self.draft:
-            return None
-        # Never pass a search string, game ID, path or wikitext to a remote service.
-        from pypoe.wiki.poe2.article import article_fields
-
-        try:
-            name = article_fields(self.draft).get("name", "")
-        except ValueError:
-            return None
-        return name if is_local_label(name) and not name.startswith("Metadata/") else None
-
-    def action_wiki(self) -> None:
-        if title := self.wiki_title():
-            app_of(self).confirm_browser(wiki_card.wiki_url(title))
-
     def action_toggle_card(self) -> None:
         title = self.wiki_title()
         if self.picture is None or not self.current or not title:
@@ -959,55 +1229,6 @@ class Browser(AppearanceScreen[None]):
             self.refresh_actions()
             return
         self.request_card(title, ask=True)
-
-    def auto_card(self) -> None:
-        if self.picture is None or self.picture.display:
-            return
-        if title := self.wiki_title():
-            # Cards load automatically. Manual loading still asks for approval.
-            self.request_card(title, ask=False, approved=True)
-
-    def request_card(self, title: str, *, ask: bool, approved: bool = False) -> None:
-        if self.card_pending == (self.sequence, title):
-            return
-        self.card_pending = (self.sequence, title)
-        require_scheduled(
-            self.run_worker(
-                self.load_published(self.sequence, title, ask=ask, approved=approved),
-                group="published",
-                exclusive=True,
-            ),
-            "background worker",
-        )
-
-    def confirm_card(self, sequence: int, title: str) -> None:
-        def load(approved: CallbackFlag | None) -> None:
-            if (
-                approved
-                and self.is_active
-                and sequence == self.sequence
-                and title == self.wiki_title()
-            ):
-                require_scheduled(
-                    self.run_worker(
-                        self.load_published(sequence, title, approved=True),
-                        group="published",
-                        exclusive=True,
-                    ),
-                    "background worker",
-                )
-
-        require_scheduled(
-            app_of(self).push_screen(
-                Confirm(
-                    "Load online card?",
-                    f"{title}\n\nRead the article or download artwork and fonts from poe2wiki.net and cdn.poe2db.tw for this card. Assets may be cached locally.",
-                    "Load this card",
-                ),
-                load,
-            ),
-            "screen change",
-        )
 
     async def load_published(
         self, sequence: int, title: str, *, ask: bool = False, approved: bool = False
@@ -1134,69 +1355,6 @@ class Browser(AppearanceScreen[None]):
         else:
             self.diagnostics += "\n\nPublished page (not the export): " + wiki_card.wiki_url(title)
 
-    def render_row(self) -> None:
-        table = self.table
-        if not table or not self.current:
-            return
-        if not table.rows:
-            self.show_status("No rows", "warning")
-            self.body.update("\n".join(table.columns))
-            return
-        if table.sample_total:
-            label = f"Sample {self.row + 1}/{len(table.rows)} · {table.sample_total:,} total"
-        else:
-            label = f"Row {self.row + 1} of {len(table.rows)}"
-        self.show_status(label)
-        text = table.row_text(self.row)
-        self.body.update(
-            text if text is not None else "Row exceeds 64 KiB. See Actions → Technical details."
-        )
-        self.details.scroll_home(animate=False, immediate=True)
-
-    def action_edge(self, last: CallbackFlag) -> None:
-        if self.table and self.table.rows:
-            self.row = len(self.table.rows) - 1 if last else 0
-            self.render_row()
-
-    def action_row(self, delta: int) -> None:
-        if self.table and self.table.rows:
-            self.row = max(0, min(self.row + delta, len(self.table.rows) - 1))
-            self.render_row()
-
-    def action_diagnostics(self) -> None:
-        info = (
-            "Included PoE 2 unique item database"
-            if self.current and self.current[0] == "unique"
-            else self.source.label
-        )
-        commands = [info, *self.failures]
-        for kind in RESOURCES if self.kind == "all" else [self.kind]:
-            if (self.source, kind) in app_of(self).session.names:
-                try:
-                    commands.append(shlex.join(("pypoe", *self.source.find(kind))))
-                except (ValueError, RuntimeError, OSError) as exc:
-                    commands.append(str(exc))
-        commands.append(self.diagnostics)
-        if self.report_details:
-            commands.append(self.report_details)
-        require_scheduled(
-            app_of(self).push_screen(
-                Readout("Technical details", plain_text("\n\n".join(commands)), kind="info")
-            ),
-            "screen change",
-        )
-
-    def action_report(self) -> None:
-        if self.current and self.current[0] == "gem" and self.source.build:
-            report = Report(self.source, self.current[1])
-            sequence = self.sequence
-
-            def remember(_: None) -> None:
-                if self.sequence == sequence:
-                    self.report_details = report.diagnostics
-
-            require_scheduled(app_of(self).push_screen(report, remember), "screen change")
-
     def _can_check_artwork(self) -> bool:
         return (
             self.ready
@@ -1219,110 +1377,3 @@ class Browser(AppearanceScreen[None]):
                 ),
                 "screen change",
             )
-
-    def action_draft(self) -> None:
-        if self.draft:
-            require_scheduled(
-                app_of(self).push_screen(Readout("Wiki draft", self.draft, kind="draft")),
-                "screen change",
-            )
-
-    def action_save_new(self) -> None:
-        if not self.current or not self.ready or not self.is_active or self.submitted:
-            return
-        index = self.matches.highlighted
-        if (
-            index is None
-            or self.current != self.filtered[index]
-            or self.last_query != self.search.value
-        ):
-            return
-        kind, name = self.current
-        source = self.source
-        info = "Included unique item database" if kind == "unique" else source.label
-        if self.review_warning:
-            info = f"Needs review: {self.review_warning}\n{info}"
-        spec = SaveSpec(
-            RESOURCES[kind],
-            plain_text(f"{name}\n{info}"),
-            "Export all rows." if kind == "table" else "Export the complete local wiki draft.",
-            ".json" if kind == "table" else "",
-            name.removesuffix(".dat")
-            if kind == "table"
-            else name.rsplit("/", 1)[-1]
-            if name.startswith("Metadata/")
-            else name,
-        )
-
-        selected = self.matches.highlighted_option
-
-        def start(target: Path) -> None:
-            if (
-                not selected
-                or self.matches.highlighted_option is not selected
-                or self.current != (kind, name)
-                or app_of(self).session.source != source
-                or not self.ready
-            ):
-                raise ValueError("Selection changed. Preview it again.")
-            app_of(self).start_save(dialog, target, source.export(kind, name, target))
-
-        dialog = SaveNew(spec, start)
-        require_scheduled(app_of(self).push_screen(dialog), "screen change")
-
-    def on_resize(self) -> None:
-        require_scheduled(self.call_after_refresh(self.update_title), "refresh callback")
-        require_scheduled(self.call_after_refresh(self.preview_keys), "refresh callback")
-
-    def on_descendant_focus(self) -> None:
-        if self.matches.has_focus:
-            self.submitted = False
-            self.select_preview()
-        self.preview_keys()
-
-    def on_key(self, event: events.Key) -> None:
-        if event.key not in {"tab", "shift+tab"}:
-            return
-        stop_event(event)
-        prevent_event(event)
-        if self.details.has_focus:
-            self.focus_list()
-        elif self.details.can_focus:
-            self.details = self.details.focus()
-        else:
-            self.action_browse()
-
-    def focus_list(self) -> None:
-        choices = self.actions if self.actions.display else self.matches
-        field = self.action_filter if self.actions.display else self.search
-        focus_widget(choices if choices.option_count else field)
-
-    def remember(self) -> None:
-        app_of(self).session.positions[self.key] = (
-            self.search.value,
-            self.matches.highlighted or 0,
-        )
-
-    def action_back(self) -> None:
-        if self.submitted:
-            self.submitted = False
-            self.show_loading()
-        elif self.details.has_focus:
-            self.focus_list()
-        elif self.actions.display and self.action_filter.value:
-            self.action_filter.value = ""
-            self.actions = self.actions.focus()
-        elif self.actions.display:
-            self.show_results()
-            self.matches = self.matches.focus()
-            require_scheduled(
-                self.matches.call_after_refresh(self.matches.scroll_to_highlight),
-                "refresh callback",
-            )
-            require_scheduled(self.call_after_refresh(self.update_title), "refresh callback")
-        elif self.search.value:
-            self.search.value = ""
-            self.search = self.search.focus()
-        else:
-            self.remember()
-            require_scheduled(self.dismiss(), "screen dismissal")

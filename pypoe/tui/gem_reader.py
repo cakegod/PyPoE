@@ -26,11 +26,14 @@ from pypoe.wiki.poe2.gems.cache import fingerprint
 _PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 
 if TYPE_CHECKING:
+    from pypoe.export.catalog import BuilderCommand
     from pypoe.export.context import DataContext
     from pypoe.export.options import BuilderOptions
     from pypoe.export.render import ExporterResult
+    from pypoe.game.source.builds import PatchVersion
     from pypoe.tui.session import Source
     from pypoe.wiki.parser_base import WikiParser
+    from pypoe.wiki.poe2.items import ItemsParser
     from pypoe.wiki.poe2.uniques import UniquesParser
 
 
@@ -155,62 +158,85 @@ def _parse_request(line: str) -> Request:
     return Request(str(request_parts[0]), str(request_parts[1]), str(request_parts[2]))
 
 
-def _serve() -> None:
-    from pypoe.export.catalog import BuilderCommand
-    from pypoe.export.context import DataContext
-    from pypoe.export.jobs import check_pages, page_text, select_pages
-    from pypoe.export.options import BuilderOptions
-    from pypoe.game.formats.identity import Language
-    from pypoe.game.source.builds import PatchVersion
-    from pypoe.game.source.manifest import pinned_index_sha256
-    from pypoe.support.diagnostics import review
-    from pypoe.support.names import matching_names
-    from pypoe.wiki.game_id import game_id
-    from pypoe.wiki.poe2.gem_projection import build_gem_drafts
-    from pypoe.wiki.poe2.gems.source import gem_variants
-    from pypoe.wiki.poe2.items import ItemsParser, context_names
+def _preview_result(pages: ExporterResult, options: BuilderOptions) -> tuple[str, str]:
+    from pypoe.export.jobs import check_pages, page_text
 
-    root, language, build, game = sys.argv[1:]
-    patch = PatchVersion(build) if build else None
-    context = DataContext(root, Language(language), patch, game=int(game))
-    output = sys.stdout
-    sources: dict[str, WikiParser | UniquesParser] = {}
-    checked = False
+    if check_pages(pages, options) < 0:
+        return "", "Invalid page check result."
+    return "\n\n".join(page_text(pages)) + "\n", ""
 
-    def preview(pages: ExporterResult, options: BuilderOptions) -> tuple[str, str]:
-        if check_pages(pages, options) < 0:
-            return "", "Invalid page check result."
-        return "\n\n".join(page_text(pages)) + "\n", ""
 
-    def read(request: Request) -> tuple[str, str]:
-        nonlocal checked
+@final
+class _PreviewWorker:
+    """Child-process preview state shared by one request loop."""
+
+    root: str
+    game: int
+    context: DataContext
+    patch: PatchVersion | None
+    sources: dict[str, WikiParser | UniquesParser]
+    checked: bool
+
+    def __init__(self, root: str, language: str, build: str, game: int) -> None:
+        from pypoe.export.context import DataContext
+        from pypoe.game.formats.identity import Language
+        from pypoe.game.source.builds import PatchVersion
+
+        self.root = root
+        self.game = game
+        self.patch = PatchVersion(build) if build else None
+        self.context = DataContext(root, Language(language), self.patch, game=game)
+        self.sources = {}
+        self.checked = False
+
+    def read(self, request: Request) -> tuple[str, str]:
         kind, operation, name = request
         if request != Request.for_name(kind, name):
             raise ValueError("Invalid preview request")
         if kind == "unique" and name:
-            from pypoe.wiki.poe2.uniques import UniquesParser
-
-            if kind not in sources:
-                sources[kind] = UniquesParser(None)
-            args = BuilderOptions(name=(name,))
-            unique_source = sources[kind]
-            if not isinstance(unique_source, UniquesParser):
-                raise TypeError("Unexpected unique preview source")
-            return preview(unique_source.all(args), args)
-        if root and kind == "table" and name:
-            return _table_preview(context, name, int(game)), ""
-        if not root or not patch:
+            return self._read_unique(name)
+        if self.root and kind == "table" and name:
+            return _table_preview(self.context, name, self.game), ""
+        if not self.root or not self.patch:
             raise ValueError("Choose a known local build first.")
         if kind not in {"gem", "item"}:
             raise ValueError("Invalid preview request")
         if operation == "names":
-            names = context_names(kind + "s", context)
-            return "\n".join(matching_names(names, "", kind)) + "\n", ""
+            return self._named_items(kind)
+        return self._read_generated(kind, operation, name)
+
+    def _named_items(self, kind: str) -> tuple[str, str]:
+        from pypoe.support.names import matching_names
+        from pypoe.wiki.poe2.items import context_names
+
+        names = context_names(kind + "s", self.context)
+        return "\n".join(matching_names(names, "", kind)) + "\n", ""
+
+    def _read_unique(self, name: str) -> tuple[str, str]:
+        from pypoe.export.options import BuilderOptions
+        from pypoe.wiki.poe2.uniques import UniquesParser
+
+        if "unique" not in self.sources:
+            self.sources["unique"] = UniquesParser(None)
+        args = BuilderOptions(name=(name,))
+        unique_source = self.sources["unique"]
+        if not isinstance(unique_source, UniquesParser):
+            raise TypeError("Unexpected unique preview source")
+        return _preview_result(unique_source.all(args), args)
+
+    def _read_generated(self, kind: str, operation: str, name: str) -> tuple[str, str]:
+        from pypoe.export.options import BuilderOptions
+
+        patch = self.patch
+        if not self.root or patch is None:
+            raise ValueError("Choose a known local build first.")
         gem = kind == "gem"
-        if gem and not checked:
-            if not pinned_index_sha256(Path(root), patch):
+        if gem and not self.checked:
+            from pypoe.game.source.manifest import pinned_index_sha256
+
+            if not pinned_index_sha256(Path(self.root), patch):
                 return "", "Missing pinned index digest."
-            checked = True
+            self.checked = True
         args = BuilderOptions(
             item_scope="gems" if gem else "items",
             english_file_link=not gem,
@@ -219,6 +245,24 @@ def _serve() -> None:
             name=(name,) if operation == "name" else (),
             id=(name,) if operation == "id" else (),
         )
+        command, source = self._open_items(kind, operation, args, gem=gem)
+        if not gem:
+            from pypoe.export.jobs import select_pages
+
+            return _preview_result(select_pages(command, source, args, kind), args)
+        return self._gem_preview(command, source, args)
+
+    def _open_items(
+        self,
+        kind: str,
+        operation: str,
+        args: BuilderOptions,
+        *,
+        gem: bool,
+    ) -> tuple[BuilderCommand, ItemsParser]:
+        from pypoe.export.catalog import BuilderCommand
+        from pypoe.wiki.poe2.items import ItemsParser
+
         action = (
             ItemsParser.export
             if gem
@@ -227,17 +271,26 @@ def _serve() -> None:
             else ItemsParser.by_name
         )
         command = BuilderCommand(ItemsParser, action)
-        if kind not in sources:
-            opened = command.open(".", args, context)
+        if kind not in self.sources:
+            opened = command.open(".", args, self.context)
             if not isinstance(opened, ItemsParser):
                 raise TypeError("Unexpected item preview source")
             opened.tc.read_options["defer_descriptions"] = True
-            sources[kind] = opened
-        source = sources[kind]
+            self.sources[kind] = opened
+        source = self.sources[kind]
         if not isinstance(source, ItemsParser):
             raise TypeError("Unexpected item preview source")
-        if not gem:
-            return preview(select_pages(command, source, args, kind), args)
+        return command, source
+
+    @staticmethod
+    def _gem_preview(
+        command: BuilderCommand, source: ItemsParser, args: BuilderOptions
+    ) -> tuple[str, str]:
+        from pypoe.support.diagnostics import review
+        from pypoe.wiki.game_id import game_id
+        from pypoe.wiki.poe2.gem_projection import build_gem_drafts
+        from pypoe.wiki.poe2.gems.source import gem_variants
+
         base, rows = build_gem_drafts(command, source, args, on_review=review)
         text = "\n\n".join(row.text.rstrip() for row in rows) + "\n"
         icon = ""
@@ -248,16 +301,22 @@ def _serve() -> None:
                 active, (DatRecord, Mapping)
             ):
                 icon_value = _field(cast("Mapping[str, object]", active), "Icon_DDSFile")
-                icon = icon_value if isinstance(icon_value, str) else ""
+                if isinstance(icon_value, str):
+                    icon = icon_value
                 break
         return text, icon
 
+
+def _serve() -> None:
+    root, language, build, game = sys.argv[1:]
+    worker = _PreviewWorker(root, language, build, int(game))
+    output = sys.stdout
     for line in sys.stdin:
         log = io.StringIO()
         with redirect_stdout(log), redirect_stderr(log):
             try:
                 request = _parse_request(line)
-                reply = _preview_reply(read(request), log.getvalue())
+                reply = _preview_reply(worker.read(request), log.getvalue())
             except _PREVIEW_FAILURES as exc:
                 reply = (1, "", str(exc)[:LIMIT], "")
         print(json.dumps(reply, ensure_ascii=False), file=output, flush=True)
@@ -484,6 +543,40 @@ class GemReader:
             return self._remember(request, (Result(0, text.encode(), log.encode()), icon))
         return None
 
+    async def _fetch(
+        self,
+        source: Source,
+        request: Request,
+        generation: int,
+        *,
+        unique_names: bool,
+    ) -> tuple[Result, str | None]:
+        if request.kind in {"unique", "table"} and not request.selector:
+            result, aliases = await asyncio.to_thread(_bundled_names, source, request.kind)
+            if generation != self.generation:
+                raise asyncio.CancelledError
+            if unique_names:
+                self.aliases = aliases
+            return result, None
+        return await self._serial(source, request, generation)
+
+    def _store(
+        self,
+        key: str,
+        result: Result,
+        icon: str | None,
+        *,
+        unique_names: bool,
+    ) -> None:
+        parts: list[object] = [
+            result.stdout.decode(),
+            result.stderr.decode(errors="replace"),
+            icon,
+        ]
+        if unique_names and self.aliases is not None:
+            parts.append(self.aliases)
+        self.writer.submit(key, json.dumps(parts).encode())
+
     async def read(
         self,
         source: Source,
@@ -494,41 +587,27 @@ class GemReader:
     ) -> tuple[Result, str | None]:
         request = Request.for_name(kind, name)
         unique_names = kind == "unique" and not name
-        if cached := self.cached(source, kind, name):
+        cached = self.cached(source, kind, name)
+        if cached is not None:
             return cached
         key = await self._key(source, request)
         generation = self.generation
-        if key and (
-            cached := await self._cached_result(
+        if key:
+            cached = await self._cached_result(
                 request, key, unique_names=unique_names, generation=generation
             )
-        ):
-            return cached
+            if cached is not None:
+                return cached
         await coalesce(flush)
         if generation != self.generation:
             raise asyncio.CancelledError
-        if kind in {"unique", "table"} and not name:
-            result, aliases = await asyncio.to_thread(_bundled_names, source, kind)
-            if generation != self.generation:
-                raise asyncio.CancelledError
-            if unique_names:
-                self.aliases = aliases
-            icon = None
-        else:
-            result, icon = await self._serial(source, request, generation)
+        result, icon = await self._fetch(source, request, generation, unique_names=unique_names)
         if generation != self.generation:
             raise asyncio.CancelledError
         if result.returncode or not result.stdout.strip() or len(result.stdout) > LIMIT:
             return result, icon
         if key:
-            parts: list[object] = [
-                result.stdout.decode(),
-                result.stderr.decode(errors="replace"),
-                icon,
-            ]
-            if unique_names and self.aliases is not None:
-                parts.append(self.aliases)
-            self.writer.submit(key, json.dumps(parts).encode())
+            self._store(key, result, icon, unique_names=unique_names)
         return self._remember(request, (result, icon))
 
 

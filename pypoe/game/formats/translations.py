@@ -20,7 +20,7 @@ from enum import IntEnum
 from functools import cached_property
 from string import ascii_letters
 from types import ModuleType
-from typing import ClassVar, NamedTuple, NewType, TypeAlias
+from typing import ClassVar, NamedTuple, NewType, TypeAlias, cast
 
 from typing_extensions import override
 
@@ -47,6 +47,18 @@ _POE2_SEQUEL = 2
 _RANGE_LENGTH = 2
 _BoolFlag: TypeAlias = bool
 _DEFAULT_USE_PLACEHOLDER: _BoolFlag | Callable[[int], str] | None = False
+
+
+def _option_values(
+    options: Mapping[str, object], allowed: frozenset[str], owner: str
+) -> dict[str, object]:
+    values = dict(options)
+    unknown = set(values) - allowed
+    if unknown:
+        key = next(iter(unknown))
+        raise TypeError(f"{owner}() got an unexpected keyword argument {key!r}")
+    return values
+
 
 MarkerKind = NewType("MarkerKind", str)
 """Kind of marker a translation quantifier attaches to a formatted line."""
@@ -709,6 +721,9 @@ class TranslationQuantifier:
 noop_quantifier = TranslationQuantifier(id="tq_noop")
 
 
+_NUMBER_FORMAT_OPTIONS = frozenset(("multiplier", "divisor", "addend", "exponent", "dp", "fixed"))
+
+
 class TQNumberFormat(TranslationQuantifier):
     multiplier: float
     divisor: float
@@ -717,23 +732,14 @@ class TQNumberFormat(TranslationQuantifier):
     dp: int | None
     fixed: bool
 
-    def __init__(
-        self,
-        identifier: str,
-        *,
-        multiplier: float = 1,
-        divisor: float = 1,
-        addend: float = 0,
-        exponent: float = 1,
-        dp: int | None = None,
-        fixed: bool = False,
-    ) -> None:
-        self.multiplier = multiplier
-        self.divisor = divisor
-        self.addend = addend
-        self.exponent = exponent
-        self.dp = dp
-        self.fixed = fixed
+    def __init__(self, identifier: str, **options: object) -> None:
+        values = _option_values(options, _NUMBER_FORMAT_OPTIONS, "TQNumberFormat")
+        self.multiplier = cast("float", values.get("multiplier", 1))
+        self.divisor = cast("float", values.get("divisor", 1))
+        self.addend = cast("float", values.get("addend", 0))
+        self.exponent = cast("float", values.get("exponent", 1))
+        self.dp = cast("int | None", values.get("dp"))
+        self.fixed = cast("bool", values.get("fixed", False))
         super().__init__(
             id=identifier,
             format=self._format_number,
@@ -756,6 +762,20 @@ class TQNumberFormat(TranslationQuantifier):
         return re.sub(r"\.?0+$", "", formatted)
 
 
+_RELATIONAL_OPTIONS = frozenset(
+    (
+        "index_column",
+        "value_column",
+        "predicate",
+        "placeholder",
+        "convert_type",
+        "format_value",
+        "index_start",
+        "arg_size",
+    )
+)
+
+
 class TQRelationalData(TranslationQuantifier):
     _reader: RelationalReader
     _table_name: str
@@ -768,33 +788,24 @@ class TQRelationalData(TranslationQuantifier):
     index_start: int
 
     def __init__(
-        self,
-        identifier: str,
-        relational_reader: RelationalReader,
-        table: str,
-        *,
-        index_column: str | None = None,
-        value_column: str = "Name",
-        predicate: tuple[str, object] | None = None,
-        placeholder: str | None = None,
-        convert_type: str | None = None,
-        format_value: Callable[[object], str] | None = None,
-        index_start: int = 0,
-        arg_size: int = 1,
+        self, identifier: str, relational_reader: RelationalReader, table: str, **options: object
     ) -> None:
+        values = _option_values(options, _RELATIONAL_OPTIONS, "TQRelationalData")
         self._reader = relational_reader
         self._table_name = table
-        self.index_column = index_column
-        self.value_column = value_column
-        self.predicate = predicate
-        self.placeholder = placeholder
-        self.convert_type = convert_type
-        self.format_value = format_value or str
-        self.index_start = index_start
+        self.index_column = cast("str | None", values.get("index_column"))
+        self.value_column = cast("str", values.get("value_column", "Name"))
+        self.predicate = cast("tuple[str, object] | None", values.get("predicate"))
+        self.placeholder = cast("str | None", values.get("placeholder"))
+        self.convert_type = cast("str | None", values.get("convert_type"))
+        self.format_value = (
+            cast("Callable[[object], str] | None", values.get("format_value")) or str
+        )
+        self.index_start = cast("int", values.get("index_start", 0))
         super().__init__(
             id=identifier,
             handler=self.handle,
-            arg_size=arg_size,
+            arg_size=cast("int", values.get("arg_size", 1)),
         )
 
     @cached_property
@@ -894,6 +905,35 @@ class _FormatContext:
     restriction: str | None
     use_placeholder: _BoolFlag | Callable[[int], str] | None
     standalone: bool
+
+
+_TRANSLATION_ARG_NAMES = ("lang", "restriction", "use_placeholder")
+_TRANSLATION_OPTION_NAMES = frozenset((*_TRANSLATION_ARG_NAMES, "standalone"))
+
+
+def _translation_context(args: tuple[object, ...], options: Mapping[str, object]) -> _FormatContext:
+    if len(args) > len(_TRANSLATION_ARG_NAMES):
+        raise TypeError(
+            f"get_translation() takes at most {2 + len(_TRANSLATION_ARG_NAMES)} positional arguments"
+        )
+    values = dict(options)
+    unknown = set(values) - _TRANSLATION_OPTION_NAMES
+    if unknown:
+        key = next(iter(unknown))
+        raise TypeError(f"get_translation() got an unexpected keyword argument {key!r}")
+    for name, value in zip(_TRANSLATION_ARG_NAMES, args, strict=False):
+        if name in values:
+            raise TypeError(f"get_translation() got multiple values for argument {name!r}")
+        values[name] = value
+    return _FormatContext(
+        cast("str | None", values.get("lang", "English")),
+        cast("str | None", values.get("restriction")),
+        cast(
+            "_BoolFlag | Callable[[int], str] | None",
+            values.get("use_placeholder", _DEFAULT_USE_PLACEHOLDER),
+        ),
+        cast("bool", values.get("standalone", False)),
+    )
 
 
 class TranslationFile(AbstractFileReadOnly[None]):
@@ -1233,11 +1273,8 @@ class TranslationFile(AbstractFileReadOnly[None]):
         self,
         tags: Sequence[str],
         values: Mapping[str, StatInput] | list[StatInput],
-        lang: str | None = "English",
-        restriction: str | None = None,
-        use_placeholder: _BoolFlag | Callable[[int], str] | None = _DEFAULT_USE_PLACEHOLDER,
-        *,
-        standalone: bool = False,
+        *args: object,
+        **options: object,
     ) -> TranslationResult:
         """Format nonzero stats in the requested language.
 
@@ -1250,9 +1287,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
         Returns:
             The matched translations, formatted output, and missing inputs.
         """
+        context = _translation_context(args, options)
         tag_ids, normalized = self._normalize_translations(tags, values)
-        found, missing = self._collect_translations(tag_ids, normalized, restriction)
-        context = _FormatContext(lang, restriction, use_placeholder, standalone)
+        found, missing = self._collect_translations(tag_ids, normalized, context.restriction)
         partial: list[str] = []
         results = [self._format_match(tr, normalized, context, partial) for tr in found]
         if partial:
@@ -1341,6 +1378,19 @@ class TranslationFile(AbstractFileReadOnly[None]):
         )
 
 
+_CACHE_OPTIONS = frozenset(
+    (
+        "files_shortcut",
+        "instance_options",
+        "read_options",
+        "merge_with_custom_file",
+        "sequel",
+        "share_includes",
+        "language",
+    )
+)
+
+
 @doc(append=AbstractFileCache)
 class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
     """Read each translation file once and resolve includes from the same cache."""
@@ -1356,14 +1406,7 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         self,
         path_or_file_system: str | FileSystem | None = None,
         files: Iterable[str] | None = None,
-        *,
-        files_shortcut: bool = True,
-        instance_options: Mapping[str, object] | None = None,
-        read_options: Mapping[str, object] | None = None,
-        merge_with_custom_file: object = None,
-        sequel: int = 1,
-        share_includes: bool = False,
-        language: str | None = None,
+        **options: object,
     ) -> None:
         """Select one language plus English, or leave language unset to parse all.
 
@@ -1373,15 +1416,17 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         Raises:
             TypeError: The custom file option is not a supported value.
         """
-        self.share_includes = share_includes
-        self.sequel = sequel
-        self.language = language
+        values = _option_values(options, _CACHE_OPTIONS, "TranslationFileCache")
+        self.share_includes = cast("bool", values.get("share_includes", False))
+        self.sequel = cast("int", values.get("sequel", 1))
+        self.language = cast("str | None", values.get("language"))
+        custom_file = values.get("merge_with_custom_file")
         custom: TranslationFile | None
-        if merge_with_custom_file is True:
-            custom = get_custom_translation_file(sequel=sequel)
-        elif isinstance(merge_with_custom_file, TranslationFile):
-            custom = merge_with_custom_file
-        elif merge_with_custom_file is None or merge_with_custom_file is False:
+        if custom_file is True:
+            custom = get_custom_translation_file(sequel=self.sequel)
+        elif isinstance(custom_file, TranslationFile):
+            custom = custom_file
+        elif custom_file is None or custom_file is False:
             custom = None
         else:
             msg = "Expected a TranslationFile or a boolean"
@@ -1391,9 +1436,9 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         super().__init__(
             path_or_file_system,
             files,
-            files_shortcut=files_shortcut,
-            instance_options=instance_options,
-            read_options=read_options,
+            files_shortcut=cast("bool", values.get("files_shortcut", True)),
+            instance_options=cast("Mapping[str, object] | None", values.get("instance_options")),
+            read_options=cast("Mapping[str, object] | None", values.get("read_options")),
         )
 
     @override

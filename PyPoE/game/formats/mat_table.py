@@ -40,8 +40,7 @@ def read_mat_table(raw: bytes) -> list[MatRecord]:
     def number() -> int:
         nonlocal offset
         if offset + _UINT.size > len(raw):
-            msg = "Truncated mat_table header"
-            raise ValueError(msg)
+            raise ValueError("Truncated mat_table header")
         value = int.from_bytes(raw[offset : offset + _UINT.size], "little")
         offset += _UINT.size
         return value
@@ -51,19 +50,16 @@ def read_mat_table(raw: bytes) -> list[MatRecord]:
         count = number()
         end = offset + count * record.size
         if end > len(raw):
-            msg = "Truncated mat_table section"
-            raise ValueError(msg)
+            raise ValueError("Truncated mat_table section")
         data = memoryview(raw)[offset:end]
         offset = end
         return data
 
     if number() != _SECTION_COUNT:
-        msg = "Unknown mat_table layout"
-        raise ValueError(msg)
+        raise ValueError("Unknown mat_table layout")
     pairs, spans, words = section(_PAIR), section(_SPAN), section(_WORD)
     if offset != len(raw):
-        msg = "Trailing mat_table bytes"
-        raise ValueError(msg)
+        raise ValueError("Trailing mat_table bytes")
 
     records = _read_pairs(pairs)
     records.extend(_read_spans(spans, words))
@@ -77,8 +73,7 @@ def _read_pairs(pairs: memoryview) -> list[MatRecord]:
         key = int.from_bytes(pairs[position : position + 8], "little")
         value = int.from_bytes(pairs[position + 8 : position + 16], "little")
         if key <= previous:
-            msg = "Unordered mat_table pair keys"
-            raise ValueError(msg)
+            raise ValueError("Unordered mat_table pair keys")
         records.append((1, key, value, None, None))
         previous = key
     return records
@@ -93,11 +88,9 @@ def _read_spans(spans: memoryview, words: memoryview) -> list[MatRecord]:
         start = int.from_bytes(spans[position + 8 : position + 12], "little")
         size = int.from_bytes(spans[position + 12 : position + 14], "little")
         if key <= previous:
-            msg = "Unordered mat_table span keys"
-            raise ValueError(msg)
+            raise ValueError("Unordered mat_table span keys")
         if start != cursor or (start + size) * _WORD.size > len(words):
-            msg = "Invalid mat_table span"
-            raise ValueError(msg)
+            raise ValueError("Invalid mat_table span")
         values = tuple(
             int.from_bytes(words[offset : offset + _WORD.size], "little")
             for offset in range(start * _WORD.size, (start + size) * _WORD.size, _WORD.size)
@@ -106,6 +99,5 @@ def _read_spans(spans: memoryview, words: memoryview) -> list[MatRecord]:
         previous = key
         cursor += size
     if cursor * _WORD.size != len(words):
-        msg = "Unreferenced mat_table words"
-        raise ValueError(msg)
+        raise ValueError("Unreferenced mat_table words")
     return records

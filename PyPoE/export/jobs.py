@@ -89,8 +89,7 @@ def _unique_job(resource: Resource, game: int, topic: str) -> BatchJob:
     cmd = resource.command(game, "all")
     data_file = getattr(cmd.parser_class, "DATA_FILE", None)
     if not isinstance(data_file, Path):
-        msg = "Unique exporter must define a Path DATA_FILE"
-        raise TypeError(msg)
+        raise TypeError("Unique exporter must define a Path DATA_FILE")
     return BatchJob(topic, cmd, optional_file=data_file, topic=topic)
 
 
@@ -103,8 +102,7 @@ def _builder_jobs(
         cmd = resource.command(game, "by_rowid", alternate=alternate)
         raw_table = getattr(cmd.parser_class, "table_name", None)
         if not isinstance(raw_table, str):
-            msg = f"Builder {cmd.parser_class.__name__} must define a table_name"
-            raise TypeError(msg)
+            raise TypeError(f"Builder {cmd.parser_class.__name__} must define a table_name")
         table = raw_table
         name = topic
         if game == _POE2:
@@ -133,10 +131,10 @@ def check_pages(pages: ExporterResult, options: BuilderOptions) -> int:
     )
     if not pages:
         if options.item_scope == "items" and options.game == _POE2:
-            msg = "No matching base item. For PoE 2 gems use 'pypoe gem export NAME'."
-            raise ValueError(msg)
-        msg = "No matching export. Check the in-game or snapshot spelling and your filters."
-        raise ValueError(msg)
+            raise ValueError("No matching base item. For PoE 2 gems use 'pypoe gem export NAME'.")
+        raise ValueError(
+            "No matching export. Check the in-game or snapshot spelling and your filters."
+        )
     held = 0
     for page in pages:
         if page.hold:
@@ -164,8 +162,7 @@ class BatchJob:
 
     def __post_init__(self) -> None:
         if self.chunk and not self.table:
-            msg = f"Chunked builder {self.name!r} requires a table name"
-            raise ValueError(msg)
+            raise ValueError(f"Chunked builder {self.name!r} requires a table name")
 
     def open(
         self,
@@ -199,8 +196,7 @@ class BatchJob:
         if not self.chunk:
             return ((0, None),)
         if self.table is None:
-            msg = f"Chunked builder {self.name!r} requires a table name"
-            raise ValueError(msg)
+            raise ValueError(f"Chunked builder {self.name!r} requires a table name")
         total = source.rr[self.table].table_rows
         return ((start, min(start + self.chunk, total)) for start in range(0, total, self.chunk))
 

@@ -48,8 +48,7 @@ def _set_setting(profile: Settings, key: str, value: str) -> None:
     """
     normalized = profile.set(key, value)
     if profile.option.get(key) != normalized:
-        msg = f"Profile did not store the normalized value for {key}."
-        raise RuntimeError(msg)
+        raise RuntimeError(f"Profile did not store the normalized value for {key}.")
 
 
 _EXPIRED = {"assertuserfailed", "assertnameduserfailed", "notloggedin"}
@@ -84,11 +83,9 @@ class Source:
 
     def directory(self) -> Path:
         if not self.root:
-            msg = "Choose a game folder or cached build in Game data."
-            raise ValueError(msg)
+            raise ValueError("Choose a game folder or cached build in Game data.")
         if (self.selected or self.root).resolve() != self.root or not self.root.is_dir():
-            msg = "The game folder changed. Select it again in Game data."
-            raise ValueError(msg)
+            raise ValueError("The game folder changed. Select it again in Game data.")
         return self.root
 
     def find(self, kind: str) -> tuple[str, ...]:
@@ -108,11 +105,11 @@ class Source:
         output: Path | None = None,
     ) -> contract.LocalRequest:
         if self.game != _POE2 or kind not in {"item", "gem"}:
-            msg = "Choose a PoE 2 base item or gem."
-            raise ValueError(msg)
+            raise ValueError("Choose a PoE 2 base item or gem.")
         if kind == "gem" and action != "find" and not self.build:
-            msg = "Gem details need a known build. Use Game data to select a build or identify this folder."
-            raise ValueError(msg)
+            raise ValueError(
+                "Gem details need a known build. Use Game data to select a build or identify this folder."
+            )
         by_id = name.startswith("Metadata/")
         resource: Literal["item", "gem"] = "gem" if kind == "gem" else "item"
         return contract.local_request(
@@ -201,8 +198,9 @@ class ReaderLogin:
         try:
             with self._lock:
                 if self.closed or not self.api or not self.api.reader_name:
-                    msg = "Wiki session ended. Sign in again in Settings → Wiki account."
-                    raise ValueError(msg)
+                    raise ValueError(
+                        "Wiki session ended. Sign in again in Settings → Wiki account."
+                    )
                 try:
                     yield self.api
                 except WikiRefusal as exc:
@@ -289,17 +287,13 @@ class PublisherLogin:
         cls, reader: ReaderLogin | None, *, create: bool, upload: bool = False
     ) -> PublisherLogin:
         if reader is None or reader.closed:
-            msg = "Not signed in. Open Settings → Wiki account."
-            raise ValueError(msg)
+            raise ValueError("Not signed in. Open Settings → Wiki account.")
         if "edit" not in reader.rights:
-            msg = f"{reader.user} cannot edit. Check Settings → Wiki account."
-            raise ValueError(msg)
+            raise ValueError(f"{reader.user} cannot edit. Check Settings → Wiki account.")
         if create and "createpage" not in reader.rights:
-            msg = f"{reader.user} cannot create pages. Check Settings → Wiki account."
-            raise ValueError(msg)
+            raise ValueError(f"{reader.user} cannot create pages. Check Settings → Wiki account.")
         if upload and "upload" not in reader.rights:
-            msg = "Account lacks upload rights. Check Settings → Wiki account."
-            raise ValueError(msg)
+            raise ValueError("Account lacks upload rights. Check Settings → Wiki account.")
         return cls(reader)
 
 
@@ -362,8 +356,7 @@ class Session:
     def reader(self, value: ReaderLogin | None) -> None:
         game = self.source.game
         if value and game != value.game:
-            msg = "Choose the account for the selected wiki."
-            raise ValueError(msg)
+            raise ValueError("Choose the account for the selected wiki.")
         previous = self._readers.pop(game, None)
         if previous and previous is not value:
             previous.close()
@@ -479,16 +472,14 @@ class Session:
             or not contract.is_local_literal(path)
             or path.replace("\\", "/").startswith("//")
         ):
-            msg = "Choose a local folder."
-            raise ValueError(msg)
+            raise ValueError("Choose a local folder.")
         game = self.source.game
         selected = resolve_data_root(poe2=game == _POE2, data_dir=path)
         root = selected.resolve()
         detected = client_build(root)
         if build:
             if detected and detected.value != build:
-                msg = f"This folder identifies build {detected.value}, not {build}."
-                raise ValueError(msg)
+                raise ValueError(f"This folder identifies build {detected.value}, not {build}.")
             detected = PatchVersion(build)
         self.source = Source(
             game, root, detected.value if detected else None, self.source.language, selected

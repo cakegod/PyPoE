@@ -108,8 +108,7 @@ def _run_default() -> int:
     result = _execute(words)
     flushed = sys.stdout.flush()
     if flushed is not None:
-        msg = "Unexpected stdout flush result"
-        raise OSError(msg)
+        raise OSError("Unexpected stdout flush result")
     return result
 
 
@@ -124,8 +123,7 @@ def main_cli(argv: Sequence[str] | None = None) -> int:
         with suppress(BrokenPipeError):
             closed = sys.stdout.close()
             if closed is not None:
-                msg = "Unexpected stdout close result"
-                raise OSError(msg) from None
+                raise OSError("Unexpected stdout close result") from None
         return 1
 
 

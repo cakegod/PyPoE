@@ -60,8 +60,7 @@ def _proposal_text(decisions: Iterable[Decision]) -> Iterator[tuple[str, object]
         with decision.path.open("rb") as stream:
             raw = msgspec.json.decode(decision.line(stream), type=object)
         if not _is_dict(raw):
-            msg = "Expected a JSON object in the review log"
-            raise ValueError(msg)
+            raise ValueError("Expected a JSON object in the review log")
         yield decision.title, raw.get("after")
 
 

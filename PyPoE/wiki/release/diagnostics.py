@@ -40,15 +40,13 @@ def _json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     result: dict[str, object] = {}
     for key, value in pairs:
         if key in result:
-            msg = f"Duplicate JSON key: {key!r}"
-            raise ValueError(msg)
+            raise ValueError(f"Duplicate JSON key: {key!r}")
         result[key] = value
     return result
 
 
 def _invalid_number(token: str) -> None:
-    msg = f"Invalid JSON number: {token}"
-    raise ValueError(msg)
+    raise ValueError(f"Invalid JSON number: {token}")
 
 
 def load_row(data: str | bytes) -> dict[str, object]:
@@ -324,8 +322,7 @@ def warning_detail(row: Mapping[str, object]) -> str:
         lines.extend(("", "Field differences · for comparison only"))
         for key, values in changes.items():
             if not _is_mapping(values):
-                msg = "Invalid field comparison. Reopen or regenerate the report."
-                raise ValueError(msg)
+                raise ValueError("Invalid field comparison. Reopen or regenerate the report.")
             client = values.get("client")
             lines.extend(
                 (

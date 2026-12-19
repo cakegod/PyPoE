@@ -54,8 +54,9 @@ async def _communicate(
     except TimeoutError as exc:
         process.kill()
         status = await process.wait()
-        msg = f"Process timed out after {limit_seconds} seconds (exit {status}): {command!r}"
-        raise ProcessTimeoutError(msg) from exc
+        raise ProcessTimeoutError(
+            f"Process timed out after {limit_seconds} seconds (exit {status}): {command!r}"
+        ) from exc
     returncode = process.returncode if process.returncode is not None else -1
     return returncode, stdout, stderr
 
@@ -100,6 +101,5 @@ def check_output(
 ) -> bytes:
     result = run(command, cwd=cwd, env=env, timeout=timeout)
     if result.returncode:
-        msg = f"Command failed with status {result.returncode}: {command!r}"
-        raise ProcessError(msg)
+        raise ProcessError(f"Command failed with status {result.returncode}: {command!r}")
     return result.stdout

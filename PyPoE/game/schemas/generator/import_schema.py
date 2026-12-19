@@ -95,8 +95,7 @@ def _game_option(args: Namespace) -> Game:
     values: dict[str, object] = vars(args)
     raw = values.get("game")
     if type(raw) is not int or raw not in {1, 2}:
-        msg = f"Unknown schema game: {raw!r}"
-        raise ValueError(msg)
+        raise ValueError(f"Unknown schema game: {raw!r}")
     return 1 if raw == 1 else 2
 
 
@@ -104,16 +103,13 @@ def generate(args: Namespace) -> None:
     values: dict[str, object] = vars(args)
     raw_output = values.get("output")
     if not isinstance(raw_output, (str, Path)):
-        msg = "Expected an output file path"
-        raise TypeError(msg)
+        raise TypeError("Expected an output file path")
     raw_source = values.get("source")
     if raw_source is not None and not isinstance(raw_source, str):
-        msg = "Expected a schema source path or URL"
-        raise TypeError(msg)
+        raise TypeError("Expected a schema source path or URL")
     target = Path(raw_output).expanduser()
     if target != Path("-") and target.is_dir():
-        msg = f"Expected an output file, found a directory: {target}"
-        raise ValueError(msg)
+        raise ValueError(f"Expected an output file, found a directory: {target}")
     origin = raw_source or SCHEMA_URL
     game = _game_option(args)
     if (
@@ -121,24 +117,20 @@ def generate(args: Namespace) -> None:
         and target != Path("-")
         and Path(origin).expanduser().resolve() == target.resolve()
     ):
-        msg = "Choose an output file separate from the schema source."
-        raise ValueError(msg)
+        raise ValueError("Choose an output file separate from the schema source.")
     if "://" in origin and target != Path("-") and (target.exists() or target.is_symlink()):
-        msg = f"{target} already exists. Choose a new file before downloading."
-        raise ValueError(msg)
+        raise ValueError(f"{target} already exists. Choose a new file before downloading.")
     data = _read_schema(origin)
     text = _module(f"specification = Specification({game}, {_literal(_tables(data, game))})")
     if target == Path("-"):
         written = sys.stdout.write(text)
         if written is not None and written != len(text):
-            msg = "Short write to standard output"
-            raise OSError(msg)
+            raise OSError("Short write to standard output")
         return
     target.parent.mkdir(parents=True, exist_ok=True)
     with atomic_output(target, overwrite=False) as temporary:
         if temporary.write_text(text, encoding="utf-8") != len(text):
-            msg = f"Short write for {target}"
-            raise OSError(msg)
+            raise OSError(f"Short write for {target}")
 
 
 _Name = Annotated[str, msgspec.Meta(min_length=1)]
@@ -167,8 +159,7 @@ def _read_schema(source: str) -> tuple[_Table, ...]:
         text = Path(source).expanduser().read_text(encoding="utf-8")
     else:
         if urlsplit(source).scheme not in {"http", "https"}:
-            msg = "Schema URL must use HTTP or HTTPS; pass local paths directly"
-            raise ValueError(msg)
+            raise ValueError("Schema URL must use HTTP or HTTPS; pass local paths directly")
         response = cast("_Response", urllib.request.urlopen(source, timeout=60))  # ruff: ignore[suspicious-url-open-usage] - Scheme validated above.
         with response:
             text = response.read().decode()
@@ -200,8 +191,7 @@ class _Column(msgspec.Struct, frozen=True):
 
     def __post_init__(self) -> None:
         if self.type != "array" and self.type not in _TYPE_MAP:
-            msg = f"unknown column type {self.type!r}"
-            raise ValueError(msg)
+            raise ValueError(f"unknown column type {self.type!r}")
 
     @property
     def prefix(self) -> str:
@@ -244,8 +234,9 @@ def _column_owners(table: str, columns: list[_Column]) -> dict[str, int]:
             continue
         for field in _expand(col.name, interval=col.interval):
             if field in owners:
-                msg = f"{table}: columns {owners[field]} and {index} both define {field!r}."
-                raise ValueError(msg)
+                raise ValueError(
+                    f"{table}: columns {owners[field]} and {index} both define {field!r}."
+                )
             owners[field] = index
     return owners
 
@@ -256,8 +247,7 @@ def _physical(table: str, raw: tuple[object, ...]) -> list[Field]:
         try:
             columns.append(msgspec.convert(item, type=_Column))
         except msgspec.ValidationError as exc:
-            msg = f"{table} column {i}: {exc}"
-            raise ValueError(msg) from exc
+            raise ValueError(f"{table} column {i}: {exc}") from exc
     # Reserve interval endpoints too, even when authored names occur later.
     owners = _column_owners(table, columns)
     counts: Counter[str] = Counter()
@@ -285,8 +275,7 @@ def _tables(data: tuple[_Table, ...], game: Game) -> dict[str, _Layout]:
         stem = table.name
         name = f"{stem}.dat"
         if name in candidate:
-            msg = f"{name}: duplicate table definition for game {game}."
-            raise ValueError(msg)
+            raise ValueError(f"{name}: duplicate table definition for game {game}.")
         columns = _physical(name, table.columns)
         virtual = _virtual_fields(stem, {c.name for c in columns if c.name}, schema)
         candidate[name] = TableSpec(columns, tuple(virtual.values()))

@@ -62,15 +62,13 @@ class ArticleTemplate:
             if node.name.matches((name, f"Template:{name}"))
         ]
         if len(nodes) != 1 or not any(node is nodes[0] for node in code.nodes):
-            msg = f"Expected exactly one top-level {name} template"
-            raise ValueError(msg)
+            raise ValueError(f"Expected exactly one top-level {name} template")
         repeatable = _REPEATABLE_PARAMS.get(name, frozenset())
         params: dict[str, Parameter] = {}
         for param in nodes[0].params:
             key = str(param.name).strip()
             if not param.showkey or not key or (key in params and key not in repeatable):
-                msg = f"Ambiguous {name} parameter {key!r}"
-                raise ValueError(msg)
+                raise ValueError(f"Ambiguous {name} parameter {key!r}")
             params[key] = param
         return cls(code, nodes[0], params)
 
@@ -87,8 +85,7 @@ class ArticleTemplate:
         """
         block = cls.read(text, name)
         if str(block.template) != text.strip():
-            msg = "Generated page is not a single infobox"
-            raise ValueError(msg)
+            raise ValueError("Generated page is not a single infobox")
         return block
 
     @property
@@ -157,8 +154,7 @@ def _uncommented_fields(
                 content = content.removesuffix(str(comment)).rstrip()
             if content == after[key]:
                 continue
-        msg = f"Field {key} contains an editor comment"
-        raise ValueError(msg)
+        raise ValueError(f"Field {key} contains an editor comment")
     return kept
 
 

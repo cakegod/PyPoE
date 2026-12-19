@@ -68,13 +68,11 @@ class _BytesCall:
 
     def assert_called_once_with(self, path: str) -> None:
         if self.calls != [path]:
-            msg = f"Expected one call with {path!r}, got {self.calls!r}"
-            raise AssertionError(msg)
+            raise AssertionError(f"Expected one call with {path!r}, got {self.calls!r}")
 
     def assert_not_called(self) -> None:
         if self.calls:
-            msg = f"Expected no calls, got {self.calls!r}"
-            raise AssertionError(msg)
+            raise AssertionError(f"Expected no calls, got {self.calls!r}")
 
 
 class _RawCall:
@@ -125,20 +123,17 @@ def _is_object_dict(value: object) -> TypeGuard[dict[str, object]]:
 def _add(client: DataContext, name: str, *rows: object) -> Table:
     add = getattr(client.rr, "add", None)
     if not callable(add):
-        msg = "The test table factory has no add method"
-        raise TypeError(msg)
+        raise TypeError("The test table factory has no add method")
     table = add(name, *rows)
     if not isinstance(table, Table):
-        msg = "The test table factory did not return a Table"
-        raise TypeError(msg)
+        raise TypeError("The test table factory did not return a Table")
     return table
 
 
 def _fs(client: DataContext) -> _FakeFS:
     fs = client.file_system
     if not isinstance(fs, _FakeFS):
-        msg = "The test client has no fake file system"
-        raise TypeError(msg)
+        raise TypeError("The test client has no fake file system")
     return fs
 
 

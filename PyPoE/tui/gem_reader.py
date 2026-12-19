@@ -118,8 +118,7 @@ def _package_stamp(folder: Path) -> bytes:
         if entry.name == "__pycache__":
             continue
         if entry.is_symlink():
-            msg = "Cannot fingerprint linked inputs"
-            raise OSError(msg)
+            raise OSError("Cannot fingerprint linked inputs")
         if entry.is_dir(follow_symlinks=False):
             digest.update(_package_stamp(Path(entry.path)))
         elif entry.is_file():
@@ -187,8 +186,7 @@ def _serve() -> None:
         nonlocal checked
         kind, operation, name = request
         if request != Request.for_name(kind, name):
-            msg = "Invalid preview request"
-            raise ValueError(msg)
+            raise ValueError("Invalid preview request")
         if kind == "unique" and name:
             from PyPoE.wiki.poe2.uniques import UniquesParser
 
@@ -197,17 +195,14 @@ def _serve() -> None:
             args = BuilderOptions(name=(name,))
             unique_source = sources[kind]
             if not isinstance(unique_source, UniquesParser):
-                msg = "Unexpected unique preview source"
-                raise TypeError(msg)
+                raise TypeError("Unexpected unique preview source")
             return preview(unique_source.all(args), args)
         if root and kind == "table" and name:
             return _table_preview(context, name, int(game)), ""
         if not root or not patch:
-            msg = "Choose a known local build first."
-            raise ValueError(msg)
+            raise ValueError("Choose a known local build first.")
         if kind not in {"gem", "item"}:
-            msg = "Invalid preview request"
-            raise ValueError(msg)
+            raise ValueError("Invalid preview request")
         if operation == "names":
             names = context_names(kind + "s", context)
             return "\n".join(matching_names(names, "", kind)) + "\n", ""
@@ -235,14 +230,12 @@ def _serve() -> None:
         if kind not in sources:
             opened = command.open(".", args, context)
             if not isinstance(opened, ItemsParser):
-                msg = "Unexpected item preview source"
-                raise TypeError(msg)
+                raise TypeError("Unexpected item preview source")
             opened.tc.read_options["defer_descriptions"] = True
             sources[kind] = opened
         source = sources[kind]
         if not isinstance(source, ItemsParser):
-            msg = "Unexpected item preview source"
-            raise TypeError(msg)
+            raise TypeError("Unexpected item preview source")
         if not gem:
             return preview(select_pages(command, source, args, kind), args)
         base, rows = build_gem_drafts(command, source, args, on_review=review)
@@ -348,19 +341,16 @@ class GemReader:
             )
             if generation != self.generation:
                 await self._stop()
-                msg = "Source changed during startup"
-                raise RuntimeError(msg)
+                raise RuntimeError("Source changed during startup")
             self.source = source
         child = self.process
         if not child.stdin or not child.stdout:
-            msg = "Gem reader pipes unavailable"
-            raise RuntimeError(msg)
+            raise RuntimeError("Gem reader pipes unavailable")
         child.stdin.write((json.dumps(request) + "\n").encode())
         await child.stdin.drain()
         raw = msgspec.json.decode(await child.stdout.readline(), type=object)
         if not _is_list(raw) or len(raw) != _RESPONSE_FIELDS:
-            msg = "Invalid preview reader response"
-            raise ValueError(msg)
+            raise ValueError("Invalid preview reader response")
         items = raw
         status, text, log, icon = items
         if (
@@ -369,8 +359,7 @@ class GemReader:
             or not isinstance(log, str)
             or (icon is not None and not isinstance(icon, str))
         ):
-            msg = "Invalid preview reader response"
-            raise ValueError(msg)
+            raise ValueError("Invalid preview reader response")
         return Result(status, text.encode(), log.encode()), icon
 
     async def _key(self, source: Source, request: Request) -> str | None:
@@ -491,8 +480,7 @@ class GemReader:
                             if not _is_dict(aliases) or not all(
                                 isinstance(v, str) and v in canonical for v in aliases.values()
                             ):
-                                msg = "Invalid cached aliases"
-                                raise ValueError(msg)
+                                raise ValueError("Invalid cached aliases")
                             self.aliases = {
                                 key: value
                                 for key, value in aliases.items()

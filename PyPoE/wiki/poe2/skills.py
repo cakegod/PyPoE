@@ -282,8 +282,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
         for stat, value in stats_and_values:
             if stat in seen:
                 if seen[stat] != value:
-                    msg = f"Conflicting values for {global_prefix}{stat}"
-                    raise ValueError(msg)
+                    raise ValueError(f"Conflicting values for {global_prefix}{stat}")
                 continue
             seen[stat] = value
         for i, (stat, value) in enumerate(seen.items(), 1):
@@ -333,15 +332,13 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
 
         stat_set = record_field(gra_eff, "StatSet")
         if stat_set is None:
-            msg = f"{msg_name}: missing primary stat set"
-            raise ValueError(msg)
+            raise ValueError(f"{msg_name}: missing primary stat set")
 
         gem_item = gem_effect is not None
         source = SkillLevels(self._index_for, gra_eff, skill_gem)
         levels = source.projection()
         if not levels and not gem_item:
-            msg = f"{msg_name}: no primary stat-set level 1 for the legacy projection"
-            raise ValueError(msg)
+            raise ValueError(f"{msg_name}: no primary stat-set level 1 for the legacy projection")
         if evidence is not None and not gem_item:
             evidence.check_progression(source.primary, source.timing)
 
@@ -672,8 +669,9 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
             for row in qual_stats:
                 quality = QualityStats(game_id(gra_eff), row)
                 if overlap := quality_values.keys() & quality.standard.keys():
-                    msg = f"{game_id(gra_eff)}: ambiguous quality Stats {sorted(overlap)}"
-                    raise ValueError(msg)
+                    raise ValueError(
+                        f"{game_id(gra_eff)}: ambiguous quality Stats {sorted(overlap)}"
+                    )
                 quality_values.update(quality.standard)
                 lines.extend(self._quality_bonus_lines(context, quality.standard, standard=True))
                 lines.extend(self._quality_bonus_lines(context, quality.alternate, standard=False))
@@ -800,8 +798,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
         for row in levels:
             level = int_field(row, "GemLevel")
             if level is None:
-                msg = "Expected integer in 'GemLevel'"
-                raise TypeError(msg)
+                raise TypeError("Expected integer in 'GemLevel'")
             gem_levels.append(level)
         if not gem_levels:
             return [("", primary_text, False)] if primary_text else []
@@ -913,8 +910,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
 
         primary_set = record_field(effect, "StatSet")
         if primary_set is None:
-            msg = f"{game_id(effect)}: missing stat set"
-            raise ValueError(msg)
+            raise ValueError(f"{game_id(effect)}: missing stat set")
         active = record_field(effect, "ActiveSkill") if meta_tooltip else None
         default = text_field(active, "DisplayedName") if active else gem_title
         if gem_title and bool_field(effect, "IsSupport") and self.lang == "English":

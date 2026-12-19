@@ -30,8 +30,7 @@ class PatchVersion:
 
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", self.value):
-            msg = f"Invalid patch version {self.value!r}; expected dotted numbers"
-            raise ValueError(msg)
+            raise ValueError(f"Invalid patch version {self.value!r}; expected dotted numbers")
 
     @property
     def sort_key(self) -> tuple[int, ...]:

@@ -134,8 +134,7 @@ class WikiParser:
         if context is None:
             context = self._source(parsed_args)
         elif context.game != self.game:
-            msg = f"PoE {self.game} exporter requires a PoE {self.game} source"
-            raise ValueError(msg)
+            raise ValueError(f"PoE {self.game} exporter requires a PoE {self.game} source")
         self._img_path = self.base_path
         self.data_context = context
         self.lang = context.language
@@ -177,8 +176,7 @@ class WikiParser:
         Raises:
             RuntimeError: Raised for invalid or unsupported input."""
         if self._parsed_args is None:
-            msg = "Parser options have not been initialized"
-            raise RuntimeError(msg)
+            raise RuntimeError("Parser options have not been initialized")
         return self._parsed_args
 
     @parsed_args.setter
@@ -321,18 +319,15 @@ class WikiParser:
             retained_private = frozenset()
         if translation_file is None:
             if mod is None:
-                msg = "A mod or translation file is required"
-                raise ValueError(msg)
+                raise ValueError("A mod or translation file is required")
             if isinstance(mod, IndexResult) and len(mod) == 1:
                 mod = mod.only()
             if not isinstance(mod, (DatRecord, Mapping)):
-                msg = "Modifier rows must be records or mappings"
-                raise TypeError(msg)
+                raise TypeError("Modifier rows must be records or mappings")
             translation_file = _mod_translation_file(mod, self._constants)
         if stats is None or values is None:
             if mod is None:
-                msg = "A mod or explicit stats and values are required"
-                raise ValueError(msg)
+                raise ValueError("A mod or explicit stats and values are required")
             stats, values = self._read_mod_stats(mod)
 
         mod_id = game_id(mod) if mod is not None else "??"
@@ -464,8 +459,7 @@ class WikiParser:
             checksum = md5(data, usedforsecurity=False).hexdigest()
             written = Path(path.with_suffix(".md5sum")).write_text(checksum, encoding="utf-8")
             if written != len(checksum):
-                msg = f"Incomplete checksum write for {path}"
-                raise OSError(msg)
+                raise OSError(f"Incomplete checksum write for {path}")
         elif parsed_args.convert_images:
             out_img = image
             if out_img is None:
@@ -481,6 +475,5 @@ class WikiParser:
             texture = self.file_system.extract_dds(data)
             written = Path(path).write_bytes(texture)
             if written != len(texture):
-                msg = f"Incomplete image write for {path}"
-                raise OSError(msg)
+                raise OSError(f"Incomplete image write for {path}")
             console(f'Wrote "{path}"')

@@ -121,14 +121,11 @@ class BotLogin(StrEnum):
 def _decode_login(raw: str) -> tuple[str, str]:
     pair = cast("object", json.loads(raw))
     if not isinstance(pair, list):
-        msg = "Saved login is invalid"
-        raise InvalidLoginError(msg)
+        raise InvalidLoginError("Saved login is invalid")
     parts = cast("list[object]", pair)
     if len(parts) != _LOGIN_PARTS:
-        msg = "Saved login is invalid"
-        raise ValueError(msg)
+        raise ValueError("Saved login is invalid")
     user, password = parts
     if not isinstance(user, str) or not user or not isinstance(password, str) or not password:
-        msg = "Saved login is invalid"
-        raise ValueError(msg)
+        raise ValueError("Saved login is invalid")
     return user, password

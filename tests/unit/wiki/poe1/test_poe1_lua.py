@@ -268,8 +268,7 @@ def test_mercenary_icon_read_conversion_and_write_order(
         @override
         def __str__(self) -> str:
             if failure == "conversion":
-                msg = "conversion"
-                raise OSError(msg)
+                raise OSError("conversion")
             return self
 
         @override
@@ -285,8 +284,7 @@ def test_mercenary_icon_read_conversion_and_write_order(
                 return super().__getitem__(key)
             self.reads += 1
             if self.reads == _THIRD_READ and failure == "lookup":
-                msg = "lookup"
-                raise OSError(msg)
+                raise OSError("lookup")
             return Icon("Art/Icon.dds") if self.reads == 1 else "Art/Fresh.dds"
 
     parser = object.__new__(Lua)

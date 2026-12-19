@@ -47,8 +47,7 @@ def _numeric_values(raw_values: Iterable[object]) -> list[int | tuple[int, int]]
 def _int_value(value: object) -> int:
     if isinstance(value, int) and not isinstance(value, bool):
         return value
-    msg = f"Expected an integer, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected an integer, got {type(value).__name__}")
 
 
 class PassiveSkillParser(PassiveBuilder, parser.BaseParser):

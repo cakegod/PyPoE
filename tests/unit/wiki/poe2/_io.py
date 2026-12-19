@@ -13,12 +13,10 @@ def write_text(
 ) -> None:
     written = path.write_text(data, encoding=encoding, errors=errors, newline=newline)
     if written != len(data):
-        msg = f"Short text write for {path}"
-        raise AssertionError(msg)
+        raise AssertionError(f"Short text write for {path}")
 
 
 def write_bytes(path: Path, data: bytes) -> None:
     written = path.write_bytes(data)
     if written != path.stat().st_size:
-        msg = f"Short binary write for {path}"
-        raise AssertionError(msg)
+        raise AssertionError(f"Short binary write for {path}")

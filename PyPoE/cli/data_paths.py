@@ -83,6 +83,5 @@ def gem_source(args: SourceArgs) -> tuple[Path, PatchVersion]:
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
     patch = poe2_build(root, args.patch)
     if patch is None:
-        msg = f"Unknown PoE 2 build in {root}. Specify --patch BUILD for these files."
-        raise ValueError(msg)
+        raise ValueError(f"Unknown PoE 2 build in {root}. Specify --patch BUILD for these files.")
     return root, patch

@@ -84,8 +84,7 @@ class Runner(Protocol):
 
 async def _drain(stream: asyncio.StreamReader | None, limit: int = LIMIT) -> bytes:
     if stream is None:
-        msg = "Missing CLI output pipe."
-        raise RuntimeError(msg)
+        raise RuntimeError("Missing CLI output pipe.")
     data = bytearray()
     while block := await stream.read(16384):
         if len(data) <= limit:
@@ -213,8 +212,7 @@ async def run_cli(
             return await _run(
                 argv, durable=durable, environment=environment, channel=WikiChannel(reader)
             )
-        msg = "Select a verified account under Settings → Wiki account."
-        raise ValueError(msg)
+        raise ValueError("Select a verified account under Settings → Wiki account.")
     return await _run(argv, durable=durable, environment=environment)
 
 

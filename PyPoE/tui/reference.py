@@ -55,8 +55,7 @@ class CLIReference(Choices):
     def __init__(self) -> None:
         super().__init__()
         if _REFERENCE.provider is None:
-            msg = "CLI reference is available when launched from pypoe"
-            raise RuntimeError(msg)
+            raise RuntimeError("CLI reference is available when launched from pypoe")
         root = _REFERENCE.provider(color=False)
         self.commands = {"pypoe": root}
         self.rows = [("pypoe", "Global options", "Options shared by all commands")]

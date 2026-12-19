@@ -127,8 +127,7 @@ def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path: Path) 
         def __ne__(self, other: object) -> bool:
             compared.append(int(self))
             if self == _FIRST_HASH:
-                msg = "unreadable hash"
-                raise ValueError(msg)
+                raise ValueError("unreadable hash")
             return bool(super().__ne__(other))
 
     new = _read({"z": b"", "added": b"", "b": b"", "a": b""})
@@ -300,8 +299,7 @@ def test_archive_bundle_lookup_reads_only_necessary_headers_and_chunks(
 
     def no_whole_file(*args: object) -> bytes:
         del args
-        msg = "copied an entire packed file"
-        raise AssertionError(msg)
+        raise AssertionError("copied an entire packed file")
 
     with monkeypatch.context() as context:
         context.setattr(FileRecord, "extract", no_whole_file)

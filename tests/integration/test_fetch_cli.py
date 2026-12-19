@@ -1385,8 +1385,7 @@ def test_download_failure_leaves_no_partial_file_and_wraps_errors(
         @override
         def read(self, size: int) -> bytes:
             del size
-            msg = "connection reset"
-            raise ConnectionResetError(msg)
+            raise ConnectionResetError("connection reset")
 
     def reset_urlopen(*args: object, **kwargs: object) -> ResetResponse:
         del args, kwargs
@@ -1473,8 +1472,7 @@ def test_latest_failure_does_not_fetch_a_pinned_build(
 ) -> None:
     def offline(*args: object, **kwargs: object) -> None:
         del args, kwargs
-        msg = "offline"
-        raise OSError(msg)
+        raise OSError("offline")
 
     def fail_fetch(*_: object) -> None:
         pytest.fail("fallback download")

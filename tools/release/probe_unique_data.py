@@ -37,8 +37,7 @@ class _Options(argparse.Namespace):
 def _text(row: DatRecord, key: str) -> str:
     value = row[key]
     if not isinstance(value, str):
-        msg = f"Expected text in column {key}"
-        raise TypeError(msg)
+        raise TypeError(f"Expected text in column {key}")
     return value
 
 
@@ -47,8 +46,7 @@ def _optional_text(row: DatRecord, key: str) -> str:
     if value is None:
         return ""
     if not isinstance(value, str):
-        msg = f"Expected text in column {key}"
-        raise TypeError(msg)
+        raise TypeError(f"Expected text in column {key}")
     return value
 
 
@@ -70,20 +68,17 @@ def _stash_names(
         if key is None:
             continue
         if not isinstance(key, int) or not 0 <= key < len(words):
-            msg = f"Invalid WordsKey {key!r} in UniqueStashLayout"
-            raise ValueError(msg)
+            raise ValueError(f"Invalid WordsKey {key!r} in UniqueStashLayout")
         word = words[key]
         old = _optional_text(word, "Text")
         name = _optional_text(word, "Text2") or old
         if not name:
-            msg = f"Missing name at Words row {key}"
-            raise ValueError(msg)
+            raise ValueError(f"Missing name at Words row {key}")
         names[name] += 1
         if old and old != name:
             renames.add((old, name))
     if not names:
-        msg = "No named slots in UniqueStashLayout"
-        raise ValueError(msg)
+        raise ValueError("No named slots in UniqueStashLayout")
     return names, renames
 
 
@@ -116,8 +111,7 @@ def _check_bases(
     for base in bases:
         key = base["ItemClass"]
         if not isinstance(key, int) or not 0 <= key < len(classes):
-            msg = f"Invalid ItemClass {key!r} in BaseItemTypes"
-            raise ValueError(msg)
+            raise ValueError(f"Invalid ItemClass {key!r} in BaseItemTypes")
         pairs.add((_text(base, "Name"), _text(classes[key], "Id")))
     unmatched = [row for row in snapshot.uniques if (row.base_item, row.class_id) not in pairs]
     total = len(snapshot.uniques)

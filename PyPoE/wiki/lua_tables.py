@@ -64,8 +64,7 @@ def project_table(
 
 def unique_key(key: str, lookup: Mapping[str, object], label: str) -> str:
     if not key.strip() or key in lookup:
-        msg = f"Empty or duplicate {label}: {key!r}"
-        raise ValueError(msg)
+        raise ValueError(f"Empty or duplicate {label}: {key!r}")
     return key
 
 

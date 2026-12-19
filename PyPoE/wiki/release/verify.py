@@ -96,8 +96,9 @@ def preview_readers(api: WikiAPI, changes: Iterable[Change]) -> None:
             _template_exists(t) and _mapping_str(t) and t.get("title") == "Template:" + template
             for t in templates
         ):
-            msg = f"{change.title} did not load Template:{template}. Check the installed reader."
-            raise ValueError(msg)
+            raise ValueError(
+                f"{change.title} did not load Template:{template}. Check the installed reader."
+            )
         checked.add(shape)
 
 
@@ -106,8 +107,7 @@ def _render(api: WikiAPI, page: Snapshot) -> None:
         api, page.title, oldid=page.revision, prop="text|revid|parsewarnings|categories"
     )
     if parsed.get("pageid") != page.page_id or parsed.get("revid") != page.revision:
-        msg = f"{page.title} did not render cleanly at revision {page.revision}."
-        raise ValueError(msg)
+        raise ValueError(f"{page.title} did not render cleanly at revision {page.revision}.")
 
 
 def _records(

@@ -338,8 +338,7 @@ def test_partial_skill_is_held_even_if_an_id_was_already_rendered(
     ) -> None:
         if gra_eff["Id"] == "First":
             infobox["skill_id"] = "First"
-        msg = "Unresolved stats"
-        raise ValueError(msg)
+        raise ValueError("Unresolved stats")
 
     monkeypatch.setattr(SkillParser, "_skill", incomplete)
     inventory = build_inventory(data, {"skills"}, tmp_path, "", debug=True)

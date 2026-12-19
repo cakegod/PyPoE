@@ -68,8 +68,7 @@ def _append(stream: TextIO, row: Mapping[str, object]) -> None:
     line = json.dumps(row, ensure_ascii=False) + "\n"
     written = stream.write(line)
     if written != len(line):
-        msg = "Incomplete journal write"
-        raise OSError(msg)
+        raise OSError("Incomplete journal write")
 
 
 class ReleaseLog(ExitStack):
@@ -116,8 +115,9 @@ class ReleaseLog(ExitStack):
         try:
             self.directory.mkdir(parents=True)
         except FileExistsError:
-            msg = f"Run already exists: {self.directory}. Choose a new --run-id."
-            raise ValueError(msg) from None
+            raise ValueError(
+                f"Run already exists: {self.directory}. Choose a new --run-id."
+            ) from None
         self.baseline = self.enter_context(
             closing(Baseline(root, build, publish and not verify, site=site))
         )
@@ -272,8 +272,7 @@ class ReleaseLog(ExitStack):
         line = msgspec.json.encode(plan).decode("utf-8") + "\n"
         written = self.plan.write(line)
         if written != len(line):
-            msg = "Incomplete plan write"
-            raise OSError(msg)
+            raise OSError("Incomplete plan write")
         self.note(change.topic, plan.status.lower(), base.title, revision=base.revision)
         return True
 
@@ -420,8 +419,7 @@ class ReleaseLog(ExitStack):
         with atomic_output(self.directory / "report.json") as path:
             written = path.write_text(raw_report, encoding="utf-8")
             if written != len(raw_report):
-                msg = "Incomplete report write"
-                raise OSError(msg)
+                raise OSError("Incomplete report write")
 
     def finish(self, completed: bool) -> int:
         for stream in (self.coverage, self.todos, self.plan):

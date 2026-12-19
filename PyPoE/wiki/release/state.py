@@ -219,8 +219,7 @@ class Baseline:
             ).fetchone(),
         )
         if row is None or not row:
-            msg = "Invalid confirmed record"
-            raise ValueError(msg)
+            raise ValueError("Invalid confirmed record")
         old = _stored_fields(row[0])
         return {
             key: {"confirmed": old.get(key), "wiki": live.get(key), "proposed": expected.get(key)}

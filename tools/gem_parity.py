@@ -243,8 +243,7 @@ def _unique_references(
     for ref in refs.values():
         title = ref.get("title")
         if title is None:
-            msg = "Reference is missing a title"
-            raise ValueError(msg)
+            raise ValueError("Reference is missing a title")
         options = catalog[normalize(title)]
         if not any(o["tags"] == ref["tags"] and o["parts"] == ref["parts"] for o in options):
             options.append(ref)
@@ -255,8 +254,7 @@ def compare(
     audit: _Audit, refs: Mapping[str, _Reference]
 ) -> Iterator[tuple[_Record, str, list[_Difference]]]:
     if audit["language"] != "English":
-        msg = "Expected an English audit"
-        raise ValueError(msg)
+        raise ValueError("Expected an English audit")
     catalog = _unique_references(refs)
     records = [
         r for r in audit["records"] if r["status"] != "internal" and r["fields"].get("skill_id")

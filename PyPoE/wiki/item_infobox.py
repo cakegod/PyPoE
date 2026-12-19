@@ -64,8 +64,7 @@ def format_item_infobox(data: Mapping[str, object]) -> str:
     if (
         "gem_format" in data or "gem_level_count" in data or "gem_fixed_level" in data
     ) and not decode_gem(data):
-        msg = "Gem infobox has no fields to format"
-        raise ValueError(msg)
+        raise ValueError("Gem infobox has no fields to format")
     formatted: dict[str, object] = {}
     for key in sorted(data, key=_order):
         value = data[key]

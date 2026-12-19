@@ -27,26 +27,21 @@ def _destination(value: str) -> Path:
         or portable.startswith("//")
         or "://" in portable
     ):
-        msg = "Choose a local file name, not a directory, URL or stdout."
-        raise ValueError(msg)
+        raise ValueError("Choose a local file name, not a directory, URL or stdout.")
     if portable.rsplit("/", 1)[-1] in {"", ".", ".."} or Path(value) == Path("-"):
-        msg = "Choose a local file name, not a directory, URL or stdout."
-        raise ValueError(msg)
+        raise ValueError("Choose a local file name, not a directory, URL or stdout.")
     path = Path(value).expanduser()
     # Never follow an occupied leaf. The CLI repeats its own check at creation.
     if path.exists() or path.is_symlink():
-        msg = "That name already exists. Choose a new file."
-        raise ValueError(msg)
+        raise ValueError("That name already exists. Choose a new file.")
     for parent in path.parents:
         if parent.exists() or parent.is_symlink():
             if not parent.is_dir():
-                msg = "A parent is not a folder. Choose a different path."
-                raise ValueError(msg)
+                raise ValueError("A parent is not a folder. Choose a different path.")
             break
     target = path.parent.resolve() / path.name
     if not str(target).isprintable():
-        msg = "Choose a folder without control characters."
-        raise ValueError(msg)
+        raise ValueError("Choose a folder without control characters.")
     return target
 
 
@@ -78,16 +73,14 @@ def _toggle_error(status: StatusLine, *, enabled: bool) -> StatusLine:
 def _checked_destination(value: str, suffix: str) -> Path:
     target = _destination(value)
     if suffix and target.suffix.lower() != suffix:
-        msg = f"Choose a new {suffix} file."
-        raise ValueError(msg)
+        raise ValueError(f"Choose a new {suffix} file.")
     return target
 
 
 def _checked_same_target(value: str, target: Path) -> Path:
     current = _destination(value)
     if current != target:
-        msg = "The destination changed. Review it again."
-        raise ValueError(msg)
+        raise ValueError("The destination changed. Review it again.")
     return current
 
 

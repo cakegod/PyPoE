@@ -36,13 +36,11 @@ def _is_dict(value: object) -> TypeGuard[dict[object, object]]:
 
 def _object_dict(value: object) -> dict[str, object]:
     if not _is_dict(value):
-        msg = "Expected a JSON object response"
-        raise ValueError(msg)
+        raise ValueError("Expected a JSON object response")
     result: dict[str, object] = {}
     for key, item in value.items():
         if not isinstance(key, str):
-            msg = "Expected string JSON object keys"
-            raise ValueError(msg)
+            raise ValueError("Expected string JSON object keys")
         result[key] = item
     return result
 
@@ -72,8 +70,7 @@ class JobAPI(WikiAPI):
         account = ready.get("account")
         title_limit = ready.get("title_limit")
         if type(game) is not int or not isinstance(account, str) or type(title_limit) is not int:
-            msg = "Invalid wiki session handshake"
-            raise ValueError(msg)
+            raise ValueError("Invalid wiki session handshake")
         self.site = SITES[game]
         self._reader = account
         self.title_limit = title_limit
@@ -90,8 +87,7 @@ class JobAPI(WikiAPI):
         result = self._send("image", url=url, expected=expected)
         image = result.get("png")
         if not isinstance(image, str):
-            msg = "Invalid wiki image response"
-            raise ValueError(msg)
+            raise ValueError("Invalid wiki image response")
         return base64.b64decode(image, validate=True)
 
     @override
@@ -111,31 +107,27 @@ class JobAPI(WikiAPI):
         self, method: str, upload: bytes | None = None, /, **values: str | int
     ) -> dict[str, object]:
         if upload is not None:
-            msg = "Use the reviewed PNG upload operation."
-            raise ValueError(msg)
+            raise ValueError("Use the reviewed PNG upload operation.")
         packet = json.dumps([method, values], ensure_ascii=False).encode() + b"\n"
         if len(packet) > MAX_REQUEST:
-            msg = "Wiki request exceeds the session channel limit."
-            raise ValueError(msg)
+            raise ValueError("Wiki request exceeds the session channel limit.")
         try:
             written = self._stream.write(packet)
             if written != len(packet):
-                msg = "Wiki session disconnected. Check the report before retrying."
-                raise ValueError(msg)
+                raise ValueError("Wiki session disconnected. Check the report before retrying.")
             self._stream.flush()
             raw_reply: object = msgspec.json.decode(self._stream.readline(), type=object)
         except (OSError, ValueError, msgspec.DecodeError):
-            msg = "Wiki session disconnected. Check the report before retrying."
-            raise ValueError(msg) from None
+            raise ValueError(
+                "Wiki session disconnected. Check the report before retrying."
+            ) from None
         reply = _object_dict(raw_reply)
         if "refusal" in reply:
             code, info = reply.get("refusal"), reply.get("error")
             if not isinstance(code, str) or not isinstance(info, str):
-                msg = "Invalid wiki refusal response"
-                raise ValueError(msg)
+                raise ValueError("Invalid wiki refusal response")
             raise WikiRefusal(code, info)
         if "error" in reply:
             error = reply.get("error")
-            msg = error if isinstance(error, str) else "Wiki session error"
-            raise ValueError(msg)
+            raise ValueError(error if isinstance(error, str) else "Wiki session error")
         return _object_dict(reply.get("result"))

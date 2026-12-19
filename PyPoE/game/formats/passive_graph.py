@@ -76,8 +76,7 @@ class PSGFile(AbstractFileReadOnly[None], Generic[Ref]):
 
         def integer(value: object) -> int:
             if not isinstance(value, int) or isinstance(value, bool):
-                msg = f"Expected integer, got {type(value).__name__}"
-                raise TypeError(msg)
+                raise TypeError(f"Expected integer, got {type(value).__name__}")
             return value
 
         def number(value: float) -> float:
@@ -105,15 +104,15 @@ class PSGFile(AbstractFileReadOnly[None], Generic[Ref]):
         (root_count_value,) = take(_COUNT)
         root_count = integer(root_count_value)
         if root_count > _MAX_ITEMS:
-            msg = f"root_length is unrealistically large at {root_count}"
-            raise ValueError(msg)
+            raise ValueError(f"root_length is unrealistically large at {root_count}")
         roots: list[Ref | int] = []
         for _ in range(root_count):
             key_value, curvature_value = take(_ROOT)
             key = integer(key_value)
             if curvature_value:
-                msg = f"Unknown extra value {curvature_value} set for root passive {key} at offset {offset - _ROOT.size}"
-                raise ValueError(msg)
+                raise ValueError(
+                    f"Unknown extra value {curvature_value} set for root passive {key} at offset {offset - _ROOT.size}"
+                )
             roots.append(resolve(key, None) if index is None else resolve(key, index))
 
         groups: list[GraphGroup[Ref | int]] = []
@@ -142,8 +141,7 @@ class PSGFile(AbstractFileReadOnly[None], Generic[Ref]):
                 )
                 if count > _MAX_ITEMS:
                     if offset + _EDGE.size * count > len(data):
-                        msg = f"Truncated connections for passive {key}"
-                        raise error(msg)
+                        raise error(f"Truncated connections for passive {key}")
                     warnings.warn(f"Skipping {count} connections for passive {key}", stacklevel=2)
                     offset += _EDGE.size * count
                 else:

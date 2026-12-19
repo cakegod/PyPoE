@@ -32,8 +32,7 @@ class _NamedCallable(Protocol):
 
 
 def _interrupted() -> None:
-    msg = f"interrupted {get_language()}"
-    raise RuntimeError(msg)
+    raise RuntimeError(f"interrupted {get_language()}")
 
 
 def test_each_operation_owns_its_build_and_language(tmp_path: Path) -> None:

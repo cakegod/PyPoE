@@ -45,8 +45,7 @@ def run_name(name: str) -> str:
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}", name) or re.fullmatch(
         r"CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", name, re.IGNORECASE
     ):
-        msg = "Choose a run name with letters, digits, hyphens or underscores."
-        raise ValueError(msg)
+        raise ValueError("Choose a run name with letters, digits, hyphens or underscores.")
     return name
 
 
@@ -56,8 +55,7 @@ def new_run_name() -> str:
 
 def review_digest(digest: str) -> str:
     if not re.fullmatch(r"[a-f0-9]{64}", digest):
-        msg = "Choose a verified selection of reviewed changes."
-        raise ValueError(msg)
+        raise ValueError("Choose a verified selection of reviewed changes.")
     return digest
 
 
@@ -102,77 +100,63 @@ class Comparison:
         if any(
             type(flag) is not bool for flag in (self.create, self.login_reader, self.allow_download)
         ):
-            msg = "Choose whether to log in, include new pages or download artwork."
-            raise ValueError(msg)
+            raise ValueError("Choose whether to log in, include new pages or download artwork.")
         available = comparisons(self.game)
         keys = set(self.topics) or (available.keys() - SCOPES.keys() - {"artwork"})
         if not keys or not keys <= available.keys():
-            msg = f"Choose a supported PoE {self.game} wiki topic."
-            raise ValueError(msg)
+            raise ValueError(f"Choose a supported PoE {self.game} wiki topic.")
         scopes = keys & SCOPES.keys()
         if (scopes or "artwork" in keys) and len(keys) > 1:
-            msg = "Use a comparison scope or artwork on its own."
-            raise ValueError(msg)
+            raise ValueError("Use a comparison scope or artwork on its own.")
         topics = {available[k] for k in keys}
         if self.modules and (
             "module" not in self.topics or not set(self.modules).issubset(MODULES[self.game])
         ):
-            msg = f"Choose a PoE {self.game} Lua group with --topic module."
-            raise ValueError(msg)
+            raise ValueError(f"Choose a PoE {self.game} Lua group with --topic module.")
         if self.series_id is not None and (
             not SERIES_TOPICS.intersection(self.topics) or not self.series_id.strip()
         ):
-            msg = "Choose a map series ID with --topic map or --topic atlas."
-            raise ValueError(msg)
+            raise ValueError("Choose a map series ID with --topic map or --topic atlas.")
         live = self.snapshot is None
         if self.login_reader and not live:
-            msg = "--login-reader requires --live"
-            raise ValueError(msg)
+            raise ValueError("--login-reader requires --live")
         if self.allow_download and not (
             live and topics & (ARTWORK_TOPICS[self.game] | {"artwork"})
         ):
-            msg = "--allow-download requires a live comparison with artwork."
-            raise ValueError(msg)
+            raise ValueError("--allow-download requires a live comparison with artwork.")
         live_items = live and "todos" not in topics and bool(topics & {"items", "gems"})
         if self.discovery is not None and (not live_items or self.discovery not in DISCOVERY):
-            msg = "--discovery requires a live gem or item comparison without todos."
-            raise ValueError(msg)
+            raise ValueError("--discovery requires a live gem or item comparison without todos.")
         if self.seed_dump and (
             self.game != _POE2_GAME
             or not live
             or self.discovery == "quick"
             or not (live_items or "todos" in topics)
         ):
-            msg = "--seed-dump requires live PoE 2 item, gem or todo discovery."
-            raise ValueError(msg)
+            raise ValueError("--seed-dump requires live PoE 2 item, gem or todo discovery.")
         if self.fields and (not self.titles or not topics <= {"items", "gems"} or self.create):
-            msg = "Select fields on existing item or gem pages with --page."
-            raise ValueError(msg)
+            raise ValueError("Select fields on existing item or gem pages with --page.")
         for label, values in (("title", self.titles), ("field", self.fields)):
             if any(not t.strip() or "\0" in t for t in values):
-                msg = f"Choose a non-blank wiki {label}."
-                raise ValueError(msg)
+                raise ValueError(f"Choose a non-blank wiki {label}.")
         if self.titles and topics & {"data", "todos"}:
-            msg = "Choose an article topic with --page."
-            raise ValueError(msg)
+            raise ValueError("Choose an article topic with --page.")
         if self.check_existing and not (
             live and topics & (ARTWORK_TOPICS[self.game] | {"artwork"})
         ):
-            msg = "--check-existing requires a live comparison with artwork."
-            raise ValueError(msg)
+            raise ValueError("--check-existing requires a live comparison with artwork.")
         if (self.drafts or self.mappings) and topics != {"artwork"}:
-            msg = "Choose --topic artwork for draft or mapped images."
-            raise ValueError(msg)
+            raise ValueError("Choose --topic artwork for draft or mapped images.")
         if topics == {"artwork"} and (
             not live or not (self.titles or self.drafts or self.mappings)
         ):
-            msg = "Compare artwork with --live and at least one --page, --draft or --mapping."
-            raise ValueError(msg)
+            raise ValueError(
+                "Compare artwork with --live and at least one --page, --draft or --mapping."
+            )
         if (self.marks is None) != (self.marks_digest is None) or (
             self.marks and not topics <= RECHECK_TOPICS
         ):
-            msg = "Choose saved page marks and their SHA-256 together."
-            raise ValueError(msg)
+            raise ValueError("Choose saved page marks and their SHA-256 together.")
         if self.marks_digest is not None:
             digest = review_digest(self.marks_digest)
             del digest

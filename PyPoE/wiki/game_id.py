@@ -27,8 +27,7 @@ def game_id(row: object) -> GameId:
     Raises:
         TypeError: Raised for invalid or unsupported input."""
     if not isinstance(row, GameIdSource):
-        msg = f"Expected a row with an 'Id' column, got {type(row).__name__}"
-        raise TypeError(msg)
+        raise TypeError(f"Expected a row with an 'Id' column, got {type(row).__name__}")
     value = row["Id"]
     if isinstance(value, str):
         return GameId(value)
@@ -40,8 +39,7 @@ def game_id(row: object) -> GameId:
         where = f"{record.parent.file_name} row {record.rowid}"
     else:
         where = "row"
-    msg = f"Expected a string in {where} column 'Id'; got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a string in {where} column 'Id'; got {type(value).__name__}")
 
 
 def _title_identity(identity: str) -> str:

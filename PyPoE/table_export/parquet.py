@@ -27,8 +27,7 @@ def _arrow_type(cell: Cast) -> DataType:
     if cell.kind is CastType.STRING:
         return pa.string()
     if cell.target is None:
-        msg = "Missing pointer target in DAT layout"
-        raise DatExportError(msg)
+        raise DatExportError("Missing pointer target in DAT layout")
     target = _arrow_type(cell.target)
     return pa.list_(target) if cell.kind is CastType.LIST else target
 
@@ -39,8 +38,7 @@ def write_table(target: Path, reader: Table) -> None:
 
     fields = reader.specification.fields
     if "_rowid" in fields:
-        msg = f"{reader.file_name}: _rowid is reserved in Parquet exports"
-        raise DatExportError(msg)
+        raise DatExportError(f"{reader.file_name}: _rowid is reserved in Parquet exports")
     schema = pa.schema(
         [pa.field("_rowid", pa.int64(), nullable=False)]
         + [pa.field(name, _arrow_type(reader.column_cast(name))) for name in fields]

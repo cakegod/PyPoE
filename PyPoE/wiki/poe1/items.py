@@ -57,8 +57,7 @@ def _record(value: object) -> Record:
         return value.only()
     if _is_object_mapping(value):
         return {str(key): item for key, item in value.items()}
-    msg = f"Expected a DAT record, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a DAT record, got {type(value).__name__}")
 
 
 def _is_record_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
@@ -67,29 +66,25 @@ def _is_record_sequence(value: object) -> TypeGuard[list[object] | tuple[object,
 
 def _records(value: object) -> list[Record]:
     if not _is_record_sequence(value):
-        msg = f"Expected DAT records, got {type(value).__name__}"
-        raise TypeError(msg)
+        raise TypeError(f"Expected DAT records, got {type(value).__name__}")
     return [_record(item) for item in value]
 
 
 def _text(value: object) -> str:
     if isinstance(value, str):
         return value
-    msg = f"Expected text, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected text, got {type(value).__name__}")
 
 
 def _number(value: object) -> int | float:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return value
-    msg = f"Expected a number, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a number, got {type(value).__name__}")
 
 
 def _numbers(value: object) -> list[StatInput]:
     if not _is_record_sequence(value):
-        msg = f"Expected numbers, got {type(value).__name__}"
-        raise TypeError(msg)
+        raise TypeError(f"Expected numbers, got {type(value).__name__}")
     return [int(_number(item)) for item in value]
 
 
@@ -281,8 +276,7 @@ def _part_labels(keys: Sequence[str], separator: str) -> dict[str, str]:
     total = len(keys)
     labels = {f"{prefix}{i}": f"{i} of {total}" for i in range(1, total + 1)}
     if labels.keys() != set(keys):
-        msg = f"Incomplete or ambiguous item series: {prefix}"
-        raise ValueError(msg)
+        raise ValueError(f"Incomplete or ambiguous item series: {prefix}")
     return labels
 
 
@@ -333,8 +327,9 @@ def _tattoo_impl(parser: ItemBuilder, fields: Fields, item: Row, linked: Row | N
         )
         fields["description"] = stat_text
     except KeyError as exc:
-        msg = f"Incomplete tattoo data for {game_id(item)}: missing {exc.args[0]!r}"
-        raise ValueError(msg) from exc
+        raise ValueError(
+            f"Incomplete tattoo data for {game_id(item)}: missing {exc.args[0]!r}"
+        ) from exc
     return True
 
 
@@ -460,8 +455,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         experience = self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType")
         experience_type = skill_gem["ItemExperienceType"]
         if not isinstance(experience_type, (int, str)) or isinstance(experience_type, bool):
-            msg = f"Invalid experience type {experience_type!r}"
-            raise TypeError(msg)
+            raise TypeError(f"Invalid experience type {experience_type!r}")
         rows = _records(experience.get(experience_type, ()))
         name = _text(ge_name) if ge_name else parser.row_text(base_item_type, "Name")
         if not rows:
@@ -532,8 +526,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         description = infobox.get("description")
         if description:
             if not isinstance(description, str):
-                msg = f"Expected description text, got {type(description).__name__}"
-                raise TypeError(msg)
+                raise TypeError(f"Expected description text, got {type(description).__name__}")
             processed = parser.process_keywords(
                 "<br>".join(self._format_description_tags(description).splitlines())
             )
@@ -1011,12 +1004,10 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
     ) -> Callable[[PILImage], PILImage] | None:
         visual = parser.as_row(parser.row_field(base_item_type, self.schema.visual))
         if visual is None:
-            msg = "Expected an item visual identity"
-            raise TypeError(msg)
+            raise TypeError("Expected an item visual identity")
         comp = parser.row_field(visual, "Composition")
         if not isinstance(comp, int) or isinstance(comp, bool):
-            msg = f"Invalid visual composition {comp!r}"
-            raise TypeError(msg)
+            raise TypeError(f"Invalid visual composition {comp!r}")
         flask = comp == constants.ITEM_VISUAL_COMPOSITIONS.FLASK
         if flask or game_id(parser.row_field(base_item_type, "ItemClassesKey")) not in GEM_CLASSES:
 

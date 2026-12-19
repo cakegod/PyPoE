@@ -47,8 +47,7 @@ class _TestMapsParser(MapsParser):
 def _image(images: dict[str, Image.Image | None], key: str) -> Image.Image:
     image = images[key]
     if image is None:
-        msg = f"Expected decoded image {key}"
-        raise AssertionError(msg)
+        raise AssertionError(f"Expected decoded image {key}")
     return image
 
 

@@ -131,16 +131,16 @@ def _stat_link(mod: Row, key: str, stat: object) -> object:
     if stat is None:
         stat = mod.raw(key)
     if isinstance(stat, int):
-        msg = f"{game_id(mod)}: {key} refers to unavailable Stats row {stat}."
-        raise ValueError(msg)
+        raise ValueError(f"{game_id(mod)}: {key} refers to unavailable Stats row {stat}.")
     return stat
 
 
 def _int_pair(value: tuple[object, object]) -> tuple[int, int]:
     low, high = value
     if type(low) is not int or type(high) is not int:
-        msg = f"Expected an integer modifier range, got {type(low).__name__}, {type(high).__name__}"
-        raise TypeError(msg)
+        raise TypeError(
+            f"Expected an integer modifier range, got {type(low).__name__}, {type(high).__name__}"
+        )
     return low, high
 
 
@@ -180,16 +180,13 @@ class ModParser(ModBuilder, parser.BaseParser):
             for row in list(rows) if isinstance(rows, IndexResult) else ():
                 gem = _record_value(_record_get(row, key))
                 if gem is None:
-                    msg = f"{game_id(mod)}: expected one effect for {key}"
-                    raise ValueError(msg)
+                    raise ValueError(f"{game_id(mod)}: expected one effect for {key}")
                 effects = _list_value(_record_get(gem, "GemEffects"))
                 if len(effects) != 1:
-                    msg = f"{game_id(mod)}: expected one effect for {key}"
-                    raise ValueError(msg)
+                    raise ValueError(f"{game_id(mod)}: expected one effect for {key}")
                 first = _record_value(effects[0])
                 if first is None:
-                    msg = f"{game_id(mod)}: expected one effect for {key}"
-                    raise ValueError(msg)
+                    raise ValueError(f"{game_id(mod)}: expected one effect for {key}")
                 yield game_id(_record_get(first, "GrantedEffect"))
 
     def _map_descriptions(self, mod: Row, stats: Sequence[str]) -> str | None:
@@ -299,8 +296,7 @@ class ModParser(ModBuilder, parser.BaseParser):
             stat = game_id(link)
             link_row = _record_value(link)
             if link_row is None or isinstance(link_row, str):
-                msg = f"{game_id(mod)}: {key} refers to an invalid Stats row"
-                raise TypeError(msg)
+                raise TypeError(f"{game_id(mod)}: {key} refers to an invalid Stats row")
             is_public = (
                 link_row.get("IsPublic")
                 if isinstance(link_row, DatRecord) or _is_mapping(link_row)

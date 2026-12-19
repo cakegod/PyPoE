@@ -28,8 +28,7 @@ def use_icon_app(app: _StyleApp) -> None:
     """
     token = _STYLE_APP.set(weakref.ref(app))
     if token.var.get() != weakref.ref(app):
-        msg = "The icon app was not retained"
-        raise RuntimeError(msg)
+        raise RuntimeError("The icon app was not retained")
 
 
 # Nerd Fonts v3 Material Design glyphs, paired with a single-cell Unicode

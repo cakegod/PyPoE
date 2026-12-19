@@ -33,8 +33,7 @@ CHARGES = (
 def _number(value: object) -> int | float:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return value
-    msg = f"Expected a number, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a number, got {type(value).__name__}")
 
 
 def _percent(value: object) -> object:
@@ -119,13 +118,11 @@ def gem_effects(
         for effect in raw_effects:
             if not isinstance(effect, (DatRecord, Mapping)):
                 if strict:
-                    msg = "Unresolved gem variant or granted effect"
-                    raise ValueError(msg)
+                    raise ValueError("Unresolved gem variant or granted effect")
                 continue
             if _field(effect, "GrantedEffect") is None:
                 if strict:
-                    msg = "Unresolved gem variant or granted effect"
-                    raise ValueError(msg)
+                    raise ValueError("Unresolved gem variant or granted effect")
                 continue
             name = _field(effect, "Name")
             if isinstance(name, str) and "[DNT" in name:
@@ -143,7 +140,6 @@ def gem_weights(gem: DatRecord | Mapping[str, object]) -> dict[str, int]:
     for name in ("Strength", "Dexterity", "Intelligence"):
         value = _field(gem, name + "RequirementPercent")
         if type(value) is not int:
-            msg = f"Expected an integer weight for {name}, got {type(value).__name__}"
-            raise TypeError(msg)
+            raise TypeError(f"Expected an integer weight for {name}, got {type(value).__name__}")
         weights[name.lower()] = value
     return weights

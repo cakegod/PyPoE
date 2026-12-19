@@ -40,8 +40,7 @@ def _is_list(value: object) -> TypeGuard[list[object]]:
 def _run_id(request: ReleasePreview) -> int:
     index = request.argv.index("--run-id") + 1
     if request.argv[index] != request.directory.name:
-        msg = "This comparison does not match the report folder."
-        raise ValueError(msg)
+        raise ValueError("This comparison does not match the report folder.")
     return index
 
 

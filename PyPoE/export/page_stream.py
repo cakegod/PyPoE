@@ -64,7 +64,6 @@ def write_page_list(directory: Path, rows: Iterable[tuple[str, str]]) -> str | N
     with atomic_output(path) as temporary:
         written = temporary.write_text(text, encoding="utf-8")
         if written != len(text):
-            msg = "Incomplete page list write"
-            raise OSError(msg)
+            raise OSError("Incomplete page list write")
     digest = hashlib.sha256(text.encode()).hexdigest()
     return f"PAGE_LIST {path} SHA256 {digest} PAGES {len(ordered)}"

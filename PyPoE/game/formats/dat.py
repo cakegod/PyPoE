@@ -127,8 +127,7 @@ def _column_cast(kind: str, pointer: str) -> Cast:
     if kind.startswith("ref|list|"):
         target = _column_cast(kind.removeprefix("ref|list|"), pointer)
         if not target.layout.size:
-            msg = "A list of strings requires ref|list|ref|string"
-            raise ValueError(msg)
+            raise ValueError("A list of strings requires ref|list|ref|string")
         # A foreign row ID has padding, so it cannot use a packed array.
         fmt = target.layout.format[1:]
         code = fmt if target.kind is CastType.VALUE and len(fmt) == 1 else None
@@ -136,8 +135,7 @@ def _column_cast(kind: str, pointer: str) -> Cast:
     if kind.startswith("ref|"):
         target = _column_cast(kind.removeprefix("ref|"), pointer)
         return Cast(CastType.POINTER, struct.Struct("<" + pointer), target)
-    msg = f"Unknown DAT field type {kind!r}"
-    raise ValueError(msg)
+    raise ValueError(f"Unknown DAT field type {kind!r}")
 
 
 class _ColumnCast(NamedTuple):
@@ -179,11 +177,9 @@ def _row_plan(table: TableSpec, file_name: str, *, x64: bool) -> _RowPlan:
         try:
             cell = _column_cast(spec.type, "Q" if x64 else "I")
         except ValueError as exc:
-            msg = f"{file_name}.{name}: {exc}"
-            raise ValueError(msg) from exc
+            raise ValueError(f"{file_name}.{name}: {exc}") from exc
         if not cell.layout.size:
-            msg = f"{file_name}.{name}: string columns require a reference"
-            raise ValueError(msg)
+            raise ValueError(f"{file_name}.{name}: string columns require a reference")
         fmt = cell.layout.format[1:]
         formats.append(fmt)
         # Only 32/64-bit integers can encode the reserved integer markers.
@@ -246,8 +242,7 @@ class DatValue:
 
     @override
     def __hash__(self) -> int:
-        msg = "unhashable type"
-        raise TypeError(msg)
+        raise TypeError("unhashable type")
 
     def __gt__(self, other: object) -> bool:
         return _compare(self.get_value(), _unwrap(other), "gt")
@@ -271,11 +266,9 @@ class DatValue:
                 return 0
             return (target[0].size or 0) * self.value[0]
         if target is None:
-            msg = "Only lists and pointers have data"
-            raise TypeError(msg)
+            raise TypeError("Only lists and pointers have data")
         if target.size is None:
-            msg = "Pointer value has no target size"
-            raise TypeError(msg)
+            raise TypeError("Pointer value has no target size")
         return target.size
 
     @property
@@ -284,8 +277,7 @@ class DatValue:
             return self.value[1]
         if self.is_pointer and isinstance(self.value, int):
             return self.value
-        msg = "Expected a list or pointer with a data offset"
-        raise TypeError(msg)
+        raise TypeError("Expected a list or pointer with a data offset")
 
     @property
     def data_end_offset(self) -> int:
@@ -336,8 +328,7 @@ def _as_dat_cell(value: object) -> DatCell:
         or value is None
     ):
         return value
-    msg = f"Unsupported cell type: {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Unsupported cell type: {type(value).__name__}")
 
 
 def _index_key(value: object) -> IndexKey:
@@ -346,8 +337,7 @@ def _index_key(value: object) -> IndexKey:
         or value is None
     ):
         return value
-    msg = f"Unsupported index key type: {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Unsupported index key type: {type(value).__name__}")
 
 
 def _compare(left: object, right: object, operation: Literal["lt", "le", "gt", "ge"]) -> bool:
@@ -391,8 +381,7 @@ def _compare(left: object, right: object, operation: Literal["lt", "le", "gt", "
             if operation in {"lt", "le"}
             else len(left_items) > len(right_items)
         )
-    msg = f"Cannot compare {type(left).__name__} and {type(right).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Cannot compare {type(left).__name__} and {type(right).__name__}")
 
 
 class EnumLookup(Protocol):
@@ -532,8 +521,7 @@ class DatRecord(_HashEq, list[DatCell]):
 
     def _read_cell(self, table: Table, column: int) -> CastResult:
         if not table.owns_row(self):
-            msg = f"{table.file_name}: row no longer belongs to this table"
-            raise ValueError(msg)
+            raise ValueError(f"{table.file_name}: row no longer belongs to this table")
         return table.raw_cell(self.rowid, column)
 
     def raw(self, key: str) -> object:
@@ -611,8 +599,7 @@ class _DeferredDatRecord(DatRecord):
             position = range(len(self))[position]
         parent = self.parent
         if not isinstance(parent, Table):
-            msg = "Deferred row requires a Table parent"
-            raise TypeError(msg)
+            raise TypeError("Deferred row requires a Table parent")
         value: DatCell = self._list_get(position)
         if value is _UNREAD:
             value = self._read_cell(parent, position)
@@ -647,8 +634,7 @@ class _DeferredDatRecord(DatRecord):
         for position in range(len(self))[start_index:stop_index]:
             if self[position] == value:
                 return position
-        msg = f"{value!r} is not in list"
-        raise ValueError(msg)
+        raise ValueError(f"{value!r} is not in list")
 
     @override
     def __iter__(self) -> Iterator[DatCell]:
@@ -767,8 +753,7 @@ class IndexResult(_HashEq, list[DatRecord]):
             return row.raw
         if name == "get":
             return row.get
-        msg = f"'{self.__class__.__name__}' object has no attribute '{name}'"
-        raise AttributeError(msg)
+        raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
 
 
 CastResult: TypeAlias = DatCell
@@ -801,8 +786,7 @@ class _RowIndex(Mapping[IndexKey, IndexResult]):
                 if value is None:
                     continue
                 if not _is_sequence(value):
-                    msg = "List field index value is not a sequence"
-                    raise TypeError(msg)
+                    raise TypeError("List field index value is not a sequence")
                 keys: Iterable[object] = dict.fromkeys(value)
             else:
                 keys = (value,)
@@ -875,8 +859,7 @@ def _rows_loaded(rows: list[DatRecord | None]) -> TypeGuard[list[DatRecord]]:
 def _dat_value(value: CastResult) -> DatValue:
     if isinstance(value, DatValue):
         return value
-    msg = f"Expected a DatValue node, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a DatValue node, got {type(value).__name__}")
 
 
 def _unpack_values(layout: struct.Struct, buffer: bytes, offset: int) -> tuple[int | float, ...]:
@@ -886,8 +869,7 @@ def _unpack_values(layout: struct.Struct, buffer: bytes, offset: int) -> tuple[i
 
 def _int_value(value: object) -> int:
     if not isinstance(value, int) or isinstance(value, bool):
-        msg = f"Expected integer layout value, got {type(value).__name__}"
-        raise TypeError(msg)
+        raise TypeError(f"Expected integer layout value, got {type(value).__name__}")
     return value
 
 
@@ -915,8 +897,7 @@ class Table(ReprMixin):
         self._defer_cells = defer_cells
         self.x64 = x64
         if auto_build_index == "lazy" and not defer_cells:
-            msg = "Lazy indexes require deferred cells"
-            raise ValueError(msg)
+            raise ValueError("Lazy indexes require deferred cells")
         self.index: dict[ColumnName, IndexMap] = (
             _LazyIndexes(self) if auto_build_index == "lazy" else {}
         )
@@ -1002,8 +983,7 @@ class Table(ReprMixin):
             self._rows = list(self)
         rows = self._rows
         if not _rows_loaded(rows):
-            msg = f"Table {self.file_name} has unloaded rows"
-            raise ValueError(msg)
+            raise ValueError(f"Table {self.file_name} has unloaded rows")
         return rows
 
     def __iter__(self) -> Iterator[DatRecord]:
@@ -1047,8 +1027,7 @@ class Table(ReprMixin):
         self.ensure_index(column)
         rows = self.index[column].get(key)
         if not rows:
-            msg = f"No {column}={key!r} in {self.file_name}"
-            raise KeyError(msg)
+            raise KeyError(f"No {column}={key!r} in {self.file_name}")
         return rows.only()
 
     def _index_columns(self, column: str | Iterable[str] | None) -> Iterable[str]:
@@ -1077,8 +1056,7 @@ class Table(ReprMixin):
                 for row in self:
                     values = row[name]
                     if not isinstance(values, (list, tuple)):
-                        msg = "List field row value is not a sequence"
-                        raise TypeError(msg)
+                        raise TypeError("List field row value is not a sequence")
                     items: Sequence[object] = values
                     if not items:
                         continue
@@ -1142,8 +1120,7 @@ class Table(ReprMixin):
 
     def _pointer_start(self, relative: int) -> int:
         if relative < len(DAT_FILE_MAGIC_NUMBER):
-            msg = f"{self.file_name}: pointer {relative} overlaps the DAT separator"
-            raise ValueError(msg)
+            raise ValueError(f"{self.file_name}: pointer {relative} overlaps the DAT separator")
         return self.data_offset + relative
 
     def _read_string(self, offset: int) -> tuple[str, int]:
@@ -1152,8 +1129,7 @@ class Table(ReprMixin):
         while end >= 0 and (end - offset) % 2:
             end = self._file_raw.find(b"\0\0\0\0", end + 1)
         if end < 0:
-            msg = f"Unterminated string at offset {offset} in {self.file_name}"
-            raise ValueError(msg)
+            raise ValueError(f"Unterminated string at offset {offset} in {self.file_name}")
         return self._file_raw[offset:end].decode("utf-16"), end - offset + 4
 
     def _cast_from_spec(
@@ -1198,8 +1174,7 @@ class Table(ReprMixin):
             return []
         target = cell.target
         if target is None:
-            msg = f"Missing pointer target for {spec.name}"
-            raise ValueError(msg)
+            raise ValueError(f"Missing pointer target for {spec.name}")
         start = (
             self._pointer_start(_int_value(data[-1]))
             if cell.kind is not CastType.LIST or count
@@ -1218,8 +1193,7 @@ class Table(ReprMixin):
         if cell.kind is CastType.LIST:
             end = start + count * target.layout.size
             if count and end > len(self._file_raw):
-                msg = f"Truncated list {spec.name} in {self.file_name}"
-                raise struct.error(msg)
+                raise struct.error(f"Truncated list {spec.name} in {self.file_name}")
             if node is None and target.kind is CastType.VALUE:
                 if code := cell.array_code:
                     values: tuple[int | float, ...] = struct.unpack_from(
@@ -1260,8 +1234,7 @@ class Table(ReprMixin):
             IndexError: The row index is out of range.
         """
         if not self._defer_cells:
-            msg = "Access to original cells requires defer_cells=True"
-            raise ValueError(msg)
+            raise ValueError("Access to original cells requires defer_cells=True")
         if not 0 <= rowid < self.table_rows:
             raise IndexError(rowid)
         slot = self._plan.columns[column]
@@ -1321,15 +1294,13 @@ class Table(ReprMixin):
         if self._file_raw.startswith(DAT_FILE_MAGIC_NUMBER, expected):
             return expected
         if not self.table_rows:
-            msg = f'Did not find data magic number in empty table "{self.file_name}"'
-            raise ValueError(msg)
+            raise ValueError(f'Did not find data magic number in empty table "{self.file_name}"')
         offset = self._file_raw.find(DAT_FILE_MAGIC_NUMBER, start)
         while offset >= 0:
             if (offset - start) % self.table_rows == 0:
                 return offset
             offset = self._file_raw.find(DAT_FILE_MAGIC_NUMBER, offset + 1)
-        msg = f'Did not find data magic number in "{self.file_name}"'
-        raise ValueError(msg)
+        raise ValueError(f'Did not find data magic number in "{self.file_name}"')
 
     def read(self, raw: bytes | BytesIO) -> list[DatRecord]:
         self._load(raw)
@@ -1509,8 +1480,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
             prefer_x64=prefer_x64 if isinstance(prefer_x64, bool) else None,
         )
         if table.reader is None:
-            msg = f"Table {item!r} has no parsed reader"
-            raise RuntimeError(msg)
+            raise RuntimeError(f"Table {item!r} has no parsed reader")
         self._tables[item] = table.reader
         return table.reader
 
@@ -1571,18 +1541,15 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
             if value.child is not None:
                 resolved_child = self._resolve(value.child, spec, target)
                 if resolved_child is None:
-                    msg = "Child value resolved to nothing"
-                    raise TypeError(msg)
+                    raise TypeError("Child value resolved to nothing")
             elif value.children is not None:
                 for child in value.children:
                     resolved_child = self._resolve(child, spec, target)
                     if resolved_child is None:
-                        msg = "Child value resolved to nothing"
-                        raise TypeError(msg)
+                        raise TypeError("Child value resolved to nothing")
             else:
                 if isinstance(value.value, tuple):
-                    msg = "Cannot resolve a pointer offset tuple"
-                    raise TypeError(msg)
+                    raise TypeError("Cannot resolve a pointer offset tuple")
                 value.value = self._resolve(value.value, spec, target)
             return value
         if isinstance(value, list):
@@ -1594,8 +1561,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                     return rows
                 self._missing(f"No row with {spec.key_id}={value!r} in {target.file_name}")
             elif not isinstance(value, (int, float)):
-                msg = "Row index value must be numeric"
-                raise TypeError(msg)
+                raise TypeError("Row index value must be numeric")
             else:
                 index = int(value) - spec.key_offset
                 if 0 <= index < target.table_rows:
@@ -1605,8 +1571,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         if spec.enum:
             try:
                 if not isinstance(value, (int, str)):
-                    msg = "Enum value must be an int or str"
-                    raise TypeError(msg)
+                    raise TypeError("Enum value must be an int or str")
                 return target[value]
             except (KeyError, ValueError) as exc:
                 self._missing(f"Unknown value {value} for {spec.enum}", exc)
@@ -1673,8 +1638,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
             while len(self._tables) > aliases:
                 key, table = self._tables.popitem()
                 if key in self._tables:
-                    msg = "Table rollback did not remove a key"
-                    raise RuntimeError(msg) from None
+                    raise RuntimeError("Table rollback did not remove a key") from None
             discarded: set[int] = set()
             while file_name in self.open_files:
                 _, entry = self.open_files.popitem()

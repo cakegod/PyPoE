@@ -117,8 +117,7 @@ class SkillBuilder(TableSelection, SkillProjection):
                 skill_id = game_id(skill)
                 if not skill_id.strip():
                     where = skill.rowid if isinstance(skill, DatRecord) else type(skill).__name__
-                    msg = f"Missing skill ID at row {where}"
-                    raise ValueError(msg)
+                    raise ValueError(f"Missing skill ID at row {where}")
                 key = skill_id
                 if embedded and skill in embedded:
                     pages.skipped.append((key, "Gem effect; use pypoe gem export NAME"))
@@ -133,8 +132,7 @@ class SkillBuilder(TableSelection, SkillProjection):
                     )
                     continue
                 if record.fields.get("skill_id") != key:
-                    msg = "Missing or incorrect skill_id"
-                    raise ValueError(msg)
+                    raise ValueError("Missing or incorrect skill_id")
                 record.emit(pages, self.schema, parsed_args)
                 if exact and pages.failures:
                     raise ValueError(pages.failures[-1][1])
@@ -144,12 +142,12 @@ class SkillBuilder(TableSelection, SkillProjection):
                 ids.discard(key)
             except Exception as exc:
                 if exact:
-                    msg = f"Cannot export {key}: {exc}. Refusing a partial export."
-                    raise ValueError(msg) from exc
+                    raise ValueError(
+                        f"Cannot export {key}: {exc}. Refusing a partial export."
+                    ) from exc
                 pages.failures.append((key, f"{type(exc).__name__}: {exc}"))
         # A name may resolve to both a standalone effect and a gem.
         if self.standalone_only and (missing := names | ids):
             hint = " For gem effects, use pypoe gem export NAME." if pages.skipped else ""
-            msg = f"No standalone skill for {', '.join(sorted(missing))}.{hint}"
-            raise ValueError(msg)
+            raise ValueError(f"No standalone skill for {', '.join(sorted(missing))}.{hint}")
         return pages

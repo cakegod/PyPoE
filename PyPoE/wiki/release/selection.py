@@ -50,14 +50,11 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
     def read(cls, row: dict[str, object], site: Site) -> "PlanRow":
         plan = msgspec.convert(row, type=cls)
         if plan.site != site.api:
-            msg = "This selection belongs to a different wiki."
-            raise ValueError(msg)
+            raise ValueError("This selection belongs to a different wiki.")
         if plan.uploads and plan.topic not in ARTWORK_TOPICS[site.game] | {"artwork"}:
-            msg = "Unexpected article artwork"
-            raise ValueError(msg)
+            raise ValueError("Unexpected article artwork")
         if "reuse_icon" in row and not plan.reuse_icon:
-            msg = "Invalid shared icon reference"
-            raise ValueError(msg)
+            raise ValueError("Invalid shared icon reference")
         return plan
 
     def __post_init__(self) -> None:
@@ -117,8 +114,7 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
         if not selected:
             return self
         if len(selected) != 1:
-            msg = f"Ambiguous shared icon for {self.title}."
-            raise ValueError(msg)
+            raise ValueError(f"Ambiguous shared icon for {self.title}.")
         file = selected[0]
         target = icons[file.sha256]
         return msgspec.structs.replace(

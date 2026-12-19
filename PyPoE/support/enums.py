@@ -15,8 +15,7 @@ class NumericEnumMeta(EnumMeta):
         member: object = cls(name) if isinstance(name, int) else super().__getitem__(name)
         if isinstance(member, NumericEnum):
             return member
-        msg = f"Unknown enum member {name!r}"
-        raise KeyError(msg)
+        raise KeyError(f"Unknown enum member {name!r}")
 
 
 class NumericEnum(IntEnum, metaclass=NumericEnumMeta):

@@ -283,8 +283,7 @@ def _open_url(request: urllib.request.Request, timeout: int) -> _Response:
     opener: Callable[..., object] = urllib.request.urlopen
     response = opener(request, timeout=timeout)
     if not isinstance(response, _Response):
-        msg = "Unexpected response type from PoE2DB"
-        raise OSError(msg)
+        raise OSError("Unexpected response type from PoE2DB")
     return response
 
 
@@ -1122,8 +1121,7 @@ def _paired(value: object) -> list[tuple[str, str]]:
     try:
         return msgspec.convert(value, type=list[tuple[str, str]])
     except ValueError as exc:
-        msg = "Expected repeated two-item options"
-        raise TypeError(msg) from exc
+        raise TypeError("Expected repeated two-item options") from exc
 
 
 def _parse_args(parser: argparse.ArgumentParser, argv: Sequence[str] | None) -> _Args:
@@ -1135,28 +1133,22 @@ def _parse_args(parser: argparse.ArgumentParser, argv: Sequence[str] | None) -> 
     names = getattr(args, "name", None)
     refresh = getattr(args, "refresh", False)
     if not isinstance(out, Path):
-        msg = "--out is required"
-        raise TypeError(msg)
+        raise TypeError("--out is required")
     if cache is not None and not isinstance(cache, Path):
-        msg = "Invalid --cache option"
-        raise TypeError(msg)
+        raise TypeError("Invalid --cache option")
     if not isinstance(delay, float | int) or isinstance(delay, bool):
-        msg = "Invalid --delay option"
-        raise TypeError(msg)
+        raise TypeError("Invalid --delay option")
     if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool)):
-        msg = "Invalid --limit option"
-        raise TypeError(msg)
+        raise TypeError("Invalid --limit option")
     if not isinstance(refresh, bool):
-        msg = "Invalid --refresh option"
-        raise TypeError(msg)
+        raise TypeError("Invalid --refresh option")
     if names is None:
         parsed_names: list[str] = []
     else:
         try:
             parsed_names = msgspec.convert(names, type=list[str])
         except ValueError as exc:
-            msg = "Invalid --name option"
-            raise TypeError(msg) from exc
+            raise TypeError("Invalid --name option") from exc
     return _Args(
         out=out,
         cache=cache,
@@ -1178,11 +1170,9 @@ def _merge_item(
     refresh: bool,
 ) -> _Row:
     if not item.get("class_id") or not item.get("explicit_mods"):
-        msg = "missing item class or modifiers"
-        raise ValueError(msg)
+        raise ValueError("missing item class or modifiers")
     if "base_item" in row and (fields := _differences(row, item)):
-        msg = "index and detail disagree on " + ", ".join(fields)
-        raise ValueError(msg)
+        raise ValueError("index and detail disagree on " + ", ".join(fields))
     # _named_rows verified URL ownership, including reviewed renames.
     # Check freshness and drops by URL, but retain prose only by title.
     old = previous_by_url.get(item.get("source_url", ""))
@@ -1193,8 +1183,7 @@ def _merge_item(
         and old_fetched_at
         and _timestamp(page_fetched_at) < _timestamp(old_fetched_at)
     ):
-        msg = "item capture predates the snapshot; choose a fresh cache"
-        raise ValueError(msg)
+        raise ValueError("item capture predates the snapshot; choose a fresh cache")
     item["flavour_text"] = (
         old.get("flavour_text", "")
         if old is not None and old.get("name") == item.get("name")
@@ -1432,14 +1421,12 @@ def _write_snapshot(out: Path, result: _Snapshot, *, merge: bool) -> None:
         temporary = Path(workdir) / out.name
         text = json.dumps(result, ensure_ascii=False, indent=1) + "\n"
         if temporary.write_text(text, encoding="utf-8") != len(text):
-            msg = f"Short write for {temporary}"
-            raise OSError(msg)
+            raise OSError(f"Short write for {temporary}")
         if merge:
             _base_snapshot, _base_rows = _merge_base(temporary)
         replaced = temporary.replace(out)
         if replaced != out:
-            msg = f"Could not publish snapshot {out}"
-            raise OSError(msg)
+            raise OSError(f"Could not publish snapshot {out}")
 
 
 def main(argv: Sequence[str] | None = None) -> None:

@@ -46,8 +46,7 @@ class StatFilterFile(AbstractFileReadOnly[None]):
             gap = text[position : section.start()]
             if _has_uncommented_content(gap.splitlines()):
                 line = text.count("\n", 0, position) + 1
-                msg = f"Malformed stat filter section near line {line}"
-                raise ParserError(msg)
+                raise ParserError(f"Malformed stat filter section near line {line}")
             position = section.end()
             contents = re.findall(r"[\w$]+", section["contents"])
             if group := section["group"]:
@@ -57,8 +56,7 @@ class StatFilterFile(AbstractFileReadOnly[None]):
         tail = text[position:]
         if _has_uncommented_content(tail.splitlines()):
             line = text.count("\n", 0, position) + 1
-            msg = f"Malformed stat filter section near line {line}"
-            raise ParserError(msg)
+            raise ParserError(f"Malformed stat filter section near line {line}")
 
         resolved: dict[str, list[str]] = {}
 
@@ -66,11 +64,9 @@ class StatFilterFile(AbstractFileReadOnly[None]):
             if name in resolved:
                 return resolved[name]
             if name not in raw_groups:
-                msg = f"Unknown stat filter group {name!r}"
-                raise ParserError(msg)
+                raise ParserError(f"Unknown stat filter group {name!r}")
             if name in stack:
-                msg = f"Cyclic stat filter group {' -> '.join((*stack, name))}"
-                raise ParserError(msg)
+                raise ParserError(f"Cyclic stat filter group {' -> '.join((*stack, name))}")
             stats: list[str] = []
             for token in raw_groups[name]:
                 if token.startswith("$"):
@@ -90,8 +86,7 @@ class StatFilterFile(AbstractFileReadOnly[None]):
                 if token.startswith("$"):
                     name = token[1:]
                     if name not in resolved:
-                        msg = f"Unknown stat filter group {name!r}"
-                        raise ParserError(msg)
+                        raise ParserError(f"Unknown stat filter group {name!r}")
                     stats.extend(resolved[name])
                 else:
                     stats.append(token)

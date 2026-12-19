@@ -993,8 +993,7 @@ def test_image_workspace_is_never_an_input_source(
         del self
         (Path(workspace) / "Data" / "Balance").mkdir(parents=True)
         captured.append(Path(get_poe2_data_path(workspace, args)))
-        msg = "probe complete"
-        raise ValueError(msg)
+        raise ValueError("probe complete")
 
     monkeypatch.setattr(BuilderCommand, "open", spy)
     result = exporter_cli("item", "export", "Crude Bow", "--images-dir", images)

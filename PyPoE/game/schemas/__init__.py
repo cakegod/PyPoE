@@ -97,8 +97,7 @@ def load(
         validate = path is not None
     if path is None:
         if version not in {constants.VERSION.GENERATED, constants.VERSION.POE2}:
-            msg = f"Unknown schema version: {version}"
-            raise ValueError(msg)
+            raise ValueError(f"Unknown schema version: {version}")
         schema_name = "poe2" if version == constants.VERSION.POE2 else "poe1"
         module = importlib.import_module(f"{__package__}.{schema_name}")
         if reload:
@@ -108,15 +107,13 @@ def load(
         loader = _LocalSchemaLoader(name, os.fspath(path))
         spec = spec_from_file_location(name, loader.path, loader=loader)
         if spec is None:
-            msg = f"Could not load schema from {path}"
-            raise ImportError(msg)
+            raise ImportError(f"Could not load schema from {path}")
         module = module_from_spec(spec)
         loader.exec_module(module)
 
     specification: object = getattr(module, "specification", None)
     if not isinstance(specification, Specification):
-        msg = f"Schema module {module.__name__!r} did not define a Specification"
-        raise TypeError(msg)
+        raise TypeError(f"Schema module {module.__name__!r} did not define a Specification")
     if validate:
         specification.validate()
     return specification

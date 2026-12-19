@@ -22,8 +22,7 @@ class FileDigest:
 
     def __post_init__(self) -> None:
         if self.size < 0 or not re.fullmatch(r"[0-9a-f]{64}", self.sha256):
-            msg = "Invalid file size or SHA-256 digest"
-            raise ValueError(msg)
+            raise ValueError("Invalid file size or SHA-256 digest")
 
     @classmethod
     def from_file(cls, path: Path) -> "FileDigest":
@@ -69,8 +68,7 @@ def bundle_path(name: str) -> PurePosixPath:
         or path.as_posix() != name
         or not re.fullmatch(r"[A-Za-z0-9_./ -]+\.bundle\.bin", name)
     ):
-        msg = f"Invalid bundle path in index: {name!r}"
-        raise ValueError(msg)
+        raise ValueError(f"Invalid bundle path in index: {name!r}")
     return path
 
 
@@ -118,11 +116,11 @@ def checked_manifest(root: Path, requested: PatchVersion | None) -> CacheManifes
         return None
     manifest = load_manifest(path)
     if manifest is None:
-        msg = f"Invalid patch manifest: {path}"
-        raise ValueError(msg)
+        raise ValueError(f"Invalid patch manifest: {path}")
     if requested is not None and manifest.patch != requested:
-        msg = f"Requested build {requested.value}, cache contains {manifest.patch.value}"
-        raise ValueError(msg)
+        raise ValueError(
+            f"Requested build {requested.value}, cache contains {manifest.patch.value}"
+        )
     return manifest
 
 
@@ -144,8 +142,7 @@ def _folder_build(root: Path, requested: PatchVersion | None) -> PatchVersion | 
         # An explicit layout is needed only if the folder doesn't identify one.
         return requested
     if requested is not None and detected != requested:
-        msg = f"Requested build {requested.value}, folder identifies {detected.value}"
-        raise ValueError(msg)
+        raise ValueError(f"Requested build {requested.value}, folder identifies {detected.value}")
     return detected
 
 
@@ -164,20 +161,19 @@ def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
     """
     # FileSystem prefers the archive; never pin a different, loose index.
     if (root / "Content.ggpk").exists() and (root / Index.PATH).exists():
-        msg = f"{root} contains both Content.ggpk and {Index.PATH}; use a separate cache"
-        raise ValueError(msg)
+        raise ValueError(
+            f"{root} contains both Content.ggpk and {Index.PATH}; use a separate cache"
+        )
     manifest = checked_manifest(root, patch)
     if manifest is None:
         folder_patch = _folder_build(root, patch)
         if folder_patch is not None and folder_patch != patch:
-            msg = f"Folder build does not match {patch.value}"
-            raise ValueError(msg)
+            raise ValueError(f"Folder build does not match {patch.value}")
     digest = sha256(root / Index.PATH)
     if manifest is not None:
         index = manifest.files.get(Index.PATH)
         if index is None or index.sha256 != digest:
-            msg = f"Bundle index does not match the manifest for {patch.value}"
-            raise ValueError(msg)
+            raise ValueError(f"Bundle index does not match the manifest for {patch.value}")
     return digest
 
 
@@ -208,8 +204,7 @@ def save_manifest(path: Path, manifest: CacheManifest) -> CacheManifest:
     text = json.dumps(data, indent=2, sort_keys=True) + "\n"
     with atomic_output(path) as temporary:
         if temporary.write_text(text, encoding="utf-8") != len(text):
-            msg = f"Short write for {path}"
-            raise OSError(msg)
+            raise OSError(f"Short write for {path}")
     return manifest
 
 

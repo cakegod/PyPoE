@@ -95,8 +95,7 @@ class Resource:
 
     def command(self, game: int, action: str, *, alternate: bool = False) -> BuilderCommand:
         if game not in self.games:
-            msg = f"{self.label} unavailable in PoE {game}"
-            raise ValueError(msg)
+            raise ValueError(f"{self.label} unavailable in PoE {game}")
         name = "Alternate" + self.builder if alternate else self.builder
         return _command(game, self.topic, name, action)
 

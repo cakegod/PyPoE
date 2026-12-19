@@ -95,24 +95,21 @@ def _check_inventory_icon(
         context.inventory_icons = stored
     owners = _owner_rows(context.inventory_icons.get(file_name(filename)))
     if not any(row is base for row in owners):
-        msg = f"Inventory icon name differs from the client: {filename}"
-        raise ValueError(msg)
+        raise ValueError(f"Inventory icon name differs from the client: {filename}")
     source = (_lookup(visual, "DDSFile"), _lookup(visual, "Composition"))
     for row in owners:
         other = _record(_lookup(row, "ItemVisualIdentity"))
         if other is None or not _lookup(other, "DDSFile"):
             continue
         if (_lookup(other, "DDSFile"), _lookup(other, "Composition")) != source:
-            msg = f"Ambiguous inventory artwork for {filename}"
-            raise ValueError(msg)
+            raise ValueError(f"Ambiguous inventory artwork for {filename}")
 
 
 def item_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Artwork]:
     rr = context.rr
     rarity = fields.get("rarity_id", "")
     if (rarity if isinstance(rarity, str) else "").lower() != "normal":
-        msg = "Cannot infer variant or unique art from the base item"
-        raise ValueError(msg)
+        raise ValueError("Cannot infer variant or unique art from the base item")
     key = ItemKey.from_fields(fields)
     identity = key.metadata
     base = by_id(rr, "BaseItemTypes", identity)
@@ -126,8 +123,7 @@ def item_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Art
         and (not skill_id or game_id(_lookup(v, "GrantedEffect")) == skill_id)
     ]
     if (gem_id or skill_id or variants) and len(matches) != 1:
-        msg = "Missing or ambiguous gem variant; specify both effect IDs in the draft"
-        raise ValueError(msg)
+        raise ValueError("Missing or ambiguous gem variant; specify both effect IDs in the draft")
     raw_name = fields.get("name")
     field_name = raw_name if isinstance(raw_name, str) else ""
     rule = RULES.get(identity, DEFAULT)
@@ -141,8 +137,7 @@ def item_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Art
     ):
         composition = _lookup(visual, "Composition")
         if composition not in {0, 1}:
-            msg = f"Unsupported inventory composition: {composition}"
-            raise ValueError(msg)
+            raise ValueError(f"Unsupported inventory composition: {composition}")
         filename = name + " inventory icon.png"
         if not matches:
             _check_inventory_icon(context, base, filename, visual)

@@ -138,8 +138,7 @@ def _record_file_revisions(api: WikiAPI, folder: Path, plan: AssetPlan, digest: 
     with atomic_output(folder / "plan.json") as temporary:
         written = temporary.write_bytes(raw)
         if written != len(raw):
-            msg = "Incomplete artwork plan write."
-            raise OSError(msg)
+            raise OSError("Incomplete artwork plan write.")
     return hashlib.sha256(raw).hexdigest()
 
 
@@ -392,20 +391,17 @@ class ReleaseArtwork:
                 source = sources[name]
                 texture = _text_values(source.get("texture"))
                 if texture is None:
-                    msg = f"Invalid texture source for {name}."
-                    raise ValueError(msg)
+                    raise ValueError(f"Invalid texture source for {name}.")
                 supplied.append(Artwork(name, *texture))
                 for title, revision in object_row(source.get("revisions", {})).items():
                     if type(revision) is not int:
-                        msg = f"Invalid revision for {title}."
-                        raise ValueError(msg)
+                        raise ValueError(f"Invalid revision for {title}.")
                     owners[title] = revision
             current = writer.api.snapshots(owners) if owners else {}
             for title, revision in owners.items():
                 page = current.get(title)
                 if not page or page.title != title or page.revision != revision or page.redirect:
-                    msg = f"{title} changed. Compare artwork again."
-                    raise ValueError(msg)
+                    raise ValueError(f"{title} changed. Compare artwork again.")
         links: set[tuple[str, str]] = set()
         existing_pages: list[Snapshot] = []
         if pages:
@@ -413,8 +409,7 @@ class ReleaseArtwork:
             for title in pages:
                 page = found.get(title)
                 if not page or page.missing or page.redirect:
-                    msg = f"Unknown article {title}. Use a local draft instead."
-                    raise ValueError(msg)
+                    raise ValueError(f"Unknown article {title}. Use a local draft instead.")
                 existing_pages.append(page)
         pixels = (
             PreviewPixels(log, bulk=len(existing_pages) > 1)
@@ -524,20 +519,17 @@ class ReleaseArtwork:
             or writer.selection.uploads != files
             or any(writer.prepared.get(c.title) is not c for c in batch)
         ):
-            msg = "This artwork was not approved."
-            raise ValueError(msg)
+            raise ValueError("This artwork was not approved.")
         pending = check_uploads(
             writer.api, self.folder, files.keys() - self.present, self.digest, writer.log.build
         )
         for name, row in pending.items():
             if row["sha256"] != files[name].sha256 or row["sha1"] != files[name].sha1:
-                msg = f"Changed artwork for {name}. Compare again."
-                raise ValueError(msg)
+                raise ValueError(f"Changed artwork for {name}. Compare again.")
         for name in sorted(files.keys() - pending.keys()):
             writer.log.upload(files[name], verified=True)
         if writer.remaining is None or writer.remaining < len(pending):
-            msg = "The reviewed artwork exceeds the confirmed limit."
-            raise ValueError(msg)
+            raise ValueError("The reviewed artwork exceeds the confirmed limit.")
         writer.remaining -= len(pending)
         names = list(pending)
         for start in range(0, len(names), writer.batch_size):
@@ -560,8 +552,9 @@ class ReleaseArtwork:
                         else:
                             failed.append(name)
                     if failed:
-                        msg = f"Cannot verify {', '.join(failed)} after upload. Inspect the wiki before retrying."
-                        raise ValueError(msg)
+                        raise ValueError(
+                            f"Cannot verify {', '.join(failed)} after upload. Inspect the wiki before retrying."
+                        )
         for change in batch:
             if not change.edits_text:
                 writer.log.note(

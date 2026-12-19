@@ -107,8 +107,7 @@ def _int(row: object, key: str) -> int:
     value = _lookup(row, key)
     if type(value) is int:
         return value
-    msg = f"Expected integer in {key!r}, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected integer in {key!r}, got {type(value).__name__}")
 
 
 def _sequence_len(value: object) -> int:
@@ -125,8 +124,7 @@ def _index_value(value: object) -> IndexKey:
         or value is None
     ):
         return value
-    msg = f"Unsupported index key type: {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Unsupported index key type: {type(value).__name__}")
 
 
 def read_gem_source(context: DataContext, item_id: str) -> dict[str, object]:
@@ -260,16 +258,19 @@ def select_gem(
             )
             raise ValueError(msg)
         hint = suggestion(query, names) if not by_id else ""
-        msg = f"No matching PoE 2 gem: {query!r}.{hint}\nFind names with pypoe gem find TEXT."
-        raise ValueError(msg)
+        raise ValueError(
+            f"No matching PoE 2 gem: {query!r}.{hint}\nFind names with pypoe gem find TEXT."
+        )
     if len(matches) > _MAX_MATCH_SUGGESTIONS:
-        msg = f"{len(matches)} gems match {query!r}. Choose a full name from pypoe gem find."
-        raise ValueError(msg)
+        raise ValueError(
+            f"{len(matches)} gems match {query!r}. Choose a full name from pypoe gem find."
+        )
     if len(matches) > 1:
         choices = ", ".join(_qualified(query, base) for base, _ in matches)
         ids = ", ".join(game_id(base) for base, _ in matches)
-        msg = f"Ambiguous gem name {query!r}. Choose {choices} or use --id with an exact metadata ID: {ids}"
-        raise ValueError(msg)
+        raise ValueError(
+            f"Ambiguous gem name {query!r}. Choose {choices} or use --id with an exact metadata ID: {ids}"
+        )
     return matches[0]
 
 
@@ -340,8 +341,7 @@ def gem_source(rr: RelationalReader, item: DatRecord) -> dict[str, object]:
     capture(item)
     gem_rows = _indexed(rr, "SkillGems", "BaseItemType", item.rowid)
     if not gem_rows and game_id(item.get("ItemClass")) not in UNCUT_GEM_CLASSES:
-        msg = f"No SkillGems row for {game_id(item)}"
-        raise ValueError(msg)
+        raise ValueError(f"No SkillGems row for {game_id(item)}")
     variants: list[dict[str, object]] = []
     seen_effects: set[DatRecord] = set()
     commands: list[dict[str, object]] = []

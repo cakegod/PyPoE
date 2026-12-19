@@ -93,8 +93,7 @@ def _index(records: Iterable[Record]) -> dict[tuple[str, str | None], Record]:
     for row in records:
         key = (row["id"], row["variant"])
         if key in index:
-            msg = f"Duplicate gem audit identity: {key}"
-            raise ValueError(msg)
+            raise ValueError(f"Duplicate gem audit identity: {key}")
         index[key] = row
     return index
 
@@ -135,16 +134,13 @@ def _baseline_key(row: Record) -> ItemKey:
             for entry in row["findings"]
         )
     ):
-        msg = "Baseline must be a complete gem audit without errors"
-        raise ValueError(msg)
+        raise ValueError("Baseline must be a complete gem audit without errors")
     if row.get("status") != audit_status(row):
-        msg = f"Gem audit baseline status contradicts findings for {row['id']}"
-        raise ValueError(msg)
+        raise ValueError(f"Gem audit baseline status contradicts findings for {row['id']}")
     try:
         key = gem_key(fields)
     except ValueError as exc:
-        msg = f"Invalid gem audit baseline for {row['id']}: {exc}"
-        raise ValueError(msg) from exc
+        raise ValueError(f"Invalid gem audit baseline for {row['id']}: {exc}") from exc
     if (
         row["id"] != key.metadata
         or row["variant"] != (key.variant or None)
@@ -152,8 +148,9 @@ def _baseline_key(row: Record) -> ItemKey:
         or row["game_class"] != fields["class_id"]
         or normalized_field("name", row["name"]) != fields.get("name")
     ):
-        msg = f"Gem audit baseline identity differs from exported fields for {row['id']}"
-        raise ValueError(msg)
+        raise ValueError(
+            f"Gem audit baseline identity differs from exported fields for {row['id']}"
+        )
     return key
 
 
@@ -172,29 +169,25 @@ class Baseline:
             report = msgspec.convert(raw, type=_Report)
             build = PatchVersion(report["build"])
         except ValueError as exc:
-            msg = f"Invalid gem audit baseline: {exc}"
-            raise ValueError(msg) from exc
+            raise ValueError(f"Invalid gem audit baseline: {exc}") from exc
         if report["audit_version"] != AUDIT_VERSION:
-            msg = "Incompatible gem audit baseline; regenerate it with this exporter"
-            raise ValueError(msg)
+            raise ValueError("Incompatible gem audit baseline; regenerate it with this exporter")
         if "selected_metadata_ids" in report:
-            msg = "A targeted gem export cannot be a baseline. Use a full gem audit."
-            raise ValueError(msg)
+            raise ValueError("A targeted gem export cannot be a baseline. Use a full gem audit.")
         if report["language"] != language:
-            msg = f"Gem audit baseline must use the same language ({language})"
-            raise ValueError(msg)
+            raise ValueError(f"Gem audit baseline must use the same language ({language})")
         digest, rows = report["bundle_index_sha256"], report["records"]
         if not rows or not re.fullmatch(r"[a-f0-9]{64}", digest):
-            msg = "Incomplete gem audit baseline"
-            raise ValueError(msg)
+            raise ValueError("Incomplete gem audit baseline")
         records = _index(rows)
         artwork = {_baseline_key(row): row.get("status") == "checked" for row in rows}
         counts = report["counts"]
         if counts.keys() - {"checked", "review", "internal", "error"} or Counter(counts) != Counter(
             row.get("status") for row in rows
         ):
-            msg = "Gem audit baseline counts do not match its records; use the complete, unfiltered report"
-            raise ValueError(msg)
+            raise ValueError(
+                "Gem audit baseline counts do not match its records; use the complete, unfiltered report"
+            )
         return cls(build.value, digest, records, artwork)
 
 

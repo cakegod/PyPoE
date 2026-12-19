@@ -123,8 +123,7 @@ def register_command(commands: CommandGroup, name: str, **options: Unpack[Comman
     """
     parser = commands.add_parser(name, **options)
     if commands.choices.get(name) is not parser:
-        msg = f"Subcommand {name!r} was not registered"
-        raise RuntimeError(msg)
+        raise RuntimeError(f"Subcommand {name!r} was not registered")
 
 
 def _require_argparse_hooks(parser: argparse.ArgumentParser) -> None:
@@ -256,8 +255,7 @@ def nonblank(value: str) -> str:
         ArgumentTypeError: Raised when the operation cannot complete.
     """
     if not value.strip():
-        msg = "expected a non-blank value"
-        raise argparse.ArgumentTypeError(msg)
+        raise argparse.ArgumentTypeError("expected a non-blank value")
     return value
 
 
@@ -268,11 +266,9 @@ def nonblank_path(value: str) -> Path:
 def output_directory(value: str | Path) -> Path:
     path = nonblank_path(str(value)).expanduser()
     if path == Path("-"):
-        msg = "this command needs an output directory, not stdout"
-        raise argparse.ArgumentTypeError(msg)
+        raise argparse.ArgumentTypeError("this command needs an output directory, not stdout")
     if path.exists() and not path.is_dir():
-        msg = f"expected a directory, found a file: {path}"
-        raise argparse.ArgumentTypeError(msg)
+        raise argparse.ArgumentTypeError(f"expected a directory, found a file: {path}")
     return path
 
 
@@ -281,8 +277,7 @@ def file_or_stdout(path: Path | None) -> Path | None:
         return None
     path = path.expanduser()
     if path.is_dir():
-        msg = f"Expected an output file, found a directory: {path}"
-        raise ValueError(msg)
+        raise ValueError(f"Expected an output file, found a directory: {path}")
     return path
 
 

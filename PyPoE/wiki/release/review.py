@@ -98,15 +98,13 @@ def field_summary(before: str, after: str) -> str:
         for template in cast("_TemplateFilter", parse(text)).filter_templates(recursive=False):
             name = str(template.name).strip()
             if name in seen:
-                msg = "Repeated template"
-                raise ValueError(msg)
+                raise ValueError("Repeated template")
             seen.add(name)
             for param in template.params:
                 if param.showkey:
                     key = name, str(param.name).strip()
                     if key in result:
-                        msg = "Repeated parameter"
-                        raise ValueError(msg)
+                        raise ValueError("Repeated parameter")
                     result[key] = str(param.value).strip()
         return result
 
@@ -150,12 +148,10 @@ class Decision:
     def line(self, stream: BinaryIO) -> bytes:
         position = stream.seek(self.offset)
         if position != self.offset:
-            msg = f"{self.path.name} changed. Open the preview again."
-            raise ValueError(msg)
+            raise ValueError(f"{self.path.name} changed. Open the preview again.")
         line = stream.readline()
         if sha256(line).digest() != self.digest:
-            msg = f"{self.path.name} changed. Open the preview again."
-            raise ValueError(msg)
+            raise ValueError(f"{self.path.name} changed. Open the preview again.")
         return line
 
     def issue_detail(self, fallback: str) -> str:
@@ -439,8 +435,7 @@ class Review:
         ):
             saved = self.directory.parent / run_name(origin)
             if saved.is_symlink() or (saved / "artwork").is_symlink():
-                msg = "Refusing artwork from a linked report."
-                raise ValueError(msg)
+                raise ValueError("Refusing artwork from a linked report.")
             return saved / "artwork"
         return folder
 
@@ -573,8 +568,7 @@ class Review:
         Raises:
             ValueError: Raised for invalid or unsupported input."""
         if path.is_symlink() or not path.is_file():
-            msg = "Saved review is missing or is a link. Save your marks again."
-            raise ValueError(msg)
+            raise ValueError("Saved review is missing or is a link. Save your marks again.")
         digest = sha256()
         hashes: list[bytes] = []
         with path.open("rb") as stream:
@@ -584,8 +578,9 @@ class Review:
         wanted = set(hashes)
         marked = {d for d in self.changes if d.selectable and d.digest in wanted}
         if not marked or len(marked) != len(hashes) or {d.digest for d in marked} != wanted:
-            msg = "Saved review does not match this comparison. Open the full comparison instead."
-            raise ValueError(msg)
+            raise ValueError(
+                "Saved review does not match this comparison. Open the full comparison instead."
+            )
         return marked, digest.hexdigest()
 
     def with_shared_icons(
@@ -599,8 +594,7 @@ class Review:
         Raises:
             ValueError: Raised for invalid or unsupported input."""
         if set(icons) != shared_icons(chosen).keys():
-            msg = "Choose one name per shared inventory icon."
-            raise ValueError(msg)
+            raise ValueError("Choose one name per shared inventory icon.")
         resolved: list[Decision] = []
         with (self.directory / "plan.jsonl").open("rb") as source:
             for original in chosen:
@@ -635,13 +629,11 @@ class Review:
         Raises:
             ValueError: Raised for invalid or unsupported input."""
         if not self.completed or self.report.get("mode") != "preview":
-            msg = "Choose a completed preview before saving changes."
-            raise ValueError(msg)
+            raise ValueError("Choose a completed preview before saving changes.")
         wanted = set(chosen)
         rows = [d for d in self.changes if d in wanted and d.selectable]
         if not rows or len(rows) != len(wanted):
-            msg = "Choose changes from this comparison."
-            raise ValueError(msg)
+            raise ValueError("Choose changes from this comparison.")
         return rows
 
     def save_selection(self, chosen: Collection[Decision]) -> SavedSelection:
@@ -665,8 +657,7 @@ class Review:
                     line = decision.line(source)
                     written = target.write(line)
                     if written != len(line):
-                        msg = "Incomplete saved selection write."
-                        raise OSError(msg)
+                        raise OSError("Incomplete saved selection write.")
             selection = Selection.read(
                 temporary, {d.topic for d in wanted}, create=True, site=self.site
             )

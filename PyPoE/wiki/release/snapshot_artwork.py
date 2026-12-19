@@ -165,8 +165,7 @@ def check_saved_artwork(
                     },
                 )
                 if client_image is None:
-                    msg = "Missing client image"
-                    raise ValueError(msg)
+                    raise ValueError("Missing client image")
                 change = client_image.difference(original)
                 updated_row = {
                     **updated_row,

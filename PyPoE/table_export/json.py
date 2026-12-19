@@ -22,8 +22,7 @@ Write = Callable[[str], int | None]
 def _write(write: Write, text: str) -> None:
     written = write(text)
     if written is not None and written != len(text):
-        msg = "Short write"
-        raise OSError(msg)
+        raise OSError("Short write")
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,8 +126,9 @@ def preview_table(table: LoadedTable, *, limit: int) -> str:
             sampled = len(rows)
     if remaining < 0:
         if not sampled:
-            msg = "Table header or first row exceeds preview limit. No partial rows shown."
-            raise DatExportError(msg)
+            raise DatExportError(
+                "Table header or first row exceeds preview limit. No partial rows shown."
+            )
         document["preview_total"] = reader.table_rows
         del rows[sampled:]
     return encode([document])

@@ -91,8 +91,7 @@ def _export_all(context: DataContext, output: Path, digest: str, *, debug: bool)
             with (folder / f"{name} ({index:04d}){flag}.wiki").open("x", encoding="utf-8") as file:
                 line = page.text.rstrip() + "\n"
                 if file.write(line) != len(line):
-                    msg = f"Short write for {name}"
-                    raise OSError(msg)
+                    raise OSError(f"Short write for {name}")
     if held := sum(bool(page.hold) for page in pages):
         review(
             f"needed: {held:,} of {len(pages):,} gem drafts. Check {output / 'gems.json'} for details."
@@ -110,8 +109,7 @@ class _RowLike(Protocol):
 
 def _record(value: object, field: str) -> _RowLike:
     if not isinstance(value, (DatRecord, Mapping)):
-        msg = f"Expected a record for {field}, got {type(value).__name__}"
-        raise TypeError(msg)
+        raise TypeError(f"Expected a record for {field}, got {type(value).__name__}")
     return cast("_RowLike", value)
 
 
@@ -142,8 +140,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
     context = DataContext(str(root), language, patch)
     if getattr(args, "all", False):
         if output is None:
-            msg = "Choose --output-dir DIR for --all."
-            raise ValueError(msg)
+            raise ValueError("Choose --output-dir DIR for --all.")
         return _export_all(context, output, digest, debug=args.debug)
     if output:
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -190,8 +187,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
         variants = gem_variants(source.rr, base)
         index = fs.index
         if index is None:
-            msg = "Gem packages need the pinned build's Bundles2 index"
-            raise ValueError(msg)
+            raise ValueError("Gem packages need the pinned build's Bundles2 index")
         manifest: list[dict[str, object]] = []
         written: dict[str, str] = {}
         filenames: set[str] = set()
@@ -201,8 +197,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
         ) -> dict[str, str | None]:
             key = upload_name.casefold()
             if key in written and written[key] != asset:
-                msg = f"Multiple textures map to {upload_name!r}"
-                raise ValueError(msg)
+                raise ValueError(f"Multiple textures map to {upload_name!r}")
             if key not in written:
                 decode_dds(fs.dds(asset)).save(image_dir / upload_name, format="PNG")
                 written[key] = asset
@@ -232,8 +227,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
                 stem = asset_stem(f"{stem} ({skill_id})")
             filename = stem + ".wiki"
             if filename.casefold() in filenames:
-                msg = f"Multiple gem variants map to {filename!r}"
-                raise ValueError(msg)
+                raise ValueError(f"Multiple gem variants map to {filename!r}")
             filenames.add(filename.casefold())
             images: list[dict[str, str | None]] = []
 
@@ -244,8 +238,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
                     try:
                         record = index.get_file_record(path)
                         if record.file_size < 0:
-                            msg = f"Invalid bundle record for {path}"
-                            raise ValueError(msg)
+                            raise ValueError(f"Invalid bundle record for {path}")
                     except FileNotFoundError:
                         console(f"Inventory texture is not in this build's index: {path}")
                     else:
@@ -258,8 +251,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
                 granted = _record(variant_record["GrantedEffect"], "GrantedEffect")
                 additional = variant_record["AdditionalGrantedEffects"]
                 if not isinstance(additional, (list, tuple)):
-                    msg = "AdditionalGrantedEffects must be a sequence"
-                    raise TypeError(msg)
+                    raise TypeError("AdditionalGrantedEffects must be a sequence")
                 extra_items = cast("list[object] | tuple[object, ...]", additional)
                 effects = (
                     granted,
@@ -273,8 +265,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
                     active = _record(cast("object", active_value), "ActiveSkill")
                     icon = active["Icon_DDSFile"]
                     if not isinstance(icon, str):
-                        msg = "ActiveSkill Icon_DDSFile must be a string"
-                        raise TypeError(msg)
+                        raise TypeError("ActiveSkill Icon_DDSFile must be a string")
                     art_name = stem if i == 0 else asset_stem(f"{stem} ({effect_id})")
                     for art in card_images(
                         index,
@@ -297,8 +288,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
                             data[art.field] = art.filename
             page_text = format_item_infobox(data) + "\n"
             if (package / filename).write_text(page_text, encoding="utf-8") != len(page_text):
-                msg = f"Short write for {filename}"
-                raise OSError(msg)
+                raise OSError(f"Short write for {filename}")
             manifest.append(
                 {
                     "infobox": filename,
@@ -325,15 +315,12 @@ def export_gem_package(args: GemPackageArgs) -> int:
         if (package / "manifest.json").write_text(manifest_text, encoding="utf-8") != len(
             manifest_text
         ):
-            msg = "Short write for manifest.json"
-            raise OSError(msg)
+            raise OSError("Short write for manifest.json")
         package_destination.check()
         if output is None:
-            msg = "Choose --output-dir DIR for a gem package."
-            raise ValueError(msg)
+            raise ValueError("Choose --output-dir DIR for a gem package.")
         renamed = package.rename(output)
         if renamed != output:
-            msg = "Could not publish gem package"
-            raise OSError(msg)
+            raise OSError("Could not publish gem package")
     console(f"Gem package: {output}")
     return 0

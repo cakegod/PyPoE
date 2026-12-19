@@ -36,8 +36,7 @@ class IDLRecord:
 
 def _record(value: object) -> IDLRecord:
     if not isinstance(value, IDLRecord):
-        msg = "Expected an IDLRecord"
-        raise TypeError(msg)
+        raise TypeError("Expected an IDLRecord")
     return value
 
 
@@ -79,8 +78,7 @@ class IDLFile(AbstractFile, list[IDLRecord]):
     ) -> None:
         if isinstance(key, slice):
             if isinstance(value, IDLRecord):
-                msg = "Slice assignment requires a sequence of IDLRecord"
-                raise TypeError(msg)
+                raise TypeError("Slice assignment requires a sequence of IDLRecord")
             super().__setitem__(key, [_record(item) for item in value])
         else:
             super().__setitem__(key, _record(value))
@@ -107,8 +105,7 @@ class IDLFile(AbstractFile, list[IDLRecord]):
         text = "".join(f"{record}\n" for record in self)
         data = codecs.BOM_UTF16_LE + text.encode("utf-16le")
         if buffer.write(data) != len(data):
-            msg = "Short write for IDL file"
-            raise OSError(msg)
+            raise OSError("Short write for IDL file")
 
     def as_dict(self) -> dict[str, IDLRecord]:
         return {record.destination: record for record in self}

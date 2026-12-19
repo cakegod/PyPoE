@@ -468,8 +468,7 @@ class Manage(ModalScreen[None]):
         source = self.session.source
         root = source.directory()
         if source.build != root.name:
-            msg = "Verify requires a versioned cache folder."
-            raise ValueError(msg)
+            raise ValueError("Verify requires a versioned cache folder.")
         argv = contract.build_verify(
             game=source.game, patch=root.name, cache_dir=root.parent, tables=tables
         ).argv

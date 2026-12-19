@@ -32,13 +32,11 @@ def build_catalog(
     context: DataContext, output: Path
 ) -> tuple[Catalog, dict[str, dict[str, object]]]:
     if context.game != _POE2 or context.patch is None or context.language != "English":
-        msg = "A pinned English PoE 2 client is required for catalog data"
-        raise ValueError(msg)
+        raise ValueError("A pinned English PoE 2 client is required for catalog data")
     report_progress("Finding game tables")
     fs, spec = context.file_system, context.specification
     if fs.index is None:
-        msg = "An indexed PoE 2 client is required for table discovery"
-        raise ValueError(msg)
+        raise ValueError("An indexed PoE 2 client is required for table discovery")
     records: dict[str, dict[str, object]] = {}
     entries = list(poe2_tables(fs.index, spec))
     expected = frozenset(e.key.removesuffix(".dat") for e in entries)
@@ -101,16 +99,13 @@ def build_catalog(
             row["status"] = issue
             row["reason"] = f"{type(exc).__name__}: {exc}"
         if number % 32 == 0 and gc.collect() < 0:
-            msg = "Negative garbage collection count"
-            raise RuntimeError(msg)
+            raise RuntimeError("Negative garbage collection count")
 
     report_progress("Building game tables", len(entries), len(entries), "tables")
     tables_text = json.dumps(records, ensure_ascii=False, indent=2) + "\n"
     if (output / "tables.json").write_text(tables_text, encoding="utf-8") != len(tables_text):
-        msg = "Short write for tables.json"
-        raise OSError(msg)
+        raise OSError("Short write for tables.json")
     manifest_bytes = catalog.manifest().encode()
     if (output / "catalog.lua").write_bytes(manifest_bytes) != len(manifest_bytes):
-        msg = "Short write for catalog.lua"
-        raise OSError(msg)
+        raise OSError("Short write for catalog.lua")
     return catalog, records

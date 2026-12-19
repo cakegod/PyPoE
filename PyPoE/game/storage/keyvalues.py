@@ -40,12 +40,10 @@ def _value(text: str) -> object:
 
 def _read_ancestors(raw_ancestors: object) -> frozenset[str]:
     if not isinstance(raw_ancestors, frozenset):
-        msg = "ancestors must be a frozenset of strings"
-        raise TypeError(msg)
+        raise TypeError("ancestors must be a frozenset of strings")
     ancestors = frozenset(item for item in raw_ancestors if isinstance(item, str))
     if len(ancestors) != len(raw_ancestors):
-        msg = "ancestors must be a frozenset of strings"
-        raise TypeError(msg)
+        raise TypeError("ancestors must be a frozenset of strings")
     return ancestors
 
 
@@ -161,8 +159,7 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
         if isinstance(self.parent, FileSystem):
             path = extends + self.EXTENSION
             if path.lower() in ancestors:
-                msg = f"Cyclic inheritance at {path}"
-                raise ParserError(msg)
+                raise ParserError(f"Cyclic inheritance at {path}")
             parent = type(self)(self.parent)
             parent.read(self.parent.get_file(path), ancestors=ancestors | {path.lower()})
             return parent
@@ -171,8 +168,7 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
             if (name := getattr(parent, "name", extends)) != extends:
                 warnings.warn(f"Parent {name} differs from {extends}", ParserWarning, stacklevel=2)
             return parent
-        msg = f'File extends "{extends}", but no parent was supplied.'
-        raise ParserError(msg)
+        raise ParserError(f'File extends "{extends}", but no parent was supplied.')
 
     @override
     def _read(
@@ -186,8 +182,7 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
         ancestors = _read_ancestors(raw_ancestors)
         text = buffer.read().decode("utf-16")
         if not (header := _HEADER.match(text)):
-            msg = f"File is not a valid {type(self).__name__} file."
-            raise ParserError(msg)
+            raise ParserError(f"File is not a valid {type(self).__name__} file.")
         self.clear()
         self.version = int(header["version"])
         self.abstract = header["abstract"] is not None
@@ -203,8 +198,7 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
 
     def merge(self, parent: KeyValueFile) -> None:
         if not isinstance(parent, type(self)):
-            msg = "Parent and child must have the same file type"
-            raise TypeError(msg)
+            raise TypeError("Parent and child must have the same file type")
         for key, values in parent.items():
             self[key].inherit(values)
 
@@ -230,8 +224,7 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
             lines.append("}")
         data = "\n".join(lines).encode("utf-16le")
         if buffer.write(data) != len(data):
-            msg = "Short write for KeyValue file"
-            raise OSError(msg)
+            raise OSError("Short write for KeyValue file")
 
 
 FileType = TypeVar("FileType", bound=KeyValueFile)

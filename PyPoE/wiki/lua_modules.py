@@ -84,8 +84,7 @@ class LuaModules:
     ) -> Draft:
         if grouped:
             if not _is_mapping(data):
-                msg = "Grouped Lua module data must be a mapping"
-                raise TypeError(msg)
+                raise TypeError("Grouped Lua module data must be a mapping")
             lines = [f"data.{key} = {self.format_value(item, 1)}" for key, item in data.items()]
             text = "\n".join(["local data = {}", *lines, "return data"])
         else:

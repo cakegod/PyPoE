@@ -135,8 +135,7 @@ class Spy(_Assertions, Generic[T]):
             return self._wraps(*args, **kwargs)
         value = self._return_value
         if value is None:
-            msg = "Spy has no return value"
-            raise RuntimeError(msg)
+            raise RuntimeError("Spy has no return value")
         return value
 
 

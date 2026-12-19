@@ -715,21 +715,22 @@ class Browser(AppearanceScreen[None]):
         if result.returncode:
             raise ValueError(diagnostics or f"CLI exit {result.returncode}")
         if not result.stdout.strip():
-            msg = "Empty preview."
-            raise ValueError(msg)
+            raise ValueError("Empty preview.")
         if kind == "table":
             self.details = self.details.remove_class("wiki-card")
             if len(result.stdout) > LIMIT:
-                msg = "Over 64 KiB. No partial rows shown. See Actions → Technical details."
-                raise ValueError(msg)
+                raise ValueError(
+                    "Over 64 KiB. No partial rows shown. See Actions → Technical details."
+                )
             self.table = decode_table(name, result.stdout)
             self.row = 0
             self.render_row()
             self.ready = self.table.previewable
         else:
             if len(result.stdout) > LIMIT:
-                msg = "Over 64 KiB. No partial cards shown. See Actions → Technical details."
-                raise ValueError(msg)
+                raise ValueError(
+                    "Over 64 KiB. No partial cards shown. See Actions → Technical details."
+                )
             # Check holds before clipping terminal output; a full capture may be incomplete.
             if len(result.stderr) >= LIMIT:
                 self.review_warning = "Export diagnostics truncated."
@@ -1210,8 +1211,7 @@ class Browser(AppearanceScreen[None]):
                 or app_of(self).session.source != source
                 or not self.ready
             ):
-                msg = "Selection changed. Preview it again."
-                raise ValueError(msg)
+                raise ValueError("Selection changed. Preview it again.")
             app_of(self).start_save(dialog, target, source.export(kind, name, target))
 
         dialog = SaveNew(spec, start)

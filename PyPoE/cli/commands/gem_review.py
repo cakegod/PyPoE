@@ -99,8 +99,7 @@ def review(args: GemReviewArgs) -> int:
     if args.article:
         args.article = args.article.expanduser()
         if args.output and args.article.resolve() == args.output.resolve():
-            msg = "The report output must be separate from the article"
-            raise ValueError(msg)
+            raise ValueError("The report output must be separate from the article")
     Destination(args.output).before_work()
     article = args.article.read_bytes().decode("utf-8") if args.article is not None else None
 
@@ -124,12 +123,10 @@ def review(args: GemReviewArgs) -> int:
 
     reference = archive["item"]
     if type(reference) is not dict:
-        msg = "Missing base item reference"
-        raise ValueError(msg)
+        raise ValueError("Missing base item reference")
     raw_id = cast("dict[str, object]", reference).get("Id")
     if not isinstance(raw_id, str) or not raw_id:
-        msg = "Missing base item reference ID"
-        raise ValueError(msg)
+        raise ValueError("Missing base item reference ID")
     item_id = raw_id
     from PyPoE.export.options import BuilderOptions
 
@@ -139,8 +136,9 @@ def review(args: GemReviewArgs) -> int:
     candidates = builder.build(source, options)
     # Ambiguous variants must not be resolved by display name or by choosing the first row.
     if len(candidates) != 1 or candidates[0].fields is None:
-        msg = "Expected one supported Item export for this gem; source-only review is available"
-        raise ValueError(msg)
+        raise ValueError(
+            "Expected one supported Item export for this gem; source-only review is available"
+        )
     report["article"] = _article_comparison(
         article,
         candidates[0].text,

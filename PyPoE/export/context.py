@@ -163,8 +163,7 @@ class DataContext:
     @cached_property
     def keywords(self) -> Table:
         if self.game != _POE2:
-            msg = "Keyword popups require PoE 2"
-            raise ValueError(msg)
+            raise ValueError("Keyword popups require PoE 2")
         return _read_keywords(self.file_system, self.specification)
 
 

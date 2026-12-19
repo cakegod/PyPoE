@@ -314,17 +314,13 @@ def _parse_options(args: argparse.Namespace) -> SampleOptions:
     kind = getattr(args, "kind", "all")
     warm = getattr(args, "warm", 2)
     if not isinstance(root, str) or not isinstance(build, str):
-        msg = "ROOT and BUILD are required"
-        raise TypeError(msg)
+        raise TypeError("ROOT and BUILD are required")
     if not isinstance(published, bool) or not isinstance(kind, str):
-        msg = "Invalid published or kind option"
-        raise TypeError(msg)
+        raise TypeError("Invalid published or kind option")
     if not isinstance(warm, int) or isinstance(warm, bool):
-        msg = "Invalid warm option"
-        raise TypeError(msg)
+        raise TypeError("Invalid warm option")
     if profile is not None and not isinstance(profile, Path):
-        msg = "Invalid profile option"
-        raise TypeError(msg)
+        raise TypeError("Invalid profile option")
     return SampleOptions(Path(root), build, published, profile, kind, warm)
 
 
@@ -353,8 +349,7 @@ async def _main() -> None:
         options.profile.mkdir(parents=True, exist_ok=True)
     runs = getattr(args, "runs", 1)
     if not isinstance(runs, int) or isinstance(runs, bool):
-        msg = "Invalid runs option"
-        raise TypeError(msg)
+        raise TypeError("Invalid runs option")
     values: defaultdict[str, list[float]] = defaultdict(list)
     for _ in range(runs):
         with tempfile.TemporaryDirectory() as cache:

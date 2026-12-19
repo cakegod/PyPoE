@@ -171,29 +171,24 @@ def _selection(
             for record in rows:
                 position = stream.seek(record.offset)
                 if position != record.offset:
-                    msg = "Could not seek to the reviewed change."
-                    raise ValueError(msg)
+                    raise ValueError("Could not seek to the reviewed change.")
                 line = stream.readline()
                 if sha256(line).hexdigest() != record.sha256:
-                    msg = "A reviewed change no longer matches the comparison."
-                    raise ValueError(msg)
+                    raise ValueError("A reviewed change no longer matches the comparison.")
                 yield line
 
     raw_scope = report.get("scope")
     scope = SCOPES.get(raw_scope) if isinstance(raw_scope, str) else None
     raw_topics = object_list(report.get("topics"))
     if raw_topics is None:
-        msg = "Approval requires a completed live comparison of a pinned English build."
-        raise ValueError(msg)
+        raise ValueError("Approval requires a completed live comparison of a pinned English build.")
     known_topics = {item for item in raw_topics if isinstance(item, str)}
     game = report.get("game")
     if type(game) is not int or game not in SITES:
-        msg = "This comparison does not identify a supported wiki. Compare again."
-        raise ValueError(msg)
+        raise ValueError("This comparison does not identify a supported wiki. Compare again.")
     topics = {r.topic for r in rows}
     if not topics <= known_topics or (scope and topics != {scope.topic}):
-        msg = "Changes outside the reviewed scope."
-        raise ValueError(msg)
+        raise ValueError("Changes outside the reviewed scope.")
     selection = Selection.parse(
         lines(),
         topics,
@@ -207,15 +202,12 @@ def _selection(
             or row.topic != edit.topic
             or (scope and scope.create_only and edit.page_id)
         ):
-            msg = f"{title} is outside the approved scope."
-            raise ValueError(msg)
+            raise ValueError(f"{title} is outside the approved scope.")
         if edit.topic not in {"data", "artwork"} and not edit.identity:
-            msg = f"{title} has no game identity. Compare again."
-            raise ValueError(msg)
+            raise ValueError(f"{title} has no game identity. Compare again.")
     uploads = selection.uploads
     if len({file.sha256 for file in uploads.values()}) != len(uploads):
-        msg = "Use a single filename for duplicate images."
-        raise ValueError(msg)
+        raise ValueError("Use a single filename for duplicate images.")
     return selection
 
 
@@ -252,16 +244,14 @@ def approve(
     context = _context(root, review.report)
     icons = icons or {}
     if set(icons) != shared_icons(wanted).keys():
-        msg = "Choose one name per shared inventory icon before approval."
-        raise ValueError(msg)
+        raise ValueError("Choose one name per shared inventory icon before approval.")
     rows = tuple(_Mark(d.offset, d.topic, d.title, d.digest.hex()) for d in wanted)
     selection = _selection(root, review.report, rows, icons)
     report = (root / "report.json").read_bytes()
     if msgspec.json.encode(load_row(report), order="sorted") != msgspec.json.encode(
         review.report, order="sorted"
     ):
-        msg = "The report changed. Open the comparison again."
-        raise ValueError(msg)
+        raise ValueError("The report changed. Open the comparison again.")
     record = _Record(
         format=1,
         **context,
@@ -279,8 +269,7 @@ def approve(
     with atomic_output(path, overwrite=False) as output:
         written = output.write_bytes(raw)
         if written != len(raw):
-            msg = "Incomplete approval write."
-            raise OSError(msg)
+            raise OSError("Incomplete approval write.")
     return Approval(path, digest, review.report, selection)
 
 
@@ -293,23 +282,19 @@ def _load_approval(root: Path, raw: bytes) -> tuple[dict[str, object], Selection
         or record.plan_bytes != (root / "plan.jsonl").stat().st_size
         or any(getattr(record, key) != value for key, value in _context(root, report).items())
     ):
-        msg = "The approval does not match its comparison or wiki."
-        raise ValueError(msg)
+        raise ValueError("The approval does not match its comparison or wiki.")
     selection = _selection(root, report, record.rows, record.icons)
     if record.operations != _operations(selection):
-        msg = "The approved operations do not match the reviewed changes."
-        raise ValueError(msg)
+        raise ValueError("The approved operations do not match the reviewed changes.")
     return report, selection
 
 
 def read_approval(path: Path, digest: str) -> Approval:
     if path.is_symlink() or not path.is_file():
-        msg = "Choose an approval saved by wiki review."
-        raise ValueError(msg)
+        raise ValueError("Choose an approval saved by wiki review.")
     raw = path.read_bytes()
     if not digest or sha256(raw).hexdigest() != digest:
-        msg = "The approval SHA-256 does not match. Review the changes again."
-        raise ValueError(msg)
+        raise ValueError("The approval SHA-256 does not match. Review the changes again.")
     root = path.resolve().parent
     try:
         report, selection = _load_approval(root, raw)
@@ -321,6 +306,5 @@ def read_approval(path: Path, digest: str) -> Approval:
         RecursionError,
         json.JSONDecodeError,
     ) as exc:
-        msg = "Invalid approval. Review the comparison again."
-        raise ValueError(msg) from exc
+        raise ValueError("Invalid approval. Review the comparison again.") from exc
     return Approval(path.resolve(), digest, report, selection)

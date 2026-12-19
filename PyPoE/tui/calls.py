@@ -26,8 +26,7 @@ async def gather_tasks(*awaitables: Awaitable[object]) -> None:
     """
     results = await asyncio.gather(*awaitables, return_exceptions=True)
     if len(results) != len(awaitables):
-        msg = "asyncio.gather returned a different number of task results."
-        raise RuntimeError(msg)
+        raise RuntimeError("asyncio.gather returned a different number of task results.")
 
 
 async def wait_process(process: asyncio.subprocess.Process) -> None:
@@ -38,8 +37,7 @@ async def wait_process(process: asyncio.subprocess.Process) -> None:
     """
     returncode = await process.wait()
     if process.returncode != returncode:
-        msg = "The process did not record its waited return code."
-        raise RuntimeError(msg)
+        raise RuntimeError("The process did not record its waited return code.")
 
 
 def require_scheduled(handle: object, action: str) -> None:
@@ -49,8 +47,7 @@ def require_scheduled(handle: object, action: str) -> None:
         RuntimeError: Textual returned no handle for the operation.
     """
     if not handle:
-        msg = f"Textual did not schedule {action}."
-        raise RuntimeError(msg)
+        raise RuntimeError(f"Textual did not schedule {action}.")
 
 
 def stop_event(event: Message) -> None:
@@ -61,8 +58,7 @@ def stop_event(event: Message) -> None:
     """
     message = event.stop()
     if not message:
-        msg = "Textual did not stop event propagation."
-        raise RuntimeError(msg)
+        raise RuntimeError("Textual did not stop event propagation.")
 
 
 def prevent_event(event: Message) -> None:
@@ -73,8 +69,7 @@ def prevent_event(event: Message) -> None:
     """
     message = event.prevent_default()
     if not message:
-        msg = "Textual did not prevent the default event action."
-        raise RuntimeError(msg)
+        raise RuntimeError("Textual did not prevent the default event action.")
 
 
 def set_border_title(widget: Widget, title: str) -> None:
@@ -96,8 +91,7 @@ def refresh_widget(widget: Widget) -> None:
     """
     refreshed = widget.refresh()
     if refreshed is not widget:
-        msg = "Textual returned a different widget from refresh()."
-        raise RuntimeError(msg)
+        raise RuntimeError("Textual returned a different widget from refresh().")
 
 
 def focus_widget(widget: Widget) -> None:
@@ -108,8 +102,7 @@ def focus_widget(widget: Widget) -> None:
     """
     focused = widget.focus()
     if focused is not widget:
-        msg = "Textual did not focus the requested widget."
-        raise RuntimeError(msg)
+        raise RuntimeError("Textual did not focus the requested widget.")
 
 
 def write_text(path: Path, data: str, *, encoding: str = "utf-8") -> None:
@@ -120,8 +113,7 @@ def write_text(path: Path, data: str, *, encoding: str = "utf-8") -> None:
     """
     written = path.write_text(data, encoding=encoding)
     if written != len(data):
-        msg = f"Short write to {path}: {written} of {len(data)} characters."
-        raise OSError(msg)
+        raise OSError(f"Short write to {path}: {written} of {len(data)} characters.")
 
 
 def write_bytes(path: Path, data: bytes) -> None:
@@ -132,5 +124,4 @@ def write_bytes(path: Path, data: bytes) -> None:
     """
     written = path.write_bytes(data)
     if written != len(data):
-        msg = f"Short write to {path}: {written} of {len(data)} bytes."
-        raise OSError(msg)
+        raise OSError(f"Short write to {path}: {written} of {len(data)} bytes.")

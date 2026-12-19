@@ -40,8 +40,7 @@ def skill_art(effect: object, fields: Mapping[str, object], fallback: str) -> It
     if active is not None and (icon := row_text(active, "Icon_DDSFile")):
         stem = skill_icon_name(active) or fallback
         if fields.get("skill_icon", stem) != stem:
-            msg = "Skill icon differs from the client"
-            raise ValueError(msg)
+            raise ValueError("Skill icon differs from the client")
         yield Artwork(stem + " skill icon.png", icon, "skill_icon")
 
 
@@ -55,23 +54,20 @@ def _gem(rr: RelationalReader, item: DatRecord, skill: str) -> RowValue:
         if granted is not None and game_id(granted) == skill:
             matches.append(effect)
     if len(matches) != 1:
-        msg = f"No unique client gem variant for {skill!r}"
-        raise ValueError(msg)
+        raise ValueError(f"No unique client gem variant for {skill!r}")
     return matches[0]
 
 
 def _composition(value: object) -> ITEM_VISUAL_COMPOSITIONS:
     if isinstance(value, int) and not isinstance(value, bool):
         return ITEM_VISUAL_COMPOSITIONS(value)
-    msg = f"Expected a numeric visual composition, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a numeric visual composition, got {type(value).__name__}")
 
 
 def _int_value(value: object) -> int:
     if isinstance(value, int) and not isinstance(value, bool):
         return value
-    msg = f"Expected an integer, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected an integer, got {type(value).__name__}")
 
 
 def _map_art(
@@ -94,8 +90,7 @@ def item_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Art
     item = by_id(rr, "BaseItemTypes", key)
     kind = game_id(row_field(item, "ItemClassesKey"))
     if fields.get("rarity_id", "normal") != "normal" or fields.get("class_id") != kind:
-        msg = "Check the base item class and rarity before using its artwork"
-        raise ValueError(msg)
+        raise ValueError("Check the base item class and rarity before using its artwork")
     visual = as_row(row_field(item, "ItemVisualIdentity"))
     if kind in {"Map", "MapKey"}:
         yield from _map_art(context, item, key, visual, fields)
@@ -107,8 +102,7 @@ def item_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Art
         effect = _gem(rr, item, skill)
         effect_name = row_text(effect, "Name")
         if bool(effect_name) != (parsed.column == "base_item_id"):
-            msg = "The gem variant does not match the article"
-            raise ValueError(msg)
+            raise ValueError("The gem variant does not match the article")
         yield from skill_art(row_field(effect, "GrantedEffect"), fields, name)
         name = effect_name or name
         identity = f"{key}#{skill}"
@@ -128,8 +122,7 @@ def item_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Art
         return
     comp = _composition(row_field(visual, "Composition"))
     if comp == ITEM_VISUAL_COMPOSITIONS.GEM and not identity:
-        msg = "Gem artwork needs an exact variant"
-        raise ValueError(msg)
+        raise ValueError("Gem artwork needs an exact variant")
     role = "flask" if comp == ITEM_VISUAL_COMPOSITIONS.FLASK else "inventory_icon"
     yield Artwork(stem + " inventory icon.png", path, role, identity)
 
@@ -138,8 +131,7 @@ def compose(context: DataContext, art: Artwork, image: Image.Image) -> Image.Ima
     def layer(path: str) -> Image.Image:
         index = context.file_system.index
         if index is None:
-            msg = "The client index is unavailable"
-            raise FileNotFoundError(msg)
+            raise FileNotFoundError("The client index is unavailable")
         record = index.get_file_record(path)
         del record
         return decode_dds(context.file_system.dds(path)).convert("RGBA")
@@ -149,15 +141,13 @@ def compose(context: DataContext, art: Artwork, image: Image.Image) -> Image.Ima
     if art.role == "incursion_icon":
         record = context.ui_images[art.identity]
         if record.source != art.path:
-            msg = "The Incursion atlas changed"
-            raise ValueError(msg)
+            raise ValueError("The Incursion atlas changed")
         return room_image(image, record)
     if art.role == "card_art":
         return card_art(image)
     if art.role == "flask":
         if image.width < _FLASK_WIDTH or image.height < _FLASK_HEIGHT:
-            msg = "Not a three-layer PoE 1 flask texture"
-            raise ValueError(msg)
+            raise ValueError("Not a three-layer PoE 1 flask texture")
         return inventory_icon(image.convert("RGBA"), flask=True)
     if art.role == "map_icon":
         key, _, series_id = art.identity.partition("#")
@@ -165,8 +155,7 @@ def compose(context: DataContext, art: Artwork, image: Image.Image) -> Image.Ima
         series = by_id(context.rr, "MapSeries", series_id)
         visual = as_row(row_field(item, "ItemVisualIdentity"))
         if visual is None or row_text(visual, "DDSFile") != art.path:
-            msg = "The map sigil changed"
-            raise ValueError(msg)
+            raise ValueError("The map sigil changed")
         parser = MapsParser(context.base_path, context=context)
         return parser.render_icon(
             item,
@@ -182,8 +171,7 @@ def compose(context: DataContext, art: Artwork, image: Image.Image) -> Image.Ima
     item = by_id(context.rr, "BaseItemTypes", key)
     visual = as_row(row_field(item, "ItemVisualIdentity"))
     if visual is None:
-        msg = "The gem texture no longer matches the client"
-        raise ValueError(msg)
+        raise ValueError("The gem texture no longer matches the client")
     variant = _gem(context.rr, item, skill)
     comp = _composition(row_field(visual, "Composition"))
     width = _FLASK_WIDTH if comp == ITEM_VISUAL_COMPOSITIONS.GEM else _ICON_MIN_SIZE
@@ -192,13 +180,11 @@ def compose(context: DataContext, art: Artwork, image: Image.Image) -> Image.Ima
         or image.width < width
         or image.height < _ICON_MIN_SIZE
     ):
-        msg = "The gem texture no longer matches the client"
-        raise ValueError(msg)
+        raise ValueError("The gem texture no longer matches the client")
     granted = as_row(row_field(variant, "GrantedEffect"))
     attribute = row_field(granted, "Attribute") if granted is not None else None
     if not isinstance(attribute, GemAttribute):
-        msg = f"Unknown gem attribute for {skill}"
-        raise TypeError(msg)
+        raise TypeError(f"Unknown gem attribute for {skill}")
     return gem_icon(
         image.convert("RGBA"),
         comp,

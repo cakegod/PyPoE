@@ -179,8 +179,7 @@ def _component(
                 if len(matches) != 1:
                     raw_id = _row_value(item, "Id")
                     owner = raw_id if isinstance(raw_id, str) else str(getattr(item, "rowid", item))
-                    msg = f"Multiple {table} matches found for {owner}"
-                    raise ValueError(msg)
+                    raise ValueError(f"Multiple {table} matches found for {owner}")
                 found = matches[0]
             matched = found
         else:
@@ -316,8 +315,7 @@ class ItemBuilder(TableSelection, WikiParser):
         for term in terms:
             matches = index.get(term)
             if not matches:
-                msg = f"No matching item class for {flag} {term!r}."
-                raise ValueError(msg)
+                raise ValueError(f"No matching item class for {flag} {term!r}.")
             # A display name can cover several IDs, e.g. PoE 2's Map Fragments.
             ids.update(game_id(row) for row in matches)
         return ids
@@ -506,8 +504,7 @@ class ItemBuilder(TableSelection, WikiParser):
                         raise
                     # A missing bundle is an incomplete source, not a bad item row.
                     if isinstance(exc, MissingBundleError):
-                        msg = f'Cannot export "{item_name}": {exc}'
-                        raise MissingBundleError(msg) from exc
+                        raise MissingBundleError(f'Cannot export "{item_name}": {exc}') from exc
                     class_id = game_id(item[self.schema.item_class])
                     message = (
                         f'ITEM_ERROR name="{item_name}" id="{game_id(item)}" '
@@ -629,8 +626,7 @@ class ItemBuilder(TableSelection, WikiParser):
         if not gems:
             return False
         if self.game == 1 and len(gems) != 1:
-            msg = f"Multiple SkillGems rows for {game_id(item)}"
-            raise ValueError(msg)
+            raise ValueError(f"Multiple SkillGems rows for {game_id(item)}")
 
         variants: list[Fields] = []
         style = POE2_GEM_STYLES.DEFAULT if self.game == POE2.game else POE1_GEM_STYLES.DEFAULT
@@ -677,8 +673,9 @@ class ItemBuilder(TableSelection, WikiParser):
             kind = game_id(item[self.schema.item_class])
             gem = kind in self._gem_classes
             if self._compact_gem and gem and options.format != "template":
-                msg = "PoE 2 gems export only as compact Item wikitext; omit --format lua"
-                raise ValueError(msg)
+                raise ValueError(
+                    "PoE 2 gems export only as compact Item wikitext; omit --format lua"
+                )
             if not name:
                 pages.skipped.append((game_id(item), "The client has no item name"))
                 console(
@@ -694,8 +691,7 @@ class ItemBuilder(TableSelection, WikiParser):
             try:
                 definition = self._process_base_item_type(item, fields)
             except MissingBundleError as exc:
-                msg = f'Cannot export "{name}": {exc}'
-                raise MissingBundleError(msg) from exc
+                raise MissingBundleError(f'Cannot export "{name}": {exc}') from exc
             components = self._components(kind, definition)
             variants = self._item_variants(
                 fields, item, components, strict=self._strict_items or gem

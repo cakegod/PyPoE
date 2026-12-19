@@ -27,12 +27,10 @@ def file_name(name: object) -> str:
     Raises:
         ValueError: Raised for invalid or unsupported input."""
     if not isinstance(name, str) or re.search(r'[<>:"/\\|?*#\[\]{}\x00-\x1f]', name):
-        msg = f"Invalid asset filename: {name!r}"
-        raise ValueError(msg)
+        raise ValueError(f"Invalid asset filename: {name!r}")
     name = " ".join(name.replace("_", " ").split())
     if not name or name.startswith(".") or len(name.encode()) > MAX_FILENAME_BYTES:
-        msg = f"Invalid asset filename: {name!r}"
-        raise ValueError(msg)
+        raise ValueError(f"Invalid asset filename: {name!r}")
     return name[0].upper() + name[1:]
 
 
@@ -50,25 +48,21 @@ class Artwork:
 
     def __post_init__(self) -> None:
         if not file_name(self.name).endswith(".png"):
-            msg = "Client textures require a .png filename"
-            raise ValueError(msg)
+            raise ValueError("Client textures require a .png filename")
         if not re.fullmatch(r"(?i)art/[^\\:\x00-\x1f]+\.dds", self.path) or set(
             self.path.split("/")
         ) & {"", ".", ".."}:
-            msg = f"Expected an indexed Art/...dds path, got {self.path!r}"
-            raise ValueError(msg)
+            raise ValueError(f"Expected an indexed Art/...dds path, got {self.path!r}")
 
 
 def by_id(rr: RelationalReader, table: str, identity: str) -> DatRecord:
     if not identity:
-        msg = f"Missing {table} ID"
-        raise ValueError(msg)
+        raise ValueError(f"Missing {table} ID")
     rows = rr[table + ".dat64"]
     rows.ensure_index("Id")
     matches = rows.index["Id"].get(identity, ())
     if len(matches) != 1:
-        msg = f"No unique {table} row for {identity!r}"
-        raise ValueError(msg)
+        raise ValueError(f"No unique {table} row for {identity!r}")
     return next(iter(matches))
 
 
@@ -147,8 +141,7 @@ def decode_dds(data: bytes) -> Image.Image:
                 flags, height, width, pitch = unpack_from("<4I", data, 8)
                 stride = max(width * bytes_per_pixel, pitch if flags & 8 else 0)
                 if not width or not height or stride * height > len(data) - DDS_DX10_HEADER_SIZE:
-                    msg = "Incomplete DDS pixel data"
-                    raise OSError(msg)
+                    raise OSError("Incomplete DDS pixel data")
                 image = Image.frombytes(
                     mode, (width, height), data[DDS_DX10_HEADER_SIZE:], "raw", raw_mode, stride
                 )
@@ -159,8 +152,7 @@ def decode_dds(data: bytes) -> Image.Image:
     with Image.open(BytesIO(data), formats=["DDS"]) as image:
         pixels = image.load()
         if pixels is None:
-            msg = "Incomplete DDS pixel data"
-            raise OSError(msg)
+            raise OSError("Incomplete DDS pixel data")
         return image
 
 
@@ -173,8 +165,7 @@ def crop_icon(image: Image.Image, x: int, y: int, width: int, height: int) -> Im
     Raises:
         ValueError: Raised for invalid or unsupported input."""
     if not (0 <= x < x + width <= image.width and 0 <= y < y + height <= image.height):
-        msg = f"Icon crop {(x, y, width, height)} is outside a {image.size} atlas"
-        raise ValueError(msg)
+        raise ValueError(f"Icon crop {(x, y, width, height)} is outside a {image.size} atlas")
     return image.crop((x, y, x + width, y + height))
 
 

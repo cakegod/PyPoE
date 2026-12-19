@@ -53,3 +53,48 @@ def test_unmatched_text_is_reported_as_malformed() -> None:
     trailing = "group damage\r\n{\r\nfire\r\n}\r\ngarbage\r\n"
     with pytest.raises(ParserError, match="Malformed stat filter section"):
         stat_filters.StatFilterFile().read(trailing.encode("utf-16"))
+
+
+def test_copies_resolve_forward_references_and_keep_client_spelling() -> None:
+    text = """
+        copy third second
+        copy second first
+        copy second first // repeated by the game
+        first   "metadata/skill-stats.txt"
+        {
+            $damage
+            bonus_+% #supports_all
+        }
+        group damage
+        {
+            power
+        }
+    """
+    parsed = stat_filters.StatFilterFile()
+    parsed.read(text.encode("utf-16"))
+    for name in ("first", "second", "third"):
+        assert parsed.skills[name] == stat_filters.SkillEntry(
+            name, "metadata/skill-stats.txt", ["power", "bonus_+%", "#supports_all"]
+        )
+    assert parsed.skills["third"].stats is not parsed.skills["first"].stats
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("copy a b", "Unknown stat filter skill 'b'"),
+        ("copy a b\ncopy b a", "Cyclic stat filter copy"),
+        ("copy a b\ncopy a c", "Conflicting stat filter copy 'a'"),
+        ('copy a b\na "x"\n{\n}', "Conflicting stat filter copy 'a'"),
+        ('a "x"\n{\n}\na "y"\n{\n}', "Duplicate stat filter skill 'a'"),
+        ("group g\n{\n}\ngroup g\n{\n}", "Duplicate stat filter group 'g'"),
+        ("group g\n{\nstat", "Unclosed stat filter block"),
+        ("group g\n{\n$\n}", "Malformed stat filter token"),
+    ],
+)
+def test_invalid_filters_fail_before_publishing_partial_state(text: str, message: str) -> None:
+    parsed = stat_filters.StatFilterFile()
+    with pytest.raises(ParserError, match=message):
+        parsed.read(text.encode("utf-16"))
+    assert not parsed.skills
+    assert not parsed.groups

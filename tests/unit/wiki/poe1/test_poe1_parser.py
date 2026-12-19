@@ -57,6 +57,26 @@ class _Row(Mapping[str, object]):
         return id(self)
 
 
+def test_lookup_does_not_materialize_unrelated_index_entries() -> None:
+    class LazyIndex(Mapping[str, object]):
+        @override
+        def __getitem__(self, key: str) -> object:
+            if key == "match":
+                return [{"Id": key}]
+            raise KeyError(key)
+
+        @override
+        def __iter__(self) -> Iterator[str]:
+            raise AssertionError("Scanned the index")
+
+        @override
+        def __len__(self) -> int:
+            return 1
+
+    assert parser.index_rows(LazyIndex(), "match") == [{"Id": "match"}]
+    assert parser.index_rows(LazyIndex(), "absent") == []
+
+
 def _record(tables: _TestTables, name: str, **fields: object) -> DatRecord:
     return tables.add(name, fields)[0]
 

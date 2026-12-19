@@ -560,10 +560,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         gem_effect: DatRecord | Mapping[str, object],
     ) -> tuple[int, str]:
         experience = self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType")
-        experience_type = skill_gem["ItemExperienceType"]
-        if not isinstance(experience_type, (int, str)) or isinstance(experience_type, bool):
-            raise TypeError(f"Invalid experience type {experience_type!r}")
-        rows = _records(experience.get(experience_type, ()))
+        rows = parser.index_rows(experience, skill_gem["ItemExperienceType"])
         ge_name = gem_effect["Name"]
         name = _text(ge_name) if ge_name else parser.row_text(base_item_type, "Name")
         if not rows:

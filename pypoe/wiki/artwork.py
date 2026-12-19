@@ -11,11 +11,11 @@ from io import BytesIO
 from itertools import chain
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, Protocol, TypedDict, TypeGuard, Unpack, cast, overload
+from typing import TYPE_CHECKING, NoReturn, Protocol, TypedDict, TypeGuard, Unpack, cast, overload
 
 from PIL import Image
 
-from pypoe.export.context import DataContext
+from pypoe.export.context import DataContext, new_data_context
 from pypoe.export.draft import ItemKey
 from pypoe.game.formats.identity import Language
 from pypoe.game.source.builds import PatchVersion
@@ -25,7 +25,6 @@ from pypoe.game.source.manifest import pinned_index_sha256
 from pypoe.game.source.steam import matching_steam_client
 from pypoe.game.storage.common import ParserError
 from pypoe.support.atomic import new_directory, require_new
-from pypoe.support.errors import InvalidValueTypeError
 from pypoe.support.options import validate_options
 from pypoe.support.progress import report_progress
 from pypoe.wiki.assets import article_art
@@ -114,13 +113,17 @@ def _json_value(text: str | bytes, *, pairs: bool = False) -> object:
     return cast("object", json.loads(text, object_pairs_hook=list if pairs else None))
 
 
+def _invalid(error: str) -> NoReturn:
+    raise ValueError(error)
+
+
 def _object(value: object, error: str) -> dict[str, object]:
     if not _is_dict(value):
         raise ValueError(error)
     result: dict[str, object] = {}
     for key, item in value.items():
         if not isinstance(key, str):
-            raise InvalidValueTypeError(error)
+            _invalid(error)
         result[key] = item
     return result
 
@@ -132,17 +135,13 @@ def _mapping(path: Path) -> list[Artwork]:
     artworks: list[Artwork] = []
     for pair in pairs:
         if not isinstance(pair, (list, tuple)):
-            raise InvalidValueTypeError(
-                "Expected a JSON object mapping PNG filenames to Art/...dds paths"
-            )
+            _invalid("Expected a JSON object mapping PNG filenames to Art/...dds paths")
         items = cast("Sequence[object]", pair)
         if len(items) != PAIR_SIZE:
             raise ValueError("Expected a JSON object mapping PNG filenames to Art/...dds paths")
         first, second = items[0], items[1]
         if not isinstance(first, str) or not isinstance(second, str):
-            raise InvalidValueTypeError(
-                "Expected a JSON object mapping PNG filenames to Art/...dds paths"
-            )
+            _invalid("Expected a JSON object mapping PNG filenames to Art/...dds paths")
         artworks.append(Artwork(first, second, "explicit"))
     return artworks
 
@@ -232,7 +231,7 @@ def _package_gem_checks(report: Mapping[str, object], path: Path) -> dict[ItemKe
             or not isinstance(variant, (str, type(None)))
             or not isinstance(effect, (str, type(None)))
         ):
-            raise InvalidValueTypeError(f"{path}: missing gem identity")
+            _invalid(f"{path}: missing gem identity")
         key = ItemKey(metadata, effect or "", variant or "")
         if key in checks:
             raise ValueError(f"{path}: duplicate gem identity {key}")
@@ -839,7 +838,7 @@ def stage_assets(
     digest = pinned_index_sha256(root, patch)
     with new_directory(output) as folder, TemporaryDirectory(dir=folder) as temp:
         site = api.site
-        context = DataContext(str(root), Language("English"), patch, game=site.game)
+        context = new_data_context(str(root), Language("English"), patch, game=site.game)
         context.file_system = CdnFileSystem(
             root,
             Path(temp),
@@ -920,7 +919,7 @@ def _plan_version(plan: Mapping[str, object], site: Site) -> PatchVersion:
         raise ValueError(f"Expected an asset preview for {site.domain}.")
     build = plan.get("build")
     if not isinstance(build, str):
-        raise InvalidValueTypeError("Invalid asset preview")
+        _invalid("Invalid asset preview")
     return PatchVersion(build)
 
 

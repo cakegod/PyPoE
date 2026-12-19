@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import io
 import json
 import os
@@ -21,7 +20,7 @@ from pypoe.game.formats.dat import DatRecord
 from pypoe.tui import preview_cache
 from pypoe.tui.calls import gather_tasks, wait_process
 from pypoe.tui.runner import LIMIT, RUNTIME_PATHS, Result
-from pypoe.wiki.poe2.gems.cache import fingerprint
+from pypoe.wiki.poe2.gems.cache import fingerprint, package_stamp
 
 _PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 
@@ -105,31 +104,6 @@ def _is_list(value: object) -> TypeGuard[list[object]]:
     return isinstance(value, list)
 
 
-def _package_stamp(folder: Path) -> bytes:
-    """Hash one exporter package directory and reject linked inputs.
-
-    Returns:
-        The SHA-256 digest of the package contents.
-
-    Raises:
-        OSError: Raised when an input is linked.
-    """
-    with os.scandir(folder) as files:
-        entries = sorted(files, key=lambda entry: entry.name)
-    digest = hashlib.sha256()
-    for entry in entries:
-        if entry.name == "__pycache__":
-            continue
-        if entry.is_symlink():
-            raise OSError("Cannot fingerprint linked inputs")
-        if entry.is_dir(follow_symlinks=False):
-            digest.update(_package_stamp(Path(entry.path)))
-        elif entry.is_file():
-            st = entry.stat()
-            digest.update(repr((entry.path, st.st_size, st.st_mtime_ns, st.st_ctime_ns)).encode())
-    return digest.digest()
-
-
 def _field(row: object, key: str) -> object:
     if isinstance(row, DatRecord):
         return row.get(key)
@@ -178,14 +152,14 @@ class _PreviewWorker:
     checked: bool
 
     def __init__(self, root: str, language: str, build: str, game: int) -> None:
-        from pypoe.export.context import DataContext
+        from pypoe.export.context import new_data_context
         from pypoe.game.formats.identity import Language
         from pypoe.game.source.builds import PatchVersion
 
         self.root = root
         self.game = game
         self.patch = PatchVersion(build) if build else None
-        self.context = DataContext(root, Language(language), self.patch, game=game)
+        self.context = new_data_context(root, Language(language), self.patch, game=game)
         self.sources = {}
         self.checked = False
 
@@ -431,7 +405,7 @@ class GemReader:
             if request.kind == "unique" or (request.kind == "table" and not request.selector):
                 if self.bundled is None:
                     try:
-                        stamp = await asyncio.to_thread(_package_stamp, Path(DIR))
+                        stamp = await asyncio.to_thread(package_stamp, Path(DIR))
                     except OSError:
                         return None
                     if generation != self.generation:

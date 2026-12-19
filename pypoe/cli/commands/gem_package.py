@@ -22,7 +22,7 @@ from pypoe.cli.arguments import (
 from pypoe.cli.data_paths import add_read_language, gem_source, read_language
 from pypoe.cli.destinations import Destination
 from pypoe.export.catalog import BuilderCommand
-from pypoe.export.context import DataContext
+from pypoe.export.context import DataContext, new_data_context
 from pypoe.export.draft import Draft
 from pypoe.export.options import BuilderOptions
 from pypoe.game.formats.dat import DatRecord, RelationalReader
@@ -133,10 +133,10 @@ def _prepare_export(args: GemPackageArgs) -> _ExportSetup:
     package_destination = Destination(
         output, kind="directory", message="Gem output already exists: {path}"
     )
-    package_destination.before_work()
+    package_destination.check()
     destination = Destination(target)
     if target and getattr(args, "all", False):
-        destination.before_work()
+        destination.check()
     root, patch = gem_source(args)
     args.patch = patch
     language = read_language(args)
@@ -396,7 +396,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
             write_output(cached, setup.target, overwrite=False)
             return 0
     digest = pinned_index_sha256(setup.root, setup.patch)
-    context = DataContext(str(setup.root), setup.language, setup.patch)
+    context = new_data_context(str(setup.root), setup.language, setup.patch)
     if getattr(args, "all", False):
         if setup.output is None:
             raise ValueError("Choose --output-dir DIR for --all.")

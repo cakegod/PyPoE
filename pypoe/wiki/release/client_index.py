@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import msgspec
 
-from pypoe.export.context import DataContext
+from pypoe.export.context import DataContext, new_data_context
 from pypoe.game.formats.identity import Language
 from pypoe.game.source.manifest import checked_manifest, pinned_index_sha256
 from pypoe.game.storage.bundle import Index
@@ -164,7 +164,7 @@ def prepare_client(root: Path, patch: PatchVersion) -> None:
         return
     report_progress("Indexing base items")
     digest = pinned_index_sha256(root, patch)
-    context = DataContext(str(root), Language("English"), patch)
+    context = new_data_context(str(root), Language("English"), patch)
     with TemporaryDirectory() as output:
         inventory = build_inventory(context, {"items"}, Path(output), digest)
     if key[1] == digest:

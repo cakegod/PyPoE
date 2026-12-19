@@ -26,12 +26,15 @@ from pypoe.game.storage.filesystem import FileSystem
 from pypoe.support.settings import config
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Callable, Generator
 
     from pypoe.game.formats.idl import IDLRecord
     from pypoe.game.schemas.fields import Specification
 
 _ACTIVE_DATA_CONTEXT: ContextVar[DataContext | None] = ContextVar("export_data", default=None)
+_DATA_CONTEXT_FACTORY: ContextVar[Callable[..., DataContext] | None] = ContextVar(
+    "export_data_factory", default=None
+)
 _POE2 = 2
 
 
@@ -165,6 +168,34 @@ class DataContext:
         if self.game != _POE2:
             raise ValueError("Keyword popups require PoE 2")
         return _read_keywords(self.file_system, self.specification)
+
+
+def new_data_context(
+    base_path: str,
+    language: Language,
+    patch: PatchVersion | str | None = None,
+    *,
+    game: int = 2,
+) -> DataContext:
+    """Create a DataContext, honoring a context-local factory override.
+
+    Returns:
+        The new or overridden context.
+    """
+    factory = _DATA_CONTEXT_FACTORY.get()
+    if factory is not None:
+        return factory(base_path, language, patch, game=game)
+    return DataContext(base_path, language, patch, game=game)
+
+
+@contextmanager
+def use_data_context_factory(factory: Callable[..., DataContext]) -> Generator[None]:
+    """Return objects from a factory for DataContext construction in this context."""
+    token = _DATA_CONTEXT_FACTORY.set(factory)
+    try:
+        yield
+    finally:
+        _DATA_CONTEXT_FACTORY.reset(token)
 
 
 @contextmanager

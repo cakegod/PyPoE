@@ -323,6 +323,16 @@ def test_guide_does_not_invent_a_gem_build_for_unversioned_files(
         assert "Download game data now" not in result.stderr
 
 
+def test_guide_uses_shared_destination_parent_check(
+    start: Callable[..., GuideOutput], unique_catalogue: Catalogue
+) -> None:
+    unique_catalogue("Widowhail")
+    write_text(Path("not-a-folder"), "file")
+    result = start("not-a-folder/draft.wiki\n-\n", "unique", "Widowhail")
+    assert "A parent is not a folder" in result.err
+    assert "|name = Widowhail" in result.out
+
+
 def test_start_with_query_and_back_out_of_destination_without_losing_guide(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue
 ) -> None:

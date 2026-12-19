@@ -7,7 +7,7 @@ from types import MappingProxyType
 from typing import TypeGuard
 
 from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult
-from pypoe.game.formats.translations import StatInput, StatNumber, StatRange, TranslationFile
+from pypoe.game.formats.translations import StatInput, StatNumber, StatProgression, TranslationFile
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.skill_progression import SkillLevel, StatValues
 
@@ -331,41 +331,8 @@ def hidden_stat_set(stat_set: Row) -> bool:
 
 
 def level_values(stat_set: Row, levels: Sequence[Row | None]) -> list[dict[str, StatNumber]]:
-    base = stat_values(stat_set)
-    return [_at_level(base, row).values if row is not None else base.values for row in levels]
-
-
-def stat_values(row: Row) -> StatValues:
-    values: dict[str, StatNumber] = {
-        game_id(stat): 1 for stat in record_list_field(row, "ImplicitStats")
-    }
-    implicit = tuple(values)
-    tags: list[str] = []
-    constant_stats = record_list_field(row, "ConstantStats")
-    constant_values = _values_list(field(row, "ConstantStatsValues"))
-    for stat, amount in zip(constant_stats, constant_values, strict=False):
-        if isinstance(amount, (int, float)):
-            key = game_id(stat)
-            tags.append(key)
-            values[key] = values.get(key, 0) + amount
-    return StatValues(tuple(dict.fromkeys((*tags, *implicit))), values)
-
-
-def _at_level(base: StatValues, row: Row) -> StatValues:
-    values = base.values.copy()
-    tags: list[str] = []
-    for keys, amounts in (
-        ("FloatStats", "BaseResolvedValues"),
-        ("AdditionalStats", "AdditionalStatsValues"),
-    ):
-        stats = record_list_field(row, keys)
-        values_list = _values_list(field(row, amounts))
-        for stat, amount in zip(stats, values_list, strict=False):
-            if isinstance(amount, (int, float)):
-                key = game_id(stat)
-                tags.append(key)
-                values[key] = values.get(key, 0) + amount
-    return StatValues(tuple(key for key in tags if values[key]), values)
+    base = StatValues.from_set(stat_set)
+    return [base.at_level(row).values if row is not None else base.values for row in levels]
 
 
 def section_values(
@@ -394,7 +361,7 @@ def section_values(
         if not start and not end:
             # A stat can be exclusive to middle levels. Don't lose its text.
             start = end = next(value for value in values if value)
-        result[stat] = start if start == end else StatRange(start, end)
+        result[stat] = start if start == end else StatProgression(start, end)
     return [stat for stat in tags if stat in result], result
 
 
@@ -438,7 +405,7 @@ def quality_lines(
         return []
     # The table stores the bonus per 1% quality in permille. The tooltip spans 0 to 20%.
     ranges: dict[str, StatInput] = {
-        stat: StatRange(0, amount / 50) for stat, amount in values.items() if amount
+        stat: StatProgression(0, amount / 50) for stat, amount in values.items() if amount
     }
     if not ranges:
         return []

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, ClassVar, Protocol, runtime_checkable
 from typing_extensions import override
 
 from pypoe.game.constants import poe1 as constants
-from pypoe.game.formats.translations import StatInput, StatRange, TranslationFile
+from pypoe.game.formats.translations import StatInput, StatProgression, TranslationFile
 from pypoe.game.storage.common import ParserError
 from pypoe.support.diagnostics import Msg, console
 from pypoe.wiki.game_id import game_id
@@ -338,7 +338,7 @@ class SkillParser(SkillBuilder, parser.BaseParser):
             for stat_id in ts.ids:
                 try:
                     raw_value = _number(data.raw_values[data.stat_ids.index(stat_id)])
-                    values.append(StatRange(raw_value / 1000, raw_value / 50))
+                    values.append(StatProgression(raw_value / 1000, raw_value / 50))
                 except ValueError:
                     values.append(0)
             totals.lines.extend(

@@ -71,6 +71,7 @@ def tables(
     monkeypatch.setattr(export_context, "DataContext", context)
     monkeypatch.setattr(manifest, "pinned_index_sha256", _digest)
     yield tables_reader
+    # Parser modules bind DataContext on first import while this patch is active.
     for module in tuple(sys.modules.values()):
         if getattr(module, "DataContext", None) is context:
             vars(module)["DataContext"] = original_context

@@ -32,8 +32,7 @@ def _entry_text(row: Mapping[str, object], key: str) -> str:
 def _entry_int(row: Mapping[str, object], key: str) -> int:
     value = row.get(key)
     if type(value) is not int:
-        msg = f"Invalid journal entry {key!r}"
-        raise ValueError(msg)
+        raise ValueError(f"Invalid journal entry {key!r}")
     return value
 
 
@@ -136,14 +135,15 @@ def verify_batch(
         )
     log.baseline.commit()
     if failed:
-        msg = f"Stopped after a saved revision did not match: {', '.join(failed)}"
-        raise ValueError(msg)
+        raise ValueError(f"Stopped after a saved revision did not match: {', '.join(failed)}")
     if errors:
-        msg = f"Stopped after the wiki reported script errors on {', '.join(sorted(errors))}"
-        raise ValueError(msg)
+        raise ValueError(
+            f"Stopped after the wiki reported script errors on {', '.join(sorted(errors))}"
+        )
     if issues:
-        msg = "Verification incomplete. Check the report and run wiki verify before continuing."
-        raise ValueError(msg)
+        raise ValueError(
+            "Verification incomplete. Check the report and run wiki verify before continuing."
+        )
     return set(matched)
 
 
@@ -291,8 +291,7 @@ class ReleaseWriter:
 
     def authenticate(self) -> None:
         if not self.prepared:
-            msg = "Cannot write before checking the approval"
-            raise RuntimeError(msg)
+            raise RuntimeError("Cannot write before checking the approval")
         if not self.can_edit:
             self.api.enable_edits()
             self.can_edit = True
@@ -301,8 +300,7 @@ class ReleaseWriter:
         if not self.log.publish:
             return
         if self.remaining is None:
-            msg = "Missing approval limit."
-            raise ValueError(msg)
+            raise ValueError("Missing approval limit.")
         for change in changes[self.remaining :]:
             self.log.note(change.topic, "deferred", change.title, "Edit limit reached")
         changes = changes[: self.remaining]
@@ -313,8 +311,7 @@ class ReleaseWriter:
 
     def _batch(self, changes: Sequence[Change]) -> None:
         if any(self.prepared.get(c.title) is not c or not c.edits_text for c in changes):
-            msg = "This page was not approved for editing."
-            raise ValueError(msg)
+            raise ValueError("This page was not approved for editing.")
         self.authenticate()
         saved: dict[str, Change] = {}
         try:
@@ -337,8 +334,9 @@ class ReleaseWriter:
                         raise
                     status = "conflict" if exc.code in _CONFLICTS else "blocked"
                     self.log.note(change.topic, status, change.title, str(exc))
-                    msg = f"Stopped at {change.title}. Review the conflict before continuing."
-                    raise ValueError(msg) from exc
+                    raise ValueError(
+                        f"Stopped at {change.title}. Review the conflict before continuing."
+                    ) from exc
                 saved[change.title] = change
                 if revision:
                     self.log.record({**self.log.attempts[change.title], "submitted": revision})

@@ -44,8 +44,7 @@ def _picture(
                 top_pixel = rgb.getpixel((x, y))
                 bottom_pixel = rgb.getpixel((x, min(y + 1, rgb.height - 1)))
                 if not isinstance(top_pixel, tuple) or not isinstance(bottom_pixel, tuple):
-                    msg = "Pillow returned a non-tuple RGB pixel."
-                    raise TypeError(msg)
+                    raise TypeError("Pillow returned a non-tuple RGB pixel.")
                 top = "#{:02x}{:02x}{:02x}".format(*top_pixel)
                 bottom = "#{:02x}{:02x}{:02x}".format(*bottom_pixel)
                 result = result.append("▀", f"{top} on {bottom}")

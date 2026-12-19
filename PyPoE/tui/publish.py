@@ -198,8 +198,7 @@ def _validated_icon_name(
     if any(name == target and key != digest for key, name in names.items()) or any(
         f.name == target and f.sha256 != digest for row in changes for f in row.uploads
     ):
-        msg = "Another image already uses this name. Choose a different name."
-        raise ValueError(msg)
+        raise ValueError("Another image already uses this name. Choose a different name.")
     return target
 
 
@@ -324,18 +323,16 @@ class PublishBatch(ModalScreen[None]):
 
     def check_source(self) -> None:
         if app_of(self).session.offline:
-            msg = "Publishing is disabled offline."
-            raise ValueError(msg)
+            raise ValueError("Publishing is disabled offline.")
         if not self.preview.live:
-            msg = "Publishing requires a live comparison."
-            raise ValueError(msg)
+            raise ValueError("Publishing requires a live comparison.")
         if set(self.originals) != self.owner.chosen:
-            msg = "The marks changed. Review them again before publishing."
-            raise ValueError(msg)
+            raise ValueError("The marks changed. Review them again before publishing.")
         files = unique_uploads(file for row in self.changes for file in row.uploads)
         if len({file.sha256 for file in files.values()}) != len(files):
-            msg = "These identical PNGs cannot share an inventory icon link. Return to the results and unmark the conflicting articles with Space."
-            raise ValueError(msg)
+            raise ValueError(
+                "These identical PNGs cannot share an inventory icon link. Return to the results and unmark the conflicting articles with Space."
+            )
         source = app_of(self).session.source
         if (
             source.site != self.site
@@ -343,8 +340,7 @@ class PublishBatch(ModalScreen[None]):
             or source.build != self.preview.patch
             or source.directory() != self.preview.data_dir
         ):
-            msg = "The game source changed. Compare again before publishing."
-            raise ValueError(msg)
+            raise ValueError("The game source changed. Compare again before publishing.")
 
     def action_publish(self) -> None:
         if not self.publisher or app_of(self).write_task or not usable(app_of(self).size):
@@ -474,5 +470,4 @@ class SavedReview(Choices):
             data = path.read_bytes()
             if sha256(data).hexdigest() == self.selection.digest:
                 return data.decode("utf-8")
-        msg = "Saved review changed. Save it again."
-        raise ValueError(msg)
+        raise ValueError("Saved review changed. Save it again.")

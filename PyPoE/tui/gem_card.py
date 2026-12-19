@@ -101,8 +101,7 @@ def _data(url: str, mime: str) -> str:
         raw = wiki_card.get_bytes(url)
         preview_cache.put(url, raw)
     if mime == "image/webp" and raw[8:12] != b"WEBP":
-        msg = "Not WebP"
-        raise ValueError(msg)
+        raise ValueError("Not WebP")
     return f"data:{mime};base64," + base64.b64encode(raw).decode("ascii")
 
 

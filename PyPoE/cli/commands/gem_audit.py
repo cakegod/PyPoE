@@ -66,8 +66,7 @@ def audit(args: GemAuditArgs) -> int:
     path = file_or_stdout(args.output)
     previous = args.baseline.expanduser() if args.baseline is not None else None
     if previous is not None and path and previous.resolve() == path.resolve():
-        msg = "The audit output must be separate from --baseline"
-        raise ValueError(msg)
+        raise ValueError("The audit output must be separate from --baseline")
     destination = Destination(path)
     with destination.after_validation():
         language = get_language()

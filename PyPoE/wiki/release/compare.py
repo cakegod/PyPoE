@@ -126,8 +126,7 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog, *, create: bool) -> 
     name = f"{stem}-{digest}.lua"
     written = (folder / name).write_text(text, encoding="utf-8", newline="")
     if written != len(text):
-        msg = f"Incomplete module write for {name}"
-        raise OSError(msg)
+        raise OSError(f"Incomplete module write for {name}")
     log.note(
         source.topic,
         "missing" if page.missing else "review",
@@ -366,12 +365,10 @@ def compare_wiki(
     check_artwork: Callable[[list[Change]], Iterable[Change]] | None = None,
 ) -> dict[str, list[Change]]:
     if api.site != log.site or (live_api and live_api.site != log.site):
-        msg = "The wiki source belongs to a different site."
-        raise ValueError(msg)
+        raise ValueError("The wiki source belongs to a different site.")
     if selection:
         if selection.site != log.site:
-            msg = "The reviewed pages belong to a different wiki."
-            raise ValueError(msg)
+            raise ValueError("The reviewed pages belong to a different wiki.")
         selection = selection.subset({t for t, e in selection.pending.items() if e.topic != "data"})
     if live_api is not None:
         log.recheck_script_errors(live_api, set(selection.pending) if selection else None)
@@ -470,14 +467,12 @@ def compare_wiki(
         # Keep the direct reads as edit bases. A contradictory second read must
         # not silently displace a competing identity by title or by page ID.
         if direct.keys() != titles.keys():
-            msg = "Incomplete reviewed wiki lookup. Preview again."
-            raise ValueError(msg)
+            raise ValueError("Incomplete reviewed wiki lookup. Preview again.")
         by_id = {page.page_id: page for page in pages.values() if page}
         for title, page in direct.items():
             previous = pages.get(title)
             if previous and (not page or not previous.same_revision(page)):
-                msg = f"{title} changed during preflight. Preview again."
-                raise ValueError(msg)
+                raise ValueError(f"{title} changed during preflight. Preview again.")
             if (
                 page
                 and not page.missing
@@ -485,15 +480,13 @@ def compare_wiki(
                 and title in selection.pending
                 and selection.pending[title].topic in {"items", "gems"}
             ):
-                msg = f"{title} is missing from the item index. Preview again."
-                raise ValueError(msg)
+                raise ValueError(f"{title} is missing from the item index. Preview again.")
             if (
                 page
                 and not page.missing
                 and not by_id.setdefault(page.page_id, page).same_revision(page)
             ):
-                msg = f"Conflicting page ID for {title}. Preview again."
-                raise ValueError(msg)
+                raise ValueError(f"Conflicting page ID for {title}. Preview again.")
     pages.update(direct)
     if selection:
         # A proposed creation can come back with normalized casing or spaces.

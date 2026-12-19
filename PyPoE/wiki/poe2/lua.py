@@ -26,8 +26,7 @@ LuaFormatter = BaseParser.schema.lua
 
 def _scale(value: object) -> object:
     if not isinstance(value, (int, float)):
-        msg = f"Expected a number, got {type(value).__name__}"
-        raise TypeError(msg)
+        raise TypeError(f"Expected a number, got {type(value).__name__}")
     return value / 100
 
 
@@ -37,8 +36,7 @@ def _is_list(value: object) -> TypeGuard[list[object]]:
 
 def _resistance_ids(value: object) -> list[object]:
     if not isinstance(value, IndexResult) and not _is_list(value):
-        msg = f"Expected monster resistances, got {type(value).__name__}"
-        raise TypeError(msg)
+        raise TypeError(f"Expected monster resistances, got {type(value).__name__}")
     return [game_id(row) for row in _rows(value)]
 
 

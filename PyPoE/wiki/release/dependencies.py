@@ -110,8 +110,7 @@ def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
     Raises:
         ValueError: Raised for invalid or unsupported input."""
     if any(not _ID.fullmatch(mid) for mid in ids):
-        msg = "Check the modifier IDs before querying Cargo."
-        raise ValueError(msg)
+        raise ValueError("Check the modifier IDs before querying Cargo.")
     counts: Counter[str] = Counter()
     for batch in _batches(sorted(ids)):
         names = batch.split("|")
@@ -134,22 +133,18 @@ def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
             or result_row.get("warnings")
             or "continue" in result_row
         ):
-            msg = "Incomplete Cargo modifier lookup. Compare again."
-            raise ValueError(msg)
+            raise ValueError("Incomplete Cargo modifier lookup. Compare again.")
         for raw_row in rows_value:
             if not _mapping_str(raw_row):
-                msg = "Unexpected Cargo modifier result. Compare again."
-                raise ValueError(msg)
+                raise ValueError("Unexpected Cargo modifier result. Compare again.")
             row = object_row(dict(raw_row))
             raw_fields = row.get("title")
             if not _mapping_str(raw_fields):
-                msg = "Unexpected Cargo modifier result. Compare again."
-                raise ValueError(msg)
+                raise ValueError("Unexpected Cargo modifier result. Compare again.")
             fields = object_row(dict(raw_fields))
             mid = fields.get("mid")
             if not isinstance(mid, str) or mid not in names:
-                msg = "Unexpected Cargo modifier result. Compare again."
-                raise ValueError(msg)
+                raise ValueError("Unexpected Cargo modifier result. Compare again.")
             counts[mid] += 1
     return counts
 

@@ -26,8 +26,7 @@ def _highlight_diff(content: Text, pattern: str, style: str) -> None:
         RuntimeError: Rich reported a negative highlight count.
     """
     if content.highlight_regex(pattern, style) < 0:
-        msg = "Rich reported an invalid diff highlight count."
-        raise RuntimeError(msg)
+        raise RuntimeError("Rich reported an invalid diff highlight count.")
 
 
 __all__ = ["Readout", "plain_text"]
@@ -144,8 +143,7 @@ class Readout(ModalScreen[None]):
         if isinstance(self.data, Path):
             with self.data.open(encoding="utf-8") as stream:
                 if stream.seek(start) != start:
-                    msg = f"Could not seek to offset {start} in {self.data}."
-                    raise OSError(msg)
+                    raise OSError(f"Could not seek to offset {start} in {self.data}.")
                 text = stream.read(self.SIZE)
                 end = stream.tell()
                 return text, end, bool(stream.read(1))

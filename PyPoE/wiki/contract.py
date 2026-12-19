@@ -44,8 +44,7 @@ def _options(**values: object) -> tuple[str, ...]:
         for item in items:
             text = str(item)
             if "\0" in text:
-                msg = "Command arguments cannot contain NUL."
-                raise ValueError(msg)
+                raise ValueError("Command arguments cannot contain NUL.")
             if text.startswith("-"):
                 args.append(f"{flag}={text}")
             else:
@@ -61,8 +60,7 @@ def _operand(value: str) -> tuple[str, ...]:
 
 def validate_unique_name(name: str) -> None:
     if not name.strip():
-        msg = "Choose one unique name to export."
-        raise ValueError(msg)
+        raise ValueError("Choose one unique name to export.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,31 +127,26 @@ class TableInvocation:
 
     def __post_init__(self) -> None:
         if any("\x00" in token for token in self.argv):
-            msg = "Command arguments cannot contain NUL."
-            raise ValueError(msg)
+            raise ValueError("Command arguments cannot contain NUL.")
 
 
 def _game(game: int) -> None:
     if type(game) is not int or game not in {1, 2}:
-        msg = "Choose game 1 or 2."
-        raise ValueError(msg)
+        raise ValueError("Choose game 1 or 2.")
 
 
 def _exact_patch(patch: str | None) -> None:
     if type(patch) is not str:
-        msg = "Choose an exact patch."
-        raise ValueError(msg)
+        raise ValueError("Choose an exact patch.")
     if not PatchVersion(patch).value:
-        msg = "Choose an exact patch."
-        raise ValueError(msg)
+        raise ValueError("Choose an exact patch.")
 
 
 def _absolute(path: Path, label: str) -> Path:
     try:
         return path.expanduser().absolute()
     except (OSError, RuntimeError) as exc:
-        msg = f"Could not resolve the {label}. Use an absolute path."
-        raise ValueError(msg) from exc
+        raise ValueError(f"Could not resolve the {label}. Use an absolute path.") from exc
 
 
 def local_path(value: str | Path, label: str) -> Path:
@@ -165,8 +158,7 @@ def local_path(value: str | Path, label: str) -> Path:
         or not is_local_literal(text)
         or text == "-"
     ):
-        msg = f"Choose a local {label}."
-        raise ValueError(msg)
+        raise ValueError(f"Choose a local {label}.")
     return _absolute(Path(text), label)
 
 
@@ -228,23 +220,17 @@ def bulk_export(
 
     formats = bulk_formats(topic, game)
     if not formats:
-        msg = f"No bulk export for {topic} in PoE {game}."
-        raise ValueError(msg)
+        raise ValueError(f"No bulk export for {topic} in PoE {game}.")
     if format not in formats:
-        msg = f"Choose a supported {topic} format: {', '.join(formats)}."
-        raise ValueError(msg)
+        raise ValueError(f"Choose a supported {topic} format: {', '.join(formats)}.")
     if alternate and topic != "passive":
-        msg = "Only passive skills have an alternate tree."
-        raise ValueError(msg)
+        raise ValueError("Only passive skills have an alternate tree.")
     if topic == "module" and module not in module_names(game):
-        msg = f"Choose a Lua module available for PoE {game}."
-        raise ValueError(msg)
+        raise ValueError(f"Choose a Lua module available for PoE {game}.")
     if topic != "module" and module is not None:
-        msg = "Only a module export accepts a module name."
-        raise ValueError(msg)
+        raise ValueError("Only a module export accepts a module name.")
     if series_id is not None and (topic not in SERIES_TOPICS or not series_id.strip()):
-        msg = "Choose a map series ID with maps or atlas nodes."
-        raise ValueError(msg)
+        raise ValueError("Choose a map series ID with maps or atlas nodes.")
     command = _draft_command(topic, game)
     resource = RESOURCES[command]
     folder = local_path(output_dir, "output directory")
@@ -254,8 +240,7 @@ def bulk_export(
     if game == _POE2 or patch is not None:
         _exact_patch(patch)
     if data_dir is None:
-        msg = "Choose a local game directory."
-        raise ValueError(msg)
+        raise ValueError("Choose a local game directory.")
     root = local_path(data_dir, "game directory")
     if topic == "data":
         args = _options(patch=patch, data_dir=root, output_dir=folder)
@@ -332,18 +317,14 @@ def release_publish(
     from PyPoE.wiki.release.selection import WRITE_TOPICS
 
     if not preview.live or comparisons(preview.game).get(preview.topic) not in WRITE_TOPICS:
-        msg = "Choose a live comparison before publishing."
-        raise ValueError(msg)
+        raise ValueError("Choose a live comparison before publishing.")
     if type(create) is not bool or (create and not preview.create):
-        msg = "New pages require a comparison with creation enabled."
-        raise ValueError(msg)
+        raise ValueError("New pages require a comparison with creation enabled.")
     if type(limit) is not int or limit < 1:
-        msg = "Choose a positive edit limit."
-        raise ValueError(msg)
+        raise ValueError("Choose a positive edit limit.")
     path = local_path(approval, "approval file")
     if path.parent != preview.directory:
-        msg = "Choose the approval from this comparison."
-        raise ValueError(msg)
+        raise ValueError("Choose the approval from this comparison.")
     return ReleasePublication(
         path, review_digest(digest), limit, preview.directory.parent / new_run_name(), preview.game
     )
@@ -387,14 +368,11 @@ def release_preview(
     _game(game)
     _exact_patch(patch)
     if type(live) is not bool or live == (snapshot is not None):
-        msg = "Choose a wiki snapshot or explicitly request a live comparison."
-        raise ValueError(msg)
+        raise ValueError("Choose a wiki snapshot or explicitly request a live comparison.")
     if cache_file is not None and not live:
-        msg = "Choose a live comparison to use a wiki revision cache."
-        raise ValueError(msg)
+        raise ValueError("Choose a live comparison to use a wiki revision cache.")
     if not all(type(group) is tuple for group in (titles, fields, modules, drafts, mappings)):
-        msg = "Choose separate values for repeated options."
-        raise ValueError(msg)
+        raise ValueError("Choose separate values for repeated options.")
     root = local_path(data_dir, "game directory")
     state = local_path(state_dir, "state directory")
     name = new_run_name()
@@ -486,18 +464,15 @@ class BuildVerification:
         _game(self.game)
         _exact_patch(self.patch)
         if not str(self.cache_dir).strip():
-            msg = "Choose a local cache parent."
-            raise ValueError(msg)
+            raise ValueError("Choose a local cache parent.")
         parent = _absolute(self.cache_dir, "cache parent")
         if not str(parent).isprintable():
-            msg = "Choose a cache parent without control characters."
-            raise ValueError(msg)
+            raise ValueError("Choose a cache parent without control characters.")
         object.__setattr__(self, "cache_dir", parent)
         if type(self.tables) is not tuple or any(
             not name.strip() or not name.isprintable() for name in self.tables
         ):
-            msg = "Give each table name as a separate non-blank value."
-            raise ValueError(msg)
+            raise ValueError("Give each table name as a separate non-blank value.")
 
     @property
     def argv(self) -> tuple[str, ...]:
@@ -521,8 +496,7 @@ def build_verify(
     if isinstance(cache_dir, str):
         # Path("") would silently turn a blank form field into the current directory.
         if not cache_dir.strip() or "://" in cache_dir:
-            msg = "Choose a local cache parent."
-            raise ValueError(msg)
+            raise ValueError("Choose a local cache parent.")
         cache_dir = Path(cache_dir)
     return BuildVerification(game, patch, cache_dir, tables)
 
@@ -553,19 +527,15 @@ def local_request(
     from PyPoE.support.settings import validate
 
     if resource not in {"item", "gem"} or action not in {"find", "inspect", "export"}:
-        msg = "Choose a local base item or gem operation."
-        raise ValueError(msg)
+        raise ValueError("Choose a local base item or gem operation.")
     if action == "inspect" and resource != "gem":
-        msg = "Only gems support source inspection."
-        raise ValueError(msg)
+        raise ValueError("Only gems support source inspection.")
     if action == "find" and (metadata_id is not None or output is not None):
-        msg = "A local search accepts a query and prints names to stdout."
-        raise ValueError(msg)
+        raise ValueError("A local search accepts a query and prints names to stdout.")
     if effect is not None and (
         (resource, action) != ("gem", "export") or not effect.strip() or not effect.isprintable()
     ):
-        msg = "Give a non-blank granted-effect ID or omit the effect filter."
-        raise ValueError(msg)
+        raise ValueError("Give a non-blank granted-effect ID or omit the effect filter.")
     value = name if action == "find" else selector(resource, name, metadata_id)
     valid_operand = str.isprintable if metadata_id else is_local_literal
     if (
@@ -573,8 +543,7 @@ def local_request(
         or not valid_operand(value)
         or not is_local_literal(str(data_dir))
     ):
-        msg = "Names and directories cannot contain control characters."
-        raise ValueError(msg)
+        raise ValueError("Names and directories cannot contain control characters.")
     root = local_path(data_dir, "data directory")
     language = validate("language", language)
     if patch is not None:
@@ -620,8 +589,7 @@ def selector(kind: str, name: str | None, metadata_id: str | None) -> str:
             not metadata_id.startswith("Metadata/")
             or not metadata_id.removeprefix("Metadata/").strip()
         ):
-            msg = "--id needs the exact Metadata/... identifier."
-            raise ValueError(msg)
+            raise ValueError("--id needs the exact Metadata/... identifier.")
         return metadata_id
     if (
         metadata_id is not None
@@ -629,8 +597,7 @@ def selector(kind: str, name: str | None, metadata_id: str | None) -> str:
         or not name.strip()
         or name.casefold().startswith("metadata/")
     ):
-        msg = f"Give one {kind} name or use --id Metadata/… for an exact game ID."
-        raise ValueError(msg)
+        raise ValueError(f"Give one {kind} name or use --id Metadata/… for an exact game ID.")
     return name
 
 
@@ -738,8 +705,7 @@ def table_export(
         ValueError: Raised when the operation cannot complete.
     """
     if not name.strip() or not language.strip():
-        msg = "Choose one table and a language."
-        raise ValueError(msg)
+        raise ValueError("Choose one table and a language.")
     _game(game)
     args = _options(
         game=str(game),

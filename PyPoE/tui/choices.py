@@ -62,11 +62,9 @@ def _choice_path(value: str, label: str, *, new_folder: bool) -> Path:
     path = contract.local_path(single_value(value), label)
     if new_folder:
         if path.exists() or path.is_symlink():
-            msg = "That name is taken. Enter a new folder name."
-            raise ValueError(msg)
+            raise ValueError("That name is taken. Enter a new folder name.")
         if path.parent.exists() and not path.parent.is_dir():
-            msg = "The parent path is a file. Choose a folder."
-            raise ValueError(msg)
+            raise ValueError("The parent path is a file. Choose a folder.")
     return path
 
 

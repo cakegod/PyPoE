@@ -85,13 +85,11 @@ def _capture_issues(
 ) -> Iterator[_Issue]:
     args = unpack(audit_row["fields"])
     if capture["level"] < 1:
-        msg = "Expected a positive gem level"
-        raise ValueError(msg)
+        raise ValueError("Expected a positive gem level")
     local = _local_fields(args, capture["level"])
     observed = capture["observed"]
     if not observed or not observed.keys() <= local.keys():
-        msg = f"Expected one or more of {list(local)}"
-        raise ValueError(msg)
+        raise ValueError(f"Expected one or more of {list(local)}")
     for field, expected in observed.items():
         if expected != local[field]:
             yield {
@@ -107,14 +105,11 @@ def _capture_issues(
 
 def compare_captures(audit: _Audit, snapshot: _Snapshot) -> Iterator[_Issue]:
     if audit["build"] != snapshot["build"] or audit["language"] != snapshot["language"]:
-        msg = "Expected the same English build for audit and captures"
-        raise ValueError(msg)
+        raise ValueError("Expected the same English build for audit and captures")
     if audit["language"] != "English" or snapshot["context"] != "unsocketed":
-        msg = "Only English unsocketed gem tooltips are comparable"
-        raise ValueError(msg)
+        raise ValueError("Only English unsocketed gem tooltips are comparable")
     if not snapshot["captures"]:
-        msg = "No captures supplied"
-        raise ValueError(msg)
+        raise ValueError("No captures supplied")
     records: defaultdict[tuple[str, str], list[_AuditRow]] = defaultdict(list)
     for row in audit["records"]:
         if row["status"] in {"checked", "review"}:
@@ -122,13 +117,11 @@ def compare_captures(audit: _Audit, snapshot: _Snapshot) -> Iterator[_Issue]:
     for capture in snapshot["captures"]:
         source = capture["source"]
         if not source.strip():
-            msg = "Every capture needs a source"
-            raise ValueError(msg)
+            raise ValueError("Every capture needs a source")
         key = capture["id"], capture["variant"]
         rows = records[key]
         if len(rows) != 1:
-            msg = f"Expected one record for {key}, found {len(rows)}"
-            raise ValueError(msg)
+            raise ValueError(f"Expected one record for {key}, found {len(rows)}")
         yield from _capture_issues(capture, rows[0])
 
 

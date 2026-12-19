@@ -27,8 +27,7 @@ def _number(row: Row, key: str, default: float = 0) -> float:
         return float(value)
     if value is None:
         return default
-    msg = f"Expected number in {key!r}, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected number in {key!r}, got {type(value).__name__}")
 
 
 def _records(row: Row, key: str) -> list[Row]:
@@ -56,8 +55,7 @@ def _numbers(row: Row, key: str) -> list[float | None]:
 def _text_cell(value: object) -> str:
     if isinstance(value, str):
         return value
-    msg = f"Expected text cell, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected text cell, got {type(value).__name__}")
 
 
 def _text(strings: IndexMap, key: str, *args: str) -> str:

@@ -67,8 +67,7 @@ def measure(root: str, args: list[str], runs: int) -> _Sample:
         )
         times.append(round((time.perf_counter() - start) * 1000))
         if result.returncode or not result.stdout:
-            msg = f"{args}: {result.stderr.decode()[-_ERROR_TAIL:]}"
-            raise RuntimeError(msg)
+            raise RuntimeError(f"{args}: {result.stderr.decode()[-_ERROR_TAIL:]}")
         hashes.add(hashlib.sha256(result.stdout).hexdigest())
     return _Sample(sorted(hashes), statistics.median(times), times)
 

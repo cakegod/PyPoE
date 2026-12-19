@@ -79,8 +79,7 @@ def _value_at(row: object, key: str, index: int) -> object:
     values = row_field(row, key)
     if _is_sequence(values):
         return values[index]
-    msg = f"Expected a sequence in {key!r}, got {type(values).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a sequence in {key!r}, got {type(values).__name__}")
 
 
 _PAIR_SIZE = 2
@@ -90,8 +89,7 @@ _DYNAMITE_VALUE_COUNT = 2
 def _integer(value: object) -> int:
     if isinstance(value, (int, float, str, bytes, bytearray)):
         return int(value)
-    msg = f"Expected a number, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a number, got {type(value).__name__}")
 
 
 def _stat_rows(row: object, stats: Iterable[str], **owner: object) -> Iterator[dict[str, object]]:
@@ -148,8 +146,7 @@ def _blight_icon(value: object) -> object:
 def _name_lower(value: object) -> object:
     if isinstance(value, _Named) and isinstance(value.name, str):
         return value.name.lower()
-    msg = f"Expected a named value, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a named value, got {type(value).__name__}")
 
 
 def _rowid(value: object) -> object:
@@ -157,23 +154,20 @@ def _rowid(value: object) -> object:
         return value.rowid
     if isinstance(value, IndexResult) and len(value) == 1:
         return value.only().rowid
-    msg = f"Expected a row with a rowid, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a row with a rowid, got {type(value).__name__}")
 
 
 def _first_id(value: object) -> object:
     items = _items(value)
     if not items:
-        msg = "empty relation"
-        raise IndexError(msg)
+        raise IndexError("empty relation")
     return game_id(items[0])
 
 
 def _divide_100(value: object) -> object:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return value / 100
-    msg = f"Expected a number, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a number, got {type(value).__name__}")
 
 
 def _npc_master(value: object) -> object:
@@ -237,8 +231,7 @@ def _row_nth(values: IndexResult, index: int) -> DatRecord:
 def _name_lower_value(value: object) -> object:
     if isinstance(value, _HasNameLower):
         return value.name_lower
-    msg = f"Expected a value with name_lower, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a value with name_lower, got {type(value).__name__}")
 
 
 def _leader_lines(text: str) -> str:
@@ -829,8 +822,7 @@ class Lua(LuaTables, parser.BaseParser):
                 return
             path = row_field(row, column)
             if not isinstance(path, str):
-                msg = f"Expected a path in {column!r}, got {type(path).__name__}"
-                raise TypeError(msg)
+                raise TypeError(f"Expected a path in {column!r}, got {type(path).__name__}")
             data = self.file_system.get_file(path) if parsed_args.store_images else None
             name = str(fields["icon"]) + f" mercenary {role} icon"
             files[role + "s"].append((name + ".png", path))

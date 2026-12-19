@@ -40,8 +40,7 @@ def use_theme_app(app: _ThemeApp) -> None:
     """
     token = _THEME_APP.set(weakref.ref(app))
     if token.var.get() != weakref.ref(app):
-        msg = "The theme app was not retained"
-        raise RuntimeError(msg)
+        raise RuntimeError("The theme app was not retained")
 
 
 # PoE2Wiki MediaWiki:Common.css --poe-color-{gemitem,whiteitem,uniqueitem,magicitem}.

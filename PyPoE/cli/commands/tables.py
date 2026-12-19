@@ -53,8 +53,7 @@ _POE2 = 2
 
 def list_tables(args: TablesArgs) -> int:
     if args.patch and args.game != _POE2:
-        msg = "Table names vary by patch only for PoE 2."
-        raise UsageError(msg)
+        raise UsageError("Table names vary by patch only for PoE 2.")
     specification = search_schema(args.game, args.patch)
     print("\n".join(matching_names(specification, args.query, "table")))
     return 0
@@ -64,8 +63,7 @@ def _plan(args: TablesArgs) -> tuple[ExportPlan, Path]:
     language = config.get("language") if args.language is None else args.language
     names = args.files
     if not language:
-        msg = "Invalid language"
-        raise DatExportError(msg)
+        raise DatExportError("Invalid language")
     # Older configurations stored PoE 2 installations under ggpk_path.
     legacy_value = None if args.data_dir else config.option.get("ggpk_path")
     legacy_path = legacy_value if isinstance(legacy_value, str) else None
@@ -110,8 +108,9 @@ def _check_shadow_destination(
     def protect(name: str) -> None:
         source = (root / name).resolve()
         if resolved.is_relative_to(source) or (not directory and source.is_relative_to(resolved)):
-            msg = f"Output would shadow game data at {name}. Choose a separate destination."
-            raise DatExportError(msg)
+            raise DatExportError(
+                f"Output would shadow game data at {name}. Choose a separate destination."
+            )
 
     for name in ("manifest.json", "Content.ggpk", Index.PATH):
         protect(name)
@@ -144,17 +143,14 @@ def export_json(args: TablesArgs) -> int:
         if can_stream_directly(plan):
             written = write_tables(sys.stdout.write, tables, options)
             if written < 0:
-                msg = "Negated table count"
-                raise ValueError(msg)
+                raise ValueError("Negated table count")
         else:
             with SpooledTemporaryFile(mode="w+", encoding="utf-8", max_size=2**20) as buffer:
                 written = write_tables(buffer.write, tables, options)
                 if written < 0:
-                    msg = "Negated table count"
-                    raise ValueError(msg)
+                    raise ValueError("Negated table count")
                 if buffer.seek(0) != 0:
-                    msg = "Could not rewind spooled output"
-                    raise OSError(msg)
+                    raise OSError("Could not rewind spooled output")
                 copyfileobj(buffer, sys.stdout)
         print()
     else:
@@ -166,8 +162,7 @@ def export_json(args: TablesArgs) -> int:
         ):
             count = write_tables(file.write, tables, options)
             if file.write("\n") != 1:
-                msg = "Could not finish the output file"
-                raise OSError(msg)
+                raise OSError("Could not finish the output file")
         console(f'Wrote {count} table(s) to "{target}"')
     return 0
 
@@ -176,8 +171,7 @@ def export_parquet(args: TablesArgs) -> int:
     try:
         module = importlib.import_module("pyarrow.parquet")
         if module.__name__ != "pyarrow.parquet":
-            msg = "Unexpected parquet module"
-            raise ImportError(msg)
+            raise ImportError("Unexpected parquet module")
     except ModuleNotFoundError as exc:
         if exc.name != "pyarrow":
             raise
@@ -192,8 +186,7 @@ def export_parquet(args: TablesArgs) -> int:
     from PyPoE.table_export.parquet import write_table
 
     if args.target is None:
-        msg = "Parquet needs a new directory: --output-dir DIR"
-        raise DatExportError(msg)
+        raise DatExportError("Parquet needs a new directory: --output-dir DIR")
     target_dir: Path = args.target.expanduser()
     destination = Destination(target_dir, kind="directory", error=DatExportError)
     with destination.after_validation():
@@ -210,8 +203,7 @@ def export_parquet(args: TablesArgs) -> int:
         for table in iter_dat_files(plan, root):
             target = target_dir / Path(table.request.key).with_suffix(".parquet").name
             if (staged / target.name).exists():
-                msg = f"Multiple tables would write {target.name}"
-                raise DatExportError(msg)
+                raise DatExportError(f"Multiple tables would write {target.name}")
             write_table(staged / target.name, table.reader)
             # Rows point back to their table. Drop them before decoding the next one.
             table.reader.release_rows()
@@ -219,7 +211,6 @@ def export_parquet(args: TablesArgs) -> int:
 
         renamed = staged.rename(target_dir)
         if renamed != target_dir:
-            msg = "Could not publish parquet files"
-            raise OSError(msg)
+            raise OSError("Could not publish parquet files")
     console(f'Wrote {len(targets)} Parquet file(s) to "{target_dir}"')
     return 0

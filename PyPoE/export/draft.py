@@ -32,8 +32,7 @@ class ItemKey:
         """
         base, sep, variant = identity.partition("#")
         if not _METADATA.fullmatch(base) or (sep and not _EFFECT.fullmatch(variant)):
-            msg = f"Invalid reviewed item identity {identity!r}"
-            raise ValueError(msg)
+            raise ValueError(f"Invalid reviewed item identity {identity!r}")
         return base
 
     @classmethod
@@ -53,16 +52,14 @@ class ItemKey:
             or not isinstance(metadata, str)
             or not _METADATA.fullmatch(metadata)
         ):
-            msg = "Item identity requires exactly one explicit game metadata ID"
-            raise ValueError(msg)
+            raise ValueError("Item identity requires exactly one explicit game metadata ID")
 
         def effect(name: str) -> str:
             if name not in fields:
                 return ""
             value = fields[name]
             if not isinstance(value, str) or not _EFFECT.fullmatch(value):
-                msg = f"Invalid Item identity field {name}"
-                raise ValueError(msg)
+                raise ValueError(f"Invalid Item identity field {name}")
             return value
 
         return cls(metadata, effect("skill_id"), effect("gem_effect_id"), column=column)
@@ -80,14 +77,11 @@ class ItemKey:
         try:
             key = cls.from_fields(fields)
         except ValueError as exc:
-            msg = f"Item fields do not identify {metadata!r}"
-            raise ValueError(msg) from exc
+            raise ValueError(f"Item fields do not identify {metadata!r}") from exc
         if key.metadata != metadata:
-            msg = f"Item fields do not identify {metadata!r}"
-            raise ValueError(msg)
+            raise ValueError(f"Item fields do not identify {metadata!r}")
         if key.variant and not key.skill:
-            msg = "A gem variant requires an explicit skill_id"
-            raise ValueError(msg)
+            raise ValueError("A gem variant requires an explicit skill_id")
         return key
 
     @property

@@ -30,8 +30,7 @@ from PyPoE.support.arguments import TerminalArgs
 
 def _display_value(value: str) -> str:
     if not value.isprintable():
-        msg = "choose a value without control characters"
-        raise argparse.ArgumentTypeError(msg)
+        raise argparse.ArgumentTypeError("choose a value without control characters")
     return nonblank(value)
 
 

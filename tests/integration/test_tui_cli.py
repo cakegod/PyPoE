@@ -233,8 +233,7 @@ def test_an_unrelated_import_error_is_not_a_missing_extra(
 def _send(fd: int, data: bytes) -> None:
     written = os.write(fd, data)
     if written != len(data):
-        msg = f"Wrote {written} of {len(data)} bytes to terminal"
-        raise OSError(msg)
+        raise OSError(f"Wrote {written} of {len(data)} bytes to terminal")
 
 
 @pytest.mark.parametrize("tables", [False, True], ids=["uniques", "tables"])

@@ -18,8 +18,7 @@ from PyPoE.wiki.selection import Row, TableSelection
 def _scale(value: object) -> object:
     if isinstance(value, (int, float)):
         return value / 100
-    msg = f"Expected a number, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a number, got {type(value).__name__}")
 
 
 class MonsterPages(TableSelection, WikiParser):

@@ -255,8 +255,7 @@ def add_schema(commands: CommandGroup) -> None:
 
 def _generate(args: GenerateArgs) -> None:
     if not args.upstream and not args.source:
-        msg = "Give a local JSON file, an HTTP(S) URL, or --upstream."
-        raise UsageError(msg)
+        raise UsageError("Give a local JSON file, an HTTP(S) URL, or --upstream.")
     import_schema.generate(
         argparse.Namespace(
             source=args.source,

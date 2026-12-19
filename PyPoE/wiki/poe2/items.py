@@ -124,8 +124,7 @@ def _record(row: object, key: str) -> RowLike | None:
 def _required_record(row: object, key: str) -> RowLike:
     record = _record(row, key)
     if record is None:
-        msg = f"Expected record in {key!r}, got {type(_lookup(row, key)).__name__}"
-        raise TypeError(msg)
+        raise TypeError(f"Expected record in {key!r}, got {type(_lookup(row, key)).__name__}")
     return record
 
 
@@ -261,8 +260,7 @@ def _soulcore_type_name(value: object) -> object:
     name = _lookup(value, "Name")
     if isinstance(name, str):
         return parser.strip_keywords(name)
-    msg = f"Expected a text Name, got {type(name).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a text Name, got {type(name).__name__}")
 
 
 def _base_item_id(row: object) -> str:
@@ -361,8 +359,7 @@ def item_implicit_mods(rr: RelationalReader) -> list[DatRecord]:
             continue
         for mod in _list(item, "Implicit_Mods"):
             if not isinstance(mod, DatRecord):
-                msg = f"{game_id(item)}: unresolved implicit modifier"
-                raise TypeError(msg)
+                raise TypeError(f"{game_id(item)}: unresolved implicit modifier")
             rows[mod.rowid] = mod
     return [rows[key] for key in sorted(rows)]
 
@@ -384,8 +381,7 @@ def context_names(kind: str, data: DataContext) -> set[str]:
     for row in choices.values():
         name = _text(row, "Name")
         if checked_local_name(name) != name:
-            msg = "Local item name changed while validating choices"
-            raise ValueError(msg)
+            raise ValueError("Local item name changed while validating choices")
     return set(choices)
 
 
@@ -617,8 +613,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     ) -> bool:
         del linked
         if not isinstance(self, ItemsParser):
-            msg = "Expected ItemsParser"
-            raise TypeError(msg)
+            raise TypeError("Expected ItemsParser")
         parser = self
         by_item = parser.index_for("ItemInherentSkills.dat64", "BaseItemType")
         skills: dict[str, RowLike | None] = {}
@@ -696,8 +691,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     ) -> bool:
         del linked
         if not isinstance(self, ItemsParser):
-            msg = "Expected ItemsParser"
-            raise TypeError(msg)
+            raise TypeError("Expected ItemsParser")
         parser = self
         cls = type(parser)
         if _base_item_id(item) in MISSING_ATTRIBUTE_REQUIREMENTS:
@@ -712,13 +706,11 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     ) -> bool:
         del item
         if not isinstance(self, ItemsParser):
-            msg = "Expected ItemsParser"
-            raise TypeError(msg)
+            raise TypeError("Expected ItemsParser")
         parser = self
         flask_row = _as_record(linked)
         if flask_row is None:
-            msg = f"Expected flask record, got {type(linked).__name__}"
-            raise TypeError(msg)
+            raise TypeError(f"Expected flask record, got {type(linked).__name__}")
         buffs = _records(flask_row, "UtilityBuff")
         if not buffs:
             return True
@@ -731,8 +723,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             stats = [game_id(stat) for stat in (*_list(definition, "StatsKeys"), *flags)]
             values = [*_stat_values(buff, "StatValues"), *([1] * len(flags))]
             if len(stats) != len(values):
-                msg = "Flask buff stats and values have different lengths"
-                raise ValueError(msg)
+                raise ValueError("Flask buff stats and values have different lengths")
             lines = parser._get_stats(stats, values, translation_file="stat_descriptions.csd")
             if text := poe2_parser.process_keywords(parser._format_lines(lines)):
                 parts.append(text)
@@ -768,12 +759,10 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         currency: object,
     ) -> bool:
         if not isinstance(self, ItemsParser):
-            msg = "Expected ItemsParser"
-            raise TypeError(msg)
+            raise TypeError("Expected ItemsParser")
         currency_row = _as_record(currency)
         if currency_row is None:
-            msg = f"Expected currency record, got {type(currency).__name__}"
-            raise TypeError(msg)
+            raise TypeError(f"Expected currency record, got {type(currency).__name__}")
         for key in ("description", "help_text"):
             value = infobox.get(key)
             if isinstance(value, str) and value:
@@ -822,8 +811,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 if _lookup(row, "BaseItemType") == item and (found := _rowlike(row)) is not None
             ]
         if len(rows) != 1:
-            msg = f"expected one LiquidEmotionOutcomes row, found {len(rows)}"
-            raise ValueError(msg)
+            raise ValueError(f"expected one LiquidEmotionOutcomes row, found {len(rows)}")
         row = rows[0]
         strings = self._index_for("ClientStrings.dat64", "Id")
 
@@ -831,8 +819,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             entry = _as_record(strings.get(key))
             text = _text(entry, "Text") if entry is not None else ""
             if not text:
-                msg = f"empty client string {key}"
-                raise ValueError(msg)
+                raise ValueError(f"empty client string {key}")
             return text
 
         choices: dict[str, tuple[RowLike | None, RowLike | None]] = {
@@ -863,20 +850,17 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 )
                 text = self._format_lines(stats)
                 if not text:
-                    msg = f"no text for {game_id(mod)}"
-                    raise ValueError(msg)
+                    raise ValueError(f"no text for {game_id(mod)}")
                 radius = _integer(mod, "RadiusJewelType")
                 if radius in {1, 2}:
                     wrapper = label(
                         "ModStatJewelAddToSmall" if radius == 1 else "ModStatJewelAddToNotable"
                     )
                     if "{0}" not in wrapper:
-                        msg = "missing radius stat placeholder"
-                        raise ValueError(msg)
+                        raise ValueError("missing radius stat placeholder")
                     text = wrapper.replace("{0}", text)
                 elif radius != _JEWEL_RADIUS_NORMAL:
-                    msg = f"unknown jewel radius type {radius}"
-                    raise ValueError(msg)
+                    raise ValueError(f"unknown jewel radius type {radius}")
                 # The wiki lists the roll text in plain language. Several
                 # internal jewel keywords have no matching wiki article.
                 text = parser.strip_keywords(text)
@@ -888,8 +872,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 lines.append(f"{label(heading)} {affix}: {text}")
                 heading = "LiquidEmotionAllGemsEitherMod"
         if not lines:
-            msg = "no jewel modifiers"
-            raise ValueError(msg)
+            raise ValueError("no jewel modifiers")
         return lines
 
     _type_currency: Component = poe2_component(
@@ -919,8 +902,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     ) -> bool:
         del linked
         if not isinstance(self, ItemsParser):
-            msg = "Expected ItemsParser"
-            raise TypeError(msg)
+            raise TypeError("Expected ItemsParser")
         parser = self
         cls = type(parser)
         if _base_item_id(item) in OPTIONAL_OMEN_CURRENCY and not parser._currency_row_exists(item):
@@ -940,12 +922,10 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         waystone: object,
     ) -> bool:
         if not isinstance(self, ItemsParser):
-            msg = "Expected ItemsParser"
-            raise TypeError(msg)
+            raise TypeError("Expected ItemsParser")
         waystone_row = _as_record(waystone)
         if waystone_row is None:
-            msg = f"Expected waystone record, got {type(waystone).__name__}"
-            raise TypeError(msg)
+            raise TypeError(f"Expected waystone record, got {type(waystone).__name__}")
         number = _lookup(waystone_row, "Tier")
         tier_raw = (
             _index_get(self._index_for("MapTiers.dat64", "Tier"), number)
@@ -971,12 +951,10 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         essence: object,
     ) -> bool:
         if not isinstance(self, ItemsParser):
-            msg = "Expected ItemsParser"
-            raise TypeError(msg)
+            raise TypeError("Expected ItemsParser")
         essence_row = _as_record(essence)
         if essence_row is None:
-            msg = f"Expected essence record, got {type(essence).__name__}"
-            raise TypeError(msg)
+            raise TypeError(f"Expected essence record, got {type(essence).__name__}")
         lines: list[str] = []
         intro = _text(infobox, "description")
         if intro:
@@ -1094,13 +1072,11 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         soulcore: object,
     ) -> bool:
         if not isinstance(self, ItemsParser):
-            msg = "Expected ItemsParser"
-            raise TypeError(msg)
+            raise TypeError("Expected ItemsParser")
         cls = type(self)
         soulcore_row = _as_record(soulcore)
         if soulcore_row is None:
-            msg = f"Expected soulcore record, got {type(soulcore).__name__}"
-            raise TypeError(msg)
+            raise TypeError(f"Expected soulcore record, got {type(soulcore).__name__}")
         # Ancient Augments carry their directions on SoulCores itself. They
         # have a limit and dedicated effects, but no currency stack record.
         limit = _lookup(soulcore_row, "Limit")
@@ -1224,8 +1200,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     ) -> bool | list[dict[str, object]]:
         del linked
         if not isinstance(self, ItemsParser):
-            msg = "Expected ItemsParser"
-            raise TypeError(msg)
+            raise TypeError("Expected ItemsParser")
         parser = self
         return parser._type_gem(fields, item)
 

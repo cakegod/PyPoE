@@ -330,8 +330,7 @@ class Recheck:
             return saved.path, saved.digest
         if self.saved.matches(self.review, self.rows):
             return self.saved.path, self.saved.digest
-        msg = "Saved review changed. Go back and save your marks again."
-        raise ValueError(msg)
+        raise ValueError("Saved review changed. Go back and save your marks again.")
 
 
 @final
@@ -903,10 +902,8 @@ class WikiTask(AppearanceScreen[str | None]):
         if not self.has_data():
             self.actions.restore("data")
             if self.required_build and self.required_build != source.build:
-                msg = f"This review needs game version {self.required_build}."
-                raise ValueError(msg)
-            msg = "Choose a game folder and version in Game data."
-            raise ValueError(msg)
+                raise ValueError(f"This review needs game version {self.required_build}.")
+            raise ValueError("Choose a game folder and version in Game data.")
         if self.export:
             export = contract.bulk_export(
                 self.topic,
@@ -923,26 +920,20 @@ class WikiTask(AppearanceScreen[str | None]):
             )
             if export.directory.exists() or export.directory.is_symlink():
                 self.actions.restore("folder")
-                msg = "That folder already exists. Choose a new name."
-                raise ValueError(msg)
+                raise ValueError("That folder already exists. Choose a new name.")
             return export
         if source.game != app_of(self).session.source.game:
-            msg = "The selected game changed. Choose a new comparison."
-            raise ValueError(msg)
+            raise ValueError("The selected game changed. Choose a new comparison.")
         if self.output.exists() and not self.output.is_dir():
             self.actions.restore("folder")
-            msg = "Choose a folder for reports, not a file."
-            raise ValueError(msg)
+            raise ValueError("Choose a folder for reports, not a file.")
         if self.live and app_of(self).session.offline:
-            msg = "Live reads are unavailable offline. Choose an offline copy."
-            raise ValueError(msg)
+            raise ValueError("Live reads are unavailable offline. Choose an offline copy.")
         if not self.live and not self.has_copy():
             self.refresh_mode("copies")
-            msg = "Saved copy unavailable. Choose a different source."
-            raise ValueError(msg)
+            raise ValueError("Saved copy unavailable. Choose a different source.")
         if self.reviewed and (not reviewed or not reviewed[0].is_file()):
-            msg = "Saved review not found. Reopen Wiki → Review history."
-            raise ValueError(msg)
+            raise ValueError("Saved review not found. Reopen Wiki → Review history.")
         report = self.reviewed.review.report if self.reviewed else {}
         raw_fields = report.get("fields")
         fields = (

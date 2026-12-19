@@ -55,8 +55,7 @@ class _NameLower(Protocol):
 def _number(value: object) -> int | float:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return value
-    msg = f"Expected a number, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a number, got {type(value).__name__}")
 
 
 _QUALITY_PERMILLE = 1000
@@ -143,8 +142,7 @@ class SkillParser(SkillBuilder, parser.BaseParser):
         max_level = len(levels) if max_level is None else min(max_level, len(levels))
         stat_set = as_row(row_field(gra_eff, "StatSet"))
         if stat_set is None:
-            msg = f"{game_id(gra_eff)} has no stat set"
-            raise ValueError(msg)
+            raise ValueError(f"{game_id(gra_eff)} has no stat set")
         progression = skill_progression(
             levels,
             stat_set,
@@ -189,8 +187,7 @@ class SkillParser(SkillBuilder, parser.BaseParser):
         attribute = row_field(gra_eff, "Attribute")
         if attribute != constants.ATTRIBUTES.NONE:
             if not isinstance(attribute, _NameLower):
-                msg = f"Expected an attribute constant, got {type(attribute).__name__}"
-                raise TypeError(msg)
+                raise TypeError(f"Expected an attribute constant, got {type(attribute).__name__}")
             infobox["primary_attribute"] = attribute.name_lower
 
         if max_level > 1:
@@ -246,10 +243,9 @@ class SkillParser(SkillBuilder, parser.BaseParser):
             quality_stat_ids = [str(game_id(stat)) for stat in row_records(row, "StatsKeys")]
             raw_values = row_values(row, "StatsValuesPermille")
             if len(quality_stat_ids) != len(raw_values):
-                msg = (
+                raise ValueError(
                     f"{game_id(gra_eff)}: quality StatsKeys and StatsValuesPermille length mismatch"
                 )
-                raise ValueError(msg)
             if not quality_stat_ids:
                 continue
 
@@ -300,8 +296,9 @@ class SkillParser(SkillBuilder, parser.BaseParser):
             for stat_id, value in zip(quality_stat_ids, numeric_values, strict=True):
                 if stat_id in seen:
                     if seen[stat_id] != value:
-                        msg = f"{game_id(gra_eff)}: conflicting quality Stats for {stat_id}"
-                        raise ValueError(msg)
+                        raise ValueError(
+                            f"{game_id(gra_eff)}: conflicting quality Stats for {stat_id}"
+                        )
                     continue
                 seen[stat_id] = value
                 stats.append((stat_id, value))

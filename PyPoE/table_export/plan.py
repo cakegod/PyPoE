@@ -114,8 +114,7 @@ class ExportPlan:
                 raise DatExportError(msg)
             tables = tuple(selections[key] for key in sorted(selections))
         if not tables:
-            msg = "No tables selected."
-            raise DatExportError(msg)
+            raise DatExportError("No tables selected.")
         return cls(specification, tables, language, require_all_tables=names is not None)
 
 
@@ -167,13 +166,13 @@ def iter_dat_files(
                 data, use_dat_value=False, x64=table_is_64bit(file_path), defer_cells=defer_cells
             )
         except struct.error as exc:
-            msg = f"Cannot decode {file_path}: {exc}"
-            raise DatExportError(msg) from exc
+            raise DatExportError(f"Cannot decode {file_path}: {exc}") from exc
         found = True
         yield LoadedTable(table, reader)
     if not found:
-        msg = f"No tables found in {file_system.root_path}. Check the selected game and data directory."
-        raise DatExportError(msg)
+        raise DatExportError(
+            f"No tables found in {file_system.root_path}. Check the selected game and data directory."
+        )
     if skipped:
         console(
             f"Skipped {skipped} schema table(s) not present in the selected data.",
@@ -183,8 +182,7 @@ def iter_dat_files(
 
 def _raise_missing_table(exc: FileNotFoundError, plan: ExportPlan, file_system: FileSystem) -> None:
     if plan.require_all_tables:
-        msg = f"{exc} (root: {file_system.root_path})"
-        raise DatExportError(msg) from exc
+        raise DatExportError(f"{exc} (root: {file_system.root_path})") from exc
 
 
 def _raise_missing_bundle(
@@ -202,5 +200,4 @@ def _raise_missing_bundle(
 
         if check := cache_check_command(FetchGame(plan.specification.sequel), data_root):
             hint += f"\nCheck this cache offline:\n  {check}"
-    msg = f"{exc}. {hint}"
-    raise DatExportError(msg) from exc
+    raise DatExportError(f"{exc}. {hint}") from exc

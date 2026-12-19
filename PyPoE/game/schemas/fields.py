@@ -111,8 +111,7 @@ _Column = TypeVar("_Column", "Field", "VirtualField")
 
 def _schema_game(value: object) -> Game:
     if type(value) is not int or value not in {1, 2}:
-        msg = f"Unknown schema game: {value!r}"
-        raise ValueError(msg)
+        raise ValueError(f"Unknown schema game: {value!r}")
     return 1 if value == 1 else 2
 
 
@@ -360,8 +359,7 @@ class TableSpec:
     ) -> None:
         self._virtual = tuple(virtual_fields or ())
         if layout is not None and fields is not None:
-            msg = "Specify fields or layout, not both"
-            raise ValueError(msg)
+            raise ValueError("Specify fields or layout, not both")
         self._physical: tuple[ColumnLayout, ...] | Mapping[str, Field] = (
             layout if layout is not None else self._named(fields or ())
         )
@@ -383,8 +381,7 @@ class TableSpec:
         groups = self._physical
         end = start + len(expected)
         if not isinstance(groups, tuple) or _is_stale_edit(groups, start, end, expected):
-            msg = f"Stale schema edit at group {start}: expected {expected!r}"
-            raise ValueError(msg)
+            raise ValueError(f"Stale schema edit at group {start}: expected {expected!r}")
         layout = groups[:start] + replacement + groups[end:]
         return TableSpec(virtual_fields=self._virtual, layout=layout)
 
@@ -445,11 +442,11 @@ class TableSpec:
         result: dict[str, _Column] = {}
         for field in fields:
             if not field.name:
-                msg = "Every field in a table definition must have a name."
-                raise ValueError(msg)
+                raise ValueError("Every field in a table definition must have a name.")
             if field.name in result:
-                msg = f"Field names must be unique within each table definition: {field.name!r}"
-                raise ValueError(msg)
+                raise ValueError(
+                    f"Field names must be unique within each table definition: {field.name!r}"
+                )
             result[field.name] = field
         return MappingProxyType(result)
 
@@ -465,8 +462,7 @@ class TableSpec:
         for group in layout:
             raw = cast("tuple[object, ...]", group)
             if len(raw) < _MIN_GROUP_LENGTH or not isinstance(raw[0], str):
-                msg = "Every column group needs a type and at least one name"
-                raise ValueError(msg)
+                raise ValueError("Every column group needs a type and at least one name")
             kind = raw[0]
             rest = raw[1:]
             key: str | None = None
@@ -475,8 +471,7 @@ class TableSpec:
             if kind in {"ref", "refs", "unique_ref"}:
                 target = rest[0]
                 if not isinstance(target, str) or not target:
-                    msg = "A reference needs a target table"
-                    raise ValueError(msg)
+                    raise ValueError("A reference needs a target table")
                 names: tuple[object, ...] = rest[1:] or rest
                 key = target + ".dat"
                 kind = "ref|list|ref|out" if kind == "refs" else "ref|out"
@@ -484,15 +479,13 @@ class TableSpec:
                 names = rest[:-1]
                 raw_options = rest[-1]
                 if not names or not isinstance(raw_options, Mapping):
-                    msg = "Expected column names followed by metadata"
-                    raise ValueError(msg)
+                    raise ValueError("Expected column names followed by metadata")
                 options = cast("_FieldOptions", raw_options)
             else:
                 names = rest
             for name in names:
                 if not isinstance(name, str):
-                    msg = "Column metadata must follow the names"
-                    raise TypeError(msg)
+                    raise TypeError("Column metadata must follow the names")
                 if options:
                     yield Field(kind, name=name, **options)
                 else:
@@ -634,14 +627,11 @@ class VirtualField:
         alias = options.pop("alias", False)
         if options:
             unexpected = next(iter(options))
-            msg = f"{name}: unexpected keyword argument {unexpected!r}"
-            raise TypeError(msg)
+            raise TypeError(f"{name}: unexpected keyword argument {unexpected!r}")
         if zip_ and alias:
-            msg = f"{name}: a virtual field cannot be both an alias and a zip"
-            raise ValueError(msg)
+            raise ValueError(f"{name}: a virtual field cannot be both an alias and a zip")
         if isinstance(fields, str):
-            msg = f"{name}: expected a sequence of column names"
-            raise TypeError(msg)
+            raise TypeError(f"{name}: expected a sequence of column names")
         object.__setattr__(self, "name", name)
         object.__setattr__(self, "fields", tuple(fields))
         object.__setattr__(self, "mode", "alias" if alias else "zip" if zip_ else "group")

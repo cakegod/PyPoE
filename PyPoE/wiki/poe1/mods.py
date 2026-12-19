@@ -56,8 +56,7 @@ class ModParser(ModBuilder, parser.BaseParser):
         for slot, (item, amount) in enumerate(amounts.items(), 1):
             rows = index_rows(items, item)
             if not rows:
-                msg = f"Missing currency item {item!r}"
-                raise KeyError(msg)
+                raise KeyError(f"Missing currency item {item!r}")
             fields[f"sell_price{slot}_name"] = row_text(rows[0], "Name")
             fields[f"sell_price{slot}_amount"] = amount
         return fields

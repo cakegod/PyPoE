@@ -34,13 +34,11 @@ _SHARD_LIMIT = 50
 
 def _module(title: str, page: Snapshot | None) -> Snapshot:
     if page is None or page.redirect or page.title != title or page.namespace != _MODULE_NAMESPACE:
-        msg = f"{title} is not a direct module target"
-        raise ValueError(msg)
+        raise ValueError(f"{title} is not a direct module target")
     if page.missing:
         return replace(page, model="Scribunto")
     if page.model != "Scribunto":
-        msg = f"{title} is not a Scribunto module"
-        raise ValueError(msg)
+        raise ValueError(f"{title} is not a Scribunto module")
     return page
 
 
@@ -64,8 +62,7 @@ def _verify_retained(writer: ReleaseWriter, retained: Mapping[str, Dataset]) -> 
                 page = _module(title, pages.get(title))
                 digest = title.removeprefix(DATA_ROOT)
                 if page.missing or page.redirect or content_digest(page.text) != digest:
-                    msg = f"Missing or changed retained data at {title}"
-                    raise ValueError(msg)
+                    raise ValueError(f"Missing or changed retained data at {title}")
                 if directories:
                     dependencies.update(referenced_shards(page.text, roots[digest]))
             report_progress(phase, offset + len(group), len(hashes), "modules")
@@ -120,8 +117,7 @@ def _stage(
 ) -> Iterator[Change]:
     log = writer.log
     if log.publish and not isinstance(catalog, CatalogRelease):
-        msg = "Publishing requires a checked catalog"
-        raise ValueError(msg)
+        raise ValueError("Publishing requires a checked catalog")
     total = len(catalog.shards)
     # A missing manifest alone is not proof: an interrupted publication can
     # leave modules behind. Never infer absence for a write or an offline copy.
@@ -149,15 +145,13 @@ def _stage(
             digest = title.removeprefix(DATA_ROOT)
             if not base.missing:
                 if content_digest(base.text) != digest:
-                    msg = f"Existing data does not match its hash at {title}"
-                    raise ValueError(msg)
+                    raise ValueError(f"Existing data does not match its hash at {title}")
                 log.note("data", "current", title, revision=base.revision)
                 continue
             if selected is not None and title not in selected:
-                msg = (
+                raise ValueError(
                     f"Unapproved missing shard {title}. Review every dependency before activation."
                 )
-                raise ValueError(msg)
             # Verify the exact bytes we will propose, before decoding or normalizing newlines.
             payload = catalog.shards[digest].read_bytes()
             if sha256(payload).hexdigest() != digest:
@@ -167,12 +161,10 @@ def _stage(
                     title,
                     "Generated module does not match its SHA-256. Regenerate the catalog.",
                 )
-                msg = f"Corrupt shard {title}"
-                raise ValueError(msg)
+                raise ValueError(f"Corrupt shard {title}")
             change = Change("data", base, payload.decode("utf-8"))
             if not log.propose(change):
-                msg = f"Could not stage {title}"
-                raise ValueError(msg)
+                raise ValueError(f"Could not stage {title}")
             if log.publish:
                 yield change
         completed += len(group)

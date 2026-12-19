@@ -171,8 +171,7 @@ def merge_rows(
         for index, row in enumerate(reader[name]):
             key = row[level] if level else index
             if not isinstance(key, int) or key in seen:
-                msg = f"{name} row {index}: missing or duplicate {level} {key!r}"
-                raise ValueError(msg)
+                raise ValueError(f"{name} row {index}: missing or duplicate {level} {key!r}")
             seen.add(key)
             fields = rows.setdefault(key, {"level": key} if level else {})
             fields.update(project(row, columns, required=required))

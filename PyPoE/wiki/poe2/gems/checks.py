@@ -105,8 +105,7 @@ def _number(row: Row, key: str, default: float = 0) -> int | float:
         return value
     if value is None:
         return default
-    msg = f"Expected number in {key!r}, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected number in {key!r}, got {type(value).__name__}")
 
 
 def _numbers(row: Row, key: str) -> list[int | float | None]:
@@ -177,8 +176,7 @@ def _int(row: Row, key: str, default: int = 0) -> int:
         return value
     if value is None:
         return default
-    msg = f"Expected integer in {key!r}, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected integer in {key!r}, got {type(value).__name__}")
 
 
 def _text(row: Row | None, key: str, default: str = "") -> str:
@@ -189,8 +187,7 @@ def _text(row: Row | None, key: str, default: str = "") -> str:
         return value
     if value is None:
         return default
-    msg = f"Expected text in {key!r}, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected text in {key!r}, got {type(value).__name__}")
 
 
 def _comma_fields(value: str) -> list[str]:
@@ -681,8 +678,7 @@ def variant_findings(
 ) -> list[dict[str, object]]:
     effect = _record(variant, "GrantedEffect")
     if effect is None:
-        msg = "Gem variant has no GrantedEffect"
-        raise TypeError(msg)
+        raise TypeError("Gem variant has no GrantedEffect")
     owner = _record(effect, "StatSet")
     levels = SkillLevels(source.index_for, effect, gem)
     findings = check_progression(

@@ -60,8 +60,7 @@ def select_indexed_rows(table: Table, column: str, terms: Iterable[str]) -> list
         # would overwrite a complete draft and report success, even in quiet mode.
         if rows:
             unmatched = ", ".join(map(repr, missing))
-            msg = f"No match for {unmatched}. Refusing a partial export."
-            raise ValueError(msg)
+            raise ValueError(f"No match for {unmatched}. Refusing a partial export.")
         console(f"No match for {', '.join(missing)}.", msg=Msg.warning)
     return rows
 
@@ -95,8 +94,7 @@ class TableSelection:
 
 def normalize(node_id: int) -> PassiveNodeId:
     if node_id < 0 or node_id > 2**16 - 1:
-        msg = f"PassiveSkillGraphId {node_id} out of range"
-        raise ValueError(msg)
+        raise ValueError(f"PassiveSkillGraphId {node_id} out of range")
     return PassiveNodeId(node_id)
 
 
@@ -137,8 +135,7 @@ def _connection_row(
         return result
     rows = list(result)
     if not rows:
-        msg = "Empty passive connection index"
-        raise KeyError(msg)
+        raise KeyError("Empty passive connection index")
     return min(rows, key=lambda row: (not bool(row["Id"]), row.rowid))
 
 

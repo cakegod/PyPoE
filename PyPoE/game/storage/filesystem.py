@@ -33,8 +33,7 @@ class FileSystemNode(AbstractFileSystemNode):
     @override
     def data(self) -> bytes:
         if not self.is_file:
-            msg = "Only files can have their data extracted"
-            raise ValueError(msg)
+            raise ValueError("Only files can have their data extracted")
         return self.file_system.get_file(self.get_path())
 
 
@@ -61,8 +60,7 @@ class FileSystem:
     def _local(self, path: str) -> str:
         relative = path.replace("\\", "/")
         if relative.startswith("/") or ":" in relative or ".." in relative.split("/"):
-            msg = f"Expected a relative game path: {path!r}"
-            raise ValueError(msg)
+            raise ValueError(f"Expected a relative game path: {path!r}")
         return str(Path(self.root_path) / relative)
 
     def _bundle(self, path: str) -> str | LocalSpan:
@@ -79,8 +77,9 @@ class FileSystem:
                     if fr.bundle.contents is None:
                         fr.bundle.read(self._bundle(fr.bundle.ggpk_path), decompress=False)
                 except FileNotFoundError as exc:
-                    msg = f'Bundle "{fr.bundle.ggpk_path}" for "{path}" is missing'
-                    raise MissingBundleError(msg) from exc
+                    raise MissingBundleError(
+                        f'Bundle "{fr.bundle.ggpk_path}" for "{path}" is missing'
+                    ) from exc
                 return fr.get_file()
 
         if self.ggpk:
@@ -92,8 +91,9 @@ class FileSystem:
         try:
             return pathlib.Path(self._local(path)).read_bytes()
         except FileNotFoundError:
-            msg = f"Specified file '{path}' can not be found in the Index, content.ggpk or disk"
-            raise FileNotFoundError(msg) from None
+            raise FileNotFoundError(
+                f"Specified file '{path}' can not be found in the Index, content.ggpk or disk"
+            ) from None
 
     def dds(self, path: str) -> bytes:
         return self.extract_dds(self._dds_target(path))
@@ -115,8 +115,7 @@ class FileSystem:
             if data[:1] != b"*":
                 return data
             path = data[1:].decode("utf-8")
-        msg = f"Cyclic DDS alias: {path}"
-        raise ValueError(msg)
+        raise ValueError(f"Cyclic DDS alias: {path}")
 
     def extract_dds(self, data: bytes) -> bytes:
         """Resolve DDS references and unpack compressed textures without converting pixels.
@@ -134,8 +133,7 @@ class FileSystem:
         size = int.from_bytes(data[:4], "little")
         dec = brotli.decompress(data[4:])
         if len(dec) != size:
-            msg = "Decompressed size does not match size in the header"
-            raise ParserError(msg)
+            raise ParserError("Decompressed size does not match size in the header")
         return dec
 
     def _add_node(
@@ -183,8 +181,7 @@ class FileSystem:
             for name in files:
                 node = self._add_node(parent, name, FILE_SYSTEM_TYPES.DISK, is_file=True)
                 if not node.is_file:
-                    msg = f"Expected file node for {name}"
-                    raise ValueError(msg)
+                    raise ValueError(f"Expected file node for {name}")
 
     def _add_ggpk(self, root: FileSystemNode) -> None:
         if not self.ggpk:
@@ -215,8 +212,7 @@ class FileSystem:
             for name in record.files:
                 node = self._add_node(parent, name, FILE_SYSTEM_TYPES.BUNDLE, is_file=True)
                 if not node.is_file:
-                    msg = f"Expected file node for {name}"
-                    raise ValueError(msg)
+                    raise ValueError(f"Expected file node for {name}")
 
     def build_directory(self) -> FileSystemNode:
         """Merge the three sources for explicit directory walks.

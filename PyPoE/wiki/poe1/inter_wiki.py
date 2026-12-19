@@ -632,8 +632,7 @@ def _compile(rules: tuple[Rule, ...]) -> Callable[[str], str]:
     terms = "|".join(patterns)
     regex = re.compile(rf"\b(?={probe})(?![^\[]*\]\])(?:{terms})\b", re.IGNORECASE)
     if regex.groups != len(titles):
-        msg = "Wiki link rules must use non-capturing groups"
-        raise ValueError(msg)
+        raise ValueError("Wiki link rules must use non-capturing groups")
 
     def replace(match: re.Match[str]) -> str:
         assert match.lastindex is not None  # ruff: ignore[assert] - Each alternative captures its term.

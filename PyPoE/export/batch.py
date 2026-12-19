@@ -53,8 +53,7 @@ def _write_stream(stream: TextIO, line: str) -> None:
     payload = line + "\n"
     written = cast("int | None", stream.write(payload))
     if written is not None and written != len(payload):
-        msg = "Short write to output stream"
-        raise OSError(msg)
+        raise OSError("Short write to output stream")
     stream.flush()
 
 
@@ -69,8 +68,7 @@ def _stderr(line: str) -> None:
 def _schedule_exit(stack: ExitStack, callback: Callable[[], object]) -> None:
     scheduled = stack.callback(callback)
     if not callable(scheduled):
-        msg = "ExitStack did not return the registered callback"
-        raise TypeError(msg)
+        raise TypeError("ExitStack did not return the registered callback")
 
 
 @contextmanager
@@ -108,8 +106,7 @@ class PageFiles:
         name = f"{self.digest.pages + 1:05d}_{(safe or 'page')[:150]}.wiki"
         written = (self.directory / name).write_bytes(body)
         if written != len(body):
-            msg = f"Short write for {name}: {written} of {len(body)} bytes"
-            raise OSError(msg)
+            raise OSError(f"Short write for {name}: {written} of {len(body)} bytes")
         entry = {"title": title, "file": name, "text_bytes": len(body)}
         if title is None:
             entry["draft_name"] = row.title
@@ -117,11 +114,9 @@ class PageFiles:
             entry["review"] = row.hold
         manifest_line = json.dumps(entry, ensure_ascii=False) + "\n"
         if self.manifest.write(manifest_line) != len(manifest_line):
-            msg = f"Short write for manifest entry {name}"
-            raise OSError(msg)
+            raise OSError(f"Short write for manifest entry {name}")
         if self.stream.write(frame) != len(frame):
-            msg = f"Short write for page stream entry {name}"
-            raise OSError(msg)
+            raise OSError(f"Short write for page stream entry {name}")
         self.digest.update(frame)
         report_progress("Writing drafts", self.digest.pages, unit="pages")
 
@@ -227,8 +222,7 @@ class Batch:
             items = cast("list[object]", data)
             return {self._title_key(str(title), site) for title in items}
         if type(data) is not dict:
-            msg = "--wiki-titles must contain a JSON object or list"
-            raise ValueError(msg)
+            raise ValueError("--wiki-titles must contain a JSON object or list")
         mapping = cast("dict[str, object]", data)
         titles: set[str] = set()
         for values in mapping.values():
@@ -420,8 +414,7 @@ class Batch:
         # context is no longer needed, before another export can start.
         del data
         if gc.collect() < 0:
-            msg = "Garbage collection returned a negative count"
-            raise RuntimeError(msg)
+            raise RuntimeError("Garbage collection returned a negative count")
         total_time = time.perf_counter() - started
         if resource is not None:
             peak = _peak_mb(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
@@ -452,8 +445,7 @@ class Batch:
             with atomic_output(files.directory / "report.json") as path:
                 report_text = json.dumps(report, indent=2) + "\n"
                 if path.write_text(report_text, encoding="utf-8") != len(report_text):
-                    msg = "Short write for report.json"
-                    raise OSError(msg)
+                    raise OSError("Short write for report.json")
             status = "INCOMPLETE" if failed else "WROTE"
             digest = files.digest
             _stdout(

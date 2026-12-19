@@ -215,8 +215,7 @@ def family_for(game: int, topic: str) -> Family:
     try:
         return _BY_GAME[game][topic]
     except KeyError:
-        msg = f"Unknown PoE {game} wiki topic {topic!r}"
-        raise ValueError(msg) from None
+        raise ValueError(f"Unknown PoE {game} wiki topic {topic!r}") from None
 
 
 def _check_poe1(draft: Draft, before: dict[str, str], after: dict[str, str]) -> None:
@@ -233,12 +232,10 @@ def _check_poe1(draft: Draft, before: dict[str, str], after: dict[str, str]) -> 
             or after.get("class_id") not in {"Map", "MapKey"}
             or (before and before.get("map_series") != after["map_series"])
         ):
-            msg = "Map identity, series or destination mismatch"
-            raise ValueError(msg)
+            raise ValueError("Map identity, series or destination mismatch")
     if topic == "gems":
         if not after.get("skill_id") or "gem_effect_id" in after:
-            msg = "Expected a PoE 1 gem with a granted skill"
-            raise ValueError(msg)
+            raise ValueError("Expected a PoE 1 gem with a granted skill")
         if before and (
             ("base_item_id" in before) != ("base_item_id" in after)
             or any(
@@ -255,30 +252,24 @@ def _check_poe1(draft: Draft, before: dict[str, str], after: dict[str, str]) -> 
             or (before.get("is_vaal_skill_gem", "").lower() in {"1", "yes", "true"})
             != (after.get("is_vaal_skill_gem", "").lower() in {"1", "yes", "true"})
         ):
-            msg = "Gem variant or linked skill mismatch"
-            raise ValueError(msg)
+            raise ValueError("Gem variant or linked skill mismatch")
     if topic == "items" and (after.get("class_id") in {"Map", "MapKey"} or "base_item_id" in after):
-        msg = "Expected an ordinary base item"
-        raise ValueError(msg)
+        raise ValueError("Expected an ordinary base item")
     if before:
         if before.get("alternate_tree") != after.get("alternate_tree"):
-            msg = "Alternate passive tree mismatch"
-            raise ValueError(msg)
+            raise ValueError("Alternate passive tree mismatch")
         if before.get("game_mode") and before["game_mode"] != after.get("game_mode"):
-            msg = "Modifier game mode mismatch"
-            raise ValueError(msg)
+            raise ValueError("Modifier game mode mismatch")
         for key in ("ruthless_stat_text", "has_ruthless_alternate"):
             if before.get(key) and not after.get(key):
-                msg = f"No replacement for {key}"
-                raise ValueError(msg)
+                raise ValueError(f"No replacement for {key}")
         first = {
             "gems": "level1_level_requirement",
             "skills": "level1",
             "masteries": "effect1_id",
         }.get(topic)
         if first and first in before and not after.get(first):
-            msg = f"No replacement for {first}"
-            raise ValueError(msg)
+            raise ValueError(f"No replacement for {first}")
 
     groups: defaultdict[str, set[str]] = defaultdict(set)
     for key in after:
@@ -286,8 +277,7 @@ def _check_poe1(draft: Draft, before: dict[str, str], after: dict[str, str]) -> 
             groups[match[1]].add(match[2])
     for name, parts in groups.items():
         if parts not in _COMPLETE_SLOTS:
-            msg = f"Incomplete {name} group"
-            raise ValueError(msg)
+            raise ValueError(f"Incomplete {name} group")
 
 
 _SLOT = re.compile(
@@ -313,8 +303,7 @@ def _poe1_selection(
     # selectable because owned already includes its proven replacement.
     available = owned & (after.keys() | cleared)
     if len(selected) != len(fields) or not selected <= available:
-        msg = "Choose distinct generated fields managed by this template"
-        raise ValueError(msg)
+        raise ValueError("Choose distinct generated fields managed by this template")
     for stem in ITEM_RANGES:
         pair = {stem + "_min", stem + "_max"}
         if selected & pair:
@@ -344,27 +333,20 @@ def merge(
     if draft.hold or draft.local_only:
         raise ValueError(draft.hold or draft.local_only)
     if base.model != "wikitext" or not family.template:
-        msg = "Unexpected target namespace or content model"
-        raise ValueError(msg)
+        raise ValueError("Unexpected target namespace or content model")
     if draft.topic == "uniques":
-        msg = "Reference snapshot has no verified client build"
-        raise ValueError(msg)
+        raise ValueError("Reference snapshot has no verified client build")
     if poe1 and SITES[1].normalize(base.title)[1] != base.namespace:
-        msg = "Unexpected PoE 1 namespace"
-        raise ValueError(msg)
+        raise ValueError("Unexpected PoE 1 namespace")
     if fields and (base.missing or draft.topic not in {"items", "gems"}):
-        msg = "Field selection requires an existing Item article."
-        raise ValueError(msg)
+        raise ValueError("Field selection requires an existing Item article.")
     if base.missing and draft.match_only:
-        msg = "A local draft name cannot be used to create an article"
-        raise ValueError(msg)
+        raise ValueError("A local draft name cannot be used to create an article")
     if not poe1 and draft.topic == "gems":
         if fields:
-            msg = "Compact gem fields must be reviewed together"
-            raise ValueError(msg)
+            raise ValueError("Compact gem fields must be reviewed together")
         if base.namespace != family.namespace:
-            msg = "Unexpected target namespace"
-            raise ValueError(msg)
+            raise ValueError("Unexpected target namespace")
         return merge_gem(None if base.missing else base.text, draft.text, expected_key=draft.key)
     require_editable_article(base.text)
     after = comparison_fields(draft.text, family.template, generated=True)
@@ -372,8 +354,7 @@ def merge(
         0 if draft.topic == "maps" and after.get("class_id") == "MapKey" else family.namespace
     )
     if base.namespace != namespace:
-        msg = "Unexpected target namespace"
-        raise ValueError(msg)
+        raise ValueError("Unexpected target namespace")
     if family.template == "Item":
         key = ItemKey.from_fields(after)
         gem_classes = POE1_GEMS if poe1 else GEM_ITEM_CLASSES
@@ -383,19 +364,16 @@ def merge(
             or (after["class_id"] in gem_classes) != (draft.topic == "gems")
             or after.get("rarity_id", "normal") != "normal"
         ):
-            msg = "Generated Item identity, class or rarity mismatch"
-            raise ValueError(msg)
+            raise ValueError("Generated Item identity, class or rarity mismatch")
     elif draft.topic == "ascendancies":
         if not after.get("name") or (
             draft.internal_name and after["name"] not in {draft.title, draft.internal_name}
         ):
-            msg = "Generated ascendancy identity mismatch"
-            raise ValueError(msg)
+            raise ValueError("Generated ascendancy identity mismatch")
     elif not after.get(family.identity) or (
         draft.internal_name and after[family.identity] != draft.internal_name
     ):
-        msg = f"Generated {family.template} game ID mismatch"
-        raise ValueError(msg)
+        raise ValueError(f"Generated {family.template} game ID mismatch")
     if fields and not poe1:
         from PyPoE.wiki.poe2.publishing.article_review import review_article, selected_fields
 
@@ -410,8 +388,7 @@ def merge(
     if draft.topic == "passives":
         counts = random_stats(after)
         if random_stats(before) is not None and counts is None:
-            msg = "No replacement for the existing random_stats range"
-            raise ValueError(msg)
+            raise ValueError("No replacement for the existing random_stats range")
     numbers: dict[str, Decimal] = {}
     migrate_metadata = False
     omit_drop_level = False
@@ -474,8 +451,7 @@ def merge(
                 or (before.get("class_id") != after.get("class_id") and not class_compatible)
                 or before.get("rarity_id", "normal") != "normal"
             ):
-                msg = "Item identity, class or rarity mismatch"
-                raise ValueError(msg)
+                raise ValueError("Item identity, class or rarity mismatch")
             omit_drop_level = (
                 draft.game == _POE2_GAME
                 and draft.topic == "items"
@@ -497,23 +473,19 @@ def merge(
             or before["name"] not in {draft.internal_name, after["name"]}
             or (before.get("id") and before["id"] != draft.internal_name)
         ):
-            msg = "Ascendancy identity mismatch"
-            raise ValueError(msg)
+            raise ValueError("Ascendancy identity mismatch")
     elif family.template != "Item" and before.get(family.identity) != after[family.identity]:
-        msg = f"{family.template} game ID mismatch"
-        raise ValueError(msg)
+        raise ValueError(f"{family.template} game ID mismatch")
     if draft.topic == "areas":
         for key in ("area_level", "tags", "loading_screen"):
             if before.get(key) and not after.get(key):
-                msg = f"No client evidence for {key}. Review the existing value."
-                raise ValueError(msg)
+                raise ValueError(f"No client evidence for {key}. Review the existing value.")
     if (
         draft.topic in {"mods", "passives", "skills"}
         and before.get("stat_text")
         and not after.get("stat_text")
     ):
-        msg = "No replacement for the existing stat description"
-        raise ValueError(msg)
+        raise ValueError("No replacement for the existing stat description")
     require_current(before)
     owned = family.owned(before, after)
     if poe1:
@@ -537,8 +509,7 @@ def merge(
     target = ArticleTemplate.read(base.text, family.template)
     source = ArticleTemplate.generated(draft.text, family.template)
     if target.fields != before or source.fields != after:
-        msg = "Field comparison disagrees with the editable template"
-        raise ValueError(msg)
+        raise ValueError("Field comparison disagrees with the editable template")
     return target.merge(source, owned)
 
 

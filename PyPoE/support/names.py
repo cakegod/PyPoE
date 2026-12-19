@@ -151,11 +151,9 @@ def matching_names(
     matches = search_ranks(choices, query or "", table=label == "table", aliases=aliases)
     if not matches:
         if not choices:
-            msg = f"No {label} names available."
-            raise ValueError(msg)
+            raise ValueError(f"No {label} names available.")
         hint = suggestion(query or "", choices) or " Try a shorter search or omit it."
-        msg = f"No {label} names match {query!r}.{hint}"
-        raise NoNameMatchesError(msg)
+        raise NoNameMatchesError(f"No {label} names match {query!r}.{hint}")
     return sorted(matches, key=lambda name: (matches[name], order(name)))
 
 
@@ -179,8 +177,7 @@ def exact_names(terms: Sequence[str], available: set[str], help_text: str) -> li
             return term
         choices = folded.get(term.casefold(), [])
         if len(choices) > 1:
-            msg = f"Use the exact spelling for {term!r}: {', '.join(sorted(choices))}"
-            raise ValueError(msg)
+            raise ValueError(f"Use the exact spelling for {term!r}: {', '.join(sorted(choices))}")
         return choices[0] if choices else None
 
     names: list[str] = []
@@ -192,9 +189,9 @@ def exact_names(terms: Sequence[str], available: set[str], help_text: str) -> li
             )
             if variants:
                 options = "\n  ".join(variants)
-                msg = f"Choose a version of {term!r}.\n  {options}"
-                raise ValueError(msg)
-            msg = f"No matching export for {term!r}.{suggestion(term, available)}\n{help_text}"
-            raise ValueError(msg)
+                raise ValueError(f"Choose a version of {term!r}.\n  {options}")
+            raise ValueError(
+                f"No matching export for {term!r}.{suggestion(term, available)}\n{help_text}"
+            )
         names.append(name)
     return names

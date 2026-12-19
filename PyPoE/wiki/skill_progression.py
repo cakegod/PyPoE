@@ -28,8 +28,7 @@ def _list(row: DatRecord | Mapping[str, object], key: str) -> list[object]:
 def _number(value: object) -> StatNumber:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return value
-    msg = f"Expected a numeric stat value, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a numeric stat value, got {type(value).__name__}")
 
 
 @dataclass(frozen=True, slots=True)

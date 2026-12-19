@@ -73,8 +73,7 @@ def row_id(row: object) -> int:
         return row.rowid
     if isinstance(row, IndexResult) and len(row) == 1:
         return int(row.only().rowid)
-    msg = f"Expected a row with an integer rowid, got {type(row).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a row with an integer rowid, got {type(row).__name__}")
 
 
 def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
@@ -182,8 +181,7 @@ def row_number(row: object, key: str, default: float = 0) -> float:
         return float(value)
     if value is None:
         return default
-    msg = f"Expected number in {key!r}, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected number in {key!r}, got {type(value).__name__}")
 
 
 def row_values(row: object, key: str) -> list[object]:

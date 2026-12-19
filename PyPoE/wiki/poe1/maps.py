@@ -106,15 +106,13 @@ def _area_level(value: object) -> object:
 def _int_value(value: object) -> int:
     if isinstance(value, int) and not isinstance(value, bool):
         return value
-    msg = f"Expected an integer, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected an integer, got {type(value).__name__}")
 
 
 def _str_value(value: object) -> str:
     if isinstance(value, str):
         return value
-    msg = f"Expected a string, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a string, got {type(value).__name__}")
 
 
 def crop_map_icon(image: PILImage) -> PILImage:
@@ -248,8 +246,7 @@ class MapsParser(ItemsParser):
     ) -> bool | None:
         tier = _record_value(map_key, "MapTier")
         if not isinstance(tier, (int, str)):
-            msg = f"Expected an integer or string map tier, got {type(tier).__name__}"
-            raise TypeError(msg)
+            raise TypeError(f"Expected an integer or string map tier, got {type(tier).__name__}")
         rows = self._index_for("MapTiers.dat64", "Tier")[tier]
         infobox["map_area_level"] = row_field(_row_nth(rows, 0), "Level")
         return None
@@ -292,13 +289,11 @@ class MapsParser(ItemsParser):
         for row in source.rr[cls._MAPSERIES_FILE_NAME]:
             key = game_id(row)
             if not key or key in options:
-                msg = f"Missing or duplicate map series ID {key!r}."
-                raise ValueError(msg)
+                raise ValueError(f"Missing or duplicate map series ID {key!r}.")
             if not atlas or not source._is_legacy_series(key, warn=False):
                 options[key] = row_text(row, "Name")
         if not options:
-            msg = "No matching map series in this build."
-            raise ValueError(msg)
+            raise ValueError("No matching map series in this build.")
         return list(options.items())
 
     def _get_map_series(self) -> RowValue:
@@ -318,15 +313,14 @@ class MapsParser(ItemsParser):
 
         matches = self._index_for(self._MAPSERIES_FILE_NAME, column).get(value)
         if not matches:
-            msg = f"Unknown map series {label} {value!r}. List series with 'pypoe map export --kind series'."
-            raise ValueError(msg)
+            raise ValueError(
+                f"Unknown map series {label} {value!r}. List series with 'pypoe map export --kind series'."
+            )
         if len(matches) > 1:
             if column == "Id":
-                msg = f"Duplicate map series ID {value!r} in MapSeries."
-                raise ValueError(msg)
+                raise ValueError(f"Duplicate map series ID {value!r} in MapSeries.")
             ids = ", ".join(game_id(row) for row in matches)
-            msg = f"Ambiguous map series {value!r}. Choose a --series-id: {ids}"
-            raise ValueError(msg)
+            raise ValueError(f"Ambiguous map series {value!r}. Choose a --series-id: {ids}")
         return _row_nth(matches, 0)
 
     @staticmethod
@@ -560,8 +554,7 @@ class MapsParser(ItemsParser):
             and (keys or self._get_map_generation(game_id(row)) == generation)
         ]
         if len(matches) != 1:
-            msg = "No unique map series for this generation"
-            raise ValueError(msg)
+            raise ValueError("No unique map series for this generation")
         series = matches[0]
         names: dict[str, object] = {}
         stem = self._map_icon_name(
@@ -572,8 +565,7 @@ class MapsParser(ItemsParser):
             self._format_map_name(item, series),
         )
         if any(fields.get(k) != v for k, v in names.items()):
-            msg = "Map icon differs from the client"
-            raise ValueError(msg)
+            raise ValueError("Map icon differs from the client")
         return series, stem
 
     def render_icon(
@@ -612,8 +604,7 @@ class MapsParser(ItemsParser):
             key = self._plate(item, paths)
             raw_path = paths[key]
             if not raw_path:
-                msg = "Missing map plate"
-                raise ValueError(msg)
+                raise ValueError("Missing map plate")
             tablets[key] = crop_map_icon(load(_str_value(raw_path)))
         return self._get_map_icon_process(tier, item, color, composite, tablets)(image)
 
@@ -637,8 +628,9 @@ class MapsParser(ItemsParser):
             )
             if missing:
                 names = ", ".join(sorted(map(repr, missing)))
-                msg = f"No matching map in series {row_text(map_series, 'Name')!r}: {names}"
-                raise ValueError(msg)
+                raise ValueError(
+                    f"No matching map in series {row_text(map_series, 'Name')!r}: {names}"
+                )
 
         if parsed_args.store_images:
             self._image_init(parsed_args)
@@ -648,8 +640,7 @@ class MapsParser(ItemsParser):
             raw_base_item = row_field(map_data, item_column)
             base_item_type = as_row(raw_base_item)
             if base_item_type is None:
-                msg = "Map data has no base item type"
-                raise ValueError(msg)
+                raise ValueError("Map data has no base item type")
             base_row = cast("Row", base_item_type)
             name = self._format_map_name(base_item_type)
             name_series = self._format_map_name(base_item_type, map_series)
@@ -840,8 +831,9 @@ class MapsParser(ItemsParser):
 
         map_series = self._get_map_series()
         if self._is_legacy_series(game_id(map_series)):
-            msg = f"No Atlas node data for legacy map series {row_text(map_series, 'Name')}."
-            raise ValueError(msg)
+            raise ValueError(
+                f"No Atlas node data for legacy map series {row_text(map_series, 'Name')}."
+            )
 
         files: list[tuple[str, str]] = []
         last_row = list(self.rr[self._MAPSERIES_FILE_NAME])[-1]

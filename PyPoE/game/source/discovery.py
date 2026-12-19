@@ -51,12 +51,12 @@ def cached_roots(*, poe2: bool) -> tuple[Path, ...]:
 
 def _local_path(value: str) -> Path:
     if "://" in value:
-        msg = f"Data must be local, not {value!r}. Fetch a patch or use --data-dir DIR."
-        raise ValueError(msg)
+        raise ValueError(f"Data must be local, not {value!r}. Fetch a patch or use --data-dir DIR.")
     path = Path(value).expanduser().absolute()
     if not path.is_dir():
-        msg = f"Data directory does not exist: {path}. Use --data-dir DIR to override it."
-        raise FileNotFoundError(msg)
+        raise FileNotFoundError(
+            f"Data directory does not exist: {path}. Use --data-dir DIR to override it."
+        )
     if path.name.casefold() == "bundles2" and (path / "_.index.bin").is_file():
         return path.parent
     return path
@@ -113,8 +113,7 @@ def _find_cached_root(cache: Path, patch: PatchVersion | None, *, poe2: bool) ->
 
                 manifest = checked_manifest(path, patch)
                 if manifest is not None and manifest.patch != patch:
-                    msg = f"Patch mismatch for {path}"
-                    raise ValueError(msg)
+                    raise ValueError(f"Patch mismatch for {path}")
             return path
     return None
 
@@ -139,8 +138,9 @@ def resolve_data_root(
 ) -> Path:
     if data_dir is not None:
         if not poe2 and patch:
-            msg = "For PoE 1, use --patch for a cached build or --data-dir for local files."
-            raise ValueError(msg)
+            raise ValueError(
+                "For PoE 1, use --patch for a cached build or --data-dir for local files."
+            )
         return _local_path(data_dir)
 
     cache = DEFAULT_CACHE_POE2 if poe2 else DEFAULT_CACHE_POE1

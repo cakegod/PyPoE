@@ -325,8 +325,7 @@ class ReviewScreen(AppearanceScreen[None]):
             ValueError: Raised for invalid or unsupported input.
         """
         if app.session.offline and request.live:
-            msg = "Wiki access is disabled offline."
-            raise ValueError(msg)
+            raise ValueError("Wiki access is disabled offline.")
         cache = app.comparisons
         key = cache.key(request, app.session.reader) if reviewed is None else None
         if key:
@@ -341,19 +340,16 @@ class ReviewScreen(AppearanceScreen[None]):
             raise ValueError(error or "No report was saved. Check the reports folder.")
         review = await asyncio.to_thread(Review.read, request.directory)
         if review.report and not SITES[request.game].owns_report(review.report):
-            msg = "This comparison belongs to a different wiki."
-            raise ValueError(msg)
+            raise ValueError("This comparison belongs to a different wiki.")
         if review.report.get("reader_login_failed"):
-            msg = "Sign-in failed. Check Settings → Wiki account. No pages edited."
-            raise ValueError(msg)
+            raise ValueError("Sign-in failed. Check Settings → Wiki account. No pages edited.")
         if request.topic == "artwork" and not review.completed:
             raise ValueError(error or " ".join(review.errors) or "Artwork check interrupted.")
         marked = None
         if reviewed is not None and not result.returncode and review.completed:
             expected = {(row.topic, row.title) for row in reviewed}
             if any((row.topic, row.title) not in expected for row in review.changes):
-                msg = "Recheck returned unexpected pages. Open the comparison again."
-                raise ValueError(msg)
+                raise ValueError("Recheck returned unexpected pages. Open the comparison again.")
             marked = set(review.changes)
         if key:
             await asyncio.to_thread(cache.remember, key, request, review, result.returncode)

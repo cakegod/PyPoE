@@ -26,8 +26,7 @@ _PACKET_SIZE = 2
 
 
 def _invalid_parameters() -> NoReturn:
-    msg = "Invalid Wiki parameters."
-    raise ValueError(msg)
+    raise ValueError("Invalid Wiki parameters.")
 
 
 def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
@@ -42,11 +41,9 @@ def _is_list(value: object) -> TypeGuard[list[object]]:
 class WikiChannel:
     def __init__(self, reader: ReaderLogin) -> None:
         if reader.closed or not reader.api or not reader.api.reader_name:
-            msg = "Wiki session ended. Sign in again in Settings → Wiki account."
-            raise ValueError(msg)
+            raise ValueError("Wiki session ended. Sign in again in Settings → Wiki account.")
         if reader.api.site.game != reader.game:
-            msg = "This account belongs to a different wiki."
-            raise ValueError(msg)
+            raise ValueError("This account belongs to a different wiki.")
         self.reader = reader
         self.account = reader.api.reader_name
         self.publisher: PublisherLogin | None = None
@@ -147,8 +144,7 @@ class WikiChannel:
 
     def exchange(self, method: str, values: Mapping[str, object]) -> dict[str, object]:
         if self.reader.closed:
-            msg = "Wiki session ended. Sign in again in Settings → Wiki account."
-            raise ValueError(msg)
+            raise ValueError("Wiki session ended. Sign in again in Settings → Wiki account.")
         if method == "session":
             return {
                 "account": self.account,
@@ -181,15 +177,12 @@ class WikiChannel:
                     self.remaining -= 1
                     with self.reader.asset_session() as api:
                         if api.reader_name != self.account:
-                            msg = "Wiki account changed. Confirm again."
-                            raise ValueError(msg)
+                            raise ValueError("Wiki account changed. Confirm again.")
                         if api.account != self.account or api.csrf != self._token:
-                            msg = "Wiki session changed. Confirm again."
-                            raise ValueError(msg)
+                            raise ValueError("Wiki session changed. Confirm again.")
                         api.upload_png(name, data, self._build)
                     return {}
-            msg = "This file does not match the confirmed review."
-            raise ValueError(msg)
+            raise ValueError("This file does not match the confirmed review.")
         action = values.get("action")
         if method == "GET" and action in {"query", "cargoquery", "parse", "expandtemplates"}:
             if "meta" not in values:
@@ -205,8 +198,7 @@ class WikiChannel:
                 # receives only the job placeholder, never the real token.
                 with self.reader.asset_session() as api:
                     if api.reader_name != self.account:
-                        msg = "Wiki account changed. Confirm again."
-                        raise ValueError(msg)
+                        raise ValueError("Wiki account changed. Confirm again.")
                     api.enable_edits()
                     self._token = api.csrf
                 return {
@@ -229,8 +221,7 @@ class WikiChannel:
                 return self.reader.request(
                     method, {**values, "token": self._token}, publishing=True
                 )
-        msg = "This Wiki request was not approved for this task."
-        raise ValueError(msg)
+        raise ValueError("This Wiki request was not approved for this task.")
 
     @staticmethod
     def _decode_request(packet: bytes) -> tuple[str, dict[str, object]]:

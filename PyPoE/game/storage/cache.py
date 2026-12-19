@@ -32,8 +32,7 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType_co]):
         read_options: Mapping[str, object] | None = None,
     ) -> None:
         if path_or_file_system is None:
-            msg = "A game path or FileSystem is required"
-            raise TypeError(msg)
+            raise TypeError("A game path or FileSystem is required")
         self.file_system = (
             path_or_file_system
             if isinstance(path_or_file_system, FileSystem)
@@ -78,8 +77,7 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType_co]):
     def _create_instance(self, file_name: str) -> FileType:
         file_type = self.FILE_TYPE
         if file_type is None:
-            msg = "File cache has no FILE_TYPE"
-            raise TypeError(msg)
+            raise TypeError("File cache has no FILE_TYPE")
         file = file_type(**self._get_file_instance_args(file_name))
         loaded = file.read(self.file_system.get_file(file_name), **self._get_read_args(file_name))
         if loaded is not None:

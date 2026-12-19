@@ -79,8 +79,9 @@ class UniquesParser:
         try:
             raw = self.path.read_bytes()
         except FileNotFoundError as exc:
-            msg = f"Unique data file not found: {self.path}. Check the path to your JSON snapshot."
-            raise FileNotFoundError(msg) from exc
+            raise FileNotFoundError(
+                f"Unique data file not found: {self.path}. Check the path to your JSON snapshot."
+            ) from exc
         try:
             data = msgspec.json.decode(raw, type=dict[str, object] | list[object])
         except ValueError as exc:
@@ -97,8 +98,9 @@ class UniquesParser:
         rows: list[UniqueRow] = []
         for index, raw_row in enumerate(raw_uniques, 1):
             if not _object_dict(raw_row):
-                msg = f"{self.path}: unique item {index} needs a name, base_item and class_id."
-                raise ValueError(msg)
+                raise ValueError(
+                    f"{self.path}: unique item {index} needs a name, base_item and class_id."
+                )
             row = raw_row
             name, base_item, class_id = (
                 row.get("name"),
@@ -113,23 +115,22 @@ class UniquesParser:
                 and isinstance(class_id, str)
                 and class_id.strip()
             ):
-                msg = f"{self.path}: unique item {index} needs a name, base_item and class_id."
-                raise ValueError(msg)
+                raise ValueError(
+                    f"{self.path}: unique item {index} needs a name, base_item and class_id."
+                )
             if type(row.get("is_corrupted", False)) is not bool:
-                msg = f"{self.path}: unique item {index} needs a boolean is_corrupted."
-                raise ValueError(msg)
+                raise ValueError(f"{self.path}: unique item {index} needs a boolean is_corrupted.")
             jewel_limit = row.get("jewel_limit", 1)
             if type(jewel_limit) is not int or jewel_limit < 1:
-                msg = f"{self.path}: unique item {index} needs a positive jewel_limit."
-                raise ValueError(msg)
+                raise ValueError(f"{self.path}: unique item {index} needs a positive jewel_limit.")
             for key in ("flavour_text", "drop_info", "review_note"):
                 if not isinstance(row.get(key, ""), str):
-                    msg = f"{self.path}: unique item {index} needs a string for {key}."
-                    raise TypeError(msg)
+                    raise TypeError(f"{self.path}: unique item {index} needs a string for {key}.")
             for key in ("implicit_mods", "explicit_mods"):
                 if not _string_list(row.get(key, [])):
-                    msg = f"{self.path}: unique item {index} needs a list of non-blank strings for {key}."
-                    raise ValueError(msg)
+                    raise ValueError(
+                        f"{self.path}: unique item {index} needs a list of non-blank strings for {key}."
+                    )
             rows.append(msgspec.convert(row, type=UniqueRow))
         self.uniques: list[UniqueRow] = rows
         raw_aliases = data.get("aliases", {})
@@ -140,15 +141,13 @@ class UniquesParser:
         self.names = self._position.keys()
         for alias, target in raw_aliases.items():
             if not alias.strip() or not isinstance(target, str) or target not in self.names:
-                msg = f"{self.path}: invalid unique aliases or unknown targets."
-                raise ValueError(msg)
+                raise ValueError(f"{self.path}: invalid unique aliases or unknown targets.")
             self.aliases[alias] = target
         self._choices = self.names | self.aliases.keys()
         if len({choice.casefold() for choice in self._choices}) != len(self.uniques) + len(
             self.aliases
         ):
-            msg = f"{self.path}: duplicate unique name or alias."
-            raise ValueError(msg)
+            raise ValueError(f"{self.path}: duplicate unique name or alias.")
 
     def search(self, query: str | None) -> list[str]:
         """Aliases are lookup keys, not separate drafts or additional search results.

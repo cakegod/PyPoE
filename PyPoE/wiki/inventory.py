@@ -26,12 +26,10 @@ def _stderr(line: str) -> None:
     payload = line + "\n"
     written = sys.stderr.write(payload)
     if written is not None and written != len(payload):
-        msg = "Short write to terminal"
-        raise OSError(msg)
+        raise OSError("Short write to terminal")
     flushed = sys.stderr.flush()
     if flushed is not None:
-        msg = "Unexpected stderr flush result"
-        raise OSError(msg)
+        raise OSError("Unexpected stderr flush result")
 
 
 @dataclass(slots=True)
@@ -227,8 +225,7 @@ def build_inventory(
             )
             audit_text = json.dumps(audit, ensure_ascii=False, indent=2) + "\n"
             if (output / "gems.json").write_text(audit_text, encoding="utf-8") != len(audit_text):
-                msg = "Short write for gems.json"
-                raise OSError(msg)
+                raise OSError("Short write for gems.json")
             inventory.add_gems(gems, selected)
             del gems, audit
         for job in release_jobs(topics, modules, game=context.game):

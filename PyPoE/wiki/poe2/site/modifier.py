@@ -39,12 +39,10 @@ def reader_draft(page: Snapshot) -> str:
         or page.model != "Scribunto"
         or page.redirect
     ):
-        msg = f"{TITLE} needs a direct Scribunto revision."
-        raise ValueError(msg)
+        raise ValueError(f"{TITLE} needs a direct Scribunto revision.")
     text = page.text.replace("\r\n", "\n")
     if _PATCH in text:
         return text
     if text.count(_DISPLAY) != 1 or "tpl_args.domain_name" in text or "tpl_args.max_level" in text:
-        msg = f"{TITLE} has a different display loop. Merge the changes manually."
-        raise ValueError(msg)
+        raise ValueError(f"{TITLE} has a different display loop. Merge the changes manually.")
     return text.replace(_DISPLAY, _PATCH)

@@ -82,11 +82,9 @@ class _TextStream(Protocol):
 def _write(stream: _TextStream, line: str) -> None:
     written = stream.write(f"{line}\n")
     if written is not None and written != len(line) + 1:
-        msg = "Short write"
-        raise OSError(msg)
+        raise OSError("Short write")
     if stream.flush() is not None:
-        msg = "Unexpected flush result"
-        raise OSError(msg)
+        raise OSError("Unexpected flush result")
 
 
 def __getattr__(name: str) -> bool:

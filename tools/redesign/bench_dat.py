@@ -94,8 +94,7 @@ def main() -> None:
         for row in table.read(raw):
             value = row["Name"]
             if not isinstance(value, str):
-                msg = "ItemClasses.Name must be a string"
-                raise TypeError(msg)
+                raise TypeError("ItemClasses.Name must be a string")
             values.append(value)
         table.release_rows()
         return values

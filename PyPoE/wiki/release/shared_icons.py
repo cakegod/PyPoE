@@ -36,16 +36,14 @@ def icon_filename(value: str) -> str:
     Raises:
         ValueError: Raised for invalid or unsupported input."""
     if not value.isprintable():
-        msg = "Enter a single name without control characters."
-        raise ValueError(msg)
+        raise ValueError("Enter a single name without control characters.")
     stem = value.replace("_", " ").strip()
     if stem.casefold().endswith(".png"):
         stem = stem[:-4].strip()
     if stem.endswith(" inventory icon"):
         stem = stem.removesuffix(" inventory icon").strip()
     if not stem or stem.endswith(".") or "&" in stem or "''" in stem:
-        msg = "Enter a plain name for the icon."
-        raise ValueError(msg)
+        raise ValueError("Enter a plain name for the icon.")
     return file_name(stem + SUFFIX)
 
 
@@ -58,22 +56,18 @@ def link_icon(text: str, filename: str, *, original: str = "") -> str:
     Raises:
         ValueError: Raised for invalid or unsupported input."""
     if icon_filename(filename) != filename:
-        msg = "Invalid shared inventory icon name."
-        raise ValueError(msg)
+        raise ValueError("Invalid shared inventory icon name.")
     article = ArticleTemplate.read(text)
     fields = article.fields
     if original and file_name(asset_stem(fields.get("name", "")) + SUFFIX) != original:
-        msg = f"Cannot change the default icon {original!r}."
-        raise ValueError(msg)
+        raise ValueError(f"Cannot change the default icon {original!r}.")
     stem = filename.removesuffix(SUFFIX)
     if "inventory_icon" in fields:
         if fields["inventory_icon"] != stem:
-            msg = "An existing inventory_icon field needs manual review."
-            raise ValueError(msg)
+            raise ValueError("An existing inventory_icon field needs manual review.")
         return text
     if not fields.get("name"):
-        msg = "The item has no unambiguous default icon name."
-        raise ValueError(msg)
+        raise ValueError("The item has no unambiguous default icon name.")
     if file_name(asset_stem(fields["name"]) + SUFFIX) == filename:
         return text
     parameter = article.template.add("inventory_icon", stem, preserve_spacing=True)
@@ -117,8 +111,7 @@ class Upload(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
             or not re.fullmatch(r"[a-f0-9]{64}", self.sha256)
             or not re.fullmatch(r"[a-f0-9]{40}", self.sha1)
         ):
-            msg = f"Invalid reviewed artwork for {self.name!r}"
-            raise ValueError(msg)
+            raise ValueError(f"Invalid reviewed artwork for {self.name!r}")
 
 
 def unique_uploads(files: Iterable[Upload]) -> dict[str, Upload]:
@@ -132,6 +125,5 @@ def unique_uploads(files: Iterable[Upload]) -> dict[str, Upload]:
     result: dict[str, Upload] = {}
     for file in files:
         if result.setdefault(file.name, file) != file:
-            msg = f"Conflicting artwork for {file.name}"
-            raise ValueError(msg)
+            raise ValueError(f"Conflicting artwork for {file.name}")
     return result

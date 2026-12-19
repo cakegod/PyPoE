@@ -76,12 +76,10 @@ def snapshot_report(path: Path, site: Site) -> dict[str, object]:
         return {}
     info = _json_value(report.read_bytes(), f"Expected a snapshot from {site.domain}.")
     if info.get("wiki") != site.api:
-        msg = f"Expected a snapshot from {site.domain}."
-        raise ValueError(msg)
+        raise ValueError(f"Expected a snapshot from {site.domain}.")
     snapshot_sha = info.get("snapshot_sha256")
     if snapshot_sha and snapshot_sha != sha256(path):
-        msg = "Snapshot changed since the audit. Capture it again."
-        raise ValueError(msg)
+        raise ValueError("Snapshot changed since the audit. Capture it again.")
     return info
 
 
@@ -108,8 +106,7 @@ def read_snapshot(path: Path, site: Site = POE2) -> Iterator[Snapshot]:
                     or site.normalize(title)[1] != page.namespace
                     or not page.model
                 ):
-                    msg = f"Invalid page identity in {path} at line {number}."
-                    raise ValueError(msg)
+                    raise ValueError(f"Invalid page identity in {path} at line {number}.")
                 if title in titles or page.page_id in page_ids:
                     msg = (
                         f"Duplicate page title or ID ({title!r}, {page.page_id}) in {path} "
@@ -121,11 +118,9 @@ def read_snapshot(path: Path, site: Site = POE2) -> Iterator[Snapshot]:
                     page_ids.add(page.page_id)
                 yield page
         if not titles:
-            msg = f"Empty wiki snapshot {path}. Retry with a complete copy."
-            raise ValueError(msg)
+            raise ValueError(f"Empty wiki snapshot {path}. Retry with a complete copy.")
     except (gzip.BadGzipFile, EOFError, zlib.error, UnicodeDecodeError) as exc:
-        msg = f"Damaged wiki snapshot {path}. Retry with a complete copy."
-        raise ValueError(msg) from exc
+        raise ValueError(f"Damaged wiki snapshot {path}. Retry with a complete copy.") from exc
 
 
 def _cached_page(
@@ -144,8 +139,7 @@ def _cached_page(
         or page.namespace != ns
         or (items_only and (page.redirect or page.model != "wikitext"))
     ):
-        msg = f"Wiki cache mismatch for {title!r}. Use a fresh cache."
-        raise ValueError(msg)
+        raise ValueError(f"Wiki cache mismatch for {title!r}. Use a fresh cache.")
     return replace(page, server_time=timestamp)
 
 
@@ -239,11 +233,9 @@ def import_wiki(
                         or row.get("invalid")
                         or (items_only and row.get("redirect"))
                     ):
-                        msg = "Incomplete wiki page index. Run again."
-                        raise ValueError(msg)
+                        raise ValueError("Incomplete wiki page index. Run again.")
                     if key in current or titles.setdefault(site.normalize(title)[0], key) != key:
-                        msg = f"Duplicate wiki page in index: {title!r}. Run again."
-                        raise ValueError(msg)
+                        raise ValueError(f"Duplicate wiki page in index: {title!r}. Run again.")
                     # Immutable data pages are verified separately by the catalog publisher.
                     if (not exclude or key not in exclude) and not title.startswith(
                         "Module:PyPoE/data/"
@@ -251,8 +243,7 @@ def import_wiki(
                         current[key] = revision, title, timestamp
                 report_progress("Indexing " + label, len(current), unit="pages")
             if items_only and not titles:
-                msg = "Empty wiki item index. Run again."
-                raise ValueError(msg)
+                raise ValueError("Empty wiki item index. Run again.")
             if not current:
                 if stats is not None:
                     stats.update(candidates=0, cached=0, downloads=0)
@@ -307,8 +298,7 @@ def import_wiki(
                     for row in query.get("pages", ()):
                         key = row.get("pageid")
                         if type(key) is not int or key not in group or row.get("missing"):
-                            msg = "Unexpected page in wiki import. Run again."
-                            raise ValueError(msg)
+                            raise ValueError("Unexpected page in wiki import. Run again.")
                         revision, title, _ = current[key]
                         if (
                             row.get("ns") != ns
@@ -316,8 +306,7 @@ def import_wiki(
                             or row.get("lastrevid", revision) != revision
                             or (items_only and row.get("redirect"))
                         ):
-                            msg = f"{title} changed during the import. Run again."
-                            raise ValueError(msg)
+                            raise ValueError(f"{title} changed during the import. Run again.")
                         # Large batches can repeat info-only rows during continuation.
                         if not row.get("revisions"):
                             continue
@@ -325,11 +314,11 @@ def import_wiki(
                         if page.revision != revision or not seen.setdefault(
                             key, page
                         ).same_revision(page):
-                            msg = f"{title} changed during the import. Run again."
-                            raise ValueError(msg)
+                            raise ValueError(f"{title} changed during the import. Run again.")
                 if missing := set(group) - seen.keys():
-                    msg = f"Incomplete wiki import for page IDs {sorted(missing)}. Run again."
-                    raise ValueError(msg)
+                    raise ValueError(
+                        f"Incomplete wiki import for page IDs {sorted(missing)}. Run again."
+                    )
                 with db:
                     db.executemany(
                         "INSERT OR REPLACE INTO wiki VALUES(?,?,?,?,?)",
@@ -353,8 +342,7 @@ def import_wiki(
                 if key in current and key not in seeded:
                     yield _cached_page(raw, key, current.pop(key), ns, items_only)
             if current.keys() != seeded.keys():
-                msg = "Incomplete wiki cache. Run again."
-                raise ValueError(msg)
+                raise ValueError("Incomplete wiki cache. Run again.")
             yield from seeded.values()
 
 
@@ -409,8 +397,7 @@ class SnapshotWiki(WikiAPI):
         self, method: str, upload: bytes | None = None, /, **values: str | int
     ) -> dict[str, object]:
         del method, upload, values
-        msg = "A wiki snapshot is read-only"
-        raise ValueError(msg)
+        raise ValueError("A wiki snapshot is read-only")
 
     @override
     def listings(self, kind: str, **values: str | int) -> Iterator[dict[str, object]]:
@@ -442,11 +429,9 @@ class SnapshotWiki(WikiAPI):
         script_errors: set[str] | None = None,
     ) -> dict[str, Snapshot | None]:
         if script_errors is not None:
-            msg = "Script error categories require a live wiki lookup"
-            raise ValueError(msg)
+            raise ValueError("Script error categories require a live wiki lookup")
         if images is not None:
-            msg = "Linked images require a live wiki lookup"
-            raise ValueError(msg)
+            raise ValueError("Linked images require a live wiki lookup")
         found: dict[str, Snapshot | None] = {}
         for raw in titles:
             name, ns = self.site.normalize(raw)

@@ -45,14 +45,12 @@ def get_bytes(url: str, **params: str) -> bytes:
             allow_redirects=False,
         ) as response:
             if response.status_code != _HTTP_OK:
-                msg = f"Wiki returned HTTP {response.status_code}"
-                raise ValueError(msg)
+                raise ValueError(f"Wiki returned HTTP {response.status_code}")
             data = bytearray()
             for block in response.iter_content(65536):
                 data.extend(block)
                 if len(data) > 4 * 1024 * 1024:
-                    msg = "Wiki resource exceeds 4 MiB"
-                    raise ValueError(msg)
+                    raise ValueError("Wiki resource exceeds 4 MiB")
             return bytes(data)
 
 
@@ -63,8 +61,7 @@ def _asset(url: str) -> bytes:
         path.path.startswith(("/images/", "/w/images/", "/w/media/", "/media/", "/resources/"))
         or url == _ORIGIN + _STYLE
     ):
-        msg = "Not a wiki asset"
-        raise ValueError(msg)
+        raise ValueError("Not a wiki asset")
     return get_bytes(url)
 
 
@@ -142,8 +139,9 @@ class GemRenderer:
                     await self._start_page()
                 except Error as exc:
                     await self.close()
-                    msg = "Chromium failed to start. Install Chrome or run playwright install chromium."
-                    raise ValueError(msg) from exc
+                    raise ValueError(
+                        "Chromium failed to start. Install Chrome or run playwright install chromium."
+                    ) from exc
 
     async def _start_page(self) -> None:
         from playwright.async_api import async_playwright
@@ -172,14 +170,12 @@ class GemRenderer:
                 return await self._render_page(html)
             except Error as exc:
                 await self.close()
-                msg = "Could not render gem card"
-                raise ValueError(msg) from exc
+                raise ValueError("Could not render gem card") from exc
 
     async def _render_page(self, html: str) -> bytes:
         page = self.page
         if page is None:
-            msg = "Gem renderer unavailable"
-            raise ValueError(msg)
+            raise ValueError("Gem renderer unavailable")
         await page.set_content(html)
         raw_height: object = cast(
             "object",
@@ -195,8 +191,7 @@ class GemRenderer:
             or isinstance(raw_height, bool)
             or not 0 < raw_height <= _MAX_CARD_HEIGHT
         ):
-            msg = "Gem card exceeds preview size"
-            raise ValueError(msg)
+            raise ValueError("Gem card exceeds preview size")
         return await page.screenshot(
             clip={"x": 0, "y": 0, "width": 660, "height": raw_height}, full_page=True
         )
@@ -205,8 +200,7 @@ class GemRenderer:
 async def capture(title: str) -> bytes:
     markup = await asyncio.to_thread(_markup, title)
     if "item-box" not in markup:
-        msg = "No published item box"
-        raise ValueError(msg)
+        raise ValueError("No published item box")
     return await render_card(markup)
 
 
@@ -245,8 +239,7 @@ async def _load_card_page(browser: Browser, markup: str) -> bytes:
     page.set_default_timeout(10000)
     require_scheduled(await page.route("**/*", _intercept), "request routing")
     if await page.goto(_ORIGIN + "/") is None:
-        msg = "The browser did not load the card origin page."
-        raise RuntimeError(msg)
+        raise RuntimeError("The browser did not load the card origin page.")
     # Inert template: only mount the main card, not the article's other
     # images, recommendation hover boxes, scripts or navigation.
     found: object = cast(
@@ -267,8 +260,7 @@ async def _load_card_page(browser: Browser, markup: str) -> bytes:
         ),
     )
     if found is not True:
-        msg = "No main wiki infobox"
-        raise ValueError(msg)
+        raise ValueError("No main wiki infobox")
     card = page.locator(".infobox-page-container > .item-box").first
     await card.evaluate("""async el => {
         el.getBoundingClientRect();
@@ -278,8 +270,7 @@ async def _load_card_page(browser: Browser, markup: str) -> bytes:
     await page.wait_for_load_state("networkidle")
     size = await card.bounding_box()
     if not size or size["width"] > _MAX_CARD_WIDTH or size["height"] > _MAX_CARD_HEIGHT:
-        msg = "Wiki styles unavailable or card too large"
-        raise ValueError(msg)
+        raise ValueError("Wiki styles unavailable or card too large")
     return await card.screenshot(animations="disabled")
 
 
@@ -297,10 +288,9 @@ async def render_card(markup: str) -> bytes:
     try:
         return await _render_with_browser(markup)
     except Error as exc:
-        msg = (
+        raise ValueError(
             "Chromium could not render the wiki. Install Chrome or run playwright install chromium."
-        )
-        raise ValueError(msg) from exc
+        ) from exc
 
 
 async def _render_with_browser(markup: str) -> bytes:

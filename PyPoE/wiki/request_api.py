@@ -19,8 +19,7 @@ def send_request(
     """
     sender = getattr(api, "_request", None)
     if not callable(sender):
-        msg = "Wiki API does not provide a request method"
-        raise TypeError(msg)
+        raise TypeError("Wiki API does not provide a request method")
     call = cast("Callable[..., dict[str, object]]", sender)
     if upload is None:
         return call(method, **values)

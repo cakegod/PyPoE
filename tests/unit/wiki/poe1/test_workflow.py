@@ -107,8 +107,7 @@ class _ImageFS(FileSystem):
     @staticmethod
     def _missing(path: str) -> bytes:
         del path
-        msg = "No DDS texture was configured"
-        raise FileNotFoundError(msg)
+        raise FileNotFoundError("No DDS texture was configured")
 
     @override
     def dds(self, path: str) -> bytes:
@@ -182,8 +181,7 @@ class _EnableSpy:
 
     def assert_not_called(self) -> None:
         if self.calls:
-            msg = f"Expected no edit enablement, got {self.calls} calls"
-            raise AssertionError(msg)
+            raise AssertionError(f"Expected no edit enablement, got {self.calls} calls")
 
 
 class _BuildSpy:
@@ -237,13 +235,11 @@ class _UploadSpy:
 
     def assert_called_once(self) -> None:
         if len(self.calls) != 1:
-            msg = f"Expected one upload, got {len(self.calls)}"
-            raise AssertionError(msg)
+            raise AssertionError(f"Expected one upload, got {len(self.calls)}")
 
     def assert_not_called(self) -> None:
         if self.calls:
-            msg = f"Expected no uploads, got {len(self.calls)}"
-            raise AssertionError(msg)
+            raise AssertionError(f"Expected no uploads, got {len(self.calls)}")
 
 
 class Wiki:
@@ -461,8 +457,7 @@ class Wiki:
                 title = params.get("title")
                 text = params.get("text")
                 if not isinstance(title, str) or not isinstance(text, str):
-                    msg = "Expected title and text for preview parse"
-                    raise TypeError(msg)
+                    raise TypeError("Expected title and text for preview parse")
                 self.previews.append(title)
                 assert not self.enable_edits.called or self.saved
                 template = text.removeprefix("{{").split("|")[0].strip()
@@ -487,8 +482,7 @@ class Wiki:
         assert fields == "mods._pageID=pid,mods.id=value"
         where = params.get("where")
         if not isinstance(where, str):
-            msg = "Expected a Cargo where clause"
-            raise TypeError(msg)
+            raise TypeError("Expected a Cargo where clause")
         ids = set(map(int, where.split("(")[1].rstrip(")").split(",")))
         return {
             "cargoquery": [
@@ -580,8 +574,7 @@ def test_verify_rejects_mismatched_publication_before_connecting(
 
     def connect(*_args: object, **_kwargs: object) -> object:
         connect_calls.append(None)
-        msg = "Unexpected wiki connection"
-        raise AssertionError(msg)
+        raise AssertionError("Unexpected wiki connection")
 
     monkeypatch.setattr(workflow, "_connect", connect)
     with pytest.raises(ValueError, match="does not match"):
@@ -810,8 +803,7 @@ def images(wiki: Wiki, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
         files[name] = sha1(data, usedforsecurity=False).hexdigest()
         assert files[name] == attempt["sha1"]
         if wiki.failure == "upload":
-            msg = "lost response"
-            raise ValueError(msg)
+            raise ValueError("lost response")
 
     def dds(path: str) -> bytes:
         del path
@@ -1192,8 +1184,7 @@ def test_cli_rejects_a_mislabeled_directory_before_any_wiki_connection(
 
     def unexpected(*_args: object, **_kwargs: object) -> object:
         calls.append(None)
-        msg = "unexpected sign-in or read"
-        raise AssertionError(msg)
+        raise AssertionError("unexpected sign-in or read")
 
     monkeypatch.setattr("PyPoE.wiki.api.WikiAPI", unexpected)
     assert (

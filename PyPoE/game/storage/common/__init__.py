@@ -126,8 +126,7 @@ class AbstractFileSystemNode:
                     None,
                 )
             if child is None:
-                msg = f"{self.get_path()}/{item} not found"
-                raise FileNotFoundError(msg)
+                raise FileNotFoundError(f"{self.get_path()}/{item} not found")
             node = child
         return node
 
@@ -230,15 +229,13 @@ class AbstractFileSystemNode:
                 )
             )
         ):
-            msg = f"Unsafe file system node name: {name!r}"
-            raise ValueError(msg)
+            raise ValueError(f"Unsafe file system node name: {name!r}")
         return name
 
     def validate_extract_names(self) -> None:
         name = self._checked_extract_name()
         if name != self.name:
-            msg = f"Extract name changed: {name!r}"
-            raise ValueError(msg)
+            raise ValueError(f"Extract name changed: {name!r}")
         for node in self.children.values():
             node.validate_extract_names()
 
@@ -251,8 +248,7 @@ class AbstractFileSystemNode:
         else:
             data = self.data
             if path.write_bytes(data) != len(data):
-                msg = f"Short write for {path}"
-                raise OSError(msg)
+                raise OSError(f"Short write for {path}")
 
     def extract_to(self, target_directory: str) -> None:
         self.validate_extract_names()

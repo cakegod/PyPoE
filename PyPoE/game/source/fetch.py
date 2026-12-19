@@ -101,20 +101,19 @@ def latest_build(game: FetchGame) -> PatchVersion:
             payload = strict_loads(response.read())
         return _latest_version(payload, game)
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        msg = f"Could not check the live PoE {game.value} build ({exc}). Try again or specify --patch BUILD."
-        raise RuntimeError(msg) from exc
+        raise RuntimeError(
+            f"Could not check the live PoE {game.value} build ({exc}). Try again or specify --patch BUILD."
+        ) from exc
 
 
 def _latest_version(payload: dict[str, object], game: FetchGame) -> PatchVersion:
     games = payload.get("games")
     if not isinstance(games, dict):
-        msg = "Version service returned no games map"
-        raise TypeError(msg)
+        raise TypeError("Version service returned no games map")
     game_entries = cast("Mapping[object, object]", games)
     version = game_entries["poe2" if game is FetchGame.POE2 else "poe1"]
     if not isinstance(version, str):
-        msg = "Version service returned an invalid build"
-        raise TypeError(msg)
+        raise TypeError("Version service returned an invalid build")
     return PatchVersion(version)
 
 
@@ -163,8 +162,7 @@ def _stream_payload(response: _Response, destination: Path, name: str, url: str)
     with destination.open("wb") as handle:
         while block := response.read(256 * 1024):
             if handle.write(block) != len(block):
-                msg = f"Short write for {name}"
-                raise OSError(msg)
+                raise OSError(f"Short write for {name}")
             received += len(block)
             elapsed = time.monotonic() - start
             report_progress(
@@ -176,11 +174,11 @@ def _stream_payload(response: _Response, destination: Path, name: str, url: str)
                 rate=received / elapsed if elapsed > _RATE_MIN_SECONDS else 0,
             )
     if expected is not None and received != expected:
-        msg = f"Incomplete download: {name} (expected {expected} bytes, got {received})"
-        raise RuntimeError(msg)
+        raise RuntimeError(
+            f"Incomplete download: {name} (expected {expected} bytes, got {received})"
+        )
     if received == 0:
-        msg = f"Empty download: {url}"
-        raise RuntimeError(msg)
+        raise RuntimeError(f"Empty download: {url}")
 
 
 def _download_to(url: str, destination: Path) -> None:
@@ -217,8 +215,7 @@ def verify_bundle(path: Path, file_records: Iterable[FileRecord]) -> int:
     size = Bundle().verify_file(str(path))
     for record in file_records:
         if record.span.end > size:
-            msg = f"{path} is short: need {record.span.end} bytes, have {size}"
-            raise RuntimeError(msg)
+            raise RuntimeError(f"{path} is short: need {record.span.end} bytes, have {size}")
     return size
 
 
@@ -309,8 +306,7 @@ def cache_check_command(game: FetchGame, cache: Path) -> str | None:
 def _write_error(message: str) -> None:
     written = sys.stderr.write(message)
     if written is not None and written != len(message):
-        msg = "Short write to standard error"
-        raise OSError(msg)
+        raise OSError("Short write to standard error")
 
 
 def _incomplete(request: FetchRequest) -> ExitCode:
@@ -525,8 +521,7 @@ def _download_bundle(
         _download_to(request.game.cdn_url(request.patch) + "/" + name, temporary)
         report_progress("Verifying bundle", len(files) - 1, total, "files", detail=name)
         if verify_bundle(temporary, records[name]) <= 0:
-            msg = f"Invalid bundle size for {name}"
-            raise RuntimeError(msg)
+            raise RuntimeError(f"Invalid bundle size for {name}")
         digest = FileDigest.from_file(temporary)
     files[relative] = digest
 

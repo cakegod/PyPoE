@@ -10,8 +10,7 @@ from PyPoE.wiki.poe2 import parser
 
 def _scale_speed(value: object) -> object:
     if not isinstance(value, (int, float)):
-        msg = f"Expected a number, got {type(value).__name__}"
-        raise TypeError(msg)
+        raise TypeError(f"Expected a number, got {type(value).__name__}")
     return value / 1000
 
 

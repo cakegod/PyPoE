@@ -65,8 +65,7 @@ def as_record(value: object) -> Row | None:
     result = optional_record(value)
     if result is not None or value is None:
         return result
-    msg = f"Expected a record row, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a record row, got {type(value).__name__}")
 
 
 def _as_list_record(item: object) -> Row | None:
@@ -78,8 +77,7 @@ def _as_list_record(item: object) -> Row | None:
         return item
     if isinstance(item, IndexResult):
         return item.only() if item else None
-    msg = f"Expected a record row, got {type(item).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a record row, got {type(item).__name__}")
 
 
 def as_records(value: object) -> list[Row]:
@@ -103,8 +101,7 @@ def as_records(value: object) -> list[Row]:
             if record is not None:
                 rows.append(record)
         return rows
-    msg = f"Expected a list of records, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a list of records, got {type(value).__name__}")
 
 
 def record_field(row: Row, key: str) -> Row | None:
@@ -138,8 +135,7 @@ def text_field(row: Row, key: str) -> str:
         return value
     if value is None:
         return ""
-    msg = f"Expected text in {key!r}, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected text in {key!r}, got {type(value).__name__}")
 
 
 def optional_text_field(row: Row, key: str) -> str | None:
@@ -148,8 +144,7 @@ def optional_text_field(row: Row, key: str) -> str | None:
         return value
     if value is None:
         return None
-    msg = f"Expected text in {key!r}, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected text in {key!r}, got {type(value).__name__}")
 
 
 def int_field(row: Row, key: str, default: int | None = None) -> int | None:
@@ -158,8 +153,7 @@ def int_field(row: Row, key: str, default: int | None = None) -> int | None:
         return value
     if value is None:
         return default
-    msg = f"Expected integer in {key!r}, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected integer in {key!r}, got {type(value).__name__}")
 
 
 def bool_field(row: Row, key: str, *, default: bool = False) -> bool:
@@ -170,8 +164,7 @@ def bool_field(row: Row, key: str, *, default: bool = False) -> bool:
         return default
     if type(value) is int:
         return bool(value)
-    msg = f"Expected boolean in {key!r}, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected boolean in {key!r}, got {type(value).__name__}")
 
 
 def number_field(row: Row, key: str, default: float = 0) -> float:
@@ -180,8 +173,7 @@ def number_field(row: Row, key: str, default: float = 0) -> float:
         return float(value)
     if value is None:
         return default
-    msg = f"Expected number in {key!r}, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected number in {key!r}, got {type(value).__name__}")
 
 
 def _values_list(value: object) -> list[object]:
@@ -191,8 +183,7 @@ def _values_list(value: object) -> list[object]:
         return list(value)
     if _is_list(value):
         return list(value)
-    msg = f"Expected a list of values, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected a list of values, got {type(value).__name__}")
 
 
 def value_list(row: Row, key: str) -> list[object]:
@@ -212,8 +203,7 @@ def level_axis(rows: Sequence[Row], column: str) -> dict[int, Row]:
     for row in rows:
         level = field(row, column)
         if type(level) is not int or level in result:
-            msg = f"Invalid or duplicate {column} {level!r}"
-            raise ValueError(msg)
+            raise ValueError(f"Invalid or duplicate {column} {level!r}")
         result[level] = row
     return result
 
@@ -420,17 +410,16 @@ class QualityStats:
             stats = record_slots_field(row, keys)
             values = _values_list(field(row, amounts))
             if len(stats) != len(values):
-                msg = f"{effect}: {keys} has {len(stats)} entries but {amounts} has {len(values)}"
-                raise ValueError(msg)
+                raise ValueError(
+                    f"{effect}: {keys} has {len(stats)} entries but {amounts} has {len(values)}"
+                )
             bonuses: dict[str, int] = {}
             for i, (stat, value) in enumerate(zip(stats, values, strict=True)):
                 if stat is None or type(value) is not int:
-                    msg = f"{effect}: unresolved {keys}[{i}] or {amounts}[{i}]"
-                    raise ValueError(msg)
+                    raise ValueError(f"{effect}: unresolved {keys}[{i}] or {amounts}[{i}]")
                 key = game_id(stat)
                 if not key or key in bonuses:
-                    msg = f"{effect}: empty or duplicate {keys} ID {key!r}"
-                    raise ValueError(msg)
+                    raise ValueError(f"{effect}: empty or duplicate {keys} ID {key!r}")
                 bonuses[key] = value
             return MappingProxyType({key: value for key, value in bonuses.items() if value})
 

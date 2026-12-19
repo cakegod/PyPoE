@@ -118,8 +118,7 @@ def _enum_name(enum: type[IntEnum], value: str) -> str:
 
 def validate(key: str, raw: object) -> str:
     if not isinstance(raw, str):
-        msg = f"Expected a single value for {key}."
-        raise InvalidSettingError(msg)
+        raise InvalidSettingError(f"Expected a single value for {key}.")
     value = raw.strip()
     setting = SETTINGS[key]
     if setting.kind == "text":
@@ -129,16 +128,14 @@ def validate(key: str, raw: object) -> str:
             return ""
         folder = Path(value).expanduser().absolute()
         if not folder.is_dir():
-            msg = f"Folder not found for {key}: {folder}"
-            raise ValueError(msg)
+            raise ValueError(f"Folder not found for {key}: {folder}")
         return str(folder)
     if key == "distributor":
         value = _enum_name(DISTRIBUTOR, value)
     for name in setting.choices:
         if name.casefold() == value.casefold():
             return name
-    msg = f"Invalid {key} {raw!r}. Choose from {', '.join(setting.choices)}."
-    raise ValueError(msg)
+    raise ValueError(f"Invalid {key} {raw!r}. Choose from {', '.join(setting.choices)}.")
 
 
 def _nonempty(raw: object) -> bool:
@@ -155,12 +152,10 @@ def _migrate_legacy(document: ConfigObj) -> None:
         return
     legacy = document["Terminal"]
     if type(legacy) is not Section:
-        msg = "Write [Terminal] on its own line."
-        raise ValueError(msg)
+        raise ValueError("Write [Terminal] on its own line.")
     config = document["Config"]
     if type(config) is not Section:
-        msg = "Write [Config] on its own line."
-        raise ValueError(msg)
+        raise ValueError("Write [Config] on its own line.")
 
     for game, path_key in ((1, "ggpk_path"), (2, "poe2_data_dir")):
         _migrate_folder(legacy, config, game, path_key)
@@ -194,13 +189,11 @@ def _migrate_folder(legacy: Section, config: Section, game: int, path_key: str) 
 
 def _read_document(filename: Path) -> ConfigObj:
     if filename.exists() and not filename.is_file():
-        msg = "Choose a settings file instead of a folder."
-        raise ValueError(msg)
+        raise ValueError("Choose a settings file instead of a folder.")
     document = ConfigObj(str(filename), encoding="utf-8", interpolation=False, raise_errors=True)
     config = document.setdefault("Config", {})
     if not isinstance(config, Section):
-        msg = "Write [Config] on its own line."
-        raise InvalidSettingError(msg)
+        raise InvalidSettingError("Write [Config] on its own line.")
     _migrate_legacy(document)
     return document
 
@@ -216,8 +209,7 @@ class Settings:
     def option(self) -> Section:
         config = self.document.setdefault("Config", {})
         if not isinstance(config, Section):
-            msg = "Write [Config] on its own line."
-            raise InvalidSettingError(msg)
+            raise InvalidSettingError("Write [Config] on its own line.")
         return config
 
     def load(self, path: Path | None = None) -> None:
@@ -225,8 +217,9 @@ class Settings:
         try:
             document = _read_document(filename)
         except (OSError, ValueError, ConfigObjError) as exc:
-            msg = f"Could not read config {filename}: {exc}\nUse --config PATH to select another file."
-            raise ValueError(msg) from exc
+            raise ValueError(
+                f"Could not read config {filename}: {exc}\nUse --config PATH to select another file."
+            ) from exc
         self.filename, self.document = filename, document
 
     def get(self, key: str) -> str:
@@ -262,8 +255,7 @@ class Settings:
 
     def save(self) -> None:
         if self.filename is None:
-            msg = "Choose a settings file with --config PATH."
-            raise ValueError(msg)
+            raise ValueError("Choose a settings file with --config PATH.")
         path = self.filename.resolve()
         path.parent.mkdir(parents=True, exist_ok=True)
         with atomic_output(path) as temporary, temporary.open("wb") as handle:

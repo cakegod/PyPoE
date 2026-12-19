@@ -35,8 +35,7 @@ def parse_names(
             s.strip() and len(s) <= _MAX_NAME_LENGTH and valid(s) for s in names
         ):
             return names
-    msg = "Invalid or oversized name list. Try a narrower search."
-    raise ValueError(msg)
+    raise ValueError("Invalid or oversized name list. Try a narrower search.")
 
 
 class Table(NamedTuple):
@@ -75,8 +74,7 @@ def _is_list(value: object) -> TypeGuard[list[object]]:
 def _object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     fields = dict(pairs)
     if len(fields) != len(pairs):
-        msg = "Duplicate JSON key."
-        raise ValueError(msg)
+        raise ValueError("Duplicate JSON key.")
     return fields
 
 
@@ -95,8 +93,7 @@ def decode_table(name: str, data: bytes) -> Table:
         document = msgspec.json.decode(text, type=object)
         return _decode_document(name, document)
     except (ValueError, RecursionError) as exc:
-        msg = f"Expected one complete JSON table for {name}."
-        raise ValueError(msg) from exc
+        raise ValueError(f"Expected one complete JSON table for {name}.") from exc
 
 
 def _decode_document(name: str, document: object) -> Table:
@@ -171,13 +168,13 @@ def inspect_report(data: bytes, request: LocalRequest, *, limit: int = LIMIT) ->
         ValueError: Raised for invalid or unsupported input.
     """
     if len(data) > limit:
-        msg = f"Over the {limit // 1024} KiB limit. No partial report shown. See Source."
-        raise ValueError(msg)
+        raise ValueError(
+            f"Over the {limit // 1024} KiB limit. No partial report shown. See Source."
+        )
     try:
         return _validated_report(data, request)
     except (ValueError, KeyError, TypeError, RecursionError) as exc:
-        msg = "Expected one complete gem source report for this request."
-        raise ValueError(msg) from exc
+        raise ValueError("Expected one complete gem source report for this request.") from exc
 
 
 def _validated_report(data: bytes, request: LocalRequest) -> str:

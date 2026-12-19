@@ -88,15 +88,12 @@ def _number(key: str, value: object) -> Decimal:
     if not isinstance(value, str | int | float) or not re.fullmatch(
         r"-?[0-9]+(?:\.[0-9]+)?", str(value)
     ):
-        msg = f"Review nonstandard value for {key}"
-        raise ValueError(msg)
+        raise ValueError(f"Review nonstandard value for {key}")
     number = Decimal(str(value))
     if number < 0 and key != "movement_speed" and not key.startswith("buff_value"):
-        msg = f"Review negative value for {key}"
-        raise ValueError(msg)
+        raise ValueError(f"Review negative value for {key}")
     if key not in _FRACTIONAL and number != number.to_integral_value():
-        msg = f"Review fractional value for {key}"
-        raise ValueError(msg)
+        raise ValueError(f"Review fractional value for {key}")
     return number
 
 
@@ -105,15 +102,12 @@ def random_stats(fields: Mapping[str, object]) -> tuple[int, int] | None:
     if low not in fields and high not in fields:
         return None
     if low not in fields or high not in fields:
-        msg = "Incomplete random_stats range"
-        raise ValueError(msg)
+        raise ValueError("Incomplete random_stats range")
     if not all(re.fullmatch(r"[0-9]+", str(fields[k])) for k in (low, high)):
-        msg = "Review nonstandard random_stats counts"
-        raise ValueError(msg)
+        raise ValueError("Review nonstandard random_stats counts")
     minimum, maximum = int(str(fields[low])), int(str(fields[high]))
     if minimum > maximum:
-        msg = "Review random_stats range before replacing it"
-        raise ValueError(msg)
+        raise ValueError("Review random_stats range before replacing it")
     return minimum, maximum
 
 
@@ -148,14 +142,12 @@ def item_update(
     if cleared is None:
         cleared = frozenset()
     if not cleared <= OMITTED_ZERO or cleared.intersection(after):
-        msg = "Invalid or conflicting client zero evidence"
-        raise ValueError(msg)
+        raise ValueError("Invalid or conflicting client zero evidence")
     current = _numbers(before, existing=True)
     desired = _numbers(after, existing=False)
     desired.update(dict.fromkeys(cleared, Decimal(0)))
     if missing := current.keys() - desired.keys():
-        msg = f"No client evidence for {min(missing)}. Review the existing value."
-        raise ValueError(msg)
+        raise ValueError(f"No client evidence for {min(missing)}. Review the existing value.")
 
     for stem in ITEM_RANGES:
         low, high = stem + "_min", stem + "_max"
@@ -167,8 +159,7 @@ def item_update(
             if low not in values and high not in values:
                 continue
             if low not in values or high not in values:
-                msg = f"Incomplete {stem} range"
-                raise ValueError(msg)
+                raise ValueError(f"Incomplete {stem} range")
             fixed = game == POE2_GAME and stem != "physical_damage"
             repair = (
                 values is current
@@ -181,6 +172,5 @@ def item_update(
                 and (values[low] == desired[low] or values[high] == desired[high])
             )
             if values[low] > values[high] or (fixed and values[low] != values[high] and not repair):
-                msg = f"Review {stem} range before replacing it"
-                raise ValueError(msg)
+                raise ValueError(f"Review {stem} range before replacing it")
     return desired

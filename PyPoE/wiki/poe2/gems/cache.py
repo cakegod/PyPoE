@@ -45,8 +45,7 @@ def _stamp(folder: Path) -> bytes:
         if entry.name == "__pycache__":
             continue
         if entry.is_symlink():
-            msg = "Cannot fingerprint linked inputs"
-            raise OSError(msg)
+            raise OSError("Cannot fingerprint linked inputs")
         if entry.is_dir(follow_symlinks=False):
             digest.update(_stamp(Path(entry.path)))
         elif entry.is_file():
@@ -63,16 +62,14 @@ def exporter_stamp(root: Path) -> bytes:
             if parent == root.parent:
                 break
             if parent.is_symlink():
-                msg = "Cannot fingerprint linked inputs"
-                raise OSError(msg)
+                raise OSError("Cannot fingerprint linked inputs")
         if not path.exists():
             # A missing input is part of the state: creating or removing an
             # exporter module must change the stamp instead of hiding a failure.
             digest.update(("missing:" + relative).encode())
             continue
         if not path.is_dir() and not path.is_file():
-            msg = f"Cannot fingerprint non-file input: {path}"
-            raise OSError(msg)
+            raise OSError(f"Cannot fingerprint non-file input: {path}")
         if path.is_dir():
             digest.update(("directory:" + relative).encode())
             digest.update(_stamp(path))

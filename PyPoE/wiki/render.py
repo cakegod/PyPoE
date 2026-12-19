@@ -14,8 +14,7 @@ def render(game: int, kind: str, fields: Mapping[str, object], output_format: st
     if output_format == "module":
         return format_template_module(fields)
     if output_format != "template":
-        msg = f'Unknown output format "{output_format}"'
-        raise ValueError(msg)
+        raise ValueError(f'Unknown output format "{output_format}"')
     resource = RESOURCES[kind]
     if game == _POE2 and resource.template == "Item":
         return format_item_infobox(fields)

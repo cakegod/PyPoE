@@ -46,8 +46,7 @@ def write_text(
     """
     written = path.write_text(data, encoding=encoding, errors=errors, newline=newline)
     if written != len(data):
-        msg = f"Wrote {written} of {len(data)} characters to {path}"
-        raise OSError(msg)
+        raise OSError(f"Wrote {written} of {len(data)} characters to {path}")
 
 
 def write_bytes(path: Path, data: bytes) -> None:
@@ -58,8 +57,7 @@ def write_bytes(path: Path, data: bytes) -> None:
     """
     written = path.write_bytes(data)
     if written != len(data):
-        msg = f"Wrote {written} of {len(data)} bytes to {path}"
-        raise OSError(msg)
+        raise OSError(f"Wrote {written} of {len(data)} bytes to {path}")
 
 
 def write_stream(stream: BinaryIO, data: bytes) -> None:
@@ -70,8 +68,7 @@ def write_stream(stream: BinaryIO, data: bytes) -> None:
     """
     written = stream.write(data)
     if written != len(data):
-        msg = f"Wrote {written} of {len(data)} bytes to stream"
-        raise OSError(msg)
+        raise OSError(f"Wrote {written} of {len(data)} bytes to stream")
 
 
 @pytest.fixture(scope="session", autouse=True)

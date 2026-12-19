@@ -173,23 +173,19 @@ def _output(parser: argparse.ArgumentParser, kind: str) -> None:
 
 def _pattern(value: str) -> str:
     if not value:
-        msg = "give a pattern, or use --all to select every row"
-        raise argparse.ArgumentTypeError(msg)
+        raise argparse.ArgumentTypeError("give a pattern, or use --all to select every row")
     try:
         pattern = re.compile(value)
     except re.error as exc:
-        msg = f"invalid regular expression: {exc}"
-        raise argparse.ArgumentTypeError(msg) from exc
+        raise argparse.ArgumentTypeError(f"invalid regular expression: {exc}") from exc
     if pattern.pattern != value:
-        msg = "pattern was normalized unexpectedly"
-        raise argparse.ArgumentTypeError(msg)
+        raise argparse.ArgumentTypeError("pattern was normalized unexpectedly")
     return value
 
 
 def _enum_name(value: str) -> str:
     if not value.strip():
-        msg = "expected a non-blank value"
-        raise argparse.ArgumentTypeError(msg)
+        raise argparse.ArgumentTypeError("expected a non-blank value")
     return re.sub(r"[\s-]+", "_", value.strip().upper())
 
 
@@ -431,13 +427,11 @@ def _catalog(args: ExportArgs) -> int:
     from PyPoE.wiki.poe2.catalog_builder import build_catalog
 
     if args.output_dir is None:
-        msg = "Choose --output-dir DIR for the catalog."
-        raise UsageError(msg)
+        raise UsageError("Choose --output-dir DIR for the catalog.")
     Destination(args.output_dir).before_work()
     root, patch = gem_source(args)
     if len(pinned_index_sha256(root, patch)) != _HEX_DIGEST_LENGTH:
-        msg = "Unexpected index digest length."
-        raise ValueError(msg)
+        raise ValueError("Unexpected index digest length.")
     with new_directory(args.output_dir) as folder:
         catalog, _ = build_catalog(DataContext(str(root), Language("English"), patch), folder)
     console(f"Saved {len(catalog.tables):,} tables to {args.output_dir}")
@@ -484,21 +478,17 @@ def _tables(args: ExportArgs) -> int:
     from PyPoE.cli.commands.tables import export_json, export_parquet
 
     if args.all == bool(args.files):
-        msg = "Give one or more table names, or use --all"
-        raise UsageError(msg)
+        raise UsageError("Give one or more table names, or use --all")
     args.files = None if args.all else args.files
     if args.format == "parquet":
         if args.output_dir is None:
-            msg = "Parquet needs a new directory: --output-dir DIR"
-            raise UsageError(msg)
+            raise UsageError("Parquet needs a new directory: --output-dir DIR")
         if any(getattr(args, field) for field in _JSON_OPTIONS):
-            msg = "JSON output options cannot be used with Parquet"
-            raise UsageError(msg)
+            raise UsageError("JSON output options cannot be used with Parquet")
         args.target = args.output_dir
         return export_parquet(args)
     if args.output_dir is not None:
-        msg = "JSON produces one document. Use --output FILE or omit it for stdout."
-        raise UsageError(msg)
+        raise UsageError("JSON produces one document. Use --output FILE or omit it for stdout.")
     args.target = file_or_stdout(args.output)
     return export_json(args)
 
@@ -506,22 +496,18 @@ def _tables(args: ExportArgs) -> int:
 def _selection(args: ExportArgs) -> str:
     gem = getattr(args, "gem", None)
     if args.name and (args.id or args.rows or args.all or gem):
-        msg = "Use names or a selection flag, not both"
-        raise UsageError(msg)
+        raise UsageError("Use names or a selection flag, not both")
     if args.rows and not 0 <= args.rows[0] < args.rows[1]:
-        msg = "--rows needs 0 <= START < STOP"
-        raise UsageError(msg)
+        raise UsageError("--rows needs 0 <= START < STOP")
     filter_id = getattr(args, "re_id", None)
     by_filter = any(
         getattr(args, key, None)
         for key in ("re_name", "item_class", "item_class_id", *_MOD_FILTERS)
     ) or (filter_id and args.kind not in {"passive", "mastery"})
     if args.all and (by_filter or filter_id):
-        msg = "Filters select matching records directly; remove --all"
-        raise UsageError(msg)
+        raise UsageError("Filters select matching records directly; remove --all")
     if by_filter and (args.name or args.id or args.rows):
-        msg = "These filters cannot be combined with names, --id or --rows"
-        raise UsageError(msg)
+        raise UsageError("These filters cannot be combined with names, --id or --rows")
     if by_filter:
         return "by_filter"
     if gem:
@@ -532,8 +518,7 @@ def _selection(args: ExportArgs) -> str:
         return "by_name"
     if args.rows or args.all or filter_id:
         return "by_rowid"
-    msg = "Give a name or choose a selection such as --id, --rows or --all"
-    raise UsageError(msg)
+    raise UsageError("Give a name or choose a selection such as --id, --rows or --all")
 
 
 def _command(args: ExportArgs) -> BuilderCommand:
@@ -541,26 +526,23 @@ def _command(args: ExportArgs) -> BuilderCommand:
     if (kind == "unique" or (kind == "map" and args.map_kind == "item")) and (
         bool(args.name) == args.all
     ):
-        msg = f"Give one or more {kind} names, or use --all"
-        raise UsageError(msg)
+        raise UsageError(f"Give one or more {kind} names, or use --all")
     if kind == "unique":
         return RESOURCES[kind].command(game, "all")
     if game == _POE2 and kind == "skill" and args.gem:
-        msg = "For PoE 2 gems, use 'pypoe gem export NAME' instead"
-        raise UsageError(msg)
+        raise UsageError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
     if kind == "module":
         if args.module not in MODULES[game]:
-            msg = f"Lua module {args.module!r} is only available with --game {3 - game}."
-            raise UsageError(msg)
+            raise UsageError(
+                f"Lua module {args.module!r} is only available with --game {3 - game}."
+            )
         return module_command(game, args.module)
     if kind == "map":
         if args.map_kind != "item":
             if args.format:
-                msg = "--format only applies to map items"
-                raise UsageError(msg)
+                raise UsageError("--format only applies to map items")
             if args.name or args.all:
-                msg = "Map names and --all are only accepted when exporting map items"
-                raise UsageError(msg)
+                raise UsageError("Map names and --all are only accepted when exporting map items")
         if args.map_kind == "series" and (
             args.map_series is not None or args.map_series_id is not None
         ):
@@ -580,12 +562,12 @@ def _command(args: ExportArgs) -> BuilderCommand:
         ):
             if value:
                 if allowed is None:
-                    msg = f"{_flag(field)} is not available for PoE {game}"
-                    raise UsageError(msg)
+                    raise UsageError(f"{_flag(field)} is not available for PoE {game}")
                 enum_type: type[Enum] = allowed
                 if value not in enum_type.__members__:
-                    msg = f"Invalid {_flag(field)}: {value!r}. Choose from {', '.join(enum_type.__members__)}"
-                    raise UsageError(msg)
+                    raise UsageError(
+                        f"Invalid {_flag(field)}: {value!r}. Choose from {', '.join(enum_type.__members__)}"
+                    )
     return RESOURCES[kind].command(game, action, alternate=getattr(args, "alternate", False))
 
 
@@ -596,8 +578,7 @@ def _protect_snapshots(target: Path | None, snapshots: set[Path]) -> None:
         if target.resolve() == snapshot or (
             target.exists() and snapshot.exists() and target.samefile(snapshot)
         ):
-            msg = "Choose an output file separate from the unique snapshot."
-            raise ValueError(msg)
+            raise ValueError("Choose an output file separate from the unique snapshot.")
 
 
 @contextmanager
@@ -617,8 +598,7 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
     if target is not None:
         images, pages = directory.resolve(), target.resolve()
         if images.is_relative_to(pages) or pages.is_relative_to(images):
-            msg = "Choose a separate --images-dir for artwork."
-            raise UsageError(msg)
+            raise UsageError("Choose a separate --images-dir for artwork.")
     images = Destination(directory, kind="--images-dir")
     # Artwork affects rendering and needs its workspace before semantic checks.
     images.before_work()
@@ -635,19 +615,16 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
                     images.check()
                     renamed = staged.rename(directory)
                     if renamed != directory:
-                        msg = "Could not move staged artwork."
-                        raise OSError(msg)
+                        raise OSError("Could not move staged artwork.")
                     console(f"Saved artwork in {directory}")
 
 
 def _options(args: ExportArgs, image_dir: Path | None) -> BuilderOptions:
     image_format = cast("str | None", getattr(args, "image_format", None))
     if image_format and not image_dir:
-        msg = "--image-format requires --images-dir DIR"
-        raise UsageError(msg)
+        raise UsageError("--image-format requires --images-dir DIR")
     if image_format and not re.fullmatch(r"[A-Za-z0-9]+", image_format):
-        msg = "Use an image format such as png, dds or md5sum"
-        raise UsageError(msg)
+        raise UsageError("Use an image format such as png, dds or md5sum")
     data_dir = getattr(args, "data_dir", None)
     if args.kind != "unique":
         root = resolve_data_root(poe2=args.game == _POE2, data_dir=data_dir, patch=args.patch)
@@ -716,8 +693,7 @@ def _split_files(pages: ExporterResult, *, lua: bool) -> dict[str, tuple[str, st
             name = f"{path.stem} - review{path.suffix}"
         key = name.casefold()
         if key in files:
-            msg = f"Multiple pages map to {name!r}. Export them separately."
-            raise ValueError(msg)
+            raise ValueError(f"Multiple pages map to {name!r}. Export them separately.")
         files[key] = (name, page.text)
     return files
 
@@ -762,8 +738,7 @@ def _pages(args: ExportArgs) -> int:
                 pages.failures.extend(extra.failures)
         held = check_pages(pages, options)
         if (lua_records or args.kind == "module") and len(pages) > 1 and not split:
-            msg = "This export produces multiple Lua modules. Use --output-dir DIR."
-            raise ValueError(msg)
+            raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
         files = _split_files(pages, lua=lua_records) if split else {}
     if output_dir is None:
         write_output(page_text(pages), target, overwrite=False)
@@ -773,8 +748,7 @@ def _pages(args: ExportArgs) -> int:
                 with (folder / name).open("x", encoding="utf-8") as stream:
                     written = stream.write(text)
                     if written != len(text):
-                        msg = f"Short write for {name}"
-                        raise OSError(msg)
+                        raise OSError(f"Short write for {name}")
         console(
             f"Saved {len(files):,} {'file' if len(files) == 1 else 'files'} in {args.output_dir}"
         )

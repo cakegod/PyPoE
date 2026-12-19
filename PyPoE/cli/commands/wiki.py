@@ -35,8 +35,7 @@ from PyPoE.wiki.sites import SITES, Site
 def _positive(value: str) -> int:
     n = int(value)
     if n < 1:
-        msg = "expected a positive integer"
-        raise argparse.ArgumentTypeError(msg)
+        raise argparse.ArgumentTypeError("expected a positive integer")
     return n
 
 
@@ -307,16 +306,14 @@ def _review(args: ReviewArgs) -> int:
     print(f"{review.report.get('site', '')} · {review.report['build']}\n{review.totals}")
     if not (args.approve_all or args.approve or args.approve_marks):
         if args.icon:
-            msg = "Choose shared icons when approving the changes."
-            raise ValueError(msg)
+            raise ValueError("Choose shared icons when approving the changes.")
         rows = [
             r
             for r in review.changes + review.problems + review.references
             if not args.page or r.title == args.page
         ]
         if args.page and not rows:
-            msg = f"No change or issue for {args.page}."
-            raise ValueError(msg)
+            raise ValueError(f"No change or issue for {args.page}.")
         for r in rows:
             print(f"{r.status} · {r.title}")
             if args.diff or args.page:
@@ -340,8 +337,7 @@ def _review(args: ReviewArgs) -> int:
         titles = set(args.approve)
         chosen = {d for d in chosen if d.title in titles}
         if len(chosen) != len(titles) or {d.title for d in chosen} != titles:
-            msg = "Choose unique, eligible titles from this comparison."
-            raise ValueError(msg)
+            raise ValueError("Choose unique, eligible titles from this comparison.")
     icons: dict[str, str] = {}
     names = set(args.icon or ())
     for digest, files in shared_icons(chosen).items():
@@ -350,8 +346,7 @@ def _review(args: ReviewArgs) -> int:
             raise ValueError("Use --icon with one shared file name from " + ", ".join(files))
         icons[digest] = selected.pop()
     if names != set(icons.values()):
-        msg = "Unknown shared inventory icon."
-        raise ValueError(msg)
+        raise ValueError("Unknown shared inventory icon.")
     if args.diff:
         for row in review.changes:
             if row in chosen:
@@ -393,19 +388,16 @@ def _verify(args: VerifyArgs) -> int:
 def _prompt_login(user: str = "", password: str = "") -> tuple[str, str]:
     user = user or input("Bot login (Account@Bot): ").strip()
     if user.count("@") != 1 or not all(part.strip() for part in user.split("@")):
-        msg = "Use a Bot Password login (Account@Bot)"
-        raise ValueError(msg)
+        raise ValueError("Use a Bot Password login (Account@Bot)")
     if not password:
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
             try:
                 password = getpass.getpass("Bot password: ")
             except getpass.GetPassWarning as exc:
-                msg = "Cannot hide password input on this terminal"
-                raise ValueError(msg) from exc
+                raise ValueError("Cannot hide password input on this terminal") from exc
     if not password:
-        msg = "Enter the generated Bot Password"
-        raise ValueError(msg)
+        raise ValueError("Enter the generated Bot Password")
     return user, password
 
 
@@ -420,15 +412,13 @@ def _login(args: LoginArgs) -> int:
             print(f"No saved {site.label} publishing login in the OS keyring.")
     else:
         if args.offline:
-            msg = "This operation needs network access and cannot run with --offline."
-            raise ValueError(msg)
+            raise ValueError("This operation needs network access and cannot run with --offline.")
         login = _prompt_login()
         api = WikiAPI(site.game)
         with api.session:
             rights = api.login_reader(*login)
             if type(rights) is frozenset and "" in rights:
-                msg = "Invalid empty right from wiki login"
-                raise ValueError(msg)
+                raise ValueError("Invalid empty right from wiki login")
         BotLogin.PUBLISHER.for_game(site.game).save(*login)
         print(f"{site.label} publishing login saved in the OS keyring for interactive use.")
     return 0
@@ -447,6 +437,7 @@ def _credentials(*, interactive: bool, site: Site) -> tuple[str, str]:
                 return saved
         return _prompt_login(user, password)
     if not user or not password:
-        msg = f"Use a Bot Password login, or set {site.env}_BOT_USER and {site.env}_BOT_PASSWORD in your environment"
-        raise ValueError(msg)
+        raise ValueError(
+            f"Use a Bot Password login, or set {site.env}_BOT_USER and {site.env}_BOT_PASSWORD in your environment"
+        )
     return user, password

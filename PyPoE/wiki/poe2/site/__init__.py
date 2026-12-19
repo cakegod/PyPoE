@@ -132,8 +132,7 @@ class _SiteOptions(Protocol):
 def _write_text(path: Path, text: str) -> None:
     written = path.write_text(text, encoding="utf-8", newline="\n")
     if written != len(text):
-        msg = f"Incomplete write: {path}"
-        raise OSError(msg)
+        raise OSError(f"Incomplete write: {path}")
 
 
 def site_command(args: _SiteOptions) -> int:
@@ -149,8 +148,7 @@ def site_command(args: _SiteOptions) -> int:
     output = args.output
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
-        msg = f"Use an empty output directory: {output}"
-        raise ValueError(msg)
+        raise ValueError(f"Use an empty output directory: {output}")
     if args.live:
         api = WikiAPI()
         rows = inspect_site(api)
@@ -249,8 +247,7 @@ def _render(api: WikiAPI, title: str, block: ArticleTemplate) -> Rendered:
     parsed = result.get("parse")
     text = parsed.get("text") if _is_object_dict(parsed) else None
     if not isinstance(text, str):
-        msg = "Wiki parser returned no rendered text"
-        raise TypeError(msg)
+        raise TypeError("Wiki parser returned no rendered text")
     parser = Rendered()
     parser.feed(text)
     return parser

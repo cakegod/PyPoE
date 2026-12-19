@@ -71,42 +71,36 @@ def _field(row: object, key: str) -> object:
 def _record(value: object) -> DatRecord:
     if isinstance(value, DatRecord):
         return value
-    msg = f"Expected DAT record, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected DAT record, got {type(value).__name__}")
 
 
 def _text(value: object) -> str:
     if isinstance(value, str):
         return value
-    msg = f"Expected text, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected text, got {type(value).__name__}")
 
 
 def _number(value: object) -> int:
     if isinstance(value, int) and not isinstance(value, bool):
         return value
-    msg = f"Expected integer, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected integer, got {type(value).__name__}")
 
 
 def _items(value: object) -> list[object]:
     if isinstance(value, list):
         return [*value]
-    msg = f"Expected list, got {type(value).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected list, got {type(value).__name__}")
 
 
 def _table_rows(table: object) -> list[DatRecord]:
     if isinstance(table, Table):
         return list(table)
-    msg = f"Expected DAT table, got {type(table).__name__}"
-    raise TypeError(msg)
+    raise TypeError(f"Expected DAT table, got {type(table).__name__}")
 
 
 def _build(context: DataContext) -> str:
     if context.patch is None:
-        msg = "Expected a pinned client build"
-        raise ValueError(msg)
+        raise ValueError("Expected a pinned client build")
     return context.patch.value
 
 

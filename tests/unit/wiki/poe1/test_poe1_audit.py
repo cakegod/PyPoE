@@ -141,8 +141,7 @@ def test_audit_identifies_masteries_and_rejects_relabelled_imports(
         pytest.fail(str(SnapshotWiki.open(source, POE2)))
 
     def unexpected_wiki(_game: int) -> object:
-        msg = "Unexpected wiki connection"
-        raise AssertionError(msg)
+        raise AssertionError("Unexpected wiki connection")
 
     monkeypatch.setattr(audit, "WikiAPI", unexpected_wiki)
     flags = ["--offline", "--wiki-snapshot", str(source), "--output-dir"]

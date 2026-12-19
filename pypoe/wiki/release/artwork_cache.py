@@ -7,7 +7,7 @@ from PIL import Image
 
 from pypoe import __version__
 from pypoe.wiki import artwork
-from pypoe.wiki.api import WikiAPI, WikiRefusal
+from pypoe.wiki.api import WikiAPI, WikiRefusalError
 from pypoe.wiki.artwork import AssetPlan
 from pypoe.wiki.release.diagnostics import load_row, object_row
 from pypoe.wiki.release.log import ReleaseLog
@@ -20,6 +20,52 @@ def _text(row: Mapping[str, object], key: str, default: str = "") -> str:
     return value if isinstance(value, str) else default
 
 
+def _report_matches(report: Mapping[str, object], run: Path, log: ReleaseLog) -> bool:
+    if report.get("mode") != "preview" or report.get("completed") is not True:
+        return False
+    if "snapshot" in report or report.get("game") != log.site.game:
+        return False
+    if report.get("site") != log.site.api or report.get("run_id") != run.name:
+        return False
+    if report.get("build") != log.build:
+        return False
+    if report.get("bundle_index_sha256") != log.metadata.get("bundle_index_sha256"):
+        return False
+    return report.get("pypoe_version") == __version__
+
+
+def _report_evidence(path: Path, log: ReleaseLog) -> tuple[str, Path, str] | None:
+    run = path.parent
+    if run == log.directory or run.is_symlink() or path.is_symlink():
+        return None
+    try:
+        report = load_row(path.read_bytes())
+    except INVALID_PREVIEW:
+        return None
+    if not _report_matches(report, run, log):
+        return None
+    finished = report.get("finished")
+    raw_artwork = object_row(report.get("artwork"))
+    plan_sha256 = raw_artwork.get("plan_sha256")
+    if not isinstance(plan_sha256, str) or not isinstance(finished, str):
+        return None
+    return finished, run / "artwork", plan_sha256
+
+
+def _validated_plan(folder: Path, digest: str, log: ReleaseLog) -> AssetPlan | None:
+    if folder.is_symlink() or (folder / "plan.json").is_symlink():
+        return None
+    try:
+        plan, actual = artwork.load_plan(folder, log.site)
+    except INVALID_PREVIEW:
+        return None
+    if actual != digest or plan.get("build") != log.build:
+        return None
+    if plan.get("index_sha256") != log.metadata.get("bundle_index_sha256"):
+        return None
+    return plan if isinstance(plan.get("files"), list) else None
+
+
 def saved_plans(log: ReleaseLog) -> Iterator[tuple[str, Path, AssetPlan]]:
     """Only original, finished comparisons can supply evidence. Never chain copies.
 
@@ -27,49 +73,13 @@ def saved_plans(log: ReleaseLog) -> Iterator[tuple[str, Path, AssetPlan]]:
         The generated values."""
     reports: list[tuple[str, Path, str]] = []
     for path in log.directory.parent.glob("*/report.json"):
-        run = path.parent
-        if run == log.directory or run.is_symlink() or path.is_symlink():
-            continue
-        try:
-            report = load_row(path.read_bytes())
-            if (
-                report.get("mode") != "preview"
-                or report.get("completed") is not True
-                or "snapshot" in report
-                or report.get("game") != log.site.game
-                or report.get("site") != log.site.api
-            ):
-                continue
-            if (
-                report.get("run_id") != run.name
-                or report.get("build") != log.build
-                or report.get("bundle_index_sha256") != log.metadata.get("bundle_index_sha256")
-                or report.get("pypoe_version") != __version__
-                or not isinstance(report.get("finished"), str)
-            ):
-                continue
-            raw_artwork = object_row(report.get("artwork"))
-            plan_sha256 = raw_artwork.get("plan_sha256")
-            finished = report.get("finished")
-            if not isinstance(plan_sha256, str) or not isinstance(finished, str):
-                continue
-            reports.append((finished, run / "artwork", plan_sha256))
-        except INVALID_PREVIEW:
-            continue
+        evidence = _report_evidence(path, log)
+        if evidence is not None:
+            reports.append(evidence)
     for finished, folder, digest in sorted(reports, reverse=True):
-        if folder.is_symlink() or (folder / "plan.json").is_symlink():
-            continue
-        try:
-            plan, actual = artwork.load_plan(folder, log.site)
-            if (
-                actual == digest
-                and plan.get("build") == log.build
-                and plan.get("index_sha256") == log.metadata.get("bundle_index_sha256")
-                and isinstance(plan.get("files"), list)
-            ):
-                yield finished, folder, plan
-        except INVALID_PREVIEW:
-            continue
+        plan = _validated_plan(folder, digest, log)
+        if plan is not None:
+            yield finished, folder, plan
 
 
 class PreviewPixels:
@@ -140,7 +150,7 @@ class PreviewPixels:
             The pixel change category and any original wiki image bytes.
 
         Raises:
-            WikiRefusal: Raised for invalid or unsupported input.
+            WikiRefusalError: Raised for invalid or unsupported input.
             LookupError: The saved evidence cannot verify this file.
             ValueError: No original image URL is available.
         """
@@ -164,7 +174,7 @@ class PreviewPixels:
         self.requests += 1
         try:
             original = api.image_bytes(url, remote)
-        except WikiRefusal as exc:
+        except WikiRefusalError as exc:
             self.rate_limited = exc.code == "ratelimited"
             raise
         return artwork.pixel_change(data, original), original

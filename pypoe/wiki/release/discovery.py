@@ -17,6 +17,59 @@ def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:
     return isinstance(value, Mapping)
 
 
+def _cargo_rows(api: WikiAPI, offset: int) -> list[object]:
+    report_progress("Checking Cargo identities", offset, unit="rows")
+    data = send_request(
+        api,
+        "GET",
+        action="cargoquery",
+        tables="items",
+        fields="items._pageID=pid,items.metadata_id=metadata,items.class_id=kind,items.rarity_id=rarity",
+        order_by="items._ID",
+        limit=api.list_limit,
+        offset=offset,
+    )
+    rows = object_list(data.get("cargoquery"))
+    if rows is None or data.get("warnings"):
+        msg = "Invalid Cargo response"
+        raise ValueError(msg)
+    return rows
+
+
+def _item_identity(
+    fields: Mapping[str, object], topics: set[str], identities: set[str]
+) -> tuple[int, bool]:
+    raw_pid = fields.get("pid")
+    if not isinstance(raw_pid, (int, str)):
+        msg = "Invalid Cargo item"
+        invalid_value(msg)
+    pid = int(raw_pid)
+    kind = fields.get("kind")
+    metadata = fields.get("metadata")
+    if pid <= 0 or (kind is not None and not isinstance(kind, str)):
+        msg = "Invalid Cargo item"
+        raise ValueError(msg)
+    if not kind:
+        return pid, True
+    if not topics and (not isinstance(metadata, str) or not metadata.startswith("Metadata/")):
+        return pid, True
+    if isinstance(metadata, str) and metadata in identities:
+        return pid, True
+    topic = "gems" if kind in GEM_ITEM_CLASSES else "items"
+    return pid, topic in topics and fields.get("rarity") != "unique"
+
+
+def _classify_page(row: object, topics: set[str], identities: set[str]) -> tuple[int, bool]:
+    if not _mapping_str(row):
+        msg = "Invalid Cargo item"
+        raise ValueError(msg)
+    fields = row.get("title")
+    if not _mapping_str(fields):
+        msg = "Invalid Cargo item"
+        raise ValueError(msg)
+    return _item_identity(fields, topics, identities)
+
+
 def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) -> set[int]:
     """Keep unknowns and duplicates. An empty topic set checks individual game IDs.
 
@@ -30,52 +83,11 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) ->
     skip: set[int] = set()
     offset = 0
     while True:
-        report_progress("Checking Cargo identities", offset, unit="rows")
-        data = send_request(
-            api,
-            "GET",
-            action="cargoquery",
-            tables="items",
-            fields="items._pageID=pid,items.metadata_id=metadata,items.class_id=kind,items.rarity_id=rarity",
-            order_by="items._ID",
-            limit=api.list_limit,
-            offset=offset,
-        )
-        rows = object_list(data.get("cargoquery"))
-        if rows is None or data.get("warnings"):
-            msg = "Invalid Cargo response"
-            raise ValueError(msg)
+        rows = _cargo_rows(api, offset)
         previous = len(keep | skip)
         for row in rows:
-            if not _mapping_str(row):
-                msg = "Invalid Cargo item"
-                raise ValueError(msg)
-            fields_value = row.get("title")
-            if not _mapping_str(fields_value):
-                msg = "Invalid Cargo item"
-                raise ValueError(msg)
-            fields = fields_value
-            raw_pid = fields.get("pid")
-            if not isinstance(raw_pid, (int, str)):
-                msg = "Invalid Cargo item"
-                invalid_value(msg)
-            pid = int(raw_pid)
-            kind = fields.get("kind")
-            metadata = fields.get("metadata")
-            if pid <= 0 or (kind is not None and not isinstance(kind, str)):
-                msg = "Invalid Cargo item"
-                raise ValueError(msg)
-            topic = "gems" if kind in GEM_ITEM_CLASSES else "items"
-            rarity = fields.get("rarity")
-            invalid_metadata = not topics and (
-                not isinstance(metadata, str) or not metadata.startswith("Metadata/")
-            )
-            known_metadata = isinstance(metadata, str) and metadata in identities
-            relevant_topic = topic in topics and rarity != "unique"
-            if not kind or invalid_metadata or known_metadata or relevant_topic:
-                keep.add(pid)
-            else:
-                skip.add(pid)
+            pid, keep_item = _classify_page(row, topics, identities)
+            (keep if keep_item else skip).add(pid)
         if len(rows) < api.list_limit:
             break
         if len(keep | skip) == previous:

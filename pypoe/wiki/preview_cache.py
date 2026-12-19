@@ -28,6 +28,95 @@ def _is_three_tuple(value: object) -> TypeGuard[tuple[object, object, object]]:
     return isinstance(value, tuple) and len(cast("tuple[object, ...]", value)) == ROW_COLUMNS
 
 
+def _cached_row(path: Path, ns: int, owner: str) -> tuple[object, object, object] | None:
+    if not path.is_file():
+        return None
+    with closing(sqlite3.connect(path)) as db:
+        if not db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='preview_indexes'"
+        ).fetchone():
+            return None
+        raw_row: object = cast(
+            "object",
+            db.execute(
+                "SELECT timestamp, digest, data FROM preview_indexes WHERE ns=? AND owner=?",
+                (ns, owner),
+            ).fetchone(),
+        )
+    return raw_row if _is_three_tuple(raw_row) else None
+
+
+def _decode_payload(
+    timestamp: str, payload: bytes
+) -> tuple[dict[str, object] | list[object], datetime] | None:
+    try:
+        start = datetime.fromisoformat(timestamp)
+        if start.tzinfo is None or datetime.now(UTC) - start > timedelta(minutes=15):
+            return None
+        data = msgspec.json.decode(payload, type=dict[str, object] | list[object])
+    except (ValueError, TypeError):
+        return None
+    return data, start
+
+
+def _valid_payload(
+    timestamp: object, digest: object, payload: object
+) -> tuple[dict[str, object] | list[object], datetime, str] | None:
+    if not isinstance(timestamp, str) or not isinstance(digest, str):
+        return None
+    if not isinstance(payload, bytes) or sha256(payload).hexdigest() != digest:
+        return None
+    decoded = _decode_payload(timestamp, payload)
+    return None if decoded is None else (*decoded, timestamp)
+
+
+def _quiet_change(change: object, ns: int) -> bool:
+    return (
+        _is_mapping(change)
+        and change.get("type") in {"edit", "new"}
+        and type(change.get("ns")) is int
+        and change["ns"] != ns
+    )
+
+
+def _age_ok(now: str, start: datetime) -> bool:
+    try:
+        age = datetime.fromisoformat(now) - start
+    except (ValueError, TypeError):
+        return False
+    return timedelta(0) <= age <= timedelta(minutes=15)
+
+
+def _quiet_result(result: Mapping[object, object], raw_changes: object) -> bool:
+    return (
+        result.get("batchcomplete") is True
+        and "continue" not in result
+        and not result.get("warnings")
+        and _is_list(raw_changes)
+    )
+
+
+def _quiet_changes(raw_changes: object, ns: int) -> bool:
+    return _is_list(raw_changes) and all(_quiet_change(change, ns) for change in raw_changes)
+
+
+def _validate_response(result: object, start: datetime, ns: int) -> str | None:
+    if not _is_mapping(result):
+        return None
+    now = result.get("curtimestamp")
+    if not isinstance(now, str):
+        return None
+    raw_query = result.get("query")
+    raw_changes = raw_query.get("recentchanges") if _is_mapping(raw_query) else None
+    if (
+        not _age_ok(now, start)
+        or not _quiet_result(result, raw_changes)
+        or not _quiet_changes(raw_changes, ns)
+    ):
+        return None
+    return now
+
+
 class PreviewCache:
     """Avoid relisting thousands of titles when a complete change feed is quiet."""
 
@@ -57,34 +146,14 @@ class PreviewCache:
     def load(
         self, api: object, ns: int
     ) -> tuple[Mapping[str, object] | Sequence[object], str] | None:
-        if not self.path.is_file():
-            return None
-        with closing(sqlite3.connect(self.path)) as db:
-            if not db.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='preview_indexes'"
-            ).fetchone():
-                return None
-            raw_row: object = cast(
-                "object",
-                db.execute(
-                    "SELECT timestamp, digest, data FROM preview_indexes WHERE ns=? AND owner=?",
-                    (ns, self.owner),
-                ).fetchone(),
-            )
-        if not _is_three_tuple(raw_row):
+        raw_row = _cached_row(self.path, ns, self.owner)
+        if raw_row is None:
             return None
         timestamp, digest, payload = raw_row
-        if not isinstance(timestamp, str) or not isinstance(digest, str):
+        decoded = _valid_payload(timestamp, digest, payload)
+        if decoded is None:
             return None
-        if not isinstance(payload, bytes) or sha256(payload).hexdigest() != digest:
-            return None
-        try:
-            start = datetime.fromisoformat(timestamp)
-            if start.tzinfo is None or datetime.now(UTC) - start > timedelta(minutes=15):
-                return None
-            data = msgspec.json.decode(payload, type=dict[str, object] | list[object])
-        except (ValueError, TypeError):
-            return None
+        data, start, cached_timestamp = decoded
         # Do not filter by namespace on the server: a move into the namespace
         # can be logged under its old title. Hidden and unknown events invalidate.
         result = send_request(
@@ -92,35 +161,14 @@ class PreviewCache:
             "GET",
             action="query",
             list="recentchanges",
-            rcend=timestamp,
+            rcend=cached_timestamp,
             rcdir="older",
             rcprop="title|timestamp",
             rclimit=500,
             curtimestamp=1,
         )
-        now = result.get("curtimestamp")
-        if not isinstance(now, str):
-            return None
-        raw_query = result.get("query")
-        raw_changes = raw_query.get("recentchanges") if _is_mapping(raw_query) else None
-        try:
-            age = datetime.fromisoformat(now) - start
-        except (ValueError, TypeError):
-            return None
-        if (
-            not timedelta(0) <= age <= timedelta(minutes=15)
-            or result.get("batchcomplete") is not True
-            or "continue" in result
-            or result.get("warnings")
-            or not _is_list(raw_changes)
-            or any(
-                not _is_mapping(change)
-                or change.get("type") not in {"edit", "new"}
-                or type(change.get("ns")) is not int
-                or change["ns"] == ns
-                for change in raw_changes
-            )
-        ):
+        now = _validate_response(result, start, ns)
+        if now is None:
             return None
         self.reused.append(ns)
         return data, now

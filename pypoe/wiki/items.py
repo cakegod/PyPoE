@@ -5,8 +5,18 @@ from __future__ import annotations
 import re
 import warnings
 from collections.abc import Callable, Collection, Mapping, Sequence
+from dataclasses import dataclass
 from functools import cached_property, partial
-from typing import TYPE_CHECKING, ClassVar, Literal, Protocol, TypeAlias, TypeGuard
+from typing import (
+    TYPE_CHECKING,
+    ClassVar,
+    Literal,
+    Protocol,
+    TypeAlias,
+    TypedDict,
+    TypeGuard,
+    Unpack,
+)
 
 from typing_extensions import override
 
@@ -132,20 +142,108 @@ def _index_lookup(index: IndexMap, key: object) -> IndexResult | None:
     return None
 
 
-def _component(
-    table: str,
-    *columns: Column,
-    key: str,
-    single: bool,
-    source: str | None = None,
-    extra: Callable[[ItemBuilder, Fields, Row, object], object] | None = None,
-    missing: Literal["skip", "warn", "ignore"] = "skip",
-) -> Component:
+class _ComponentOptions(TypedDict, total=False):
+    key: str
+    single: bool
+    source: str | None
+    extra: Callable[..., object] | None
+    missing: Literal["skip", "warn", "ignore"]
+
+
+@dataclass(frozen=True, slots=True)
+class _ComponentJoin:
+    table: str
+    columns: tuple[Column, ...]
+    key: str
+    single: bool
+    source: str | None
+    extension: Callable[..., object] | None
+    missing: Literal["skip", "warn", "ignore"]
+
+    def __call__(
+        self,
+        parser: ItemBuilder,
+        fields: Fields,
+        item: Row,
+        linked: Row | None = None,
+    ) -> ComponentResult:
+        origin = item if linked is None else linked
+        lookup = origin[self.source] if self.source else origin.rowid
+        matches = self._resolve_matches(parser, lookup)
+        if not matches:
+            return self._missing_match(parser, item)
+        matched: object = self._single_match(matches, item) if self.single else _opaque(matches)
+        if self.columns:
+            target = self._project_target(matched)
+            if target is None:
+                return self._apply_extra(parser, fields, item, matched)
+            accept = parser.accept_item_value if parser.page_issues is not None else None
+            fields.update(project(target, self.columns, accept=accept))
+        return self._apply_extra(parser, fields, item, matched)
+
+    def _resolve_matches(self, parser: ItemBuilder, lookup: object) -> IndexResult | None:
+        try:
+            return _index_lookup(parser.index_for(self.table, self.key), lookup)
+        except (FileNotFoundError, KeyError):
+            if not self.single or self.missing != "warn":
+                raise
+            return None
+
+    def _missing_match(self, parser: ItemBuilder, item: Row) -> ComponentResult:
+        if self.missing != "ignore":
+            if parser.page_issues is not None:
+                parser.page_issues.append(f"No matching {self.table} record")
+            if parser.page_issues is None or not self.single:
+                warnings.warn(
+                    f'Missing {self.table} info for "{_row_text(item, "Name")}"', stacklevel=2
+                )
+        return self.missing != "skip"
+
+    def _single_match(self, matches: IndexResult, item: Row) -> object:
+        found = _row_record(_opaque(matches))
+        if found is not None:
+            return found
+        if len(matches) != 1:
+            raw_id = _row_value(item, "Id")
+            owner = raw_id if isinstance(raw_id, str) else str(getattr(item, "rowid", item))
+            raise ValueError(f"Multiple {self.table} matches found for {owner}")
+        return matches[0]
+
+    @staticmethod
+    def _project_target(
+        matched: object,
+    ) -> DatRecord | IndexResult | Mapping[str, object] | None:
+        if isinstance(matched, (DatRecord, IndexResult)) or _is_mapping(matched):
+            return matched
+        rows = _row_records(matched)
+        return _row_record(rows[0]) if rows else None
+
+    def _apply_extra(
+        self, parser: ItemBuilder, fields: Fields, item: Row, matched: object
+    ) -> ComponentResult:
+        return self.extension is None or self.extension(parser, fields, item, matched) is not False
+
+
+def _component(table: str, *columns: Column, **options: Unpack[_ComponentOptions]) -> Component:
     """Join from the item (or the previous component) and project in declaration order.
 
     Returns:
-        The computed value."""
-    table += ".dat64"
+        The computed value.
+
+    Raises:
+        TypeError: A component join requires a lookup key."""
+    key = options.get("key")
+    if key is None:
+        raise TypeError("A component join requires a key")
+    join = _ComponentJoin(
+        table + ".dat64",
+        tuple(columns),
+        key,
+        options.get("single", False),
+        options.get("source"),
+        options.get("extra"),
+        options.get("missing", "skip"),
+    )
 
     def apply(
         parser: ItemBuilder,
@@ -153,50 +251,7 @@ def _component(
         item: Row,
         linked: Row | None = None,
     ) -> ComponentResult:
-        origin = item if linked is None else linked
-        lookup = origin[source] if source else origin.rowid
-        try:
-            matches = _index_lookup(parser.index_for(table, key), lookup)
-        except (FileNotFoundError, KeyError):
-            if not single or missing != "warn":
-                raise
-            matches = None
-        if not matches:
-            if missing != "ignore":
-                if parser.page_issues is not None:
-                    parser.page_issues.append(f"No matching {table} record")
-                if parser.page_issues is None or not single:
-                    warnings.warn(
-                        f'Missing {table} info for "{_row_text(item, "Name")}"', stacklevel=2
-                    )
-            return missing != "skip"
-
-        raw_matches = _opaque(matches)
-        matched: object
-        if single:
-            found = _row_record(raw_matches)
-            if found is None:
-                if len(matches) != 1:
-                    raw_id = _row_value(item, "Id")
-                    owner = raw_id if isinstance(raw_id, str) else str(getattr(item, "rowid", item))
-                    raise ValueError(f"Multiple {table} matches found for {owner}")
-                found = matches[0]
-            matched = found
-        else:
-            matched = raw_matches
-        if columns:
-            accept = parser.accept_item_value if parser.page_issues is not None else None
-            target: DatRecord | IndexResult | Mapping[str, object]
-            if isinstance(matched, (DatRecord, IndexResult)) or _is_mapping(matched):
-                target = matched
-            else:
-                rows = _row_records(matched)
-                first_row = _row_record(rows[0]) if rows else None
-                if first_row is None:
-                    return extra is None or extra(parser, fields, item, matched) is not False
-                target = first_row
-            fields.update(project(target, columns, accept=accept))
-        return extra is None or extra(parser, fields, item, matched) is not False
+        return join(parser, fields, item, linked)
 
     return apply
 
@@ -205,39 +260,63 @@ poe1_component = partial(_component, key=POE1.base_item, single=False)
 poe2_component = partial(_component, key=POE2.base_item, single=True)
 
 
+class _EquipmentRequired(TypedDict):
+    weapons: Sequence[str]
+    level: Component
+    attributes: Component
+    buffs: Component
+    buff_key: str
+    defence: Sequence[Column]
+    armour_class: str
+
+
+class _EquipmentOptions(_EquipmentRequired, total=False):
+    damage: Sequence[Column]
+    inherent_skill: Component
+    extra_shields: Sequence[str]
+    extra_flasks: Sequence[str]
+
+
+def _equipment_requirements(options: _EquipmentOptions) -> tuple[Component, ...]:
+    requirements = (options["level"], options["attributes"])
+    inherent = options.get("inherent_skill")
+    if inherent:
+        return (inherent, *requirements)
+    return requirements
+
+
+def _equipment_groups(
+    join: Callable[..., Component], options: _EquipmentOptions
+) -> dict[str, tuple[Component, ...]]:
+    requirements = _equipment_requirements(options)
+    shields = ("Shield", *options.get("extra_shields", ()))
+    flasks = ("LifeFlask", "ManaFlask", "UtilityFlask", *options.get("extra_flasks", ()))
+    armour = (*requirements, join("ArmourTypes", *options["defence"]))
+    flask = join("Flasks", *item_fields.flask(options["buff_key"]), extra=options["buffs"])
+    charges = join("ComponentCharges", *item_fields.CHARGES, key="BaseItemTypesKey", source="Id")
+    shield_group = (*armour, join("ShieldTypes", *item_fields.SHIELD))
+    weapon_group = (
+        *requirements,
+        join("WeaponTypes", *options.get("damage", item_fields.WEAPON)),
+    )
+    return {
+        **dict.fromkeys(
+            ("Gloves", "Boots", "Body Armour", "Helmet", options["armour_class"]), armour
+        ),
+        **dict.fromkeys(shields, shield_group),
+        **dict.fromkeys(options["weapons"], weapon_group),
+        **dict.fromkeys(flasks, (options["level"], flask, charges)),
+    }
+
+
 def equipment(
-    join: Callable[..., Component],
-    *,
-    weapons: Sequence[str],
-    level: Component,
-    attributes: Component,
-    buffs: Component,
-    buff_key: str,
-    defence: Sequence[Column],
-    armour_class: str,
-    damage: Sequence[Column] = item_fields.WEAPON,
-    inherent_skill: Component | None = None,
-    extra_shields: Sequence[str] = (),
-    extra_flasks: Sequence[str] = (),
+    join: Callable[..., Component], **options: Unpack[_EquipmentOptions]
 ) -> dict[str, tuple[Component, ...]]:
     """Shields extend armour. Flasks require a level but not attributes or skills.
 
     Returns:
         The computed value."""
-    requirements = (level, attributes)
-    if inherent_skill:
-        requirements = (inherent_skill, *requirements)
-    shields = ("Shield", *extra_shields)
-    flasks = ("LifeFlask", "ManaFlask", "UtilityFlask", *extra_flasks)
-    armour = (*requirements, join("ArmourTypes", *defence))
-    flask = join("Flasks", *item_fields.flask(buff_key), extra=buffs)
-    charges = join("ComponentCharges", *item_fields.CHARGES, key="BaseItemTypesKey", source="Id")
-    return {
-        **dict.fromkeys(("Gloves", "Boots", "Body Armour", "Helmet", armour_class), armour),
-        **dict.fromkeys(shields, (*armour, join("ShieldTypes", *item_fields.SHIELD))),
-        **dict.fromkeys(weapons, (*requirements, join("WeaponTypes", *damage))),
-        **dict.fromkeys(flasks, (level, flask, charges)),
-    }
+    return _equipment_groups(join, options)
 
 
 class ItemBuilder(TableSelection, WikiParser):
@@ -532,6 +611,15 @@ class ItemBuilder(TableSelection, WikiParser):
             variants = expanded
         return variants
 
+    def _read_definition(self, name: str) -> ITFile | None:
+        try:
+            raw = self.file_system.get_file(name + ".it")
+        except FileNotFoundError:
+            return None
+        definition = ITFile(parent_or_file_system=self.file_system)
+        definition.read(raw)
+        return definition
+
     def _definition(self, name: str, *, inherited: bool) -> ITFile | None:
         """Only the item-specific file itself is optional, not its dependencies.
 
@@ -547,12 +635,7 @@ class ItemBuilder(TableSelection, WikiParser):
         try:
             if inherited:
                 return self.data_context.it[name + ".it"]
-            try:
-                raw = self.file_system.get_file(name + ".it")
-            except FileNotFoundError:
-                return None
-            definition = ITFile(parent_or_file_system=self.file_system)
-            definition.read(raw)
+            return self._read_definition(name)
         except MissingBundleError:
             raise
         except (OSError, KeyError, ParserError, UnicodeError) as exc:
@@ -560,8 +643,6 @@ class ItemBuilder(TableSelection, WikiParser):
                 raise
             self.page_issues.append(f"Incomplete item definition {name}.it: {exc}")
             return None
-        else:
-            return definition
 
     _IGNORE_DROP_LEVEL_CLASSES: ClassVar[tuple[str, ...]] = ()
     _keywords: Callable[[str], str] = staticmethod(str)
@@ -708,7 +789,7 @@ class ItemBuilder(TableSelection, WikiParser):
                 reason = reason or f"Missing required {kind} data"
                 pages.skipped.append((name, f"{reason} for {game_id(item)}"))
             for variant in variants:
-                self._emit_item(pages, item, variant, kind, gem=gem, reason=reason)
+                self._emit_item(pages, item, variant, kind, reason=reason)
         return pages
 
     def _emit_item(
@@ -718,9 +799,9 @@ class ItemBuilder(TableSelection, WikiParser):
         fields: Fields,
         kind: str,
         *,
-        gem: bool,
         reason: str,
     ) -> None:
+        gem = kind in self._gem_classes
         options = self.parsed_args
         item_name = _row_text(item, "Name")
         inventory = bool(self._compact_gem) and options.item_scope == "gems"

@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Callable, Mapping
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Protocol, cast
@@ -169,16 +169,35 @@ def test_module_export_matches_offline_preview(
     assert "MinimapIcons" in missing.stderr
 
 
-def test_passive_export_and_preview_cover_regular_and_alternate_trees(
+@dataclass(frozen=True, slots=True)
+class PassiveExportData:
+    tables: _TableReader
+    drafts: Callable[..., dict[str, str] | str]
+    preview: Callable[..., Path]
+    tmp_path: Path
+
+
+@pytest.fixture
+def passive_export_data(
     tables: _TableReader,
     drafts: Callable[..., dict[str, str] | str],
     preview: Callable[..., Path],
     tmp_path: Path,
+) -> PassiveExportData:
+    return PassiveExportData(tables, drafts, preview, tmp_path)
+
+
+def test_passive_export_and_preview_cover_regular_and_alternate_trees(
+    passive_export_data: PassiveExportData,
     exporter_cli: Callable[..., CliResult],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from pypoe.wiki.poe2.passives import PassiveSkillParser
 
+    tables = passive_export_data.tables
+    drafts = passive_export_data.drafts
+    preview = passive_export_data.preview
+    tmp_path = passive_export_data.tmp_path
     monkeypatch.setattr(
         PassiveSkillParser, "_skill_trees", {"Atlas": {1: SimpleNamespace(connections=[])}}
     )

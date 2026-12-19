@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import TypeGuard
+from typing import TypedDict, TypeGuard, Unpack
 
 from pypoe.export.draft import Draft
 from pypoe.export.render import ExporterResult
@@ -15,6 +15,14 @@ def _is_mapping(value: object) -> TypeGuard[Mapping[object, object]]:
 
 def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...] | set[object]]:
     return isinstance(value, (tuple, set, list))
+
+
+class _ModuleOptions(TypedDict, total=False):
+    topic: str
+    related: Iterable[str]
+    files: Iterable[tuple[str, str]]
+    br: bool
+    grouped: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,6 +41,13 @@ class LuaModules:
     def format_key(self, key: object) -> str:
         return module_key(key, self.quote)
 
+    def _scalar(self, value: object, *, br: bool) -> str | None:
+        if isinstance(value, (int, float)):
+            return str(value).lower()
+        if isinstance(value, str):
+            return module_string(value, self.quote, br=br)
+        return None
+
     def format_value(
         self,
         value: object,
@@ -44,10 +59,9 @@ class LuaModules:
     ) -> str:
         pad = "\t" * (indent - 1) if newline else ""
         prefix = pad if self.multiline_lists and parent == "list" else ""
-        if isinstance(value, (int, float)):
-            return prefix + str(value).lower()
-        if isinstance(value, str):
-            return prefix + module_string(value, self.quote, br=br)
+        scalar = self._scalar(value, br=br)
+        if scalar is not None:
+            return prefix + scalar
         if _is_sequence(value):
             separator = ",\n" if newline else ", "
             body = separator.join(
@@ -71,17 +85,13 @@ class LuaModules:
         return f"{prefix}{{\n{body}\n{pad}}}"
 
     def module(
-        self,
-        name: str,
-        title: str,
-        data: object,
-        *,
-        topic: str = "modules",
-        related: Iterable[str] = (),
-        files: Iterable[tuple[str, str]] = (),
-        br: bool = True,
-        grouped: bool = False,
+        self, name: str, title: str, data: object, **options: Unpack[_ModuleOptions]
     ) -> Draft:
+        topic = options.get("topic", "modules")
+        related = options.get("related", ())
+        files = options.get("files", ())
+        br = options.get("br", True)
+        grouped = options.get("grouped", False)
         if grouped:
             if not _is_mapping(data):
                 raise TypeError("Grouped Lua module data must be a mapping")

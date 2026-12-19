@@ -435,7 +435,7 @@ def test_failed_atomic_replacement_leaves_the_original(
 
 
 @pytest.mark.parametrize(
-    ("prior", "detail", "expected"),
+    "case",
     [
         ("Drop disabled", "", "Drop disabled"),
         ("Dropped by Previous Boss", "", "Dropped by Previous Boss"),
@@ -446,10 +446,9 @@ def test_reviewed_same_url_rename_keeps_drop_evidence_not_flavour(
     capture: tuple[Path, dict[str, str], list[str]],
     capsys: pytest.CaptureFixture[str],
     exporter_cli: Callable[..., CliResult],
-    prior: str,
-    detail: str,
-    expected: str,
+    case: tuple[str, str, str],
 ) -> None:
+    prior, detail, expected = case
     out, pages, _ = capture
     seed = _json(SEED.read_bytes())
     original = _uniques(seed)[0]

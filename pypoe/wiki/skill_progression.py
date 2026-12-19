@@ -5,7 +5,7 @@ from __future__ import annotations
 import warnings
 from dataclasses import dataclass
 from itertools import starmap
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, TypedDict, Unpack, cast
 
 from pypoe.game.formats.dat import DatRecord, IndexResult
 from pypoe.game.formats.translations import StatInput, StatNumber, StatRange, TranslationFile
@@ -99,6 +99,30 @@ class _Translation:
     order: int
 
 
+class _SkillProgressionRequired(TypedDict):
+    effect_fields: tuple[str, ...]
+    stat_fields: tuple[str, ...]
+    first: int
+    last: int
+    warn_missing_range: Callable[[str], None]
+
+
+class _SkillProgressionOptions(_SkillProgressionRequired, total=False):
+    missing: type[Warning]
+    untranslated: set[str] | None
+
+
+@dataclass(frozen=True, slots=True)
+class _Translator:
+    tf: TranslationFile
+    language: str
+    missing: type[Warning]
+    untranslated: set[str] | None
+
+    def translate(self, stats: StatValues) -> dict[StatIds, _Translation]:
+        return _translate(self.tf, self.language, stats, self.missing, self.untranslated)
+
+
 def _translate(
     tf: TranslationFile,
     language: str,
@@ -133,101 +157,168 @@ def _translate(
     return groups
 
 
-def skill_progression(
+@dataclass(slots=True)
+class _Prepared:
+    base: StatValues
+    rows: list[dict[StatIds, _Translation]]
+    fields: list[dict[str, object]]
+    order: dict[StatIds, int]
+
+
+@dataclass(slots=True)
+class _ProgressionView:
+    prepared: _Prepared
+    initial: dict[StatIds, _Translation]
+    varying: set[StatIds]
+    fixed: dict[StatIds, _Translation]
+    fixed_ids: frozenset[str]
+    varying_ids: frozenset[str]
+    keys: list[StatIds]
+    translator: _Translator
+    first: int
+    last: int
+    warn_missing_range: Callable[[str], None]
+
+
+def _level_fields(
+    level: SkillLevel, effect_fields: tuple[str, ...], stat_fields: tuple[str, ...]
+) -> dict[str, object]:
+    attributes: dict[str, object] = {}
+    if level.effect is not None:
+        for key in effect_fields:
+            attributes[key] = level.effect[key]
+    for key in stat_fields:
+        attributes[key] = level.stats[key]
+    return attributes
+
+
+def _prepare_levels(
     levels: Sequence[SkillLevel],
     stat_set: DatRecord | Mapping[str, object],
-    tf: TranslationFile,
-    language: str,
-    *,
-    effect_fields: tuple[str, ...],
-    stat_fields: tuple[str, ...],
-    first: int,
-    last: int,
-    warn_missing_range: Callable[[str], None],
-    missing: type[Warning] = UserWarning,
-    untranslated: set[str] | None = None,
-) -> SkillProgression:
-    """Classify changes over all levels, then describe the visible range.
-
-    A translation can consume several stats. Its identity is the ordered tuple
-    of contributing IDs. Changing presence counts as a change in value.
-
-    Returns:
-        The computed value."""
+    options: _SkillProgressionOptions,
+    translator: _Translator,
+) -> _Prepared:
     base = StatValues.from_set(stat_set)
     rows: list[dict[StatIds, _Translation]] = []
     fields: list[dict[str, object]] = []
     order: dict[StatIds, int] = {}
     for level in levels:
-        attributes: dict[str, object] = {}
-        if level.effect is not None:
-            for key in effect_fields:
-                attributes[key] = level.effect[key]
-        for key in stat_fields:
-            attributes[key] = level.stats[key]
-        fields.append(attributes)
-        groups = _translate(tf, language, base.at_level(level.stats), missing, untranslated)
+        fields.append(_level_fields(level, options["effect_fields"], options["stat_fields"]))
+        groups = translator.translate(base.at_level(level.stats))
         order.update((ids, group.order) for ids, group in groups.items())
         rows.append(groups)
+    return _Prepared(base, rows, fields, order)
 
+
+def _varying_groups(
+    rows: list[dict[StatIds, _Translation]], order: dict[StatIds, int]
+) -> set[StatIds]:
     initial = rows[0]
-    varying = {
+    return {
         ids
         for ids in order
         if ids not in initial
         or any(ids not in row or row[ids].values != initial[ids].values for row in rows[1:])
     }
-    varying_ids = {key for ids in varying for key in ids}
-    constants = StatValues(tuple(key for key in base.tags if key not in varying_ids), base.values)
-    fixed = _translate(tf, language, constants, missing, untranslated)
-    fixed_ids = {key for ids in fixed for key in ids}
-    initial.update(fixed)
-    order.update((ids, group.order) for ids, group in fixed.items())
-    keys = sorted(order, key=lambda ids: (order[ids], "__".join(ids)))
 
-    common = {
+
+def _constant_stats(base: StatValues, varying: set[StatIds]) -> tuple[StatValues, frozenset[str]]:
+    varying_ids = frozenset(key for ids in varying for key in ids)
+    constants = StatValues(tuple(key for key in base.tags if key not in varying_ids), base.values)
+    return constants, varying_ids
+
+
+def _make_view(
+    prepared: _Prepared,
+    translator: _Translator,
+    options: _SkillProgressionOptions,
+) -> _ProgressionView:
+    initial = prepared.rows[0]
+    varying = _varying_groups(prepared.rows, prepared.order)
+    constants, varying_ids = _constant_stats(prepared.base, varying)
+    fixed = translator.translate(constants)
+    fixed_ids = frozenset(key for ids in fixed for key in ids)
+    initial.update(fixed)
+    prepared.order.update((ids, group.order) for ids, group in fixed.items())
+    keys = sorted(prepared.order, key=lambda ids: (prepared.order[ids], "__".join(ids)))
+    return _ProgressionView(
+        prepared,
+        initial,
+        varying,
+        fixed,
+        fixed_ids,
+        varying_ids,
+        keys,
+        translator,
+        options["first"],
+        options["last"],
+        options["warn_missing_range"],
+    )
+
+
+def _common_fields(fields: list[dict[str, object]]) -> dict[str, object]:
+    return {
         key: value
         for key, value in fields[0].items()
         if all(key in row and row[key] == value for row in fields[1:])
     }
+
+
+def _apply_duration(view: _ProgressionView, common: dict[str, object]) -> None:
     # Duration participates both as a translated stat and a numeric field.
     duration = ("base_skill_effect_duration",)
-    if duration in varying:
-        for row, attributes in zip(rows, fields, strict=True):
+    if duration in view.varying:
+        for row, attributes in zip(view.prepared.rows, view.prepared.fields, strict=True):
             if duration in row:
                 attributes["BaseDuration"] = row[duration].values[0]
-    elif duration in initial:
-        common["BaseDuration"] = initial[duration].values[0]
+    elif duration in view.initial:
+        common["BaseDuration"] = view.initial[duration].values[0]
 
+
+def _range_line(
+    view: _ProgressionView,
+    ids: StatIds,
+    low: _Translation | None,
+    high: _Translation | None,
+) -> str | None:
+    zero = (0,) * len(ids)
+    ranges: list[StatInput] = list(
+        starmap(
+            StatRange,
+            zip(low.values if low else zero, high.values if high else zero, strict=True),
+        )
+    )
+    translated = view.translator.tf.get_translation(
+        ids, ranges, lang=view.translator.language
+    ).lines
+    return translated[0] if translated and translated[0] else None
+
+
+def _summary_block(view: _ProgressionView, common: dict[str, object]) -> StatBlock:
     lines: list[str] = []
     values: list[tuple[str, StatNumber]] = []
-    for ids in keys:
-        if ids not in varying or ids in fixed:
-            group = initial[ids]
+    for ids in view.keys:
+        if ids not in view.varying or ids in view.fixed:
+            group = view.initial[ids]
             values.extend(zip(ids, group.values, strict=True))
-            if group.text and varying_ids.isdisjoint(ids):
+            if group.text and view.varying_ids.isdisjoint(ids):
                 lines.append(group.text)
             continue
-
-        low, high = rows[first].get(ids), rows[last].get(ids)
+        low = view.prepared.rows[view.first].get(ids)
+        high = view.prepared.rows[view.last].get(ids)
         if low is None and high is None:
-            warn_missing_range("__".join(ids))
+            view.warn_missing_range("__".join(ids))
             continue
-        zero = (0,) * len(ids)
-        ranges: list[StatInput] = list(
-            starmap(
-                StatRange,
-                zip(low.values if low else zero, high.values if high else zero, strict=True),
-            )
-        )
-        translated = tf.get_translation(ids, ranges, lang=language).lines
-        if translated and translated[0]:
-            lines.append(translated[0])
+        translated = _range_line(view, ids, low, high)
+        if translated is not None:
+            lines.append(translated)
+    return StatBlock(common, tuple(lines), tuple(values))
 
-    summary = StatBlock(common, tuple(lines), tuple(values))
+
+def _build_changes(view: _ProgressionView, common: dict[str, object]) -> list[StatBlock]:
+    dynamic = [ids for ids in view.keys if ids in view.varying]
     changes: list[StatBlock] = []
-    dynamic = [ids for ids in keys if ids in varying]
-    for row, attributes in zip(rows, fields, strict=True):
+    for row, attributes in zip(view.prepared.rows, view.prepared.fields, strict=True):
         present = [ids for ids in dynamic if ids in row]
         changes.append(
             StatBlock(
@@ -237,8 +328,38 @@ def skill_progression(
                     (key, value)
                     for ids in present
                     for key, value in zip(ids, row[ids].values, strict=True)
-                    if key not in fixed_ids
+                    if key not in view.fixed_ids
                 ),
             )
         )
+    return changes
+
+
+def skill_progression(
+    levels: Sequence[SkillLevel],
+    stat_set: DatRecord | Mapping[str, object],
+    tf: TranslationFile,
+    language: str,
+    **options: Unpack[_SkillProgressionOptions],
+) -> SkillProgression:
+    """Classify changes over all levels, then describe the visible range.
+
+    A translation can consume several stats. Its identity is the ordered tuple
+    of contributing IDs. Changing presence counts as a change in value.
+
+    Returns:
+        The computed value.
+    """
+    translator = _Translator(
+        tf,
+        language,
+        options.get("missing", UserWarning),
+        options.get("untranslated"),
+    )
+    prepared = _prepare_levels(levels, stat_set, options, translator)
+    view = _make_view(prepared, translator, options)
+    common = _common_fields(view.prepared.fields)
+    _apply_duration(view, common)
+    summary = _summary_block(view, common)
+    changes = _build_changes(view, common)
     return SkillProgression(summary, tuple(zip(levels, changes, strict=True)))

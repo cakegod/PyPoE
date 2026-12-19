@@ -11,14 +11,12 @@ from typing import TYPE_CHECKING
 import msgspec
 
 from pypoe.export.context import DataContext
-from pypoe.export.draft import Draft
 from pypoe.game.formats.identity import Language
 from pypoe.game.source.manifest import checked_manifest, pinned_index_sha256
 from pypoe.game.storage.bundle import Index
 from pypoe.game.storage.common import ParserError
 from pypoe.support.file_version import file_version
 from pypoe.support.progress import report_progress
-from pypoe.wiki.images import Artwork
 from pypoe.wiki.inventory import Inventory, build_inventory
 from pypoe.wiki.poe2.article import comparison_fields, prepared_drafts
 from pypoe.wiki.poe2.assets import item_art
@@ -29,7 +27,9 @@ if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
     from contextlib import ExitStack
 
+    from pypoe.export.draft import Draft
     from pypoe.game.source.builds import PatchVersion
+    from pypoe.wiki.images import Artwork
 
 _POE2_GAME = 2
 

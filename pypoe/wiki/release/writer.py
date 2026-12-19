@@ -1,14 +1,16 @@
 """Serial writes from a freshly regenerated approval, with bounded verification."""
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from typing import TypedDict, Unpack
 
 from pypoe.support.progress import report_progress
-from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusal, recheck_pages
+from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusalError, recheck_pages
 from pypoe.wiki.job_api import JobAPI
 from pypoe.wiki.release._errors import invalid_value
 from pypoe.wiki.release.approval import Approval
 from pypoe.wiki.release.log import Change, ReleaseLog
 from pypoe.wiki.release.selection import Selection
+from pypoe.wiki.release.shared_icons import Upload
 from pypoe.wiki.release.verify import verify_articles
 from pypoe.wiki.wikitext import content_digest
 
@@ -147,19 +149,12 @@ def verify_batch(
     return set(matched)
 
 
-def recover(api: WikiAPI, log: ReleaseLog, approval: Approval, *, retry: bool) -> Selection:
-    """Check only the attempted writes belonging to this approval.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
-    selection = approval.selection
-    done: set[str] = set()
-    entries: list[dict[str, object]] = []
+def _collect_attempts(
+    selection: Selection, log: ReleaseLog
+) -> tuple[dict[str, dict[str, object]], list[dict[str, object]]]:
     files = selection.uploads
     attempted: dict[str, dict[str, object]] = {}
+    entries: list[dict[str, object]] = []
     for title, entry in log.attempts.items():
         if _entry_text(entry, "topic") == "artwork":
             name = title.removeprefix("File:")
@@ -167,41 +162,70 @@ def recover(api: WikiAPI, log: ReleaseLog, approval: Approval, *, retry: bool) -
                 msg = f"Unexpected upload in the journal: {title}"
                 raise ValueError(msg)
             attempted[name] = entry
-        else:
-            edit = selection.pending.get(title)
+            continue
+        edit = selection.pending.get(title)
+        if edit is None:
             msg = f"Unexpected edit in the journal: {title}"
-            if not edit:
-                raise ValueError(msg)
-            if (
-                edit.after != _entry_text(entry, "after")
-                or edit.revision != _entry_int(entry, "revision")
-                or edit.topic != _entry_text(entry, "topic")
-            ):
-                raise ValueError(msg)
-            if edit.model != _entry_text(entry, "model") or (
-                edit.page_id and edit.page_id != _entry_int(entry, "page_id")
-            ):
-                raise ValueError(msg)
-            entries.append(entry)
-    if attempted:
-        states = api.file_states(attempted)
-        for name, entry in attempted.items():
-            if states.get(name) == files[name].sha1:
-                log.upload(files[name], verified=True)
-                done.add("File:" + name)
-            elif not (
-                retry
-                and name in states
-                and states[name] is None
-                and entry.get("status") == "attempted"
-            ):
-                msg = f"Could not verify File:{name}. Check the file on the wiki."
-                raise ValueError(msg)
+            raise ValueError(msg)
+        if (
+            edit.after != _entry_text(entry, "after")
+            or edit.revision != _entry_int(entry, "revision")
+            or edit.topic != _entry_text(entry, "topic")
+        ):
+            msg = f"Unexpected edit in the journal: {title}"
+            raise ValueError(msg)
+        if edit.model != _entry_text(entry, "model") or (
+            edit.page_id and edit.page_id != _entry_int(entry, "page_id")
+        ):
+            msg = f"Unexpected edit in the journal: {title}"
+            raise ValueError(msg)
+        entries.append(entry)
+    return attempted, entries
+
+
+def _verify_uploads(
+    api: WikiAPI,
+    log: ReleaseLog,
+    files: dict[str, Upload],
+    attempted: dict[str, dict[str, object]],
+    *,
+    retry: bool,
+) -> set[str]:
+    if not attempted:
+        return set()
+    states = api.file_states(attempted)
+    done: set[str] = set()
+    for name, entry in attempted.items():
+        if states.get(name) == files[name].sha1:
+            log.upload(files[name], verified=True)
+            done.add("File:" + name)
+            continue
+        if retry and name in states and states[name] is None and entry.get("status") == "attempted":
+            continue
+        msg = f"Could not verify File:{name}. Check the file on the wiki."
+        raise ValueError(msg)
+    return done
+
+
+def recover(api: WikiAPI, log: ReleaseLog, approval: Approval, *, retry: bool) -> Selection:
+    """Check only the attempted writes belonging to this approval.
+
+    Returns:
+        The computed value."""
+    selection = approval.selection
+    attempted, entries = _collect_attempts(selection, log)
+    done = _verify_uploads(api, log, selection.uploads, attempted, retry=retry)
     for start in range(0, len(entries), 25):
         group = entries[start : start + 25]
         report_progress("Checking earlier writes", len(done), len(entries), "pages")
         done.update(verify_batch(api, log, group, retry=retry))
     return selection.subset(selection.pending.keys() - done)
+
+
+class _WriterOptions(TypedDict, total=False):
+    approval: Approval | None
+    batch_size: int
+    limit: int | None
 
 
 class ReleaseWriter:
@@ -210,11 +234,11 @@ class ReleaseWriter:
         api: WikiAPI,
         log: ReleaseLog,
         credentials: Callable[[], tuple[str, str]],
-        *,
-        approval: Approval | None = None,
-        batch_size: int = 25,
-        limit: int | None = None,
+        **options: Unpack[_WriterOptions],
     ) -> None:
+        approval = options.get("approval")
+        batch_size = options.get("batch_size", 25)
+        limit = options.get("limit")
         self.api: WikiAPI = api
         self.log: ReleaseLog = log
         self.batch_size: int = batch_size
@@ -329,7 +353,7 @@ class ReleaseWriter:
                     revision = self.api.save(
                         change.base, change.text, self.log.build, summary=change.summary, bot=True
                     )
-                except WikiRefusal as exc:
+                except WikiRefusalError as exc:
                     if exc.code not in _CONFLICTS | _PROTECTED:
                         raise
                     status = "conflict" if exc.code in _CONFLICTS else "blocked"

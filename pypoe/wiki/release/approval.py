@@ -155,6 +155,31 @@ def _context(directory: Path, report: dict[str, object]) -> _Context:
     )
 
 
+def _marked_lines(directory: Path, rows: tuple[_Mark, ...]) -> Iterator[bytes]:
+    with (directory / "plan.jsonl").open("rb") as stream:
+        for record in rows:
+            position = stream.seek(record.offset)
+            if position != record.offset:
+                raise ValueError("Could not seek to the reviewed change.")
+            line = stream.readline()
+            if sha256(line).hexdigest() != record.sha256:
+                raise ValueError("A reviewed change no longer matches the comparison.")
+            yield line
+
+
+def _validate_selection_rows(
+    selection: Selection, rows: tuple[_Mark, ...], *, create_only: bool
+) -> None:
+    for (title, edit), row in zip(selection.pending.items(), rows, strict=True):
+        if row.title != title or row.topic != edit.topic or (create_only and edit.page_id):
+            raise ValueError(f"{title} is outside the approved scope.")
+        if edit.topic not in {"data", "artwork"} and not edit.identity:
+            raise ValueError(f"{title} has no game identity. Compare again.")
+    uploads = selection.uploads
+    if len({file.sha256 for file in uploads.values()}) != len(uploads):
+        raise ValueError("Use a single filename for duplicate images.")
+
+
 def _selection(
     directory: Path, report: dict[str, object], rows: tuple[_Mark, ...], icons: dict[str, str]
 ) -> Selection:
@@ -165,18 +190,6 @@ def _selection(
 
     Raises:
         ValueError: Raised for invalid or unsupported input."""
-
-    def lines() -> Iterator[bytes]:
-        with (directory / "plan.jsonl").open("rb") as stream:
-            for record in rows:
-                position = stream.seek(record.offset)
-                if position != record.offset:
-                    raise ValueError("Could not seek to the reviewed change.")
-                line = stream.readline()
-                if sha256(line).hexdigest() != record.sha256:
-                    raise ValueError("A reviewed change no longer matches the comparison.")
-                yield line
-
     raw_scope = report.get("scope")
     scope = SCOPES.get(raw_scope) if isinstance(raw_scope, str) else None
     raw_topics = object_list(report.get("topics"))
@@ -186,28 +199,17 @@ def _selection(
     game = report.get("game")
     if type(game) is not int or game not in SITES:
         raise ValueError("This comparison does not identify a supported wiki. Compare again.")
-    topics = {r.topic for r in rows}
+    topics = {row.topic for row in rows}
     if not topics <= known_topics or (scope and topics != {scope.topic}):
         raise ValueError("Changes outside the reviewed scope.")
     selection = Selection.parse(
-        lines(),
+        _marked_lines(directory, rows),
         topics,
         create=report.get("create") is True,
         site=SITES[game],
         icons=icons,
     )
-    for (title, edit), row in zip(selection.pending.items(), rows, strict=True):
-        if (
-            row.title != title
-            or row.topic != edit.topic
-            or (scope and scope.create_only and edit.page_id)
-        ):
-            raise ValueError(f"{title} is outside the approved scope.")
-        if edit.topic not in {"data", "artwork"} and not edit.identity:
-            raise ValueError(f"{title} has no game identity. Compare again.")
-    uploads = selection.uploads
-    if len({file.sha256 for file in uploads.values()}) != len(uploads):
-        raise ValueError("Use a single filename for duplicate images.")
+    _validate_selection_rows(selection, rows, create_only=bool(scope and scope.create_only))
     return selection
 
 

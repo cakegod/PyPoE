@@ -4,10 +4,11 @@ import os
 import re
 import warnings
 from collections.abc import Callable, Iterable, Iterator, Mapping
+from dataclasses import dataclass
 from functools import cached_property
 from hashlib import md5
 from pathlib import Path
-from typing import ClassVar, Protocol
+from typing import ClassVar, Protocol, TypedDict, Unpack
 
 from PIL.Image import Image
 
@@ -27,6 +28,7 @@ from pypoe.game.formats.translations import (
     MissingIdentifierWarning,
     StatInput,
     StatRange,
+    TranslationFile,
     TranslationFileCache,
     TranslationResult,
 )
@@ -41,6 +43,35 @@ from pypoe.wiki.selection import Row
 
 # A stat's (min, max) value pair as read from a DAT row.
 StatValues = tuple[int, int]
+
+
+class _StatsOptions(TypedDict, total=False):
+    retained_private: frozenset[str] | None
+    standalone: bool
+
+
+@dataclass(frozen=True, slots=True)
+class _StatsVisibility:
+    retained_private: frozenset[str]
+    standalone: bool
+
+
+@dataclass(frozen=True, slots=True)
+class _PreparedStats:
+    stats: Iterable[str]
+    values: Iterable[int | StatValues]
+    mod: Row | Mapping[str, object] | None
+    translation_file: str
+    mod_id: str
+
+
+@dataclass(slots=True)
+class _StatTranslation:
+    lines: list[str]
+    covered: set[TranslationId]
+    suppressed: set[TranslationId]
+    dictionary: TranslationFile
+    result: TranslationResult
 
 
 class _PassiveSkillSizes(Protocol):
@@ -257,6 +288,28 @@ class WikiParser:
         if reason not in self.page_issues:
             self.page_issues.append(reason)
 
+    def _monster_line(self, expected: str, actual: str) -> str:
+        if expected and actual and expected != actual:
+            return f'<span class="tooltip" title="{expected}">{actual}</span>'
+        if actual:
+            return f"{self._stat_markup(actual, hidden=True)} (Hidden)"
+        return ""
+
+    def _monster_current_lines(
+        self,
+        keys: list[TranslationId],
+        text: str,
+        current: list[tuple[list[TranslationId], str]],
+        ids: list[list[TranslationId]],
+    ) -> list[str]:
+        lines: list[str] = []
+        for other_keys, actual in current:
+            if keys != other_keys:
+                continue
+            ids.append(keys)
+            lines.append(self._monster_line(text, actual))
+        return lines
+
     def _monster_lines(
         self, result: TranslationResult, suppressed: set[TranslationId], *, standalone: bool
     ) -> tuple[list[str], set[TranslationId]]:
@@ -282,16 +335,7 @@ class WikiParser:
             keys, text = match.translation.ids, match.text
             if suppressed.intersection(keys):
                 continue
-            for other_keys, actual in current:
-                if keys != other_keys:
-                    continue
-                ids.append(keys)
-                if text and actual and text != actual:
-                    lines.append(f'<span class="tooltip" title="{text}">{actual}</span>')
-                elif actual:
-                    lines.append(f"{self._stat_markup(actual, hidden=True)} (Hidden)")
-                else:
-                    lines.append("")
+            lines.extend(self._monster_current_lines(keys, text, current, ids))
             if missing.intersection(keys):
                 covered.update(keys)
                 if text:
@@ -309,18 +353,13 @@ class WikiParser:
                 position += 1
         return [line for line in lines if line], covered
 
-    def _get_stats(
+    def _prepare_stats(
         self,
-        stats: Iterable[str] | None = None,
-        values: Iterable[int | StatValues] | None = None,
-        mod: Row | Mapping[str, object] | None = None,
-        translation_file: str | None = None,
-        *,
-        retained_private: frozenset[str] | None = None,
-        standalone: bool = False,
-    ) -> list[str]:
-        if retained_private is None:
-            retained_private = frozenset()
+        stats: Iterable[str] | None,
+        values: Iterable[int | StatValues] | None,
+        mod: Row | Mapping[str, object] | None,
+        translation_file: str | None,
+    ) -> _PreparedStats:
         if translation_file is None:
             if mod is None:
                 raise ValueError("A mod or translation file is required")
@@ -333,8 +372,15 @@ class WikiParser:
             if mod is None:
                 raise ValueError("A mod or explicit stats and values are required")
             stats, values = self._read_mod_stats(mod)
-
         mod_id = game_id(mod) if mod is not None else "??"
+        return _PreparedStats(stats, values, mod, translation_file, mod_id)
+
+    def _stat_inputs(
+        self,
+        stats: Iterable[str],
+        values: Iterable[int | StatValues],
+        mod_id: str,
+    ) -> tuple[list[str], dict[str, StatInput]]:
         ids = list(stats)
         inputs: dict[str, StatInput] = {}
         for name, value in zip(ids, values, strict=False):
@@ -346,60 +392,106 @@ class WikiParser:
                 inputs[name] = StatRange(low, high)
             else:
                 inputs[name] = value
+        return ids, inputs
 
-        dictionary = self.tc[translation_file]
-        result = dictionary.get_translation(ids, inputs, lang=self.lang, standalone=standalone)
+    def _effect_line(
+        self, mod: Row | Mapping[str, object] | None, result: TranslationResult
+    ) -> str | None:
+        if mod is None or not isinstance(mod, (DatRecord, IndexResult)):
+            return None
+        return self._granted_effect(mod, result)
+
+    def _match_lines(self, result: TranslationResult) -> list[str]:
+        lines: list[str] = []
+        for match in result.matches:
+            if not match.output or not (line := match.text):
+                continue
+            # The client wraps coloured stat lines in double braces, which
+            # the wiki would read as a template invocation.
+            if line.startswith("<") and (span := re.fullmatch(r"<\w+>\{\{(.+)\}\}", line)):
+                line = span[1]
+            if CUSTOM_HIDDEN in match.output.markers:
+                line += " (Hidden)"
+            veiled = match.output.extra_strings.get("custom_veiled")
+            lines.append(self._stat_markup(line, veiled=veiled))
+        return lines
+
+    def _translate_stats(
+        self, prepared: _PreparedStats, visibility: _StatsVisibility
+    ) -> _StatTranslation:
+        ids, inputs = self._stat_inputs(prepared.stats, prepared.values, prepared.mod_id)
+        dictionary = self.tc[prepared.translation_file]
+        result = dictionary.get_translation(
+            ids, inputs, lang=self.lang, standalone=visibility.standalone
+        )
         suppressed: set[TranslationId] = {
             key for key, _ in result.missing if dictionary.suppresses(key)
         }
         self._check_partial_translation(result)
         lines: list[str] = []
-        if (
-            mod is not None
-            and isinstance(mod, (DatRecord, IndexResult))
-            and (effect := self._granted_effect(mod, result))
-        ):
+        if effect := self._effect_line(prepared.mod, result):
             lines.append(effect)
         covered: set[TranslationId] = set()
-        if mod is not None and getattr(mod["Domain"], "name", None) == "MONSTER":
-            monster, covered = self._monster_lines(result, suppressed, standalone=standalone)
+        if prepared.mod is not None and getattr(prepared.mod["Domain"], "name", None) == "MONSTER":
+            monster, covered = self._monster_lines(
+                result, suppressed, standalone=visibility.standalone
+            )
             lines.extend(monster)
         else:
-            for match in result.matches:
-                if not match.output or not (line := match.text):
-                    continue
-                # The client wraps coloured stat lines in double braces, which
-                # the wiki would read as a template invocation.
-                if line.startswith("<") and (span := re.fullmatch(r"<\w+>\{\{(.+)\}\}", line)):
-                    line = span[1]
-                if CUSTOM_HIDDEN in match.output.markers:
-                    line += " (Hidden)"
-                veiled = match.output.extra_strings.get("custom_veiled")
-                lines.append(self._stat_markup(line, veiled=veiled))
+            lines.extend(self._match_lines(result))
+        return _StatTranslation(lines, covered, suppressed, dictionary, result)
 
-        missing = [
+    @staticmethod
+    def _missing_translations(
+        translated: _StatTranslation,
+        visibility: _StatsVisibility,
+    ) -> list[tuple[TranslationId, StatInput]]:
+        return [
             (key, value)
-            for key, value in result.missing
-            if key not in covered
-            and key not in suppressed
+            for key, value in translated.result.missing
+            if key not in translated.covered
+            and key not in translated.suppressed
             # A complete Mod stores every stat in the wiki's numeric slots.
             # An absent dictionary entry is not a missing numeric effect.
-            and not ((standalone or key in retained_private) and not dictionary.describes(key))
+            and not (
+                (visibility.standalone or key in visibility.retained_private)
+                and not translated.dictionary.describes(key)
+            )
         ]
-        if missing:
-            if self.page_issues is not None:
-                self.page_issues.append(
-                    "Missing translation for " + ", ".join(k for k, _ in missing)
-                )
-            else:
-                ids_list = [key for key, _ in missing]
-                values_list = [value for _, value in missing]
-                warnings.warn(
-                    f"Mod {mod_id}: Missing translations for ids {ids_list} and values {values_list}",
-                    MissingIdentifierWarning,
-                    stacklevel=2,
-                )
-        return [line.replace("\n", "<br>") for line in lines]
+
+    def _report_missing(self, mod_id: str, missing: list[tuple[TranslationId, StatInput]]) -> None:
+        if not missing:
+            return
+        if self.page_issues is not None:
+            self.page_issues.append(
+                "Missing translation for " + ", ".join(key for key, _ in missing)
+            )
+            return
+        ids_list = [key for key, _ in missing]
+        values_list = [value for _, value in missing]
+        warnings.warn(
+            f"Mod {mod_id}: Missing translations for ids {ids_list} and values {values_list}",
+            MissingIdentifierWarning,
+            stacklevel=2,
+        )
+
+    def _get_stats(
+        self,
+        stats: Iterable[str] | None = None,
+        values: Iterable[int | StatValues] | None = None,
+        mod: Row | Mapping[str, object] | None = None,
+        translation_file: str | None = None,
+        **options: Unpack[_StatsOptions],
+    ) -> list[str]:
+        retained = options.get("retained_private")
+        visibility = _StatsVisibility(
+            retained if retained is not None else frozenset(), options.get("standalone", False)
+        )
+        prepared = self._prepare_stats(stats, values, mod, translation_file)
+        translated = self._translate_stats(prepared, visibility)
+        missing = self._missing_translations(translated, visibility)
+        self._report_missing(prepared.mod_id, missing)
+        return [line.replace("\n", "<br>") for line in translated.lines]
 
     def _image_init(self, parsed_args: BuilderOptions) -> None:
         if parsed_args.store_images:
@@ -421,18 +513,9 @@ class WikiParser:
         values: Iterable[int | StatValues] | None = None,
         mod: Row | Mapping[str, object] | None = None,
         translation_file: str | None = None,
-        *,
-        retained_private: frozenset[str] | None = None,
-        standalone: bool = False,
+        **options: Unpack[_StatsOptions],
     ) -> list[str]:
-        return self._get_stats(
-            stats,
-            values,
-            mod,
-            translation_file,
-            retained_private=retained_private,
-            standalone=standalone,
-        )
+        return self._get_stats(stats, values, mod, translation_file, **options)
 
     def write_dds(
         self,

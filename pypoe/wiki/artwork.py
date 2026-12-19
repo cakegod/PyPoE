@@ -11,7 +11,7 @@ from io import BytesIO
 from itertools import chain
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, Protocol, TypedDict, TypeGuard, cast
+from typing import TYPE_CHECKING, Protocol, TypedDict, TypeGuard, Unpack, cast, overload
 
 from PIL import Image
 
@@ -596,6 +596,137 @@ class _StageState:
         return row
 
 
+_STAGE_ALLOWED = frozenset(
+    {
+        "drafts",
+        "mappings",
+        "check_existing",
+        "keep_identical",
+        "shared_icons",
+        "image_index",
+        "links",
+        "supplied",
+        "attachments",
+        "previous",
+        "report_empty",
+    }
+)
+_STAGE_POSITIONAL = ("drafts", "mappings", "check_existing")
+
+
+@dataclass(frozen=True, slots=True)
+class _StageSettings:
+    drafts: Iterable[tuple[str, str]] = ()
+    mappings: Iterable[Path] = ()
+    check_existing: Flag = False
+    keep_identical: bool = False
+    shared_icons: Mapping[str, str] | None = None
+    image_index: dict[str, str] | None = None
+    links: Iterable[tuple[str, str]] | None = None
+    supplied: Iterable[Artwork] = ()
+    attachments: Mapping[str, tuple[str, Sequence[tuple[str, str]]]] | None = None
+    previous: ComparisonCache | None = None
+    report_empty: bool = True
+
+
+def _stage_settings(args: tuple[object, ...], options: dict[str, object]) -> _StageSettings:
+    if len(args) > len(_STAGE_POSITIONAL):
+        raise TypeError("stage() takes at most 7 positional arguments")
+    values: dict[str, object] = dict(options)
+    for name, value in zip(_STAGE_POSITIONAL, args, strict=False):
+        if name in values:
+            raise TypeError(f"stage() got multiple values for argument {name!r}")
+        values[name] = value
+    if extra := sorted(values.keys() - _STAGE_ALLOWED):
+        raise TypeError(f"stage() got an unexpected keyword argument {extra[0]!r}")
+    missing = [name for name in _STAGE_POSITIONAL if name not in values]
+    if missing:
+        plural = "" if len(missing) == 1 else "s"
+        names = ", ".join(repr(name) for name in missing)
+        raise TypeError(f"stage() missing {len(missing)} required argument{plural}: {names}")
+    return _StageSettings(
+        drafts=cast("Iterable[tuple[str, str]]", values["drafts"]),
+        mappings=cast("Iterable[Path]", values["mappings"]),
+        check_existing=cast("bool", values["check_existing"]),
+        keep_identical=cast("bool", values.get("keep_identical", False)),
+        shared_icons=cast("Mapping[str, str] | None", values.get("shared_icons")),
+        image_index=cast("dict[str, str] | None", values.get("image_index")),
+        links=cast("Iterable[tuple[str, str]] | None", values.get("links")),
+        supplied=cast("Iterable[Artwork]", values.get("supplied", ())),
+        attachments=cast(
+            "Mapping[str, tuple[str, Sequence[tuple[str, str]]]] | None",
+            values.get("attachments"),
+        ),
+        previous=cast("ComparisonCache | None", values.get("previous")),
+        report_empty=cast("bool", values.get("report_empty", True)),
+    )
+
+
+def _stage_request(
+    folder: Path,
+    api: WikiAPI,
+    context: DataContext,
+    pages: Sequence[Snapshot],
+    settings: _StageSettings,
+) -> tuple[list[ArtworkFile], list[list[str]]]:
+    shared = dict(settings.shared_icons or {})
+    shared_names = set(shared.values())
+    collector = _ArtworkCollector(
+        context=context,
+        shared=shared,
+        report_empty=settings.report_empty,
+        attachments=settings.attachments,
+    )
+    collector.add_links(api.linked_images(pages) if settings.links is None else settings.links)
+    for art in settings.supplied:
+        collector.add("client", art)
+    for path in settings.mappings:
+        for art in _mapping(path):
+            collector.add(str(path), art)
+    collector.add_drafts(settings.drafts)
+    owners, issues = collector.owners, collector.issues
+    urls: dict[str, str] = {}
+    # A missing index entry can still be a redirect or reserved File: page.
+    states: dict[str, str | None] = {}
+    bulk = settings.previous is not None and settings.previous.bulk
+    index = settings.image_index
+    if (
+        index is not None
+        and (not settings.check_existing or bulk)
+        and len(owners) > api.title_limit
+    ):
+        index.update(api.image_index(preview=True))
+        states.update((name, index[name]) for name in owners if name in index)
+    unresolved = sorted(owners.keys() - states.keys())
+    if unresolved:
+        states.update(
+            api.file_states(unresolved, urls=urls if settings.check_existing and not bulk else None)
+        )
+    images = folder / "images"
+    images.mkdir()
+    state = _StageState(
+        api=api,
+        context=context,
+        folder=folder,
+        check_existing=settings.check_existing,
+        keep_identical=settings.keep_identical,
+        previous=settings.previous,
+        shared_names=shared_names,
+        owners=owners,
+        targets=collector.targets,
+        sources=collector.sources,
+        states=states,
+        urls=urls,
+        images=images,
+    )
+    files: list[ArtworkFile] = []
+    for number, name in enumerate(sorted(owners)):
+        report_progress("Checking artwork", number, len(owners), "files")
+        files.append(state.process(name))
+    return files, issues
+
+
+@overload
 def stage(
     folder: Path,
     api: WikiAPI,
@@ -613,59 +744,105 @@ def stage(
     attachments: Mapping[str, tuple[str, Sequence[tuple[str, str]]]] | None = None,
     previous: ComparisonCache | None = None,
     report_empty: bool = True,
+) -> tuple[list[ArtworkFile], list[list[str]]]: ...
+
+
+@overload
+def stage(
+    folder: Path,
+    api: WikiAPI,
+    context: DataContext,
+    pages: Sequence[Snapshot],
+    *args: object,
+    **options: object,
+) -> tuple[list[ArtworkFile], list[list[str]]]: ...
+
+
+def stage(
+    folder: Path,
+    api: WikiAPI,
+    context: DataContext,
+    pages: Sequence[Snapshot],
+    *args: object,
+    **options: object,
 ) -> tuple[list[ArtworkFile], list[list[str]]]:
-    shared = dict(shared_icons or {})
-    shared_names = set(shared.values())
-    collector = _ArtworkCollector(
-        context=context, shared=shared, report_empty=report_empty, attachments=attachments
+    return _stage_request(folder, api, context, pages, _stage_settings(args, options))
+
+
+class _StageAssetOptions(TypedDict, total=False):
+    drafts: Iterable[Path]
+    mappings: Iterable[Path]
+    allow_download: bool
+    check_existing: bool
+    keep_identical: bool
+    proposals: Iterable[tuple[str, str]]
+    shared_icons: Mapping[str, str] | None
+    image_index: dict[str, str] | None
+    links: Iterable[tuple[str, str]] | None
+    supplied: Iterable[Artwork]
+    attachments: Mapping[str, tuple[str, Sequence[tuple[str, str]]]] | None
+    previous: ComparisonCache | None
+    report_empty: bool
+    log: Callable[[str], None]
+
+
+_STAGE_ASSET_ALLOWED = frozenset(
+    {
+        "drafts",
+        "mappings",
+        "allow_download",
+        "check_existing",
+        "keep_identical",
+        "proposals",
+        "shared_icons",
+        "image_index",
+        "links",
+        "supplied",
+        "attachments",
+        "previous",
+        "report_empty",
+        "log",
+    }
+)
+
+
+@dataclass(frozen=True, slots=True)
+class _StageAssetSettings:
+    drafts: Iterable[Path] = ()
+    mappings: Iterable[Path] = ()
+    allow_download: bool = False
+    check_existing: bool = False
+    keep_identical: bool = False
+    proposals: Iterable[tuple[str, str]] = ()
+    shared_icons: Mapping[str, str] | None = None
+    image_index: dict[str, str] | None = None
+    links: Iterable[tuple[str, str]] | None = None
+    supplied: Iterable[Artwork] = ()
+    attachments: Mapping[str, tuple[str, Sequence[tuple[str, str]]]] | None = None
+    previous: ComparisonCache | None = None
+    report_empty: bool = True
+    log: Callable[[str], None] = print
+
+
+def _stage_asset_settings(options: _StageAssetOptions) -> _StageAssetSettings:
+    if extra := sorted(options.keys() - _STAGE_ASSET_ALLOWED):
+        raise TypeError(f"stage_assets() got an unexpected keyword argument {extra[0]!r}")
+    return _StageAssetSettings(
+        drafts=options.get("drafts", ()),
+        mappings=options.get("mappings", ()),
+        allow_download=options.get("allow_download", False),
+        check_existing=options.get("check_existing", False),
+        keep_identical=options.get("keep_identical", False),
+        proposals=options.get("proposals", ()),
+        shared_icons=options.get("shared_icons"),
+        image_index=options.get("image_index"),
+        links=options.get("links"),
+        supplied=options.get("supplied", ()),
+        attachments=options.get("attachments"),
+        previous=options.get("previous"),
+        report_empty=options.get("report_empty", True),
+        log=options.get("log", print),
     )
-    collector.add_links(api.linked_images(pages) if links is None else links)
-    for art in supplied:
-        collector.add("client", art)
-    for path in mappings:
-        for art in _mapping(path):
-            collector.add(str(path), art)
-    collector.add_drafts(drafts)
-    owners, targets, sources, issues = (
-        collector.owners,
-        collector.targets,
-        collector.sources,
-        collector.issues,
-    )
-    urls: dict[str, str] = {}
-    # A missing index entry can still be a redirect or reserved File: page.
-    states: dict[str, str | None] = {}
-    bulk = previous is not None and previous.bulk
-    if image_index is not None and (not check_existing or bulk) and len(owners) > api.title_limit:
-        image_index.update(api.image_index(preview=True))
-        states.update((name, image_index[name]) for name in owners if name in image_index)
-    unresolved = sorted(owners.keys() - states.keys())
-    if unresolved:
-        states.update(
-            api.file_states(unresolved, urls=urls if check_existing and not bulk else None)
-        )
-    images = folder / "images"
-    images.mkdir()
-    state = _StageState(
-        api=api,
-        context=context,
-        folder=folder,
-        check_existing=check_existing,
-        keep_identical=keep_identical,
-        previous=previous,
-        shared_names=shared_names,
-        owners=owners,
-        targets=targets,
-        sources=sources,
-        states=states,
-        urls=urls,
-        images=images,
-    )
-    files: list[ArtworkFile] = []
-    for number, name in enumerate(sorted(owners)):
-        report_progress("Checking artwork", number, len(owners), "files")
-        files.append(state.process(name))
-    return files, issues
 
 
 def stage_assets(
@@ -674,22 +851,9 @@ def stage_assets(
     patch: PatchVersion,
     output: Path,
     pages: Sequence[Snapshot],
-    *,
-    drafts: Iterable[Path] = (),
-    mappings: Iterable[Path] = (),
-    allow_download: bool = False,
-    check_existing: bool = False,
-    keep_identical: bool = False,
-    proposals: Iterable[tuple[str, str]] = (),
-    shared_icons: Mapping[str, str] | None = None,
-    image_index: dict[str, str] | None = None,
-    links: Iterable[tuple[str, str]] | None = None,
-    supplied: Iterable[Artwork] = (),
-    attachments: Mapping[str, tuple[str, Sequence[tuple[str, str]]]] | None = None,
-    previous: ComparisonCache | None = None,
-    report_empty: bool = True,
-    log: Callable[[str], None] = print,
+    **options: Unpack[_StageAssetOptions],
 ) -> tuple[AssetPlan, str]:
+    settings = _stage_asset_settings(options)
     require_new(output)
     digest = pinned_index_sha256(root, patch)
     with new_directory(output) as folder, TemporaryDirectory(dir=folder) as temp:
@@ -698,7 +862,7 @@ def stage_assets(
         context.file_system = CdnFileSystem(
             root,
             Path(temp),
-            FetchGame(site.game).cdn_url(patch) if allow_download else None,
+            FetchGame(site.game).cdn_url(patch) if settings.allow_download else None,
             fallback=matching_steam_client(root, site.game, digest),
         )
         texts = [(p.title, p.text) for p in pages]
@@ -707,17 +871,21 @@ def stage_assets(
             api,
             context,
             pages,
-            chain(texts, proposals, _drafts(drafts, patch, game=site.game, digest=digest)),
-            mappings,
-            check_existing,
-            keep_identical=keep_identical,
-            shared_icons=shared_icons,
-            image_index=image_index,
-            links=links,
-            supplied=supplied,
-            attachments=attachments,
-            previous=previous,
-            report_empty=report_empty,
+            chain(
+                texts,
+                settings.proposals,
+                _drafts(settings.drafts, patch, game=site.game, digest=digest),
+            ),
+            settings.mappings,
+            settings.check_existing,
+            keep_identical=settings.keep_identical,
+            shared_icons=settings.shared_icons,
+            image_index=settings.image_index,
+            links=settings.links,
+            supplied=settings.supplied,
+            attachments=settings.attachments,
+            previous=settings.previous,
+            report_empty=settings.report_empty,
         )
         plan: AssetPlan = {
             "format": 1,
@@ -730,12 +898,12 @@ def stage_assets(
         }
         plan_digest = write_plan(folder, plan)
     counts = Counter(r.get("status", "") for r in files)
-    log(
+    settings.log(
         f"Asset preview: {dict(counts)}, {len(issues)} source notes. See {output / 'plan.json'}. No uploads."
     )
     for row in files:
         if row.get("status") == "missing":
-            log(f"  Missing: {row.get('name', '')}")
+            settings.log(f"  Missing: {row.get('name', '')}")
     return plan, plan_digest
 
 

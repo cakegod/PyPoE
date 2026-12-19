@@ -3,6 +3,7 @@
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field
 from typing import TypeGuard
 from urllib.parse import quote_plus
 
@@ -56,6 +57,30 @@ _GRANT = re.compile(
 _ID = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_ %.-]*")
 
 
+def _item_class_block(
+    heading_line: str, lines: Iterator[str], invalid: str
+) -> tuple[str, dict[str, str]]:
+    heading = _CLASS.fullmatch(heading_line)
+    if not heading:
+        raise ValueError(invalid)
+    values: dict[str, str] = {}
+    for field_line in lines:
+        if field_line == "    },":
+            break
+        match = _VALUE.fullmatch(field_line)
+        if not match or match[1] in values:
+            raise ValueError(invalid)
+        values[match[1]] = match[2]
+    else:
+        raise ValueError(invalid)
+    if not values.get("id", "").isdigit() or values.get("disabled", "false") not in {
+        "true",
+        "false",
+    }:
+        raise ValueError(invalid)
+    return heading[1], values
+
+
 def item_classes(text: str) -> set[str]:
     """Read literal class records only. Never run Lua retrieved from the site.
 
@@ -75,27 +100,12 @@ def item_classes(text: str) -> set[str]:
     classes: set[str] = set()
     disabled: set[str] = set()
     for line in lines:
-        heading = _CLASS.fullmatch(line)
-        if not heading or heading[1] in classes:
+        name, values = _item_class_block(line, lines, invalid)
+        if name in classes:
             raise ValueError(invalid)
-        classes.add(heading[1])
-        values: dict[str, str] = {}
-        for field in lines:
-            if field == "    },":
-                break
-            match = _VALUE.fullmatch(field)
-            if not match or match[1] in values:
-                raise ValueError(invalid)
-            values[match[1]] = match[2]
-        else:
-            raise ValueError(invalid)
-        if not values.get("id", "").isdigit() or values.get("disabled", "false") not in {
-            "true",
-            "false",
-        }:
-            raise ValueError(invalid)
+        classes.add(name)
         if values.get("disabled") == "true":
-            disabled.add(heading[1])
+            disabled.add(name)
     if not classes:
         raise ValueError(invalid)
     return classes - disabled
@@ -252,64 +262,95 @@ def _check_modifiers(
             issues[title].append("Multiple modifier rows in Cargo: " + ", ".join(duplicates))
 
 
+@dataclass(slots=True)
+class _DependencyScan:
+    poe1: bool
+    issues: defaultdict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
+    classes: dict[str, set[str]] = field(default_factory=dict)
+    creating: dict[str, str] = field(default_factory=dict)
+    tags: defaultdict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
+    mods: defaultdict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
+    grants: defaultdict[str, set[tuple[str, str]]] = field(default_factory=lambda: defaultdict(set))
+
+    def add_change(self, game: int, change: Change) -> None:
+        title, topic = change.title, change.topic
+        if self.poe1:
+            if topic not in ARTICLE_TOPICS or not change.edits_text:
+                return
+        elif topic != "items" and not (topic == "mods" and change.base.missing):
+            return
+        template = family_for(game, topic).template
+        fields = comparison_fields(change.text, template)
+        if topic == "mods" and change.base.missing:
+            self.creating[title] = fields["id"]
+        if template == "Item":
+            self.classes[title] = {fields["class_id"]}
+        if not self.poe1 and topic != "items":
+            return
+        for key, value in fields.items():
+            self.add_field(title, topic, fields, key, value)
+
+    def add_field(
+        self, title: str, topic: str, fields: Mapping[str, str], key: str, value: str
+    ) -> None:
+        if not value:
+            return
+        if key == "tags" or (
+            self.poe1 and re.fullmatch(r"(?:spawn|generation)_weight\d+_tag", key)
+        ):
+            self.add_tags(title, value)
+        elif self.poe1 and key == "item_class_id_restriction":
+            self.classes[title] = {v.strip() for v in value.split(",")}
+        elif self.poe1 and topic != "skills" and _GRANT.fullmatch(key):
+            self.add_grants(title, fields, key, value)
+        elif (match := _MOD.fullmatch(key)) or (self.poe1 and _POE1_MOD.fullmatch(key)):
+            self.add_mods(title, key, value, match[1] if match else None)
+
+    def add_tags(self, title: str, value: str) -> None:
+        self.tags[title].update(v.strip() for v in value.split(",") if v.strip())
+
+    def add_grants(self, title: str, fields: Mapping[str, str], key: str, value: str) -> None:
+        level = fields.get(key[:-3] + "_level", "") if key.startswith("granted_effect") else ""
+        for skill in map(str.strip, value.split(",")):
+            if _ID.fullmatch(skill):
+                self.grants[title].add((skill, level))
+            else:
+                self.issues[title].append(f"Check the skill ID in {key}")
+
+    def add_mods(self, title: str, key: str, value: str, random_list: str | None) -> None:
+        parts = value.split(",") if not random_list else [value]
+        for mid in parts:
+            if not _ID.fullmatch(mid.strip()):
+                self.issues[title].append(f"Check the modifier ID in {key}")
+            else:
+                self.mods[title].add(mid.strip())
+
+
+def _verify_grants(
+    api: WikiAPI,
+    grants: Mapping[str, set[tuple[str, str]]],
+    issues: dict[str, list[str]],
+) -> None:
+    if not grants:
+        return
+    skills = _skills(api, {key for refs in grants.values() for key, _ in refs})
+    for title, refs in grants.items():
+        for key, level in sorted(refs):
+            if key not in skills or (level and level not in skills[key]):
+                issues[title].append(
+                    "Check granted skill: " + key + (f" level {level}" if level else "")
+                )
+
+
 def dependency_issues(api: WikiAPI, changes: list[Change]) -> dict[str, str]:
     """Collect requests once per identity, after merging and filtering the selected pages.
 
     Returns:
         The computed value."""
-    poe1 = api.site.game == 1
-    issues: defaultdict[str, list[str]] = defaultdict(list)
-    classes: dict[str, set[str]] = {}
-    creating: dict[str, str] = {}
-    tags: defaultdict[str, set[str]] = defaultdict(set)
-    mods: defaultdict[str, set[str]] = defaultdict(set)
-    grants: defaultdict[str, set[tuple[str, str]]] = defaultdict(set)
+    scan = _DependencyScan(api.site.game == 1)
     for change in changes:
-        title, topic = change.title, change.topic
-        if poe1:
-            if topic not in ARTICLE_TOPICS or not change.edits_text:
-                continue
-        elif topic != "items" and not (topic == "mods" and change.base.missing):
-            continue
-        template = family_for(api.site.game, topic).template
-        fields = comparison_fields(change.text, template)
-        if topic == "mods" and change.base.missing:
-            creating[title] = fields["id"]
-        if template == "Item":
-            classes[title] = {fields["class_id"]}
-        if not poe1 and topic != "items":
-            continue
-        for key, value in fields.items():
-            if not value:
-                continue
-            if key == "tags" or (poe1 and re.fullmatch(r"(?:spawn|generation)_weight\d+_tag", key)):
-                tags[title].update(v.strip() for v in value.split(",") if v.strip())
-            elif poe1 and key == "item_class_id_restriction":
-                classes[title] = {v.strip() for v in value.split(",")}
-            elif poe1 and topic != "skills" and _GRANT.fullmatch(key):
-                level = (
-                    fields.get(key[:-3] + "_level", "") if key.startswith("granted_effect") else ""
-                )
-                for skill in map(str.strip, value.split(",")):
-                    if _ID.fullmatch(skill):
-                        grants[title].add((skill, level))
-                    else:
-                        issues[title].append(f"Check the skill ID in {key}")
-            elif (match := _MOD.fullmatch(key)) or (poe1 and _POE1_MOD.fullmatch(key)):
-                for mid in value.split(",") if not match or match[1] else [value]:
-                    if not _ID.fullmatch(mid.strip()):
-                        issues[title].append(f"Check the modifier ID in {key}")
-                    else:
-                        mods[title].add(mid.strip())
-
-    _check_constants(api, classes, tags, issues)
-    _check_modifiers(api, creating, mods, issues)
-    if grants:
-        skills = _skills(api, {key for refs in grants.values() for key, _ in refs})
-        for title, refs in grants.items():
-            for key, level in sorted(refs):
-                if key not in skills or (level and level not in skills[key]):
-                    issues[title].append(
-                        "Check granted skill: " + key + (f" level {level}" if level else "")
-                    )
-    return {title: "\n".join(notes) for title, notes in issues.items()}
+        scan.add_change(api.site.game, change)
+    _check_constants(api, scan.classes, scan.tags, scan.issues)
+    _check_modifiers(api, scan.creating, scan.mods, scan.issues)
+    _verify_grants(api, scan.grants, scan.issues)
+    return {title: "\n".join(notes) for title, notes in scan.issues.items()}

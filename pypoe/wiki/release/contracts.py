@@ -4,7 +4,7 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from decimal import Decimal
 
 from pypoe.export.catalog import RESOURCES
 from pypoe.export.draft import Draft, ItemKey
@@ -25,9 +25,6 @@ from pypoe.wiki.poe2.publishing.article_review import (
 from pypoe.wiki.release.tooltips import TOOLTIPS, TooltipReview
 from pypoe.wiki.sites import SITES
 from pypoe.wiki.skill_fields import POE1_FIELDS
-
-if TYPE_CHECKING:
-    from decimal import Decimal
 
 _POE2_GAME = 2
 
@@ -218,59 +215,62 @@ def family_for(game: int, topic: str) -> Family:
         raise ValueError(f"Unknown PoE {game} wiki topic {topic!r}") from None
 
 
-def _check_poe1(draft: Draft, before: dict[str, str], after: dict[str, str]) -> None:
-    topic = draft.topic
-    if topic == "maps":
-        metadata = ItemKey.from_fields(after).metadata
-        internal = draft.internal_name
-        map_identity = (
-            not internal or internal.partition("#")[0] != metadata or not internal.partition("#")[2]
-        )
-        if (
-            map_identity
-            or not after.get("map_series")
-            or after.get("class_id") not in {"Map", "MapKey"}
-            or (before and before.get("map_series") != after["map_series"])
-        ):
-            raise ValueError("Map identity, series or destination mismatch")
-    if topic == "gems":
-        if not after.get("skill_id") or "gem_effect_id" in after:
-            raise ValueError("Expected a PoE 1 gem with a granted skill")
-        if before and (
-            ("base_item_id" in before) != ("base_item_id" in after)
-            or any(
-                before.get(k) and before[k] != after.get(k)
-                for k in (
-                    "secondary_skill_id",
-                    "ruthless_skill_id",
-                    "ruthless_secondary_skill_id",
-                    "vaal_variant_id",
-                    "awakened_variant_id",
-                    "regular_variant_id",
-                )
-            )
-            or (before.get("is_vaal_skill_gem", "").lower() in {"1", "yes", "true"})
-            != (after.get("is_vaal_skill_gem", "").lower() in {"1", "yes", "true"})
-        ):
-            raise ValueError("Gem variant or linked skill mismatch")
-    if topic == "items" and (after.get("class_id") in {"Map", "MapKey"} or "base_item_id" in after):
-        raise ValueError("Expected an ordinary base item")
-    if before:
-        if before.get("alternate_tree") != after.get("alternate_tree"):
-            raise ValueError("Alternate passive tree mismatch")
-        if before.get("game_mode") and before["game_mode"] != after.get("game_mode"):
-            raise ValueError("Modifier game mode mismatch")
-        for key in ("ruthless_stat_text", "has_ruthless_alternate"):
-            if before.get(key) and not after.get(key):
-                raise ValueError(f"No replacement for {key}")
-        first = {
-            "gems": "level1_level_requirement",
-            "skills": "level1",
-            "masteries": "effect1_id",
-        }.get(topic)
-        if first and first in before and not after.get(first):
-            raise ValueError(f"No replacement for {first}")
+def _check_poe1_map(draft: Draft, before: dict[str, str], after: dict[str, str]) -> None:
+    metadata = ItemKey.from_fields(after).metadata
+    internal = draft.internal_name
+    map_identity = (
+        not internal or internal.partition("#")[0] != metadata or not internal.partition("#")[2]
+    )
+    if (
+        map_identity
+        or not after.get("map_series")
+        or after.get("class_id") not in {"Map", "MapKey"}
+        or (before and before.get("map_series") != after["map_series"])
+    ):
+        raise ValueError("Map identity, series or destination mismatch")
 
+
+_GEM_VARIANT_FIELDS = (
+    "secondary_skill_id",
+    "ruthless_skill_id",
+    "ruthless_secondary_skill_id",
+    "vaal_variant_id",
+    "awakened_variant_id",
+    "regular_variant_id",
+)
+
+
+def _check_poe1_gem(before: dict[str, str], after: dict[str, str]) -> None:
+    if not after.get("skill_id") or "gem_effect_id" in after:
+        raise ValueError("Expected a PoE 1 gem with a granted skill")
+    if not before:
+        return
+    if ("base_item_id" in before) != ("base_item_id" in after) or any(
+        before.get(key) and before[key] != after.get(key) for key in _GEM_VARIANT_FIELDS
+    ):
+        raise ValueError("Gem variant or linked skill mismatch")
+    vaal_before = before.get("is_vaal_skill_gem", "").lower() in {"1", "yes", "true"}
+    vaal_after = after.get("is_vaal_skill_gem", "").lower() in {"1", "yes", "true"}
+    if vaal_before != vaal_after:
+        raise ValueError("Gem variant or linked skill mismatch")
+
+
+def _check_poe1_before(topic: str, before: dict[str, str], after: dict[str, str]) -> None:
+    if before.get("alternate_tree") != after.get("alternate_tree"):
+        raise ValueError("Alternate passive tree mismatch")
+    if before.get("game_mode") and before["game_mode"] != after.get("game_mode"):
+        raise ValueError("Modifier game mode mismatch")
+    for key in ("ruthless_stat_text", "has_ruthless_alternate"):
+        if before.get(key) and not after.get(key):
+            raise ValueError(f"No replacement for {key}")
+    first = {"gems": "level1_level_requirement", "skills": "level1", "masteries": "effect1_id"}.get(
+        topic
+    )
+    if first and first in before and not after.get(first):
+        raise ValueError(f"No replacement for {first}")
+
+
+def _check_poe1_groups(after: dict[str, str]) -> None:
     groups: defaultdict[str, set[str]] = defaultdict(set)
     for key in after:
         if match := _SLOT.fullmatch(key):
@@ -278,6 +278,19 @@ def _check_poe1(draft: Draft, before: dict[str, str], after: dict[str, str]) -> 
     for name, parts in groups.items():
         if parts not in _COMPLETE_SLOTS:
             raise ValueError(f"Incomplete {name} group")
+
+
+def _check_poe1(draft: Draft, before: dict[str, str], after: dict[str, str]) -> None:
+    topic = draft.topic
+    if topic == "maps":
+        _check_poe1_map(draft, before, after)
+    if topic == "gems":
+        _check_poe1_gem(before, after)
+    if topic == "items" and (after.get("class_id") in {"Map", "MapKey"} or "base_item_id" in after):
+        raise ValueError("Expected an ordinary base item")
+    if before:
+        _check_poe1_before(topic, before, after)
+    _check_poe1_groups(after)
 
 
 _SLOT = re.compile(
@@ -314,57 +327,88 @@ def _poe1_selection(
     return selected
 
 
-def merge(
-    draft: Draft,
-    base: Snapshot,
-    *,
-    tooltips: TooltipReview | None = None,
-    fields: tuple[str, ...] = (),
-) -> str:
-    """Update only a positively identified template in its real namespace.
+_CLASS_MIGRATIONS = (
+    ("QuestItem", "InstanceLocalItem", "quest_item"),
+    ("Warstaff", "Spear", "spear"),
+    ("ExpeditionLogbook", "Expedition2Logbooks", None),
+)
 
-    Returns:
-        The computed value.
 
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
-    family = family_for(draft.game, draft.topic)
-    poe1 = draft.game == 1
+@dataclass(frozen=True, slots=True)
+class _ItemUpdate:
+    numbers: dict[str, Decimal]
+    migrate_metadata: bool = False
+    omit_drop_level: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class _OwnedInputs:
+    draft: Draft
+    family: Family
+    poe1: bool
+    before: dict[str, str]
+    after: dict[str, str]
+    update: _ItemUpdate
+    tooltips: TooltipReview | None
+    fields: tuple[str, ...]
+
+
+def _validate_merge_targets(
+    draft: Draft, base: Snapshot, family: Family, *, fields: tuple[str, ...]
+) -> None:
     if draft.hold or draft.local_only:
         raise ValueError(draft.hold or draft.local_only)
     if base.model != "wikitext" or not family.template:
         raise ValueError("Unexpected target namespace or content model")
     if draft.topic == "uniques":
         raise ValueError("Reference snapshot has no verified client build")
-    if poe1 and SITES[1].normalize(base.title)[1] != base.namespace:
+    if draft.game == 1 and SITES[1].normalize(base.title)[1] != base.namespace:
         raise ValueError("Unexpected PoE 1 namespace")
     if fields and (base.missing or draft.topic not in {"items", "gems"}):
         raise ValueError("Field selection requires an existing Item article.")
     if base.missing and draft.match_only:
         raise ValueError("A local draft name cannot be used to create an article")
-    if not poe1 and draft.topic == "gems":
-        if fields:
-            raise ValueError("Compact gem fields must be reviewed together")
-        if base.namespace != family.namespace:
-            raise ValueError("Unexpected target namespace")
-        return merge_gem(None if base.missing else base.text, draft.text, expected_key=draft.key)
-    require_editable_article(base.text)
-    after = comparison_fields(draft.text, family.template, generated=True)
+
+
+def _merge_compact_gem(
+    draft: Draft, base: Snapshot, family: Family, *, fields: tuple[str, ...]
+) -> str | None:
+    if draft.game == 1 or draft.topic != "gems":
+        return None
+    if fields:
+        raise ValueError("Compact gem fields must be reviewed together")
+    if base.namespace != family.namespace:
+        raise ValueError("Unexpected target namespace")
+    return merge_gem(None if base.missing else base.text, draft.text, expected_key=draft.key)
+
+
+def _validate_merge_namespace(
+    draft: Draft, base: Snapshot, family: Family, after: dict[str, str]
+) -> None:
     namespace = (
         0 if draft.topic == "maps" and after.get("class_id") == "MapKey" else family.namespace
     )
     if base.namespace != namespace:
         raise ValueError("Unexpected target namespace")
+
+
+def _validate_item_identity(draft: Draft, after: dict[str, str], *, poe1: bool) -> None:
+    key = ItemKey.from_fields(after)
+    gem_classes = POE1_GEMS if poe1 else GEM_ITEM_CLASSES
+    if (
+        (draft.key and draft.key != key)
+        or not after.get("class_id")
+        or (after["class_id"] in gem_classes) != (draft.topic == "gems")
+        or after.get("rarity_id", "normal") != "normal"
+    ):
+        raise ValueError("Generated Item identity, class or rarity mismatch")
+
+
+def _validate_generated_identity(
+    draft: Draft, family: Family, after: dict[str, str], *, poe1: bool
+) -> None:
     if family.template == "Item":
-        key = ItemKey.from_fields(after)
-        gem_classes = POE1_GEMS if poe1 else GEM_ITEM_CLASSES
-        if (
-            (draft.key and draft.key != key)
-            or not after.get("class_id")
-            or (after["class_id"] in gem_classes) != (draft.topic == "gems")
-            or after.get("rarity_id", "normal") != "normal"
-        ):
-            raise ValueError("Generated Item identity, class or rarity mismatch")
+        _validate_item_identity(draft, after, poe1=poe1)
     elif draft.topic == "ascendancies":
         if not after.get("name") or (
             draft.internal_name and after["name"] not in {draft.title, draft.internal_name}
@@ -374,99 +418,98 @@ def merge(
         draft.internal_name and after[family.identity] != draft.internal_name
     ):
         raise ValueError(f"Generated {family.template} game ID mismatch")
-    if fields and not poe1:
-        from pypoe.wiki.poe2.publishing.article_review import review_article, selected_fields
 
-        before = comparison_fields(base.text)
-        selected = selected_fields(before, after, fields)
-        return review_article(
-            base.text, after, ItemKey.from_fields(after).metadata, selected, gem_only=False
-        ).proposed
-    before = {} if base.missing else comparison_fields(base.text, family.template)
-    if poe1:
-        _check_poe1(draft, before, after)
-    if draft.topic == "passives":
-        counts = random_stats(after)
-        if random_stats(before) is not None and counts is None:
-            raise ValueError("No replacement for the existing random_stats range")
-    numbers: dict[str, Decimal] = {}
+
+def _merge_selected_fields(base: Snapshot, after: dict[str, str], fields: tuple[str, ...]) -> str:
+    from pypoe.wiki.poe2.publishing.article_review import review_article, selected_fields
+
+    before = comparison_fields(base.text)
+    selected = selected_fields(before, after, fields)
+    return review_article(
+        base.text, after, ItemKey.from_fields(after).metadata, selected, gem_only=False
+    ).proposed
+
+
+def _item_migration_key(
+    draft: Draft, base: Snapshot, before: dict[str, str], after: dict[str, str], key: ItemKey
+) -> tuple[ItemKey, bool]:
+    before_metadata = before.get("metadata_id", "")
+    migratable = draft.game == _POE2_GAME and draft.topic == "items"
+    identity_free = (
+        "base_item_id" not in before and "skill_id" not in before and "gem_effect_id" not in before
+    )
+    identity_agrees = (
+        identity_free
+        and bool(before.get("name"))
+        and before.get("name") == after.get("name")
+        and base.title == draft.title
+    )
+    legacy_alias = (
+        migratable
+        and identity_agrees
+        and before_metadata in LEGACY_METADATA_ALIASES
+        and LEGACY_METADATA_ALIASES[before_metadata] == key.metadata
+    )
+    blank_metadata = migratable and identity_agrees and not before_metadata
+    if legacy_alias or blank_metadata:
+        return key, True
+    return ItemKey.from_fields(before), False
+
+
+def _item_class_compatible(before: dict[str, str], after: dict[str, str], *, shield: bool) -> bool:
+    if shield or before.get("class_id") == after.get("class_id"):
+        return True
+    tags = set(before.get("tags", "").split(", "))
+    return any(
+        before.get("class_id") == old
+        and after.get("class_id") == new
+        and (tag is None or tag in tags)
+        for old, new, tag in _CLASS_MIGRATIONS
+    )
+
+
+def _item_update(
+    draft: Draft, base: Snapshot, before: dict[str, str], after: dict[str, str]
+) -> _ItemUpdate:
+    key = ItemKey.from_fields(after)
     migrate_metadata = False
     omit_drop_level = False
-    if family.template == "Item":
-        key = ItemKey.from_fields(after)
-        # PoE 2 split the client Shield class. Existing wiki readers group the
-        # three subtypes under Shield; class_id is editor-owned, not migrated.
-        shield_subtype = (
+    if not base.missing:
+        before_key, migrate_metadata = _item_migration_key(draft, base, before, after, key)
+        shield = (
             draft.game == _POE2_GAME
             and draft.topic == "items"
             and before.get("class_id") == "Shield"
             and after.get("class_id") in {"TowerShield", "CrestShield", "Targe"}
         )
-        if not base.missing:
-            before_metadata = before.get("metadata_id", "")
-            migratable = draft.game == _POE2_GAME and draft.topic == "items"
-            identity_free = (
-                "base_item_id" not in before
-                and "skill_id" not in before
-                and "gem_effect_id" not in before
+        if (
+            before_key != key
+            or (
+                before.get("class_id") != after.get("class_id")
+                and not _item_class_compatible(before, after, shield=shield)
             )
-            identity_agrees = (
-                identity_free
-                and bool(before.get("name"))
-                and before.get("name") == after.get("name")
-                and base.title == draft.title
-            )
-            legacy_alias = (
-                migratable
-                and identity_agrees
-                and before_metadata in LEGACY_METADATA_ALIASES
-                and LEGACY_METADATA_ALIASES[before_metadata] == key.metadata
-            )
-            blank_metadata = migratable and identity_agrees and not before_metadata
-            if legacy_alias or blank_metadata:
-                before_key = key
-                migrate_metadata = True
-            else:
-                before_key = ItemKey.from_fields(before)
-            tags = set(before.get("tags", "").split(", "))
-            class_compatible = (
-                shield_subtype
-                or (
-                    before.get("class_id") == "QuestItem"
-                    and after.get("class_id") == "InstanceLocalItem"
-                    and "quest_item" in tags
-                )
-                or (
-                    before.get("class_id") == "Warstaff"
-                    and after.get("class_id") == "Spear"
-                    and "spear" in tags
-                )
-                or (
-                    before.get("class_id") == "ExpeditionLogbook"
-                    and after.get("class_id") == "Expedition2Logbooks"
-                )
-            )
-            if (
-                before_key != key
-                or (before.get("class_id") != after.get("class_id") and not class_compatible)
-                or before.get("rarity_id", "normal") != "normal"
-            ):
-                raise ValueError("Item identity, class or rarity mismatch")
-            omit_drop_level = (
-                draft.game == _POE2_GAME
-                and draft.topic == "items"
-                and "drop_level" in before
-                and "drop_level" not in after
-                and after.get("class_id") in IGNORE_DROP_LEVEL_CLASSES
-            )
-        numeric_before = (
-            {key: value for key, value in before.items() if key != "drop_level"}
-            if omit_drop_level
-            else before
+            or before.get("rarity_id", "normal") != "normal"
+        ):
+            raise ValueError("Item identity, class or rarity mismatch")
+        omit_drop_level = (
+            draft.game == _POE2_GAME
+            and draft.topic == "items"
+            and "drop_level" in before
+            and "drop_level" not in after
+            and after.get("class_id") in IGNORE_DROP_LEVEL_CLASSES
         )
-        numbers = item_update(numeric_before, after, draft.cleared, game=draft.game)
-    if base.missing:
-        return draft.text.strip()
+    numeric_before = (
+        {key: value for key, value in before.items() if key != "drop_level"}
+        if omit_drop_level
+        else before
+    )
+    numbers = item_update(numeric_before, after, draft.cleared, game=draft.game)
+    return _ItemUpdate(numbers, migrate_metadata, omit_drop_level)
+
+
+def _validate_existing_article(
+    draft: Draft, family: Family, before: dict[str, str], after: dict[str, str]
+) -> None:
     if draft.topic == "ascendancies":
         if (
             not before.get("name")
@@ -487,30 +530,84 @@ def merge(
     ):
         raise ValueError("No replacement for the existing stat description")
     require_current(before)
-    owned = family.owned(before, after)
-    if poe1:
+
+
+def _owned_fields(inputs: _OwnedInputs) -> set[str]:
+    owned = inputs.family.owned(inputs.before, inputs.after)
+    if inputs.poe1:
         owned.difference_update(
-            before.keys() & {"name", "description", "gem_description", "flavour_text", "skill_icon"}
+            inputs.before.keys()
+            & {"name", "description", "gem_description", "flavour_text", "skill_icon"}
         )
-    if draft.topic == "items":
-        owned.update(numbers)
-        if migrate_metadata:
+    if inputs.draft.topic == "items":
+        owned.update(inputs.update.numbers)
+        if inputs.update.migrate_metadata:
             owned.add("metadata_id")
-        if omit_drop_level:
+        if inputs.update.omit_drop_level:
             owned.add("drop_level")
-        if not poe1:
+        if not inputs.poe1:
             owned.update(
-                (tooltips or TooltipReview()).updates(before, after, item_help=draft.item_help)
+                (inputs.tooltips or TooltipReview()).updates(
+                    inputs.before, inputs.after, item_help=inputs.draft.item_help
+                )
             )
-    if fields:
-        owned = _poe1_selection(fields, owned, after, draft.cleared)
+    if inputs.fields:
+        owned = _poe1_selection(inputs.fields, owned, inputs.after, inputs.draft.cleared)
+    return owned
+
+
+def _render_merge(inputs: _OwnedInputs, base: Snapshot, owned: set[str]) -> str:
+    before, after = inputs.before, inputs.after
     if all(before.get(key) == after.get(key) for key in owned):
         return base.text
-    target = ArticleTemplate.read(base.text, family.template)
-    source = ArticleTemplate.generated(draft.text, family.template)
+    target = ArticleTemplate.read(base.text, inputs.family.template)
+    source = ArticleTemplate.generated(inputs.draft.text, inputs.family.template)
     if target.fields != before or source.fields != after:
         raise ValueError("Field comparison disagrees with the editable template")
     return target.merge(source, owned)
+
+
+def merge(
+    draft: Draft,
+    base: Snapshot,
+    *,
+    tooltips: TooltipReview | None = None,
+    fields: tuple[str, ...] = (),
+) -> str:
+    """Update only a positively identified template in its real namespace.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
+    family = family_for(draft.game, draft.topic)
+    poe1 = draft.game == 1
+    _validate_merge_targets(draft, base, family, fields=fields)
+    if gem := _merge_compact_gem(draft, base, family, fields=fields):
+        return gem
+    require_editable_article(base.text)
+    after = comparison_fields(draft.text, family.template, generated=True)
+    _validate_merge_namespace(draft, base, family, after)
+    _validate_generated_identity(draft, family, after, poe1=poe1)
+    if fields and not poe1:
+        return _merge_selected_fields(base, after, fields)
+    before = {} if base.missing else comparison_fields(base.text, family.template)
+    if poe1:
+        _check_poe1(draft, before, after)
+    if draft.topic == "passives":
+        counts = random_stats(after)
+        if random_stats(before) is not None and counts is None:
+            raise ValueError("No replacement for the existing random_stats range")
+    update = (
+        _item_update(draft, base, before, after) if family.template == "Item" else _ItemUpdate({})
+    )
+    if base.missing:
+        return draft.text.strip()
+    _validate_existing_article(draft, family, before, after)
+    inputs = _OwnedInputs(draft, family, poe1, before, after, update, tooltips, fields)
+    owned = _owned_fields(inputs)
+    return _render_merge(inputs, base, owned)
 
 
 @dataclass(frozen=True, slots=True)
@@ -519,6 +616,43 @@ class Match:
     page: Snapshot | None
     reason: str = ""
     candidates: tuple[str, ...] = ()
+
+
+def _map_identity_fields(source: Draft, rule: Family) -> dict[str, str] | None:
+    if not source.internal_name:
+        return None
+    expected = {rule.identity: source.internal_name}
+    if source.topic != "maps":
+        return expected
+    try:
+        fields = comparison_fields(source.text)
+    except (KeyError, ValueError):
+        return None
+    return {key: fields[key] for key in ("metadata_id", "map_series")}
+
+
+def _ambiguous_destination(source: Draft, existing: dict[int, Snapshot]) -> Match:
+    rule = family_for(source.game, source.topic)
+    if not source.internal_name:
+        return Match(
+            source, None, "Ambiguous wiki destinations", tuple(p.title for p in existing.values())
+        )
+    expected = _map_identity_fields(source, rule)
+    if expected is None:
+        return Match(source, None, "Missing map identity or series")
+    matches: list[Snapshot] = []
+    for page in existing.values():
+        try:
+            fields = comparison_fields(page.text, rule.template)
+        except ValueError:
+            continue
+        if expected.items() <= fields.items():
+            matches.append(page)
+    if len(matches) == 1:
+        return Match(source, matches[0])
+    return Match(
+        source, None, "Ambiguous wiki destinations", tuple(p.title for p in existing.values())
+    )
 
 
 def _destination(source: Draft, pages: dict[str, Snapshot | None]) -> Match:
@@ -535,29 +669,7 @@ def _destination(source: Draft, pages: dict[str, Snapshot | None]) -> Match:
         return Match(source, primary if all(candidates) else None)
     if len(existing) == 1:
         return Match(source, next(iter(existing.values())))
-    # Incursion rooms share names. Legacy map generations share metadata IDs.
-    matches: list[Snapshot] = []
-    rule = family_for(source.game, source.topic)
-    if source.internal_name:
-        expected = {rule.identity: source.internal_name}
-        if source.topic == "maps":
-            try:
-                fields = comparison_fields(source.text)
-                expected = {k: fields[k] for k in ("metadata_id", "map_series")}
-            except (KeyError, ValueError):
-                return Match(source, None, "Missing map identity or series")
-        for page in existing.values():
-            try:
-                fields = comparison_fields(page.text, rule.template)
-            except ValueError:
-                continue
-            if expected.items() <= fields.items():
-                matches.append(page)
-    if len(matches) == 1:
-        return Match(source, matches[0])
-    return Match(
-        source, None, "Ambiguous wiki destinations", tuple(p.title for p in existing.values())
-    )
+    return _ambiguous_destination(source, existing)
 
 
 class ItemIndex:
@@ -581,6 +693,35 @@ class ItemIndex:
         self.exact[key.lookup].append(page)
         return key
 
+    def _match_one(
+        self,
+        source: Draft,
+        counts: Counter[tuple[str, str, str]],
+        identities: Counter[tuple[str, str]],
+        pages: dict[str, Snapshot | None],
+        identified: dict[str, list[Draft]],
+    ) -> Match:
+        if identities[source.identity] > 1:
+            return Match(source, None, "Duplicate game identity in export")
+        if source.key:
+            key = source.key
+            named = self.exact.get(key.lookup, [])
+            legacy = self.exact.get(key.legacy, []) if key.variant else []
+            if len(named) + len(legacy) > 1 or (legacy and counts[key.legacy] > 1):
+                return Match(
+                    source,
+                    None,
+                    "Ambiguous wiki identity",
+                    tuple(p.title for p in (*named, *legacy)),
+                )
+            if named or legacy:
+                page = (named or legacy)[0]
+                identified[page.title].append(source)
+                return Match(source, page)
+            if source.match_only:
+                return Match(source, None, "Shared name. No article matches this metadata ID")
+        return _destination(source, pages)
+
     def resolve(
         self,
         sources: list[Draft],
@@ -592,41 +733,22 @@ class ItemIndex:
         all_sources = inventory if inventory is not None else sources
         counts = Counter(src.key.legacy for src in all_sources if src.key)
         identities = Counter(src.identity for src in all_sources)
-        matches: list[Match] = []
         identified: dict[str, list[Draft]] = defaultdict(list)
-        for source in sources:
-            if identities[source.identity] > 1:
-                matches.append(Match(source, None, "Duplicate game identity in export"))
-                continue
-            if source.key:
-                key = source.key
-                named = self.exact.get(key.lookup, [])
-                legacy = self.exact.get(key.legacy, []) if key.variant else []
-                if len(named) + len(legacy) > 1 or (legacy and counts[key.legacy] > 1):
-                    matches.append(
-                        Match(
-                            source,
-                            None,
-                            "Ambiguous wiki identity",
-                            tuple(p.title for p in (*named, *legacy)),
-                        )
-                    )
-                    continue
-                if named or legacy:
-                    page = (named or legacy)[0]
-                    identified[page.title].append(source)
-                    matches.append(Match(source, page))
-                    continue
-                if source.match_only:
-                    matches.append(
-                        Match(source, None, "Shared name. No article matches this metadata ID")
-                    )
-                    continue
-            matches.append(_destination(source, pages))
+        matches = [
+            self._match_one(source, counts, identities, pages, identified) for source in sources
+        ]
         # Account for aliases and title collisions before the first edit in a group.
         targets: Counter[str] = Counter(
             m.page.title if m.page else m.projection.title for m in matches if not m.reason
         )
+        yield from self._yield_matches(matches, targets, identified)
+
+    @staticmethod
+    def _yield_matches(
+        matches: list[Match],
+        targets: Counter[str],
+        identified: dict[str, list[Draft]],
+    ) -> Iterator[Match]:
         for match in matches:
             if not match.page and not match.reason and targets[match.projection.title] > 1:
                 yield Match(match.projection, None, "Multiple client records target this title")

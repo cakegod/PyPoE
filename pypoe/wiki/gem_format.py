@@ -6,8 +6,8 @@ free-form effect and quality descriptions keep their named Item arguments.
 
 import math
 import re
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
 
 from pypoe.export.draft import ItemKey
 from pypoe.wiki.gem_constants import GEM_CLASSES, GEM_ITEM_CLASSES
@@ -173,17 +173,7 @@ def _order(key: str, row: list[str]) -> tuple[int, int, str]:
     return group, _FIELD_ORDER.get(field, len(_FIELD_ORDER)), field
 
 
-def compact_gem(data: Mapping[str, object]) -> dict[str, object]:
-    """
-    Encode builder arguments using just one flat schema, including sparse levels.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: If the input is invalid.
-    """
-    result: dict[str, object] = {"gem_format": GEM_FORMAT}
+def _presence_levels(data: Mapping[str, object]) -> set[int]:
     levels = {
         int(m[1])
         for k, v in data.items()
@@ -195,59 +185,116 @@ def compact_gem(data: Mapping[str, object]) -> dict[str, object]:
             raise ValueError("gem_fixed_level must match the sole level")
     elif len(levels) > _MAX_GEM_LEVELS or max(levels, default=0) != len(levels):
         raise ValueError("Gem progression needs consecutive levels starting at 1")
-    if levels:
-        result["gem_level_count"] = len(levels)
-    tables: dict[str, list[list[str]]] = {k: [] for k in HEADERS}
-    for key, value in data.items():
+    return levels
+
+
+@dataclass(slots=True)
+class _CompactEncoder:
+    data: Mapping[str, object]
+    levels: set[int]
+    result: dict[str, object] = field(init=False)
+    tables: dict[str, list[list[str]]] = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.result = {"gem_format": GEM_FORMAT}
+        if self.levels:
+            self.result["gem_level_count"] = len(self.levels)
+        self.tables = {key: [] for key in HEADERS}
+
+    def add(self, key: str, value: object) -> None:
         if value is None:
-            continue
+            return
         text = str(value)
         if key in GEM_TABLES or key in {"gem_level_count", "gem_format"}:
             raise ValueError(f"Unexpected packed field: {key}")
-        if key.endswith("_value") and re.fullmatch(
+        if self._consume_stat_value(key):
+            return
+        if self._consume_stat(key, text):
+            return
+        if self._consume_level(key, text):
+            return
+        if self._consume_static(key, text):
+            return
+        self.result[key] = value
+
+    def _consume_stat_value(self, key: str) -> bool:
+        if not key.endswith("_value") or not re.fullmatch(
             r"(?:level\d+|static|quality_type\d+)_stat\d+_value", key
         ):
-            if data.get(key.removesuffix("_value") + "_id") is None:
-                raise ValueError(f"Missing identifier for {key}")
-            continue
+            return False
+        if self.data.get(key.removesuffix("_value") + "_id") is None:
+            raise ValueError(f"Missing identifier for {key}")
+        return True
+
+    def _consume_stat(self, key: str, text: str) -> bool:
         stat = _STAT.fullmatch(key) or _QUALITY_STAT.fullmatch(key)
-        if stat:
-            table = "gem_quality_stats" if key.startswith("quality") else "gem_stats"
-            group = stat[1].removeprefix("level")
-            amount = data.get(key.removesuffix("_id") + "_value")
-            if (
-                not _STAT_ID.fullmatch(text)
-                or not _index(stat[2])
-                or not _mechanical_value("", str(amount))
-            ):
-                raise ValueError(f"Invalid stat pair: {key}")
-            tables[table].append([group, stat[2], str(amount), text])
-        elif match := _LEVEL.fullmatch(key):
-            level, field = match.groups()
-            if int(level) not in levels:
-                raise ValueError(f"Unknown level for {key}")
-            if field == "stat_text":
-                if not text.strip() or len(text.splitlines()) != 1 or "\n" in text or "\r" in text:
-                    raise ValueError(f"Expected single-line text for {key}")
-                tables["gem_level_text"].append([level, text])
-            elif field is not None:
-                if field not in _COLUMNS or not _mechanical_value(field, text):
-                    raise ValueError(f"Invalid mechanical field: {key}")
-                tables["gem_levels"].append([level, field, text])
-        elif key.startswith("static_") and key != "static_stat_text":
-            field = key.removeprefix("static_")
-            if field not in _STATIC_COLUMNS or not _mechanical_value(field, text):
-                raise ValueError(f"Invalid mechanical field: {key}")
-            tables["gem_static"].append([field, text])
-        else:
-            result[key] = value
-    for key, rows in tables.items():
-        if rows:
-            rows.sort(key=lambda r: _order(key, r))
-            result[key] = _table(HEADERS[key], rows)
-    if not decode_gem(result):
-        raise ValueError("Gem infobox has no fields to decode")
-    return result
+        if stat is None:
+            return False
+        table = "gem_quality_stats" if key.startswith("quality") else "gem_stats"
+        group = stat[1].removeprefix("level")
+        amount = self.data.get(key.removesuffix("_id") + "_value")
+        if (
+            not _STAT_ID.fullmatch(text)
+            or not _index(stat[2])
+            or not _mechanical_value("", str(amount))
+        ):
+            raise ValueError(f"Invalid stat pair: {key}")
+        self.tables[table].append([group, stat[2], str(amount), text])
+        return True
+
+    def _consume_level(self, key: str, text: str) -> bool:
+        match = _LEVEL.fullmatch(key)
+        if match is None:
+            return False
+        level, field_name = match.groups()
+        if int(level) not in self.levels:
+            raise ValueError(f"Unknown level for {key}")
+        if field_name == "stat_text":
+            self._add_level_text(key, level, text)
+        elif field_name is not None:
+            self._add_level_field(key, level, field_name, text)
+        return True
+
+    def _add_level_text(self, key: str, level: str, text: str) -> None:
+        if not text.strip() or len(text.splitlines()) != 1 or "\n" in text or "\r" in text:
+            raise ValueError(f"Expected single-line text for {key}")
+        self.tables["gem_level_text"].append([level, text])
+
+    def _add_level_field(self, key: str, level: str, field_name: str, text: str) -> None:
+        if field_name not in _COLUMNS or not _mechanical_value(field_name, text):
+            raise ValueError(f"Invalid mechanical field: {key}")
+        self.tables["gem_levels"].append([level, field_name, text])
+
+    def _consume_static(self, key: str, text: str) -> bool:
+        if not key.startswith("static_") or key == "static_stat_text":
+            return False
+        field_name = key.removeprefix("static_")
+        if field_name not in _STATIC_COLUMNS or not _mechanical_value(field_name, text):
+            raise ValueError(f"Invalid mechanical field: {key}")
+        self.tables["gem_static"].append([field_name, text])
+        return True
+
+    def finish(self) -> dict[str, object]:
+        for key, rows in self.tables.items():
+            if rows:
+                rows.sort(key=lambda row: _order(key, row))
+                self.result[key] = _table(HEADERS[key], rows)
+        if not decode_gem(self.result):
+            raise ValueError("Gem infobox has no fields to decode")
+        return self.result
+
+
+def compact_gem(data: Mapping[str, object]) -> dict[str, object]:
+    """
+    Encode builder arguments using just one flat schema, including sparse levels.
+
+    Returns:
+        The computed value.
+    """
+    encoder = _CompactEncoder(data, _presence_levels(data))
+    for key, value in data.items():
+        encoder.add(key, value)
+    return encoder.finish()
 
 
 def flat_gem(data: Mapping[str, str]) -> bool:
@@ -310,35 +357,175 @@ class CompactGem:
         return cls(key, decode_gem(fields))
 
 
-def decode_gem(data: Mapping[str, object]) -> dict[str, str]:
-    """
-    Validate flat tables, then project to the same semantic tables as legacy readers.
+@dataclass(slots=True)
+class _DecodeState:
+    levels: dict[str, dict[str, str]]
+    quality_types: set[int]
+    columns: set[str]
 
-    Returns:
-        The computed value.
 
-    Raises:
-        ValueError: If the input is invalid.
-    """
-    args = {k: str(v) for k, v in data.items() if v is not None}
-    version = args.get("gem_format")
-    for key in ("gem_level_count", "gem_fixed_level"):
-        if version not in {"1", "3"} and key in args:
-            raise ValueError(f"{key} requires gem_format = 1 or 3")
-    if version in {None, "2"} or (version == "1" and not flat_gem(args)):
-        return args
-    if version not in {"1", "3"}:
-        raise ValueError(f"Unsupported gem_format: {version}")
+@dataclass(slots=True)
+class _StatsDecoder:
+    key: str
+    header: str
+    fields: list[str]
+    rows: list[list[str]]
+    state: _DecodeState
+    slots: dict[str, dict[int, int]] = field(default_factory=dict)
+    seen: set[tuple[str, str]] = field(default_factory=set)
+
+    def decode(self) -> str:
+        for number, row in enumerate(self.rows, 1):
+            self._decode_row(number, row)
+        self._check_slots()
+        self.rows.sort(key=lambda row: _order(self.key, row))
+        prefix = "level" if self.key == "gem_stats" else "type"
+        return _table(prefix + "; slot; stat; value", self.rows)
+
+    def _decode_row(self, number: int, row: list[str]) -> None:
+        where = f"{self.key} row {number}"
+        if len(row) != len(self.fields) or not all(row):
+            raise ValueError(f"{where}: expected {self.header}")
+        group = row[0]
+        self._check_group(group, where)
+        _, slot, value, stat = row
+        self._record_slot(where, group, number, slot)
+        if not _STAT_ID.fullmatch(stat) or not _mechanical_value("", value):
+            raise ValueError(f"{where}: invalid stat or value")
+        identity = (group, stat)
+        if group == "static":
+            row[0] = "0"
+        row[2], row[3] = stat, value
+        if identity in self.seen:
+            raise ValueError(f"{where}: duplicate {identity[1]} in {group}")
+        self.seen.add(identity)
+
+    def _check_group(self, group: str, where: str) -> None:
+        if self.key == "gem_quality_stats":
+            if not _index(group):
+                raise ValueError(f"{where}: invalid quality type {group}")
+            self.state.quality_types.add(int(group))
+            return
+        if group != "static" and group not in self.state.levels:
+            raise ValueError(f"{where}: unknown level {group}")
+
+    def _record_slot(self, where: str, group: str, number: int, slot: str) -> None:
+        slots = self.slots.setdefault(group, {})
+        if not _index(slot) or (slot_number := int(slot)) in slots:
+            raise ValueError(f"{where}: invalid or duplicate slot {slot} in {group}")
+        slots[slot_number] = number
+
+    def _check_slots(self) -> None:
+        for group, slots in self.slots.items():
+            if max(slots) == len(slots):
+                continue
+            for expected, slot in enumerate(sorted(slots), 1):
+                if slot != expected:
+                    raise ValueError(
+                        f"{self.key} row {slots[slot]}: {group} expected slot {expected}, found {slot}"
+                    )
+
+
+@dataclass(slots=True)
+class _LevelsDecoder:
+    key: str
+    header: str
+    fields: list[str]
+    rows: list[list[str]]
+    state: _DecodeState
+    seen: set[tuple[str, str]] = field(default_factory=set)
+
+    def decode(self) -> None:
+        for number, row in enumerate(self.rows, 1):
+            self._decode_row(number, row)
+
+    def _decode_row(self, number: int, row: list[str]) -> None:
+        where = f"{self.key} row {number}"
+        if len(row) != len(self.fields) or not all(row):
+            raise ValueError(f"{where}: expected {self.header}")
+        group = row[0]
+        if group not in self.state.levels:
+            raise ValueError(f"{where}: unknown level {group}")
+        field_name, value = row[-2:]
+        if field_name not in _COLUMNS or not _mechanical_value(field_name, value):
+            raise ValueError(f"{where}: invalid field or value: {field_name} = {value}")
+        identity = (group, field_name)
+        if identity in self.seen:
+            raise ValueError(f"{where}: duplicate {identity[1]} in {group}")
+        self.seen.add(identity)
+        self.state.levels[group][field_name] = value
+        self.state.columns.add(field_name)
+
+
+@dataclass(slots=True)
+class _SimpleTableDecoder:
+    key: str
+    header: str
+    fields: list[str]
+    rows: list[list[str]]
+    state: _DecodeState
+
+    def decode(self) -> str:
+        seen: set[tuple[str, str]] = set()
+        for number, row in enumerate(self.rows, 1):
+            self._decode_row(number, row, seen)
+        self.rows.sort(key=lambda row: _order(self.key, row))
+        return _table(self.header, self.rows)
+
+    def _decode_row(self, number: int, row: list[str], seen: set[tuple[str, str]]) -> None:
+        where = f"{self.key} row {number}"
+        if len(row) != len(self.fields) or not all(row):
+            raise ValueError(f"{where}: expected {self.header}")
+        group = row[0]
+        if self.key == "gem_static":
+            field_name, value = row[-2:]
+            if field_name not in _STATIC_COLUMNS or not _mechanical_value(field_name, value):
+                raise ValueError(f"{where}: invalid field or value: {field_name} = {value}")
+            identity = (group, field_name)
+        else:
+            if group not in self.state.levels:
+                raise ValueError(f"{where}: unknown level {group}")
+            identity = (group, "text")
+        if identity in seen:
+            raise ValueError(f"{where}: duplicate {identity[1]} in {group}")
+        seen.add(identity)
+
+
+def _decode_table(key: str, block: str, state: _DecodeState) -> str | None:
+    header = HEADERS[key]
+    rows = gem_table_rows(key, block)
+    fields = rows.pop(0) if rows else []
+    if not rows or fields != header.split("; "):
+        raise ValueError(f"{key}: expected {header} and at least one row")
+    if key in {"gem_stats", "gem_quality_stats"}:
+        return _StatsDecoder(key, header, fields, rows, state).decode()
+    if key == "gem_levels":
+        _LevelsDecoder(key, header, fields, rows, state).decode()
+        return None
+    return _SimpleTableDecoder(key, header, fields, rows, state).decode()
+
+
+def _take_level_count(args: dict[str, str]) -> int:
     count = args.pop("gem_level_count", None)
     if count is not None and (not _index(count) or int(count) > _MAX_GEM_LEVELS):
         raise ValueError("gem_level_count must be between 1 and 200")
-    n = int(count or 0)
-    fixed = args.get("gem_fixed_level")
+    return int(count or 0)
+
+
+def _validate_fixed_level(args: Mapping[str, str], n: int, fixed: str | None) -> None:
     if fixed is not None and (
         n != 1 or not _index(fixed) or int(fixed) > _MAX_GEM_LEVELS or "gem_min_level" in args
     ):
         raise ValueError("gem_fixed_level requires exactly one level (1-200) and no gem_min_level")
-    level_keys = [fixed] if fixed else map(str, range(1, n + 1))
+
+
+def _level_keys(fixed: str | None, n: int) -> Iterable[str]:
+    if fixed:
+        return (fixed,)
+    return map(str, range(1, n + 1))
+
+
+def _quality_types(args: Mapping[str, str]) -> set[int]:
     quality_types: set[int] = set()
     for name in args:
         if m := re.fullmatch(r"quality_type([0-9]+)_stat_text", name):
@@ -351,83 +538,62 @@ def decode_gem(data: Mapping[str, object]) -> dict[str, str]:
             or re.match(r"quality_type\d+_stat\d+_", name)
         ):
             raise ValueError(f"Unexpected legacy field in flat gem: {name}")
-    levels: dict[str, dict[str, str]] = {i: {} for i in level_keys}
-    columns: set[str] = set()
-    for key, header in HEADERS.items():
-        if (block := args.pop(key, None)) is None:
-            continue
-        rows = gem_table_rows(key, block)
-        fields = rows.pop(0) if rows else []
-        if not rows or fields != header.split("; "):
-            raise ValueError(f"{key}: expected {header} and at least one row")
-        stats = key in {"gem_stats", "gem_quality_stats"}
-        static = key == "gem_static"
-        allowed = _STATIC_COLUMNS if static else _COLUMNS
-        seen: set[tuple[str, str]] = set()
-        groups: dict[str, dict[int, int]] = {}
-        for i, row in enumerate(rows, 1):
-            where = f"{key} row {i}"
-            if len(row) != len(fields) or not all(row):
-                raise ValueError(f"{where}: expected {header}")
-            group = row[0]
-            if key == "gem_quality_stats":
-                if not _index(group):
-                    raise ValueError(f"{where}: invalid quality type {group}")
-                quality_types.add(int(group))
-            elif not static and group not in levels and (not stats or group != "static"):
-                raise ValueError(f"{where}: unknown level {group}")
-            if stats:
-                _, slot, value, stat = row
-                slots = groups.setdefault(group, {})
-                if not _index(slot) or (slot_number := int(slot)) in slots:
-                    raise ValueError(f"{where}: invalid or duplicate slot {slot} in {group}")
-                if not _STAT_ID.fullmatch(stat) or not _mechanical_value("", value):
-                    raise ValueError(f"{where}: invalid stat or value")
-                slots[slot_number] = i
-                identity = (group, stat)
-                # Normalize the freshly parsed row to the legacy reader's layout.
-                if group == "static":
-                    row[0] = "0"
-                row[2], row[3] = stat, value
-            elif key in {"gem_levels", "gem_static"}:
-                field, value = row[-2:]
-                if field not in allowed or not _mechanical_value(field, value):
-                    raise ValueError(f"{where}: invalid field or value: {field} = {value}")
-                identity = (group, field)
-                if key == "gem_levels":
-                    levels[group][field] = value
-                    columns.add(field)
-            else:
-                identity = (group, "text")
-            if identity in seen:
-                raise ValueError(f"{where}: duplicate {identity[1]} in {group}")
-            seen.add(identity)
-        for group, slots in groups.items():
-            # Unique positive indices are contiguous iff the largest equals their count.
-            if max(slots) == len(slots):
-                continue
-            for expected, slot in enumerate(sorted(slots), 1):
-                if slot != expected:
-                    raise ValueError(
-                        f"{key} row {slots[slot]}: {group} expected slot {expected}, found {slot}"
-                    )
-        if key != "gem_levels":
-            if stats:
-                expected_header = (
-                    "level" if key == "gem_stats" else "type"
-                ) + "; slot; stat; value"
-            else:
-                expected_header = header
-            rows.sort(key=lambda r: _order(key, r))
-            args[key] = _table(expected_header, rows)
-    if max(quality_types, default=0) != len(quality_types):
+    return quality_types
+
+
+def _finish_levels(args: dict[str, str], state: _DecodeState, n: int) -> None:
+    if max(state.quality_types, default=0) != len(state.quality_types):
         raise ValueError("gem_quality_stats needs consecutive quality types starting at 1")
-    if n:
-        ordered = sorted(columns, key=lambda field: _order("gem_static", [field]))
-        args["gem_levels"] = _table(
-            "; ".join(["level", *ordered]),
-            [[i, *(values.get(c, "") for c in ordered)] for i, values in levels.items()],
-        )
+    if not n:
+        return
+    ordered = sorted(state.columns, key=lambda field_name: _order("gem_static", [field_name]))
+    args["gem_levels"] = _table(
+        "; ".join(["level", *ordered]),
+        [
+            [i, *(values.get(column, "") for column in ordered)]
+            for i, values in state.levels.items()
+        ],
+    )
+
+
+def _passthrough(args: Mapping[str, str]) -> bool:
+    version = args.get("gem_format")
+    if version not in {"1", "3"}:
+        for key in ("gem_level_count", "gem_fixed_level"):
+            if key in args:
+                raise ValueError(f"{key} requires gem_format = 1 or 3")
+        if version is None or version == "2":
+            return True
+        raise ValueError(f"Unsupported gem_format: {version}")
+    return version == "1" and not flat_gem(args)
+
+
+def decode_gem(data: Mapping[str, object]) -> dict[str, str]:
+    """
+    Validate flat tables, then project to the same semantic tables as legacy readers.
+
+    Returns:
+        The computed value.
+    """
+    args = {key: str(value) for key, value in data.items() if value is not None}
+    if _passthrough(args):
+        return args
+    n = _take_level_count(args)
+    fixed = args.get("gem_fixed_level")
+    _validate_fixed_level(args, n, fixed)
+    state = _DecodeState(
+        {level: {} for level in _level_keys(fixed, n)},
+        _quality_types(args),
+        set(),
+    )
+    for key in HEADERS:
+        block = args.pop(key, None)
+        if block is None:
+            continue
+        decoded = _decode_table(key, block, state)
+        if decoded is not None:
+            args[key] = decoded
+    _finish_levels(args, state, n)
     return args
 
 
@@ -447,6 +613,14 @@ def gem_table_rows(key: str, block: str) -> list[list[str]]:
     if key == "gem_stats" and rows and rows[0] == ["stat_id"]:
         return _legacy_grouped_stats(rows)
     return rows
+
+
+def _valid_grouped_row(row: list[str]) -> bool:
+    if len(row) != _STAT_ROW_COLUMNS:
+        return False
+    if row[0] != "static" and not _index(row[0]):
+        return False
+    return _index(row[1]) and _mechanical_value("", row[2])
 
 
 def _legacy_grouped_stats(rows: list[list[str]]) -> list[list[str]]:
@@ -471,13 +645,7 @@ def _legacy_grouped_stats(rows: list[list[str]]) -> list[list[str]]:
                 msg = "Empty gem_stats group"
                 raise ValueError(msg)
             stat, populated = row[0], False
-        elif (
-            stat
-            and len(row) == _STAT_ROW_COLUMNS
-            and (row[0] == "static" or _index(row[0]))
-            and _index(row[1])
-            and _mechanical_value("", row[2])
-        ):
+        elif stat and _valid_grouped_row(row):
             result.append(["0" if row[0] == "static" else row[0], row[1], stat, row[2]])
             populated = True
         else:

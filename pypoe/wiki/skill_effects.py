@@ -1,6 +1,7 @@
 """Rules shared by the two skill exporters."""
 
-from collections.abc import Iterable, Mapping, Sequence, ValuesView
+from collections.abc import Container, Iterable, Mapping, Sequence, ValuesView
+from dataclasses import dataclass
 from functools import cached_property
 from typing import ClassVar
 
@@ -33,6 +34,14 @@ def load_skill_filters(parser: WikiParser) -> StatFilterFile:
         parser.file_system.get_file("Metadata/StatDescriptions/skillpopup_stat_filters.txt")
     )
     return filters
+
+
+@dataclass(slots=True)
+class _SkillExportState:
+    embedded: Container[object]
+    exact: bool
+    key: str = "GrantedEffects"
+    active_name: str | None = None
 
 
 class SkillProjection(WikiParser):
@@ -91,6 +100,45 @@ class SkillBuilder(TableSelection, SkillProjection):
         del skill, record, parsed_args
         raise NotImplementedError(f"{type(self).__name__} must implement _project_skill")
 
+    def _export_skill(
+        self,
+        skill: DatRecord | Mapping[str, object],
+        parsed_args: BuilderOptions,
+        pages: ExporterResult,
+        state: _SkillExportState,
+    ) -> bool:
+        """Project one candidate; return whether it needs name/id bookkeeping.
+
+        Returns:
+            Whether the candidate was projected.
+
+        Raises:
+            ValueError: The candidate is malformed or fails an exact projection check.
+        """
+        skill_id = game_id(skill)
+        if not skill_id.strip():
+            where = skill.rowid if isinstance(skill, DatRecord) else type(skill).__name__
+            raise ValueError(f"Missing skill ID at row {where}")
+        state.key = skill_id
+        if state.embedded and skill in state.embedded:
+            pages.skipped.append((skill_id, "Gem effect; use pypoe gem export NAME"))
+            return False
+        record = Record("skill", skill_id)
+        self._project_skill(skill, record, parsed_args)
+        if not self.standalone_only and state.exact and record.issues:
+            raise ValueError(". ".join(record.issues))
+        if "skill_id" not in record.fields and not self.standalone_only and not state.exact:
+            pages.skipped.append((skill_id, ". ".join(record.issues) or "Missing skill level data"))
+            return False
+        if record.fields.get("skill_id") != skill_id:
+            raise ValueError("Missing or incorrect skill_id")
+        record.emit(pages, self.schema, parsed_args)
+        if state.exact and pages.failures:
+            raise ValueError(pages.failures[-1][1])
+        active_name = record.fields.get("active_skill_name")
+        state.active_name = active_name if isinstance(active_name, str) else None
+        return True
+
     @override
     def export(
         self, parsed_args: BuilderOptions, skills: Sequence[Row | Mapping[str, object]]
@@ -102,50 +150,31 @@ class SkillBuilder(TableSelection, SkillProjection):
         names = set(getattr(parsed_args, "name", None) or ())
         exact = bool(names or ids)
         # PoE 1 may select by gem ID rather than the resulting active skill name.
-        embedded = (
+        embedded: Container[object] = (
             self._index_for("GemEffects.dat64", "GrantedEffect")
             if self.standalone_only and skills
             else ()
         )
         for candidate in skills:
-            key = "GrantedEffects"
             if not isinstance(candidate, (DatRecord, Mapping)):
                 pages.failures.append((str(candidate), "Expected a DAT record"))
                 continue
             skill: DatRecord | Mapping[str, object] = candidate
+            state = _SkillExportState(embedded=embedded, exact=exact)
             try:
-                skill_id = game_id(skill)
-                if not skill_id.strip():
-                    where = skill.rowid if isinstance(skill, DatRecord) else type(skill).__name__
-                    raise ValueError(f"Missing skill ID at row {where}")
-                key = skill_id
-                if embedded and skill in embedded:
-                    pages.skipped.append((key, "Gem effect; use pypoe gem export NAME"))
-                    continue
-                record = Record("skill", key)
-                self._project_skill(skill, record, parsed_args)
-                if not self.standalone_only and exact and record.issues:
-                    raise ValueError(". ".join(record.issues))
-                if "skill_id" not in record.fields and not self.standalone_only and not exact:
-                    pages.skipped.append(
-                        (key, ". ".join(record.issues) or "Missing skill level data")
-                    )
-                    continue
-                if record.fields.get("skill_id") != key:
-                    raise ValueError("Missing or incorrect skill_id")
-                record.emit(pages, self.schema, parsed_args)
-                if exact and pages.failures:
-                    raise ValueError(pages.failures[-1][1])
-                active_name = record.fields.get("active_skill_name")
-                if isinstance(active_name, str):
-                    names.discard(active_name)
-                ids.discard(key)
+                exported = self._export_skill(skill, parsed_args, pages, state)
             except Exception as exc:
                 if exact:
                     raise ValueError(
-                        f"Cannot export {key}: {exc}. Refusing a partial export."
+                        f"Cannot export {state.key}: {exc}. Refusing a partial export."
                     ) from exc
-                pages.failures.append((key, f"{type(exc).__name__}: {exc}"))
+                pages.failures.append((state.key, f"{type(exc).__name__}: {exc}"))
+                continue
+            if not exported:
+                continue
+            if state.active_name is not None:
+                names.discard(state.active_name)
+            ids.discard(state.key)
         # A name may resolve to both a standalone effect and a gem.
         if self.standalone_only and (missing := names | ids):
             hint = " For gem effects, use pypoe gem export NAME." if pages.skipped else ""

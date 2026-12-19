@@ -34,7 +34,7 @@ from pypoe.wiki.poe2.item_rows import (
     rowid,
     text,
 )
-from pypoe.wiki.poe2.skills import SectionEvidence
+from pypoe.wiki.poe2.skills import SectionEvidence, SkillParserShared
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -43,7 +43,7 @@ if TYPE_CHECKING:
     from pypoe.wiki.selection import Row
 
 
-class ItemSkillMixin(ItemParserBase):
+class ItemSkillMixin(ItemParserBase, SkillParserShared):
     """Skill-related components shared by item and gem rendering."""
 
     @staticmethod

@@ -19,7 +19,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 
 COPY README.md LICENSE ./
-COPY PyPoE ./PyPoE
+COPY pypoe ./pypoe
+COPY compat ./compat
 RUN uv sync --locked --no-dev --no-editable
 
 FROM base AS final

@@ -2171,6 +2171,7 @@ dependencies = [
     { name = "requests" },
     { name = "shtab" },
     { name = "tqdm" },
+    { name = "typing-extensions" },
 ]
 
 [package.optional-dependencies]
@@ -2217,6 +2218,7 @@ requires-dist = [
     { name = "textual", marker = "extra == 'tui'", specifier = ">=8.2.8,<9" },
     { name = "textual-image", marker = "extra == 'tui'", specifier = ">=0.8,<0.15" },
     { name = "tqdm", specifier = ">=4.70.1,<5" },
+    { name = "typing-extensions", specifier = ">=4.4,<5" },
 ]
 provides-extras = ["parquet", "tui"]
 

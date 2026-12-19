@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import sys
 from contextlib import chdir, redirect_stderr, redirect_stdout
@@ -12,14 +13,13 @@ from importlib.util import find_spec
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TypedDict
+from typing import NamedTuple, TypedDict
 from unittest.mock import patch
 
 import msgspec
 
 import pypoe
 from pypoe.cli.frontend import main_cli
-from tools.process import TextProcessResult, run_text
 
 SITE_ASSETS = {
     "Item.lua",
@@ -41,6 +41,13 @@ class _Manifest(TypedDict):
     assets: list[_Asset]
 
 
+# This file also runs under python -I on stdin in the installed Docker image.
+# No other repository tools are available there.
+class _Output(NamedTuple):
+    stdout: str
+    stderr: str
+
+
 class _Runner:
     wrapper: Path
     work: Path
@@ -57,17 +64,28 @@ class _Runner:
         stdin: str = "",
         launcher: tuple[str, ...] = (),
         expected_status: int = 0,
-    ) -> TextProcessResult:
+    ) -> _Output:
         command = launcher or (str(self.wrapper),)
-        result = run_text(
-            [*command, *args],
+        return asyncio.run(self._run((*command, *args), stdin, expected_status))
+
+    async def _run(self, command: tuple[str, ...], stdin: str, expected: int) -> _Output:
+        process = await asyncio.create_subprocess_exec(
+            *command,
             cwd=self.work,
             env=self.env,
-            input_text=stdin,
-            timeout=30,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
         )
-        assert result.returncode == expected_status, (args, result.stdout, result.stderr)
-        return result
+        try:
+            stdout, stderr = await asyncio.wait_for(process.communicate(stdin.encode()), 30)
+        except TimeoutError:
+            process.kill()
+            _ = await process.wait()
+            raise
+        output = _Output(stdout.decode(), stderr.decode())
+        assert process.returncode == expected, (command, output)
+        return output
 
 
 def _check_distribution() -> Path:
@@ -98,6 +116,14 @@ def _check_help(runner: _Runner) -> None:
     version = runner("--version")
     assert version.stdout == f"PyPoE {pypoe.__version__}\n"
     assert not version.stderr
+    assert runner("--version", launcher=(sys.executable, "-I", "-m", "PyPoE")) == version
+    alias = runner(
+        "-I",
+        "-c",
+        "import sys; assert 'pypoe' not in sys.modules; import PyPoE.wiki.api, pypoe.wiki.api; assert PyPoE.wiki.api is pypoe.wiki.api",
+        launcher=(sys.executable,),
+    )
+    assert not alias.stderr
     with chdir(runner.work), patch.dict(os.environ, runner.env, clear=True):
         for task in (
             "start",

@@ -92,6 +92,9 @@ def test_legacy_package_alias_maps_to_pypoe() -> None:
             sys.executable,
             "-c",
             textwrap.dedent("""\
+                import sys
+                assert "pypoe" not in sys.modules
+                assert "pypoe_legacy" not in sys.modules
                 import PyPoE
                 import pypoe
                 assert PyPoE is pypoe
@@ -99,6 +102,11 @@ def test_legacy_package_alias_maps_to_pypoe() -> None:
                 import pypoe.wiki.api
                 assert api is pypoe.wiki.api
                 assert api.__name__ == "pypoe.wiki.api"
+                assert api.__spec__.name == "pypoe.wiki.api"
+                import PyPoE.game.formats.dat
+                import pypoe.game.formats.dat
+                assert PyPoE.game.formats.dat is pypoe.game.formats.dat
+                assert PyPoE.game.formats.dat.__spec__.name == "pypoe.game.formats.dat"
                 """),
         ],
         cwd=ROOT,
@@ -119,3 +127,4 @@ def test_legacy_package_module_entrypoint() -> None:
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.startswith("PyPoE ")
+    assert not result.stderr

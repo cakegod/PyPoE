@@ -5,6 +5,7 @@ from typing import Protocol, cast
 import pytest
 from mwparserfromhell import parse
 
+from pypoe.wiki.gem_format import gem_field
 from pypoe.wiki.poe2.gems.comparison import projection_fields
 from pypoe.wiki.poe2.gems.infobox import compact_gem
 from pypoe.wiki.poe2.item_infobox import format_item_infobox
@@ -228,6 +229,48 @@ def test_migration_will_not_delete_an_entire_progression_on_missing_data() -> No
     fields["gem_effect_id"] = "ThunderVariant"
     with pytest.raises(ValueError, match="entire existing progression"):
         expect_result(merge_gem(original, format_item_infobox(compact_gem(fields))))
+
+
+@pytest.mark.parametrize(
+    ("key", "capabilities"),
+    [
+        ("quality_type2_stat1_id", (True, True, True, False)),
+        ("quality_type1_stat_text", (True, True, True, True)),
+        ("quality_type1_breakpoints", (True, True, True, False)),
+        ("quality_type1_weight", (True, False, False, False)),
+        ("gem_min_level", (True, True, True, False)),
+        ("level1_stat1_id", (True, True, True, False)),
+        ("level1_stat_text", (True, True, True, True)),
+        ("level1_editor_note", (True, False, False, False)),
+        ("gem_effect_id", (False, True, False, False)),
+        ("gem_levels", (False, True, True, False)),
+        ("skill_section1_text", (False, True, False, False)),
+        ("custom", (False, False, False, False)),
+    ],
+)
+def test_gem_field_schema_defines_capabilities(
+    key: str, capabilities: tuple[bool, bool, bool, bool]
+) -> None:
+    field = gem_field(key)
+    assert (field.editable, field.owned, field.progression, field.stat_text) == capabilities
+    assert editable_field(key, gem=True) is capabilities[0]
+
+
+def test_gem_min_level_is_reviewable_and_owned_by_merge() -> None:
+    assert editable_field("gem_min_level", gem=True)
+    article = (
+        "{{Item|gem_format=1|metadata_id=Metadata/Gem|class_id=Support Skill Gem"
+        "|skill_id=SupportEssenceHarvestPlayer|gem_effect_id=Fixture|name=Essence Harvest"
+        "|gem_min_level=2|skill_icon=Custom}}\nHistory."
+    )
+    generated = (
+        "{{Item|gem_format=1|metadata_id=Metadata/Gem|class_id=Support Skill Gem"
+        "|skill_id=SupportEssenceHarvestPlayer|gem_effect_id=Fixture|name=Essence Harvest"
+        "|gem_min_level=5}}"
+    )
+    expected = article.replace("|gem_min_level=2", "|gem_min_level=5")
+    assert merge_gem(article, generated) == expected
+    assert merge_gem(expected, generated) == expected
 
 
 def test_support_item_level_is_reviewable_and_updated() -> None:

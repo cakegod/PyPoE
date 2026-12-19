@@ -6,12 +6,14 @@ from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import starmap, takewhile
-from typing import Protocol, TypeGuard, cast, final
+from typing import Protocol, TypedDict, TypeGuard, cast, final
 
 from pypoe.export.context import DataContext, use_data_context
 from pypoe.game.formats.dat import DatRecord, IndexKey, IndexMap, IndexResult, RelationalReader
 from pypoe.game.simulation.poe2_formulas import gem_stat_requirement
+from pypoe.support.options import validate_options
 from pypoe.wiki.game_id import game_id
+from pypoe.wiki.gem_format import gem_field
 from pypoe.wiki.poe2.gems.comparison import SECTION_TEXT, normalized_field
 from pypoe.wiki.poe2.gems.infobox import gem_table_rows
 from pypoe.wiki.poe2.minion_commands import command_target, is_command
@@ -213,37 +215,30 @@ class _ProgressionOptions:
     fixed_level: int | None = None
 
 
-_PROGRESSION_KEYS = frozenset(
-    {
-        "primary",
-        "timing",
-        "experience",
-        "cost_types",
-        "attributes",
-        "tier",
-        "support",
-        "fixed_level",
-    }
-)
+class _ProgressionRequired(TypedDict):
+    primary: Mapping[int, Row]
+    timing: Mapping[int, Row]
+    experience: Mapping[int, Row]
+    cost_types: Sequence[str]
+    attributes: Mapping[str, int]
+    tier: int
+    support: bool
 
 
-def _required_option(options: Mapping[str, object], key: str) -> object:
-    if key not in options:
-        raise TypeError(f"check_progression() missing required keyword-only argument: {key!r}")
-    return options[key]
+class _ProgressionOptionKeys(_ProgressionRequired, total=False):
+    fixed_level: int | None
 
 
 def _progression_options(options: Mapping[str, object]) -> _ProgressionOptions:
-    if unknown := sorted(options.keys() - _PROGRESSION_KEYS):
-        raise TypeError(f"check_progression() got an unexpected keyword argument {unknown[0]!r}")
+    validate_options("check_progression", options, _ProgressionOptionKeys)
     return _ProgressionOptions(
-        primary=cast("Mapping[int, Row]", _required_option(options, "primary")),
-        timing=cast("Mapping[int, Row]", _required_option(options, "timing")),
-        experience=cast("Mapping[int, Row]", _required_option(options, "experience")),
-        cost_types=cast("Sequence[str]", _required_option(options, "cost_types")),
-        attributes=cast("Mapping[str, int]", _required_option(options, "attributes")),
-        tier=cast("int", _required_option(options, "tier")),
-        support=cast("bool", _required_option(options, "support")),
+        primary=cast("Mapping[int, Row]", options["primary"]),
+        timing=cast("Mapping[int, Row]", options["timing"]),
+        experience=cast("Mapping[int, Row]", options["experience"]),
+        cost_types=cast("Sequence[str]", options["cost_types"]),
+        attributes=cast("Mapping[str, int]", options["attributes"]),
+        tier=cast("int", options["tier"]),
+        support=cast("bool", options["support"]),
         fixed_level=cast("int | None", options.get("fixed_level")),
     )
 
@@ -990,9 +985,7 @@ class _VariantAudit:
         if any(
             "[DNT" in value or "[UNUSED" in value or "<<" in value
             for key, value in self.arguments.items()
-            if key.startswith(
-                ("skill_section", "quality_type", "gem_description", "active_skill_name")
-            )
+            if gem_field(key).tooltip
         ):
             _add_finding(findings, "review", "unlocalized_tooltip")
 

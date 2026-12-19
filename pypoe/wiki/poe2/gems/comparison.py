@@ -10,6 +10,7 @@ import msgspec
 
 from pypoe.export.draft import ItemKey
 from pypoe.game.source.builds import PatchVersion
+from pypoe.wiki.gem_format import gem_field
 from pypoe.wiki.poe2.gems.infobox import GEM_TABLES, decode_gem, gem_key, gem_table_rows
 
 AUDIT_VERSION = 2
@@ -30,7 +31,7 @@ class Record(TypedDict):
 
 
 def normalize_stat_text(key: str, value: str) -> str:
-    if re.fullmatch(r"(?:quality_type[1-9]\d*|static|level[1-9]\d*)_stat_text|stat_text", key):
+    if gem_field(key).stat_text:
         return re.sub(r"<br>\r?\n[ \t]*", "<br>", value)
     return value
 

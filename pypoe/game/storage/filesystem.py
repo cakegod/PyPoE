@@ -131,7 +131,10 @@ class FileSystem:
         if data[:4] == b"DDS ":
             return data
         size = int.from_bytes(data[:4], "little")
-        dec = brotli.decompress(data[4:])
+        try:
+            dec = brotli.decompress(data[4:])
+        except Exception as exc:
+            raise ParserError(f"Failed to decompress DDS: {exc}") from exc
         if len(dec) != size:
             raise ParserError("Decompressed size does not match size in the header")
         return dec

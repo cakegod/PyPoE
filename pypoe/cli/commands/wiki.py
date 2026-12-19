@@ -1,13 +1,14 @@
 """CLI for the shared compare, review, publish and verify workflow."""
 
+from __future__ import annotations
+
 import argparse
 import getpass
 import os
 import sys
 import warnings
 from collections.abc import Mapping
-from pathlib import Path
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 from pypoe.cli.arguments import (
     CommandGroup,
@@ -23,12 +24,17 @@ from pypoe.cli.arguments import (
 )
 from pypoe.cli.commands.data import add_game, add_patch_option
 from pypoe.export.catalog import comparisons
-from pypoe.game.source.builds import PatchVersion
 from pypoe.support.bot_login import BotLogin
 from pypoe.support.paths import DEFAULT_CACHE_POE2
 from pypoe.support.shell import format_command_line
 from pypoe.wiki.release import DISCOVERY, Comparison, run_name
 from pypoe.wiki.sites import SITES, Site
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from pypoe.game.source.builds import PatchVersion
+    from pypoe.wiki.release.review import Decision, Review
 
 
 def _positive(value: str) -> int:
@@ -294,49 +300,56 @@ def _compare(args: CompareArgs) -> int:
     )
 
 
-def _review(args: ReviewArgs) -> int:
-    from pypoe.wiki.release.approval import approve
-    from pypoe.wiki.release.review import Review
-    from pypoe.wiki.release.shared_icons import shared_icons
+def _print_review_rows(review: Review, args: ReviewArgs) -> None:
+    rows = [
+        r
+        for r in review.changes + review.problems + review.references
+        if not args.page or r.title == args.page
+    ]
+    if args.page and not rows:
+        raise ValueError(f"No change or issue for {args.page}.")
+    for row in rows:
+        print(f"{row.status} · {row.title}")
+        if args.diff or args.page:
+            print(review.detail(row))
 
-    review = Review.read(args.run.expanduser())
-    if not review.completed:
-        raise ValueError(" ".join(review.errors) or "Choose a completed comparison.")
-    print(f"{review.report.get('site', '')} · {review.report['build']}\n{review.totals}")
-    if not (args.approve_all or args.approve or args.approve_marks):
-        if args.icon:
-            raise ValueError("Choose shared icons when approving the changes.")
-        rows = [
-            r
-            for r in review.changes + review.problems + review.references
-            if not args.page or r.title == args.page
-        ]
-        if args.page and not rows:
-            raise ValueError(f"No change or issue for {args.page}.")
-        for r in rows:
-            print(f"{r.status} · {r.title}")
-            if args.diff or args.page:
-                print(review.detail(r))
-        causes = review.report.get("causes")
-        if isinstance(causes, Mapping):
-            for reason, n in cast("Mapping[str, object]", causes).items():
-                if isinstance(n, int) and n > 1:
-                    print(f"{n:,} cases · {reason}")
-        if "snapshot" in review.report:
-            print("Offline comparison. Compare live revisions before approving.")
-        elif review.changes:
-            print(
-                "Inspect with --page TITLE or --diff. Approve with --approve TITLE or --approve-all."
-            )
-        return 0
-    chosen = {d for d in review.changes if d.selectable}
+
+def _print_review_causes(review: Review) -> None:
+    causes = review.report.get("causes")
+    if not isinstance(causes, Mapping):
+        return
+    for reason, count in cast("Mapping[str, object]", causes).items():
+        if isinstance(count, int) and count > 1:
+            print(f"{count:,} cases · {reason}")
+
+
+def _show_review(review: Review, args: ReviewArgs) -> int:
+    if args.icon:
+        raise ValueError("Choose shared icons when approving the changes.")
+    _print_review_rows(review, args)
+    _print_review_causes(review)
+    if "snapshot" in review.report:
+        print("Offline comparison. Compare live revisions before approving.")
+    elif review.changes:
+        print("Inspect with --page TITLE or --diff. Approve with --approve TITLE or --approve-all.")
+    return 0
+
+
+def _choose_review_changes(review: Review, args: ReviewArgs) -> set[Decision]:
+    chosen = {change for change in review.changes if change.selectable}
     if args.approve_marks:
         chosen, _ = review.restore(args.approve_marks)
     elif args.approve:
         titles = set(args.approve)
-        chosen = {d for d in chosen if d.title in titles}
-        if len(chosen) != len(titles) or {d.title for d in chosen} != titles:
+        chosen = {change for change in chosen if change.title in titles}
+        if len(chosen) != len(titles) or {change.title for change in chosen} != titles:
             raise ValueError("Choose unique, eligible titles from this comparison.")
+    return chosen
+
+
+def _select_shared_icons(chosen: set[Decision], args: ReviewArgs) -> dict[str, str]:
+    from pypoe.wiki.release.shared_icons import shared_icons
+
     icons: dict[str, str] = {}
     names = set(args.icon or ())
     for digest, files in shared_icons(chosen).items():
@@ -346,10 +359,30 @@ def _review(args: ReviewArgs) -> int:
         icons[digest] = selected.pop()
     if names != set(icons.values()):
         raise ValueError("Unknown shared inventory icon.")
-    if args.diff:
-        for row in review.changes:
-            if row in chosen:
-                print(review.detail(row))
+    return icons
+
+
+def _print_approved_diff(review: Review, args: ReviewArgs, chosen: set[Decision]) -> None:
+    if not args.diff:
+        return
+    for row in review.changes:
+        if row in chosen:
+            print(review.detail(row))
+
+
+def _review(args: ReviewArgs) -> int:
+    from pypoe.wiki.release.approval import approve
+    from pypoe.wiki.release.review import Review
+
+    review = Review.read(args.run.expanduser())
+    if not review.completed:
+        raise ValueError(" ".join(review.errors) or "Choose a completed comparison.")
+    print(f"{review.report.get('site', '')} · {review.report['build']}\n{review.totals}")
+    if not (args.approve_all or args.approve or args.approve_marks):
+        return _show_review(review, args)
+    chosen = _choose_review_changes(review, args)
+    icons = _select_shared_icons(chosen, args)
+    _print_approved_diff(review, args, chosen)
     approval = approve(review, chosen, icons=icons)
     print(
         f"Approved {approval.selection.edit_count:,} page edits and {len(approval.selection.uploads):,} missing files."

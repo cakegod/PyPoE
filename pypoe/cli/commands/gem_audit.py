@@ -4,6 +4,7 @@ import argparse
 import json
 import sys
 from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, cast
 
@@ -19,14 +20,16 @@ from pypoe.cli.arguments import (
 from pypoe.cli.data_paths import LanguageArgs, SourceArgs, gem_source
 from pypoe.cli.destinations import Destination
 from pypoe.export.context import DataContext, get_language
+from pypoe.game.formats.identity import Language
 from pypoe.game.source.builds import PatchVersion
 from pypoe.game.source.manifest import pinned_index_sha256
 from pypoe.support.diagnostics import console, summary_line
-from pypoe.wiki.poe2.gem_projection import project_gems
+from pypoe.wiki.poe2.gem_projection import GemBuild, project_gems
 from pypoe.wiki.poe2.gems import cache as gem_cache
 from pypoe.wiki.poe2.gems.checks import finding_label
 from pypoe.wiki.poe2.gems.comparison import (
     Baseline,
+    Record,
     compare_audits,
 )
 
@@ -62,7 +65,14 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.set_defaults(func=audit, needs_config=True)
 
 
-def audit(args: GemAuditArgs) -> int:
+@dataclass(frozen=True, slots=True)
+class _AuditInputs:
+    output: Path | None
+    language: Language
+    baseline: Baseline | None
+
+
+def _prepare_audit(args: GemAuditArgs) -> _AuditInputs:
     path = file_or_stdout(args.output)
     previous = args.baseline.expanduser() if args.baseline is not None else None
     if previous is not None and path and previous.resolve() == path.resolve():
@@ -75,11 +85,15 @@ def audit(args: GemAuditArgs) -> int:
             if previous is not None
             else None
         )
-    root, args.patch = gem_source(args)
-    console(f"Checking PoE 2 gems · {args.patch.value} · {language}")
-    digest = pinned_index_sha256(root, args.patch)
-    version = None if args.data_dir else gem_cache.fingerprint(root, args.patch.value, language)
-    context = DataContext(str(root), language, args.patch)
+    return _AuditInputs(path, language, baseline)
+
+
+def _run_gem_build(
+    args: GemAuditArgs, root: Path, patch: PatchVersion, language: Language
+) -> tuple[GemBuild, str]:
+    digest = pinned_index_sha256(root, patch)
+    version = None if args.data_dir else gem_cache.fingerprint(root, patch.value, language)
+    context = DataContext(str(root), language, patch)
     cache = gem_cache.AuditCache() if version else None
     build = project_gems(
         context,
@@ -89,29 +103,39 @@ def audit(args: GemAuditArgs) -> int:
     )
     if cache and version and not build.counts["error"]:
         cache.save(root, version)
-    records, counts = build.records, build.counts
-    report = build.report(args.patch.value, context.language, digest)
-    changed = False
-    if baseline is not None:
-        diff = compare_audits(baseline, records)
-        report["comparison"] = diff
-        changed = any(cast("list[object]", diff[key]) for key in ("added", "removed", "changed"))
-        added = cast("list[object]", diff["added"])
-        removed = cast("list[object]", diff["removed"])
-        modified = cast("list[object]", diff["changed"])
-        console(
-            f"Since {diff['build']}: {len(added)} added, {len(removed)} removed, {len(modified)} changed."
-        )
-    status = int(bool(counts["error"]) or (args.fail_on_change and changed))
-    if args.format == "json":
-        write_output(
-            json.dumps(report, ensure_ascii=json_needs_ascii(path), indent=2), path, overwrite=False
-        )
-        return status
-    lines: list[str] = []
-    lines.append(
-        f"PoE 2 {args.patch.value} · {len(records):,} gems · {counts['checked']:,} checked · {counts['internal']} internal · {counts['review']} to review · {counts['error']} errors"
+    return build, digest
+
+
+def _compare_baseline(report: dict[str, object], baseline: Baseline, records: list[Record]) -> bool:
+    diff = compare_audits(baseline, records)
+    report["comparison"] = diff
+    changed = any(cast("list[object]", diff[key]) for key in ("added", "removed", "changed"))
+    added = cast("list[object]", diff["added"])
+    removed = cast("list[object]", diff["removed"])
+    modified = cast("list[object]", diff["changed"])
+    console(
+        f"Since {diff['build']}: {len(added)} added, {len(removed)} removed, {len(modified)} changed."
     )
+    return bool(changed)
+
+
+def _audit_report(
+    build: GemBuild,
+    patch: str,
+    language: str,
+    digest: str,
+    baseline: Baseline | None,
+) -> tuple[dict[str, object], bool]:
+    report = build.report(patch, language, digest)
+    changed = _compare_baseline(report, baseline, build.records) if baseline is not None else False
+    return report, changed
+
+
+def _write_text_audit(args: GemAuditArgs, build: GemBuild, path: Path | None) -> None:
+    records, counts = build.records, build.counts
+    lines: list[str] = [
+        f"PoE 2 {args.patch.value if args.patch else ''} · {len(records):,} gems · {counts['checked']:,} checked · {counts['internal']} internal · {counts['review']} to review · {counts['error']} errors"
+    ]
     reasons = Counter(
         str(finding["check"])
         for item in records
@@ -138,4 +162,23 @@ def audit(args: GemAuditArgs) -> int:
     else:
         for line in lines:
             summary_line(line)
+
+
+def audit(args: GemAuditArgs) -> int:
+    inputs = _prepare_audit(args)
+    root, args.patch = gem_source(args)
+    console(f"Checking PoE 2 gems · {args.patch.value} · {inputs.language}")
+    build, digest = _run_gem_build(args, root, args.patch, inputs.language)
+    report, changed = _audit_report(
+        build, args.patch.value, inputs.language, digest, inputs.baseline
+    )
+    status = int(bool(build.counts["error"]) or (args.fail_on_change and changed))
+    if args.format == "json":
+        write_output(
+            json.dumps(report, ensure_ascii=json_needs_ascii(inputs.output), indent=2),
+            inputs.output,
+            overwrite=False,
+        )
+        return status
+    _write_text_audit(args, build, inputs.output)
     return status

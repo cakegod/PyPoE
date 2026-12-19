@@ -1,9 +1,9 @@
-"""Tests for PyPoE.game.formats.stat_filters"""
+"""Tests for pypoe.game.formats.stat_filters"""
 
 import pytest
 
-from PyPoE.game.formats import stat_filters
-from PyPoE.game.storage.common import ParserError
+from pypoe.game.formats import stat_filters
+from pypoe.game.storage.common import ParserError
 
 
 def test_stat_filter_file() -> None:

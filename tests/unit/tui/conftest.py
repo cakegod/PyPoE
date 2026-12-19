@@ -2,7 +2,7 @@
 
 import pytest
 
-from PyPoE.support import bot_login
+from pypoe.support import bot_login
 
 
 class _UnavailableKeyringError(ValueError):

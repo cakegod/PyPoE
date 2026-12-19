@@ -1,10 +1,10 @@
 import pytest
 
-from PyPoE.game.formats.dat import DatCell, DatRecord
-from PyPoE.game.formats.identity import GameId
-from PyPoE.game.schemas.fields import TableSpec
-from PyPoE.wiki.game_id import data_title, game_id
-from PyPoE.wiki.selection import filter_ids
+from pypoe.game.formats.dat import DatCell, DatRecord
+from pypoe.game.formats.identity import GameId
+from pypoe.game.schemas.fields import TableSpec
+from pypoe.wiki.game_id import data_title, game_id
+from pypoe.wiki.selection import filter_ids
 
 
 class _Parent:

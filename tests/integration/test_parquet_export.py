@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING, TypedDict, cast
 import msgspec
 import pytest
 
-from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
-from PyPoE.table_export import parquet as writer
+from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER
+from pypoe.table_export import parquet as writer
 from tests.conftest import write_bytes, write_text
 
 from ._typing import attr
@@ -238,7 +238,7 @@ def test_parquet_releases_finished_rows_before_loading_next_table(
 ) -> None:
     from weakref import WeakSet
 
-    from PyPoE.game.formats.dat import Table
+    from pypoe.game.formats.dat import Table
 
     write_bytes(tmp_path / "Data/Stats.datc64", bytes(4) + DAT_FILE_MAGIC_NUMBER)
     readers: WeakSet[Table] = WeakSet()
@@ -264,8 +264,8 @@ def test_parquet_follows_the_binary_plan_through_nested_pointers(
     import pyarrow as pa
     from pyarrow import parquet
 
-    from PyPoE.game.formats.dat import Table
-    from PyPoE.game.schemas.fields import Field, Specification, TableSpec
+    from pypoe.game.formats.dat import Table
+    from pypoe.game.schemas.fields import Field, Specification, TableSpec
 
     fields = [
         Field("ref|list|ref|out", name="Ids"),

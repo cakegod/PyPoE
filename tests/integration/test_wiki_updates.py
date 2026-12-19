@@ -11,24 +11,24 @@ from typing import cast
 
 import pytest
 
-from PyPoE.export.context import DataContext
-from PyPoE.export.draft import Draft
-from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, Table
-from PyPoE.game.formats.identity import Language
-from PyPoE.game.formats.languages import LANGUAGE_SPEC, read_languages
-from PyPoE.game.formats.mat_table import MAT_SPEC, MatRecord, read_mat_table
-from PyPoE.game.formats.table_paths import table_is_64bit
-from PyPoE.game.source.builds import PatchVersion
-from PyPoE.game.source.manifest import download_needed, pinned_index_sha256
-from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.contract import bulk_export, module_names, release_preview
-from PyPoE.wiki.inventory import Inventory, build_inventory
-from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
-from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, PAGE_BYTES, CatalogRelease, read_manifest
-from PyPoE.wiki.release.compare import compare_wiki
-from PyPoE.wiki.release.contracts import merge
-from PyPoE.wiki.release.log import ReleaseLog
-from PyPoE.wiki.snapshot import SnapshotWiki
+from pypoe.export.context import DataContext
+from pypoe.export.draft import Draft
+from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, Table
+from pypoe.game.formats.identity import Language
+from pypoe.game.formats.languages import LANGUAGE_SPEC, read_languages
+from pypoe.game.formats.mat_table import MAT_SPEC, MatRecord, read_mat_table
+from pypoe.game.formats.table_paths import table_is_64bit
+from pypoe.game.source.builds import PatchVersion
+from pypoe.game.source.manifest import download_needed, pinned_index_sha256
+from pypoe.wiki.api import Snapshot
+from pypoe.wiki.contract import bulk_export, module_names, release_preview
+from pypoe.wiki.inventory import Inventory, build_inventory
+from pypoe.wiki.poe2.article import ArticleTemplate, article_fields
+from pypoe.wiki.poe2.catalog import CATALOG, DATA_ROOT, PAGE_BYTES, CatalogRelease, read_manifest
+from pypoe.wiki.release.compare import compare_wiki
+from pypoe.wiki.release.contracts import merge
+from pypoe.wiki.release.log import ReleaseLog
+from pypoe.wiki.snapshot import SnapshotWiki
 from tests.conftest import write_stream, write_text
 
 from ._typing import ExporterCli, decode_object, object_dict, object_list
@@ -233,9 +233,9 @@ def _check_gem_comparison(tmp_path: Path, game_build: str, gems: list[Draft]) ->
     assert all("Multiple client records" in line for line in problems)
 
 
-@pytest.mark.filterwarnings("ignore::PyPoE.wiki.poe2.skills.UntranslatedSkillStatWarning")
-@pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.DuplicateIdentifierWarning")
-@pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.PartialTagMatchWarning")
+@pytest.mark.filterwarnings("ignore::pypoe.wiki.poe2.skills.UntranslatedSkillStatWarning")
+@pytest.mark.filterwarnings("ignore::pypoe.game.formats.translations.DuplicateIdentifierWarning")
+@pytest.mark.filterwarnings("ignore::pypoe.game.formats.translations.PartialTagMatchWarning")
 def test_pinned_gem_release(
     client: tuple[DataContext, str], tmp_path: Path, game_build: str | None
 ) -> None:
@@ -661,8 +661,8 @@ def _check_mod_specials(
     )
 
 
-@pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.DuplicateIdentifierWarning")
-@pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.PartialTagMatchWarning")
+@pytest.mark.filterwarnings("ignore::pypoe.game.formats.translations.DuplicateIdentifierWarning")
+@pytest.mark.filterwarnings("ignore::pypoe.game.formats.translations.PartialTagMatchWarning")
 def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> None:
     context, digest = client
     inventory, mods = _mod_inventory(context, tmp_path, digest)
@@ -1134,7 +1134,7 @@ def test_pinned_table_reader(
             for row in records:
                 write_stream(stream, "".join(map(_wire_value, row)).encode())
             del records
-    reader = Path(__file__).resolve().parents[2] / "PyPoE/wiki/poe2/site/PyPoE.lua"
+    reader = Path(__file__).resolve().parents[2] / "pypoe/wiki/poe2/site/PyPoE.lua"
     assert (
         subprocess.run(
             [lua, Path(__file__).with_name("wiki_tables.lua"), reader, directory, expected],

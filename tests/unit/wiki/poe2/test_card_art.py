@@ -4,14 +4,14 @@ from typing import TYPE_CHECKING, cast, final
 
 import pytest
 
-from PyPoE.game.source import cdn_filesystem as command
-from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.wiki.poe2.card_art import CardImage, card_images
+from pypoe.game.source import cdn_filesystem as command
+from pypoe.game.storage.filesystem import FileSystem
+from pypoe.wiki.poe2.card_art import CardImage, card_images
 
 from ._checks import expect_result
 
 if TYPE_CHECKING:
-    from PyPoE.game.storage.bundle import Index
+    from pypoe.game.storage.bundle import Index
 
 
 class Assets(UserDict[str, object]):

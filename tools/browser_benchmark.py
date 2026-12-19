@@ -24,13 +24,13 @@ import msgspec
 from textual.pilot import Pilot
 from textual_image.widget import Image
 
-from PyPoE.support.names import search_ranks
-from PyPoE.tui import preview_cache
-from PyPoE.tui.browser import Browser
-from PyPoE.tui.session import Session
-from PyPoE.tui.shell import Shell
-from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.gems.cache import fingerprint as gem_cache_fingerprint
+from pypoe.support.names import search_ranks
+from pypoe.tui import preview_cache
+from pypoe.tui.browser import Browser
+from pypoe.tui.session import Session
+from pypoe.tui.shell import Shell
+from pypoe.wiki.poe2.article import article_fields
+from pypoe.wiki.poe2.gems.cache import fingerprint as gem_cache_fingerprint
 
 P = ParamSpec("P")
 T = TypeVar("T")
@@ -259,7 +259,7 @@ async def sample(options: SampleOptions) -> defaultdict[str, list[float]]:
     with (
         patch.object(asyncio, "create_subprocess_exec", recorder.launch),
         patch(
-            "PyPoE.tui.gem_reader.fingerprint",
+            "pypoe.tui.gem_reader.fingerprint",
             recorder.timed(gem_cache_fingerprint, "fingerprint"),
         ),
         patch.object(preview_cache, "get", recorder.timed(preview_cache.get, "disk lookup")),

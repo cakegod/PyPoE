@@ -9,10 +9,10 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from PyPoE.game.source import discovery
-from PyPoE.tui.calls import write_text
-from PyPoE.tui.runner import Result
-from PyPoE.tui.session import Session
+from pypoe.game.source import discovery
+from pypoe.tui.calls import write_text
+from pypoe.tui.runner import Result
+from pypoe.tui.session import Session
 
 from .helpers import (
     attr,
@@ -30,9 +30,9 @@ if TYPE_CHECKING:
     from textual.pilot import Pilot
     from textual.widgets import OptionList
 
-    from PyPoE.game.source.builds import PatchVersion
-    from PyPoE.tui.feedback import StatusLine
-    from PyPoE.tui.shell import Shell
+    from pypoe.game.source.builds import PatchVersion
+    from pypoe.tui.feedback import StatusLine
+    from pypoe.tui.shell import Shell
 
     UI = tuple[Shell, list[tuple[tuple[str, ...], bool]]]
 
@@ -74,7 +74,7 @@ def test_discover_and_persist_without_writing_on_startup(
     session.select(str(custom))
     session.recent = ["item", "gem"]
     session.persist()
-    from PyPoE.support.settings import Settings
+    from pypoe.support.settings import Settings
 
     shared = Settings()
     shared.load(session.path)
@@ -103,9 +103,9 @@ def test_discover_and_persist_without_writing_on_startup(
 @pytest.fixture
 def ui(session: Session) -> UI:
     pytest.importorskip("textual")
-    from PyPoE.cli.commands import command_tree
-    from PyPoE.tui.reference import configure_reference
-    from PyPoE.tui.shell import Shell
+    from pypoe.cli.commands import command_tree
+    from pypoe.tui.reference import configure_reference
+    from pypoe.tui.shell import Shell
 
     configure_reference(command_tree)
 
@@ -151,9 +151,9 @@ async def settle(app: Shell, pilot: Pilot[None]) -> None:
 async def test_home_search_inspect_export_and_resume(
     ui: UI, size: tuple[int, int], tmp_path: Path
 ) -> None:
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.save import SaveNew
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.save import SaveNew
 
     app, calls = ui
 
@@ -216,7 +216,7 @@ async def test_home_search_inspect_export_and_resume(
 
 
 async def test_home_global_search_and_language_switch(ui: UI) -> None:
-    from PyPoE.tui.browser import Browser
+    from pypoe.tui.browser import Browser
 
     app, calls = ui
 
@@ -230,7 +230,7 @@ async def test_home_global_search_and_language_switch(ui: UI) -> None:
         await p.press(*"settings", "enter", "enter", *"German", "enter", "end", "enter")
         await settle(app, p)
         assert app.session.source.language == "German"
-        from PyPoE.support.settings import Settings
+        from pypoe.support.settings import Settings
 
         shared = Settings()
         shared.load(app.session.path)
@@ -246,7 +246,7 @@ async def test_home_global_search_and_language_switch(ui: UI) -> None:
 
 
 async def test_verify_is_immediate_download_requires_confirmation(ui: UI) -> None:
-    from PyPoE.tui.manage import Manage
+    from pypoe.tui.manage import Manage
 
     app, calls = ui
 
@@ -289,9 +289,9 @@ async def test_verify_is_immediate_download_requires_confirmation(ui: UI) -> Non
 async def test_version_lookup_does_not_authorize_download(
     ui: UI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.game.source import fetch
-    from PyPoE.game.source.builds import PatchVersion
-    from PyPoE.tui.manage import Manage
+    from pypoe.game.source import fetch
+    from pypoe.game.source.builds import PatchVersion
+    from pypoe.tui.manage import Manage
 
     app, calls = ui
     lookups: list[int] = []
@@ -322,10 +322,10 @@ async def test_version_lookup_does_not_authorize_download(
 
 
 async def test_first_run_and_source_change_return_to_search(ui: UI, tmp_path: Path) -> None:
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.manage import Manage
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.session import Source
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.manage import Manage
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.session import Source
 
     app, calls = ui
     app.session.source = Source()
@@ -358,9 +358,9 @@ async def test_first_run_and_source_change_return_to_search(ui: UI, tmp_path: Pa
 
 async def test_no_data_bundled_alias_search_works_offline(session: Session) -> None:
     pytest.importorskip("textual")
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.session import Source
-    from PyPoE.tui.shell import Shell
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.session import Source
+    from pypoe.tui.shell import Shell
 
     session.source = Source()
     session.offline = True
@@ -377,8 +377,8 @@ async def test_no_data_bundled_alias_search_works_offline(session: Session) -> N
 
 
 async def test_bottom_search_from_home_and_browser(ui: UI) -> None:
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.wiki_updates import WikiUpdates
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.wiki_updates import WikiUpdates
 
     app, _ = ui
 
@@ -408,8 +408,8 @@ async def test_bottom_search_from_home_and_browser(ui: UI) -> None:
 
 
 async def test_gem_names_keep_their_color_in_selected_rows_and_preview(ui: UI) -> None:
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.chrome import RESOURCE_COLORS
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.chrome import RESOURCE_COLORS
 
     app, calls = ui
 
@@ -447,9 +447,9 @@ async def test_published_card_and_local_export_are_distinct(
     from PIL import Image
     from textual.widgets import Static
 
-    from PyPoE.tui import wiki_card
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.readout import Readout
+    from pypoe.tui import wiki_card
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.readout import Readout
 
     class Picture(Static):
         image: io.BytesIO | None = None
@@ -518,8 +518,8 @@ async def test_unavailable_wiki_does_not_replace_local_preview(
 ) -> None:
     from textual.widgets import Static
 
-    from PyPoE.tui import wiki_card
-    from PyPoE.tui.browser import Browser
+    from pypoe.tui import wiki_card
+    from pypoe.tui.browser import Browser
 
     async def capture(title: str) -> bytes:
         await asyncio.sleep(0)
@@ -544,7 +544,7 @@ async def test_unavailable_wiki_does_not_replace_local_preview(
 
 
 async def test_search_keeps_literal_rank_alias_deduplication_and_compact_fallback(ui: UI) -> None:
-    from PyPoE.tui.browser import Browser
+    from pypoe.tui.browser import Browser
 
     app, _ = ui
     names = ["Cracked Mirror", "Pendant", "Pendant", "Mirror", "M-i-r-r-o-r"]
@@ -566,7 +566,7 @@ async def test_search_keeps_literal_rank_alias_deduplication_and_compact_fallbac
 
 
 async def test_all_streams_groups_preserving_selection_and_deferred_enter(ui: UI) -> None:
-    from PyPoE.tui.browser import Browser
+    from pypoe.tui.browser import Browser
 
     app, _ = ui
     release = asyncio.Event()
@@ -616,8 +616,8 @@ async def test_all_streams_groups_preserving_selection_and_deferred_enter(ui: UI
 
 
 async def test_large_list_keeps_logical_navigation_and_lazy_labels(ui: UI) -> None:
-    from PyPoE.tui import browser as browser_module
-    from PyPoE.tui.browser import Browser
+    from pypoe.tui import browser as browser_module
+    from pypoe.tui.browser import Browser
 
     app, _ = ui
     app.session.names[app.session.source, "item"] = [f"Item {i}" for i in range(3000)]
@@ -641,9 +641,9 @@ async def test_large_list_keeps_logical_navigation_and_lazy_labels(ui: UI) -> No
 async def test_login_search_opens_settings_and_operational_shortcuts_are_inert(
     ui: UI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.support.bot_login import BotLogin
-    from PyPoE.tui.manage import Manage
-    from PyPoE.tui.reader_login import ReaderSetup
+    from pypoe.support.bot_login import BotLogin
+    from pypoe.tui.manage import Manage
+    from pypoe.tui.reader_login import ReaderSetup
 
     def no_login(_: object) -> None:
         return None
@@ -672,11 +672,11 @@ async def test_cards_autoload_without_a_setting_and_manual_loading_requires_cons
 ) -> None:
     from textual.widgets import Static
 
-    from PyPoE.tui import wiki_card
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.controls import Confirm
-    from PyPoE.tui.manage import Manage
-    from PyPoE.tui.session import Session
+    from pypoe.tui import wiki_card
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.controls import Confirm
+    from pypoe.tui.manage import Manage
+    from pypoe.tui.session import Session
 
     app, _ = ui
     monkeypatch.setattr(app, "image_widget", Static)
@@ -721,8 +721,8 @@ async def test_delayed_preview_autoloads_card(
     from PIL import Image
     from textual.widgets import Static
 
-    from PyPoE.tui import wiki_card
-    from PyPoE.tui.browser import Browser
+    from pypoe.tui import wiki_card
+    from pypoe.tui.browser import Browser
 
     data = io.BytesIO()
     Image.new("RGB", (32, 32)).save(data, "PNG")
@@ -769,7 +769,7 @@ async def test_delayed_preview_autoloads_card(
 async def test_quick_input_and_paste_filter_before_selecting(ui: UI) -> None:
     from textual import events
 
-    from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
+    from pypoe.tui.wiki_updates import WikiTask, WikiUpdates
 
     app, calls = ui
 
@@ -805,9 +805,9 @@ async def test_quick_input_and_paste_filter_before_selecting(ui: UI) -> None:
 
 
 async def test_f2_opens_settings_from_main_screens(ui: UI) -> None:
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.manage import Manage
-    from PyPoE.tui.wiki_updates import WikiUpdates
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.manage import Manage
+    from pypoe.tui.wiki_updates import WikiUpdates
 
     app, calls = ui
 
@@ -841,7 +841,7 @@ async def test_f2_opens_settings_from_main_screens(ui: UI) -> None:
 
 
 async def test_language_picker_starts_on_saved_language_and_clear_restores_it(ui: UI) -> None:
-    from PyPoE.tui.choices import ActionMenu
+    from pypoe.tui.choices import ActionMenu
 
     app, _ = ui
 
@@ -864,8 +864,8 @@ async def test_language_picker_starts_on_saved_language_and_clear_restores_it(ui
 async def test_home_shortcuts_share_their_menu_context_and_never_toggle(ui: UI) -> None:
     from textual import events
 
-    from PyPoE.tui.manage import Manage
-    from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
+    from pypoe.tui.manage import Manage
+    from pypoe.tui.wiki_updates import WikiTask, WikiUpdates
 
     app, calls = ui
 
@@ -901,8 +901,8 @@ async def test_home_shortcuts_share_their_menu_context_and_never_toggle(ui: UI) 
 
 def test_home_search_only_offers_available_wiki_tasks(session: Session) -> None:
     pytest.importorskip("textual")
-    from PyPoE.tui.session import Source
-    from PyPoE.tui.shell import destinations
+    from pypoe.tui.session import Source
+    from pypoe.tui.shell import destinations
 
     session.source = Source(game=1)
     session.offline = True
@@ -928,7 +928,7 @@ def test_home_search_only_offers_available_wiki_tasks(session: Session) -> None:
 
 
 async def test_pending_preview_tracks_count_without_moving_the_list_or_restarting(ui: UI) -> None:
-    from PyPoE.tui.browser import Browser
+    from pypoe.tui.browser import Browser
 
     app, calls = ui
     release = asyncio.Event()
@@ -966,7 +966,7 @@ async def test_pending_preview_tracks_count_without_moving_the_list_or_restartin
 
 
 async def test_identical_names_keep_separate_click_targets(ui: UI) -> None:
-    from PyPoE.tui.browser import Browser
+    from pypoe.tui.browser import Browser
 
     app, _ = ui
     app.initial = "gem"
@@ -988,7 +988,7 @@ async def test_identical_names_keep_separate_click_targets(ui: UI) -> None:
 
 
 async def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(ui: UI) -> None:
-    from PyPoE.tui.browser import Browser
+    from pypoe.tui.browser import Browser
 
     app, _ = ui
     app.initial = "gem"
@@ -1042,8 +1042,8 @@ async def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(
 
 
 async def test_resource_search_matches_cli_ranking_and_preserves_spelling(ui: UI) -> None:
-    from PyPoE.support.names import matching_names
-    from PyPoE.tui.browser import Browser
+    from pypoe.support.names import matching_names
+    from pypoe.tui.browser import Browser
 
     app, _ = ui
     names = ["Bleed I", "Bleeding Concoction", "Ice Nova", "Old Éclair", "Éclair"]
@@ -1059,8 +1059,8 @@ async def test_resource_search_matches_cli_ranking_and_preserves_spelling(ui: UI
 
 
 async def test_save_suggests_unused_file_and_preserves_focus(ui: UI, tmp_path: Path) -> None:
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.save import SaveNew
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.save import SaveNew
 
     app, calls = ui
     app.initial = "gem"
@@ -1103,16 +1103,16 @@ async def test_save_suggests_unused_file_and_preserves_focus(ui: UI, tmp_path: P
 async def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatch(
     ui: UI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.cli.commands import command_tree
-    from PyPoE.tui.manage import Manage
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.reference import CLIReference
+    from pypoe.cli.commands import command_tree
+    from pypoe.tui.manage import Manage
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.reference import CLIReference
 
     def unexpected(*_: object) -> None:
         pytest.fail("unexpected dispatch")
 
     app, calls = ui
-    monkeypatch.setattr("PyPoE.cli.frontend.run", unexpected)
+    monkeypatch.setattr("pypoe.cli.frontend.run", unexpected)
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"cli reference", "enter")
@@ -1151,8 +1151,8 @@ async def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatc
 
 
 async def test_settings_change_reloads_the_search_and_replaces_stale_actions(ui: UI) -> None:
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.save import SaveNew
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.save import SaveNew
 
     app, calls = ui
 
@@ -1185,7 +1185,7 @@ async def test_settings_change_reloads_the_search_and_replaces_stale_actions(ui:
 async def test_settings_change_updates_wiki_draft_and_preserves_folder(
     ui: UI, tmp_path: Path
 ) -> None:
-    from PyPoE.tui.wiki_updates import WikiTask
+    from pypoe.tui.wiki_updates import WikiTask
 
     app, calls = ui
 
@@ -1204,7 +1204,7 @@ async def test_settings_change_updates_wiki_draft_and_preserves_folder(
 async def test_game_data_prompts_return_to_the_same_action_and_use_the_entered_folder(
     ui: UI, tmp_path: Path
 ) -> None:
-    from PyPoE.tui.manage import Manage
+    from pypoe.tui.manage import Manage
 
     app, calls = ui
     folder = tmp_path / "another build"
@@ -1231,10 +1231,10 @@ async def test_game_data_prompts_return_to_the_same_action_and_use_the_entered_f
 
 
 async def test_home_and_browse_share_resource_names_aliases_and_search_scope(ui: UI) -> None:
-    from PyPoE.export.resources import RESOURCES
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.choices import ActionMenu
-    from PyPoE.tui.shell import browse_rows
+    from pypoe.export.resources import RESOURCES
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.choices import ActionMenu
+    from pypoe.tui.shell import browse_rows
 
     app, _ = ui
 
@@ -1259,7 +1259,7 @@ async def test_home_and_browse_share_resource_names_aliases_and_search_scope(ui:
 async def test_home_and_wiki_return_the_same_ranked_tasks_even_when_menu_terms_match(
     ui: UI,
 ) -> None:
-    from PyPoE.tui.wiki_updates import WikiUpdates
+    from pypoe.tui.wiki_updates import WikiUpdates
 
     app, calls = ui
 
@@ -1297,8 +1297,8 @@ async def test_browser_panes_stay_fixed_and_actions_keep_the_preview(
 ) -> None:
     from textual import events
 
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.readout import Readout
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.readout import Readout
 
     app, calls = ui
     app.initial = "gem"
@@ -1376,7 +1376,7 @@ def test_persist_restores_selected_build_without_manifest(session: Session, tmp_
 
 def test_search_option_keeps_backslashes() -> None:
     pytest.importorskip("textual")
-    from PyPoE.tui.browser import SearchOption, SearchRow
+    from pypoe.tui.browser import SearchOption, SearchRow
 
     option = SearchOption(("unique", r"Path\Name"), mixed=False)
     assert isinstance(option.prompt, SearchRow)
@@ -1384,9 +1384,9 @@ def test_search_option_keeps_backslashes() -> None:
 
 
 async def test_settings_theme_toggle_refreshes_header_icon(ui: UI) -> None:
-    from PyPoE.tui.chrome import semantic_color
-    from PyPoE.tui.icons import icon_slot
-    from PyPoE.tui.manage import Manage
+    from pypoe.tui.chrome import semantic_color
+    from pypoe.tui.icons import icon_slot
+    from pypoe.tui.manage import Manage
 
     from . import pick_setting, rendered_color
 

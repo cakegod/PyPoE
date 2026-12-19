@@ -4,8 +4,8 @@ from collections import UserDict
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
-from PyPoE.export.draft import Draft, ItemKey
-from PyPoE.wiki.poe2.item_audit import ItemAudit, audit_base_items
+from pypoe.export.draft import Draft, ItemKey
+from pypoe.wiki.poe2.item_audit import ItemAudit, audit_base_items
 
 TWO = 2
 

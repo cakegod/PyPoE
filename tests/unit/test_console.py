@@ -5,10 +5,10 @@ from typing import NoReturn
 
 import pytest
 
-from PyPoE.cli.console import run
-from PyPoE.cli.frontend import main_cli
-from PyPoE.support import diagnostics
-from PyPoE.support.exit_codes import ExitCode
+from pypoe.cli.console import run
+from pypoe.cli.frontend import main_cli
+from pypoe.support import diagnostics
+from pypoe.support.exit_codes import ExitCode
 
 
 def test_progress_uses_stderr_and_quiet_does_not_hide_errors(

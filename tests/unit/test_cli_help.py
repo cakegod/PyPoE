@@ -13,10 +13,10 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.cli.arguments import CommandParser
-from PyPoE.cli.frontend import main_cli
-from PyPoE.game.source.builds import DEFAULT_BUILD
-from PyPoE.support.settings import default_path
+from pypoe.cli.arguments import CommandParser
+from pypoe.cli.frontend import main_cli
+from pypoe.game.source.builds import DEFAULT_BUILD
+from pypoe.support.settings import default_path
 from tests.conftest import write_bytes, write_text
 
 REPO = Path(__file__).resolve().parents[2]
@@ -31,9 +31,9 @@ class _ProcessResult(NamedTuple):
 
 
 def _parser() -> CommandParser:
-    from PyPoE.cli.commands import command_tree
-    from PyPoE.cli.commands.terminal import launch
-    from PyPoE.cli.guide import start
+    from pypoe.cli.commands import command_tree
+    from pypoe.cli.commands.terminal import launch
+    from pypoe.cli.guide import start
 
     def guide(args: argparse.Namespace) -> int:
         return start(args, main_cli)
@@ -169,16 +169,16 @@ def test_discovery_does_not_import_game_or_wiki_backends(tmp_path: Path) -> None
     # Start clean; other tests have already imported these backends.
     script = textwrap.dedent("""\
         import sys
-        from PyPoE.cli.frontend import main_cli
+        from pypoe.cli.frontend import main_cli
 
         forbidden = (
             "numpy",
             "pyarrow",
             "requests",
             "textual",
-            "PyPoE.tui",
-            "PyPoE.game.storage.bundle",
-            "PyPoE.wiki.poe2.publishing",
+            "pypoe.tui",
+            "pypoe.game.storage.bundle",
+            "pypoe.wiki.poe2.publishing",
         )
         commands = (
             [],
@@ -284,7 +284,7 @@ def test_duplicate_options_stop_before_dispatch(
         del args
         pytest.fail("A duplicate option reached command dispatch")
 
-    monkeypatch.setattr("PyPoE.cli.frontend.run", unexpected)
+    monkeypatch.setattr("pypoe.cli.frontend.run", unexpected)
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli(words)))
     assert exc.value.code == _USAGE_ERROR
@@ -294,7 +294,7 @@ def test_duplicate_options_stop_before_dispatch(
 
 
 def test_argparse_compatibility_guard_fails_clearly(monkeypatch: pytest.MonkeyPatch) -> None:
-    from PyPoE.cli.arguments import CommandParser
+    from pypoe.cli.arguments import CommandParser
 
     monkeypatch.delattr(_subparsers_action_type(), "_get_subactions")
     with pytest.raises(RuntimeError, match=r"CPython 3\.11-3\.15"):
@@ -419,10 +419,10 @@ def test_blank_path_rejected_before_any_effect(
 ) -> None:
     effect = Mock(side_effect=AssertionError("unexpected side effect"))
     for name in (
-        "PyPoE.wiki.workflow.ReleaseLog",
-        "PyPoE.wiki.api.WikiAPI",
-        "PyPoE.game.source.fetch.latest_build",
-        "PyPoE.game.source.fetch.fetch",
+        "pypoe.wiki.workflow.ReleaseLog",
+        "pypoe.wiki.api.WikiAPI",
+        "pypoe.game.source.fetch.latest_build",
+        "pypoe.game.source.fetch.fetch",
     ):
         monkeypatch.setattr(name, effect)
     with pytest.raises(SystemExit) as exc:
@@ -471,7 +471,7 @@ def test_offline_rejects_all_network_modes_before_dispatch(
     def unexpected(*_: object) -> NoReturn:
         pytest.fail("unexpected dispatch")
 
-    monkeypatch.setattr("PyPoE.cli.frontend.run", unexpected)
+    monkeypatch.setattr("pypoe.cli.frontend.run", unexpected)
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli([*args, "--offline"])))
     output = capsys.readouterr()
@@ -510,7 +510,7 @@ def test_missing_or_conflicting_intent_cannot_dispatch(
     def unexpected(*_: object) -> NoReturn:
         pytest.fail("unexpected dispatch")
 
-    monkeypatch.setattr("PyPoE.cli.frontend.run", unexpected)
+    monkeypatch.setattr("pypoe.cli.frontend.run", unexpected)
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli(args)))
     output = capsys.readouterr()

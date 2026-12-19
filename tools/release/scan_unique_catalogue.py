@@ -12,16 +12,16 @@ import sys
 from time import perf_counter
 from typing import TYPE_CHECKING
 
-from PyPoE.game import constants as gameconstants
-from PyPoE.game.formats.dat import DatFile
-from PyPoE.game.schemas import load
-from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.support.exit_codes import ExitCode
+from pypoe.game import constants as gameconstants
+from pypoe.game.formats.dat import DatFile
+from pypoe.game.schemas import load
+from pypoe.game.storage.filesystem import FileSystem
+from pypoe.support.exit_codes import ExitCode
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from PyPoE.game.formats.dat import DatRecord, Table
+    from pypoe.game.formats.dat import DatRecord, Table
 
 _DEFAULT_NAMES = "Widowhail,Ghostwrithe,The Everlasting Gaze"
 

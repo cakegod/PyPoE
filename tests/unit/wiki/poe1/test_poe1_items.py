@@ -10,22 +10,22 @@ from typing import TYPE_CHECKING, Protocol
 import pytest
 from typing_extensions import override
 
-from PyPoE.export.options import BuilderOptions
-from PyPoE.game.schemas import load
-from PyPoE.wiki.model import Record
-from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.poe1.areas import AreaParser
-from PyPoE.wiki.poe1.items import ItemsParser
-from PyPoE.wiki.wikitext import find_template
+from pypoe.export.options import BuilderOptions
+from pypoe.game.schemas import load
+from pypoe.wiki.model import Record
+from pypoe.wiki.poe1 import parser
+from pypoe.wiki.poe1.areas import AreaParser
+from pypoe.wiki.poe1.items import ItemsParser
+from pypoe.wiki.wikitext import find_template
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
     from pathlib import Path
 
-    from PyPoE.game.formats.dat import DatRecord, Table
-    from PyPoE.game.schemas.fields import Specification
-    from PyPoE.wiki.items import Fields
-    from PyPoE.wiki.selection import Row as SelectionRow
+    from pypoe.game.formats.dat import DatRecord, Table
+    from pypoe.game.schemas.fields import Specification
+    from pypoe.wiki.items import Fields
+    from pypoe.wiki.selection import Row as SelectionRow
 
 
 class _TestTables(Protocol):

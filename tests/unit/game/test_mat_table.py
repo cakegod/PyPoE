@@ -4,7 +4,7 @@ import struct
 
 import pytest
 
-from PyPoE.game.formats.mat_table import read_mat_table
+from pypoe.game.formats.mat_table import read_mat_table
 
 _SPAN_KEYS_OFFSET = 58
 

@@ -6,18 +6,18 @@ from typing import Protocol, cast
 
 import pytest
 
-from PyPoE.export.catalog import MODULES, RESOURCES, SCOPES, Scope, comparisons
-from PyPoE.export.context import DataContext, active_data, get_language, use_data_context
-from PyPoE.export.draft import ItemKey
-from PyPoE.export.jobs import release_jobs
-from PyPoE.export.options import BuilderOptions
-from PyPoE.export.render import ExporterResult
-from PyPoE.game.formats.identity import Language
-from PyPoE.wiki.api import Snapshot, WikiAPI
-from PyPoE.wiki.model import POE1, Record
-from PyPoE.wiki.numeric import item_update
-from PyPoE.wiki.release import Comparison
-from PyPoE.wiki.release.verify import verify_articles
+from pypoe.export.catalog import MODULES, RESOURCES, SCOPES, Scope, comparisons
+from pypoe.export.context import DataContext, active_data, get_language, use_data_context
+from pypoe.export.draft import ItemKey
+from pypoe.export.jobs import release_jobs
+from pypoe.export.options import BuilderOptions
+from pypoe.export.render import ExporterResult
+from pypoe.game.formats.identity import Language
+from pypoe.wiki.api import Snapshot, WikiAPI
+from pypoe.wiki.model import POE1, Record
+from pypoe.wiki.numeric import item_update
+from pypoe.wiki.release import Comparison
+from pypoe.wiki.release.verify import verify_articles
 
 _SECOND_SEQUEL = 2
 _START_ROW = 100

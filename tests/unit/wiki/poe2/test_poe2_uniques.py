@@ -9,8 +9,8 @@ from typing import ClassVar, Protocol, cast
 
 import pytest
 
-from PyPoE.export.options import BuilderOptions
-from PyPoE.wiki.poe2.uniques import UniquesParser
+from pypoe.export.options import BuilderOptions
+from pypoe.wiki.poe2.uniques import UniquesParser
 from tools.release import fetch_unique_snapshot as snapshot
 from tools.release.fetch_unique_snapshot import fetch, parse_item, parse_list
 

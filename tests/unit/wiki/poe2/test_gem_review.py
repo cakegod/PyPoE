@@ -5,10 +5,10 @@ from typing import Protocol, cast
 import pytest
 from mwparserfromhell import parse
 
-from PyPoE.wiki.poe2.gems.comparison import projection_fields
-from PyPoE.wiki.poe2.gems.infobox import compact_gem
-from PyPoE.wiki.poe2.item_infobox import format_item_infobox
-from PyPoE.wiki.poe2.publishing.article_review import editable_field, merge_gem, review_article
+from pypoe.wiki.poe2.gems.comparison import projection_fields
+from pypoe.wiki.poe2.gems.infobox import compact_gem
+from pypoe.wiki.poe2.item_infobox import format_item_infobox
+from pypoe.wiki.poe2.publishing.article_review import editable_field, merge_gem, review_article
 
 from ._access import get_attribute
 from ._checks import expect_result
@@ -64,7 +64,7 @@ def test_falling_thunder_legacy_round_trip_and_selective_update() -> None:
 
 
 def test_inspect_article_report_has_differences_but_no_edit_proposal() -> None:
-    from PyPoE.cli.commands import gem_review
+    from pypoe.cli.commands import gem_review
 
     original = FIXTURE.read_text(encoding="utf-8")
     generated = candidate(original) | {"stat_text": "Changed"}

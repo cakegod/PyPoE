@@ -4,7 +4,7 @@ from typing import Protocol, TypeAlias, cast
 
 import msgspec
 
-from PyPoE.game.formats.dat import Table
+from pypoe.game.formats.dat import Table
 
 
 class ProcessResult(Protocol):

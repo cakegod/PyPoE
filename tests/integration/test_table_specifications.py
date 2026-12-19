@@ -4,10 +4,10 @@ from typing import cast
 
 import pytest
 
-from PyPoE.game.formats.dat import IndexKey, Table
-from PyPoE.game.formats.table_paths import find_table, table_key
-from PyPoE.game.schemas.fields import Specification
-from PyPoE.game.storage.filesystem import FileSystem
+from pypoe.game.formats.dat import IndexKey, Table
+from pypoe.game.formats.table_paths import find_table, table_key
+from pypoe.game.schemas.fields import Specification
+from pypoe.game.storage.filesystem import FileSystem
 
 from ._typing import ReadTable
 

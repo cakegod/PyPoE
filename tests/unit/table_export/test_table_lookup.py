@@ -7,10 +7,10 @@ from typing import cast
 
 import pytest
 
-from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, RelationalReader
-from PyPoE.game.formats.identity import Language
-from PyPoE.game.schemas.fields import Field, Specification, TableSpec
-from PyPoE.table_export.plan import DatExportError, ExportPlan, TableRequest, iter_dat_files
+from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, RelationalReader
+from pypoe.game.formats.identity import Language
+from pypoe.game.schemas.fields import Field, Specification, TableSpec
+from pypoe.table_export.plan import DatExportError, ExportPlan, TableRequest, iter_dat_files
 
 _FILE_LENGTH = 12
 _DATA_OFFSET = 4
@@ -124,15 +124,15 @@ def test_preview_only_decodes_the_visible_prefix(
 ) -> None:
     import json
 
-    from PyPoE.game.formats.dat import Table
-    from PyPoE.game.storage.filesystem import FileSystem
+    from pypoe.game.formats.dat import Table
+    from pypoe.game.storage.filesystem import FileSystem
 
     size = 10_000
     raw = struct.pack(f"<{size + 1}I", size, *range(size)) + DAT_FILE_MAGIC_NUMBER
     written = (data_root / "Data/TestSpec.datc64").write_bytes(raw)
     assert written > 0
-    from PyPoE.export.context import DataContext
-    from PyPoE.game.formats.identity import Language
+    from pypoe.export.context import DataContext
+    from pypoe.game.formats.identity import Language
 
     source = DataContext(str(data_root), Language("English"))
     source.__dict__["specification"] = spec
@@ -145,7 +145,7 @@ def test_preview_only_decodes_the_visible_prefix(
         return original(table, row, column)
 
     monkeypatch.setattr(Table, "raw_cell", read)
-    from PyPoE.table_export.json import preview_table
+    from pypoe.table_export.json import preview_table
 
     plan = ExportPlan.select(spec, ["TestSpec"], Language("English"))
     (table,) = iter_dat_files(plan, data_root, file_system=source.file_system, defer_cells=True)

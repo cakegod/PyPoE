@@ -13,9 +13,9 @@ from unittest.mock import Mock
 import pytest
 from PIL import Image
 
-from PyPoE.game.source.builds import DEFAULT_BUILD
-from PyPoE.tui.calls import write_bytes, write_text
-from PyPoE.wiki.api import API_URL, WikiAPI
+from pypoe.game.source.builds import DEFAULT_BUILD
+from pypoe.tui.calls import write_bytes, write_text
+from pypoe.wiki.api import API_URL, WikiAPI
 
 from . import (
     MockObject,
@@ -35,8 +35,8 @@ from . import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.shell import Shell
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.shell import Shell
 
 
 pytest.importorskip("textual")
@@ -47,8 +47,8 @@ _EXPECTED_PAIR = 2
 
 @pytest.fixture
 def editor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Shell, MockObject]:
-    from PyPoE.tui.session import ReaderLogin, Session, Source
-    from PyPoE.tui.shell import Shell
+    from pypoe.tui.session import ReaderLogin, Session, Source
+    from pypoe.tui.shell import Shell
 
     monkeypatch.chdir(tmp_path)
     session = Session(tmp_path / "prefs.ini")
@@ -145,8 +145,8 @@ def make_comparison(folder: Path, output: Path) -> None:
 def simulate(
     app: Shell, folder: Path
 ) -> list[tuple[tuple[str, ...], list[str] | list[dict[str, object]]]]:
-    from PyPoE.tui.runner import Result
-    from PyPoE.wiki.release.approval import read_approval
+    from pypoe.tui.runner import Result
+    from pypoe.wiki.release.approval import read_approval
 
     calls: list[tuple[tuple[str, ...], list[str] | list[dict[str, object]]]] = []
 
@@ -209,9 +209,9 @@ def simulate(
 
 
 def live_screen(app: Shell, folder: Path) -> ReviewScreen:
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.contract import release_preview
-    from PyPoE.wiki.release.review import Review
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.wiki.contract import release_preview
+    from pypoe.wiki.release.review import Review
 
     preview = release_preview(
         "artwork",
@@ -229,9 +229,9 @@ def live_screen(app: Shell, folder: Path) -> ReviewScreen:
 async def test_one_step_live_check_and_reviewed_confirmation(
     editor: tuple[Shell, MockObject], folder: Path, *, both: bool
 ) -> None:
-    from PyPoE.tui.artwork import Artwork
-    from PyPoE.tui.publish import PublishBatch
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.artwork import Artwork
+    from pypoe.tui.publish import PublishBatch
+    from pypoe.tui.review import ReviewScreen
 
     app, api = editor
     calls = simulate(app, folder)
@@ -328,8 +328,8 @@ async def test_mark_all_label_reports_skipped_duplicate_artwork(
 
 
 def test_saved_hash_mismatch_recovers_old_pixel_check_failure(folder: Path) -> None:
-    from PyPoE.wiki.artwork import read_image
-    from PyPoE.wiki.release.review import Review
+    from pypoe.wiki.artwork import read_image
+    from pypoe.wiki.release.review import Review
 
     path = folder / "plan.json"
     plan = _json_object(path.read_text())
@@ -351,10 +351,10 @@ def test_saved_hash_mismatch_recovers_old_pixel_check_failure(folder: Path) -> N
 async def test_offline_png_and_notes_are_read_only_and_checked(
     editor: tuple[Shell, MockObject], folder: Path
 ) -> None:
-    from PyPoE.tui.artwork import Artwork
-    from PyPoE.tui.picture import Picture
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.artwork import Artwork
+    from pypoe.tui.picture import Picture
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.review import ReviewScreen
 
     app, api = editor
     app.session.offline = True
@@ -395,7 +395,7 @@ async def test_offline_png_and_notes_are_read_only_and_checked(
 async def test_new_draft_check_needs_no_live_article(
     editor: tuple[Shell, MockObject], folder: Path
 ) -> None:
-    from PyPoE.tui.artwork import Artwork
+    from pypoe.tui.artwork import Artwork
 
     app, _ = editor
     calls = simulate(app, folder)
@@ -414,9 +414,9 @@ async def test_new_draft_check_needs_no_live_article(
 
 
 async def test_wiki_artwork_saved_offline(editor: tuple[Shell, MockObject], folder: Path) -> None:
-    from PyPoE.tui.artwork import Artwork
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.shell import destinations
+    from pypoe.tui.artwork import Artwork
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.shell import destinations
 
     app, api = editor
     app.session.offline = True
@@ -428,7 +428,7 @@ async def test_wiki_artwork_saved_offline(editor: tuple[Shell, MockObject], fold
             (k, label) for k, label, _ in destinations(app.session)
         ]
         await pilot.press("slash", *"saved artwork")
-        from PyPoE.tui.wiki_updates import WikiUpdates
+        from pypoe.tui.wiki_updates import WikiUpdates
 
         updates = screen_of(app.screen, WikiUpdates)
         assert highlighted(updates.actions).id == "artwork"
@@ -448,9 +448,9 @@ async def test_wiki_artwork_saved_offline(editor: tuple[Shell, MockObject], fold
 async def test_review_artwork_only_for_checked_proposals(
     editor: tuple[Shell, MockObject], tmp_path: Path, folder: Path
 ) -> None:
-    from PyPoE.tui import artwork
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.release.review import Decision, Review
+    from pypoe.tui import artwork
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.wiki.release.review import Decision, Review
 
     app, api = editor
     calls = simulate(app, folder)
@@ -552,9 +552,9 @@ async def test_review_artwork_only_for_checked_proposals(
 async def test_bundle_switch_persists_without_saving_unrelated_changes(
     editor: tuple[Shell, MockObject],
 ) -> None:
-    from PyPoE.tui.artwork import Artwork
-    from PyPoE.tui.manage import Manage
-    from PyPoE.tui.session import Session
+    from pypoe.tui.artwork import Artwork
+    from pypoe.tui.manage import Manage
+    from pypoe.tui.session import Session
 
     app, api = editor
     session = app.session
@@ -608,10 +608,10 @@ async def test_bundle_switch_persists_without_saving_unrelated_changes(
 async def test_settings_theme_change_refreshes_browser_header_and_actions(
     editor: tuple[Shell, MockObject],
 ) -> None:
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.chrome import semantic_color
-    from PyPoE.tui.icons import icon_slot
-    from PyPoE.tui.runner import Result
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.chrome import semantic_color
+    from pypoe.tui.icons import icon_slot
+    from pypoe.tui.runner import Result
 
     app, api = editor
     session = app.session
@@ -678,9 +678,9 @@ async def test_settings_theme_change_refreshes_browser_header_and_actions(
 async def test_settings_theme_change_refreshes_artwork_and_asset_review(
     editor: tuple[Shell, MockObject],
 ) -> None:
-    from PyPoE.tui.artwork import Artwork
-    from PyPoE.tui.chrome import semantic_color
-    from PyPoE.tui.icons import icon_slot
+    from pypoe.tui.artwork import Artwork
+    from pypoe.tui.chrome import semantic_color
+    from pypoe.tui.icons import icon_slot
 
     app, _ = editor
     app.session.offline = True
@@ -704,9 +704,9 @@ async def test_settings_theme_change_refreshes_artwork_and_asset_review(
 async def test_theme_and_icon_change_refresh_proposed_artwork_retry(
     editor: tuple[Shell, MockObject],
 ) -> None:
-    from PyPoE.tui.artwork import Artwork
-    from PyPoE.tui.chrome import semantic_color
-    from PyPoE.tui.icons import icon_slot
+    from pypoe.tui.artwork import Artwork
+    from pypoe.tui.chrome import semantic_color
+    from pypoe.tui.icons import icon_slot
 
     app, _ = editor
 
@@ -738,7 +738,7 @@ async def test_theme_and_icon_change_refresh_proposed_artwork_retry(
 async def test_proposed_artwork_check_runs_after_returning_from_settings(
     editor: tuple[Shell, MockObject],
 ) -> None:
-    from PyPoE.tui.artwork import Artwork
+    from pypoe.tui.artwork import Artwork
 
     app, _ = editor
 
@@ -759,8 +759,8 @@ async def test_proposed_artwork_check_runs_after_returning_from_settings(
 async def test_held_preview_cannot_be_forwarded_as_unheld_artwork(
     editor: tuple[Shell, MockObject],
 ) -> None:
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.runner import LIMIT, Result
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.runner import LIMIT, Result
 
     app, api = editor
     draft = b"{{Item\n|name = Ice Nova\n}}"
@@ -807,10 +807,10 @@ async def test_held_preview_cannot_be_forwarded_as_unheld_artwork(
 async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(
     editor: tuple[Shell, MockObject],
 ) -> None:
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.manage import Manage
-    from PyPoE.tui.runner import Result
-    from PyPoE.tui.shell import destinations
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.manage import Manage
+    from pypoe.tui.runner import Result
+    from pypoe.tui.shell import destinations
 
     app, api = editor
 
@@ -862,9 +862,9 @@ async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(
 async def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(
     editor: tuple[Shell, MockObject], folder: Path
 ) -> None:
-    from PyPoE.tui.controls import Confirm
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.release.review import Review
+    from pypoe.tui.controls import Confirm
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.wiki.release.review import Review
 
     app, api = editor
 
@@ -898,10 +898,10 @@ async def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(
 async def test_open_saved_artwork_is_separate_from_online_check(
     editor: tuple[Shell, MockObject], folder: Path, *, offline: bool
 ) -> None:
-    from PyPoE.tui.artwork import Artwork
-    from PyPoE.tui.choices import LocalPath
-    from PyPoE.tui.controls import SingleInput
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.artwork import Artwork
+    from pypoe.tui.choices import LocalPath
+    from pypoe.tui.controls import SingleInput
+    from pypoe.tui.review import ReviewScreen
 
     app, api = editor
     app.session.offline = offline
@@ -944,9 +944,9 @@ async def test_open_saved_artwork_is_separate_from_online_check(
 async def test_browser_hides_artwork_action_without_local_build(
     editor: tuple[Shell, MockObject],
 ) -> None:
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.runner import Result
-    from PyPoE.tui.session import Source
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.runner import Result
+    from pypoe.tui.session import Source
 
     app, _ = editor
     session = app.session

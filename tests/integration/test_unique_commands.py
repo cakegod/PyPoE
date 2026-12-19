@@ -7,8 +7,8 @@ from typing import IO, TYPE_CHECKING, cast
 
 import pytest
 
-from PyPoE.wiki.contract import unique_export, unique_find
-from PyPoE.wiki.poe2 import uniques
+from pypoe.wiki.contract import unique_export, unique_find
+from pypoe.wiki.poe2 import uniques
 from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli

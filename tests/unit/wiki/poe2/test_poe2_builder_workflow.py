@@ -8,28 +8,28 @@ from typing import TYPE_CHECKING, Protocol, cast, overload, runtime_checkable
 import msgspec
 import pytest
 
-from PyPoE.cli.frontend import main_cli
-from PyPoE.export import batch
-from PyPoE.export import context as export_context
-from PyPoE.export.context import DataContext, get_language, use_data_context
-from PyPoE.export.jobs import release_jobs
-from PyPoE.game.formats.identity import Language
-from PyPoE.game.formats.translations import (
+from pypoe.cli.frontend import main_cli
+from pypoe.export import batch
+from pypoe.export import context as export_context
+from pypoe.export.context import DataContext, get_language, use_data_context
+from pypoe.export.jobs import release_jobs
+from pypoe.game.formats.identity import Language
+from pypoe.game.formats.translations import (
     PartialTagMatchWarning,
     TranslationQuantifier,
     TranslationQuantifierHandler,
 )
-from PyPoE.game.schemas.fields import TableSpec
-from PyPoE.game.source import manifest
-from PyPoE.support.settings import config
-from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.assets import article_art
-from PyPoE.wiki.contract import bulk_export, release_preview
-from PyPoE.wiki.item_rules import ItemRule
-from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.items import ItemsParser
-from PyPoE.wiki.release.contracts import merge
-from PyPoE.wiki.release.tooltips import TooltipReview
+from pypoe.game.schemas.fields import TableSpec
+from pypoe.game.source import manifest
+from pypoe.support.settings import config
+from pypoe.wiki.api import Snapshot
+from pypoe.wiki.assets import article_art
+from pypoe.wiki.contract import bulk_export, release_preview
+from pypoe.wiki.item_rules import ItemRule
+from pypoe.wiki.poe2.article import article_fields
+from pypoe.wiki.poe2.items import ItemsParser
+from pypoe.wiki.release.contracts import merge
+from pypoe.wiki.release.tooltips import TooltipReview
 
 from ._access import get_attribute, set_attribute
 from ._checks import expect_result
@@ -39,8 +39,8 @@ from ._io import write_text as _write_text
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from PyPoE.export.draft import Draft
-    from PyPoE.wiki.selection import Row
+    from pypoe.export.draft import Draft
+    from pypoe.wiki.selection import Row
     from tests.conftest import CliResult
 
 
@@ -413,10 +413,10 @@ def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path: 
 def test_uncut_gem_inventory_round_trips_without_progression(
     item_data: DataContext, tmp_path: Path
 ) -> None:
-    from PyPoE.wiki.inventory import build_inventory
-    from PyPoE.wiki.poe2.gem_projection import project_gems
-    from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT, GEM_TABLES
-    from PyPoE.wiki.poe2.publishing.article_review import review_article
+    from pypoe.wiki.inventory import build_inventory
+    from pypoe.wiki.poe2.gem_projection import project_gems
+    from pypoe.wiki.poe2.gems.infobox import GEM_FORMAT, GEM_TABLES
+    from pypoe.wiki.poe2.publishing.article_review import review_article
 
     base = _tables(item_data)["BaseItemTypes.dat64"][0]
     base.update(
@@ -1399,7 +1399,7 @@ def test_augment_describes_one_complete_effect(
         values,
         'description\n 2 local_physical_damage_+% local_weapon_no_physical_damage\n 2\n # 1 "No damage"\n # 0 "Damage {0}"\ndescription\n 2 base_number_of_crossbow_bolts quality_display_base_number_of_crossbow_bolts_is_gem\n 1\n 1 # "Extra bolt"\ndescription\n 1 local_non_fox_idols_gain_additional_socketable_mods\n 1\n 1 "Bonded"\ndescription\n 1 local_maximum_suffixes_allowed_+\n 1\n 1 "{0:+d} suffix"\n',
     )
-    monkeypatch.setattr("PyPoE.wiki.poe2.parser._keyword_target", _keyword_target)
+    monkeypatch.setattr("pypoe.wiki.poe2.parser._keyword_target", _keyword_target)
     [source] = _item_projections(context)
     assert not source.hold
     assert article_fields(source.text)["augment_stat_text"] == "Armour: " + expected
@@ -1518,7 +1518,7 @@ def test_missing_attribute_requirements_warns_except_reviewed_base(item_data: Da
 def test_missing_quest_table_does_not_break_item_pickers(
     item_context: Callable[..., DataContext],
 ) -> None:
-    from PyPoE.wiki.poe2.items import exportable_items
+    from pypoe.wiki.poe2.items import exportable_items
 
     context = item_context(item_row("Lost Key", "LostKey", "QuestItem"))
     base_items = cast("Iterable[Row]", cast("object", _tables(context)["BaseItemTypes.dat64"]))

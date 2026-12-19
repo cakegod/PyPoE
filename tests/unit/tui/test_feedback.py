@@ -11,17 +11,17 @@ pytest.importorskip("textual")
 
 from textual.widgets import OptionList
 
-from PyPoE.support.progress import Progress
-from PyPoE.tui.browser import Browser
-from PyPoE.tui.calls import write_bytes, write_text
-from PyPoE.tui.feedback import activity_text
-from PyPoE.tui.icons import ICONS, icon, icon_slot
-from PyPoE.tui.manage import Manage
-from PyPoE.tui.readout import Readout
-from PyPoE.tui.save import SaveNew
-from PyPoE.tui.session import Session
-from PyPoE.tui.shell import Shell
-from PyPoE.tui.wiki_updates import WikiTask
+from pypoe.support.progress import Progress
+from pypoe.tui.browser import Browser
+from pypoe.tui.calls import write_bytes, write_text
+from pypoe.tui.feedback import activity_text
+from pypoe.tui.icons import ICONS, icon, icon_slot
+from pypoe.tui.manage import Manage
+from pypoe.tui.readout import Readout
+from pypoe.tui.save import SaveNew
+from pypoe.tui.session import Session
+from pypoe.tui.shell import Shell
+from pypoe.tui.wiki_updates import WikiTask
 
 from . import (
     attr,
@@ -41,8 +41,8 @@ if TYPE_CHECKING:
 
     from textual.screen import Screen
 
-    from PyPoE.tui.runner import Result
-    from PyPoE.tui.session import ReaderLogin
+    from pypoe.tui.runner import Result
+    from pypoe.tui.session import ReaderLogin
 
 
 _MAX_MESSAGE_WIDTH = 96
@@ -124,7 +124,7 @@ async def test_first_run_palette_and_settings(tmp_path: Path) -> None:
 
 
 async def test_compact_search_scope_and_failed_preview() -> None:
-    from PyPoE.tui.runner import Result
+    from pypoe.tui.runner import Result
 
     async def runner(argv: tuple[str, ...], **kwargs: object) -> Result:
         await asyncio.sleep(0)
@@ -163,7 +163,7 @@ async def test_compact_search_scope_and_failed_preview() -> None:
 
 
 async def test_transfer_feedback_is_visible_during_protected_write() -> None:
-    from PyPoE.tui.runner import Result, progress_listener
+    from pypoe.tui.runner import Result, progress_listener
 
     finish = asyncio.Event()
 
@@ -215,7 +215,7 @@ async def test_transfer_feedback_is_visible_during_protected_write() -> None:
 async def test_topic_badges_match_home_in_wiki_tools() -> None:
     from rich.cells import cell_len
 
-    from PyPoE.tui.chrome import RESOURCE_COLORS
+    from pypoe.tui.chrome import RESOURCE_COLORS
 
     assert all(cell_len(icon(key)) == 1 for key in ICONS)
 
@@ -345,8 +345,8 @@ async def test_navigation_keeps_absolute_label_columns(size: tuple[int, int]) ->
 
 
 async def test_wiki_control_types_and_resize(tmp_path: Path) -> None:
-    from PyPoE.tui.choices import LocalPath
-    from PyPoE.tui.session import Source
+    from pypoe.tui.choices import LocalPath
+    from pypoe.tui.session import Source
 
     session = Session()
     session.source = Source(2, tmp_path, "1.0.0.2.8", "English")
@@ -406,7 +406,7 @@ async def test_wiki_control_types_and_resize(tmp_path: Path) -> None:
 async def test_semantic_colors_contrast_and_navigation_without_private_fonts(theme: str) -> None:
     from textual.color import Color
 
-    from PyPoE.tui.chrome import semantic_color
+    from pypoe.tui.chrome import semantic_color
 
     def luminance(code: str) -> float:
         rgb = Color.parse(code).rgb
@@ -496,7 +496,7 @@ async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path: 
 
 
 async def test_source_and_menu_titles_fit_across_resizes(tmp_path: Path) -> None:
-    from PyPoE.tui.session import Source
+    from pypoe.tui.session import Source
 
     session = Session()
     session.source = Source(2, tmp_path, "1.0.0.2.8")
@@ -523,7 +523,7 @@ async def test_source_and_menu_titles_fit_across_resizes(tmp_path: Path) -> None
 
 
 async def test_confirm_rejects_a_queued_selection_after_the_control_changes() -> None:
-    from PyPoE.tui.controls import Confirm
+    from pypoe.tui.controls import Confirm
 
     app = Shell(session=Session())
     async with app.run_test(size=(102, 30)) as pilot:
@@ -552,7 +552,7 @@ async def test_confirm_rejects_a_queued_selection_after_the_control_changes() ->
 async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmations() -> None:
     from textual.events import Paste
 
-    from PyPoE.tui.controls import Confirm
+    from pypoe.tui.controls import Confirm
 
     app = Shell(session=Session())
     async with app.run_test(size=(102, 30)) as pilot:
@@ -587,7 +587,7 @@ async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmation
 
 
 async def test_document_pins_end_through_reflow_until_manual_scroll() -> None:
-    from PyPoE.tui.readout import Readout
+    from pypoe.tui.readout import Readout
 
     app = Shell(session=Session())
     async with app.run_test(size=(102, 30)) as pilot:
@@ -608,8 +608,8 @@ async def test_document_pins_end_through_reflow_until_manual_scroll() -> None:
 async def test_first_run_actions_and_context_help_at_minimum_size(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.tui import manage
-    from PyPoE.tui.readout import Readout
+    from pypoe.tui import manage
+    from pypoe.tui.readout import Readout
 
     def no_roots(**_kwargs: object) -> tuple[()]:
         return ()
@@ -644,9 +644,9 @@ async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(
     from threading import Event
     from unittest.mock import Mock
 
-    from PyPoE.support import bot_login
-    from PyPoE.tui.reader_login import ReaderSetup
-    from PyPoE.tui.session import ReaderLogin
+    from pypoe.support import bot_login
+    from pypoe.tui.reader_login import ReaderSetup
+    from pypoe.tui.session import ReaderLogin
 
     pending = Event()
     proceed = Event()
@@ -755,7 +755,7 @@ async def test_pasted_path_cannot_submit_old_value_or_occupied_destination(
 ) -> None:
     from textual import events
 
-    from PyPoE.tui.save import SaveNew, SaveSpec
+    from pypoe.tui.save import SaveNew, SaveSpec
 
     monkeypatch.chdir(tmp_path)
     (tmp_path / "taken").mkdir()
@@ -797,7 +797,7 @@ async def test_pasted_path_cannot_submit_old_value_or_occupied_destination(
 
 
 async def test_offline_copy_selection_shows_feedback_on_home(tmp_path: Path) -> None:
-    from PyPoE.tui.wiki_library import WikiCopies
+    from pypoe.tui.wiki_library import WikiCopies
 
     folder = tmp_path / "bundle"
     folder.mkdir()
@@ -841,8 +841,8 @@ async def test_help_keeps_search_actions_out_of_selected_item() -> None:
 async def test_footer_stays_fixed_and_help_groups_selected_actions(
     tmp_path: Path, size: tuple[int, int]
 ) -> None:
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.session import Source
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.session import Source
 
     session = Session()
     session.source = Source(2, tmp_path, "1.0.0.2.8", "English")
@@ -880,7 +880,7 @@ async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion
 ) -> None:
     from textual import events
 
-    from PyPoE.tui.runner import Result
+    from pypoe.tui.runner import Result
 
     monkeypatch.chdir(tmp_path)
     draft = b"{{Item\n|name = Mjolner\n}}"
@@ -919,9 +919,9 @@ async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion
 
 
 async def test_settings_theme_change_refreshes_choices_headers(tmp_path: Path) -> None:
-    from PyPoE.tui.choices import ActionMenu
-    from PyPoE.tui.chrome import semantic_color
-    from PyPoE.tui.wiki_updates import WikiUpdates
+    from pypoe.tui.choices import ActionMenu
+    from pypoe.tui.chrome import semantic_color
+    from pypoe.tui.wiki_updates import WikiUpdates
 
     async def check(make: Callable[[], Screen[object]], heading: str, kind: str) -> None:
         app = Shell(session=Session(tmp_path / f"{kind}.conf"))
@@ -948,7 +948,7 @@ async def test_settings_theme_change_refreshes_choices_headers(tmp_path: Path) -
 
 
 async def test_topic_shortcuts_follow_labels_not_terminal_edges() -> None:
-    from PyPoE.tui.wiki_updates import WikiUpdates
+    from pypoe.tui.wiki_updates import WikiUpdates
 
     app = Shell(session=Session())
     async with app.run_test(size=(102, 30)) as pilot:
@@ -1024,7 +1024,7 @@ async def test_repeated_icon_change_refreshes_home_notice_glyph(tmp_path: Path) 
 
 
 async def test_filtered_command_labels_have_one_effect_and_a_local_key() -> None:
-    from PyPoE.tui.choices import ActionMenu
+    from pypoe.tui.choices import ActionMenu
 
     app = Shell(session=Session())
     async with app.run_test(size=(250, 48)) as pilot:
@@ -1057,9 +1057,9 @@ async def test_verification_replaces_sign_in_controls_and_cancellation_ignores_l
 ) -> None:
     from threading import Event
 
-    from PyPoE.support.bot_login import BotLogin
-    from PyPoE.tui.reader_login import ReaderSetup
-    from PyPoE.tui.session import ReaderLogin
+    from pypoe.support.bot_login import BotLogin
+    from pypoe.tui.reader_login import ReaderSetup
+    from pypoe.tui.session import ReaderLogin
 
     started, release = Event(), Event()
     checks: list[str] = []
@@ -1110,9 +1110,9 @@ async def test_remembered_account_restores_once_without_blocking_navigation(
 ) -> None:
     from threading import Event
 
-    from PyPoE.support.bot_login import BotLogin
-    from PyPoE.tui.reader_login import ReaderSetup
-    from PyPoE.tui.session import ReaderLogin
+    from pypoe.support.bot_login import BotLogin
+    from pypoe.tui.reader_login import ReaderSetup
+    from pypoe.tui.session import ReaderLogin
 
     started, release = Event(), Event()
     checks: list[str] = []
@@ -1166,8 +1166,8 @@ async def test_remembered_account_restores_once_without_blocking_navigation(
 async def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(
     monkeypatch: pytest.MonkeyPatch, mode: str
 ) -> None:
-    from PyPoE.support.bot_login import BotLogin
-    from PyPoE.tui.session import ReaderLogin
+    from pypoe.support.bot_login import BotLogin
+    from pypoe.tui.session import ReaderLogin
 
     loads: list[str] = []
     checks: list[str] = []
@@ -1208,7 +1208,7 @@ async def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(
 async def test_readout_only_offers_controls_that_apply_and_keeps_utf8_boundaries(
     tmp_path: Path,
 ) -> None:
-    from PyPoE.tui.readout import Readout
+    from pypoe.tui.readout import Readout
 
     app = Shell(session=Session(offline=True))
     async with app.run_test(size=(102, 30)) as pilot:
@@ -1244,8 +1244,8 @@ async def test_poe1_reader_restoration_disposes_a_late_login_after_switching_gam
 ) -> None:
     from threading import Event
 
-    from PyPoE.support.bot_login import BotLogin
-    from PyPoE.tui.session import ReaderLogin, Source
+    from pypoe.support.bot_login import BotLogin
+    from pypoe.tui.session import ReaderLogin, Source
 
     started, release = Event(), Event()
     result = ReaderLogin("One@Read", "one-secret", 500, game=1)
@@ -1284,9 +1284,9 @@ async def test_poe1_reader_restoration_disposes_a_late_login_after_switching_gam
 async def test_settings_only_offers_credentials_for_the_active_site(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from PyPoE.support.bot_login import BotLogin
-    from PyPoE.tui.reader_login import ReaderSetup
-    from PyPoE.tui.session import ReaderLogin, Source
+    from pypoe.support.bot_login import BotLogin
+    from pypoe.tui.reader_login import ReaderSetup
+    from pypoe.tui.session import ReaderLogin, Source
 
     logins: list[tuple[str, str, int]] = []
 
@@ -1358,9 +1358,9 @@ async def test_home_setting_shortcuts_uniformly_locate_the_settings_row(
 
 
 async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path: Path) -> None:
-    from PyPoE.support.settings import PREFERENCE_KEYS, SETTING_LABELS
-    from PyPoE.tui.choices import ActionMenu
-    from PyPoE.tui.chrome import CommandLabel, NavigationLabel, semantic_color
+    from pypoe.support.settings import PREFERENCE_KEYS, SETTING_LABELS
+    from pypoe.tui.choices import ActionMenu
+    from pypoe.tui.chrome import CommandLabel, NavigationLabel, semantic_color
 
     session = Session(tmp_path / "preferences.conf", offline=True)
     app = Shell(session=session)
@@ -1429,7 +1429,7 @@ async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path
 async def test_invalid_saved_preferences_stay_dirty_until_saved_and_are_repaired(
     tmp_path: Path,
 ) -> None:
-    from PyPoE.support.settings import PREFERENCE_KEYS, Settings
+    from pypoe.support.settings import PREFERENCE_KEYS, Settings
 
     profile = tmp_path / "preferences.conf"
     data = tmp_path / "data"
@@ -1485,7 +1485,7 @@ async def test_invalid_saved_preferences_stay_dirty_until_saved_and_are_repaired
 
 
 async def test_dirty_settings_warn_on_ctrl_q_and_cancel_keeps_changes(tmp_path: Path) -> None:
-    from PyPoE.tui.controls import Confirm
+    from pypoe.tui.controls import Confirm
 
     path = tmp_path / "preferences.conf"
     app = Shell(session=Session(path))

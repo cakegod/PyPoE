@@ -5,10 +5,10 @@ from types import SimpleNamespace
 import pytest
 from typing_extensions import override
 
-from PyPoE.export.options import BuilderOptions
-from PyPoE.game.formats.translations import TranslationFile
-from PyPoE.wiki.poe2 import skills
-from PyPoE.wiki.poe2.skill_stats import quality_fallback, quality_lines, section_values
+from pypoe.export.options import BuilderOptions
+from pypoe.game.formats.translations import TranslationFile
+from pypoe.wiki.poe2 import skills
+from pypoe.wiki.poe2.skill_stats import quality_fallback, quality_lines, section_values
 
 from ._checks import expect_result
 

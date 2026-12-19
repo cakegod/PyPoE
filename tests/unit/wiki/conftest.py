@@ -5,8 +5,8 @@ from collections.abc import Mapping
 
 import pytest
 
-from PyPoE.game.formats.dat import DatCell, DatRecord, Table
-from PyPoE.game.schemas.fields import Specification
+from pypoe.game.formats.dat import DatCell, DatRecord, Table
+from pypoe.game.schemas.fields import Specification
 
 
 class _Tables(UserDict[str, Table]):

@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from PyPoE.tui.runner import LIMIT
-from PyPoE.wiki import contract
+from pypoe.tui.runner import LIMIT
+from pypoe.wiki import contract
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -17,7 +17,7 @@ GEM_ID = "Metadata/Items/Test/Gem"
 
 
 def test_local_source_keeps_the_requested_game_and_exact_id(tmp_path: Path) -> None:
-    from PyPoE.tui.session import Source
+    from pypoe.tui.session import Source
 
     source = Source(2, tmp_path, "1.2", "French")
     report = source.gem_report(GEM_ID)
@@ -46,7 +46,7 @@ def _report(**changes: object) -> bytes:
 
 def test_invalid_or_clipped_json_never_becomes_a_source_summary() -> None:
     pytest.importorskip("textual")
-    from PyPoE.tui.preview import inspect_report
+    from pypoe.tui.preview import inspect_report
 
     request = contract.gem_inspect(gem_id=GEM_ID, data_dir=".", language="French", patch="1.2")
     valid = _report()

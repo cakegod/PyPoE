@@ -10,12 +10,12 @@ from typing import NoReturn, Protocol, cast
 
 import pytest
 
-from PyPoE.cli import guide
-from PyPoE.cli.commands import data
-from PyPoE.cli.frontend import main_cli
-from PyPoE.game.source import fetch
-from PyPoE.game.source.builds import DEFAULT_BUILD
-from PyPoE.support.paths import DEFAULT_CACHE_POE2
+from pypoe.cli import guide
+from pypoe.cli.commands import data
+from pypoe.cli.frontend import main_cli
+from pypoe.game.source import fetch
+from pypoe.game.source.builds import DEFAULT_BUILD
+from pypoe.support.paths import DEFAULT_CACHE_POE2
 from tests.conftest import CliResult, write_bytes, write_text
 
 
@@ -64,7 +64,7 @@ def test_defaults_make_an_offline_draft_without_overwriting(
 
 @pytest.fixture
 def unique_catalogue(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Catalogue:
-    from PyPoE.wiki.poe2 import uniques
+    from pypoe.wiki.poe2 import uniques
 
     def install(*names: str, aliases: Mapping[str, str] | None = None) -> None:
         path = tmp_path / "uniques.json"
@@ -193,7 +193,7 @@ def test_explicit_download_pins_search_and_gem_export(
 
     monkeypatch.setattr(guide, "resolve_data_root", missing)
     monkeypatch.setattr(fetch, "fetch", fake_fetch)
-    monkeypatch.setattr("PyPoE.cli.frontend.main_cli", execute)
+    monkeypatch.setattr("pypoe.cli.frontend.main_cli", execute)
     monkeypatch.setattr(data, "available_names", search)
     assert start("3\nyes\nice\n\n") is not None
     expected_calls = 2
@@ -231,7 +231,7 @@ def test_an_interrupted_download_offers_to_resume_before_search(
         return {"Crude Bow"}
 
     monkeypatch.setattr(fetch, "fetch", fake_fetch)
-    monkeypatch.setattr("PyPoE.cli.frontend.main_cli", execute)
+    monkeypatch.setattr("pypoe.cli.frontend.main_cli", execute)
     monkeypatch.setattr(data, "available_names", names)
     assert "Resume downloading" in start("2\nn\nq\n").err
     assert not calls
@@ -246,7 +246,7 @@ def test_an_interrupted_download_offers_to_resume_before_search(
 def test_checkout_relative_partial_cache_offers_resume(
     start: Callable[..., GuideOutput], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.game.source import discovery
+    from pypoe.game.source import discovery
 
     checkout = tmp_path / "checkout"
     monkeypatch.setattr(discovery, "DIR", str(checkout / "PyPoE"))
@@ -268,7 +268,7 @@ def test_checkout_relative_partial_cache_offers_resume(
         return {"Crude Bow"}
 
     monkeypatch.setattr(fetch, "fetch", fake_fetch)
-    monkeypatch.setattr("PyPoE.cli.frontend.main_cli", execute)
+    monkeypatch.setattr("pypoe.cli.frontend.main_cli", execute)
     monkeypatch.setattr(data, "available_names", names)
     result = start("2\nn\nq\n")
     assert "Resume downloading" in result.err

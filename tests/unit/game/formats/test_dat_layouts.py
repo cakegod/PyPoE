@@ -4,8 +4,8 @@ import struct
 
 import pytest
 
-from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, Table
-from PyPoE.game.schemas import load, load_for_poe2_patch
+from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, Table
+from pypoe.game.schemas import load, load_for_poe2_patch
 
 
 @pytest.mark.slow

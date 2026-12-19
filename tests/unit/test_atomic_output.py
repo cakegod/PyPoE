@@ -4,8 +4,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from PyPoE.cli.arguments import new_directory, write_output
-from PyPoE.support.atomic import atomic_output
+from pypoe.cli.arguments import new_directory, write_output
+from pypoe.support.atomic import atomic_output
 from tests.conftest import write_bytes, write_text
 
 if TYPE_CHECKING:
@@ -80,7 +80,7 @@ def test_staged_drafts_leave_no_partial_folder_and_keep_a_racing_destination(
 
 
 def test_staged_artwork_keeps_a_racing_directory(tmp_path: Path) -> None:
-    from PyPoE.cli.commands import export as export_commands
+    from pypoe.cli.commands import export as export_commands
 
     image_workspace = cast(
         "Callable[[Path | None, Path | None], AbstractContextManager[str]]",

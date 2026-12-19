@@ -8,21 +8,21 @@ from typing import TYPE_CHECKING, cast
 import pytest
 from typing_extensions import override
 
-from PyPoE.export.context import DataContext
-from PyPoE.export.options import BuilderOptions
-from PyPoE.game.formats.dat import DatRecord, IndexResult, Table
-from PyPoE.game.formats.identity import Language
-from PyPoE.wiki.columns import Column, positive, project
-from PyPoE.wiki.poe1.items import ItemsParser as Poe1
-from PyPoE.wiki.poe2.items import ItemsParser as Poe2
+from pypoe.export.context import DataContext
+from pypoe.export.options import BuilderOptions
+from pypoe.game.formats.dat import DatRecord, IndexResult, Table
+from pypoe.game.formats.identity import Language
+from pypoe.wiki.columns import Column, positive, project
+from pypoe.wiki.poe1.items import ItemsParser as Poe1
+from pypoe.wiki.poe2.items import ItemsParser as Poe2
 from tests.conftest import write_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from pathlib import Path
 
-    from PyPoE.wiki.items import Component
-    from PyPoE.wiki.selection import Row
+    from pypoe.wiki.items import Component
+    from pypoe.wiki.selection import Row
 
 
 def _attr(obj: object, name: str) -> object:

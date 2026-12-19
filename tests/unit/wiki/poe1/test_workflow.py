@@ -14,32 +14,32 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
     from pathlib import Path
 
-    from PyPoE.game.formats.dat import Table
-    from PyPoE.game.schemas.fields import Specification
-    from PyPoE.game.storage.bundle import Index
+    from pypoe.game.formats.dat import Table
+    from pypoe.game.schemas.fields import Specification
+    from pypoe.game.storage.bundle import Index
 
 import msgspec
 import pytest
 from PIL import Image
 from typing_extensions import override
 
-from PyPoE.cli.frontend import main_cli
-from PyPoE.export.catalog import SCOPES, Scope
-from PyPoE.export.context import DataContext
-from PyPoE.export.draft import Draft
-from PyPoE.game.formats.identity import Language
-from PyPoE.game.source.builds import PatchVersion
-from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.wiki import workflow
-from PyPoE.wiki.api import Snapshot, WikiAPI, WikiRefusal
-from PyPoE.wiki.contract import bulk_export, release_preview
-from PyPoE.wiki.inventory import Inventory
-from PyPoE.wiki.poe2.article import ArticleTemplate
-from PyPoE.wiki.release import Comparison
-from PyPoE.wiki.release.approval import Approval, approve
-from PyPoE.wiki.release.review import Review
-from PyPoE.wiki.sites import POE1, POE2, Site
-from PyPoE.wiki.snapshot import SnapshotWiki
+from pypoe.cli.frontend import main_cli
+from pypoe.export.catalog import SCOPES, Scope
+from pypoe.export.context import DataContext
+from pypoe.export.draft import Draft
+from pypoe.game.formats.identity import Language
+from pypoe.game.source.builds import PatchVersion
+from pypoe.game.storage.filesystem import FileSystem
+from pypoe.wiki import workflow
+from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusal
+from pypoe.wiki.contract import bulk_export, release_preview
+from pypoe.wiki.inventory import Inventory
+from pypoe.wiki.poe2.article import ArticleTemplate
+from pypoe.wiki.release import Comparison
+from pypoe.wiki.release.approval import Approval, approve
+from pypoe.wiki.release.review import Review
+from pypoe.wiki.sites import POE1, POE2, Site
+from pypoe.wiki.snapshot import SnapshotWiki
 from tests.conftest import write_bytes, write_text
 
 BUILD = PatchVersion("3.30.0.9.2")
@@ -507,8 +507,8 @@ def wiki(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Wiki:
             assert game == 1
             return wiki
 
-    monkeypatch.setattr("PyPoE.wiki.inventory.build_inventory", wiki.build)
-    monkeypatch.setattr("PyPoE.wiki.api.WikiAPI", FakeAPI)
+    monkeypatch.setattr("pypoe.wiki.inventory.build_inventory", wiki.build)
+    monkeypatch.setattr("pypoe.wiki.api.WikiAPI", FakeAPI)
     return wiki
 
 
@@ -774,7 +774,7 @@ def images(wiki: Wiki, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
         del root, temp, cdn, fallback
         return fs
 
-    monkeypatch.setattr("PyPoE.wiki.artwork.CdnFileSystem", fake_cdn)
+    monkeypatch.setattr("pypoe.wiki.artwork.CdnFileSystem", fake_cdn)
     files: dict[str, str] = {}
 
     def no_links(_pages: object) -> list[tuple[object, str]]:
@@ -840,8 +840,8 @@ def test_artwork_preview_reads_the_local_mastery_export(
     def data_context(*_args: object, **_kwargs: object) -> DataContext:
         return data
 
-    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", data_context)
-    monkeypatch.setattr("PyPoE.wiki.artwork.DataContext", data_context)
+    monkeypatch.setattr("pypoe.wiki.poe1.parser.DataContext", data_context)
+    monkeypatch.setattr("pypoe.wiki.artwork.DataContext", data_context)
     export = bulk_export(
         "mastery",
         game=1,
@@ -951,12 +951,12 @@ async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
     title: str,
 ) -> None:
     pytest.importorskip("textual")
-    from PyPoE.tui.controls import Confirm
-    from PyPoE.tui.publish import PublishBatch
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.runner import Result
-    from PyPoE.tui.session import ReaderLogin, Session, Source
-    from PyPoE.tui.shell import Shell
+    from pypoe.tui.controls import Confirm
+    from pypoe.tui.publish import PublishBatch
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.runner import Result
+    from pypoe.tui.session import ReaderLogin, Session, Source
+    from pypoe.tui.shell import Shell
     from tests.unit.tui.helpers import wait_workers
 
     wiki.drafts = [
@@ -1032,11 +1032,11 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
     wiki: Wiki, tmp_path: Path, offline: bool
 ) -> None:
     pytest.importorskip("textual")
-    from PyPoE.tui.controls import Confirm
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.session import ReaderLogin, Session, Source
-    from PyPoE.tui.shell import Shell
-    from PyPoE.tui.wiki_library import History
+    from pypoe.tui.controls import Confirm
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.session import ReaderLogin, Session, Source
+    from pypoe.tui.shell import Shell
+    from pypoe.tui.wiki_library import History
     from tests.unit.tui.helpers import wait_workers
 
     review = wiki.compare()
@@ -1186,7 +1186,7 @@ def test_cli_rejects_a_mislabeled_directory_before_any_wiki_connection(
         calls.append(None)
         raise AssertionError("unexpected sign-in or read")
 
-    monkeypatch.setattr("PyPoE.wiki.api.WikiAPI", unexpected)
+    monkeypatch.setattr("pypoe.wiki.api.WikiAPI", unexpected)
     assert (
         main_cli([*args, "--data-dir", str(client), "--patch", "1.2", "--state-dir", str(tmp_path)])
         == 1

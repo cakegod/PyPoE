@@ -1,4 +1,4 @@
-from PyPoE.support.murmur2 import murmur2_64a
+from pypoe.support.murmur2 import murmur2_64a
 
 
 def test_murmur64a_complete_words_and_every_tail_length() -> None:

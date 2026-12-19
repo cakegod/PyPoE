@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.cli.frontend import main_cli
-from PyPoE.support.settings import Settings
-from PyPoE.tui.session import Session
+from pypoe.cli.frontend import main_cli
+from pypoe.support.settings import Settings
+from pypoe.tui.session import Session
 from tests.conftest import write_text
 
 

@@ -10,23 +10,23 @@ from typing import Protocol, cast
 import msgspec
 import pytest
 
-from PyPoE.export import context as export_context
-from PyPoE.export.catalog import BuilderCommand
-from PyPoE.export.context import DataContext
-from PyPoE.export.options import BuilderOptions
-from PyPoE.game.constants import poe2 as constants
-from PyPoE.game.formats import translations
-from PyPoE.game.formats.dat import DatCell, DatRecord, DatRecordParent, Table
-from PyPoE.game.formats.identity import Language
-from PyPoE.game.schemas.fields import TableSpec
-from PyPoE.game.source import manifest
-from PyPoE.game.source.builds import PatchVersion
-from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.contract import bulk_export, release_preview
-from PyPoE.wiki.inventory import build_inventory
-from PyPoE.wiki.poe2.article import ArticleTemplate
-from PyPoE.wiki.poe2.mods import ModParser
-from PyPoE.wiki.release.contracts import merge
+from pypoe.export import context as export_context
+from pypoe.export.catalog import BuilderCommand
+from pypoe.export.context import DataContext
+from pypoe.export.options import BuilderOptions
+from pypoe.game.constants import poe2 as constants
+from pypoe.game.formats import translations
+from pypoe.game.formats.dat import DatCell, DatRecord, DatRecordParent, Table
+from pypoe.game.formats.identity import Language
+from pypoe.game.schemas.fields import TableSpec
+from pypoe.game.source import manifest
+from pypoe.game.source.builds import PatchVersion
+from pypoe.wiki.api import Snapshot
+from pypoe.wiki.contract import bulk_export, release_preview
+from pypoe.wiki.inventory import build_inventory
+from pypoe.wiki.poe2.article import ArticleTemplate
+from pypoe.wiki.poe2.mods import ModParser
+from pypoe.wiki.release.contracts import merge
 from tests.conftest import CliResult
 
 from ._access import set_attribute

@@ -12,10 +12,10 @@ import pytest
 
 pytest.importorskip("textual")
 
-from PyPoE.tui.calls import write_bytes, write_text
-from PyPoE.tui.preview import save_result
-from PyPoE.tui.runner import LIMIT, Result, run_cli
-from PyPoE.tui.session import Source
+from pypoe.tui.calls import write_bytes, write_text
+from pypoe.tui.preview import save_result
+from pypoe.tui.runner import LIMIT, Result, run_cli
+from pypoe.tui.session import Source
 
 _EXPECTED_ROWS = 105
 
@@ -33,10 +33,10 @@ class _SpawnKwargs(TypedDict, total=False):
 _CHILD = """
 import sys
 from pathlib import Path
-from PyPoE.cli import frontend
+from pypoe.cli import frontend
 snapshot = sys.argv.pop(1)
 if snapshot:
-    from PyPoE.wiki.poe2 import uniques
+    from pypoe.wiki.poe2 import uniques
     uniques.DATA_FILE = Path(snapshot)
 link = Path.hardlink_to
 def race(target, temporary):
@@ -57,7 +57,7 @@ def _compete_at_publication(
     async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
         if not snapshot and str(tmp_path / "occupied.json") not in args:
             return await spawn(*args, **kwargs)
-        assert args[4:7] == ("utf8", "-m", "PyPoE")
+        assert args[4:7] == ("utf8", "-m", "pypoe")
         return await spawn(*args[:5], "-c", _CHILD, str(snapshot), *args[7:], **kwargs)
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)

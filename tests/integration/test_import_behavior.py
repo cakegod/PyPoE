@@ -36,16 +36,16 @@ def test_library_and_config_import_do_not_touch_config_or_warning_policy(
 
                 filters = warnings.filters.copy()
                 show, fmt = warnings.showwarning, warnings.formatwarning
-                import PyPoE
+                import pypoe
                 assert warnings.filters == filters
                 assert (warnings.showwarning, warnings.formatwarning) == (show, fmt)
 
-                from PyPoE.support import settings
+                from pypoe.support import settings
                 assert (warnings.showwarning, warnings.formatwarning) == (show, fmt)
                 assert settings.config.filename is None
                 assert not settings.config.option
                 from pathlib import Path
-                assert settings.default_path().parent == Path(PyPoE.APP_DIR)
+                assert settings.default_path().parent == Path(pypoe.APP_DIR)
                 """),
         ],
         cwd=ROOT,
@@ -68,13 +68,13 @@ def test_game_and_gem_libraries_do_not_load_cli_or_publisher() -> None:
             "-c",
             textwrap.dedent("""\
                 import sys
-                from PyPoE.game.source import builds, discovery, fetch, manifest
-                from PyPoE.table_export import json, parquet, plan
-                from PyPoE.wiki.poe2 import gem_projection
-                from PyPoE.wiki.poe2.gems import checks, comparison, source
+                from pypoe.game.source import builds, discovery, fetch, manifest
+                from pypoe.table_export import json, parquet, plan
+                from pypoe.wiki.poe2 import gem_projection
+                from pypoe.wiki.poe2.gems import checks, comparison, source
 
-                assert 'PyPoE.cli' not in sys.modules
-                assert 'PyPoE.wiki.poe2.publishing' not in sys.modules
+                assert 'pypoe.cli' not in sys.modules
+                assert 'pypoe.wiki.poe2.publishing' not in sys.modules
                 assert 'pyarrow' not in sys.modules
                 """),
         ],
@@ -84,3 +84,38 @@ def test_game_and_gem_libraries_do_not_load_cli_or_publisher() -> None:
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_legacy_package_alias_maps_to_pypoe() -> None:
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            textwrap.dedent("""\
+                import PyPoE
+                import pypoe
+                assert PyPoE is pypoe
+                from PyPoE.wiki import api
+                import pypoe.wiki.api
+                assert api is pypoe.wiki.api
+                assert api.__name__ == "pypoe.wiki.api"
+                """),
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_legacy_package_module_entrypoint() -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", "PyPoE", "--version"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.startswith("PyPoE ")

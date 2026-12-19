@@ -8,9 +8,9 @@ from typing import cast
 import pytest
 from typing_extensions import override
 
-from PyPoE.game.storage.common import FILE_SYSTEM_TYPES, AbstractFileSystemNode, ParserError
-from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.game.storage.ggpk import (
+from pypoe.game.storage.common import FILE_SYSTEM_TYPES, AbstractFileSystemNode, ParserError
+from pypoe.game.storage.filesystem import FileSystem
+from pypoe.game.storage.ggpk import (
     DirectoryRecord,
     FileRecord,
     GGPKFile,
@@ -275,7 +275,7 @@ def test_archive_bundle_lookup_reads_only_necessary_headers_and_chunks(
     *,
     sparse: bool,
 ) -> None:
-    from PyPoE.game.storage.bundle import fnv1a_64
+    from pypoe.game.storage.bundle import fnv1a_64
 
     chunks = [b"a" * 256, b"b" * 256, b"c" * 6]
     raw = make_raw_index([(fnv1a_64(b"data/test++"), 510, 5)])
@@ -295,7 +295,7 @@ def test_archive_bundle_lookup_reads_only_necessary_headers_and_chunks(
         decoded.append(chunk)
         return chunk
 
-    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", decode)
+    monkeypatch.setattr("pypoe.game.storage.bundle.ooz.decompress", decode)
 
     def no_whole_file(*args: object) -> bytes:
         del args

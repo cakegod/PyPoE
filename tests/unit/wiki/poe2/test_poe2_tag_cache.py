@@ -5,14 +5,14 @@ from __future__ import annotations
 from collections import UserDict
 from typing import TYPE_CHECKING, cast
 
-from PyPoE.wiki.poe2 import parser
+from pypoe.wiki.poe2 import parser
 
 from ._checks import expect_result
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from PyPoE.game.formats.dat import RelationalReader
+    from pypoe.game.formats.dat import RelationalReader
 
 
 class _Table:

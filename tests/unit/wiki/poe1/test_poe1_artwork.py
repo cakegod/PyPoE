@@ -9,25 +9,25 @@ import pytest
 from PIL import Image
 from typing_extensions import override
 
-from PyPoE.export.context import DataContext
-from PyPoE.export.options import BuilderOptions
-from PyPoE.game.constants.poe1 import ATTRIBUTES, GEM_STYLES, ITEM_VISUAL_COMPOSITIONS
-from PyPoE.game.formats.dat import DatRecord, Table
-from PyPoE.game.formats.identity import Language
-from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.wiki import artwork
-from PyPoE.wiki.assets import article_art
-from PyPoE.wiki.images import Artwork
-from PyPoE.wiki.poe1.incursion import IncursionRoomParser
-from PyPoE.wiki.poe1.items import GEM_OVERLAYS, ItemsParser
-from PyPoE.wiki.poe1.maps import MapsParser
+from pypoe.export.context import DataContext
+from pypoe.export.options import BuilderOptions
+from pypoe.game.constants.poe1 import ATTRIBUTES, GEM_STYLES, ITEM_VISUAL_COMPOSITIONS
+from pypoe.game.formats.dat import DatRecord, Table
+from pypoe.game.formats.identity import Language
+from pypoe.game.storage.filesystem import FileSystem
+from pypoe.wiki import artwork
+from pypoe.wiki.assets import article_art
+from pypoe.wiki.images import Artwork
+from pypoe.wiki.poe1.incursion import IncursionRoomParser
+from pypoe.wiki.poe1.items import GEM_OVERLAYS, ItemsParser
+from pypoe.wiki.poe1.maps import MapsParser
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from PyPoE.game.schemas.fields import Specification
-    from PyPoE.game.storage.bundle import Index
+    from pypoe.game.schemas.fields import Specification
+    from pypoe.game.storage.bundle import Index
 
 
 def _render_artwork(client: DataContext, art: Artwork) -> tuple[bytes, tuple[int, int]]:

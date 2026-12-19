@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.cli.frontend import main_cli
-from PyPoE.game.constants import poe1, poe2
-from PyPoE.game.schemas.fields import Specification
-from PyPoE.game.source.builds import DEFAULT_BUILD
-from PyPoE.game.source.manifest import download_needed
+from pypoe.cli.frontend import main_cli
+from pypoe.game.constants import poe1, poe2
+from pypoe.game.schemas.fields import Specification
+from pypoe.game.source.builds import DEFAULT_BUILD
+from pypoe.game.source.manifest import download_needed
 
 from ._typing import ReadTable
 

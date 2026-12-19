@@ -4,16 +4,16 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from PyPoE.export.context import DataContext
-from PyPoE.export.draft import Draft, ItemHelp, ItemKey
-from PyPoE.game.formats.identity import Language
-from PyPoE.game.source.builds import DEFAULT_BUILD
-from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.inventory import build_inventory
-from PyPoE.wiki.poe2.article import ArticleTemplate
-from PyPoE.wiki.release.contracts import ItemIndex, merge
-from PyPoE.wiki.release.history import check_retired_item, removal_note
-from PyPoE.wiki.release.tooltips import TooltipReview
+from pypoe.export.context import DataContext
+from pypoe.export.draft import Draft, ItemHelp, ItemKey
+from pypoe.game.formats.identity import Language
+from pypoe.game.source.builds import DEFAULT_BUILD
+from pypoe.wiki.api import Snapshot
+from pypoe.wiki.inventory import build_inventory
+from pypoe.wiki.poe2.article import ArticleTemplate
+from pypoe.wiki.release.contracts import ItemIndex, merge
+from pypoe.wiki.release.history import check_retired_item, removal_note
+from pypoe.wiki.release.tooltips import TooltipReview
 
 from ._checks import expect_result
 
@@ -315,7 +315,7 @@ def _item(fields: str) -> str:
 
 
 def test_release_guard_covers_numeric_fields_without_touching_editor_values() -> None:
-    from PyPoE.wiki.numeric import ITEM_NUMBERS, ITEM_RANGES
+    from pypoe.wiki.numeric import ITEM_NUMBERS, ITEM_RANGES
 
     # Exercise replacements and missing evidence for every supported column.
     for field in sorted(ITEM_NUMBERS):
@@ -354,7 +354,7 @@ def test_invalid_item_ranges_are_not_proposed_even_on_creation(after: str) -> No
 def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(
     tmp_path: Path,
 ) -> None:
-    from PyPoE.wiki.release.state import Baseline
+    from pypoe.wiki.release.state import Baseline
 
     old = Snapshot("Test", 1, 2, _item("armour_min=5|armour_max=5|attack_speed=1.2"), "now")
     new = Draft(
@@ -814,9 +814,9 @@ def test_removal_note_ignores_markup_comments_templates_and_unrelated_removals(
 
 
 def test_malformed_historical_page_is_reviewed_instead_of_stopping_compare(tmp_path: Path) -> None:
-    from PyPoE.wiki.release import compare as release_compare
-    from PyPoE.wiki.release.contracts import Match
-    from PyPoE.wiki.release.log import ReleaseLog
+    from pypoe.wiki.release import compare as release_compare
+    from pypoe.wiki.release.contracts import Match
+    from pypoe.wiki.release.log import ReleaseLog
 
     source = Draft(
         "items",

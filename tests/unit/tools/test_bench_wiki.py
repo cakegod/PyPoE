@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from PyPoE.export import batch
+from pypoe.export import batch
 from tools.release import bench_wiki as bench
 
 

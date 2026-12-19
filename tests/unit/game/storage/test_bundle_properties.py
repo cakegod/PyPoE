@@ -8,8 +8,8 @@ from hypothesis import strategies as st
 from hypothesis.strategies import DataObject
 from typing_extensions import override
 
-from PyPoE.game.storage import LocalSpan
-from PyPoE.game.storage.bundle import (
+from pypoe.game.storage import LocalSpan
+from pypoe.game.storage.bundle import (
     HASH_ALGORITHM,
     PATH_TYPES,
     Bundle,
@@ -137,7 +137,7 @@ def test_decode_returns_only_requested_chunks_and_opens_local_spans_once(
         return original(source, offset)
 
     monkeypatch.setattr(LocalSpan, "open", track)
-    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", _upper_decompress)
+    monkeypatch.setattr("pypoe.game.storage.bundle.ooz.decompress", _upper_decompress)
     assert bundle.decompress(1, 3) == (blocks[1] + blocks[2]).upper()
     assert bundle.decompress(2) == blocks[2].upper()
     assert bundle.decompress(1, 1) == b""
@@ -162,7 +162,7 @@ def test_full_final_chunk_uses_the_full_chunk_size(monkeypatch: pytest.MonkeyPat
         lengths.append(length)
         return chunk
 
-    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", decode)
+    monkeypatch.setattr("pypoe.game.storage.bundle.ooz.decompress", decode)
     assert bundle.decompress() == block * 2
     assert lengths == [256, 256]
     assert bundle.payload == block * 2
@@ -179,7 +179,7 @@ def test_extract_decodes_overlapping_chunks_once(monkeypatch: pytest.MonkeyPatch
         assert len(chunk) == size
         return chunk
 
-    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", decode)
+    monkeypatch.setattr("pypoe.game.storage.bundle.ooz.decompress", decode)
     assert bundle.extract(BundleSpan(510, 5)) == b"bbccc"
     assert bundle.extract(BundleSpan(512, 3)) == b"ccc"
     assert bundle.extract(BundleSpan(520, 0)) == b""
@@ -234,7 +234,7 @@ def test_local_index_defers_paths_and_handles_split_records(
         assert len(chunk) == size
         return chunk
 
-    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", decode)
+    monkeypatch.setattr("pypoe.game.storage.bundle.ooz.decompress", decode)
     index = Index(sparse_lookup=True)
     index.read_local(str(path))
     assert index.files[_LAST_ENTRY_INDEX].file_offset == _LAST_ENTRY_INDEX
@@ -254,7 +254,7 @@ def test_directory_name_does_not_expand_or_retain_its_whole_file_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     paths = b"".join(struct.pack("<I", 1) + f"Data/File{i}\0".encode() for i in range(90))
-    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", _identity_decompress)
+    monkeypatch.setattr("pypoe.game.storage.bundle.ooz.decompress", _identity_decompress)
     index = _UncompressedIndex()
     index.read(make_bundle([make_raw_index([(5, _KNOWN_FILE_OFFSET, 9)], paths)]))
     directory = index.get_dir_record("")
@@ -270,7 +270,7 @@ def test_local_bundle_retains_only_requested_chunks(
     chunks = [b"a" * 256, b"b" * 256, b"c" * 10]
     path = tmp_path / "local.bundle.bin"
     assert path.write_bytes(make_bundle(chunks)) is not None
-    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", _identity_decompress)
+    monkeypatch.setattr("pypoe.game.storage.bundle.ooz.decompress", _identity_decompress)
     bundle = Bundle()
     bundle.open_local(str(path))
     assert bundle.data == {}

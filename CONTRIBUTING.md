@@ -28,18 +28,18 @@ Use `uv build` to build the wheel and source distribution.
 
 ## Where code belongs
 
-- [CLI commands](PyPoE/cli/commands/) own arguments, progress, exit status and
-  output destinations. Both entry points use [frontend.py](PyPoE/cli/frontend.py).
-- [Game sources](PyPoE/game/source/) resolve installations, verify manifests
-  and fetch bundles. Keep build-specific layouts in [schemas](PyPoE/game/schemas/).
-- [Table exports](PyPoE/table_export/) share one selection plan and stream
+- [CLI commands](pypoe/cli/commands/) own arguments, progress, exit status and
+  output destinations. Both entry points use [frontend.py](pypoe/cli/frontend.py).
+- [Game sources](pypoe/game/source/) resolve installations, verify manifests
+  and fetch bundles. Keep build-specific layouts in [schemas](pypoe/game/schemas/).
+- [Table exports](pypoe/table_export/) share one selection plan and stream
   records to the JSON or Parquet writer.
-- [Gem projections](PyPoE/wiki/poe2/gems/) serve both audits and releases.
+- [Gem projections](pypoe/wiki/poe2/gems/) serve both audits and releases.
   Only the audit command stages local cache entries. A render is keyed by
   metadata and variant; release matching also uses the granted effect.
-- [Publishing](PyPoE/wiki/poe2/publishing/) owns MediaWiki access, article
+- [Publishing](pypoe/wiki/poe2/publishing/) owns MediaWiki access, article
   review and release reconciliation. Keep installable templates, Lua and CSS
-  in [site](PyPoE/wiki/poe2/site/).
+  in [site](pypoe/wiki/poe2/site/).
 
 Keep command imports out of readers, builders and writers. The CLI loads
 parser modules by name from each game's wiki package, so moving a parser
@@ -99,7 +99,7 @@ change or a median CPU time above the printed limit fails the check.
   For PoE 2, use `--game 2` and [regenerate historical differences](docs/plans/redesign.md#shared-table-layouts-and-translation-records). Compare the candidate with
   the installed layouts. Verify row widths, relation targets and unique
   indexes against the client. The input schema marks some repeated keys unique.
-  Column aliases live in [virtual_fields.py](PyPoE/game/schemas/generator/virtual_fields.py).
+  Column aliases live in [virtual_fields.py](pypoe/game/schemas/generator/virtual_fields.py).
 - **PoE 2 uniques.** [Refresh and check a candidate](#refresh-poe-2-uniques)
   without changing the bundled snapshot or publishing anything.
 - **Wiki changes.** Use the [review guide](docs/guides/release.md) to compare
@@ -109,7 +109,7 @@ change or a median CPU time above the printed limit fails the check.
 
 From the checkout, run this once per patch. It creates a candidate beside the
 checkout files, not a live edit. A new candidate starts from the
-[bundled snapshot](PyPoE/resources/poe2/poe2db_uniques.json); reusing a file
+[bundled snapshot](pypoe/resources/poe2/poe2db_uniques.json); reusing a file
 requires a valid version 1 snapshot.
 
 ```sh

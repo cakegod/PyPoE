@@ -15,20 +15,20 @@ import pytest
 from PIL import Image
 from typing_extensions import Unpack
 
-from PyPoE.cli.frontend import main_cli
-from PyPoE.export.draft import Draft, ItemKey
-from PyPoE.game.source import manifest
-from PyPoE.game.source.builds import DEFAULT_BUILD
-from PyPoE.wiki import api as update_api
-from PyPoE.wiki import artwork as wiki_assets
-from PyPoE.wiki import inventory as release_inventory
-from PyPoE.wiki import snapshot as wiki_snapshot
-from PyPoE.wiki import workflow
-from PyPoE.wiki.api import Snapshot, WikiAPI, WikiRefusal
-from PyPoE.wiki.contract import ReleasePreview, ReleasePublication, release_preview, release_publish
-from PyPoE.wiki.images import Artwork
-from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
-from PyPoE.wiki.poe2.catalog import (
+from pypoe.cli.frontend import main_cli
+from pypoe.export.draft import Draft, ItemKey
+from pypoe.game.source import manifest
+from pypoe.game.source.builds import DEFAULT_BUILD
+from pypoe.wiki import api as update_api
+from pypoe.wiki import artwork as wiki_assets
+from pypoe.wiki import inventory as release_inventory
+from pypoe.wiki import snapshot as wiki_snapshot
+from pypoe.wiki import workflow
+from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusal
+from pypoe.wiki.contract import ReleasePreview, ReleasePublication, release_preview, release_publish
+from pypoe.wiki.images import Artwork
+from pypoe.wiki.poe2.article import ArticleTemplate, article_fields
+from pypoe.wiki.poe2.catalog import (
     CATALOG,
     DATA_ROOT,
     Catalog,
@@ -37,12 +37,12 @@ from PyPoE.wiki.poe2.catalog import (
     literal,
     read_manifest,
 )
-from PyPoE.wiki.poe2.site import ASSETS, GEM_ASSETS
-from PyPoE.wiki.release.approval import Approval, approve
-from PyPoE.wiki.release.contracts import FAMILIES, merge
-from PyPoE.wiki.release.review import Review
-from PyPoE.wiki.sites import POE2, Site
-from PyPoE.wiki.snapshot import SnapshotWiki, import_wiki
+from pypoe.wiki.poe2.site import ASSETS, GEM_ASSETS
+from pypoe.wiki.release.approval import Approval, approve
+from pypoe.wiki.release.contracts import FAMILIES, merge
+from pypoe.wiki.release.review import Review
+from pypoe.wiki.sites import POE2, Site
+from pypoe.wiki.snapshot import SnapshotWiki, import_wiki
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
@@ -1746,7 +1746,7 @@ def test_smart_falls_back_on_unavailable_cargo(wiki: Wiki, tmp_path: Path) -> No
 
 
 def test_smart_filters_unrelated_pages_but_keeps_duplicates_and_unclassified(wiki: Wiki) -> None:
-    from PyPoE.wiki.release.discovery import unrelated_items
+    from pypoe.wiki.release.discovery import unrelated_items
 
     def row(pid: int, kind: str | None, metadata: str | None = None) -> dict[str, object]:
         return {"title": {"pid": str(pid), "kind": kind, "metadata": metadata, "rarity": "normal"}}
@@ -1764,7 +1764,7 @@ def test_smart_filters_unrelated_pages_but_keeps_duplicates_and_unclassified(wik
 
 
 def test_reader_login_failure_is_blocked_not_an_uncertain_edit(tmp_path: Path) -> None:
-    from PyPoE.wiki.release.review import Decision, PublicationStatus, Review
+    from pypoe.wiki.release.review import Decision, PublicationStatus, Review
 
     change = Decision("Area:Town", "Update", tmp_path / "plan.jsonl", 0, "areas", b"")
     review = Review(tmp_path, report={"reader_login_failed": True})
@@ -2028,7 +2028,7 @@ def test_catalog_preview_reports_cumulative_module_progress(
         expect_result(catalog.store(str(number)))
     wiki.request = Spy(return_value={"query": {"allpages": [{"title": DATA_ROOT + "partial"}]}})
     progress = Mock()
-    monkeypatch.setattr("PyPoE.wiki.release.publish_catalog.report_progress", progress)
+    monkeypatch.setattr("pypoe.wiki.release.publish_catalog.report_progress", progress)
     assert run(tmp_path, "preview", "--topic", "data", "--create") == 0
     assert [
         event.args[1:]
@@ -2334,7 +2334,7 @@ def shared_keys(
 def test_reviewed_shared_icon_has_one_verified_upload_and_exact_article_links(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stem: str
 ) -> None:
-    from PyPoE.wiki.release.shared_icons import icon_filename, shared_icons
+    from pypoe.wiki.release.shared_icons import icon_filename, shared_icons
 
     preview, review = shared_keys(wiki, tmp_path, monkeypatch)
     [digest] = shared_icons(review.changes)
@@ -2361,8 +2361,8 @@ def test_reviewed_shared_icon_has_one_verified_upload_and_exact_article_links(
     assert wiki.upload_png.call_count == 1
     assert wiki.events[1] == ("upload", target)
     assert len(wiki.writes) == selection.edit_count
-    from PyPoE.wiki.release.selection import PlanRow
-    from PyPoE.wiki.sites import POE2
+    from pypoe.wiki.release.selection import PlanRow
+    from pypoe.wiki.sites import POE2
 
     for line in original.splitlines():
         row = PlanRow.read(load_dict(line), POE2).choose(choices)
@@ -2414,7 +2414,7 @@ def test_shared_icon_rechecks_every_article_and_pixel_before_writing(
 
 
 def test_shared_icon_eligibility_checks_topic_and_filename() -> None:
-    from PyPoE.wiki.release.shared_icons import is_shared_icon
+    from pypoe.wiki.release.shared_icons import is_shared_icon
 
     assert is_shared_icon("items", "A inventory icon.png")
     assert is_shared_icon("gems", "A inventory icon.png")
@@ -2428,7 +2428,7 @@ def test_shared_icon_eligibility_checks_topic_and_filename() -> None:
 def test_selection_rejects_invalid_shared_icon_values_as_reviewed_row(
     tmp_path: Path, shared_icon: object
 ) -> None:
-    from PyPoE.wiki.release.selection import Selection
+    from pypoe.wiki.release.selection import Selection
 
     path = tmp_path / "reviewed.jsonl"
     row = {
@@ -2446,7 +2446,7 @@ def test_selection_rejects_invalid_shared_icon_values_as_reviewed_row(
 
 
 def test_shared_name_only_changes_the_approved_inventory_field() -> None:
-    from PyPoE.wiki.release.shared_icons import icon_filename, link_icon
+    from pypoe.wiki.release.shared_icons import icon_filename, link_icon
 
     target = "Vault Key inventory icon.png"
     for value in ("vault Key", "Vault_Key.png", target, "Vault Key.PNG"):
@@ -2605,8 +2605,8 @@ def test_namespace_preview_leaves_redirects_and_unusual_titles_to_wiki(wiki: Wik
 
 
 def test_catalog_shard_groups_bound_expected_bytes_and_title_count(tmp_path: Path) -> None:
-    from PyPoE.wiki.poe2.catalog import PAGE_BYTES
-    from PyPoE.wiki.release.publish_catalog import shard_groups
+    from pypoe.wiki.poe2.catalog import PAGE_BYTES
+    from pypoe.wiki.release.publish_catalog import shard_groups
 
     catalog = Catalog(tmp_path, DEFAULT_BUILD.value)
     for i in range(20):
@@ -3081,7 +3081,7 @@ def test_current_catalog_cannot_stage_a_different_index_under_the_same_patch(
 def test_approval_rejects_ambiguous_types_even_with_matching_file_hash(
     wiki: Wiki, tmp_path: Path, damage: str
 ) -> None:
-    from PyPoE.wiki.release.approval import read_approval
+    from pypoe.wiki.release.approval import read_approval
 
     _, (approval,) = reviewed_articles(tmp_path)
     record = load_dict(approval.path.read_bytes())

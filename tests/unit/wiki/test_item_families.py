@@ -8,15 +8,15 @@ from typing import TYPE_CHECKING, Protocol, cast
 import pytest
 from typing_extensions import override
 
-from PyPoE.export.options import BuilderOptions
-from PyPoE.wiki.poe1 import item_constants as poe1
-from PyPoE.wiki.poe1.items import ItemsParser as Poe1Items
-from PyPoE.wiki.poe2 import item_constants as poe2
-from PyPoE.wiki.poe2.items import ItemsParser as Poe2Items
+from pypoe.export.options import BuilderOptions
+from pypoe.wiki.poe1 import item_constants as poe1
+from pypoe.wiki.poe1.items import ItemsParser as Poe1Items
+from pypoe.wiki.poe2 import item_constants as poe2
+from pypoe.wiki.poe2.items import ItemsParser as Poe2Items
 
 if TYPE_CHECKING:
-    from PyPoE.wiki.item_rules import ItemRule
-    from PyPoE.wiki.selection import ItemExclusions, Row
+    from pypoe.wiki.item_rules import ItemRule
+    from pypoe.wiki.selection import ItemExclusions, Row
 
 
 def _attr(obj: object, name: str) -> object:

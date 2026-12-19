@@ -1,6 +1,6 @@
-"""Tests for PyPoE.game.formats.table_paths."""
+"""Tests for pypoe.game.formats.table_paths."""
 
-from PyPoE.game.formats.table_paths import find_table, table_candidates, table_key
+from pypoe.game.formats.table_paths import find_table, table_candidates, table_key
 
 
 def test_windows_separators_resolve_like_client_paths() -> None:

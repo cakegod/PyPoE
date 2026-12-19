@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from PyPoE.wiki.poe2.item_infobox import format_item_infobox
+from pypoe.wiki.poe2.item_infobox import format_item_infobox
 
 pytest.importorskip("textual")
 
 from typing import TYPE_CHECKING
 
-from PyPoE.tui.infobox import render_infobox
+from pypoe.tui.infobox import render_infobox
 
 if TYPE_CHECKING:
     from collections.abc import Callable

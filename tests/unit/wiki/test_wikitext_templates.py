@@ -1,6 +1,6 @@
 import pytest
 
-from PyPoE.wiki.wikitext import find_template
+from pypoe.wiki.wikitext import find_template
 
 
 def test_ignores_hidden_and_nested_templates() -> None:

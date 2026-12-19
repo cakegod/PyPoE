@@ -7,8 +7,8 @@ from typing import SupportsIndex, overload
 import pytest
 from typing_extensions import override
 
-from PyPoE.export.options import BuilderOptions
-from PyPoE.wiki.poe1.lua import Lua, LuaFormatter
+from pypoe.export.options import BuilderOptions
+from pypoe.wiki.poe1.lua import Lua, LuaFormatter
 
 _TWO_NPCS = 2
 _THIRD_READ = 3

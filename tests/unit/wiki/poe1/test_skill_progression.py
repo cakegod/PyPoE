@@ -4,20 +4,20 @@ from collections import OrderedDict
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Protocol
 
-from PyPoE.export.options import BuilderOptions
-from PyPoE.game.constants.poe1 import ATTRIBUTES
-from PyPoE.game.formats.translations import TranslationFile
-from PyPoE.game.schemas import load
-from PyPoE.wiki.poe1 import parser as poe1_parser
-from PyPoE.wiki.poe1 import skills
+from pypoe.export.options import BuilderOptions
+from pypoe.game.constants.poe1 import ATTRIBUTES
+from pypoe.game.formats.translations import TranslationFile
+from pypoe.game.schemas import load
+from pypoe.wiki.poe1 import parser as poe1_parser
+from pypoe.wiki.poe1 import skills
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     import pytest
 
-    from PyPoE.game.formats.dat import DatRecord, Table
-    from PyPoE.game.schemas.fields import Specification
+    from pypoe.game.formats.dat import DatRecord, Table
+    from pypoe.game.schemas.fields import Specification
 
 
 class _TestTables(Protocol):

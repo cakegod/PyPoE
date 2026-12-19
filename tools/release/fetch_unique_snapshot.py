@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 import msgspec
 from typing_extensions import override
 
-SNAPSHOT = Path(__file__).resolve().parents[2] / "PyPoE/resources/poe2/poe2db_uniques.json"
+SNAPSHOT = Path(__file__).resolve().parents[2] / "pypoe/resources/poe2/poe2db_uniques.json"
 LIST_URL = "https://poe2db.tw/us/Unique_item"
 SITE_ROOT = "https://poe2db.tw"
 USER_AGENT = "PyPoE-poe2wiki-uniques/1.1 (offline unique cache; https://github.com/cakegod/PyPoE)"

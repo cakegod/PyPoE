@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import pytest
 
-from PyPoE.support.decorators import doc
+from pypoe.support.decorators import doc
 
 
 class Reader:

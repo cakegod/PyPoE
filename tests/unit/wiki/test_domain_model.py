@@ -4,7 +4,7 @@ from typing import Literal, cast
 
 import pytest
 
-from PyPoE.export.catalog import (
+from pypoe.export.catalog import (
     BOTH,
     MODULES,
     RESOURCES,
@@ -12,9 +12,9 @@ from PyPoE.export.catalog import (
     BuilderParser,
     module_command,
 )
-from PyPoE.export.options import BuilderOptions
-from PyPoE.game.formats.dat import IndexMap
-from PyPoE.wiki.model import POE1, POE2, Record
+from pypoe.export.options import BuilderOptions
+from pypoe.game.formats.dat import IndexMap
+from pypoe.wiki.model import POE1, POE2, Record
 
 
 def _attr(obj: object, name: str) -> object:
@@ -95,7 +95,7 @@ def test_native_area_columns_produce_the_same_domain_fields(
 def test_exact_skill_render_failure_rejects_the_whole_selection(
     game: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.wiki import render
+    from pypoe.wiki import render
 
     command = RESOURCES["skill"].command(game, "export")
     source = object.__new__(_parser_type(command))

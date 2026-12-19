@@ -11,36 +11,36 @@ from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
 
-from PyPoE.cli import frontend
-from PyPoE.cli.commands import export as export_commands
-from PyPoE.cli.frontend import main_cli
-from PyPoE.export.catalog import SELECTORS, BuilderCommand
-from PyPoE.export.draft import Draft
-from PyPoE.export.jobs import select_pages
-from PyPoE.export.options import BuilderOptions
-from PyPoE.export.render import ExporterResult
-from PyPoE.game.constants import poe1, poe2
-from PyPoE.game.formats.translations import DuplicateIdentifierWarning, PartialTagMatchWarning
-from PyPoE.game.schemas import load_for_poe2_patch
-from PyPoE.game.schemas.errors import SpecificationWarning
-from PyPoE.game.simulation.mods import get_mod_translation_file
-from PyPoE.game.source import fetch
-from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1, PatchVersion
-from PyPoE.wiki.monsters import MonsterPages
-from PyPoE.wiki.parser_base import WikiParser
-from PyPoE.wiki.poe2.skills import UntranslatedSkillStatWarning
-from PyPoE.wiki.release import Comparison
-from PyPoE.wiki.selection import TableSelection
+from pypoe.cli import frontend
+from pypoe.cli.commands import export as export_commands
+from pypoe.cli.frontend import main_cli
+from pypoe.export.catalog import SELECTORS, BuilderCommand
+from pypoe.export.draft import Draft
+from pypoe.export.jobs import select_pages
+from pypoe.export.options import BuilderOptions
+from pypoe.export.render import ExporterResult
+from pypoe.game.constants import poe1, poe2
+from pypoe.game.formats.translations import DuplicateIdentifierWarning, PartialTagMatchWarning
+from pypoe.game.schemas import load_for_poe2_patch
+from pypoe.game.schemas.errors import SpecificationWarning
+from pypoe.game.simulation.mods import get_mod_translation_file
+from pypoe.game.source import fetch
+from pypoe.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1, PatchVersion
+from pypoe.wiki.monsters import MonsterPages
+from pypoe.wiki.parser_base import WikiParser
+from pypoe.wiki.poe2.skills import UntranslatedSkillStatWarning
+from pypoe.wiki.release import Comparison
+from pypoe.wiki.selection import TableSelection
 
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Callable, Mapping, Sequence
     from enum import Enum
 
-    from PyPoE.cli.arguments import CommandParser
-    from PyPoE.cli.commands.export import ExportArgs
-    from PyPoE.game.source.fetch import FetchRequest
-    from PyPoE.wiki.selection import Row
+    from pypoe.cli.arguments import CommandParser
+    from pypoe.cli.commands.export import ExportArgs
+    from pypoe.game.source.fetch import FetchRequest
+    from pypoe.wiki.selection import Row
 
 
 def _attr(obj: object, name: str) -> object:
@@ -122,7 +122,7 @@ def test_common_selections(kind: str) -> None:
         builder = _command_for(args)
         assert builder.action is getattr(builder.parser_class, action)
         game = _arg_value(args, "game")
-        assert _parser_type(builder).__module__.startswith(f"PyPoE.wiki.poe{game}.")
+        assert _parser_type(builder).__module__.startswith(f"pypoe.wiki.poe{game}.")
 
 
 @pytest.mark.parametrize("kind", ["monster", "skill", "incursion", "mastery"])
@@ -271,7 +271,7 @@ def test_export_only_shows_routine_data_warnings_in_debug(
         assert written is None or written == len("{{Item}}\n")
         return 0
 
-    monkeypatch.setattr("PyPoE.cli.commands.export._pages", export)
+    monkeypatch.setattr("pypoe.cli.commands.export._pages", export)
     with warnings.catch_warnings(record=True) as seen:
         warnings.simplefilter("always")
         flags = ["--debug"] if debug else []
@@ -346,7 +346,7 @@ def test_default_download_matches_preview(monkeypatch: pytest.MonkeyPatch) -> No
     requests: list[FetchRequest] = []
     monkeypatch.setattr(fetch, "fetch", requests.append)
     previews: list[Comparison] = []
-    monkeypatch.setattr("PyPoE.wiki.workflow.compare", previews.append)
+    monkeypatch.setattr("pypoe.wiki.workflow.compare", previews.append)
     for action, flags, expected in (
         ("verify", [], DEFAULT_BUILD),
         ("download", ["--game", "1"], DEFAULT_BUILD_POE1),

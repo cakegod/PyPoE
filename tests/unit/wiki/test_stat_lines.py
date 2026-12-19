@@ -9,27 +9,27 @@ from typing import TYPE_CHECKING, Protocol, cast
 import pytest
 from typing_extensions import override
 
-from PyPoE.export.options import BuilderOptions
-from PyPoE.game.formats.dat import DatRecord, RelationalReader
-from PyPoE.game.formats.translations import TranslationFile
-from PyPoE.game.schemas import load, load_for_poe2_patch
-from PyPoE.game.text import parse_description_tags
-from PyPoE.wiki.parser_base import WikiParser, mod_slots
-from PyPoE.wiki.poe1 import parser as poe1
-from PyPoE.wiki.poe1.lua import HarvestTagHandler
-from PyPoE.wiki.poe1.masteries import MasteryParser
-from PyPoE.wiki.poe1.passives import PassiveSkillParser
-from PyPoE.wiki.poe2 import parser as poe2
+from pypoe.export.options import BuilderOptions
+from pypoe.game.formats.dat import DatRecord, RelationalReader
+from pypoe.game.formats.translations import TranslationFile
+from pypoe.game.schemas import load, load_for_poe2_patch
+from pypoe.game.text import parse_description_tags
+from pypoe.wiki.parser_base import WikiParser, mod_slots
+from pypoe.wiki.poe1 import parser as poe1
+from pypoe.wiki.poe1.lua import HarvestTagHandler
+from pypoe.wiki.poe1.masteries import MasteryParser
+from pypoe.wiki.poe1.passives import PassiveSkillParser
+from pypoe.wiki.poe2 import parser as poe2
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
-    from PyPoE.game.constants.shared import WORDLISTS
-    from PyPoE.game.formats.dat import DatCell
-    from PyPoE.game.schemas.fields import Specification
-    from PyPoE.wiki.description_tags import DescriptionTags
-    from PyPoE.wiki.selection import Row
+    from pypoe.game.constants.shared import WORDLISTS
+    from pypoe.game.formats.dat import DatCell
+    from pypoe.game.schemas.fields import Specification
+    from pypoe.wiki.description_tags import DescriptionTags
+    from pypoe.wiki.selection import Row
 
 
 def _attr(obj: object, name: str) -> object:

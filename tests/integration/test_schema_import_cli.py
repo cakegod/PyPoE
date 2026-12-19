@@ -13,9 +13,9 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, RelationalReader
-from PyPoE.game.schemas import load, load_for_poe2_patch
-from PyPoE.game.schemas.generator.import_schema import generate
+from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, RelationalReader
+from pypoe.game.schemas import load, load_for_poe2_patch
+from pypoe.game.schemas.generator.import_schema import generate
 from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli, attr
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from PyPoE.game.schemas.fields import Specification
+    from pypoe.game.schemas.fields import Specification
 
 _POE2_SEQUEL = 2
 _EXPECTED_AREA_VALUE = 42
@@ -79,7 +79,7 @@ def test_schema_import_filters_and_generates_working_alias_and_relation(
         [
             sys.executable,
             "-m",
-            "PyPoE",
+            "pypoe",
             "schema",
             "generate",
             str(source),
@@ -255,7 +255,7 @@ def test_schema_rejects_ambiguous_names_before_output(
 def test_bundled_schemas_share_only_matching_ordered_layouts(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.game.schemas.generator.import_schema import bundled_modules
+    from pypoe.game.schemas.generator.import_schema import bundled_modules
 
     source = tmp_path / "schema.json"
     tables = [
@@ -272,7 +272,7 @@ def test_bundled_schemas_share_only_matching_ordered_layouts(
     assert "def for_patch(" in modules["poe2.py"]
     assert "def for_patch(" not in modules["poe1.py"]
     # Replacing almost the entire upstream schema must still recover older builds.
-    shared = ModuleType("PyPoE.game.schemas.shared")
+    shared = ModuleType("pypoe.game.schemas.shared")
     monkeypatch.setitem(sys.modules, shared.__name__, shared)
     for name, source_text in modules.items():
         write_text(tmp_path / name, source_text, encoding="utf-8")
@@ -350,8 +350,8 @@ def test_foreign_key_must_exist_in_the_selected_game_before_output(
 
 
 def test_ambiguous_suffixes_cannot_choose_an_arbitrary_alias() -> None:
-    from PyPoE.game.schemas.fields import Alias, Field, Specification, TableSpec
-    from PyPoE.game.schemas.generator import import_schema
+    from pypoe.game.schemas.fields import Alias, Field, Specification, TableSpec
+    from pypoe.game.schemas.generator import import_schema
 
     virtual_fields = cast(
         "Callable[[str, set[str], Specification], dict[str, Alias]]",

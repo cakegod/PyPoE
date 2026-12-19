@@ -1,4 +1,4 @@
-"""Tests for PyPoE.game.formats.idl."""
+"""Tests for pypoe.game.formats.idl."""
 
 from collections.abc import Callable, Iterable, Iterator
 from itertools import starmap
@@ -8,8 +8,8 @@ from typing import TypeAlias, cast
 
 import pytest
 
-from PyPoE.game.formats.idl import IDLFile, IDLRecord
-from PyPoE.game.storage.common import ParserWarning
+from pypoe.game.formats.idl import IDLFile, IDLRecord
+from pypoe.game.storage.common import ParserWarning
 
 cur_dir = Path(__file__).resolve().parent
 idl_path = cur_dir / "fixtures" / "test.idl"

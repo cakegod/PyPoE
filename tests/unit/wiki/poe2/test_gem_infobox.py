@@ -4,11 +4,11 @@ from typing import Protocol, cast
 
 import pytest
 
-from PyPoE.game.formats.dat import Table
-from PyPoE.game.schemas import load_for_poe2_patch
-from PyPoE.game.source.builds import DEFAULT_BUILD
-from PyPoE.wiki.poe2.gems.comparison import projection_fields
-from PyPoE.wiki.poe2.gems.infobox import (
+from pypoe.game.formats.dat import Table
+from pypoe.game.schemas import load_for_poe2_patch
+from pypoe.game.source.builds import DEFAULT_BUILD
+from pypoe.wiki.poe2.gems.comparison import projection_fields
+from pypoe.wiki.poe2.gems.infobox import (
     ATTRIBUTE_FLOOR,
     SUPPORT_ATTRIBUTE_BONUS,
     compact_gem,
@@ -16,9 +16,9 @@ from PyPoE.wiki.poe2.gems.infobox import (
     gem_table_rows,
     support_item_level,
 )
-from PyPoE.wiki.poe2.item_infobox import format_item_infobox
-from PyPoE.wiki.poe2.items import ItemsParser
-from PyPoE.wiki.wikitext import find_template
+from pypoe.wiki.poe2.item_infobox import format_item_infobox
+from pypoe.wiki.poe2.items import ItemsParser
+from pypoe.wiki.wikitext import find_template
 
 from ._access import get_attribute, set_attribute
 from ._checks import expect_result

@@ -2,8 +2,8 @@
 
 import pytest
 
-from PyPoE.game.simulation import poe1_formulas as poe1formula
-from PyPoE.game.simulation import poe2_formulas
+from pypoe.game.simulation import poe1_formulas as poe1formula
+from pypoe.game.simulation import poe2_formulas
 
 gems: dict[str, tuple[poe1formula.GemTypes, list[int], list[list[int]]]] = {
     "Herald of Ice": (

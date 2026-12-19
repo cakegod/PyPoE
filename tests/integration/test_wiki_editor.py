@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
 
-from PyPoE.game.source.manifest import download_needed
-from PyPoE.tui.runner import LIMIT
-from PyPoE.tui.session import Session, Source
+from pypoe.game.source.manifest import download_needed
+from pypoe.tui.runner import LIMIT
+from pypoe.tui.session import Session, Source
 from tests.conftest import write_text
 
 from ._typing import attr
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
     from textual.pilot import Pilot
 
-    from PyPoE.tui.shell import Shell
+    from pypoe.tui.shell import Shell
 
 pytestmark = pytest.mark.slow
 _EXPECTED_CATALOG_CHANGES = 2131
@@ -54,7 +54,7 @@ def editor(
     monkeypatch: pytest.MonkeyPatch,
 ) -> Callable[[], Shell]:
     pytest.importorskip("textual")
-    from PyPoE.tui.shell import Shell
+    from pypoe.tui.shell import Shell
 
     root = Path(poe_path).resolve()
     if download_needed(root):
@@ -81,9 +81,9 @@ async def finish(app: Shell, pilot: Pilot[Shell] | Pilot[None]) -> None:
 async def _check_editor_results(
     app: Shell, pilot: Pilot[Shell] | Pilot[None], drafts: Path, *, tables: bool
 ) -> None:
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.review import Reports, ReviewScreen
-    from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.review import Reports, ReviewScreen
+    from pypoe.tui.wiki_updates import WikiTask, WikiUpdates
 
     screen = app.screen
     assert isinstance(screen, ReviewScreen)
@@ -145,9 +145,9 @@ async def test_pinned_editor_retains_drafts_diffs_and_reports(
 ) -> None:
     from textual.widgets import Input
 
-    from PyPoE.tui.choices import LocalPath
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.wiki_updates import WikiTask
+    from pypoe.tui.choices import LocalPath
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.wiki_updates import WikiTask
 
     app = editor()
     drafts = tmp_path / "offline drafts"

@@ -5,7 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
-from PyPoE.wiki.poe2 import parser
+from pypoe.wiki.poe2 import parser
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -23,7 +23,7 @@ def test_tag_handler_is_built_once_per_reader(monkeypatch: pytest.MonkeyPatch) -
 
     monkeypatch.setattr(parser, "TagHandler", _FakeTagHandler)
     if TYPE_CHECKING:
-        from PyPoE.game.formats.dat import RelationalReader
+        from pypoe.game.formats.dat import RelationalReader
 
     rr = cast("RelationalReader", cast("object", SimpleNamespace()))
     tag_handler_for = cast("Callable[[RelationalReader], object]", vars(parser)["_tag_handler_for"])

@@ -7,8 +7,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatValue, Table
-from PyPoE.game.schemas.fields import Alias, Field, Specification, TableSpec
+from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatValue, Table
+from pypoe.game.schemas.fields import Alias, Field, Specification, TableSpec
 
 RowPair: TypeAlias = tuple[int, int]
 IndexPolicy: TypeAlias = Literal[True, "lazy"]

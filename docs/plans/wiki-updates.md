@@ -108,7 +108,7 @@ instead of an unsafe proposal.
 
 - [ ] Run the same fixtures through the existing command. Add missing selectors, single or bulk export, filters and file or directory destinations only where editors need them.
 - [ ] Pass the selected game, build and data source explicitly where supported. Report mismatched builds or missing files without switching sources or downloading silently. Require explicit live access; test comparisons with an [offline snapshot](../guides/release.md#compare-against-a-saved-wiki) or fake wiki.
-- [ ] Expose the operation through a validated [CLI invocation](../../PyPoE/cli/contract.py). Make outputs, failure status and any partial reports identifiable without parsing human console messages.
+- [ ] Expose the operation through a validated [CLI invocation](../../pypoe/cli/contract.py). Make outputs, failure status and any partial reports identifiable without parsing human console messages.
 
 **Pass:** the CLI reproduces backend output and decisions independently of the
 TUI. Test a successful run and a failure. No automated test makes live edits.
@@ -125,8 +125,8 @@ credentials or live writes are required.
 
 ## First resource: PoE 2 gems
 
-1. **Backend:** follow a changed gem, an unchanged gem and an ambiguous variant through the [gem projection](../../PyPoE/wiki/poe2/gems/projection.py), [release inventory](../../PyPoE/cli/release_inventory.py) and [page comparison](../../PyPoE/wiki/poe2/publishing/release/compare.py). Check English values against the client and extend the [release tests](../../tests/unit/wiki/poe2/test_wiki_release.py) for gaps.
-2. **CLI:** validate [release preview](../../PyPoE/cli/commands/wiki_release.py) using the same build and snapshot. Ensure two runs sharing `--state-dir` can each locate their own [reports](../../PyPoE/wiki/poe2/publishing/release/log.py), even on partial failure. Never guess the newest directory.
+1. **Backend:** follow a changed gem, an unchanged gem and an ambiguous variant through the [gem projection](../../pypoe/wiki/poe2/gems/projection.py), [release inventory](../../pypoe/cli/release_inventory.py) and [page comparison](../../pypoe/wiki/poe2/publishing/release/compare.py). Check English values against the client and extend the [release tests](../../tests/unit/wiki/poe2/test_wiki_release.py) for gaps.
+2. **CLI:** validate [release preview](../../pypoe/cli/commands/wiki_release.py) using the same build and snapshot. Ensure two runs sharing `--state-dir` can each locate their own [reports](../../pypoe/wiki/poe2/publishing/release/log.py), even on partial failure. Never guess the newest directory.
 3. **TUI:** use **Wiki → Compare pages → Gems**. Show live versus snapshot mode, `report.json` totals and completion, `todos.jsonl` problems first, and a selected title's `plan.jsonl` before/after diff. Link to `coverage.jsonl` and `gems.json`. An incomplete snapshot can make pages look missing; completion is not approval.
 
 For a live comparison with the matching build cached, replace `BUILD` with the

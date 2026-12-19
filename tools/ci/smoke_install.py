@@ -17,8 +17,8 @@ from unittest.mock import patch
 
 import msgspec
 
-import PyPoE
-from PyPoE.cli.frontend import main_cli
+import pypoe
+from pypoe.cli.frontend import main_cli
 from tools.process import TextProcessResult, run_text
 
 SITE_ASSETS = {
@@ -72,18 +72,18 @@ class _Runner:
 
 def _check_distribution() -> Path:
     dist = distribution("PyPoE")
-    assert PyPoE.__version__ == dist.version, "Runtime and installed versions differ"
-    installed_module = Path(str(dist.locate_file("PyPoE/__init__.py"))).resolve()
-    assert Path(PyPoE.__file__).resolve() == installed_module, (
+    assert pypoe.__version__ == dist.version, "Runtime and installed versions differ"
+    installed_module = Path(str(dist.locate_file("pypoe/__init__.py"))).resolve()
+    assert Path(pypoe.__file__).resolve() == installed_module, (
         "PyPoE did not import from the installed distribution"
     )
     scripts = {entry.name: entry for entry in dist.entry_points if entry.group == "console_scripts"}
     assert set(scripts) == {"pypoe"}
-    assert scripts["pypoe"].value == "PyPoE.cli.frontend:main_cli"
+    assert scripts["pypoe"].value == "pypoe.cli.frontend:main_cli"
     wrapper = Path(sys.executable).with_name("pypoe.exe" if os.name == "nt" else "pypoe")
     assert wrapper.is_file(), f"Missing installed console script at {wrapper}"
 
-    resources = files("PyPoE")
+    resources = files("pypoe")
     for relative in (
         "resources/poe2/poe2db_uniques.json",
         "resources/poe2/custom_descriptions.txt",
@@ -96,7 +96,7 @@ def _check_distribution() -> Path:
 
 def _check_help(runner: _Runner) -> None:
     version = runner("--version")
-    assert version.stdout == f"PyPoE {PyPoE.__version__}\n"
+    assert version.stdout == f"PyPoE {pypoe.__version__}\n"
     assert not version.stderr
     with chdir(runner.work), patch.dict(os.environ, runner.env, clear=True):
         for task in (
@@ -184,7 +184,7 @@ def _check_site_and_schema(runner: _Runner) -> None:
     )
     entries = {entry["path"]: entry for entry in manifest["assets"]}
     assert entries.keys() >= SITE_ASSETS, SITE_ASSETS - entries.keys()
-    packaged_site = files("PyPoE").joinpath("wiki", "poe2", "site")
+    packaged_site = files("pypoe").joinpath("wiki", "poe2", "site")
     for name, entry in entries.items():
         assert entry["status"] == "packaged", entry
         assert entry["revision"] is None, entry
@@ -201,7 +201,7 @@ def _check_site_and_schema(runner: _Runner) -> None:
 def _check_exports(runner: _Runner, home: Path) -> None:
     export = ("--quiet", "unique", "export", "Widowhail")
     draft = runner(*export)
-    module = runner(*export, launcher=(sys.executable, "-I", "-m", "PyPoE"))
+    module = runner(*export, launcher=(sys.executable, "-I", "-m", "pypoe"))
     assert module.stdout == draft.stdout
     assert module.stderr == draft.stderr
     assert not draft.stderr, draft.stderr
@@ -231,7 +231,7 @@ def main() -> None:
         _check_site_and_schema(runner)
         _check_exports(runner, home)
 
-    print(f"PyPoE {PyPoE.__version__}: installed CLI and bundled resources work")
+    print(f"PyPoE {pypoe.__version__}: installed CLI and bundled resources work")
 
 
 if __name__ == "__main__":

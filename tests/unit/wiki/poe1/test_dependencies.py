@@ -11,13 +11,13 @@ from typing_extensions import override
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.poe2.site.tags import TITLE as TAGS
-from PyPoE.wiki.release import dependencies as release_dependencies
-from PyPoE.wiki.release.dependencies import dependency_issues
-from PyPoE.wiki.release.log import Change
-from PyPoE.wiki.sites import POE1
-from PyPoE.wiki.snapshot import SnapshotWiki
+from pypoe.wiki.api import Snapshot
+from pypoe.wiki.poe2.site.tags import TITLE as TAGS
+from pypoe.wiki.release import dependencies as release_dependencies
+from pypoe.wiki.release.dependencies import dependency_issues
+from pypoe.wiki.release.log import Change
+from pypoe.wiki.sites import POE1
+from pypoe.wiki.snapshot import SnapshotWiki
 
 GAME = release_dependencies.GAME
 _SNAPSHOT_CALL_COUNT = 2

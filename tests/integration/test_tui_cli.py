@@ -16,7 +16,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.cli.commands import terminal
+from pypoe.cli.commands import terminal
 from tests.conftest import write_text
 
 from ._typing import ExporterCli, attr
@@ -24,7 +24,7 @@ from ._typing import ExporterCli, attr
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from PyPoE.tui.session import Session
+    from pypoe.tui.session import Session
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -151,7 +151,7 @@ def apps(monkeypatch: pytest.MonkeyPatch) -> _ShellStub:
     monkeypatch.setattr(terminal, "find_spec", find_tui)
     monkeypatch.setattr(terminal, "_interactive", interactive)
     shell = Mock()
-    monkeypatch.setitem(sys.modules, "PyPoE.tui.shell", SimpleNamespace(Shell=shell))
+    monkeypatch.setitem(sys.modules, "pypoe.tui.shell", SimpleNamespace(Shell=shell))
     return cast("_ShellStub", shell)
 
 
@@ -238,7 +238,7 @@ def test_linux_tty_interactive_preview_and_restore(*, tables: bool, tmp_path: Pa
     pytest.importorskip("textual")
     import termios
 
-    command = [sys.executable, "-B", "-m", "PyPoE", "--offline", "tui"]
+    command = [sys.executable, "-B", "-m", "pypoe", "--offline", "tui"]
     if tables:
         root = tmp_path / "Fábio's game data"
         copied = copytree(REPO / "tests" / "fixtures" / "minimal_data", root)

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.game.storage.bundle import Index
-from PyPoE.wiki.poe2.gems import cache as gem_cache
+from pypoe.game.storage.bundle import Index
+from pypoe.wiki.poe2.gems import cache as gem_cache
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
@@ -113,9 +113,9 @@ def test_exporter_stamp_tracks_preview_dependencies_and_rejects_links(tmp_path: 
 def test_offline_text_export_matches_printed_gem(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from PyPoE.cli.commands import gem_package
-    from PyPoE.cli.frontend import main_cli
-    from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
+    from pypoe.cli.commands import gem_package
+    from pypoe.cli.frontend import main_cli
+    from pypoe.game.source.builds import DEFAULT_BUILD, PatchVersion
 
     def fake_source(_args: object) -> tuple[Path, PatchVersion]:
         return tmp_path, DEFAULT_BUILD

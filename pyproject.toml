@@ -32,7 +32,7 @@ tui = [
 ]
 
 [project.scripts]
-pypoe = "PyPoE.cli.frontend:main_cli"
+pypoe = "pypoe.cli.frontend:main_cli"
 
 [dependency-groups]
 dev = [
@@ -54,12 +54,16 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-root = ""
-module-name = "PyPoE"
+module-name = "pypoe"
+
+[tool.uv.build-backend.data]
+purelib = "compat"
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
 extend-exclude = ["*.md"]
+namespace-packages = ["compat"]
 
 [tool.ruff.lint]
 preview = true
@@ -89,8 +93,8 @@ ignore = [
     "D", "DOC",                    # docstring style and section rules are too noisy for this codebase
     "missing-trailing-comma", "single-line-implicit-string-concatenation", "line-too-long", "whitespace-before-punctuation",  # formatter decides layout and trailing commas
     "missing-copyright-notice",     # copyright headers are out of scope per maintainer decision
-    "EM101", "EM102", "TRY003",  # raise messages may be written inline per maintainer decision
-    "PLC0415",                      # local imports are allowed per maintainer decision
+    "string-literal-in-exception", "f-string-in-exception", "raise-exception-with-message",  # raise messages may be written inline per maintainer decision
+    "import-outside-top-level",                      # local imports are allowed per maintainer decision
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -99,13 +103,13 @@ ignore = [
 # Tool scripts are standalone entry points with controlled subprocesses and console output.
 "tools/**/*.py" = ["assert", "subprocess-without-shell-equals-true", "start-process-with-partial-path", "suspicious-url-open-usage", "print"]
 # Generated DAT schema tables are produced by the schema generator.
-"PyPoE/game/schemas/poe1.py" = ["ALL"]
-"PyPoE/game/schemas/poe2.py" = ["ALL"]
-"PyPoE/game/schemas/shared.py" = ["ALL"]
+"pypoe/game/schemas/poe1.py" = ["ALL"]
+"pypoe/game/schemas/poe2.py" = ["ALL"]
+"pypoe/game/schemas/shared.py" = ["ALL"]
 # Package initializers export symbols and register optional components.
-"PyPoE/**/__init__.py" = ["non-empty-init-module"]
+"pypoe/**/__init__.py" = ["non-empty-init-module"]
 # CLI modules write user-facing output to stdout/stderr.
-"PyPoE/cli/**/*.py" = ["print"]
+"pypoe/cli/**/*.py" = ["print"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "typing.Any" = { msg = "Use a concrete type, an overload, or object with validation at an input boundary." }
@@ -134,69 +138,69 @@ extra-paths = ["typings"]
 error-on-warning = true
 
 [tool.vulture]
-paths = ["PyPoE", "tests", "tools", "typings"]
+paths = ["pypoe", "tests", "tools", "typings"]
 min_confidence = 80
 
 [tool.importlinter]
-root_package = "PyPoE"
+root_package = "pypoe"
 
 [[tool.importlinter.contracts]]
 name = "formats must not depend on higher layers"
 type = "forbidden"
-source_modules = ["PyPoE.game.formats"]
+source_modules = ["pypoe.game.formats"]
 forbidden_modules = [
-    "PyPoE.game.source",
-    "PyPoE.export",
-    "PyPoE.cli",
-    "PyPoE.tui",
-    "PyPoE.wiki",
-    "PyPoE.table_export",
+    "pypoe.game.source",
+    "pypoe.export",
+    "pypoe.cli",
+    "pypoe.tui",
+    "pypoe.wiki",
+    "pypoe.table_export",
 ]
 
 [[tool.importlinter.contracts]]
 name = "storage must not depend on higher layers"
 type = "forbidden"
-source_modules = ["PyPoE.game.storage"]
+source_modules = ["pypoe.game.storage"]
 forbidden_modules = [
-    "PyPoE.game.source",
-    "PyPoE.export",
-    "PyPoE.cli",
-    "PyPoE.tui",
-    "PyPoE.wiki",
-    "PyPoE.table_export",
+    "pypoe.game.source",
+    "pypoe.export",
+    "pypoe.cli",
+    "pypoe.tui",
+    "pypoe.wiki",
+    "pypoe.table_export",
 ]
 
 [[tool.importlinter.contracts]]
 name = "source must not depend on higher layers"
 type = "forbidden"
-source_modules = ["PyPoE.game.source"]
+source_modules = ["pypoe.game.source"]
 forbidden_modules = [
-    "PyPoE.export",
-    "PyPoE.cli",
-    "PyPoE.tui",
-    "PyPoE.wiki",
-    "PyPoE.table_export",
+    "pypoe.export",
+    "pypoe.cli",
+    "pypoe.tui",
+    "pypoe.wiki",
+    "pypoe.table_export",
 ]
 
 [[tool.importlinter.contracts]]
 name = "export must not depend on CLI or TUI"
 type = "forbidden"
-source_modules = ["PyPoE.export"]
-forbidden_modules = ["PyPoE.cli", "PyPoE.tui"]
+source_modules = ["pypoe.export"]
+forbidden_modules = ["pypoe.cli", "pypoe.tui"]
 
 [[tool.importlinter.contracts]]
 name = "wiki must not depend on CLI or TUI"
 type = "forbidden"
-source_modules = ["PyPoE.wiki"]
-forbidden_modules = ["PyPoE.cli", "PyPoE.tui"]
+source_modules = ["pypoe.wiki"]
+forbidden_modules = ["pypoe.cli", "pypoe.tui"]
 
 [[tool.importlinter.contracts]]
 name = "no import cycles"
 type = "acyclic_siblings"
-ancestors = ["PyPoE"]
+ancestors = ["pypoe"]
 
 [tool.basedpyright]
-include = ["PyPoE", "tests", "tools", "typings"]
+include = ["pypoe", "PyPoE.py", "compat", "tests", "tools", "typings"]
 exclude = [
     "**/.venv",
     "**/__pycache__",

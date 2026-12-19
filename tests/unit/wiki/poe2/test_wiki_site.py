@@ -11,8 +11,8 @@ import msgspec
 import pytest
 from typing_extensions import override
 
-from PyPoE.wiki.api import Snapshot, WikiAPI
-from PyPoE.wiki.poe2.site import GEM_ASSETS, preview_gem, site_command
+from pypoe.wiki.api import Snapshot, WikiAPI
+from pypoe.wiki.poe2.site import GEM_ASSETS, preview_gem, site_command
 from tests.conftest import CliResult
 
 from ._checks import expect_result
@@ -152,7 +152,7 @@ def test_preview_uses_only_infobox_and_requires_correct_rendered_identity() -> N
 
 
 def test_mod_reader_preserves_surrounding_code_and_refuses_a_custom_display() -> None:
-    from PyPoE.wiki.poe2.site.modifier import reader_draft
+    from pypoe.wiki.poe2.site.modifier import reader_draft
 
     code = """-- editor
         local text = tpl_args[key]
@@ -173,8 +173,8 @@ def test_mod_reader_preserves_surrounding_code_and_refuses_a_custom_display() ->
 
 
 def test_mod_preflight_renders_one_selected_example_per_shape_and_stops_on_stale_labels() -> None:
-    from PyPoE.wiki.poe2.site import preview_modifiers
-    from PyPoE.wiki.release.log import Change
+    from pypoe.wiki.poe2.site import preview_modifiers
+    from pypoe.wiki.release.log import Change
 
     preview = cast("Callable[[object, Iterable[object]], None]", preview_modifiers)
     fake = _FakeAPI()

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from typing_extensions import override
 
-from PyPoE.game.storage import common
+from pypoe.game.storage import common
 
 
 class MemoryNode(common.AbstractFileSystemNode):

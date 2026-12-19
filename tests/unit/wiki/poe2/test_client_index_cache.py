@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.game.source.builds import PatchVersion
-from PyPoE.wiki.release import client_index
+from pypoe.game.source.builds import PatchVersion
+from pypoe.wiki.release import client_index
 
 from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text

@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.export.draft import Draft, ItemKey
-from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.release.compare import compare_wiki
-from PyPoE.wiki.release.log import Change, ReleaseLog
-from PyPoE.wiki.release.selection import Selection
-from PyPoE.wiki.sites import POE1, POE2
-from PyPoE.wiki.snapshot import SnapshotWiki
+from pypoe.export.draft import Draft, ItemKey
+from pypoe.wiki.api import Snapshot
+from pypoe.wiki.release.compare import compare_wiki
+from pypoe.wiki.release.log import Change, ReleaseLog
+from pypoe.wiki.release.selection import Selection
+from pypoe.wiki.sites import POE1, POE2
+from pypoe.wiki.snapshot import SnapshotWiki
 
 ROOM = Draft(
     "incursion",

@@ -12,12 +12,12 @@ from typing import Literal, TypedDict, Unpack, cast
 
 import pytest
 
-from PyPoE.game.constants import poe1 as constants
-from PyPoE.game.formats import dat
-from PyPoE.game.formats.identity import Language
-from PyPoE.game.schemas import load, load_for_poe2_patch
-from PyPoE.game.schemas.errors import SpecificationError, SpecificationWarning
-from PyPoE.game.schemas.fields import Alias, Field, Specification, TableSpec, VirtualField, Zip
+from pypoe.game.constants import poe1 as constants
+from pypoe.game.formats import dat
+from pypoe.game.formats.identity import Language
+from pypoe.game.schemas import load, load_for_poe2_patch
+from pypoe.game.schemas.errors import SpecificationError, SpecificationWarning
+from pypoe.game.schemas.fields import Alias, Field, Specification, TableSpec, VirtualField, Zip
 
 test_data: list[tuple[str, str, int]] = [
     ("bool", "?", 1),
@@ -430,7 +430,7 @@ def test_local_schema_validates_by_default(tmp_path: Path) -> None:
     module = tmp_path / "schema.py"
     assert (
         module.write_text(
-            "from PyPoE.game.schemas.fields import Field, Specification, TableSpec\ntable = TableSpec([Field('int', name='Missing', key='Absent.dat')])\nspecification = Specification(1, {'Main.dat': table})\n",
+            "from pypoe.game.schemas.fields import Field, Specification, TableSpec\ntable = TableSpec([Field('int', name='Missing', key='Absent.dat')])\nspecification = Specification(1, {'Main.dat': table})\n",
             encoding="utf-8",
         )
         is not None

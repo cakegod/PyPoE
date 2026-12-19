@@ -10,19 +10,19 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from PyPoE.game.formats.identity import Language
-from PyPoE.game.schemas import load
-from PyPoE.table_export.json import JsonOptions, write_tables
-from PyPoE.table_export.plan import ExportPlan, iter_dat_files
-from PyPoE.tui.runner import LIMIT, Result
+from pypoe.game.formats.identity import Language
+from pypoe.game.schemas import load
+from pypoe.table_export.json import JsonOptions, write_tables
+from pypoe.table_export.plan import ExportPlan, iter_dat_files
+from pypoe.tui.runner import LIMIT, Result
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 
 pytest.importorskip("textual")
-from PyPoE.tui import preview as ui
-from PyPoE.tui.calls import write_bytes
+from pypoe.tui import preview as ui
+from pypoe.tui.calls import write_bytes
 
 from . import attr, screen_of, wait_workers
 
@@ -99,8 +99,8 @@ def test_table_cells_keep_json_literals_and_escape_nonprinting_text() -> None:
 def test_preview_reader_reuses_filesystem_without_resolving_foreign_keys(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from PyPoE.export.context import DataContext
-    from PyPoE.tui import gem_reader
+    from pypoe.export.context import DataContext
+    from pypoe.tui import gem_reader
 
     root = Path(__file__).resolve().parents[2] / "fixtures" / "minimal_data"
     context = DataContext(str(root), Language("English"), game=1)
@@ -118,7 +118,7 @@ def test_preview_reader_reuses_filesystem_without_resolving_foreign_keys(
 
 
 def test_table_sample_preserves_whole_rows_and_exact_limit() -> None:
-    from PyPoE.table_export.json import preview_table
+    from pypoe.table_export.json import preview_table
 
     root = Path(__file__).resolve().parents[2] / "fixtures" / "minimal_data"
     plan = ExportPlan.select(load(), [TABLE], Language("English"))
@@ -140,10 +140,10 @@ def test_table_sample_preserves_whole_rows_and_exact_limit() -> None:
 
 
 async def test_retry_preview_preserves_filter_and_exports_the_full_table(tmp_path: Path) -> None:
-    from PyPoE.tui.browser import Browser
-    from PyPoE.tui.save import SaveNew
-    from PyPoE.tui.session import Session, Source
-    from PyPoE.tui.shell import Shell
+    from pypoe.tui.browser import Browser
+    from pypoe.tui.save import SaveNew
+    from pypoe.tui.session import Session, Source
+    from pypoe.tui.shell import Shell
 
     from . import highlighted
 

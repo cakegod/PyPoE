@@ -10,9 +10,9 @@ from urllib.parse import quote_plus
 import pytest
 import requests
 
-from PyPoE import __version__
-from PyPoE.wiki import api as update_api
-from PyPoE.wiki.api import API_URL, Snapshot, WikiAPI, WikiRefusal
+from pypoe import __version__
+from pypoe.wiki import api as update_api
+from pypoe.wiki.api import API_URL, Snapshot, WikiAPI, WikiRefusal
 
 from ._checks import expect_result
 

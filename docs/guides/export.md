@@ -481,7 +481,7 @@ build such as 0.5.5.10, use `--patch 0.5.5.10`.
 | I need to report a problem | Repeat with `--debug`. Include the command, game and build. Remove personal paths and credentials before sharing. |
 
 Run `pypoe --help` for every command, or `pypoe help gem export` for
-one task. `-q` hides progress. `python -m PyPoE` works in an environment
+one task. `-q` hides progress. `python -m pypoe` works in an environment
 where the package is installed. For tab completion in Bash, run
 `source <(pypoe --completion bash)`. Substitute `zsh`, `fish` or `powershell`
 in `pypoe --completion bash` to print a script for that shell.

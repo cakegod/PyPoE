@@ -5,14 +5,14 @@ from typing import TYPE_CHECKING, cast
 import pytest
 from typing_extensions import override
 
-from PyPoE.export.options import BuilderOptions
-from PyPoE.wiki.lua_tables import indexed_rows
-from PyPoE.wiki.poe2 import lua
+from pypoe.export.options import BuilderOptions
+from pypoe.wiki.lua_tables import indexed_rows
+from pypoe.wiki.poe2 import lua
 
 from ._checks import expect_result
 
 if TYPE_CHECKING:
-    from PyPoE.game.formats.dat import DatRecord
+    from pypoe.game.formats.dat import DatRecord
 
 REVISION = 27
 
@@ -117,7 +117,7 @@ def test_renamed_keyword_requires_the_client_id_and_term(monkeypatch: pytest.Mon
 
 
 def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels() -> None:
-    from PyPoE.wiki.poe2.site.tags import merge_tags, tag_rows
+    from pypoe.wiki.poe2.site.tags import merge_tags, tag_rows
 
     render = lua.LuaFormatter.format_module
     existing = {"fire": {"name": "Editor's label"}, "old": {}, "2h_sword": {}}
@@ -138,11 +138,11 @@ def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels() -> None:
 def test_module_preview_only_proposes_a_reviewable_additive_tag_edit(tmp_path: Path) -> None:
     import json
 
-    from PyPoE.export.draft import Draft
-    from PyPoE.wiki.api import Snapshot
-    from PyPoE.wiki.release.compare import compare_wiki
-    from PyPoE.wiki.release.log import ReleaseLog
-    from PyPoE.wiki.snapshot import SnapshotWiki
+    from pypoe.export.draft import Draft
+    from pypoe.wiki.api import Snapshot
+    from pypoe.wiki.release.compare import compare_wiki
+    from pypoe.wiki.release.log import ReleaseLog
+    from pypoe.wiki.snapshot import SnapshotWiki
 
     title = "Module:Game/tags"
     render = lua.LuaFormatter.format_module

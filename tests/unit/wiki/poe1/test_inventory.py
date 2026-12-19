@@ -6,22 +6,22 @@ from typing import TYPE_CHECKING, Protocol
 
 import pytest
 
-from PyPoE.cli.frontend import main_cli
-from PyPoE.export.context import DataContext
-from PyPoE.game.constants.poe1 import GEM_STYLES
-from PyPoE.game.formats.identity import Language
-from PyPoE.wiki.contract import bulk_export
-from PyPoE.wiki.inventory import build_inventory
-from PyPoE.wiki.poe1.skills import SkillParser
-from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
+from pypoe.cli.frontend import main_cli
+from pypoe.export.context import DataContext
+from pypoe.game.constants.poe1 import GEM_STYLES
+from pypoe.game.formats.identity import Language
+from pypoe.wiki.contract import bulk_export
+from pypoe.wiki.inventory import build_inventory
+from pypoe.wiki.poe1.skills import SkillParser
+from pypoe.wiki.poe2.article import ArticleTemplate, article_fields
 from tests.conftest import write_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from pathlib import Path
 
-    from PyPoE.game.formats.dat import DatRecord, Table
-    from PyPoE.game.schemas.fields import Specification
+    from pypoe.game.formats.dat import DatRecord, Table
+    from pypoe.game.schemas.fields import Specification
 
 
 class _TestTables(Protocol):
@@ -168,7 +168,7 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
     assert partial.pages == selected.pages
     assert [key for _, key, _ in partial.failures] == [missing]
 
-    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", _context_factory(data))
+    monkeypatch.setattr("pypoe.wiki.poe1.parser.DataContext", _context_factory(data))
     for topic in ("gem", "item"):
         request = bulk_export(
             topic,
@@ -249,7 +249,7 @@ def test_passive_drafts_match_both_wiki_trees_including_ruthless_and_zero(
         ArticleTemplate.read(alternate.text, "Passive skill").fields.items()
         >= {"alternate_tree": "Old", "stat1_min": "0", "stat1_max": "7"}.items()
     )
-    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", _context_factory(data))
+    monkeypatch.setattr("pypoe.wiki.poe1.parser.DataContext", _context_factory(data))
     for page in (main, alternate):
         job = bulk_export(
             "passive",
@@ -293,7 +293,7 @@ def test_mastery_export_keeps_named_drafts_without_icons_and_skips_orphans(
         )
         is not None
     )
-    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", _context_factory(data))
+    monkeypatch.setattr("pypoe.wiki.poe1.parser.DataContext", _context_factory(data))
     job = bulk_export(
         "mastery",
         game=1,

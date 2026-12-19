@@ -6,13 +6,13 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.cli.commands import wiki
-from PyPoE.cli.frontend import main_cli
-from PyPoE.game.source.builds import PatchVersion
-from PyPoE.wiki.api import Snapshot, WikiAPI
-from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.publishing.article_review import review_article, selected_fields
-from PyPoE.wiki.sites import POE1, POE2
+from pypoe.cli.commands import wiki
+from pypoe.cli.frontend import main_cli
+from pypoe.game.source.builds import PatchVersion
+from pypoe.wiki.api import Snapshot, WikiAPI
+from pypoe.wiki.poe2.article import article_fields
+from pypoe.wiki.poe2.publishing.article_review import review_article, selected_fields
+from pypoe.wiki.sites import POE1, POE2
 
 from ._checks import expect_result
 
@@ -182,8 +182,8 @@ def test_local_publishing_login(
 ) -> None:
     from contextlib import nullcontext
 
-    from PyPoE.support import bot_login
-    from PyPoE.support.bot_login import BotLogin
+    from pypoe.support import bot_login
+    from pypoe.support.bot_login import BotLogin
 
     class _Vault:
         def __init__(self) -> None:
@@ -240,7 +240,7 @@ def test_local_publishing_login(
 
 
 def test_publish_command_uses_windows_quoting(monkeypatch: pytest.MonkeyPatch) -> None:
-    from PyPoE.cli.commands import wiki
+    from pypoe.cli.commands import wiki
 
     monkeypatch.setattr(os, "name", "nt")
     command_line = cast("Callable[[list[str]], str]", vars(wiki)["_command_line"])
@@ -255,8 +255,8 @@ def test_keyring_context_does_not_misreport_with_body_errors(
 ) -> None:
     from contextlib import nullcontext
 
-    from PyPoE.support import bot_login
-    from PyPoE.support.bot_login import BotLogin
+    from pypoe.support import bot_login
+    from pypoe.support.bot_login import BotLogin
 
     class _StubVault:
         def __init__(self) -> None:
@@ -286,7 +286,7 @@ def test_keyring_context_does_not_misreport_with_body_errors(
 def test_unavailable_keyring_does_not_save(monkeypatch: pytest.MonkeyPatch) -> None:
     import keyring
 
-    from PyPoE.support.bot_login import BotLogin
+    from pypoe.support.bot_login import BotLogin
 
     class _Backend:
         saved: bool

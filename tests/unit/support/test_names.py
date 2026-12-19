@@ -1,6 +1,6 @@
 import pytest
 
-from PyPoE.support.names import exact_names, matching_names
+from pypoe.support.names import exact_names, matching_names
 
 
 def test_search_orders_level_numbers_and_suggests_near_misses() -> None:

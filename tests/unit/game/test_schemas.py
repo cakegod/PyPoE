@@ -105,12 +105,16 @@ def _delete_field(fields: MutableMapping[str, Field], name: str) -> None:
     del fields[name]
 
 
+def _set_attribute(obj: object, name: str, value: object) -> None:
+    setattr(obj, name, value)
+
+
 def test_shared_layouts_have_read_only_fields() -> None:
     first = load()["AbyssObjects.dat"]
     second = load(version=VERSION.POE2)["AbyssObjects.dat"]
     assert first.as_dict() == second.as_dict()
     with pytest.raises(AttributeError):
-        setattr(first.fields["Id"], "key", "Wrong.dat")
+        _set_attribute(first.fields["Id"], "key", "Wrong.dat")
     with pytest.raises(TypeError):
         _delete_field(cast("MutableMapping[str, Field]", cast("object", first.fields)), "Id")
     assert first.as_dict() == second.as_dict()

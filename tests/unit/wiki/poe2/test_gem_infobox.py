@@ -20,11 +20,13 @@ from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.items import ItemsParser
 from PyPoE.wiki.wikitext import find_template
 
+from ._access import get_attribute, set_attribute
 from ._checks import expect_result
 
 THREE = 3
 SUPPORT_LEVEL = 33
 HIGH_SUPPORT_LEVEL = 45
+TABLE_ROWS = 4
 
 
 class _GemTables(Protocol):
@@ -34,7 +36,7 @@ class _GemTables(Protocol):
 
 
 def _private(obj: object, name: str) -> object:
-    return cast("object", object.__getattribute__(obj, name))
+    return get_attribute(obj, name)
 
 
 def test_compact_fields_preserve_order_zero_missing_and_named_wikitext() -> None:
@@ -103,9 +105,9 @@ def test_support_unlock_level_comes_from_uncut_gem_tier_rows(
             "BaseItemTypes": {"DropLevel": 45},
         },
     )
-    assert tiers.table_rows == 4
+    assert tiers.table_rows == TABLE_ROWS
     parser = ItemsParser.__new__(ItemsParser)
-    object.__setattr__(parser, "rr", tables)
+    set_attribute(parser, "rr", tables)
     support_level = cast("Callable[[object], int | None]", _private(parser, "_support_item_level"))
     assert support_level(1) is None
     assert support_level(3) == SUPPORT_LEVEL
@@ -136,8 +138,8 @@ def test_gem_effect_emits_support_item_level_from_client_data(
         rowid: int = 0
 
     parser = ItemsParser.__new__(ItemsParser)
-    object.__setattr__(parser, "rr", tables)
-    object.__setattr__(parser, "_parsed_args", None)
+    set_attribute(parser, "rr", tables)
+    set_attribute(parser, "_parsed_args", None)
 
     def no_skill(**_kwargs: object) -> None:
         return None

@@ -4,6 +4,8 @@ import json
 from collections.abc import Mapping
 from typing import TypeGuard, cast
 
+from PyPoE.wiki.release._errors import invalid_value
+
 
 def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
     return isinstance(value, Mapping)
@@ -29,7 +31,7 @@ def object_row(value: object) -> dict[str, object]:
     for key, item in value.items():
         if not isinstance(key, str):
             msg = "Expected a JSON object"
-            raise ValueError(msg)
+            invalid_value(msg)
         result[key] = item
     return result
 
@@ -55,8 +57,6 @@ def load_row(data: str | bytes) -> dict[str, object]:
     Returns:
         The validated JSON object.
 
-    Raises:
-        ValueError: The input is not valid strict JSON or not an object.
     """
     parsed = cast(
         "object",
@@ -85,10 +85,7 @@ def object_list(value: object) -> list[object] | None:
     """
     if not _is_list(value):
         return None
-    result: list[object] = []
-    for item in value:
-        result.append(item)
-    return result
+    return list(value)
 
 
 def string_list(value: object) -> list[str] | None:

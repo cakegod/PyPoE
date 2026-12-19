@@ -1,7 +1,6 @@
-from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -17,6 +16,9 @@ from PyPoE.wiki.release.history import check_retired_item, removal_note
 from PyPoE.wiki.release.tooltips import TooltipReview
 
 from ._checks import expect_result
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 @pytest.mark.parametrize(

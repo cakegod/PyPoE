@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-import argparse
 import re
-from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Protocol, TypedDict, Unpack
+from typing import TYPE_CHECKING, Protocol, TypedDict, Unpack
 
 from PyPoE.support.atomic import new_directory, require_new
+
+if TYPE_CHECKING:
+    import argparse
+    from collections.abc import Callable, Iterable
 
 __all__ = [
     "ArgumentCallOptions",

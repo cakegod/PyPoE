@@ -82,6 +82,20 @@ def exporter_stamp(root: Path) -> bytes:
     return digest.digest()
 
 
+def _manifest_fingerprint(root: Path, build: str, language: str) -> str | None:
+    path = root / "manifest.json"
+    manifest = load_manifest(path)
+    if not manifest or manifest.patch.value != build or Index.PATH not in manifest.files:
+        return None
+    if (root / "Data").exists() or (root / "Content.ggpk").exists():
+        return None
+    key = hashlib.sha256(path.read_bytes())
+    key.update(repr((build, language, __version__)).encode())
+    key.update(_stamp(root / "Bundles2"))
+    key.update(exporter_stamp(Path(DIR)))
+    return key.hexdigest()
+
+
 def fingerprint(root: Path, build: str, language: str) -> str | None:
     """Reuse a build only while the client data and gem exporter inputs are unchanged.
 
@@ -89,17 +103,7 @@ def fingerprint(root: Path, build: str, language: str) -> str | None:
         The computed value.
     """
     try:
-        path = root / "manifest.json"
-        manifest = load_manifest(path)
-        if not manifest or manifest.patch.value != build or Index.PATH not in manifest.files:
-            return None
-        if (root / "Data").exists() or (root / "Content.ggpk").exists():
-            return None
-        key = hashlib.sha256(path.read_bytes())
-        key.update(repr((build, language, __version__)).encode())
-        key.update(_stamp(root / "Bundles2"))
-        key.update(exporter_stamp(Path(DIR)))
-        return key.hexdigest()
+        return _manifest_fingerprint(root, build, language)
     except OSError:
         return None
 

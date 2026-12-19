@@ -11,12 +11,13 @@ from PyPoE.wiki.assets import article_art as resolve_art
 from PyPoE.wiki.images import Artwork, file_name
 from PyPoE.wiki.poe2 import assets
 
+from ._access import set_attribute
 from ._checks import expect_result
 
 
 def article_art(rr: object, index: object, text: str) -> Iterator[Artwork]:
     context = DataContext(".", Language("English"))
-    object.__setattr__(context, "rr", rr)
+    set_attribute(context, "rr", rr)
     context.file_system = Mock(index=index)
     return resolve_art(context, text)
 

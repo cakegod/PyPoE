@@ -132,7 +132,7 @@ def _lookup(
         predicate: tuple[str, object] | None = None,
     ) -> TranslationQuantifier:
         return TQRelationalData(
-            id=name,
+            identifier=name,
             relational_reader=reader,
             table=f"{table}.dat64",
             index_column=index_column,
@@ -387,7 +387,7 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader) -> N
         if is_1_0:
             _register(
                 TQRelationalData(
-                    id="soul_entrapment_soul_name",
+                    identifier="soul_entrapment_soul_name",
                     relational_reader=relational_reader,
                     table="UniqueSoulEntrapment.dat64",
                     index_column="Unknown0",
@@ -437,7 +437,7 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader) -> N
 
             _register(
                 TQRelationalData(
-                    id="conquerors_reforge_currency_hash_index",
+                    identifier="conquerors_reforge_currency_hash_index",
                     relational_reader=relational_reader,
                     table="ConquerorsCurrencyTypes.dat64",
                     value_column="BaseItemType",
@@ -464,15 +464,15 @@ class _RoundedRate(TQNumberFormat):
 
 def _precision_variants(name: str, *, divisor: int) -> None:
     """Register the four client suffixes in parser order, keeping fixed trailing zeros."""
-    _register(TQNumberFormat(id=f"{name}_0dp", divisor=divisor, dp=0))
+    _register(TQNumberFormat(identifier=f"{name}_0dp", divisor=divisor, dp=0))
     formatter = (
         _RoundedRate
         if name in {"milliseconds_to_seconds", "per_minute_to_per_second"}
         else TQNumberFormat
     )
     for dp in (1, 2):
-        _register(formatter(id=f"{name}_{dp}dp", divisor=divisor, dp=dp, fixed=True))
-    _register(formatter(id=f"{name}_2dp_if_required", divisor=divisor, dp=2))
+        _register(formatter(identifier=f"{name}_{dp}dp", divisor=divisor, dp=dp, fixed=True))
+    _register(formatter(identifier=f"{name}_2dp_if_required", divisor=divisor, dp=2))
 
 
 _register(TQNumberFormat("30%_of_value", multiplier=30, divisor=100))

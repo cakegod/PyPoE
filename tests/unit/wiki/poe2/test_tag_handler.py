@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
-import pytest
-
 from PyPoE.wiki.poe2 import parser
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    import pytest
 
 
 def test_tag_handler_is_built_once_per_reader(monkeypatch: pytest.MonkeyPatch) -> None:

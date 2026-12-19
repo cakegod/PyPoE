@@ -217,10 +217,7 @@ def _text(value: object) -> str:
 def _get(value: object, *keys: str | int) -> object:
     current = value
     for key in keys:
-        if isinstance(key, int):
-            current = _sequence(current)[key]
-        else:
-            current = _mapping(current)[key]
+        current = _sequence(current)[key] if isinstance(key, int) else _mapping(current)[key]
     return current
 
 
@@ -544,8 +541,8 @@ def wiki(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Wiki:
         topics: Iterable[str],
         _output: object,
         _digest: str,
-        debug: bool,
         *,
+        debug: bool,
         targets: object = None,
         modules: Iterable[str] = (),
         series_id: str | None = None,

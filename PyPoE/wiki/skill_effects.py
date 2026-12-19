@@ -45,6 +45,12 @@ class SkillProjection(WikiParser):
     def _write_stats(
         self, fields: dict[str, object], pairs: Iterable[tuple[str, object]], prefix: str, /
     ) -> None:
+        self._write_stat_rows(fields, pairs, prefix)
+
+    @staticmethod
+    def _write_stat_rows(
+        fields: dict[str, object], pairs: Iterable[tuple[str, object]], prefix: str, /
+    ) -> None:
         for i, (stat, value) in enumerate(pairs, 1):
             fields[f"{prefix}stat{i}_id"] = stat
             fields[f"{prefix}stat{i}_value"] = value

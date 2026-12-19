@@ -25,7 +25,7 @@ class _Tokenizer(Protocol):
 
 class _Builder(Protocol):
     def build(self, tokenlist: list[Mapping[str, object]]) -> object:
-        del tokenlist
+        del self, tokenlist
         raise NotImplementedError
 
 
@@ -101,32 +101,12 @@ class ArticleTemplate:
 
         Returns:
             The computed value.
-
-        Raises:
-            ValueError: If the input is invalid.
         """
         before, after = self.fields, source.fields
         changed = {key for key in owned if before.get(key) != after.get(key)}
         if not changed:
             return str(self.code)
-        for key in changed & self.params.keys():
-            value = self.params[key].value
-            if not cast("_CommentFilter", cast("object", value)).filter_comments():
-                continue
-            # A commented-out parameter on the following line belongs to the
-            # preceding value in the syntax tree. Leave the entire node intact
-            # only if the generated value already matches exactly.
-            if not regroup and after.get(key):
-                content = before[key]
-                for comment in reversed(
-                    cast("_CommentFilter", cast("object", value)).filter_comments(recursive=False)
-                ):
-                    content = content.removesuffix(str(comment)).rstrip()
-                if content == after[key]:
-                    changed.remove(key)
-                    continue
-            msg = f"Field {key} contains an editor comment"
-            raise ValueError(msg)
+        changed = _uncommented_fields(self.params, changed, before, after, regroup=regroup)
         if not regroup:
             for key in changed & self.params.keys() & source.params.keys():
                 replace_value(self.params[key], after[key])
@@ -148,6 +128,40 @@ class ArticleTemplate:
         return str(self.code)
 
 
+def _uncommented_fields(
+    params: Mapping[str, Parameter],
+    changed: set[str],
+    before: Mapping[str, str],
+    after: Mapping[str, str],
+    *,
+    regroup: bool,
+) -> set[str]:
+    kept: set[str] = set()
+    for key in changed:
+        if key not in params:
+            kept.add(key)
+            continue
+        value = params[key].value
+        comments = cast("_CommentFilter", cast("object", value)).filter_comments()
+        if not comments:
+            kept.add(key)
+            continue
+        # A commented-out parameter on the following line belongs to the
+        # preceding value in the syntax tree. Leave the entire node intact
+        # only if the generated value already matches exactly.
+        if not regroup and after.get(key):
+            content = before[key]
+            for comment in reversed(
+                cast("_CommentFilter", cast("object", value)).filter_comments(recursive=False)
+            ):
+                content = content.removesuffix(str(comment)).rstrip()
+            if content == after[key]:
+                continue
+        msg = f"Field {key} contains an editor comment"
+        raise ValueError(msg)
+    return kept
+
+
 def replace_value(param: Parameter, value: str) -> None:
     original = str(param.value)
     leading = original[: len(original) - len(original.lstrip())]
@@ -157,6 +171,39 @@ def replace_value(param: Parameter, value: str) -> None:
 
 def article_fields(text: str) -> dict[str, str]:
     return ArticleTemplate.read(text).fields
+
+
+def _template_title(stream: list[Mapping[str, object]], i: int, name: str) -> str | None:
+    if (
+        i + 2 >= len(stream)
+        or type(stream[i + 1]) is not _TEXT
+        or type(stream[i + 2]) not in {_TEMPLATE_PARAM_SEPARATOR, _TEMPLATE_CLOSE}
+    ):
+        return None
+    title = str(stream[i + 1]["text"]).strip().replace("_", " ")
+    title = title[:1].upper() + title[1:]
+    return title if (title in {name, f"Template:{name}"}) == (i == 0) else None
+
+
+def _param_key(
+    stream: list[Mapping[str, object]], i: int, name: str, values: Mapping[str, str]
+) -> str | None:
+    if (
+        i + 2 >= len(stream)
+        or type(stream[i + 1]) is not _TEXT
+        or type(stream[i + 2]) is not _TEMPLATE_PARAM_EQUALS
+    ):
+        return None
+    key = str(stream[i + 1]["text"]).strip()
+    if not key or (key in values and key not in _REPEATABLE_PARAMS.get(name, ())):
+        return None
+    return key
+
+
+def _param_value(value: list[Mapping[str, object]]) -> str:
+    if len(value) == 1 and type(value[0]) is _TEXT:
+        return str(value[0]["text"]).strip()
+    return str(_BUILDER().build(value)).strip()
 
 
 def _named_fields(text: str, name: str, *, generated: bool) -> dict[str, str] | None:
@@ -181,37 +228,20 @@ def _named_fields(text: str, name: str, *, generated: bool) -> dict[str, str] | 
         kind = type(token)
         if kind is _TEMPLATE_OPEN:
             # A second match even inside another template is ambiguous.
-            if (
-                i + 2 >= len(stream)
-                or type(stream[i + 1]) is not _TEXT
-                or type(stream[i + 2]) not in {_TEMPLATE_PARAM_SEPARATOR, _TEMPLATE_CLOSE}
-            ):
-                return None
-            title = str(stream[i + 1]["text"]).strip().replace("_", " ")
-            title = title[:1].upper() + title[1:]
-            if (title in {name, f"Template:{name}"}) != (i == 0):
+            if _template_title(stream, i, name) is None:
                 return None
             depth += 1
         elif not end and kind in {_TEMPLATE_PARAM_SEPARATOR, _TEMPLATE_CLOSE}:
             if depth == 1:
                 if key:
-                    value = stream[start:i]
-                    if len(value) == 1 and type(value[0]) is _TEXT:
-                        values[key] = str(value[0]["text"]).strip()
-                    else:
-                        values[key] = str(_BUILDER().build(value)).strip()
+                    values[key] = _param_value(stream[start:i])
                 if kind is _TEMPLATE_CLOSE:
                     end = i + 1
                 else:
-                    if (
-                        i + 2 >= len(stream)
-                        or type(stream[i + 1]) is not _TEXT
-                        or type(stream[i + 2]) is not _TEMPLATE_PARAM_EQUALS
-                    ):
+                    next_key = _param_key(stream, i, name, values)
+                    if next_key is None:
                         return None
-                    key = str(stream[i + 1]["text"]).strip()
-                    if not key or (key in values and key not in _REPEATABLE_PARAMS.get(name, ())):
-                        return None
+                    key = next_key
                     start = i + 3
             if kind is _TEMPLATE_CLOSE:
                 depth -= 1

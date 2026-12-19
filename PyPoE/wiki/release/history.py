@@ -33,10 +33,10 @@ def _version_key(version: str) -> tuple[tuple[int, ...], str]:
         msg = f"Invalid version {version!r}"
         raise ValueError(msg)
     numbers = tuple(int(part) for part in match[1].split("."))
-    if len(numbers) > 6:
+    if len(numbers) > _MAX_VERSION_PARTS:
         msg = f"Invalid version {version!r}"
         raise ValueError(msg)
-    return (numbers + (0,) * (6 - len(numbers))), match[2]
+    return (numbers + (0,) * (_MAX_VERSION_PARTS - len(numbers))), match[2]
 
 
 _HISTORICAL_TEMPLATE = re.compile(
@@ -48,18 +48,25 @@ _EXACT_REMOVAL = re.compile(
     re.IGNORECASE,
 )
 _IMPLICIT_REMOVAL = re.compile(r"^Can no longer be found\.", re.IGNORECASE)
+_REMOVAL_PARTS = (
+    r"(?:",
+    r"\bno longer (?:drop(?:s)?(?: and have been disabled)?|be (?:obtained|found)|obtainable|in game)\b|",
+    r"\bcan no longer (?:drop|be obtained|be found)\b|",
+    r"\b(?:is|are) unable to drop\b|",
+    r"\b(?:has|have) been (?:removed|disabled)\b|",
+    r"\bdisabled from dropping\b|",
+    r"\bwill be deleted\b|",
+    r"\bmarks the removal of\b",
+    r")",
+)
 _REMOVAL = re.compile(
-    r"(?:"
-    + r"\bno longer (?:drop(?:s)?(?: and have been disabled)?|be (?:obtained|found)|obtainable|in game)\b|"
-    + r"\bcan no longer (?:drop|be obtained|be found)\b|"
-    + r"\b(?:is|are) unable to drop\b|"
-    + r"\b(?:has|have) been (?:removed|disabled)\b|"
-    + r"\bdisabled from dropping\b|"
-    + r"\bwill be deleted\b|"
-    + r"\bmarks the removal of\b"
-    + r")",
+    "".join(_REMOVAL_PARTS),
     re.IGNORECASE,
 )
+
+
+_MAX_VERSION_PARTS = 6
+_MIN_STEM_CHARS = 3
 
 
 @runtime_checkable
@@ -109,7 +116,7 @@ class _ArticleCode(Protocol):
 
 class _Section(Protocol):
     def filter_templates(self, *, recursive: bool = True) -> list[object]:
-        del recursive
+        del self, recursive
         raise NotImplementedError
 
 
@@ -217,7 +224,7 @@ def _reintroduced(line: str) -> bool:
 
 
 def _stem(word: str) -> str:
-    if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+    if len(word) > _MIN_STEM_CHARS and word.endswith("s") and not word.endswith("ss"):
         return word[:-1]
     return word
 
@@ -362,9 +369,10 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
     name = before.get("name", "")
     after_name = after.get("name", "")
     name_matches = name == after_name
-    if not name_matches and historical and released and removed:
-        if after_name.startswith(name + " ") and _ROMAN.fullmatch(after_name[len(name) + 1 :]):
-            name_matches = True
+    if historical and released and removed and not name_matches:
+        name_matches = after_name.startswith(name + " ") and bool(
+            _ROMAN.fullmatch(after_name[len(name) + 1 :])
+        )
     if not name_matches:
         return None
     if before.get("base_item"):
@@ -376,9 +384,11 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
         return None
     before_metadata = before.get("metadata_id", "")
     after_metadata = after.get("metadata_id", "")
-    if before_metadata != after_metadata:
-        if LEGACY_METADATA_ALIASES.get(before_metadata) != after_metadata:
-            return None
+    if (
+        before_metadata != after_metadata
+        and LEGACY_METADATA_ALIASES.get(before_metadata) != after_metadata
+    ):
+        return None
     if before.get("rarity_id", "normal") != "normal":
         return None
     try:

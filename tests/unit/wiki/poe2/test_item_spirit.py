@@ -1,7 +1,6 @@
 """Focused test for zero spirit values on items."""
 
 from collections import OrderedDict, UserDict
-from collections.abc import Callable
 from typing import TYPE_CHECKING, ClassVar, cast, final
 
 import pytest
@@ -11,6 +10,8 @@ from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.wiki.poe2.items import ItemsParser
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from PyPoE.game.formats.dat import DatRecordParent
     from PyPoE.wiki.selection import Row
 

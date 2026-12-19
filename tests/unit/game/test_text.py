@@ -1,20 +1,21 @@
 """Tests for PyPoE.game.text"""
 
 from functools import partial
+from typing import ClassVar
 
 import pytest
 
 from PyPoE.game import text
 
 
-def sample_parser(*, id: str, parameter: str | None = None, hstr: str = "") -> str:
+def sample_parser(*, tag: str, parameter: str | None = None, hstr: str = "") -> str:
     if parameter:
-        return f'<{id} attr="{parameter}">{hstr}</{id}>'
-    return f"<{id}>{hstr}</{id}>"
+        return f'<{tag} attr="{parameter}">{hstr}</{tag}>'
+    return f"<{tag}>{hstr}</{tag}>"
 
 
 class TestTags:
-    sample_strings: list[tuple[str, str, list[str]]] = [
+    sample_strings: ClassVar[list[tuple[str, str, list[str]]]] = [
         (
             "Basic",
             "Basic",
@@ -45,12 +46,12 @@ class TestTags:
     ]
 
     @staticmethod
-    @pytest.mark.parametrize(("input", "output", "handler_ids"), sample_strings)
-    def test_parsing_results(input: str, output: str, handler_ids: list[str]) -> None:
-        handlers = {hid: partial(sample_parser, id=hid) for hid in handler_ids}
+    @pytest.mark.parametrize(("source", "expected", "handler_ids"), sample_strings)
+    def test_parsing_results(source: str, expected: str, handler_ids: list[str]) -> None:
+        handlers = {hid: partial(sample_parser, tag=hid) for hid in handler_ids}
 
-        tag = text.parse_description_tags(input)
-        assert tag.handle_tags(handlers=handlers) == output
+        tag = text.parse_description_tags(source)
+        assert tag.handle_tags(handlers=handlers) == expected
 
 
 @pytest.mark.parametrize(
@@ -67,7 +68,7 @@ class TestTags:
     ],
 )
 def test_literal_text_and_incomplete_descriptions(source: str, expected: str) -> None:
-    handlers = {name: partial(sample_parser, id=name) for name in ("a", "b")}
+    handlers = {name: partial(sample_parser, tag=name) for name in ("a", "b")}
     assert text.parse_description_tags(source).handle_tags(handlers) == expected
 
 

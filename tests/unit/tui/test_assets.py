@@ -20,6 +20,7 @@ from PyPoE.wiki.api import API_URL, WikiAPI
 from . import (
     MockObject,
     action_label,
+    attr,
     compositor,
     highlighted,
     pick_setting,
@@ -37,7 +38,11 @@ if TYPE_CHECKING:
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.shell import Shell
 
+
 pytest.importorskip("textual")
+
+
+_EXPECTED_PAIR = 2
 
 
 @pytest.fixture
@@ -146,6 +151,7 @@ def simulate(
     calls: list[tuple[tuple[str, ...], list[str] | list[dict[str, object]]]] = []
 
     async def command(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         assert durable
         assert argv[1] != "publish" or "--no-input" in argv
         output = app.session.reports / DEFAULT_BUILD.value / argv[argv.index("--run-id") + 1]
@@ -154,16 +160,7 @@ def simulate(
             assert "--login-reader" in argv
             assert "--check-existing" in argv
             assert "--create" not in argv
-            drafts: list[dict[str, object]] = (
-                [
-                    json.loads(line)
-                    for line in Path(argv[argv.index("--draft") + 1])
-                    .read_text(encoding="utf-8")
-                    .splitlines()
-                ]
-                if "--draft" in argv
-                else []
-            )
+            drafts: list[dict[str, object]] = _draft_entries(argv) if "--draft" in argv else []
             calls.append((argv, drafts))
             make_comparison(folder, output)
         else:
@@ -230,7 +227,7 @@ def live_screen(app: Shell, folder: Path) -> ReviewScreen:
 
 @pytest.mark.parametrize("both", [False, True])
 async def test_one_step_live_check_and_reviewed_confirmation(
-    editor: tuple[Shell, MockObject], folder: Path, both: bool
+    editor: tuple[Shell, MockObject], folder: Path, *, both: bool
 ) -> None:
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.publish import PublishBatch
@@ -253,7 +250,7 @@ async def test_one_step_live_check_and_reviewed_confirmation(
         assert not drafts
         assert "--allow-download" not in argv
         assert argv.count("--page") == 1
-        assert len(screen.entries) == 2
+        assert len(screen.entries) == _EXPECTED_PAIR
         assert len(screen.review.references) == 1
         await pilot.press("space")
         if both:
@@ -413,7 +410,7 @@ async def test_new_draft_check_needs_no_live_article(
         payload = drafts[0]
         assert isinstance(payload, dict)
         assert payload["text"] == "{{Item}}"
-        assert not Path(argv[argv.index("--draft") + 1]).exists()
+        assert not _draft_exists(argv)
 
 
 async def test_wiki_artwork_saved_offline(editor: tuple[Shell, MockObject], folder: Path) -> None:
@@ -483,7 +480,7 @@ async def test_review_artwork_only_for_checked_proposals(
         await pilot.pause()
         actions = screen.batch_actions
         await pilot.press("tab", "down", "down", "enter")
-        assert len(screen.chosen) == 2
+        assert len(screen.chosen) == _EXPECTED_PAIR
         assert action_label(actions) == "Unmark all"
         await pilot.press("enter")
         assert not screen.chosen
@@ -544,7 +541,7 @@ async def test_review_artwork_only_for_checked_proposals(
             await app.write_task
         await pilot.pause()
         assert isinstance(app.screen, ReviewScreen)
-        assert len(calls) == 2
+        assert len(calls) == _EXPECTED_PAIR
         await pilot.press("escape")
         assert app.screen is screen
         assert highlighted(actions).id == "artwork"
@@ -620,6 +617,7 @@ async def test_settings_theme_change_refreshes_browser_header_and_actions(
     session = app.session
 
     async def run(_argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         del durable
         return Result(0, b"{{Item\n|name = Ice Nova\n}}\n", b"")
 
@@ -792,7 +790,7 @@ async def test_held_preview_cannot_be_forwarded_as_unheld_artwork(
         ):
             display = cast(
                 "Callable[[object, object, object], None]",
-                object.__getattribute__(menu, "_display_preview"),
+                attr(menu, "_display_preview"),
             )
             display(current, Result(0, draft, diagnostics), None)
             assert reason in menu.review_warning
@@ -898,7 +896,7 @@ async def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(
 
 @pytest.mark.parametrize("offline", [True, False])
 async def test_open_saved_artwork_is_separate_from_online_check(
-    editor: tuple[Shell, MockObject], folder: Path, offline: bool
+    editor: tuple[Shell, MockObject], folder: Path, *, offline: bool
 ) -> None:
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.choices import LocalPath
@@ -955,6 +953,7 @@ async def test_browser_hides_artwork_action_without_local_build(
     session.source = Source(2)
 
     async def run(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         del durable
         if argv[1] == "find":
             return Result(0, b"Ice Nova\n", b"")
@@ -980,3 +979,12 @@ async def test_browser_hides_artwork_action_without_local_build(
         ids = {option.id for option in screen.actions.options if option.id}
         assert "draft" in ids
         assert "artwork" not in ids
+
+
+def _draft_entries(argv: tuple[str, ...]) -> list[dict[str, object]]:
+    path = Path(argv[argv.index("--draft") + 1])
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def _draft_exists(argv: tuple[str, ...]) -> bool:
+    return Path(argv[argv.index("--draft") + 1]).exists()

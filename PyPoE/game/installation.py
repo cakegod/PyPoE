@@ -77,10 +77,18 @@ def poe1_installation(distributor: DISTRIBUTOR = DISTRIBUTOR.DEFAULT) -> Path | 
 
 
 def steam_roots() -> Iterator[Path]:
-    """Yield installed Steam roots, honoring the active platform paths."""
+    """Yield installed Steam roots, honoring the active platform paths.
+
+    Yields:
+        Installed Steam root directories.
+    """
     yield from _steam_roots()
 
 
 def steam_libraries(root: Path) -> Iterator[Path]:
-    """Yield one Steam root and the library folders in its configuration."""
+    """Yield one Steam root and the library folders in its configuration.
+
+    Yields:
+        The root and its configured library folders.
+    """
     yield from _steam_libraries(root)

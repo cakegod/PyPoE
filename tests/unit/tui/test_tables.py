@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
-from collections.abc import Callable
 from io import StringIO
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -16,13 +16,20 @@ from PyPoE.table_export.json import JsonOptions, write_tables
 from PyPoE.table_export.plan import ExportPlan, iter_dat_files
 from PyPoE.tui.runner import LIMIT, Result
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+
 pytest.importorskip("textual")
 from PyPoE.tui import preview as ui
 from PyPoE.tui.calls import write_bytes
 
-from . import screen_of, wait_workers
+from . import attr, screen_of, wait_workers
 
 TABLE = "ItemClasses.dat"
+
+
+_EXPECTED_ROWS = 3
 
 
 def _response(rows: object, **changes: object) -> bytes:
@@ -102,7 +109,7 @@ def test_preview_reader_reuses_filesystem_without_resolving_foreign_keys(
     assert write_tables(expected.write, iter_dat_files(plan, root), JsonOptions(compact=True))
     table_preview = cast(
         "Callable[[DataContext, str], str]",
-        object.__getattribute__(gem_reader, "_table_preview"),
+        attr(gem_reader, "_table_preview"),
     )
     assert table_preview(context, TABLE) == expected.getvalue() + "\n"
     monkeypatch.setattr(gem_reader, "LIMIT", 256)
@@ -144,6 +151,7 @@ async def test_retry_preview_preserves_filter_and_exports_the_full_table(tmp_pat
     output = tmp_path / "complete.json"
 
     async def run(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         calls.append((argv, durable))
         if "find" in argv:
             return Result(0, b"AnotherItem.dat\nItemClasses.dat\n", b"")
@@ -181,4 +189,4 @@ async def test_retry_preview_preserves_filter_and_exports_the_full_table(tmp_pat
         save.destination.value = str(output)
         await pilot.press("enter", "down", "enter")
         assert calls[-1] == (session.source.export("table", TABLE, output), True)
-        assert len(ui.decode_table(TABLE, output.read_bytes()).rows) == 3
+        assert len(ui.decode_table(TABLE, output.read_bytes()).rows) == _EXPECTED_ROWS

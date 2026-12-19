@@ -43,6 +43,7 @@ from PyPoE.wiki.poe2.skill_stats import (
     level_values,
     lookup_rows,
     number_field,
+    quality_fallback,
     quality_lines,
     record_field,
     record_list_field,
@@ -51,7 +52,6 @@ from PyPoE.wiki.poe2.skill_stats import (
     text_field,
     value_list,
 )
-from PyPoE.wiki.poe2.skill_stats import quality_fallback as quality_fallback
 from PyPoE.wiki.skill_effects import SkillBuilder, SkillProjection
 from PyPoE.wiki.skill_progression import StatBlock, skill_progression
 

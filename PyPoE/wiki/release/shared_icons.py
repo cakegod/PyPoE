@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from collections.abc import Iterable
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 import msgspec
 
 from PyPoE.wiki.images import file_name
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.card_art import asset_stem
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 SUFFIX = " inventory icon.png"
 SHARED_ICON_TOPICS = frozenset({"items", "gems"})

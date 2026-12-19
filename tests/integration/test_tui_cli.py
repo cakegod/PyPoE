@@ -1,27 +1,36 @@
 """Public terminal entry points, including a real terminal and CLI children on Linux."""
 
+from __future__ import annotations
+
 import os
 import re
 import select
 import subprocess
 import sys
 import time
-from collections.abc import Callable
 from pathlib import Path
 from shutil import copytree
 from types import SimpleNamespace
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 from unittest.mock import Mock
 
 import pytest
 
 from PyPoE.cli.commands import terminal
-from PyPoE.tui.session import Session
 from tests.conftest import write_text
 
-from ._typing import ExporterCli
+from ._typing import ExporterCli, attr
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from PyPoE.tui.session import Session
 
 REPO = Path(__file__).resolve().parents[2]
+
+
+_USAGE_ERROR = 2
+_CONFIG_ERROR = 7
 
 
 class _Call(Protocol):
@@ -72,7 +81,7 @@ def test_invalid_views_never_probe_the_extra(
 
     monkeypatch.setattr(terminal, "find_spec", fail_spec)
     result = exporter_cli("tui", *words)
-    assert result.returncode == 2
+    assert result.returncode == _USAGE_ERROR
     assert not result.stdout
     assert hint in result.stderr
     assert "\x1b" not in result.stderr
@@ -92,6 +101,7 @@ def test_unavailable_browser_offers_a_direct_command(
     monkeypatch: pytest.MonkeyPatch,
     words: list[str],
     example: str,
+    *,
     installed: bool,
 ) -> None:
     def spec(name: str) -> object | None:
@@ -124,7 +134,7 @@ def test_any_redirected_terminal_stream_disables_the_browser(
                 return selected != pipe
 
             streams.setattr(sys, name, SimpleNamespace(isatty=isatty))
-        interactive = cast("Callable[[], bool]", object.__getattribute__(terminal, "_interactive"))
+        interactive = cast("Callable[[], bool]", attr(terminal, "_interactive"))
         ready = interactive()
     assert not ready
 
@@ -150,7 +160,7 @@ def test_default_opens_home_and_propagates_textual_failure(
 ) -> None:
     apps.return_value.return_code = 7
     result = exporter_cli("--offline", "tui", "--config", ".")
-    assert result.returncode == 7
+    assert result.returncode == _CONFIG_ERROR
     assert not result.stdout
     assert not result.stderr
     apps.assert_called_once_with(config_path=Path(), offline=True, session=None, initial=None)
@@ -172,6 +182,7 @@ def test_table_launch_uses_explicit_directory_and_resolves_language(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     flags: list[str],
+    *,
     saved: str | None,
     game: int,
     language: str,
@@ -227,7 +238,7 @@ def _send(fd: int, data: bytes) -> None:
 
 
 @pytest.mark.parametrize("tables", [False, True], ids=["uniques", "tables"])
-def test_linux_tty_interactive_preview_and_restore(tables: bool, tmp_path: Path) -> None:
+def test_linux_tty_interactive_preview_and_restore(*, tables: bool, tmp_path: Path) -> None:
     pytest.importorskip("textual")
     import termios
 

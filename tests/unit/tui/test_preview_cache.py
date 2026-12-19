@@ -12,6 +12,8 @@ from PyPoE.tui.calls import write_text
 from PyPoE.tui.runner import Result
 from PyPoE.tui.session import Source
 
+from .helpers import attr
+
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
     from pathlib import Path
@@ -19,12 +21,16 @@ if TYPE_CHECKING:
     import pytest
 
 
+_EXPECTED_READS = 6
+_EXPECTED_WRITES = 16
+
+
 def test_cache_expiry_and_corruption(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     preview_cache.put("key", b"png")
     assert preview_cache.get("key") == b"png"
     assert preview_cache.get("key", days=0) is None
-    cache_path = cast("Callable[[], Path]", object.__getattribute__(preview_cache, "_path"))
+    cache_path = cast("Callable[[], Path]", attr(preview_cache, "_path"))
     with closing(sqlite3.connect(cache_path())) as db, db:
         assert db.execute("UPDATE previews SET value=X'00'")
     assert preview_cache.get("key") is None
@@ -123,7 +129,7 @@ async def test_shared_reader_keeps_kind_and_selector_separate(
         for name in ("", "Shared", "Metadata/Items/X"):
             result, _ = await reader.read(source, name, kind=kind)
             assert result.stdout == kind.encode()
-    assert len(calls) == 6
+    assert len(calls) == _EXPECTED_READS
     assert [r.operation for r in calls] == ["names", "name", "id"] * 2
     await reader.close()
 
@@ -181,7 +187,7 @@ async def test_async_writer_bounds_and_coalesces(monkeypatch: pytest.MonkeyPatch
         writer.submit(str(i), b"old")
     writer.submit("31", b"new")
     await writer.close()
-    assert len(writes) == 16
+    assert len(writes) == _EXPECTED_WRITES
     assert writes["31"] == b"new"
     assert "0" not in writes
 
@@ -200,7 +206,7 @@ async def test_bundled_preview_key_tracks_package_and_rejects_links(
         try:
             key = cast(
                 "Callable[[Source, gem_reader.Request], Awaitable[str | None]]",
-                object.__getattribute__(reader, "_key"),
+                attr(reader, "_key"),
             )
             return await key(source, request)
         finally:
@@ -280,7 +286,7 @@ async def test_cache_rejects_bad_payload_and_separates_language(
     monkeypatch.setattr(reader, "_read", read)
     get_key = cast(
         "Callable[[Source, gem_reader.Request], Awaitable[str | None]]",
-        object.__getattribute__(reader, "_key"),
+        attr(reader, "_key"),
     )
     key = await get_key(source, gem_reader.Request.for_name("gem", "Ice"))
     assert key is not None

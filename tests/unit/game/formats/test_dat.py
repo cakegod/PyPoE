@@ -34,6 +34,20 @@ test_data: list[tuple[str, str, int]] = [
 test_str = "Hello world"
 test_str_enc = test_str.encode("utf-16le") + b"\x00\x00\x00\x00"
 test_list = [17418241, 777123, 0xFEFEFEFE]
+_POINTER_OFFSET = 8
+_CHAIN_VALUE = 0x1337
+_SECOND_MOD_DOMAIN = 2
+_LAST_ROW_INDEX = 2
+_MISSING_KEY = 99
+_MISSING_ROW_KEY = 999
+_DEFERRED_LEVEL = 42
+_UNKNOWN0 = -23
+_RAW_OFFSET_VALUE = 2
+_MISSING_DEFAULT = 42
+_LATE_KEY_VALUE = 20
+_UPDATED_VALUE = 123
+_ROW_VALUES = (10, 20, 30)
+_TEN = 10
 
 
 @pytest.fixture(scope="module")
@@ -50,7 +64,7 @@ def testspec_dat_file() -> bytes:
         + dat.DAT_FILE_MAGIC_NUMBER
         + test_str_enc
         + numbers
-        + struct.pack("<3I", chain_offset + 4, chain_offset + 8, 0x1337)
+        + struct.pack("<3I", chain_offset + 4, chain_offset + 8, _CHAIN_VALUE)
     )
 
 
@@ -166,9 +180,7 @@ def test_shared_strings_are_decoded_once_per_read(
     table = dat.Table(
         "Test.dat", specification=Specification(1, {"Test.dat": spec}), use_dat_value=False, x64=x64
     )
-    decode = cast(
-        "Callable[[int], tuple[str, int]]", object.__getattribute__(table, "_read_string")
-    )
+    decode = cast("Callable[[int], tuple[str, int]]", _private_attribute(table, "_read_string"))
     reads: list[int] = []
 
     def track(offset: int) -> tuple[str, int]:
@@ -177,10 +189,11 @@ def test_shared_strings_are_decoded_once_per_read(
 
     monkeypatch.setattr(table, "_read_string", track)
     pointers = struct.pack("<IQQ" if x64 else "<III", 2, 8, 8)
-    for label in ("First", "", "次"):
+    labels = ("First", "", "次")
+    for label in labels:
         raw = pointers + dat.DAT_FILE_MAGIC_NUMBER + label.encode("utf-16-le") + bytes(4)
         assert [row["Label"] for row in table.read(raw)] == [label, label]
-    assert len(reads) == 3
+    assert len(reads) == len(labels)
 
 
 def _pointer(value: dat.DatCell, size: int = 4) -> dat.DatValue:
@@ -200,6 +213,10 @@ def _list(*values: dat.DatCell) -> dat.DatValue:
 def _only(value: object) -> object:
     assert isinstance(value, dat.IndexResult)
     return value.only()
+
+
+def _private_attribute(obj: object, name: str) -> object:
+    return cast("object", getattr(obj, name))
 
 
 def _assert_scalar(cell: dat.DatValue) -> None:
@@ -229,7 +246,7 @@ def test_scalar(value: int | bytes) -> None:
 def test_pointer_metadata(cell: dat.DatValue, value: object, size: int) -> None:
     assert cell.get_value() == value
     assert cell.data_size == size
-    assert cell.data_start_offset == 8
+    assert cell.data_start_offset == _POINTER_OFFSET
     assert cell.data_end_offset == 8 + size
     assert cell.is_parsed
     assert cell.is_pointer is not isinstance(value, list)
@@ -362,7 +379,7 @@ def test_dat_file(testspec_dat_file: bytes, *, use_dat_value: bool) -> None:
         assert row[name] == value
     assert row["ref|string"] == test_str
     assert row["ref|list|int"] == [*test_list[:2], None]
-    assert row["ref|ref|ref|int"] == 0x1337
+    assert row["ref|ref|ref|int"] == _CHAIN_VALUE
 
 
 Errors = SpecificationError.ERRORS
@@ -597,7 +614,7 @@ def test_relations_and_enums(
         target = rr["Other.dat"][i]
         assert row["ForeignKey"] is target
         assert row["ForeignKeyOffset"] is target
-        assert row["ForeignKeyNone"] is (None if i == 2 else target)
+        assert row["ForeignKeyNone"] is (None if i == _LAST_ROW_INDEX else target)
         assert _only(row["ForeignKeyCellValue"]) is target
         assert row["ConstTest"] is constants.MOD_DOMAIN(i + 1)
 
@@ -610,7 +627,7 @@ def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir: str) -> Non
     projected = _reader(rr_temp_dir, relation_columns={"Main.dat": ("ForeignKey",)})
     row = projected["Main.dat"][1]
     assert row["ForeignKey"] is projected["Other.dat"][1]
-    assert row["ForeignKeyOffset"] == 2
+    assert row["ForeignKeyOffset"] == _RAW_OFFSET_VALUE
 
 
 def test_partial_scan_keeps_unvisited_rows_sparse(rr_temp_dir: str) -> None:
@@ -631,15 +648,15 @@ def _reversed_row(row: dat.DatRecord) -> list[dat.DatCell]:
 
 
 def _contains_ten(row: dat.DatRecord) -> bool:
-    return 10 in row
+    return _TEN in row
 
 
 def _count_ten(row: dat.DatRecord) -> int:
-    return row.count(10)
+    return row.count(_TEN)
 
 
 def _index_ten(row: dat.DatRecord) -> int:
-    return row.index(10)
+    return row.index(_TEN)
 
 
 @pytest.mark.parametrize(
@@ -665,15 +682,15 @@ def test_sparse_reads_share_rows_with_slices_scans_and_reload(rr_temp_dir: str) 
     assert cast("list[object]", vars(table)["_rows"]) == [None] * 3
     index = table.index["Value"]
     assert list(index) == [10, 20, 30]
-    assert index.get(99) is None
-    assert 99 not in index
-    assert index[99] == []
-    assert 99 in index
+    assert index.get(_MISSING_KEY) is None
+    assert _MISSING_KEY not in index
+    assert index[_MISSING_KEY] == []
+    assert _MISSING_KEY in index
     assert cast("list[object]", vars(table)["_rows"]) == [None] * 3
-    last = index[30].only()
+    last = index[_ROW_VALUES[-1]].only()
     assert last is table[-1]
-    assert last.rowid == 2
-    assert last[0] == 30
+    assert last.rowid == _LAST_ROW_INDEX
+    assert last[0] == _ROW_VALUES[-1]
     assert cast("list[object]", vars(table)["_rows"])[:2] == [None, None]
     assert table[::-2] == [last, table[0]]
     assert cast("list[object]", vars(table)["_rows"])[1] is None
@@ -713,12 +730,12 @@ def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(
     assert table.index["Target"][0].only() is table[0]
     assert row["Target"] is row[0] is rr["Other.dat"][1]
     assert row.raw("ForeignKey") == 1
-    assert row.raw("ConstTest") == 2
+    assert row.raw("ConstTest") == _SECOND_MOD_DOMAIN
     assert table.one("Target", 1) is row
     with pytest.raises(KeyError, match="No Target"):
-        assert table.one("Target", 999) is not None
-    assert 999 not in table.index["Target"]
-    assert row[-1] is constants.MOD_DOMAIN(2)
+        assert table.one("Target", _MISSING_ROW_KEY) is not None
+    assert _MISSING_ROW_KEY not in table.index["Target"]
+    assert row[-1] is constants.MOD_DOMAIN(_SECOND_MOD_DOMAIN)
     assert row[1:4] == [row[0], 1, row[0]]
     assert list(row) == [row[key] for key in table.specification.columns_data]
     assert table.index["ForeignKey"][1].only() is row
@@ -726,11 +743,11 @@ def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(
 
 def test_deferred_cells_do_not_decode_unused_columns() -> None:
     spec = TableSpec([Field("int", name="Level"), Field("ref|string", name="Unused")])
-    raw = struct.pack("<III", 1, 42, 8) + dat.DAT_FILE_MAGIC_NUMBER
+    raw = struct.pack("<III", 1, _DEFERRED_LEVEL, 8) + dat.DAT_FILE_MAGIC_NUMBER
     (row,) = dat.DatFile("Test.dat", Specification(1, {"Test.dat": spec})).read(
         raw, use_dat_value=False, defer_cells=True
     )
-    assert row["Level"] == 42
+    assert row["Level"] == _DEFERRED_LEVEL
     with pytest.raises(ValueError, match="Unterminated string"):
         assert bool(row["Unused"])
 
@@ -745,7 +762,7 @@ def test_relational_reader_defers_foreign_keys_and_enums(
     rows = rr["Main.dat"]
     assert rows[-1]["ForeignKeyNone"] is None
     enum_index = rows.table_columns["ConstTest"]
-    raw_get = cast("Callable[[int], object]", object.__getattribute__(rows[0], "_list_get"))
+    raw_get = cast("Callable[[int], object]", _private_attribute(rows[0], "_list_get"))
     raw_enum = raw_get(enum_index)
     if use_dat_value:
         assert isinstance(raw_enum, dat.DatValue)
@@ -767,13 +784,13 @@ def test_affinity_stat_slots_keep_their_keys_and_adjacent_values(build: str) -> 
     schema = load_for_poe2_patch(build)
     table = dat.Table("Affinities.dat", specification=schema, x64=True)
     # Seven padded foreign keys, then seven signed values, both numbered from one.
-    row = struct.pack("<Q8xiQQ8x", 4, -23, 8, 41)
+    row = struct.pack("<Q8xiQQ8x", 4, _UNKNOWN0, 8, 41)
     row += b"".join(struct.pack("<Q8x", 2**32 + i) for i in range(1, 8))
     row += struct.pack("<7i", -1, -2, -3, -4, -5, -6, -7)
     raw = struct.pack("<I", 1) + row + dat.DAT_FILE_MAGIC_NUMBER + test_str_enc
     (record,) = table.read(raw)
     assert table.cast_size == len(row)
-    assert record["Unknown0"] == -23
+    assert record["Unknown0"] == _UNKNOWN0
     assert record["Id"] == test_str
     for i in range(1, 8):
         name = f"Stat{i}"
@@ -832,8 +849,8 @@ def test_selecting_a_renamed_key_resolves_only_its_physical_source(
     row = rr["Main.dat"][1]
     assert row["Old"] is rr["Other.dat"][1]
     assert row.get("Old") is row.get("ForeignKey") is row["Old"]
-    assert row.get("Missing", 42) == 42
-    assert row["ForeignKeyOffset"] == 2
+    assert row.get("Missing", _MISSING_DEFAULT) == _MISSING_DEFAULT
+    assert row["ForeignKeyOffset"] == _RAW_OFFSET_VALUE
     if deferred:
         assert row.raw("Old") == 1
 
@@ -846,8 +863,8 @@ def test_index_follows_a_chain_of_renamed_unique_fields(rr_temp_dir: str, *, laz
         list(spec.fields.values()), [Alias("Old", "New"), Alias("New", "Value")]
     )
     other = rr["Other.dat"]
-    assert other.index["Old"][20].only() is other[1]
-    assert other.index["Old"][20].get("New") == 20
+    assert other.index["Old"][_LATE_KEY_VALUE].only() is other[1]
+    assert other.index["Old"][_LATE_KEY_VALUE].get("New") == _LATE_KEY_VALUE
     assert other.index["Old"] is other.index["New"] is other.index["Value"]
 
 
@@ -904,8 +921,8 @@ def test_pointer_cannot_decode_separator_bytes_as_data(
 def test_deferred_row_cannot_read_cells_from_a_later_file(rr_temp_dir: str) -> None:
     table = _reader(rr_temp_dir, defer_cells=True)["Other.dat"]
     old = table[0]
-    assert table.read(struct.pack("<Ii", 1, 123) + dat.DAT_FILE_MAGIC_NUMBER) is not None
-    assert table[0]["Value"] == 123
+    assert table.read(struct.pack("<Ii", 1, _UPDATED_VALUE) + dat.DAT_FILE_MAGIC_NUMBER) is not None
+    assert table[0]["Value"] == _UPDATED_VALUE
     with pytest.raises(ValueError, match="no longer belongs"):
         assert old.raw("Value") is not None
     with pytest.raises(ValueError, match="no longer belongs"):

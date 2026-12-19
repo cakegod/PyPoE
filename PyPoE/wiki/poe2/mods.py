@@ -213,6 +213,7 @@ class ModParser(ModBuilder, parser.BaseParser):
         mod: Row,
         ranges: Mapping[str, tuple[int, int]],
         private: frozenset[str],
+        *,
         complete: bool,
     ) -> list[str]:
         stats, values = list(ranges), list(ranges.values())
@@ -348,7 +349,7 @@ class ModParser(ModBuilder, parser.BaseParser):
             # All slots survive but it has no shared value to translate.
             if not complete or stat != "dummy_stat_display_nothing" or stat in public:
                 record.issues.append(f"Conflicting ranges for {stat}; translation omitted")
-        lines = self._mod_lines(mod, ranges, frozenset(ranges.keys() - public), complete)
+        lines = self._mod_lines(mod, ranges, frozenset(ranges.keys() - public), complete=complete)
         text = _RUNE_ICON.sub("", "<br>".join(lines))
         name = _text(mod, "Name")
         if complete and name == "TBD":

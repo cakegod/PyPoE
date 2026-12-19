@@ -13,6 +13,7 @@ from textual.widgets import Static
 from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.chrome import semantic_color
+from PyPoE.tui.errors import raise_error
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.runner import plain_text
 from PyPoE.wiki.artwork import read_image
@@ -69,49 +70,52 @@ class Picture(Static):
 
     async def render_png(self) -> None:
         try:
-            widget = app_of(self).image_widget
-            width, height, image = await asyncio.to_thread(
-                _picture, self.folder, self.row, native=bool(widget), height_limit=24
-            )
-            raw_name = self.row["name"]
-            if not isinstance(raw_name, str):
-                msg = f"Expected text name, got {type(raw_name).__name__}"
-                raise TypeError(msg)
-            name = plain_text(raw_name)
-            wiki = self.row.get("original")
-            source, symbol, tint = ("Wiki", "wiki", "run") if wiki else ("Client", "data", "active")
-            label = Text.assemble(
-                (icon_slot(symbol) + " " + source, f"bold {semantic_color(tint)}"),
-                f" · {name}",
-                (f" · {width} x {height}", semantic_color("secondary")),
-            )
-            if widget:
-                if not isinstance(image, io.BytesIO):
-                    msg = f"Expected native image, got {type(image).__name__}"
-                    raise TypeError(msg)
-                self.update("")
-                picture = widget(image)
-                # The worker may finish before the first layout pass. Reading
-                # self.size then would fix the preview at one column forever.
-                cell_height = app_of(self).sixel_height or app_of(self).cell_height
-                columns = max(
-                    1,
-                    min(
-                        42,
-                        round(width / app_of(self).cell_pixels),
-                        round(12 * cell_height * width / height / app_of(self).cell_pixels),
-                    ),
-                )
-                picture.styles.width = columns
-                picture.styles.max_width = "100%"
-                picture.styles.height = max(
-                    1, round(columns * app_of(self).cell_pixels * height / width / cell_height)
-                )
-                await self.mount(Static(label, markup=False), picture)
-            else:
-                if not isinstance(image, Text):
-                    msg = f"Expected text image, got {type(image).__name__}"
-                    raise TypeError(msg)
-                self.update(Text.assemble(label, "\n", image))
+            await self._render_picture()
         except (OSError, ValueError, KeyError, TypeError, Image.DecompressionBombError) as exc:
             self.update(plain_text(f"Preview unavailable · {exc}"))
+
+    async def _render_picture(self) -> None:
+        widget = app_of(self).image_widget
+        width, height, image = await asyncio.to_thread(
+            _picture, self.folder, self.row, native=bool(widget), height_limit=24
+        )
+        raw_name = self.row["name"]
+        if not isinstance(raw_name, str):
+            msg = f"Expected text name, got {type(raw_name).__name__}"
+            raise_error(TypeError(msg))
+        name = plain_text(raw_name)
+        wiki = self.row.get("original")
+        source, symbol, tint = ("Wiki", "wiki", "run") if wiki else ("Client", "data", "active")
+        label = Text.assemble(
+            (icon_slot(symbol) + " " + source, f"bold {semantic_color(tint)}"),
+            f" · {name}",
+            (f" · {width} x {height}", semantic_color("secondary")),
+        )
+        if widget:
+            if not isinstance(image, io.BytesIO):
+                msg = f"Expected native image, got {type(image).__name__}"
+                raise_error(TypeError(msg))
+            self.update("")
+            picture = widget(image)
+            # The worker may finish before the first layout pass. Reading
+            # self.size then would fix the preview at one column forever.
+            cell_height = app_of(self).sixel_height or app_of(self).cell_height
+            columns = max(
+                1,
+                min(
+                    42,
+                    round(width / app_of(self).cell_pixels),
+                    round(12 * cell_height * width / height / app_of(self).cell_pixels),
+                ),
+            )
+            picture.styles.width = columns
+            picture.styles.max_width = "100%"
+            picture.styles.height = max(
+                1, round(columns * app_of(self).cell_pixels * height / width / cell_height)
+            )
+            await self.mount(Static(label, markup=False), picture)
+        else:
+            if not isinstance(image, Text):
+                msg = f"Expected text image, got {type(image).__name__}"
+                raise_error(TypeError(msg))
+            self.update(Text.assemble(label, "\n", image))

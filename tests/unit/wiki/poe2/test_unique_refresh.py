@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-from collections import Counter
-from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -12,8 +10,6 @@ import msgspec
 import pytest
 
 from PyPoE.export.options import BuilderOptions
-from PyPoE.game.formats.dat import DatRecord
-from tests.conftest import CliResult
 from tools.release import fetch_unique_snapshot as snapshot
 from tools.release import probe_unique_data as probe
 
@@ -22,7 +18,12 @@ from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
 
 if TYPE_CHECKING:
+    from collections import Counter
+    from collections.abc import Callable, Sequence
+
+    from PyPoE.game.formats.dat import DatRecord
     from PyPoE.wiki.poe2.uniques import UniquesParser
+    from tests.conftest import CliResult
 
 
 def _record(**fields: object) -> DatRecord:

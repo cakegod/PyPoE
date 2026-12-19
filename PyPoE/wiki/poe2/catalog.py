@@ -34,16 +34,7 @@ def _is_mapping(value: object) -> TypeGuard[Mapping[object, object]]:
     return isinstance(value, Mapping)
 
 
-def literal(value: object) -> str:
-    """
-    Emit only Lua literals. Escape every string, including keys and line breaks.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: If the input is invalid.
-    """
+def _scalar_literal(value: object) -> str | None:
     if value is None:
         return "nil"
     if isinstance(value, str):
@@ -55,6 +46,49 @@ def literal(value: object) -> str:
         return str(int(value)) if abs(value) < 2**53 else literal(str(int(value)))
     if isinstance(value, float) and math.isfinite(value):
         return repr(value)
+    return None
+
+
+def _encode_rows(
+    records: Sequence[Sequence[object]], fields: list[str], col: int | None
+) -> tuple[list[str], dict[str, int], dict[str, list[int]]]:
+    rows: list[str] = []
+    ids: dict[str, int] = {}
+    unindexed: dict[str, list[int]] = {}
+    for number, row in enumerate(records, 1):
+        values = list(row)
+        if len(values) != len(fields):
+            msg = f"Unexpected field count in row {number - 1}"
+            raise ValueError(msg)
+        rows.append(literal(values))
+        if col is None:
+            continue
+        key_value = values[col]
+        if not isinstance(key_value, (str, int)) or not key_value:
+            unindexed.setdefault("", []).append(number - 1)
+            continue
+        value = str(key_value)
+        if value in ids:
+            # Zero suppresses an ambiguous Lua lookup. Report every zero-based DAT row.
+            unindexed.setdefault(value, [ids[value] - 1]).append(number - 1)
+            ids[value] = 0
+        else:
+            ids[value] = number
+    return rows, ids, unindexed
+
+
+def literal(value: object) -> str:
+    """
+    Emit only Lua literals. Escape every string, including keys and line breaks.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
+    if (scalar := _scalar_literal(value)) is not None:
+        return scalar
     if _is_sequence(value):
         return "{" + ",".join(map(literal, value)) + "}"
     if _is_mapping(value):
@@ -206,29 +240,8 @@ class Catalog:
                 if f.key
             },
         }
-        rows: list[str] = []
-        ids: dict[str, int] = {}
-        unindexed: dict[str, list[int]] = {}
         col = fields.index(key) if key else None
-        for number, row in enumerate(records, 1):
-            values = list(row)
-            if len(values) != len(fields):
-                msg = f"Unexpected field count in row {number - 1}"
-                raise ValueError(msg)
-            rows.append(literal(values))
-            if col is None:
-                continue
-            key_value = values[col]
-            if not isinstance(key_value, (str, int)) or not key_value:
-                unindexed.setdefault("", []).append(number - 1)
-                continue
-            value = str(key_value)
-            if value in ids:
-                # Zero suppresses an ambiguous Lua lookup. Report every zero-based DAT row.
-                unindexed.setdefault(value, [ids[value] - 1]).append(number - 1)
-                ids[value] = 0
-            else:
-                ids[value] = number
+        rows, ids, unindexed = _encode_rows(records, fields, col)
         # Keep singular lookup fail-closed, but expose every ambiguous row to
         # callers that explicitly request matches (including the blank group).
         if unindexed:
@@ -315,6 +328,74 @@ _AUDITED = {
 }
 
 
+def _check_release(
+    draft: Catalog, previous: Mapping[str, Dataset], build: str, index_digest: str
+) -> None:
+    if build != draft.build:
+        msg = "Catalog and release builds differ"
+        raise ValueError(msg)
+    if not re.fullmatch(r"[a-f0-9]{64}", index_digest):
+        msg = "Missing or invalid bundle index digest"
+        raise ValueError(msg)
+    outcomes = draft.outcomes
+    if not draft.expected or draft.expected != frozenset(outcomes):
+        msg = "Catalog does not account for every discovered table"
+        raise ValueError(msg)
+    if len({n.casefold() for n in outcomes}) != len(outcomes):
+        msg = "Duplicate table names in catalog"
+        raise ValueError(msg)
+    covered = {name.casefold() for name in draft.retained(previous)}
+    missing = sorted(name for name in draft.failures if name.casefold() not in covered)
+    if missing:
+        raise ValueError("Unreadable tables without a prior version: " + ", ".join(missing))
+    tables = draft.tables
+    if not tables or any(t.digest not in draft.shards for t in tables.values()):
+        msg = "Missing catalog table directories"
+        raise ValueError(msg)
+    if audit := _AUDITED.get(build):
+        digest, layout, expected = audit
+        if index_digest != digest:
+            msg = f"Bundle index differs from the audited {build} client"
+            raise ValueError(msg)
+        if draft.layout_digest != layout:
+            msg = f"Physical schema differs from the reviewed {build} layout"
+            raise ValueError(msg)
+        actual = CatalogCoverage(
+            tables=len(tables),
+            absent=sum(v is TableIssue.ABSENT for v in outcomes.values()),
+            rows=sum(t.count for t in tables.values()),
+            shards=len(draft.shards),
+            unindexed_tables=len(draft.unindexed),
+            unindexed_rows=sum(
+                len(rows) for groups in draft.unindexed.values() for rows in groups.values()
+            ),
+        )
+        if actual != expected:
+            msg = f"Incomplete catalog for {build}: expected {expected}, found {actual}"
+            raise ValueError(msg)
+
+
+def _verified_shards(draft: Catalog, tables: Mapping[str, Dataset]) -> dict[str, Path]:
+    shards = draft.shards.copy()
+    roots = {table.digest: table.count for table in tables.values()}
+    required = set(roots)
+    for digest, path in shards.items():
+        try:
+            payload = path.read_bytes()
+        except OSError as exc:
+            msg = f"Unreadable catalog shard {digest}"
+            raise ValueError(msg) from exc
+        if sha256(payload).hexdigest() != digest:
+            msg = f"Corrupt catalog shard {digest}"
+            raise ValueError(msg)
+        if digest in roots:
+            required.update(referenced_shards(payload.decode("utf-8"), roots[digest]))
+    if required != shards.keys():
+        msg = f"Missing or unreferenced catalog shards: {sorted(required ^ shards.keys())}"
+        raise ValueError(msg)
+    return shards
+
+
 @dataclass(frozen=True, slots=True, init=False)
 class CatalogRelease:
     """A complete decision for every discovered table, bound to one build."""
@@ -326,67 +407,10 @@ class CatalogRelease:
     def __init__(
         self, draft: Catalog, previous: Mapping[str, Dataset], build: str, index_digest: str
     ) -> None:
-        if build != draft.build:
-            msg = "Catalog and release builds differ"
-            raise ValueError(msg)
-        if not re.fullmatch(r"[a-f0-9]{64}", index_digest):
-            msg = "Missing or invalid bundle index digest"
-            raise ValueError(msg)
-        outcomes = draft.outcomes
-        if not draft.expected or draft.expected != frozenset(outcomes):
-            msg = "Catalog does not account for every discovered table"
-            raise ValueError(msg)
-        if len({n.casefold() for n in outcomes}) != len(outcomes):
-            msg = "Duplicate table names in catalog"
-            raise ValueError(msg)
+        _check_release(draft, previous, build, index_digest)
         retained = draft.retained(previous)
-        covered = {name.casefold() for name in retained}
-        missing = sorted(name for name in draft.failures if name.casefold() not in covered)
-        if missing:
-            raise ValueError("Unreadable tables without a prior version: " + ", ".join(missing))
         tables = draft.tables
-        if not tables or any(t.digest not in draft.shards for t in tables.values()):
-            msg = "Missing catalog table directories"
-            raise ValueError(msg)
-        if audit := _AUDITED.get(build):
-            digest, layout, expected = audit
-            if index_digest != digest:
-                msg = f"Bundle index differs from the audited {build} client"
-                raise ValueError(msg)
-            if draft.layout_digest != layout:
-                msg = f"Physical schema differs from the reviewed {build} layout"
-                raise ValueError(msg)
-            actual = CatalogCoverage(
-                tables=len(tables),
-                absent=sum(v is TableIssue.ABSENT for v in outcomes.values()),
-                rows=sum(t.count for t in tables.values()),
-                shards=len(draft.shards),
-                unindexed_tables=len(draft.unindexed),
-                unindexed_rows=sum(
-                    len(rows) for groups in draft.unindexed.values() for rows in groups.values()
-                ),
-            )
-            if actual != expected:
-                msg = f"Incomplete catalog for {build}: expected {expected}, found {actual}"
-                raise ValueError(msg)
-        shards = draft.shards.copy()
-        roots = {table.digest: table.count for table in tables.values()}
-        required = set(roots)
-        for digest, path in shards.items():
-            try:
-                payload = path.read_bytes()
-            except OSError as exc:
-                msg = f"Unreadable catalog shard {digest}"
-                raise ValueError(msg) from exc
-            if sha256(payload).hexdigest() != digest:
-                msg = f"Corrupt catalog shard {digest}"
-                raise ValueError(msg)
-            if digest in roots:
-                required.update(referenced_shards(payload.decode("utf-8"), roots[digest]))
-        if required != shards.keys():
-            msg = f"Missing or unreferenced catalog shards: {sorted(required ^ shards.keys())}"
-            raise ValueError(msg)
-
+        shards = _verified_shards(draft, tables)
         text = draft.manifest(previous)
         if read_manifest(text) != {**retained, **tables}:
             msg = "Catalog manifest failed its round trip"
@@ -444,6 +468,29 @@ def read_manifest(text: str) -> dict[str, Dataset]:
 _PART = re.compile(r'\{(?:([1-9][0-9]*)|"(?:[^"\\]|\\.)*"),"([0-9a-f]{64})"\}')
 
 
+def _shard_entries(entries: str, *, is_row: bool, result: set[str], end: int) -> int:
+    cursor = 0
+    while cursor < len(entries):
+        match = _PART.match(entries, cursor)
+        if not match or bool(match[1]) != is_row:
+            msg = "Malformed retained shard reference"
+            raise ValueError(msg)
+        if is_row:
+            number = int(match[1])
+            if number <= end:
+                msg = "Out-of-order retained row shards"
+                raise ValueError(msg)
+            end = number
+        result.add(match[2])
+        cursor = match.end()
+        if cursor < len(entries):
+            if entries[cursor] != "," or cursor + 1 == len(entries):
+                msg = "Malformed retained shard separator"
+                raise ValueError(msg)
+            cursor += 1
+    return end
+
+
 def referenced_shards(text: str, count: int) -> set[str]:
     """
     Read both row and key directories of a verified content-addressed module.
@@ -469,24 +516,7 @@ def referenced_shards(text: str, count: int) -> set[str]:
     result: set[str] = set()
     end = 0
     for is_row, entries in ((True, rows), (False, keys[:-2])):
-        cursor = 0
-        while cursor < len(entries):
-            match = _PART.match(entries, cursor)
-            if not match or bool(match[1]) != is_row:
-                msg = "Malformed retained shard reference"
-                raise ValueError(msg)
-            if is_row:
-                if int(match[1]) <= end:
-                    msg = "Out-of-order retained row shards"
-                    raise ValueError(msg)
-                end = int(match[1])
-            result.add(match[2])
-            cursor = match.end()
-            if cursor < len(entries):
-                if entries[cursor] != "," or cursor + 1 == len(entries):
-                    msg = "Malformed retained shard separator"
-                    raise ValueError(msg)
-                cursor += 1
+        end = _shard_entries(entries, is_row=is_row, result=result, end=end)
     if end != count:
         msg = "Retained row shards disagree with the catalog"
         raise ValueError(msg)

@@ -24,6 +24,7 @@ from PyPoE.tui.shell import Shell
 from PyPoE.tui.wiki_updates import WikiTask
 
 from . import (
+    attr,
     compositor,
     highlighted,
     pick_setting,
@@ -42,6 +43,22 @@ if TYPE_CHECKING:
 
     from PyPoE.tui.runner import Result
     from PyPoE.tui.session import ReaderLogin
+
+
+_MAX_MESSAGE_WIDTH = 96
+_NERD_FONT_MIN = 0xF0000
+_NERD_FONT_MAX = 0xFFFFD
+_UNICODE_ICON_LIMIT = 0xE000
+_MIN_TERMINAL_HEIGHT = 22
+_SRGB_LINEAR_THRESHOLD = 0.04045
+_MIN_CONTRAST_RATIO = 4.5
+_QUIT_LOCKED_ROW = 5
+_MAX_DIALOG_TOP = 10
+_MAX_ACTIONS_WIDTH = 55
+_MAX_COLUMN_WIDTH = 36
+_MAX_SEARCH_WIDTH = 66
+_MAX_ENTER_ROW = 40
+_POE2_GAME = 2
 
 
 def screen_text(app: Shell) -> str:
@@ -110,6 +127,7 @@ async def test_compact_search_scope_and_failed_preview() -> None:
     from PyPoE.tui.runner import Result
 
     async def runner(argv: tuple[str, ...], **kwargs: object) -> Result:
+        await asyncio.sleep(0)
         del kwargs
         if "export" in argv:
             return Result(1, b"", b"Test failure")
@@ -183,11 +201,11 @@ async def test_transfer_feedback_is_visible_during_protected_write() -> None:
             await pilot.pause(0.35)
             assert "[#####-----]" in screen_text(app)
             assert isinstance(app.screen, Manage)
-            assert app.screen.message.region.width <= 96
+            assert app.screen.message.region.width <= _MAX_MESSAGE_WIDTH
             line = next(
                 line for line in screen_text(app).splitlines() if "Downloading file" in line
             )
-            assert line.index("quit locked") < 96
+            assert line.index("quit locked") < _MAX_MESSAGE_WIDTH
         finally:
             finish.set()
             await pilot.pause()
@@ -240,7 +258,7 @@ async def test_topic_badges_match_home_in_wiki_tools() -> None:
 
 @pytest.mark.parametrize("mono", [False, True])
 async def test_nerd_font_default_and_continuous_row(
-    monkeypatch: pytest.MonkeyPatch, mono: bool
+    monkeypatch: pytest.MonkeyPatch, *, mono: bool
 ) -> None:
     if mono:
         monkeypatch.setenv("NO_COLOR", "1")
@@ -255,7 +273,7 @@ async def test_nerd_font_default_and_continuous_row(
             line for line in compositor(app.screen).render_strips() if "Settings" in line.text
         )
         assert icon("settings") in row.text
-        assert ord(icon("settings")) >= 0xF0000
+        assert ord(icon("settings")) >= _NERD_FONT_MIN
         segments = [
             s for s in row.crop(row.text.index(icon("focus"))) if s.text.strip() and s.text != "│"
         ]
@@ -295,7 +313,7 @@ async def test_home_sections_reclaim_space_before_scrolling() -> None:
             assert app.home.highlighted_option
             assert app.home.highlighted_option.id == "settings"
             assert "Settings" in screen_text(app)
-            if size[1] >= 22:
+            if size[1] >= _MIN_TERMINAL_HEIGHT:
                 assert app.home.virtual_size.height <= app.home.size.height
                 assert "Export" in screen_text(app)
         await pilot.press(*"offline wiki copies")
@@ -395,7 +413,11 @@ async def test_semantic_colors_contrast_and_navigation_without_private_fonts(the
 
         def linear(channel: int) -> float:
             value = channel / 255
-            return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+            return (
+                value / 12.92
+                if value <= _SRGB_LINEAR_THRESHOLD
+                else ((value + 0.055) / 1.055) ** 2.4
+            )
 
         return sum(linear(v) * w for v, w in zip(rgb, (0.2126, 0.7152, 0.0722), strict=True))
 
@@ -404,7 +426,7 @@ async def test_semantic_colors_contrast_and_navigation_without_private_fonts(the
     session.icons = "unicode"
     app = Shell(session=session)
     async with app.run_test(size=(102, 30)):
-        assert all(ord(icon(k)) < 0xE000 for k in ICONS)
+        assert all(ord(icon(k)) < _UNICODE_ICON_LIMIT for k in ICONS)
         assert semantic_color("success") != semantic_color("run")
         assert semantic_color("error") != semantic_color("live")
         assert semantic_color("publish") == semantic_color("warning")
@@ -412,14 +434,16 @@ async def test_semantic_colors_contrast_and_navigation_without_private_fonts(the
         assert icon("retry") != icon("action")
         assert semantic_color("warning") == app.current_theme.warning
         for role in ["focus", "secondary", "error", "success", "warning", "new", "changed"]:
-            assert (luminance(semantic_color(role)) + 0.05) / (luminance("#123952") + 0.05) >= 4.5
+            assert (luminance(semantic_color(role)) + 0.05) / (
+                luminance("#123952") + 0.05
+            ) >= _MIN_CONTRAST_RATIO
 
 
 async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path: Path) -> None:
     from rich.cells import cell_len
 
     for nerd, fallback in ICONS.values():
-        assert 0xF0000 <= ord(nerd) <= 0xFFFFD
+        assert _NERD_FONT_MIN <= ord(nerd) <= _NERD_FONT_MAX
         assert cell_len(nerd) == cell_len(fallback) == 1
     path = tmp_path / "settings.toml"
 
@@ -438,7 +462,7 @@ async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path: 
             ):
                 row = app.home.render_line(i).text
                 assert row[2:5] == icon_slot(kind) + " "
-                assert row.index(label) == 5
+                assert row.index(label) == _QUIT_LOCKED_ROW
 
         columns()
         for save in (False, True):
@@ -458,7 +482,7 @@ async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path: 
             )
             await pick_setting(app, pilot, "icons", "unicode")
             assert "Unicode" in screen_text(app)
-            assert not any(ord(c) >= 0xF0000 for c in screen_text(app))
+            assert not any(ord(c) >= _NERD_FONT_MIN for c in screen_text(app))
             if save:
                 await pilot.press("end", "enter")
             else:
@@ -553,7 +577,7 @@ async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmation
         assert row.rstrip().endswith("Enter")
         assert "[" not in row
         assert "]" not in row
-        assert dialog.actions.region.y < 10
+        assert dialog.actions.region.y < _MAX_DIALOG_TOP
         await pilot.resize_terminal(102, 29)
         await pilot.press("down", "enter")
         assert not decisions
@@ -754,7 +778,7 @@ async def test_pasted_path_cannot_submit_old_value_or_occupied_destination(
             assert dialog.destination.has_focus
             assert not writes
         await pilot.press("backspace", "d", "enter")
-        assert cast("str", object.__getattribute__(dialog, "_phase")) == "review"
+        assert cast("str", attr(dialog, "_phase")) == "review"
         assert not writes
         await pilot.press("escape")
         dialog.destination.value = "taken"
@@ -862,6 +886,7 @@ async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion
     draft = b"{{Item\n|name = Mjolner\n}}"
 
     async def run(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         if "find" in argv:
             return Result(0, "Other Mjölner\nMjölner\n".encode(), b"")
         if durable:
@@ -940,9 +965,9 @@ async def test_topic_shortcuts_follow_labels_not_terminal_edges() -> None:
             assert icon("open") not in text
             row = next(line for line in text.splitlines() if icon("focus") in line)
             columns.add(row.index("Enter Configure"))
-            assert screen.actions.region.width <= 55
+            assert screen.actions.region.width <= _MAX_ACTIONS_WIDTH
         assert len(columns) == 1
-        assert columns.pop() < 36
+        assert columns.pop() < _MAX_COLUMN_WIDTH
         await pilot.press("f1")
         help_view = screen_of(app.screen, Readout)
         assert isinstance(help_view.data, str)
@@ -1015,12 +1040,12 @@ async def test_filtered_command_labels_have_one_effect_and_a_local_key() -> None
         assert row.text.index("Enter") - row.text.index(label) <= len(label) + 5
         assert len({seg.style.bgcolor for seg in row if seg.style}) == 1
         await pilot.press("r", "e", "t", "down")
-        assert menu.search.region.width <= 66
+        assert menu.search.region.width <= _MAX_SEARCH_WIDTH
         assert "Type to filter" not in screen_text(app)
         assert "Enter" not in str(menu.keys.content)
         row = menu.actions.render_line(0).text
         assert row.count("Retry") == 1
-        assert row.index("Enter") < 40
+        assert row.index("Enter") < _MAX_ENTER_ROW
         await pilot.press("f1")
         help_view = screen_of(app.screen, Readout)
         assert isinstance(help_view.data, str)
@@ -1040,7 +1065,7 @@ async def test_verification_replaces_sign_in_controls_and_cancellation_ignores_l
     checks: list[str] = []
 
     def check(user: str, password: str, game: int) -> ReaderLogin:
-        assert game == 2
+        assert game == _POE2_GAME
         checks.append(user)
         started.set()
         assert release.wait(5)
@@ -1093,7 +1118,7 @@ async def test_remembered_account_restores_once_without_blocking_navigation(
     checks: list[str] = []
 
     def check(user: str, password: str, game: int) -> ReaderLogin:
-        assert game == 2
+        assert game == _POE2_GAME
         checks.append(user)
         started.set()
         assert release.wait(8)
@@ -1154,7 +1179,7 @@ async def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(
         return None if mode == "empty" else ("Example@Reader", "test-secret")
 
     def check(user: str, password: str, game: int) -> NoReturn:
-        assert game == 2
+        assert game == _POE2_GAME
         checks.append(user)
         raise ValueError(password)
 

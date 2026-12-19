@@ -9,6 +9,10 @@ import pytest
 pytest.importorskip("textual")
 from PyPoE.tui import gem_card as card
 
+_EXPECTED_BONUS_CLASSES = 2
+_EXPECTED_WIDTH = 660
+_MIN_COLORS = 7
+
 
 def test_rending_dash_icon_by_granted_effect() -> None:
     fields = {
@@ -86,7 +90,7 @@ def test_hover_card_order_and_escaping() -> None:
         < html.index("<span>Explosion")
         < html.index("<span>Firebolts")
     )
-    assert html.count('class="bonus"') == 2
+    assert html.count('class="bonus"') == _EXPECTED_BONUS_CLASSES
     assert 'src="wiki-divider"' in html
     assert "nth-child" not in html
     assert "<u>Spell</u>, <u>Fire</u>" in html.split("</header>")[1]
@@ -107,11 +111,11 @@ def test_sixel_palette_retains_near_black_gradient_and_cell_alignment() -> None:
     gradient.save(data, format="PNG")
     image = card.sixel_image(data.getvalue(), 660, 18)
     assert image.mode == "P"
-    assert image.width == 660
+    assert image.width == _EXPECTED_WIDTH
     assert image.height % 18 == 0
     colors = image.convert("RGB").getcolors()
     assert colors is not None
-    assert len(colors) >= 7
+    assert len(colors) >= _MIN_COLORS
 
 
 def test_sixel_keeps_wiki_text_colors_with_competing_artwork() -> None:

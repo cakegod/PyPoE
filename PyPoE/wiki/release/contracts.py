@@ -4,7 +4,7 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
-from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from PyPoE.export.catalog import RESOURCES
 from PyPoE.export.draft import Draft, ItemKey
@@ -25,6 +25,11 @@ from PyPoE.wiki.poe2.publishing.article_review import (
 from PyPoE.wiki.release.tooltips import TOOLTIPS, TooltipReview
 from PyPoE.wiki.sites import SITES
 from PyPoE.wiki.skill_fields import POE1_FIELDS
+
+if TYPE_CHECKING:
+    from decimal import Decimal
+
+_POE2_GAME = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -218,10 +223,12 @@ def _check_poe1(draft: Draft, before: dict[str, str], after: dict[str, str]) -> 
     topic = draft.topic
     if topic == "maps":
         metadata = ItemKey.from_fields(after).metadata
+        internal = draft.internal_name
+        map_identity = (
+            not internal or internal.partition("#")[0] != metadata or not internal.partition("#")[2]
+        )
         if (
-            not draft.internal_name
-            or draft.internal_name.partition("#")[0] != metadata
-            or not draft.internal_name.partition("#")[2]
+            map_identity
             or not after.get("map_series")
             or after.get("class_id") not in {"Map", "MapKey"}
             or (before and before.get("map_series") != after["map_series"])
@@ -413,14 +420,14 @@ def merge(
         # PoE 2 split the client Shield class. Existing wiki readers group the
         # three subtypes under Shield; class_id is editor-owned, not migrated.
         shield_subtype = (
-            draft.game == 2
+            draft.game == _POE2_GAME
             and draft.topic == "items"
             and before.get("class_id") == "Shield"
             and after.get("class_id") in {"TowerShield", "CrestShield", "Targe"}
         )
         if not base.missing:
             before_metadata = before.get("metadata_id", "")
-            migratable = draft.game == 2 and draft.topic == "items"
+            migratable = draft.game == _POE2_GAME and draft.topic == "items"
             identity_free = (
                 "base_item_id" not in before
                 and "skill_id" not in before
@@ -470,7 +477,7 @@ def merge(
                 msg = "Item identity, class or rarity mismatch"
                 raise ValueError(msg)
             omit_drop_level = (
-                draft.game == 2
+                draft.game == _POE2_GAME
                 and draft.topic == "items"
                 and "drop_level" in before
                 and "drop_level" not in after

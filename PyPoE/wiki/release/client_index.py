@@ -3,18 +3,16 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator, Mapping
-from contextlib import ExitStack
 from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING
 
 import msgspec
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
 from PyPoE.game.formats.identity import Language
-from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import checked_manifest, pinned_index_sha256
 from PyPoE.game.storage.bundle import Index
 from PyPoE.game.storage.common import ParserError
@@ -26,6 +24,14 @@ from PyPoE.wiki.poe2.article import comparison_fields, prepared_drafts
 from PyPoE.wiki.poe2.assets import item_art
 from PyPoE.wiki.poe2.publishing.article_review import require_editable_article
 from PyPoE.wiki.release.indexes import digest, read, store
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
+    from contextlib import ExitStack
+
+    from PyPoE.game.source.builds import PatchVersion
+
+_POE2_GAME = 2
 
 
 def _files(
@@ -39,6 +45,33 @@ def _files(
                 yield str(path.relative_to(root)), file_version(path)
 
 
+def _stamp_client(root: Path, patch: PatchVersion) -> tuple[str, str] | None:
+    manifest = checked_manifest(root, patch)
+    if not manifest or manifest.partial or Index.PATH not in manifest.files:
+        return None
+    bundles = dict(_files(root / "Bundles2"))
+    for path, entry in manifest.files.items():
+        stamp = bundles.get(path.removeprefix("Bundles2/"))
+        if stamp is None or stamp[2] != entry.size:
+            return None
+    package = Path(__file__).parents[2]
+    code = [
+        list(_files(package / folder, code=True))
+        for folder in ("export", "game", "wiki", "resources/poe2", "support")
+    ]
+    stamp = digest(
+        (
+            patch.value,
+            str(root.resolve()),
+            (root / "manifest.json").read_bytes(),
+            bundles,
+            code,
+            file_version(Path(__file__)),
+        )
+    )
+    return stamp, manifest.files[Index.PATH].sha256
+
+
 def client_key(root: Path, patch: PatchVersion) -> tuple[str, str] | None:
     """Any changed bundle or exporter invalidates the entire local projection.
 
@@ -47,30 +80,7 @@ def client_key(root: Path, patch: PatchVersion) -> tuple[str, str] | None:
     if not (root / "manifest.json").is_file() or (root / "Content.ggpk").exists():
         return None
     try:
-        manifest = checked_manifest(root, patch)
-        if not manifest or manifest.partial or Index.PATH not in manifest.files:
-            return None
-        bundles = dict(_files(root / "Bundles2"))
-        for path, entry in manifest.files.items():
-            stamp = bundles.get(path.removeprefix("Bundles2/"))
-            if stamp is None or stamp[2] != entry.size:
-                return None
-        package = Path(__file__).parents[2]
-        code = [
-            list(_files(package / folder, code=True))
-            for folder in ("export", "game", "wiki", "resources/poe2", "support")
-        ]
-        stamp = digest(
-            (
-                patch.value,
-                str(root.resolve()),
-                (root / "manifest.json").read_bytes(),
-                bundles,
-                code,
-                file_version(Path(__file__)),
-            )
-        )
-        return stamp, manifest.files[Index.PATH].sha256
+        return _stamp_client(root, patch)
     except OSError:
         return None
 
@@ -125,7 +135,7 @@ def store_items(
     fields: list[dict[str, str]] = []
     icons: dict[str, list[Artwork]] = {}
     for draft in inventory.pages["items"]:
-        if draft.game != 2 or draft.topic != "items":
+        if draft.game != _POE2_GAME or draft.topic != "items":
             return
         try:
             values = comparison_fields(draft.text, generated=True)

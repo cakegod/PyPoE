@@ -10,10 +10,14 @@ from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import SCRIPT_ERRORS, Snapshot, WikiAPI
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.site import Rendered
+from PyPoE.wiki.release._errors import invalid_value
 from PyPoE.wiki.release.contracts import family_for
 from PyPoE.wiki.release.diagnostics import is_object_dict, object_list, object_row
 from PyPoE.wiki.release.log import Change
 from PyPoE.wiki.request_api import send_request
+
+_TEMPLATE_NAMESPACE = 10
+_CARGO_LIMIT = 500
 
 
 def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:
@@ -38,15 +42,10 @@ def _parse(api: WikiAPI, expected: str, **params: str | int) -> dict[str, object
     parsed = object_row(raw_parsed)
     categories = object_list(parsed.get("categories"))
     text = parsed.get("text")
-    if (
-        result.get("warnings")
-        or parsed.get("title") != expected
-        or categories is None
-        or not isinstance(text, str)
-        or not text.strip()
-        or parsed.get("parsewarnings") != []
-    ):
-        msg = f"{expected} did not render cleanly."
+    msg = f"{expected} did not render cleanly."
+    if result.get("warnings") or parsed.get("title") != expected or categories is None:
+        raise ValueError(msg)
+    if not isinstance(text, str) or not text.strip() or parsed.get("parsewarnings") != []:
         raise ValueError(msg)
     output = Rendered()
     output.feed(text)
@@ -59,7 +58,7 @@ def _parse(api: WikiAPI, expected: str, **params: str | int) -> dict[str, object
 def _template_exists(item: object) -> bool:
     if not _mapping_str(item):
         return False
-    return item.get("ns") == 10 and item.get("exists") is True
+    return item.get("ns") == _TEMPLATE_NAMESPACE and item.get("exists") is True
 
 
 def preview_readers(api: WikiAPI, changes: Iterable[Change]) -> None:
@@ -123,10 +122,10 @@ def _records(
         fields=f"{table}._pageID=pid,{field}=value",
         where=f"{table}._pageID IN ({','.join(map(str, pages))})",
         order_by=f"{table}._ID",
-        limit=500,
+        limit=_CARGO_LIMIT,
     )
     rows = object_list(result.get("cargoquery"))
-    if result.get("warnings") or "continue" in result or rows is None or len(rows) >= 500:
+    if result.get("warnings") or "continue" in result or rows is None or len(rows) >= _CARGO_LIMIT:
         msg = f"Incomplete Cargo response for {table}."
         raise ValueError(msg)
     indexed: defaultdict[int, list[object]] = defaultdict(list)
@@ -141,7 +140,7 @@ def _records(
         raw_pid = record.get("pid")
         if not isinstance(raw_pid, (int, str)):
             msg = f"Incomplete Cargo response for {table}."
-            raise ValueError(msg)
+            invalid_value(msg)
         pid = int(raw_pid)
         if pid not in pages:
             msg = f"Unexpected page ID from Cargo for {table}."
@@ -163,10 +162,7 @@ def verify_articles(api: WikiAPI, pages: list[tuple[str, Snapshot]]) -> dict[str
     """One exact render per article and one Cargo lookup per table per batch.
 
     Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+        The computed value."""
     tables: defaultdict[str, dict[int, tuple[str, str]]] = defaultdict(dict)
     issues: dict[str, tuple[str, str]] = {}
     for number, (topic, page) in enumerate(pages):
@@ -183,7 +179,7 @@ def verify_articles(api: WikiAPI, pages: list[tuple[str, Snapshot]]) -> dict[str
                     identity = fields[field.split(".")[1]]
                 if not identity:
                     msg = "Missing identity for the Cargo check."
-                    raise ValueError(msg)
+                    invalid_value(msg)
                 tables[field][page.page_id] = (page.title, identity)
         except (KeyError, TypeError, ValueError) as exc:
             issues[page.title] = ("error", f"Could not verify the rendered page. {exc}")

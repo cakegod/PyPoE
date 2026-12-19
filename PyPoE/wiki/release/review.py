@@ -15,6 +15,7 @@ from PyPoE.export.catalog import ARTICLE_TOPICS
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.release import PROBLEMS, run_name
+from PyPoE.wiki.release._errors import invalid_value
 from PyPoE.wiki.release.diagnostics import (
     is_object_dict,
     load_row,
@@ -29,6 +30,9 @@ from PyPoE.wiki.release.diagnostics import (
 from PyPoE.wiki.release.selection import WRITE_TOPICS, PlanRow, Selection
 from PyPoE.wiki.release.shared_icons import Upload, is_shared_icon, shared_icons, unique_uploads
 from PyPoE.wiki.sites import SITES, Site
+
+_MIN_ISSUE_PARTS = 2
+_MIN_SOURCE_PARTS = 2
 
 
 class _TemplateFilter(Protocol):
@@ -282,7 +286,7 @@ class Review:
                 raise ValueError(msg)
             for raw_issue in raw_issues:
                 issue = string_list(raw_issue)
-                if issue is None or len(issue) < 2:
+                if issue is None or len(issue) < _MIN_ISSUE_PARTS:
                     msg = "Invalid artwork issue entry."
                     raise ValueError(msg)
                 self.problems.append(
@@ -306,17 +310,14 @@ class Review:
             owners = string_list(owners_value)
             targets = string_list(targets_value)
             sources = string_lists(sources_value)
-            if (
-                title in self.images
-                or name != raw_name
-                or not isinstance(status_value, str)
-                or owners is None
-                or targets is None
-                or sources is None
-                or any(len(source) not in {2, 3} for source in sources)
-                or any(owner not in owners for owner in targets)
+            msg = f"Invalid or repeated artwork entry for {name}."
+            if title in self.images or name != raw_name or not isinstance(status_value, str):
+                raise ValueError(msg)
+            if owners is None or targets is None or sources is None:
+                raise ValueError(msg)
+            if any(len(source) not in {2, 3} for source in sources) or any(
+                owner not in owners for owner in targets
             ):
-                msg = f"Invalid or repeated artwork entry for {name}."
                 raise ValueError(msg)
             self.images[title] = row
             if articles:
@@ -420,9 +421,11 @@ class Review:
             targets = string_list(row.get("targets", row.get("owners"))) or owners
             sources = string_lists(row.get("sources")) or []
             lines = [f"Article · {owner}" for owner in targets]
-            for source in sources:
-                if len(source) >= 2:
-                    lines.append(f"{source[1].replace('_', ' ').capitalize()} · {source[0]}")
+            lines.extend(
+                f"{source[1].replace('_', ' ').capitalize()} · {source[0]}"
+                for source in sources
+                if len(source) >= _MIN_SOURCE_PARTS
+            )
             text += "\n" + "\n".join(lines)
         return text.strip()
 
@@ -600,7 +603,8 @@ class Review:
             raise ValueError(msg)
         resolved: list[Decision] = []
         with (self.directory / "plan.jsonl").open("rb") as source:
-            for decision in chosen:
+            for original in chosen:
+                decision = original
                 if any(
                     f.sha256 in icons and is_shared_icon(decision.topic, f.name)
                     for f in decision.uploads
@@ -679,12 +683,12 @@ class Review:
                     digest = sha256(line).digest()
                     if not isinstance(title, str):
                         msg = "Expected a page title."
-                        raise ValueError(msg)
+                        invalid_value(msg)
                     if name != "plan.jsonl":
                         status = row["status"]
                         if not isinstance(status, str):
                             msg = "Expected a decision."
-                            raise ValueError(msg)
+                            invalid_value(msg)
                         reason_code = row.get("reason_code")
                         entry = Decision(
                             title,
@@ -728,7 +732,8 @@ class Review:
         """Show recorded outcomes only. A pending check overrides a saved revision."""
         held = {(p.topic, p.title) for p in self.problems if p.status in {"pending", "error"}}
         counts: Counter[tuple[str, str]] = Counter()
-        for entry, row in self._records("coverage.jsonl"):
+        for raw_entry, row in self._records("coverage.jsonl"):
+            entry = raw_entry
             key = entry.topic, entry.title
             counts[entry.topic, entry.status] += 1
             if entry.status in {"pending", "error"}:
@@ -769,32 +774,31 @@ class Review:
         Returns:
             The computed value.
 
-        Raises:
-            ValueError: Raised for invalid or unsupported input."""
+        """
         review = cls(directory)
         try:
             report = load_row((directory / "report.json").read_bytes())
             if report.get("run_id") != directory.name:
                 msg = "The report belongs to a different run."
-                raise ValueError(msg)
+                invalid_value(msg)
             if mode is None:
                 raw_mode = report.get("mode")
                 mode = raw_mode if isinstance(raw_mode, str) else None
             if mode not in {"preview", "publish", "verify"} or report.get("mode") != mode:
                 msg = f"Expected a release {mode} report."
-                raise ValueError(msg)
+                invalid_value(msg)
             if not valid_counts(report.get("counts")):
                 msg = "Invalid comparison counts."
-                raise ValueError(msg)
+                invalid_value(msg)
             for option in ("topics", "fields", "modules"):
                 values = string_list(report.get(option, []))
                 if values is None or not all(v.strip() for v in values):
                     msg = f"Invalid comparison {option}."
-                    raise ValueError(msg)
+                    invalid_value(msg)
             series = report.get("series_id")
             if series is not None and (not isinstance(series, str) or not series.strip()):
                 msg = "Invalid map series ID."
-                raise ValueError(msg)
+                invalid_value(msg)
             report_counts = _row(report.get("counts"))
             review.totals = "\n".join(
                 f"{topic.title()}   "

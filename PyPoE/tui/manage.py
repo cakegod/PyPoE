@@ -103,7 +103,7 @@ class Manage(ModalScreen[None]):
         "Your game and folder selection apply to this session."
     )
 
-    def __init__(self, settings: bool = False) -> None:
+    def __init__(self, *, settings: bool = False) -> None:
         super().__init__()
         self.session = Session()
         self.settings = settings
@@ -382,77 +382,80 @@ class Manage(ModalScreen[None]):
         if self.mode != "menu" or not self.actions.accepts(event):
             return
         action = event.option.id or ""
-        source = self.session.source
         try:
-            if self.settings:
-                if action == "save":
-                    self.action_save()
-                    return
-                if action == "reference":
-                    from PyPoE.tui.reference import CLIReference
-
-                    require_scheduled(app_of(self).push_screen(CLIReference()), "screen change")
-                elif action == "account":
-                    self.open_account()
-                elif action in PREFERENCE_KEYS:
-                    self.open_choice(action)
-            elif action.startswith("cache"):
-                self.session.select(str(self.roots[event.option_index]))
-                require_scheduled(self.dismiss(), "screen dismissal")
-            elif action == "switch":
-                self.session.discover(3 - source.game)
-                warning = self.session.warning
-                self.refresh_menu(
-                    "" if warning.startswith("No game data found.") else warning, "warning"
-                )
-            elif action == "verify":
-                self.verify(())
-            elif action == "latest":
-                require_scheduled(
-                    app_of(self).push_screen(
-                        Confirm(
-                            "Check latest build?",
-                            f"Ask data.exiledata.dev for the latest PoE {source.game} version. Downloading files requires separate approval.",
-                            "Check version online",
-                        ),
-                        self.check_latest,
-                    ),
-                    "screen change",
-                )
-            elif action == "specific":
-                self.prompt(action, "Build number", self.session.default)
-            elif action == "folder":
-                self.prompt(action, "Game or build folder")
-            elif action == "identify":
-                self.prompt(action, "Exact build for this folder (not verified)")
-            elif action == "tables":
-                self.prompt(action, "Comma-separated table names")
+            self._perform_action(action, event.option_index)
         except (ValueError, RuntimeError, OSError) as exc:
             self.refresh_menu(str(exc), "error")
+
+    def _perform_action(self, action: str, option_index: int) -> None:
+        source = self.session.source
+        if self.settings:
+            if action == "save":
+                self.action_save()
+                return
+            if action == "reference":
+                from PyPoE.tui.reference import CLIReference
+
+                require_scheduled(app_of(self).push_screen(CLIReference()), "screen change")
+            elif action == "account":
+                self.open_account()
+            elif action in PREFERENCE_KEYS:
+                self.open_choice(action)
+        elif action.startswith("cache"):
+            self.session.select(str(self.roots[option_index]))
+            require_scheduled(self.dismiss(), "screen dismissal")
+        elif action == "switch":
+            self.session.discover(3 - source.game)
+            warning = self.session.warning
+            self.refresh_menu(
+                "" if warning.startswith("No game data found.") else warning, "warning"
+            )
+        elif action == "verify":
+            self.verify(())
+        elif action == "latest":
+            require_scheduled(
+                app_of(self).push_screen(
+                    Confirm(
+                        "Check latest build?",
+                        f"Ask data.exiledata.dev for the latest PoE {source.game} version. Downloading files requires separate approval.",
+                        "Check version online",
+                    ),
+                    self.check_latest,
+                ),
+                "screen change",
+            )
+        elif action == "specific":
+            self.prompt(action, "Build number", self.session.default)
+        elif action == "folder":
+            self.prompt(action, "Game or build folder")
+        elif action == "identify":
+            self.prompt(action, "Exact build for this folder (not verified)")
+        elif action == "tables":
+            self.prompt(action, "Comma-separated table names")
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         stop_event(event)
         if not self.is_active or not self.field.has_focus:
             return
         try:
-            value = single_value(event.value)
-            if self.mode == "folder":
-                self.session.select(value)
-                if self.session.source.build:
-                    require_scheduled(self.dismiss(), "screen dismissal")
-                else:
-                    self.refresh_menu(
-                        "Folder selected. Build unknown.", "warning", selected="identify"
-                    )
-            elif self.mode == "identify":
-                self.session.select(str(self.session.source.directory()), PatchVersion(value).value)
-                require_scheduled(self.dismiss(), "screen dismissal")
-            elif self.mode == "specific":
-                self.confirm(PatchVersion(value).value)
-            elif self.mode == "tables":
-                self.verify(tuple(part.strip() for part in value.split(",")))
+            self._submit_value(single_value(event.value))
         except (ValueError, RuntimeError, OSError) as exc:
             self.message.show(plain_text(str(exc)), "error")
+
+    def _submit_value(self, value: str) -> None:
+        if self.mode == "folder":
+            self.session.select(value)
+            if self.session.source.build:
+                require_scheduled(self.dismiss(), "screen dismissal")
+            else:
+                self.refresh_menu("Folder selected. Build unknown.", "warning", selected="identify")
+        elif self.mode == "identify":
+            self.session.select(str(self.session.source.directory()), PatchVersion(value).value)
+            require_scheduled(self.dismiss(), "screen dismissal")
+        elif self.mode == "specific":
+            self.confirm(PatchVersion(value).value)
+        elif self.mode == "tables":
+            self.verify(tuple(part.strip() for part in value.split(",")))
 
     def busy(self, message: str) -> None:
         self.mode = "busy"
@@ -478,7 +481,7 @@ class Manage(ModalScreen[None]):
             "background worker",
         )
 
-    def check_latest(self, approved: bool | None) -> None:
+    def check_latest(self, approved: object) -> None:
         if approved and self.is_active and not self.session.offline:
             self.busy("Looking up the live build…")
             require_scheduled(self.run_worker(self.latest, group="check"), "background worker")
@@ -540,23 +543,25 @@ class Manage(ModalScreen[None]):
         )
         app_of(self).write_task = asyncio.create_task(self.run_build(argv, download=True))
 
+    async def _build_result(self, argv: tuple[str, ...], *, download: bool) -> tuple[str, str]:
+        with self.message.activity(
+            "Resolving build" if download else "Checking manifest", keys=self.keys
+        ):
+            result = await app_of(self).runner(argv, durable=download)
+        text = literal(result.stdout) + "\n" + literal(result.stderr)
+        if result.returncode or not result.stdout.strip():
+            return "No successful result", text
+        if download:
+            self.session.select(str(self.session.cache / self.pending))
+            self.session.names.clear()
+            return "Download complete", text
+        return "Checked against the local manifest", text
+
     async def run_build(
-        self, argv: tuple[str, ...], download: bool = False, *, retry_tables: str = ""
+        self, argv: tuple[str, ...], *, download: bool = False, retry_tables: str = ""
     ) -> None:
         try:
-            with self.message.activity(
-                "Resolving build" if download else "Checking manifest", keys=self.keys
-            ):
-                result = await app_of(self).runner(argv, durable=download)
-            text = literal(result.stdout) + "\n" + literal(result.stderr)
-            if result.returncode or not result.stdout.strip():
-                title = "No successful result"
-            elif download:
-                self.session.select(str(self.session.cache / self.pending))
-                self.session.names.clear()
-                title = "Download complete"
-            else:
-                title = "Checked against the local manifest"
+            title, text = await self._build_result(argv, download=download)
         except (RuntimeError, ValueError, OSError) as exc:
             title, text = "Could not finish", str(exc) or "Timed out"
         finally:
@@ -642,7 +647,7 @@ class Manage(ModalScreen[None]):
             app_of(self).push_screen(ReaderSetup(), self.account_changed), "screen change"
         )
 
-    def account_changed(self, changed: bool | None) -> None:
+    def account_changed(self, changed: object) -> None:
         if changed:
             reader = self.session.reader
             message = (

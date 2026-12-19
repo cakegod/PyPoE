@@ -32,6 +32,10 @@ if TYPE_CHECKING:
     from PyPoE.wiki.selection import Row
 
 
+def _attr(obj: object, name: str) -> object:
+    return cast("object", getattr(obj, name))
+
+
 def _row(value: object) -> Row:
     return cast("Row", value)
 
@@ -326,7 +330,7 @@ def test_passive_buffs_follow_zero_stats_and_restart_in_ruthless() -> None:
     fields: dict[str, object] = {}
     write_stats = cast(
         "Callable[[Row, dict[str, object]], None]",
-        object.__getattribute__(parser, "_write_stats"),
+        _attr(parser, "_write_stats"),
     )
     write_stats(_row(passive), fields)
     assert fields["stat1_value"] == 0

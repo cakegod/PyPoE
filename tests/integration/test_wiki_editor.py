@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, cast
 
@@ -15,8 +14,10 @@ from PyPoE.tui.runner import LIMIT
 from PyPoE.tui.session import Session, Source
 from tests.conftest import write_text
 
+from ._typing import attr
+
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from textual.pilot import Pilot
 
@@ -161,7 +162,7 @@ async def test_pinned_editor_retains_drafts_diffs_and_reports(
         await pilot.press("tab", "end", "enter")
         reports = app.screen
         assert isinstance(reports, Reports)
-        paths = cast("list[Path]", object.__getattribute__(reports, "paths"))
+        paths = cast("list[Path]", attr(reports, "paths"))
         if tables:
             assert directory / "tables.json" in paths
         else:

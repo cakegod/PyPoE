@@ -14,7 +14,6 @@ from pathlib import Path
 from time import perf_counter
 from typing import TYPE_CHECKING, cast
 
-from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.dat import DatFile
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit
 from PyPoE.game.schemas import load_for_poe2_patch
@@ -25,6 +24,7 @@ from PyPoE.wiki.poe2.uniques import UniquesParser
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from PyPoE.export.options import BuilderOptions
     from PyPoE.game.formats.dat import DatRecord
 
 
@@ -175,7 +175,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"Build: {patch.value if patch else 'unversioned'}")
     print(f"UniqueStashLayout: {names.total()} named slots, {len(names)} distinct display names")
     if args.unique_file:
-        snapshot = UniquesParser(None, cast(BuilderOptions, cast(object, args)))
+        snapshot = UniquesParser(None, cast("BuilderOptions", cast("object", args)))
         _compare(snapshot, names, renames)
         if args.check_bases and not _check_bases(
             snapshot, read("BaseItemTypes.dat"), read("ItemClasses.dat")

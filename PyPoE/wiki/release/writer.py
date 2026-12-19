@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot, WikiAPI, WikiRefusal, recheck_pages
 from PyPoE.wiki.job_api import JobAPI
+from PyPoE.wiki.release._errors import invalid_value
 from PyPoE.wiki.release.approval import Approval
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.selection import Selection
@@ -17,13 +18,14 @@ _CONFLICTS = frozenset(
 _PROTECTED = frozenset(
     {"protectedpage", "protectedtitle", "cascadeprotected", "titleblacklist-forbidden"}
 )
+_MAX_BATCH_SIZE = 50
 
 
 def _entry_text(row: Mapping[str, object], key: str) -> str:
     value = row.get(key)
     if not isinstance(value, str):
         msg = f"Invalid journal entry {key!r}"
-        raise ValueError(msg)
+        invalid_value(msg)
     return value
 
 
@@ -33,6 +35,18 @@ def _entry_int(row: Mapping[str, object], key: str) -> int:
         msg = f"Invalid journal entry {key!r}"
         raise ValueError(msg)
     return value
+
+
+def _matches_saved(page: Snapshot, row: Mapping[str, object], saved: int | None) -> bool:
+    if page.missing or page.model != _entry_text(row, "model"):
+        return False
+    if saved and saved != page.revision:
+        return False
+    return content_digest(page.text) == _entry_text(row, "after")
+
+
+def _matches_retry(page: Snapshot, row: Mapping[str, object], revision: int) -> bool:
+    return page.revision == revision and content_digest(page.text) == _entry_text(row, "before")
 
 
 def verify_batch(
@@ -85,24 +99,16 @@ def verify_batch(
         )
         saved_value = row.get("saved") or row.get("submitted")
         saved = saved_value if type(saved_value) is int else None
-        if (
-            same
-            and page
-            and not page.missing
-            and page.model == _entry_text(row, "model")
-            and (not saved or saved == page.revision)
-            and content_digest(page.text) == _entry_text(row, "after")
-        ):
+        if page is not None and same and _matches_saved(page, row, saved):
             matched[title] = page
             if page.model == "wikitext" and title not in errors:
                 articles.append((_entry_text(row, "topic"), page))
         elif (
-            retry
-            and not saved
+            page is not None
             and same
-            and page
-            and page.revision == revision
-            and content_digest(page.text) == _entry_text(row, "before")
+            and retry
+            and not saved
+            and _matches_retry(page, row, revision)
         ):
             continue
         else:
@@ -163,15 +169,18 @@ def recover(api: WikiAPI, log: ReleaseLog, approval: Approval, *, retry: bool) -
             attempted[name] = entry
         else:
             edit = selection.pending.get(title)
+            msg = f"Unexpected edit in the journal: {title}"
+            if not edit:
+                raise ValueError(msg)
             if (
-                not edit
-                or edit.after != _entry_text(entry, "after")
+                edit.after != _entry_text(entry, "after")
                 or edit.revision != _entry_int(entry, "revision")
                 or edit.topic != _entry_text(entry, "topic")
-                or edit.model != _entry_text(entry, "model")
-                or (edit.page_id and edit.page_id != _entry_int(entry, "page_id"))
             ):
-                msg = f"Unexpected edit in the journal: {title}"
+                raise ValueError(msg)
+            if edit.model != _entry_text(entry, "model") or (
+                edit.page_id and edit.page_id != _entry_int(entry, "page_id")
+            ):
                 raise ValueError(msg)
             entries.append(entry)
     if attempted:
@@ -215,17 +224,17 @@ class ReleaseWriter:
         self.selection: Selection | None = None
         if not log.publish:
             return
+        msg = "Publishing requires a reviewed approval for this site and build."
+        if not approval or approval.digest != log.approval:
+            raise ValueError(msg)
         if (
-            not approval
-            or approval.digest != log.approval
-            or log.site != approval.selection.site
+            log.site != approval.selection.site
             or api.site != log.site
             or approval.report["build"] != log.build
             or log.metadata["mode"] != "publish"
         ):
-            msg = "Publishing requires a reviewed approval for this site and build."
             raise ValueError(msg)
-        if not 1 <= batch_size <= 50 or (limit is not None and limit < 1):
+        if not 1 <= batch_size <= _MAX_BATCH_SIZE or (limit is not None and limit < 1):
             msg = "Expected a positive write limit and a batch size of 1-50."
             raise ValueError(msg)
         self.remaining = min(approval.limit, limit or approval.limit)
@@ -257,18 +266,22 @@ class ReleaseWriter:
         for change in changes:
             title = change.title
             edit = expected.get(title)
+            msg = f"{title} no longer matches the approval. Compare again."
+            if not edit:
+                raise ValueError(msg)
+            if title in ready or edit.topic != change.topic:
+                raise ValueError(msg)
             if (
-                not edit
-                or title in ready
-                or edit.topic != change.topic
-                or edit.identity != (change.source.identity[1] if change.source else "")
+                edit.identity != (change.source.identity[1] if change.source else "")
                 or (change.source and change.source.game != self.log.site.game)
                 or change.base.namespace != self.log.site.normalize(title)[1]
-                or not edit.matches(change.base, change.text)
-                or (change.uploads, change.shared_icon, change.reuse_icon)
-                != (edit.uploads, edit.shared_icon, edit.reuse_icon)
             ):
-                msg = f"{title} no longer matches the approval. Compare again."
+                raise ValueError(msg)
+            if not edit.matches(change.base, change.text) or (
+                change.uploads,
+                change.shared_icon,
+                change.reuse_icon,
+            ) != (edit.uploads, edit.shared_icon, edit.reuse_icon):
                 raise ValueError(msg)
             ready[title] = change
         if ready.keys() != expected.keys():

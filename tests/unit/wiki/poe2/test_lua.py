@@ -1,16 +1,18 @@
 from collections import UserDict
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from typing_extensions import override
 
 from PyPoE.export.options import BuilderOptions
-from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.lua_tables import indexed_rows
 from PyPoE.wiki.poe2 import lua
 
 from ._checks import expect_result
+
+if TYPE_CHECKING:
+    from PyPoE.game.formats.dat import DatRecord
 
 REVISION = 27
 

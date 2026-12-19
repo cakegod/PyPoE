@@ -7,15 +7,22 @@ from typing import TypeGuard
 from urllib.parse import quote_plus
 
 from PyPoE.export.catalog import ARTICLE_TOPICS
-from PyPoE.wiki.api import MAX_TITLES, WikiAPI
+from PyPoE.wiki.api import MAX_TITLES, Snapshot, WikiAPI
 from PyPoE.wiki.game_id import data_title
 from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.site.tags import TITLE as TAGS
 from PyPoE.wiki.poe2.site.tags import tag_rows
+from PyPoE.wiki.release._errors import invalid_value
 from PyPoE.wiki.release.contracts import family_for
 from PyPoE.wiki.release.diagnostics import object_list, object_row
 from PyPoE.wiki.release.log import Change
 from PyPoE.wiki.request_api import send_request
+
+_MAX_BATCH_URL = 6000
+_CARGO_LIMIT = 500
+_POE2_GAME = 2
+_MODULE_NAMESPACE = 828
+_MODULE_TALK_NAMESPACE = 10010
 
 
 def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:
@@ -27,7 +34,7 @@ def _batches(names: list[str], limit: int = MAX_TITLES) -> Iterator[str]:
     length = 0
     for name in names:
         size = len(quote_plus(name)) + 3
-        if group and (len(group) == limit or length + size > 6000):
+        if group and (len(group) == limit or length + size > _MAX_BATCH_URL):
             yield "|".join(group)
             group, length = [], 0
         group.append(name)
@@ -123,7 +130,7 @@ def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
         rows_value = object_list(result_row.get("cargoquery"))
         if (
             rows_value is None
-            or len(rows_value) >= 500
+            or len(rows_value) >= _CARGO_LIMIT
             or result_row.get("warnings")
             or "continue" in result_row
         ):
@@ -147,6 +154,21 @@ def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
     return counts
 
 
+def _constant_names(page: Snapshot | None, title: str) -> set[str]:
+    msg = f"Cannot verify {title}. Check the installed item reader."
+    if not page:
+        invalid_value(msg)
+    if (
+        page.missing
+        or page.redirect
+        or page.title != title
+        or page.namespace != _MODULE_NAMESPACE
+        or page.model != "Scribunto"
+    ):
+        invalid_value(msg)
+    return item_classes(page.text) if title == GAME else set(tag_rows(page.text))
+
+
 def _check_constants(
     api: WikiAPI,
     classes: dict[str, set[str]],
@@ -156,27 +178,16 @@ def _check_constants(
     needed: dict[str, tuple[dict[str, set[str]], str]] = {}
     if classes:
         needed[GAME] = classes, "Missing or disabled class in "
-    if tags or (classes and api.site.game == 2):
+    if tags or (classes and api.site.game == _POE2_GAME):
         needed[TAGS] = tags, "Missing from "
     if not needed:
         return
     modules = api.snapshots(needed)
     for title, (references, label) in needed.items():
-        page = modules.get(title)
         try:
-            if (
-                not page
-                or page.missing
-                or page.redirect
-                or page.title != title
-                or page.namespace != 828
-                or page.model != "Scribunto"
-            ):
-                msg = f"Cannot verify {title}. Check the installed item reader."
-                raise ValueError(msg)
-            known = item_classes(page.text) if title == GAME else tag_rows(page.text).keys()
+            known = _constant_names(modules.get(title), title)
         except ValueError as exc:
-            if api.site.game == 2:
+            if api.site.game == _POE2_GAME:
                 raise
             for name in references:
                 issues[name].append(str(exc))
@@ -196,11 +207,12 @@ def _skills(api: WikiAPI, ids: set[str]) -> dict[str, set[str]]:
     found: dict[str, set[str]] = {}
     for key, title in titles.items():
         page = pages.get(title)
+        if not page:
+            continue
         if (
-            not page
-            or page.missing
+            page.missing
             or page.redirect
-            or page.namespace != 10010
+            or page.namespace != _MODULE_TALK_NAMESPACE
             or page.model != "wikitext"
             or page.title != api.site.normalize(title)[0]
         ):

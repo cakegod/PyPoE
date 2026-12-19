@@ -31,11 +31,12 @@ from PyPoE.wiki.poe2.gems import cache as gem_cache
 from PyPoE.wiki.poe2.gems.infobox import compact_gem, gem_table_rows
 from tests.conftest import CliResult
 
+from ._access import get_attribute, set_attribute
 from ._checks import expect_result
-
-_drafts = cast("Callable[..., Iterable[tuple[str, str]]]", getattr(_artwork, "_drafts"))
 from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
+
+_drafts = cast("Callable[..., Iterable[tuple[str, str]]]", get_attribute(_artwork, "_drafts"))
 
 BASE_ID = "Metadata/Items/Gems/SkillGemPrism"
 
@@ -696,7 +697,7 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
     manifest = out / "manifest.json"
     [(_, text)] = _drafts([out], DEFAULT_BUILD)
     context = DataContext(str(client), Language("English"), DEFAULT_BUILD)
-    object.__setattr__(context, "file_system", SimpleNamespace(index=Index()))
+    set_attribute(context, "file_system", SimpleNamespace(index=Index()))
     [icon] = article_art(context, text)
     assert (icon.name, icon.path) == ("Cold Prism skill icon.png", "Art/ColdPrism.dds")
     _check_artwork_drafts(manifest, out / "Prism.wiki")

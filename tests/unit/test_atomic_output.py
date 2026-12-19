@@ -1,13 +1,19 @@
 from collections.abc import Callable, Iterator
-from contextlib import AbstractContextManager
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from PyPoE.cli.arguments import new_directory, write_output
 from PyPoE.support.atomic import atomic_output
 from tests.conftest import write_bytes, write_text
+
+if TYPE_CHECKING:
+    from contextlib import AbstractContextManager
+
+
+def _private_attribute(obj: object, name: str) -> object:
+    return cast("object", getattr(obj, name))
 
 
 def _interrupted_write(path: Path) -> None:
@@ -78,7 +84,7 @@ def test_staged_artwork_keeps_a_racing_directory(tmp_path: Path) -> None:
 
     image_workspace = cast(
         "Callable[[Path | None, Path | None], AbstractContextManager[str]]",
-        object.__getattribute__(export_commands, "_image_workspace"),
+        _private_attribute(export_commands, "_image_workspace"),
     )
     images = tmp_path / "art"
 

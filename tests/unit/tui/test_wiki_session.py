@@ -11,7 +11,7 @@ from PyPoE.tui.session import ReaderLogin, Session, Source
 from PyPoE.wiki.api import WikiAPI, WikiRefusal
 from PyPoE.wiki.sites import POE1, POE2
 
-from . import MockObject, typed_mock
+from . import MockObject, attr, set_attr, typed_mock
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -21,10 +21,20 @@ if TYPE_CHECKING:
     from PyPoE.support.progress import Progress
 
 
+_EXPECTED_LOGIN_ATTEMPTS = 2
+_EXPECTED_QUERY_LIMIT = 5000
+_EXPECTED_READ_BATCH = 500
+_MIN_READS = 3
+
+
 def _api(reader: ReaderLogin) -> MockObject:
     api = reader.api
     assert isinstance(api, Mock)
     return typed_mock(api)
+
+
+def _request(api: MockObject) -> Mock:
+    return cast("Mock", attr(api, "_request"))
 
 
 @pytest.fixture
@@ -63,7 +73,7 @@ def test_session_reused_and_closed_on_switch_and_sign_out(reader: ReaderLogin) -
 def test_renew_only_rejected_read_once(reader: ReaderLogin, outcome: str) -> None:
     api = _api(reader)
     expired = WikiRefusal("assertuserfailed", "expired")
-    api._request.side_effect = [expired, expired if outcome == "twice" else {"ok": True}]
+    _request(api).side_effect = [expired, expired if outcome == "twice" else {"ok": True}]
     if outcome == "changed":
         api.login_reader.return_value = frozenset()
     elif outcome == "failed":
@@ -83,8 +93,8 @@ def test_renew_only_rejected_read_once(reader: ReaderLogin, outcome: str) -> Non
             assert reader.request("GET", {}, publishing=False)
         assert reader.closed
         api.session.close.assert_called_once()
-    assert api.login_reader.call_count == 2
-    assert api._request.call_count == (2 if outcome in {"ok", "twice"} else 1)
+    assert api.login_reader.call_count == _EXPECTED_LOGIN_ATTEMPTS
+    assert _request(api).call_count == (2 if outcome in {"ok", "twice"} else 1)
 
 
 @pytest.mark.parametrize(
@@ -96,13 +106,13 @@ def test_renew_only_rejected_read_once(reader: ReaderLogin, outcome: str) -> Non
     ],
 )
 def test_no_replay_of_publication_or_unrelated_refusal(
-    reader: ReaderLogin, method: str, publishing: bool, code: str
+    reader: ReaderLogin, method: str, *, publishing: bool, code: str
 ) -> None:
     api = _api(reader)
-    api._request.side_effect = WikiRefusal(code, "stopped")
+    _request(api).side_effect = WikiRefusal(code, "stopped")
     with pytest.raises(WikiRefusal):
         assert reader.request(method, {}, publishing=publishing)
-    api._request.assert_called_once()
+    _request(api).assert_called_once()
     api.login_reader.assert_called_once()
 
 
@@ -120,7 +130,7 @@ async def test_two_comparisons_and_download_reuse_one_session(
         assert method == "GET"
         assert params["action"] == "query"
         if "list" in params:
-            assert params["qplimit"] == 5000
+            assert params["qplimit"] == _EXPECTED_QUERY_LIMIT
             return {"query": {"querypage": {"results": []}}}
         page: dict[str, object] = {"pageid": 42, "title": "Example", "ns": 0, "lastrevid": 7}
         if "pageids" in params:
@@ -128,7 +138,7 @@ async def test_two_comparisons_and_download_reuse_one_session(
             slot = {"contentmodel": "wikitext", "content": "<!-- TODO: check -->\n" + "星" * 80000}
             page["revisions"] = [{"revid": 7, "slots": {"main": slot}}]
         else:
-            assert params["gaplimit"] == 5000
+            assert params["gaplimit"] == _EXPECTED_QUERY_LIMIT
         return {
             "curtimestamp": "2026-01-01T00:00:00Z",
             "query": {"pages": [page] if not params.get("gapnamespace") else []},
@@ -203,10 +213,10 @@ async def test_two_comparisons_and_download_reuse_one_session(
     assert result.returncode == 0, result
     report = cast("dict[str, object]", json.loads((output / "report.json").read_text()))
     assert report["pages"] == 1
-    assert report["read_batch_limit"] == 500
+    assert report["read_batch_limit"] == _EXPECTED_READ_BATCH
     assert logins == ["Alice@Wiki"]
     assert reader.api is not None
-    assert len(reads) >= 3
+    assert len(reads) >= _MIN_READS
     assert set(reads) == {reader.api.session}
     reader.close()
     assert events
@@ -241,7 +251,7 @@ def test_read_only_channel_cannot_arm_or_change_the_session(
 
     with pytest.raises(ValueError, match="not approved"):
         assert WikiChannel(reader).exchange(method, values)
-    _api(reader)._request.assert_not_called()
+    _request(_api(reader)).assert_not_called()
 
 
 def test_reader_can_render_an_exact_saved_revision_without_an_edit_token(
@@ -253,7 +263,7 @@ def test_reader_can_render_an_exact_saved_revision_without_an_edit_token(
     values = {"action": "parse", "oldid": 7, "disableeditsection": 1, "prop": "text|revid"}
     assert channel.exchange("POST", values)
     api = _api(reader)
-    api._request.assert_called_once_with("POST", **values)
+    _request(api).assert_called_once_with("POST", **values)
     api.enable_edits.assert_not_called()
 
 
@@ -267,7 +277,7 @@ async def test_stop_interrupts_backoff_without_poisoning_shared_session(
     from PyPoE.wiki.api import WikiAPI
 
     api = WikiAPI()
-    object.__setattr__(api, "_reader", "Alice")
+    set_attr(api, "_reader", "Alice")
     reader = ReaderLogin("Alice@Wiki", "fake", 50, api=api)
     blocked = Event()
 
@@ -338,7 +348,7 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(
         assert WikiChannel.reviewed(reader, job).account
     reader.rights |= {"upload"}
     channel = WikiChannel.reviewed(reader, job)
-    assert not cast("bool", object.__getattribute__(channel, "_approved"))
+    assert not cast("bool", attr(channel, "_approved"))
     packet = {
         "filename": file["name"],
         "build": build,
@@ -348,11 +358,11 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(
     with pytest.raises(ValueError, match=r"not approved|confirmed review"):
         assert channel.exchange("upload", packet)
     api = _api(reader)
-    object.__setattr__(api, "_reader", "Alice")
+    set_attr(api, "_reader", "Alice")
     api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(
         cast("WikiAPI", cast("object", api))
     )
-    api._request.return_value = {
+    _request(api).return_value = {
         "query": {"userinfo": {"name": "Alice"}, "tokens": {"csrftoken": "private"}}
     }
     response = channel.exchange(
@@ -381,7 +391,7 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(
     with pytest.raises(ValueError, match=r"not approved|confirmed review"):
         assert channel.exchange("upload", packet)
     api.upload_png.assert_called_once_with("Town.png", data, build)
-    api._request.assert_called_once_with(
+    _request(api).assert_called_once_with(
         "GET",
         action="query",
         meta="tokens|userinfo",

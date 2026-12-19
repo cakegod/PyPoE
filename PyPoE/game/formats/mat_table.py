@@ -65,6 +65,12 @@ def read_mat_table(raw: bytes) -> list[MatRecord]:
         msg = "Trailing mat_table bytes"
         raise ValueError(msg)
 
+    records = _read_pairs(pairs)
+    records.extend(_read_spans(spans, words))
+    return records
+
+
+def _read_pairs(pairs: memoryview) -> list[MatRecord]:
     records: list[MatRecord] = []
     previous = -1
     for position in range(0, len(pairs), _PAIR.size):
@@ -75,7 +81,11 @@ def read_mat_table(raw: bytes) -> list[MatRecord]:
             raise ValueError(msg)
         records.append((1, key, value, None, None))
         previous = key
+    return records
 
+
+def _read_spans(spans: memoryview, words: memoryview) -> list[MatRecord]:
+    records: list[MatRecord] = []
     previous = -1
     cursor = 0
     for position in range(0, len(spans), _SPAN.size):

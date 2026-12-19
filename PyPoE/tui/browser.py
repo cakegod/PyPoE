@@ -38,6 +38,7 @@ from PyPoE.tui.chrome import (
     semantic_color,
 )
 from PyPoE.tui.controls import Confirm, Document, Matches, command_option
+from PyPoE.tui.errors import raise_error
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.gem_reader import coalesce
 from PyPoE.tui.icons import icon_style
@@ -131,21 +132,24 @@ class Report(Readout):
 
     async def load_report(self) -> None:
         try:
-            request = self.source.gem_report(self.name_value)
-            self.diagnostics = shlex.join(("pypoe", *request.argv))
-            with self.status.activity("Reading gem JSON"):
-                result = await app_of(self).runner(request.argv)
-            messages = literal(result.stderr)
-            if messages:
-                self.diagnostics += "\n" + messages
-            if result.returncode:
-                raise ValueError(messages or f"CLI exit {result.returncode}")
-            self.data = plain_text(inspect_report(result.stdout, request, limit=REPORT_LIMIT))
-            self.status.show("See Technical details for warnings." if messages else "", "warning")
+            await self._read_report()
         except (ValueError, RuntimeError, OSError) as exc:
             self.status.show("Gem JSON unavailable", "error")
             self.data = plain_text(str(exc) or "Timed out")
         self.action_page(0)
+
+    async def _read_report(self) -> None:
+        request = self.source.gem_report(self.name_value)
+        self.diagnostics = shlex.join(("pypoe", *request.argv))
+        with self.status.activity("Reading gem JSON"):
+            result = await app_of(self).runner(request.argv)
+        messages = literal(result.stderr)
+        if messages:
+            self.diagnostics += "\n" + messages
+        if result.returncode:
+            raise_error(ValueError(messages or f"CLI exit {result.returncode}"))
+        self.data = plain_text(inspect_report(result.stdout, request, limit=REPORT_LIMIT))
+        self.status.show("See Technical details for warnings." if messages else "", "warning")
 
 
 class ResourceAction(NamedTuple):
@@ -285,7 +289,7 @@ class Browser(AppearanceScreen[None]):
         self.reload()
 
     @override
-    def resumed(self, appearance_changed: bool) -> None:
+    def resumed(self, *, appearance_changed: bool) -> None:
         if not self.generation:
             return
         if self.source != app_of(self).session.source:
@@ -388,7 +392,7 @@ class Browser(AppearanceScreen[None]):
                     if generation != self.generation:
                         return
                     if result.returncode:
-                        raise ValueError(literal(result.stderr))
+                        raise_error(ValueError(literal(result.stderr)))
                     names = parse_names(result.stdout, 4096, valid=is_local_label)
                     gems = app_of(self).gems
                     if kind == "unique" and gems is not None and gems.aliases is not None:
@@ -935,7 +939,7 @@ class Browser(AppearanceScreen[None]):
         )
 
     def confirm_card(self, sequence: int, title: str) -> None:
-        def load(approved: bool | None) -> None:
+        def load(approved: object) -> None:
             if (
                 approved
                 and self.is_active
@@ -1095,7 +1099,7 @@ class Browser(AppearanceScreen[None]):
         )
         self.details.scroll_home(animate=False, immediate=True)
 
-    def action_edge(self, last: bool) -> None:
+    def action_edge(self, last: object) -> None:
         if self.table and self.table.rows:
             self.row = len(self.table.rows) - 1 if last else 0
             self.render_row()

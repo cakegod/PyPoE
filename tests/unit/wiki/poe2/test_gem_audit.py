@@ -1,13 +1,12 @@
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from types import SimpleNamespace
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from typing_extensions import override
 
 from PyPoE.cli.commands import gem_audit
-from PyPoE.export.context import DataContext
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.result import ExporterResult
 from PyPoE.game.formats.dat import DatRecord
@@ -18,6 +17,11 @@ from PyPoE.wiki.poe2.gems import checks
 from PyPoE.wiki.poe2.gems.checks import check_progression, check_stats, missing_fields
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
+
+from ._access import get_attribute
+
+if TYPE_CHECKING:
+    from PyPoE.export.context import DataContext
 
 
 class _Builder:
@@ -47,7 +51,7 @@ def row(**fields: object) -> DatRecord:
 
 
 _section_findings = cast(
-    "Callable[..., Iterator[dict[str, object]]]", getattr(checks, "_section_findings")
+    "Callable[..., Iterator[dict[str, object]]]", get_attribute(checks, "_section_findings")
 )
 
 

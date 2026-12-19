@@ -26,6 +26,7 @@ from PyPoE.tui.controls import (
     ReviewActions,
     command_option,
 )
+from PyPoE.tui.errors import raise_error
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.preview import literal
@@ -93,7 +94,7 @@ class SelectionReader:
         actions.watch(actions, "has_focus", self.focus_changed, init=False)
         actions.watch(actions.screen, "stack_updates", self.cancel, init=False)
 
-    def focus_changed(self, focused: bool) -> None:
+    def focus_changed(self, focused: object) -> None:
         if not focused:
             self.cancel()
 
@@ -656,7 +657,7 @@ class ReviewScreen(AppearanceScreen[None]):
             self.batch_actions = self.batch_actions.focus()
 
     @override
-    def resumed(self, appearance_changed: bool) -> None:
+    def resumed(self, *, appearance_changed: bool) -> None:
         if appearance_changed:
             self.action_page(0, index=self.results.highlighted or 0)
         elif self.bundle_policy != app_of(self).session.artwork_download:
@@ -756,14 +757,7 @@ class ReviewScreen(AppearanceScreen[None]):
 
     async def compare_again(self, preview: ReleasePreview) -> None:
         try:
-            with self.status.activity("Refreshing comparison", keys=self.keys):
-                new = await self.compare(app_of(self), fresh_request(preview), refresh=True)
-            if self.search.value:
-                new.query_text = self.search.value
-                new.search.value = self.search.value
-            if self.mode in {"all", "images", "warnings", "changes"}:
-                new.mode = self.mode
-            require_scheduled(app_of(self).switch_screen(new), "screen switch")
+            await self._compare_again_work(preview)
         except asyncio.CancelledError:
             self.status.show("Refresh stopped · Cached results · F5 Refresh", "warning")
         except (OSError, ValueError, RuntimeError) as exc:
@@ -772,6 +766,16 @@ class ReviewScreen(AppearanceScreen[None]):
             self.refreshing = False
             app_of(self).write_task = None
             self.update_keys()
+
+    async def _compare_again_work(self, preview: ReleasePreview) -> None:
+        with self.status.activity("Refreshing comparison", keys=self.keys):
+            new = await self.compare(app_of(self), fresh_request(preview), refresh=True)
+        if self.search.value:
+            new.query_text = self.search.value
+            new.search.value = self.search.value
+        if self.mode in {"all", "images", "warnings", "changes"}:
+            new.mode = self.mode
+        require_scheduled(app_of(self).switch_screen(new), "screen switch")
 
     @property
     def unsaved_marks(self) -> str:
@@ -905,7 +909,7 @@ class ReviewScreen(AppearanceScreen[None]):
         session = app_of(self).session
         reader = session.reader
 
-        def start(confirmed: bool | None) -> None:
+        def start(confirmed: object) -> None:
             if not confirmed or app_of(self).write_task:
                 return
             if not self.can_verify or session.reader is not reader:
@@ -913,7 +917,9 @@ class ReviewScreen(AppearanceScreen[None]):
                 return
             self.verifying = True
             self.keys.update("Esc Stop")
-            app_of(self).write_task = asyncio.create_task(self.verify(reader is not None))
+            app_of(self).write_task = asyncio.create_task(
+                self.verify(login_reader=reader is not None)
+            )
 
         require_scheduled(
             app_of(self).push_screen(
@@ -927,29 +933,9 @@ class ReviewScreen(AppearanceScreen[None]):
             "screen change",
         )
 
-    async def verify(self, login_reader: bool) -> None:
+    async def verify(self, *, login_reader: bool) -> None:
         try:
-            argv, folder = release_verify(self.review.directory, login_reader=login_reader)
-            with self.status.activity("Verifying saved changes", keys=self.keys):
-                result = await app_of(self).run_wiki_task(argv)
-                checked = await asyncio.to_thread(Review.read, folder, mode="verify")
-            report = checked.report
-            error = literal(result.stderr)
-            if not report:
-                raise ValueError(error or " ".join(checked.errors))
-            if (
-                not app_of(self).session.source.site.owns_report(report)
-                or report.get("reviewed") != self.review.report["reviewed"]
-                or report.get("publication") != self.review.directory.name
-                or report.get("build") != self.review.report.get("build")
-            ):
-                msg = "This verification belongs to a different publication."
-                raise ValueError(msg)
-            self.status.show("Verification report saved.")
-            require_scheduled(
-                app_of(self).push_screen(ReviewScreen(checked, result.returncode, error)),
-                "screen change",
-            )
+            await self._verify_work(login_reader=login_reader)
         except asyncio.CancelledError:
             self.status.show("Verification stopped.", "warning")
         except (ValueError, OSError, RuntimeError) as exc:
@@ -958,6 +944,29 @@ class ReviewScreen(AppearanceScreen[None]):
             self.verifying = False
             app_of(self).write_task = None
             self.update_keys()
+
+    async def _verify_work(self, *, login_reader: bool) -> None:
+        argv, folder = release_verify(self.review.directory, login_reader=login_reader)
+        with self.status.activity("Verifying saved changes", keys=self.keys):
+            result = await app_of(self).run_wiki_task(argv)
+            checked = await asyncio.to_thread(Review.read, folder, mode="verify")
+        report = checked.report
+        error = literal(result.stderr)
+        if not report:
+            raise_error(ValueError(error or " ".join(checked.errors)))
+        if (
+            not app_of(self).session.source.site.owns_report(report)
+            or report.get("reviewed") != self.review.report["reviewed"]
+            or report.get("publication") != self.review.directory.name
+            or report.get("build") != self.review.report.get("build")
+        ):
+            msg = "This verification belongs to a different publication."
+            raise_error(ValueError(msg))
+        self.status.show("Verification report saved.")
+        require_scheduled(
+            app_of(self).push_screen(ReviewScreen(checked, result.returncode, error)),
+            "screen change",
+        )
 
     def start_selection(self, *, publish: bool) -> None:
         if not self.selectable or app_of(self).write_task or self.reveal_hidden():
@@ -980,17 +989,7 @@ class ReviewScreen(AppearanceScreen[None]):
     async def save_selection(self) -> None:
         self.status.display = True
         try:
-            chosen = frozenset(self.chosen)
-            with self.status.activity(f"Saving {len(chosen):,} changes locally"):
-                saved = await asyncio.to_thread(self.save_or_reuse, chosen)
-            self.original_marks = chosen
-            self.saved = saved
-            self.status.show(f"Saved · {saved.path.name}", "success")
-            if app_of(self).screen is self:
-                self.results = self.results.focus()
-                if not self.can_publish:
-                    self.return_to_articles = True
-                    app_of(self).show_saved(self, saved)
+            await self._save_selection_work()
         except (OSError, RuntimeError, ValueError) as exc:
             self.status.show("Selection not saved", "error")
             require_scheduled(
@@ -999,6 +998,19 @@ class ReviewScreen(AppearanceScreen[None]):
             )
         finally:
             app_of(self).write_task = None
+
+    async def _save_selection_work(self) -> None:
+        chosen = frozenset(self.chosen)
+        with self.status.activity(f"Saving {len(chosen):,} changes locally"):
+            saved = await asyncio.to_thread(self.save_or_reuse, chosen)
+        self.original_marks = chosen
+        self.saved = saved
+        self.status.show(f"Saved · {saved.path.name}", "success")
+        if app_of(self).screen is self:
+            self.results = self.results.focus()
+            if not self.can_publish:
+                self.return_to_articles = True
+                app_of(self).show_saved(self, saved)
 
     def remember_position(self) -> None:
         index = self.results.highlighted
@@ -1120,7 +1132,7 @@ class ReviewScreen(AppearanceScreen[None]):
         for row in visible:
             status = self.display_status(row)
             mark = (
-                self.results.checkbox(row in self.chosen if row.selectable else None)
+                self.results.checkbox(marked=(row in self.chosen if row.selectable else None))
                 if self.selectable
                 else Content("")
             )

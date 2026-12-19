@@ -49,6 +49,9 @@ ROW_COUNTS = {
 }
 
 
+_POE2_SEQUEL = 2
+
+
 @pytest.mark.parametrize("name", list(ROW_COUNTS))
 def test_cache_parses_real_tables(name: str, read_table: ReadTable, game_build: str | None) -> None:
     reader = read_table(name)
@@ -62,7 +65,7 @@ def test_all_modifier_codes_have_names(
 ) -> None:
     table = read_table("Mods.dat")
     for column in ("Domain", "GenerationType"):
-        constants = poe2 if game_specification.sequel == 2 else poe1
+        constants = poe2 if game_specification.sequel == _POE2_SEQUEL else poe1
         enum = constants.MOD_DOMAIN if column == "Domain" else constants.MOD_GENERATION_TYPE
         codes: set[int] = set()
         for mod in table:

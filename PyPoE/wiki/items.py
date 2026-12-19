@@ -6,14 +6,12 @@ import re
 import warnings
 from collections.abc import Callable, Collection, Mapping, Sequence
 from functools import cached_property, partial
-from typing import ClassVar, Literal, Protocol, TypeAlias, TypeGuard
+from typing import TYPE_CHECKING, ClassVar, Literal, Protocol, TypeAlias, TypeGuard
 
-from PIL.Image import Image as PILImage
 from typing_extensions import override
 
 from PyPoE.export.context import wiki_reader
 from PyPoE.export.draft import ItemHelp
-from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants.poe1 import GEM_STYLES as POE1_GEM_STYLES
 from PyPoE.game.constants.poe2 import GEM_STYLES as POE2_GEM_STYLES
@@ -23,6 +21,12 @@ from PyPoE.game.formats.it import ITFile
 from PyPoE.game.storage.common import ParserError
 from PyPoE.game.storage.filesystem import MissingBundleError
 from PyPoE.support.diagnostics import Msg, console
+
+if TYPE_CHECKING:
+    from PIL.Image import Image as PILImage
+
+    from PyPoE.export.options import BuilderOptions
+
 from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import Column, project
 from PyPoE.wiki.game_id import game_id

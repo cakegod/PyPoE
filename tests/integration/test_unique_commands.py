@@ -13,6 +13,9 @@ from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli
 
+_USAGE_ERROR = 2
+_EXPECTED_ITEM_PAGES = 2
+
 
 def test_find_and_print_share_the_offline_source(exporter_cli: ExporterCli, tmp_path: Path) -> None:
     bad = tmp_path / "bad.conf"
@@ -106,7 +109,7 @@ def test_invalid_arguments_never_open_a_snapshot(
 
     monkeypatch.setattr(uniques, "UniquesParser", unexpected)
     result = exporter_cli("unique", *arguments)
-    assert result.returncode == 2
+    assert result.returncode == _USAGE_ERROR
     assert result.stderr
     assert not result.stdout
 
@@ -117,6 +120,7 @@ def test_public_export_protects_the_snapshot_even_through_aliases(
     exporter_cli: ExporterCli,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    *,
     custom: bool,
     alias: str,
 ) -> None:
@@ -189,11 +193,12 @@ def test_disk_full_does_not_leave_partial_drafts(
         buffering: int = -1,
         encoding: str | None = None,
         errors: str | None = None,
+        *,
         newline: str | None = None,
     ) -> IO[str] | IO[bytes]:
         if mode == "x" and path.suffix == ".txt" and any(path.parent.glob("*.txt")):
             raise OSError(errno.ENOSPC, "No space left on device")
-        return open_file(path, mode, buffering, encoding, errors, newline)
+        return open_file(path, mode, buffering, encoding, errors, newline=newline)
 
     monkeypatch.setattr(Path, "open", stop_after_first)
     result = exporter_cli("unique", "export", "--output-dir", folder, "Widowhail", "Agnar")
@@ -234,7 +239,7 @@ def test_review_notes_survive_quiet_exports_without_becoming_wikitext(
     options = ["--unique-snapshot", source, "--quiet"]
     printed = exporter_cli("unique", "export", "--all", *options)
     assert printed.returncode == 0
-    assert printed.stdout.count("{{Item") == 2
+    assert printed.stdout.count("{{Item") == _EXPECTED_ITEM_PAGES
     assert "Épreuve" not in printed.stdout
     [line] = printed.stderr.splitlines()
     assert "Test" in line

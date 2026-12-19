@@ -8,7 +8,7 @@ from typing_extensions import override
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.translations import TranslationFile
 from PyPoE.wiki.poe2 import skills
-from PyPoE.wiki.poe2.skill_stats import quality_lines, section_values
+from PyPoE.wiki.poe2.skill_stats import quality_fallback, quality_lines, section_values
 
 from ._checks import expect_result
 
@@ -502,9 +502,9 @@ def test_untranslated_quality_scales_raw_units_without_touching_numeric_stats(
     assert fields["quality_type1_stat_text"] == expected
     assert fields["quality_type1_stat1_value"] == amount
     assert fields["quality_type1_stat1_id"] == stat
-    assert skills.quality_fallback("Other", {stat: amount}, "English") == []
-    assert skills.quality_fallback(effect, {stat: amount}, "French") == []
-    assert skills.quality_fallback(effect, {stat: amount, "other": 1}, "English") == []
+    assert quality_fallback("Other", {stat: amount}, "English") == []
+    assert quality_fallback(effect, {stat: amount}, "French") == []
+    assert quality_fallback(effect, {stat: amount, "other": 1}, "English") == []
     own = translations(f'description\n 1 {stat}\n 1\n # gem_quality "Official bonus"\n')
     source.write_quality(fields, skill, own, None)
     assert fields["quality_type1_stat_text"] == "Official bonus"

@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import warnings
-from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import starmap
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.game.formats.translations import StatInput, StatNumber, StatRange, TranslationFile
 from PyPoE.wiki.game_id import game_id
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
 StatIds = tuple[str, ...]
 StatPairs = tuple[tuple[str, StatNumber], ...]

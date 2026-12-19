@@ -93,6 +93,7 @@ def test_map_export_joins_the_selected_series_and_tier(
     series: str,
     name: str,
     base: str,
+    *,
     tier: str,
     level: str,
 ) -> None:
@@ -178,6 +179,7 @@ def test_incomplete_map_selection_preserves_the_previous_draft(
     tmp_path: Path,
     series: str,
     valid: str,
+    *,
     missing: str,
 ) -> None:
     target = tmp_path / "maps.wiki"
@@ -221,6 +223,7 @@ def test_series_catalogue_rejects_selectors_before_replacing_a_draft(
     exporter_cli: ExporterCli,
     tmp_path: Path,
     selection: tuple[str, ...],
+    *,
     status: int,
     hint: str,
 ) -> None:
@@ -506,6 +509,7 @@ def test_missing_or_unreadable_icon_preserves_previous_dds(
     exporter_cli: ExporterCli,
     tmp_path: Path,
     replacement: bytes,
+    *,
     error: str,
 ) -> None:
     root, table = poe1_tables

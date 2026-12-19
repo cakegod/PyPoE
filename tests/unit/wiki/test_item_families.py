@@ -19,6 +19,10 @@ if TYPE_CHECKING:
     from PyPoE.wiki.selection import ItemExclusions, Row
 
 
+def _attr(obj: object, name: str) -> object:
+    return cast("object", getattr(obj, name))
+
+
 def _row(value: object) -> Row:
     return cast("Row", value)
 
@@ -104,7 +108,7 @@ def test_pantheon_titles_use_the_linked_panel_and_ignore_table_order(
         return index
 
     monkeypatch.setattr(builder, "_index_for", index_for)
-    titles = cast("dict[str, ItemRule]", object.__getattribute__(builder, "_soul_titles"))
+    titles = cast("dict[str, ItemRule]", _attr(builder, "_soul_titles"))
     assert titles["BrineKingUpgrade2"].page == "Captured Soul (The Brine King upgrade 2 of 3)"
     assert titles["AbberathUpgrade1"].page == "Captured Soul (Abberath upgrade)"
 

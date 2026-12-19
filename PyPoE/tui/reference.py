@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from typing import Protocol, final
+from typing import TYPE_CHECKING, Protocol, final
 
 from textual.content import Content
 from typing_extensions import override
@@ -13,6 +12,9 @@ from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import NavigationLabel, command_kind, navigation_label
 from PyPoE.tui.readout import Readout
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 class ReferenceCommand(Protocol):
@@ -30,13 +32,16 @@ class ReferenceProvider(Protocol):
     def __call__(self, *, color: bool = ...) -> ReferenceCommand: ...
 
 
-_reference_provider: ReferenceProvider | None = None
+class _ReferenceState:
+    provider: ReferenceProvider | None = None
+
+
+_REFERENCE = _ReferenceState()
 
 
 def configure_reference(provider: ReferenceProvider | None) -> None:
     """Set the CLI-owned provider used when opening the reference screen."""
-    global _reference_provider
-    _reference_provider = provider
+    _REFERENCE.provider = provider
 
 
 @final
@@ -49,10 +54,10 @@ class CLIReference(Choices):
 
     def __init__(self) -> None:
         super().__init__()
-        if _reference_provider is None:
+        if _REFERENCE.provider is None:
             msg = "CLI reference is available when launched from pypoe"
             raise RuntimeError(msg)
-        root = _reference_provider(color=False)
+        root = _REFERENCE.provider(color=False)
         self.commands = {"pypoe": root}
         self.rows = [("pypoe", "Global options", "Options shared by all commands")]
         for command, summary in root.command_index():

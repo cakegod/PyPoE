@@ -170,7 +170,8 @@ class PassiveBuilder(TableSelection, WikiParser):
         del passive
         raise NotImplementedError
 
-    def _validate(self, _passive: Row, fields: dict[str, object], issues: list[str]) -> None:
+    @staticmethod
+    def _validate(_passive: Row, fields: dict[str, object], issues: list[str]) -> None:
         for key in ("flavour_text", "reminder_text", "stat_text"):
             if any(marker in str(fields.get(key, "")) for marker in ("[DNT", "[UNUSED")):
                 issues.append(f"Client marks passive {key} as unfinished or unused")

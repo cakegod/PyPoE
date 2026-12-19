@@ -16,6 +16,7 @@ from PyPoE.tui.calls import focus_widget, require_scheduled, stop_event
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirmation, Document, Matches, SingleInput
+from PyPoE.tui.errors import raise_error
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.preview import literal
 from PyPoE.tui.readout import Readout, plain_text
@@ -163,22 +164,21 @@ class SharedIconPicker(ModalScreen[None]):
             return
         digest, _ = self.groups[self.index]
         try:
-            target = icon_filename(value)
-            if any(name == target and key != digest for key, name in self.names.items()) or any(
-                f.name == target and f.sha256 != digest for row in self.changes for f in row.uploads
-            ):
-                msg = "Another image already uses this name. Choose a different name."
-                raise ValueError(msg)
+            target = _validated_icon_name(value, digest, self.names, self.changes)
             self.names[digest] = target
-            if self.index + 1 < len(self.groups):
-                self.index += 1
-                self.show_group()
-                return
-            dialog = PublishBatch(self.preview, self.owner, self.changes, icons=self.names)
+            dialog = self._next_dialog()
         except (ValueError, OSError, TypeError, KeyError) as exc:
             self.status.show(plain_text(str(exc)), "error")
             return
-        require_scheduled(app_of(self).switch_screen(dialog), "screen switch")
+        if dialog is not None:
+            require_scheduled(app_of(self).switch_screen(dialog), "screen switch")
+
+    def _next_dialog(self) -> PublishBatch | None:
+        if self.index + 1 < len(self.groups):
+            self.index += 1
+            self.show_group()
+            return None
+        return PublishBatch(self.preview, self.owner, self.changes, icons=self.names)
 
     def action_back(self) -> None:
         if self.custom.has_focus and self.custom.value:
@@ -189,6 +189,18 @@ class SharedIconPicker(ModalScreen[None]):
             self.show_group()
         else:
             require_scheduled(self.dismiss(), "screen dismissal")
+
+
+def _validated_icon_name(
+    value: str, digest: str, names: dict[str, str], changes: list[Decision]
+) -> str:
+    target = icon_filename(value)
+    if any(name == target and key != digest for key, name in names.items()) or any(
+        f.name == target and f.sha256 != digest for row in changes for f in row.uploads
+    ):
+        msg = "Another image already uses this name. Choose a different name."
+        raise ValueError(msg)
+    return target
 
 
 @final
@@ -344,53 +356,7 @@ class PublishBatch(ModalScreen[None]):
 
     async def publish(self, publisher: PublisherLogin) -> None:
         try:
-            self.check_source()
-            if (
-                PublisherLogin.resolve(
-                    app_of(self).session.reader, create=bool(self.creates), upload=bool(self.files)
-                )
-                != publisher
-            ):
-                msg = "The wiki account changed. Confirm again before publishing."
-                raise ValueError(msg)
-            with self.status.activity("Checking selected changes", keys=self.keys):
-                saved = await asyncio.to_thread(
-                    approve, self.owner.review, self.originals, icons=self.icons
-                )
-            if (
-                saved.selection.site != self.site
-                or len(saved.selection.pending) != len(self.changes)
-                or saved.creates != self.creates
-                or saved.selection.edit_count != len(self.changes) - self.artwork_only
-            ):
-                msg = "The selection changed. Compare again before publishing."
-                raise ValueError(msg)
-            request = contract.release_publish(
-                self.preview,
-                approval=saved.path,
-                digest=saved.digest,
-                limit=saved.limit,
-                create=bool(saved.creates),
-            )
-            # Once dispatched, an interrupted command is not proof that no edit
-            # reached the wiki. Preserve verified saves and require a recheck
-            # for any title without a final result, even if the runner failed.
-            try:
-                with self.status.activity("Checking revisions and publishing", keys=self.keys):
-                    result = await app_of(self).publish_reviewed(request, publisher)
-                code, error = result.returncode, literal(result.stderr)
-            except (OSError, RuntimeError) as exc:
-                code, error = 1, str(exc) or "Connection lost during publication."
-            report = await asyncio.to_thread(Review.read, request.directory, mode="publish")
-            if report.report and not saved.matches(report.report):
-                error, code = "The publishing report does not match this approval.", 1
-                report = Review(request.directory, errors=[error])
-            results = await asyncio.to_thread(report.publication_results, self.changes)
-            self.owner.apply_publication(self.originals, results)
-            require_scheduled(
-                app_of(self).switch_screen(ReviewScreen(report, code, error, outcomes=results)),
-                "screen switch",
-            )
+            await self._publish_work(publisher)
         except (ValueError, RuntimeError, OSError) as exc:
             self.publisher = None
             self.actions.disabled = False
@@ -402,6 +368,55 @@ class PublishBatch(ModalScreen[None]):
             self.keys.update("Esc Back · Check live pages before retrying")
         finally:
             app_of(self).write_task = None
+
+    async def _publish_work(self, publisher: PublisherLogin) -> None:
+        self.check_source()
+        if (
+            PublisherLogin.resolve(
+                app_of(self).session.reader, create=bool(self.creates), upload=bool(self.files)
+            )
+            != publisher
+        ):
+            msg = "The wiki account changed. Confirm again before publishing."
+            raise_error(ValueError(msg))
+        with self.status.activity("Checking selected changes", keys=self.keys):
+            saved = await asyncio.to_thread(
+                approve, self.owner.review, self.originals, icons=self.icons
+            )
+        if (
+            saved.selection.site != self.site
+            or len(saved.selection.pending) != len(self.changes)
+            or saved.creates != self.creates
+            or saved.selection.edit_count != len(self.changes) - self.artwork_only
+        ):
+            msg = "The selection changed. Compare again before publishing."
+            raise_error(ValueError(msg))
+        request = contract.release_publish(
+            self.preview,
+            approval=saved.path,
+            digest=saved.digest,
+            limit=saved.limit,
+            create=bool(saved.creates),
+        )
+        # Once dispatched, an interrupted command is not proof that no edit
+        # reached the wiki. Preserve verified saves and require a recheck
+        # for any title without a final result, even if the runner failed.
+        try:
+            with self.status.activity("Checking revisions and publishing", keys=self.keys):
+                result = await app_of(self).publish_reviewed(request, publisher)
+            code, error = result.returncode, literal(result.stderr)
+        except (OSError, RuntimeError) as exc:
+            code, error = 1, str(exc) or "Connection lost during publication."
+        report = await asyncio.to_thread(Review.read, request.directory, mode="publish")
+        if report.report and not saved.matches(report.report):
+            error, code = "The publishing report does not match this approval.", 1
+            report = Review(request.directory, errors=[error])
+        results = await asyncio.to_thread(report.publication_results, self.changes)
+        self.owner.apply_publication(self.originals, results)
+        require_scheduled(
+            app_of(self).switch_screen(ReviewScreen(report, code, error, outcomes=results)),
+            "screen switch",
+        )
 
     def action_back(self) -> None:
         if app_of(self).write_task:

@@ -167,7 +167,7 @@ class _RowPlan(NamedTuple):
 _PLANS: WeakKeyDictionary[TableSpec, dict[bool, _RowPlan]] = WeakKeyDictionary()
 
 
-def _row_plan(table: TableSpec, file_name: str, x64: bool) -> _RowPlan:
+def _row_plan(table: TableSpec, file_name: str, *, x64: bool) -> _RowPlan:
     plans = _PLANS.setdefault(table, {})
     if x64 in plans:
         return plans[x64]
@@ -243,6 +243,11 @@ class DatValue:
     @override
     def __eq__(self, other: object) -> bool:
         return bool(self.get_value() == _unwrap(other))
+
+    @override
+    def __hash__(self) -> int:
+        msg = "unhashable type"
+        raise TypeError(msg)
 
     def __gt__(self, other: object) -> bool:
         return _compare(self.get_value(), _unwrap(other), "gt")
@@ -936,7 +941,7 @@ class Table(ReprMixin):
             )
         self.specification: TableSpec = specification[table_key(file_name)]
 
-        plan = self._plan = _row_plan(self.specification, file_name, x64)
+        plan = self._plan = _row_plan(self.specification, file_name, x64=x64)
         self.table_columns = plan.positions.copy()
         self.deferred_relations: dict[int, Callable[[DatCell], DatCell]] = {}
         self.cast_size = plan.row.size
@@ -1336,39 +1341,40 @@ class Table(ReprMixin):
 
     def _load(self, raw: bytes | BytesIO) -> None:
         try:
-            if isinstance(raw, BytesIO):
-                raw = raw.read()
-            self._file_raw = raw
-            self.table_rows = struct.unpack_from("<I", raw)[0]
-            self.file_length = len(raw)
-            self.data_offset = self._data_start()
-            self.table_length = self.data_offset - self._table_offset
-            self.table_record_length = (
-                self.table_length // self.table_rows if self.table_rows else 0
-            )
-            width = self.table_record_length
-            if self.table_rows and (
-                not width
-                or width < self.cast_size
-                or (width > self.cast_size and not self._allow_trailing_columns)
-            ):
-                raise SpecificationError(
-                    SpecificationError.ERRORS.RUNTIME_ROWSIZE_MISMATCH,
-                    f'"{self.file_name}": Specification row size {self.cast_size} vs real size {self.table_record_length}',
-                )
-            self.index.clear()
-            self.__dict__.pop("table_data", None)
-            if self._defer_cells:
-                self._rows = [None] * self.table_rows
-            else:
-                strings: dict[int, str] = {}
-                self._rows = [self._process_row(i, strings) for i in range(self.table_rows)]
-                self._file_raw = b""
-            if self.auto_build_index is True:
-                self.build_index()
+            self._populate(raw)
         except BaseException:
             self.release_rows()
             raise
+
+    def _populate(self, raw: bytes | BytesIO) -> None:
+        if isinstance(raw, BytesIO):
+            raw = raw.read()
+        self._file_raw = raw
+        self.table_rows = struct.unpack_from("<I", raw)[0]
+        self.file_length = len(raw)
+        self.data_offset = self._data_start()
+        self.table_length = self.data_offset - self._table_offset
+        self.table_record_length = self.table_length // self.table_rows if self.table_rows else 0
+        width = self.table_record_length
+        if self.table_rows and (
+            not width
+            or width < self.cast_size
+            or (width > self.cast_size and not self._allow_trailing_columns)
+        ):
+            raise SpecificationError(
+                SpecificationError.ERRORS.RUNTIME_ROWSIZE_MISMATCH,
+                f'"{self.file_name}": Specification row size {self.cast_size} vs real size {self.table_record_length}',
+            )
+        self.index.clear()
+        self.__dict__.pop("table_data", None)
+        if self._defer_cells:
+            self._rows = [None] * self.table_rows
+        else:
+            strings: dict[int, str] = {}
+            self._rows = [self._process_row(i, strings) for i in range(self.table_rows)]
+            self._file_raw = b""
+        if self.auto_build_index is True:
+            self.build_index()
 
 
 @final
@@ -1431,6 +1437,16 @@ class DatFile(AbstractFileReadOnly[Table]):
         return reader
 
 
+def _required_reader(file_name: str, file: DatFile) -> Table:
+    reader = file.reader
+    if reader is None:
+        raise SpecificationError(
+            SpecificationError.ERRORS.RUNTIME_MISSING_SPECIFICATION,
+            f'No reader for "{file_name}"',
+        )
+    return reader
+
+
 @final
 class RelationalReader(AbstractFileCache[DatFile, Table]):
     """Resolve foreign keys to rows and enum values to game constants.
@@ -1444,6 +1460,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
 
     def __init__(
         self,
+        *,
         raise_error_on_missing_relation: bool = False,
         specification: Specification | None = None,
         language: Language | None = None,
@@ -1452,7 +1469,6 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         files_shortcut: bool = True,
         instance_options: Mapping[str, object] | None = None,
         read_options: Mapping[str, object] | None = None,
-        *,
         relation_columns: RelationColumns | None = None,
         defer_relations: bool = False,
     ) -> None:
@@ -1467,7 +1483,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         super().__init__(
             path_or_file_system,
             files,
-            files_shortcut,
+            files_shortcut=files_shortcut,
             instance_options={**(instance_options or {}), "specification": specification},
             read_options=read_options,
         )
@@ -1603,50 +1619,54 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         target = self._target(file_name, spec)
         return value if target is None else self._resolve(value, spec, target)
 
+    def _apply_relations(self, file_name: str, reader: Table) -> None:
+        selected = self._relation_columns
+        included = (
+            None
+            if selected is None
+            else {reader.resolve_alias(key) for key in selected.get(table_key(file_name), ())}
+        )
+        for name, spec in reader.specification.fields.items():
+            self._apply_relation(file_name, reader, name, spec, included)
+
+    def _apply_relation(
+        self,
+        file_name: str,
+        reader: Table,
+        name: str,
+        spec: SpecField,
+        included: set[str] | None,
+    ) -> None:
+        if not spec.key and not spec.enum:
+            return
+        if spec.key and included is not None and name not in included:
+            return
+        self.specification.validate_relation(file_name, spec)
+        index = reader.table_columns[name]
+        if self._defer_relations:
+            reader.deferred_relations[index] = partial(self._deferred_value, file_name, spec)
+            return
+        target = self._target(file_name, spec)
+        if target is None:
+            return
+        for row in reader:
+            try:
+                row[index] = self._resolve(row[index], spec, target)
+            except SpecificationError as exc:
+                raise SpecificationError(
+                    exc.code, f"{file_name} row {row.rowid} column {name}: {exc.msg}"
+                ) from exc
+
     @override
     def _after_load(self, file_name: str, file: DatFile) -> None:
         """Register lazy column resolvers or resolve the cached rows immediately.
 
         Raises:
             RuntimeError: Raised when the operation cannot complete.
-            SpecificationError: The relation or table specification is invalid.
         """
         aliases = len(self._tables)
         try:
-            reader = file.reader
-            if reader is None:
-                raise SpecificationError(
-                    SpecificationError.ERRORS.RUNTIME_MISSING_SPECIFICATION,
-                    f'No reader for "{file_name}"',
-                )
-            selected = self._relation_columns
-            included = (
-                None
-                if selected is None
-                else {reader.resolve_alias(key) for key in selected.get(table_key(file_name), ())}
-            )
-            for name, spec in reader.specification.fields.items():
-                if not spec.key and not spec.enum:
-                    continue
-                if spec.key and included is not None and name not in included:
-                    continue
-                self.specification.validate_relation(file_name, spec)
-                index = reader.table_columns[name]
-                if self._defer_relations:
-                    reader.deferred_relations[index] = partial(
-                        self._deferred_value, file_name, spec
-                    )
-                    continue
-                target = self._target(file_name, spec)
-                if target is None:
-                    continue
-                for row in reader:
-                    try:
-                        row[index] = self._resolve(row[index], spec, target)
-                    except SpecificationError as exc:
-                        raise SpecificationError(
-                            exc.code, f"{file_name} row {row.rowid} column {name}: {exc.msg}"
-                        ) from exc
+            self._apply_relations(file_name, _required_reader(file_name, file))
         except BaseException:
             # The cache registered this file before resolving relations. A completed
             # child may point back to it, so undo all files and aliases added since.

@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from PyPoE.cli import frontend
+from PyPoE.cli.arguments import CommandParser
 from PyPoE.cli.commands import export as export_commands
 from PyPoE.export.catalog import BuilderCommand
 from PyPoE.wiki.items import ItemBuilder
@@ -11,21 +12,24 @@ from PyPoE.wiki.items import ItemBuilder
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from PyPoE.cli.arguments import CommandParser
     from PyPoE.cli.commands.export import ExportArgs
 
 _EXIT_OK = 0
 _EXIT_USAGE = 2
 
 
+def _attr(obj: object, name: str) -> object:
+    return cast("object", getattr(obj, name))
+
+
 def _root_parser() -> CommandParser:
-    return cast("Callable[[], CommandParser]", object.__getattribute__(frontend, "_parser"))()
+    return cast("Callable[[], CommandParser]", _attr(frontend, "_parser"))()
 
 
 def _command_for(args: argparse.Namespace) -> BuilderCommand:
     command = cast(
         "Callable[[ExportArgs], BuilderCommand]",
-        object.__getattribute__(export_commands, "_command"),
+        _attr(export_commands, "_command"),
     )
     return command(cast("ExportArgs", cast("object", args)))
 

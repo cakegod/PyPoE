@@ -25,6 +25,10 @@ if TYPE_CHECKING:
     from PyPoE.wiki.selection import Row
 
 
+def _attr(obj: object, name: str) -> object:
+    return cast("object", getattr(obj, name))
+
+
 def _row(value: object) -> Row:
     return cast("Row", value)
 
@@ -136,7 +140,7 @@ def test_plant_booster_joins_from_harvest_object_not_seed(
     fields: dict[str, object] = {}
     component = cast(
         "Callable[[dict[str, object], object], bool]",
-        object.__getattribute__(builder, "_type_harvest_plant_booster"),
+        _attr(builder, "_type_harvest_plant_booster"),
     )
     assert component(fields, item)
     assert fields == {"plant_booster_radius": 3}

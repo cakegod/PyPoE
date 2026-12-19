@@ -10,6 +10,7 @@ import msgspec
 
 from PyPoE.export.catalog import ARTICLE_TOPICS, ARTWORK_TOPICS, LUA_TOPICS, comparisons
 from PyPoE.wiki.api import Snapshot
+from PyPoE.wiki.release._errors import invalid_value
 from PyPoE.wiki.release.diagnostics import load_row
 from PyPoE.wiki.release.shared_icons import (
     Upload,
@@ -86,13 +87,14 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
             raise ValueError(msg)
         # A reused file is a checked dependency, never an approved upload.
         icon = self.reuse_icon.name if self.reuse_icon else self.shared_icon
-        if icon and (
-            not is_shared_icon(self.topic, icon)
-            or icon_filename(icon) != icon
-            or (self.shared_icon and icon not in names)
-            or (self.reuse_icon and (self.shared_icon or icon in names))
-        ):
-            msg = "Invalid shared icon reference"
+        msg = "Invalid shared icon reference"
+        if icon and not is_shared_icon(self.topic, icon):
+            raise ValueError(msg)
+        if icon and icon_filename(icon) != icon:
+            raise ValueError(msg)
+        if icon and self.shared_icon and icon not in names:
+            raise ValueError(msg)
+        if icon and self.reuse_icon and (self.shared_icon or icon in names):
             raise ValueError(msg)
 
     @property
@@ -228,16 +230,16 @@ class Selection:
                 topic, title, page = plan.topic, plan.title, plan.page_id
                 if topic not in topics:
                     msg = "Expected a complete change for a selected article topic"
-                    raise ValueError(msg)
+                    invalid_value(msg)
                 source = plan.source_title or title
                 source_titles.add((topic, site.normalize(source)[0]))
                 name = site.normalize(title)[0]
                 if name in titles or (page and page in pages):
                     msg = f"Duplicate reviewed page {title!r}"
-                    raise ValueError(msg)
+                    invalid_value(msg)
                 if not page and not create and topic != "artwork":
                     msg = f"Reviewed creation of {title!r} requires --create"
-                    raise ValueError(msg)
+                    invalid_value(msg)
                 pages.add(page)
                 titles.add(name)
                 pending[title] = ReviewedEdit(

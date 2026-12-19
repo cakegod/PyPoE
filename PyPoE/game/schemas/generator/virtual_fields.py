@@ -4,12 +4,13 @@ from PyPoE.game.constants.shared import MOD_STAT_COLUMNS
 from PyPoE.game.schemas.fields import Alias, VirtualField, Zip
 
 _STAT_VALUES = ("Stat1Value", "Stat2Value", "Stat3Value", "Stat4Value", "Stat5Value")
+_POE2_GAME = 2
 
 
 def _mod_stats(game: int) -> Iterator[VirtualField]:
     for key, stat, low, high in MOD_STAT_COLUMNS:
         inputs = (key, low, high)
-        yield Alias(key, stat) if game == 2 else VirtualField(stat, inputs)
+        yield Alias(key, stat) if game == _POE2_GAME else VirtualField(stat, inputs)
         yield VirtualField(f"{stat}Zip", inputs)
     yield VirtualField("StatsKeys", tuple(key for key, *_ in MOD_STAT_COLUMNS))
     yield VirtualField("Stats", tuple(f"{stat}Zip" for _, stat, *_ in MOD_STAT_COLUMNS))

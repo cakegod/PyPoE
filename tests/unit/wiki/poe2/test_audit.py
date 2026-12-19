@@ -46,7 +46,7 @@ def _json_dict(path: Path) -> dict[str, object]:
 
 class _ClosingSession:
     def close(self) -> None:
-        return None
+        del self
 
 
 class _FakeAuditAPI:

@@ -23,10 +23,6 @@ def _text(row: Mapping[str, object], key: str, default: str = "") -> str:
 def saved_plans(log: ReleaseLog) -> Iterator[tuple[str, Path, AssetPlan]]:
     """Only original, finished comparisons can supply evidence. Never chain copies.
 
-    Returns:
-        Finished timestamp, artwork folder, and validated asset plan for each
-        reusable comparison.
-
     Yields:
         The generated values."""
     reports: list[tuple[str, Path, str]] = []
@@ -42,7 +38,10 @@ def saved_plans(log: ReleaseLog) -> Iterator[tuple[str, Path, AssetPlan]]:
                 or "snapshot" in report
                 or report.get("game") != log.site.game
                 or report.get("site") != log.site.api
-                or report.get("run_id") != run.name
+            ):
+                continue
+            if (
+                report.get("run_id") != run.name
                 or report.get("build") != log.build
                 or report.get("bundle_index_sha256") != log.metadata.get("bundle_index_sha256")
                 or report.get("pypoe_version") != __version__
@@ -83,7 +82,7 @@ class PreviewPixels:
     requests: int
     deferred: int
 
-    def __init__(self, log: ReleaseLog, *, bulk: bool):
+    def __init__(self, log: ReleaseLog, *, bulk: bool) -> None:
         self.bulk = bulk
         self.checks = {}
         self.rate_limited = False
@@ -96,9 +95,36 @@ class PreviewPixels:
                 if not name or not remote_sha1 or not _text(row, "sha256"):
                     continue
                 key = name, remote_sha1
-                if row.get("wiki_sha256") or _text(row, "status") in {"pixel_match", "different"}:
-                    if key not in self.checks:
-                        self.checks[key] = (folder, row)
+                if (
+                    row.get("wiki_sha256") or _text(row, "status") in {"pixel_match", "different"}
+                ) and key not in self.checks:
+                    self.checks[key] = (folder, row)
+
+    def _cached(
+        self, name: str, remote: str, data: bytes, folder: Path, row: Mapping[str, object]
+    ) -> tuple[str, bytes | None] | None:
+        wiki_sha256 = row.get("wiki_sha256")
+        if isinstance(wiki_sha256, str):
+            original = artwork.read_image(
+                folder / "wiki",
+                {
+                    "name": name,
+                    "sha1": remote,
+                    "sha256": wiki_sha256,
+                },
+            )
+            difference = artwork.pixel_change(data, original)
+            self.cached += 1
+            return difference, original
+        if artwork.read_image(folder, row) == data:
+            status = _text(row, "status")
+            if status == "pixel_match":
+                self.cached += 1
+                return "", None
+            if status == "different":
+                self.cached += 1
+                raise LookupError(_text(row, "error") or "Original unavailable")
+        return None
 
     def compare(
         self,
@@ -121,30 +147,12 @@ class PreviewPixels:
         if previous := self.checks.get((name, remote)):
             folder, row = previous
             try:
-                wiki_sha256 = row.get("wiki_sha256")
-                if isinstance(wiki_sha256, str):
-                    original = artwork.read_image(
-                        folder / "wiki",
-                        {
-                            "name": name,
-                            "sha1": remote,
-                            "sha256": wiki_sha256,
-                        },
-                    )
-                    difference = artwork.pixel_change(data, original)
-                    self.cached += 1
-                    return difference, original
-                if artwork.read_image(folder, row) == data:
-                    status = _text(row, "status")
-                    if status == "pixel_match":
-                        self.cached += 1
-                        return "", None
-                    if status == "different":
-                        self.cached += 1
-                        raise LookupError(_text(row, "error") or "Original unavailable")
+                cached = self._cached(name, remote, data, folder, row)
             except (*INVALID_PREVIEW, Image.DecompressionBombError):
                 # An invalid local cache can never prove a match.
-                pass
+                cached = None
+            if cached is not None:
+                return cached
         if self.rate_limited:
             self.deferred += 1
             msg = "Wiki rate limit reached. No further images requested."

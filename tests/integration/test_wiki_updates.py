@@ -33,6 +33,33 @@ from tests.conftest import write_stream, write_text
 
 from ._typing import ExporterCli, decode_object, object_dict, object_list
 
+_EXPECTED_AMBIGUOUS = 3
+_EXPECTED_ITEMS = 1749
+_EXPECTED_MATCH_ONLY = 12
+_EXPECTED_SKIPPED = 16
+_EXPECTED_USED_MODS = 217
+_EXPECTED_EMOTIONS = 26
+_EXPECTED_FEAR_MENTIONS = 3
+_EXPECTED_RINGS = 3
+_EXPECTED_UNMATCHED_METADATA = 2
+_EXPECTED_MODS = 18697
+_EXPECTED_LOCAL_ONLY_MODS = 17
+_EXPECTED_PLACEHOLDER_NAMES = 107
+_EXPECTED_INACTIVE = 76
+_MIN_DOMAIN_ID = 29
+_EXPECTED_WAGER_MODS = 20
+_EXPECTED_NODES = 9569
+_EXPECTED_AREAS = 525
+_EXPECTED_CLASSES = 27
+_EXPECTED_MODULE_SKIPPED = 40
+_EXPECTED_MODULES = 13
+_EXPECTED_PINS = 803
+_EXPECTED_LANGUAGES = 13
+_EXPECTED_EMPTY_LAYOUTS = 9
+_EXPECTED_LANGUAGE_SKIPPED = 18
+_EXPECTED_SECTION = 2
+
+
 pytestmark = pytest.mark.slow
 PINNED_ROWS = {"1.0.0.2.8": 544001, "1.0.0.4.3": 544058, "1.0.0.5.2": 544273}
 
@@ -178,7 +205,7 @@ def test_pinned_gem_release(
     arrow = next(g for g in gems if g.title == "Lightning Arrow")
     support = next(g for g in gems if g.title == "Essence Harvest")
     ambiguous = [g for g in gems if g.title == "Unleash"]
-    assert len(ambiguous) == 3
+    assert len(ambiguous) == _EXPECTED_AMBIGUOUS
     assert article_fields(arrow.text)["projectile_speed"] == "54"
     assert article_fields(support.text)["reservation_multiplier"] == "110"
 
@@ -221,15 +248,15 @@ def test_pinned_item_release(
     assert game_build is not None
     pages = inventory.pages["items"]
     items = {p.title: p for p in pages}
-    assert len(items) == len(pages) == 1749
-    assert sum(p.match_only for p in pages) == 12
+    assert len(items) == len(pages) == _EXPECTED_ITEMS
+    assert sum(p.match_only for p in pages) == _EXPECTED_MATCH_ONLY
     quest_item = items["Ancient Crisis Fragment (quest item)"].key
     current_item = items["Ancient Crisis Fragment"].key
     assert quest_item is not None
     assert quest_item.metadata.endswith("Key1Quest")
     assert current_item is not None
     assert current_item.metadata.endswith("BurningMonolithKey1")
-    assert len(inventory.skipped) == 16
+    assert len(inventory.skipped) == _EXPECTED_SKIPPED
     assert any(
         title == "The Shaper's Key" and "Metadata/Items/QuestItems/ShaperKey" in reason
         for _topic, title, reason in inventory.skipped
@@ -287,7 +314,7 @@ def test_pinned_item_release(
     assert not dependencies.failures
     assert not dependencies.skipped
     assert {p.internal_name for p in dependencies.pages["mods"]} == used_mods
-    assert len(dependencies.pages["mods"]) == len(used_mods) == 217
+    assert len(dependencies.pages["mods"]) == len(used_mods) == _EXPECTED_USED_MODS
     book = items["Crystalline Core of Knowledge"]
     assert article_fields(book.text)["name"] == "Crystalline Core of Knowledge I"
     for name, effect in (
@@ -329,7 +356,7 @@ def test_pinned_item_release(
     assert fields["stack_size"] == "20"
     assert fields["stack_size_currency_tab"] == "5000"
     assert "[[Rare]]" in fields["description"]
-    assert len(emotions) == 26
+    assert len(emotions) == _EXPECTED_EMOTIONS
     for title, description in emotions.items():
         intro, _, outcomes = description.partition("<br><br>")
         assert intro, title
@@ -345,12 +372,12 @@ def test_pinned_item_release(
         assert "25% reduced Effect of" in emotions["Ancient Potent Liquid Melancholy"]
         assert "Diamond Suffix: +1% to" in emotions["Concentrated Liquid Isolation"]
         fear = emotions["Concentrated Liquid Fear"]
-        assert fear.count("(12-18)% increased Critical Damage Bonus") == 3
+        assert fear.count("(12-18)% increased Critical Damage Bonus") == _EXPECTED_FEAR_MENTIONS
         assert "Diamond" not in fear
         assert "Any Jewel" not in fear
         assert "<br>OR Suffix: {{c|fractured|" in emotions["Potent Liquid Contempt"]
     rings = [p for p in pages if p.title.startswith("Two-Stone Ring (")]
-    assert len(rings) == 3
+    assert len(rings) == _EXPECTED_RINGS
     assert all(p.match_only for p in rings)
     ring = items["Two-Stone Ring (Fire and Cold)"]
     assert article_fields(ring.text)["implicit1"] == "RingImplicitFireColdResistance"
@@ -377,7 +404,7 @@ def test_pinned_item_release(
         assert change.title == "Fire and Cold Ring"
         assert change.text == expected
     problems = (log.directory / "todos.jsonl").read_text(encoding="utf-8")
-    assert problems.count("No article matches this metadata ID") == 2
+    assert problems.count("No article matches this metadata ID") == _EXPECTED_UNMATCHED_METADATA
     assert "Ambiguous wiki identity" in problems
 
 
@@ -387,6 +414,7 @@ def check_pages(
     changed: Draft,
     current: Draft,
     other: Draft,
+    *,
     namespace: int,
     old: str,
     expected: str,
@@ -418,10 +446,13 @@ def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> 
     inventory = build_inventory(context, {"mods"}, tmp_path, digest)
     assert not inventory.failures
     mods = {p.internal_name: p for p in inventory.pages["mods"]}
-    assert len(mods) == 18697
+    assert len(mods) == _EXPECTED_MODS
     assert not {p.title: p.hold for p in mods.values() if p.hold}
-    assert sum(bool(p.local_only) for p in mods.values()) == 17
-    assert len(object_list(inventory.sources["mods"]["placeholder_names"])) == 107
+    assert sum(bool(p.local_only) for p in mods.values()) == _EXPECTED_LOCAL_ONLY_MODS
+    assert (
+        len(object_list(inventory.sources["mods"]["placeholder_names"]))
+        == _EXPECTED_PLACEHOLDER_NAMES
+    )
     for implicit, effect in (
         ("BucklerImplicitDisplayParry1", "ParryPlayer"),
         ("ShieldImplicitDisplayRaiseShield1", "ShieldBlockPlayer"),
@@ -433,7 +464,7 @@ def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> 
     assert not mods["UniqueFragileRegrowth1"].hold
     assert not mods["CorruptedSideAreaLife"].hold
     inactive = object_dict(inventory.sources["mods"]["inactive_ranges"])
-    assert len(inactive) == 76
+    assert len(inactive) == _EXPECTED_INACTIVE
     physical = mods["LocalIncreasedPhysicalDamagePercent1"]
     assert not physical.hold
     assert "(40-49)% increased [[Physical]] Damage" in physical.text
@@ -459,7 +490,7 @@ def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> 
         assert bool(page.local_only) == ("[DNT-UNUSED]" in page.text)
         assert int(_text(fields["required_level"])) == _number(_field(row, "Level"))
         assert int(_text(fields.get("max_level", "100"))) == _number(_field(row, "MaxLevel"))
-        assert bool(fields.get("domain_name")) == (_number(_field(row, "Domain")) >= 29)
+        assert bool(fields.get("domain_name")) == (_number(_field(row, "Domain")) >= _MIN_DOMAIN_ID)
         mod_type = _record(_field(row, "ModType"))
         declared = [_text(_field(_record(stat), "Id")) for stat in _items(_field(mod_type, "Stat"))]
         assert [fields[f"stat{i}_id"] for i in range(1, len(declared) + 1)] == declared
@@ -503,7 +534,7 @@ def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> 
         if _field(row, "Stat1")
         and _text(_field(_record(_field(row, "Stat1")), "Id")) == "ultimatum_wager_type_hash"
     ]
-    assert len(wager_mods) == 20
+    assert len(wager_mods) == _EXPECTED_WAGER_MODS
     for row in wager_mods:
         assert _field(row, "Stat1Min") == _field(row, "Stat1Max")
         assert (
@@ -553,9 +584,9 @@ def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> 
         strength,
         mods["ExpeditionMonsterModRuneFire"],
         mods["Strength2"],
-        10004,
-        old,
-        expected,
+        namespace=10004,
+        old=old,
+        expected=expected,
     )
 
 
@@ -624,7 +655,7 @@ def test_pinned_passive_release(client: tuple[DataContext, str], tmp_path: Path)
     inventory = build_inventory(context, {"passives"}, tmp_path, digest)
     assert not inventory.failures
     nodes = {p.internal_name: p for p in inventory.pages["passives"]}
-    assert len(nodes) == 9569
+    assert len(nodes) == _EXPECTED_NODES
     assert ("passives", "aftershock4", "Missing passive ID or name") in inventory.skipped
     for row in _table_rows(context.rr["PassiveSkills.dat"]):
         if not (page := nodes.get(_text(_field(row, "Id")))):
@@ -673,7 +704,14 @@ def test_pinned_passive_release(client: tuple[DataContext, str], tmp_path: Path)
     expected = divine.text.replace("}}", "|icon_note = Editor's choice\n}}") + "\nHistory."
     old = expected.replace("8% chance", "5% chance")
     check_pages(
-        _build(context), tmp_path, divine, alternate, nodes["attributes2"], 10002, old, expected
+        _build(context),
+        tmp_path,
+        divine,
+        alternate,
+        nodes["attributes2"],
+        namespace=10002,
+        old=old,
+        expected=expected,
     )
 
 
@@ -682,7 +720,7 @@ def test_pinned_area_release(client: tuple[DataContext, str], tmp_path: Path) ->
     inventory = build_inventory(context, {"areas"}, tmp_path, digest)
     assert not inventory.failures
     areas = {p.internal_name: p for p in inventory.pages["areas"]}
-    assert len(areas) == 525
+    assert len(areas) == _EXPECTED_AREAS
     assert "GallowsLoginFilming" not in areas
     assert ("areas", "G2_11", "Unverified or disabled area") in inventory.skipped
     for row in _table_rows(context.rr["WorldAreas.dat"]):
@@ -717,7 +755,14 @@ def test_pinned_area_release(client: tuple[DataContext, str], tmp_path: Path) ->
     expected = vale.text.replace("}}", "|screenshot = Vale.jpg\n}}") + "\nHistory."
     old = expected.replace("= 5\n", "= 4\n")
     check_pages(
-        _build(context), tmp_path, vale, areas["G2_3"], areas["G2_3a"], 10012, old, expected
+        _build(context),
+        tmp_path,
+        vale,
+        areas["G2_3"],
+        areas["G2_3a"],
+        namespace=10012,
+        old=old,
+        expected=expected,
     )
 
 
@@ -726,7 +771,7 @@ def test_pinned_ascendancy_release(client: tuple[DataContext, str], tmp_path: Pa
     inventory = build_inventory(context, {"ascendancies"}, tmp_path, digest)
     assert not inventory.failures
     classes = {p.internal_name: p for p in inventory.pages["ascendancies"]}
-    assert len(classes) == 27
+    assert len(classes) == _EXPECTED_CLASSES
     assert "Ranger2" not in classes
     for row in _table_rows(context.rr["Ascendancy.dat"]):
         row_id = _text(_field(row, "Id"))
@@ -747,7 +792,16 @@ def test_pinned_ascendancy_release(client: tuple[DataContext, str], tmp_path: Pa
     assert "too long.<br>You are vengeance incarnate.''" in shaman.text
     expected = "Introduction.\n" + deadeye.text + "\n== Strategy ==\nEditor's notes."
     old = expected.replace("name = Deadeye", "name = Ranger1")
-    check_pages(_build(context), tmp_path, deadeye, shaman, classes["Ranger3"], 0, old, expected)
+    check_pages(
+        _build(context),
+        tmp_path,
+        deadeye,
+        shaman,
+        classes["Ranger3"],
+        namespace=0,
+        old=old,
+        expected=expected,
+    )
 
 
 @pytest.fixture(scope="module")
@@ -757,7 +811,7 @@ def modules(
     context, digest = client
     inventory = build_inventory(context, {"modules"}, tmp_path_factory.mktemp("modules"), digest)
     assert not inventory.failures
-    assert len(inventory.skipped) == 40
+    assert len(inventory.skipped) == _EXPECTED_MODULE_SKIPPED
     assert (
         "modules",
         "G3-whiptonguechimeral",
@@ -770,7 +824,7 @@ def modules(
 def test_pinned_module_release(
     modules: dict[str, Draft], tmp_path: Path, game_build: str | None
 ) -> None:
-    assert len(modules) == 13
+    assert len(modules) == _EXPECTED_MODULES
     packs = modules["Module:Monster_packs/data"]
     assert "min_count = 2," in packs.text
     assert "ExpeditionSubArea_Kalguur_Act3" in packs.text
@@ -805,6 +859,7 @@ def test_pinned_module_cli_matches_inventory(
     tmp_path: Path,
     poe_path: str,
     lua: str,
+    *,
     game_build: str | None,
 ) -> None:
     drafts: list[Path] = []
@@ -848,7 +903,7 @@ def test_map_pin_passive_choices(client: tuple[DataContext, str], game_build: st
     if game_build != "1.0.0.5.2":
         pytest.skip("This client predates map pin passive conditions")
     pins = {_text(_field(row, "Id")): row for row in client[0].table("MapPins")}
-    assert len(pins) == 803
+    assert len(pins) == _EXPECTED_PINS
     choices = [f"QuestFlagRewardPassiveSnakeLadyPotionUsed{i}" for i in range(1, 4)]
     excluded = _items(_field(pins["G3_4_DenOfSnakes"], "ExcludedPassiveSkills"))
     assert [_text(_field(_record(s), "Id")) for s in excluded] == choices
@@ -875,9 +930,9 @@ def test_pinned_table_inventory(
     assert not data.failures
     materials = 476100 if game_build == "1.0.0.5.2" else 475872
     assert object_dict(report["mat_table"])["count"] == materials
-    assert object_dict(report["languages"])["count"] == 13
-    assert sum(row.get("layout") == "empty" for row in entries) == 9
-    assert len(inventory.skipped) == 18
+    assert object_dict(report["languages"])["count"] == _EXPECTED_LANGUAGES
+    assert sum(row.get("layout") == "empty" for row in entries) == _EXPECTED_EMPTY_LAYOUTS
+    assert len(inventory.skipped) == _EXPECTED_LANGUAGE_SKIPPED
     assert object_dict(report["HeistDoors"])["unindexed"] == {"CounterThaumaturgeDoorIn": [9, 10]}
     assert object_dict(report["Incursion2RoomPerLevel"])["unindexed"] == {"": [0, 69, 70]}
     checked = CatalogRelease(data, {}, game_build, client[1])
@@ -949,7 +1004,7 @@ def test_pinned_table_reader(
                         assert values is None
                         pairs.extend(struct.pack("<QQ", key, value))
                     else:
-                        assert section == 2
+                        assert section == _EXPECTED_SECTION
                         assert value is None
                         assert offset is not None
                         assert values is not None

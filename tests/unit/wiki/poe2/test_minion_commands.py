@@ -7,6 +7,8 @@ from unittest.mock import MagicMock, Mock
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.skill_properties import effect_properties
 
+from ._access import get_attribute
+
 if TYPE_CHECKING:
     from PyPoE.game.formats.dat import DatRecord, IndexMap
 
@@ -44,7 +46,7 @@ def test_command_uses_zero_based_offset_among_commandable_actions_only() -> None
         index={"Id": {"Metadata/Monsters/MarakethWaterDjinn/WaterDjinn": index(monster)}},
     )
     rr = MagicMock()
-    get_item = cast("Mock", object.__getattribute__(rr, "__getitem__"))
+    get_item = cast("Mock", get_attribute(rr, "__getitem__"))
     get_item.return_value = table
     assert is_command(command())
     assert command_target(rr, command()) is first

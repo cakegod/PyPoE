@@ -40,10 +40,8 @@ class Asset:
             or page.namespace != (828 if self.model == "Scribunto" else 10)
         ):
             return "invalid target"
-        if page.missing:
-            return "create"
-        if page.model != self.model:
-            return "wrong content model"
+        if page.missing or page.model != self.model:
+            return "create" if page.missing else "wrong content model"
         current = page.text.replace("\r\n", "\n").rstrip()
         if current == self.text:
             return "current"
@@ -252,7 +250,7 @@ def _render(api: WikiAPI, title: str, block: ArticleTemplate) -> Rendered:
     text = parsed.get("text") if _is_object_dict(parsed) else None
     if not isinstance(text, str):
         msg = "Wiki parser returned no rendered text"
-        raise ValueError(msg)
+        raise TypeError(msg)
     parser = Rendered()
     parser.feed(text)
     return parser

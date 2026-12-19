@@ -79,24 +79,50 @@ class MockObject(Protocol):
     def __setattr__(self, name: str, value: object) -> None: ...
 
 
+def attr(obj: object, name: str) -> object:
+    """Read a dynamic attribute without suppressing strict typing.
+
+    Returns:
+        The attribute value as an object.
+    """
+    return cast("object", getattr(obj, name))
+
+
+def set_attr(obj: object, name: str, value: object) -> None:
+    """Set a dynamic attribute without suppressing strict typing."""
+    setattr(obj, name, value)
+
+
 def typed_mock(value: object) -> MockObject:
-    """Expose a unittest Mock through a statically typed protocol."""
+    """Expose a unittest Mock through a statically typed protocol.
+
+    Returns:
+        The mock through its typed protocol.
+    """
     return cast("MockObject", value)
 
 
 async def wait_workers(app: object) -> None:
     """Wait for all Textual workers without exposing unknown member types."""
-    workers = cast("_WorkerManager", getattr(app, "workers"))
+    workers = cast("_WorkerManager", attr(app, "workers"))
     await workers.wait_for_complete()
 
 
 def compositor(screen: object) -> _Compositor:
-    """Read rendered strips from a Textual screen."""
-    return cast("_Compositor", getattr(screen, "_compositor"))
+    """Read rendered strips from a Textual screen.
+
+    Returns:
+        The screen compositor protocol.
+    """
+    return cast("_Compositor", attr(screen, "_compositor"))
 
 
 def screen_of(screen: object, kind: type[_ScreenType]) -> _ScreenType:
-    """Narrow a dynamic Textual screen to its concrete test type."""
+    """Narrow a dynamic Textual screen to its concrete test type.
+
+    Returns:
+        The narrowed screen.
+    """
     assert isinstance(screen, kind)
     return screen
 

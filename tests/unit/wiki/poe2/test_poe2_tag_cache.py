@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections import UserDict
-from collections.abc import Callable
 from typing import TYPE_CHECKING, cast
 
 from PyPoE.wiki.poe2 import parser
@@ -11,6 +10,8 @@ from PyPoE.wiki.poe2 import parser
 from ._checks import expect_result
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from PyPoE.game.formats.dat import RelationalReader
 
 

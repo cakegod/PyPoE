@@ -111,25 +111,34 @@ def _context(directory: Path, report: dict[str, object]) -> _Context:
     run_id = report.get("run_id")
     topics = object_list(report.get("topics", ()))
     topic_names = [item for item in topics or () if isinstance(item, str)]
+    msg = "Approval requires a completed live comparison of a pinned English build."
     if (
         not isinstance(build, str)
         or not isinstance(digest, str)
         or not re.fullmatch(r"[0-9a-f]{64}", digest)
         or not isinstance(run_id, str)
         or run_id != directory.name
-        or (scope is not None and not isinstance(scope, str))
+    ):
+        raise ValueError(msg)
+    if (
+        (scope is not None and not isinstance(scope, str))
         or (isinstance(scope, str) and scope not in SCOPES.keys() & available.keys())
         or topics is None
-        or len(topic_names) != len(topics)
+    ):
+        raise ValueError(msg)
+    if (
+        len(topic_names) != len(topics)
         or not set(topic_names) <= set(available.values())
         or report.get("mode") != "preview"
-        or report.get("completed") is not True
+    ):
+        raise ValueError(msg)
+    if (
+        report.get("completed") is not True
         or "snapshot" in report
         or type(report.get("create")) is not bool
         or report.get("language") != "English"
         or not report.get("data_dir")
     ):
-        msg = "Approval requires a completed live comparison of a pinned English build."
         raise ValueError(msg)
     build_version = PatchVersion(build)
     if directory.parent.name != build_version.value:
@@ -275,6 +284,24 @@ def approve(
     return Approval(path, digest, review.report, selection)
 
 
+def _load_approval(root: Path, raw: bytes) -> tuple[dict[str, object], Selection]:
+    record = msgspec.convert(load_row(raw), type=_Record)
+    report_bytes = (root / "report.json").read_bytes()
+    report = load_row(report_bytes)
+    if (
+        record.report_sha256 != sha256(report_bytes).hexdigest()
+        or record.plan_bytes != (root / "plan.jsonl").stat().st_size
+        or any(getattr(record, key) != value for key, value in _context(root, report).items())
+    ):
+        msg = "The approval does not match its comparison or wiki."
+        raise ValueError(msg)
+    selection = _selection(root, report, record.rows, record.icons)
+    if record.operations != _operations(selection):
+        msg = "The approved operations do not match the reviewed changes."
+        raise ValueError(msg)
+    return report, selection
+
+
 def read_approval(path: Path, digest: str) -> Approval:
     if path.is_symlink() or not path.is_file():
         msg = "Choose an approval saved by wiki review."
@@ -285,20 +312,7 @@ def read_approval(path: Path, digest: str) -> Approval:
         raise ValueError(msg)
     root = path.resolve().parent
     try:
-        record = msgspec.convert(load_row(raw), type=_Record)
-        report_bytes = (root / "report.json").read_bytes()
-        report = load_row(report_bytes)
-        if (
-            record.report_sha256 != sha256(report_bytes).hexdigest()
-            or record.plan_bytes != (root / "plan.jsonl").stat().st_size
-            or any(getattr(record, key) != value for key, value in _context(root, report).items())
-        ):
-            msg = "The approval does not match its comparison or wiki."
-            raise ValueError(msg)
-        selection = _selection(root, report, record.rows, record.icons)
-        if record.operations != _operations(selection):
-            msg = "The approved operations do not match the reviewed changes."
-            raise ValueError(msg)
+        report, selection = _load_approval(root, raw)
     except (
         AttributeError,
         KeyError,

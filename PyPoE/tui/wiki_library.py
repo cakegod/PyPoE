@@ -17,6 +17,7 @@ from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import NavigationLabel, topic_kind
 from PyPoE.tui.controls import Confirm
+from PyPoE.tui.errors import raise_error
 from PyPoE.tui.preview import literal
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, SelectionReader
@@ -278,32 +279,7 @@ class WikiCopies(_LibraryChoices[Path]):
                 app_of(self).session.wiki_copy = None
             require_scheduled(self.dismiss("live"), "screen dismissal")
         elif key == "download":
-            reader = app_of(self).session.reader
-
-            def approved(yes: bool | None) -> None:
-                if yes and self.is_active:
-                    if (
-                        reader is not app_of(self).session.reader
-                        or self.site != app_of(self).session.source.site
-                    ):
-                        self.problem("Wiki account changed. Confirm the download again.")
-                        return
-                    self.start(None)
-
-            account = reader.user if reader else "Anonymous"
-            require_scheduled(
-                app_of(self).push_screen(
-                    Confirm(
-                        f"Download English {self.site.label}?",
-                        plain_text(
-                            f"Account · {account}\n\nSave a local copy of public pages. This may take a while. No wiki edits."
-                        ),
-                        "Download now",
-                    ),
-                    approved,
-                ),
-                "screen change",
-            )
+            self._choose_download()
         elif key in self.files:
             path = self.files[key]
             if not available_copy(path, root=self.root):
@@ -313,6 +289,34 @@ class WikiCopies(_LibraryChoices[Path]):
             if not self.for_comparison:
                 app_of(self).session.wiki_copy = path
             require_scheduled(self.dismiss(path), "screen dismissal")
+
+    def _choose_download(self) -> None:
+        reader = app_of(self).session.reader
+
+        def approved(yes: object) -> None:
+            if yes and self.is_active:
+                if (
+                    reader is not app_of(self).session.reader
+                    or self.site != app_of(self).session.source.site
+                ):
+                    self.problem("Wiki account changed. Confirm the download again.")
+                    return
+                self.start(None)
+
+        account = reader.user if reader else "Anonymous"
+        require_scheduled(
+            app_of(self).push_screen(
+                Confirm(
+                    f"Download English {self.site.label}?",
+                    plain_text(
+                        f"Account · {account}\n\nSave a local copy of public pages. This may take a while. No wiki edits."
+                    ),
+                    "Download now",
+                ),
+                approved,
+            ),
+            "screen change",
+        )
 
     def import_file(self, path: Path | None) -> None:
         if path is not None:
@@ -347,45 +351,7 @@ class WikiCopies(_LibraryChoices[Path]):
             )
         )
         try:
-            if path is not None and not available_copy(path):
-                msg = f"{path} is missing or is a link."
-                raise ValueError(msg)
-            if _linked(self.root):
-                msg = f"Choose a copy directory that is not a link: {self.root}"
-                raise ValueError(msg)
-            with self.status.activity(
-                "Checking imported pages" if path else "Downloading English pages", keys=self.keys
-            ):
-                result = await app_of(self).run_wiki_task(
-                    (
-                        "wiki",
-                        "audit",
-                        *source,
-                        "--game",
-                        str(self.site.game),
-                        "--output-dir",
-                        str(folder),
-                    )
-                )
-            self.scan()
-            saved = next(
-                (key for key, path in self.files.items() if path == folder / "pages.jsonl.gz"), None
-            )
-            if result.returncode or saved is None:
-                raise ValueError(
-                    literal(result.stderr) or "No pages saved. Check the source and try again."
-                )
-            if self.search.display:
-                self.search.value = ""
-                self.search.display = False
-                self.refresh_choices()
-            self.actions.restore(saved)
-            if path is not None:
-                self.import_path = None
-            if self.for_comparison and self.is_active:
-                self.choose(saved)
-            else:
-                self.status.show("Copy saved. Choose it to use for comparisons.", "success")
+            await self._capture_work(path, folder, source)
         except asyncio.CancelledError:
             self.status.show(
                 "Import stopped." if path else "Download stopped. Cached batches kept.", "warning"
@@ -399,6 +365,49 @@ class WikiCopies(_LibraryChoices[Path]):
             self.actions.disabled = self.search.disabled = False
             self.actions = self.actions.focus()
             self.update_keys()
+
+    async def _capture_work(self, path: Path | None, folder: Path, source: tuple[str, ...]) -> None:
+        if path is not None and not available_copy(path):
+            msg = f"{path} is missing or is a link."
+            raise_error(ValueError(msg))
+        if _linked(self.root):
+            msg = f"Choose a copy directory that is not a link: {self.root}"
+            raise_error(ValueError(msg))
+        with self.status.activity(
+            "Checking imported pages" if path else "Downloading English pages", keys=self.keys
+        ):
+            result = await app_of(self).run_wiki_task(
+                (
+                    "wiki",
+                    "audit",
+                    *source,
+                    "--game",
+                    str(self.site.game),
+                    "--output-dir",
+                    str(folder),
+                )
+            )
+        self.scan()
+        saved = next(
+            (key for key, path in self.files.items() if path == folder / "pages.jsonl.gz"), None
+        )
+        if result.returncode or saved is None:
+            raise_error(
+                ValueError(
+                    literal(result.stderr) or "No pages saved. Check the source and try again."
+                )
+            )
+        if self.search.display:
+            self.search.value = ""
+            self.search.display = False
+            self.refresh_choices()
+        self.actions.restore(saved)
+        if path is not None:
+            self.import_path = None
+        if self.for_comparison and self.is_active:
+            self.choose(saved)
+        else:
+            self.status.show("Copy saved. Choose it to use for comparisons.", "success")
 
 
 @final
@@ -439,6 +448,19 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             folder_message="Choose the reports folder containing game versions.",
         )
 
+    def _run_context(self, record: dict[str, object], folder: Path) -> tuple[str, list[str]] | None:
+        mode = record.get("mode")
+        topics = record.get("topics", [] if mode == "verify" else None)
+        if (
+            not self.site.owns_report(record)
+            or not isinstance(mode, str)
+            or mode not in {"preview", "publish", "verify"}
+            or not _string_list(topics)
+            or record.get("run_id") != folder.name
+        ):
+            return None
+        return mode, topics
+
     @override
     def collect_rows(self) -> None:
         self.kinds = {}
@@ -453,16 +475,10 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             if _linked(folder):
                 continue
             record = metadata(folder)
-            mode = record.get("mode")
-            topics = record.get("topics", [] if mode == "verify" else None)
-            if (
-                not self.site.owns_report(record)
-                or not isinstance(mode, str)
-                or mode not in {"preview", "publish", "verify"}
-                or not _string_list(topics)
-                or record.get("run_id") != folder.name
-            ):
+            context = self._run_context(record, folder)
+            if context is None:
                 continue
+            mode, topics = context
             build = record.get("build")
             if not isinstance(build, str) or not build:
                 continue
@@ -485,15 +501,17 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         for _, folder, run_label, kind, mode in sorted(runs, reverse=True):
             label = run_label + (f" · {folder.name}" if duplicates[run_label] > 1 else "")
             self.add(folder, None, label, kind)
-            if mode != "preview":
-                continue
-            saved: list[tuple[int, Path]] = []
-            for path in folder.glob("reviewed*.jsonl"):
-                suffix = "1" if path.stem == "reviewed" else path.stem.removeprefix("reviewed-")
-                if suffix.isdecimal() and path.is_file() and not path.is_symlink():
-                    saved.append((int(suffix), path))
-            for number, path in sorted(saved, reverse=True):
-                self.add(folder, path, f"Saved review {number} · {label}", kind)
+            if mode == "preview":
+                self._add_saved(folder, label, kind)
+
+    def _add_saved(self, folder: Path, label: str, kind: str) -> None:
+        saved: list[tuple[int, Path]] = []
+        for path in folder.glob("reviewed*.jsonl"):
+            suffix = "1" if path.stem == "reviewed" else path.stem.removeprefix("reviewed-")
+            if suffix.isdecimal() and path.is_file() and not path.is_symlink():
+                saved.append((int(suffix), path))
+        for number, path in sorted(saved, reverse=True):
+            self.add(folder, path, f"Saved review {number} · {label}", kind)
 
     @override
     def choice_label(self, key: str, label: str) -> NavigationLabel:
@@ -525,7 +543,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         self.render_choices(rows, "Reviews" if self.rows else "No matching reviews yet")
 
     @override
-    def resumed(self, appearance_changed: bool) -> None:
+    def resumed(self, *, appearance_changed: bool) -> None:
         if appearance_changed:
             self.labels.clear()
             self.refresh_choices()

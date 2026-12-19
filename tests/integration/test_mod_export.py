@@ -61,6 +61,7 @@ def test_unresolved_stat_cannot_replace_a_mod_draft(
     tablet_patch: Path,
     exporter_cli: ExporterCli,
     tmp_path: Path,
+    *,
     missing_table: bool,
     name: str,
     slot: str,
@@ -113,7 +114,7 @@ def test_misencoded_include_is_not_a_missing_stat_description(
     assert output.read_bytes() == draft
     fields = ArticleTemplate.read(replacement.read_text(encoding="utf-8"), "Mod").fields
     assert fields["stat1_id"] == "tablet_count"
-    assert fields["stat_text"] == ""
+    assert not fields["stat_text"]
 
 
 @pytest.mark.parametrize(

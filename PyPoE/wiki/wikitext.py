@@ -48,9 +48,12 @@ def find_template(wikitext: str, template_name: str) -> TemplateMatch:
                     elif value:
                         positional.append([value])
                 body.nodes[index] = Text(placeholder)
-            elif isinstance(node, Tag) and not node.self_closing:
-                if str(node.tag).casefold() in _INCLUDE_TAGS:
-                    separate_matches(node.contents)
+            elif (
+                isinstance(node, Tag)
+                and not node.self_closing
+                and str(node.tag).casefold() in _INCLUDE_TAGS
+            ):
+                separate_matches(node.contents)
 
     separate_matches(code)
     return {"texts": str(code).split(placeholder), "args": positional, "kwargs": named}

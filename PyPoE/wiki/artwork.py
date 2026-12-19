@@ -713,9 +713,7 @@ def load_plan(folder: Path, site: Site = POE2) -> tuple[AssetPlan, str]:
         )
     issue_rows: list[list[str]] = []
     if _is_list(issues):
-        for issue in issues:
-            if _is_list(issue):
-                issue_rows.append(list(map(str, issue)))
+        issue_rows.extend(list(map(str, issue)) for issue in issues if _is_list(issue))
     file_rows: list[dict[str, object]] = []
     if _is_list(files):
         for row in files:

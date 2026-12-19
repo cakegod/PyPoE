@@ -157,6 +157,7 @@ class AbstractFileSystemNode:
     def search(
         self,
         regex: re.Pattern[str] | str,
+        *,
         search_files: bool = True,
         search_directories: bool = True,
     ) -> list[AbstractFileSystemNode]:
@@ -184,11 +185,16 @@ class AbstractFileSystemNode:
         self,
         n: int = -1,
         stop_at: AbstractFileSystemNode | None = None,
+        *,
         make_list: Literal[False] = False,
     ) -> AbstractFileSystemNode: ...
 
     def get_parent(
-        self, n: int = -1, stop_at: AbstractFileSystemNode | None = None, make_list: bool = False
+        self,
+        n: int = -1,
+        stop_at: AbstractFileSystemNode | None = None,
+        *,
+        make_list: bool = False,
     ) -> list[AbstractFileSystemNode] | AbstractFileSystemNode:
         """Return the requested ancestor or the path below it, excluding the ancestor.
 

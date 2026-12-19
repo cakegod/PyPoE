@@ -84,6 +84,19 @@ def _pick(search: Callable[[str], list[str]], example: str, query: str = "") -> 
             break
 
 
+def _destination_path(name: str, answer: str) -> Path | None:
+    path = local_path(answer, "file or folder")
+    if path.is_dir():
+        return suggested_file(name, ".wiki", path)
+    if path.exists() or path.is_symlink():
+        _show(f"{path} already exists. Choose a new name to keep your old draft.")
+    elif any(parent.exists() and not parent.is_dir() for parent in path.parents):
+        _show("A parent is not a folder. Choose a different path.")
+    else:
+        return path
+    return None
+
+
 def _destination(name: str) -> Path | None:
     target = suggested_file(name, ".wiki")
     _show(f"\nSelected {name}\nSave in {Path.cwd()}")
@@ -94,17 +107,12 @@ def _destination(name: str) -> Path | None:
         if answer == "-":
             return None
         try:
-            path = local_path(answer, "file or folder")
-            if path.is_dir():
-                return suggested_file(name, ".wiki", path)
-            if path.exists() or path.is_symlink():
-                _show(f"{path} already exists. Choose a new name to keep your old draft.")
-            elif any(parent.exists() and not parent.is_dir() for parent in path.parents):
-                _show("A parent is not a folder. Choose a different path.")
-            else:
-                return path
+            path = _destination_path(name, answer)
         except (ValueError, RuntimeError, OSError) as exc:
             _show(str(exc))
+            continue
+        if path is not None:
+            return path
 
 
 class _GuideArgs(Protocol):
@@ -194,19 +202,25 @@ def _choose_resource() -> str:
         _show(f"Enter a number from 1 to {len(resources)}, or q to quit.")
 
 
+def _draft_options(args: _GuideArgs, resource: str) -> list[str]:
+    if resource == "unique":
+        return []
+    if not _local_data(args, needs_build=resource == "gem"):
+        _show("Download skipped. Choose 1 to try an included item offline.")
+        raise _BackError
+    options: list[str] = []
+    if args.patch:
+        options = ["--patch", args.patch.value]
+    if args.data_dir:
+        options.extend(["--data-dir", args.data_dir])
+    if args.config:
+        options.extend(["--config", str(args.config)])
+    return options
+
+
 def _draft(args: _GuideArgs, resource: str, query: str, execute: Callable[[list[str]], int]) -> int:
     example = DRAFT_EXAMPLES[resource]
-    options = []
-    if resource != "unique":
-        if not _local_data(args, needs_build=resource == "gem"):
-            _show("Download skipped. Choose 1 to try an included item offline.")
-            raise _BackError
-        if args.patch:
-            options = ["--patch", args.patch.value]
-        if args.data_dir:
-            options.extend(["--data-dir", args.data_dir])
-        if args.config:
-            options.extend(["--config", str(args.config)])
+    options = _draft_options(args, resource)
     search = name_search(resource, cast("SearchArgs", cast("object", args)))
     while True:
         name = _pick(search, example, query)

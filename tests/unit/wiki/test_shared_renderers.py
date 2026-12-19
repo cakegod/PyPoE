@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
 from mwparserfromhell import parse
-from mwparserfromhell.nodes import Template
 from PIL import Image
 
 from PyPoE.wiki.poe1 import lua as poe1_lua
@@ -21,6 +20,12 @@ from tests.conftest import write_text
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from pathlib import Path
+
+    from mwparserfromhell.nodes import Template
+
+
+def _attr(obj: object, name: str) -> object:
+    return cast("object", getattr(obj, name))
 
 
 class _TemplateFilter(Protocol):
@@ -116,7 +121,7 @@ def texture() -> Image.Image:
 
 
 def _shade_sigil(parser_class: type[object]) -> Callable[..., Image.Image]:
-    return cast("Callable[..., Image.Image]", object.__getattribute__(parser_class, "_shade_sigil"))
+    return cast("Callable[..., Image.Image]", _attr(parser_class, "_shade_sigil"))
 
 
 @pytest.mark.parametrize("shade", [_shade_sigil(MapsParser), _shade_sigil(poe2_item.ItemsParser)])

@@ -196,11 +196,12 @@ class WikiParser:
             table.ensure_index(column)
         return table.index[column]
 
-    def _format_lines(self, lines: Iterable[str]) -> str:
+    @staticmethod
+    def _format_lines(lines: Iterable[str]) -> str:
         return "<br>".join(lines).replace("\n", "<br>").replace("\r", "")
 
+    @staticmethod
     def _read_mod_stats(
-        self,
         mod: Row | Mapping[str, object],
         excluded_stats: Iterable[object] = (),
         *,

@@ -6,12 +6,12 @@ import re
 import stat
 from collections.abc import Callable
 from pathlib import Path
-from typing import NamedTuple, TypeGuard
+from typing import NamedTuple, NoReturn, TypeGuard
 
 import msgspec
 
 from PyPoE.tui.readout import plain_text
-from PyPoE.tui.runner import LIMIT, Runner
+from PyPoE.tui.runner import LIMIT, Result, Runner
 from PyPoE.wiki.contract import LocalRequest
 
 _MAX_NAME_LENGTH = 256
@@ -93,40 +93,67 @@ def decode_table(name: str, data: bytes) -> Table:
         text = data.decode()
         json.loads(text, object_pairs_hook=_object)
         document = msgspec.json.decode(text, type=object)
-        if not _is_list(document) or len(document) != 1:
-            raise ValueError
-        table = document[0]
-        if not _is_dict(table) or table.get("filename") != name:
-            raise ValueError
-        header, rows = table.get("header"), table.get("data")
-        if not _is_list(header) or not header or not _is_list(rows):
-            raise ValueError
-        columns: list[str] = []
-        for index, field_value in enumerate(header):
-            if not _is_dict(field_value):
-                raise ValueError
-            if field_value.get("rowid") != index or type(field_value.get("rowid")) is not int:
-                raise ValueError
-            key = field_value.get("name")
-            if not isinstance(key, str) or not key.strip() or not key.isprintable():
-                raise ValueError
-            columns.append(key)
-        parsed_rows: list[list[str]] = []
-        encode = json.JSONEncoder(ensure_ascii=False, allow_nan=False).encode
-        for row_value in rows:
-            if not _is_list(row_value) or len(row_value) != len(columns):
-                raise ValueError
-            parsed_rows.append([plain_text(encode(value)) for value in row_value])
-        sample_total: int | None = None
-        if "preview_total" in table:
-            total = table.get("preview_total")
-            if type(total) is not int or not 0 < len(rows) < total:
-                raise ValueError
-            sample_total = total
-        return Table(columns, parsed_rows, sample_total)
+        return _decode_document(name, document)
     except (ValueError, RecursionError) as exc:
         msg = f"Expected one complete JSON table for {name}."
         raise ValueError(msg) from exc
+
+
+def _decode_document(name: str, document: object) -> Table:
+    if not _is_list(document) or len(document) != 1:
+        raise ValueError
+    table = document[0]
+    if not _is_dict(table) or table.get("filename") != name:
+        raise ValueError
+    header, rows = table.get("header"), table.get("data")
+    if not _is_list(header) or not header or not _is_list(rows):
+        raise ValueError
+    columns = _decode_columns(header)
+    parsed_rows = [
+        [plain_text(_encode_json(value)) for value in row]
+        for row in _decode_rows(rows, len(columns))
+    ]
+    return Table(columns, parsed_rows, _sample_total(table, len(rows)))
+
+
+def _encode_json(value: object) -> str:
+    return json.JSONEncoder(ensure_ascii=False, allow_nan=False).encode(value)
+
+
+def _decode_columns(header: list[object]) -> list[str]:
+    columns: list[str] = []
+    for index, field_value in enumerate(header):
+        if not _is_dict(field_value):
+            raise ValueError
+        if field_value.get("rowid") != index or type(field_value.get("rowid")) is not int:
+            raise ValueError
+        key = field_value.get("name")
+        if not isinstance(key, str) or not key.strip() or not key.isprintable():
+            raise ValueError
+        columns.append(key)
+    return columns
+
+
+def _decode_rows(rows: list[object], width: int) -> list[list[object]]:
+    parsed: list[list[object]] = []
+    for row_value in rows:
+        if not _is_list(row_value) or len(row_value) != width:
+            raise ValueError
+        parsed.append(row_value)
+    return parsed
+
+
+def _sample_total(table: dict[str, object], row_count: int) -> int | None:
+    if "preview_total" not in table:
+        return None
+    total = table.get("preview_total")
+    if type(total) is not int or not 0 < row_count < total:
+        raise ValueError
+    return total
+
+
+def _raise(error: BaseException) -> NoReturn:
+    raise error
 
 
 def _invalid_constant(value: str) -> None:
@@ -143,58 +170,85 @@ def inspect_report(data: bytes, request: LocalRequest, *, limit: int = LIMIT) ->
     Raises:
         ValueError: Raised for invalid or unsupported input.
     """
-    from PyPoE.game.source.builds import PatchVersion
-
     if len(data) > limit:
         msg = f"Over the {limit // 1024} KiB limit. No partial report shown. See Source."
         raise ValueError(msg)
     try:
-        text = data.decode()
-        json.loads(text, object_pairs_hook=_object, parse_constant=_invalid_constant)
-        raw_report = msgspec.json.decode(text, type=object)
-        if not _is_dict(raw_report):
-            raise ValueError
-        report = raw_report
-        patch = report["patch"]
-        raw_source = report["source"]
-        if not _is_dict(raw_source):
-            raise ValueError
-        raw_item = raw_source["item"]
-        if not _is_dict(raw_item):
-            raise ValueError
-        item = raw_item["Id"]
-        tables = raw_source["tables"]
-        hashes = (report["bundle_index_sha256"], report["source_sha256"])
-        if (
-            type(report["report_version"]) is not int
-            or report["report_version"] != 1
-            or "article" in report
-            or report["language"] != request.language
-            or (request.patch is not None and request.patch != patch)
-            or not isinstance(patch, str)
-            or not isinstance(item, str)
-            or not item.isprintable()
-            or not item.startswith("Metadata/")
-            or (request.metadata_id is not None and item != request.metadata_id)
-            or not _is_dict(tables)
-            or not tables
-            or not all(
-                _is_list(rows) and rows and all(_is_dict(row) for row in rows)
-                for rows in tables.values()
-            )
-            or not all(
-                isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest)
-                for digest in hashes
-            )
-        ):
-            raise ValueError
-        parsed_patch = PatchVersion(patch)
-        if not parsed_patch.value:
-            raise ValueError
+        return _validated_report(data, request)
     except (ValueError, KeyError, TypeError, RecursionError) as exc:
         msg = "Expected one complete gem source report for this request."
         raise ValueError(msg) from exc
+
+
+def _validated_report(data: bytes, request: LocalRequest) -> str:
+    from PyPoE.game.source.builds import PatchVersion
+
+    text = data.decode()
+    json.loads(text, object_pairs_hook=_object, parse_constant=_invalid_constant)
+    raw_report = msgspec.json.decode(text, type=object)
+    if not _is_dict(raw_report):
+        raise ValueError
+    patch = _validate_report_fields(raw_report, request)
+    parsed_patch = PatchVersion(patch)
+    if not parsed_patch.value:
+        raise ValueError
     return text
+
+
+def _validate_report_fields(report: dict[str, object], request: LocalRequest) -> str:
+    patch = report["patch"]
+    if (
+        type(report["report_version"]) is not int
+        or report["report_version"] != 1
+        or "article" in report
+        or report["language"] != request.language
+    ):
+        raise ValueError
+    if not isinstance(patch, str):
+        raise TypeError
+    if request.patch is not None and request.patch != patch:
+        raise ValueError
+    raw_source = report["source"]
+    if not _is_dict(raw_source):
+        raise ValueError
+    item = _validate_report_source(raw_source, request)
+    hashes = (report["bundle_index_sha256"], report["source_sha256"])
+    if not all(
+        isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest) for digest in hashes
+    ):
+        raise ValueError
+    if not item.isprintable() or not item.startswith("Metadata/"):
+        raise ValueError
+    return patch
+
+
+def _validate_report_source(raw_source: dict[str, object], request: LocalRequest) -> str:
+    raw_item = raw_source["item"]
+    if not _is_dict(raw_item):
+        raise ValueError
+    item = raw_item["Id"]
+    if not isinstance(item, str):
+        raise TypeError
+    if request.metadata_id is not None and item != request.metadata_id:
+        raise ValueError
+    tables = raw_source["tables"]
+    if not _is_dict(tables) or not tables:
+        raise ValueError
+    if not all(
+        _is_list(rows) and rows and all(_is_dict(row) for row in rows) for rows in tables.values()
+    ):
+        raise ValueError
+    return item
+
+
+async def _finish_save(result: Result, target: Path, diagnostics: str) -> str:
+    if result.returncode:
+        return f"{diagnostics.strip()}\nCLI exit {result.returncode}.".strip()
+    info = await asyncio.to_thread(target.stat, follow_symlinks=False)
+    if result.stdout or not stat.S_ISREG(info.st_mode) or not info.st_size:
+        msg = "No new file was verified. Check the destination before retrying."
+        _raise(ValueError(msg))
+    return ""
 
 
 async def save_result(runner: Runner, target: Path, argv: tuple[str, ...]) -> tuple[str, str]:
@@ -203,14 +257,7 @@ async def save_result(runner: Runner, target: Path, argv: tuple[str, ...]) -> tu
     try:
         result = await runner(argv, durable=True)
         diagnostics = literal(result.stderr)
-        if result.returncode:
-            error = f"{diagnostics.strip()}\nCLI exit {result.returncode}.".strip()
-        else:
-            info = await asyncio.to_thread(target.stat, follow_symlinks=False)
-            if result.stdout or not stat.S_ISREG(info.st_mode) or not info.st_size:
-                msg = "No new file was verified. Check the destination before retrying."
-                raise ValueError(msg)
-            error = ""
+        error = await _finish_save(result, target, diagnostics)
     except asyncio.CancelledError:
         return error, diagnostics
     except (ValueError, OSError, RuntimeError) as exc:

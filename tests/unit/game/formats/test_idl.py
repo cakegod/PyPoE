@@ -1,6 +1,6 @@
 """Tests for PyPoE.game.formats.idl."""
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from itertools import starmap
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -23,6 +23,10 @@ data: list[Row] = [
     ("Art/2DArt/Test2", "Art/Textures/Test.dds", 1, 0, 2, 1),
     ("Art/2DArt/Test3", "Art/Textures/Test.dds", 0, 1, 2, 2),
 ]
+
+
+def _private_attribute(obj: object, name: str) -> object:
+    return cast("object", getattr(obj, name))
 
 
 @pytest.fixture
@@ -57,14 +61,15 @@ class TestIDLRecord:
     @staticmethod
     def test_eq(idl_record: tuple[IDLRecord, Row], idl_record_extra: IDLRecord) -> None:
         record, d = idl_record
-        assert record == record, "Record should be equal to itself"
+        same = record
+        assert record == same, "Record should be equal to itself"
         assert record == IDLRecord(*d), (
             "Record should be equal to record initialized with the same data"
         )
         assert record != idl_record_extra, (
             "Record should not be equal to record initialized with different data"
         )
-        assert record != 5, "Record should not be equal to other data types"
+        assert record != "other", "Record should not be equal to other data types"
 
     @staticmethod
     def test_ne() -> None:
@@ -73,7 +78,10 @@ class TestIDLRecord:
         assert record == other
         other.y2 += 1
         assert record != other
-        assert record.__ne__(object()) is NotImplemented
+        assert (
+            cast("Callable[[object], object]", _private_attribute(record, "__ne__"))(object())
+            is NotImplemented
+        )
 
     @staticmethod
     def test_repr(idl_record: tuple[IDLRecord, Row]) -> None:

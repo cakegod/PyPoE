@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from pathlib import Path
-from typing import Protocol, TypeAlias
+from typing import Protocol, TypeAlias, cast
 
 import msgspec
 
@@ -39,3 +39,12 @@ def object_dict(value: object) -> dict[str, object]:
 
 def object_list(value: object) -> list[object]:
     return msgspec.convert(value, type=list[object])
+
+
+def attr(obj: object, name: str) -> object:
+    """Read a dynamic attribute without suppressing strict typing.
+
+    Returns:
+        The attribute value as an object.
+    """
+    return cast("object", getattr(obj, name))

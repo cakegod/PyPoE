@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import sys
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict, Unpack, cast
 from unittest.mock import Mock
@@ -17,8 +18,14 @@ from PyPoE.tui.session import ReaderLogin
 from PyPoE.wiki.job_api import CHANNEL
 from PyPoE.wiki.sites import POE2
 
+from .helpers import attr, set_attr
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine, Mapping
+
+
+_USAGE_ERROR = 2
+_EXPECTED_REQUEST_COUNT = 3
 
 
 class _SpawnKwargs(TypedDict, total=False):
@@ -60,12 +67,12 @@ sys.exit(2)
         assert args[-5:] == ("-m", "PyPoE", "find-test", "--", operand)
         cwd = kwargs.get("cwd")
         assert cwd is not None
-        assert Path(cwd) == Path(runner.__file__).resolve().parents[2]
+        assert _as_path(cwd) == _CHECKOUT
         return await spawn(sys.executable, "-B", "-c", program, args[-1], **kwargs)
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
     result = await runner.run_cli(("find-test", "--", operand))
-    assert result.returncode == 2
+    assert result.returncode == _USAGE_ERROR
     assert result.stdout == operand.encode().ljust(runner.LIMIT + 1, b"O")
     assert result.stderr == b"E" * (runner.LIMIT + 1)
 
@@ -173,7 +180,7 @@ async def test_progress_survives_fragmentation_and_full_diagnostics() -> None:
     try:
         diagnostics = cast(
             "Callable[[asyncio.StreamReader, int, str], Coroutine[object, object, bytes]]",
-            object.__getattribute__(runner, "_diagnostics"),
+            attr(runner, "_diagnostics"),
         )
         job = asyncio.create_task(diagnostics(stream, 8, "test"))
         for char in b'warning!!\x1etest:{"phase":"Checking","done":4,"total":5}\r\n':
@@ -205,7 +212,7 @@ async def test_reader_login_only_passes_separate_credentials_to_live_preview(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     async def record(
-        argv: tuple[str, ...], durable: bool, environment: Mapping[str, str]
+        argv: tuple[str, ...], durable: object, environment: Mapping[str, str]
     ) -> runner.Result:
         del argv, durable
         await asyncio.sleep(0)
@@ -244,9 +251,7 @@ time.sleep(30)
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
     job = asyncio.create_task(runner.run_cli(("wiki", "compare", "--live"), durable=True))
-    async with asyncio.timeout(5):
-        while not ready.exists():
-            await asyncio.sleep(0.01)
+    await asyncio.wait_for(asyncio.to_thread(_wait_for_path, ready), timeout=5)
     runner.stop_progress(cast("asyncio.Task[None]", job))
     runner.stop_progress(cast("asyncio.Task[None]", job))
     with pytest.raises(asyncio.CancelledError):
@@ -369,19 +374,35 @@ else:
 """
     from PyPoE.wiki.api import WikiRefusal
 
-    api._reader = "Test"
+    set_attr(api, "_reader", "Test")
     api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(
         cast("WikiAPI", cast("object", api))
     )
-    api._request.side_effect = [
+    api_request = cast("Mock", attr(api, "_request"))
+    api_request.side_effect = [
         {"parse": {}},
         {"query": {"userinfo": {"name": "Test"}, "tokens": {"csrftoken": "local-only"}}},
         WikiRefusal("editconflict", "Changed"),
     ]
     result = await runner.run_publication(request, publisher)
     assert result.returncode == 0, result.stderr
-    assert api._request.call_count == 3
-    assert api._request.call_args.kwargs.get("token") == "local-only"
+    assert api_request.call_count == _EXPECTED_REQUEST_COUNT
+    assert api_request.call_args.kwargs.get("token") == "local-only"
     write_bytes(approved, b" " + approved.read_bytes())
     with pytest.raises(ValueError, match="SHA-256"):
         assert (await runner.run_publication(request, publisher)).returncode >= 0
+
+
+_CHECKOUT = Path(runner.__file__).resolve().parents[2]
+
+
+def _as_path(value: object) -> Path:
+    return Path(str(value))
+
+
+def _wait_for_path(path: Path) -> None:
+    deadline = time.monotonic() + 5
+    while not path.exists():
+        if time.monotonic() >= deadline:
+            raise TimeoutError(path)
+        time.sleep(0.01)

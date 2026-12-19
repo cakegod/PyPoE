@@ -10,11 +10,12 @@ from contextlib import suppress
 from hashlib import sha256
 from pathlib import Path
 from threading import Event
-from typing import TypeGuard, final
+from typing import NoReturn, TypeGuard, final
 
 import msgspec
 
 from PyPoE.tui.calls import require_scheduled
+from PyPoE.tui.errors import raise_error
 from PyPoE.tui.session import PublisherLogin, ReaderLogin
 from PyPoE.wiki.api import WikiRefusal, read_stop
 from PyPoE.wiki.contract import ReleasePublication
@@ -22,6 +23,11 @@ from PyPoE.wiki.job_api import CHANNEL, MAX_REQUEST
 from PyPoE.wiki.wikitext import content_digest
 
 _PACKET_SIZE = 2
+
+
+def _invalid_parameters() -> NoReturn:
+    msg = "Invalid Wiki parameters."
+    raise ValueError(msg)
 
 
 def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
@@ -86,7 +92,7 @@ class WikiChannel:
         build = approval.report["build"]
         if not isinstance(build, str):
             msg = "Invalid approved build."
-            raise ValueError(msg)
+            raise_error(ValueError(msg))
         channel._build = build
         channel._uploads = {name: file.sha256 for name, file in selection.uploads.items()}
         channel.publishing = True
@@ -127,7 +133,7 @@ class WikiChannel:
             raise ValueError(msg)
         if not isinstance(target, (str, int)) or not isinstance(revision, int):
             msg = "Invalid target or base revision."
-            raise ValueError(msg)
+            raise_error(ValueError(msg))
         key = (target, revision, after)
         if (
             values.keys() - fields
@@ -226,23 +232,24 @@ class WikiChannel:
         msg = "This Wiki request was not approved for this task."
         raise ValueError(msg)
 
+    @staticmethod
+    def _decode_request(packet: bytes) -> tuple[str, dict[str, object]]:
+        raw = msgspec.json.decode(packet, type=object)
+        if not _is_list(raw) or len(raw) != _PACKET_SIZE:
+            _invalid_parameters()
+        method, raw_values = raw
+        if not isinstance(method, str) or not _is_dict(raw_values):
+            _invalid_parameters()
+        values: dict[str, object] = {}
+        for key, value in raw_values.items():
+            if not isinstance(value, (str, int)) or isinstance(value, bool):
+                _invalid_parameters()
+            values[key] = value
+        return method, values
+
     def _reply(self, packet: bytes) -> bytes:
         try:
-            raw = msgspec.json.decode(packet, type=object)
-            if not _is_list(raw) or len(raw) != _PACKET_SIZE:
-                msg = "Invalid Wiki parameters."
-                raise ValueError(msg)
-            request = raw
-            method, raw_values = request
-            if not isinstance(method, str) or not _is_dict(raw_values):
-                msg = "Invalid Wiki parameters."
-                raise ValueError(msg)
-            values: dict[str, object] = {}
-            for key, value in raw_values.items():
-                if not isinstance(value, (str, int)) or isinstance(value, bool):
-                    msg = "Invalid Wiki parameters."
-                    raise ValueError(msg)
-                values[key] = value
+            method, values = self._decode_request(packet)
             reply = {"result": self.exchange(method, values)}
         except WikiRefusal as exc:
             reply = {"refusal": exc.code, "error": exc.info}
@@ -310,7 +317,7 @@ class WikiChannel:
                     try:
                         if process.stdin is None:
                             msg = "Missing Wiki job bootstrap pipe."
-                            raise RuntimeError(msg)
+                            raise_error(RuntimeError(msg))
                         process.stdin.write(child.share(process.pid))
                         process.stdin.close()
                     except Exception:

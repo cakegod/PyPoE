@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import zlib
-from contextlib import ExitStack
 from pathlib import Path
-from typing import TypeVar
+from typing import TYPE_CHECKING, TypeVar
 
 import msgspec
 
@@ -16,17 +15,30 @@ from PyPoE.support.paths import DEFAULT_CACHE_POE2
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import ArticleTemplate, comparison_fields, prepared_items
+from PyPoE.wiki.release._errors import invalid_os
 from PyPoE.wiki.release.history import prepared_removals, removal_note
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.snapshot import SnapshotWiki, snapshot_report
 
+if TYPE_CHECKING:
+    from contextlib import ExitStack
+
 CACHE = DEFAULT_CACHE_POE2 / "comparison-index"
 _FORMAT = 1
 _T = TypeVar("_T")
+_SNAPSHOT_SIZE = 1_000_000
 
 
 def digest(values: object) -> str:
     return hashlib.sha256(msgspec.msgpack.encode(values)).hexdigest()
+
+
+def _write_payload(name: str, payload: bytes) -> None:
+    with atomic_output(CACHE / name) as temp:
+        written = temp.write_bytes(payload)
+        if written != len(payload):
+            msg = f"Incomplete index write for {name}"
+            invalid_os(msg)
 
 
 def store(name: str, key: str, data: object) -> None:
@@ -36,14 +48,21 @@ def store(name: str, key: str, data: object) -> None:
     try:
         CACHE.mkdir(parents=True, exist_ok=True)
         payload = key.encode() + hashlib.sha256(raw).digest() + raw
-        with atomic_output(CACHE / name) as temp:
-            written = temp.write_bytes(payload)
-            if written != len(payload):
-                msg = f"Incomplete index write for {name}"
-                raise OSError(msg)
+        _write_payload(name, payload)
     except OSError:
         # A read-only installation can always compare without an index.
         return
+
+
+def _read_payload(path: Path, key: str) -> bytes | None:
+    with path.open("rb") as stream:
+        if stream.read(64) != key.encode():
+            return None
+        expected = stream.read(32)
+        raw = stream.read()
+    if hashlib.sha256(raw).digest() != expected:
+        return None
+    return zlib.decompress(raw)
 
 
 def read(name: str, key: str, model: type[_T]) -> _T | None:
@@ -51,14 +70,10 @@ def read(name: str, key: str, model: type[_T]) -> _T | None:
     try:
         if path.is_symlink() or CACHE.is_symlink():
             return None
-        with path.open("rb") as stream:
-            if stream.read(64) != key.encode():
-                return None
-            expected = stream.read(32)
-            raw = stream.read()
-        if hashlib.sha256(raw).digest() != expected:
+        raw = _read_payload(path, key)
+        if raw is None:
             return None
-        return msgspec.msgpack.decode(zlib.decompress(raw), type=model)
+        return msgspec.msgpack.decode(raw, type=model)
     except (OSError, zlib.error, msgspec.DecodeError):
         return None
 
@@ -161,7 +176,7 @@ def indexed_snapshot(stack: ExitStack, path: Path, site: Site) -> SnapshotWiki |
 
 
 def prepare_snapshot(path: Path, site: Site) -> None:
-    if site == POE2 and path.stat().st_size >= 1_000_000:
+    if site == POE2 and path.stat().st_size >= _SNAPSHOT_SIZE:
         report_progress("Indexing item articles")
         prepared = index_snapshot(path, site)
         del prepared

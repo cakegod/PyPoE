@@ -19,6 +19,8 @@ from PyPoE.game.storage.ggpk import (
 
 from .examples import Tree, make_archive, make_bundle, make_raw_index
 
+_FIRST_HASH = 2
+
 
 def _read(tree: Mapping[str, Tree], version: int = 2) -> GGPKFile:
     archive = GGPKFile()
@@ -124,7 +126,7 @@ def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path: Path) 
         @override
         def __ne__(self, other: object) -> bool:
             compared.append(int(self))
-            if self == 2:
+            if self == _FIRST_HASH:
                 msg = "unreadable hash"
                 raise ValueError(msg)
             return bool(super().__ne__(other))

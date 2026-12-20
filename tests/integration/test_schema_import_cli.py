@@ -133,6 +133,9 @@ def test_schema_generation_preserves_literals_and_numbers_unnamed_columns_per_ta
     tables = [{"name": name, "validFor": 3, "columns": columns} for name in ("Z", "A")]
     write_text(source, json.dumps({"tables": tables}), encoding="utf-8")
     generate(Namespace(source=str(source), output=output, game=1))
+    again = tmp_path / "second.py"
+    generate(Namespace(source=str(source), output=again, game=1))
+    assert output.read_bytes() == again.read_bytes()
 
     spec = load(path=output)
     assert list(spec) == ["A.dat", "Z.dat"]

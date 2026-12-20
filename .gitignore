@@ -16,3 +16,9 @@ __pycache__
 # Local editor history and downloaded wiki content
 /releases/
 /wiki-copies/
+
+# Local quality reports
+.coverage*
+/htmlcov/
+/mutants/
+/report/

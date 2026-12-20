@@ -30,33 +30,28 @@ repos:
         language: system
         pass_filenames: false
         stages: [pre-push]
-        types_or: [python, pyi, toml]
         always_run: true
       - id: basedpyright
         name: Strict type check with basedpyright
         entry: uv run --locked --extra parquet --extra tui basedpyright
         language: system
         pass_filenames: false
-        types_or: [python, pyi, toml]
         always_run: true
       - id: vulture
         name: Dead-code scan with vulture
         entry: uv run --locked vulture
         language: system
         pass_filenames: false
-        types_or: [python, pyi]
         always_run: true
       - id: semgrep
         name: Check static invariants with Semgrep
-        entry: uv run --locked semgrep --config .semgrep.yml --error --metrics=off --quiet
+        entry: uv run --locked semgrep scan --disable-version-check --config .semgrep.yml --error --metrics=off --quiet
         language: system
         pass_filenames: false
-        types_or: [python, pyi, yaml]
         always_run: true
       - id: import-linter
         name: Check architecture contracts
         entry: uv run --locked lint-imports --no-cache
         language: system
         pass_filenames: false
-        types_or: [python, pyi, toml]
         always_run: true

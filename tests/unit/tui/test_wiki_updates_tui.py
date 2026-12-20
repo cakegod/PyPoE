@@ -1457,7 +1457,7 @@ class _KeyringBackend:
 
     def connect(self, user: str, password: str, game: int) -> ReaderLogin:
         assert game == _POE2_GAME
-        if password != "generated-test-password":  # ruff: ignore[hardcoded-password-string]
+        if password != "generated-test-password":  # ruff: ignore[hardcoded-password-string] - Synthetic login fixture.
             raise ValueError
         self.checks.append(user)
         return ReaderLogin(user, password, 500)

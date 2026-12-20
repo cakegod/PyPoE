@@ -1,7 +1,11 @@
 """Rebuildable, local source indexes. No wiki decisions or write approvals."""
 
 import hashlib
+import os
+import sys
 import zlib
+from concurrent.futures import ThreadPoolExecutor
+from itertools import batched, chain
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -19,6 +23,7 @@ from pypoe.wiki.sites import POE2, Site
 from pypoe.wiki.snapshot import SnapshotWiki, snapshot_report
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from contextlib import ExitStack
 
 CACHE = DEFAULT_CACHE_POE2 / "comparison-index"
@@ -121,7 +126,11 @@ def _snapshot_titles(wiki: SnapshotWiki) -> set[str]:
     return titles
 
 
-def _page_fields(page_text: str) -> tuple[dict[str, str], str | None] | None:
+type _Parsed = tuple[dict[str, str], str | None] | None
+_PAGE_BATCH = 32
+
+
+def _page_fields(page_text: str) -> _Parsed:
     try:
         values = comparison_fields(page_text)
         removed = values.get("removal_version")
@@ -135,15 +144,36 @@ def _page_fields(page_text: str) -> tuple[dict[str, str], str | None] | None:
     return values, note
 
 
+def _parse_batch(batch: tuple[str, ...]) -> list[_Parsed]:
+    return [_page_fields(text) for text in batch]
+
+
+def _parser_workers() -> int:
+    if sys._is_gil_enabled():  # pyright: ignore[reportPrivateUsage] - CPython runtime API.  # ruff: ignore[private-member-access] - Native imports can re-enable the GIL.
+        return 1
+    return min(4, os.process_cpu_count() or 1)
+
+
+def _parse_pages(texts: Iterator[str], workers: int) -> Iterator[_Parsed]:
+    if workers <= 1:
+        yield from map(_page_fields, texts)
+        return
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        groups = pool.map(
+            _parse_batch, batched(texts, _PAGE_BATCH, strict=False), buffersize=2 * workers
+        )
+        yield from chain.from_iterable(groups)
+
+
 def _snapshot_fields(
     pages: list[_SnapshotType], titles: set[str]
 ) -> tuple[dict[int, dict[str, str]], dict[int, str]]:
     fields: dict[int, dict[str, str]] = {}
     removals: dict[int, str] = {}
-    for i, page in enumerate(pages):
-        if page.title not in titles:
-            continue
-        parsed = _page_fields(page.text)
+    indices = [i for i, page in enumerate(pages) if page.title in titles]
+    workers = min(_parser_workers(), len(indices) // _PAGE_BATCH)
+    texts = (pages[i].text for i in indices)
+    for i, parsed in zip(indices, _parse_pages(texts, workers), strict=True):
         if parsed is None:
             continue
         values, note = parsed

@@ -3222,6 +3222,29 @@ def test_current_catalog_cannot_stage_a_different_index_under_the_same_patch(
     assert not wiki.enable_edits.called
 
 
+@pytest.mark.parametrize("damage", ["symlink", "plan"])
+def test_approval_refuses_redirected_file_or_appended_plan(
+    wiki: Wiki, tmp_path: Path, damage: str
+) -> None:
+    from pypoe.wiki.release.approval import read_approval
+
+    plan, (approval,) = reviewed_articles(tmp_path)
+    path = approval.path
+    if damage == "symlink":
+        path = path.with_name("linked.json")
+        try:
+            path.symlink_to(approval.path)
+        except OSError as exc:
+            pytest.skip(f"Cannot create a symbolic link: {exc}")
+        message = "Choose an approval saved by wiki review"
+    else:
+        _write_bytes(plan, plan.read_bytes() + b"{}\n")
+        message = "does not match its comparison"
+    with pytest.raises(ValueError, match=message):
+        expect_result(read_approval(path, approval.digest))
+    assert not wiki.writes
+
+
 def test_approval_matches_only_its_site_build_and_review(wiki: Wiki, tmp_path: Path) -> None:
     del wiki
     _, (approval,) = reviewed_articles(tmp_path)

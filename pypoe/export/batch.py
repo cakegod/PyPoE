@@ -185,6 +185,8 @@ class MemorySampler:
 
     @staticmethod
     def _rss_mb() -> float:
+        if sys.platform == "win32":
+            return 0.0
         try:
             pages = int(Path("/proc/self/statm").read_text(encoding="ascii").split()[1])
             return pages * os.sysconf("SC_PAGE_SIZE") / 1024.0 / 1024.0
@@ -282,7 +284,7 @@ def _run_config(options: BatchRunOptions) -> _RunConfig:
 
 
 def _peak_memory_mb() -> float:
-    if resource is None:
+    if sys.platform == "win32" or resource is None:
         return 0.0
     return _peak_mb(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
 

@@ -128,6 +128,8 @@ class Destinations(Matches):
 
 
 def _ioctl_cell_size(fd: int) -> tuple[int, int] | None:
+    if sys.platform == "win32":
+        return None
     from array import array
     from fcntl import ioctl
     from termios import TIOCGWINSZ

@@ -1449,6 +1449,13 @@ def test_download_needed_checks_table_bundles_and_rejects_malformed_manifest_ent
         ),
     )
     assert not cache_manifest.download_needed(cache)
+    write_bytes(index, b"idx")
+    assert cache_manifest.download_needed(cache)
+    write_bytes(index, b"index")
+    complete = manifest_path.read_bytes()
+    write_bytes(manifest_path, b'{"partial": true,' + complete[1:])
+    assert cache_manifest.download_needed(cache)
+    write_bytes(manifest_path, complete)
 
     malformed = cache_manifest.CacheManifest(
         PatchVersion("0.0.0"), files, {"Data/ItemClasses.datc64": "../bad.bundle.bin"}

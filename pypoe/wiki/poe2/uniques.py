@@ -19,8 +19,8 @@ from pypoe.support.names import exact_names, matching_names
 from pypoe.wiki.model import POE2, Record
 
 if TYPE_CHECKING:
-    from pathlib import Path
     from collections.abc import KeysView
+    from pathlib import Path
 
     from pypoe.export.options import BuilderOptions
 

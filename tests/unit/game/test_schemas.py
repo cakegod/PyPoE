@@ -23,6 +23,7 @@ from pypoe.game.schemas.poe2 import for_patch
 @pytest.mark.parametrize("version", [VERSION.GENERATED, VERSION.POE2])
 def test_bundled_schema_references_and_binary_layouts(version: VERSION) -> None:
     spec = load(version=version, validate=True)
+    assert spec.layout_digest() == load(version=version, reload=True, validate=True).layout_digest()
     for name in spec:
         assert Table(name, specification=spec, x64=version == VERSION.POE2) is not None
 

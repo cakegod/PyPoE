@@ -12,13 +12,9 @@
     "**/.ruff_cache/**",
     "**/.hypothesis/**",
     "**/fixtures/**",
-    "tests/**",
-    "PyPoE/game/schemas/poe1.py",
-    "PyPoE/game/schemas/poe2.py",
-    "PyPoE/game/schemas/shared.py"
-  ],
-  "ignorePattern": [
-    "(?s)    def snapshots\\(\\s*self,[^)]*\\) -> dict\\[str, Snapshot \\| None\\]:"
+    "pypoe/game/schemas/poe1.py",
+    "pypoe/game/schemas/poe2.py",
+    "pypoe/game/schemas/shared.py"
   ],
   "reporters": ["console"]
 }

@@ -354,7 +354,7 @@ class _EffectState:
         # ModType independently enumerates the stat IDs in order, even for a
         # marker with no stats. Only that agreement establishes completeness.
         kind = _record(self.mod, "ModType")
-        if kind is None or "Stat" not in kind.keys():  # ruff: ignore[in-dict-keys]
+        if kind is None or "Stat" not in kind.keys():  # ruff: ignore[in-dict-keys] - DatRecord iterates values, not columns.
             return False
         raw_declared = _record_get(kind, "Stat")
         declared_stats = [game_id(stat) for stat in raw_declared] if _is_list(raw_declared) else []

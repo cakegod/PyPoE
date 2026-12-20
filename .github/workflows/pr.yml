@@ -25,7 +25,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.14.0'
-          python-version: '3.15.3'
+          python-version: '3.15'
           enable-cache: false
       - run: uv run --locked --all-extras bash tools/ci/quality.sh "$GROUP"
         env:
@@ -54,7 +54,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.14.0'
-          python-version: '3.15.3'
+          python-version: '3.15'
           enable-cache: false
       - run: uv run --locked --all-extras basedpyright --pythonplatform ${{ matrix.platform }} pypoe
       - if: '!cancelled()'
@@ -89,7 +89,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.14.0'
-          python-version: '3.15.3'
+          python-version: '3.15'
           enable-cache: false
       - run: bash tools/ci/audit.sh "$SCOPE"
         env:
@@ -125,7 +125,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.14.0'
-          python-version: '3.15.3'
+          python-version: '3.15'
           enable-cache: false
       - run: uv run --locked bash tools/ci/reports.sh "$REPORT" > quality-report.txt 2>&1
         env:
@@ -137,6 +137,21 @@ jobs:
           path: |
             quality-report.txt
             report/
+
+  runtime-benchmarks:
+    if: github.event_name == 'schedule'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.14.0'
+          enable-cache: false
+      - run: bash tools/ci/runtime.sh
 
   mutations:
     if: github.event_name == 'schedule'
@@ -161,7 +176,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.14.0'
-          python-version: '3.15.3'
+          python-version: '3.15'
           enable-cache: false
       - run: uv run --locked --all-extras --group mutation bash tools/ci/mutate.sh "pypoe/$SOURCE.py" "tests/unit/$TESTS"
         env:
@@ -181,7 +196,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.14.0'
-          python-version: '3.15.3'
+          python-version: '3.15'
           enable-cache: false
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lua5.1
@@ -207,7 +222,7 @@ jobs:
         with:
           version: '0.14.0'
           enable-cache: false
-          python-version: '3.15.3'
+          python-version: '3.15'
       - name: Build wheel and source distribution
         run: |
           uv build

@@ -20,7 +20,7 @@ RUN uv sync --locked --no-dev --no-install-project
 
 COPY README.md LICENSE ./
 COPY pypoe ./pypoe
-COPY compat ./compat
+COPY PyPoE.py ./
 RUN uv sync --locked --no-dev --no-editable
 
 FROM base AS final

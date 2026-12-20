@@ -290,7 +290,7 @@ def _is_stale_edit(
 
 ID = ("ref|string", "Id")
 NAME = ("ref|string", "Name")
-UNIQUE_ID = ("ref|string", "Id", frozendict.fromkeys(("unique",), True))
+UNIQUE_ID: ColumnLayout = ("ref|string", "Id", frozendict.fromkeys(("unique",), True))
 
 
 # Standalone candidates generated before the literal reference layouts import these.

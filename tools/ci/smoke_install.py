@@ -103,6 +103,7 @@ def _check_distribution() -> Path:
 
     resources = files("pypoe")
     for relative in (
+        "py.typed",
         "resources/poe2/poe2db_uniques.json",
         "resources/poe2/custom_descriptions.txt",
         *(f"wiki/poe2/site/{name}" for name in sorted(SITE_ASSETS)),

@@ -57,21 +57,20 @@ dev = [
 ]
 
 [build-system]
-requires = ["uv_build>=0.13.14,<0.14"]
-build-backend = "uv_build"
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
 
-[tool.uv.build-backend]
-module-root = ""
-module-name = "pypoe"
+[tool.hatch.build]
+only-include = ["pypoe", "PyPoE.py"]
 
-[tool.uv.build-backend.data]
-purelib = "compat"
+[tool.check-wheel-contents]
+toplevel = ["pypoe", "PyPoE.py"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
 extend-exclude = ["*.md"]
-src = [".", "compat"]
+src = ["."]
 
 [tool.ruff.lint]
 preview = true
@@ -208,7 +207,7 @@ type = "acyclic_siblings"
 ancestors = ["pypoe", "pypoe.game", "pypoe.wiki", "pypoe.wiki.release", "pypoe.tui", "pypoe.export"]
 
 [tool.basedpyright]
-include = ["pypoe", "PyPoE.py", "compat", "tests", "tools", "typings"]
+include = ["pypoe", "PyPoE.py", "tests", "tools", "typings"]
 exclude = [
     "**/.venv",
     "**/__pycache__",

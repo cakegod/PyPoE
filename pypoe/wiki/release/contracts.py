@@ -532,8 +532,17 @@ def _validate_existing_article(
     require_current(before)
 
 
+def _mod_stat_lines(fields: dict[str, str]) -> list[str]:
+    lines = re.split(r"<br\s*/?>", fields.get("stat_text", ""), flags=re.IGNORECASE)
+    return sorted(line.strip() for line in lines)
+
+
 def _owned_fields(inputs: _OwnedInputs) -> set[str]:
     owned = inputs.family.owned(inputs.before, inputs.after)
+    if inputs.draft.topic == "mods" and _mod_stat_lines(inputs.before) == _mod_stat_lines(
+        inputs.after
+    ):
+        owned.discard("stat_text")
     if inputs.poe1:
         owned.difference_update(
             inputs.before.keys()

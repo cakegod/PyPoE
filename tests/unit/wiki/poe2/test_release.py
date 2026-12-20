@@ -90,6 +90,19 @@ def test_owned_groups_reconcile_optional_rows_and_retain_manual_text(
         expect_result(merge(page, replace(base, text="{{Nobots}}" + base.text)))
 
 
+def test_mod_stat_order_preserves_wiki_text_but_not_changed_values() -> None:
+    text = "{{Mod|id=Strong|stat_text=+5 Armour<br>6% increased Armour|stat1_min=5}}"
+    base = Snapshot("Modifier:Strong", 5, 6, text, "now", 10004)
+    reordered = text.replace("+5 Armour<br>6% increased Armour", "6% increased Armour<br>+5 Armour")
+    draft = Draft("mods", base.title, reordered)
+    assert merge(draft, base) == text
+    assert merge(replace(draft, text=reordered.replace("min=5", "min=6")), base) == text.replace(
+        "min=5", "min=6"
+    )
+    for changed in (reordered.replace("+5", "+6"), reordered.replace("+5", "+5 Armour<br>+5")):
+        assert merge(replace(draft, text=changed), base) == changed
+
+
 def test_legacy_ascendancy_id_changes_only_for_the_matching_class() -> None:
     base = Snapshot("Deadeye", 3, 5, "{{Ascendancy class|name=Ranger1}}", "time")
     source = Draft(

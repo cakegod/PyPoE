@@ -91,7 +91,7 @@ _SPARSE_LOOKUP_LIMIT = 64
 _FNV1A_ROOT = 0x07E47507B4A92E53
 
 
-_DECODE_WORKERS = min(4, os.process_cpu_count() or 1)
+_DECODE_WORKERS = min(2, os.process_cpu_count() or 1)
 _PARALLEL_CHUNKS = 16
 
 

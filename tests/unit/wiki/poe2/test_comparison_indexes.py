@@ -250,3 +250,27 @@ def test_index_snapshot_skips_recursive_parse_errors(
     index = indexes.index_snapshot(path, POE2)
     assert index.pages == [page]
     assert index.fields == {}
+
+
+def test_parallel_snapshot_fields_keep_page_indices_and_skip_invalid_articles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pypoe.wiki.release import indexes
+    from pypoe.wiki.snapshot import SnapshotWiki
+
+    path, _ = snapshot(tmp_path)
+    pages = [
+        Snapshot(f"Item {i}", i, 1, "{{Item|name=" + str(i) + "}}", "now") for i in range(1, 72)
+    ]
+    pages.insert(1, Snapshot("Prose", 100, 1, "No template", "now"))
+    pages.insert(33, Snapshot("Broken", 101, 1, "{{Item|name=A|name=B}}", "now"))
+    wiki = SnapshotWiki(pages)
+    monkeypatch.setattr(indexes, "_parser_workers", lambda: 2)
+    result = indexes.index_snapshot(path, POE2, wiki=wiki)
+    expected = [
+        (i, {"name": str(page.page_id)})
+        for i, page in enumerate(pages)
+        if page.title.startswith("Item ")
+    ]
+    assert list(result.fields.items()) == expected
+    assert not result.removals

@@ -1,5 +1,5 @@
 def compress(
-    data: bytes,
+    string: bytes,
     mode: int = 0,
     quality: int = 11,
     lgwin: int = 22,

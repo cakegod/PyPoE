@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from configobj import Section
 
 from pypoe.cli.frontend import main_cli
 from pypoe.support.settings import Settings
@@ -39,7 +40,9 @@ def test_save_preserves_comments_unknown_settings_and_other_sections(tmp_path: P
     settings.load(profile)
     assert settings.get("poe2_data_dir") == str(folder)
     assert settings.option["other"] == "keep me"
-    assert settings.document["Another"]["user"] == "editor"
+    section = settings.document["Another"]
+    assert isinstance(section, Section)
+    assert section["user"] == "editor"
     assert "# local profile" in profile.read_text(encoding="utf-8")
     assert main_cli([*command, "unset", "poe2_data_dir"]) == 0
     assert profile.read_text(encoding="utf-8") == old
@@ -119,7 +122,6 @@ def test_legacy_terminal_preferences_migrate_without_overwriting_canonical(tmp_p
     assert settings.get("ggpk_path") == str(folder)
     assert settings.get("build1") == "1.2.3.4"
     assert settings.document["Terminal"] == {"load_cards": "off"}
-    assert "language" not in settings.document["Terminal"]
 
 
 def test_cli_and_tui_share_migrated_language_and_unset_clears_it(

@@ -87,7 +87,8 @@ class ExportPlan:
             selections: dict[str, TableRequest] = {}
             unknown: list[str] = []
             canonical = {key.casefold(): key for key in specification}
-            for name in names:
+            for raw in names:
+                name = raw.replace("\\", "/")
                 key = canonical.get(table_key(name).casefold())
                 if key is None:
                     unknown.append(name)

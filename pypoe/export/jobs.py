@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from pypoe.export.catalog import (
@@ -28,6 +27,7 @@ _PREVIEW_LIMIT = 5
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable, Iterator, Sequence
+    from pathlib import Path
 
     from pypoe.export.context import DataContext
 
@@ -86,11 +86,9 @@ def _report_records(
 
 
 def _unique_job(resource: Resource, game: int, topic: str) -> BatchJob:
-    cmd = resource.command(game, "all")
-    data_file = getattr(cmd.parser_class, "DATA_FILE", None)
-    if not isinstance(data_file, Path):
-        raise TypeError("Unique exporter must define a Path DATA_FILE")
-    return BatchJob(topic, cmd, optional_file=data_file, topic=topic)
+    from pypoe.wiki.poe2.uniques import DATA_FILE
+
+    return BatchJob(topic, resource.command(game, "all"), optional_file=DATA_FILE, topic=topic)
 
 
 def _builder_jobs(

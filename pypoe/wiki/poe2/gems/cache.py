@@ -111,6 +111,7 @@ _GEM_ONLY_DEPENDENCIES = frozenset(
         "game/source/cdn_filesystem.py",
         "game/source/discovery.py",
         "game/text.py",
+        "resources/__init__.py",
         "support/arguments.py",
         "support/invalid.py",
         "table_export/json.py",

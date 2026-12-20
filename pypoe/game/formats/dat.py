@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from functools import cached_property, lru_cache, partial
 from io import BytesIO
+from types import MappingProxyType
 from typing import (
     TYPE_CHECKING,
     Literal,
@@ -170,7 +171,7 @@ class _RowPlan(NamedTuple):
     columns: tuple[_ColumnCast, ...]
     pointers: tuple[_ColumnCast, ...]
     nullable: tuple[int, ...]
-    positions: frozendict[str, int]
+    positions: MappingProxyType[str, int]
     aliases: Mapping[str, str]
 
 
@@ -209,8 +210,8 @@ def _row_plan(table: TableSpec, file_name: str, *, x64: bool) -> _RowPlan:
         tuple(columns),
         tuple(slot for slot in columns if slot.cast.kind is not CastType.VALUE),
         tuple(nullable),
-        frozendict({name: i for i, name in enumerate(table.fields)}),
-        frozendict(table.aliases(file_name)),
+        MappingProxyType({name: i for i, name in enumerate(table.fields)}),
+        MappingProxyType(table.aliases(file_name)),
     )
     return plans[x64]
 

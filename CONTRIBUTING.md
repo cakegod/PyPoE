@@ -30,6 +30,21 @@ For local Git hooks, run
 When changing dependencies, commit the updated `uv.lock` with `pyproject.toml`.
 Use `uv build` to build the wheel and source distribution.
 
+## CPython runtime checks
+
+Use CPython 3.15.3 or a newer 3.15 patch. CI follows the 3.15 line;
+keep `.python-version` aligned with reviewed Docker patch updates.
+Textual inspects callback signatures, so keep postponed annotations on screens
+that refer to type-only imports.
+
+On Linux, run `bash tools/ci/runtime.sh` with an up-to-date uv. It uses
+separate environments under `.cache/runtime`, not `.venv`. Compare the median
+of three equal-work runs, not the setup time. Check the GIL/JIT flags and
+checksums. The free-threaded trial skips the two compressed-data codecs;
+it measures loose ItemClasses DAT decoding and gem calculations only.
+To profile separately from timing, run
+`uv run --locked python -m profiling.sampling run -a -m tools.runtime_benchmark`.
+
 ## Where code belongs
 
 - [CLI commands](pypoe/cli/commands/) own arguments, progress, exit status and

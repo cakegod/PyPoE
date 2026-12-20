@@ -269,6 +269,11 @@ attempted writes again, use the *publishing* run folder in
 pypoe wiki verify RUN
 ```
 
+If the last journal line was cut short, stop other writers and run `wiki verify`
+or retry the original publication. PyPoE saves the original journal as
+`edits.original.jsonl` in the new run folder before repairing the last line.
+Previews leave the journal untouched. Corruption in earlier lines stops recovery.
+
 - **Verification pending** means the expected Cargo record has not appeared
   or could not be checked. Wait for indexing and verify again.
 - **Saved with errors** means the article needs investigation. Inspect the

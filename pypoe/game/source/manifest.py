@@ -292,9 +292,10 @@ def cache_is_valid(
             return False
         report_progress("Verifying cache", done, len(files), "files", detail=path)
         expected = manifest.files.get(path)
-        if not file_matches(cache / path, expected):
-            # A concurrent download may have finished. Retry only this file.
-            if not retry or not file_matches(cache / path, expected):
-                return False
+        # A concurrent download may have finished. Retry only this file.
+        if not file_matches(cache / path, expected) and not (
+            retry and file_matches(cache / path, expected)
+        ):
+            return False
     report_progress("Verified cache", len(files), len(files), "files")
     return True

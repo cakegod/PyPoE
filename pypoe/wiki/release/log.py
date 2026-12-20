@@ -4,7 +4,7 @@ import json
 import os
 import sys
 from collections import Counter, defaultdict
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from contextlib import ExitStack, closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -127,6 +127,27 @@ class ReleaseLog(ExitStack):
             raise ValueError(
                 f"Run already exists: {self.directory}. Choose a new --run-id."
             ) from None
+        self.last = {}
+        self.script_error_holds = {}
+        self.history = self.directory.parent / "edits.jsonl"
+        for raw in self._history_rows():
+            entry = JournalEntry(raw)
+            title = raw.get("title")
+            if not isinstance(title, str):
+                continue
+            self.last[title] = entry
+            if approval and raw.get("approval") == approval:
+                self.attempts[title] = entry
+            if raw.get("saved") is None:
+                continue
+            page_id = raw.get("page_id")
+            if type(page_id) is not int:
+                continue
+            if raw.get("script_error"):
+                self.script_error_holds[page_id] = entry
+            else:
+                removed_hold = self.script_error_holds.pop(page_id, None)
+                del removed_hold
         self.baseline = self.enter_context(
             closing(Baseline(root, build, publish=publish and not verify, site=site))
         )
@@ -145,33 +166,49 @@ class ReleaseLog(ExitStack):
             self.enter_context((self.directory / name).open("x", encoding="utf-8"))
             for name in ("coverage.jsonl", "todos.jsonl", "plan.jsonl")
         )
-        self.last = {}
-        self.script_error_holds = {}
-        self.history = self.directory.parent / "edits.jsonl"
-        if self.history.exists():
-            with self.history.open(encoding="utf-8") as history:
-                for line in history:
-                    raw = load_row(line)
-                    entry = JournalEntry(raw)
-                    title = raw.get("title")
-                    if not isinstance(title, str):
-                        continue
-                    self.last[title] = entry
-                    if approval and raw.get("approval") == approval:
-                        self.attempts[title] = entry
-                    if raw.get("saved") is None:
-                        continue
-                    page_id = raw.get("page_id")
-                    if type(page_id) is not int:
-                        continue
-                    if raw.get("script_error"):
-                        self.script_error_holds[page_id] = entry
-                    else:
-                        removed_hold = self.script_error_holds.pop(page_id, None)
-                        del removed_hold
         self.journal = (
             self.enter_context(self.history.open("a", encoding="utf-8")) if publish else None
         )
+
+    def _history_rows(self) -> Iterator[dict[str, object]]:
+        if not self.history.exists():
+            return
+        with self.history.open("rb") as history:
+            for line in history:
+                if line.endswith(b"\n"):
+                    yield load_row(line.decode())
+                    continue
+                try:
+                    row = load_row(line.decode())
+                except (json.JSONDecodeError, UnicodeDecodeError):
+                    # No network write starts until its complete checkpoint is on disk.
+                    if self.publish:
+                        self._repair_tail(history.tell(), len(line))
+                    return
+                if self.publish:
+                    self._repair_tail(history.tell(), 0)
+                yield row
+                return
+
+    def _repair_tail(self, size: int, incomplete: int) -> None:
+        backup = self.directory / "edits.original.jsonl"
+        with self.history.open("r+b") as journal:
+            original = journal.read()
+            if len(original) != size:
+                raise ValueError("Journal changed during recovery. Stop other writers and retry.")
+            with backup.open("xb") as stream:
+                if stream.write(original) != size:
+                    raise OSError("Incomplete journal backup")
+                stream.flush()
+                os.fsync(stream.fileno())
+            if os.fstat(journal.fileno()).st_size != size:
+                raise ValueError("Journal changed during recovery. Stop other writers and retry.")
+            if incomplete:
+                _ = journal.truncate(size - incomplete)
+            elif journal.write(b"\n") != 1:
+                raise OSError("Incomplete journal separator")
+            journal.flush()
+            os.fsync(journal.fileno())
 
     def note(self, topic: str, status: str, title: str, reason: str = "", **detail: object) -> None:
         self.counts[topic][status] += 1

@@ -2711,7 +2711,13 @@ def test_uncertain_write_checks_live_state_before_retry(
     wiki.save = Spy(side_effect=interrupt)
     assert publish_approval(approval) == 1
     wiki.save = save
+    journal = approval.path.parent.parent / "edits.jsonl"
+    damaged = journal.read_bytes() + b'{"title":"\xc3'
+    _write_bytes(journal, damaged)
     assert publish_approval(approval) == 0
+    [backup] = journal.parent.glob("*/edits.original.jsonl")
+    assert backup.read_bytes() == damaged
+    assert all(load_dict(line) for line in journal.read_bytes().splitlines())
     assert [t for t, _ in wiki.writes] == ["Old Spark", "Bow"]
     assert not wiki.pending
 

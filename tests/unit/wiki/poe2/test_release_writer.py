@@ -428,3 +428,30 @@ def test_failed_read_back_stops_before_the_next_batch(tmp_path: Path) -> None:
         [saved_call] = api.save.call_args_list
         assert saved_call.args == (PAGES[0], ITEM_NEW, BUILD)
         assert saved_call.kwargs == {"summary": EDITS[0].summary, "bot": True}
+
+
+def test_journal_recovery_preserves_complete_records_and_refuses_interior_damage(
+    tmp_path: Path,
+) -> None:
+    with ReleaseLog(tmp_path, BUILD, publish=True) as log:
+        log.checkpoint(EDITS[0])
+    journal = log.history
+    complete = journal.read_bytes()
+    assert journal.write_bytes(complete.rstrip()) > 0
+    with ReleaseLog(tmp_path, BUILD, publish=True) as resumed:
+        assert EDITS[0].title in resumed.last
+        resumed.checkpoint(EDITS[1])
+    assert len(journal.read_bytes().splitlines()) == EXPECTED_SAVES
+    damaged = complete + b'{"title":'
+    assert journal.write_bytes(damaged) > 0
+    with ReleaseLog(tmp_path, BUILD, publish=False) as preview:
+        assert EDITS[0].title in preview.last
+    assert journal.read_bytes() == damaged
+    interior = damaged + b"\n" + complete
+    assert journal.write_bytes(interior) > 0
+    with (
+        pytest.raises(ValueError, match="Expecting value"),
+        ReleaseLog(tmp_path, BUILD, publish=True),
+    ):
+        pytest.fail("Corrupt journal accepted")
+    assert journal.read_bytes() == interior

@@ -48,3 +48,7 @@ requests.get(url, timeout=10)
 print(password)
 # ok: credential-output
 print(user)
+# ruleid: primitive-domain-conversion
+Language(str(raw))
+# ok: primitive-domain-conversion
+Language(checked_name)

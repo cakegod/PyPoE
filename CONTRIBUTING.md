@@ -164,3 +164,21 @@ maintained subsequent forks. Thanks to Chriskang for VisualGGPK2 and to
 chuanhsing of [PoEDB](https://poedb.tw/) for help interpreting schema values
 and monster stats. Path of Exile and its game assets belong to
 [Grinding Gear Games](https://www.grindinggear.com/).
+
+## Focused mutation testing
+
+Run one module and its tests, not the whole suite. The default example takes
+about 20 seconds with a warm environment on a four-core Linux machine:
+
+```sh
+uv run --locked --group mutation bash tools/ci/mutate.sh
+uv run --locked --group mutation bash tools/ci/mutate.sh pypoe/table_export/plan.py tests/unit/table_export
+```
+
+This copies tracked working files (including local edits) into a temporary
+directory, runs the selected tests with per-test coverage, then runs Fest with
+one worker. Add new tests to Git before running it. Use `--all-extras` if the
+tests need the TUI or Parquet. Fest 0.1.3's plugin reported two separator
+mutations as surviving even though direct pytest and subprocess runs caught
+both. Keep the subprocess backend until that discrepancy is resolved. Check
+**no coverage** as well as survivors: untested mutants don't lower the score.

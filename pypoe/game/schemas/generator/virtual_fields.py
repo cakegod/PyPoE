@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+lazy from collections.abc import Iterator
 
 from pypoe.game.constants.shared import MOD_STAT_COLUMNS
 from pypoe.game.schemas.fields import Alias, VirtualField, Zip

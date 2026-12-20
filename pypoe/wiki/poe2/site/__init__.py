@@ -1,13 +1,13 @@
 """Installable PoE2Wiki readers, in dependency order."""
 
 import json
-from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from difflib import unified_diff
 from html.parser import HTMLParser
 from importlib.resources import files
-from pathlib import Path
 from typing import Protocol, TypeGuard, override
+lazy from collections.abc import Iterable
+lazy from pathlib import Path
 
 from pypoe.support.diagnostics import summary_line
 from pypoe.wiki.api import API_URL, Snapshot, WikiAPI

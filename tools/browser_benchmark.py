@@ -13,16 +13,15 @@ import os
 import sys
 import tempfile
 from collections import defaultdict
-from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter as clock
-from typing import IO, ParamSpec, TypedDict, TypeVar, Unpack
+from typing import IO, TYPE_CHECKING, TypedDict, Unpack
 from unittest.mock import patch
 
 import msgspec
-from textual.pilot import Pilot
 from textual_image.widget import Image
+lazy from textual.pilot import Pilot
 
 from pypoe.support.names import search_ranks
 from pypoe.tui import preview_cache
@@ -32,8 +31,8 @@ from pypoe.tui.shell import Shell
 from pypoe.wiki.poe2.article import article_fields
 from pypoe.wiki.poe2.gems.cache import fingerprint as gem_cache_fingerprint
 
-P = ParamSpec("P")
-T = TypeVar("T")
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable, Mapping, Sequence
 
 
 class SpawnKwargs(TypedDict, total=False):
@@ -77,7 +76,7 @@ class Recorder:
     def elapsed(self, label: str, start: float) -> None:
         self.data[label].append(round(1000 * (clock() - start), 2))
 
-    def timed(self, func: Callable[P, T], label: str) -> Callable[P, T]:
+    def timed[T, **P](self, func: Callable[P, T], label: str) -> Callable[P, T]:
         def measure(*a: P.args, **kw: P.kwargs) -> T:
             start = clock()
             result = func(*a, **kw)

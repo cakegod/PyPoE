@@ -1,9 +1,9 @@
 """Shared destination checks and ordering for export commands."""
 
-from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from pathlib import Path
+lazy from collections.abc import Generator
+lazy from pathlib import Path
 
 
 @dataclass(frozen=True, slots=True)

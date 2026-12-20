@@ -6,9 +6,9 @@ import json
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import asdict, dataclass, replace
 from io import BytesIO
-from pathlib import Path
 from typing import NoReturn, TypedDict, Unpack, cast
 from unittest.mock import Mock
+lazy from pathlib import Path
 
 import msgspec
 import pytest

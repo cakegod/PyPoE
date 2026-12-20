@@ -1,5 +1,5 @@
 import struct
-from pathlib import Path
+lazy from pathlib import Path
 
 from pypoe.game.storage.bundle import ENCODE_TYPES, Index
 from tests.conftest import write_bytes

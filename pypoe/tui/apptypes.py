@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, Protocol, cast
 if TYPE_CHECKING:
     import asyncio
     from collections.abc import Awaitable
-    from typing import TypeAlias
 
     from textual.app import App
     from textual.await_complete import AwaitComplete
@@ -27,7 +26,7 @@ if TYPE_CHECKING:
 
 
 # Textual callbacks pass positional flags; keep the boolean type for type checkers.
-CallbackFlag: TypeAlias = bool
+type CallbackFlag = bool
 
 
 class TuiApp(Protocol):

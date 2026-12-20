@@ -2,9 +2,9 @@
 
 import argparse
 import sys
-from collections.abc import Callable
-from pathlib import Path
 from typing import Protocol, cast
+lazy from collections.abc import Callable
+lazy from pathlib import Path
 
 from pypoe.cli.arguments import (
     CommandGroup,
@@ -22,11 +22,11 @@ from pypoe.cli.commands.tables import list_tables
 from pypoe.cli.data_paths import add_data_arguments, add_read_language, parse_patch, read_language
 from pypoe.export.options import BuilderOptions
 from pypoe.export.resources import NAMES
-from pypoe.game.formats.identity import Language
 from pypoe.game.schemas.generator import import_schema
 from pypoe.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1, DEFAULT_BUILDS, PatchVersion
 from pypoe.game.source.discovery import resolve_data_root
 from pypoe.support.names import checked_local_name, matching_names
+lazy from pypoe.game.formats.identity import Language
 
 _POE2 = 2
 

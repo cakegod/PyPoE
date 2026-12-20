@@ -1,7 +1,5 @@
 """Public terminal entry points, including a real terminal and CLI children on Linux."""
 
-from __future__ import annotations
-
 import os
 import re
 import select

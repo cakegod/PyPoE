@@ -1,12 +1,10 @@
 """Local wiki copies and review history. Opening either never contacts the wiki."""
 
-from __future__ import annotations
-
 import asyncio
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from typing import Generic, Literal, TypeGuard, TypeVar, final, override
+from typing import Literal, TypeGuard, final, override
 
 import msgspec
 
@@ -114,10 +112,7 @@ def copy_label(path: Path) -> str:
     return date if report else path.name
 
 
-Entry = TypeVar("Entry")
-
-
-class _LibraryChoices(Choices, Generic[Entry]):
+class _LibraryChoices[Entry](Choices):
     """Reset library state, collect rows, then refresh the visible choices."""
 
     files: dict[str, Entry]

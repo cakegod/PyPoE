@@ -1,13 +1,11 @@
 """Real, controlled children exercise both pipe drains and cancellation."""
 
-from __future__ import annotations
-
 import asyncio
 import sys
 import time
 from collections.abc import Callable, Coroutine
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeAlias, TypedDict, Unpack, cast
+from typing import TYPE_CHECKING, TypedDict, Unpack, cast
 from unittest.mock import Mock
 
 import pytest
@@ -25,7 +23,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
 
-_ProgressDiagnostics: TypeAlias = Callable[
+type _ProgressDiagnostics = Callable[
     [asyncio.StreamReader, int, str], Coroutine[object, object, bytes]
 ]
 

@@ -1,21 +1,23 @@
 """Verify standalone skill export against synthetic, schema-backed client rows."""
 
-from collections.abc import Callable, Mapping
-from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+lazy from pathlib import Path
 
 import pytest
 
 from pypoe.export.context import DataContext
-from pypoe.game.formats.dat import Table
 from pypoe.game.schemas import load_for_poe2_patch
-from pypoe.game.schemas.fields import Specification
 from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.wiki.skill_fields import POE2_FIELDS
-from tests.conftest import CliResult
+lazy from pypoe.game.formats.dat import Table
+lazy from pypoe.game.schemas.fields import Specification
+lazy from tests.conftest import CliResult
 
 from ._checks import expect_result
 from ._io import write_text as _write_text
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
 
 
 def _row(**fields: object) -> dict[str, object]:

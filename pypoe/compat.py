@@ -1,7 +1,5 @@
 """Map explicit legacy imports to the same module objects as lowercase imports."""
 
-from __future__ import annotations
-
 import importlib
 import sys
 from importlib.abc import Loader, MetaPathFinder
@@ -39,7 +37,9 @@ class _AliasFinder(MetaPathFinder):
         if real is None:
             return None
         return spec_from_loader(
-            fullname, _AliasLoader(), is_package=real.submodule_search_locations is not None
+            fullname,
+            _AliasLoader(),  # ty: ignore[invalid-argument-type] - LoaderProtocol still requires load_module, removed in 3.15.
+            is_package=real.submodule_search_locations is not None,
         )
 
 

@@ -4,17 +4,19 @@ import bz2
 import gzip
 import json
 import sqlite3
-from collections.abc import Iterator, Mapping
 from contextlib import closing
 from dataclasses import asdict
-from pathlib import Path
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 from urllib.parse import urlsplit
+lazy from pathlib import Path
 
 from defusedxml import ElementTree
 
 from pypoe.support.progress import report_progress
 from pypoe.wiki.api import API_URL, Snapshot
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
 
 
 class _Element(Protocol):

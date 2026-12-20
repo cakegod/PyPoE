@@ -1,7 +1,5 @@
 """Passive and alternate-passive projection shared by both games."""
 
-from __future__ import annotations
-
 import re
 import warnings
 from collections.abc import Iterable, Mapping, Sequence

@@ -1,11 +1,9 @@
 """Shared row access and selection helpers for PoE 2 items."""
 
-from __future__ import annotations
-
 from collections import Counter, defaultdict
 from collections.abc import Mapping
 from enum import Enum
-from typing import TYPE_CHECKING, TypeAlias, TypeGuard, cast, overload
+from typing import TYPE_CHECKING, TypeGuard, cast, overload
 
 from pypoe.game.constants import poe2 as constants
 from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
@@ -25,7 +23,7 @@ if TYPE_CHECKING:
     from pypoe.wiki.parser_base import StatValues
     from pypoe.wiki.selection import Row
 
-RowLike: TypeAlias = DatRecord | Mapping[str, object]
+type RowLike = DatRecord | Mapping[str, object]
 
 _PAIR_SIZE = 2
 

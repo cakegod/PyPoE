@@ -1,9 +1,9 @@
 """Installation discovery without requiring an installed game or a Windows host."""
 
 import hashlib
-from pathlib import Path
+lazy from pathlib import Path
 
-import pytest
+lazy import pytest
 
 from pypoe.game import installation
 from pypoe.game.constants import DISTRIBUTOR

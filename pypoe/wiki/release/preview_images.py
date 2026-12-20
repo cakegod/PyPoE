@@ -1,7 +1,7 @@
 """Small independent pixel indexes for the PNG originals in local reports."""
 
-from collections.abc import Mapping
 from pathlib import Path
+lazy from collections.abc import Mapping
 
 from pypoe.support.file_version import file_version
 from pypoe.wiki import artwork

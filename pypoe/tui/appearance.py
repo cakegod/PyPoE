@@ -1,7 +1,5 @@
 """Shared icon and theme resume refresh for screens that can open Settings."""
 
-from typing import TypeVar
-
 from textual.screen import Screen
 
 from pypoe.tui.apptypes import app_of
@@ -9,10 +7,8 @@ from pypoe.tui.chrome import HeaderLine
 from pypoe.tui.feedback import StatusLine
 from pypoe.tui.icons import icon_style
 
-ScreenResult = TypeVar("ScreenResult")
 
-
-class AppearanceScreen(Screen[ScreenResult]):
+class AppearanceScreen[ScreenResult](Screen[ScreenResult]):
     """Refresh screen chrome and content after a Settings appearance change."""
 
     header: HeaderLine

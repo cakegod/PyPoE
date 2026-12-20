@@ -1,7 +1,5 @@
 """PoE 1 areas with map pins, Atlas flavour text and spawn weights."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, ClassVar, override
 
 from pypoe.wiki.areas import AreaBuilder

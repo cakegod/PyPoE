@@ -2,9 +2,9 @@
 
 import hashlib
 import json
-from pathlib import Path
+lazy from pathlib import Path
 
-import pytest
+lazy import pytest
 
 from pypoe.game.source.builds import PatchVersion
 from pypoe.wiki.release import client_index

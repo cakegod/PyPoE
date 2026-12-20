@@ -1,7 +1,6 @@
-from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
-from pathlib import Path
-from typing import TypedDict, Unpack, cast
+from typing import TYPE_CHECKING, TypedDict, Unpack, cast
+lazy from pathlib import Path
 
 import msgspec
 import pytest
@@ -18,6 +17,9 @@ from pypoe.wiki.sites import POE2, Site
 
 from ._checks import expect_result
 from ._spy import Spy
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Sequence
 
 BUILD = "1.0.0.1"
 ITEM_OLD = "{{Item|metadata_id=Metadata/A|class_id=Bow|stack_size=1}}"

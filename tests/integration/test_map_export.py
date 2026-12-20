@@ -3,17 +3,19 @@
 import json
 import re
 from dataclasses import asdict
-from pathlib import Path
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
+lazy from pathlib import Path
 
 import pytest
 from mwparserfromhell import parse
-from mwparserfromhell.nodes import Template
+lazy from mwparserfromhell.nodes import Template
 
 from tests.conftest import write_bytes, write_text
 
 from . import pin_loose_tables
-from ._typing import ExporterCli, PoeTables
+
+if TYPE_CHECKING:
+    from ._typing import ExporterCli, PoeTables
 
 
 class _Parsed(Protocol):

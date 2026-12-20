@@ -9,7 +9,7 @@ import pytest
 
 from pypoe.export.page_stream import PageDigest, encode_page
 
-from ._typing import ExporterCli
+lazy from ._typing import ExporterCli
 
 pytestmark = pytest.mark.slow
 _EXPECTED_PAGES = 1383

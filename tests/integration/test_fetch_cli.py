@@ -7,10 +7,9 @@ import shlex
 import struct
 import sys
 import urllib.request
-from collections.abc import Callable, Generator, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Protocol, Self, TypeAlias, cast, override
+from typing import TYPE_CHECKING, Protocol, Self, cast, override
 from unittest.mock import Mock
 
 import pytest
@@ -55,6 +54,9 @@ from ._typing import (
     object_list,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Generator, Iterator, Sequence
+
 _USAGE_ERROR = 2
 _DOWNLOAD_TIMEOUT = 120
 
@@ -63,7 +65,7 @@ class FetchRun(Protocol):
     def __call__(self, *extra: str, cache: Path = ..., verify: bool = False) -> int: ...
 
 
-FetchFixture: TypeAlias = tuple[FetchRun, Path, list[str], dict[str, bytes]]
+type FetchFixture = tuple[FetchRun, Path, list[str], dict[str, bytes]]
 
 TABLE = "Data/ItemClasses.datc64"  # Fallback from Data/Balance for this PoE 2 cache.
 BUNDLE = "test.bundle.bin"

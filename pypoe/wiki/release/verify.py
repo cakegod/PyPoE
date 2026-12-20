@@ -13,8 +13,8 @@ from pypoe.wiki.poe2.site import Rendered
 from pypoe.wiki.release._errors import invalid_value
 from pypoe.wiki.release.contracts import family_for
 from pypoe.wiki.release.diagnostics import is_object_dict, object_list, object_row
-from pypoe.wiki.release.log import Change
 from pypoe.wiki.request_api import send_request
+lazy from pypoe.wiki.release.log import Change
 
 _TEMPLATE_NAMESPACE = 10
 _CARGO_LIMIT = 500

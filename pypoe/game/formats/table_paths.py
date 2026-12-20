@@ -1,10 +1,8 @@
 """Resolve logical DAT names to client paths, independently of storage."""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING
 
 from pypoe.game.formats.identity import Language, TableName
 
@@ -13,7 +11,6 @@ if TYPE_CHECKING:
 
     from pypoe.game.storage.bundle import Index
 
-_Table = TypeVar("_Table")
 _SUFFIXES = (".datc64", ".dat64", ".dat")
 _POE2_SEQUEL = 2
 
@@ -104,14 +101,14 @@ def table_candidates(
     return tuple(f"{root}/{stem}{suffix}" for root in (*localized, *roots) for suffix in suffixes)
 
 
-def find_table(
+def find_table[Table](
     name: str,
-    read: Callable[[str], _Table],
+    read: Callable[[str], Table],
     *,
     sequel: int = 1,
     language: Language | None = None,
     prefer_x64: bool | None = None,
-) -> tuple[str, _Table]:
+) -> tuple[str, Table]:
     """Return the first (path, result) pair, preserving non-lookup errors.
 
     Returns:

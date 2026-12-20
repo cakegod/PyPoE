@@ -1,7 +1,5 @@
 """PoE 2 base-item facts prepared once per local game installation."""
 
-from __future__ import annotations
-
 import os
 from dataclasses import replace
 from pathlib import Path

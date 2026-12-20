@@ -5,9 +5,9 @@ import os
 import shlex
 import struct
 import sys
-from collections.abc import Callable
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
+lazy from collections.abc import Callable
 
 import pytest
 
@@ -19,6 +19,9 @@ from tests._process import DEVNULL, ProcessResult, run_process
 from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli, PoeTables, attr, decode_objects
+
+if TYPE_CHECKING:
+    from pypoe.export.options import BuilderOptions
 
 _USAGE_ERROR = 2
 REPO = Path(__file__).resolve().parents[2]
@@ -982,7 +985,6 @@ def test_image_workspace_is_never_an_input_source(
     exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from pypoe.export.catalog import BuilderCommand
-    from pypoe.export.options import BuilderOptions
     from pypoe.wiki.poe2 import parser as poe2_parser
 
     get_poe2_data_path = cast(

@@ -1,6 +1,6 @@
 from collections import Counter
-from collections.abc import Mapping
 from typing import cast
+lazy from collections.abc import Mapping
 
 import pytest
 

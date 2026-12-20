@@ -3,7 +3,7 @@
 import sys
 from importlib.util import find_spec
 
-from pypoe.support.arguments import TerminalArgs
+lazy from pypoe.support.arguments import TerminalArgs
 
 
 def _interactive() -> bool:

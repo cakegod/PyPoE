@@ -1,10 +1,10 @@
 """Write complete files without destroying an existing result on failure."""
 
 import errno
-from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
+lazy from collections.abc import Generator
 
 
 @contextmanager

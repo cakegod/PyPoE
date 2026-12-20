@@ -1,7 +1,5 @@
 """The two native schemas produce the same base fields without sharing child tags."""
 
-from __future__ import annotations
-
 from collections import UserDict
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast, override

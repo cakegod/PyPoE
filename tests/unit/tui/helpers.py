@@ -1,13 +1,8 @@
 """Terminal interface test helpers."""
 
-from __future__ import annotations
-
-from typing import TYPE_CHECKING, Protocol, TypeVar, cast, override
+from typing import TYPE_CHECKING, Protocol, cast, override
 
 from pypoe.tui.calls import write_text
-
-_ScreenResult = TypeVar("_ScreenResult")
-_ScreenType = TypeVar("_ScreenType")
 
 
 class _WorkerManager(Protocol):
@@ -115,7 +110,7 @@ def compositor(screen: object) -> _Compositor:
     return cast("_Compositor", attr(screen, "_compositor"))
 
 
-def screen_of(screen: object, kind: type[_ScreenType]) -> _ScreenType:
+def screen_of[ScreenType](screen: object, kind: type[ScreenType]) -> ScreenType:
     """Narrow a dynamic Textual screen to its concrete test type.
 
     Returns:
@@ -164,7 +159,9 @@ def action_label(actions: Matches, key: str | None = None) -> str:
     return prompt.label
 
 
-def rendered_color(screen: Screen[_ScreenResult], line_text: str, segment_text: str) -> str:
+def rendered_color[ScreenResult](
+    screen: Screen[ScreenResult], line_text: str, segment_text: str
+) -> str:
     line = next(line for line in compositor(screen).render_strips() if line_text in line.text)
     segment = next(item for item in line if segment_text in item.text)
     assert segment.style is not None

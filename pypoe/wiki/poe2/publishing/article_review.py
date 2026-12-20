@@ -1,10 +1,9 @@
 """Field-scoped review of an existing Item template."""
 
 import re
-from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from difflib import unified_diff
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 from mwparserfromhell.nodes.extras import Parameter
 
@@ -23,6 +22,9 @@ from pypoe.wiki.poe2.gems.infobox import (
     gem_table_rows,
 )
 from pypoe.wiki.wikitext import format_template
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
 
 HISTORICAL = re.compile(
     r"\{\{\s*(?:Template\s*:\s*)?(?:Historical[\s_]+content|Unreleased)\s*[|}]", re.IGNORECASE

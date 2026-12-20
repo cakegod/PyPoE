@@ -1,7 +1,5 @@
 """Shared joins, item variants and page naming for both wiki builders."""
 
-from __future__ import annotations
-
 import re
 import warnings
 from collections.abc import Callable, Collection, Mapping, Sequence
@@ -12,7 +10,6 @@ from typing import (
     ClassVar,
     Literal,
     Protocol,
-    TypeAlias,
     TypedDict,
     TypeGuard,
     Unpack,
@@ -46,9 +43,9 @@ from pypoe.wiki.numeric import OMITTED_ZERO
 from pypoe.wiki.parser_base import WikiParser
 from pypoe.wiki.selection import Row, TableSelection, filter_ids
 
-Fields: TypeAlias = dict[str, object]
+type Fields = dict[str, object]
 ROWID_PROGRESS_LIMIT = 100
-ComponentResult: TypeAlias = bool | list[Fields]
+type ComponentResult = bool | list[Fields]
 
 
 class Component(Protocol):
@@ -62,7 +59,7 @@ class Component(Protocol):
     ) -> ComponentResult: ...
 
 
-ComponentFactory: TypeAlias = Callable[..., Component]
+type ComponentFactory = Callable[..., Component]
 
 
 def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:

@@ -3,16 +3,18 @@
 import hashlib
 import json
 import re
-from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from pypoe.game.source.builds import PatchVersion
 from pypoe.game.storage.bundle import Index
 from pypoe.support.atomic import atomic_output
 from pypoe.support.progress import report_progress
 from pypoe.support.strict_json import loads as strict_loads
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
 
 
 @dataclass(frozen=True, slots=True)

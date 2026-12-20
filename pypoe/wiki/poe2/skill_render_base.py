@@ -1,7 +1,5 @@
 """Shared render helpers for PoE 2 skill stat sections and quality."""
 
-from __future__ import annotations
-
 import re
 from typing import TYPE_CHECKING
 

@@ -9,8 +9,6 @@ The audit is read-only.  It answers two questions for every base-item export:
   reported as structured issues instead of disappearing from the export.
 """
 
-from __future__ import annotations
-
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Mapping

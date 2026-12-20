@@ -957,7 +957,8 @@ def test_zip_rejects_misaligned_inputs_before_yielding_a_partial_result(
     spec = TableSpec(fields, [Zip("Pairs", ["Keys", "Values"])])
     table = dat.Table("Main.dat", specification=Specification(1, {"Main.dat": spec}))
     row = dat.DatRecord(table, 0)
-    row.extend([list(range(size)) for size in sizes])
+    values: list[dat.DatCell] = [list(range(size)) for size in sizes]
+    row.extend(values)
     with pytest.raises(ValueError, match=r"Main.dat.*row 0.*Pairs.*Keys.*Values"):
         row["Pairs"]
 

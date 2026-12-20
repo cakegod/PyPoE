@@ -1,7 +1,5 @@
 """File fingerprints for cache invalidation."""
 
-from __future__ import annotations
-
 import hashlib
 import os
 import stat

@@ -7,8 +7,6 @@ from enum import Enum
 from functools import cached_property
 from typing import ClassVar, TypeGuard, override
 
-from pypoe.export.options import BuilderOptions
-from pypoe.export.render import ExporterResult
 from pypoe.game.constants.poe2 import ModDomain
 from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult
 from pypoe.wiki.columns import (
@@ -19,11 +17,13 @@ from pypoe.wiki.columns import (
     name_of,
 )
 from pypoe.wiki.game_id import game_id
-from pypoe.wiki.model import Record
 from pypoe.wiki.mods import ModBuilder
 from pypoe.wiki.parser_base import mod_slots
 from pypoe.wiki.poe2 import parser
-from pypoe.wiki.selection import Row
+lazy from pypoe.export.options import BuilderOptions
+lazy from pypoe.export.render import ExporterResult
+lazy from pypoe.wiki.model import Record
+lazy from pypoe.wiki.selection import Row
 
 _MAX_MOD_LEVEL = 100
 

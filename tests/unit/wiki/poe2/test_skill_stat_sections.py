@@ -1,7 +1,6 @@
 from collections import OrderedDict, UserDict
-from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
-from typing import override
+from typing import TYPE_CHECKING, override
 
 import pytest
 
@@ -11,6 +10,9 @@ from pypoe.wiki.poe2 import skills
 from pypoe.wiki.poe2.skill_stats import quality_fallback, quality_lines, section_values
 
 from ._checks import expect_result
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
 
 SIX = 6
 

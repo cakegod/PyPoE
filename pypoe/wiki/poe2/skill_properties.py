@@ -1,10 +1,8 @@
 """Client-formatted properties for skills shown inside another gem's tooltip."""
 
-from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict, cast
 
-from pypoe.game.formats.dat import IndexMap
 from pypoe.support.options import validate_options
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe2.skill_stats import (
@@ -15,6 +13,10 @@ from pypoe.wiki.poe2.skill_stats import (
     record_list_field,
     value_list,
 )
+lazy from pypoe.game.formats.dat import IndexMap
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
 
 _PERCENT = 100
 

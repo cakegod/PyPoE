@@ -1,7 +1,5 @@
 """Build PoE Wiki modifier pages from PoE 1 records."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, ClassVar, override
 
 from pypoe.game.constants import poe1 as constants

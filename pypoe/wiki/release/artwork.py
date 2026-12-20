@@ -3,13 +3,11 @@
 import hashlib
 import json
 from collections import defaultdict
-from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
+lazy from pathlib import Path
 
 from pypoe.export.catalog import ARTWORK_TOPICS, LUA_TOPICS
-from pypoe.game.source.builds import PatchVersion
 from pypoe.support.atomic import atomic_output
 from pypoe.support.progress import report_progress
 from pypoe.wiki.api import Snapshot, WikiAPI
@@ -24,7 +22,11 @@ from pypoe.wiki.release.diagnostics import (
 )
 from pypoe.wiki.release.log import Change, ReleaseLog
 from pypoe.wiki.release.shared_icons import Upload, icon_filename, link_icon, unique_uploads
-from pypoe.wiki.release.writer import ReleaseWriter
+lazy from pypoe.game.source.builds import PatchVersion
+lazy from pypoe.wiki.release.writer import ReleaseWriter
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Iterable, Mapping, Sequence
 
 _FILE_NAMESPACE = 6
 _IMAGE_LIST_LIMIT = 5000

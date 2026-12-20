@@ -3,10 +3,10 @@
 import json
 import struct
 import sys
-from collections.abc import Callable
 from io import StringIO
 from pathlib import Path
-from typing import NotRequired, TypedDict, assert_type
+from typing import TYPE_CHECKING, NotRequired, TypedDict, assert_type
+lazy from collections.abc import Callable
 
 import msgspec
 import pytest
@@ -19,7 +19,8 @@ from pypoe.support.paths import DEFAULT_CACHE_POE1
 from pypoe.wiki.contract import table_export, table_find
 from tests.conftest import CliResult, write_bytes, write_text
 
-from ._typing import ExporterCli, PoeTables, ProcessResult
+if TYPE_CHECKING:
+    from ._typing import ExporterCli, PoeTables, ProcessResult
 
 ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "minimal_data"
 TABLE = "ItemClasses.dat"

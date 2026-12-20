@@ -1,8 +1,8 @@
 """Select stat translations for Mods.dat records from a RelationalReader."""
 
-from collections.abc import Mapping
-from enum import Enum
 from typing import Protocol
+lazy from collections.abc import Mapping
+lazy from enum import Enum
 
 __all__ = ["get_mod_translation_file"]
 

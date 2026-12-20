@@ -1,24 +1,23 @@
 """Shared list navigation, search routing and cancel-first confirmations."""
 
 from collections import deque
-from collections.abc import Awaitable, Callable
-from typing import ClassVar, Literal, final, override
+from typing import TYPE_CHECKING, ClassVar, Literal, final, override
 
 from rich.cells import cell_len
 from rich.segment import Segment
 from rich.style import Style
 from textual import events
 from textual.app import App, ComposeResult
-from textual.binding import BindingType
 from textual.containers import VerticalScroll
 from textual.content import Content
-from textual.geometry import Size
-from textual.reactive import reactive
 from textual.screen import ModalScreen, Screen
 from textual.strip import Strip
 from textual.style import Style as TextStyle
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
+lazy from textual.binding import BindingType
+lazy from textual.geometry import Size
+lazy from textual.reactive import reactive
 
 from pypoe.tui.apptypes import CallbackFlag, app_of
 from pypoe.tui.calls import (
@@ -31,6 +30,9 @@ from pypoe.tui.calls import (
 from pypoe.tui.chrome import CommandLabel, HeaderLine
 from pypoe.tui.feedback import GLOBAL_KEYS, MINIMUM, KeyBar, RowActions, StatusLine, usable
 from pypoe.tui.icons import icon
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
 
 
 def command_option(key: str, label: str, icon: str | None = None) -> Option:

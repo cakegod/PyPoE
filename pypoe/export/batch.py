@@ -1,7 +1,5 @@
 """Stream a local export suite through one shared data context."""
 
-from __future__ import annotations
-
 import gc
 import json
 import os

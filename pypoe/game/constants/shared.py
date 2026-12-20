@@ -1,7 +1,5 @@
 """Game constants whose values agree across both clients."""
 
-from __future__ import annotations
-
 from enum import Enum
 from typing import ClassVar, final
 

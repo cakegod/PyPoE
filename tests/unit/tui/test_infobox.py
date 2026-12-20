@@ -1,7 +1,5 @@
 """The default preview is a player-facing card, not the editor's parameter list."""
 
-from __future__ import annotations
-
 import pytest
 
 from pypoe.wiki.poe2.item_infobox import format_item_infobox

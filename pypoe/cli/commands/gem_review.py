@@ -1,10 +1,10 @@
 """Build a reproducible local gem review; no wiki connection or article edits."""
 
-import argparse
 import json
-from collections.abc import Mapping
-from pathlib import Path
 from typing import Protocol, cast
+lazy import argparse
+lazy from collections.abc import Mapping
+lazy from pathlib import Path
 
 from pypoe import __version__
 from pypoe.cli.arguments import (
@@ -23,7 +23,7 @@ from pypoe.cli.data_paths import (
     read_language,
 )
 from pypoe.cli.destinations import Destination
-from pypoe.game.source.builds import PatchVersion
+lazy from pypoe.game.source.builds import PatchVersion
 
 
 class GemReviewArgs(SourceArgs, LanguageArgs, Protocol):

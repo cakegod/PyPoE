@@ -1,18 +1,16 @@
 """Regression test for the mod page that used a custom-hidden marker."""
 
 import json
-from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 import msgspec
 import pytest
 
 from pypoe.export import context as export_context
 from pypoe.export.catalog import BuilderCommand
-from pypoe.export.context import DataContext
 from pypoe.export.options import BuilderOptions
 from pypoe.game.constants import poe2 as constants
 from pypoe.game.formats import translations
@@ -20,18 +18,22 @@ from pypoe.game.formats.dat import DatCell, DatRecord, DatRecordParent, Table
 from pypoe.game.formats.identity import Language
 from pypoe.game.schemas.fields import TableSpec
 from pypoe.game.source import manifest
-from pypoe.game.source.builds import PatchVersion
 from pypoe.wiki.api import Snapshot
 from pypoe.wiki.contract import bulk_export, release_preview
 from pypoe.wiki.inventory import build_inventory
 from pypoe.wiki.poe2.article import ArticleTemplate
 from pypoe.wiki.poe2.mods import ModParser
 from pypoe.wiki.release.contracts import merge
-from tests.conftest import CliResult
+lazy from pypoe.export.context import DataContext
+lazy from pypoe.game.source.builds import PatchVersion
+lazy from tests.conftest import CliResult
 
 from ._access import set_attribute
 from ._checks import expect_result
 from ._io import write_text as _write_text
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
 
 FIXTURE = Path(__file__).parent / "fixtures" / "mods_custom_hidden.json"
 

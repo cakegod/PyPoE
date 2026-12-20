@@ -1,6 +1,6 @@
 """An admin-only merge for the installed PoE2Wiki Module:Mod display loop."""
 
-from pypoe.wiki.api import Snapshot
+lazy from pypoe.wiki.api import Snapshot
 
 TITLE = "Module:Mod"
 _SCRIBUNTO_NAMESPACE = 828

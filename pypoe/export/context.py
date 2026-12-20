@@ -1,7 +1,5 @@
 """Readers scoped to one game, source, build and language."""
 
-from __future__ import annotations
-
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cached_property

@@ -1,10 +1,13 @@
 """Case-insensitive discovery without guessing which record to export."""
 
 import re
-from collections.abc import Iterable, Mapping, Sequence
 from difflib import get_close_matches
 from functools import lru_cache
+from typing import TYPE_CHECKING
 from unicodedata import category, combining, normalize
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping, Sequence
 
 
 class NoNameMatchesError(ValueError):

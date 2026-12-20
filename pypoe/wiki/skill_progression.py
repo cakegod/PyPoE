@@ -1,7 +1,5 @@
 """Summarize translated skill rows independently of either game's wiki layout."""
 
-from __future__ import annotations
-
 import warnings
 from dataclasses import dataclass
 from itertools import starmap

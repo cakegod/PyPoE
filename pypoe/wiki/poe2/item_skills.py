@@ -1,7 +1,5 @@
 """Gem, support and inherent-skill behavior for the PoE 2 item parser."""
 
-from __future__ import annotations
-
 import math
 from contextlib import suppress
 from typing import TYPE_CHECKING, override

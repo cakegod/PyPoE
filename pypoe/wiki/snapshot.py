@@ -5,11 +5,10 @@ import json
 import re
 import sqlite3
 import zlib
-from collections.abc import Iterable, Iterator, Mapping
 from contextlib import closing
 from dataclasses import asdict, dataclass, replace
-from pathlib import Path
-from typing import TypedDict, TypeGuard, Unpack, cast, override
+from typing import TYPE_CHECKING, TypedDict, TypeGuard, Unpack, cast, override
+lazy from pathlib import Path
 
 import msgspec
 
@@ -19,6 +18,9 @@ from pypoe.support.options import validate_options
 from pypoe.support.progress import report_progress
 from pypoe.wiki.api import PageQuery, Snapshot, WikiAPI, page_queries
 from pypoe.wiki.sites import POE2, Site
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Mapping
 
 # Keep redirects to distinguish missing articles from alternative titles.
 _REDIRECT = re.compile(r"^\s*#redirect\s*:?\s*\[\[\s*([^#|\]]+)", re.IGNORECASE)

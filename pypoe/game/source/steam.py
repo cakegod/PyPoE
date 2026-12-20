@@ -1,6 +1,6 @@
 """Match installed Steam clients against a sparse build's bundle index."""
 
-from pathlib import Path
+lazy from pathlib import Path
 
 from pypoe.game import installation
 from pypoe.game.source.manifest import sha256

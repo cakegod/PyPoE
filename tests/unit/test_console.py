@@ -1,8 +1,8 @@
 import csv
 import sys
 from argparse import ArgumentParser, Namespace
-from pathlib import Path
 from typing import NoReturn
+lazy from pathlib import Path
 
 import pytest
 

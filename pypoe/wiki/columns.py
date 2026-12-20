@@ -1,13 +1,16 @@
 """Ordered projections from client tables to wiki fields and Lua rows."""
 
 import re
-from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from operator import itemgetter
-from typing import TypeGuard
+from typing import TYPE_CHECKING, TypeGuard
 
-from pypoe.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from pypoe.wiki.game_id import GameIdSource, game_id
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Mapping
+
+    from pypoe.game.formats.dat import DatRecord, IndexResult, RelationalReader
 
 name_of = itemgetter("Name")
 text_of = itemgetter("Text")

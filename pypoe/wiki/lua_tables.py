@@ -1,18 +1,21 @@
 """Client rows shared by the two games' Lua modules, before wiki-specific formatting."""
 
-from collections.abc import Iterable, Mapping
 from types import MappingProxyType
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
-from pypoe.export.options import BuilderOptions
 from pypoe.export.render import ExporterResult
-from pypoe.game.formats.dat import DatRecord, RelationalReader
-from pypoe.game.formats.translations import TranslationFileCache
 from pypoe.wiki.columns import Column, ColumnMap, lua_column, merge_rows, project
 from pypoe.wiki.description_tags import strip_keywords
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.model import POE2
 from pypoe.wiki.parser_base import WikiParser
+lazy from pypoe.export.options import BuilderOptions
+lazy from pypoe.game.formats.translations import TranslationFileCache
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+    from pypoe.game.formats.dat import DatRecord, RelationalReader
 
 OT_NAMES = ("Character", "Monster")
 

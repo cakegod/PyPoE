@@ -1,7 +1,5 @@
 """PoE 2 enums and mappings used to interpret game records."""
 
-from __future__ import annotations
-
 from pypoe.game.constants.shared import (
     BETRAYAL_UPGRADE_SLOTS,
     COMMON_MOD_TRANSLATIONS,

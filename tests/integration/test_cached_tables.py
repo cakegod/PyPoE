@@ -7,11 +7,11 @@ import pytest
 
 from pypoe.cli.frontend import main_cli
 from pypoe.game.constants import poe1, poe2
-from pypoe.game.schemas.fields import Specification
 from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.game.source.manifest import download_needed
+lazy from pypoe.game.schemas.fields import Specification
 
-from ._typing import ReadTable
+lazy from ._typing import ReadTable
 
 ROW_COUNTS = {
     "BaseItemTypes.dat": {

@@ -1,7 +1,5 @@
 """Render PoE 2 skills from the client effect and stat-set tables."""
 
-from __future__ import annotations
-
 import posixpath
 import re
 from pathlib import Path

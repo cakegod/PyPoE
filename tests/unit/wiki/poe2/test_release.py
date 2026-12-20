@@ -1,6 +1,6 @@
 from dataclasses import replace
-from pathlib import Path
 from typing import TYPE_CHECKING, cast
+lazy from pathlib import Path
 
 import pytest
 

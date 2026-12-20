@@ -1,12 +1,11 @@
 """Editor workflows should be safe even on the first run."""
 
-import argparse
 import io
 import json
 import sys
-from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import NoReturn, Protocol, cast
+from typing import TYPE_CHECKING, NoReturn, Protocol, cast
+lazy import argparse
 
 import pytest
 
@@ -17,6 +16,9 @@ from pypoe.game.source import fetch
 from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.support.paths import DEFAULT_CACHE_POE2
 from tests.conftest import CliResult, write_bytes, write_text
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
 
 
 class GuideOutput(Protocol):

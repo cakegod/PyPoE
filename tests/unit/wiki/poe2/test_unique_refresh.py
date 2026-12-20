@@ -1,7 +1,5 @@
 """A patch should cost one index request plus the distinct changed item pages."""
 
-from __future__ import annotations
-
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING, cast

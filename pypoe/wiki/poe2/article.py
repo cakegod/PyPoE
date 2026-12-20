@@ -1,17 +1,19 @@
 """Merge generated template arguments without reserializing an editor's article."""
 
-from collections.abc import Mapping, Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 from mwparserfromhell import parse, parser
-from mwparserfromhell.nodes import Template
-from mwparserfromhell.nodes.extras import Parameter
 from mwparserfromhell.parser import tokens
 from mwparserfromhell.parser.builder import Builder
-from mwparserfromhell.wikicode import Wikicode
+lazy from mwparserfromhell.nodes import Template
+lazy from mwparserfromhell.nodes.extras import Parameter
+lazy from mwparserfromhell.wikicode import Wikicode
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
 
 # Presentation-only aliases that editors occasionally duplicate. MediaWiki
 # renders the last value, and an item edit collapses the stale copy.

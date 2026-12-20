@@ -1,10 +1,8 @@
 from collections import UserDict
-from collections.abc import Callable, Mapping
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
 
-from pypoe.game.formats.dat import Table
 from pypoe.game.schemas import load_for_poe2_patch
 from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.wiki.poe2.gems.comparison import projection_fields
@@ -19,9 +17,13 @@ from pypoe.wiki.poe2.gems.infobox import (
 from pypoe.wiki.poe2.item_infobox import format_item_infobox
 from pypoe.wiki.poe2.items import ItemsParser
 from pypoe.wiki.wikitext import find_template
+lazy from pypoe.game.formats.dat import Table
 
 from ._access import get_attribute, set_attribute
 from ._checks import expect_result
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
 
 THREE = 3
 SUPPORT_LEVEL = 33

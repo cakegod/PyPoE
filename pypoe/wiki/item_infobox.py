@@ -1,7 +1,7 @@
 """One editable Item layout for PoE 2 base items, uniques and gems."""
 
 import re
-from collections.abc import Mapping
+lazy from collections.abc import Mapping
 
 from mwparserfromhell import parse
 from mwparserfromhell.nodes import Text

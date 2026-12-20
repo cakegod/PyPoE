@@ -4,30 +4,33 @@ import json
 import os
 import sys
 from collections import Counter, defaultdict
-from collections.abc import Iterator, Mapping
 from contextlib import ExitStack, closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
-from typing import TextIO, TypedDict, Unpack
+from typing import TYPE_CHECKING, TextIO, TypedDict, Unpack
+lazy from pathlib import Path
 
 import msgspec
 
 from pypoe import __version__
-from pypoe.export.draft import Draft
 from pypoe.support.atomic import atomic_output
 from pypoe.support.options import validate_options
-from pypoe.wiki.api import Snapshot, WikiAPI
 from pypoe.wiki.poe2.publishing.article_review import article_diff
 from pypoe.wiki.release import PROBLEMS, new_run_name, run_name
 from pypoe.wiki.release._errors import invalid_value
 from pypoe.wiki.release.diagnostics import load_row
 from pypoe.wiki.release.journal import JournalEntry
 from pypoe.wiki.release.selection import PlanRow
-from pypoe.wiki.release.shared_icons import Upload
 from pypoe.wiki.release.state import Baseline
 from pypoe.wiki.sites import POE2, Site
 from pypoe.wiki.wikitext import content_digest
+lazy from pypoe.export.draft import Draft
+lazy from pypoe.wiki.release.shared_icons import Upload
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
+
+    from pypoe.wiki.api import Snapshot, WikiAPI
 
 _SCRIPT_ERROR_ADVICE = "Check the rendered page and Cargo indexing before continuing."
 

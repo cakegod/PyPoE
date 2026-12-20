@@ -1,11 +1,10 @@
 import os
 import shutil
 import urllib.request
-from collections.abc import Callable, Iterator
 from functools import cache
 from io import BytesIO, TextIOWrapper
 from pathlib import Path
-from typing import BinaryIO, NamedTuple, NoReturn
+from typing import TYPE_CHECKING, BinaryIO, NamedTuple, NoReturn
 
 import pytest
 import requests
@@ -16,12 +15,15 @@ from pypoe.game.formats import dat
 from pypoe.game.formats.table_paths import find_table, table_is_64bit
 from pypoe.game.installation import poe1_installation
 from pypoe.game.schemas import load, load_for_poe2_patch
-from pypoe.game.schemas.fields import Specification
 from pypoe.game.source import discovery
 from pypoe.game.source.manifest import poe2_build
 from pypoe.game.storage.bundle import Index
 from pypoe.game.storage.filesystem import FileSystem
 from pypoe.support.settings import Settings, config
+lazy from pypoe.game.schemas.fields import Specification
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
 
 __all__ = []
 _argparse_versions = {

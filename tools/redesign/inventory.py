@@ -1,7 +1,5 @@
 """Measure tracked production source at a Git revision without importing it."""
 
-from __future__ import annotations
-
 import argparse
 import ast
 import io
@@ -10,7 +8,7 @@ import tarfile
 from collections import Counter, defaultdict
 from importlib.util import resolve_name
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING
 
 from tools.process import check_output
 
@@ -21,8 +19,8 @@ GENERATED = {f"PyPoE/game/schemas/{m}.py" for m in ("poe1", "shared")}
 FUNCTION = (ast.FunctionDef, ast.AsyncFunctionDef)
 _CLONE_MIN_LINES = 4
 _DYNAMIC_IMPORTERS = {"import_module", "__import__"}
-_SourceRow: TypeAlias = tuple[str, str, bool]
-_Detail: TypeAlias = dict[str, object]
+type _SourceRow = tuple[str, str, bool]
+type _Detail = dict[str, object]
 
 
 def _sources(ref: str | None) -> Iterator[_SourceRow]:

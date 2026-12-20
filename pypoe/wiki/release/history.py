@@ -1,18 +1,18 @@
 """Read-only checks for retired bases still present in BaseItemTypes."""
 
 import re
-from collections.abc import Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Protocol, cast, runtime_checkable
+lazy from collections.abc import Sequence
 
 from mwparserfromhell.nodes import Tag, Text, Wikilink
 
-from pypoe.export.draft import Draft
-from pypoe.wiki.api import Snapshot
 from pypoe.wiki.poe2.article import ArticleTemplate, comparison_fields
 from pypoe.wiki.poe2.item_constants import LEGACY_METADATA_ALIASES
 from pypoe.wiki.release.tooltips import TOOLTIPS
+lazy from pypoe.export.draft import Draft
+lazy from pypoe.wiki.api import Snapshot
 
 
 @dataclass(frozen=True, slots=True)

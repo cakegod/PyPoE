@@ -1,7 +1,5 @@
 """Compare pinned offline CLI runs in disposable source trees. Run from repository root."""
 
-from __future__ import annotations
-
 import argparse
 import hashlib
 import io

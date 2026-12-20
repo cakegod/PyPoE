@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import json
 from collections import UserDict
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence

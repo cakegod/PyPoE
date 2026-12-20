@@ -1,7 +1,5 @@
 """CLI for the shared compare, review, publish and verify workflow."""
 
-from __future__ import annotations
-
 import argparse
 import getpass
 import os

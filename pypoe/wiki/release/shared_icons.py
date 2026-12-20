@@ -1,7 +1,5 @@
 """One reviewed inventory icon can serve several Item templates."""
 
-from __future__ import annotations
-
 import re
 from collections import defaultdict
 from typing import TYPE_CHECKING, Protocol, runtime_checkable

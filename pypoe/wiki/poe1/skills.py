@@ -1,7 +1,5 @@
 """Render PoE 1 skills from the client effect and stat-set tables."""
 
-from __future__ import annotations
-
 import warnings
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, ClassVar, Protocol, override, runtime_checkable

@@ -1,7 +1,5 @@
 """Shared integer enums whose values agree across both clients."""
 
-from __future__ import annotations
-
 from enum import Enum, EnumMeta, IntEnum
 from typing import Self, override
 

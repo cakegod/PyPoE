@@ -5,21 +5,21 @@ import base64
 import json
 import socket
 import sys
-from collections.abc import Mapping
 from contextlib import suppress
 from hashlib import sha256
-from pathlib import Path
 from threading import Event
 from typing import NamedTuple, NoReturn, Protocol, TypeGuard, cast, final
+lazy from collections.abc import Mapping
+lazy from pathlib import Path
 
 import msgspec
 
 from pypoe.tui.calls import require_scheduled
 from pypoe.tui.session import PublisherLogin, ReaderLogin
 from pypoe.wiki.api import WikiRefusalError, read_stop
-from pypoe.wiki.contract import ReleasePublication
 from pypoe.wiki.job_api import CHANNEL, MAX_REQUEST
 from pypoe.wiki.wikitext import content_digest
+lazy from pypoe.wiki.contract import ReleasePublication
 
 _PACKET_SIZE = 2
 

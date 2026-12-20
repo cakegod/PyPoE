@@ -1,7 +1,5 @@
 """Build PoE Wiki item infoboxes from PoE 1 records."""
 
-from __future__ import annotations
-
 import re
 import warnings
 from collections.abc import Callable, Collection, Mapping, Sequence

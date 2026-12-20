@@ -11,7 +11,6 @@ from typing import cast
 import pytest
 
 from pypoe.export.context import DataContext
-from pypoe.export.draft import Draft
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, Table
 from pypoe.game.formats.identity import Language
 from pypoe.game.formats.languages import LANGUAGE_SPEC, read_languages
@@ -30,6 +29,7 @@ from pypoe.wiki.release.log import ReleaseLog
 from pypoe.wiki.snapshot import SnapshotWiki
 from tests._process import run_process
 from tests.conftest import write_stream, write_text
+lazy from pypoe.export.draft import Draft
 
 from ._typing import ExporterCli, decode_object, object_dict, object_list
 

@@ -1,15 +1,14 @@
 """Read the CLI's release reports without retaining whole articles in memory."""
 
 from collections import Counter
-from collections.abc import Collection, Iterator
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from hashlib import sha256
-from pathlib import Path
-from typing import BinaryIO, Protocol, cast
+from typing import TYPE_CHECKING, BinaryIO, Protocol, cast
+lazy from pathlib import Path
 
 from mwparserfromhell import parse
-from mwparserfromhell.nodes import Template
+lazy from mwparserfromhell.nodes import Template
 
 from pypoe.export.catalog import ARTICLE_TOPICS
 from pypoe.support.atomic import atomic_output
@@ -30,6 +29,9 @@ from pypoe.wiki.release.report import ComparisonReport, ReportDetails
 from pypoe.wiki.release.selection import WRITE_TOPICS, PlanRow, Selection
 from pypoe.wiki.release.shared_icons import Upload, is_shared_icon, shared_icons, unique_uploads
 from pypoe.wiki.sites import SITES, Site
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Iterator
 
 _MIN_ISSUE_PARTS = 2
 _MIN_SOURCE_PARTS = 2

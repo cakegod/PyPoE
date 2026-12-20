@@ -7,8 +7,6 @@ below, so CommandParser checks the required private hooks when it is created.
 A different argparse implementation fails there with a clear RuntimeError.
 """
 
-from __future__ import annotations
-
 import argparse
 import codecs
 import re
@@ -45,9 +43,7 @@ from pypoe.support.options import validate_options
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterable, Iterator, Mapping, Sequence
-    from typing import TypeVar
 
-    _N = TypeVar("_N")
 
 __all__ = [
     "ArgumentCallOptions",
@@ -685,19 +681,19 @@ class CommandParser(argparse.ArgumentParser):
     ) -> tuple[argparse.Namespace, list[str]]: ...
 
     @overload
-    def parse_known_args(
-        self, args: Iterable[str] | None, namespace: _N
-    ) -> tuple[_N, list[str]]: ...
+    def parse_known_args[N](
+        self, args: Iterable[str] | None, namespace: N
+    ) -> tuple[N, list[str]]: ...
 
     @overload
-    def parse_known_args(self, *, namespace: _N) -> tuple[_N, list[str]]: ...
+    def parse_known_args[N](self, *, namespace: N) -> tuple[N, list[str]]: ...
 
     @override
-    def parse_known_args(
+    def parse_known_args[N](
         self,
         args: Iterable[str] | None = None,
-        namespace: _N | None = None,
-    ) -> tuple[_N | argparse.Namespace | None, list[str]]:
+        namespace: N | None = None,
+    ) -> tuple[N | argparse.Namespace | None, list[str]]:
         self._load()
         self._check_flags(sys.argv[1:] if args is None else args)
         if _seen_options.get() is not None:

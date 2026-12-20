@@ -1,9 +1,8 @@
 import gzip
 import json
-from collections.abc import Callable, Iterable
 from dataclasses import asdict, replace
 from pathlib import Path
-from typing import NoReturn, cast
+from typing import TYPE_CHECKING, NoReturn, cast
 
 import msgspec
 import pytest
@@ -14,12 +13,15 @@ from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusalError
 from pypoe.wiki.audit_text import tasks
 from pypoe.wiki.sites import POE2, Site
 from pypoe.wiki.snapshot import SnapshotWiki, import_wiki, read_snapshot
-from tests.conftest import CliResult
+lazy from tests.conftest import CliResult
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
 from ._spy import Spy, VoidSpy
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
 
 GEM = Snapshot(
     "Falling Thunder",

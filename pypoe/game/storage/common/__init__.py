@@ -1,14 +1,12 @@
 """Local binary IO, parser diagnostics and game archive paths."""
 
-from __future__ import annotations
-
 import re
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import IntEnum
 from io import BytesIO
 from pathlib import Path, PureWindowsPath
-from typing import TYPE_CHECKING, Generic, Literal, Protocol, TypeVar, overload
+from typing import TYPE_CHECKING, Literal, Protocol, overload
 
 from pypoe.support.mixins import ReprMixin
 
@@ -52,7 +50,6 @@ class WriteBuffer(Protocol):
 
 
 FileSource = BytesIO | bytes | str | Path
-ReadResult_co = TypeVar("ReadResult_co", covariant=True)
 
 
 @contextmanager
@@ -78,7 +75,7 @@ def read_buffer(source: object) -> Generator[ReadBuffer]:
         raise TypeError(msg)
 
 
-class AbstractFileReadOnly(ReprMixin, Generic[ReadResult_co]):
+class AbstractFileReadOnly[ReadResult_co](ReprMixin):
     def _read(self, buffer: ReadBuffer, *args: object, **kwargs: object) -> ReadResult_co:
         del self, buffer, args, kwargs
         raise NotImplementedError

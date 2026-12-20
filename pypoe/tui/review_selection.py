@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from functools import partial
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -12,8 +12,6 @@ if TYPE_CHECKING:
     from pypoe.tui.apptypes import CallbackFlag
     from pypoe.tui.controls import Matches
     from pypoe.tui.feedback import StatusLine
-
-T = TypeVar("T")
 
 
 class SelectionReader:
@@ -38,7 +36,7 @@ class SelectionReader:
         if self.stop:
             self.stop()
 
-    def open(
+    def open[T](
         self,
         label: str,
         read: Callable[[], T],

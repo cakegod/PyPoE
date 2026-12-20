@@ -16,7 +16,7 @@ from dataclasses import dataclass, fields
 from enum import StrEnum
 from functools import cached_property, lru_cache
 from types import MappingProxyType, ModuleType
-from typing import Literal, TypeAlias, TypedDict, TypeVar, cast, final, overload
+from typing import Literal, TypedDict, cast, final, overload
 
 from pypoe.game import constants
 from pypoe.game.schemas.errors import SpecificationError
@@ -40,19 +40,19 @@ __all__ = [
     "table",
 ]
 
-FieldType: TypeAlias = str
+type FieldType = str
 """Type of a field; see the type syntax in Field.
 
 Examples are ``"ulong"``, ``"ref|string"`` or ``"ref|list|uint"``.
 """
 
-FieldName: TypeAlias = str
+type FieldName = str
 """Name of a column, either of the field itself or of the referenced column."""
 
-TableName: TypeAlias = str
+type TableName = str
 """Name of a table in the specification, e.g. ``"WorldAreas.dat"``."""
 
-FieldKey: TypeAlias = TableName
+type FieldKey = TableName
 """Table referenced by a foreign key field, e.g. ``"WorldAreas.dat"``."""
 
 
@@ -106,8 +106,7 @@ _INTEGER_KEYS = frozenset(
     ]
 )
 
-Game: TypeAlias = Literal[1, 2]
-_Column = TypeVar("_Column", "Field", "VirtualField")
+type Game = Literal[1, 2]
 
 
 def _schema_game(value: object) -> Game:
@@ -248,7 +247,7 @@ class Specification(UserDict[FieldKey, "TableSpec"]):
         return {name: table.as_dict() for name, table in self.items()}
 
 
-ColumnLayout: TypeAlias = tuple[str, ...] | tuple[str, *tuple[str, ...], Mapping[str, object]]
+type ColumnLayout = tuple[str, ...] | tuple[str, *tuple[str, ...], Mapping[str, object]]
 
 
 _MIN_GROUP_LENGTH = 2
@@ -291,7 +290,7 @@ def _is_stale_edit(
 
 ID = ("ref|string", "Id")
 NAME = ("ref|string", "Name")
-UNIQUE_ID = ("ref|string", "Id", MappingProxyType({"unique": True}))
+UNIQUE_ID = ("ref|string", "Id", frozendict({"unique": True}))
 
 
 # Standalone candidates generated before the literal reference layouts import these.
@@ -437,8 +436,8 @@ class TableSpec:
         return resolved
 
     @staticmethod
-    def _named(fields: Iterable[_Column]) -> Mapping[str, _Column]:
-        result: dict[str, _Column] = {}
+    def _named[Column: (Field, VirtualField)](fields: Iterable[Column]) -> Mapping[str, Column]:
+        result: dict[str, Column] = {}
         for field in fields:
             if not field.name:
                 raise ValueError("Every field in a table definition must have a name.")

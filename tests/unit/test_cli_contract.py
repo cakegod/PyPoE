@@ -2,13 +2,12 @@
 
 import argparse
 import json
-from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn, cast
+lazy from collections.abc import Callable
 
 import pytest
 
-from pypoe.cli.arguments import CommandParser
 from pypoe.cli.frontend import main_cli
 from pypoe.export.catalog import MODULES, RESOURCES, SELECTORS
 from pypoe.wiki.contract import (
@@ -32,6 +31,7 @@ from pypoe.wiki.contract import (
     unique_find,
 )
 from tests.conftest import CliResult, write_text
+lazy from pypoe.cli.arguments import CommandParser
 
 if TYPE_CHECKING:
     from pypoe.game.source.builds import PatchVersion

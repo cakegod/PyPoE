@@ -1,14 +1,12 @@
 """Read game files by virtual path from bundles, a GGPK archive or loose files."""
 
-from __future__ import annotations
-
 import os
 import pathlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, override
 
-import brotli
+lazy import brotli
 
 from pypoe.game.storage.bundle import Index
 from pypoe.game.storage.common import AbstractFileSystemNode, FileSystemTypes, ParserError

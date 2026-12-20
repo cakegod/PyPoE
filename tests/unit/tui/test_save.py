@@ -1,7 +1,5 @@
 """Save a fresh local export only after reviewing one exact destination."""
 
-from __future__ import annotations
-
 import asyncio
 import json
 from pathlib import Path

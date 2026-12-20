@@ -1,20 +1,22 @@
 from argparse import Namespace
-from collections.abc import Callable, Iterable
 from contextlib import redirect_stdout
 from dataclasses import replace
 from hashlib import sha256
 from io import StringIO
 from pathlib import Path
-from typing import TypedDict, cast, override
+from typing import TYPE_CHECKING, TypedDict, cast, override
 
 import msgspec
 import pytest
 
 from pypoe.wiki.api import Snapshot, WikiAPI
 from pypoe.wiki.poe2.site import GEM_ASSETS, preview_gem, site_command
-from tests.conftest import CliResult
+lazy from tests.conftest import CliResult
 
 from ._checks import expect_result
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
 
 _site_command = cast("Callable[[object], int]", site_command)
 

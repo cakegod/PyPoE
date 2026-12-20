@@ -1,6 +1,6 @@
 """Checked writes for tests that discard the returned byte count."""
 
-from pathlib import Path
+lazy from pathlib import Path
 
 
 def write_text(

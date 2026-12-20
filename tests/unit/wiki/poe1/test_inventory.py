@@ -1,7 +1,5 @@
 """PoE 1 wiki comparisons must use the same local builders as offline exports."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Protocol
 
 import pytest

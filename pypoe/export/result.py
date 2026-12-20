@@ -1,7 +1,7 @@
 """Rendered draft collection shared by exporters and wiki builders."""
 
 from collections import UserList
-from collections.abc import Iterable
+lazy from collections.abc import Iterable
 
 from pypoe.export.draft import Draft
 

@@ -1,6 +1,5 @@
-from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
 from mwparserfromhell import parse
@@ -13,6 +12,9 @@ from pypoe.wiki.poe2.publishing.article_review import editable_field, merge_gem,
 
 from ._access import get_attribute
 from ._checks import expect_result
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
 
 BASE_REVISION = 123
 FALLING_THUNDER = "Metadata/Items/Gems/SkillGemFallingThunder"

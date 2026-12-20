@@ -1,7 +1,5 @@
 """Read the game's chunked bundles and look up files in their packed index."""
 
-from __future__ import annotations
-
 import os
 import struct
 from collections.abc import Callable, Iterator, Mapping
@@ -15,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, cast, final, override
 
 import numpy as np
-import ooz
+lazy import ooz
 
 from pypoe.game.storage import LocalSpan
 from pypoe.game.storage.common import AbstractFileReadOnly, FileSource, ReadBuffer

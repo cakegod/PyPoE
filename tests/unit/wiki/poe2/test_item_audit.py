@@ -1,11 +1,14 @@
 """Tests for base-item completeness and identity invariants."""
 
 from collections import UserDict
-from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from pypoe.export.draft import Draft, ItemKey
 from pypoe.wiki.poe2.item_audit import ItemAudit, audit_base_items
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping, Sequence
 
 TWO = 2
 

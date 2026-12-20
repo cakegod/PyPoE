@@ -1,7 +1,5 @@
 """Exercise the installed distribution outside the source checkout."""
 
-from __future__ import annotations
-
 import asyncio
 import os
 import sys

@@ -1,7 +1,5 @@
 """Exercise publication against changing revisions without sending network requests."""
 
-from __future__ import annotations
-
 import asyncio
 import json
 import shlex

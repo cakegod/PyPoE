@@ -1,8 +1,8 @@
 """Readers, selectors and caches belong to one game and build."""
 
 from dataclasses import replace
-from pathlib import Path
 from typing import Protocol, cast
+lazy from pathlib import Path
 
 import pytest
 

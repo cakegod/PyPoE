@@ -5,8 +5,6 @@ all record headers in physical order, including free space. Neither reads file
 payloads until they are requested.
 """
 
-from __future__ import annotations
-
 import io
 import os
 from dataclasses import dataclass

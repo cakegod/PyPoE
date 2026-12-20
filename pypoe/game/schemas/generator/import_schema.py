@@ -4,15 +4,13 @@ import re
 import string
 import sys
 import urllib.request
-from argparse import ArgumentParser, Namespace
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator
 from difflib import SequenceMatcher
 from itertools import groupby
 from operator import itemgetter
 from pathlib import Path
 from textwrap import indent
-from typing import Annotated, Literal, Protocol, Self, TypeAlias, cast
+from typing import TYPE_CHECKING, Annotated, Literal, Protocol, Self, cast
 from urllib.parse import urlsplit
 
 import msgspec
@@ -24,6 +22,10 @@ from pypoe.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
 from pypoe.support.arguments import register_argument
 from pypoe.support.atomic import atomic_output
 from pypoe.support.strict_json import loads as _loads
+
+if TYPE_CHECKING:
+    from argparse import ArgumentParser, Namespace
+    from collections.abc import Callable, Iterable, Iterator
 
 SCHEMA_URL = "https://github.com/poe-tool-dev/dat-schema/releases/download/latest/schema.min.json"
 
@@ -221,8 +223,8 @@ class _Column(msgspec.Struct, frozen=True):
         )
 
 
-_Physical: TypeAlias = tuple[str, str, dict[str, object]]
-_Layout: TypeAlias = tuple[list[_Physical], tuple[str, ...]]
+type _Physical = tuple[str, str, dict[str, object]]
+type _Layout = tuple[list[_Physical], tuple[str, ...]]
 _POE2_GAME = 2
 _MIN_NUMBERED_NAMES = 4
 

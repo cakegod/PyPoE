@@ -1,7 +1,5 @@
 """Compare live or captured pages. Rebuild an approved selection before any write."""
 
-from __future__ import annotations
-
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, replace

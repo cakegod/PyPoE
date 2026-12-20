@@ -1,6 +1,6 @@
 """PoE 1 item selection and naming exceptions, relative to Metadata/Items/."""
 
-from collections.abc import Iterator
+lazy from collections.abc import Iterator
 
 from pypoe.wiki.item_rules import LEGACY_ITEMS, ItemRule, family, item_rules
 

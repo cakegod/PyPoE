@@ -1,15 +1,14 @@
 """Constrain a fresh comparison to reviewed rows from plan.jsonl."""
 
-from collections.abc import Iterable
 from dataclasses import dataclass, field
 from hashlib import sha256
-from pathlib import Path
 from typing import Annotated
+lazy from collections.abc import Iterable
+lazy from pathlib import Path
 
 import msgspec
 
 from pypoe.export.catalog import ARTICLE_TOPICS, ARTWORK_TOPICS, LUA_TOPICS, comparisons
-from pypoe.wiki.api import Snapshot
 from pypoe.wiki.release._errors import invalid_value
 from pypoe.wiki.release.diagnostics import load_row
 from pypoe.wiki.release.shared_icons import (
@@ -21,6 +20,7 @@ from pypoe.wiki.release.shared_icons import (
 )
 from pypoe.wiki.sites import POE2, Site
 from pypoe.wiki.wikitext import content_digest
+lazy from pypoe.wiki.api import Snapshot
 
 WRITE_TOPICS = ARTICLE_TOPICS | LUA_TOPICS | {"artwork"}
 

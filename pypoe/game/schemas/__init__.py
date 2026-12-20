@@ -5,8 +5,8 @@ import os
 import re
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_file_location
-from types import CodeType
 from typing import Protocol, TypeGuard, cast, override
+lazy from types import CodeType
 
 from pypoe.game import constants
 from pypoe.game.schemas.fields import Specification
@@ -103,7 +103,7 @@ def load(
     else:
         name = "_pypoe_custom_schema"
         loader = _LocalSchemaLoader(name, os.fspath(path))
-        spec = spec_from_file_location(name, loader.path, loader=loader)
+        spec = spec_from_file_location(name, loader.path, loader=loader)  # ty: ignore[invalid-argument-type] - LoaderProtocol still requires load_module, removed in 3.15.
         if spec is None:
             raise ImportError(f"Could not load schema from {path}")
         module = module_from_spec(spec)

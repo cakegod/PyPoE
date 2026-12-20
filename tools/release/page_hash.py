@@ -5,8 +5,6 @@ Run with the same client data and export options on both revisions, e.g.
 text contribute to the digest.
 """
 
-from __future__ import annotations
-
 import hashlib
 import struct
 import sys

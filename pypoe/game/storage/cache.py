@@ -1,20 +1,18 @@
 """Reusable file caches for DAT, translation, and key-value readers."""
 
-from collections.abc import Iterable, Mapping
-from typing import Generic, TypeVar
+from typing import TYPE_CHECKING
 
 from pypoe.game.storage.common import AbstractFileReadOnly, ParserError
 from pypoe.game.storage.filesystem import FileSystem
 from pypoe.support.mixins import ReprMixin
 
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
 __all__ = ["AbstractFileCache"]
 
 
-FileType = TypeVar("FileType", bound=AbstractFileReadOnly[object])
-LookupType_co = TypeVar("LookupType_co", covariant=True)
-
-
-class AbstractFileCache(ReprMixin, Generic[FileType, LookupType_co]):
+class AbstractFileCache[FileType: AbstractFileReadOnly[object], LookupType_co](ReprMixin):
     """Read each file once, then let subclasses project its cached value."""
 
     FILE_TYPE: type[FileType] | None = None

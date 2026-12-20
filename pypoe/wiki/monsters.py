@@ -1,9 +1,8 @@
 """Both games emit monster pages in client order, with distances in game units."""
 
-from collections.abc import Sequence
 from typing import ClassVar, override
+lazy from collections.abc import Sequence
 
-from pypoe.export.options import BuilderOptions
 from pypoe.export.render import ExporterResult
 from pypoe.support.diagnostics import Msg, console
 from pypoe.wiki.columns import Column, ColumnMap, copied, project
@@ -11,6 +10,7 @@ from pypoe.wiki.game_id import game_id
 from pypoe.wiki.model import Record
 from pypoe.wiki.parser_base import WikiParser
 from pypoe.wiki.selection import Row, TableSelection
+lazy from pypoe.export.options import BuilderOptions
 
 
 def _scale(value: object) -> object:

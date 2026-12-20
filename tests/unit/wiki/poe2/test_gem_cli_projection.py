@@ -2,13 +2,12 @@
 
 import hashlib
 import json
-from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import partial
 from io import BytesIO
-from pathlib import Path
 from types import SimpleNamespace
-from typing import Protocol, TypedDict, cast
+from typing import TYPE_CHECKING, Protocol, TypedDict, cast
+lazy from pathlib import Path
 
 import msgspec
 import mwparserfromhell
@@ -18,7 +17,6 @@ from PIL import Image
 from pypoe.cli.commands import gem_audit, gem_package
 from pypoe.export.context import DataContext
 from pypoe.game.constants.poe2 import GemStyles
-from pypoe.game.formats.dat import DatRecord, Table
 from pypoe.game.formats.identity import Language
 from pypoe.game.schemas import load_for_poe2_patch
 from pypoe.game.source.builds import DEFAULT_BUILD, PatchVersion
@@ -30,12 +28,17 @@ from pypoe.wiki.poe2 import items
 from pypoe.wiki.poe2.article import article_fields
 from pypoe.wiki.poe2.gems import cache as gem_cache
 from pypoe.wiki.poe2.gems.infobox import compact_gem, gem_table_rows
-from tests.conftest import CliResult
+lazy from tests.conftest import CliResult
 
 from ._access import get_attribute, set_attribute
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Mapping, Sequence
+
+    from pypoe.game.formats.dat import DatRecord, Table
 
 _drafts = cast("Callable[..., Iterable[tuple[str, str]]]", get_attribute(_artwork, "_drafts"))
 

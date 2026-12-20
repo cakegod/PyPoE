@@ -1,6 +1,6 @@
 """Select game-specific constants by schema version and client distributor."""
 
-from types import ModuleType
+lazy from types import ModuleType
 
 from pypoe.game.constants import poe1 as poe1constants
 from pypoe.game.constants import poe2 as poe2constants

@@ -14,8 +14,8 @@ from pypoe.export.catalog import (
     module_command,
 )
 from pypoe.export.options import BuilderOptions
-from pypoe.game.formats.dat import IndexMap
 from pypoe.wiki.model import POE1, POE2, Record
+lazy from pypoe.game.formats.dat import IndexMap
 
 
 def _attr(obj: object, name: str) -> object:

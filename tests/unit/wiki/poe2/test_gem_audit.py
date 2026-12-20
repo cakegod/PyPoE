@@ -1,15 +1,13 @@
 from collections import UserDict
 from collections.abc import Callable, Iterator, Mapping
-from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast, override
+lazy from pathlib import Path
 
-import pytest
+lazy import pytest
 
 from pypoe.cli.commands import gem_audit
-from pypoe.export.options import BuilderOptions
 from pypoe.export.result import ExporterResult
-from pypoe.game.formats.dat import DatRecord
 from pypoe.wiki.model import POE2, Record
 from pypoe.wiki.poe2 import gem_projection as projection
 from pypoe.wiki.poe2.article import article_fields
@@ -17,6 +15,8 @@ from pypoe.wiki.poe2.gems import checks
 from pypoe.wiki.poe2.gems.checks import check_progression, check_stats, missing_fields
 from pypoe.wiki.poe2.gems.comparison import projection_fields
 from pypoe.wiki.poe2.item_infobox import format_item_infobox
+lazy from pypoe.export.options import BuilderOptions
+lazy from pypoe.game.formats.dat import DatRecord
 
 from ._access import get_attribute
 

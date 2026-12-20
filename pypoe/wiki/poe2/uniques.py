@@ -5,8 +5,6 @@ committed poe2db snapshot supplies those fields, so this builder does not need
 the game data. It never contacts the wiki.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Annotated
 
 import msgspec

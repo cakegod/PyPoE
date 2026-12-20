@@ -1,7 +1,5 @@
 """Local exports. These commands do not connect to either wiki."""
 
-from __future__ import annotations
-
 import argparse
 import re
 import shutil

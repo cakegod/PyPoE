@@ -1,14 +1,14 @@
 """Review a new local file destination separately from committing the write."""
 
-from collections.abc import Callable
 from contextlib import suppress
 from pathlib import Path
 from typing import ClassVar, NamedTuple, final, override
+lazy from collections.abc import Callable
 
-from textual.app import ComposeResult
-from textual.binding import BindingType
 from textual.screen import ModalScreen
 from textual.widgets import Input, Static
+lazy from textual.app import ComposeResult
+lazy from textual.binding import BindingType
 
 from pypoe.support.arguments import single_value, suggested_file
 from pypoe.tui.calls import require_scheduled, stop_event

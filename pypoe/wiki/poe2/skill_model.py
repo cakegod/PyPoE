@@ -1,11 +1,9 @@
 """Shared data model and option records for PoE 2 skill rendering."""
 
-from __future__ import annotations
-
 import re
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
-from typing import TYPE_CHECKING, TypedDict, TypeVar, cast
+from typing import TYPE_CHECKING, TypedDict, cast
 
 from pypoe.game.formats.dat import DatRecord, IndexMap
 from pypoe.game.formats.translations import (
@@ -221,10 +219,9 @@ def row_id(row: Row) -> int:
     return int(row.rowid) if isinstance(row, DatRecord) else 0
 
 
-SectionT = TypeVar("SectionT")
-
-
-def display_sections(groups: Sequence[Sequence[SectionT]], order: Sequence[int]) -> list[SectionT]:
+def display_sections[SectionT](
+    groups: Sequence[Sequence[SectionT]], order: Sequence[int]
+) -> list[SectionT]:
     if not order or len(set(order)) != len(order) or any(not 0 <= i < len(groups) for i in order):
         return [section for group in groups for section in group]
     visible = [groups[i] for i in order]

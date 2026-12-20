@@ -2,9 +2,9 @@
 
 import re
 import sys
-from collections.abc import Iterator
 from pathlib import Path
 from typing import cast
+lazy from collections.abc import Iterator
 
 from pypoe.game.constants import DISTRIBUTOR
 

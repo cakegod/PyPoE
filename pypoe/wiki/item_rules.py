@@ -1,9 +1,12 @@
 """Exact item exceptions shared by selection, page naming and inventory art."""
 
-from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from pypoe.wiki.selection import ItemExclusions
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Iterable, Iterator, Mapping
 
 
 @dataclass(frozen=True, slots=True)

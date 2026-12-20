@@ -2,9 +2,7 @@
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Generic, TypeVar, cast, final
-
-T = TypeVar("T")
+from typing import cast, final
 
 
 @dataclass(frozen=True)
@@ -84,7 +82,7 @@ class VoidSpy(_Assertions):
 
 
 @final
-class Spy(_Assertions, Generic[T]):
+class Spy[T](_Assertions):
     def __init__(
         self,
         *,

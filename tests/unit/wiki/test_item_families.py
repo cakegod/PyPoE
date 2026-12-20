@@ -1,7 +1,5 @@
 """Wiki item exceptions are exact IDs, not prefix matches."""
 
-from __future__ import annotations
-
 from collections.abc import Iterator, Mapping
 from typing import TYPE_CHECKING, Protocol, cast, override
 

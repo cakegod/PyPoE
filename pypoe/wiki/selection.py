@@ -1,7 +1,5 @@
 """Typed row selection shared by the same kinds of wiki builders across games."""
 
-from __future__ import annotations
-
 import re
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field

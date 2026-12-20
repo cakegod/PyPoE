@@ -1,7 +1,7 @@
 """Scalar and markup conversion used by the wiki Lua exporters."""
 
 import re
-from collections.abc import Mapping
+lazy from collections.abc import Mapping
 
 _LUA_KEYWORDS = frozenset(
     [

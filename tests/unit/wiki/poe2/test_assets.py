@@ -1,7 +1,7 @@
-from collections.abc import Iterator
 from types import SimpleNamespace
 from typing import cast
 from unittest.mock import Mock
+lazy from collections.abc import Iterator
 
 import pytest
 

@@ -3,24 +3,26 @@
 import json
 import sys
 from collections import defaultdict
-from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
-from pathlib import Path
-from typing import Literal, TypedDict, Unpack, cast
+from typing import TYPE_CHECKING, Literal, TypedDict, Unpack, cast
+lazy from pathlib import Path
 
-from pypoe.export.catalog import BuilderParser
-from pypoe.export.context import DataContext
 from pypoe.export.draft import Draft, ItemKey
 from pypoe.export.jobs import BatchJob, release_jobs
-from pypoe.export.options import BuilderOptions
-from pypoe.export.result import ExporterResult
-from pypoe.game.formats.dat import DatRecord
 from pypoe.game.storage.common import ParserError
 from pypoe.support import diagnostics
 from pypoe.support.options import validate_options
-from pypoe.wiki.poe2.catalog import Catalog
 from pypoe.wiki.poe2.gem_projection import GemBuild, project_gems
 from pypoe.wiki.poe2.gems.checks import finding_label
+lazy from pypoe.export.catalog import BuilderParser
+lazy from pypoe.export.context import DataContext
+lazy from pypoe.export.options import BuilderOptions
+lazy from pypoe.export.result import ExporterResult
+lazy from pypoe.game.formats.dat import DatRecord
+lazy from pypoe.wiki.poe2.catalog import Catalog
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
 
 _POE2 = 2
 _WINDOW_FAILURES = (OSError, ValueError, TypeError, KeyError, RuntimeError, IndexError, ParserError)

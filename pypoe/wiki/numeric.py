@@ -1,8 +1,8 @@
 """Parse the numeric part of an Item edit, including evidence for omitted zeros."""
 
 import re
-from collections.abc import Mapping
 from decimal import Decimal
+lazy from collections.abc import Mapping
 
 POE2_GAME = 2
 

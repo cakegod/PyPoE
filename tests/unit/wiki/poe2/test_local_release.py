@@ -1,26 +1,28 @@
 """Exercise offline commands with real table layouts and tiny client records."""
 
 import json
-from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
 
 from pypoe.export import context as export_context
-from pypoe.game.formats.dat import Table
 from pypoe.game.formats.identity import Language
 from pypoe.game.source.builds import PatchVersion
 from pypoe.wiki.api import Snapshot
 from pypoe.wiki.contract import bulk_export, release_preview
 from pypoe.wiki.poe2.article import ArticleTemplate
-from tests.conftest import CliResult
+lazy from pypoe.game.formats.dat import Table
+lazy from tests.conftest import CliResult
 
 from ._access import set_attribute
 from ._checks import expect_result
 from ._io import write_text as _write_text
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
 
 BUILD = "1.0.0.2.8"
 

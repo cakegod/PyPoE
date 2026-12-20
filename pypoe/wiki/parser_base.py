@@ -1,6 +1,5 @@
 """Table selection and presentation shared by both wiki parser families."""
 
-import os
 import re
 import warnings
 from collections.abc import Callable, Iterable, Iterator, Mapping
@@ -9,11 +8,10 @@ from functools import cached_property
 from hashlib import md5
 from pathlib import Path
 from typing import ClassVar, Protocol, TypedDict, Unpack
+lazy import os
 
-from PIL.Image import Image
+lazy from PIL.Image import Image
 
-from pypoe.export.context import DataContext
-from pypoe.export.options import BuilderOptions
 from pypoe.game.constants.shared import MOD_STAT_COLUMNS
 from pypoe.game.formats.dat import (
     DatRecord,
@@ -22,7 +20,6 @@ from pypoe.game.formats.dat import (
     RelationalReader,
     RelationColumns,
 )
-from pypoe.game.formats.identity import TranslationId
 from pypoe.game.formats.translations import (
     CUSTOM_HIDDEN,
     MissingIdentifierWarning,
@@ -32,15 +29,18 @@ from pypoe.game.formats.translations import (
     TranslationFileCache,
     TranslationResult,
 )
-from pypoe.game.schemas.fields import Specification
-from pypoe.game.storage.filesystem import FileSystem
 from pypoe.support.diagnostics import console
 from pypoe.support.options import validate_options
-from pypoe.wiki.description_tags import DescriptionTags
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.images import decode_dds
 from pypoe.wiki.model import POE2, GameAdapter
-from pypoe.wiki.selection import Row
+lazy from pypoe.export.context import DataContext
+lazy from pypoe.export.options import BuilderOptions
+lazy from pypoe.game.formats.identity import TranslationId
+lazy from pypoe.game.schemas.fields import Specification
+lazy from pypoe.game.storage.filesystem import FileSystem
+lazy from pypoe.wiki.description_tags import DescriptionTags
+lazy from pypoe.wiki.selection import Row
 
 # A stat's (min, max) value pair as read from a DAT row.
 StatValues = tuple[int, int]

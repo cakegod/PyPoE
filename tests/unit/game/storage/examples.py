@@ -4,12 +4,11 @@ import struct
 from collections.abc import Mapping, Sequence
 from hashlib import sha256
 from struct import pack
-from typing import TypeAlias
 
 from pypoe.game.storage.bundle import ENCODE_TYPES
 
-Tree: TypeAlias = bytes | Mapping[str, "Tree"]
-IndexEntry: TypeAlias = tuple[int, int, int]
+type Tree = bytes | Mapping[str, Tree]
+type IndexEntry = tuple[int, int, int]
 _WIDE_VERSION = 4
 
 

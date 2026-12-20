@@ -1,7 +1,5 @@
 """Time repeated PoE 2 exports and verify that the rendered pages match."""
 
-from __future__ import annotations
-
 import argparse
 import io
 import re

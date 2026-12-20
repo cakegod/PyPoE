@@ -1,7 +1,5 @@
 """A capture can prove absence only on the site that supplied every revision."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 import msgspec

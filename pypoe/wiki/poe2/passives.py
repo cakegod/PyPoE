@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import posixpath
 import warnings
 from collections.abc import Iterable, Mapping, Sequence

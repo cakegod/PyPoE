@@ -1,7 +1,5 @@
 """Resolve PoE 2 item textures, including skill cards and covers."""
 
-from __future__ import annotations
-
 from collections import defaultdict
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass

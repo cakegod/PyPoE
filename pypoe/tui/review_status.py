@@ -1,7 +1,5 @@
 """Header, status and evidence text for one review screen."""
 
-from __future__ import annotations
-
 from collections import Counter
 
 from pypoe.tui.chrome import HeaderLine

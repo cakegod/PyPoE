@@ -1,6 +1,6 @@
 """Exercise saved profiles through the commands editors actually use."""
 
-from pathlib import Path
+lazy from pathlib import Path
 
 import pytest
 from configobj import Section

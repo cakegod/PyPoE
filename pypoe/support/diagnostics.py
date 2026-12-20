@@ -2,11 +2,11 @@
 
 import os
 import sys
-from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from enum import Enum
-from typing import Protocol, TypeAlias
+from typing import Protocol
+lazy from collections.abc import Generator
 
 from colorama import Fore, Style
 
@@ -18,7 +18,7 @@ class Msg(Enum):
 
 
 _quiet: ContextVar[bool] = ContextVar("quiet", default=False)
-ModeFlag: TypeAlias = bool
+type ModeFlag = bool
 _QUIET_DEFAULT = True
 
 

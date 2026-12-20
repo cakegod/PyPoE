@@ -4,15 +4,13 @@ This is a one-way check for missing reference content. It deliberately does not
 penalize extra client information or use website content to populate exports.
 """
 
-from __future__ import annotations
-
 import argparse
 import csv
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, NotRequired, TypeAlias, TypedDict
+from typing import TYPE_CHECKING, NotRequired, TypedDict
 
 import msgspec
 
@@ -58,7 +56,7 @@ class _Options(argparse.Namespace):
         self.output = Path()
 
 
-_Difference: TypeAlias = tuple[str, str, str, str]
+type _Difference = tuple[str, str, str, str]
 
 
 def normalize(text: str) -> str:

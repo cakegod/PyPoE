@@ -1,12 +1,14 @@
 """Both games project the same source families, but their wiki modules differ."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
+lazy from pathlib import Path
 
 import pytest
 
 from tests.conftest import write_text
 
-from ._typing import ExporterCli, PoeTables
+if TYPE_CHECKING:
+    from ._typing import ExporterCli, PoeTables
 
 _POE2 = 2
 

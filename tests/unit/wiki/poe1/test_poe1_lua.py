@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from collections import UserDict, UserString
 from collections.abc import Sequence
 from types import SimpleNamespace

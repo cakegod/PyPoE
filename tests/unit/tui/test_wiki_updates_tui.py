@@ -1,7 +1,5 @@
 """Walk the public keyboard workflow through the same offline release CLI."""
 
-from __future__ import annotations
-
 import asyncio
 import hashlib
 import json

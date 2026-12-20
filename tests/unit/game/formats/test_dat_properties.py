@@ -1,7 +1,7 @@
 import struct
-from collections.abc import Sequence
 from contextlib import nullcontext
-from typing import Literal, TypeAlias, cast
+from typing import Literal, cast
+lazy from collections.abc import Sequence
 
 import pytest
 from hypothesis import given
@@ -10,8 +10,8 @@ from hypothesis import strategies as st
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatValue, Table
 from pypoe.game.schemas.fields import Alias, Field, Specification, TableSpec
 
-RowPair: TypeAlias = tuple[int, int]
-IndexPolicy: TypeAlias = Literal[True, "lazy"]
+type RowPair = tuple[int, int]
+type IndexPolicy = Literal[True, "lazy"]
 
 _TABLE = "PropertyTest.dat"
 _TARGET_VALUE = 0x12BB

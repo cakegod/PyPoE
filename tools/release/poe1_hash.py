@@ -4,8 +4,6 @@ Run ``python tools/release/poe1_hash.py --patch BUILD`` to write the per-page
 digests next to the cached build. Use ``--only items,skills`` to narrow a run.
 """
 
-from __future__ import annotations
-
 import argparse
 import hashlib
 from pathlib import Path

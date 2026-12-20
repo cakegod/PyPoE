@@ -1,24 +1,24 @@
 """A local first draft for editors who don't know the command names."""
 
-import argparse
 import os
 import sys
-from collections.abc import Callable
 from copy import copy
 from pathlib import Path
 from typing import Protocol, cast
+lazy import argparse
+lazy from collections.abc import Callable
 
 from pypoe import DIR
 from pypoe.cli.arguments import single_value, suggested_file
 from pypoe.cli.commands.data import name_search
 from pypoe.cli.destinations import Destination
 from pypoe.export.resources import DRAFT_EXAMPLES, NAMES
-from pypoe.game.formats.identity import Language
 from pypoe.game.source.builds import DEFAULT_BUILD, PatchVersion
 from pypoe.game.source.discovery import resolve_data_root
 from pypoe.support.paths import DEFAULT_CACHE_POE2
 from pypoe.support.shell import format_command_line
 from pypoe.wiki.contract import local_path
+lazy from pypoe.game.formats.identity import Language
 
 
 def _show(text: str) -> None:

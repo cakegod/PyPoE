@@ -1,7 +1,5 @@
 """Each public selector reaches a builder without needing an installed game."""
 
-from __future__ import annotations
-
 import shlex
 import sys
 import warnings

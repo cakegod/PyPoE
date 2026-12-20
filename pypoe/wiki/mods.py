@@ -3,7 +3,6 @@
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from typing import ClassVar, TypeGuard, cast, override
 
-from pypoe.export.options import BuilderOptions
 from pypoe.export.render import ExporterResult
 from pypoe.game.formats.dat import DatRecord, IndexResult
 from pypoe.support.diagnostics import Msg, console
@@ -12,6 +11,7 @@ from pypoe.wiki.game_id import game_id
 from pypoe.wiki.model import Record
 from pypoe.wiki.parser_base import WikiParser
 from pypoe.wiki.selection import Row, TableSelection, filter_ids
+lazy from pypoe.export.options import BuilderOptions
 
 
 def _is_object_list(value: object) -> TypeGuard[list[object]]:

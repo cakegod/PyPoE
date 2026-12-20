@@ -1,5 +1,5 @@
-FROM ghcr.io/astral-sh/uv:0.13.14 AS uv
-FROM python:3.15.2-slim-trixie AS base
+FROM ghcr.io/astral-sh/uv:0.13.14@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 AS uv
+FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS base
 
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
@@ -30,4 +30,6 @@ ENV PATH="/venv/bin:${PATH}" \
 
 COPY --from=builder /venv /venv
 
-WORKDIR /pypoe
+RUN useradd --create-home --uid 10001 pypoe
+USER 10001
+WORKDIR /home/pypoe

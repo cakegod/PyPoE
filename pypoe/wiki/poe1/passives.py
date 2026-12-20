@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, TypeGuard, cast
-
-from typing_extensions import override
+from typing import TYPE_CHECKING, ClassVar, TypeGuard, cast, override
 
 from pypoe.game.constants import poe1 as constants
 from pypoe.wiki.columns import Column, ColumnMap, copied, name_of, positive, project

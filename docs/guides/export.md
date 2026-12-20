@@ -8,7 +8,7 @@ These examples use short commands for repeat work.
 Open a terminal in the folder containing `pyproject.toml`. With
 [uv](https://docs.astral.sh/uv/getting-started/installation/) installed,
 run `uv tool install .` once. If uv asks you to update your path, run
-`uv tool update-shell` and reopen the terminal. With an active Python 3.11+
+`uv tool update-shell` and reopen the terminal. With an active Python 3.15 (3.15.3 or later patch)
 virtual environment, `python -m pip install .` also works.
 
 You can skip that step by replacing `pypoe` in each command with

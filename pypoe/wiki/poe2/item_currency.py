@@ -93,7 +93,7 @@ class ItemCurrencyMixin(ItemParserBase):
         try:
             strings = self._index_for("ClientStrings.dat64", "Id")
             hint = as_record(strings.get("ItemDisplayStackDescription"))
-        except (FileNotFoundError, KeyError, AttributeError, TypeError):
+        except FileNotFoundError, KeyError, AttributeError, TypeError:
             return ""
         return text(hint, "Text") if hint is not None else ""
 
@@ -236,7 +236,7 @@ class ItemCurrencyMixin(ItemParserBase):
             return bool(
                 self._index_for("CurrencyItems.dat64", "BaseItemType").get(rowid(base_item_type))
             )
-        except (FileNotFoundError, KeyError):
+        except FileNotFoundError, KeyError:
             return False
 
     def _type_omen_currency(

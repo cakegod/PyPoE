@@ -218,7 +218,7 @@ async def _intercept(route: Route) -> None:
     if req.resource_type in {"stylesheet", "image", "font"}:
         try:
             data = await asyncio.to_thread(_asset, req.url)
-        except (ValueError, OSError):
+        except ValueError, OSError:
             pass
         else:
             await route.fulfill(

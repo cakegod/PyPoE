@@ -1,9 +1,9 @@
 from collections import OrderedDict, UserDict
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
+from typing import override
 
 import pytest
-from typing_extensions import override
 
 from pypoe.export.options import BuilderOptions
 from pypoe.game.formats.translations import TranslationFile

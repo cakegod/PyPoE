@@ -1,9 +1,9 @@
 """Tests for shared game file helpers."""
 
 from pathlib import Path
+from typing import override
 
 import pytest
-from typing_extensions import override
 
 from pypoe.game.storage import common
 

@@ -1,9 +1,7 @@
 """Represent objects using their constructor arguments and selected attributes."""
 
 import inspect
-from typing import ClassVar
-
-from typing_extensions import override
+from typing import ClassVar, override
 
 __all__ = ["ReprMixin"]
 

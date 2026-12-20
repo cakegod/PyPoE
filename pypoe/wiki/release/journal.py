@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
-
-from typing_extensions import override
+from typing import override
 
 from pypoe.wiki.release._errors import invalid_value
 

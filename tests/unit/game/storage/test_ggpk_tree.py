@@ -3,10 +3,9 @@ from io import BytesIO
 from pathlib import Path
 from struct import pack
 from types import SimpleNamespace
-from typing import cast
+from typing import cast, override
 
 import pytest
-from typing_extensions import override
 
 from pypoe.game.storage.common import AbstractFileSystemNode, FileSystemTypes, ParserError
 from pypoe.game.storage.filesystem import FileSystem

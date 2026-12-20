@@ -5,11 +5,10 @@ from dataclasses import replace
 from hashlib import sha256
 from io import StringIO
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import TypedDict, cast, override
 
 import msgspec
 import pytest
-from typing_extensions import override
 
 from pypoe.wiki.api import Snapshot, WikiAPI
 from pypoe.wiki.poe2.site import GEM_ASSETS, preview_gem, site_command

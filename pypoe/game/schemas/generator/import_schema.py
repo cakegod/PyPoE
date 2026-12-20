@@ -514,7 +514,9 @@ def bundled_modules(source: str | None = None) -> dict[str, str]:
     common = {k: v for k, v in first.items() if second.get(k) == v}
     first_only = {k: v for k, v in first.items() if k not in common}
     return {
-        "shared.py": _module(f"def shared_tables() -> dict[str, TableSpec]:\n    return {_literal(common)}"),
+        "shared.py": _module(
+            f"def shared_tables() -> dict[str, TableSpec]:\n    return {_literal(common)}"
+        ),
         "poe1.py": _module(
             f"from pypoe.game.schemas.shared import shared_tables\n\n_tables = shared_tables() | {_literal(first_only)}\nspecification = Specification(1, sorted(_tables.items()))"
         ),

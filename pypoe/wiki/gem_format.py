@@ -86,7 +86,7 @@ def support_item_level(fields: Mapping[str, str], tier: str) -> str | None:
                 return str(threshold)
     try:
         return str(SUPPORT_ITEM_LEVELS[int(tier)])
-    except (KeyError, ValueError):
+    except KeyError, ValueError:
         return None
 
 
@@ -453,7 +453,7 @@ class CompactGem:
     decoded: dict[str, str]
 
     @classmethod
-    def parse(cls, fields: Mapping[str, str]) -> "CompactGem":
+    def parse(cls, fields: Mapping[str, str]) -> CompactGem:
         if fields.get("gem_format") != str(GEM_FORMAT) or not flat_gem(fields):
             raise ValueError(f"Expected a format {GEM_FORMAT} gem")
         key = gem_key(fields)

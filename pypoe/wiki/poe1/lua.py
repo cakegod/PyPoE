@@ -7,9 +7,7 @@ from collections import Counter, UserString, defaultdict
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING, ClassVar, Protocol, TypeGuard, runtime_checkable
-
-from typing_extensions import override
+from typing import TYPE_CHECKING, ClassVar, Protocol, TypeGuard, override, runtime_checkable
 
 from pypoe.game.constants.poe1 import LifeforceTypes
 from pypoe.wiki.columns import (

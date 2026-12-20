@@ -2,10 +2,9 @@ from collections import UserDict
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, cast, override
 
 import pytest
-from typing_extensions import override
 
 from pypoe.cli.commands import gem_audit
 from pypoe.export.options import BuilderOptions

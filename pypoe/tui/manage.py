@@ -6,13 +6,12 @@ import asyncio
 import shlex
 from dataclasses import replace
 from functools import partial
-from typing import TYPE_CHECKING, ClassVar, final
+from typing import TYPE_CHECKING, ClassVar, final, override
 
 from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
-from typing_extensions import override
 
 from pypoe.game.source.builds import PatchVersion
 from pypoe.game.source.discovery import cached_roots

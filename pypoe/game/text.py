@@ -30,8 +30,8 @@ class Tag:
     """Nested markup such as <size:45>{I have <item>{My item} for sale}."""
 
     id: str | None = None
-    parent: "Tag | None" = field(default=None, repr=False)
-    children: list["str | Tag"] = field(default_factory=list)
+    parent: Tag | None = field(default=None, repr=False)
+    children: list[str | Tag] = field(default_factory=list)
     parameter: str | None = None
 
     def append_to_children(self, text: str) -> None:
@@ -40,7 +40,7 @@ class Tag:
         else:
             self.children.append(text)
 
-    def root(self) -> "Tag":
+    def root(self) -> Tag:
         node = self
         while node.parent is not None:
             node = node.parent

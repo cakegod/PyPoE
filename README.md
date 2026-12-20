@@ -7,7 +7,7 @@ your computer. **It never publishes a wiki edit.**
 ## Make your first draft
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/).
-   It sets up Python and the packages PyPoE needs.
+   It sets up the pinned Python 3.15 runtime and the packages PyPoE needs.
 2. On this GitHub page, choose **Code → Download ZIP**. Extract the ZIP to a
    folder you can write to, such as Documents.
 3. Open **Start PyPoE.cmd** on Windows or **Start PyPoE.command** on macOS.

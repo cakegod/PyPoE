@@ -1,12 +1,11 @@
 import struct
 from pathlib import Path
-from typing import cast
+from typing import cast, override
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 from hypothesis.strategies import DataObject
-from typing_extensions import override
 
 from pypoe.game.storage import LocalSpan
 from pypoe.game.storage.bundle import (

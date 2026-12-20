@@ -1,6 +1,6 @@
 """Shared command-line conventions for PyPoE.
 
-Supported Python range: CPython 3.11-3.15 (the CI matrix). argparse has no
+Supported runtime: CPython 3.15. argparse has no
 public hooks for the custom usage grouping, duplicate-option detection,
 negative-number lookahead, hidden-flag checks or completion metadata used
 below, so CommandParser checks the required private hooks when it is created.
@@ -18,9 +18,17 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from difflib import get_close_matches
 from pathlib import Path
-from typing import TYPE_CHECKING, NoReturn, Protocol, TextIO, TypedDict, Unpack, cast, overload
-
-from typing_extensions import override
+from typing import (
+    TYPE_CHECKING,
+    NoReturn,
+    Protocol,
+    TextIO,
+    TypedDict,
+    Unpack,
+    cast,
+    overload,
+    override,
+)
 
 from pypoe.support.arguments import (
     ArgumentCallOptions,
@@ -170,7 +178,9 @@ def _require_argparse_hooks(parser: argparse.ArgumentParser) -> None:
     if groups and not hasattr(groups[0], "_group_actions"):
         missing.append("argparse._ArgumentGroup._group_actions")
     if missing:
-        prefix = "Unsupported argparse implementation for PyPoE CLI (supported: CPython 3.11-3.15): missing "
+        prefix = (
+            "Unsupported argparse implementation for PyPoE CLI (supported: CPython 3.15): missing "
+        )
         raise RuntimeError(prefix + ", ".join(missing))
 
 
@@ -447,7 +457,6 @@ class CommandParser(argparse.ArgumentParser):
         description = options.get("description")
         epilog = options.get("epilog")
         configure = options.get("configure")
-        color = options.get("color", True)
         super().__init__(
             prog=prog,
             usage=usage,
@@ -455,14 +464,11 @@ class CommandParser(argparse.ArgumentParser):
             epilog=epilog,
             allow_abbrev=False,
             formatter_class=HelpFormatter,
+            color=options.get("color", True),
+            suggest_on_error=False,
             add_help=False,
         )
         _require_argparse_hooks(self)
-        # Python 3.14+ propagates this option to each subparser.
-        if (sys.version_info.major, sys.version_info.minor) >= (3, 14):
-            self.color = color
-            self.suggest_on_error = False
-
         # Path("") means cwd, never a safe fallback for a missing CLI operand.
         self.register("type", Path, nonblank_path)
         self.set_defaults(command_parser=self)
@@ -705,9 +711,7 @@ class CommandParser(argparse.ArgumentParser):
     @override
     def format_help(self, formatter: argparse.HelpFormatter | None = None) -> str:
         self._load()
-        return (
-            super().format_help(formatter) if sys.version_info >= (3, 15) else super().format_help()
-        )
+        return super().format_help(formatter)
 
     @property
     def children(self) -> Mapping[str, CommandParser]:

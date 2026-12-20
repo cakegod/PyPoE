@@ -122,7 +122,7 @@ def field_summary(before: str, after: str) -> str:
 
     try:
         old, new = fields(before), fields(after)
-    except (ValueError, RecursionError):
+    except ValueError, RecursionError:
         return ""
     lines: list[str] = []
     for key in sorted(old.keys() | new.keys()):
@@ -183,7 +183,7 @@ class Decision:
             The computed value."""
         try:
             return self.detail() or fallback
-        except (OSError, ValueError, KeyError, TypeError):
+        except OSError, ValueError, KeyError, TypeError:
             return fallback
 
     def detail(self, *, summarize: bool = False) -> str:
@@ -239,7 +239,7 @@ class SavedSelection:
     artwork_only: int = 0
 
     @classmethod
-    def from_marks(cls, path: Path, digest: str, marked: Collection[Decision]) -> "SavedSelection":
+    def from_marks(cls, path: Path, digest: str, marked: Collection[Decision]) -> SavedSelection:
         counts = Counter(row.status for row in marked)
         return cls(path, digest, counts["Update"], counts["Create"], counts["Artwork"])
 
@@ -247,10 +247,10 @@ class SavedSelection:
     def count(self) -> int:
         return self.updates + self.creates + self.artwork_only
 
-    def matches(self, review: "Review", chosen: Collection[Decision]) -> bool:
+    def matches(self, review: Review, chosen: Collection[Decision]) -> bool:
         try:
             return review.restore(self.path) == (set(chosen), self.digest)
-        except (OSError, ValueError):
+        except OSError, ValueError:
             return False
 
 
@@ -916,7 +916,7 @@ class Review:
                     self.errors.append(f"Missing {status} records for {topic}.")
 
     @classmethod
-    def read(cls, directory: Path, *, mode: str | None = "preview") -> "Review":
+    def read(cls, directory: Path, *, mode: str | None = "preview") -> Review:
         """An interrupted run may still have usable rows before a truncated line.
 
         Returns:

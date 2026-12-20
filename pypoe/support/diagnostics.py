@@ -23,7 +23,7 @@ _QUIET_DEFAULT = True
 
 
 @contextmanager
-def quiet_mode(enabled: ModeFlag = _QUIET_DEFAULT) -> Generator[bool, None, None]:
+def quiet_mode(enabled: ModeFlag = _QUIET_DEFAULT) -> Generator[bool]:
     """Temporarily silence progress messages and yield the previous setting.
 
     Yields:

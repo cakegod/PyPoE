@@ -30,7 +30,7 @@ class LocalSpan:
         return cls(str(Path(source).absolute()), 0, Path(source).stat().st_size)
 
     @contextmanager
-    def open(self, offset: int = 0) -> Generator[BinaryIO, None, None]:
+    def open(self, offset: int = 0) -> Generator[BinaryIO]:
         if not 0 <= offset <= self.length:
             raise ValueError("Offset outside local file range")
         with Path(self.path).open("rb") as stream:

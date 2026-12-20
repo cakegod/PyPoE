@@ -3,13 +3,12 @@
 from collections.abc import Callable
 from contextlib import suppress
 from pathlib import Path
-from typing import ClassVar, NamedTuple, final
+from typing import ClassVar, NamedTuple, final, override
 
 from textual.app import ComposeResult
 from textual.binding import BindingType
 from textual.screen import ModalScreen
 from textual.widgets import Input, Static
-from typing_extensions import override
 
 from pypoe.support.arguments import single_value, suggested_file
 from pypoe.tui.calls import require_scheduled, stop_event

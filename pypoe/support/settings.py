@@ -112,7 +112,7 @@ def _enum_name(enum: type[IntEnum], value: str) -> str:
             if value.isdecimal()
             else enum[value.upper().removeprefix(enum.__name__ + ".")].name
         )
-    except (ValueError, KeyError):
+    except ValueError, KeyError:
         return value
 
 

@@ -40,7 +40,7 @@ def _steam_libraries(root: Path) -> Iterator[Path]:
     yield root
     try:
         folders = (root / "steamapps/libraryfolders.vdf").read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
+    except OSError, UnicodeError:
         return
     paths = cast("list[str]", re.findall(r'^\s*"path"\s+"([^"]+)"', folders, re.MULTILINE))
     for path in paths:

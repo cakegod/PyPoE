@@ -430,7 +430,7 @@ def _extra_records(index: Index, game: FetchGame) -> list[FileRecord]:
     for path in _EXTRA_PATHS:
         try:
             records.append(index.get_file_record(path))
-        except (FileNotFoundError, KeyError):
+        except FileNotFoundError, KeyError:
             continue
     return records
 
@@ -604,7 +604,7 @@ def fetch(request: FetchRequest, *, report: Callable[[str], None] = print) -> Ex
         return _incomplete(request)
     try:
         _download_bundles(request, manifest, files, bundle_records)
-    except (Exception, KeyboardInterrupt):
+    except Exception, KeyboardInterrupt:
         _save_partial(request, manifest_path, files, table_bundles)
         raise
     manifest = _finish_manifest(request, manifest_path, files, table_bundles, len(bundle_records))

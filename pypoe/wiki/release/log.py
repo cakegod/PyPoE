@@ -180,7 +180,7 @@ class ReleaseLog(ExitStack):
                     continue
                 try:
                     row = load_row(line.decode())
-                except (json.JSONDecodeError, UnicodeDecodeError):
+                except json.JSONDecodeError, UnicodeDecodeError:
                     # No network write starts until its complete checkpoint is on disk.
                     if self.publish:
                         self._repair_tail(history.tell(), len(line))

@@ -1,11 +1,10 @@
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import TypedDict, Unpack, cast
 
 import msgspec
 import pytest
-from typing_extensions import Unpack
 
 from pypoe.export.draft import Draft
 from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusalError

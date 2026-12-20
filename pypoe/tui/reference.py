@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, final
+from typing import TYPE_CHECKING, Protocol, final, override
 
 from textual.content import Content
-from typing_extensions import override
 
 from pypoe.tui.apptypes import app_of
 from pypoe.tui.calls import require_scheduled

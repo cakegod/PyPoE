@@ -4,9 +4,16 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from functools import cached_property
-from typing import TYPE_CHECKING, ClassVar, Protocol, TypeAlias, TypeGuard, cast, runtime_checkable
-
-from typing_extensions import override
+from typing import (
+    TYPE_CHECKING,
+    ClassVar,
+    Protocol,
+    TypeAlias,
+    TypeGuard,
+    cast,
+    override,
+    runtime_checkable,
+)
 
 from pypoe.export import context as export_context
 from pypoe.export.context import DataContext, get_language

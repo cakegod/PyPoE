@@ -13,9 +13,7 @@ from dataclasses import dataclass
 from itertools import starmap
 from pathlib import Path
 from struct import Struct
-from typing import TYPE_CHECKING, ClassVar, NoReturn, cast, final
-
-from typing_extensions import override
+from typing import TYPE_CHECKING, ClassVar, NoReturn, cast, final, override
 
 from pypoe.game.storage import LocalSpan
 from pypoe.game.storage.common import (

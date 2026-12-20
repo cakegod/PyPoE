@@ -1,9 +1,9 @@
 """Shared projection rules at the DAT and wiki boundary."""
 
 from collections import UserDict
+from typing import override
 
 import pytest
-from typing_extensions import override
 
 from pypoe.wiki.columns import Column, lua_column, merge_rows, project
 

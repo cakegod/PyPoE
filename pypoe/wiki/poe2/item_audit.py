@@ -188,7 +188,7 @@ def _index(rr: object, name: str, key: str = "BaseItemType") -> Mapping[object, 
         if hasattr(table, "ensure_index"):
             table.ensure_index(key)
         value = table.index.get(key)
-    except (AttributeError, FileNotFoundError, KeyError, TypeError, ParserError, ValueError):
+    except AttributeError, FileNotFoundError, KeyError, TypeError, ParserError, ValueError:
         return None
     return value if _is_mapping(value) else None
 
@@ -200,14 +200,14 @@ def _has(index: Mapping[object, object] | None, rowid: int | None) -> bool:
         return False
     try:
         return bool(index.get(rowid))
-    except (AttributeError, TypeError):
+    except AttributeError, TypeError:
         return False
 
 
 def _row_id(row: object) -> str:
     try:
         return str(game_id(row))
-    except (KeyError, TypeError, AttributeError, ValueError, IndexError):
+    except KeyError, TypeError, AttributeError, ValueError, IndexError:
         return ""
 
 
@@ -216,7 +216,7 @@ def _row_cell(row: object, name: str, default: object = "") -> object:
         return default
     try:
         value = row[name]
-    except (KeyError, TypeError, AttributeError, IndexError):
+    except KeyError, TypeError, AttributeError, IndexError:
         return default
     return default if value is None else value
 
@@ -234,7 +234,7 @@ def _safe_get(row: object, key: str) -> object:
         return None
     try:
         return row.get(key)
-    except (KeyError, TypeError, AttributeError, ValueError):
+    except KeyError, TypeError, AttributeError, ValueError:
         return None
 
 
@@ -293,7 +293,7 @@ def _definition_section(definitions: Iterable[object], name: str) -> bool:
         try:
             if name in definition:
                 return True
-        except (TypeError, KeyError, AttributeError):
+        except TypeError, KeyError, AttributeError:
             continue
     return False
 
@@ -324,7 +324,7 @@ def _ancient_limit(soulcore: object) -> bool:
     try:
         limit = soulcore.get("Limit")
         return limit is not None and game_id(limit) == "AncientAugment"
-    except (KeyError, TypeError, AttributeError, ValueError):
+    except KeyError, TypeError, AttributeError, ValueError:
         return False
 
 
@@ -351,13 +351,13 @@ def _soulcore_optional(context: _AuditContext, row: object, metadata: str) -> bo
         bucket = table.index.get("BaseItemType")
         if _is_mapping(bucket):
             matches = bucket.get(rowid)
-    except (AttributeError, KeyError, TypeError, ValueError):
+    except AttributeError, KeyError, TypeError, ValueError:
         matches = None
     rows = _match_rows(matches)
     if not rows:
         try:
             rows = [soulcore for soulcore in table if _soulcore_matches(soulcore, rowid, metadata)]
-        except (TypeError, AttributeError, KeyError, ValueError):
+        except TypeError, AttributeError, KeyError, ValueError:
             return False
     return any(_ancient_limit(soulcore) for soulcore in rows)
 
@@ -472,7 +472,7 @@ def _collect_visible(rows: list[object], issues: _IssueLog) -> list[object]:
     for row in rows:
         try:
             visible.extend(visible_items([row]))
-        except (KeyError, TypeError, AttributeError, ValueError, IndexError):
+        except KeyError, TypeError, AttributeError, ValueError, IndexError:
             issues.add(
                 "malformed_source_row",
                 _row_id(row),

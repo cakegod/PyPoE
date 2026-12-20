@@ -6,14 +6,13 @@ import asyncio
 import os
 import sys
 from contextlib import suppress
-from typing import TYPE_CHECKING, ClassVar, final
+from typing import TYPE_CHECKING, ClassVar, final, override
 
 from textual import events, work
 from textual.reactive import reactive
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList
 from textual.widgets.option_list import Option
-from typing_extensions import override
 
 from pypoe.export.resources import ALL_RESOURCES, RESOURCES
 from pypoe.support.bot_login import BotLogin
@@ -179,7 +178,7 @@ class _ShellHomeMixin:
             return
         try:
             from textual_image import renderable, widget
-        except (ImportError, OSError):
+        except ImportError, OSError:
             return
         if renderable.Image in {renderable.SixelImage, renderable.TGPImage}:
             cell_width, cell_height = _terminal_cell_size()
@@ -446,7 +445,7 @@ class Shell(_ShellHomeMixin, TerminalApp):
             try:
                 with self.login_status.activity(f"Signing in to {site.label}", plain_text(pair[0])):
                     reader = await ReaderSetup.connect(*pair, site.game)
-            except (ValueError, KeyError, OSError):
+            except ValueError, KeyError, OSError:
                 self.login_status.show(
                     "Wiki sign-in failed. Reading anonymously. Retry in Settings → Wiki account.",
                     "warning",

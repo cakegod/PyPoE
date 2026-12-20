@@ -6,10 +6,9 @@ import os
 import pathlib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 import brotli
-from typing_extensions import override
 
 from pypoe.game.storage.bundle import Index
 from pypoe.game.storage.common import AbstractFileSystemNode, FileSystemTypes, ParserError

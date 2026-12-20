@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, final, override
 
 from rich.text import Text
-from typing_extensions import override
 
 from pypoe.tui.chrome import semantic_color
 from pypoe.tui.icons import icon_slot

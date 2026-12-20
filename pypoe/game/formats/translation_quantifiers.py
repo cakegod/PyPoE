@@ -5,9 +5,7 @@ import warnings
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from functools import cached_property, partial
-from typing import Protocol, TypedDict, TypeGuard, cast, runtime_checkable
-
-from typing_extensions import override
+from typing import Protocol, TypedDict, TypeGuard, cast, override, runtime_checkable
 
 from pypoe.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from pypoe.game.formats.translations import (

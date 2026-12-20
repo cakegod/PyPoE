@@ -59,7 +59,7 @@ def _saved_artwork_paths(folder: Path, build: Path) -> list[Path]:
         return []
     try:
         plan = msgspec.json.decode(plan_path.read_bytes(), type=object)
-    except (OSError, ValueError, TypeError):
+    except OSError, ValueError, TypeError:
         return []
     if not _is_dict(plan):
         return []
@@ -163,7 +163,7 @@ class ComparisonCache:
             return None
         try:
             index = _run_id(request)
-        except (ValueError, IndexError):
+        except ValueError, IndexError:
             return None
         account = (reader.user, id(reader)) if request.live and reader else None
         return account, request.directory.parent, request.argv[:index], request.argv[index + 1 :]

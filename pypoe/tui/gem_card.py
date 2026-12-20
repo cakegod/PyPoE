@@ -61,7 +61,7 @@ def icon_path(fields: dict[str, str], report: bytes) -> str:
     try:
         decoded = msgspec.json.decode(report, type=object)
         return _icon_from_report(decoded, fields)
-    except (KeyError, ValueError, TypeError, RecursionError):
+    except KeyError, ValueError, TypeError, RecursionError:
         return ""
 
 
@@ -112,7 +112,7 @@ def _image(paths: list[str]) -> str:
     for path in paths:
         try:
             return _data(_CDN + path, "image/webp")
-        except (OSError, ValueError):
+        except OSError, ValueError:
             continue
     return ""
 
@@ -120,7 +120,7 @@ def _image(paths: list[str]) -> str:
 def _decoration(url: str) -> str:
     try:
         return _data(url, "image/png")
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return ""
 
 

@@ -184,7 +184,7 @@ class ReaderLogin:
         self.password = ""
 
     @contextmanager
-    def asset_session(self) -> Generator[WikiAPI, None, None]:
+    def asset_session(self) -> Generator[WikiAPI]:
         """Hold the verified connection for a batch, including multipart uploads.
 
         Yields:
@@ -272,7 +272,7 @@ class ReaderLogin:
         try:
             api.session.cookies.clear()
             rights = api.login_reader(self.user, self.password)
-        except (KeyError, ValueError, OSError):
+        except KeyError, ValueError, OSError:
             self.closed = True
             raise ValueError(
                 "Wiki session expired. Sign in again in Settings → Wiki account."

@@ -6,9 +6,7 @@ import re
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_file_location
 from types import CodeType
-from typing import Protocol, TypeGuard, cast
-
-from typing_extensions import override
+from typing import Protocol, TypeGuard, cast, override
 
 from pypoe.game import constants
 from pypoe.game.schemas.fields import Specification

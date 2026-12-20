@@ -71,7 +71,7 @@ class WikiChannel:
         self._token = ""
 
     @classmethod
-    def reviewed(cls, reader: ReaderLogin, request: ReleasePublication) -> "WikiChannel":
+    def reviewed(cls, reader: ReaderLogin, request: ReleasePublication) -> WikiChannel:
         """Independently pin targets even if the worker is interrupted.
 
         Returns:
@@ -281,7 +281,7 @@ class WikiChannel:
             reply = {"refusal": exc.code, "error": exc.info}
         except ValueError as exc:
             reply = {"error": str(exc)}
-        except (KeyError, TypeError, OSError):
+        except KeyError, TypeError, OSError:
             reply = {"error": "Unexpected Wiki session response."}
         return json.dumps(reply, ensure_ascii=False).encode() + b"\n"
 
@@ -294,7 +294,7 @@ class WikiChannel:
                 # Keep network waits and large revision encodes off the UI loop.
                 writer.write(await asyncio.to_thread(self._reply, packet))
                 await writer.drain()
-        except (OSError, ValueError):
+        except OSError, ValueError:
             # A stopped job can close the socket at any point in a frame.
             pass
         finally:

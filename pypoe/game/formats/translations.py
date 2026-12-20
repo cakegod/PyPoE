@@ -20,9 +20,7 @@ from enum import IntEnum
 from functools import cached_property
 from string import ascii_letters
 from types import ModuleType
-from typing import ClassVar, NamedTuple, NewType, TypeAlias, TypedDict, cast
-
-from typing_extensions import override
+from typing import ClassVar, NamedTuple, NewType, TypeAlias, TypedDict, cast, override
 
 from pypoe import DATA_DIR
 from pypoe.game.formats.dat import RelationalReader, Table
@@ -163,11 +161,11 @@ class Translation:
     identifier: str | None
     tf_index: int = field(compare=False)
     ids: list[TranslationId]
-    languages: list["TranslationLanguage"] = field(default_factory=list)
+    languages: list[TranslationLanguage] = field(default_factory=list)
     quality_only: bool = field(default=False, compare=False)
     localization_hash: int | None = field(default=None, compare=False)
 
-    def get_language(self, language: str | None = "English") -> "TranslationLanguage | None":
+    def get_language(self, language: str | None = "English") -> TranslationLanguage | None:
         """Use English when the requested language is absent.
 
         Returns:
@@ -214,13 +212,13 @@ class TranslationStringFormatResult:
 @dataclass(slots=True)
 class TranslationLanguage:
     language: str
-    strings: list["TranslationString"] = field(default_factory=list)
+    strings: list[TranslationString] = field(default_factory=list)
 
     def get_string(
         self,
         values: Sequence[StatInput],
         restriction: str | None,
-    ) -> "tuple[TranslationString, list[StatInput]] | None":
+    ) -> tuple[TranslationString, list[StatInput]] | None:
         """Match on the upper endpoint (lower if zero), collapsing constant ranges.
 
         Returns:
@@ -284,10 +282,10 @@ class TranslationString:
 
     ids: list[TranslationId] = field(compare=False, repr=False)
     restrictions: list[str]
-    range: list["TranslationRange"] = field(default_factory=list)
+    range: list[TranslationRange] = field(default_factory=list)
     slots: list[tuple[str, int, str]] = field(default_factory=list)
     tail: str = ""
-    quantifier: "TranslationQuantifierHandler | None" = None
+    quantifier: TranslationQuantifierHandler | None = None
 
     # A numeric slot can start a colour span, e.g. <enchanted>{{{0}% increased Pack size}}.
     _re_split: ClassVar[re.Pattern[str]] = re.compile(
@@ -404,7 +402,7 @@ class TranslationString:
     def _format_client_string(
         string: str,
         quantified: list[QuantifiedValue],
-        formats: Sequence["TranslationQuantifier"],
+        formats: Sequence[TranslationQuantifier],
         custom_formatter: Callable[[QuantifiedScalar], str] | None,
         extra_strings: dict[str, str],
     ) -> str:
@@ -477,14 +475,14 @@ def collect_partial_inputs() -> Generator[set[str]]:
         _PARTIAL_INPUTS.reset(token)
 
 
-_QUANTIFIER_OVERRIDES: ContextVar["dict[str, TranslationQuantifier] | None"] = ContextVar(
+_QUANTIFIER_OVERRIDES: ContextVar[dict[str, TranslationQuantifier] | None] = ContextVar(
     "translation_quantifier_overrides", default=None
 )
 
 
 @contextmanager
 def use_translation_quantifiers(
-    overrides: "dict[str, TranslationQuantifier] | None",
+    overrides: dict[str, TranslationQuantifier] | None,
 ) -> Generator[None]:
     """Use data-dependent quantifiers for one export without changing global defaults."""
     token = _QUANTIFIER_OVERRIDES.set(overrides)
@@ -498,7 +496,7 @@ def use_translation_quantifiers(
 class TranslationQuantifierHandler:
     """Parsed arguments only. Resolve handlers in the current export context at render time."""
 
-    handlers: ClassVar[dict[str, "TranslationQuantifier"]] = {}
+    handlers: ClassVar[dict[str, TranslationQuantifier]] = {}
     index_handlers: dict[str, list[int]] = field(default_factory=dict)
     string_handlers: dict[str, list[str]] = field(default_factory=dict)
     marker_handlers: dict[MarkerKind, list[str]] = field(default_factory=dict)
@@ -510,12 +508,12 @@ class TranslationQuantifierHandler:
         return value
 
     @classmethod
-    def install_quantifier(cls, quantifier: "TranslationQuantifier") -> None:
+    def install_quantifier(cls, quantifier: TranslationQuantifier) -> None:
         overrides = _QUANTIFIER_OVERRIDES.get()
         registry = cls.handlers if overrides is None else overrides
         registry[quantifier.id] = quantifier
 
-    def _lookup_quantifier(self, name: str) -> "TranslationQuantifier":
+    def _lookup_quantifier(self, name: str) -> TranslationQuantifier:
         overrides = _QUANTIFIER_OVERRIDES.get()
         if overrides and name in overrides:
             return overrides[name]
@@ -569,7 +567,7 @@ class TranslationQuantifierHandler:
         list[QuantifiedValue],
         dict[str, str],
         frozenset[MarkerKind],
-        list["TranslationQuantifier"],
+        list[TranslationQuantifier],
     ]:
         del is_range
         quantified: list[QuantifiedValue] = list(values)
@@ -582,7 +580,7 @@ class TranslationQuantifierHandler:
     def _apply_index_handlers(
         self,
         quantified: list[QuantifiedValue],
-        formats: list["TranslationQuantifier"],
+        formats: list[TranslationQuantifier],
         values: Sequence[StatInput],
     ) -> None:
         for name, indices in self.index_handlers.items():
@@ -598,9 +596,9 @@ class TranslationQuantifierHandler:
     @staticmethod
     def _apply_composite_quantifier(
         indices: list[int],
-        handler: tuple[str, "TranslationQuantifier"],
+        handler: tuple[str, TranslationQuantifier],
         quantified: list[QuantifiedValue],
-        formats: list["TranslationQuantifier"],
+        formats: list[TranslationQuantifier],
         values: Sequence[StatInput],
     ) -> None:
         name, quantifier = handler
@@ -621,9 +619,9 @@ class TranslationQuantifierHandler:
     @staticmethod
     def _apply_simple_quantifier(
         indices: list[int],
-        handler: tuple[str, "TranslationQuantifier"],
+        handler: tuple[str, TranslationQuantifier],
         quantified: list[QuantifiedValue],
-        formats: list["TranslationQuantifier"],
+        formats: list[TranslationQuantifier],
         values: Sequence[StatInput],
     ) -> None:
         name, quantifier = handler
@@ -1243,7 +1241,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
             else:
                 self._hash[key] = [*group, entry]
 
-    def merge(self, other: "TranslationFile") -> None:
+    def merge(self, other: TranslationFile) -> None:
         """Append descriptions, counting even the slots of hidden or replaced entries."""
         for key in other.suppressed:
             if other.suppresses(key):

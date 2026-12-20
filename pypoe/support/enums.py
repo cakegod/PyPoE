@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 from enum import Enum, EnumMeta, IntEnum
-from typing import Self
-
-from typing_extensions import override
+from typing import Self, override
 
 
 class NumericEnumMeta(EnumMeta):

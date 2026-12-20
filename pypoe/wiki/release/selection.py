@@ -47,7 +47,7 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
     artwork_notes: tuple[str, ...] = ()
 
     @classmethod
-    def read(cls, row: dict[str, object], site: Site) -> "PlanRow":
+    def read(cls, row: dict[str, object], site: Site) -> PlanRow:
         plan = msgspec.convert(row, type=cls)
         if plan.site != site.api:
             raise ValueError("This selection belongs to a different wiki.")
@@ -106,7 +106,7 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
             return "Artwork"
         return "Update" if self.page_id else "Create"
 
-    def choose(self, icons: dict[str, str]) -> "PlanRow":
+    def choose(self, icons: dict[str, str]) -> PlanRow:
         """Resolve the reviewed icon without rewriting the saved evidence.
 
         Returns:
@@ -186,7 +186,7 @@ class Selection:
     def edit_count(self) -> int:
         return sum(row.before != row.after for row in self.pending.values())
 
-    def subset(self, titles: set[str]) -> "Selection":
+    def subset(self, titles: set[str]) -> Selection:
         pending = {t: e for t, e in self.pending.items() if t in titles}
         return Selection(
             pending,
@@ -199,7 +199,7 @@ class Selection:
         return (topic, self.site.normalize(title)[0]) in self.source_titles
 
     @classmethod
-    def read(cls, path: Path, topics: set[str], *, create: bool, site: Site = POE2) -> "Selection":
+    def read(cls, path: Path, topics: set[str], *, create: bool, site: Site = POE2) -> Selection:
         with path.open("rb") as stream:
             return cls.parse(stream, topics, create=create, site=site)
 
@@ -212,7 +212,7 @@ class Selection:
         create: bool,
         site: Site = POE2,
         icons: dict[str, str] | None = None,
-    ) -> "Selection":
+    ) -> Selection:
         if not topics or not topics <= WRITE_TOPICS.intersection(comparisons(site.game).values()):
             msg = "Choose only supported changes from a comparison."
             raise ValueError(msg)

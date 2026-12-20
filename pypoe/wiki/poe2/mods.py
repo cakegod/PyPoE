@@ -5,9 +5,7 @@ from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
 from functools import cached_property
-from typing import ClassVar, TypeGuard
-
-from typing_extensions import override
+from typing import ClassVar, TypeGuard, override
 
 from pypoe.export.options import BuilderOptions
 from pypoe.export.render import ExporterResult
@@ -135,7 +133,7 @@ def _stat_is_public(link_row: object) -> bool:
     return value is not False
 
 
-def _record_range(state: "_EffectState", stat: str, low: int, high: int, *, buff: bool) -> None:
+def _record_range(state: _EffectState, stat: str, low: int, high: int, *, buff: bool) -> None:
     if buff or stat in state.conflicts:
         return
     if state.ranges.setdefault(stat, (low, high)) != (low, high):

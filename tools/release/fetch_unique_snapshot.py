@@ -41,8 +41,9 @@ from urllib.parse import unquote
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping, Sequence
 
+from typing import override
+
 import msgspec
-from typing_extensions import override
 
 from pypoe.support import strict_json
 
@@ -753,7 +754,7 @@ def _timestamp(value: str) -> datetime:
     """
     try:
         stamp = datetime.fromisoformat(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         stamp = None
     if stamp is None or stamp.tzinfo is None:
         _fail(f"Invalid unique capture timestamp: {value!r}")

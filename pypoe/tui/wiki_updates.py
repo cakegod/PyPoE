@@ -6,11 +6,10 @@ import asyncio
 from dataclasses import dataclass
 from pathlib import Path
 from time import monotonic
-from typing import TYPE_CHECKING, ClassVar, TypedDict, TypeGuard, cast, final
+from typing import TYPE_CHECKING, ClassVar, TypedDict, TypeGuard, cast, final, override
 
 from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
-from typing_extensions import override
 
 from pypoe.export.catalog import ARTWORK_TOPICS, RESOURCES, SCOPES, SERIES_TOPICS, comparisons
 from pypoe.support.options import validate_options
@@ -441,7 +440,7 @@ class _WikiTaskModeMixin:
             return False
         try:
             folder = owner.source.directory()
-        except (ValueError, RuntimeError, OSError):
+        except ValueError, RuntimeError, OSError:
             return False
         return folder.is_dir()
 

@@ -6,10 +6,9 @@ import re
 import warnings
 from collections.abc import Callable, Collection, Mapping, Sequence
 from functools import cached_property
-from typing import TYPE_CHECKING, ClassVar, Protocol, TypeGuard, cast, runtime_checkable
+from typing import TYPE_CHECKING, ClassVar, Protocol, TypeGuard, cast, override, runtime_checkable
 
 from PIL import Image
-from typing_extensions import override
 
 from pypoe.game.constants import poe1 as constants
 from pypoe.game.formats.dat import DatRecord, IndexResult, RelationalReader

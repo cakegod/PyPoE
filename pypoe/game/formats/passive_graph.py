@@ -5,9 +5,7 @@ from __future__ import annotations
 import warnings
 from dataclasses import dataclass, field
 from struct import Struct, error
-from typing import TYPE_CHECKING, Generic, TypeVar, cast, final
-
-from typing_extensions import override
+from typing import TYPE_CHECKING, Generic, TypeVar, cast, final, override
 
 from pypoe.game.storage.common import AbstractFileReadOnly, ReadBuffer
 

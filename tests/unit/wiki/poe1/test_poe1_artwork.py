@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from io import BytesIO
-from typing import TYPE_CHECKING, Protocol, TypeGuard, cast
+from typing import TYPE_CHECKING, Protocol, TypeGuard, cast, override
 
 import pytest
 from PIL import Image
-from typing_extensions import override
 
 from pypoe.export.context import DataContext
 from pypoe.export.options import BuilderOptions

@@ -2,7 +2,6 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from itertools import starmap
 from typing import TypedDict, cast, final
 
 from pypoe.game.simulation.poe2_formulas import gem_stat_requirement
@@ -286,9 +285,7 @@ class _ProgressionAuditor:
             return
         price = self.levels[level].get("cost_amounts") or self._static_value("cost_amounts") or ""
         actual = price.split(",") if price else []
-        if len(actual) != len(amounts) or not all(
-            starmap(numeric, zip(actual, amounts, strict=True))
-        ):
+        if len(actual) != len(amounts) or not all(map(numeric, actual, amounts, strict=True)):
             self.mismatches.setdefault("cost_amounts", []).append(
                 {"level": level, "expected": amounts, "actual": price}
             )

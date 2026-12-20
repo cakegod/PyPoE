@@ -3,10 +3,9 @@ from __future__ import annotations
 from collections import UserDict, UserString
 from collections.abc import Sequence
 from types import SimpleNamespace
-from typing import SupportsIndex, overload
+from typing import SupportsIndex, overload, override
 
 import pytest
-from typing_extensions import override
 
 from pypoe.export.options import BuilderOptions
 from pypoe.game.constants.poe1 import LifeforceTypes

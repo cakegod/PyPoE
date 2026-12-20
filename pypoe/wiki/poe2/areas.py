@@ -3,9 +3,7 @@
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from functools import cached_property
-from typing import ClassVar, TypeGuard
-
-from typing_extensions import override
+from typing import ClassVar, TypeGuard, override
 
 from pypoe.export.render import ExporterResult
 from pypoe.game.formats.dat import DatRecord, IndexResult

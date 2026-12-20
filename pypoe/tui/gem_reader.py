@@ -467,7 +467,7 @@ class GemReader:
         async with self.lock:
             try:
                 return await self._serial_locked(source, request, generation)
-            except (OSError, ValueError, RuntimeError):
+            except OSError, ValueError, RuntimeError:
                 if self.pending:
                     pending = self.pending
                     if pending.cancel() or pending.done():

@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
-from typing import TYPE_CHECKING, Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast, override
 
 import pytest
-from typing_extensions import override
 
 from pypoe.export.options import BuilderOptions
 from pypoe.wiki.poe1 import item_constants as poe1

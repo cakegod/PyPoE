@@ -376,7 +376,7 @@ def _retirement_document(source: Draft, page: Snapshot) -> _RetirementDocument |
         before = comparison_fields(page.text)
         after = comparison_fields(source.text, generated=True)
         history = ArticleTemplate.read(page.text)
-    except (ValueError, RecursionError):
+    except ValueError, RecursionError:
         return None
     historical_text = re.sub(r"<!--.*?-->", "", page.text, flags=re.DOTALL)
     if _UNRELEASED_TEMPLATE.search(historical_text):

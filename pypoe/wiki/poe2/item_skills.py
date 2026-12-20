@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import math
 from contextlib import suppress
-from typing import TYPE_CHECKING
-
-from typing_extensions import override
+from typing import TYPE_CHECKING, override
 
 from pypoe.game.formats.dat import DatRecord
 from pypoe.game.formats.translations import collect_partial_inputs
@@ -58,13 +56,13 @@ class ItemSkillMixin(ItemParserBase, SkillParserShared):
         try:
             if game_id(item_class) != "UncutSupportGemStackable":
                 return None
-        except (KeyError, TypeError):
+        except KeyError, TypeError:
             return None
         base = lookup(row, "BaseItemTypes")
         if type(base) is int:
             try:
                 base = self.rr["BaseItemTypes.dat64"][base]
-            except (FileNotFoundError, KeyError, IndexError):
+            except FileNotFoundError, KeyError, IndexError:
                 return None
         return self._base_drop_level(base)
 
@@ -78,13 +76,13 @@ class ItemSkillMixin(ItemParserBase, SkillParserShared):
             return None
         try:
             tier = int(tier)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
         if tier <= 1:
             return None
         try:
             rows = self._index_for("UncutGemTiers.dat64", "Tier").get(tier, ())
-        except (FileNotFoundError, KeyError):
+        except FileNotFoundError, KeyError:
             return None
         for row in row_values(rows):
             if level := self._support_row_level(row):

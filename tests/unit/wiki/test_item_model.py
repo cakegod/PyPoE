@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from collections import UserDict
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, cast, override
 
 import pytest
-from typing_extensions import override
 
 from pypoe.export.context import DataContext
 from pypoe.export.options import BuilderOptions

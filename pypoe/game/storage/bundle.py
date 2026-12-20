@@ -12,11 +12,10 @@ from functools import cached_property
 from io import BytesIO
 from itertools import accumulate
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, cast, final
+from typing import TYPE_CHECKING, ClassVar, cast, final, override
 
 import numpy as np
 import ooz
-from typing_extensions import override
 
 from pypoe.game.storage import LocalSpan
 from pypoe.game.storage.common import AbstractFileReadOnly, FileSource, ReadBuffer

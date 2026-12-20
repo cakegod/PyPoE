@@ -105,7 +105,7 @@ def item_exclusions(
 ) -> set[int]:
     try:
         return unrelated_items(api, sources, topics)
-    except (ValueError, KeyError, TypeError):
+    except ValueError, KeyError, TypeError:
         console("Cargo unavailable or incomplete. Using exhaustive discovery.")
         report_progress("Cargo unavailable · exhaustive discovery")
         metadata["discovery"] = "exhaustive"

@@ -1,9 +1,8 @@
 from collections import UserDict
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, cast, override
 
 import pytest
-from typing_extensions import override
 
 from pypoe.export.options import BuilderOptions
 from pypoe.wiki.lua_tables import indexed_rows

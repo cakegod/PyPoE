@@ -1,8 +1,7 @@
 """Errors and warnings for invalid DAT specifications."""
 
 from enum import IntEnum
-
-from typing_extensions import override
+from typing import override
 
 __all__ = ["SpecificationError", "SpecificationWarning"]
 

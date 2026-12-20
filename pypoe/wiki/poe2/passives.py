@@ -4,9 +4,7 @@ import posixpath
 import warnings
 from collections.abc import Iterable, Mapping, Sequence
 from functools import cached_property
-from typing import TYPE_CHECKING, ClassVar, TypeGuard, cast
-
-from typing_extensions import override
+from typing import TYPE_CHECKING, ClassVar, TypeGuard, cast, override
 
 from pypoe.game.constants import poe2 as constants
 from pypoe.game.formats.dat import DatRecord, IndexResult
@@ -224,7 +222,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
                 continue
             try:
                 rows = self.rr[table]
-            except (KeyError, FileNotFoundError):
+            except KeyError, FileNotFoundError:
                 continue
             for row in rows:
                 target = _item_override_target(row, owner, anchors)

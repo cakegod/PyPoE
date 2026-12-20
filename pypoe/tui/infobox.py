@@ -47,7 +47,7 @@ def _tooltip_int(fields: dict[str, str], key: str, default: int, *, minimum: int
     """
     try:
         value = int(fields.get(key, default))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return default
     return value if value >= minimum else default
 

@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import re
 from functools import cached_property
-from typing import TYPE_CHECKING, ClassVar
-
-from typing_extensions import override
+from typing import TYPE_CHECKING, ClassVar, override
 
 from pypoe.game.constants import poe2 as constants
 from pypoe.support.names import exact_names
@@ -234,7 +232,7 @@ class ItemsParser(ItemSkillMixin, ItemEssenceMixin, ItemSoulcoreMixin):
         try:
             base = self._definition(inherited, inherited=True)
             definition = self._definition(game_id(item), inherited=False)
-        except (KeyError, TypeError, AttributeError, ValueError):
+        except KeyError, TypeError, AttributeError, ValueError:
             return False
         if definition is None:
             definition = base
@@ -265,7 +263,7 @@ class ItemsParser(ItemSkillMixin, ItemEssenceMixin, ItemSoulcoreMixin):
             return False
         try:
             links = self._index_for("QuestItems.dat64", "BaseItemType").get(rowid(quest))
-        except (FileNotFoundError, KeyError):
+        except FileNotFoundError, KeyError:
             return False
         link_rows = row_values(links)
         return len(link_rows) == 1 and bool(lookup(link_rows[0], "TriggeredQuestFlag"))

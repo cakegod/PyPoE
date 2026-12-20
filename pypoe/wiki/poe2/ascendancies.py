@@ -1,9 +1,7 @@
 """Render the class infobox and retain its client ID for matching older articles."""
 
 from collections.abc import Iterable, Mapping
-from typing import ClassVar, TypeGuard
-
-from typing_extensions import override
+from typing import ClassVar, TypeGuard, override
 
 from pypoe.export.options import BuilderOptions
 from pypoe.export.render import ExporterResult

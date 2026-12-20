@@ -7,6 +7,7 @@ from typing import IO, TYPE_CHECKING, cast
 
 import pytest
 
+from pypoe import resources
 from pypoe.wiki.contract import unique_export, unique_find
 from pypoe.wiki.poe2 import uniques
 from tests.conftest import write_bytes, write_text
@@ -128,11 +129,11 @@ def test_public_export_protects_the_snapshot_even_through_aliases(
     alias: str,
 ) -> None:
     source = tmp_path / "source.json"
-    original = uniques.DATA_FILE.read_bytes()
+    original = resources.UNIQUE_SNAPSHOT.read_bytes()
     write_bytes(source, original)
     options = ["--unique-snapshot", source] if custom else []
     if not custom:
-        monkeypatch.setattr(uniques, "DATA_FILE", source)
+        monkeypatch.setattr(resources, "UNIQUE_SNAPSHOT", source)
     target = tmp_path / "draft"
     if alias == "same":
         target = source

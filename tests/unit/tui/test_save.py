@@ -36,8 +36,8 @@ from pathlib import Path
 from pypoe.cli import frontend
 snapshot = sys.argv.pop(1)
 if snapshot:
-    from pypoe.wiki.poe2 import uniques
-    uniques.DATA_FILE = Path(snapshot)
+    from pypoe import resources
+    resources.UNIQUE_SNAPSHOT = Path(snapshot)
 link = Path.hardlink_to
 def race(target, temporary):
     if target.name in {"occupied.wiki", "occupied.json"}:

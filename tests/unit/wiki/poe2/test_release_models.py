@@ -86,7 +86,7 @@ def test_comparison_report_rejects_malformed_envelopes(
     directory = _directory(tmp_path)
     row = _row(directory) | change
     with pytest.raises(ValueError, match=message):
-        ComparisonReport(row).validate(directory, "preview")
+        _ = ComparisonReport(row).validate(directory, "preview")
 
 
 @pytest.mark.parametrize(
@@ -110,7 +110,7 @@ def test_comparison_report_rejects_invalid_approval_settings(
     directory = _directory(tmp_path)
     report = ComparisonReport(_row(directory) | change)
     with pytest.raises(ValueError, match=r"Approval report has invalid comparison settings\."):
-        report.approval_settings()
+        _ = report.approval_settings()
 
 
 def test_comparison_report_builds_context_and_approval_settings(tmp_path: Path) -> None:
@@ -156,7 +156,7 @@ def test_comparison_report_rejects_invalid_context(
     directory = _directory(tmp_path)
     report = ComparisonReport(_row(directory) | change)
     with pytest.raises(ValueError, match=message):
-        report.context(directory)
+        _ = report.context(directory)
 
 
 def test_journal_entry_preserves_mapping_and_exposes_validated_fields() -> None:

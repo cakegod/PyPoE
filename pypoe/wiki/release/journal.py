@@ -12,7 +12,7 @@ from pypoe.wiki.release._errors import invalid_value
 class JournalEntry(Mapping[str, object]):
     """A validated view over one edits.jsonl row, preserving its stored fields."""
 
-    __slots__ = ("_row",)
+    __slots__: tuple[str, ...] = ("_row",)
     _row: Mapping[str, object]
 
     def __init__(self, row: Mapping[str, object]) -> None:

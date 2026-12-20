@@ -7,12 +7,11 @@ the game data. It never contacts the wiki.
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
 import msgspec
 
-from pypoe import DATA_DIR
+from pypoe import resources
 from pypoe.export.render import ExporterResult
 from pypoe.support import strict_json
 from pypoe.support.diagnostics import Msg, console
@@ -20,11 +19,10 @@ from pypoe.support.names import exact_names, matching_names
 from pypoe.wiki.model import POE2, Record
 
 if TYPE_CHECKING:
+    from pathlib import Path
     from collections.abc import KeysView
 
     from pypoe.export.options import BuilderOptions
-
-DATA_FILE = Path(DATA_DIR) / "poe2" / "poe2db_uniques.json"
 
 
 _NonBlank = Annotated[str, msgspec.Meta(pattern=r"\S")]
@@ -95,7 +93,7 @@ class UniquesParser:
         del base_path, context
         self.parsed_args = parsed_args
         source = parsed_args.unique_file if parsed_args else None
-        self.path = (source or DATA_FILE).expanduser()
+        self.path = (source or resources.UNIQUE_SNAPSHOT).expanduser()
         snapshot = _load_snapshot(self.path)
         self.fetched_at = snapshot.fetched_at
         self.source = snapshot.source

@@ -372,7 +372,7 @@ class ReleaseLog(ExitStack):
         return recorded
 
     def checkpoint(self, change: Change) -> None:
-        self.record(
+        _ = self.record(
             {
                 "topic": change.topic,
                 "title": change.title,
@@ -431,7 +431,7 @@ class ReleaseLog(ExitStack):
             )
 
     def upload(self, file: Upload, *, verified: bool) -> None:
-        self.record(
+        _ = self.record(
             {
                 "topic": "artwork",
                 "title": "File:" + file.name,

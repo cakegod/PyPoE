@@ -64,13 +64,13 @@ def test_defaults_make_an_offline_draft_without_overwriting(
 
 @pytest.fixture
 def unique_catalogue(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Catalogue:
-    from pypoe.wiki.poe2 import uniques
+    from pypoe import resources
 
     def install(*names: str, aliases: Mapping[str, str] | None = None) -> None:
         path = tmp_path / "uniques.json"
         rows = [{"name": name, "base_item": "Crude Bow", "class_id": "Bow"} for name in names]
         write_text(path, json.dumps({"uniques": rows, "aliases": aliases or {}}), encoding="utf-8")
-        monkeypatch.setattr(uniques, "DATA_FILE", path)
+        monkeypatch.setattr(resources, "UNIQUE_SNAPSHOT", path)
 
     return install
 

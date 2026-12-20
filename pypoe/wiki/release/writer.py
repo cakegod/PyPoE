@@ -336,7 +336,9 @@ class ReleaseWriter:
                     ) from exc
                 saved[change.title] = change
                 if revision:
-                    self.log.record(self.log.attempts[change.title].with_values(submitted=revision))
+                    _ = self.log.record(
+                        self.log.attempts[change.title].with_values(submitted=revision)
+                    )
         finally:
             if saved:
                 report_progress("Rechecking saved revisions")

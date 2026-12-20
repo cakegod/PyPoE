@@ -342,7 +342,7 @@ class WikiChannel:
                 )
                 await self._attach_windows_channel(
                     process, cast("_ShareSocket", cast("object", child))
-                )
+                )  # cast: socket.share exists only on Windows.
             else:
                 spec.env[CHANNEL] = str(child.fileno())
                 process = await asyncio.create_subprocess_exec(

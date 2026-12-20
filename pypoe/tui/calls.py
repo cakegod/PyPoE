@@ -79,7 +79,9 @@ def set_border_title(widget: Widget, title: str) -> None:
 
 def cancel_workers(node: DOMNode, group: str) -> None:
     """Cancel one worker group and drop its returned handles."""
-    workers = cast("_WorkerManager", cast("object", node.workers))
+    workers = cast(
+        "_WorkerManager", cast("object", node.workers)
+    )  # cast: Textual omits the result parameter on Worker.
     workers.cancel_group(node, group).clear()
 
 

@@ -174,7 +174,9 @@ def _build_drafts(
         english_file_link=False,
     )
     command = BuilderCommand(ItemsParser, ItemsParser.export)
-    source = cast("ItemsParser", cast("object", command.open(".", options, context)))
+    source = command.open(".", options, context)
+    if not isinstance(source, ItemsParser):
+        raise TypeError("Expected the item parser.")
     reviews: list[str] = []
     base, selected = build_gem_drafts(
         command,

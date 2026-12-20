@@ -119,7 +119,9 @@ class _Section(Protocol):
 
 
 def _rows(article: ArticleTemplate) -> list[_Row]:
-    code = cast("_ArticleCode", cast("object", article.code))
+    code = cast(
+        "_ArticleCode", cast("object", article.code)
+    )  # cast: narrow the parser recursive section API.
     sections = code.get_sections(
         matches=r"(?i)^\s*(?:version history|legacy variants)\s*$", levels=[2]
     )
@@ -157,7 +159,9 @@ def _hidden_tag(tag: _TagNode) -> bool:
 
 
 def _tag_text(value: Tag) -> str:
-    tag = cast("_TagNode", cast("object", value))
+    tag = cast(
+        "_TagNode", cast("object", value)
+    )  # cast: parser attributes are exposed through a mutable list.
     return "" if _hidden_tag(tag) else _node_text(tag.contents)
 
 

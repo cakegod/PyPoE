@@ -6,7 +6,7 @@ import asyncio
 import os
 import sys
 from contextlib import suppress
-from typing import TYPE_CHECKING, ClassVar, cast, final
+from typing import TYPE_CHECKING, ClassVar, final
 
 from textual import events, work
 from textual.reactive import reactive
@@ -161,12 +161,18 @@ def _terminal_cell_size() -> tuple[int, int]:
     return (width or 10, height or 20)
 
 
+def _owner(widget: object) -> Shell:
+    if not isinstance(widget, Shell):
+        raise TypeError("Expected a Shell host.")
+    return widget
+
+
 class _ShellHomeMixin:
     """Cohesive screen behavior extracted from Shell."""
 
     def prepare_graphics(self) -> None:
         """Probe before Textual takes over stdin; never display text as pixel art."""
-        owner = cast("Shell", cast("object", self))
+        owner = _owner(self)
         if owner.session.offline:
             return
         try:
@@ -182,7 +188,7 @@ class _ShellHomeMixin:
             owner.image_widget = widget.Image
 
     def update_home(self, notice: str = "") -> None:
-        owner = cast("Shell", cast("object", self))
+        owner = _owner(self)
         source = owner.session.source
         owner.filter_home()
         owner.context.update(source.summary)
@@ -195,22 +201,22 @@ class _ShellHomeMixin:
         owner.warning.show(plain_text(warning), "warning")
 
     def filter_home(self) -> None:
-        owner = cast("Shell", cast("object", self))
+        owner = _owner(self)
         owner.home.populate()
         owner.home_keys()
 
     def on_descendant_focus(self, event: events.DescendantFocus) -> None:
-        owner = cast("Shell", cast("object", self))
+        owner = _owner(self)
         if event.widget in {owner.home, owner.search}:
             owner.home_keys()
 
     def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
-        owner = cast("Shell", cast("object", self))
+        owner = _owner(self)
         if event.option_list is owner.home:
             owner.home_keys()
 
     def home_keys(self) -> None:
-        owner = cast("Shell", cast("object", self))
+        owner = _owner(self)
         if owner.search.value:
             move = "↓ Results" if owner.search.has_focus else "↑↓ Move"
             option = owner.home.highlighted_option
@@ -225,12 +231,12 @@ class _ShellHomeMixin:
             owner.keys.update(f"↑↓ Move  {GLOBAL_KEYS}")
 
     def on_input_changed(self, event: Input.Changed) -> None:
-        owner = cast("Shell", cast("object", self))
+        owner = _owner(self)
         if event.input is owner.search and event.value == owner.search.value:
             owner.filter_home()
 
     def on_key(self, event: events.Key) -> None:
-        owner = cast("Shell", cast("object", self))
+        owner = _owner(self)
         if owner.screen is not owner.home.screen:
             return
         if owner.search.has_focus and event.key in {"up", "down"}:
@@ -242,7 +248,7 @@ class _ShellHomeMixin:
             stop_event(event)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        owner = cast("Shell", cast("object", self))
+        owner = _owner(self)
         if event.input is owner.search and owner.screen is owner.home.screen:
             if event.value != owner.search.value:
                 return
@@ -250,7 +256,7 @@ class _ShellHomeMixin:
                 owner.open_home(owner.home.highlighted_option.id)
 
     def open_home(self, key: str | None) -> None:
-        owner = cast("Shell", cast("object", self))
+        owner = _owner(self)
         if key == "all":
             term = owner.search.value.strip()
             if term.casefold() in {"all", "resources", ALL_RESOURCES.casefold(), "search all"}:
@@ -269,12 +275,12 @@ class _ShellHomeMixin:
         owner.navigate(key)
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        owner = cast("Shell", cast("object", self))
+        owner = _owner(self)
         if owner.home.accepts(event):
             owner.open_home(event.option.id)
 
     def action_context_help(self) -> None:
-        owner = cast("Shell", cast("object", self))
+        owner = _owner(self)
         if owner.write_task or isinstance(owner.screen, Readout):
             return
         text = getattr(owner.screen, "save_error", "") or getattr(owner.screen, "help_text", None)
@@ -293,7 +299,7 @@ class _ShellHomeMixin:
         )
 
     def action_open_settings(self) -> None:
-        owner = cast("Shell", cast("object", self))
+        owner = _owner(self)
         current = owner.screen
         if owner.write_task or owner.settings_open or isinstance(current, ModalScreen):
             return
@@ -305,7 +311,7 @@ class _ShellHomeMixin:
         require_scheduled(owner.push_screen(menu, lambda _: owner.managed(menu)), "screen change")
 
     def managed(self, menu: Manage | None = None) -> None:
-        owner = cast("Shell", cast("object", self))
+        owner = _owner(self)
         if owner.session.reader:
             owner.login_status.display = False
         owner.header.refresh_icon()

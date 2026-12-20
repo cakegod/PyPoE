@@ -30,7 +30,7 @@ HISTORICAL = re.compile(
 
 
 class _CommentFilter(Protocol):
-    def filter_comments(self, *, recursive: bool = ...) -> list[object]: ...
+    def filter_comments(self, *, recursive: bool = ...) -> Sequence[object]: ...
 
 
 _BOT_RESTRICTIONS = re.compile(r"\{\{\s*(?:Template\s*:\s*)?(?:nobots|bots)\s*[|}]", re.IGNORECASE)
@@ -371,7 +371,7 @@ def _apply_review_field(block: ArticleTemplate, key: str, value: str) -> None:
     target = block.fields
     if target[key] != value:
         param = params[key]
-        if cast("_CommentFilter", cast("object", param.value)).filter_comments():
+        if cast("_CommentFilter", param.value).filter_comments():
             raise ValueError(f"Selected field {key} contains an editor comment")
         replace_value(param, value)
 

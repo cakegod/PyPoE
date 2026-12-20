@@ -6,7 +6,7 @@ import asyncio
 import shlex
 from dataclasses import replace
 from functools import partial
-from typing import TYPE_CHECKING, ClassVar, cast, final
+from typing import TYPE_CHECKING, ClassVar, final
 
 from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
@@ -68,24 +68,30 @@ def settings_rows() -> list[tuple[str, str, str]]:
     return [*PREFERENCES, *ACTIONS]
 
 
+def _owner(widget: object) -> Manage:
+    if not isinstance(widget, Manage):
+        raise TypeError("Expected a Manage host.")
+    return widget
+
+
 class _ManageInteractionMixin:
     """Cohesive screen behavior extracted from Manage."""
 
     def edited_settings(self) -> set[str]:
-        owner = cast("Manage", cast("object", self))
+        owner = _owner(self)
         settings = owner.session.settings()
         changed = {key for key, value in settings.items() if value != owner.original_settings[key]}
         changed.update(owner.session.repair_settings.intersection(settings))
         return changed
 
     def update_account(self) -> None:
-        owner = cast("Manage", cast("object", self))
+        owner = _owner(self)
         owner.actions = owner.actions.replace_option_prompt(
             "account", owner.setting_label("account")
         )
 
     def setting_value(self, key: str) -> str:
-        owner = cast("Manage", cast("object", self))
+        owner = _owner(self)
         reader = owner.session.reader
         return {
             "language": owner.session.source.language,
@@ -103,7 +109,7 @@ class _ManageInteractionMixin:
         }[key]
 
     def setting_label(self, key: str) -> CommandLabel | NavigationLabel:
-        owner = cast("Manage", cast("object", self))
+        owner = _owner(self)
         value = plain_text(owner.setting_value(key))
         title = owner.labels[key].ljust(owner.column)
         if key in ACTION_KEYS:
@@ -111,20 +117,20 @@ class _ManageInteractionMixin:
         return navigation_label(key, title, value)
 
     def action_help(self) -> None:
-        owner = cast("Manage", cast("object", self))
+        owner = _owner(self)
         if owner.mode not in {"busy", "download"}:
             app_of(owner).action_context_help()
 
     def on_resize(self) -> None:
-        owner = cast("Manage", cast("object", self))
+        owner = _owner(self)
         require_scheduled(owner.call_after_refresh(owner.update_source_keys), "refresh callback")
 
     def on_descendant_focus(self) -> None:
-        owner = cast("Manage", cast("object", self))
+        owner = _owner(self)
         owner.update_source_keys()
 
     def update_source_keys(self) -> None:
-        owner = cast("Manage", cast("object", self))
+        owner = _owner(self)
         if owner.settings or owner.mode != "menu":
             return
         owner.summary.can_focus = bool(owner.summary.max_scroll_y)
@@ -138,7 +144,7 @@ class _ManageInteractionMixin:
         owner.update_row_actions()
 
     def update_row_actions(self) -> None:
-        owner = cast("Manage", cast("object", self))
+        owner = _owner(self)
         if owner.mode == "confirm":
             owner.row_actions.update(Confirmation.ROW)
             return
@@ -164,7 +170,7 @@ class _ManageInteractionMixin:
         owner.row_actions.update(f"Enter {verb}")
 
     def prompt(self, mode: str, hint: str, value: str = "") -> None:
-        owner = cast("Manage", cast("object", self))
+        owner = _owner(self)
         owner.mode = mode
         owner.actions.display = False
         owner.field.rejected = None
@@ -184,12 +190,12 @@ class _ManageInteractionMixin:
         owner.keys.update(f"Enter {verb}  Esc Cancel  F1 Help  Ctrl+Q Quit")
 
     def on_option_list_option_highlighted(self) -> None:
-        owner = cast("Manage", cast("object", self))
+        owner = _owner(self)
         if owner.mode == "menu":
             owner.update_row_actions()
 
     def busy(self, message: str) -> None:
-        owner = cast("Manage", cast("object", self))
+        owner = _owner(self)
         owner.mode = "busy"
         owner.actions.display = owner.field.display = False
         owner.message.show(message, "working")

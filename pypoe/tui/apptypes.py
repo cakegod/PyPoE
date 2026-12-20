@@ -90,7 +90,9 @@ def app_of(node: Widget | Screen[object] | App[object] | App[None]) -> TuiApp:
     Returns:
         The active terminal application.
     """
-    return cast("TuiApp", cast("object", node.app))
+    return cast(
+        "TuiApp", cast("object", node.app)
+    )  # cast: Textual exposes the mounted Shell as an unparameterized App.
 
 
 def app_node(node: Widget | Screen[object] | App[object] | App[None]) -> DOMNode:
@@ -99,4 +101,4 @@ def app_node(node: Widget | Screen[object] | App[object] | App[None]) -> DOMNode
     Returns:
         The active application node.
     """
-    return cast("DOMNode", cast("object", node.app))
+    return cast("DOMNode", node.app)

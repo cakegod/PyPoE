@@ -7,7 +7,7 @@ import hashlib
 import io
 import shlex
 from functools import lru_cache
-from typing import TYPE_CHECKING, ClassVar, NamedTuple, cast, final
+from typing import TYPE_CHECKING, ClassVar, NamedTuple, final
 
 from rich.cells import cell_len
 from textual.containers import Horizontal, Vertical
@@ -169,11 +169,17 @@ class ResourceAction(NamedTuple):
     aliases: str = ""
 
 
+def _owner(widget: object) -> Browser:
+    if not isinstance(widget, Browser):
+        raise TypeError("Expected a Browser host.")
+    return widget
+
+
 class _BrowserSearchMixin:
     """Cohesive screen behavior extracted from Browser."""
 
     def reload(self, *, position: tuple[str, int] | None = None) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if owner.generation and owner.source == app_of(owner).session.source:
             for kind in RESOURCES:
                 key = (owner.source, kind)
@@ -227,7 +233,7 @@ class _BrowserSearchMixin:
         argv: tuple[str, ...],
         flush: asyncio.Event | None = None,
     ) -> tuple[Result, str | None]:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         gems = app_of(owner).gems
         if gems is not None and (
             kind in {"unique", "table"} or (source.game == _POE2 and source.build)
@@ -242,7 +248,7 @@ class _BrowserSearchMixin:
         return await app_of(owner).runner(argv), None
 
     def on_input_changed(self, event: Input.Changed) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if event.input is owner.action_filter:
             if event.value == owner.action_filter.value:
                 owner.refresh_actions()
@@ -257,12 +263,12 @@ class _BrowserSearchMixin:
     def option_for(self, entry: tuple[str, str]) -> SearchOption:
         # Equal labels may occupy separate rows. Textual uses each Option's
         # identity for mouse clicks, so only reuse it for the original row.
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         row = owner.rows.get(entry)
         return row if row and row.entry is entry else SearchOption(entry, mixed=owner.kind == "all")
 
     def update_scope(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         label = "PoE 2 · Included snapshot" if owner.kind == "unique" else owner.source.summary
         if owner.failures and owner.entries:
             missing = ", ".join(error.partition(":")[0] for error in owner.failures)
@@ -272,20 +278,20 @@ class _BrowserSearchMixin:
         owner.header.context.update(plain_text(label))
 
     def show_loading(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         owner.show_status(
             "Opening after names load…" if owner.submitted else owner.index_progress, "working"
         )
         owner.preview_keys()
 
     def show_status(self, message: str, kind: str = "info") -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         owner.preview_message = message, kind
         owner.update_title()
 
     def update_title(self) -> None:
         """The result row owns the name until it is hidden or truncated."""
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         message, severity = owner.preview_message
         title = Content("")
         owner.subject.display = False
@@ -306,7 +312,7 @@ class _BrowserSearchMixin:
         owner.status.show(title + message, severity)
 
     def reset_preview(self, *, clear: bool = True) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         owner.sequence += 1
         owner.card_pending = None
         cancel_workers(owner, "preview")
@@ -322,21 +328,21 @@ class _BrowserSearchMixin:
             owner.body.update("")
 
     def on_option_list_option_highlighted(self, event: Matches.OptionHighlighted) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if event.option is owner.matches.highlighted_option and owner.matches.has_focus:
             owner.select_preview()
         elif event.option_list is owner.actions:
             owner.preview_keys()
 
     def action_browse(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         choices = owner.actions if owner.actions.display else owner.matches
         if choices.option_count and not owner.details.has_focus:
             owner.submitted = False
             choices = choices.focus()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         stop_event(event)
         if not owner.is_active or not event.input.display or event.value != event.input.value:
             return
@@ -353,7 +359,7 @@ class _BrowserSearchMixin:
             owner.retry()
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if app_of(owner).session.source != owner.source:
             return
         if owner.actions.accepts(event):
@@ -366,7 +372,7 @@ class _BrowserSearchMixin:
                 owner.show_loading()
 
     def show_results(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         owner.matches.display = owner.search.display = True
         owner.actions.display = owner.action_filter.display = False
         owner.action_filter.value = ""
@@ -375,7 +381,7 @@ class _BrowserSearchMixin:
         owner.commands.clear()
 
     def open_preview(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         owner.submitted = False
         owner.select_preview(immediate=True)
         if not owner.current:
@@ -387,7 +393,7 @@ class _BrowserSearchMixin:
         owner.refresh_actions()
 
     def action_back(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if owner.submitted:
             owner.submitted = False
             owner.show_loading()
@@ -416,7 +422,7 @@ class _BrowserActionMixin:
     """Cohesive screen behavior extracted from Browser."""
 
     def refresh_actions(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if owner.actions.display:
             commands = [
                 command
@@ -439,7 +445,7 @@ class _BrowserActionMixin:
         owner.preview_keys()
 
     def choose_action(self, key: str | None) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         command = next((command for command in owner.commands if command.key == key), None)
         if (
             command is None
@@ -456,7 +462,7 @@ class _BrowserActionMixin:
         command.run()
 
     def retry_preview(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if not owner.preview_failed or app_of(owner).session.source != owner.source:
             return
         gems = app_of(owner).gems
@@ -467,19 +473,19 @@ class _BrowserActionMixin:
         owner.select_preview(immediate=True)
 
     def retry(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         owner.remember()
         owner.reload()
 
     def show_local(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if owner.picture is not None:
             owner.picture.display = False
             owner.picture.image = None
         owner.body.display = True
 
     def wiki_title(self) -> str | None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if app_of(owner).session.offline or not owner.current or not owner.draft:
             return None
         # Never pass a search string, game ID, path or wikitext to a remote service.
@@ -492,12 +498,12 @@ class _BrowserActionMixin:
         return name if is_local_label(name) and not name.startswith("Metadata/") else None
 
     def action_wiki(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if title := owner.wiki_title():
             app_of(owner).confirm_browser(wiki_card.wiki_url(title))
 
     def auto_card(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if owner.picture is None or owner.picture.display:
             return
         if title := owner.wiki_title():
@@ -505,7 +511,7 @@ class _BrowserActionMixin:
             owner.request_card(title, ask=False, approved=True)
 
     def request_card(self, title: str, *, ask: bool, approved: bool = False) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if owner.card_pending == (owner.sequence, title):
             return
         owner.card_pending = (owner.sequence, title)
@@ -519,7 +525,7 @@ class _BrowserActionMixin:
         )
 
     def confirm_card(self, sequence: int, title: str) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
 
         def load(approved: CallbackFlag | None) -> None:
             if (
@@ -550,7 +556,7 @@ class _BrowserActionMixin:
         )
 
     def render_row(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         table = owner.table
         if not table or not owner.current:
             return
@@ -570,19 +576,19 @@ class _BrowserActionMixin:
         owner.details.scroll_home(animate=False, immediate=True)
 
     def action_edge(self, last: CallbackFlag) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if owner.table and owner.table.rows:
             owner.row = len(owner.table.rows) - 1 if last else 0
             owner.render_row()
 
     def action_row(self, delta: int) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if owner.table and owner.table.rows:
             owner.row = max(0, min(owner.row + delta, len(owner.table.rows) - 1))
             owner.render_row()
 
     def action_diagnostics(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         info = (
             "Included PoE 2 unique item database"
             if owner.current and owner.current[0] == "unique"
@@ -610,7 +616,7 @@ class _BrowserViewMixin:
     """Cohesive screen behavior extracted from Browser."""
 
     def action_report(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if owner.current and owner.current[0] == "gem" and owner.source.build:
             report = Report(owner.source, owner.current[1])
             sequence = owner.sequence
@@ -622,7 +628,7 @@ class _BrowserViewMixin:
             require_scheduled(app_of(owner).push_screen(report, remember), "screen change")
 
     def action_draft(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if owner.draft:
             require_scheduled(
                 app_of(owner).push_screen(Readout("Wiki draft", owner.draft, kind="draft")),
@@ -630,7 +636,7 @@ class _BrowserViewMixin:
             )
 
     def action_save_new(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if not owner.current or not owner.ready or not owner.is_active or owner.submitted:
             return
         index = owner.matches.highlighted
@@ -674,19 +680,19 @@ class _BrowserViewMixin:
         require_scheduled(app_of(owner).push_screen(dialog), "screen change")
 
     def on_resize(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         require_scheduled(owner.call_after_refresh(owner.update_title), "refresh callback")
         require_scheduled(owner.call_after_refresh(owner.preview_keys), "refresh callback")
 
     def on_descendant_focus(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if owner.matches.has_focus:
             owner.submitted = False
             owner.select_preview()
         owner.preview_keys()
 
     def on_key(self, event: events.Key) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         if event.key not in {"tab", "shift+tab"}:
             return
         stop_event(event)
@@ -699,13 +705,13 @@ class _BrowserViewMixin:
             owner.action_browse()
 
     def focus_list(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         choices = owner.actions if owner.actions.display else owner.matches
         field = owner.action_filter if owner.actions.display else owner.search
         focus_widget(choices if choices.option_count else field)
 
     def remember(self) -> None:
-        owner = cast("Browser", cast("object", self))
+        owner = _owner(self)
         app_of(owner).session.positions[owner.key] = (
             owner.search.value,
             owner.matches.highlighted or 0,

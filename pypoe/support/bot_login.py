@@ -27,15 +27,15 @@ class InvalidLoginError(ValueError, TypeError):
 
 
 class _Vault(Protocol):
-    def set_password(self, service: str, username: str | None, password: str) -> None:
+    def set_password(self, service: str, username: str, password: str) -> None:
         del self, service, username, password
         raise NotImplementedError
 
-    def get_password(self, service: str, username: str | None) -> str | None:
+    def get_password(self, service: str, username: str) -> str | None:
         del self, service, username
         raise NotImplementedError
 
-    def delete_password(self, service: str, username: str | None) -> None:
+    def delete_password(self, service: str, username: str) -> None:
         del self, service, username
         raise NotImplementedError
 
@@ -70,7 +70,9 @@ def _native_vault() -> _Vault:
         vault = next(item for item in candidates if type(item).__module__ in native)
     except _KEYRING_FAILURES:
         raise ValueError(_KEYRING_ERROR) from None
-    return cast("_Vault", cast("object", vault))
+    return cast(
+        "_Vault", cast("object", vault)
+    )  # cast: keyring decorators obscure the checked native backend methods.
 
 
 @contextmanager

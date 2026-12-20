@@ -5,6 +5,7 @@ from pypoe.game.schemas.fields import (
     NAME,
     UNIQUE_ID,
     Alias,
+    TableSpec,
     VirtualField,
     Zip,
     file,
@@ -13,7 +14,7 @@ from pypoe.game.schemas.fields import (
 )
 
 
-def shared_tables():
+def shared_tables() -> dict[str, TableSpec]:
     return {
         "AbyssBossLifeScalingPerLevel.dat": table(("int", "Level", "Life")),
         "AbyssObjects.dat": table(

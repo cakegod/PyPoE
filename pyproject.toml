@@ -113,9 +113,7 @@ ignore = [
 # The installed-wheel smoke test is a test suite run outside pytest.
 "tools/ci/smoke_install.py" = ["assert"]
 # Generated DAT schema tables are produced by the schema generator.
-"pypoe/game/schemas/poe1.py" = ["ALL"]
-"pypoe/game/schemas/poe2.py" = ["ALL"]
-"pypoe/game/schemas/shared.py" = ["ALL"]
+"pypoe/game/schemas/poe2.py" = ["complex-structure", "too-many-statements"]
 # Package initializers export symbols and register optional components.
 "pypoe/**/__init__.py" = ["non-empty-init-module"]
 # CLI modules write user-facing output to stdout/stderr.
@@ -193,10 +191,10 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "export must not depend on CLI or TUI"
+name = "export must not depend on CLI, TUI or wiki"
 type = "forbidden"
 source_modules = ["pypoe.export"]
-forbidden_modules = ["pypoe.cli", "pypoe.tui"]
+forbidden_modules = ["pypoe.cli", "pypoe.tui", "pypoe.wiki"]
 
 [[tool.importlinter.contracts]]
 name = "wiki must not depend on CLI or TUI"
@@ -207,7 +205,7 @@ forbidden_modules = ["pypoe.cli", "pypoe.tui"]
 [[tool.importlinter.contracts]]
 name = "no import cycles"
 type = "acyclic_siblings"
-ancestors = ["pypoe"]
+ancestors = ["pypoe", "pypoe.game", "pypoe.wiki", "pypoe.wiki.release", "pypoe.tui", "pypoe.export"]
 
 [tool.basedpyright]
 include = ["pypoe", "PyPoE.py", "compat", "tests", "tools", "typings"]
@@ -251,3 +249,40 @@ omit = ["pypoe/game/schemas/poe1.py", "pypoe/game/schemas/poe2.py", "pypoe/game/
 [tool.coverage.report]
 skip_covered = true
 show_missing = true
+
+[[tool.importlinter.contracts]]
+name = "Table export stays independent of presentation and publication"
+type = "forbidden"
+source_modules = ["pypoe.table_export"]
+forbidden_modules = ["pypoe.cli", "pypoe.tui", "pypoe.wiki"]
+
+[[tool.importlinter.contracts]]
+name = "Support stays below application code"
+type = "forbidden"
+source_modules = ["pypoe.support"]
+forbidden_modules = ["pypoe.cli", "pypoe.tui", "pypoe.wiki", "pypoe.export", "pypoe.table_export"]
+
+[[tool.importlinter.contracts]]
+name = "TUI does not use command-line implementation details"
+type = "forbidden"
+source_modules = ["pypoe.tui"]
+forbidden_modules = ["pypoe.cli"]
+
+[[tool.importlinter.contracts]]
+name = "Only the terminal entry point loads optional screens"
+type = "forbidden"
+source_modules = ["pypoe.cli"]
+forbidden_modules = ["pypoe.tui"]
+ignored_imports = ["pypoe.cli.commands.terminal -> pypoe.tui.*"]
+
+[[tool.importlinter.contracts]]
+name = "Review and verification cannot depend on the publisher"
+type = "forbidden"
+source_modules = ["pypoe.wiki.release.review", "pypoe.wiki.release.report", "pypoe.wiki.release.verify"]
+forbidden_modules = ["pypoe.wiki.release.writer"]
+
+[[tool.importlinter.contracts]]
+name = "Offline article rendering is independent of the live client"
+type = "forbidden"
+source_modules = ["pypoe.wiki.poe2.article", "pypoe.wiki.wikitext"]
+forbidden_modules = ["pypoe.wiki.api"]

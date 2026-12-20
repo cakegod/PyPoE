@@ -35,13 +35,13 @@ def missing_fields(data: Mapping[str, object], arguments: Mapping[str, str]) -> 
     Returns:
         The computed value.
     """
-    expected = {
-        key: _canonical(str(value), key) for key, value in data.items() if value is not None
-    }
-    found = {key: _canonical(value, key) for key, value in arguments.items()}
-    return sorted(
-        key for key in expected.keys() | found.keys() if expected.get(key) != found.get(key)
-    )
+    expected = {key: str(value) for key, value in data.items() if value is not None}
+    changed = expected.keys() ^ arguments.keys()
+    for key in expected.keys() & arguments.keys():
+        value, rendered = expected[key], arguments[key]
+        if value != rendered and _canonical(value, key) != _canonical(rendered, key):
+            changed.add(key)
+    return sorted(changed)
 
 
 def numeric(value: str | None, expected: object) -> bool:

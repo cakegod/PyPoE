@@ -14,12 +14,16 @@ for the optional interface tests and type checking. Install Lua 5.1 to run the
 wiki modules with the same language version as Scribunto.
 
 ```sh
-uv run --locked --extra parquet pytest -q
-uv run --locked --extra tui pytest -q tests/unit/tui tests/integration/test_tui_cli.py
-uv run --locked --extra parquet --extra tui ty check
-uv run --locked ruff check
-uv run --locked ruff format --check
+uv run --locked --all-extras bash tools/ci/quality.sh
 ```
+
+Pass a group such as `rules`, `contracts`, `dependencies`, `basedpyright` or
+`tests` to rerun just that job. For a local new-cast check set `QUALITY_BASE`
+to the target branch SHA. Explain exceptions with `# cast: reason` and name
+the rule and reason on lint suppressions. The CI portability and maintenance
+reports are advisory; the default type checks are mandatory. GitHub-hosted
+security, OS and distribution jobs run separately. Enable repository secret
+scanning and push protection in GitHub settings where available.
 
 For local Git hooks, run
 `uv run --locked pre-commit install --hook-type pre-commit --hook-type pre-push`.
@@ -180,5 +184,6 @@ directory, runs the selected tests with per-test coverage, then runs Fest with
 one worker. Add new tests to Git before running it. Use `--all-extras` if the
 tests need the TUI or Parquet. Fest 0.1.3's plugin reported two separator
 mutations as surviving even though direct pytest and subprocess runs caught
-both. Keep the subprocess backend until that discrepancy is resolved. Check
+both, even with two plugin workers. CI parallelizes modules in separate
+checkouts. Keep the subprocess backend until that discrepancy is resolved. Check
 **no coverage** as well as survivors: untested mutants don't lower the score.

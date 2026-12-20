@@ -35,6 +35,7 @@ class ReviewBrowseMixin:
         owner = review_host(self)
         owner.remember_position()
         owner.mode = mode
+        owner.search_index.clear()
         if target is not None:
             owner.positions[mode] = target
         owner.search.value = ""
@@ -79,6 +80,12 @@ class ReviewBrowseMixin:
         joined = " ".join(str(term) for term in targets) if is_sequence(targets) else ""
         return f"{owner.label(entry)} {entry.summary} {entry.search} {joined}".casefold()
 
+    def _matching_entries(self, terms: list[str]) -> list[Decision]:
+        owner = review_host(self)
+        if not owner.search_index:
+            owner.search_index = [(entry, owner.searchable(entry)) for entry in owner.entries]
+        return [entry for entry, text in owner.search_index if all(term in text for term in terms)]
+
     def filter(self, *, remember: bool = True) -> None:
         owner = review_host(self)
         if remember:
@@ -106,9 +113,7 @@ class ReviewBrowseMixin:
         owner.total = len(owner.entries)
         position = 0
         if terms := owner.query_text.casefold().split():
-            owner.entries = [
-                e for e in owner.entries if all(term in owner.searchable(e) for term in terms)
-            ]
+            owner.entries = self._matching_entries(terms)
         elif (previous := owner.positions.get(owner.mode)) and previous in owner.entries:
             position = owner.entries.index(previous)
         owner.start = position - position % owner.SIZE

@@ -45,6 +45,7 @@ class ReviewSelectionMixin:
             owner.saved = None
         owner.remaining = [row for row in owner.remaining if row not in verified]
         owner.shared = shared_icons(owner.remaining)
+        owner.search_index.clear()
         owner.return_to_articles = True
         if not owner.remaining:
             owner.initial_mode = owner.mode = "all"

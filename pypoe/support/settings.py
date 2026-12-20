@@ -259,7 +259,7 @@ class Settings:
         path = self.filename.resolve()
         path.parent.mkdir(parents=True, exist_ok=True)
         with atomic_output(path) as temporary, temporary.open("wb") as handle:
-            self.document.write(outfile=handle)
+            _ = self.document.write(outfile=handle)
 
 
 config = Settings()

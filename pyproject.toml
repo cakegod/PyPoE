@@ -285,3 +285,12 @@ name = "Offline article rendering is independent of the live client"
 type = "forbidden"
 source_modules = ["pypoe.wiki.poe2.article", "pypoe.wiki.wikitext"]
 forbidden_modules = ["pypoe.wiki.api"]
+
+[tool.mutmut]
+source_paths = ["pypoe"]
+only_mutate = [
+    "pypoe/wiki/release/*", "pypoe/support/atomic.py", "pypoe/support/bot_login.py",
+    "pypoe/game/source/manifest.py", "pypoe/table_export/plan.py", "pypoe/game/simulation/*",
+]
+also_copy = ["PyPoE.py", "tests", "tools"]
+pytest_add_cli_args_test_selection = ["tests/unit", "--ignore=tests/unit/tui"]

@@ -139,3 +139,15 @@ rules:
           - pattern: $LOG.info(..., $VALUE, ...)
           - pattern: $LOG.debug(..., $VALUE, ...)
       - metavariable-regex: {metavariable: $VALUE, regex: '(?i).*(\bpassword\b|\bcsrf\b|\baccess_token\b).*'}
+
+  - id: primitive-domain-conversion
+    languages: [python]
+    severity: ERROR
+    message: Validate incoming domain values instead of coercing arbitrary objects.
+    paths:
+      include: [pypoe/**]
+    patterns:
+      - pattern-either:
+          - pattern: $DOMAIN(str(...))
+          - pattern: $DOMAIN(int(...))
+      - metavariable-regex: {metavariable: $DOMAIN, regex: '^(GameId|Language|TranslationId|MarkerKind|PassiveNodeId|WikitextPlaceholder)$'}

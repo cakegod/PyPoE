@@ -2,7 +2,8 @@
 
 import os
 import struct
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import dataclass
 from enum import IntEnum
@@ -10,6 +11,7 @@ from functools import cached_property
 from io import BytesIO
 from itertools import accumulate
 from pathlib import Path
+from threading import current_thread, main_thread
 from typing import TYPE_CHECKING, ClassVar, cast, final, override
 
 import numpy as np
@@ -89,6 +91,10 @@ _SPARSE_LOOKUP_LIMIT = 64
 _FNV1A_ROOT = 0x07E47507B4A92E53
 
 
+_DECODE_WORKERS = min(4, os.process_cpu_count() or 1)
+_PARALLEL_CHUNKS = 16
+
+
 class Bundle(AbstractFileReadOnly[None]):
     uncompressed_size: int
     data_size: int
@@ -130,12 +136,8 @@ class Bundle(AbstractFileReadOnly[None]):
             raise ValueError("Bundle has been decompressed already")
 
         self._source = None
-        self.data = dict(enumerate(self._chunks(buffer)))
-
-    def _chunks(self, buffer: ReadBuffer, length: int | None = None) -> Iterator[bytes]:
-        self.read_header(buffer, length)
-        for size in self.chunks or ():
-            yield self._chunk(buffer, size)
+        self.read_header(buffer)
+        self.data = {i: self._chunk(buffer, size) for i, size in enumerate(self.chunks or ())}
 
     @staticmethod
     def _chunk(stream: ReadBuffer, size: int) -> bytes:
@@ -154,8 +156,10 @@ class Bundle(AbstractFileReadOnly[None]):
             ValueError: Raised when the operation cannot complete.
         """
         with Path(path).open("rb") as stream:
-            chunks = self._chunks(stream, os.fstat(stream.fileno()).st_size)
-            size = sum(len(self._unpack(i, raw)) for i, raw in enumerate(chunks))
+            self.read_header(stream, os.fstat(stream.fileno()).st_size)
+            sizes = self.chunks or ()
+            chunks = (self._chunk(stream, size) for size in sizes)
+            size = sum(map(len, self._decode(range(len(sizes)), chunks)))
         if not size or size != self.size_decompressed:
             raise ValueError(f"Expected {self.size_decompressed} decoded bytes, got {size}")
         return size
@@ -205,6 +209,19 @@ class Bundle(AbstractFileReadOnly[None]):
             raise ValueError(f"Invalid decoded size for bundle chunk {index}")
         return bytes(ooz.decompress(raw, size))
 
+    def _decode(self, indices: Sequence[int], blocks: Iterator[bytes]) -> Iterator[bytes]:
+        # Only the caller reads the stream and updates the cache. Older pyooz holds the GIL.
+        if (
+            len(indices) < _PARALLEL_CHUNKS
+            or _DECODE_WORKERS <= 1
+            or current_thread() is not main_thread()
+            or not getattr(ooz, "RELEASES_GIL", False)
+        ):
+            yield from map(self._unpack, indices, blocks, strict=True)
+            return
+        with ThreadPoolExecutor(max_workers=_DECODE_WORKERS) as pool:
+            yield from pool.map(self._unpack, indices, blocks, buffersize=2 * _DECODE_WORKERS)
+
     def extract(self, span: BundleSpan) -> bytes:
         """Decode only the chunks intersecting a file, then trim the ends.
 
@@ -226,6 +243,14 @@ class Bundle(AbstractFileReadOnly[None]):
         last = (span.end - 1) // self.chunk_size
         return BundleSpan(offset, span.size).extract(self.decompress(first, last + 1))
 
+    def _local_blocks(
+        self, stream: ReadBuffer, start: int, sizes: tuple[int, ...], missing: list[int]
+    ) -> Iterator[bytes]:
+        for i in missing:
+            if stream.seek(start + self._offsets[i]) < 0:
+                raise OSError("Could not seek in bundle")
+            yield self._chunk(stream, sizes[i])
+
     def decompress(self, start: int = 0, end: int | None = None) -> bytes:
         """Return decoded chunks [start, end), opening a local source at most once.
 
@@ -233,7 +258,6 @@ class Bundle(AbstractFileReadOnly[None]):
             The computed value.
 
         Raises:
-            OSError: Raised when the operation cannot complete.
             ValueError: Raised when the operation cannot complete.
         """
         sizes = self.chunks
@@ -252,15 +276,12 @@ class Bundle(AbstractFileReadOnly[None]):
         if missing:
             source = self._source
             with source.open() if source else nullcontext() as stream:
-                for i in missing:
-                    if stream and source:
-                        position = stream.seek(source.start + self._offsets[i])
-                        if position < 0:
-                            raise OSError("Could not seek in bundle")
-                        raw = self._chunk(stream, sizes[i])
-                    else:
-                        raw = chunks[i]
-                    chunks[i] = self._unpack(i, raw)
+                if stream and source:
+                    blocks = self._local_blocks(stream, source.start, sizes, missing)
+                else:
+                    blocks = (chunks[i] for i in missing)
+                for i, block in zip(missing, self._decode(missing, blocks), strict=True):
+                    chunks[i] = block
                     self._decoded_chunks.add(i)
         payload = b"".join(chunks[i] for i in requested)
         if len(requested) == len(sizes):
@@ -657,14 +678,10 @@ class Index(Bundle):
     def _finish_read(
         self,
         raw: bytearray,
-        chunks: Iterator[tuple[int, bytes]],
         file_count: int,
         directory_count: int,
         header_end: int,
     ) -> None:
-        if self._source is None:
-            for i, chunk in chunks:
-                raw.extend(self._unpack(i, chunk))
         size = (self.size_decompressed or 0) if self._source else len(raw)
         header = BytesIO(raw[self._paths_offset : header_end])
         Bundle().read_header(header, size - self._paths_offset)
@@ -694,16 +711,25 @@ class Index(Bundle):
         if self._raw:
             raise ValueError("Index bundle has been read already.")
         raw = self._raw
-        chunks = enumerate(self._chunks(buffer, length))
+        self.read_header(buffer, length)
+        sizes = self.chunks or ()
+        consumed = 0
+
+        def append(stop: int) -> None:
+            nonlocal consumed
+            indices = range(consumed, stop)
+            blocks = (self._chunk(buffer, sizes[i]) for i in indices)
+            for decoded in self._decode(indices, blocks):
+                raw.extend(decoded)
+            consumed = stop
 
         def require(end: int) -> None:
-            # Records can span chunks. Keep a single buffer for the decoded prefix.
+            # Never prefetch the optional path dictionary from a local index.
             while len(raw) < end:
-                try:
-                    i, chunk = next(chunks)
-                except StopIteration:
-                    raise struct.error("Truncated bundle index") from None
-                raw.extend(self._unpack(i, chunk))
+                if consumed == len(sizes) or not self.chunk_size:
+                    raise struct.error("Truncated bundle index")
+                count = (end - len(raw) + self.chunk_size - 1) // self.chunk_size
+                append(min(len(sizes), consumed + count))
 
         def count_at(offset: int) -> int:
             require(offset + 4)
@@ -721,7 +747,9 @@ class Index(Bundle):
         path_chunks = count_at(self._paths_offset + 36)
         header_end = self._paths_offset + _HEADER.size + path_chunks * 4
         require(header_end)
-        self._finish_read(raw, chunks, file_count, count, header_end)
+        if self._source is None:
+            append(len(sizes))
+        self._finish_read(raw, file_count, count, header_end)
 
     @staticmethod
     def make_paths(raw: bytes, *, first_only: bool = False) -> list[bytes]:

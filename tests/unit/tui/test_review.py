@@ -1665,10 +1665,17 @@ async def test_partial_publication_refreshes_shared_icon_group(
         await shell.push_screen(screen)
         await pilot.pause()
         assert "Shared icon" in screen.artwork_label(second)
+        screen.search.value = "SHARED icon"
+        screen.filter()
+        assert screen.entries == [first, second]
         screen.apply_publication([first, second], results)
         await pilot.pause()
         assert screen.remaining == [second]
         assert screen.shared == {}
+        assert screen.entries == []
+        screen.search.value = "png upload"
+        screen.filter()
+        assert screen.entries == [second]
         assert "Shared icon" not in screen.artwork_label(second)
         assert "1 PNG to upload" in screen.artwork_label(second)
 

@@ -41,10 +41,13 @@ def data_root(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def test_export_plan_keeps_explicit_path_over_logical_name(spec: Specification) -> None:
+@pytest.mark.parametrize("requested", ["Data/TestSpec.datc64", r"Data\TestSpec.datc64"])
+def test_export_plan_keeps_explicit_path_over_logical_name(
+    spec: Specification, requested: str
+) -> None:
     logical_name = "TestSpec.dat"
     exact_path = "Data/TestSpec.datc64"
-    names = [logical_name, exact_path, exact_path, logical_name]
+    names = [logical_name, requested, requested, logical_name]
     plan = ExportPlan.select(spec, names, Language("English"))
     assert plan.tables == (TableRequest(logical_name, exact_path),)
     assert plan.require_all_tables

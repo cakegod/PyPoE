@@ -8,6 +8,8 @@ from statistics import median
 from time import perf_counter
 lazy from collections.abc import Callable
 
+import ooz
+
 from pypoe.game.formats.dat import Table
 from pypoe.game.schemas import load
 from pypoe.game.simulation.poe2_formulas import gem_stat_requirement
@@ -24,6 +26,17 @@ def _decode(_: int) -> int:
         rows = table.read(_DATA)
         total += sum(len(str(row["Id"])) for row in rows)
     return total
+
+
+def _blocks(start: int) -> int:
+    # A run-length encoded Kraken block, no game download required.
+    raw = bytes.fromhex("8c0607ffff") + bytes([start])
+    size = 256 * 1024
+    expected = bytes([start]) * size
+    for _run in range(128):
+        if ooz.decompress(raw, size) != expected:
+            raise RuntimeError("Wrong decompressed bytes")
+    return size
 
 
 def _gems(start: int) -> int:
@@ -52,5 +65,8 @@ if __name__ == "__main__":
     print(sys.version, "GIL:", gil, "JIT:", jit)
     if gil and sysconfig.get_config_var("Py_GIL_DISABLED"):
         raise RuntimeError("An extension re-enabled the GIL")
+    if not getattr(ooz, "RELEASES_GIL", False):
+        raise RuntimeError("Install the pinned decoder using tools/ci/runtime.sh")
+    _measure("Kraken RLE", _blocks)
     _measure("DAT", _decode)
     _measure("Gems", _gems)

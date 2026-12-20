@@ -37,13 +37,19 @@ keep `.python-version` aligned with reviewed Docker patch updates.
 Textual inspects callback signatures, so keep postponed annotations on screens
 that refer to type-only imports.
 
-On Linux, run `bash tools/ci/runtime.sh` with an up-to-date uv. It uses
+On Linux, run `bash tools/ci/runtime.sh` with current uv, Git and a C++ compiler. It uses
 separate environments under `.cache/runtime`, not `.venv`. Compare the median
 of three equal-work runs, not the setup time. Check the GIL/JIT flags and
-checksums. The free-threaded trial skips the two compressed-data codecs;
-it measures loose ItemClasses DAT decoding and gem calculations only.
+checksums. The script installs a pinned pyooz fork into both environments
+and tests synthetic Kraken blocks, loose ItemClasses data and gem calculations.
+Only the free-threaded trial omits Brotli; do not use it to decode images.
+For a real cached build, compare `.cache/runtime/{standard,free}/bin/python`
+with `-Werror -m pypoe table export ItemClasses --game 2 --patch BUILD`.
+Normal installations keep PyPI pyooz and decode sequentially unless the
+extension advertises GIL release. The fork uses at most two workers on large
+requests, keeping reads and cache updates on the calling thread.
 To profile separately from timing, run
-`uv run --locked python -m profiling.sampling run -a -m tools.runtime_benchmark`.
+`.cache/runtime/standard/bin/python -m profiling.sampling run -a -m tools.runtime_benchmark`.
 
 ## Where code belongs
 

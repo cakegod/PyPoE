@@ -1,9 +1,9 @@
 """Explain saved warnings without rerunning the export or reading a different revision."""
 
-import json
 from collections.abc import Mapping
-from typing import TypeGuard, cast
+from typing import TypeGuard
 
+from pypoe.support.strict_json import loads
 from pypoe.wiki.release._errors import invalid_value
 
 
@@ -36,31 +36,11 @@ def object_row(value: object) -> dict[str, object]:
     return result
 
 
-def _json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result: dict[str, object] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"Duplicate JSON key: {key!r}")
-        result[key] = value
-    return result
-
-
-def _invalid_number(token: str) -> None:
-    raise ValueError(f"Invalid JSON number: {token}")
-
-
 def load_row(data: str | bytes) -> dict[str, object]:
-    """Load one JSON object while rejecting duplicate keys.
-
-    Returns:
-        The validated JSON object.
-
-    """
-    parsed = cast(
-        "object",
-        json.loads(data, object_pairs_hook=_json_object, parse_constant=_invalid_number),
-    )
-    return object_row(parsed)
+    try:
+        return loads(data)
+    except TypeError as exc:
+        raise ValueError(str(exc)) from exc
 
 
 def _is_list(value: object) -> TypeGuard[list[object]]:

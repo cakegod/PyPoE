@@ -1,7 +1,5 @@
 """Async subprocess helpers for tests that exercise interpreter boundaries."""
 
-from __future__ import annotations
-
 import asyncio
 import os
 from dataclasses import dataclass

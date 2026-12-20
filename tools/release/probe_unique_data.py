@@ -5,8 +5,6 @@ unique-to-item table is available, exiting 1 when that mapping is absent.
 Neither mode downloads data or writes to the wiki.
 """
 
-from __future__ import annotations
-
 import argparse
 import sys
 from collections import Counter

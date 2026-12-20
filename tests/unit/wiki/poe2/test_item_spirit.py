@@ -3,7 +3,7 @@
 from collections import OrderedDict, UserDict
 from typing import TYPE_CHECKING, ClassVar, cast, final
 
-import pytest
+lazy import pytest
 
 from pypoe.game.formats.dat import DatRecord
 from pypoe.game.schemas.fields import TableSpec

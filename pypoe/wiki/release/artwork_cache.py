@@ -1,16 +1,19 @@
 """Reuse validated preview evidence without treating an old wiki file as current."""
 
-from collections.abc import Iterator, Mapping
-from pathlib import Path
+from typing import TYPE_CHECKING
+lazy from pathlib import Path
 
 from PIL import Image
 
 from pypoe import __version__
 from pypoe.wiki import artwork
 from pypoe.wiki.api import WikiAPI, WikiRefusalError
-from pypoe.wiki.artwork import AssetPlan
-from pypoe.wiki.release.log import ReleaseLog
 from pypoe.wiki.release.report import ComparisonReport, ReportDetails
+lazy from pypoe.wiki.artwork import AssetPlan
+lazy from pypoe.wiki.release.log import ReleaseLog
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
 
 INVALID_PREVIEW = (KeyError, TypeError, ValueError, OSError, RecursionError)
 

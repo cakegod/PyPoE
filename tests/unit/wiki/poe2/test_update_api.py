@@ -1,9 +1,8 @@
 import hashlib
 import json
 import time
-from collections.abc import Callable, Mapping
 from io import BytesIO
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock, call
 from urllib.parse import quote_plus
 
@@ -15,6 +14,9 @@ from pypoe.wiki import api as update_api
 from pypoe.wiki.api import API_URL, Snapshot, WikiAPI, WikiRefusalError
 
 from ._checks import expect_result
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
 
 TWO = 2
 PAGE_LIMIT = 500

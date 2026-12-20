@@ -5,13 +5,14 @@ import re
 from dataclasses import dataclass
 from io import BytesIO
 from struct import pack, unpack_from
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import numpy as np
-from numpy.typing import NDArray
 from PIL import Image
+lazy from numpy.typing import NDArray
 
-from pypoe.game.formats.dat import DatRecord, RelationalReader
+if TYPE_CHECKING:
+    from pypoe.game.formats.dat import DatRecord, RelationalReader
 
 MAX_FILENAME_BYTES = 240
 DDS_HEADER_SIZE = 128

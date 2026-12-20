@@ -1,6 +1,6 @@
 from collections import UserDict
-from pathlib import Path
 from typing import TYPE_CHECKING, cast, override
+lazy from pathlib import Path
 
 import pytest
 

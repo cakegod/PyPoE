@@ -1,11 +1,11 @@
 import struct
-from pathlib import Path
 from typing import cast, override
+lazy from pathlib import Path
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from hypothesis.strategies import DataObject
+lazy from hypothesis.strategies import DataObject
 
 from pypoe.game.storage import LocalSpan
 from pypoe.game.storage.bundle import (

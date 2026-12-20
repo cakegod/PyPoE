@@ -18,12 +18,11 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from enum import Enum
-from pathlib import Path
-from typing import Protocol, Self, cast
+from typing import TYPE_CHECKING, Protocol, Self, cast
 from urllib.parse import quote
+lazy from pathlib import Path
 
 from pypoe import __version__
 from pypoe.game.formats.table_paths import find_table, poe2_tables, table_candidates, table_is_64bit
@@ -49,6 +48,9 @@ from pypoe.support.diagnostics import Msg, console
 from pypoe.support.exit_codes import ExitCode
 from pypoe.support.progress import report_progress
 from pypoe.support.strict_json import loads as strict_loads
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Mapping
 
 BASE_URL_POE1 = "https://patch.poecdn.com/{patch}/Bundles2"
 BASE_URL_POE2 = "https://patch-poe2.poecdn.com/{patch}/Bundles2"

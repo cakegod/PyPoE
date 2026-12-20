@@ -1,7 +1,8 @@
 """Small binary fixtures for offline exports through the public CLI."""
 
 import struct
-from pathlib import Path
+from typing import TYPE_CHECKING
+lazy from pathlib import Path
 
 import pytest
 
@@ -9,7 +10,8 @@ from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from pypoe.support.paths import DEFAULT_CACHE_POE1, DEFAULT_CACHE_POE2
 from tests.conftest import write_bytes
 
-from ._typing import PoeTables, TableValue, TableWriter
+if TYPE_CHECKING:
+    from ._typing import PoeTables, TableValue, TableWriter
 
 _EMPTY_STRINGS = {
     "QQ36x": (16, 24, 36, 44),  # ClientStrings

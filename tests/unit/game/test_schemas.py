@@ -1,6 +1,5 @@
-from collections.abc import Callable, MutableMapping
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
+lazy from pathlib import Path
 
 import pytest
 
@@ -18,6 +17,9 @@ from pypoe.game.schemas.fields import (
 )
 from pypoe.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
 from pypoe.game.schemas.poe2 import for_patch
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, MutableMapping
 
 
 @pytest.mark.parametrize("version", [VERSION.GENERATED, VERSION.POE2])

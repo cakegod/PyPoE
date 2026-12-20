@@ -1,7 +1,5 @@
 """Check transcribed English unsocketed gem tooltips against a matching gem audit."""
 
-from __future__ import annotations
-
 import argparse
 import json
 import re

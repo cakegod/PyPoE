@@ -1,13 +1,13 @@
 """One immutable selection for a builder. An audit collects evidence separately."""
 
-from collections import Counter
-from collections.abc import Mapping
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Literal
+lazy from collections import Counter
+lazy from collections.abc import Mapping
+lazy from pathlib import Path
 
-from pypoe.game.formats.identity import Language
-from pypoe.game.source.builds import PatchVersion
+lazy from pypoe.game.formats.identity import Language
+lazy from pypoe.game.source.builds import PatchVersion
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -1,19 +1,22 @@
 """Serial writes from a freshly regenerated approval, with bounded verification."""
 
-from collections.abc import Callable, Iterable, Sequence
-from typing import TypedDict, Unpack
+from typing import TYPE_CHECKING, TypedDict, Unpack
 
 from pypoe.support.options import validate_options
 from pypoe.support.progress import report_progress
 from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusalError, recheck_pages
 from pypoe.wiki.job_api import JobAPI
-from pypoe.wiki.release.approval import Approval
-from pypoe.wiki.release.journal import JournalEntry
-from pypoe.wiki.release.log import Change, ReleaseLog
-from pypoe.wiki.release.selection import Selection
-from pypoe.wiki.release.shared_icons import Upload
 from pypoe.wiki.release.verify import verify_articles
 from pypoe.wiki.wikitext import content_digest
+lazy from pypoe.wiki.release.approval import Approval
+lazy from pypoe.wiki.release.journal import JournalEntry
+lazy from pypoe.wiki.release.selection import Selection
+lazy from pypoe.wiki.release.shared_icons import Upload
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Sequence
+
+    from pypoe.wiki.release.log import Change, ReleaseLog
 
 _CONFLICTS = frozenset(
     {"editconflict", "articleexists", "pagedeleted", "nocreate-missing", "missingtitle"}

@@ -1,7 +1,5 @@
 """Export physical DAT columns and row IDs to one Parquet file per table."""
 
-from __future__ import annotations
-
 from functools import lru_cache
 from typing import TYPE_CHECKING
 

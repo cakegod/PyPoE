@@ -1,14 +1,15 @@
 """Site-specific Bot Passwords, separate from preferences and run reports."""
 
 import json
-from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from enum import StrEnum
-from typing import Protocol, TypeVar, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 from keyring.errors import KeyringError
 
-T = TypeVar("T")
+if TYPE_CHECKING:
+    from collections.abc import Callable, Generator
+
 _KEYRING_ERROR = "Cannot access the OS keyring. Check that it is installed and unlocked."
 _LOGIN_PARTS = 2
 _KEYRING_FAILURES = (
@@ -40,7 +41,7 @@ class _Vault(Protocol):
         raise NotImplementedError
 
 
-def _call_keyring(call: Callable[..., T], *args: str) -> T:
+def _call_keyring[T](call: Callable[..., T], *args: str) -> T:
     try:
         return call(*args)
     except _KEYRING_FAILURES:

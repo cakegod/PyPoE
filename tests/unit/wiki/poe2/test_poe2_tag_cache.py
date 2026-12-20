@@ -1,7 +1,5 @@
 """Focused tests for the PoE 2 wiki performance changes."""
 
-from __future__ import annotations
-
 from collections import UserDict
 from typing import TYPE_CHECKING, cast
 

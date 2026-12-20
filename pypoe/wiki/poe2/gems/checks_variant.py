@@ -1,8 +1,8 @@
 """Check one projected gem variant against its client records."""
 
 import re
-from collections.abc import Mapping
 from typing import Protocol, final
+lazy from collections.abc import Mapping
 
 from pypoe.export.context import DataContext, use_data_context
 from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
@@ -27,7 +27,7 @@ from pypoe.wiki.poe2.gems.checks_sections import check_description, section_find
 from pypoe.wiki.poe2.gems.checks_stats import check_stats
 from pypoe.wiki.poe2.minion_commands import command_target, is_command
 from pypoe.wiki.poe2.skill_stats import Row, SkillLevels, hidden_stat_set
-from pypoe.wiki.poe2.skills import SectionEvidence
+lazy from pypoe.wiki.poe2.skills import SectionEvidence
 
 
 class _CheckSource(Protocol):

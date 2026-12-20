@@ -8,8 +8,6 @@ specific fresh pages. Without a selection, rebuild from the HTML cache.
 The exporter itself only reads JSON.
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import math

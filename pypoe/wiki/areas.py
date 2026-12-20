@@ -1,7 +1,5 @@
 """Project playable world areas and their client-specific map annotations."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, ClassVar, override
 
 from pypoe.export.render import ExporterResult

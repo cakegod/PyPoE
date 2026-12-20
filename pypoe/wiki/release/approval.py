@@ -1,11 +1,10 @@
 """A reviewed subset of a completed comparison. Never publish stored page text."""
 
 import json
-from collections.abc import Collection, Iterator, Mapping
 from dataclasses import dataclass
 from hashlib import sha256
-from pathlib import Path
-from typing import Annotated, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
+lazy from pathlib import Path
 
 import msgspec
 
@@ -13,10 +12,14 @@ from pypoe.export.catalog import SCOPES
 from pypoe.support.atomic import atomic_output
 from pypoe.wiki.release.diagnostics import load_row
 from pypoe.wiki.release.report import ComparisonReport
-from pypoe.wiki.release.review import Decision, Review
 from pypoe.wiki.release.selection import Selection
 from pypoe.wiki.release.shared_icons import shared_icons
 from pypoe.wiki.sites import SITES
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Iterator, Mapping
+
+    from pypoe.wiki.release.review import Decision, Review
 
 _Count = Annotated[int, msgspec.Meta(ge=0)]
 _Digest = Annotated[str, msgspec.Meta(pattern=r"^[a-f0-9]{64}$")]

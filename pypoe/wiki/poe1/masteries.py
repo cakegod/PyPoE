@@ -1,7 +1,5 @@
 """Parses out masteries into formats that are useful for the wiki"""
 
-from __future__ import annotations
-
 import posixpath
 import warnings
 from typing import TYPE_CHECKING, ClassVar, TypeGuard, cast, override

@@ -1,7 +1,5 @@
 """Reopen local comparisons without trusting saved data or losing the user's place."""
 
-from __future__ import annotations
-
 import asyncio
 import hashlib
 import json

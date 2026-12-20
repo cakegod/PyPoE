@@ -1,7 +1,5 @@
 """One TUI account owns the session across otherwise isolated Wiki jobs."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock
 

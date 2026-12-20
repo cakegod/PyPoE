@@ -1,13 +1,13 @@
 """Wikitext and field operations common to both wiki exporters."""
 
 from collections import OrderedDict
-from collections.abc import Mapping
 from hashlib import sha256
 from typing import NewType, TypedDict
+lazy from collections.abc import Mapping
 
 from mwparserfromhell import parse
 from mwparserfromhell.nodes import Tag, Template, Text
-from mwparserfromhell.wikicode import Wikicode
+lazy from mwparserfromhell.wikicode import Wikicode
 
 WikitextPlaceholder = NewType("WikitextPlaceholder", str)
 """Temporary text that marks a removed template in a parsed page."""

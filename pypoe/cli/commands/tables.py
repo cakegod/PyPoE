@@ -1,7 +1,5 @@
 """Adapt table commands to a shared export plan and a format writer."""
 
-from __future__ import annotations
-
 import importlib
 import sys
 from pathlib import Path

@@ -1,13 +1,11 @@
 """PoE 1 icon sources and transformations used by the shared artwork review."""
 
-from collections.abc import Callable, Iterator, Mapping
+from typing import TYPE_CHECKING
 
-from PIL import Image
+lazy from PIL import Image
 
-from pypoe.export.context import DataContext
 from pypoe.export.draft import ItemKey
 from pypoe.game.constants.poe1 import GemStyles, ItemVisualCompositions
-from pypoe.game.formats.dat import DatRecord, RelationalReader
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.images import Artwork, by_id, decode_dds
 from pypoe.wiki.item_fields import gem_effects
@@ -29,6 +27,12 @@ from pypoe.wiki.poe1.parser import (
     row_text,
     skill_icon_name,
 )
+lazy from pypoe.export.context import DataContext
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, Mapping
+
+    from pypoe.game.formats.dat import DatRecord, RelationalReader
 
 _FLASK_WIDTH = 234
 _FLASK_HEIGHT = 156

@@ -1,7 +1,5 @@
 """Resolve client artwork from article identities, not localized search results."""
 
-from __future__ import annotations
-
 import posixpath
 from collections.abc import Iterable, Iterator, Mapping
 from typing import TYPE_CHECKING, cast

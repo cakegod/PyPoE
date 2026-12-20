@@ -1,7 +1,5 @@
 """PoE 2 Lua data modules, in release order."""
 
-from __future__ import annotations
-
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, ClassVar, TypeGuard, override
 

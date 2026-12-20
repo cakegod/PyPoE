@@ -1,11 +1,9 @@
 """Sectioned UTF-16 game definitions. A child overrides individual fields."""
 
-from __future__ import annotations
-
 import re
 import warnings
 from collections import OrderedDict, UserDict
-from typing import ClassVar, Generic, TypeGuard, TypeVar, override
+from typing import ClassVar, TypeGuard, override
 
 from pypoe.game.storage.cache import AbstractFileCache
 from pypoe.game.storage.common import (
@@ -225,10 +223,7 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
             raise OSError("Short write for KeyValue file")
 
 
-FileType = TypeVar("FileType", bound=KeyValueFile)
-
-
-class KeyValueCache(AbstractFileCache[FileType, FileType], Generic[FileType]):
+class KeyValueCache[FileType: KeyValueFile](AbstractFileCache[FileType, FileType]):
     @override
     def __getitem__(self, item: str) -> FileType:
         return self.get_file(item)

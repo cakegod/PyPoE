@@ -3,13 +3,11 @@
 import json
 import sqlite3
 from collections import Counter, defaultdict
-from collections.abc import Iterable
 from dataclasses import dataclass
-from pathlib import Path
 from typing import cast
+lazy from collections.abc import Iterable
+lazy from pathlib import Path
 
-from pypoe.export.draft import Draft
-from pypoe.wiki.api import Snapshot
 from pypoe.wiki.poe2.article import comparison_fields
 from pypoe.wiki.poe2.gems.comparison import projection_fields
 from pypoe.wiki.release._errors import invalid_value
@@ -18,6 +16,8 @@ from pypoe.wiki.release.diagnostics import load_row
 from pypoe.wiki.release.tooltips import TOOLTIPS
 from pypoe.wiki.sites import POE2, Site
 from pypoe.wiki.wikitext import content_digest
+lazy from pypoe.export.draft import Draft
+lazy from pypoe.wiki.api import Snapshot
 
 _POE2_GAME = 2
 _RECORD_COLUMNS = 7

@@ -3,11 +3,11 @@
 import multiprocessing
 import os
 import sys
-from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
-from contextlib import ExitStack
-from pathlib import Path
+lazy from collections.abc import Callable
+lazy from contextlib import ExitStack
+lazy from pathlib import Path
 
 from pypoe.wiki.release.indexes import WikiItems, index_snapshot, indexed_snapshot, install_fields
 from pypoe.wiki.sites import SITES, Site

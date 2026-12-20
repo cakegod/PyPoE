@@ -1,7 +1,5 @@
 """Build a local review folder for wiki artwork; publish only selected missing files."""
 
-from __future__ import annotations
-
 import hashlib
 import json
 import re
@@ -60,11 +58,10 @@ MAX_IMAGE_PIXELS = 8_388_608
 BULK_HASH_THRESHOLD = 5
 MAX_LIST_LIMIT = 5000
 
-Flag: TypeAlias = bool
+type Flag = bool
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-    from typing import TypeAlias
 
     from pypoe.export.context import DataContext
     from pypoe.wiki.api import Snapshot, WikiAPI

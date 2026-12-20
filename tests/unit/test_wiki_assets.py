@@ -3,12 +3,11 @@
 import hashlib
 import json
 import time
-from collections.abc import Callable, Collection
 from contextlib import ExitStack
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
-from typing import ClassVar, cast, override
+from typing import TYPE_CHECKING, ClassVar, cast, override
 from unittest.mock import Mock
 
 import pytest
@@ -21,6 +20,9 @@ from pypoe.wiki.api import Snapshot, WikiAPI
 from pypoe.wiki.release.shared_icons import Upload
 from pypoe.wiki.sites import POE1, POE2
 from tests.conftest import write_bytes, write_text
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Collection
 
 ALPHA_OUTLINE_THRESHOLD = 2
 DEFERRED_PIXEL_COUNT = 2

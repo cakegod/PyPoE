@@ -1,7 +1,5 @@
 """PoE 1 passive skill builders."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, ClassVar, TypeGuard, cast, override
 
 from pypoe.game.constants import poe1 as constants

@@ -1,7 +1,5 @@
 """Check complete item templates on a local PoE 1 build."""
 
-from __future__ import annotations
-
 from argparse import Namespace
 from collections.abc import Iterator, Mapping
 from types import SimpleNamespace

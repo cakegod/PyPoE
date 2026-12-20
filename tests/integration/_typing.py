@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from pathlib import Path
-from typing import Protocol, TypeAlias, cast
+from typing import Protocol, cast
 
 import msgspec
 
@@ -13,16 +13,16 @@ class ProcessResult(Protocol):
     stderr: str
 
 
-TableValue: TypeAlias = str | int | list[int]
+type TableValue = str | int | list[int]
 
 
 class TableWriter(Protocol):
     def __call__(self, name: str, layout: str, *rows: tuple[TableValue, ...]) -> None: ...
 
 
-PoeTables: TypeAlias = tuple[Path, TableWriter]
-ExporterCli: TypeAlias = Callable[..., ProcessResult]
-ReadTable: TypeAlias = Callable[[str], Table]
+type PoeTables = tuple[Path, TableWriter]
+type ExporterCli = Callable[..., ProcessResult]
+type ReadTable = Callable[[str], Table]
 
 
 def decode_object(data: str | bytes) -> dict[str, object]:

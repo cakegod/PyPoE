@@ -3,8 +3,8 @@
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
 from uuid import uuid4
+lazy from pathlib import Path
 
 from pypoe.export.catalog import (
     ARTWORK_TOPICS,

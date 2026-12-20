@@ -1,9 +1,6 @@
 """Combine documentation for file readers and their common interfaces."""
 
-from collections.abc import Callable
-from typing import TypeVar
-
-T = TypeVar("T")
+lazy from collections.abc import Callable
 
 
 def _text(source: object) -> str:
@@ -12,7 +9,7 @@ def _text(source: object) -> str:
     return getattr(source, "__doc__", "") or ""
 
 
-def doc(*, prepend: object = "", append: object = "", doc: object = None) -> Callable[[T], T]:
+def doc[T](*, prepend: object = "", append: object = "", doc: object = None) -> Callable[[T], T]:
     """Reuse a class or method docstring without wrapping the decorated object.
 
     Returns:

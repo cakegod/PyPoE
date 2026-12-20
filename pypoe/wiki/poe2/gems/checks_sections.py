@@ -1,8 +1,7 @@
 """Check gem descriptions, internal reasons and visible section layout."""
 
 from collections import Counter
-from collections.abc import Iterator, Mapping, Sequence
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from pypoe.game.formats.dat import DatRecord, IndexKey, IndexResult
 from pypoe.wiki.game_id import game_id
@@ -16,7 +15,10 @@ from pypoe.wiki.poe2.gems.checks_rows import (
 )
 from pypoe.wiki.poe2.gems.comparison import SECTION_TEXT
 from pypoe.wiki.poe2.parser import process_keywords
-from pypoe.wiki.poe2.skill_stats import Row
+lazy from pypoe.wiki.poe2.skill_stats import Row
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping, Sequence
 
 _FULL_TRIGGER_CHANCE = 100
 

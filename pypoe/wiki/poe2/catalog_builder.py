@@ -3,12 +3,10 @@
 import gc
 import json
 import struct
-from collections.abc import Callable, Sequence
 from hashlib import sha256
-from pathlib import Path
-from typing import final
+from typing import TYPE_CHECKING, final
+lazy from pathlib import Path
 
-from pypoe.export.context import DataContext
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile
 from pypoe.game.formats.languages import LANGUAGE_SPEC, read_languages
 from pypoe.game.formats.mat_table import MAT_SPEC, read_mat_table
@@ -17,6 +15,10 @@ from pypoe.game.schemas.fields import TableSpec
 from pypoe.game.storage.common import ParserError
 from pypoe.support.progress import report_progress
 from pypoe.wiki.poe2.catalog import Catalog, TableIssue
+lazy from pypoe.export.context import DataContext
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
 
 _POE2 = 2
 _CATALOG_FAILURES = (

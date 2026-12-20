@@ -1,17 +1,18 @@
 """Shared item projections must still use each game's joins, units and bounds."""
 
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
 from mwparserfromhell import parse
-from mwparserfromhell.nodes import Template
+lazy from mwparserfromhell.nodes import Template
 
 from pypoe.export.context import DataContext
 from pypoe.game.formats.identity import Language
 from pypoe.wiki.inventory import build_inventory
 from tests.conftest import write_text
 
-from ._typing import ExporterCli, PoeTables
+if TYPE_CHECKING:
+    from ._typing import ExporterCli, PoeTables
 
 
 class _Parsed(Protocol):

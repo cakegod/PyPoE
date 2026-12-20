@@ -1,7 +1,5 @@
 """Gem art follows the selected effect, not an ambiguous article title."""
 
-from __future__ import annotations
-
 import json
 
 import pytest

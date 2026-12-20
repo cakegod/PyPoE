@@ -1,7 +1,5 @@
 """PoE 1 enums and mappings used to interpret game records."""
 
-from __future__ import annotations
-
 from typing import final
 
 from pypoe.game.constants.shared import (

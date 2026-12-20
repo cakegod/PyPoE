@@ -1,7 +1,5 @@
 """Select tables and stream client records independently of the output format."""
 
-from __future__ import annotations
-
 import struct
 from dataclasses import dataclass
 from pathlib import Path

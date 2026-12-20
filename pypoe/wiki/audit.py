@@ -5,12 +5,11 @@ import json
 import re
 import sys
 from collections import Counter
-from collections.abc import Iterator, Mapping
 from contextlib import closing, nullcontext
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Protocol, TextIO, cast
+from typing import TYPE_CHECKING, Protocol, TextIO, cast
 from urllib.parse import quote
 
 from pypoe.game.source.manifest import sha256
@@ -25,6 +24,9 @@ from pypoe.wiki.poe2.publishing.article_review import HISTORICAL
 from pypoe.wiki.release.contracts import DATA_NAMESPACES, family_for
 from pypoe.wiki.sites import POE2, SITES, Site
 from pypoe.wiki.snapshot import import_wiki, read_snapshot, snapshot_report
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
 
 MAIN_TEMPLATES = {
     "Item": "items",

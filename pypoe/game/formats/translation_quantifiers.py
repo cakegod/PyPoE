@@ -2,10 +2,9 @@
 
 import re
 import warnings
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from functools import cached_property, partial
-from typing import Protocol, TypedDict, TypeGuard, cast, override, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, TypedDict, TypeGuard, cast, override, runtime_checkable
 
 from pypoe.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from pypoe.game.formats.translations import (
@@ -18,6 +17,9 @@ from pypoe.game.formats.translations import (
     enum_member_value,
 )
 from pypoe.support.options import validate_options
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 
 __all__ = ["install_data_dependant_quantifiers"]
 _POE2_SEQUEL = 2

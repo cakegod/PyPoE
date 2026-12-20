@@ -1,6 +1,7 @@
 """PoE 2 modifier drafts from synthetic 1.0 DATC64 links."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
+lazy from pathlib import Path
 
 import pytest
 
@@ -8,7 +9,8 @@ from pypoe.game.formats.dat import CastResult, Table
 from pypoe.wiki.poe2.article import ArticleTemplate
 from tests.conftest import write_bytes, write_text
 
-from ._typing import ExporterCli, PoeTables, TableValue
+if TYPE_CHECKING:
+    from ._typing import ExporterCli, PoeTables, TableValue
 
 
 @pytest.fixture

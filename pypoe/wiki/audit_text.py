@@ -1,10 +1,12 @@
 """Discover wiki pages and editor maintenance tasks in wikitext."""
 
 import re
-from collections.abc import Iterable, Iterator
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from pypoe.support.invalid import invalid
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
 
 
 class _ListingAPI(Protocol):

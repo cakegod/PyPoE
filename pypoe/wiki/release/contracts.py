@@ -2,13 +2,12 @@
 
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterator
 from dataclasses import dataclass
-from decimal import Decimal
+lazy from collections.abc import Iterator
+lazy from decimal import Decimal
 
 from pypoe.export.catalog import RESOURCES
 from pypoe.export.draft import Draft, ItemKey
-from pypoe.wiki.api import Snapshot
 from pypoe.wiki.numeric import ITEM_RANGES, item_update, random_stats
 from pypoe.wiki.poe1 import GEM_CLASSES as POE1_GEMS
 from pypoe.wiki.poe2.article import ArticleTemplate, comparison_fields
@@ -25,6 +24,7 @@ from pypoe.wiki.poe2.publishing.article_review import (
 from pypoe.wiki.release.tooltips import TOOLTIPS, TooltipReview
 from pypoe.wiki.sites import SITES
 from pypoe.wiki.skill_fields import POE1_FIELDS
+lazy from pypoe.wiki.api import Snapshot
 
 _POE2_GAME = 2
 

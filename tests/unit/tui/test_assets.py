@@ -1,7 +1,5 @@
 """Exercise live asset navigation with a simulated account and local PNGs only."""
 
-from __future__ import annotations
-
 import asyncio
 import hashlib
 import json

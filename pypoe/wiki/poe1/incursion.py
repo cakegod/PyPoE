@@ -1,7 +1,5 @@
 """Parsers for incursion related things."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, ClassVar, override
 
 from pypoe.export.context import get_language

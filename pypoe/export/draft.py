@@ -1,9 +1,9 @@
 """Stable game identities and generated content. No wiki or CLI dependencies."""
 
 import re
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Literal
+lazy from collections.abc import Mapping
 
 _METADATA = re.compile(r"Metadata/(?:[\w-]+/)*[\w-]+")
 _EFFECT = re.compile(r"[\w-]+")

@@ -1,10 +1,12 @@
 """Bestiary recipe joins through the PoE 1 CLI using synthetic DATC64 rows."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
+lazy from pathlib import Path
 
 from pypoe.wiki.poe1.lua import LuaFormatter
 
-from ._typing import ExporterCli, PoeTables
+if TYPE_CHECKING:
+    from ._typing import ExporterCli, PoeTables
 
 
 def test_bestiary_export_counts_each_component_per_recipe(

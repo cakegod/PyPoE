@@ -1,8 +1,7 @@
 """Check projected gem stat tables against client stat rows."""
 
 from collections import Counter
-from collections.abc import Iterator, Mapping, Sequence
-from typing import final
+from typing import TYPE_CHECKING, final
 
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe2.gems.checks_rows import (
@@ -13,8 +12,11 @@ from pypoe.wiki.poe2.gems.checks_rows import (
     row_records,
 )
 from pypoe.wiki.poe2.gems.infobox import gem_table_rows
-from pypoe.wiki.poe2.skill_stats import Row
 from pypoe.wiki.skill_progression import StatValues
+lazy from pypoe.wiki.poe2.skill_stats import Row
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping, Sequence
 
 
 @final

@@ -7,15 +7,12 @@ from typing import Protocol, TypeGuard, cast, final
 
 from pypoe import __version__
 from pypoe.export.catalog import BuilderCommand, BuilderParser
-from pypoe.export.context import DataContext
-from pypoe.export.draft import Draft
 from pypoe.export.options import BuilderOptions
 from pypoe.game.constants.poe2 import GemStyles
 from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
 from pypoe.game.storage.common import ParserError
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.item_fields import gem_effects
-from pypoe.wiki.parser_base import WikiParser
 from pypoe.wiki.poe2.article import ArticleTemplate
 from pypoe.wiki.poe2.gems.checks import (
     finding_label,
@@ -36,8 +33,11 @@ from pypoe.wiki.poe2.gems.infobox import (
     gem_name,
 )
 from pypoe.wiki.poe2.gems.source import gem_name_matches, select_gem
-from pypoe.wiki.poe2.skill_stats import Row
-from pypoe.wiki.poe2.skills import SectionEvidence
+lazy from pypoe.export.context import DataContext
+lazy from pypoe.export.draft import Draft
+lazy from pypoe.wiki.parser_base import WikiParser
+lazy from pypoe.wiki.poe2.skill_stats import Row
+lazy from pypoe.wiki.poe2.skills import SectionEvidence
 
 _PROJECTION_FAILURES = (
     OSError,

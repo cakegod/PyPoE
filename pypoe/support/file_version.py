@@ -1,6 +1,6 @@
 """File identity stamps for cache keys."""
 
-from pathlib import Path
+lazy from pathlib import Path
 
 
 def file_version(path: Path, *, missing_ok: bool = False) -> tuple[int, int, int, int, int] | None:

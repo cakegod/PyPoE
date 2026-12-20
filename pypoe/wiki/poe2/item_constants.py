@@ -1,6 +1,6 @@
 """PoE 2 item selection and naming exceptions, relative to Metadata/Items/."""
 
-from collections.abc import Iterator
+lazy from collections.abc import Iterator
 
 from pypoe.wiki.gem_constants import GEM_ITEM_CLASSES
 from pypoe.wiki.item_fields import COMMON_WEAPONS

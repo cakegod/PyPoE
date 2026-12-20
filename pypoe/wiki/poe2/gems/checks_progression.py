@@ -1,8 +1,7 @@
 """Check projected gem progression tables against keyed client rows."""
 
-from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import TypedDict, cast, final
+from typing import TYPE_CHECKING, TypedDict, cast, final
 
 from pypoe.game.simulation.poe2_formulas import gem_stat_requirement
 from pypoe.support.options import validate_options
@@ -16,7 +15,10 @@ from pypoe.wiki.poe2.gems.checks_rows import (
     row_numbers,
 )
 from pypoe.wiki.poe2.gems.infobox import gem_table_rows
-from pypoe.wiki.poe2.skill_stats import Row
+lazy from pypoe.wiki.poe2.skill_stats import Row
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
 
 _MAX_PROJECTED_LEVEL = 20
 

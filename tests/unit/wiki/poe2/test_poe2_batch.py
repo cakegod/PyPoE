@@ -1,16 +1,14 @@
 import hashlib
 import json
-from collections.abc import Callable, Iterator
-from pathlib import Path
 from types import SimpleNamespace
-from typing import cast
+from typing import TYPE_CHECKING, cast
+lazy from pathlib import Path
 
 import msgspec
 import pytest
 
 from pypoe.export import batch
 from pypoe.export.catalog import BuilderCommand, BuilderParserFactory
-from pypoe.export.context import DataContext
 from pypoe.export.draft import Draft
 from pypoe.export.jobs import BatchJob
 from pypoe.export.options import BuilderOptions
@@ -18,10 +16,14 @@ from pypoe.export.render import ExporterResult
 from pypoe.support import diagnostics
 from pypoe.wiki.model import POE2, Record
 from pypoe.wiki.poe2.uniques import UniquesParser
-from tests.conftest import CliResult
+lazy from pypoe.export.context import DataContext
+lazy from tests.conftest import CliResult
 
 from ._access import get_attribute
 from ._io import write_text as _write_text
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
 
 TWO = 2
 

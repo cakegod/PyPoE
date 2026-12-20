@@ -3,21 +3,21 @@
 import argparse
 import sys
 import warnings
-from collections.abc import Sequence
 from contextlib import nullcontext, redirect_stdout, suppress
 from functools import partial
-from pathlib import Path
 from typing import Protocol, cast
+lazy from collections.abc import Sequence
+lazy from pathlib import Path
 
 from colorama import colorama_text
 
-from pypoe.cli.arguments import CommandParser
 from pypoe.cli.commands import command_tree
 from pypoe.cli.commands.terminal import launch
 from pypoe.cli.console import run
 from pypoe.export.catalog import RESOURCES as CATALOG
-from pypoe.game.formats.identity import Language
-from pypoe.game.source.builds import PatchVersion
+lazy from pypoe.cli.arguments import CommandParser
+lazy from pypoe.game.formats.identity import Language
+lazy from pypoe.game.source.builds import PatchVersion
 
 
 def _start(args: argparse.Namespace) -> int:

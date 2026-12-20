@@ -1,13 +1,13 @@
-import argparse
 from typing import TYPE_CHECKING, cast
+lazy import argparse
 
 import pytest
 
 from pypoe.cli import frontend
-from pypoe.cli.arguments import CommandParser
 from pypoe.cli.commands import export as export_commands
-from pypoe.export.catalog import BuilderCommand
 from pypoe.wiki.items import ItemBuilder
+lazy from pypoe.cli.arguments import CommandParser
+lazy from pypoe.export.catalog import BuilderCommand
 
 if TYPE_CHECKING:
     from collections.abc import Callable

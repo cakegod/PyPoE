@@ -1,6 +1,5 @@
 """Build a local, editable PoE 2 gem package without accessing the wiki."""
 
-import argparse
 import json
 from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
@@ -8,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Protocol, cast, final
+lazy import argparse
 
 from pypoe.cli.arguments import (
     add_destination,
@@ -23,16 +23,11 @@ from pypoe.cli.data_paths import add_read_language, gem_source, read_language
 from pypoe.cli.destinations import Destination
 from pypoe.export import context as export_context
 from pypoe.export.catalog import BuilderCommand
-from pypoe.export.context import DataContext
-from pypoe.export.draft import Draft
 from pypoe.export.options import BuilderOptions
 from pypoe.game.formats.dat import DatRecord, RelationalReader
-from pypoe.game.formats.identity import Language
-from pypoe.game.source.builds import PatchVersion
 from pypoe.game.source.cdn_filesystem import CdnFileSystem
 from pypoe.game.source.fetch import FetchGame
 from pypoe.game.source.manifest import pinned_index_sha256
-from pypoe.game.storage.bundle import Index
 from pypoe.support.diagnostics import console, review
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.images import decode_dds
@@ -42,6 +37,11 @@ from pypoe.wiki.poe2.gems import cache as gem_cache
 from pypoe.wiki.poe2.gems.infobox import GEM_FORMAT
 from pypoe.wiki.poe2.gems.source import RowLike, gem_variants
 from pypoe.wiki.poe2.item_infobox import format_item_infobox
+lazy from pypoe.export.context import DataContext
+lazy from pypoe.export.draft import Draft
+lazy from pypoe.game.formats.identity import Language
+lazy from pypoe.game.source.builds import PatchVersion
+lazy from pypoe.game.storage.bundle import Index
 
 
 class GemPackageArgs(Protocol):

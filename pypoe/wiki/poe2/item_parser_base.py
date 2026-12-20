@@ -1,7 +1,5 @@
 """Shared base for the PoE 2 item parser and its component mixins."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from pypoe.wiki.items import ItemBuilder

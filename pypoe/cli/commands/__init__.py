@@ -1,11 +1,11 @@
 """Command definitions shared by the console and read-only terminal reference."""
 
 import argparse
-from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 from typing import cast
+lazy from collections.abc import Callable
 
 from pypoe import __version__
 from pypoe.cli.arguments import (
@@ -25,7 +25,7 @@ from pypoe.export.catalog import RESOURCES as CATALOG
 from pypoe.export.catalog import SELECTORS
 from pypoe.export.resources import DRAFT_EXAMPLES, RESOURCES
 from pypoe.game.source.builds import DEFAULT_BUILD
-from pypoe.support.arguments import TerminalArgs
+lazy from pypoe.support.arguments import TerminalArgs
 
 
 def _display_value(value: str) -> str:

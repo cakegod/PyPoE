@@ -1,7 +1,5 @@
 """Shell-independent command-line conventions shared by lower layers."""
 
-from __future__ import annotations
-
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, TypedDict, Unpack

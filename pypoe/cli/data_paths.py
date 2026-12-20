@@ -1,8 +1,8 @@
 """Command-line options for selecting a game installation or cached build."""
 
 import argparse
-from pathlib import Path
 from typing import Protocol, cast
+lazy from pathlib import Path
 
 from pypoe.cli.arguments import add_text, register_argument
 from pypoe.game.formats.identity import Language

@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import ClassVar, override
 
-from pypoe.export.options import BuilderOptions
 from pypoe.export.render import ExporterResult
 from pypoe.game.formats.dat import DatRecord
 from pypoe.game.formats.stat_filters import StatFilterFile
@@ -15,7 +14,8 @@ from pypoe.wiki.game_id import game_id
 from pypoe.wiki.model import Record
 from pypoe.wiki.parser_base import WikiParser
 from pypoe.wiki.selection import Row, TableSelection, select_indexed_rows
-from pypoe.wiki.skill_progression import StatBlock
+lazy from pypoe.export.options import BuilderOptions
+lazy from pypoe.wiki.skill_progression import StatBlock
 
 
 def unique_effects(effects: Iterable[DatRecord]) -> ValuesView[DatRecord]:

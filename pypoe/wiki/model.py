@@ -5,13 +5,13 @@ from types import MappingProxyType
 
 from pypoe.export.catalog import RESOURCES
 from pypoe.export.draft import Draft, ItemHelp, ItemKey
-from pypoe.export.options import BuilderOptions
-from pypoe.export.result import ExporterResult
 from pypoe.wiki import render
 from pypoe.wiki.game_id import data_title
 from pypoe.wiki.lua_modules import LuaModules
 from pypoe.wiki.numeric import item_update
 from pypoe.wiki.skill_fields import POE1_FIELDS, POE2_FIELDS, SkillColumns
+lazy from pypoe.export.options import BuilderOptions
+lazy from pypoe.export.result import ExporterResult
 
 
 @dataclass(frozen=True, slots=True)

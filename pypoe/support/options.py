@@ -1,7 +1,6 @@
 """Validation helpers for keyword-only option dictionaries."""
 
-from __future__ import annotations
-
+from annotationlib import Format, get_annotations
 from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
@@ -23,10 +22,8 @@ def validate_options(
     empty_keys: frozenset[str] = frozenset()
     required = cast("frozenset[str]", getattr(schema, "__required_keys__", empty_keys))
     optional = cast("frozenset[str]", getattr(schema, "__optional_keys__", empty_keys))
-    empty_annotations: dict[str, object] = {}
-    annotations = cast(
-        "Mapping[str, object]", getattr(schema, "__annotations__", empty_annotations)
-    )
+    # Only the declaration order matters; type-only names may be unavailable at runtime.
+    annotations = get_annotations(schema, format=Format.STRING)
     allowed = required | optional
     if extra := [key for key in options if key not in allowed]:
         msg = f"{function}() got an unexpected keyword argument {extra[0]!r}"

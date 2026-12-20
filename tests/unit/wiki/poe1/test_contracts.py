@@ -1,7 +1,5 @@
 """PoE 1 template identities, field groups and protected editor content."""
 
-from __future__ import annotations
-
 from dataclasses import replace
 from typing import TYPE_CHECKING
 

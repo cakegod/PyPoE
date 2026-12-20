@@ -5,15 +5,17 @@ import logging
 import sys
 import traceback
 import warnings
-from collections.abc import Callable, Generator
 from contextlib import contextmanager
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from pypoe.cli.arguments import UsageError
 from pypoe.support import diagnostics
 from pypoe.support.diagnostics import Msg, console
 from pypoe.support.exit_codes import ExitCode
 from pypoe.support.names import NoNameMatches
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Generator
 
 LOGGER = logging.getLogger(__name__)
 

@@ -4,7 +4,7 @@ import posixpath
 import re
 from dataclasses import dataclass
 
-from pypoe.game.storage.bundle import Index
+lazy from pypoe.game.storage.bundle import Index
 
 _COVER_ROOT = "Art/Textures/Interface/2D/2DArt/UIImages/InGame/SmartHover/GemHoverImage"
 

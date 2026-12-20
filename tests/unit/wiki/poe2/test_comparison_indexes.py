@@ -5,8 +5,8 @@ import hashlib
 import json
 from contextlib import ExitStack
 from dataclasses import asdict
-from pathlib import Path
 from typing import TYPE_CHECKING, cast
+lazy from pathlib import Path
 
 import pytest
 

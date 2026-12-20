@@ -2,8 +2,8 @@
 
 import struct
 from dataclasses import dataclass
-from pathlib import Path
 from typing import cast
+lazy from pathlib import Path
 
 import pytest
 

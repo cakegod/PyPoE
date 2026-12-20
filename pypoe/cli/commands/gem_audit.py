@@ -1,12 +1,12 @@
 """Check every named PoE 2 gem projection against its pinned client records."""
 
-import argparse
 import json
 import sys
 from collections import Counter
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Protocol, cast
+lazy import argparse
+lazy from pathlib import Path
 
 from pypoe.cli.arguments import (
     add_destination,
@@ -21,8 +21,6 @@ from pypoe.cli.data_paths import LanguageArgs, SourceArgs, gem_source
 from pypoe.cli.destinations import Destination
 from pypoe.export import context as export_context
 from pypoe.export.context import get_language
-from pypoe.game.formats.identity import Language
-from pypoe.game.source.builds import PatchVersion
 from pypoe.game.source.manifest import pinned_index_sha256
 from pypoe.support.diagnostics import console, summary_line
 from pypoe.wiki.poe2.gem_projection import GemBuild, project_gems
@@ -33,6 +31,8 @@ from pypoe.wiki.poe2.gems.comparison import (
     Record,
     compare_audits,
 )
+lazy from pypoe.game.formats.identity import Language
+lazy from pypoe.game.source.builds import PatchVersion
 
 
 class GemAuditArgs(SourceArgs, LanguageArgs, Protocol):

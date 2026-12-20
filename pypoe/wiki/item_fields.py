@@ -1,7 +1,5 @@
 """Ordered item component fields, independent of each game's DAT joins."""
 
-from __future__ import annotations
-
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from typing import cast
 

@@ -1,14 +1,11 @@
 """Load PoE 1 data and format tagged text for wiki page builders."""
 
-from __future__ import annotations
-
 from collections.abc import Mapping, Sequence
 from functools import cached_property
 from typing import (
     TYPE_CHECKING,
     ClassVar,
     Protocol,
-    TypeAlias,
     TypeGuard,
     cast,
     override,
@@ -54,7 +51,7 @@ __all__ = [
     "strip_keywords",
 ]
 
-RowValue: TypeAlias = DatRecord | Mapping[str, object]
+type RowValue = DatRecord | Mapping[str, object]
 
 
 @runtime_checkable

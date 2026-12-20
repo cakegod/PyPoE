@@ -2,8 +2,8 @@
 
 import os
 import shlex
-from pathlib import Path
 from typing import Protocol
+lazy from pathlib import Path
 
 from pypoe.cli.arguments import CommandGroup, register_argument
 from pypoe.support.settings import SETTINGS, config

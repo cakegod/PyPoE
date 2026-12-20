@@ -1,7 +1,5 @@
 """Typed access to durable release journal rows."""
 
-from __future__ import annotations
-
 from collections.abc import Iterator, Mapping
 from typing import override
 

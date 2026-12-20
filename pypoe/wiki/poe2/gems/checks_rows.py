@@ -8,7 +8,7 @@ from typing import TypeGuard, cast
 from pypoe.game.formats.dat import DatRecord, IndexResult
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe2.gems.comparison import normalized_field
-from pypoe.wiki.poe2.skill_stats import Row
+lazy from pypoe.wiki.poe2.skill_stats import Row
 
 _LABELS = {
     "fewer_sections_than_stat_owners": "Fewer visible sections than stat sets",

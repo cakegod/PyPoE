@@ -12,7 +12,7 @@ from pypoe.wiki.contract import unique_export, unique_find
 from pypoe.wiki.poe2 import uniques
 from tests.conftest import write_bytes, write_text
 
-from ._typing import ExporterCli
+lazy from ._typing import ExporterCli
 
 if TYPE_CHECKING:
     from collections.abc import Callable

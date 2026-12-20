@@ -1,13 +1,15 @@
 """Tests for pypoe.game.formats.passive_graph"""
 
 import struct
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from pypoe.game.formats import passive_graph as psg
-from pypoe.game.formats.dat import RelationalReader, Table
-from pypoe.game.storage.filesystem import FileSystem
+lazy from pypoe.game.storage.filesystem import FileSystem
+
+if TYPE_CHECKING:
+    from pypoe.game.formats.dat import RelationalReader, Table
 
 
 def test_psg(file_system: FileSystem, rr: RelationalReader) -> None:

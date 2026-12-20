@@ -1,7 +1,6 @@
 import os
-from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock
 
 import pytest
@@ -15,6 +14,9 @@ from pypoe.wiki.poe2.publishing.article_review import review_article, selected_f
 from pypoe.wiki.sites import POE1, POE2
 
 from ._checks import expect_result
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
 
 ARTICLE = """{{Item
 |class_id = Support Skill Gem

@@ -1,7 +1,7 @@
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager
 from pathlib import Path
-from typing import TypeAlias, cast
+from typing import cast
 
 import pytest
 
@@ -9,7 +9,7 @@ from pypoe.cli.arguments import new_directory, write_output
 from pypoe.support.atomic import atomic_output
 from tests.conftest import write_bytes, write_text
 
-_ImageWorkspace: TypeAlias = Callable[[Path | None, Path | None], AbstractContextManager[str]]
+type _ImageWorkspace = Callable[[Path | None, Path | None], AbstractContextManager[str]]
 
 
 def _private_attribute(obj: object, name: str) -> object:

@@ -1,7 +1,5 @@
 """PoE 1 stat rendering, description tags and wikitext."""
 
-from __future__ import annotations
-
 from collections import OrderedDict
 from collections.abc import Iterator, Mapping, Sequence
 from typing import TYPE_CHECKING, Protocol, TypedDict, Unpack, cast, override

@@ -3,12 +3,12 @@
 from collections.abc import Iterable, Mapping
 from typing import ClassVar, TypeGuard, override
 
-from pypoe.export.options import BuilderOptions
 from pypoe.export.render import ExporterResult
 from pypoe.game.formats.dat import DatRecord, IndexResult
 from pypoe.wiki.model import Record
 from pypoe.wiki.poe2 import parser
 from pypoe.wiki.selection import TableSelection
+lazy from pypoe.export.options import BuilderOptions
 
 
 def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:

@@ -3,14 +3,14 @@
 from collections.abc import Iterable, Mapping
 from typing import TypeGuard
 
-from pypoe.export.draft import Draft
 from pypoe.support.diagnostics import console
 from pypoe.support.progress import report_progress
-from pypoe.wiki.api import WikiAPI
 from pypoe.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
 from pypoe.wiki.release._errors import invalid_value
 from pypoe.wiki.release.diagnostics import object_list
 from pypoe.wiki.request_api import send_request
+lazy from pypoe.export.draft import Draft
+lazy from pypoe.wiki.api import WikiAPI
 
 
 def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:

@@ -5,8 +5,6 @@ table bytes, then parses every table with a hit and prints the table, column
 and row for each exact value.
 """
 
-from __future__ import annotations
-
 import argparse
 import sys
 from time import perf_counter

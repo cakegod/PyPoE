@@ -1,7 +1,6 @@
 from collections import UserDict
-from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -11,6 +10,9 @@ from pypoe.wiki.poe2.item_infobox import format_item_infobox
 
 from ._access import get_attribute, set_attribute
 from ._checks import expect_result
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
 
 
 class Record(UserDict[str, object]):

@@ -6,18 +6,20 @@ import os
 import shlex
 import sys
 import textwrap
-from collections.abc import Iterator, Mapping
 from pathlib import Path
-from typing import NamedTuple, NoReturn, cast
+from typing import TYPE_CHECKING, NamedTuple, NoReturn, cast
 from unittest.mock import Mock
 
 import pytest
 
-from pypoe.cli.arguments import CommandParser
 from pypoe.cli.frontend import main_cli
 from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.support.settings import default_path
 from tests.conftest import write_bytes, write_text
+lazy from pypoe.cli.arguments import CommandParser
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
 
 REPO = Path(__file__).resolve().parents[2]
 _USAGE_ERROR = 2

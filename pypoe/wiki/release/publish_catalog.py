@@ -1,8 +1,8 @@
 """Stage immutable Scribunto pages before switching the site's table index."""
 
-from collections.abc import Collection, Iterator, Mapping
 from dataclasses import replace
 from hashlib import sha256
+from typing import TYPE_CHECKING
 
 from pypoe.support.progress import report_progress
 from pypoe.wiki.api import Snapshot
@@ -20,9 +20,12 @@ from pypoe.wiki.poe2.catalog import (
 from pypoe.wiki.release._errors import invalid_value
 from pypoe.wiki.release.diagnostics import is_object_dict, object_row
 from pypoe.wiki.release.log import Change, ReleaseLog
-from pypoe.wiki.release.writer import ReleaseWriter
 from pypoe.wiki.request_api import send_request
 from pypoe.wiki.wikitext import content_digest
+lazy from pypoe.wiki.release.writer import ReleaseWriter
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Iterator, Mapping
 
 # Keep the worst-case revision payload below MediaWiki's result byte ceiling.
 _BATCH = 20

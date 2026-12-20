@@ -1,17 +1,18 @@
 """Only matching names require resolving item classes and exclusion rules."""
 
-from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, cast
 
-import pytest
+lazy import pytest
 
 from pypoe.export.options import BuilderOptions
 from pypoe.wiki.items import ItemBuilder
 from pypoe.wiki.poe2.item_constants import EXCLUSIONS
 from pypoe.wiki.poe2.items import ItemsParser
-from pypoe.wiki.selection import Row
+lazy from pypoe.wiki.selection import Row
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
+
     from pypoe.game.formats.dat import RelationalReader
 
 

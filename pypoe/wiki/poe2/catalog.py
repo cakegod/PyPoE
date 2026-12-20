@@ -10,14 +10,14 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from hashlib import sha256
-from pathlib import Path
 from types import MappingProxyType
 from typing import TypeGuard
+lazy from pathlib import Path
 
-from pypoe.game.formats.dat import Table
-from pypoe.game.schemas.fields import TableSpec
 from pypoe.game.source.builds import PatchVersion
 from pypoe.wiki.wikitext import content_digest
+lazy from pypoe.game.formats.dat import Table
+lazy from pypoe.game.schemas.fields import TableSpec
 
 CATALOG = "Module:PyPoE/catalog"
 DATA_ROOT = "Module:PyPoE/data/"

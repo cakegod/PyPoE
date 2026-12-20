@@ -1,7 +1,7 @@
 """Tests for the release page hash tool."""
 
-from pathlib import Path
 from typing import TYPE_CHECKING, cast
+lazy from pathlib import Path
 
 if TYPE_CHECKING:
     from collections.abc import Callable

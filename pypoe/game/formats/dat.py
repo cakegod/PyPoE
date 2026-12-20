@@ -4,8 +4,6 @@ Use DatFile for a single table. RelationalReader manages references among
 tables and can defer lookups until a record is accessed.
 """
 
-from __future__ import annotations
-
 import operator
 import struct
 import warnings
@@ -23,17 +21,14 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from functools import cached_property, lru_cache, partial
 from io import BytesIO
-from types import MappingProxyType
 from typing import (
     TYPE_CHECKING,
     Literal,
     NamedTuple,
     Protocol,
     SupportsIndex,
-    TypeAlias,
     TypedDict,
     TypeGuard,
-    TypeVar,
     cast,
     final,
     overload,
@@ -72,11 +67,21 @@ __all__ = [
 
 DAT_FILE_MAGIC_NUMBER = b"\xbb\xbb\xbb\xbb\xbb\xbb\xbb\xbb"
 
-ColumnName: TypeAlias = FieldName
-RelationColumns: TypeAlias = Mapping[str, Collection[ColumnName]]
-CellValue: TypeAlias = int | float | str | bool | None
-ResolvedValue: TypeAlias = "DatCell"
-DatCell: TypeAlias = "CellValue | bytes | tuple[int, ...] | list[DatCell] | DatRecord | IndexResult | Enum | DatValue | Iterator[tuple[DatCell, ...]]"
+type ColumnName = FieldName
+type RelationColumns = Mapping[str, Collection[ColumnName]]
+type CellValue = int | float | str | bool | None
+type ResolvedValue = DatCell
+type DatCell = (
+    CellValue
+    | bytes
+    | tuple[int, ...]
+    | list[DatCell]
+    | DatRecord
+    | IndexResult
+    | Enum
+    | DatValue
+    | Iterator[tuple[DatCell, ...]]
+)
 
 
 class CastType(Enum):
@@ -165,7 +170,7 @@ class _RowPlan(NamedTuple):
     columns: tuple[_ColumnCast, ...]
     pointers: tuple[_ColumnCast, ...]
     nullable: tuple[int, ...]
-    positions: MappingProxyType[str, int]
+    positions: frozendict[str, int]
     aliases: Mapping[str, str]
 
 
@@ -204,8 +209,8 @@ def _row_plan(table: TableSpec, file_name: str, *, x64: bool) -> _RowPlan:
         tuple(columns),
         tuple(slot for slot in columns if slot.cast.kind is not CastType.VALUE),
         tuple(nullable),
-        MappingProxyType({name: i for i, name in enumerate(table.fields)}),
-        MappingProxyType(table.aliases(file_name)),
+        frozendict({name: i for i, name in enumerate(table.fields)}),
+        frozendict(table.aliases(file_name)),
     )
     return plans[x64]
 
@@ -334,11 +339,8 @@ def _index_key(value: object) -> IndexKey:
     raise TypeError(f"Unsupported index key type: {type(value).__name__}")
 
 
-_ComparableT = TypeVar("_ComparableT", int, float, str, bytes)
-
-
-def _compare_ordered(
-    left: _ComparableT, right: _ComparableT, operation: Literal["lt", "le", "gt", "ge"]
+def _compare_ordered[ComparableT: (int, float, str, bytes)](
+    left: ComparableT, right: ComparableT, operation: Literal["lt", "le", "gt", "ge"]
 ) -> bool:
     if operation == "lt":
         return left < right
@@ -684,18 +686,15 @@ class IndexResult(Sequence[DatRecord]):
         return self.only().get(key, default)
 
 
-CastResult: TypeAlias = DatCell
+type CastResult = DatCell
 """A raw value produced by a cast, before it is stored in a row."""
 
 
-IndexKey: TypeAlias = CellValue | bytes | Enum | DatRecord | IndexResult
+type IndexKey = CellValue | bytes | Enum | DatRecord | IndexResult
 """A value stored as a key in one column's lookup map."""
 
-IndexMap: TypeAlias = Mapping[IndexKey, IndexResult]
+type IndexMap = Mapping[IndexKey, IndexResult]
 """One column's lookup map from a cell value to its rows."""
-
-
-_DefaultT = TypeVar("_DefaultT")
 
 
 @final
@@ -744,7 +743,7 @@ class _RowIndex(Mapping[IndexKey, IndexResult]):
     def get(self, key: object, default: IndexResult, /) -> IndexResult: ...
 
     @overload
-    def get(self, key: object, default: _DefaultT, /) -> IndexResult | _DefaultT: ...
+    def get[DefaultT](self, key: object, default: DefaultT, /) -> IndexResult | DefaultT: ...
 
     @override
     def get(self, key: object, default: object = None, /) -> IndexResult | object:

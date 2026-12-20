@@ -1,7 +1,5 @@
 """Random access to loose files and byte ranges inside Content.ggpk."""
 
-from __future__ import annotations
-
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path

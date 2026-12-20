@@ -4,15 +4,15 @@ import asyncio
 import json
 import re
 import stat
-from collections.abc import Callable
-from pathlib import Path
 from typing import NamedTuple, NoReturn, TypeGuard
+lazy from collections.abc import Callable
+lazy from pathlib import Path
 
 import msgspec
 
 from pypoe.tui.readout import plain_text
 from pypoe.tui.runner import LIMIT, Result, Runner
-from pypoe.wiki.contract import LocalRequest
+lazy from pypoe.wiki.contract import LocalRequest
 
 _MAX_NAME_LENGTH = 256
 

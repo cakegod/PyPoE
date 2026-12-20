@@ -1,13 +1,13 @@
 """Real, bilingual loose DAT files. No manifest, index or client is needed to search."""
 
 import json
-from pathlib import Path
+lazy from pathlib import Path
 
 from pypoe.tui.runner import run_cli
 from pypoe.tui.session import Source
 from tests.conftest import write_text
 
-from ._typing import PoeTables
+lazy from ._typing import PoeTables
 
 FRENCH = ("Gemme brute", "Gemme\u00a0brute", "Gemme\u202fbrute")
 

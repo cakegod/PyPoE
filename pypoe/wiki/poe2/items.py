@@ -1,7 +1,5 @@
 """Build PoE2Wiki item infoboxes from PoE 2 records."""
 
-from __future__ import annotations
-
 import re
 from functools import cached_property
 from typing import TYPE_CHECKING, ClassVar, override

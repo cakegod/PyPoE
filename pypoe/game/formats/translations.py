@@ -19,17 +19,19 @@ from dataclasses import dataclass, field, replace
 from enum import IntEnum
 from functools import cached_property
 from string import ascii_letters
-from types import ModuleType
-from typing import ClassVar, NamedTuple, NewType, TypeAlias, TypedDict, cast, override
+from typing import TYPE_CHECKING, ClassVar, NamedTuple, NewType, TypedDict, cast, override
+lazy from types import ModuleType
 
 from pypoe import DATA_DIR
-from pypoe.game.formats.dat import RelationalReader, Table
 from pypoe.game.formats.identity import TranslationId
 from pypoe.game.storage.cache import AbstractFileCache
 from pypoe.game.storage.common import AbstractFileReadOnly, ParserError, ParserWarning, ReadBuffer
-from pypoe.game.storage.filesystem import FileSystem
 from pypoe.support.decorators import doc
 from pypoe.support.options import validate_options
+lazy from pypoe.game.storage.filesystem import FileSystem
+
+if TYPE_CHECKING:
+    from pypoe.game.formats.dat import RelationalReader, Table
 
 __all__ = [
     "CUSTOM_HIDDEN",
@@ -43,7 +45,7 @@ __all__ = [
 
 CUSTOM_TRANSLATION_FILE = str(pathlib.Path(DATA_DIR) / "custom_descriptions.txt")
 _POE2_SEQUEL = 2
-_BoolFlag: TypeAlias = bool
+type _BoolFlag = bool
 _DEFAULT_USE_PLACEHOLDER: _BoolFlag | Callable[[int], str] | None = False
 
 

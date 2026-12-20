@@ -1,10 +1,10 @@
 """Parse the client's skill popup groups, skill blocks and copy directives."""
 
 import re
-from collections.abc import Iterator
 from dataclasses import dataclass
 from graphlib import CycleError, TopologicalSorter
 from typing import override
+lazy from collections.abc import Iterator
 
 from pypoe.game.storage.common import AbstractFileReadOnly, ParserError, ReadBuffer
 

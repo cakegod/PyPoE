@@ -1,12 +1,12 @@
 """Small schema-backed clients for the offline wiki builder tests."""
 
 from collections import UserDict
-from collections.abc import Mapping
+lazy from collections.abc import Mapping
 
 import pytest
 
 from pypoe.game.formats.dat import DatCell, DatRecord, Table
-from pypoe.game.schemas.fields import Specification
+lazy from pypoe.game.schemas.fields import Specification
 
 
 class _Tables(UserDict[str, Table]):

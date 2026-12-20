@@ -3,8 +3,8 @@
 import re
 from dataclasses import dataclass, field
 
-from pypoe.export.draft import ItemHelp
 from pypoe.wiki.poe2.publishing.article_review import article_diff
+lazy from pypoe.export.draft import ItemHelp
 
 TOOLTIPS = ("description", "help_text", "flavour_text")
 _BREAK = re.compile(r"<br\s*/?>|\r?\n", re.IGNORECASE)

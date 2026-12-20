@@ -14,9 +14,9 @@ closed implicitly.
 """
 
 import re
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Literal, NoReturn, Protocol
+lazy from collections.abc import Mapping
 
 __all__ = ["Tag", "parse_description_tags"]
 

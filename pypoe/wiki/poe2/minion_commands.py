@@ -1,6 +1,5 @@
 """Resolve a player's command to the skill performed by the summoned creature."""
 
-from pypoe.game.formats.dat import RelationalReader
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe2.skill_stats import (
     Row,
@@ -8,6 +7,7 @@ from pypoe.wiki.poe2.skill_stats import (
     record_list_field,
 )
 from pypoe.wiki.skill_progression import StatValues
+lazy from pypoe.game.formats.dat import RelationalReader
 
 # The command identifies a minion type or summon, not a row in MonsterVarieties.
 # Keep these links independent of translated names and row numbers.

@@ -2,8 +2,11 @@
 
 import re
 from collections import defaultdict
-from collections.abc import Callable, Iterator
 from functools import lru_cache, partial
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
 
 
 def _titles(names: str, prefix: str = "") -> Iterator[str]:

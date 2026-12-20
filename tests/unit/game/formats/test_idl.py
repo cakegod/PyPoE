@@ -1,22 +1,24 @@
 """Tests for pypoe.game.formats.idl."""
 
-from collections.abc import Callable, Iterable, Iterator
 from itertools import starmap
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TypeAlias, cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from pypoe.game.formats.idl import IDLFile, IDLRecord
 from pypoe.game.storage.common import ParserWarning
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Iterator
+
 cur_dir = Path(__file__).resolve().parent
 idl_path = cur_dir / "fixtures" / "test.idl"
 idl_path_result = cur_dir / "fixtures" / "test_write.idl"
 
 
-Row: TypeAlias = tuple[str, str, int, int, int, int]
+type Row = tuple[str, str, int, int, int, int]
 
 data: list[Row] = [
     ("Art/2DArt/Test1", "Art/Textures/Test.dds", 0, 0, 1, 1),

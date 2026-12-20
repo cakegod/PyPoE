@@ -1,11 +1,13 @@
 """Legacy skill fields shared by the two wiki renderers."""
 
-from collections.abc import Callable, Iterable, Mapping, MutableMapping
 from dataclasses import dataclass
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from pypoe.wiki.columns import Column
 from pypoe.wiki.game_id import game_id
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Mapping, MutableMapping
 
 
 @dataclass(frozen=True, slots=True)

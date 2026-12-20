@@ -1,7 +1,5 @@
 """Build map items, map series and atlas nodes for the PoE Wiki."""
 
-from __future__ import annotations
-
 import re
 import warnings
 from collections.abc import Callable, Mapping

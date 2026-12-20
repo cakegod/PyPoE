@@ -1,11 +1,9 @@
 """Read the passive tree layout shared by both games."""
 
-from __future__ import annotations
-
 import warnings
 from dataclasses import dataclass, field
 from struct import Struct, error
-from typing import TYPE_CHECKING, Generic, TypeVar, cast, final, override
+from typing import TYPE_CHECKING, cast, final, override
 
 from pypoe.game.storage.common import AbstractFileReadOnly, ReadBuffer
 
@@ -13,7 +11,7 @@ if TYPE_CHECKING:
     from pypoe.game.formats.dat import IndexMap, Table
 
 PSG_COL = "PassiveSkillGraphId"
-Ref = TypeVar("Ref")
+
 _COUNT = Struct("<I")
 _ROOT = Struct("<II")
 _GROUP = Struct("<ffIIbI")
@@ -24,7 +22,7 @@ _MAX_ITEMS = 1000
 
 @final
 @dataclass(slots=True)
-class GraphGroup(Generic[Ref]):
+class GraphGroup[Ref]:
     x: float
     y: float
     id: int
@@ -34,7 +32,7 @@ class GraphGroup(Generic[Ref]):
 
 @final
 @dataclass(slots=True)
-class GraphGroupNode(Generic[Ref]):
+class GraphGroupNode[Ref]:
     parent: GraphGroup[Ref] = field(repr=False)
     passive_skill: Ref
     radius: int
@@ -44,14 +42,14 @@ class GraphGroupNode(Generic[Ref]):
 
 
 @dataclass(frozen=True, slots=True)
-class _GraphData(Generic[Ref]):
+class _GraphData[Ref]:
     unk: tuple[int, int]
     skills_per_orbit: tuple[int, ...]
     root_passives: list[Ref | int]
     groups: list[GraphGroup[Ref | int]]
 
 
-class _GraphReader(Generic[Ref]):
+class _GraphReader[Ref]:
     """Decode a passive graph buffer while keeping parsing state local."""
 
     data: bytes
@@ -157,7 +155,7 @@ class _GraphReader(Generic[Ref]):
             node.splines.append(self.integer(curve_value))
 
 
-class PSGFile(AbstractFileReadOnly[None], Generic[Ref]):
+class PSGFile[Ref](AbstractFileReadOnly[None]):
     """Use integer graph IDs by default. Supply a PassiveSkills table for row references."""
 
     unk: tuple[int, int]

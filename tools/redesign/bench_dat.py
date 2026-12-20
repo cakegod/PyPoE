@@ -1,7 +1,5 @@
 """Time DAT decoding with the same fixtures across checkouts. Run from the repo root."""
 
-from __future__ import annotations
-
 import gc
 import hashlib
 import statistics

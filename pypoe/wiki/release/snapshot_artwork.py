@@ -1,14 +1,12 @@
 """Join a text-only wiki copy to matching, previously captured artwork evidence."""
 
 import re
-from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+lazy from pathlib import Path
 
 from PIL import Image
 
-from pypoe.export.context import DataContext
 from pypoe.game.storage.common import ParserError
 from pypoe.support.atomic import new_directory
 from pypoe.wiki import artwork
@@ -16,9 +14,14 @@ from pypoe.wiki.images import Artwork, file_name
 from pypoe.wiki.release.artwork import note_difference
 from pypoe.wiki.release.artwork_cache import INVALID_PREVIEW, saved_plans
 from pypoe.wiki.release.diagnostics import object_list
-from pypoe.wiki.release.log import Change, ReleaseLog
 from pypoe.wiki.release.preview_images import PreviewImages
-from pypoe.wiki.snapshot import SnapshotWiki
+lazy from pypoe.export.context import DataContext
+lazy from pypoe.wiki.snapshot import SnapshotWiki
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Mapping
+
+    from pypoe.wiki.release.log import Change, ReleaseLog
 
 
 class _ArtworkClient(Protocol):

@@ -1,6 +1,6 @@
 """Render one wiki record from its fields."""
 
-from collections.abc import Mapping
+lazy from collections.abc import Mapping
 
 from pypoe.export.catalog import RESOURCES
 from pypoe.wiki.item_infobox import format_item_infobox

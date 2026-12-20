@@ -1,7 +1,5 @@
 """Stream indented or compact JSON in batches of rows."""
 
-from __future__ import annotations
-
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from json import JSONEncoder

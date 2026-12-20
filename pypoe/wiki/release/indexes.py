@@ -1,11 +1,9 @@
 """Rebuildable, local source indexes. No wiki decisions or write approvals."""
 
-from __future__ import annotations
-
 import hashlib
 import zlib
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeAlias, TypeVar
+from typing import TYPE_CHECKING
 
 import msgspec
 
@@ -25,8 +23,8 @@ if TYPE_CHECKING:
 
 CACHE = DEFAULT_CACHE_POE2 / "comparison-index"
 _FORMAT = 1
-_T = TypeVar("_T")
-_SnapshotType: TypeAlias = Snapshot
+
+type _SnapshotType = Snapshot
 _SNAPSHOT_SIZE = 1_000_000
 
 
@@ -66,7 +64,7 @@ def _read_payload(path: Path, key: str) -> bytes | None:
     return zlib.decompress(raw)
 
 
-def read(name: str, key: str, model: type[_T]) -> _T | None:
+def read[T](name: str, key: str, model: type[T]) -> T | None:
     path = CACHE / name
     try:
         if path.is_symlink() or CACHE.is_symlink():

@@ -1,7 +1,5 @@
 """Resolve PoE 1 images by game identity, including variant-specific names."""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from io import BytesIO
 from typing import TYPE_CHECKING, Protocol, TypeGuard, cast, override

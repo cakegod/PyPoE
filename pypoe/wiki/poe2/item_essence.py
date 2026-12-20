@@ -1,7 +1,5 @@
 """Map and essence components for the PoE 2 item parser."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from pypoe.wiki.columns import Column

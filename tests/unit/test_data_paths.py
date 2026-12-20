@@ -1,6 +1,6 @@
 import urllib.request
-from pathlib import Path
 from typing import NoReturn, Self
+lazy from pathlib import Path
 
 import pytest
 

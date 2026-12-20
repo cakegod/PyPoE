@@ -1,7 +1,5 @@
 """Builder execution and row windows for local exports."""
 
-from __future__ import annotations
-
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal
 

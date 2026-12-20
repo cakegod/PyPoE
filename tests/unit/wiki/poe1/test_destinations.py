@@ -1,9 +1,9 @@
 """Resolve alternate article titles against one captured wiki."""
 
-from collections import Counter
-from collections.abc import Iterable
 from dataclasses import replace
-from pathlib import Path
+lazy from collections import Counter
+lazy from collections.abc import Iterable
+lazy from pathlib import Path
 
 import pytest
 

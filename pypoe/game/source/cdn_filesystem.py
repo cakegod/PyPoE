@@ -6,8 +6,8 @@ from typing import override
 
 from pypoe.game.source.fetch import download
 from pypoe.game.source.manifest import bundle_path
-from pypoe.game.storage.bundle import FileRecord
 from pypoe.game.storage.filesystem import FileSystem
+lazy from pypoe.game.storage.bundle import FileRecord
 
 
 def _read_bundle(record: FileRecord, local: Path) -> bool:

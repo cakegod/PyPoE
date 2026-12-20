@@ -1,7 +1,5 @@
 """Map export cases that don't require an installed game."""
 
-from __future__ import annotations
-
 from collections import UserDict
 from dataclasses import dataclass, field
 from io import BytesIO

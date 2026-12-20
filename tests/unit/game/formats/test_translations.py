@@ -1,10 +1,9 @@
 """Tests for pypoe.game.formats.translations."""
 
 from collections import OrderedDict, UserDict
-from collections.abc import Callable, Sequence
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
-from typing import ClassVar, Literal, TypeAlias, TypedDict, cast
+from typing import TYPE_CHECKING, ClassVar, Literal, TypedDict, cast
 
 import pytest
 
@@ -13,7 +12,10 @@ from pypoe.game.formats.dat import RelationalReader
 from pypoe.game.formats.identity import TranslationId
 from pypoe.game.schemas.fields import Specification
 from pypoe.game.storage.common import ParserError
-from pypoe.game.storage.filesystem import FileSystem
+lazy from pypoe.game.storage.filesystem import FileSystem
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
 
 cur_dir = Path(__file__).resolve().parent
 data_dir = cur_dir / "fixtures"
@@ -74,7 +76,7 @@ class TranslationKwargs(TypedDict, total=False):
     use_placeholder: bool | Callable[[int], str]
 
 
-FunctionalityCase: TypeAlias = tuple[
+type FunctionalityCase = tuple[
     list[str],
     list[translations.StatInput],
     list[str],

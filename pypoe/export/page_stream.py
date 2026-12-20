@@ -2,10 +2,10 @@
 
 import hashlib
 import struct
-from collections.abc import Iterable
 from operator import itemgetter
-from pathlib import Path
 from typing import Protocol
+lazy from collections.abc import Iterable
+lazy from pathlib import Path
 
 from pypoe.support.atomic import atomic_output
 

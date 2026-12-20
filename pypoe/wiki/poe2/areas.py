@@ -5,7 +5,6 @@ from collections.abc import Iterable, Mapping
 from functools import cached_property
 from typing import ClassVar, TypeGuard, override
 
-from pypoe.export.render import ExporterResult
 from pypoe.game.formats.dat import DatRecord, IndexResult
 from pypoe.wiki.areas import AreaBuilder
 from pypoe.wiki.columns import (
@@ -17,9 +16,10 @@ from pypoe.wiki.columns import (
     joined_ids,
 )
 from pypoe.wiki.game_id import game_id
-from pypoe.wiki.model import Record
 from pypoe.wiki.poe2 import parser
 from pypoe.wiki.selection import Row
+lazy from pypoe.export.render import ExporterResult
+lazy from pypoe.wiki.model import Record
 
 # Internal scenes and world-map screens are not playable areas.
 _SCENES = frozenset(

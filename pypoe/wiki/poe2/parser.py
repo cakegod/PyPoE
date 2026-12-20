@@ -1,15 +1,13 @@
 """Share PoE 2 data and keyword translations across builders in one export."""
 
 import os
-import re
 from functools import cached_property
-from typing import ClassVar, cast, override
+from typing import TYPE_CHECKING, ClassVar, cast, override
+lazy import re
 
 from pypoe.export import context as export_context
 from pypoe.export.context import DataContext, get_language
-from pypoe.export.options import BuilderOptions
 from pypoe.game.constants import poe2 as constants
-from pypoe.game.formats.dat import IndexMap, RelationalReader, Table
 from pypoe.game.formats.identity import Language
 from pypoe.game.source.discovery import resolve_data_root
 from pypoe.game.text import parse_description_tags
@@ -19,6 +17,10 @@ from pypoe.wiki.model import POE2, GameAdapter
 from pypoe.wiki.parser_base import ParserConstants, WikiParser
 from pypoe.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from pypoe.wiki.poe2.keyword_links import KeywordLink
+lazy from pypoe.export.options import BuilderOptions
+
+if TYPE_CHECKING:
+    from pypoe.game.formats.dat import IndexMap, RelationalReader, Table
 
 __all__ = [
     "BaseParser",

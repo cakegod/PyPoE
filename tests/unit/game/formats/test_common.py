@@ -1,7 +1,7 @@
 """Tests for shared game file helpers."""
 
-from pathlib import Path
 from typing import override
+lazy from pathlib import Path
 
 import pytest
 

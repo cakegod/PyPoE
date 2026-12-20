@@ -1,9 +1,9 @@
-from collections.abc import Mapping
 from io import BytesIO
-from pathlib import Path
 from struct import pack
 from types import SimpleNamespace
 from typing import cast, override
+lazy from collections.abc import Mapping
+lazy from pathlib import Path
 
 import pytest
 

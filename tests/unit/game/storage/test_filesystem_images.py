@@ -1,9 +1,9 @@
 """Tests for pypoe.game.storage.filesystem image helpers."""
 
-from pathlib import Path
+lazy from pathlib import Path
 
 import brotli
-import pytest
+lazy import pytest
 
 from pypoe.game.storage.filesystem import FileSystem
 

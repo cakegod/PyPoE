@@ -1,7 +1,5 @@
 """User-visible feedback, including layout at the terminal's smallest supported size."""
 
-from __future__ import annotations
-
 import asyncio
 from typing import TYPE_CHECKING, NoReturn, cast
 

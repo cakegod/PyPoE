@@ -1,7 +1,5 @@
 """Offline examples for stat rendering shared between both games."""
 
-from __future__ import annotations
-
 from collections.abc import Callable, Iterator, Mapping
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Protocol, cast, override

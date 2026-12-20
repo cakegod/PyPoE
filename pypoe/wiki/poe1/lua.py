@@ -1,7 +1,5 @@
 """Build Lua data modules for the PoE Wiki."""
 
-from __future__ import annotations
-
 import posixpath
 from collections import Counter, UserString, defaultdict
 from collections.abc import Iterator, Sequence

@@ -8,17 +8,17 @@ from collections.abc import Iterable, Iterator, Mapping
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import cached_property
-from threading import Event
 from typing import TypedDict, TypeGuard, cast
 from urllib.parse import quote_plus
+lazy from threading import Event
 
 import requests
 
 from pypoe import __version__
 from pypoe.support.invalid import invalid
 from pypoe.support.progress import report_progress
-from pypoe.wiki.preview_cache import PreviewCache
 from pypoe.wiki.sites import POE2, SITES, Site
+lazy from pypoe.wiki.preview_cache import PreviewCache
 
 API_URL = POE2.api
 MAX_TITLES = 50

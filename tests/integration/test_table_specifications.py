@@ -1,15 +1,17 @@
 """Check the real client tables against the schema selected for this build."""
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from pypoe.game.formats.dat import IndexKey, Table
 from pypoe.game.formats.table_paths import find_table, table_key
-from pypoe.game.schemas.fields import Specification
-from pypoe.game.storage.filesystem import FileSystem
+lazy from pypoe.game.schemas.fields import Specification
+lazy from pypoe.game.storage.filesystem import FileSystem
 
-from ._typing import ReadTable
+lazy from ._typing import ReadTable
+
+if TYPE_CHECKING:
+    from pypoe.game.formats.dat import IndexKey, Table
 
 _POE2 = 2
 

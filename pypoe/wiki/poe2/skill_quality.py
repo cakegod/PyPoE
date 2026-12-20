@@ -1,7 +1,5 @@
 """Quality bonus rendering for PoE 2 skills."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from pypoe.wiki.game_id import game_id

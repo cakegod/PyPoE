@@ -1,7 +1,5 @@
 """Capture the source rows behind one gem without flattening their mechanics."""
 
-from __future__ import annotations
-
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from enum import Enum

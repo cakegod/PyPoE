@@ -6,11 +6,14 @@ free-form effect and quality descriptions keep their named Item arguments.
 
 import math
 import re
-from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from pypoe.export.draft import ItemKey
 from pypoe.wiki.gem_constants import GEM_CLASSES, GEM_ITEM_CLASSES
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
 
 GEM_FORMAT = 1
 _MAX_GEM_LEVELS = 200

@@ -422,14 +422,25 @@ def test_manifest_keeps_valid_entries_when_others_are_malformed(tmp_path: Path) 
         json.dumps(
             {
                 "patch": "0.0.0",
-                "files": {"valid": entry, "bad_size": {"size": True, "sha256": "abcd"}},
+                "files": {
+                    "valid": entry,
+                    "empty": entry | {"size": 0},
+                    "negative": entry | {"size": -1},
+                    "boolean": entry | {"size": True},
+                    "fractional": entry | {"size": 1.5},
+                    "short": entry | {"sha256": "abcd"},
+                    "not_text": entry | {"sha256": 1},
+                },
                 "tables": {"valid": "test.bundle.bin", "bad_bundle": 5},
             }
         ),
     )
     assert cache_manifest.load_manifest(path) == cache_manifest.CacheManifest(
         PatchVersion("0.0.0"),
-        {"valid": cache_manifest.FileDigest(20, "a" * 64)},
+        {
+            "valid": cache_manifest.FileDigest(20, "a" * 64),
+            "empty": cache_manifest.FileDigest(0, "a" * 64),
+        },
         {"valid": "test.bundle.bin"},
     )
 
@@ -1298,7 +1309,14 @@ def test_manifest_drops_stale_tables_for_a_replaced_index(tmp_path: Path) -> Non
 
 
 @pytest.mark.parametrize(
-    "name", ["../bad.bundle.bin", "/root.bundle.bin", "not-a-bundle", "D:/bad.bundle.bin"]
+    "name",
+    [
+        "../bad.bundle.bin",
+        "data//name.bundle.bin",
+        "/root.bundle.bin",
+        "not-a-bundle",
+        "D:/bad.bundle.bin",
+    ],
 )
 def test_bundle_filenames_must_stay_inside_the_cache(name: str) -> None:
     with pytest.raises(ValueError, match="Invalid bundle path"):

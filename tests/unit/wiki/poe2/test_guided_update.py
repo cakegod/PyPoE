@@ -232,6 +232,14 @@ def test_local_publishing_login(
     assert BotLogin.PUBLISHER.for_game(1).load() is None
     with pytest.raises(ValueError, match="PYPOE1_BOT_USER"):
         expect_result(credentials(interactive=False, site=POE1))
+    publisher = BotLogin.PUBLISHER
+    assert not publisher.forget(expected=("Other@Bot", "other"))
+    assert publisher.forget(expected=("Bot@Editor", "fake-password"))
+    assert publisher.load() is None
+    for malformed in ('["", "value"]', '["user", ""]', '[1, "value"]', '["user", 1]'):
+        store[publisher.value] = malformed
+        with pytest.raises(ValueError, match="Saved login is invalid"):
+            expect_result(publisher.load())
     store[BotLogin.PUBLISHER.value] = "["
     assert main_cli(["wiki", "login", "--forget"]) == 0
     assert not store

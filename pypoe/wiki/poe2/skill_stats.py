@@ -3,6 +3,7 @@
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import takewhile
+from types import MappingProxyType
 from typing import TypeGuard
 
 from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult
@@ -388,7 +389,7 @@ class QualityStats:
                 if not key or key in bonuses:
                     raise ValueError(f"{effect}: empty or duplicate {keys} ID {key!r}")
                 bonuses[key] = value
-            return frozendict({key: value for key, value in bonuses.items() if value})
+            return MappingProxyType({key: value for key, value in bonuses.items() if value})
 
         self.standard = read("Stats", "StatsValuesPermille")
         self.alternate = read("AltStats", "AltStatValuesPermille")

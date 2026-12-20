@@ -1,6 +1,7 @@
 """Fixed English MediaWiki endpoints. Never accept a credential destination from a file."""
 
 from dataclasses import dataclass, field
+from types import MappingProxyType
 lazy from collections.abc import Mapping
 lazy from pathlib import Path
 
@@ -40,11 +41,11 @@ class Site:
 
     def __post_init__(self) -> None:
         names = {**_COMMON, 4: self.project, 10000: self.extra}
-        object.__setattr__(self, "namespaces", frozendict(names))
+        object.__setattr__(self, "namespaces", MappingProxyType(names))
         object.__setattr__(
             self,
             "prefixes",
-            frozendict({name.casefold(): ns for ns, name in names.items() if name}),
+            MappingProxyType({name.casefold(): ns for ns, name in names.items() if name}),
         )
 
     @property

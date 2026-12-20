@@ -76,7 +76,6 @@ def _unique_row(path: Path, index: int, value: object) -> UniqueRow:
 class UniquesParser:
     """Read the committed poe2db JSON and render one ``{{Item}}`` page each."""
 
-    DATA_FILE: Path = DATA_FILE
     parsed_args: BuilderOptions | None
     path: Path
     names: KeysView[str]
@@ -96,7 +95,7 @@ class UniquesParser:
         del base_path, context
         self.parsed_args = parsed_args
         source = parsed_args.unique_file if parsed_args else None
-        self.path = (source or self.DATA_FILE).expanduser()
+        self.path = (source or DATA_FILE).expanduser()
         snapshot = _load_snapshot(self.path)
         self.fetched_at = snapshot.fetched_at
         self.source = snapshot.source

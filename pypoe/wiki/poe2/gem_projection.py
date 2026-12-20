@@ -13,7 +13,7 @@ from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalR
 from pypoe.game.storage.common import ParserError
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.item_fields import gem_effects
-from pypoe.wiki.poe2.article import ArticleTemplate
+from pypoe.wiki.poe2.article import comparison_fields
 from pypoe.wiki.poe2.gems.checks import (
     finding_label,
     internal_reason,
@@ -152,7 +152,7 @@ def _read_page_head(base: DatRecord, page: Draft) -> _PageHead:
         raise ValueError("Expected an Item infobox")
     text = page.text
     rendered_text = text.rstrip()
-    arguments = ArticleTemplate.generated(text).fields
+    arguments = comparison_fields(text, generated=True)
     parsed = CompactGem.parse(arguments)
     if not arguments.get("name"):
         raise ValueError(f"Missing gem name for {metadata}")

@@ -199,7 +199,7 @@ class _VariantAudit:
             section_findings(
                 self.arguments,
                 owners,
-                dict(self.source.index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet")),
+                self.source.index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet"),
                 self.evidence.text if self.evidence is not None else {},
                 primary=self.owner,
             )

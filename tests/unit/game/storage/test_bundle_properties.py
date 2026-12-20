@@ -305,3 +305,45 @@ def test_local_source_cannot_borrow_bytes_from_a_neighbour(tmp_path: Path) -> No
     for length in (59, 62, len(chunk) - 1):
         with pytest.raises(struct.error, match="Truncated bundle"):
             Bundle().open_local(LocalSpan(str(path), 6, length))
+
+
+@pytest.mark.parametrize("local", [False, True])
+def test_parallel_chunk_failure_preserves_order_and_cached_prefix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, local: bool
+) -> None:
+    from threading import Barrier, current_thread, main_thread
+
+    import ooz
+
+    chunks = [bytes([i]) * 256 for i in range(32)]
+    raw = make_bundle(chunks)
+    bundle = Bundle()
+    if local:
+        path = tmp_path / "bundle"
+        assert path.write_bytes(raw) == len(raw)
+        bundle.open_local(path)
+    else:
+        bundle.read(raw)
+    monkeypatch.setattr(ooz, "RELEASES_GIL", 1, raising=False)
+    monkeypatch.setattr("pypoe.game.storage.bundle._DECODE_WORKERS", 2)
+    ready = Barrier(2, timeout=5)
+
+    def fail(block: bytes, size: int) -> bytes:
+        assert current_thread() is not main_thread()
+        if block in chunks[:2]:
+            _ = ready.wait()
+        if block == chunks[1]:
+            raise RuntimeError("broken block")
+        return block[:size]
+
+    monkeypatch.setattr(ooz, "decompress", fail)
+    with pytest.raises(RuntimeError, match="broken block"):
+        assert bundle.decompress() is not None
+    assert not bundle.is_decompressed
+
+    def retry(block: bytes, size: int) -> bytes:
+        assert block != chunks[0]
+        return block[:size]
+
+    monkeypatch.setattr(ooz, "decompress", retry)
+    assert bundle.decompress() == b"".join(chunks)

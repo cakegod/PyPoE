@@ -271,6 +271,8 @@ def cache_is_valid(
     cache: Path,
     tables: Iterable[str],
     extra_files: Iterable[str] = (),
+    *,
+    retry: bool = False,
 ) -> bool:
     if manifest is None or manifest.patch.value != cache.name:
         return False
@@ -289,7 +291,10 @@ def cache_is_valid(
         if _cache_file_name(path) is None:
             return False
         report_progress("Verifying cache", done, len(files), "files", detail=path)
-        if not file_matches(cache / path, manifest.files.get(path)):
-            return False
+        expected = manifest.files.get(path)
+        if not file_matches(cache / path, expected):
+            # A concurrent download may have finished. Retry only this file.
+            if not retry or not file_matches(cache / path, expected):
+                return False
     report_progress("Verified cache", len(files), len(files), "files")
     return True

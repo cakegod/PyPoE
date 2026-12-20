@@ -37,5 +37,5 @@ class Destination:
 
     @contextmanager
     def after_validation(self) -> Generator[None]:
-        yield
+        yield  # ruff: ignore[fallible-context-manager] - Keep the original validation error.
         self.check()

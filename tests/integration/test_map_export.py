@@ -542,3 +542,39 @@ def test_missing_or_unreadable_icon_preserves_previous_dds(
     assert not repeat.stdout
     assert error in repeat.stderr
     assert "recursion" not in repeat.stderr
+
+
+def test_page_write_failure_leaves_no_artwork(
+    map_patch: str,
+    poe1_tables: PoeTables,
+    exporter_cli: ExporterCli,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root, table = poe1_tables
+    table("ItemVisualIdentity", "QQ604x", ("FixtureIcon", "icon.dds"))
+    write_bytes(root / "icon.dds", b"DDS " + bytes(124))
+    images = tmp_path / "artwork"
+    draft = tmp_path / "draft.wiki"
+
+    def fail_write(*_args: object, **_kwargs: object) -> None:
+        raise OSError("Draft write failed")
+
+    monkeypatch.setattr("pypoe.cli.commands.export.write_output", fail_write)
+    result = exporter_cli(
+        "map",
+        "export",
+        "Arcade Map",
+        "--series-id",
+        "Map",
+        "--patch",
+        map_patch,
+        "--images-dir",
+        images,
+        "-o",
+        draft,
+    )
+    assert result.returncode == 1
+    assert "Draft write failed" in result.stderr
+    assert not draft.exists()
+    assert not images.exists()

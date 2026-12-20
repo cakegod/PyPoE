@@ -624,40 +624,14 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
             raise UsageError("Choose a separate --images-dir for artwork.")
     images = Destination(directory, kind="--images-dir")
     with TemporaryDirectory(prefix=".pypoe-images-") as temp:
-        completed = False
-        try:
-            yield temp
-            completed = True
-        finally:
-            if completed:
-                _publish_images(temp, directory, images)
-
-
-def _publish_images(workspace: str, directory: Path, images: Destination) -> None:
-    """Publish staged artwork after validation succeeds.
-
-    Raises:
-        OSError: Raised when the operation cannot complete.
-    """
-    images.check()
-    staged = Path(workspace, "img")
-    if not staged.is_dir():
-        return
-    directory.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix=".pypoe-images-", dir=directory.parent) as publish:
-        ready = Path(publish, "img")
-        _ = shutil.move(str(staged), str(ready))
-        try:
-            directory.mkdir()
-        except FileExistsError:
-            images.check()
-            raise OSError("Could not move staged artwork.") from None
-        try:
-            for entry in ready.iterdir():
-                _ = entry.rename(directory / entry.name)
-        except BaseException:
-            shutil.rmtree(directory, ignore_errors=True)
-            raise
+        yield temp  # ruff: ignore[fallible-context-manager] - Only publish successful exports.
+        images.check()
+        staged = Path(temp, "img")
+        if not staged.is_dir():
+            return
+        with new_directory(directory) as ready:
+            for entry in staged.iterdir():
+                _ = shutil.move(str(entry), str(ready / entry.name))
     console(f"Saved artwork in {directory}")
 
 
@@ -824,14 +798,16 @@ def _pages(args: ExportArgs) -> int:
     options = _options(args, image_dir)
     lua_records = options.format == "module"
     destination = Destination(target)
-    with _image_workspace(image_dir, target) as workspace, destination.after_validation():
+    with _image_workspace(image_dir, target) as workspace:
         pages = _select_export_pages(args, command, workspace, options, split=split)
         held = check_pages(pages, options)
         if (lua_records or args.kind == "module") and len(pages) > 1 and not split:
             raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
         files = _split_files(pages, lua=lua_records) if split else {}
-    if output_dir is None:
-        write_output(page_text(pages), target, overwrite=False)
-    else:
-        _write_export_directory(output_dir, files, held)
+        destination.check()
+        Destination(image_dir, kind="--images-dir").check()
+        if output_dir is None:
+            write_output(page_text(pages), target, overwrite=False)
+        else:
+            _write_export_directory(output_dir, files, held)
     return int(bool(pages.failures))

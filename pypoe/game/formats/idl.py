@@ -5,9 +5,7 @@ import re
 import warnings
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import ClassVar, Self, SupportsIndex, overload
-
-from typing_extensions import override
+from typing import ClassVar, Self, SupportsIndex, overload, override
 
 from pypoe.game.storage.common import AbstractFile, ParserWarning, ReadBuffer, WriteBuffer
 

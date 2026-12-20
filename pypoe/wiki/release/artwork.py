@@ -119,7 +119,7 @@ def _plan_rows(plan: AssetPlan) -> tuple[list[dict[str, object]], list[dict[str,
 def _file_page_revisions(api: WikiAPI, names: list[str]) -> dict[str, int]:
     try:
         pages = api.snapshots(["File:" + name for name in names])
-    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+    except OSError, ValueError, TypeError, KeyError, RecursionError:
         return {}
     revisions: dict[str, int] = {}
     for name in names:

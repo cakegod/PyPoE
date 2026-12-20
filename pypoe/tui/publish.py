@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import asyncio
 from hashlib import sha256
-from typing import TYPE_CHECKING, ClassVar, final
+from typing import TYPE_CHECKING, ClassVar, final, override
 
 from textual.screen import ModalScreen
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
-from typing_extensions import override
 
 from pypoe.tui.apptypes import app_of
 from pypoe.tui.calls import focus_widget, require_scheduled, stop_event

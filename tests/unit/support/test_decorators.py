@@ -14,7 +14,7 @@ class Reader:
         """Read"""
 
     @classmethod
-    def create(cls) -> "Reader":
+    def create(cls) -> Reader:
         """Create.
 
         Returns:

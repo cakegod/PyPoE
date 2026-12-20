@@ -220,7 +220,7 @@ def soulcore_type_name(value: object) -> object:
 def base_item_id(row: object) -> str:
     try:
         return game_id(row)
-    except (KeyError, TypeError, AttributeError, ValueError):
+    except KeyError, TypeError, AttributeError, ValueError:
         return ""
 
 
@@ -271,7 +271,7 @@ def _quest_join_index(rr: RelationalReader | None) -> IndexMap | None:
         table = rr["QuestItems.dat64"]
         table.ensure_index("BaseItemType")
         return table.index["BaseItemType"]
-    except (FileNotFoundError, KeyError, AttributeError, TypeError):
+    except FileNotFoundError, KeyError, AttributeError, TypeError:
         return {}
 
 

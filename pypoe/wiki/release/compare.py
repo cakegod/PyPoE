@@ -159,7 +159,7 @@ def _review_inputs(match: Match) -> dict[str, object]:
             return inputs
         current = comparison_fields(page.text, family.template)
         draft = comparison_fields(source.text, family.template, generated=True)
-    except (ValueError, RecursionError):
+    except ValueError, RecursionError:
         # A commented-out, duplicate or absent template is itself useful evidence.
         inputs["wiki_excerpt"] = page.text[:900]
         inputs["client_excerpt"] = source.text[:900]
@@ -260,7 +260,7 @@ def _review_merge_error(
     if isinstance(exc, UnavailableItem) and _retirement_eligible(request, log, source):
         try:
             history = check_retired_item(source, page, log.build)
-        except (ValueError, RecursionError):
+        except ValueError, RecursionError:
             history = None
         if history:
             log.note(

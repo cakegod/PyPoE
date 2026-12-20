@@ -626,7 +626,7 @@ def _map_identity_fields(source: Draft, rule: Family) -> dict[str, str] | None:
         return expected
     try:
         fields = comparison_fields(source.text)
-    except (KeyError, ValueError):
+    except KeyError, ValueError:
         return None
     return {key: fields[key] for key in ("metadata_id", "map_series")}
 

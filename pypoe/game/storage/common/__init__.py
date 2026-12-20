@@ -56,7 +56,7 @@ ReadResult_co = TypeVar("ReadResult_co", covariant=True)
 
 
 @contextmanager
-def read_buffer(source: object) -> Generator[ReadBuffer, None, None]:
+def read_buffer(source: object) -> Generator[ReadBuffer]:
     """Close only streams owned by this read. Network access belongs to the downloader.
 
     Yields:

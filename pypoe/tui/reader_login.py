@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import os
-from typing import TYPE_CHECKING, ClassVar, final
+from typing import TYPE_CHECKING, ClassVar, final, override
 
 from textual import events, work
 from textual.screen import ModalScreen
 from textual.widgets import Input
 from textual.widgets.option_list import Option
-from typing_extensions import override
 
 from pypoe.support.bot_login import BotLogin
 from pypoe.tui.apptypes import app_node, app_of
@@ -510,7 +509,7 @@ class ReaderSetup(_ReaderAccountMixin, ModalScreen[bool]):
                 f"Signing in to {self.site.label}", plain_text(user), keys=self.keys
             ):
                 return await self.connect(user, password, self.site.game)
-        except (ValueError, KeyError, OSError):
+        except ValueError, KeyError, OSError:
             self.status.show(
                 "Login failed. Check Account@Bot, the generated password and your connection.",
                 "error",

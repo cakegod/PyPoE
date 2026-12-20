@@ -75,7 +75,7 @@ def read(name: str, key: str, model: type[_T]) -> _T | None:
         if raw is None:
             return None
         return msgspec.msgpack.decode(raw, type=model)
-    except (OSError, zlib.error, msgspec.DecodeError):
+    except OSError, zlib.error, msgspec.DecodeError:
         return None
 
 
@@ -132,7 +132,7 @@ def _page_fields(page_text: str) -> tuple[dict[str, str], str | None] | None:
             if removed
             else None
         )
-    except (ValueError, RecursionError):
+    except ValueError, RecursionError:
         return None
     return values, note
 

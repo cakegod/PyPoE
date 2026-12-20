@@ -6,7 +6,7 @@ authors = [{ name = "Fábio Rodrigues Sousa", email = "cakegod@users.noreply.git
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.15.3,<3.16"
 dependencies = [
     "brotli>=1.2.1",
     "colorama>=0.4.6",
@@ -21,7 +21,6 @@ dependencies = [
     "requests>=2.34.2,<3",
     "shtab>=1.14.2,<2",
     "tqdm>=4.70.1,<5",
-    "typing-extensions>=4.4,<5",
 ]
 
 [project.optional-dependencies]
@@ -72,7 +71,7 @@ toplevel = ["pypoe", "PyPoE.py"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py315"
 extend-exclude = ["*.md"]
 src = ["."]
 
@@ -141,7 +140,7 @@ filterwarnings = ["error"]
 addopts = "-m 'not slow' --strict-markers --strict-config -W error"
 
 [tool.ty.environment]
-python-version = "3.11"
+python-version = "3.15"
 # Hand-written stubs for optional compiled extensions that ship without types.
 extra-paths = ["typings"]
 
@@ -221,7 +220,7 @@ exclude = [
     "**/build",
     "**/dist",
 ]
-pythonVersion = "3.11"
+pythonVersion = "3.15"
 typeCheckingMode = "all"
 reportAny = "error"
 reportExplicitAny = "error"

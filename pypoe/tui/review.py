@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
-from typing import TYPE_CHECKING, ClassVar, TypedDict, cast, final
+from typing import TYPE_CHECKING, ClassVar, TypedDict, cast, final, override
 
 from textual.widgets import Input, Static
-from typing_extensions import override
 
 from pypoe.export.catalog import RECHECK_TOPICS, comparisons
 from pypoe.support.options import validate_options

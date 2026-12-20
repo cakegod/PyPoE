@@ -6,13 +6,12 @@ import re
 from contextlib import contextmanager
 from dataclasses import replace
 from time import monotonic
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, final, override
 
 from rich.cells import cell_len
 from textual.content import Content
 from textual.geometry import Size
 from textual.widgets import OptionList, Static
-from typing_extensions import override
 
 from pypoe.support.progress import Progress
 from pypoe.tui.apptypes import app_of
@@ -337,7 +336,7 @@ class StatusLine(Static):
     @contextmanager
     def activity(
         self, phase: str, detail: str = "", *, keys: KeyBar | None = None
-    ) -> Generator[None, None, None]:
+    ) -> Generator[None]:
         start = last = monotonic()
         current = Progress(phase, detail=detail)
         file_position = ""

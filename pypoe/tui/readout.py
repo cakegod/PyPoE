@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, TypedDict, cast
+from typing import TYPE_CHECKING, ClassVar, TypedDict, cast, override
 
 from rich.text import Text
 from textual.containers import Horizontal
 from textual.screen import ModalScreen
 from textual.widgets import Static
-from typing_extensions import override
 
 from pypoe.support.options import validate_options
 from pypoe.tui.apptypes import app_of

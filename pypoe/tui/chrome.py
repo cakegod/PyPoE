@@ -5,7 +5,7 @@ from __future__ import annotations
 import weakref
 from contextvars import ContextVar
 from dataclasses import replace
-from typing import TYPE_CHECKING, Protocol, final
+from typing import TYPE_CHECKING, Protocol, final, override
 
 from rich.cells import cell_len
 from textual.containers import Horizontal
@@ -15,7 +15,6 @@ from textual.strip import Strip
 from textual.theme import Theme
 from textual.visual import Padding, RenderOptions
 from textual.widgets import Static
-from typing_extensions import override
 
 from pypoe.tui.icons import ALIASES, icon_slot
 

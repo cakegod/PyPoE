@@ -126,10 +126,8 @@ class Specification(UserDict[FieldKey, "TableSpec"]):
     def __init__(
         self,
         sequel: int,
-        source: Mapping[FieldKey, "TableSpec"]
-        | Iterable[tuple[FieldKey, "TableSpec"]]
-        | None = None,
-        **kwargs: "TableSpec",
+        source: Mapping[FieldKey, TableSpec] | Iterable[tuple[FieldKey, TableSpec]] | None = None,
+        **kwargs: TableSpec,
     ) -> None:
         self.sequel = _schema_game(sequel)
         self.constants = constants.sequel(self.sequel)
@@ -139,7 +137,7 @@ class Specification(UserDict[FieldKey, "TableSpec"]):
         self.update(kwargs)
 
     @staticmethod
-    def _validate_key_options(path: str, field: "Field") -> None:
+    def _validate_key_options(path: str, field: Field) -> None:
         errors = SpecificationError.ERRORS
         if type(field.key_offset) is not int:
             raise SpecificationError(
@@ -156,7 +154,7 @@ class Specification(UserDict[FieldKey, "TableSpec"]):
                 f"{path}: choose either key_id or key_offset",
             )
 
-    def _target_type(self, path: str, field: "Field") -> str | None:
+    def _target_type(self, path: str, field: Field) -> str | None:
         errors = SpecificationError.ERRORS
         target_type = "int"
         if field.key is not None:
@@ -186,7 +184,7 @@ class Specification(UserDict[FieldKey, "TableSpec"]):
             )
         return target_type
 
-    def validate_relation(self, table_name: str, field: "Field") -> None:
+    def validate_relation(self, table_name: str, field: Field) -> None:
         """A reference must address a row number or a compatible named key.
 
         Raises:
@@ -269,14 +267,14 @@ class _FieldOptions(TypedDict, total=False):
     description: str | None
 
 
-def _invalid_zip_input(table: "TableSpec", key: str, source: "Field | None") -> bool:
+def _invalid_zip_input(table: TableSpec, key: str, source: Field | None) -> bool:
     if source is not None:
         return not is_list_field_type(source.type)
     return not table.is_scalar_group(key)
 
 
 def _is_stale_edit(
-    groups: "tuple[ColumnLayout, ...] | Mapping[str, Field]",
+    groups: tuple[ColumnLayout, ...] | Mapping[str, Field],
     start: int,
     end: int,
     expected: tuple[ColumnLayout, ...],
@@ -314,7 +312,7 @@ def numbered(kind: str, prefix: str, count: int, *, start: int = 0) -> ColumnLay
     return (kind, *(f"{prefix}{n}" for n in range(start, start + count)))
 
 
-def table(*layout: ColumnLayout, virtual_fields: Sequence["VirtualField"] = ()) -> "TableSpec":
+def table(*layout: ColumnLayout, virtual_fields: Sequence[VirtualField] = ()) -> TableSpec:
     """Group consecutive columns of the same type in disk order.
 
     Use (type, name, ..., optional_metadata) for ordinary columns. A reference
@@ -338,23 +336,23 @@ class TableSpec:
     @overload
     def __init__(
         self,
-        fields: Sequence["Field"] | None = None,
-        virtual_fields: Sequence["VirtualField"] | None = None,
+        fields: Sequence[Field] | None = None,
+        virtual_fields: Sequence[VirtualField] | None = None,
     ) -> None: ...
 
     @overload
     def __init__(
         self,
         fields: None = None,
-        virtual_fields: Sequence["VirtualField"] | None = None,
+        virtual_fields: Sequence[VirtualField] | None = None,
         *,
         layout: tuple[ColumnLayout, ...],
     ) -> None: ...
 
     def __init__(
         self,
-        fields: Sequence["Field"] | None = None,
-        virtual_fields: Sequence["VirtualField"] | None = None,
+        fields: Sequence[Field] | None = None,
+        virtual_fields: Sequence[VirtualField] | None = None,
         *,
         layout: tuple[ColumnLayout, ...] | None = None,
     ) -> None:
@@ -370,7 +368,7 @@ class TableSpec:
         start: int,
         expected: tuple[ColumnLayout, ...],
         replacement: tuple[ColumnLayout, ...],
-    ) -> "TableSpec":
+    ) -> TableSpec:
         """Apply a generated historical edit only to the exact unexpanded groups.
 
         Returns:
@@ -387,7 +385,7 @@ class TableSpec:
         return TableSpec(virtual_fields=self._virtual, layout=layout)
 
     @cached_property
-    def virtual_fields(self) -> Mapping[str, "VirtualField"]:
+    def virtual_fields(self) -> Mapping[str, VirtualField]:
         return self._named(self._virtual)
 
     def is_scalar_group(self, name: str) -> bool:
@@ -452,14 +450,14 @@ class TableSpec:
         return MappingProxyType(result)
 
     @property
-    def fields(self) -> Mapping[str, "Field"]:
+    def fields(self) -> Mapping[str, Field]:
         physical = self._physical
         if isinstance(physical, tuple):
             self._physical = physical = self._named(self._expand(physical))
         return physical
 
     @staticmethod
-    def _expand(layout: tuple[ColumnLayout, ...]) -> Iterable["Field"]:
+    def _expand(layout: tuple[ColumnLayout, ...]) -> Iterable[Field]:
         for group in layout:
             raw = cast("tuple[object, ...]", group)
             if len(raw) < _MIN_GROUP_LENGTH or not isinstance(raw[0], str):

@@ -4,8 +4,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from graphlib import CycleError, TopologicalSorter
-
-from typing_extensions import override
+from typing import override
 
 from pypoe.game.storage.common import AbstractFileReadOnly, ParserError, ReadBuffer
 

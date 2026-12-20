@@ -5,9 +5,7 @@ from __future__ import annotations
 import re
 import warnings
 from collections import OrderedDict, UserDict
-from typing import ClassVar, Generic, TypeGuard, TypeVar
-
-from typing_extensions import override
+from typing import ClassVar, Generic, TypeGuard, TypeVar, override
 
 from pypoe.game.storage.cache import AbstractFileCache
 from pypoe.game.storage.common import (

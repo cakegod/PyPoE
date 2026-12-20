@@ -42,7 +42,7 @@ def start_snapshot(stack: ExitStack, path: Path, site: Site) -> Callable[[], Sna
             ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn"))
         )
         future = pool.submit(_load_items, path, site.game)
-    except (OSError, RuntimeError):
+    except OSError, RuntimeError:
         return None
 
     def finish() -> SnapshotWiki:

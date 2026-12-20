@@ -7,7 +7,7 @@ import hashlib
 import io
 import shlex
 from functools import lru_cache
-from typing import TYPE_CHECKING, ClassVar, NamedTuple, final
+from typing import TYPE_CHECKING, ClassVar, NamedTuple, final, override
 
 from rich.cells import cell_len
 from textual.containers import Horizontal, Vertical
@@ -15,7 +15,6 @@ from textual.content import Content
 from textual.visual import RenderOptions, Visual
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
-from typing_extensions import override
 
 from pypoe.export.resources import ALL_RESOURCES, NAMES, RESOURCES
 from pypoe.support.names import is_local_label, search_ranks
@@ -240,7 +239,7 @@ class _BrowserSearchMixin:
         ):
             try:
                 return await gems.read(source, name, kind=kind, flush=flush)
-            except (OSError, ValueError, RuntimeError):
+            except OSError, ValueError, RuntimeError:
                 # Broken transport only; normal validation errors are Result values.
                 pass
         else:

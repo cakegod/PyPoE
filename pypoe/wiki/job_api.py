@@ -10,10 +10,9 @@ import json
 import os
 import socket
 import sys
-from typing import Protocol, TypeGuard
+from typing import Protocol, TypeGuard, override
 
 import msgspec
-from typing_extensions import override
 
 from pypoe.support.invalid import invalid
 from pypoe.wiki.api import WikiAPI, WikiRefusalError
@@ -78,7 +77,7 @@ class JobAPI(WikiAPI):
         self.list_limit = title_limit * 10
 
     @classmethod
-    def inherited(cls) -> "JobAPI | None":
+    def inherited(cls) -> JobAPI | None:
         endpoint = os.environ.pop(CHANNEL, None)
         return cls(endpoint) if endpoint is not None else None
 
@@ -114,7 +113,7 @@ class JobAPI(WikiAPI):
             raise ValueError("Wiki request exceeds the session channel limit.")
         try:
             raw_reply = self._exchange(packet)
-        except (OSError, ValueError, msgspec.DecodeError):
+        except OSError, ValueError, msgspec.DecodeError:
             raise ValueError(
                 "Wiki session disconnected. Check the report before retrying."
             ) from None

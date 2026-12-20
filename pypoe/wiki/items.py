@@ -16,9 +16,8 @@ from typing import (
     TypedDict,
     TypeGuard,
     Unpack,
+    override,
 )
-
-from typing_extensions import override
 
 from pypoe.export.context import wiki_reader
 from pypoe.export.draft import ItemHelp
@@ -188,7 +187,7 @@ class _ComponentJoin:
     def _resolve_matches(self, parser: ItemBuilder, lookup: object) -> IndexResult | None:
         try:
             return _index_lookup(parser.index_for(self.table, self.key), lookup)
-        except (FileNotFoundError, KeyError):
+        except FileNotFoundError, KeyError:
             if not self.single or self.missing != "warn":
                 raise
             return None

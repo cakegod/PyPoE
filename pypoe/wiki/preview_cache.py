@@ -54,7 +54,7 @@ def _decode_payload(
         if start.tzinfo is None or datetime.now(UTC) - start > timedelta(minutes=15):
             return None
         data = msgspec.json.decode(payload, type=dict[str, object] | list[object])
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return None
     return data, start
 
@@ -82,7 +82,7 @@ def _quiet_change(change: object, ns: int) -> bool:
 def _age_ok(now: str, start: datetime) -> bool:
     try:
         age = datetime.fromisoformat(now) - start
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return False
     return timedelta(0) <= age <= timedelta(minutes=15)
 

@@ -165,7 +165,7 @@ class Baseline:
     artwork: dict[ItemKey, bool]
 
     @classmethod
-    def parse(cls, raw: object, language: str) -> "Baseline":
+    def parse(cls, raw: object, language: str) -> Baseline:
         try:
             report = msgspec.convert(raw, type=_Report)
             build = PatchVersion(report["build"])

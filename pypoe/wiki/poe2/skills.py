@@ -5,9 +5,7 @@ from __future__ import annotations
 import posixpath
 import re
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
-
-from typing_extensions import override
+from typing import TYPE_CHECKING, ClassVar, override
 
 from pypoe.game.simulation.poe2_formulas import gem_stat_requirement
 from pypoe.support.diagnostics import Msg, console
@@ -378,7 +376,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
                 hint = self._index_for("ClientStrings.dat64", "Id").get(
                     "ItemDisplaySkillGemLevelWillCopyGemLevelFromParent"
                 )
-            except (KeyError, FileNotFoundError):
+            except KeyError, FileNotFoundError:
                 hint = None
             if hint:
                 body = "<br>".join(filter(None, (text_field(hint.only(), "Text"), body)))
@@ -473,7 +471,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
     ) -> list[str]:
         try:
             strings = self._index_for("ClientStrings.dat64", "Id")
-        except (KeyError, FileNotFoundError):
+        except KeyError, FileNotFoundError:
             # Some reduced data sources provide translations but no UI labels.
             return []
         timing = self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")

@@ -3,9 +3,7 @@
 import os
 import re
 from functools import cached_property
-from typing import ClassVar, cast
-
-from typing_extensions import override
+from typing import ClassVar, cast, override
 
 from pypoe.export import context as export_context
 from pypoe.export.context import DataContext, get_language
@@ -70,7 +68,7 @@ class BaseParser(WikiParser):
         # Older and partial clients can lack these auxiliary tables.
         try:
             links = self.rr[table]
-        except (FileNotFoundError, KeyError):
+        except FileNotFoundError, KeyError:
             return {}
         links.ensure_index("Mod")
         return links.index["Mod"]

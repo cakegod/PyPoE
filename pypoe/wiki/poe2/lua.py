@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from typing import TYPE_CHECKING, ClassVar, TypeGuard
-
-from typing_extensions import override
+from typing import TYPE_CHECKING, ClassVar, TypeGuard, override
 
 from pypoe.export.render import ExporterResult
 from pypoe.game.formats.dat import DatRecord, IndexResult

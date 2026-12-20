@@ -6,10 +6,9 @@ import re
 import warnings
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, ClassVar, Literal, TypeGuard, cast
+from typing import TYPE_CHECKING, ClassVar, Literal, TypeGuard, cast, override
 
 from PIL import Image
-from typing_extensions import override
 
 from pypoe.export import context as export_context
 from pypoe.export.render import ExporterResult

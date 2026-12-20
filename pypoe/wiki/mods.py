@@ -1,9 +1,7 @@
 """Modifier grants, spawn weights and publication shared by both games."""
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from typing import ClassVar, TypeGuard, cast
-
-from typing_extensions import override
+from typing import ClassVar, TypeGuard, cast, override
 
 from pypoe.export.options import BuilderOptions
 from pypoe.export.render import ExporterResult

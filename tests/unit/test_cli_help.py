@@ -297,7 +297,7 @@ def test_argparse_compatibility_guard_fails_clearly(monkeypatch: pytest.MonkeyPa
     from pypoe.cli.arguments import CommandParser
 
     monkeypatch.delattr(_subparsers_action_type(), "_get_subactions")
-    with pytest.raises(RuntimeError, match=r"CPython 3\.11-3\.15"):
+    with pytest.raises(RuntimeError, match=r"CPython 3\.15"):
         pytest.fail(str(CommandParser()))
 
 

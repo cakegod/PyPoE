@@ -162,7 +162,7 @@ class _OwnerMatcher:
             if assets is None:
                 assets = artwork.article_art(self.context, text)
             value = {(file_name(art.name), tuple(art.source)) for art in assets}
-        except (ValueError, LookupError, OSError, ParserError):
+        except ValueError, LookupError, OSError, ParserError:
             value = set()
         self.resolved[owner] = value
         return value

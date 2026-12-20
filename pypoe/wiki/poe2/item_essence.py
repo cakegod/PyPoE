@@ -61,7 +61,7 @@ class ItemEssenceMixin(ItemParserBase):
         if type(raw_target) is int:
             try:
                 target_row = as_record(self.rr["EssenceTargetItemCategories.dat64"][raw_target])
-            except (KeyError, FileNotFoundError):
+            except KeyError, FileNotFoundError:
                 target_row = None
         return parser.process_keywords(text(target_row, "Text")) if target_row else ""
 

@@ -6,9 +6,7 @@ import importlib
 import sys
 from importlib.abc import Loader, MetaPathFinder
 from importlib.util import find_spec, spec_from_loader
-from typing import TYPE_CHECKING, final
-
-from typing_extensions import override
+from typing import TYPE_CHECKING, final, override
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

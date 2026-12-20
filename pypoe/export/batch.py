@@ -85,7 +85,7 @@ def _schedule_exit(stack: ExitStack, callback: Callable[[], object]) -> None:
 
 
 @contextmanager
-def capture_pages(digest: PageDigest | None = None) -> Generator[PageDigest, None, None]:
+def capture_pages(digest: PageDigest | None = None) -> Generator[PageDigest]:
     """Measure a CLI run in this context, including summary-only exports.
 
     Yields:
@@ -190,7 +190,7 @@ class MemorySampler:
         try:
             pages = int(Path("/proc/self/statm").read_text(encoding="ascii").split()[1])
             return pages * os.sysconf("SC_PAGE_SIZE") / 1024.0 / 1024.0
-        except (OSError, ValueError, IndexError):
+        except OSError, ValueError, IndexError:
             return 0.0
 
     def _run(self) -> None:

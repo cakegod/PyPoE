@@ -2,8 +2,7 @@
 
 import struct
 from pathlib import Path
-
-from typing_extensions import override
+from typing import override
 
 from pypoe.game.source.fetch import download
 from pypoe.game.source.manifest import bundle_path
@@ -16,7 +15,7 @@ def _read_bundle(record: FileRecord, local: Path) -> bool:
         return False
     try:
         record.bundle.read(str(local), decompress=False)
-    except (OSError, ValueError, struct.error):
+    except OSError, ValueError, struct.error:
         return False
     return record.bundle.contents is not None
 
@@ -51,7 +50,7 @@ class CdnFileSystem(FileSystem):
         download(self.cdn + "/" + relative, local)
         try:
             record.bundle.read(str(local), decompress=False)
-        except (OSError, ValueError, struct.error):
+        except OSError, ValueError, struct.error:
             local.unlink(missing_ok=True)
             raise
 

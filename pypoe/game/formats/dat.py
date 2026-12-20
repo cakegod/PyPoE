@@ -37,10 +37,9 @@ from typing import (
     cast,
     final,
     overload,
+    override,
 )
 from weakref import WeakKeyDictionary
-
-from typing_extensions import override
 
 from pypoe.game.formats.identity import Language, RowId, TableName
 from pypoe.game.formats.table_paths import find_table, table_is_64bit, table_key

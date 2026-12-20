@@ -2,7 +2,7 @@
 
 from collections import deque
 from collections.abc import Awaitable, Callable
-from typing import ClassVar, Literal, final
+from typing import ClassVar, Literal, final, override
 
 from rich.cells import cell_len
 from rich.segment import Segment
@@ -19,7 +19,6 @@ from textual.strip import Strip
 from textual.style import Style as TextStyle
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
-from typing_extensions import override
 
 from pypoe.tui.apptypes import CallbackFlag, app_of
 from pypoe.tui.calls import (

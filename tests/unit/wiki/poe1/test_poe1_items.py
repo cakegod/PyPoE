@@ -5,10 +5,9 @@ from __future__ import annotations
 from argparse import Namespace
 from collections.abc import Iterator, Mapping
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Protocol, override
 
 import pytest
-from typing_extensions import override
 
 from pypoe.export.options import BuilderOptions
 from pypoe.game.schemas import load

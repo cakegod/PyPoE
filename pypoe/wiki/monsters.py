@@ -1,9 +1,7 @@
 """Both games emit monster pages in client order, with distances in game units."""
 
 from collections.abc import Sequence
-from typing import ClassVar
-
-from typing_extensions import override
+from typing import ClassVar, override
 
 from pypoe.export.options import BuilderOptions
 from pypoe.export.render import ExporterResult

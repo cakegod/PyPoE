@@ -8,12 +8,11 @@ from contextlib import ExitStack
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
-from typing import ClassVar, cast
+from typing import ClassVar, cast, override
 from unittest.mock import Mock
 
 import pytest
 from PIL import Image
-from typing_extensions import override
 
 from pypoe.cli.frontend import main_cli
 from pypoe.game.source.builds import DEFAULT_BUILD

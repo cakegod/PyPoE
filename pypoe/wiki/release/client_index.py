@@ -148,7 +148,7 @@ def store_items(
             continue
         try:
             icons[_icon_key(values)] = list(item_art(context, values))
-        except (ValueError, LookupError, OSError, ParserError):
+        except ValueError, LookupError, OSError, ParserError:
             # An ambiguous lookup must still reach the ordinary diagnostics.
             continue
     if key == client_key(Path(context.base_path), patch):

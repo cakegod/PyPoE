@@ -22,10 +22,11 @@ if TYPE_CHECKING:
     from pypoe.tui.review import ReviewScreen
     from pypoe.tui.shell import Shell
 
+from typing import override
+
 import msgspec
 import pytest
 from PIL import Image
-from typing_extensions import override
 
 from pypoe.cli.frontend import main_cli
 from pypoe.export.catalog import SCOPES, Scope

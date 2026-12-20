@@ -36,7 +36,7 @@ class ItemKey:
         return base
 
     @classmethod
-    def from_fields(cls, fields: Mapping[str, object]) -> "ItemKey":
+    def from_fields(cls, fields: Mapping[str, object]) -> ItemKey:
         """Read a reference. Legacy articles and artwork lookups can omit an effect ID.
 
         Returns:
@@ -65,7 +65,7 @@ class ItemKey:
         return cls(metadata, effect("skill_id"), effect("gem_effect_id"), column=column)
 
     @classmethod
-    def from_export(cls, fields: Mapping[str, object], metadata: str) -> "ItemKey":
+    def from_export(cls, fields: Mapping[str, object], metadata: str) -> ItemKey:
         """An exported variant must also identify its granted skill.
 
         Returns:

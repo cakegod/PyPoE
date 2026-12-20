@@ -6,10 +6,9 @@ import asyncio
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from typing import Generic, Literal, TypeGuard, TypeVar, final
+from typing import Generic, Literal, TypeGuard, TypeVar, final, override
 
 import msgspec
-from typing_extensions import override
 
 from pypoe.export.catalog import comparisons
 from pypoe.tui.apptypes import CallbackFlag, app_of
@@ -46,7 +45,7 @@ def metadata(folder: Path) -> dict[str, object]:
             record = msgspec.json.decode(report.read_bytes(), type=object)
             if _is_object_dict(record):
                 return record
-    except (OSError, ValueError, RecursionError):
+    except OSError, ValueError, RecursionError:
         pass
     return {}
 
@@ -54,7 +53,7 @@ def metadata(folder: Path) -> dict[str, object]:
 def local_time(field: object) -> datetime | None:
     try:
         return datetime.fromisoformat(field).astimezone() if isinstance(field, str) else None
-    except (ValueError, TypeError, OverflowError, OSError):
+    except ValueError, TypeError, OverflowError, OSError:
         return None
 
 

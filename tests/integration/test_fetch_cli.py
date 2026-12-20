@@ -10,11 +10,10 @@ import urllib.request
 from collections.abc import Callable, Generator, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Protocol, Self, TypeAlias, cast
+from typing import Protocol, Self, TypeAlias, cast, override
 from unittest.mock import Mock
 
 import pytest
-from typing_extensions import override
 
 from pypoe.cli.frontend import main_cli
 from pypoe.game import schemas

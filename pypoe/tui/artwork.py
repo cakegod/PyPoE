@@ -6,12 +6,11 @@ import asyncio
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, ClassVar, NamedTuple, TypeGuard, final
+from typing import TYPE_CHECKING, ClassVar, NamedTuple, TypeGuard, final, override
 
 import msgspec
 from textual.containers import VerticalScroll
 from textual.widgets import Input, Static
-from typing_extensions import override
 
 from pypoe.support.arguments import single_value
 from pypoe.tui.appearance import AppearanceScreen

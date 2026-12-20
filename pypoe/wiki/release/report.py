@@ -5,9 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal, TypeGuard, cast
-
-from typing_extensions import override
+from typing import TYPE_CHECKING, Literal, TypeGuard, cast, override
 
 from pypoe.export.catalog import ARTICLE_TOPICS, SCOPES, comparisons
 from pypoe.game.source.builds import PatchVersion

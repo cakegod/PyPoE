@@ -25,11 +25,11 @@ class FileDigest:
             raise ValueError("Invalid file size or SHA-256 digest")
 
     @classmethod
-    def from_file(cls, path: Path) -> "FileDigest":
+    def from_file(cls, path: Path) -> FileDigest:
         return cls(path.stat().st_size, sha256(path))
 
     @classmethod
-    def from_json(cls, entry: object) -> "FileDigest | None":
+    def from_json(cls, entry: object) -> FileDigest | None:
         if not isinstance(entry, dict):
             return None
         data = cast("Mapping[object, object]", entry)
@@ -75,7 +75,7 @@ def bundle_path(name: str) -> PurePosixPath:
 def load_manifest(path: Path) -> CacheManifest | None:
     try:
         manifest = strict_loads(Path(path).read_text(encoding="utf-8"))
-    except (FileNotFoundError, OSError, ValueError, TypeError):
+    except FileNotFoundError, OSError, ValueError, TypeError:
         return None
     patch = manifest.get("patch")
     files = manifest.get("files")

@@ -54,7 +54,7 @@ class ArticleTemplate:
     params: dict[str, Parameter]
 
     @classmethod
-    def read(cls, text: str, name: str = "Item") -> "ArticleTemplate":
+    def read(cls, text: str, name: str = "Item") -> ArticleTemplate:
         code = parse(text)
         nodes = [
             node
@@ -73,7 +73,7 @@ class ArticleTemplate:
         return cls(code, nodes[0], params)
 
     @classmethod
-    def generated(cls, text: str, name: str = "Item") -> "ArticleTemplate":
+    def generated(cls, text: str, name: str = "Item") -> ArticleTemplate:
         """
         An export owns exactly one infobox. Surrounding text belongs to the article.
 
@@ -92,7 +92,7 @@ class ArticleTemplate:
     def fields(self) -> dict[str, str]:
         return {key: str(param.value).strip() for key, param in self.params.items()}
 
-    def merge(self, source: "ArticleTemplate", owned: set[str], *, regroup: bool = False) -> str:
+    def merge(self, source: ArticleTemplate, owned: set[str], *, regroup: bool = False) -> str:
         """
         Replace one complete group, including stale keys, in generated order.
 

@@ -3,9 +3,7 @@
 from collections.abc import Container, Iterable, Mapping, Sequence, ValuesView
 from dataclasses import dataclass
 from functools import cached_property
-from typing import ClassVar
-
-from typing_extensions import override
+from typing import ClassVar, override
 
 from pypoe.export.options import BuilderOptions
 from pypoe.export.render import ExporterResult

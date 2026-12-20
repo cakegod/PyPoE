@@ -7,9 +7,7 @@ from difflib import unified_diff
 from html.parser import HTMLParser
 from importlib.resources import files
 from pathlib import Path
-from typing import Protocol, TypeGuard
-
-from typing_extensions import override
+from typing import Protocol, TypeGuard, override
 
 from pypoe.support.diagnostics import summary_line
 from pypoe.wiki.api import API_URL, Snapshot, WikiAPI

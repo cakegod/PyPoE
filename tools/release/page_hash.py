@@ -12,9 +12,7 @@ import struct
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
-
-from typing_extensions import override
+from typing import TYPE_CHECKING, override
 
 from pypoe.cli.frontend import main_cli
 from pypoe.export.batch import PageDigest, capture_pages, encode_page

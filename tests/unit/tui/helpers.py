@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, TypeVar, cast
-
-from typing_extensions import override
+from typing import TYPE_CHECKING, Protocol, TypeVar, cast, override
 
 from pypoe.tui.calls import write_text
 

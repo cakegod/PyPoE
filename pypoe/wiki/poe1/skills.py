@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, ClassVar, Protocol, runtime_checkable
-
-from typing_extensions import override
+from typing import TYPE_CHECKING, ClassVar, Protocol, override, runtime_checkable
 
 from pypoe.game.constants import poe1 as constants
 from pypoe.game.formats.translations import StatInput, StatProgression, TranslationFile

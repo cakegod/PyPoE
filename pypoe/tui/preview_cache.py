@@ -46,7 +46,7 @@ def get(key: str, *, days: int = 7) -> bytes | None:
                 and hashlib.sha256(row[0]).digest() == row[1]
             ):
                 return row[0]
-    except (OSError, sqlite3.Error):
+    except OSError, sqlite3.Error:
         pass
     return None
 

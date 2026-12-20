@@ -1,10 +1,9 @@
 """Focused test for inherent skill level ranges on weapons."""
 
 from collections import UserDict
-from typing import TYPE_CHECKING, cast, final
+from typing import TYPE_CHECKING, cast, final, override
 
 import pytest
-from typing_extensions import override
 
 from pypoe.wiki.poe2.items import ItemsParser
 

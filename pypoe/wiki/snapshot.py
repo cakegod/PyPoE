@@ -9,10 +9,9 @@ from collections.abc import Iterable, Iterator, Mapping
 from contextlib import closing
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
-from typing import TypedDict, TypeGuard, Unpack, cast
+from typing import TypedDict, TypeGuard, Unpack, cast, override
 
 import msgspec
-from typing_extensions import override
 
 from pypoe.game.source.manifest import sha256
 from pypoe.support.diagnostics import console
@@ -481,7 +480,7 @@ class SnapshotWiki(WikiAPI):
         self.timestamp = max((p.server_time for p in self.pages.values()), default="")
 
     @classmethod
-    def open(cls, path: Path, site: Site = POE2) -> "SnapshotWiki":
+    def open(cls, path: Path, site: Site = POE2) -> SnapshotWiki:
         """Only an intact live audit proves absence across its captured namespaces.
 
         Returns:
@@ -492,7 +491,7 @@ class SnapshotWiki(WikiAPI):
     @classmethod
     def from_report(
         cls, pages: Iterable[Snapshot], site: Site, info: Mapping[str, object]
-    ) -> "SnapshotWiki":
+    ) -> SnapshotWiki:
         complete: list[int] = []
         if info.get("snapshot_sha256") and info.get("source") == "live":
             raw_complete = info.get("complete_namespaces")

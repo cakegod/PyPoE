@@ -263,7 +263,7 @@ def read(root: Path, version: str | None, query: str) -> str | None:
                     and hashlib.sha256(text.encode()).hexdigest() == digest
                 ):
                     return text
-    except (sqlite3.Error, OSError):
+    except sqlite3.Error, OSError:
         pass
     return None
 
@@ -283,7 +283,7 @@ def store(root: Path, version: str | None, entries: dict[str, str]) -> None:
                     for query, text in entries.items()
                 ),
             ).close()
-    except (sqlite3.Error, OSError):
+    except sqlite3.Error, OSError:
         pass  # Read-only or busy cache: the client export still succeeds.
 
 

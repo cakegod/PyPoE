@@ -125,7 +125,7 @@ def _verification_row(
     *,
     expected: Mapping[int, str],
     timestamp: str,
-    found: "dict[str, Snapshot | None]",
+    found: dict[str, Snapshot | None],
     script_errors: set[str] | None,
 ) -> None:
     pageid = row.get("pageid")
@@ -196,7 +196,7 @@ class Snapshot:
     def missing(self) -> bool:
         return self.page_id == 0
 
-    def same_revision(self, other: "Snapshot") -> bool:
+    def same_revision(self, other: Snapshot) -> bool:
         """A later read may have a different server time, not different content.
 
         Returns:
@@ -212,7 +212,7 @@ class Snapshot:
         )
 
     @classmethod
-    def from_page(cls, page: Mapping[str, object], timestamp: str) -> "Snapshot":
+    def from_page(cls, page: Mapping[str, object], timestamp: str) -> Snapshot:
         title, ns = page.get("title"), page.get("ns")
         if not isinstance(title, str) or not title.strip() or type(ns) is not int:
             raise ValueError("Invalid wiki page identity")
@@ -283,7 +283,7 @@ def _continuation(
     return token
 
 
-def page_queries(api: "WikiAPI", **values: str | int) -> Iterator[tuple[PageQuery, str]]:
+def page_queries(api: WikiAPI, **values: str | int) -> Iterator[tuple[PageQuery, str]]:
     """Page and index reads must not turn a truncated response into an absence.
 
     Yields:
@@ -384,7 +384,7 @@ def _check_categories(page: Mapping[str, object], errors: set[str]) -> None:
 
 
 def recheck_pages(
-    api: "WikiAPI", bases: list[Snapshot], *, script_errors: set[str] | None = None
+    api: WikiAPI, bases: list[Snapshot], *, script_errors: set[str] | None = None
 ) -> dict[str, Snapshot | None]:
     """Use compact IDs when long titles would split an existing-page verification.
 
@@ -557,7 +557,7 @@ def _image_index_more(
 
 @dataclass(slots=True)
 class _SendRequest:
-    api: "WikiAPI"
+    api: WikiAPI
     method: str
     data: dict[str, str | int]
     upload: bytes | None

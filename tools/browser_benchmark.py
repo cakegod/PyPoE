@@ -150,7 +150,7 @@ def rss(pid: int) -> int:
     try:
         pages = int((root / "statm").read_text().split()[1])
         return pages * os.sysconf("SC_PAGE_SIZE") // 1024
-    except (OSError, IndexError):
+    except OSError, IndexError:
         return 0
 
 

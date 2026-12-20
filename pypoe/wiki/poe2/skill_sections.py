@@ -218,7 +218,7 @@ class SkillSectionMixin(SkillRenderBase):
             return
         try:
             strings = self._index_for("ClientStrings.dat64", "Id")
-        except (KeyError, FileNotFoundError):
+        except KeyError, FileNotFoundError:
             return
         # UseSetAttackMulti governs inheritance. Independent hits can
         # also carry an explicit BaseMultiplier without setting it.

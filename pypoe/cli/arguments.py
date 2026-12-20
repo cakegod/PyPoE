@@ -702,18 +702,12 @@ class CommandParser(argparse.ArgumentParser):
         finally:
             _seen_options.reset(token)
 
-    if sys.version_info >= (3, 15):
-
-        @override
-        def format_help(self, formatter: argparse.HelpFormatter | None = None) -> str:
-            self._load()
-            return super().format_help(formatter)
-    else:
-
-        @override
-        def format_help(self) -> str:
-            self._load()
-            return super().format_help()
+    @override
+    def format_help(self, formatter: argparse.HelpFormatter | None = None) -> str:
+        self._load()
+        return (
+            super().format_help(formatter) if sys.version_info >= (3, 15) else super().format_help()
+        )
 
     @property
     def children(self) -> Mapping[str, CommandParser]:

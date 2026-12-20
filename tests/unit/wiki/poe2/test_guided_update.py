@@ -232,6 +232,7 @@ def test_local_publishing_login(
     assert BotLogin.PUBLISHER.for_game(1).load() is None
     with pytest.raises(ValueError, match="PYPOE1_BOT_USER"):
         expect_result(credentials(interactive=False, site=POE1))
+    store[BotLogin.PUBLISHER.value] = "["
     assert main_cli(["wiki", "login", "--forget"]) == 0
     assert not store
     assert "fake-password" not in str(capsys.readouterr())

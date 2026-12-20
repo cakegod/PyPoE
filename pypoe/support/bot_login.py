@@ -111,8 +111,7 @@ class BotLogin(StrEnum):
             raw = _call_keyring(vault.get_password, self.value, "login")
             if raw is None:
                 return False
-            saved = cast("object", json.loads(raw))
-            if expected is not None and saved != list(expected):
+            if expected is not None and _decode_login(raw) != expected:
                 return False
             _call_keyring(vault.delete_password, self.value, "login")
             return True

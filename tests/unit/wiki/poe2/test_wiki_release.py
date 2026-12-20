@@ -3222,7 +3222,22 @@ def test_current_catalog_cannot_stage_a_different_index_under_the_same_patch(
     assert not wiki.enable_edits.called
 
 
-@pytest.mark.parametrize("damage", ["format", "game", "page_id", "duplicate", "offset"])
+def test_approval_matches_only_its_site_build_and_review(wiki: Wiki, tmp_path: Path) -> None:
+    del wiki
+    _, (approval,) = reviewed_articles(tmp_path)
+    reference = {
+        "path": str(approval.path),
+        "sha256": approval.digest,
+        "count": len(approval.selection.pending),
+    }
+    report = dict(approval.report) | {"reviewed": reference}
+    assert approval.matches(report)
+    assert not approval.matches(report | {"site": "wrong site"})
+    assert not approval.matches(report | {"build": "different build"})
+    assert not approval.matches(report | {"reviewed": reference | {"count": 0}})
+
+
+@pytest.mark.parametrize("damage", ["format", "game", "page_id", "duplicate", "offset", "title"])
 def test_approval_rejects_ambiguous_types_even_with_matching_file_hash(
     wiki: Wiki, tmp_path: Path, damage: str
 ) -> None:
@@ -3239,11 +3254,14 @@ def test_approval_rejects_ambiguous_types_even_with_matching_file_hash(
         operation["page_id"] = _float(operation["page_id"])
     elif damage == "offset":
         _mapping(_sequence(record["rows"])[0])["offset"] = False
+    elif damage == "title":
+        _mapping(_sequence(record["rows"])[0])["title"] = "Unreviewed title"
     raw = json.dumps(record).encode()
     if damage == "duplicate":
         raw = b'{"format": 99,' + raw[1:]
     _write_bytes(approval.path, raw)
-    with pytest.raises(ValueError, match=r"Expected|Duplicate JSON key"):
+    message = "outside the approved scope" if damage == "title" else "Expected|Duplicate JSON key"
+    with pytest.raises(ValueError, match=message):
         expect_result(read_approval(approval.path, hashlib.sha256(raw).hexdigest()))
     assert not wiki.writes
 

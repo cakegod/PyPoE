@@ -24,7 +24,6 @@ from pypoe.game.schemas.fields import Specification
 from pypoe.game.source import fetch
 from pypoe.game.source import manifest as cache_manifest
 from pypoe.game.source.builds import DEFAULT_BUILD, PatchVersion
-from pypoe.game.source.manifest import cache_is_valid
 from pypoe.game.storage import bundle
 from pypoe.game.storage.bundle import Index, fnv1a_64
 from pypoe.game.storage.filesystem import FileSystem
@@ -397,19 +396,17 @@ def test_discovery_check_can_see_a_bundle_completed_during_validation(
     bundle.unlink()
     attempts: list[bool] = []
 
-    def finish_bundle_after_check(
-        manifest: cache_manifest.CacheManifest | None,
-        cache: Path,
-        tables: Sequence[str] = (),
-        extra_files: Sequence[str] = (),
-    ) -> bool:
-        valid = cache_is_valid(manifest, cache, tables, extra_files)
-        attempts.append(valid)
-        if not valid:
-            write_bytes(bundle, downloads[BUNDLE])
+    matches = cache_manifest.file_matches
+
+    def finish_bundle_after_check(path: Path, expected: cache_manifest.FileDigest | None) -> bool:
+        valid = matches(path, expected)
+        if path == bundle:
+            attempts.append(valid)
+            if not valid:
+                write_bytes(bundle, downloads[BUNDLE])
         return valid
 
-    monkeypatch.setattr(fetch, "cache_is_valid", finish_bundle_after_check)
+    monkeypatch.setattr(cache_manifest, "file_matches", finish_bundle_after_check)
     calls.clear()
     assert run(verify=True) == 0
     assert attempts == [False, True]

@@ -332,7 +332,8 @@ def _manifest_keys(names: tuple[str, ...], sequel: Sequel) -> list[str] | None:
         The computed value.
     """
     keys: list[str] = []
-    for name in names:
+    for raw in names:
+        name = raw.replace("\\", "/")
         if "/" in name:
             # An exact path can coincide with a logical name's fallback key.
             if name == table_candidates(name.rsplit("/", 1)[-1], sequel=sequel)[0]:
@@ -483,10 +484,9 @@ def _existing_cache(
     if manifest is None or request.mode is FetchMode.FORCE:
         return None
     required = {f"Bundles2/{bundle_path(name)}" for name in bundle_records}
-    complete = cache_is_valid(manifest, request.cache, (), required)
-    if not complete and request.mode is FetchMode.CHECK:
-        complete = cache_is_valid(manifest, request.cache, (), required)
-    if not complete:
+    if not cache_is_valid(
+        manifest, request.cache, (), required, retry=request.mode is FetchMode.CHECK
+    ):
         return None
     if request.tables is not None:
         return _report_selected(request.cache, request.tables, report)

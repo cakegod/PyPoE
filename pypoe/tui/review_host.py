@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast, runtime_checkable
 
 if TYPE_CHECKING:
     from collections import Counter
@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from pypoe.wiki.release.review import Decision, Review, SavedSelection
 
 
+@runtime_checkable
 class ReviewHost(Protocol):
     """Review screen state and methods shared by extracted behavior mixins."""
 
@@ -120,4 +121,11 @@ def screen_host(host: ReviewHost) -> Screen[None]:
     Returns:
         The review screen.
     """
-    return cast("Screen[None]", cast("object", host))
+    return cast("Screen[None]", cast("object", host))  # cast: only ReviewScreen hosts these mixins.
+
+
+def review_host(widget: object) -> ReviewHost:
+    # Textual installs the behavior mixins on ReviewScreen; check the shared contract.
+    if not isinstance(widget, ReviewHost):
+        raise TypeError("Expected a review host.")
+    return widget

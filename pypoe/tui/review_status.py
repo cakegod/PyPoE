@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from collections import Counter
-from typing import TYPE_CHECKING, cast
 
 from pypoe.tui.chrome import HeaderLine
 from pypoe.tui.readout import plain_text
+from pypoe.tui.review_host import review_host
 from pypoe.tui.review_presentation import (
     count_text,
     int_value,
@@ -15,16 +15,13 @@ from pypoe.tui.review_presentation import (
 )
 from pypoe.wiki.release.review import VERIFIED_STATUSES
 
-if TYPE_CHECKING:
-    from pypoe.tui.review_host import ReviewHost
-
 
 class ReviewStatusMixin:
     """Cohesive summary behavior extracted from ReviewScreen."""
 
     @property
     def help_text(self) -> str:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if owner.publication:
             return (
                 "Enter opens a recorded result. Verify saved changes checks the live revisions, "
@@ -83,7 +80,7 @@ class ReviewStatusMixin:
         )
 
     def compose_header(self, report: dict[str, object]) -> HeaderLine:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         mode = (
             "Offline copy"
             if "snapshot" in report
@@ -111,7 +108,7 @@ class ReviewStatusMixin:
         return owner.header
 
     def publication_status(self) -> tuple[str, str]:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         count = len(owner.review.references)
         if not owner.review.completed or owner.exit_code:
             return "Incomplete · Check the recorded results", "error"
@@ -124,7 +121,7 @@ class ReviewStatusMixin:
         return count_text(count, "recorded result"), "info"
 
     def comparison_incomplete(self) -> bool:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         return not owner.review.completed or (
             bool(owner.exit_code)
             and (
@@ -135,7 +132,7 @@ class ReviewStatusMixin:
         )
 
     def conflict_status(self) -> tuple[str, str]:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         counts = Counter(r.status for r in owner.problems)
         counts["review"] -= len(owner.art_changes)
         info = "\n".join(
@@ -149,7 +146,7 @@ class ReviewStatusMixin:
         return info, "warning"
 
     def current_status(self) -> tuple[str, str]:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         report = owner.review.report
         counts = report.get("counts")
         current = 0
@@ -164,7 +161,7 @@ class ReviewStatusMixin:
         return info, "success"
 
     def status_summary(self) -> tuple[str, str]:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if owner.outcomes is not None:
             result = publication_summary(owner.outcomes)
         elif owner.publication:
@@ -206,7 +203,7 @@ class ReviewStatusMixin:
         return info
 
     def artwork_info(self, info: str, report: dict[str, object]) -> str:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         art = report.get("artwork")
         if owner.publication or not is_object_dict(art):
             return info
@@ -244,7 +241,7 @@ class ReviewStatusMixin:
         return info
 
     def location_notes(self, info: str, report: dict[str, object]) -> str:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if report.get("discovery") == "quick":
             info += "\nQuick: renamed or duplicate pages may be missed."
         elif (
@@ -262,7 +259,7 @@ class ReviewStatusMixin:
         return info
 
     def issue_text(self) -> str:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if owner.outcomes and owner.error and owner.review.errors:
             return owner.error
         if owner.review.errors:

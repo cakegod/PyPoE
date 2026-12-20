@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from pypoe.tui.calls import require_scheduled, stop_event
 from pypoe.tui.controls import DiscardMarks
 from pypoe.tui.readout import Readout
-from pypoe.tui.review_host import screen_host
+from pypoe.tui.review_host import review_host, screen_host
 from pypoe.tui.review_presentation import publication_summary
 from pypoe.tui.review_reports import Reports
 from pypoe.wiki.release.review import VERIFIED_STATUSES, PublicationStatus
@@ -18,7 +18,6 @@ if TYPE_CHECKING:
     from textual import events
     from textual.widgets import Input
 
-    from pypoe.tui.review_host import ReviewHost
     from pypoe.wiki.release.review import Decision
 
 
@@ -26,7 +25,7 @@ class ReviewSelectionMixin:
     """Cohesive screen behavior extracted from ReviewScreen."""
 
     def apply_publication(self, batch: list[Decision], results: list[Decision]) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         owner.uncertain.update(
             (row.topic, row.title)
             for row in results
@@ -57,18 +56,18 @@ class ReviewSelectionMixin:
         owner.status.show(f"{summary} · {len(owner.remaining):,} left", level)
 
     def on_key(self, event: events.Key) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         owner.results.navigate(event, owner.batch_actions)
 
     def action_browse(self) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if owner.search.value != owner.query_text:
             owner.filter()
         if owner.entries:
             owner.results = owner.results.focus()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         stop_event(event)
         if event.value == owner.search.value:
             owner.action_browse()
@@ -76,12 +75,12 @@ class ReviewSelectionMixin:
                 owner.results.action_select()
 
     def on_input_changed(self, event: Input.Changed) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if event.value == owner.search.value and event.value != owner.query_text:
             owner.filter()
 
     def action_back(self) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         task = owner.app.write_task
         if task:
             if owner.verifying or owner.refreshing:
@@ -102,7 +101,7 @@ class ReviewSelectionMixin:
             require_scheduled(screen_host(owner).dismiss(), "screen dismissal")
 
     def action_compare_again(self) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if owner.app.write_task or not owner.preview or owner.cached_age is None:
             return
         if owner.chosen or owner.unsaved_marks:
@@ -122,7 +121,7 @@ class ReviewSelectionMixin:
         owner.app.write_task = asyncio.create_task(owner.compare_again(owner.preview))
 
     def action_files(self) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         directory = owner.review.directory
         paths = [p for p in sorted(directory.glob("*")) if not p.is_symlink() and p.is_file()]
         modules = directory / "modules"
@@ -143,7 +142,7 @@ class ReviewSelectionMixin:
             require_scheduled(owner.app.push_screen(Reports(paths)), "screen change")
 
     def action_mark(self) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         index = owner.results.highlighted
         if (
             not owner.selectable
@@ -163,17 +162,17 @@ class ReviewSelectionMixin:
             owner.redraw_selection()
 
     def bulk_rows(self) -> set[Decision]:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         return {row for row in owner.entries if row.selectable and not owner.duplicate(row)}
 
     def duplicate(self, row: Decision) -> bool:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         return bool(
             owner.artwork and row.uploads and owner.duplicates.get(row.uploads[0].sha256, 0) > 1
         )
 
     def action_mark_filtered(self) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if not owner.selectable or owner.app.write_task:
             return
         rows = owner.bulk_rows()
@@ -184,11 +183,11 @@ class ReviewSelectionMixin:
         owner.redraw_selection()
 
     def redraw_selection(self) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         owner.action_page(0, index=owner.results.highlighted or 0)
 
     def reveal_hidden(self) -> bool:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if hidden := owner.chosen.difference(owner.entries):
             owner.switch("changes", next(row for row in owner.remaining if row in hidden))
             return True

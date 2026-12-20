@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import os
-from typing import TYPE_CHECKING, ClassVar, cast, final
+from typing import TYPE_CHECKING, ClassVar, final
 
 from textual import events, work
 from textual.screen import ModalScreen
@@ -30,23 +30,29 @@ if TYPE_CHECKING:
     from pypoe.wiki.sites import Site
 
 
+def _owner(widget: object) -> ReaderSetup:
+    if not isinstance(widget, ReaderSetup):
+        raise TypeError("Expected a ReaderSetup host.")
+    return widget
+
+
 class _ReaderAccountMixin:
     """Cohesive screen behavior extracted from ReaderSetup."""
 
     def action_help(self) -> None:
-        owner = cast("ReaderSetup", cast("object", self))
+        owner = _owner(self)
         if not owner.busy:
             app_of(owner).action_context_help()
 
     async def restore_finished(self, pending: CallbackFlag) -> None:
-        owner = cast("ReaderSetup", cast("object", self))
+        owner = _owner(self)
         if not pending and owner.is_active:
             owner.busy = False
             owner.actions.display = True
             await owner.load_account()
 
     async def load_account(self) -> None:
-        owner = cast("ReaderSetup", cast("object", self))
+        owner = _owner(self)
         if not app_of(owner).session.reader:
             try:
                 with owner.status.activity("Checking OS keyring"):
@@ -60,20 +66,20 @@ class _ReaderAccountMixin:
             owner.status.show(owner.error, "error")
 
     def on_descendant_focus(self) -> None:
-        owner = cast("ReaderSetup", cast("object", self))
+        owner = _owner(self)
         owner.update_keys()
 
     def on_option_list_option_highlighted(self) -> None:
-        owner = cast("ReaderSetup", cast("object", self))
+        owner = _owner(self)
         owner.update_keys()
 
     def restore_keys(self) -> None:
-        owner = cast("ReaderSetup", cast("object", self))
+        owner = _owner(self)
         owner.keys.update(owner.SHORTCUTS if owner.password.display else owner.ACCOUNT_KEYS)
         owner.update_keys()
 
     def remember_label(self) -> NavigationLabel:
-        owner = cast("ReaderSetup", cast("object", self))
+        owner = _owner(self)
         return navigation_label(
             "on" if owner.remember else "off",
             "Remember login in OS keyring",
@@ -81,12 +87,12 @@ class _ReaderAccountMixin:
         )
 
     def toggle_remember(self) -> None:
-        owner = cast("ReaderSetup", cast("object", self))
+        owner = _owner(self)
         owner.remember = not owner.remember
         owner.actions = owner.actions.replace_option_prompt("remember", owner.remember_label())
 
     def on_key(self, event: events.Key) -> None:
-        owner = cast("ReaderSetup", cast("object", self))
+        owner = _owner(self)
         if owner.busy or not owner.user.display:
             return
         if event.key == "down" and (owner.user.has_focus or owner.password.has_focus):
@@ -100,23 +106,23 @@ class _ReaderAccountMixin:
         stop_event(event)
 
     def guard_quit(self) -> bool:
-        owner = cast("ReaderSetup", cast("object", self))
+        owner = _owner(self)
         return owner.writing
 
     def action_create_password(self) -> None:
-        owner = cast("ReaderSetup", cast("object", self))
+        owner = _owner(self)
         if not owner.busy and not app_of(owner).session.offline:
             app_of(owner).confirm_browser(owner.site.origin + "/wiki/Special:BotPasswords")
 
     def action_anonymous(self) -> None:
-        owner = cast("ReaderSetup", cast("object", self))
+        owner = _owner(self)
         if not owner.busy:
             app_of(owner).session.reader = None
             owner.password.value = ""
             require_scheduled(owner.dismiss(result=True), "screen dismissal")
 
     def action_back(self) -> None:
-        owner = cast("ReaderSetup", cast("object", self))
+        owner = _owner(self)
         if owner.writing:
             return
         if (
@@ -132,7 +138,7 @@ class _ReaderAccountMixin:
         require_scheduled(owner.dismiss(result=False), "screen dismissal")
 
     def action_reuse(self) -> None:
-        owner = cast("ReaderSetup", cast("object", self))
+        owner = _owner(self)
         if not owner.busy and not app_of(owner).session.offline:
             owner.confirm_login(owner.saved_user)
 

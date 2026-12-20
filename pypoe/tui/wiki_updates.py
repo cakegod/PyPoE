@@ -342,11 +342,17 @@ class Recheck:
         raise ValueError("Saved review changed. Go back and save your marks again.")
 
 
+def _owner(widget: object) -> WikiTask:
+    if not isinstance(widget, WikiTask):
+        raise TypeError("Expected a WikiTask host.")
+    return widget
+
+
 class _WikiTaskModeMixin:
     """Cohesive screen behavior extracted from WikiTask."""
 
     def new_folder(self) -> Path:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         version = "snapshot" if owner.bundled else owner.source.build or "drafts"
         base = (
             owner.custom_folder or Path(f"{owner.module or owner.topic_label} {version}").absolute()
@@ -359,11 +365,11 @@ class _WikiTaskModeMixin:
         return folder
 
     def on_resize(self) -> None:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         owner.update_header()
 
     def scope_label(self) -> str:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         if owner.reviewed:
             noun = review_noun([owner.reviewed.rows[0].topic])
             return count_text(len(owner.reviewed.rows), f"selected {noun}")
@@ -372,7 +378,7 @@ class _WikiTaskModeMixin:
         return module_label(owner.module) if owner.module else "Whole topic"
 
     def action_source_details(self) -> None:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         if owner.busy:
             return
         source = "Included PoE2DB snapshot" if owner.bundled else owner.source.label
@@ -392,7 +398,7 @@ class _WikiTaskModeMixin:
         )
 
     def update_header(self) -> None:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         context = "Included snapshot" if owner.bundled else owner.source.build_label
         owner.header.context.update(context)
         # Preserve the title gutter and source; the options heading already
@@ -405,7 +411,7 @@ class _WikiTaskModeMixin:
         )
 
     def matching_note(self) -> str:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         note = "Exhaustive checks every item article, including unrelated items."
         if owner.topic in SCOPES:
             note = SCOPES[owner.topic].note
@@ -422,11 +428,11 @@ class _WikiTaskModeMixin:
         return note
 
     def has_copy(self) -> bool:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         return available_copy(owner.snapshot, root=app_of(owner).session.copies_root)
 
     def has_data(self) -> bool:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         if owner.bundled:
             return True
         if not owner.source.build and (not owner.export or owner.source.game == _POE2):
@@ -440,7 +446,7 @@ class _WikiTaskModeMixin:
         return folder.is_dir()
 
     def data_selected(self, _unused: None) -> None:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         app_of(owner).managed(None)
         source = app_of(owner).session.source
         if source.game != owner.source.game:
@@ -454,17 +460,17 @@ class _WikiTaskModeMixin:
         owner.refresh_mode()
 
     def update_keys(self) -> None:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         option = owner.actions.highlighted_option
         hint = owner.enter_hints.get(option.id) if option and option.id and not owner.busy else None
         owner.row_actions.update(f"Enter {hint}" if hint else "")
 
     def on_option_list_option_highlighted(self) -> None:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         owner.update_keys()
 
     def set_series(self, key: object) -> None:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         if isinstance(key, str) and key:
             owner.series_id = None if key == "latest" else key
             owner.refresh_mode("series")
@@ -472,19 +478,19 @@ class _WikiTaskModeMixin:
             owner.actions = owner.actions.focus()
 
     def set_module(self, name: object) -> None:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         if isinstance(name, str) and name:
             owner.module = None if name == "all" else name
             owner.refresh_mode("module")
 
     def set_dump(self, path: Path | None) -> None:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         if path:
             owner.seed_dump = path
             owner.refresh_mode("seed")
 
     def set_copy(self, choice: object) -> None:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         if owner.reviewed or not isinstance(choice, (Path, str)):
             return
         if choice == "live" and not app_of(owner).session.offline:
@@ -498,14 +504,14 @@ class _WikiTaskModeMixin:
         owner.refresh_mode()
 
     def set_folder(self, path: Path | None) -> None:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         if path:
             owner.output = path
             owner.custom_folder = path
             owner.refresh_mode()
 
     def action_back(self) -> None:
-        owner = cast("WikiTask", cast("object", self))
+        owner = _owner(self)
         if owner.busy:
             task = app_of(owner).write_task
             if task:

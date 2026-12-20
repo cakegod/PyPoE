@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from textual.content import Content
 
@@ -10,6 +10,7 @@ from pypoe.tui.calls import require_scheduled
 from pypoe.tui.chrome import NavigationLabel, semantic_color
 from pypoe.tui.icons import icon_slot
 from pypoe.tui.readout import plain_text
+from pypoe.tui.review_host import review_host
 from pypoe.tui.review_presentation import (
     SUMMARY_WIDTH,
     count_text,
@@ -18,7 +19,6 @@ from pypoe.tui.review_presentation import (
 )
 
 if TYPE_CHECKING:
-    from pypoe.tui.review_host import ReviewHost
     from pypoe.wiki.release.review import Decision
 
 
@@ -26,13 +26,13 @@ class ReviewBrowseMixin:
     """Cohesive browsing behavior extracted from ReviewScreen."""
 
     def remember_position(self) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         index = owner.results.highlighted
         if not owner.query_text and index is not None:
             owner.positions[owner.mode] = owner.entries[owner.start + index]
 
     def switch(self, mode: str, target: Decision | None = None) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         owner.remember_position()
         owner.mode = mode
         if target is not None:
@@ -43,7 +43,7 @@ class ReviewBrowseMixin:
         owner.results = owner.results.focus()
 
     def display_status(self, entry: Decision) -> str:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if entry.status == "artwork_needed":
             return "Needs art"
         if entry.topic == "artwork" and entry.status == "review":
@@ -67,11 +67,11 @@ class ReviewBrowseMixin:
         )
 
     def label(self, entry: Decision) -> str:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         return f"{owner.display_status(entry):<10} {entry.title}{owner.artwork_label(entry)}"
 
     def searchable(self, entry: Decision) -> str:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         images = owner.review.images.get(entry.title)
         targets: object = []
         if isinstance(images, dict):
@@ -80,7 +80,7 @@ class ReviewBrowseMixin:
         return f"{owner.label(entry)} {entry.summary} {entry.search} {joined}".casefold()
 
     def filter(self, *, remember: bool = True) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if remember:
             owner.remember_position()
         owner.query_text = owner.search.value
@@ -115,7 +115,7 @@ class ReviewBrowseMixin:
         owner.action_page(0, index=position % owner.SIZE)
 
     def action_page(self, delta: int, *, index: int = 0) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if delta and not owner.results.has_focus:
             return
         start = owner.start + owner.SIZE * delta
@@ -180,13 +180,13 @@ class ReviewBrowseMixin:
         owner.refresh_actions(hidden)
 
     def highlighted_entry(self) -> Decision | None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         index = owner.results.highlighted
         if index is not None and owner.start + index < len(owner.entries):
             return owner.entries[owner.start + index]
         return None
 
     def highlighted_change(self) -> Decision | None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         row = owner.highlighted_entry()
         return row if row and row.selectable else None

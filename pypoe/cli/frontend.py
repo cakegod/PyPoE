@@ -167,7 +167,9 @@ def _execute(argv: Sequence[str]) -> int:
         argv, argparse.Namespace(config=None, debug=False, quiet=False, offline=False, mem=None)
     )
 
-    typed = cast("_FrontendArgs", cast("object", args))
+    typed = cast(
+        "_FrontendArgs", cast("object", args)
+    )  # cast: argparse adds command-specific fields dynamically.
     task = typed.command_parser
     attributes = cast("dict[str, object]", vars(args))
     del attributes["command_parser"]

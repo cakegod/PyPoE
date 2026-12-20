@@ -2,23 +2,22 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from pypoe.tui.controls import Matches, command_option
+from pypoe.tui.review_host import review_host
 from pypoe.tui.review_presentation import count_text, publish_label
 from pypoe.wiki.release.shared_icons import shared_icons
 
 if TYPE_CHECKING:
     from textual.widgets.option_list import Option
 
-    from pypoe.tui.review_host import ReviewHost
-
 
 class ReviewControlsMixin:
     """Cohesive control-bar behavior extracted from ReviewScreen."""
 
     def add_done_actions(self, actions: list[Option | None]) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         actions.append(
             command_option("back", "Back to review" if owner.outcomes is not None else "Done")
         )
@@ -26,7 +25,7 @@ class ReviewControlsMixin:
             actions.append(command_option("verify", "Verify saved changes…"))
 
     def add_chosen_actions(self, actions: list[Option | None], hidden: int) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if hidden:
             actions.append(command_option("show", f"Show {count_text(hidden, 'hidden mark')}"))
             return
@@ -48,7 +47,7 @@ class ReviewControlsMixin:
         actions.append(command_option("save", "Save review"))
 
     def add_filter_actions(self, actions: list[Option | None]) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if owner.selectable:
             capacity = 1 if owner.app.session.offline else 2
             actions.extend([None] * (capacity - len(actions)))
@@ -63,7 +62,7 @@ class ReviewControlsMixin:
                 actions.append(command_option("all", f"All {owner.noun}s"))
 
     def add_bulk_actions(self, actions: list[Option | None]) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if not owner.selectable:
             return
         rows = owner.bulk_rows()
@@ -81,7 +80,7 @@ class ReviewControlsMixin:
                 actions.append(None)
 
     def refresh_actions(self, hidden: int) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         actions: list[Option | None] = []
         if owner.publication or (not owner.remaining and not owner.problems):
             owner.add_done_actions(actions)
@@ -95,17 +94,17 @@ class ReviewControlsMixin:
         owner.update_keys()
 
     def on_descendant_focus(self) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         owner.update_keys()
 
     def legacy_artwork_active(self) -> bool:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         return bool(
             owner.selectable and not owner.chosen and owner.legacy_artwork and owner.mode == "all"
         )
 
     def on_option_list_option_highlighted(self, event: Matches.OptionHighlighted) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if event.option_list is not owner.results:
             owner.update_keys()
             return
@@ -124,7 +123,7 @@ class ReviewControlsMixin:
         owner.update_keys()
 
     def update_keys(self) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         change = owner.highlighted_change()
         row = owner.highlighted_entry()
         mark = ""
@@ -145,7 +144,7 @@ class ReviewControlsMixin:
         )
 
     def action_artwork(self) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if owner.selectable and not owner.app.write_task:
             # Filters change the visible rows, not the scope of a marked artwork check.
             decisions = [row for row in owner.remaining if row in owner.chosen]

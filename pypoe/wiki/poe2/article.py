@@ -1,6 +1,6 @@
 """Merge generated template arguments without reserializing an editor's article."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import lru_cache
@@ -34,7 +34,7 @@ class _TemplateFilter(Protocol):
 
 
 class _CommentFilter(Protocol):
-    def filter_comments(self, *, recursive: bool = ...) -> list[object]: ...
+    def filter_comments(self, *, recursive: bool = ...) -> Sequence[object]: ...
 
 
 _USE_C = cast("bool", getattr(parser, "use_c", False))
@@ -139,7 +139,7 @@ def _uncommented_fields(
             kept.add(key)
             continue
         value = params[key].value
-        comments = cast("_CommentFilter", cast("object", value)).filter_comments()
+        comments = cast("_CommentFilter", value).filter_comments()
         if not comments:
             kept.add(key)
             continue
@@ -148,9 +148,7 @@ def _uncommented_fields(
         # only if the generated value already matches exactly.
         if not regroup and after.get(key):
             content = before[key]
-            for comment in reversed(
-                cast("_CommentFilter", cast("object", value)).filter_comments(recursive=False)
-            ):
+            for comment in reversed(cast("_CommentFilter", value).filter_comments(recursive=False)):
                 content = content.removesuffix(str(comment)).rstrip()
             if content == after[key]:
                 continue

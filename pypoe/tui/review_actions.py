@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from pypoe.export.catalog import comparisons
 from pypoe.tui.calls import require_scheduled
 from pypoe.tui.controls import Confirm
+from pypoe.tui.review_host import review_host
 
 if TYPE_CHECKING:
     from pypoe.tui.apptypes import CallbackFlag
-    from pypoe.tui.review_host import ReviewHost
     from pypoe.wiki.release.review import Decision, SavedSelection
 
 
@@ -19,7 +19,7 @@ class ReviewActionsMixin:
     """Cohesive screen behavior extracted from ReviewScreen."""
 
     def resume_review(self) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if (
             owner.can_resume
             and owner.chosen
@@ -46,7 +46,7 @@ class ReviewActionsMixin:
             owner.app.recheck(owner.review, topic, rows, saved)
 
     def confirm_verify(self) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if not owner.can_verify:
             return
         session = owner.app.session
@@ -77,7 +77,7 @@ class ReviewActionsMixin:
         )
 
     def start_selection(self, *, publish: bool) -> None:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if not owner.selectable or owner.app.write_task or owner.reveal_hidden():
             return
         if not owner.chosen:
@@ -91,7 +91,7 @@ class ReviewActionsMixin:
             owner.app.write_task = asyncio.create_task(owner.save_selection())
 
     def save_or_reuse(self, chosen: frozenset[Decision]) -> SavedSelection:
-        owner = cast("ReviewHost", cast("object", self))
+        owner = review_host(self)
         if (
             owner.saved
             and chosen == owner.original_marks

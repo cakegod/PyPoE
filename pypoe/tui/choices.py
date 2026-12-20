@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, cast, final
+from typing import TYPE_CHECKING, ClassVar, final
 
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
@@ -144,15 +144,21 @@ class ChoiceList(Matches):
         return hint, move.strip()
 
 
+def _owner(widget: object) -> Choices:
+    if not isinstance(widget, Choices):
+        raise TypeError("Expected a Choices host.")
+    return widget
+
+
 class _ChoiceSelectionMixin:
     """Cohesive screen behavior extracted from Choices."""
 
     def problem(self, message: str) -> None:
-        owner = cast("Choices", cast("object", self))
+        owner = _owner(self)
         owner.status.show(plain_text(message), "error")
 
     def choose(self, key: str) -> None:
-        owner = cast("Choices", cast("object", self))
+        owner = _owner(self)
         del owner, key
         raise NotImplementedError
 

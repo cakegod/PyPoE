@@ -10,7 +10,7 @@ from typing import Protocol, cast
 
 from pypoe import DIR
 from pypoe.cli.arguments import single_value, suggested_file
-from pypoe.cli.commands.data import SearchArgs, name_search
+from pypoe.cli.commands.data import name_search
 from pypoe.cli.destinations import Destination
 from pypoe.export.resources import DRAFT_EXAMPLES, NAMES
 from pypoe.game.formats.identity import Language
@@ -217,7 +217,7 @@ def _draft_options(args: _GuideArgs, resource: str) -> list[str]:
 def _draft(args: _GuideArgs, resource: str, query: str, execute: Callable[[list[str]], int]) -> int:
     example = DRAFT_EXAMPLES[resource]
     options = _draft_options(args, resource)
-    search = name_search(resource, cast("SearchArgs", cast("object", args)))
+    search = name_search(resource, args)
     while True:
         name = _pick(search, example, query)
         try:
@@ -246,7 +246,9 @@ def start(args: argparse.Namespace, execute: Callable[[list[str]], int]) -> int:
     _show(
         "PoE 2 wiki drafts\nCreate a local infobox. Nothing is published.\nType back to go back or q to quit.\n"
     )
-    typed = cast("_GuideArgs", cast("object", args))
+    typed = cast(
+        "_GuideArgs", cast("object", args)
+    )  # cast: argparse populates guide fields from registered options.
     resource, query = typed.resource, typed.query or ""
     while True:
         try:

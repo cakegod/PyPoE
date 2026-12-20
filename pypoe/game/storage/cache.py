@@ -103,7 +103,7 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType_co]):
         try:
             file = self._create_instance(file_name)
         finally:
-            self._loading.pop()
+            _ = self._loading.pop()
         self.open_files[file_name] = file
         self._after_load(file_name, file)
         return self.open_files[file_name]

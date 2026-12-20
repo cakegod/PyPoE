@@ -7,6 +7,8 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, TypeGuard, cast
 
+from typing_extensions import override
+
 from pypoe.export.catalog import ARTICLE_TOPICS, SCOPES, comparisons
 from pypoe.game.source.builds import PatchVersion
 from pypoe.wiki.release._errors import invalid_value
@@ -121,7 +123,7 @@ class ReportDetails:
 class ComparisonReport(Mapping[str, object]):
     """A validated view over one release report row without changing its shape."""
 
-    __slots__ = ("_row",)
+    __slots__: tuple[str, ...] = ("_row",)
     _row: Mapping[str, object]
 
     def __init__(self, row: Mapping[str, object]) -> None:
@@ -131,15 +133,19 @@ class ComparisonReport(Mapping[str, object]):
     def read(cls, path: Path) -> ComparisonReport:
         return cls(load_row(path.read_bytes()))
 
+    @override
     def __getitem__(self, key: str) -> object:
         return self._row[key]
 
+    @override
     def __iter__(self) -> Iterator[str]:
         return iter(self._row)
 
+    @override
     def __len__(self) -> int:
         return len(self._row)
 
+    @override
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self._row!r})"
 

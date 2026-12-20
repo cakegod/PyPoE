@@ -86,9 +86,11 @@ def _report_records(
 
 
 def _unique_job(resource: Resource, game: int, topic: str) -> BatchJob:
-    from pypoe.wiki.poe2.uniques import DATA_FILE
+    from pypoe.resources import UNIQUE_SNAPSHOT
 
-    return BatchJob(topic, resource.command(game, "all"), optional_file=DATA_FILE, topic=topic)
+    return BatchJob(
+        topic, resource.command(game, "all"), optional_file=UNIQUE_SNAPSHOT, topic=topic
+    )
 
 
 def _builder_jobs(

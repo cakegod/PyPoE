@@ -734,9 +734,9 @@ def _split_files(pages: ExporterResult, *, lua: bool) -> dict[str, tuple[str, st
 def _protect_unique_output(args: ExportArgs, target: Path | None) -> None:
     if args.kind != "unique":
         return
-    from pypoe.wiki.poe2.uniques import DATA_FILE
+    from pypoe.resources import UNIQUE_SNAPSHOT
 
-    snapshots = {DATA_FILE.resolve()}
+    snapshots = {UNIQUE_SNAPSHOT.resolve()}
     if args.unique_file is not None:
         snapshots.add(args.unique_file.expanduser().resolve())
     _protect_snapshots(target, snapshots)

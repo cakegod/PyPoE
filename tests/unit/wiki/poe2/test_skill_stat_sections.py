@@ -201,8 +201,7 @@ def test_section_stats_keep_companion_values_and_respect_ignored_stats() -> None
 def test_section_values_keep_middle_only_progression_endpoints() -> None:
     base = stat_set("variant", "Variant")
     levels = [
-        Row(FloatStats=[Row(Id="buff")], BaseResolvedValues=[amount])
-        for amount in (0, 5, 7, 0)
+        Row(FloatStats=[Row(Id="buff")], BaseResolvedValues=[amount]) for amount in (0, 5, 7, 0)
     ]
     tags, values = section_values(base, levels, [{}, {}, {}, {}])
     assert tags == ["buff"]
@@ -404,11 +403,7 @@ def test_support_gem_does_not_write_levels_past_its_visible_cap(
     monkeypatch.setattr(
         source,
         "tc",
-        {
-            "gem_stat_descriptions.csd": translations(
-                'description\n 1 power\n 1\n # "Power {0}"\n'
-            )
-        },
+        {"gem_stat_descriptions.csd": translations('description\n 1 power\n 1\n # "Power {0}"\n')},
         raising=False,
     )
     indexes: dict[str, object] = {

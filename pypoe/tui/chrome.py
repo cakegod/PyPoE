@@ -136,24 +136,23 @@ def destination_kind(key: str) -> str:
     return topic_kind(name) if name and group in {"compare", "draft"} else group
 
 
-def _theme_palette(theme: Theme) -> dict[str, str]:
-    return {
-        "run": theme.primary or "#e5c07b",
-        **dict.fromkeys(
-            ("pending", "off", "secondary", "back"),
-            theme.secondary or "#acb8ca",
-        ),
-        **dict.fromkeys(
-            ("focus", "on", "active", "open", "retry", "toggle"),
-            theme.accent or "#67d8ef",
-        ),
-        "success": theme.success or "#7bd88f",
-        **dict.fromkeys(
-            ("warning", "live", "issues", "missing"),
-            theme.warning or "#f2c866",
-        ),
-        **dict.fromkeys(("error", "delete"), theme.error or "#ff8585"),
-    }
+def _theme_color(theme: Theme, key: str) -> str:
+    match key:
+        case "run":
+            color = theme.primary or "#e5c07b"
+        case "pending" | "off" | "secondary" | "back":
+            color = theme.secondary or "#acb8ca"
+        case "focus" | "on" | "active" | "open" | "retry" | "toggle":
+            color = theme.accent or "#67d8ef"
+        case "success":
+            color = theme.success or "#7bd88f"
+        case "warning" | "live" | "issues" | "missing":
+            color = theme.warning or "#f2c866"
+        case "error" | "delete":
+            color = theme.error or "#ff8585"
+        case _:
+            color = "#b3daff" if theme is CONTRAST_THEME else "#89bcff"
+    return color
 
 
 def semantic_color(key: str) -> str:
@@ -168,10 +167,7 @@ def semantic_color(key: str) -> str:
     key = ALIASES.get(key, key)
     if key == "external":
         return "#c9abff"
-    color = RESOURCE_COLORS.get(key) or _theme_palette(theme).get(key)
-    if color is not None:
-        return color
-    return "#b3daff" if theme is CONTRAST_THEME else "#89bcff"
+    return RESOURCE_COLORS.get(key) or _theme_color(theme, key)
 
 
 class NavigationLabel(Padding):

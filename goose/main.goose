@@ -155,7 +155,6 @@ fn main() {
     if exporting {
         if every == (operands.len > 2) { usage(route, "Give one or more unique names, or use --all"); }
         for name in operands[2..] { if trim(name).len == 0 { usage(route, "argument NAME: expected a non-blank value"); } }
-        if folder || target != "-" { check_output(target, path); }
     } else if operands.len > 3 { usage(route, str("unrecognized arguments: ", operands[3], "\nQuote a name or search phrase as one argument. ")); }
     var text: u8[>..] = [];
     if !custom { text.append(embed_file("../pypoe/resources/poe2/poe2db_uniques.json")); }
@@ -215,6 +214,7 @@ fn main() {
             write_stderr(str("Warning: No unique items found in ", path, "\n"));
             fail("No matching export. Check the in-game or snapshot spelling and your filters.");
         }
+        if folder || target != "-" { check_output(target, path); }
         save(chosen, target, folder, lua, quiet);
         return;
     }

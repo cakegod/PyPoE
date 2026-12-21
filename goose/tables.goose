@@ -71,9 +71,9 @@ fn table_build(root: u8[:], patch: u8[:]) -> u8[>..] {
         var doc:     json::Node[>..] = [];
         var decoded: u8[>..]         = [];
         let manifest, err = json::parse(text, doc, decoded);
-        guard manifest else { fail(str("Invalid manifest: ", err)); return str(""); }
+        guard manifest else { fail(str("Invalid patch manifest: ", err)); return str(""); }
         let build = field(manifest, "patch");
-        if !build_number(build) { fail("Invalid manifest: missing build number."); }
+        if !build_number(build) { fail("Invalid patch manifest: missing build number."); }
         if patch.len > 0 && patch != build { fail(str("Requested build ", patch, ", cache contains ", build)); }
         return str(build);
     }
@@ -148,11 +148,10 @@ fn candidates(request: Request&, id: i64, language: u8[:]) -> u8[][>..] {
 
 fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:], every: bool, target: u8[:], folder: bool, quiet: bool) {
     if every == (args.len > 0) { usage("table export", "Give one or more table names, or use --all"); }
-    if opts.parquet && (opts.compact || opts.lengths || opts.objects || opts.ascii_only || opts.virtual) { usage("table export", "JSON options cannot be used with Parquet"); }
+    if opts.parquet && (opts.compact || opts.lengths || opts.objects || opts.ascii_only || opts.virtual) { usage("table export", "JSON output options cannot be used with Parquet"); }
     if opts.parquet != folder { usage("table export", "Use --output-dir for Parquet and --output for JSON"); }
     if options.patch.len > 0 && !build_number(options.patch) { fail("Invalid patch version."); }
     let printing = target == "-" && !folder;
-    if !printing { check_output(target, ""); }
     var config: u8[>..] = [];
     if options.language.len == 0 || options.root.len == 0 {
         let profile = local_path(if options.config.len > 0 { options.config } else { "~/.PyPoE/exporter.conf" });
@@ -166,6 +165,7 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
     let specs = catalog(opts.game_id, build);
     var names: u8[>..] = [];
     let selected = selection(specs, args, every, names);
+    if !printing { check_output(target, ""); }
     let directory: i32 = if folder { 1 } else { 0 };
     if !printing {
         fn protect(path: u8[:]) {
@@ -208,5 +208,5 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
     if count == 0 { fail(str("No tables found in ", root, ". Check the selected game and data directory.")); }
     if !folder { output(if opts.compact { "]\n" } else { "\n]\n" }); }
     if finish_tables() == 0 { fail(str("Could not publish ", target)); }
-    if !printing && !quiet { write_stderr(str("Wrote ", count, " table(s) to \"", target, "\"\n")); }
+    if !printing && !quiet { write_stderr(str("Wrote ", count, if folder { " Parquet file(s)" } else { " table(s)" }, " to \"", target, "\"\n")); }
 }

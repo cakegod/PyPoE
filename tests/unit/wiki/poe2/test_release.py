@@ -156,7 +156,43 @@ def test_unique_id_match_wins_over_same_title_with_different_metadata(
     assert not matches[a.key].reason
     assert "matches this article by ID" in matches[b.key].reason
     missing = replace(page, page_id=0, revision=0, text="")
-    assert all(m.reason for m in ItemIndex().resolve([a, b], {"Herald": missing}))
+    for target in (None, missing):
+        unresolved = list(ItemIndex().resolve([a, b], {"Herald": target}))
+        assert all(m.page is target for m in unresolved)
+        assert all(m.reason == "Multiple client records target this title" for m in unresolved)
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+def test_one_title_stays_ambiguous_after_three_exact_id_claimants(*, reverse: bool) -> None:
+    index = ItemIndex()
+    pages: list[Snapshot] = []
+    sources: list[Draft] = []
+    for i, name in enumerate(("A", "B", "C"), 1):
+        key = ItemKey(f"Metadata/Items/{name}")
+        code = f"{{{{Item|metadata_id={key.metadata}|class_id=Bow}}}}"
+        pages.append(Snapshot("Shared title", i, 3 + i, code, "now"))
+        sources.append(Draft("items", f"Draft {name}", code, key))
+        assert index.add(pages[-1]) == key
+    fallback = Draft("items", "Shared title", "", ItemKey("Metadata/Items/Unindexed"))
+    sources.insert(1, fallback)
+    if reverse:
+        sources.reverse()
+    matched = list(index.resolve(sources, {"Shared title": pages[0]}))
+    assert [m.projection for m in matched] == sources
+    assert {m.page for m in matched} == set(pages)
+    assert all(m.reason == "Multiple client records target this title" for m in matched)
+
+
+def test_filtered_batch_cannot_hide_a_duplicate_game_id() -> None:
+    index = ItemIndex()
+    key = ItemKey("Metadata/Items/Test")
+    source = Draft("items", "Test", "", key)
+    duplicate = replace(source, title="Another name")
+    exact = Snapshot("Real article", 1, 2, "{{Item|metadata_id=Metadata/Items/Test}}", "now")
+    assert index.add(exact) == key
+    [match] = index.resolve([source], {}, inventory=[source, duplicate])
+    assert match.page is None
+    assert match.reason == "Duplicate game identity in export"
 
 
 def test_current_variant_id_disambiguates_shared_effects() -> None:

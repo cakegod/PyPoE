@@ -2,7 +2,7 @@
 
 import re
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 lazy from collections.abc import Iterator
 lazy from decimal import Decimal
 
@@ -708,7 +708,7 @@ class ItemIndex:
         counts: Counter[tuple[str, str, str]],
         identities: Counter[tuple[str, str]],
         pages: dict[str, Snapshot | None],
-        identified: dict[str, list[Draft]],
+        identified: dict[str, Draft | None],
     ) -> Match:
         if identities[source.identity] > 1:
             return Match(source, None, "Duplicate game identity in export")
@@ -725,7 +725,7 @@ class ItemIndex:
                 )
             if named or legacy:
                 page = (named or legacy)[0]
-                identified[page.title].append(source)
+                identified[page.title] = None if page.title in identified else source
                 return Match(source, page)
             if source.match_only:
                 return Match(source, None, "Shared name. No article matches this metadata ID")
@@ -742,7 +742,7 @@ class ItemIndex:
         all_sources = inventory if inventory is not None else sources
         counts = Counter(src.key.legacy for src in all_sources if src.key)
         identities = Counter(src.identity for src in all_sources)
-        identified: dict[str, list[Draft]] = defaultdict(list)
+        identified: dict[str, Draft | None] = {}
         matches = [
             self._match_one(source, counts, identities, pages, identified) for source in sources
         ]
@@ -756,24 +756,21 @@ class ItemIndex:
     def _yield_matches(
         matches: list[Match],
         targets: Counter[str],
-        identified: dict[str, list[Draft]],
+        identified: dict[str, Draft | None],
     ) -> Iterator[Match]:
         for match in matches:
-            if not match.page and not match.reason and targets[match.projection.title] > 1:
-                yield Match(match.projection, None, "Multiple client records target this title")
-                continue
-            if not match.page or targets[match.page.title] == 1:
+            title = match.page.title if match.page else match.projection.title
+            if match.reason or targets[title] <= 1:
                 yield match
                 continue
-            # A second skill with the same display name cannot displace an
-            # existing, unambiguous ID match. Its own title still needs review.
-            owners = identified[match.page.title]
-            if len(owners) == 1 and owners[0] is match.projection:
+            # A single game-ID match can claim a contested title.
+            owner = identified.get(title) if match.page else None
+            if owner is match.projection:
                 yield match
             else:
                 reason = (
                     "Another client record matches this article by ID"
-                    if len(owners) == 1
+                    if owner is not None
                     else "Multiple client records target this title"
                 )
-                yield Match(match.projection, match.page, reason)
+                yield replace(match, reason=reason)

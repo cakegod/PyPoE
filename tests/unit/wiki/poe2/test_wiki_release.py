@@ -1256,6 +1256,31 @@ def test_review_shows_the_actual_inputs_and_a_recovery_step(
         assert "Crossbow" in detail
 
 
+@pytest.mark.parametrize("reverse", [True, False])
+def test_compare_chooses_id_over_title_when_both_routes_collide(
+    wiki: Wiki, tmp_path: Path, *, reverse: bool
+) -> None:
+    wiki.pages["Old Bow"] = Snapshot(
+        "Old Bow", 33, 40, BOW.text.replace("1.2", "1.1") + "\nEditor text", "now"
+    )
+    wiki.pages["Bow"] = Snapshot(
+        "Bow", 34, 41, BOW.text.replace("Metadata/Bow", "Metadata/Decoy"), "now"
+    )
+    title_match = Draft("items", "Old Bow", "", ItemKey("Metadata/Unindexed"))
+    wiki.inventory.pages = {"items": [title_match, BOW] if reverse else [BOW, title_match]}
+    assert run(tmp_path, "preview", "--topic", "item", "--create", "--discovery", "exhaustive") == 0
+    [plan] = tmp_path.glob("*/*/plan.jsonl")
+    proposal = load_dict(plan.read_text())
+    assert proposal["title"] == "Old Bow"
+    assert proposal["source_title"] == "Bow"
+    assert proposal["after"] == BOW.text + "\nEditor text"
+    [note] = plan.with_name("todos.jsonl").read_text().splitlines()
+    problem = load_dict(note)
+    assert problem["game_id"] == "Metadata/Unindexed"
+    assert problem["reason"] == "Another client record matches this article by ID"
+    assert not wiki.writes
+
+
 def test_ambiguous_articles_are_named_but_neither_is_an_edit_target(
     wiki: Wiki, tmp_path: Path
 ) -> None:

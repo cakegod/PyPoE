@@ -255,6 +255,7 @@ class ReviewScreen(
         self.saved = saved
         self.original_marks = frozenset(marked or ())
         self.entries: list[Decision] = []
+        self.bulk_rows: set[Decision] = set()
         self.search_index: list[tuple[Decision, str]] = []
         self.positions: dict[str, Decision] = {}
         self.query_text = ""

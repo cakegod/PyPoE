@@ -65,7 +65,7 @@ class ReviewControlsMixin:
         owner = review_host(self)
         if not owner.selectable:
             return
-        rows = owner.bulk_rows()
+        rows = owner.bulk_rows
         verb = "Unmark" if rows <= owner.chosen else "Mark"
         duplicates = owner.artwork and any(count > 1 for count in owner.duplicates.values())
         if bulk := owner.results.bulk_action(verb, len(rows), skip_duplicates=duplicates):

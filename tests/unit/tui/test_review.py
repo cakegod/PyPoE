@@ -214,7 +214,7 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
         assert "Text OK" in visible()
         assert "Currency" in visible()
         assert "Preview artwork" in visible()
-        assert not screen.bulk_rows()
+        assert not screen.bulk_rows
         screen.results = screen.results.focus()
         await pilot.press("enter")
         await wait_workers(shell)
@@ -803,6 +803,8 @@ async def test_mark_only_visible_rows_restore_search_and_warning_positions(shell
 
     async with shell.run_test(size=(102, 30)) as pilot:
         await shell.push_screen(screen)
+        scope = screen.bulk_rows
+        assert scope == set(review.changes)
         await pilot.press("right", "down")
         assert title() == "Mod 101"
         screen.results.scroll_to(y=60, animate=False)
@@ -813,8 +815,10 @@ async def test_mark_only_visible_rows_restore_search_and_warning_positions(shell
         assert screen.results.scroll_y <= 1
         await pilot.press("space")
         assert screen.chosen == {review.changes[101]}
+        assert screen.bulk_rows is scope
         await pilot.press(*"Mod 020")
         assert title() == "Mod 020"
+        assert screen.bulk_rows == {review.changes[20]}
         assert "Mod 020" in "\n".join(s.text for s in compositor(screen).render_strips())
         await pilot.press("escape")
         assert title() == "Mod 101"
@@ -1655,7 +1659,14 @@ async def test_partial_publication_refreshes_shared_icon_group(
         )
 
     first, second = row("A"), row("B")
-    screen = ReviewScreen(Review(tmp_path, changes=[first, second]), 0, marked={first, second})
+    meta: dict[str, object] = {
+        "mode": "preview",
+        "build": BUILD,
+        "topics": ["items"],
+        "completed": True,
+    }
+    review = Review(tmp_path, meta, changes=[first, second])
+    screen = ReviewScreen(review, 0, marked={first, second}, history=True)
     results = [
         replace(first, status="Published", outcome="Saved."),
         replace(second, status="Unverified", outcome="Check the page."),
@@ -1668,14 +1679,17 @@ async def test_partial_publication_refreshes_shared_icon_group(
         screen.search.value = "SHARED icon"
         screen.filter()
         assert screen.entries == [first, second]
+        assert screen.bulk_rows == {first, second}
         screen.apply_publication([first, second], results)
         await pilot.pause()
         assert screen.remaining == [second]
         assert screen.shared == {}
         assert screen.entries == []
+        assert not screen.bulk_rows
         screen.search.value = "png upload"
         screen.filter()
         assert screen.entries == [second]
+        assert screen.bulk_rows == {second}
         assert "Shared icon" not in screen.artwork_label(second)
         assert "1 PNG to upload" in screen.artwork_label(second)
 

@@ -113,6 +113,8 @@ class ReviewBrowseMixin:
             if (previous := owner.positions.get(owner.mode)) and previous in owner.entries:
                 position = owner.entries.index(previous)
         owner.total = len(owner.search_index if terms else owner.entries)
+        if owner.selectable:
+            owner.bulk_rows = {r for r in owner.entries if r.selectable and not owner.duplicate(r)}
         owner.start = position - position % owner.SIZE
         owner.action_page(0, index=position % owner.SIZE)
 

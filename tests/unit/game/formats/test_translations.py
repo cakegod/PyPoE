@@ -4,6 +4,7 @@ from collections import OrderedDict, UserDict
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import TYPE_CHECKING, ClassVar, Literal, TypedDict, cast
+from unittest.mock import patch as patch_object
 
 import pytest
 
@@ -817,8 +818,14 @@ def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables
         spec.poe2_patch = patch
         reader = RelationalReader(specification=spec, path_or_file_system=str(tmp_path))
         installed: dict[str, translations.TranslationQuantifier] = {}
-        with translations.use_translation_quantifiers(installed):
+        with (
+            translations.use_translation_quantifiers(installed),
+            patch_object.object(
+                registry, "install_quantifier", wraps=registry.install_quantifier
+            ) as register,
+        ):
             translation_quantifiers.install_data_dependant_quantifiers(reader)
+        assert register.call_count == len(installed)
         assert not reader.open_files
         return installed
 

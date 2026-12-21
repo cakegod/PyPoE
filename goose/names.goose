@@ -90,3 +90,44 @@ fn search(choices: Choice[:], count: i64, query: u8[:]) -> Hit[>..] {
     };
     return hits;
 }
+
+// Like get_close_matches, score the longest common block and the blocks on either side.
+struct Span { a: const u8[:], b: const u8[:] }
+fn similarity(a: u8[:], b: u8[:]) -> f64 {
+    if a.len + b.len == 0 { return 1.0; }
+    if min(a.len, b.len) * 3 < max(a.len, b.len) { return 0.0; }
+    var pending: Span[>..<] = [];
+    pending.push(Span { a, b });
+    var matched = 0;
+    while pending.len > 0 {
+        let part = pending.pop();
+        var longest = 0;
+        var x = 0;
+        var y = 0;
+        for i in part.a.len {
+            for j in part.b.len {
+                var n = 0;
+                while i + n < part.a.len && j + n < part.b.len && part.a[i + n] == part.b[j + n] { n++; }
+                if n > longest { longest = n; x = i; y = j; }
+            }
+        }
+        if longest == 0 { continue; }
+        matched += longest;
+        if x > 0 && y > 0 { pending.push(Span { part.a[..x], part.b[..y] }); }
+        if x + longest < part.a.len && y + longest < part.b.len { pending.push(Span { part.a[x + longest..], part.b[y + longest..] }); }
+    }
+    return (2 * matched) as f64 / (a.len + b.len);
+}
+
+fn suggestion(choices: Choice[:], query: u8[:]) -> u8[>..] {
+    let key = folded(query);
+    var best = 0.67;
+    var pick = -1;
+    for c, i in choices {
+        if c.key.len > 256 { continue; }
+        let score = similarity(c.key, key);
+        if score > best || (score == best && (pick < 0 || compare(c.key, choices[pick].key) > 0)) { best = score; pick = i; }
+    }
+    if pick >= 0 { return str(" Did you mean ", choices[pick].name, "?"); }
+    return str("");
+}

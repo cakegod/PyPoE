@@ -3,6 +3,7 @@ import os;
 import json;
 import dictionary;
 import names;
+import drafts;
 
 fn fail(message: u8[:]) {
     write_stderr(str("Error: ", message, "\n"));
@@ -20,21 +21,65 @@ fn main() {
     let argv = args();
     var path:     const u8[:]      = "pypoe/resources/poe2/poe2db_uniques.json";
     var operands: const u8[:][>..] = [];
+    var target:   const u8[:]      = "-";
+    var folder = false;
+    var lua = false;
+    var quiet = false;
+    var every = false;
+    var custom = false;
+    var output = false;
+    var exporting = false;
+    var route: const u8[:] = "unique find";
     var flags = true;
     var i = 1;
     while i < argv.len {
         let arg = argv[i];
         i++;
         if flags && arg == "--" { flags = false; continue; }
-        if flags && arg == "--offline" { continue; }
-        if flags && arg == "--config" && i < argv.len { i++; continue; }
-        if flags && arg == "--unique-snapshot" && i < argv.len { path = argv[i]; i++; continue; }
-        if flags && starts_with(arg, "--unique-snapshot=") { path = arg[18..]; continue; }
-        if flags && starts_with(arg, "-") { usage("unique find", str("unrecognized arguments: ", arg)); }
-        operands.push(arg);
+        if !flags || !starts_with(arg, "-") || arg == "-" {
+            if operands.len == 1 && arg == "export" { exporting = true; route = "unique export"; }
+            operands.push(arg);
+            continue;
+        }
+        if arg == "--offline" { continue; }
+        if arg == "--quiet" { quiet = true; continue; }
+        if exporting && arg == "--all" { every = true; continue; }
+        let option, inline_value, eq = split_once(arg, '=');
+        let short = starts_with(arg, "-o");
+        let dest = short || option == "--output" || option == "--output-dir";
+        if option != "--unique-snapshot" && option != "--config" && !(exporting && (dest || option == "--format")) {
+            usage(route, str("unrecognized arguments: ", arg));
+        }
+        var value: const u8[:] = inline_value;
+        if short && arg.len > 2 && !eq { value = arg[2..]; }
+        else if !eq {
+            if i == argv.len || (argv[i].len > 1 && starts_with(argv[i], "-")) { usage(route, str("argument ", option, ": expected one argument")); }
+            value = argv[i]; i++;
+        }
+        // Offline unique commands intentionally don't load game configuration.
+        if option == "--config" { continue; }
+        if option == "--unique-snapshot" {
+            if custom { usage(route, "argument --unique-snapshot: can only be supplied once"); }
+            custom = true; path = value;
+        } else if option == "--format" {
+            if value != "wikitext" && value != "lua" { usage(route, str("argument --format: invalid choice: '", value, "' (choose from 'wikitext', 'lua')")); }
+            lua = value == "lua";
+        } else {
+            let directory = option == "--output-dir";
+            if output {
+                let label = if directory { "--output-dir" } else { "-o/--output" };
+                if folder == directory { usage(route, str("argument ", label, ": can only be supplied once")); }
+                usage(route, str("argument ", label, ": not allowed with argument ", if folder { "--output-dir" } else { "-o/--output" }));
+            }
+            output = true; folder = directory; target = value;
+        }
     }
-    if operands.len < 2 || operands[0] != "unique" || operands[1] != "find" { usage("unique find", "Expected unique find"); }
-    if operands.len > 3 { usage("unique find", str("unrecognized arguments: ", operands[3], "\nQuote a name or search phrase as one argument. ")); }
+    if operands.len < 2 || operands[0] != "unique" || (!exporting && operands[1] != "find") { usage(route, "Expected unique find or export"); }
+    if exporting {
+        if every == (operands.len > 2) { usage(route, "Give one or more unique names, or use --all"); }
+        for name in operands[2..] { if trim(name).len == 0 { usage(route, "argument NAME: expected a non-blank value"); } }
+        if folder || target != "-" { check_output(target, path); }
+    } else if operands.len > 3 { usage(route, str("unrecognized arguments: ", operands[3], "\nQuote a name or search phrase as one argument. ")); }
     var text: u8[>..] = [];
     guard read_file(path, text) else { fail(str("Unique data file not found: ", path, ". Check the path to your JSON snapshot.")); return; }
     var doc:     json::Node[>..] = [];
@@ -72,6 +117,22 @@ fn main() {
             if !ok || trim(alias.key).len == 0 || choices[target].name != name { fail(str(path, ": unknown unique alias target.")); }
             add(alias.key, target);
         };
+    }
+    if exporting {
+        var selected: bool[>..] = [];
+        for i in records.len { selected.push(every); }
+        for name in operands[2..] {
+            let id = lookup.get(folded(name));
+            guard id else {
+                fail(str("No matching export for '", name, "'.", suggestion(choices, name), "\nFind names with pypoe unique find TEXT."));
+                return;
+            }
+            selected[id] = true;
+        }
+        var chosen: json::Node&[>..] = [];
+        for row, index in records { if selected[index] { chosen.push(row); } }
+        save(chosen, target, folder, lua, quiet);
+        return;
     }
     if records.len == 0 { fail("No unique item names available."); }
     let query = if operands.len == 3 { operands[2] } else { "" };

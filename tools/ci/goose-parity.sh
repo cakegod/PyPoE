@@ -69,3 +69,18 @@ compare 1 unique export Agnar -o "$target"
 cmp "$work/expected" "$target"
 ln -s "$source_file" "$work/link"
 compare 1 unique export Widowhail -o "$work/link"
+compare 1 unique export -o "$source_file" --unique-snapshot "$source_file" Test
+compare 1 unique export Widowhail Agnar --format lua
+compare 2 unique export Widowhail --format bad
+compare 2 unique find --unique-snapshot x --unique-snapshot y
+compare 2 unique export -o first --output second Widowhail
+compare 2 unique export '  '
+compare 2 unique export Widowhail -o file --output-dir dir
+for format in wikitext lua; do
+    folder="$work/modules $format"
+    .venv/bin/python -m pypoe --offline unique export --output-dir "$folder" --format "$format" Agnar Widowhail
+    mv "$folder" "$folder.expected"
+    "$candidate" --offline unique export --output-dir "$folder" --format "$format" Agnar Widowhail
+    diff -ru "$folder.expected" "$folder"
+    compare 1 unique export --output-dir "$folder" --format "$format" Agnar Widowhail
+done

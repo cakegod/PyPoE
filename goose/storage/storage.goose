@@ -59,11 +59,74 @@ fn key(path: u8[:], root: u64) -> u64 {
     return h ^ (h >> 47);
 }
 
+// Resolve only requested ASCII client paths. A GGPK directory holds absolute
+// offsets, not contiguous children. Never scan free space or decompress siblings.
+struct Region { offset: i64, size: i64 }
+
+fn archive_file(path: u8[:], entry: u8[:]) -> Region {
+    let bad = Region { 0, 0 };
+    var header: u8[>..] = [];
+    if read_file(path, 0, 28, header) != 28 || header[4..8] != "GGPK" || binary::u32le(header, 0) != 28 { return bad; }
+    let version = binary::u32le(header, 8);
+    let width = if version == 4 { 4 } else { 2 };
+    let parts = split(entry, '/');
+    let root, ok = binary::read_i64le(header, 12);
+    var directory = root;
+    for component, depth in parts {
+        var dir: u8[>..] = [];
+        if directory < 28 || directory > 0x7fffffffffffffff - 0xffffffff { return bad; }
+        if read_file(path, directory, 48, dir) != 48 || dir[4..8] != "PDIR" { return bad; }
+        let length: i64 = binary::u32le(dir, 0);
+        let start = 48 + width * binary::u32le(dir, 8);
+        let n: i64 = binary::u32le(dir, 12);
+        if n > 1048576 || start + n * 12 != length { return bad; }
+        var entries: u8[>..] = [];
+        if read_file(path, directory + start, n * 12, entries) != n * 12 { return bad; }
+        var next = -1;
+        let leaf = depth + 1 == parts.len;
+        let fixed = if leaf { 44 } else { 48 };
+        let bytes = (component.len + 1) * width;
+        let needle = str(component);
+        to_lower(needle);
+        for j in n {
+            let at, valid = binary::read_i64le(entries, (n - j - 1) * 12 + 4);
+            if !valid || at < 28 || at > 0x7fffffffffffffff - 0xffffffff { return bad; }
+            var record: u8[>..] = [];
+            if read_file(path, at, fixed + bytes, record) < 12 { return bad; }
+            if record[4..8] != (if leaf { "FILE" } else { "PDIR" }) || binary::u32le(record, 8) != component.len + 1 { continue; }
+            let size: i64 = binary::u32le(record, 0);
+            if size < fixed + bytes || record.len < fixed + bytes { return bad; }
+            var match_name = true;
+            for i in component.len + 1 {
+                let offset = fixed + i * width;
+                let c = if width == 4 { binary::u32le(record, offset) } else { binary::u16le(record, offset) as u32 };
+                let lower = if c >= 'A' && c <= 'Z' { c + 32 } else { c };
+                if lower != (if i == component.len { 0 } else { needle[i] as i64 }) { match_name = false; break; }
+            }
+            if !match_name { continue; }
+            if leaf { return Region { at + fixed + bytes, size - fixed - bytes }; }
+            next = at;
+            break;
+        }
+        if next < 0 { return bad; }
+        directory = next;
+    }
+    return bad;
+}
+
+fn bundle_span(root: u8[:], file: u8[:], start: i64, length: i64, out: u8[>..]&) -> bool {
+    let loose = str(root, "/Bundles2/", file);
+    if file_exists(loose) { return span(loose, Region { 0, 0x7fffffffffffffff }, start, length, out); }
+    let archive = str(root, "/Content.ggpk");
+    let region = archive_file(archive, str("Bundles2/", file));
+    return region.size > 0 && span(archive, region, start, length, out);
+}
+
 // Read at most one compressed and one decoded chunk at a time. A negative
 // length is used only for the top-level index, which is shared by all reads.
-fn span(path: u8[:], start: i64, length: i64, out: u8[>..]&) -> bool {
+fn span(path: u8[:], region: Region, start: i64, length: i64, out: u8[>..]&) -> bool {
     var header: u8[>..] = [];
-    if read_file(path, 0, 60, header) != 60 { return false; }
+    if region.size < 60 || read_file(path, region.offset, 60, header) != 60 { return false; }
     let total = binary::u64le(header, 20);
     let count: i64 = binary::u32le(header, 36);
     let size:  i64 = binary::u32le(header, 40);
@@ -71,7 +134,7 @@ fn span(path: u8[:], start: i64, length: i64, out: u8[>..]&) -> bool {
     let decoded = total as i64;
     let bytes = if length < 0 { decoded } else { length };
     if count != (decoded + size - 1) / size || start < 0 || bytes > 268435456 || start > decoded - bytes { return false; }
-    if read_file(path, 60, count * 4, header) != count * 4 { return false; }
+    if region.size < 60 + count * 4 || read_file(path, region.offset + 60, count * 4, header) != count * 4 { return false; }
     var offset = header.len;
     let end = start + bytes;
     for i in count {
@@ -81,7 +144,7 @@ fn span(path: u8[:], start: i64, length: i64, out: u8[>..]&) -> bool {
         if pos >= end { break; }
         if pos + size > start {
             var raw: u8[>..] = [];
-            if read_file(path, offset, packed, raw) != packed { return false; }
+            if offset > region.size - packed || read_file(path, region.offset + offset, packed, raw) != packed { return false; }
             var chunk: u8[>..] = [];
             if !unpack(raw, min(size, decoded - pos), chunk) { return false; }
             out.append(chunk[max(0, start - pos)..min(chunk.len, end - pos)]);
@@ -93,7 +156,8 @@ fn span(path: u8[:], start: i64, length: i64, out: u8[>..]&) -> bool {
 
 fn index_data(root: u8[:], out: u8[>..]&) -> bool {
     let file = str(root, "/Bundles2/_.index.bin");
-    return !file_exists(file) || span(file, 0, -1, out);
+    if !file_exists(file) && !file_exists(str(root, "/Content.ggpk")) { return true; }
+    return bundle_span(root, "_.index.bin", 0, -1, out);
 }
 
 fn load(root: u8[:], path: u8[:], index: u8[:], out: u8[>..]&) -> bool {
@@ -122,8 +186,8 @@ fn load(root: u8[:], path: u8[:], index: u8[:], out: u8[>..]&) -> bool {
             if binary::u64le(index, cursor) != hash { continue; }
             let id = binary::u32le(index, cursor + 8);
             if id >= names.len || !safe(names[id]) { return false; }
-            let bundle = str(root, "/Bundles2/", names[id], ".bundle.bin");
-            return span(bundle, binary::u32le(index, cursor + 12), binary::u32le(index, cursor + 16), out);
+            let bundle = str(names[id], ".bundle.bin");
+            return bundle_span(root, bundle, binary::u32le(index, cursor + 12), binary::u32le(index, cursor + 16), out);
         }
     }
     let file = str(root, "/", path);

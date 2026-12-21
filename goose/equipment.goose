@@ -76,7 +76,7 @@ fn flavour_text(raw: u8[:]) -> u8[>..] {
 }
 
 struct Parts { req: i64 = -1, weapon: i64 = -1, shield: i64 = -1, armour: i64 = -1, flask: i64 = -1 }
-fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool, out: Drafts&) {
+fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool, out: Drafts&, maps: MapItem[:]) {
     let first = r.game_id == 1;
     let requirements = if first { "ComponentAttributeRequirements" } else { "AttributeRequirements" };
     let tables: const u8[:][] = ["BaseItemTypes", "ItemClasses", requirements, "WeaponTypes", "ShieldTypes", "ArmourTypes", "Flasks", "ComponentCharges", "FlavourText", "Tags"];
@@ -147,10 +147,12 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
     var mod_data: u8[>..] = [];
     let mod_columns = game::schema(r.game_id, build, "Mods");
     var defs = Definitions { [], dictionary<const u8[:], Definition> {} };
-    let terms = if r.ids.len > 0 { r.ids } else { r.names };
+    let mapping = maps.len > 0;
+    let terms = if mapping { r.ids[..0] } else if r.ids.len > 0 { r.ids } else { r.names };
     for n in max(1, terms.len) {
         let before = out.pages.len;
-        for i in base.count {
+        for pos in (if mapping { maps.len } else { base.count }) {
+            let i = if mapping { maps[pos].base } else { pos };
             let cls = linked(base, i, class_col);
             if cls < 0 || cls >= classes.count || !allowed[cls] { continue; }
             let name = field_text(base, i, name_col);
@@ -159,11 +161,11 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
                 let a, b = regex::find(pattern, name);
                 if a < 0 || (anchored && a != 0) || (suffix && b != name.len) { continue; }
             }
-            if r.names.len > 0 && name != terms[n] { continue; }
+            if !mapping && r.names.len > 0 && name != terms[n] { continue; }
             let id = field_text(base, i, id_col);
             if r.ids.len > 0 && id != terms[n] { continue; }
             let kind = field_text(classes, cls, class_id);
-            if first && excluded.contains(id) { continue; }
+            if first && !mapping && excluded.contains(id) { continue; }
             if !first && excluded_item(kind, id, linked(base, i, domain) == 1, excluded, patterns) { continue; }
             var body = str(if lua { "return {\n" } else { "{{Item" });
             let ordered = first || lua;
@@ -257,7 +259,8 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
             }
             if ordered { flavour(); }
             else if labels.len > 0 { put("tags", labels); }
-            let level = linked(base, i, base.column("DropLevel"));
+            var level = linked(base, i, base.column("DropLevel"));
+            if mapping && kind != "MapKey" { level = if maps[pos].tier == 1 { 58 } else { 66 + maps[pos].tier }; }
             number("drop_level", level);
             if ordered {
                 if rarities.len > 0 { put("drop_rarities_ids", rarities); }
@@ -323,8 +326,15 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
                 if !first { number("reload_time", linked(weapon, p.weapon, weapon.column("ReloadTime")), 1000); }
                 if !lua { number("weapon_range", reach, 10); }
             }
+            if mapping {
+                let map = maps[pos]; number("map_tier", map.tier);
+                if map.area.len > 0 { put("map_area_id", map.area); }
+                number("map_area_level", map.level);
+                if map.unique.len > 0 { put("unique_map_area_id", map.unique); number("unique_map_area_level", map.level); }
+                put("map_series", map.series); put(if precomposed(id) { "inventory_icon" } else { "map_series_icon" }, map_icon(id, name, map.series));
+            }
             body.append(if lua { "}" } else { "\n}}" });
-            page(out, str("item_", filename(name), if lua { ".lua" } else { ".txt" }), body);
+            page(out, str(if mapping { "map_" } else { "item_" }, if mapping { filename(map_label(id, name)) } else { filename(name) }, if lua { ".lua" } else { ".txt" }), body);
         }
         if terms.len > 0 && out.pages.len == before { fail(str("Unknown item: ", terms[n])); }
     }

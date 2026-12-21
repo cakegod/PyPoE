@@ -1,3 +1,4 @@
+import maps;
 import modules;
 import equipment;
 import table_parquet;
@@ -32,6 +33,7 @@ fn usage(route: u8[:], message: u8[:]) {
 
 fn main() {
     let argv = args();
+    var map_opts = MapOptions {};
     var opts = TableOptions { 2, false, false, false, false, false, false };
     var profile:      const u8[:]      = "";
     var folder_opt:   const u8[:]      = "";
@@ -63,8 +65,9 @@ fn main() {
             if operands.len == 0 && arg == "table" { route = "table find"; }
             if operands.len == 1 && arg == "export" {
                 exporting = true;
+                if operands[0] == "map" { opts.game_id = 1; wiki = "map"; }
                 if operands[0] == "ascendancy" || operands[0] == "module" || operands[0] == "item" || operands[0] == "gem" { wiki = operands[0]; }
-                route = if wiki == "module" { "module export" } else if wiki == "item" { "item export" } else if wiki == "ascendancy" { "ascendancy export" } else if wiki == "gem" { "gem export" } else if route == "table find" { "table export" } else { "unique export" };
+                route = if wiki == "map" { "map export" } else if wiki == "module" { "module export" } else if wiki == "item" { "item export" } else if wiki == "ascendancy" { "ascendancy export" } else if wiki == "gem" { "gem export" } else if route == "table find" { "table export" } else { "unique export" };
             }
             if operands.len == 0 && (arg == "item" || arg == "gem" || arg == "start") { route = arg; }
             operands.push(arg);
@@ -74,7 +77,7 @@ fn main() {
             if operands.len > 0 && operands[0] == "start" { write_stdout(embed_file("help/start.txt")); }
             else if wiki.len > 0 {
                 if wiki == "gem" { write_stdout("For full gem drafts use python -m pypoe --offline gem export --help\n"); return; }
-                let selection = if wiki == "module" { "(tags | gemtags | ot | monster | minimap | bestiary) [--game {1,2}]" } else if wiki == "item" { "(NAME ... | --id ID | --all | --class NAME | --class-id ID) [--filter-name REGEX] [--game {1,2}] [--format {wikitext,lua}]" } else { "(NAME ... | --id ID | --all) [--format {wikitext,lua}]" };
+                let selection = if wiki == "map" { "(NAME ... | --all | --kind series | --kind atlas) [--series NAME | --series-id ID] [--images-dir DIR]" } else if wiki == "module" { "(tags | gemtags | ot | monster | minimap | bestiary) [--game {1,2}]" } else if wiki == "item" { "(NAME ... | --id ID | --all | --class NAME | --class-id ID) [--filter-name REGEX] [--game {1,2}] [--format {wikitext,lua}]" } else { "(NAME ... | --id ID | --all) [--format {wikitext,lua}]" };
                 write_stdout(str("Usage: pypoe ", route, " ", selection, "\n  [--data-dir DIR] [--patch BUILD] [--language NAME] [-o FILE | --output-dir DIR] [--quiet]\n"));
             }
             else if route == "item" { write_stdout(embed_file("help/item_find.txt")); }
@@ -99,7 +102,9 @@ fn main() {
         let option, inline_value, eq = split_once(arg, '=');
         let short = starts_with(arg, "-o");
         let dest = short || option == "--output" || option == "--output-dir";
-        let wiki_option = (wiki == "item" && (option == "--class" || option == "--class-id" || option == "--filter-name")) || ((wiki == "ascendancy" || wiki == "item") && option == "--id");
+        let map_option = wiki == "map" && (option == "--kind" || option == "--series" || option == "--series-id" || option == "--images-dir" || option == "--image-format");
+        if wiki == "map" && option == "--all-series" { usage(route, "Use --kind series to list map series"); }
+        let wiki_option = map_option || (wiki == "item" && (option == "--class" || option == "--class-id" || option == "--filter-name")) || ((wiki == "ascendancy" || wiki == "item") && option == "--id");
         let table_option = (wiki.len > 0 || starts_with(route, "table ")) && (option == "--game" || option == "--patch");
         let local = (wiki.len > 0 || route == "table export" || route == "start" || route == "item" || route == "gem") && (option == "--data-dir" || option == "--language" || option == "--patch");
         if starts_with(route, "table ") && option == "--unique-snapshot" { usage(route, str("unrecognized arguments: ", arg)); }
@@ -111,6 +116,19 @@ fn main() {
         else if !eq {
             if i == argv.len || (argv[i].len > 1 && starts_with(argv[i], "-")) { usage(route, str("argument ", option, ": expected one argument")); }
             value = argv[i]; i++;
+        }
+        if map_option {
+            if trim(value).len == 0 { usage(route, "Expected nonblank option; use --kind series to list series"); }
+            if option == "--kind" {
+                if value != "item" && value != "atlas" && value != "series" { usage(route, "Expected item, atlas or series"); }
+                map_opts.kind = value;
+            } else if option == "--images-dir" { map_opts.images = value; }
+            else if option == "--image-format" { if value != "dds" { usage(route, "Only DDS output is supported."); } }
+            else {
+                if map_opts.series.len > 0 { usage(route, "Select once with --series or --series-id"); }
+                map_opts.series = value; map_opts.by_id = option == "--series-id";
+            }
+            continue;
         }
         if trim(value).len == 0 {
             usage(route, str("argument ", if short || option == "--output" { "-o/--output" } else { option }, ": expected a non-blank value"));
@@ -159,7 +177,7 @@ fn main() {
     let source = Selection { folder_opt, language_opt, patch_opt, profile };
     if wiki.len > 0 {
         let request = WikiRequest { wiki, opts.game_id, operands[2..], ids[..], classes[..], class_ids[..], filter, every };
-        wiki_export(source, request, local_path(raw_target), folder, quiet, lua);
+        wiki_export(source, request, local_path(raw_target), folder, quiet, lua, map_opts);
         return;
     }
     if starts_with(route, "table ") {

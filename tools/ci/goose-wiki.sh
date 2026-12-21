@@ -28,6 +28,11 @@ compare item --class-id LifeFlask --class-id ManaFlask
 compare item --class-id LifeFlask --class-id ManaFlask --format lua
 if [[ -n ${2:-} ]]; then
     root=$2
+    compare map --kind series
+    compare map --kind atlas
+    compare map --kind atlas --series-id Necropolis
+    compare map --all --series-id Necropolis
+    compare map --all --series-id Faridun --format lua
     compare module monster --game 1
     compare module minimap --game 1
     compare module bestiary --game 1

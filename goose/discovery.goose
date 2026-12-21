@@ -278,7 +278,7 @@ fn discover(options: Selection&, resource: u8[:], query: u8[:], interactive: boo
             let none:  const u8[:][>..] = [];
             let req = WikiRequest { "item", 2, terms[..], none[..], none[..], none[..], "", false };
             let selected = Selection { folder, locale, patch, profile };
-            let done = destination(name, "item") { path => wiki_export(selected, req, path, false, true, false); };
+            let done = destination(name, "item") { path => wiki_export(selected, req, path, false, true, false, MapOptions {}); };
             return done;
         }
         write_stderr(str("\nSelected ", name, "\nNo draft saved. Render with Python:\npython -m pypoe --offline ", resource, " export --data-dir ", quoted(folder), " --language ", quoted(locale)));

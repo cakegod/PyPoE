@@ -1,3 +1,4 @@
+import std;
 import game from "../game";
 fn main() {
     let source = embed_file("../../tests/unit/game/formats/fixtures/Metadata/StatDescriptions/descriptions_base.txt");
@@ -18,4 +19,23 @@ fn main() {
     if got { abort("out of bounds"); }
     let local, found = game::translate("description\n1 life\n1\n# \"{} Life\"\nlang \"French\"\n1\n# \"{} Vie\"", "life", [15], "French");
     if !found || local != "15 Vie" { abort("localized variant"); }
+    for name, i in ["divide_by_one_hundred", "milliseconds_to_seconds", "per_minute_to_per_second"] {
+        let divisor = [100, 1000, 60][i];
+        let rules = str("description\n4 a b c d\n1\n# # # # \"{0}/{1}/{2}/{3}\" ", name, "_0dp 1 ", name, "_1dp 2 ", name, "_2dp 3 ", name, "_2dp_if_required 4");
+        let result, valid = game::translate(rules, "a b c d", [divisor * 3 / 2, divisor, divisor / 2, divisor / 2], "English");
+        if !valid || result != "1/1.0/0.50/0.5" { abort(name); }
+    }
+    fn rate(rule: u8[:], value: i64, expected: u8[:]) {
+        let result, valid = game::render_stat("{0}", str(rule, " 1"), [value]);
+        if !valid || result != expected { print(rule, ": ", result); abort(expected); }
+    }
+    rate("per_minute_to_per_second", 117, "2");
+    rate("per_minute_to_per_second", 12087, "201.5");
+    rate("per_minute_to_per_second_1dp", 9, "0.2");
+    rate("per_minute_to_per_second_1dp", 15, "0.3");
+    rate("milliseconds_to_seconds_1dp", 150, "0.2");
+    rate("milliseconds_to_seconds_1dp", 1000, "1.0");
+    rate("milliseconds_to_seconds_2dp_if_required", 725, "0.73");
+    rate("milliseconds_to_seconds_2dp_if_required", -725, "-0.73");
+    rate("milliseconds_to_seconds_2dp_if_required", 10000, "10");
 }

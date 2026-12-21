@@ -770,15 +770,15 @@ class TQRelationalData(TranslationQuantifier):
         **options: Unpack[_RelationalOptions],
     ) -> None:
         validate_options("TQRelationalData", options, _RelationalOptions)
-        self._reader = relational_reader
-        self._table_name = table
-        self.index_column = options.get("index_column")
-        self.value_column = options.get("value_column", "Name")
-        self.predicate = options.get("predicate")
-        self.placeholder = options.get("placeholder")
-        self.convert_type = options.get("convert_type")
-        self.format_value = options.get("format_value") or str
-        self.index_start = options.get("index_start", 0)
+        self._reader: RelationalReader = relational_reader
+        self._table_name: str = table
+        self.index_column: str | None = options.get("index_column")
+        self.value_column: str = options.get("value_column", "Name")
+        self.predicate: tuple[str, object] | None = options.get("predicate")
+        self.placeholder: str | None = options.get("placeholder")
+        self.convert_type: str | None = options.get("convert_type")
+        self.format_value: Callable[[object], str] = options.get("format_value") or str
+        self.index_start: int = options.get("index_start", 0)
         super().__init__(id=identifier, handler=self.handle, arg_size=options.get("arg_size", 1))
 
     @cached_property

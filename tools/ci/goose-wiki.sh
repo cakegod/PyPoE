@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Opt-in: use a complete PoE 2 cache, never a network source.
+set -euo pipefail
+root=${1:?provide the PoE 2 cache directory}
+work=$(mktemp -d "$PWD/.cache/goose/wiki.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+export HOME="$work" XDG_CONFIG_HOME="$work/config" TMPDIR="$work"
+compare() {
+    local topic=$1
+    shift
+    local args=(--offline "$topic" export --quiet --data-dir "$root" "$@")
+    .venv/bin/python -m pypoe "${args[@]}" --output-dir "$work/python"
+    .cache/goose/pypoe "${args[@]}" --output-dir "$work/goose"
+    diff -ru "$work/python" "$work/goose"
+    rm -r "$work/python" "$work/goose"
+    echo "$topic $*: identical"
+}
+compare ascendancy --all
+compare ascendancy --all --format lua
+compare module tags
+compare module gemtags
+compare item --class-id Bow

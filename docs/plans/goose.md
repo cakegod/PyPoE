@@ -283,6 +283,14 @@ missing versus unreadable entries: only missing entries allow a fallback.
 `minimap` for both games, `bestiary` for PoE 1 and `ot` for PoE 2. Use
 `--output-dir DIR` for these multi-file modules. PoE 1 `ot` is partial:
 its supplemental translations and wiki links differ from Python.
+`goose/maps.goose` exports PoE 1 series, historical and current atlas nodes,
+legacy maps and map keys. Map and equipment exports accept `--images-dir`
+for raw DDS icons (including aliases and Brotli-wrapped data). This does not
+convert images or compose overlays. Draft and image destinations are published
+separately, not as one atomic transaction. The numeric stat formatter supports
+signed ranges, repeated fields and negated intervals; there is no native
+modifier command yet.
+
 `goose/equipment.goose` joins PoE 1 and 2
 base rows to equipment and recovery flask components for wikitext and Lua. It
 resolves inherited `.it` tags, client help, rarity rules and implicit IDs. Drafts share the existing no-clobber publisher.
@@ -292,6 +300,7 @@ root=.cache/pypoe2/1.0.0.5.2
 .cache/goose/pypoe --offline item export 'Crude Bow' --data-dir "$root"
 .cache/goose/pypoe --offline ascendancy export Deadeye --format lua --data-dir "$root"
 .cache/goose/pypoe --offline module export gemtags --data-dir "$root"
+.cache/goose/pypoe --offline map export --kind atlas --data-dir .cache/pypoe/3.30.0.9.2
 bash tools/ci/goose-wiki.sh "$root" .cache/pypoe/3.30.0.9.2
 ```
 
@@ -299,12 +308,14 @@ The offline comparison needs complete caches; the PoE 1 argument is optional.
 On those builds 26 bows, 27 ascendancies, 19 PoE 2 recovery flasks and 30 PoE 1
 recovery flasks (including hybrids) matched Python byte for byte in both formats,
 as did tags, gemtags and 18 files from the six verified multi-file exports
-(16 directory comparisons total). Shared pytest contracts also exercise both games' equipment
+plus the map catalogue, current atlas, Necropolis atlas, Necropolis wikitext
+and Faridun Lua exports (21 directory comparisons total). Shared pytest contracts also exercise both games' equipment
 fixtures, localized tags, Lua escaping and selection errors. The discovery script
 checks guide cancellation, stdout and no-clobber behavior.
 
 Use Python for full skill-gem progression and translated stats, specialist item
-classes such as utility flasks, other wiki topics and image handling. Generic equipment
+classes such as utility flasks, modifiers, passives, areas, skills, monsters,
+masteries, incursions, other Lua modules, batch jobs and non-DDS image formats. Generic equipment
 output is not proof of parity for every class or `--all`. Name filters use
 Goose regex syntax with simple start/end boundary checks, not Python `re`.
 

@@ -648,7 +648,7 @@ def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir: str) -> Non
 def test_partial_scan_keeps_unvisited_rows_sparse(rr_temp_dir: str) -> None:
     table = _reader(rr_temp_dir, defer_cells=True)["Other.dat"]
     rows = iter(table)
-    assert cast("list[object]", vars(table)["_rows"]) == [None] * 3
+    assert vars(table)["_rows"] is None
     assert next(rows) is table[0]
     assert cast("list[object]", vars(table)["_rows"])[1:] == [None, None]
     assert list(rows) == table.table_data[1:]
@@ -694,14 +694,14 @@ def test_sparse_reads_share_rows_with_slices_scans_and_reload(rr_temp_dir: str) 
     rr = _reader(rr_temp_dir, defer_cells=True, auto_index="lazy", defer_relations=True)
     table = rr["Other.dat"]
     assert not table.index
-    assert cast("list[object]", vars(table)["_rows"]) == [None] * 3
+    assert vars(table)["_rows"] is None
     index = table.index["Value"]
     assert list(index) == [10, 20, 30]
     assert index.get(_MISSING_KEY) is None
     assert _MISSING_KEY not in index
     assert index[_MISSING_KEY] == []
     assert _MISSING_KEY in index
-    assert cast("list[object]", vars(table)["_rows"]) == [None] * 3
+    assert vars(table)["_rows"] is None
     last = index[_ROW_VALUES[-1]].only()
     assert last is table[-1]
     assert last.rowid == _LAST_ROW_INDEX
@@ -756,14 +756,37 @@ def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(
     assert table.index["ForeignKey"][1].only() is row
 
 
+@pytest.mark.parametrize("deferred", [False, True])
+def test_hand_built_table_adds_only_supplied_rows(*, deferred: bool) -> None:
+    spec = Specification(1, {"Test.dat": TableSpec([Field("int", name="Value")])})
+    table = dat.Table("Test.dat", specification=spec, use_dat_value=False, defer_cells=deferred)
+    for _ in range(2):
+        table.table_rows = len(_ROW_VALUES)
+        table.table_data.extend(
+            dat.DatRecord(table, i, [value]) for i, value in enumerate(_ROW_VALUES)
+        )
+        assert list(table.iter_values()) == [[value] for value in _ROW_VALUES]
+        assert list(table) == table.table_data
+        table.release_rows()
+
+
 def test_streaming_values_preserve_edits_without_filling_unread_rows() -> None:
     spec = TableSpec([Field("int", name="Value")])
     raw = struct.pack("<4i", len(_ROW_VALUES), *_ROW_VALUES) + dat.DAT_FILE_MAGIC_NUMBER
     table = dat.DatFile("Test.dat", Specification(1, {"Test.dat": spec})).read(
         raw, use_dat_value=False, defer_cells=True
     )
+    assert table[:0] == []
+    with pytest.raises(IndexError):
+        _ = table[len(_ROW_VALUES)]
+    assert list(table.iter_values()) == [[value] for value in _ROW_VALUES]
+    assert vars(table)["_rows"] is None
+
+    values = table.iter_values()
+    assert next(values) == [_ROW_VALUES[0]]
     middle = table[1]
     middle[0] = _UPDATED_VALUE
+    assert list(values) == [[_UPDATED_VALUE], [_ROW_VALUES[2]]]
     assert list(table.iter_values()) == [[_ROW_VALUES[0]], [_UPDATED_VALUE], [_ROW_VALUES[2]]]
     assert vars(table)["_rows"] == [None, middle, None]
     del table.table_data[-1]
@@ -885,10 +908,9 @@ def test_readonly_index_loads_only_requested_rows_across_aliases(rr_temp_dir: st
     assert None not in index
     match = index[target[1]]
     assert len(match) == 1
-    slots = cast("list[object]", vars(table)["_rows"])
-    assert slots == [None] * table.table_rows
+    assert vars(table)["_rows"] is None
     assert match.only() is table[1]
-    assert slots == [None, match.only(), None]
+    assert vars(table)["_rows"] == [None, match.only(), None]
     assert match["Owner"] is target[1]
     assert match.raw("Owner") == _RAW_OFFSET_VALUE
     assert index[target[1]] is match
@@ -902,10 +924,9 @@ def test_lazy_duplicate_keys_do_not_force_rows_or_cross_reloads(rr_temp_dir: str
     second = index[_LATE_KEY_VALUE]
     with pytest.raises(KeyError, match="2 matches"):
         _ = first.only()
-    slots = cast("list[object]", vars(table)["_rows"])
-    assert slots == [None] * table.table_rows
+    assert vars(table)["_rows"] is None
     assert first[:] == [table[0], table[2]]
-    assert slots[1] is None
+    assert cast("list[object]", vars(table)["_rows"])[1] is None
     table.load(struct.pack("<I2i", 2, 10, 30) + dat.DAT_FILE_MAGIC_NUMBER)
     with pytest.raises(ValueError, match="index no longer belongs"):
         _ = second.only()
@@ -916,12 +937,12 @@ def test_duplicate_index_decodes_only_the_requested_matches(rr_temp_dir: str) ->
     table = _reader(rr_temp_dir, defer_cells=True, auto_index="lazy")["Other.dat"]
     table.load(struct.pack("<I5i", 5, 10, 10, 20, 10, 10) + dat.DAT_FILE_MAGIC_NUMBER)
     matches = table.index["Value"][_TEN]
-    slots = cast("list[object]", vars(table)["_rows"])
     assert matches[1:1] == []
     with pytest.raises(IndexError):
         _ = matches[len(matches)]
-    assert slots == [None] * table.table_rows
+    assert vars(table)["_rows"] is None
     assert matches[-1] is table[4]
+    slots = cast("list[object]", vars(table)["_rows"])
     assert slots == [None, None, None, None, table[4]]
     assert matches[2::-2] == [table[3], table[0]]
     assert slots == [table[0], None, None, table[3], table[4]]

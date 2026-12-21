@@ -1,15 +1,16 @@
 """Public keyword-option validation contracts."""
 
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, TypedDict, cast
 
 import pytest
 
 from pypoe.cli.arguments import CommandParser
 from pypoe.export.batch import Batch
-from pypoe.game.formats.translations import TQNumberFormat
+from pypoe.game.formats.translations import TQNumberFormat, TranslationFile
 from pypoe.game.schemas.fields import VirtualField
 from pypoe.game.simulation.poe1_formulas import gem_stat_requirement
+from pypoe.support import options
 from pypoe.support.progress import report_progress
 from pypoe.wiki.artwork import stage_assets
 from pypoe.wiki.contract import bulk_export, release_preview
@@ -36,6 +37,37 @@ def _type_error(fn: object, *args: object, **kwargs: object) -> str:
 
 def _ignore_missing(_name: str) -> None:
     return None
+
+
+def test_valid_keywords_skip_annotation_inspection(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Required(TypedDict):
+        name: str
+
+    class Schema(Required, total=False):
+        count: int
+
+    def unexpected(*_args: object, **_kwargs: object) -> None:
+        pytest.fail("A valid call only needs the schema's keyword sets")
+
+    monkeypatch.setattr(options, "get_annotations", unexpected)
+    options.validate_options("build", {"name": "a"}, Schema)
+    options.validate_options("build", {"count": 1, "name": "a"}, Schema)
+    with pytest.raises(TypeError, match="unexpected keyword argument 'first'"):
+        options.validate_options("build", {"first": 1, "second": 2}, Schema)
+
+
+def test_translation_call_binds_arguments_once() -> None:
+    tf = TranslationFile()
+    tf.read('description\n 1 damage\n 1\n # "Damage {0}"\n'.encode("utf-16"))
+    assert tf.get_translation(["damage"], [5], "English", None, str, standalone=True).lines == [
+        "Damage 0"
+    ]
+    assert "multiple values for argument 'lang'" in _type_error(
+        tf.get_translation, [], [], "English", lang="German"
+    )
+    assert "unexpected keyword argument 'standlone'" in _type_error(
+        tf.get_translation, [], [], standlone=True
+    )
 
 
 def test_shared_validator_rejects_unknown_keywords() -> None:

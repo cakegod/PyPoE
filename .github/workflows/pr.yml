@@ -1,9 +1,7 @@
 name: Quality
 on:
-  push:
-    branches-ignore: [dev]
   pull_request:
-  workflow_call:
+  workflow_dispatch:
   schedule:
     - cron: '27 4 * * 1'
 
@@ -36,17 +34,6 @@ jobs:
     runs-on: ubuntu-latest
     # Report platform-only reachability and 3.15 typeshed differences separately.
     continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [Linux, Windows, Darwin]
-        include:
-          - platform: Linux
-            ty: linux
-          - platform: Windows
-            ty: win32
-          - platform: Darwin
-            ty: darwin
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -56,9 +43,17 @@ jobs:
           version: '0.14.0'
           python-version: '3.15'
           enable-cache: false
-      - run: uv run --locked --all-extras basedpyright --pythonplatform ${{ matrix.platform }} pypoe
-      - if: '!cancelled()'
-        run: uv run --locked --all-extras ty check --python-platform ${{ matrix.ty }} pypoe
+      - name: Check platform-specific reachability
+        run: |
+          status=0
+          for entry in Linux:linux Windows:win32 Darwin:darwin; do
+            platform=${entry%%:*}
+            ty_platform=${entry##*:}
+            echo "== $platform =="
+            uv run --locked --all-extras basedpyright --pythonplatform "$platform" pypoe || status=1
+            uv run --locked --all-extras ty check --python-platform "$ty_platform" pypoe || status=1
+          done
+          exit "$status"
 
   security:
     runs-on: ubuntu-latest
@@ -113,10 +108,6 @@ jobs:
   reports:
     runs-on: ubuntu-latest
     continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        report: [duplication, api, dead-code, maintenance]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -127,15 +118,20 @@ jobs:
           version: '0.14.0'
           python-version: '3.15'
           enable-cache: false
-      - run: uv run --locked bash tools/ci/reports.sh "$REPORT" > quality-report.txt 2>&1
-        env:
-          REPORT: ${{ matrix.report }}
+      - name: Generate reports
+        run: |
+          status=0
+          for report in duplication api dead-code maintenance; do
+            echo "== $report =="
+            uv run --locked bash tools/ci/reports.sh "$report" > "quality-report-$report.txt" 2>&1 || status=1
+          done
+          exit "$status"
       - if: '!cancelled()'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: ${{ matrix.report }}
+          name: quality-reports
           path: |
-            quality-report.txt
+            quality-report-*.txt
             report/
 
   runtime-benchmarks:

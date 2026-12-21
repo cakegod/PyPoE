@@ -2734,6 +2734,45 @@ def test_verify_rechecks_exact_revision_and_blocks_next_batch(
     assert wiki.rendered[-2:] == ["Old Spark", "Bow"]
 
 
+@pytest.mark.parametrize(
+    ("bad_field", "status"),
+    [("pageid", "error"), ("revid", "error"), ("pid", "pending"), ("duplicate", "error")],
+    ids=["boolean-render-id", "float-revision", "boolean-cargo-id", "duplicate-cargo-id"],
+)
+def test_verify_rejects_malformed_or_ambiguous_revision_evidence(
+    wiki: Wiki, tmp_path: Path, bad_field: str, status: str
+) -> None:
+    _, (approval,) = reviewed_articles(tmp_path)
+    wiki.pending.add("Old Spark")
+    assert publish_approval(approval, "--batch-size", "1") == 1
+    folder = max(tmp_path.glob("*/*/report.json")).parent
+    clean = wiki.request
+    wiki.pending.clear()
+    wiki.enable_edits.reset_mock()
+
+    def malformed(method: str, **params: str | int) -> dict[str, object]:
+        result = clean(method, **params)
+        if bad_field in {"pageid", "revid"} and params["action"] == "parse":
+            parsed = _mapping(result["parse"])
+            parsed[bad_field] = True if bad_field == "pageid" else _float(parsed["revid"])
+        elif params["action"] == "cargoquery" and str(params["fields"]).endswith("=value"):
+            rows = _sequence(result["cargoquery"])
+            [row] = rows
+            if bad_field == "pid":
+                _mapping(_get(row, "title"))["pid"] = True
+            elif bad_field == "duplicate":
+                rows.append(row)
+        return result
+
+    wiki.request = Spy(wraps=malformed)
+    assert main_cli(["wiki", "verify", str(folder)]) == 1
+    assert reports(tmp_path)[-1]["counts"]["gems"][status] == 1
+    wiki.request = clean
+    assert main_cli(["wiki", "verify", str(folder)]) == 0
+    assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value)]
+    assert not wiki.enable_edits.called
+
+
 @pytest.mark.parametrize("committed", [True, False])
 def test_uncertain_write_checks_live_state_before_retry(
     wiki: Wiki, tmp_path: Path, *, committed: bool

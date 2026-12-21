@@ -18,6 +18,7 @@ lazy from pypoe.wiki.release.log import Change
 
 _TEMPLATE_NAMESPACE = 10
 _CARGO_LIMIT = 500
+_DUPLICATE = object()
 
 
 def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:
@@ -36,14 +37,13 @@ def _has_script_error(categories: list[object]) -> bool:
 def _parse(api: WikiAPI, expected: str, **params: str | int) -> dict[str, object]:
     result = send_request(api, "POST", action="parse", disableeditsection=1, **params)
     raw_parsed = result.get("parse")
-    if not is_object_dict(raw_parsed):
-        msg = f"{expected} did not render cleanly."
+    msg = f"{expected} did not render cleanly."
+    if result.get("warnings") or not is_object_dict(raw_parsed):
         raise ValueError(msg)
     parsed = object_row(raw_parsed)
     categories = object_list(parsed.get("categories"))
     text = parsed.get("text")
-    msg = f"{expected} did not render cleanly."
-    if result.get("warnings") or parsed.get("title") != expected or categories is None:
+    if parsed.get("title") != expected or categories is None:
         raise ValueError(msg)
     if not isinstance(text, str) or not text.strip() or parsed.get("parsewarnings") != []:
         raise ValueError(msg)
@@ -55,10 +55,8 @@ def _parse(api: WikiAPI, expected: str, **params: str | int) -> dict[str, object
     return parsed
 
 
-def _template_exists(item: object) -> bool:
-    if not _mapping_str(item):
-        return False
-    return item.get("ns") == _TEMPLATE_NAMESPACE and item.get("exists") is True
+def _exact_id(value: object, expected: int) -> bool:
+    return type(value) is int and value == expected
 
 
 def preview_readers(api: WikiAPI, changes: Iterable[Change]) -> None:
@@ -93,7 +91,10 @@ def preview_readers(api: WikiAPI, changes: Iterable[Change]) -> None:
         )
         templates = object_list(parsed.get("templates"))
         if templates is None or not any(
-            _template_exists(t) and _mapping_str(t) and t.get("title") == "Template:" + template
+            _mapping_str(t)
+            and t.get("title") == "Template:" + template
+            and t.get("exists") is True
+            and _exact_id(t.get("ns"), _TEMPLATE_NAMESPACE)
             for t in templates
         ):
             raise ValueError(
@@ -106,7 +107,10 @@ def _render(api: WikiAPI, page: Snapshot) -> None:
     parsed = _parse(
         api, page.title, oldid=page.revision, prop="text|revid|parsewarnings|categories"
     )
-    if parsed.get("pageid") != page.page_id or parsed.get("revid") != page.revision:
+    if not (
+        _exact_id(parsed.get("pageid"), page.page_id)
+        and _exact_id(parsed.get("revid"), page.revision)
+    ):
         raise ValueError(f"{page.title} did not render cleanly at revision {page.revision}.")
 
 
@@ -125,32 +129,27 @@ def _records(
         limit=_CARGO_LIMIT,
     )
     rows = object_list(result.get("cargoquery"))
+    incomplete = f"Incomplete Cargo response for {table}."
     if result.get("warnings") or "continue" in result or rows is None or len(rows) >= _CARGO_LIMIT:
-        msg = f"Incomplete Cargo response for {table}."
-        raise ValueError(msg)
-    indexed: defaultdict[int, list[object]] = defaultdict(list)
+        raise ValueError(incomplete)
+    indexed: dict[int, object] = {}
     for row in rows:
-        if not _mapping_str(row):
-            msg = f"Incomplete Cargo response for {table}."
-            raise ValueError(msg)
-        record = row.get("title")
+        record = row.get("title") if _mapping_str(row) else None
         if not _mapping_str(record):
-            msg = f"Incomplete Cargo response for {table}."
-            raise ValueError(msg)
+            raise ValueError(incomplete)
         raw_pid = record.get("pid")
-        if not isinstance(raw_pid, (int, str)):
-            msg = f"Incomplete Cargo response for {table}."
-            invalid_value(msg)
+        if type(raw_pid) is not int and not isinstance(raw_pid, str):
+            raise ValueError(incomplete)
         pid = int(raw_pid)
         if pid not in pages:
-            msg = f"Unexpected page ID from Cargo for {table}."
-            raise ValueError(msg)
-        indexed[pid].append(record.get("value"))
+            raise ValueError(f"Unexpected page ID from Cargo for {table}.")
+        indexed[pid] = _DUPLICATE if pid in indexed else record.get("value")
     issues: dict[str, tuple[str, str]] = {}
     for pid, (title, value) in pages.items():
-        if len(indexed[pid]) > 1:
+        observed = indexed.get(pid)
+        if observed is _DUPLICATE:
             issues[title] = ("error", f"Duplicate Cargo records in {table} for page {pid}.")
-        elif indexed[pid] != [value]:
+        elif observed != value:
             issues[title] = (
                 "pending",
                 f"Waiting for Cargo to index {field} = {value}. Run wiki verify again.",

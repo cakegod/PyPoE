@@ -84,3 +84,23 @@ for format in wikitext lua; do
     diff -ru "$folder.expected" "$folder"
     compare 1 unique export --output-dir "$folder" --format "$format" Agnar Widowhail
 done
+compare 0 start </dev/null
+compare 0 start <<< $'bad\n1\nwidwhail\nWidowhail\n-'
+compare 0 start unique 'Vow of Noama' <<< '-'
+compare 0 start unique Widowhail <<< $'back\nAgnar\n-'
+compare 0 start unique the <<< $'\nback\n1\n-'
+compare 0 start unique Widowhail <<< "$target"$'\n-'
+
+# Launch outside the checkout; defaults must not replace an editor's file.
+candidate=$(realpath "$candidate")
+export PYTHONPATH="$PWD"
+reference="$PWD/.venv/bin/python"
+cd "$work"
+printf 'edited' > Widowhail.wiki
+printf '\n\n\n' | "$reference" -m pypoe --offline start >ref.out 2>ref.err
+mv 'Widowhail (2).wiki' ref.wiki
+printf '\n\n\n' | "$candidate" --offline start >new.out 2>new.err
+diff -u ref.out new.out
+diff -u ref.err new.err
+cmp ref.wiki 'Widowhail (2).wiki'
+[[ $(cat Widowhail.wiki) == edited ]]

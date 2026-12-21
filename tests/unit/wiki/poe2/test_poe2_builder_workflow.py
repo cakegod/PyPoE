@@ -464,6 +464,19 @@ def test_uncut_gem_inventory_round_trips_without_progression(
         assert {key for _, key, _ in inventory.failures} == targets - expected
 
 
+def test_row_export_does_not_resolve_an_unrelated_items_missing_class(
+    item_data: DataContext,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    table = _tables(item_data)["BaseItemTypes.dat64"]
+    table.append({"Name": "Unrelated base", "Id": "Metadata/Items/Test/Unrelated"})
+    monkeypatch.setattr(export_context, "DataContext", _context_factory(item_data))
+    assert main_cli(["item", "export", "--rows", "0", "1", "--data-dir", str(tmp_path)]) == 0
+    assert "|name = Fixture Sceptre" in capsys.readouterr().out
+
+
 def test_find_and_export_a_quoted_item_without_exact_case(
     item_data: DataContext,
     tmp_path: Path,

@@ -295,7 +295,7 @@ class _AuditSource:
 def _collect_catalog(run: _InventoryRun, inventory: Inventory) -> None:
     if run.context.game != _POE2 or "data" not in run.topics:
         return
-    from pypoe.wiki.poe2.catalog_builder import build_catalog
+    from pypoe.wiki.poe2.catalog_builder import FailedTable, build_catalog
 
     if not run.quiet:
         _stderr("Indexing client tables…")
@@ -310,7 +310,9 @@ def _collect_catalog(run: _InventoryRun, inventory: Inventory) -> None:
         "report": "tables.json",
     }
     for name in sorted(catalog.failures):
-        inventory.failures.append(("data", name, str(tables[name].get("reason", ""))))
+        record = tables[name]
+        reason = record.reason if isinstance(record, FailedTable) else ""
+        inventory.failures.append(("data", name, reason))
     for name, issues in catalog.unindexed.items():
         count = sum(map(len, issues.values()))
         reason = (

@@ -19,34 +19,19 @@ NoNameMatches = NoNameMatchesError
 
 
 def is_local_literal(value: str) -> bool:
-    """Allow French nonbreaking spaces in local labels and paths, without changing either.
-
-    Returns:
-        The computed value.
-    """
+    # Allow French nonbreaking spaces in local labels and paths, without changing either.
     return value.isprintable() or all(c.isprintable() or c in "\u00a0\u202f" for c in value)
 
 
 def is_local_label(value: str) -> bool:
-    """A selectable name needs a base character, not just spaces and combining marks.
-
-    Returns:
-        The computed value.
-    """
+    # A selectable name needs a base character, not just spaces and combining marks.
     return is_local_literal(value) and any(
         not char.isspace() and not category(char).startswith("M") for char in value
     )
 
 
 def checked_local_name(name: str) -> str:
-    """Check a selectable game name before normalization or newline serialization.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised when the operation cannot complete.
-    """
+    # Check a selectable game name before normalization or newline serialization.
     if not is_local_label(name):
         msg = (
             "A local item or gem name is blank or contains unsafe characters.\n"
@@ -57,11 +42,7 @@ def checked_local_name(name: str) -> str:
 
 
 def id_words(identifier: str) -> str:
-    """Turn the last part of a client ID into a readable label.
-
-    Returns:
-        The computed value.
-    """
+    # Turn the last part of a client ID into a readable label.
     stem = identifier.rsplit("/", 1)[-1]
     return re.sub(r"(?<=[a-z])(?=[A-Z0-9])", " ", stem).replace("_", " ")
 
@@ -87,11 +68,7 @@ def search_ranks(
     table: bool = False,
     aliases: Mapping[str, str] | None = None,
 ) -> dict[str, int]:
-    """Rank current names once, including any hits via an old name.
-
-    Returns:
-        The computed value.
-    """
+    # Rank current names once, including any hits via an old name.
     needle, plain = _search_key(query.strip())
     if not needle:
         return dict.fromkeys(names, 0)
@@ -162,14 +139,7 @@ def matching_names(
 
 
 def exact_names(terms: Sequence[str], available: AbstractSet[str], help_text: str) -> list[str]:
-    """Match each operand independently, allowing unambiguous capitalization.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised when the operation cannot complete.
-    """
+    # Match each operand independently, allowing unambiguous capitalization.
     folded: dict[str, list[str]] = {term.casefold(): [] for term in terms if term not in available}
     if not folded:
         return list(terms)

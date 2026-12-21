@@ -125,6 +125,9 @@ class Catalog:
     shards: dict[str, Path] = field(default_factory=dict, init=False)
     unindexed: dict[str, dict[str, list[int]]] = field(default_factory=dict, init=False)
     _outcomes: dict[str, Dataset | TableIssue] = field(default_factory=dict, init=False)
+    _tables: dict[str, Dataset] = field(default_factory=dict, init=False)
+    _failures: set[str] = field(default_factory=set, init=False)
+    _unavailable: set[str] = field(default_factory=set, init=False)
 
     def record(self, name: str, outcome: object) -> None:
         if name in self._outcomes:
@@ -139,6 +142,12 @@ class Catalog:
         elif not isinstance(outcome, TableIssue):
             raise TypeError(f"Invalid table outcome: {name}")
         self._outcomes[name] = outcome
+        if isinstance(outcome, Dataset):
+            self._tables[name] = outcome
+        else:
+            self._unavailable.add(name.casefold())
+            if outcome is not TableIssue.ABSENT:
+                self._failures.add(name)
 
     @property
     def outcomes(self) -> Mapping[str, Dataset | TableIssue]:
@@ -146,11 +155,11 @@ class Catalog:
 
     @property
     def tables(self) -> Mapping[str, Dataset]:
-        return MappingProxyType({k: v for k, v in self._outcomes.items() if isinstance(v, Dataset)})
+        return MappingProxyType(self._tables)
 
     @property
-    def failures(self) -> set[str]:
-        return {k for k, v in self._outcomes.items() if v in {TableIssue.ERROR, TableIssue.UNKNOWN}}
+    def failures(self) -> frozenset[str]:
+        return frozenset(self._failures)
 
     def store(self, body: str) -> str:
         return self._store(body.encode())
@@ -290,8 +299,9 @@ class Catalog:
         Returns:
             The computed value.
         """
-        unavailable = {k.casefold() for k, v in self._outcomes.items() if isinstance(v, TableIssue)}
-        return {name: data for name, data in previous.items() if name.casefold() in unavailable}
+        return {
+            name: data for name, data in previous.items() if name.casefold() in self._unavailable
+        }
 
 
 @dataclass(frozen=True, slots=True)

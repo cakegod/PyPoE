@@ -82,11 +82,7 @@ LIST_TYPE_PREFIX = f"{FieldKind.REF}|{FieldKind.LIST}"
 
 
 def is_list_field_type(field_type: FieldType) -> bool:
-    """Whether the given type points at a list, e.g. ``ref|list|ulong``.
-
-    Returns:
-        The computed value.
-    """
+    # Whether the given type points at a list, e.g. ``ref|list|ulong``.
     return field_type.startswith(LIST_TYPE_PREFIX)
 
 
@@ -232,11 +228,7 @@ class Specification(UserDict[FieldKey, "TableSpec"]):
                         )
 
     def layout_digest(self) -> str:
-        """Fingerprint physical fields in disk order, including reference metadata.
-
-        Returns:
-            The computed value.
-        """
+        # Fingerprint physical fields in disk order, including reference metadata.
         import json
         from hashlib import sha256
 
@@ -300,15 +292,10 @@ def numbered(kind: str, prefix: str, count: int, *, start: int = 0) -> ColumnLay
 
 
 def table(*layout: ColumnLayout, virtual_fields: Sequence[VirtualField] = ()) -> TableSpec:
-    """Group consecutive columns of the same type in disk order.
-
-    Use (type, name, ..., optional_metadata) for ordinary columns. A reference
-    starts with ref, refs or unique_ref followed by the target table stem.
-    Omit its column name only when it matches the target.
-
-    Returns:
-        The computed value.
-    """
+    # Group consecutive columns of the same type in disk order. A column is
+    # (type, name, ..., optional_metadata); a reference starts with ref, refs
+    # or unique_ref and the target table stem, omitting the column name only
+    # when it matches the target.
     return TableSpec(virtual_fields=virtual_fields, layout=layout)
 
 
@@ -356,14 +343,7 @@ class TableSpec:
         expected: tuple[ColumnLayout, ...],
         replacement: tuple[ColumnLayout, ...],
     ) -> TableSpec:
-        """Apply a generated historical edit only to the exact unexpanded groups.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised when the operation cannot complete.
-        """
+        # Apply a generated historical edit only to the exact unexpanded groups.
         groups = self._physical
         end = start + len(expected)
         if (
@@ -381,11 +361,7 @@ class TableSpec:
         return self._named(self._virtual)
 
     def is_scalar_group(self, name: str) -> bool:
-        """Whether a virtual group names only fixed-width scalar columns.
-
-        Returns:
-            The computed value.
-        """
+        # Whether a virtual group names only fixed-width scalar columns.
         virtual = self.virtual_fields.get(name)
         if virtual is None or virtual.mode != "group":
             return False
@@ -395,14 +371,7 @@ class TableSpec:
         )
 
     def aliases(self, table_name: str) -> dict[str, str]:
-        """Resolve single-column aliases in dependency order, independent of declaration order.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            SpecificationError: Raised when the operation cannot complete.
-        """
+        # Resolve single-column aliases in dependency order, independent of declaration order.
         if not self.virtual_fields:
             return {}
         from graphlib import CycleError, TopologicalSorter
@@ -565,21 +534,13 @@ class Field:
             )
 
     def as_dict(self) -> dict[str, object]:
-        """The containing table already supplies the field name.
-
-        Returns:
-            The computed value.
-        """
+        # The containing table already supplies the field name.
         return {name: getattr(self, name) for name in _FIELD_OPTIONS}
 
 
 @lru_cache(maxsize=1024)
 def _column(kind: str, name: str, key: str | None, *, unique: bool) -> Field:
-    """Common generated fields are immutable and can be shared across tables.
-
-    Returns:
-        The computed value.
-    """
+    # Common generated fields are immutable and can be shared across tables.
     return Field(kind, name=name, key=key, unique=unique)
 
 

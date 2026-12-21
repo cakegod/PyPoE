@@ -240,7 +240,9 @@ def test_late_decode_failure_discards_only_the_incomplete_table(
 
     catalog, report = catalog_builder.build_catalog(context, tmp_path)
     assert catalog.failures == {"mat_table"}
-    assert "Unordered mat_table pair keys" in str(report["mat_table"]["reason"])
+    failed = report["mat_table"]
+    assert isinstance(failed, catalog_builder.FailedTable)
+    assert "Unordered mat_table pair keys" in failed.reason
     assert set(catalog.shards) == {catalog.tables["Empty"].digest}
     assert set(catalog.directory.iterdir()) == set(catalog.shards.values())
 

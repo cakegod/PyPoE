@@ -462,7 +462,7 @@ class Wiki:
                     title=title,
                     templates=[
                         {
-                            "ns": 10,
+                            "ns": 10.0 if self.failure == "namespace" else 10,
                             "title": "Template:" + template,
                             "exists": self.failure != "missing",
                         }
@@ -597,7 +597,7 @@ def test_restart_checks_the_attempt_before_retrying(wiki: Wiki, failure: str) ->
 
 
 @pytest.mark.parametrize(
-    "failure", ["missing", "warning", "parser", "revision", "conflict", "cargo"]
+    "failure", ["missing", "namespace", "warning", "parser", "revision", "conflict", "cargo"]
 )
 def test_failed_preflight_or_verification_stops_the_next_batch(wiki: Wiki, failure: str) -> None:
     review = wiki.compare()
@@ -609,7 +609,7 @@ def test_failed_preflight_or_verification_stops_the_next_batch(wiki: Wiki, failu
         ValueError, match=r"Template:Mod|render cleanly|Verification incomplete|conflict"
     ):
         pytest.fail(str(wiki.publish(approval, batch_size=1)))
-    if failure in {"missing", "warning"}:
+    if failure in {"missing", "namespace", "warning"}:
         assert not wiki.enable_edits.called
         assert not wiki.started
     elif failure == "conflict":

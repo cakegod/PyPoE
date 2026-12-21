@@ -29,12 +29,12 @@ def start_snapshot(stack: ExitStack, path: Path, site: Site) -> Callable[[], Sna
         The computed value."""
     if path.stat().st_size < _SNAPSHOT_SIZE:
         return None
-    if bool(wiki := indexed_snapshot(stack, path, site)):
+    if wiki := indexed_snapshot(stack, path, site):
         return lambda: wiki
     if (
         (os.cpu_count() or 1) < _MIN_CPUS
         or multiprocessing.current_process().daemon
-        or not bool(getattr(sys.modules["__main__"], "__file__", None))
+        or not getattr(sys.modules["__main__"], "__file__", None)
     ):
         return None
     try:

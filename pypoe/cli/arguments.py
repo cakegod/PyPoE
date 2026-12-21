@@ -171,9 +171,9 @@ def _require_argparse_hooks(parser: argparse.ArgumentParser) -> None:
         if not hasattr(formatter, name)
     )
     groups = cast("Sequence[object]", getattr(parser, "_action_groups", ()))
-    if bool(groups) and not hasattr(groups[0], "_group_actions"):
+    if groups and not hasattr(groups[0], "_group_actions"):
         missing.append("argparse._ArgumentGroup._group_actions")
-    if bool(missing):
+    if missing:
         prefix = (
             "Unsupported argparse implementation for PyPoE CLI (supported: CPython 3.15): missing "
         )
@@ -261,7 +261,7 @@ def nonblank(value: str) -> str:
     Raises:
         ArgumentTypeError: Raised when the operation cannot complete.
     """
-    if not bool(value.strip()):
+    if not value.strip():
         raise argparse.ArgumentTypeError("expected a non-blank value")
     return value
 
@@ -324,7 +324,7 @@ def write_output(text: str | Iterable[str], path: Path | None, *, overwrite: boo
         pages = tuple(pages)
     with text_output(path, overwrite=overwrite) as stream:
         for i, page in enumerate(pages):
-            if bool(i):
+            if i:
                 print(file=stream)
             print(page, file=stream)
     if path is not None:
@@ -335,7 +335,7 @@ class HelpFormatter(argparse.HelpFormatter):
     """Keep usage short, with full flag details in the sections below it."""
 
     def _usage_label(self, action: argparse.Action) -> str:
-        if not bool(action.option_strings):
+        if not action.option_strings:
             metavar = action.metavar
             return metavar if isinstance(metavar, str) else action.dest
         option = action.option_strings[0]
@@ -349,7 +349,7 @@ class HelpFormatter(argparse.HelpFormatter):
         group_items: tuple[_ExclusiveGroup, ...],
     ) -> str:
         parts = [self._prog]
-        if any(bool(a.option_strings) and a.help != argparse.SUPPRESS for a in action_items):
+        if any(a.option_strings and a.help != argparse.SUPPRESS for a in action_items):
             parts.append("[OPTIONS]")
         required: dict[argparse.Action, _ExclusiveGroup] = {
             action: group
@@ -358,13 +358,13 @@ class HelpFormatter(argparse.HelpFormatter):
             for action in _group_actions(group)
         }
         for action in action_items:
-            if bool(group := required.get(action)):
+            if group := required.get(action):
                 group_actions = _group_actions(group)
                 if action is group_actions[0]:
                     parts.append("(" + " | ".join(map(self._usage_label, group_actions)) + ")")
             elif _subactions(action) is not None:
                 parts.append("COMMAND ...")
-            elif not bool(action.option_strings):
+            elif not action.option_strings:
                 parts.append(self._format_args(action, action.dest))
             elif action.required:
                 parts.append(self._usage_label(action))
@@ -394,7 +394,7 @@ class HelpFormatter(argparse.HelpFormatter):
             groups = cast(
                 "Mapping[str, Sequence[str]] | None", getattr(action, "display_groups", None)
             )
-            if bool(groups):
+            if groups:
                 choices = {item.dest: item for item in subactions}
                 for heading, names in groups.items():
                     self.start_section(heading)
@@ -516,12 +516,12 @@ class CommandParser(argparse.ArgumentParser):
         if message.startswith("the following"):
             message = "missing " + message.split(": ", 1)[1]
         # Do not suggest a write command as a shortcut for a missing plan.
-        if bool(self.epilog) and self.prog != "pypoe wiki publish":
+        if self.epilog and self.prog != "pypoe wiki publish":
             example = next(
                 (line.strip() for line in self.epilog.splitlines() if line.startswith("  pypoe ")),
                 None,
             )
-            if bool(example):
+            if example:
                 hint = f"Example: {example}"
         return message, hint
 
@@ -569,10 +569,10 @@ class CommandParser(argparse.ArgumentParser):
         for action in self._actions:
             label = (
                 action.option_strings[-1]
-                if bool(action.option_strings)
+                if action.option_strings
                 else action.metavar or action.dest
             )
-            if bool(action.choices) and message.startswith(f"argument {label}:"):
+            if action.choices and message.startswith(f"argument {label}:"):
                 choices = cast("Iterable[object]", action.choices)
                 if near := get_close_matches(value, [str(c) for c in choices], n=1):
                     normalized = f"invalid {label}: {value!r}"
@@ -618,7 +618,7 @@ class CommandParser(argparse.ArgumentParser):
     def _load(self) -> None:
         # argparse calls parse_known_args on the selected subparser. Load that
         # branch only, including when a caller asks for its help directly.
-        if bool(self._configure):
+        if self._configure:
             self._configure(self)
             self._configure = None
 
@@ -638,7 +638,7 @@ class CommandParser(argparse.ArgumentParser):
             self.error(f"unrecognized arguments: {flag}")
         if flag in {"--help", "--version", "--completion"}:
             return True
-        if bool(self._commands) and not bool(equals) and action.nargs is None:
+        if self._commands and not equals and action.nargs is None:
             skipped = next(tokens, None)  # --config FILE or --mem MIB
             if skipped is None:
                 return True
@@ -653,9 +653,9 @@ class CommandParser(argparse.ArgumentParser):
             if word in {"--", "-h"}:
                 break
             if not word.startswith("--"):
-                if bool(self._commands) and not word.startswith("-"):
+                if self._commands and not word.startswith("-"):
                     break
-                if word.startswith("-") and not bool(_NEGATIVE_NUMBER.match(word)):
+                if word.startswith("-") and not _NEGATIVE_NUMBER.match(word):
                     self._check_short_token(word)
                 continue
             if self._check_long_token(word, tokens):
@@ -668,7 +668,7 @@ class CommandParser(argparse.ArgumentParser):
         # Check actual parsed actions, including -ofile and --output=file.
         # A raw token count would mistake literal operands after -- for flags.
         seen = _seen_options.get()
-        if seen is not None and bool(action.option_strings) and not _is_append_action(action):
+        if seen is not None and action.option_strings and not _is_append_action(action):
             flag = action.option_strings[-1]
             if flag in seen:
                 raise argparse.ArgumentError(action, "can only be supplied once")
@@ -712,7 +712,7 @@ class CommandParser(argparse.ArgumentParser):
     @property
     def children(self) -> Mapping[str, CommandParser]:
         self._load()
-        return self._commands.choices if bool(self._commands) else {}
+        return self._commands.choices if self._commands else {}
 
     def has_route(self) -> bool:
         """Return whether a route marker exists, including reference-only None handlers.
@@ -731,14 +731,14 @@ class CommandParser(argparse.ArgumentParser):
 
         def summaries(parent: CommandParser) -> Iterable[tuple[CommandParser, str]]:
             parent._load()
-            if bool(parent._commands):
+            if parent._commands:
                 subactions = _subactions(parent._commands) or []
-                titles = {action.dest: (action.help or "") for action in subactions}
+                titles = {action.dest: str(action.help or "") for action in subactions}
                 groups = cast(
                     "Mapping[str, Sequence[str]] | None",
                     getattr(parent._commands, "display_groups", None),
                 )
-                sections: Iterable[Iterable[str]] = groups.values() if bool(groups) else (titles,)
+                sections: Iterable[Iterable[str]] = groups.values() if groups else (titles,)
                 for section in sections:
                     for name in section:
                         yield parent.children[name], titles[name]
@@ -752,7 +752,7 @@ class CommandParser(argparse.ArgumentParser):
         self, dest: str = argparse.SUPPRESS, *, groups: Mapping[str, Sequence[str]] | None = None
     ) -> CommandGroup:
         tasks = self.add_subparsers(prog=self.prog, title="Commands", metavar="COMMAND", dest=dest)
-        if bool(groups):
+        if groups:
             vars(tasks)["display_groups"] = groups
         self._commands = tasks
         self._action_groups.insert(0, self._action_groups.pop())
@@ -818,7 +818,7 @@ class Completion(argparse.Action):
             for child in task.children.values():
                 prepare(child)
             for action in task.actions():
-                if bool(action.help == argparse.SUPPRESS and action.option_strings):
+                if action.help == argparse.SUPPRESS and action.option_strings:
                     action.help = parser.option_action(action.option_strings[0]).help
                 if action.metavar == "DIR":
                     vars(action)["complete"] = shtab.DIRECTORY

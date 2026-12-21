@@ -83,7 +83,7 @@ class ItemSkillMixin(ItemParserBase, SkillParserShared):
         except FileNotFoundError, KeyError:
             return None
         for row in row_values(rows):
-            if bool(level := self._support_row_level(row)):
+            if level := self._support_row_level(row):
                 return level
         return None
 
@@ -93,20 +93,18 @@ class ItemSkillMixin(ItemParserBase, SkillParserShared):
     ) -> bool:
         name = text(gem_type, "Name")
         infobox["name"] = gem_name(name or text(base_item_type, "Name"))
-        if bool(name):
+        if name:
             infobox["base_item_id"] = infobox.pop("metadata_id")
 
         weights = gem_weights(skill_gem)
         total = sum(weights.values())
-        scale = 100 / total if bool(total) else 1
+        scale = 100 / total if total else 1
         for attr, weight in weights.items():
             if (percent := math.floor(weight * scale)) > 0:
                 infobox[attr + "_percent"] = percent
 
         infobox["gem_tags"] = parser.strip_keywords(
-            ", ".join(
-                text(gt, "Name") for gt in records(gem_type, "GemTags") if bool(text(gt, "Name"))
-            )
+            ", ".join(text(gt, "Name") for gt in records(gem_type, "GemTags") if text(gt, "Name"))
         )
 
         infobox["gem_tier"] = lookup(skill_gem, "CraftingLevel")
@@ -116,10 +114,10 @@ class ItemSkillMixin(ItemParserBase, SkillParserShared):
 
         infobox["skill_id"] = game_id(ge)
         additional = as_list(gem_type, "AdditionalGrantedEffects")
-        if bool(additional):
+        if additional:
             infobox["additional_skill_ids"] = ", ".join(game_id(a) for a in additional)
 
-        if bool(lookup(ge, "IsSupport")):
+        if lookup(ge, "IsSupport"):
             self._support_details(infobox, skill_gem, gem_type)
 
         primary: dict[str, object] = {}
@@ -162,9 +160,8 @@ class ItemSkillMixin(ItemParserBase, SkillParserShared):
                     text=text(flavour, "Text"),
                 )
             # Untiered supports can have an explicit unlock level, like lineage gems.
-            if bool(lookup(support_gem, "IsLineage")) or (
-                not bool(lookup(skill_gem, "CraftingLevel"))
-                and integer(skill_gem, "MinLevelReq") > 1
+            if lookup(support_gem, "IsLineage") or (
+                not lookup(skill_gem, "CraftingLevel") and integer(skill_gem, "MinLevelReq") > 1
             ):
                 infobox["required_level"] = integer(skill_gem, "MinLevelReq")
             else:
@@ -172,7 +169,7 @@ class ItemSkillMixin(ItemParserBase, SkillParserShared):
                     del infobox["required_level"]
                 with suppress(KeyError):
                     del infobox["drop_level"]
-        if bool(support_text := text(gem_type, "SupportText")):
+        if support_text := text(gem_type, "SupportText"):
             infobox["gem_description"] = parser.process_keywords(support_text)
 
     def _inherent_base_skills(self, item: Row) -> dict[str, RowLike | None]:
@@ -181,7 +178,7 @@ class ItemSkillMixin(ItemParserBase, SkillParserShared):
         for item_row in row_values(by_item.get(rowid(item))):
             for skill in records(item_row, "SkillsGranted"):
                 effects = records(skill, "GemEffects")
-                if not bool(effects):
+                if not effects:
                     continue
                 effect = record(effects[0], "GrantedEffect")
                 if effect is not None:
@@ -192,13 +189,13 @@ class ItemSkillMixin(ItemParserBase, SkillParserShared):
         for mod in records(item, "Implicit_Mods"):
             for row in row_values(index_get(self._character_skills, mod)):
                 # Conditional off-hand grants don't apply to every item.
-                if bool(lookup(row, "Flag0")):
+                if lookup(row, "Flag0"):
                     continue
                 skill_gem = record(row, "SkillGem")
                 if skill_gem is None:
                     continue
                 effects = records(skill_gem, "GemEffects")
-                if not bool(effects):
+                if not effects:
                     continue
                 effect = record(effects[0], "GrantedEffect")
                 if effect is not None:

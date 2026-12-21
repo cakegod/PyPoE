@@ -32,7 +32,7 @@ def _fingerprint(source: Draft) -> str:
 
 def _fields(source: Draft, text: str) -> dict[str, str]:
     family = family_for(source.game, source.topic)
-    if not bool(family.template):
+    if not family.template:
         return {"body": content_digest(text)}
     fields = comparison_fields(text, family.template)
     return (
@@ -147,7 +147,7 @@ class Baseline:
 
     def item_text(self, source: Draft) -> dict[str, str]:
         previous = self.records.get(source.identity)
-        if not self.has_item_text or not bool(previous) or source.topic != "items":
+        if not self.has_item_text or not previous or source.topic != "items":
             return {}
         row = cast(
             "tuple[object, ...] | None",
@@ -156,7 +156,7 @@ class Baseline:
                 (source.identity[1], previous.revision),
             ).fetchone(),
         )
-        if row is None or not bool(row):
+        if row is None or not row:
             return {}
         return _stored_fields(row[0])
 
@@ -169,7 +169,7 @@ class Baseline:
         for source in sources:
             if source.topic == "uniques":
                 continue
-            if bool(bool(source.hold) or source.local_only):
+            if source.hold or source.local_only:
                 held.add(source.identity)
                 continue
             present.add(source.identity)
@@ -214,7 +214,7 @@ class Baseline:
                 "SELECT fields FROM confirmed WHERE topic=? AND game_id=?", source.identity
             ).fetchone(),
         )
-        if row is None or not bool(row):
+        if row is None or not row:
             raise ValueError("Invalid confirmed record")
         old = _stored_fields(row[0])
         return {
@@ -227,7 +227,7 @@ class Baseline:
         if not self.publish:
             return
         previous = self.records.get(source.identity)
-        if bool(previous) and previous.current(source, page) and previous.title == page.title:
+        if previous and previous.current(source, page) and previous.title == page.title:
             return
         fields = _fields(source, page.text)
         if source.topic == "items":
@@ -235,7 +235,7 @@ class Baseline:
             verified = {
                 key: fields[key]
                 for key in TOOLTIPS
-                if (bool(fields.get(key)) and generated.get(key) == fields[key])
+                if fields.get(key) and generated.get(key) == fields[key]
             }
             self.db.execute(
                 "INSERT OR REPLACE INTO generated_item_text VALUES (?,?,?)",

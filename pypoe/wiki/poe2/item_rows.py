@@ -123,7 +123,7 @@ def nonzero(value: object) -> bool:
 def augment_limit(value: object) -> object:
     content = text(value, "Text")
     limit = lookup(value, "Limit")
-    return parser.process_keywords(content.format(limit)) if bool(content) else limit
+    return parser.process_keywords(content.format(limit)) if content else limit
 
 
 def rowid(row: object) -> int:
@@ -204,7 +204,7 @@ def excluded_base(item: object) -> bool:
     if "Verisium" in key:
         return key != "Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt3Verisium9"
     tags = as_list(item, "TagsKeys")
-    return any(game_id(tag) == "demigods" for tag in tags if bool(tag))
+    return any(game_id(tag) == "demigods" for tag in tags if tag)
 
 
 @overload
@@ -256,7 +256,7 @@ def exportable_items(
     """
     quests = None
     for item in visible_items(items, gems=gems):
-        if not bool(text(item, "Name")):
+        if not text(item, "Name"):
             continue
         if not gems and game_id(lookup(item, "ItemClass")) == "QuestItem":
             if quests is None:
@@ -277,7 +277,7 @@ def item_implicit_mods(rr: RelationalReader) -> list[DatRecord]:
     """
     rows: dict[int, DatRecord] = {}
     for item in visible_items(rr["BaseItemTypes.dat64"]):
-        if not bool(text(item, "Name")):
+        if not text(item, "Name"):
             continue
         for mod in as_list(item, "Implicit_Mods"):
             if not isinstance(mod, DatRecord):
@@ -340,7 +340,7 @@ def item_choices(rr: RelationalReader, language: str) -> dict[str, Row]:
     groups: defaultdict[str, list[Row]] = defaultdict(list)
     for item in exportable_items(rr, rr["BaseItemTypes.dat64"]):
         name = text(item, "Name")
-        if bool(name):
+        if name:
             groups[name].append(item)
 
     choices: dict[str, Row] = {}
@@ -384,6 +384,6 @@ OPTIONAL_CURRENCY_SECTIONS = {
 def client_label(strings: IndexMap, key: str) -> str:
     entry = as_record(strings.get(key))
     label = text(entry, "Text") if entry is not None else ""
-    if not bool(label):
+    if not label:
         raise ValueError(f"empty client string {key}")
     return label

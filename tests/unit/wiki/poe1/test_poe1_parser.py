@@ -254,7 +254,7 @@ def test_mod_export_only_looks_up_known_prices_once(
         "sell_price1_name"
         not in parser.export(args, [cast("DatRecord", cast("object", mod))])[0].text
     )
-    assert not bool(lookups)
+    assert not lookups
 
     mod["ModTypeKey"] = {"Name": "Strength", "ModSellPriceTypesKeys": [{"Id": "Medium"}]}
     pages = parser.export(
@@ -494,7 +494,7 @@ def test_divination_card_tags(parserobj: _TestBaseParser) -> None:
         if game_id(parser.row_field(parser.row_field(row, "BaseItemTypesKey"), "ItemClassesKey"))
         == "DivinationCard"
     ]
-    assert bool(texts)
+    assert texts
     for text in texts:
         assert parse_description_tags(text).handle_tags(handler.tag_handlers) is not None
 

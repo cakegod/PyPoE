@@ -28,7 +28,7 @@ class ReviewBrowseMixin:
     def remember_position(self) -> None:
         owner = review_host(self)
         index = owner.results.highlighted
-        if not bool(owner.query_text) and index is not None:
+        if not owner.query_text and index is not None:
             owner.positions[owner.mode] = owner.entries[owner.start + index]
 
     def switch(self, mode: str, target: Decision | None = None) -> None:
@@ -90,7 +90,7 @@ class ReviewBrowseMixin:
         rows = (owner.art_changes if owner.mode == "images" else owner.problems).copy()
         if owner.mode not in {"images", "warnings"}:
             rows.extend((*owner.remaining, *review.references, *review.matched))
-        if bool(order := owner.art_order):
+        if order := owner.art_order:
             rows.sort(key=lambda row: order.get(row, len(order)))
         return rows
 
@@ -100,8 +100,8 @@ class ReviewBrowseMixin:
             owner.remember_position()
         owner.query_text = owner.search.value
         position = 0
-        if bool(terms := owner.query_text.casefold().split()):
-            if not bool(owner.search_index):
+        if terms := owner.query_text.casefold().split():
+            if not owner.search_index:
                 rows = self._rows_for_mode(searching=True)
                 owner.search_index = [(entry, owner.searchable(entry)) for entry in rows]
             index = owner.search_index
@@ -110,9 +110,9 @@ class ReviewBrowseMixin:
             owner.entries = [entry for entry, _ in index]
         else:
             owner.entries = self._rows_for_mode(searching=False)
-            if (bool(previous := owner.positions.get(owner.mode))) and previous in owner.entries:
+            if (previous := owner.positions.get(owner.mode)) and previous in owner.entries:
                 position = owner.entries.index(previous)
-        owner.total = len(owner.search_index if bool(terms) else owner.entries)
+        owner.total = len(owner.search_index if terms else owner.entries)
         if owner.selectable:
             owner.bulk_rows = {r for r in owner.entries if r.selectable and not owner.duplicate(r)}
         owner.start = position - position % owner.SIZE
@@ -120,10 +120,10 @@ class ReviewBrowseMixin:
 
     def action_page(self, delta: int, *, index: int = 0) -> None:
         owner = review_host(self)
-        if bool(delta) and not owner.results.has_focus:
+        if delta and not owner.results.has_focus:
             return
         start = owner.start + owner.SIZE * delta
-        if start < 0 or (bool(start) and start >= len(owner.entries)):
+        if start < 0 or (start and start >= len(owner.entries)):
             return
         owner.start = start
         visible = owner.entries[start : start + owner.SIZE]
@@ -150,7 +150,7 @@ class ReviewBrowseMixin:
                             " · "
                             + plain_text(row.summary[:SUMMARY_WIDTH])
                             + ("…" if len(row.summary) > SUMMARY_WIDTH else "")
-                            if bool(row.summary)
+                            if row.summary
                             else "",
                             semantic_color("secondary"),
                         ),
@@ -158,11 +158,11 @@ class ReviewBrowseMixin:
                 )
             )
         owner.results = owner.results.set_options(options)
-        owner.results.highlighted = index if bool(visible) else None
+        owner.results.highlighted = index if visible else None
         require_scheduled(
             owner.results.call_after_refresh(owner.results.scroll_to_highlight), "refresh callback"
         )
-        hidden = len(owner.chosen.difference(owner.entries)) if bool(owner.chosen) else 0
+        hidden = len(owner.chosen.difference(owner.entries)) if owner.chosen else 0
         noun = {"warnings": "warning", "all": owner.noun, "changes": "change", "images": "image"}[
             owner.mode
         ]
@@ -193,4 +193,4 @@ class ReviewBrowseMixin:
     def highlighted_change(self) -> Decision | None:
         owner = review_host(self)
         row = owner.highlighted_entry()
-        return row if (bool(row) and row.selectable) else None
+        return row if row and row.selectable else None

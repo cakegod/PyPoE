@@ -76,11 +76,11 @@ def _description_tokens(data: str) -> Iterator[re.Match[str]]:
         Candidate header and directive token matches.
     """
     end = 0
-    if bool(first := regex_tokens.match(data)):
+    if first := regex_tokens.match(data):
         yield first
         end = first.end()
     for newline in re.finditer(r'\n(?=[din"])', data):
-        if bool(newline.end() >= end and (match := regex_tokens.match(data, newline.end()))):
+        if newline.end() >= end and (match := regex_tokens.match(data, newline.end())):
             yield match
             end = match.end()
 
@@ -136,7 +136,7 @@ def enum_member_value(namespace: ModuleType, enum_name: str, member_name: str) -
     member = enum_type.__members__.get(member_name)
     if member is None:
         raise TypeError(f"{enum_name} is missing {member_name}")
-    return member.value
+    return int(member.value)
 
 
 class TranslationWarning(ParserWarning):
@@ -244,11 +244,11 @@ class TranslationLanguage:
         best = 0
         chosen = None
         for ts in self.strings:
-            if bool(ts.restrictions) and (not quality or "gem_quality" not in ts.restrictions):
+            if ts.restrictions and (not quality or "gem_quality" not in ts.restrictions):
                 continue
             if (rating := ts.match_range(test_values)) <= 0:
                 continue
-            score = rating + cap if bool(ts.restrictions) else rating
+            score = rating + cap if ts.restrictions else rating
             if score == ceiling:
                 return ts, short_values
             if score > best:
@@ -294,7 +294,7 @@ class TranslationString:
         string = string.replace("%%", "%").replace("\\n", "\n")
         start = index = 0
         for match in self._re_split.finditer(string):
-            if bool(match["id"]):
+            if match["id"]:
                 index = int(match["id"])
             self.slots.append(
                 (string[start : match.start()], index, match["type"].removeprefix(":"))
@@ -307,7 +307,7 @@ class TranslationString:
     def string(self) -> str:
         return (
             "".join(
-                f"{prefix}{{{index}{':' + spec if bool(spec) else ''}}}"
+                f"{prefix}{{{index}{':' + spec if spec else ''}}}"
                 for prefix, index, spec in self.slots
             )
             + self.tail
@@ -513,7 +513,7 @@ class TranslationQuantifierHandler:
 
     def _lookup_quantifier(self, name: str) -> TranslationQuantifier:
         overrides = _QUANTIFIER_OVERRIDES.get()
-        if bool(overrides) and name in overrides:
+        if overrides and name in overrides:
             return overrides[name]
         try:
             return self.handlers[name]
@@ -570,10 +570,10 @@ class TranslationQuantifierHandler:
         del is_range
         quantified: list[QuantifiedValue] = list(values)
         formats = [noop_quantifier] * len(values)
-        if bool(self.index_handlers):
+        if self.index_handlers:
             self._apply_index_handlers(quantified, formats, values)
         self._normalize_numbers(quantified)
-        strings = self._apply_string_handlers() if bool(self.string_handlers) else {}
+        strings = self._apply_string_handlers() if self.string_handlers else {}
         return quantified, strings, frozenset(self.marker_handlers), formats
 
     def _apply_index_handlers(
@@ -596,9 +596,7 @@ class TranslationQuantifierHandler:
                     quantified[target] = callback(*(values[i - 1] for i in slots))
                     formats[target] = quantifier
                 continue
-            if bool(
-                invalid := [position for position in indices if not 1 <= position <= len(values)]
-            ):
+            if invalid := [position for position in indices if not 1 <= position <= len(values)]:
                 raise ValueError(f"Invalid stat positions for {name}: {invalid}")
             for position in indices:
                 index = position - 1
@@ -755,7 +753,7 @@ class TQRelationalData(TranslationQuantifier):
     def table(self) -> Table:
         # Installing a quantifier need not load its table unless it is used.
         table = self._reader[self._table_name]
-        if bool(self.index_column):
+        if self.index_column:
             table.ensure_index(self.index_column)
         return table
 
@@ -768,7 +766,7 @@ class TQRelationalData(TranslationQuantifier):
         lower, upper = value
         if lower == upper:
             return str(lower)
-        if bool(self.placeholder):
+        if self.placeholder:
             return self.placeholder
         return f"({lower}-{upper})"
 
@@ -776,14 +774,14 @@ class TQRelationalData(TranslationQuantifier):
         if self.convert_type == "short" and v < 0:
             v += 0x10000
         key = v - self.index_start
-        if bool(self.index_column):
+        if self.index_column:
             rows = self.table.index[self.index_column].get(key, ())
-            if bool(self.predicate):
+            if self.predicate:
                 column, expected = self.predicate
                 rows = [row for row in rows if row[column] == expected]
             if len(rows) > 1:
                 raise ValueError(f"{self.id}: ambiguous {self._table_name} lookup")
-            row = rows[0] if bool(rows) else None
+            row = rows[0] if rows else None
         else:
             # A missing one-based ID must not select Python's last row.
             row = self.table[key] if 0 <= key < self.table.table_rows else None
@@ -806,7 +804,7 @@ class TranslationMatch:
 
     @property
     def text(self) -> str:
-        return self.output.string if bool(self.output) else ""
+        return self.output.string if self.output else ""
 
 
 @dataclass(slots=True)
@@ -818,23 +816,23 @@ class TranslationResult:
 
     @property
     def lines(self) -> list[str]:
-        return [match.text for match in self.matches if bool(match.output)]
+        return [match.text for match in self.matches if match.output]
 
     @property
     def formatted_values(self) -> dict[str, tuple[str, str]]:
         return {
             stat: value
             for match in self.matches
-            if bool(match.output)
+            if match.output
             for stat, value in zip(
                 match.translation.ids, match.output.formatted_values, strict=False
             )
-            if bool(value)
+            if value
         }
 
     @property
     def string_instances(self) -> list[TranslationString]:
-        return [match.string for match in self.matches if bool(match.string)]
+        return [match.string for match in self.matches if match.string]
 
     @property
     def tf_indices(self) -> list[int]:
@@ -903,7 +901,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         offset = count.end()
         for _ in range(int(count.group())):
             match = regex_translation_string.search(data, offset, end)
-            if not bool(match):
+            if not match:
                 line = data.count("\n", 0, offset) + 1
                 raise ParserError(f"Malformed translation string near line {line} for {ids}")
             offset = match.end()
@@ -914,9 +912,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 raise ParserError(f"Missing translation range for {ids} at offset {match.start()}")
             for limit in limits[: len(ids)]:
                 low, separator, high = limit.removeprefix("!").partition("|")
-                minimum = int(low) if bool(regex_isnumber.match(low)) else None
-                if bool(separator):
-                    maximum = int(high) if bool(regex_isnumber.match(high)) else None
+                minimum = int(low) if regex_isnumber.match(low) else None
+                if separator:
+                    maximum = int(high) if regex_isnumber.match(high) else None
                 else:
                     maximum = minimum
                     if minimum is None and low != "#":
@@ -929,7 +927,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
             # Physical line breaks are for readability. Escaped newlines belong to the text.
             text.set_string("".join(line.strip() for line in match["description"].splitlines()))
-            if bool(match["quantifier"]):
+            if match["quantifier"]:
                 text.quantifier = TranslationQuantifierHandler()
                 text.quantifier.register_from_string(match["quantifier"])
 
@@ -949,31 +947,27 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
         # Every block starts in English. Stop once we have the requested language
         # and its fallback instead of scanning the remaining localizations.
-        selected = self._parent.language if bool(self._parent) else None
+        selected = self._parent.language if self._parent else None
         language = "English"
         offset = ids.end()
         while True:
             following = regex_lang.search(data, offset, end)
             # A change in another language makes this an override, even if the
             # selected text is identical. Its position determines skill stat order.
-            if bool(bool(selected) and language == "English" and following):
+            if selected and language == "English" and following:
                 translation.localization_hash = hash(data[following.start() : end].strip())
             if selected is None or language in {"English", selected}:
                 group = TranslationLanguage(language)
                 translation.languages.append(group)
                 self._read_strings(
-                    data,
-                    offset,
-                    following.start() if bool(following) else end,
-                    group,
-                    translation.ids,
+                    data, offset, following.start() if following else end, group, translation.ids
                 )
                 if language == "English" and all(text.restrictions for text in group.strings):
                     # Some files add just the gem_quality description for a
                     # stat whose ordinary translation lives in a shared include.
                     if any("gem_quality" in text.restrictions for text in group.strings):
                         translation.quality_only = True
-                    elif not bool(following):
+                    elif not following:
                         return None
             if following is None or language == selected:
                 return translation
@@ -999,11 +993,11 @@ class TranslationFile(AbstractFileReadOnly[None]):
         match = next(tokens, None)
         while match is not None:
             match_next = next(tokens, None)
-            if bool(match["description"]):
+            if match["description"]:
                 self._read_description_token(data, match, match_next, deferred)
-            elif bool(match.group("no_description")):
+            elif match.group("no_description"):
                 self._suppress(TranslationId(match["no_description"]))
-            elif bool(match.group("include")):
+            elif match.group("include"):
                 self._read_include(data, match)
             match = match_next
 
@@ -1011,7 +1005,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         self, data: str, *, defer_descriptions: bool
     ) -> tuple[Iterator[re.Match[str]], dict[int, str]]:
         tokens = _description_tokens(data)
-        if not (defer_descriptions and bool(self._parent) and self._parent.share_includes):
+        if not (defer_descriptions and self._parent and self._parent.share_includes):
             return tokens, {}
         headers = list(tokens)
         if any(header["include"] for header in headers[1:]):
@@ -1019,11 +1013,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
         # A stat can be deferred only if it occurs once, alone, and is never suppressed.
         positions: dict[str, int | None] = {}
         for header in headers:
-            if bool(key := header["no_description"]):
+            if key := header["no_description"]:
                 positions[key] = None
-            elif bool(
-                bool(header["description"]) and (ids := regex_ids.search(data, header.end()))
-            ):
+            elif header["description"] and (ids := regex_ids.search(data, header.end())):
                 names = ids[2].split()
                 for name in names:
                     positions[name] = (
@@ -1038,8 +1030,8 @@ class TranslationFile(AbstractFileReadOnly[None]):
         match_next: re.Match[str] | None,
         deferred: dict[int, str],
     ) -> None:
-        end = match_next.start() if bool(match_next) else len(data)
-        if bool(key := deferred.get(match.start())):
+        end = match_next.start() if match_next else len(data)
+        if key := deferred.get(match.start()):
             self._pending[TranslationId(key)] = (match, end, self.next_index)
         else:
             translation = self._read_description(data, match, end, self.next_index)
@@ -1048,15 +1040,15 @@ class TranslationFile(AbstractFileReadOnly[None]):
         self.next_index += 1
 
     def _read_include(self, data: str, match: re.Match[str]) -> None:
-        if bool(self._parent):
+        if self._parent:
             include_file = match.group("include").replace("\\", "/")
             other = self._parent.get_file(include_file)
             # Skill-specific files typically start with the same huge
             # dictionary. Keep only local overrides for forward lookups.
             if (
                 self._parent.share_includes
-                and not bool(self.next_index)
-                and not bool(self.suppressed)
+                and not self.next_index
+                and not self.suppressed
                 and data.count('include "') == 1
             ):
                 self._included = other
@@ -1064,7 +1056,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 self.next_index = other.next_index
             else:
                 self.merge(other)
-        elif bool(self._base_dir):
+        elif self._base_dir:
             path = str(pathlib.Path(self._base_dir) / match.group("include"))
             self.merge(TranslationFile(path, base_dir=self._base_dir))
         else:
@@ -1121,9 +1113,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
             # Empty local lists mask inherited descriptions. Never mutate the base.
             inherited = self._included.translations_hash
             self._hash = {
-                key: values.copy()
-                for key, values in (inherited | self._hash).items()
-                if bool(values)
+                key: values.copy() for key, values in (inherited | self._hash).items() if values
             }
             self._included = None
         return self._hash
@@ -1151,7 +1141,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         for old in self.lookup(stat) or ():
             for key in old.ids:
                 remaining = [entry for entry in self.lookup(key) or () if entry is not old]
-                if bool(remaining) or self._included is not None:
+                if remaining or self._included is not None:
                     self._hash[key] = remaining
                 elif key in self._hash:
                     del self._hash[key]
@@ -1180,7 +1170,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 continue
             merged = (
                 replace(entry, tf_index=entry.tf_index + self.next_index)
-                if bool(self.next_index)
+                if self.next_index
                 else entry
             )
             self._add(merged)
@@ -1223,10 +1213,10 @@ class TranslationFile(AbstractFileReadOnly[None]):
             if value in {0, (0, 0)}:
                 continue
             matches = self.lookup(tag)
-            if bool(matches) and (len(matches) > 1 or matches[0].quality_only):
+            if matches and (len(matches) > 1 or matches[0].quality_only):
                 quality = restriction == "gem_quality" and any(t.quality_only for t in matches)
                 matches = [t for t in matches if t.quality_only == quality]
-            if not bool(matches):
+            if not matches:
                 missing.append((tag, value))
                 continue
             for tr in matches:
@@ -1236,7 +1226,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
                     found.append(tr)
         partial: list[str] = []
         results = [self._format_match(tr, normalized, context, partial) for tr in found]
-        if bool(partial):
+        if partial:
             warnings.warn(
                 "Partial tag match (omitted inputs treated as zero): " + "; ".join(partial),
                 PartialTagMatchWarning,
@@ -1267,20 +1257,20 @@ class TranslationFile(AbstractFileReadOnly[None]):
         partial: list[str],
     ) -> TranslationMatch:
         omitted = tuple(key for key in tr.ids if values.get(key) is None)
-        if bool(omitted) and not context.standalone:
+        if omitted and not context.standalone:
             partial.append(", ".join(tr.ids))
             if (missing_inputs := _PARTIAL_INPUTS.get()) is not None:
                 missing_inputs.update(omitted)
         numbers = [0 if (number := values.get(key)) is None else number for key in tr.ids]
         language = tr.get_language(context.lang)
-        match = language.get_string(numbers, context.restriction) if bool(language) else None
+        match = language.get_string(numbers, context.restriction) if language else None
         output = None
         branch = None
-        if bool(match):
+        if match:
             candidate, inputs = match
             if not (
                 context.standalone
-                and bool(omitted)
+                and omitted
                 and any(tr.ids[i] in omitted for _, i, _ in candidate.slots)
             ):
                 branch = candidate
@@ -1384,7 +1374,7 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
             tf = super()._create_instance(file_name)
         except UnicodeError as exc:
             raise ValueError(f"{file_name}: {exc}") from exc
-        if bool(self._custom_file):
+        if self._custom_file:
             tf.merge(self._custom_file)
         return tf
 

@@ -76,7 +76,7 @@ class _AuditInputs:
 def _prepare_audit(args: GemAuditArgs) -> _AuditInputs:
     path = file_or_stdout(args.output)
     previous = args.baseline.expanduser() if args.baseline is not None else None
-    if previous is not None and bool(path) and previous.resolve() == path.resolve():
+    if previous is not None and path and previous.resolve() == path.resolve():
         raise ValueError("The audit output must be separate from --baseline")
     destination = Destination(path)
     with destination.after_validation():
@@ -93,17 +93,17 @@ def _run_gem_build(
     args: GemAuditArgs, root: Path, patch: PatchVersion, language: Language
 ) -> tuple[GemBuild, str]:
     digest = pinned_index_sha256(root, patch)
-    version = None if bool(args.data_dir) else gem_cache.fingerprint(root, patch.value, language)
+    version = None if args.data_dir else gem_cache.fingerprint(root, patch.value, language)
     context = export_context.DataContext(str(root), language, patch)
-    cache = gem_cache.AuditCache() if bool(version) else None
+    cache = gem_cache.AuditCache() if version else None
     build = project_gems(
         context,
         debug=args.debug,
         retain_text=False,
         progress=console if sys.stderr.isatty() else None,
-        on_export=cache.collect if bool(cache) else None,
+        on_export=cache.collect if cache else None,
     )
-    if bool(cache) and bool(version) and not bool(build.counts["error"]):
+    if cache and version and not build.counts["error"]:
         cache.save(root, version)
     return build, digest
 
@@ -118,7 +118,7 @@ def _compare_baseline(report: dict[str, object], baseline: Baseline, records: li
     console(
         f"Since {diff['build']}: {len(added)} added, {len(removed)} removed, {len(modified)} changed."
     )
-    return changed
+    return bool(changed)
 
 
 def _audit_report(
@@ -136,7 +136,7 @@ def _audit_report(
 def _write_text_audit(args: GemAuditArgs, build: GemBuild, path: Path | None) -> None:
     records, counts = build.records, build.counts
     lines: list[str] = [
-        f"PoE 2 {args.patch.value if bool(args.patch) else ''} · {len(records):,} gems · {counts['checked']:,} checked · {counts['internal']} internal · {counts['review']} to review · {counts['error']} errors"
+        f"PoE 2 {args.patch.value if args.patch else ''} · {len(records):,} gems · {counts['checked']:,} checked · {counts['internal']} internal · {counts['review']} to review · {counts['error']} errors"
     ]
     reasons = Counter(
         str(finding["check"])
@@ -145,11 +145,11 @@ def _write_text_audit(args: GemAuditArgs, build: GemBuild, path: Path | None) ->
         for finding in item["findings"]
         if finding["severity"] == "review"
     )
-    if bool(reasons):
+    if reasons:
         lines.append("Most common findings (may overlap):")
         for reason, count in reasons.most_common(3):
             lines.append(f"  {count:>4}  {finding_label(reason)}")
-    if bool(build.rendering_warnings) and not args.debug:
+    if build.rendering_warnings and not args.debug:
         console(f"{build.rendering_warnings} rendering warnings. Use --debug for details.")
     lines.extend(
         f"  {item['name']} ({item['id']}): {finding.get('message', finding['check'])}"
@@ -157,9 +157,9 @@ def _write_text_audit(args: GemAuditArgs, build: GemBuild, path: Path | None) ->
         for finding in item["findings"]
         if finding["severity"] == "error"
     )
-    if bool(counts["review"]):
+    if counts["review"]:
         lines.append("Add --format json -o audit.json to save all findings.")
-    if bool(path):
+    if path:
         write_output("\n".join(lines), path, overwrite=False)
     else:
         for line in lines:

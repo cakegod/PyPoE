@@ -52,10 +52,10 @@ def _pages(path: Path) -> Iterator[Snapshot]:
                 if not verified:
                     raise ValueError("Missing PoE2Wiki site information in XML export.")
                 revisions = element.findall("revision")
-                if bool(revisions):
+                if revisions:
                     revision = max(revisions, key=lambda r: int(r.findtext("id", "0")))
                     text = revision.find("text")
-                    if bool(text is not None and "deleted" not in text.attrib and text.text):
+                    if text is not None and "deleted" not in text.attrib and text.text:
                         yield Snapshot(
                             element.findtext("title", ""),
                             int(element.findtext("id", "")),
@@ -106,6 +106,6 @@ def seed_dump(path: Path, cache: Path) -> int:
                 report_progress("Reading wiki dump", count, unit="pages")
         except (ElementTree.ParseError, EOFError, OSError) as exc:
             raise ValueError(f"Cannot read wiki XML dump: {exc}") from exc
-        if not bool(count):
+        if not count:
             raise ValueError("No readable pages in this XML dump.")
         return count

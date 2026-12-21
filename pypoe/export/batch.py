@@ -121,7 +121,7 @@ class PageFiles:
         entry = {"title": title, "file": name, "text_bytes": len(body)}
         if title is None:
             entry["draft_name"] = row.title
-        if bool(row.hold):
+        if row.hold:
             entry["review"] = row.hold
         manifest_line = json.dumps(entry, ensure_ascii=False) + "\n"
         if self.manifest.write(manifest_line) != len(manifest_line):
@@ -194,7 +194,7 @@ class MemorySampler:
     def _run(self) -> None:
         while True:
             rss = self._rss_mb()
-            if bool(rss):
+            if rss:
                 self.current = rss
                 self.peak = max(self.peak, rss)
             if self._stop.wait(0.05):
@@ -292,10 +292,10 @@ def _open_stack(
 ) -> tuple[PageFiles | None, MemorySampler | None]:
     directory = setup.config.directory
     files = PageFiles(directory, stack) if directory is not None else None
-    sampler = MemorySampler() if bool(os.environ.get("PYPOE_ALL_MEMORY")) else None
-    if bool(sampler):
+    sampler = MemorySampler() if os.environ.get("PYPOE_ALL_MEMORY") else None
+    if sampler:
         _schedule_exit(stack, sampler.stop)
-    if bool(setup.trace):
+    if setup.trace:
         import tracemalloc
 
         if not tracemalloc.is_tracing():
@@ -305,7 +305,7 @@ def _open_stack(
 
 
 def _write_trace(trace: str | None, job_name: str) -> None:
-    if not bool(trace):
+    if not trace:
         return
     import tracemalloc
 
@@ -324,8 +324,8 @@ def _coverage_report(
     )
     report: dict[str, object] = {
         "execution_complete": not failed,
-        "coverage_complete": not bool(exclusions)
-        and not any(bool(r.not_run) or r.counts.gaps for r in results),
+        "coverage_complete": not exclusions
+        and not any(r.not_run or r.counts.gaps for r in results),
         "excluded": exclusions,
         "jobs": [asdict(r) for r in results],
     }
@@ -358,7 +358,7 @@ class Batch:
         self.jobs = jobs
 
     def _existing_titles(self, path: Path | None, site: Site = SITES[2]) -> set[str] | None:
-        if not bool(path):
+        if not path:
             return None
         try:
             with Path(path).open(encoding="utf-8") as handle:
@@ -413,17 +413,17 @@ class Batch:
         for name, reason in failures:
             console(f"Failed to render {name}: {reason}", msg=Msg.error)
         for row in result:
-            if not bool(row.title):
+            if not row.title:
                 counts.skipped += 1
                 continue
-            body = row.text.encode() if bool(bool(files) or capture) else b""
+            body = row.text.encode() if files or capture else b""
             for title in row.titles or (None,):
-                if bool(files):
+                if files:
                     files.write(title, body, row)
-                elif bool(capture):
+                elif capture:
                     capture.update(encode_page(title or "", body))
                 self._count_title(counts, row, title, titles, site)
-        if bool(capture):
+        if capture:
             capture.failures += counts.failures
         return counts
 
@@ -457,7 +457,7 @@ class Batch:
         source, args = job.open(
             data, item_scope="items" if data.game == _POE2 and job.name == "items" else None
         )
-        if bool(env.sampler):
+        if env.sampler:
             _stderr(f"INIT {job.name} {env.sampler.current:.1f} MB")
         try:
             windows = job.windows(source)
@@ -474,7 +474,7 @@ class Batch:
                     env.site,
                 )
             )
-            if bool(counts.failures) and env.fail_fast:
+            if counts.failures and env.fail_fast:
                 break
         return None
 
@@ -489,11 +489,11 @@ class Batch:
             _stderr(f"[{index}/{len(self.jobs)}] Building {job.name}…")
         if env.debug:
             _stderr(f"START {job.name}")
-        if bool(env.sampler):
+        if env.sampler:
             env.sampler.reset()
         start = time.perf_counter()
         counts = PageCounts()
-        if bool(job.optional_file) and not job.optional_file.is_file():
+        if job.optional_file and not job.optional_file.is_file():
             reason = f"missing data file {job.optional_file}"
             return BuilderReport(job.name, counts, time.perf_counter() - start, reason)
         reason = None
@@ -511,7 +511,7 @@ class Batch:
         report = BuilderReport(job.name, counts, elapsed, reason)
         if env.debug:
             _stderr(f"TIME {job.name} {elapsed:.1f}s")
-        if bool(env.sampler):
+        if env.sampler:
             _stderr(f"PEAK {job.name} {env.sampler.peak:.1f} MB")
         _write_trace(env.trace, job.name)
         return report
@@ -525,7 +525,7 @@ class Batch:
         for index, job in enumerate(self.jobs, 1):
             report = self._run_job(data, env, job, index)
             results.append(report)
-            if bool(report.counts.failures) and env.fail_fast:
+            if report.counts.failures and env.fail_fast:
                 break
 
     def _make_setup(self, options: BatchRunOptions) -> _RunSetup | None:
@@ -564,9 +564,9 @@ class Batch:
             results, total_time, peak, context.game, titles_supplied=context.titles_supplied
         )
         report, failed = _coverage_report(results, context.game, self.jobs)
-        if not bool(report["coverage_complete"]):
+        if not report["coverage_complete"]:
             _stdout("Coverage incomplete. Check skipped, held, local-only and excluded records.")
-        if bool(files):
+        if files:
             _write_stream_report(files, report, context.directory, failed=failed)
         return int(failed)
 
@@ -631,7 +631,7 @@ class Batch:
             totals.add(row.counts)
         _stdout("-" * 79)
         print_row("TOTAL", totals, total_time)
-        if bool(peak_mb):
+        if peak_mb:
             _stdout(f"Peak memory: {peak_mb:.1f} MB")
         else:
             _stdout("Peak memory: not available on this platform")
@@ -641,7 +641,7 @@ class Batch:
                 _stdout(
                     f"{row.name}: {counts.local_drafts} local only, {counts.held} held, {counts.skipped} skipped"
                 )
-            if bool(row.not_run):
+            if row.not_run:
                 _stdout(f"Not run: {row.name} ({row.not_run})")
         if game == _POE2 and any(row.name == "items" for row in results):
             _stdout("For PoE 2 gems use pypoe gem export --all --output-dir gems.")

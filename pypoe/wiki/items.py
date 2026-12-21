@@ -168,12 +168,12 @@ class _ComponentJoin:
         linked: Row | None = None,
     ) -> ComponentResult:
         origin = item if linked is None else linked
-        lookup = origin[self.source] if bool(self.source) else origin.rowid
+        lookup = origin[self.source] if self.source else origin.rowid
         matches = self._resolve_matches(parser, lookup)
-        if not bool(matches):
+        if not matches:
             return self._missing_match(parser, item)
         matched: object = self._single_match(matches, item) if self.single else _opaque(matches)
-        if bool(self.columns):
+        if self.columns:
             target = self._project_target(matched)
             if target is None:
                 return self._apply_extra(parser, fields, item, matched)
@@ -216,7 +216,7 @@ class _ComponentJoin:
         if isinstance(matched, (DatRecord, IndexResult)) or _is_mapping(matched):
             return matched
         rows = _row_records(matched)
-        return _row_record(rows[0]) if bool(rows) else None
+        return _row_record(rows[0]) if rows else None
 
     def _apply_extra(
         self, parser: ItemBuilder, fields: Fields, item: Row, matched: object
@@ -277,7 +277,7 @@ class _EquipmentOptions(_EquipmentRequired, total=False):
 def _equipment_requirements(options: _EquipmentOptions) -> tuple[Component, ...]:
     requirements = (options["level"], options["attributes"])
     inherent = options.get("inherent_skill")
-    if bool(inherent):
+    if inherent:
         return (inherent, *requirements)
     return requirements
 
@@ -371,14 +371,12 @@ class ItemBuilder(TableSelection, WikiParser):
     @override
     def by_filter(self, parsed_args: BuilderOptions) -> ExporterResult:
         rows = self.rr[self.table_name]
-        if bool(parsed_args.re_name):
+        if parsed_args.re_name:
             match = re.compile(parsed_args.re_name).match
-            rows = (
-                row for row in rows if bool(isinstance(name := row["Name"], str) and match(name))
-            )
+            rows = (row for row in rows if isinstance(name := row["Name"], str) and match(name))
         rows = filter_ids(rows, parsed_args.re_id)
         class_ids = self._parse_class_filter(parsed_args)
-        if bool(class_ids):
+        if class_ids:
             rows = (
                 row
                 for row in rows
@@ -389,16 +387,14 @@ class ItemBuilder(TableSelection, WikiParser):
 
     def _parse_class_filter(self, parsed_args: BuilderOptions) -> set[GameId]:
         terms = parsed_args.item_class_id or parsed_args.item_class
-        if not bool(terms):
+        if not terms:
             return set()
-        column, flag = (
-            ("Id", "--class-id") if bool(parsed_args.item_class_id) else ("Name", "--class")
-        )
+        column, flag = ("Id", "--class-id") if parsed_args.item_class_id else ("Name", "--class")
         index = self._index_for("ItemClasses.dat64", column)
         ids: set[GameId] = set()
         for term in terms:
             matches = index.get(term)
-            if not bool(matches):
+            if not matches:
                 raise ValueError(f"No matching item class for {flag} {term!r}.")
             # A display name can cover several IDs, e.g. PoE 2's Map Fragments.
             ids.update(game_id(row) for row in matches)
@@ -511,14 +507,14 @@ class ItemBuilder(TableSelection, WikiParser):
         name = infobox.get("name")
         if not isinstance(name, str):
             name = _row_text(item, "Name")
-        if bool(title.page):
+        if title.page:
             name = infobox["inventory_icon"] = title.page
-        if bool(title.name):
+        if title.name:
             name = infobox["name"] = title.name
         suffix = title.suffix
         if suffix is not None:
             name += suffix
-            if bool(suffix) or self.game == 1:
+            if suffix or self.game == 1:
                 infobox["inventory_icon"] = name
         elif len(self._items_named(reader, name)) > 1:
             class_id = game_id(item[self.schema.item_class])
@@ -530,7 +526,7 @@ class ItemBuilder(TableSelection, WikiParser):
                 )
                 return None
             name = resolved
-        if bool(rule.icon):
+        if rule.icon:
             infobox["inventory_icon"] = rule.icon
         return name
 
@@ -549,7 +545,7 @@ class ItemBuilder(TableSelection, WikiParser):
         if self.lang != "English" and parsed_args.english_file_link:
             # Looking up an English image must not change the localized name or page.
             english: Fields = {}
-            if bool("base_item_id" in infobox and (icon := infobox.get("inventory_icon"))):
+            if "base_item_id" in infobox and (icon := infobox.get("inventory_icon")):
                 english["name"] = icon
             title = self._process_name_conflicts(english, item, "English")
             key = "card_art" if class_id == "DivinationCard" else "inventory_icon"
@@ -560,7 +556,7 @@ class ItemBuilder(TableSelection, WikiParser):
             )
 
         raw_icon = infobox.get("inventory_icon")
-        name = raw_icon if bool(isinstance(raw_icon, str) and raw_icon) else page
+        name = raw_icon if isinstance(raw_icon, str) and raw_icon else page
         if ":" in name:
             name = name.replace(":", "")
             infobox["inventory_icon"] = name
@@ -698,9 +694,9 @@ class ItemBuilder(TableSelection, WikiParser):
         fields["metadata_id"] = metadata
         stack = sections.get("Stack")
         stack_info: Mapping[str, object] = stack if _is_mapping(stack) else {}
-        if bool(description := stack_info.get("function_text")):
+        if description := stack_info.get("function_text"):
             fields["description"] = self._description(self._client_text(description))
-        if bool(help_text := base_info.get("description_text")):
+        if help_text := base_info.get("description_text"):
             text = self._client_text(help_text)
             fields["help_text"] = self._keywords("<br>".join(text.splitlines()))
 
@@ -714,7 +710,7 @@ class ItemBuilder(TableSelection, WikiParser):
         del linked
         key = self.schema.base_item
         gems = self._index_for("SkillGems.dat64", key).get(item.rowid)
-        if not bool(gems):
+        if not gems:
             return False
         if self.game == 1 and len(gems) != 1:
             raise ValueError(f"Multiple SkillGems rows for {game_id(item)}")
@@ -723,17 +719,13 @@ class ItemBuilder(TableSelection, WikiParser):
         style = Poe2GemStyles.DEFAULT if self.game == POE2.game else Poe1GemStyles.DEFAULT
         for gem, effect in item_fields.gem_effects(gems, style, strict=self._strict_items):
             variant = fields.copy()
-            if bool(gem["IsVaalVariant"]):
+            if gem["IsVaalVariant"]:
                 variant["is_vaal_skill_gem"] = True
-            if bool(vaal := gem["VaalVariant_" + key]):
+            if vaal := gem["VaalVariant_" + key]:
                 variant["vaal_variant_id"] = game_id(vaal)
             if self._gem_effect(variant, item, gem, effect):
                 effect_name = _row_value(effect, "Name")
-                if (
-                    bool(effect_name)
-                    and self.lang != "English"
-                    and self.parsed_args.english_file_link
-                ):
+                if effect_name and self.lang != "English" and self.parsed_args.english_file_link:
                     effect_row = self.english_reader["GemEffects.dat64"][_row_id(effect)]
                     variant["inventory_icon"] = _row_text(effect_row, "Name")
                 variants.append(variant)
@@ -758,7 +750,7 @@ class ItemBuilder(TableSelection, WikiParser):
         self._parsed_args = options
         rows = list(self._visible(items, options))
         pages = ExporterResult()
-        if not bool(rows):
+        if not rows:
             return pages
         self._image_init(options)
         self.num_processed = 0
@@ -767,11 +759,11 @@ class ItemBuilder(TableSelection, WikiParser):
             name = _row_text(item, "Name")
             kind = game_id(item[self.schema.item_class])
             gem = kind in self._gem_classes
-            if bool(self._compact_gem) and gem and options.format != "template":
+            if self._compact_gem and gem and options.format != "template":
                 raise ValueError(
                     "PoE 2 gems export only as compact Item wikitext; omit --format lua"
                 )
-            if not bool(name):
+            if not name:
                 pages.skipped.append((game_id(item), "The client has no item name"))
                 console(
                     f'ITEM_SKIP id="{game_id(item)}" class="{kind}": empty item name',
@@ -792,9 +784,9 @@ class ItemBuilder(TableSelection, WikiParser):
                 fields, item, components, strict=self._strict_items or gem
             )
             reason = ". ".join(self.page_issues or ())
-            if bool(reason):
+            if reason:
                 console(f"{name}: {reason}", msg=Msg.warning)
-            if not bool(variants):
+            if not variants:
                 reason = reason or f"Missing required {kind} data"
                 pages.skipped.append((name, f"{reason} for {game_id(item)}"))
             for variant in variants:
@@ -822,14 +814,14 @@ class ItemBuilder(TableSelection, WikiParser):
         page = page_value if isinstance(page_value, str) else None
         # Picker labels distinguish local files, never automatic wiki targets.
         label = page
-        if not bool(label) and options.item_scope == "items":
+        if not label and options.item_scope == "items":
             label = self._draft_names.get(game_id(item))
-        if not bool(label):
+        if not label:
             pages.skipped.append((item_name, f"No unambiguous draft name for {game_id(item)}"))
             return
         icon = self._inventory_icon_name(fields, item, kind, label, options)
         dds = None
-        if bool(options.store_images or self._PLACEHOLDER_IMAGES):
+        if options.store_images or self._PLACEHOLDER_IMAGES:
             visual = _row_record(item[self.schema.visual])
             dds = _row_text(visual, "DDSFile")
             if dds in self._PLACEHOLDER_IMAGES:
@@ -837,19 +829,19 @@ class ItemBuilder(TableSelection, WikiParser):
                     f'Item "{item_name}" has placeholder icon art. Skipping.', stacklevel=2
                 )
                 return
-        rendered = self._compact_gem(fields) if bool(gem and self._compact_gem) else fields
+        rendered = self._compact_gem(fields) if gem and self._compact_gem else fields
         Record(
             "gem" if gem else "item",
             game_id(item),
             rendered,
-            [reason] if bool(reason) else [],
+            [reason] if reason else [],
             title=label,
-            match_only=not bool(page),
+            match_only=not page,
             cleared=self._cleared(rendered),
             item_help=self._item_help,
         ).emit(pages, self.schema, options)
         if options.store_images:
-            if not bool(dds):
+            if not dds:
                 warnings.warn(f'Missing 2d art inventory icon for item "{item_name}"', stacklevel=2)
                 return
             self._write_dds(

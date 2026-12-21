@@ -300,7 +300,7 @@ def test_single_and_batch_item_builders_render_same_page(
     assert fields["inherent_skill1_max_level"] == "20"
     assert "inherent_skill1_min_level" not in fields
     assert fields.get("required_intelligence") == required_intelligence
-    assert not bool(fields.keys() & {"required_strength", "required_dexterity"})
+    assert not fields.keys() & {"required_strength", "required_dexterity"}
 
 
 @pytest.mark.parametrize(("english", "icon"), [(True, "StarStaff"), (False, "SceptreÉtoilé")])
@@ -347,7 +347,7 @@ def test_english_art_never_renames_localized_items(
         {str(item["Id"]): ItemRule(name=override.get("name"), icon=override.get("icon"))},
     )
     [page] = source.export(args, _rows([item]))
-    assert bool(page.fields)
+    assert page.fields
     assert page.fields["name"] == page.title == "Bâton"
     assert page.fields["inventory_icon"] == expected
 
@@ -441,11 +441,11 @@ def test_uncut_gem_inventory_round_trips_without_progression(
     assert fields["gem_format"] == str(GEM_FORMAT)
     assert fields["description"] == "Grants a level # gem."
     assert fields["help_text"] == "Choose a skill."
-    assert not bool(fields.keys() & (GEM_TABLES | {"skill_id", "gem_level_count"}))
-    assert not bool(review_article(page.text, fields, base_id).diff)
+    assert not fields.keys() & (GEM_TABLES | {"skill_id", "gem_level_count"})
+    assert not review_article(page.text, fields, base_id).diff
 
     args = replace(args, item_scope="items")
-    assert not bool(source.export(args, _rows([base])))
+    assert not source.export(args, _rows([base]))
 
     _tables(item_data)["SkillGems.dat64"] = Table(BaseItemType={})
     with pytest.raises(ValueError, match="No named skill gems"):
@@ -536,7 +536,7 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     assert isinstance(source, ItemsParser)
     records = source.by_rowid(args)
     assert [p.title for p in records] == names
-    assert all(not bool(p.titles) for p in records)
+    assert all(not p.titles for p in records)
     assert records.skipped == [
         ("Lost Key", "No matching QuestItems.dat64 record for Metadata/Items/Rings/FourRing13c")
     ]
@@ -572,9 +572,9 @@ def test_bulk_and_release_use_the_same_local_ring_variants(
             format=fmt,
         )
         result = exporter_cli(*job.argv)
-        assert not bool(result.returncode), result.stderr
+        assert not result.returncode, result.stderr
         assert len(list(job.directory.iterdir())) == THREE
-        assert bool(exporter_cli(*job.argv).returncode)
+        assert exporter_cli(*job.argv).returncode
     draft = (tmp_path / "wikitext" / "item_Two-Stone Ring (Fire and Cold).txt").read_text()
     assert str(items[0]["Id"]) in draft
     assert "Fire and Cold" not in draft
@@ -595,7 +595,7 @@ def test_bulk_and_release_use_the_same_local_ring_variants(
         "item", data_dir=tmp_path, patch=build, snapshot=snapshot, state_dir=tmp_path, create=True
     )
     result = exporter_cli(*job.argv)
-    assert not bool(result.returncode), result.stderr
+    assert not result.returncode, result.stderr
     report = _load_json(job.report.read_bytes())
     counts = cast("dict[str, object]", report["counts"])
     assert counts["items"] == {"review": 2, "update": 1}
@@ -841,7 +841,7 @@ def test_essence_description_joins_only_present_parts_in_client_order(
     assert result.returncode == 0, result.stderr
     fields = article_fields(result.stdout)
     expected = "Rings: Add 7<br>Add 3<br>Gloves: Add 5"
-    assert fields["description"] == (f"{intro}<br>{expected}" if bool(intro) else expected)
+    assert fields["description"] == (f"{intro}<br>{expected}" if intro else expected)
     assert (fields["stack_size"], fields["stack_size_currency_tab"]) == ("10", "5000")
 
 
@@ -924,7 +924,7 @@ def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(
 
     monkeypatch.setattr(source, "_get_stats", emotion_stats)
     [page] = source.by_rowid(args)
-    assert not bool(page.hold)
+    assert not page.hold
     expected = "<br>".join(
         jewel
         + " Prefix: {{c|fractured|Notables grant (12-18)% increased Armour}}"
@@ -1060,7 +1060,7 @@ def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon
             "item", "export", *selection, "--quiet", "--output-dir", target, *options
         )
         assert result.returncode == 1
-        assert not bool(result.stdout)
+        assert not result.stdout
         assert not target.exists()
         assert selection[-1] in result.stderr
 
@@ -1082,7 +1082,7 @@ def test_belt_charm_slots_default_before_the_base_implicit(
     context = item_context(belt)
     [page] = _item_projections(context)
     fields = article_fields(page.text)
-    assert not bool(page.hold)
+    assert not page.hold
     if explicit:
         assert fields["implicit1"] == "LocalBeltImplicitResistance"
         assert fields["implicit2"] == "BeltImplicitCharmSlots1"
@@ -1098,7 +1098,7 @@ def test_client_drop_level_sets_required_level(item_context: Callable[..., DataC
     fields = article_fields(page.text)
     assert fields["drop_level"] == "25"
     assert fields["required_level"] == "25"
-    assert not bool(page.hold)
+    assert not page.hold
 
 
 @pytest.mark.parametrize("cls", ["AtlasCurrency", "Expedition2Logbooks", "PinnacleKeyStackable"])
@@ -1112,7 +1112,7 @@ def test_atlas_items_use_currency_rows(item_context: Callable[..., DataContext],
     )
     [page] = _item_projections(context)
     fields = article_fields(page.text)
-    assert not bool(page.hold)
+    assert not page.hold
     assert fields["stack_size"] == "5"
     assert fields["stack_size_currency_tab"] == "5000"
 
@@ -1147,7 +1147,7 @@ def test_only_the_item_specific_definition_is_optional(
     else:
         _write_bytes(base, data)
     [retried] = source.export(args, _rows([item]))
-    assert not bool(retried.hold)
+    assert not retried.hold
     assert "|tags = test" in retried.text
 
 
@@ -1232,7 +1232,7 @@ def test_waystone_needs_its_own_map_level_for_release(
         with pytest.raises(ValueError, match="map area level"):
             expect_result(merge(source, Snapshot(source.title, 0, 0, "", "now")))
     else:
-        assert not bool(source.hold)
+        assert not source.hold
         assert article_fields(source.text)["map_area_level"] == str(level)
 
 
@@ -1250,7 +1250,7 @@ def test_missing_spirit_does_not_make_an_approvable_draft(
     if spirit in {None, "missing"}:
         assert "spirit" in source.hold.lower()
     else:
-        assert not bool(source.hold)
+        assert not source.hold
         assert article_fields(source.text)["spirit"] == str(spirit)
 
 
@@ -1279,7 +1279,7 @@ def test_crafting_level_sources_must_agree_including_zero(
     if tier != abyss:
         assert "Conflicting client values for crafting_mod_level_min" in source.hold
     else:
-        assert not bool(source.hold)
+        assert not source.hold
         assert {"crafting_item_level_max", "stack_size_currency_tab"} <= source.cleared
         assert ("crafting_mod_level_min" in source.cleared) == (tier == 0)
 
@@ -1297,10 +1297,10 @@ def test_forgemark_levels_follow_the_linked_base_not_the_name(
         )
     )
     [source] = _item_projections(context)
-    assert not bool(source.hold)
+    assert not source.hold
     fields = article_fields(source.text)
     for key, value in (("crafting_item_level_max", limit), ("crafting_mod_level_min", minimum)):
-        assert fields.get(key) == (str(value) if bool(value) else None)
+        assert fields.get(key) == (str(value) if value else None)
         assert (key in source.cleared) == (value == 0)
 
 
@@ -1311,7 +1311,7 @@ def test_missing_forgemark_row_cannot_clear_a_level(
     expect_result(_tables(context).add("ConquerorsCurrencyTypes.dat64"))
     [source] = _item_projections(context)
     assert "No matching ConquerorsCurrencyTypes" in source.hold
-    assert not bool({"crafting_item_level_max", "crafting_mod_level_min"} & source.cleared)
+    assert not {"crafting_item_level_max", "crafting_mod_level_min"} & source.cleared
 
 
 @pytest.mark.parametrize(
@@ -1470,7 +1470,7 @@ def test_augment_never_shifts_or_discards_unmatched_stat_slots(
         'description\n 1 foo\n 1\n # "Foo {0}"\ndescription\n 1 bar\n 1\n # "Bar {0}"\n',
     )
     [source] = _item_projections(context)
-    assert not bool(article_fields(source.text).get("augment_stat_text"))
+    assert not article_fields(source.text).get("augment_stat_text")
     assert "Augment" in source.hold
 
 
@@ -1524,7 +1524,7 @@ def test_augment_describes_one_complete_effect(
     )
     monkeypatch.setattr("pypoe.wiki.poe2.parser._keyword_target", _keyword_target)
     [source] = _item_projections(context)
-    assert not bool(source.hold)
+    assert not source.hold
     assert article_fields(source.text)["augment_stat_text"] == "Armour: " + case.expected
 
 
@@ -1593,7 +1593,7 @@ def test_ancient_augment_directions_or_inherited_help_without_currency(
         encoding="utf-16",
     )
     [source] = _item_projections(context)
-    assert not bool(source.hold)
+    assert not source.hold
     fields = article_fields(source.text)
     if not directions:
         assert fields["help_text"] == "Use on a Weapon or Armour."
@@ -1665,7 +1665,7 @@ def test_missing_client_stack_string_does_not_break_stackable_item(
         )
     )
     [source] = _item_projections(context)
-    assert not bool(source.hold)
+    assert not source.hold
     fields = article_fields(source.text)
     assert fields["help_text"] == "Apply to a ring."
     assert fields["stack_size"] == "10"
@@ -1708,7 +1708,7 @@ def test_stacked_soulcore_single_target_help_keeps_stack_hint(
     )
     expect_result(_tables(context).add("Words.dat64"))
     [source] = _item_projections(context)
-    assert not bool(source.hold)
+    assert not source.hold
     assert source.item_help.expanded == expected
     old = source.text.replace("Place in a Weapon or Armour to apply.", expected)
     review = TooltipReview()
@@ -1728,7 +1728,7 @@ def test_soulcore_single_target_help_ignores_empty_class_id(
         category={"Display": "Gloves", "TargetItemClasses": [{"Id": ""}]},
     )
     [source] = _item_projections(context)
-    assert not bool(source.hold)
+    assert not source.hold
 
 
 @pytest.mark.parametrize("language", ["English", "French"])
@@ -1772,7 +1772,7 @@ def test_stackable_currency_quest_variant_is_disambiguated(
     assert isinstance(source, ItemsParser)
     source.lang = Language(language)
     pages = source.by_rowid(args)
-    by_identity = {page.key.metadata: page for page in pages if bool(page.key)}
+    by_identity = {page.key.metadata: page for page in pages if page.key}
     assert by_identity[str(normal["Id"])].title == "Fragment"
     assert by_identity[str(quest["Id"])].title == "Fragment (quest item)"
 
@@ -1837,7 +1837,7 @@ def test_essence_condition_injection_ignores_zero_stat_slots(
 
     monkeypatch.setattr(source, "_get_stats", get_stats)
     [page] = source.by_rowid(args)
-    assert not bool(page.hold)
+    assert not page.hold
     assert "quality_display_base_number_of_crossbow_bolts_is_gem" in seen["ids"]
     assert seen["values"][-1] == 0
     assert article_fields(page.text)["description"] == "Intro<br>Crossbows: Effect"

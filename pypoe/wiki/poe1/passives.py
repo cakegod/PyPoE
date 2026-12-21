@@ -58,7 +58,7 @@ class PassiveSkillParser(PassiveBuilder, parser.BaseParser):
         for prefix, suffix in (("", ""), ("ruthless_", "Hardmode")):
             stats, values = add_stat_slots(passive, fields, prefix, suffix, self._stat_limit)
             text = self._stat_text(stats, values, get_translation_file(game_id(passive)))
-            if bool(text := self._buffs(passive, fields, len(stats) + 1, prefix, text)):
+            if text := self._buffs(passive, fields, len(stats) + 1, prefix, text):
                 fields[prefix + "stat_text"] = text
 
     @override
@@ -71,7 +71,7 @@ class PassiveSkillParser(PassiveBuilder, parser.BaseParser):
             fields["is_genesis_passive"] = True
         self._handle_icon(fields, passive)
         self._write_stats(passive, fields)
-        if bool(self._skill_trees):
+        if self._skill_trees:
             by_id = self._index_for(self.table_name, "PassiveSkillGraphId")
             _ = add_tree_links(
                 fields,

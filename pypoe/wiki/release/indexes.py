@@ -135,8 +135,8 @@ def _page_fields(page_text: str) -> _Parsed:
         values = comparison_fields(page_text)
         removed = values.get("removal_version")
         note = (
-            removal_note(ArticleTemplate.read(page_text), removed, (values.get("name") or ""))
-            if bool(removed)
+            removal_note(ArticleTemplate.read(page_text), removed, str(values.get("name") or ""))
+            if removed
             else None
         )
     except ValueError, RecursionError:
@@ -178,7 +178,7 @@ def _snapshot_fields(
             continue
         values, note = parsed
         fields[i] = values
-        if bool(note):
+        if note:
             removals[i] = note
     return fields, removals
 
@@ -201,7 +201,7 @@ def index_snapshot(path: Path, site: Site, *, wiki: SnapshotWiki | None = None) 
     if site == POE2 and 0 in wiki.complete:
         report = snapshot_report(path, site)
         snapshot_sha = report.get("snapshot_sha256")
-        if bool(isinstance(snapshot_sha, str) and snapshot_sha):
+        if isinstance(snapshot_sha, str) and snapshot_sha:
             if version != _snapshot_version(path):
                 raise ValueError("Snapshot changed while indexing. Compare again.")
             store("wiki-" + snapshot_sha, _snapshot_key(site, report), index)
@@ -222,11 +222,7 @@ def indexed_snapshot(stack: ExitStack, path: Path, site: Site) -> SnapshotWiki |
         return None
     report = snapshot_report(path, site)
     snapshot_sha = report.get("snapshot_sha256")
-    if (
-        not isinstance(snapshot_sha, str)
-        or not bool(snapshot_sha)
-        or report.get("source") != "live"
-    ):
+    if not isinstance(snapshot_sha, str) or not snapshot_sha or report.get("source") != "live":
         return None
     index = read("wiki-" + snapshot_sha, _snapshot_key(site, report), WikiItems)
     if index is None:

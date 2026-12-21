@@ -67,12 +67,12 @@ class _Options(argparse.Namespace):
 def _local_fields(args: dict[str, str], level: int) -> dict[str, list[str] | str]:
     properties = [f"{k}: {v}" for k, v in gem_properties(args, level=level)]
     # Match the card's support-last order, preserving repeated names.
-    sections = [k[:-5] for k in args if bool(re.fullmatch(r"skill_section\d+_text", k))]
+    sections = [k[:-5] for k in args if re.fullmatch(r"skill_section\d+_text", k)]
     sections.sort(key=lambda k: args.get(k + "_kind") == "support")
     return {
-        "tabs": [text_value(args[k + "_name"]) for k in sections if bool(args.get(k + "_name"))],
+        "tabs": [text_value(args[k + "_name"]) for k in sections if args.get(k + "_name")],
         "properties": properties,
-        "tags": [s.strip() for s in args.get("gem_tags", "").split(",") if bool(s.strip())],
+        "tags": [s.strip() for s in args.get("gem_tags", "").split(",") if s.strip()],
         "description": text_value(args.get("gem_description", "")),
     }
 
@@ -86,7 +86,7 @@ def _capture_issues(
         raise ValueError("Expected a positive gem level")
     local = _local_fields(args, capture["level"])
     observed = capture["observed"]
-    if not bool(observed) or not observed.keys() <= local.keys():
+    if not observed or not observed.keys() <= local.keys():
         raise ValueError(f"Expected one or more of {list(local)}")
     for field, expected in observed.items():
         if expected != local[field]:
@@ -106,7 +106,7 @@ def compare_captures(audit: _Audit, snapshot: _Snapshot) -> Iterator[_Issue]:
         raise ValueError("Expected the same English build for audit and captures")
     if audit["language"] != "English" or snapshot["context"] != "unsocketed":
         raise ValueError("Only English unsocketed gem tooltips are comparable")
-    if not bool(snapshot["captures"]):
+    if not snapshot["captures"]:
         raise ValueError("No captures supplied")
     records: defaultdict[tuple[str, str], list[_AuditRow]] = defaultdict(list)
     for row in audit["records"]:
@@ -114,7 +114,7 @@ def compare_captures(audit: _Audit, snapshot: _Snapshot) -> Iterator[_Issue]:
             records[row["id"], row["variant"]].append(row)
     for capture in snapshot["captures"]:
         source = capture["source"]
-        if not bool(source.strip()):
+        if not source.strip():
             raise ValueError("Every capture needs a source")
         key = capture["id"], capture["variant"]
         rows = records[key]

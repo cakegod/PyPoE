@@ -72,7 +72,7 @@ class LuaModules:
             return f"{prefix}{{\n{body}\n{pad}}}" if self.multiline_lists else f"{{{body}}}"
         if not _is_mapping(value):
             return f'"{value}"'
-        if self.multiline_lists and not bool(value):
+        if self.multiline_lists and not value:
             return "{}"
         rendered_fields: list[str] = []
         for key, item in value.items():
@@ -126,7 +126,7 @@ class LuaModules:
                 f"{page}/{key}",
                 table,
                 related=(item % key for item in extra_pages),
-                files=files.get(key, ()) if bool(files) else (),
+                files=files.get(key, ()) if files else (),
             )
             for key, table in data.items()
         )

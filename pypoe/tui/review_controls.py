@@ -26,14 +26,14 @@ class ReviewControlsMixin:
 
     def add_chosen_actions(self, actions: list[Option | None], hidden: int) -> None:
         owner = review_host(self)
-        if bool(hidden):
+        if hidden:
             actions.append(command_option("show", f"Show {count_text(hidden, 'hidden mark')}"))
             return
-        if not bool(owner.chosen):
+        if not owner.chosen:
             return
         label = count_text(len(owner.chosen), owner.noun)
         if owner.can_publish:
-            if bool(groups := shared_icons(owner.chosen)):
+            if groups := shared_icons(owner.chosen):
                 label = (
                     "Choose shared icon name"
                     if len(groups) == 1
@@ -51,14 +51,13 @@ class ReviewControlsMixin:
         if owner.selectable:
             capacity = 1 if owner.app.session.offline else 2
             actions.extend([None] * (capacity - len(actions)))
-        if bool(owner.art_changes) and not owner.artwork and owner.mode == owner.initial_mode:
+        if owner.art_changes and not owner.artwork and owner.mode == owner.initial_mode:
             actions.append(command_option("images", f"Artwork ({len(owner.art_changes):,})"))
-        if bool(owner.remaining) and owner.mode == owner.initial_mode:
-            if bool(owner.problems):
+        if owner.remaining and owner.mode == owner.initial_mode:
+            if owner.problems:
                 actions.append(command_option("warnings", f"Warnings ({len(owner.problems):,})"))
-            if bool(
-                owner.mode != "all"
-                and (bool(owner.problems) or bool(owner.review.references) or owner.review.matched)
+            if owner.mode != "all" and (
+                owner.problems or owner.review.references or owner.review.matched
             ):
                 actions.append(command_option("all", f"All {owner.noun}s"))
 
@@ -69,11 +68,11 @@ class ReviewControlsMixin:
         rows = owner.bulk_rows
         verb = "Unmark" if rows <= owner.chosen else "Mark"
         duplicates = owner.artwork and any(count > 1 for count in owner.duplicates.values())
-        if bool(bulk := owner.results.bulk_action(verb, len(rows), skip_duplicates=duplicates)):
+        if bulk := owner.results.bulk_action(verb, len(rows), skip_duplicates=duplicates):
             actions.append(bulk)
         if owner.legacy_artwork and not owner.app.session.offline:
-            if bool(bool(owner.chosen) or owner.highlighted_change()):
-                scope = "all marks" if bool(owner.chosen) else "highlighted change"
+            if owner.chosen or owner.highlighted_change():
+                scope = "all marks" if owner.chosen else "highlighted change"
                 actions.append(
                     command_option("artwork", f"{owner.app.session.artwork_action} · {scope}")
                 )
@@ -83,7 +82,7 @@ class ReviewControlsMixin:
     def refresh_actions(self, hidden: int) -> None:
         owner = review_host(self)
         actions: list[Option | None] = []
-        if owner.publication or (not bool(owner.remaining) and not bool(owner.problems)):
+        if owner.publication or (not owner.remaining and not owner.problems):
             owner.add_done_actions(actions)
         else:
             owner.add_chosen_actions(actions, hidden)
@@ -100,11 +99,8 @@ class ReviewControlsMixin:
 
     def legacy_artwork_active(self) -> bool:
         owner = review_host(self)
-        return (
-            owner.selectable
-            and not bool(owner.chosen)
-            and owner.legacy_artwork
-            and owner.mode == "all"
+        return bool(
+            owner.selectable and not owner.chosen and owner.legacy_artwork and owner.mode == "all"
         )
 
     def on_option_list_option_highlighted(self, event: Matches.OptionHighlighted) -> None:
@@ -116,7 +112,7 @@ class ReviewControlsMixin:
             not owner.legacy_artwork_active()
             or owner.publication
             or owner.app.session.offline
-            or not bool(owner.remaining)
+            or not owner.remaining
         ):
             owner.update_keys()
             return
@@ -131,14 +127,14 @@ class ReviewControlsMixin:
         change = owner.highlighted_change()
         row = owner.highlighted_entry()
         mark = ""
-        if bool(owner.selectable and change):
+        if owner.selectable and change:
             mark = "Unmark" if change in owner.chosen else "Mark"
         detail = "Details"
-        if bool(change):
-            detail = "Review" if bool(change.uploads) else "View diff"
-        elif bool(bool(row) and owner.review.pictures(row)):
+        if change:
+            detail = "Review" if change.uploads else "View diff"
+        elif row and owner.review.pictures(row):
             detail = "Preview artwork"
-        elif bool(row) and row.status in {"conflict", "review"} and not owner.publication:
+        elif row and row.status in {"conflict", "review"} and not owner.publication:
             detail = "How to resolve"
         owner.results.show_controls(
             owner.batch_actions,
@@ -149,11 +145,11 @@ class ReviewControlsMixin:
 
     def action_artwork(self) -> None:
         owner = review_host(self)
-        if owner.selectable and not bool(owner.app.write_task):
+        if owner.selectable and not owner.app.write_task:
             # Filters change the visible rows, not the scope of a marked artwork check.
             decisions = [row for row in owner.remaining if row in owner.chosen]
-            if bool(not bool(owner.chosen) and (row := owner.highlighted_change())):
+            if not owner.chosen and (row := owner.highlighted_change()):
                 decisions.append(row)
             build = owner.review.report.get("build")
-            if bool(decisions) and isinstance(build, str):
+            if decisions and isinstance(build, str):
                 owner.app.check_artwork(decisions, build)

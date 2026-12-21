@@ -105,12 +105,11 @@ class PreviewPixels:
                 row = dict(raw)
                 name = _text(row, "name")
                 remote_sha1 = _text(row, "remote_sha1")
-                if not bool(name) or not bool(remote_sha1) or not bool(_text(row, "sha256")):
+                if not name or not remote_sha1 or not _text(row, "sha256"):
                     continue
                 key = name, remote_sha1
                 if (
-                    bool(row.get("wiki_sha256"))
-                    or _text(row, "status") in {"pixel_match", "different"}
+                    row.get("wiki_sha256") or _text(row, "status") in {"pixel_match", "different"}
                 ) and key not in self.checks:
                     self.checks[key] = (folder, row)
 
@@ -158,7 +157,7 @@ class PreviewPixels:
             LookupError: The saved evidence cannot verify this file.
             ValueError: No original image URL is available.
         """
-        if bool(previous := self.checks.get((name, remote))):
+        if previous := self.checks.get((name, remote)):
             folder, row = previous
             try:
                 cached = self._cached(name, remote, data, folder, row)
@@ -173,7 +172,7 @@ class PreviewPixels:
         if self.bulk:
             self.deferred += 1
             raise LookupError("File hashes differ. Check the original from this image's preview.")
-        if not bool(url):
+        if not url:
             raise ValueError("Wiki image URL unavailable")
         self.requests += 1
         try:

@@ -51,16 +51,14 @@ class SectionEvidence:
             ("primary", expected - stats.keys()),
             ("effect", known - timing.keys()),
         ):
-            if bool(gaps):
+            if gaps:
                 levels = ", ".join(map(str, sorted(gaps)))
                 self.warnings.append(f"Missing {kind} level{'s' if len(gaps) > 1 else ''} {levels}")
 
     def check(self, owner: Row, rows: Mapping[int, Row], expected: Iterable[int]) -> None:
         # A constant-only set need not have per-level rows. Once it scales,
         # a missing row is not evidence that the stat really fell to zero.
-        if bool(
-            bool(rows) and not hidden_stat_set(owner) and (gaps := set(expected) - rows.keys())
-        ):
+        if rows and not hidden_stat_set(owner) and (gaps := set(expected) - rows.keys()):
             self.missing.setdefault(game_id(owner), set()).update(gaps)
 
     def standalone_hold(self) -> str:
@@ -200,11 +198,7 @@ def row_id(row: Row) -> int:
 def display_sections[SectionT](
     groups: Sequence[Sequence[SectionT]], order: Sequence[int]
 ) -> list[SectionT]:
-    if (
-        not bool(order)
-        or len(set(order)) != len(order)
-        or any(not 0 <= i < len(groups) for i in order)
-    ):
+    if not order or len(set(order)) != len(order) or any(not 0 <= i < len(groups) for i in order):
         return [section for group in groups for section in group]
     visible = [groups[i] for i in order]
     # Living Lightning omits a duplicate summon. Keep unlisted unique content

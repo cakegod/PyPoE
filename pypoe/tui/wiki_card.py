@@ -111,7 +111,7 @@ async def _launch(pw: Playwright) -> Browser:
                     "chromium",
                     "chromium-browser",
                 )
-                if (bool(path := shutil.which(binary)))
+                if (path := shutil.which(binary))
             ),
             None,
         )
@@ -128,7 +128,7 @@ class GemRenderer:
         self.page: Page | None = None
 
     async def close(self) -> None:
-        if bool(self.pw):
+        if self.pw:
             pw, self.pw = self.pw, None
             self.page = None
             await pw.stop()
@@ -272,7 +272,7 @@ async def _load_card_page(browser: Browser, markup: str) -> bytes:
     }""")
     await page.wait_for_load_state("networkidle")
     size = await card.bounding_box()
-    if not bool(size) or size["width"] > _MAX_CARD_WIDTH or size["height"] > _MAX_CARD_HEIGHT:
+    if not size or size["width"] > _MAX_CARD_WIDTH or size["height"] > _MAX_CARD_HEIGHT:
         raise ValueError("Wiki styles unavailable or card too large")
     return await card.screenshot(animations="disabled")
 

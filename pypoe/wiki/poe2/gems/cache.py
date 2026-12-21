@@ -210,7 +210,7 @@ def package_stamp(root: Path) -> bytes:
 def _manifest_fingerprint(root: Path, build: str, language: str) -> str | None:
     path = root / "manifest.json"
     manifest = load_manifest(path)
-    if not bool(manifest) or manifest.patch.value != build or Index.PATH not in manifest.files:
+    if not manifest or manifest.patch.value != build or Index.PATH not in manifest.files:
         return None
     if (root / "Data").exists() or (root / "Content.ggpk").exists():
         return None
@@ -241,7 +241,7 @@ def query_key(name: str, effect: str | None = None) -> str:
 
 def read(root: Path, version: str | None, query: str) -> str | None:
     path = root / "gem-exports.sqlite3"
-    if not bool(version) or not path.is_file():
+    if not version or not path.is_file():
         return None
     try:
         with closing(
@@ -268,7 +268,7 @@ def read(root: Path, version: str | None, query: str) -> str | None:
 
 
 def store(root: Path, version: str | None, entries: dict[str, str]) -> None:
-    if not bool(version) or not bool(entries):
+    if not version or not entries:
         return
     try:
         with closing(sqlite3.connect(root / "gem-exports.sqlite3", timeout=0)) as db, db:

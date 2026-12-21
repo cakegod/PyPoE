@@ -155,10 +155,10 @@ def _record_file_revisions(api: WikiAPI, folder: Path, plan: AssetPlan, digest: 
         The computed value."""
     files, rows = _plan_rows(plan)
     names = sorted({_text(row, "name") for row in rows})
-    if not bool(names):
+    if not names:
         return digest
     revisions = _file_page_revisions(api, names)
-    if not bool(revisions):
+    if not revisions:
         return digest
     changed = False
     for row in rows:
@@ -177,22 +177,16 @@ def _artwork_articles(
     return [
         change
         for change in candidates
-        if bool(
-            change.topic in topics
-            and (
-                bool(
-                    change.topic not in LUA_TOPICS or (bool(change.source) and change.source.files)
-                )
-            )
-            and (not log.publish or bool(change.uploads) or change.reuse_icon)
-        )
+        if change.topic in topics
+        and (change.topic not in LUA_TOPICS or (change.source and change.source.files))
+        and (not log.publish or change.uploads or change.reuse_icon)
     ]
 
 
 def _note_failed_files(log: ReleaseLog, files: list[dict[str, object]]) -> None:
     for row in files:
         status = _text(row, "status")
-        if bool(row.get("remote_sha1")) and status in {"unavailable", "conflict"}:
+        if row.get("remote_sha1") and status in {"unavailable", "conflict"}:
             reason = _row_reason(row, status, _CHECK_REASONS)
             log.note(
                 "artwork",
@@ -251,7 +245,7 @@ def _indexed_images(
     image_index: dict[str, str] | None, metadata: dict[str, object]
 ) -> dict[str, str | None]:
     existing: dict[str, str | None] = {}
-    if bool(image_index):
+    if image_index:
         metadata["indexed_images"] = len(image_index)
         for name, digest in image_index.items():
             if digest not in existing:
@@ -295,10 +289,10 @@ def _supplied_artwork(
             if type(revision) is not int:
                 raise ValueError(f"Invalid revision for {title}.")
             owners[title] = revision
-    current = writer.api.snapshots(owners) if bool(owners) else {}
+    current = writer.api.snapshots(owners) if owners else {}
     for title, revision in owners.items():
         page = current.get(title)
-        if not bool(page) or page.title != title or page.revision != revision or page.redirect:
+        if not page or page.title != title or page.revision != revision or page.redirect:
             raise ValueError(f"{title} changed. Compare artwork again.")
     return supplied
 
@@ -308,12 +302,12 @@ def _existing_artwork_pages(
 ) -> tuple[set[tuple[str, str]], list[Snapshot]]:
     links: set[tuple[str, str]] = set()
     existing_pages: list[Snapshot] = []
-    if not bool(pages):
+    if not pages:
         return links, existing_pages
     found = writer.api.snapshots(pages, images=links)
     for title in pages:
         page = found.get(title)
-        if not bool(page) or page.missing or page.redirect:
+        if not page or page.missing or page.redirect:
             raise ValueError(f"Unknown article {title}. Use a local draft instead.")
         existing_pages.append(page)
     return links, existing_pages
@@ -325,7 +319,7 @@ def _standalone_indexes(
     existing: dict[str, str] = {}
     for file in files:
         remote = _text(file, "remote_sha1")
-        if bool(bool(remote) and (name := _text(file, "name"))):
+        if remote and (name := _text(file, "name")):
             existing[remote] = name
             if _text(file, "status") == "pixel_match":
                 existing[_text(file, "sha1")] = name
@@ -363,7 +357,7 @@ def _standalone_skip(
     if status != "missing":
         _note_standalone_file(log, row, title, status)
         return True
-    if bool(match := existing.get(_text(row, "sha1"))):
+    if match := existing.get(_text(row, "sha1")):
         log.note("artwork", "review", title, f"Reuse existing File:{match}. No upload needed.")
         return True
     return False
@@ -413,14 +407,12 @@ class ReleaseArtwork:
             [c.base for c in articles if not c.edits_text],
             proposals=((c.title, c.text) for c in articles if c.edits_text),
             shared_icons={
-                c.title: c.reuse_icon.name if bool(c.reuse_icon) else c.shared_icon
+                c.title: c.reuse_icon.name if c.reuse_icon else c.shared_icon
                 for c in articles
-                if bool(bool(c.shared_icon) or c.reuse_icon)
+                if c.shared_icon or c.reuse_icon
             },
             attachments={
-                c.title: (c.topic, c.source.files)
-                for c in articles
-                if bool(bool(c.source) and c.source.files)
+                c.title: (c.topic, c.source.files) for c in articles if c.source and c.source.files
             },
             image_index=image_index,
             check_existing=self.check_existing,
@@ -443,13 +435,13 @@ class ReleaseArtwork:
         for file in change.uploads:
             row = rows.get(file.name)
             if (
-                bool(row)
+                row
                 and row.get("remote_sha1") == file.sha1
                 and (file.name != change.shared_icon or row.get("sha256") == file.sha256)
             ):
                 self.present.add(file.name)
             elif (
-                not bool(row)
+                not row
                 or _text(row, "status") != "missing"
                 or row.get("sha256") != file.sha256
                 or row.get("sha1") != file.sha1
@@ -477,9 +469,9 @@ class ReleaseArtwork:
         )
         if is_icon:
             digest = _text(row, "sha1")
-            if not bool(context.image_index) and digest not in context.existing:
+            if not context.image_index and digest not in context.existing:
                 context.existing[digest] = self.writer.api.image_for_sha1(digest)
-            if bool(target := context.existing.get(digest)):
+            if target := context.existing.get(digest):
                 try:
                     if icon_filename(target) != target or target == name:
                         invalid_value("Check the existing wiki filename")
@@ -510,19 +502,19 @@ class ReleaseArtwork:
         sources = _text_groups(row.get("sources")) or []
         if status == "missing":
             return self._review_missing_row(change, name, row, sources, context)
-        if bool(row.get("remote_sha1") is None or (status == "reserved" and sources)):
+        if row.get("remote_sha1") is None or (status == "reserved" and sources):
             return change, None, f"{name} · {_row_reason(row, status, _REVIEW_REASONS)}"
-        if bool(row.get("remote_sha1")) and status in {"unavailable", "conflict"}:
+        if row.get("remote_sha1") and status in {"unavailable", "conflict"}:
             return change, None, f"{name} · {_row_reason(row, status, _CHECK_REASONS)}"
         return change, None, None
 
     def _review_candidate(self, candidate: Change, context: _CheckContext) -> Change | None:
         rows = context.by_article[candidate.title]
-        if bool(candidate.reuse_icon):
+        if candidate.reuse_icon:
             file = candidate.reuse_icon
             found = rows.get(file.name)
             if (
-                not bool(found)
+                not found
                 or _text(found, "status") != "identical"
                 or found.get("sha256") != file.sha256
                 or found.get("remote_sha1") != file.sha1
@@ -553,7 +545,7 @@ class ReleaseArtwork:
         # A publish may only recheck files named by the reviewed article rows.
         topics = ARTWORK_TOPICS[log.site.game]
         articles = _artwork_articles(candidates, topics, log)
-        if not bool(articles):
+        if not articles:
             yield from candidates
             return
         report_progress("Checking article artwork", 0, len(articles), "articles")
@@ -571,7 +563,7 @@ class ReleaseArtwork:
             "plan_sha256": self.digest,
         }
         log.metadata["artwork"] = artwork_metadata
-        if bool(pixels):
+        if pixels:
             _record_pixel_summary(log, files, pixels, artwork_metadata)
         by_article, issues = _article_rows(files, plan["issues"])
         # Multiple articles may have the same default image under different
@@ -618,7 +610,7 @@ class ReleaseArtwork:
             "files": len(files),
         }
         log.metadata["artwork"] = artwork_metadata
-        if bool(pixels):
+        if pixels:
             artwork_metadata.update(
                 cached=pixels.cached, image_requests=pixels.requests, deferred=pixels.deferred
             )
@@ -636,7 +628,7 @@ class ReleaseArtwork:
         changes: list[Change] = []
         for entry in plan["issues"]:
             if len(entry) == _PAIR_SIZE:
-                log.note("artwork", "review", entry[0], entry[1])
+                log.note("artwork", "review", str(entry[0]), str(entry[1]))
         for row in files:
             name = _text(row, "name")
             title = "File:" + name
@@ -644,7 +636,7 @@ class ReleaseArtwork:
             if _standalone_skip(log, row, title, status, existing):
                 continue
             sources_list = _text_groups(row.get("sources")) or []
-            texture = sources_list[0] if bool(sources_list) else []
+            texture = sources_list[0] if sources_list else []
             owners_list = _text_values(row.get("owners")) or []
             generated[name] = {
                 "texture": texture,
@@ -712,7 +704,7 @@ class ReleaseArtwork:
                 writer.log.upload(files[name], verified=True)
             else:
                 failed.append(name)
-        if bool(failed):
+        if failed:
             raise ValueError(
                 f"Cannot verify {', '.join(failed)} after upload. Inspect the wiki before retrying."
             )
@@ -735,7 +727,7 @@ class ReleaseArtwork:
                 writer.api.upload_png(name, data, writer.log.build)
                 saved.append(name)
         finally:
-            if bool(saved):
+            if saved:
                 self._verify_saved(saved, files)
 
     def publish(self, articles: Iterable[Change]) -> None:
@@ -746,10 +738,10 @@ class ReleaseArtwork:
         writer = self.writer
         batch = list(articles)
         files = unique_uploads(file for change in batch for file in change.uploads)
-        if not bool(files):
+        if not files:
             return
         if (
-            not bool(writer.selection)
+            not writer.selection
             or writer.selection.uploads != files
             or any(writer.prepared.get(c.title) is not c for c in batch)
         ):

@@ -131,16 +131,18 @@ def fetch_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FetchFixtu
     monkeypatch.setattr(fetch, "_download_to", download)
 
     def run(*extra: str, cache: Path = tmp_path, verify: bool = False) -> int:
-        return main_cli(
-            [
-                "build",
-                "verify" if verify else "download",
-                "--patch",
-                "0.0.0",
-                "--cache-dir",
-                str(cache),
-                *extra,
-            ]
+        return int(
+            main_cli(
+                [
+                    "build",
+                    "verify" if verify else "download",
+                    "--patch",
+                    "0.0.0",
+                    "--cache-dir",
+                    str(cache),
+                    *extra,
+                ]
+            )
         )
 
     return run, tmp_path / "0.0.0", calls, downloads
@@ -221,7 +223,7 @@ def test_check_matches_export_for_cached_fallback_paths(
     # This fixture has no other tables or extra files, even for the full check.
     assert run(verify=True) == 0
     assert (root / "manifest.json").read_bytes() == saved
-    assert not bool(calls)
+    assert not calls
 
 
 @pytest.mark.parametrize("verify", [True, False], ids=["offline", "reuse"])
@@ -244,7 +246,7 @@ def test_fallback_hit_does_not_certify_an_absent_exact_path(
         assert "not found" in output.err
         assert "cache complete" not in output.out
     assert (root / "manifest.json").read_bytes() == saved
-    assert not bool(calls)
+    assert not calls
 
 
 def test_a_32_bit_fallback_cannot_satisfy_an_explicit_64_bit_request(
@@ -256,7 +258,7 @@ def test_a_32_bit_fallback_cannot_satisfy_an_explicit_64_bit_request(
     calls.clear()
     assert run("--table", "ItemClasses", verify=True) == 0
     assert run("--table", "ItemClasses.dat64", verify=True) == 1
-    assert not bool(calls)
+    assert not calls
 
 
 @pytest.mark.parametrize(
@@ -319,7 +321,7 @@ def test_full_request_reuses_partial_download_then_clears_the_marker(
     calls.clear()
     assert run() == 0
     assert not cache_manifest.download_needed(root)
-    assert not bool(calls)
+    assert not calls
     assert run("--table", "ItemClasses", "--force") == 0
     assert not cache_manifest.download_needed(root)
 
@@ -544,14 +546,14 @@ def test_selected_verification_does_not_certify_an_incomplete_build(
     for name in ("ItemClasses", "itemclasses"):
         result = verify(name)
         assert result.returncode == 0
-        assert not bool(result.stderr)
+        assert not result.stderr
         assert result.stdout == f"selected tables verified: {root} ({name!r})\n"
     for failure in (verify(), verify("ItemClasses", "Stats")):
         assert failure.returncode == 1
-        assert not bool(failure.stdout)
+        assert not failure.stdout
         assert "cache incomplete" in failure.stderr
     assert snapshot() == before
-    assert not bool(calls)
+    assert not calls
 
     bundle = root / "Bundles2" / BUNDLE
     data = bundle.read_bytes()
@@ -559,9 +561,9 @@ def test_selected_verification_does_not_certify_an_incomplete_build(
     damaged = snapshot()
     result = verify("ItemClasses")
     assert result.returncode == 1
-    assert not bool(result.stdout)
+    assert not result.stdout
     assert snapshot() == damaged
-    assert not bool(calls)
+    assert not calls
 
 
 def test_full_verification_counts_only_the_files_checked(
@@ -578,7 +580,7 @@ def test_full_verification_counts_only_the_files_checked(
     check = build_verify(game=2, patch=root.name, cache_dir=root.parent)
     result = exporter_cli(*check.argv)
     assert result.returncode == 0
-    assert not bool(calls)
+    assert not calls
     assert result.stdout == f"cache complete: {root} (2 files)\n"
 
 
@@ -592,7 +594,7 @@ def test_blank_table_scope_rejected_before_fetch(
     stop.assert_not_called()
     assert result.returncode == _USAGE_ERROR
     assert "--table" in result.stderr
-    assert not bool(result.stdout)
+    assert not result.stdout
 
 
 def test_repair_hint_preserves_literal_flag_like_table_names(
@@ -601,7 +603,7 @@ def test_repair_hint_preserves_literal_flag_like_table_names(
     check = build_verify(game=2, patch="0.0.0", cache_dir=tmp_path, tables=("--force",))
     result = exporter_cli(*check.argv)
     assert result.returncode == 1
-    assert not bool(result.stdout)
+    assert not result.stdout
     assert shlex.split(result.stderr.splitlines()[-1])[-1] == "--table=--force"
 
 
@@ -686,7 +688,7 @@ async def test_french_labels_and_paths_round_trip_exactly(
         assert exporter_cli(*draft(name, data_dir=root, language="French").argv) == raw
     inspected = await run_cli(gem_inspect(gem, data_dir=root, language="French").argv)
     assert inspected.returncode == 0
-    assert not bool(inspected.stderr)
+    assert not inspected.stderr
     inspected_data = decode_object(inspected.stdout)
     source = object_dict(inspected_data["source"])
     tables = object_dict(source["tables"])
@@ -713,7 +715,7 @@ def test_malformed_local_label_never_becomes_a_result_line(
         for query in ("", visible):
             result = exporter_cli(*find(query, data_dir=root, language="French").argv)
             assert result.returncode == 1
-            assert not bool(result.stdout)
+            assert not result.stdout
             assert "Check the selected game files" in result.stderr
             assert "Hidden" not in result.stderr
 
@@ -731,7 +733,7 @@ def test_disambiguating_suffixes_cannot_hide_blank_local_names(
     for find in (item_find, gem_find):
         result = exporter_cli(*find("", data_dir=root, language="French").argv)
         assert result.returncode == 1
-        assert not bool(result.stdout)
+        assert not result.stdout
         assert "blank" in result.stderr
         assert "drop level" not in result.stderr
 
@@ -755,7 +757,7 @@ def test_local_lookups_and_inspection_ignore_only_the_ambient_profile(
     assert exporter_cli(*gem.argv) == (0, "Gemme brute\n", "")
     report = exporter_cli(*inspect.argv)
     assert report.returncode == 0
-    assert not bool(report.stderr)
+    assert not report.stderr
     assert exporter_cli(*by_id.argv) == report
     data = decode_object(report.stdout)
     assert data["language"] == "French"
@@ -773,7 +775,7 @@ def test_local_lookups_and_inspection_ignore_only_the_ambient_profile(
     for request in (item, gem, inspect):
         rejected = exporter_cli("--config", profile, *request.argv)
         assert rejected.returncode == 1
-        assert not bool(rejected.stdout)
+        assert not rejected.stdout
         assert "Could not read config" in rejected.stderr
     missing_language = exporter_cli("gem", "find", "--data-dir", root)
     assert missing_language.returncode == 1
@@ -853,7 +855,7 @@ async def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
         assert child.stdout == baseline.stdout.replace("\n", os.linesep).encode()
         rejected = exporter_cli("--config", profile, *named.argv)
         assert rejected.returncode == 1
-        assert not bool(rejected.stdout)
+        assert not rejected.stdout
         assert "Could not read config" in rejected.stderr
     assert snapshot() == before
 
@@ -883,14 +885,14 @@ def test_unversioned_names_are_searchable_but_inspection_needs_a_build_and_index
     inspect = gem_inspect("Uncut Skill Gem", data_dir=root, language="English")
     unknown = exporter_cli(*inspect.argv)
     assert unknown.returncode == 1
-    assert not bool(unknown.stdout)
+    assert not unknown.stdout
     assert "--patch" in unknown.stderr
     pinned = gem_inspect("Uncut Skill Gem", data_dir=root, language="English", patch=build)
     assert decode_object(exporter_cli(*pinned.argv).stdout)["patch"] == build
     (root / Index.PATH).unlink()
     missing = exporter_cli(*pinned.argv)
     assert missing.returncode == 1
-    assert not bool(missing.stdout)
+    assert not missing.stdout
     assert "_.index.bin" in missing.stderr
 
 
@@ -920,7 +922,7 @@ def test_missing_item_component_bundle_cannot_replace_a_complete_draft(
     write_bytes(output, b"reviewed draft")
     result = exporter_cli(*args, "Urn Relic", "Painted Tower Shield", "-o", output)
     assert result.returncode == 1
-    assert not bool(result.stdout)
+    assert not result.stdout
     assert BUNDLE in result.stderr
     assert "ItemInherentSkills.datc64" in result.stderr
     assert "Painted Tower Shield" in result.stderr
@@ -949,13 +951,13 @@ def test_bulk_export_stops_before_publishing_a_partial_table_set(
 
     partial = exporter_cli("table", "export", "--data-dir", root, "--quiet", "--all", *options)
     assert partial.returncode == 1
-    assert not bool(partial.stdout)
+    assert not partial.stdout
     assert not candidate.exists()
     assert STAT_BUNDLE in partial.stderr
     assert "Stats.datc64" in partial.stderr
     assert "--all" in partial.stderr
     assert "by name" in partial.stderr
-    assert not bool(calls)
+    assert not calls
     if destination == "parquet":
         assert {file.name: file.read_bytes() for file in output.iterdir()} == {
             "ItemClasses.parquet": b"previous export"
@@ -976,10 +978,10 @@ def test_bulk_export_does_not_suggest_an_unrelated_cache_check(
         options = ("--language", "French")
     result = exporter_cli("table", "export", "--all", "--data-dir", root, *options)
     assert result.returncode == 1
-    assert not bool(result.stdout)
+    assert not result.stdout
     assert "by name" in result.stderr
     assert "pypoe build download --patch" not in result.stderr
-    assert not bool(calls)
+    assert not calls
 
 
 def test_bulk_export_recovers_after_checking_and_explicitly_repairing_the_cache(
@@ -989,12 +991,12 @@ def test_bulk_export_recovers_after_checking_and_explicitly_repairing_the_cache(
     args = ("table", "export", "--data-dir", root, "--quiet")
     named = exporter_cli(*args, "ItemClasses")
     assert named.returncode == 0
-    assert not bool(calls)
+    assert not calls
     assert [row["filename"] for row in decode_objects(named.stdout)] == ["ItemClasses.dat"]
 
     partial = exporter_cli(*args, "--all")
     assert partial.returncode == 1
-    assert not bool(calls)
+    assert not calls
     command = shlex.split(partial.stderr.splitlines()[-1])
     assert command == [
         "pypoe",
@@ -1007,7 +1009,7 @@ def test_bulk_export_recovers_after_checking_and_explicitly_repairing_the_cache(
     ]
     check = exporter_cli(*command[1:])
     assert check.returncode == 1
-    assert not bool(calls)
+    assert not calls
     repair = shlex.split(check.stderr.splitlines()[-1])
     assert repair == [*command[:2], "download", *command[3:]]
     assert exporter_cli(*repair[1:]).returncode == 0
@@ -1087,10 +1089,10 @@ def test_pinned_index_rejects_mislabeled_build_and_changed_index(
         root / Index.PATH
     )
     with pytest.raises(ValueError, match="Requested build"):
-        pytest.fail(cache_manifest.pinned_index_sha256(root, PatchVersion("0.0.1")))
+        pytest.fail(str(cache_manifest.pinned_index_sha256(root, PatchVersion("0.0.1"))))
     write_bytes(root / Index.PATH, b"not the pinned index")
     with pytest.raises(ValueError, match="does not match"):
-        pytest.fail(cache_manifest.pinned_index_sha256(root, patch))
+        pytest.fail(str(cache_manifest.pinned_index_sha256(root, patch)))
 
 
 @pytest.mark.parametrize("with_manifest", [True, False])
@@ -1121,7 +1123,7 @@ def test_pinned_export_rejects_mixed_archive_and_loose_index(
     error = capsys.readouterr().err
     assert "Content.ggpk" in error
     assert Index.PATH in error
-    assert not bool(calls)
+    assert not calls
     assert not folder.exists()
 
 
@@ -1265,9 +1267,9 @@ def test_interrupted_download_resumes_only_verified_files(
     files = object_dict(manifest["files"])
     assert set(files) == {Index.PATH, "Bundles2/" + STAT_BUNDLE}
     assert cache_manifest.download_needed(root)
-    assert not bool(manifest["tables"])
+    assert not manifest["tables"]
     assert not (root / "Bundles2" / BUNDLE).exists()
-    assert not bool(list(root.rglob("*.part")))
+    assert not list(root.rglob("*.part"))
     assert run(verify=True) == 1
 
     monkeypatch.setattr(fetch, "_download_to", download)
@@ -1286,7 +1288,7 @@ def test_failed_force_keeps_the_last_verified_file(retry_cache: FetchFixture, da
     downloads[damaged] = _bundle(b"short")
     assert run("--force") == 1
     assert (root / "manifest.json").read_bytes() == manifest
-    assert not bool(list(root.rglob("*.part")))
+    assert not list(root.rglob("*.part"))
     assert run(verify=True) == 0
     assert FileSystem(str(root)).get_file(TABLE) == RAW_DAT
 
@@ -1357,7 +1359,7 @@ def test_fetch_uses_one_atomic_layer_for_each_cache_file(
     )
     assert result == 0
     assert [path.name for path in targets] == ["_.index.bin", BUNDLE]
-    assert not bool(list(tmp_path.rglob("*.part")))
+    assert not list(tmp_path.rglob("*.part"))
 
 
 def test_download_failure_leaves_no_partial_file_and_wraps_errors(
@@ -1393,7 +1395,7 @@ def test_download_failure_leaves_no_partial_file_and_wraps_errors(
     with pytest.raises(RuntimeError, match="Incomplete download"):
         fetch.download("https://example.org/Bundles2/short.bundle.bin", destination)
     assert not destination.exists()
-    assert not bool(list(tmp_path.glob("*.part")))
+    assert not list(tmp_path.glob("*.part"))
 
     class ResetResponse(ShortResponse):
         length: int | None = None
@@ -1412,7 +1414,7 @@ def test_download_failure_leaves_no_partial_file_and_wraps_errors(
     with pytest.raises(RuntimeError, match=r"Could not download .*connection reset"):
         fetch.download("https://example.org/Bundles2/short.bundle.bin", destination)
     assert destination.read_bytes() == b"old complete file"
-    assert not bool(list(tmp_path.glob("*.part")))
+    assert not list(tmp_path.glob("*.part"))
 
 
 def test_download_needed_checks_table_bundles_and_rejects_malformed_manifest_entries(
@@ -1523,4 +1525,4 @@ def test_preview_only_verifies_local_game_files(
     )
     with pytest.raises(ValueError, match="could not be verified"):
         pytest.fail(str(cached_patch(DEFAULT_BUILD)))
-    assert not bool(list(tmp_path.iterdir()))
+    assert not list(tmp_path.iterdir())

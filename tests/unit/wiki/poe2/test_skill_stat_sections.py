@@ -260,7 +260,7 @@ def test_granted_siblings_decode_parent_once_and_skip_hidden_sets(
         ("Aftershock", "Power 7", False),
         *((f"Child {i}", f"Power {7 + i}", False) for i in range(1, siblings + 1)),
     ]
-    assert calls == (["Primary", "Parent"] if bool(siblings) else ["Primary"])
+    assert calls == (["Primary", "Parent"] if siblings else ["Primary"])
 
 
 def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static_sets(
@@ -810,7 +810,7 @@ def test_bad_quality_vector_cannot_produce_a_partial_infobox(
     fields: dict[str, object] = {}
     with pytest.raises(ValueError, match=r"ShieldWallPlayer.*Stats"):
         source.write_quality(fields, skill, translations(""), None)
-    assert not bool(fields)
+    assert not fields
 
 
 def test_standard_quality_cannot_be_overwritten_by_a_second_row(
@@ -832,7 +832,7 @@ def test_standard_quality_cannot_be_overwritten_by_a_second_row(
     fields: dict[str, object] = {}
     with pytest.raises(ValueError, match="ambiguous quality Stats"):
         source.write_quality(fields, skill, translations(""), None)
-    assert not bool(fields)
+    assert not fields
 
 
 @pytest.mark.parametrize("case", ["inherited", "ignored", "local", "hidden", "no_value"])

@@ -64,7 +64,7 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch: pytest.Monkey
     assert list(article_art(rr, None, fields + "}}")) == [
         Artwork("Key inventory icon.png", "Art/A.dds", "inventory_icon")
     ]
-    assert not bool(list(article_art(rr, None, fields + "|inventory_icon=Item}}")))
+    assert not list(article_art(rr, None, fields + "|inventory_icon=Item}}"))
     with pytest.raises(ValueError, match="differs"):
         expect_result(list(article_art(rr, None, fields + "|name=Other}}")))
     with pytest.raises(ValueError, match="unique art"):
@@ -141,7 +141,7 @@ def test_item_icon_checks_canonical_names_and_composition_without_blocking_share
     visual["Composition"] = 1
     with pytest.raises(ValueError, match="Ambiguous"):
         expect_result(list(article_art(rr, None, item + "}}")))
-    assert not bool(list(article_art(rr, None, item + "|inventory_icon=Shared}}")))
+    assert not list(article_art(rr, None, item + "|inventory_icon=Shared}}"))
 
 
 def test_normalize_wiki_names_and_reject_non_client_paths() -> None:

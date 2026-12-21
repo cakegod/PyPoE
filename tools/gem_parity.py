@@ -94,13 +94,13 @@ def unpack(fields: dict[str, str]) -> dict[str, str]:
     tables: defaultdict[str, list[str]] = defaultdict(list)
     count = 0
     for k, v in fields.items():
-        if bool(m := re.fullmatch(r"gem_static\[(.+)\]", k)):
+        if m := re.fullmatch(r"gem_static\[(.+)\]", k):
             tables["gem_static"].append(f"{m[1]}; {v}")
-        elif bool(m := re.fullmatch(r"gem_levels\[(\d+)\]\.(.+)", k)):
+        elif m := re.fullmatch(r"gem_levels\[(\d+)\]\.(.+)", k):
             tables["gem_levels"].append(f"{m[1]}; {m[2]}; {v}")
-        elif bool(re.fullmatch(r"gem_levels\[\d+\]", k)):
+        elif re.fullmatch(r"gem_levels\[\d+\]", k):
             count += 1
-    if bool(count):
+    if count:
         args["gem_level_count"] = str(count)
     for key, rows in tables.items():
         args[key] = "\n".join([HEADERS[key], *rows])
@@ -127,7 +127,7 @@ def _sections(
     labels: list[str] = []
     name = ""
     for k, v in args.items():
-        if bool(re.fullmatch(r"skill_section\d+_text", k)):
+        if re.fullmatch(r"skill_section\d+_text", k):
             if k[:-4] + "name" in args:
                 name = text_value(args[k[:-4] + "name"])
                 labels.append(name)
@@ -151,7 +151,7 @@ def _pool_for(kind: str, line: str, section: str, context: _Context) -> list[str
         return context.quality
     if kind in {"property", "requirements"} and ":" in line:
         return context.properties
-    if kind == "secDescrText" and not bool(section):
+    if kind == "secDescrText" and not section:
         return [text_value(context.args.get("gem_description", ""))]
     return list(pool)
 
@@ -178,7 +178,7 @@ def _line_difference(
         return None
     if kind in _EXPLICIT_KINDS:
         other = [tab or "(main)" for tab, lines in by_tab.items() if expected in lines]
-        if bool(other):
+        if other:
             return "other tab", section, line, " | ".join(other)
     if section == "Hidden" or "[DNT" in line:
         return "internal reference", section, line, ""
@@ -187,9 +187,7 @@ def _line_difference(
 
 def _tags_difference(tags: Sequence[str], args: dict[str, str]) -> _Difference | None:
     local_tags = args.get("gem_tags", "").split(",")
-    if {normalize(t) for t in tags if bool(t.strip())} != {
-        normalize(t) for t in local_tags if bool(t.strip())
-    }:
+    if {normalize(t) for t in tags if t.strip()} != {normalize(t) for t in local_tags if t.strip()}:
         return "tags", "", ", ".join(tags), args.get("gem_tags", "")
     return None
 
@@ -257,16 +255,14 @@ def compare(
         raise ValueError("Expected an English audit")
     catalog = _unique_references(refs)
     records = [
-        r
-        for r in audit["records"]
-        if bool(r["status"] != "internal" and r["fields"].get("skill_id"))
+        r for r in audit["records"] if r["status"] != "internal" and r["fields"].get("skill_id")
     ]
     counts = Counter(normalize(r["name"]) for r in records)
     for row in records:
         name = normalize(row["name"])
         options = catalog[name]
-        if not bool(options) or len(options) != 1 or counts[name] != 1:
-            yield row, "ambiguous" if bool(options) else "unmatched", []
+        if not options or len(options) != 1 or counts[name] != 1:
+            yield row, "ambiguous" if options else "unmatched", []
         else:
             yield row, "matched", list(differences(row["fields"], options[0]))
 
@@ -293,7 +289,7 @@ def main(argv: list[str] | None = None) -> None:
         )
         for row, status, issues in compare(audit, refs):
             coverage[status] += 1
-            if bool(issues):
+            if issues:
                 coverage["flagged"] += 1
             for issue in issues or [("", "", "", "")]:
                 writer.writerow([row["name"], row.get("variant", ""), status, *issue])

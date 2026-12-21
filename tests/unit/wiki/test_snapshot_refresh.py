@@ -33,7 +33,7 @@ def test_import_cache_rechecks_renamed_and_revised_pages_in_index_order(
                 "title": title,
                 "lastrevid": revision,
             }
-            if bool(wanted):
+            if wanted:
                 slots = {"main": {"contentmodel": "wikitext", "content": f"{title}/{revision}"}}
                 page["revisions"] = [{"revid": revision, "slots": slots}]
             pages.append(page)

@@ -52,7 +52,7 @@ def _squire_target(rr: RelationalReader, offset: int) -> Row | None:
     if offset >= len(_SQUIRE):
         return None
     targets = rr["GrantedEffects.dat64"].index["Id"].get(_SQUIRE[offset])
-    if not bool(targets):
+    if not targets:
         return None
     action = targets.only()
     return action if _commandable(action) else None
@@ -73,13 +73,13 @@ def command_target(rr: RelationalReader, command: Row) -> Row | None:
         return None
     if kind == "MercenaryCompanion":
         return _squire_target(rr, offset)
-    path = _DJINNS.get(kind) if bool(kind) else _SUMMONS.get(game_id(command))
-    if not bool(path):
+    path = _DJINNS.get(kind) if kind else _SUMMONS.get(game_id(command))
+    if not path:
         return None
     monsters = rr["MonsterVarieties.dat64"]
     monsters.ensure_index("Id")
     match = monsters.index["Id"].get("Metadata/Monsters/" + path)
-    if not bool(match):
+    if not match:
         return None
     actions = [
         effect

@@ -81,7 +81,7 @@ class Recorder:
             start = clock()
             result = func(*a, **kw)
             self.elapsed(label, start)
-            if bool(label == "disk lookup" and result):
+            if label == "disk lookup" and result:
                 self.counts["disk hits"] += 1
             return result
 
@@ -126,7 +126,7 @@ async def _recorder_spawn(
     recorder: Recorder, cmd: tuple[str, ...], kw: SpawnKwargs
 ) -> asyncio.subprocess.Process:
     recorder.counts["process starts"] += 1
-    if bool(recorder.options.profile) and "-m" in cmd:
+    if recorder.options.profile and "-m" in cmd:
         index = cmd.index("-m")
         path = recorder.options.profile.resolve() / (
             f"{os.getpid()}-{recorder.counts['process starts']}.prof"
@@ -162,10 +162,10 @@ async def _wait_browser(app: Shell) -> Browser:
 
 
 async def _measure_entries(view: Browser, recorder: Recorder, start: float, warm: int) -> None:
-    if bool(view.failures):
+    if view.failures:
         raise RuntimeError(str(view.failures))
     entries = view.filtered.copy()
-    if not bool(entries):
+    if not entries:
         return
     for kind in dict.fromkeys(k for k, _ in entries):
         indices = [
@@ -173,7 +173,7 @@ async def _measure_entries(view: Browser, recorder: Recorder, start: float, warm
             for i, (k, n) in enumerate(entries)
             if k == kind and (kind != "table" or n == "ItemClasses.dat")
         ]
-        if not bool(indices):
+        if not indices:
             continue
         await recorder.select(view, indices[0], kind + " first")
         if kind == entries[0][0]:
@@ -191,7 +191,7 @@ async def _measure_entries(view: Browser, recorder: Recorder, start: float, warm
 
 
 def _matching_names(view: Browser, raw: str, aliases: Mapping[str, str]) -> list[tuple[str, str]]:
-    if not bool(raw.strip()):
+    if not raw.strip():
         return view.entries.copy()
     if raw.startswith("Metadata/") and view.kind in {"gem", "item"}:
         return [(view.kind, raw)]
@@ -239,7 +239,7 @@ async def _measure_metadata(
     await pilot.pause()
     await recorder.select(view, 0, "restore")
     key = article_fields(view.draft).get("metadata_id")
-    if bool(key):
+    if key:
         before = clock()
         view.search.value = key
         await recorder.painted(
@@ -302,7 +302,7 @@ async def _run_benchmark_child(
         stderr=asyncio.subprocess.PIPE,
     )
     stdout, stderr = await process.communicate()
-    if bool(process.returncode):
+    if process.returncode:
         raise RuntimeError(stderr.decode("utf-8", "replace"))
     return msgspec.json.decode(stdout, type=dict[str, list[float]])
 
@@ -326,7 +326,7 @@ async def _main() -> None:
     if options.child:
         print(json.dumps(await sample(options)))
         return
-    if bool(options.profile):
+    if options.profile:
         options.profile.mkdir(parents=True, exist_ok=True)
     values: defaultdict[str, list[float]] = defaultdict(list)
     for _ in range(options.runs):

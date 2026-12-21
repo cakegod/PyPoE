@@ -162,7 +162,7 @@ def _stream_payload(response: _Response, destination: Path, name: str, url: str)
     received = 0
     start = time.monotonic()
     with destination.open("wb") as handle:
-        while bool(block := response.read(256 * 1024)):
+        while block := response.read(256 * 1024):
             if handle.write(block) != len(block):
                 raise OSError(f"Short write for {name}")
             received += len(block)
@@ -259,7 +259,7 @@ def all_poe2_tables(index: Index, patch: PatchVersion | None = None) -> list[str
     # The catalog also reads inline layouts and confirms empty, unknown tables.
     # A complete download must cover the same physical files as a catalog build.
     return sorted(
-        entry.path for entry in poe2_tables(index, load_for_poe2_patch(patch)) if bool(entry.path)
+        entry.path for entry in poe2_tables(index, load_for_poe2_patch(patch)) if entry.path
     )
 
 
@@ -300,7 +300,7 @@ def cache_check_command(game: FetchGame, cache: Path) -> str | None:
         manifest = load_manifest(cache / "manifest.json")
     except OSError:
         return None
-    if not bool(manifest) or manifest.patch.value != cache.name or Index.PATH not in manifest.files:
+    if not manifest or manifest.patch.value != cache.name or Index.PATH not in manifest.files:
         return None
     return _download_command(game, manifest.patch, cache.parent, verify=True)
 
@@ -401,10 +401,10 @@ def _prepare_index(
     if request.mode is FetchMode.CHECK and request.tables is None and not index_path.is_file():
         return None
     files: dict[str, FileDigest] = {}
-    index_digest = manifest.files.get(Index.PATH) if bool(manifest) else None
+    index_digest = manifest.files.get(Index.PATH) if manifest else None
     if (
         request.mode is not FetchMode.FORCE
-        and bool(index_digest)
+        and index_digest
         and file_matches(index_path, index_digest)
     ):
         report_progress("Reading cached index")
@@ -451,7 +451,7 @@ def _resolve_bundles(
             if game is FetchGame.POE2
             else all_poe1_tables(index)
         )
-        if not bool(tables):
+        if not tables:
             _write_error(f"no PoE {game.value} data tables found in the index\n")
             return None
     else:
@@ -514,7 +514,7 @@ def _download_bundle(
     report_progress("Checking bundles", len(files) - 1, total, "files", detail=name)
     path = request.cache / relative
     expected = manifest_files.get(relative)
-    if bool(expected) and file_matches(path, expected):
+    if expected and file_matches(path, expected):
         files[relative] = expected
         return
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -536,9 +536,7 @@ def _download_bundles(
 ) -> None:
     from tqdm import tqdm
 
-    manifest_files = (
-        manifest.files if (bool(manifest) and request.mode is not FetchMode.FORCE) else {}
-    )
+    manifest_files = manifest.files if manifest and request.mode is not FetchMode.FORCE else {}
     console(f"Checking {len(bundle_records)} game files for build {request.patch.value}…")
     for name in tqdm(
         sorted(bundle_records), desc="Game data", unit="file", disable=diagnostics.quiet or None

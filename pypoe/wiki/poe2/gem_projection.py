@@ -155,7 +155,7 @@ def _read_page_head(base: DatRecord, page: Draft) -> _PageHead:
     rendered_text = text.rstrip()
     arguments = comparison_fields(text, generated=True)
     parsed = CompactGem.parse(arguments)
-    if not bool(arguments.get("name")):
+    if not arguments.get("name"):
         raise ValueError(f"Missing gem name for {metadata}")
     return _PageHead(
         metadata=metadata,
@@ -171,9 +171,9 @@ def _read_page_head(base: DatRecord, page: Draft) -> _PageHead:
 
 def _page_findings(page: Draft, head: _PageHead) -> list[dict[str, object]]:
     findings: list[dict[str, object]] = []
-    if bool(page.hold):
+    if page.hold:
         findings.append({"severity": "review", "check": "draft_hold", "message": page.hold})
-    if bool(changed := missing_fields(head.packed, head.arguments)):
+    if changed := missing_fields(head.packed, head.arguments):
         findings.append({"severity": "error", "check": "wikitext_round_trip", "fields": changed})
     if head.parsed.key.metadata != head.metadata or head.arguments.get("class_id") != head.cls:
         findings.append(
@@ -191,7 +191,7 @@ def _variant_details(
     if head.cls not in GEM_CLASSES:
         return None, None, []
     variant_id = head.parsed.key.variant
-    if not bool(variant_id) or variant_id not in variants:
+    if not variant_id or variant_id not in variants:
         raise ValueError(f"Unknown gem variant {variant_id!r} for {head.metadata}")
     gem, variant = variants[variant_id]
     display = _row_text(variant, "Name") or head.name
@@ -222,13 +222,9 @@ def _gem_record(
         "game_class": head.cls,
         "findings": findings,
     }
-    if bool(
-        bool(variant_id)
-        and (bool(evidence := section_sources.get(variant_id)))
-        and evidence.untranslated
-    ):
+    if variant_id and (evidence := section_sources.get(variant_id)) and evidence.untranslated:
         record["untranslated_stats"] = sorted(evidence.untranslated)
-    if bool(internal):
+    if internal:
         record["internal_reason"] = internal
     return record
 
@@ -326,9 +322,9 @@ class _GemProjector:
         cls = game_id(base["ItemClass"])
         name = raw_name if isinstance(raw_name, str) else ""
         gems = _dat_rows(gem_index.get(base.rowid))
-        if cls not in GEM_ITEM_CLASSES and not bool(gems):
+        if cls not in GEM_ITEM_CLASSES and not gems:
             return
-        if not bool(name) or "[DNT" in name or "[UNUSED" in name:
+        if not name or "[DNT" in name or "[UNUSED" in name:
             self.skipped += 1
             return
         if len(self.records) >= self.next_progress and self.progress is not None:
@@ -341,7 +337,7 @@ class _GemProjector:
             self.records.append(_failed_record(name, metadata, cls, exc))
 
     def _project_one(self, base: DatRecord, name: str, cls: str, gems: list[Row]) -> list[Record]:
-        if bool(gems) and cls not in GEM_CLASSES:
+        if gems and cls not in GEM_CLASSES:
             raise ValueError(f"Unsupported SkillGems item class {cls!r}")
         variants = source_variants(gems)
         # Scope source evidence to this base. Different variants can have
@@ -349,7 +345,7 @@ class _GemProjector:
         self.section_sources.clear()
         metadata = game_id(base)
         pages = self.command.build(self.source, self.args, [base])
-        if not bool(pages):
+        if not pages:
             raise ValueError("No generated infobox")
         records: list[Record] = []
         rendered: dict[tuple[str, str | None], str] = {}
@@ -362,10 +358,8 @@ class _GemProjector:
                 raise ValueError(f"Duplicate export {key}")
             records.append(record)
             rendered[key] = text
-        if bool(
-            missing := sorted(
-                variant for variant in variants if (metadata, variant) not in rendered
-            )
+        if missing := sorted(
+            variant for variant in variants if (metadata, variant) not in rendered
         ):
             raise ValueError(f"Missing variants: {missing}")
         if self.on_export is not None:
@@ -374,11 +368,9 @@ class _GemProjector:
             names.update(
                 gem_name(alias).casefold()
                 for _, variant in variants.values()
-                if (bool(alias := _row_text(variant, "Name")))
+                if (alias := _row_text(variant, "Name"))
             )
-            checked = all(
-                not (bool(bool(row["findings"]) or row.get("internal_reason"))) for row in records
-            )
+            checked = all(not (row["findings"] or row.get("internal_reason")) for row in records)
             self.on_export(
                 metadata, name, names, "\n\n".join(rendered.values()) if checked else None
             )
@@ -428,12 +420,12 @@ def _finding_text(finding: Mapping[str, object]) -> str:
     check = finding.get("check")
     reason = (
         message
-        if bool(isinstance(message, str) and message)
+        if isinstance(message, str) and message
         else finding_label(check if isinstance(check, str) else "")
     )
     if isinstance(owner := finding.get("owner"), str):
         reason += f" ({owner})"
-    if (bool(levels := finding.get("levels"))) and _is_sequence(levels):
+    if (levels := finding.get("levels")) and _is_sequence(levels):
         reason += ": " + ", ".join(map(str, levels))
     return reason
 
@@ -448,13 +440,13 @@ def _expected_variants(
     expected: set[str | None] = {
         key
         for key, (_, variant) in variants.items()
-        if (not bool(args.effect) or game_id(variant["GrantedEffect"]) == args.effect)
+        if (not args.effect or game_id(variant["GrantedEffect"]) == args.effect)
         and (
             match_base
             or gem_name_matches(args.gem.casefold(), gem_name(_row_text(variant, "Name")), base)
         )
     }
-    if not bool(variants):
+    if not variants:
         expected.add(None)  # Uncut gems have no effect.
     return expected
 
@@ -487,9 +479,9 @@ class _DraftCollector:
     ) -> list[Draft]:
         for page in pages:
             self._collect_page(page, evidence)
-        if not bool(self.selected):
+        if not self.selected:
             raise ValueError(f"No exportable gem infobox for {query!r}")
-        if bool(missing := self.expected - self.seen):
+        if missing := self.expected - self.seen:
             raise ValueError(f"Missing gem variants: {sorted(map(str, missing))}")
         return self.selected
 
@@ -511,13 +503,13 @@ class _DraftCollector:
         label = f"{record['name']} ({key or record['id']})"
         reasons: list[str] = []
         internal = record.get("internal_reason")
-        if bool(isinstance(internal, str) and internal):
+        if isinstance(internal, str) and internal:
             reasons.append(internal)
         for finding in record["findings"]:
             if finding["severity"] == "error":
                 raise ValueError(f"{label}: {_finding_text(finding)}")
             reasons.append(_finding_text(finding))
-        if not bool(reasons):
+        if not reasons:
             return page
         updated_page = replace(page, hold="; ".join(reasons))
         self.on_review(f"{label} · {updated_page.hold}")

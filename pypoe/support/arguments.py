@@ -76,7 +76,7 @@ def register_argument(
 ) -> None:
     """Add one argument and keep its action valid."""
     action = parser.add_argument(*names, **options)
-    if not bool(action.dest):
+    if not action.dest:
         action.dest = "value"
 
 
@@ -91,7 +91,7 @@ def suggested_file(name: str, suffix: str, folder: Path | None = None) -> Path:
     stem = page_filename(name, "draft").replace("\u00a0", " ").replace("\u202f", " ")
     # Leave room for a numbered suffix even on filesystems with byte limits.
     stem = stem.encode("utf-8")[:200].decode("utf-8", "ignore").rstrip(" .") or "draft"
-    if bool(re.fullmatch(r"(?i)(con|prn|aux|nul|com[1-9]|lpt[1-9])", stem.partition(".")[0])):
+    if re.fullmatch(r"(?i)(con|prn|aux|nul|com[1-9]|lpt[1-9])", stem.partition(".")[0]):
         stem = "_" + stem
     path = folder / f"{stem}{suffix}"
     number = 1

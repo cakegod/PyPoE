@@ -90,7 +90,7 @@ class UniquesParser:
     ) -> None:
         del base_path, context
         self.parsed_args = parsed_args
-        source = parsed_args.unique_file if bool(parsed_args) else None
+        source = parsed_args.unique_file if parsed_args else None
         self.path = (source or resources.UNIQUE_SNAPSHOT).expanduser()
         snapshot = _load_snapshot(self.path)
         self.fetched_at = snapshot.fetched_at
@@ -116,7 +116,7 @@ class UniquesParser:
         return matching_names(self.names, query, "unique item", aliases=self.aliases)
 
     def _rows(self, parsed_args: BuilderOptions) -> list[UniqueRow]:
-        if not bool(parsed_args.name):
+        if not parsed_args.name:
             return self.uniques
         matches = exact_names(parsed_args.name, self._choices, parsed_args.find_hint)
         # Preserve snapshot order and collapse aliases without rescanning every preview.
@@ -140,18 +140,18 @@ class UniquesParser:
             infobox["is_corrupted"] = "true"
         if row.jewel_limit is not msgspec.UNSET:
             infobox["jewel_limit"] = row.jewel_limit
-        if bool(row.flavour_text):
+        if row.flavour_text:
             infobox["flavour_text"] = row.flavour_text.replace("\n", "<br>")
         if row.drop_info == "Drop disabled":
             infobox["drop_enabled"] = "false"
-        elif bool(row.drop_info):
+        elif row.drop_info:
             infobox["drop_text"] = row.drop_info
         return infobox
 
     def all(self, parsed_args: BuilderOptions) -> ExporterResult:
         result = ExporterResult()
         rows = self._rows(parsed_args)
-        if not bool(rows):
+        if not rows:
             console(f"No unique items found in {self.path}", msg=Msg.warning)
             return result
         for row in rows:

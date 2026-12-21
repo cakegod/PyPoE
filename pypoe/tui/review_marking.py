@@ -41,13 +41,13 @@ class ReviewSelectionMixin:
         verified = {row for row in batch if (row.topic, row.title) in resolved}
         owner.chosen -= verified
         owner.original_marks -= verified
-        if bool(verified):
+        if verified:
             owner.saved = None
         owner.remaining = [row for row in owner.remaining if row not in verified]
         owner.shared = shared_icons(owner.remaining)
         owner.search_index.clear()
         owner.return_to_articles = True
-        if not bool(owner.remaining):
+        if not owner.remaining:
             owner.initial_mode = owner.mode = "all"
             owner.search.display = False
             owner.search.value = ""
@@ -64,7 +64,7 @@ class ReviewSelectionMixin:
         owner = review_host(self)
         if owner.search.value != owner.query_text:
             owner.filter()
-        if bool(owner.entries):
+        if owner.entries:
             owner.results = owner.results.focus()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
@@ -72,7 +72,7 @@ class ReviewSelectionMixin:
         stop_event(event)
         if event.value == owner.search.value:
             owner.action_browse()
-            if bool(owner.entries):
+            if owner.entries:
                 owner.results.action_select()
 
     def on_input_changed(self, event: Input.Changed) -> None:
@@ -83,7 +83,7 @@ class ReviewSelectionMixin:
     def action_back(self) -> None:
         owner = review_host(self)
         task = owner.app.write_task
-        if bool(task):
+        if task:
             if owner.verifying or owner.refreshing:
                 from pypoe.tui.runner import stop_progress
 
@@ -96,16 +96,16 @@ class ReviewSelectionMixin:
             owner.action_browse()
         elif owner.mode != owner.initial_mode:
             owner.switch(owner.initial_mode)
-        elif bool(owner.unsaved_marks):
+        elif owner.unsaved_marks:
             DiscardMarks.leave(screen_host(owner), owner.unsaved_marks)
         else:
             require_scheduled(screen_host(owner).dismiss(), "screen dismissal")
 
     def action_compare_again(self) -> None:
         owner = review_host(self)
-        if bool(owner.app.write_task) or not bool(owner.preview) or owner.cached_age is None:
+        if owner.app.write_task or not owner.preview or owner.cached_age is None:
             return
-        if bool(bool(owner.chosen) or owner.unsaved_marks):
+        if owner.chosen or owner.unsaved_marks:
             owner.status.show("Save or clear the marked changes before refreshing.", "warning")
             return
         if owner.preview.game != owner.app.session.source.game or (
@@ -130,7 +130,7 @@ class ReviewSelectionMixin:
             paths.extend(
                 p for p in sorted(modules.glob("*.lua")) if not p.is_symlink() and p.is_file()
             )
-        if not bool(paths):
+        if not paths:
             owner.status.display = True
             owner.status.show("No report files found in this review.", "warning")
             return
@@ -149,7 +149,7 @@ class ReviewSelectionMixin:
             not owner.selectable
             or not owner.results.has_focus
             or index is None
-            or bool(owner.app.write_task)
+            or owner.app.write_task
             or not owner.results.reveal_highlight()
         ):
             return
@@ -170,7 +170,7 @@ class ReviewSelectionMixin:
 
     def action_mark_filtered(self) -> None:
         owner = review_host(self)
-        if bool(not owner.selectable or owner.app.write_task):
+        if not owner.selectable or owner.app.write_task:
             return
         rows = owner.bulk_rows
         if rows <= owner.chosen:
@@ -185,7 +185,7 @@ class ReviewSelectionMixin:
 
     def reveal_hidden(self) -> bool:
         owner = review_host(self)
-        if bool(hidden := owner.chosen.difference(owner.entries)):
+        if hidden := owner.chosen.difference(owner.entries):
             owner.switch("changes", next(row for row in owner.remaining if row in hidden))
             return True
         return False

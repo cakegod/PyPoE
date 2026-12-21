@@ -98,7 +98,7 @@ class _ManageInteractionMixin:
             "account": "Unavailable offline"
             if owner.session.offline
             else reader.user
-            if bool(reader)
+            if reader
             else "Signing in…"
             if app_of(owner).restoring_reader
             else "Signed out",
@@ -161,9 +161,9 @@ class _ManageInteractionMixin:
             return
         verb = (
             "Save"
-            if (bool(option) and option.id == "save")
+            if option and option.id == "save"
             else "Change"
-            if (bool(option) and option.id in PREFERENCE_KEYS)
+            if option and option.id in PREFERENCE_KEYS
             else "Open"
         )
         owner.row_actions.update(f"Enter {verb}")
@@ -357,9 +357,9 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
             )
         back = "Esc Discard changes" if dirty else "Esc Back"
         self.keys.update(f"↑↓ Move  {back}  {GLOBAL_KEYS}")
-        if not bool(message):
+        if not message:
             message = self.session.settings_repair_warning
-            kind = "warning" if bool(message) else kind
+            kind = "warning" if message else kind
         return options, info, message, kind
 
     def _source_cache_options(
@@ -368,7 +368,7 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
         options: list[Option | None] = []
         for index, root in enumerate(self.roots):
             active = root == source.selected
-            if active and not bool(selected):
+            if active and not selected:
                 selected = f"cache{index}"
             options.append(
                 Option(
@@ -386,9 +386,9 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
         options: list[Option | None] = [
             command_option("folder", "Add game or build folder…", "edit")
         ]
-        if bool(source.root) and not bool(source.build):
+        if source.root and not source.build:
             options.append(command_option("identify", "Identify unknown build…", "edit"))
-        if bool(source.root) and source.build == source.root.name:
+        if source.root and source.build == source.root.name:
             options.extend(
                 (
                     command_option("verify", "Verify active build", "run"),
@@ -417,12 +417,12 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
         except OSError as exc:
             self.roots = ()
             message = str(exc)
-        info = f"Folder: {source.root}\n" if bool(source.root) else ""
+        info = f"Folder: {source.root}\n" if source.root else ""
         info += f"Default build {self.session.default} · {len(self.roots)} cached"
         if self.session.offline:
             info += " · Offline"
         options, selected = self._source_cache_options(source, selected)
-        if bool(options):
+        if options:
             options.append(None)
         options.extend(self._source_action_options(source))
         require_scheduled(self.call_after_refresh(self.update_source_keys), "refresh callback")
@@ -507,7 +507,7 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
     def _submit_value(self, value: str) -> None:
         if self.mode == "folder":
             self.session.select(value)
-            if bool(self.session.source.build):
+            if self.session.source.build:
                 require_scheduled(self.dismiss(), "screen dismissal")
             else:
                 self.refresh_menu("Folder selected. Build unknown.", "warning", selected="identify")
@@ -530,14 +530,13 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
         self.busy("Checking against the local manifest…")
         require_scheduled(
             self.run_worker(
-                self.run_build(argv, retry_tables=self.field.value if bool(tables) else ""),
-                group="check",
+                self.run_build(argv, retry_tables=self.field.value if tables else ""), group="check"
             ),
             "background worker",
         )
 
     def check_latest(self, approved: CallbackFlag | None) -> None:
-        if bool(approved) and self.is_active and not self.session.offline:
+        if approved and self.is_active and not self.session.offline:
             self.busy("Looking up the live build…")
             require_scheduled(self.run_worker(self.latest, group="check"), "background worker")
 
@@ -604,7 +603,7 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
         ):
             result = await app_of(self).runner(argv, durable=download)
         text = literal(result.stdout) + "\n" + literal(result.stderr)
-        if bool(result.returncode) or not bool(result.stdout.strip()):
+        if result.returncode or not result.stdout.strip():
             return "No successful result", text
         if download:
             self.session.select(str(self.session.cache / self.pending))
@@ -623,7 +622,7 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
             if download:
                 app_of(self).write_task = None
         success = title in {"Download complete", "Checked against the local manifest"}
-        if bool(retry_tables) and not success:
+        if retry_tables and not success:
             self.prompt("tables", "Comma-separated table names", retry_tables)
         else:
             self.refresh_menu(title, "success" if success else "error")
@@ -677,7 +676,7 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
         )
 
     def set_choice(self, key: str, choice: object) -> None:
-        if not isinstance(choice, str) or not bool(choice):
+        if not isinstance(choice, str) or not choice:
             return
         if key == "language":
             self.session.source = replace(self.session.source, language=choice)
@@ -703,18 +702,18 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
         )
 
     def account_changed(self, changed: CallbackFlag | None) -> None:
-        if bool(changed):
+        if changed:
             reader = self.session.reader
             message = (
                 f"Signed in as {reader.user} · account applies immediately"
-                if bool(reader)
+                if reader
                 else "Signed out for this session · account applies immediately"
             )
             self.refresh_menu(message, "success", selected="account")
 
     @property
     def unsaved_marks(self) -> str:
-        if bool(self.settings and self.mode == "menu" and self.edited_settings()):
+        if self.settings and self.mode == "menu" and self.edited_settings():
             return "Unsaved preference changes."
         return ""
 
@@ -745,4 +744,4 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
         elif self.mode != "download":
             cancel_workers(self, "check")
             previous = self.actions.highlighted_option
-            self.refresh_menu(selected=previous.id if bool(bool(previous) and previous.id) else "")
+            self.refresh_menu(selected=previous.id if previous and previous.id else "")

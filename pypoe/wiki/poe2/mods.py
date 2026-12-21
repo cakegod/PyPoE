@@ -119,7 +119,7 @@ def _mod_name(name: str) -> str:
     """
     if name.startswith("<"):
         title = _RUNE_ICON.sub("", name.splitlines()[0])
-        if bool(match := re.fullmatch(r"<rgb\(\d+,\d+,\d+\)>\{([^{}]+)\}", title)):
+        if match := re.fullmatch(r"<rgb\(\d+,\d+,\d+\)>\{([^{}]+)\}", title):
             return parser.strip_keywords(match[1])
     return name
 
@@ -211,7 +211,7 @@ class ModParser(ModBuilder, parser.BaseParser):
             game_id(t) == "map" for t in _records(mod, "SpawnWeight_Tags")
         ):
             return "map_stat_descriptions.csd"
-        if bool(domain == "AREA" and self.specification.poe2_patch):
+        if domain == "AREA" and self.specification.poe2_patch:
             # Endgame includes regular maps but overrides some of their wording.
             basic = self.tc["map_stat_descriptions.csd"]
             endgame = "endgame_map_stat_descriptions.csd"
@@ -258,7 +258,7 @@ class ModParser(ModBuilder, parser.BaseParser):
                 normal.append((key, value))
         lines: list[str] = []
         for pairs, path in ((normal, "map_stat_descriptions.csd"), (contract, extra)):
-            if bool(pairs):
+            if pairs:
                 keys, amounts = zip(*pairs, strict=True)
                 lines.extend(
                     self._get_stats(
@@ -271,7 +271,7 @@ class ModParser(ModBuilder, parser.BaseParser):
         from pypoe.wiki.poe2.items import item_implicit_mods
 
         rows = item_implicit_mods(self.rr)
-        if bool(parsed_args.id):
+        if parsed_args.id:
             selected = set(parsed_args.id)
             rows = [mod for mod in rows if game_id(mod) in selected]
         return self._export(parsed_args, rows)
@@ -330,7 +330,7 @@ class _EffectState:
         link = _stat_link(self.mod, key, raw_link)
         low, high = _int_pair(raw_range)
         if link is None:
-            if bool(bool(low) or high):
+            if low or high:
                 self.inactive[index] = (low, high)
             return
         stat = game_id(link)
@@ -362,7 +362,7 @@ class _EffectState:
         return True
 
     def inactive_issues(self, *, complete: bool) -> None:
-        if not bool(self.inactive):
+        if not self.inactive:
             return
         if complete and min(self.inactive) > self.last_link:
             self.builder.inactive_ranges[game_id(self.mod)] = {
@@ -402,16 +402,11 @@ class _EffectState:
             self.record.issues.append("Invalid modifier level range")
         if (
             not complete
-            and not bool(text.strip())
+            and not text.strip()
             and (
-                bool(self.ranges)
-                or bool(self.conflicts)
-                or not (
-                    bool(
-                        bool(self.infobox.get("granted_skill"))
-                        or self.infobox.get("granted_buff_id")
-                    )
-                )
+                self.ranges
+                or self.conflicts
+                or not (self.infobox.get("granted_skill") or self.infobox.get("granted_buff_id"))
             )
         ):
             self.record.issues.append("No modifier description for the client effect")

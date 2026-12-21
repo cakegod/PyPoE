@@ -85,11 +85,11 @@ class Record:
         resource = RESOURCES[self.kind]
         namespace = resource.namespace
         stem = resource.file_stem or self.kind
-        title = data_title(namespace, self.key) if bool(namespace) else self.title
-        filename = self.file_label or (self.key if bool(namespace) else title)
+        title = data_title(namespace, self.key) if namespace else self.title
+        filename = self.file_label or (self.key if namespace else title)
         if self.kind in {"monster", "unique"}:
             filename = filename.replace("/", "_")
-        suffix = " - unused" if bool(self.local_only) else ""
+        suffix = " - unused" if self.local_only else ""
         fields = self.fields
         item_key = None
         issues = self.issues
@@ -119,13 +119,13 @@ class Record:
                 text,
                 key=item_key,
                 game=adapter.game,
-                internal_name=str(identity) if bool(identity) else None,
+                internal_name=str(identity) if identity else None,
                 out_file=f"{stem}_{filename}{suffix}.txt",
                 alternatives=tuple(self.alternatives),
                 match_only=self.match_only,
                 cleared=self.cleared,
                 item_help=self.item_help,
-                item_class=str(fields.get("class_id") or "") if bool(item_key) else "",
+                item_class=str(fields.get("class_id") or "") if item_key else "",
                 local_only=self.local_only,
                 hold=". ".join(issues),
                 fields=MappingProxyType(dict(fields))

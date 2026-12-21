@@ -625,8 +625,8 @@ def _compile(rules: tuple[Rule, ...]) -> Callable[[str], str]:
         else:
             pattern, title = rule
             literal = re.fullmatch(r"([A-Za-z][\w '-]+)(?:\(\?:[a-zA-Z| ]+\)[\w '-]*)*", pattern)
-            stem = literal[1] if bool(literal) else pattern
-            initial = stem[0] if bool(literal) else ""
+            stem = literal[1] if literal else pattern
+            initial = stem[0] if literal else ""
         by_initial[initial].append(stem[len(initial) :])
         patterns.append(f"({pattern})")
         titles.append(title)

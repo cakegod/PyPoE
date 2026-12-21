@@ -96,11 +96,11 @@ def _download(args: DownloadArgs) -> int:
         game,
         patch,
         (args.cache or game.cache_root).expanduser().absolute(),
-        tuple(args.table) if bool(args.table) else None,
+        tuple(args.table) if args.table else None,
         mode,
     )
     result = fetch.fetch(request)
-    if not bool(result) and args.game == _POE2 and not bool(args.table) and not args.check:
+    if not result and args.game == _POE2 and not args.table and not args.check:
         from pypoe.wiki.release.client_index import prepare_client
 
         try:
@@ -123,9 +123,8 @@ def available_names(kind: str, args: NameSearchArgs) -> set[str]:
     except SpecificationError as exc:
         # Loose, unversioned files default to legacy layouts. Retry the entire
         # search with the current layout so a reader never mixes generations.
-        if bool(
-            exc.code != SpecificationError.ERRORS.RUNTIME_ROWSIZE_MISMATCH
-            or poe2_build(root, args.patch)
+        if exc.code != SpecificationError.ERRORS.RUNTIME_ROWSIZE_MISMATCH or poe2_build(
+            root, args.patch
         ):
             raise
         return context_names(kind, DataContext(str(root), data.language, DEFAULT_BUILD))
@@ -255,7 +254,7 @@ def add_schema(commands: CommandGroup) -> None:
 
 
 def _generate(args: GenerateArgs) -> None:
-    if not args.upstream and not bool(args.source):
+    if not args.upstream and not args.source:
         raise UsageError("Give a local JSON file, an HTTP(S) URL, or --upstream.")
     import_schema.generate(
         argparse.Namespace(

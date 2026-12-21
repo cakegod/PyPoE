@@ -142,12 +142,12 @@ class Specification(UserDict[FieldKey, "TableSpec"]):
             raise SpecificationError(
                 errors.INVALID_ARGUMENT_COMBINATION, f"{path}: key_offset must be an integer"
             )
-        if (bool(field.key_id is not None or field.key_offset)) and not bool(field.key):
+        if (field.key_id is not None or field.key_offset) and not field.key:
             raise SpecificationError(
                 errors.INVALID_ARGUMENT_COMBINATION,
                 f"{path}: key_id and key_offset require a target table",
             )
-        if bool(field.key_id is not None and field.key_offset):
+        if field.key_id is not None and field.key_offset:
             raise SpecificationError(
                 errors.INVALID_ARGUMENT_COMBINATION,
                 f"{path}: choose either key_id or key_offset",
@@ -217,7 +217,7 @@ class Specification(UserDict[FieldKey, "TableSpec"]):
             aliases = table.aliases(table_name)
             for name, virtual in table.virtual_fields.items():
                 path = f"{table_name}->virtual_fields->{name}"
-                if not bool(virtual.fields):
+                if not virtual.fields:
                     raise SpecificationError(errors.VIRTUAL_KEY_EMPTY, f"{path}->fields is empty")
                 for key in virtual.fields:
                     if key not in table.fields and key not in table.virtual_fields:
@@ -284,7 +284,7 @@ def _is_stale_edit(
         start < 0
         or end > len(groups)
         or groups[start:end] != expected
-        or (not bool(expected) and bool(groups))
+        or (not expected and bool(groups))
     )
 
 
@@ -410,7 +410,7 @@ class TableSpec:
         Raises:
             SpecificationError: Raised when the operation cannot complete.
         """
-        if not bool(self.virtual_fields):
+        if not self.virtual_fields:
             return {}
         from graphlib import CycleError, TopologicalSorter
 
@@ -425,7 +425,7 @@ class TableSpec:
         try:
             for name in order.static_order():
                 field = self.virtual_fields.get(name)
-                if bool(bool(field) and (target := field.target)):
+                if field and (target := field.target):
                     resolved[name] = resolved.get(target, target)
         except CycleError as exc:
             cycle = cast("Iterable[str]", exc.args[1])
@@ -439,7 +439,7 @@ class TableSpec:
     def _named[Column: (Field, VirtualField)](fields: Iterable[Column]) -> Mapping[str, Column]:
         result: dict[str, Column] = {}
         for field in fields:
-            if not bool(field.name):
+            if not field.name:
                 raise ValueError("Every field in a table definition must have a name.")
             if field.name in result:
                 raise ValueError(
@@ -468,7 +468,7 @@ class TableSpec:
             unique = kind == "unique_ref"
             if kind in {"ref", "refs", "unique_ref"}:
                 target = rest[0]
-                if not isinstance(target, str) or not bool(target):
+                if not isinstance(target, str) or not target:
                     raise ValueError("A reference needs a target table")
                 names: tuple[object, ...] = rest[1:] or rest
                 key = target + ".dat"
@@ -476,7 +476,7 @@ class TableSpec:
             elif not isinstance(rest[-1], str):
                 names = rest[:-1]
                 raw_options = rest[-1]
-                if not bool(names) or not isinstance(raw_options, Mapping):
+                if not names or not isinstance(raw_options, Mapping):
                     raise ValueError("Expected column names followed by metadata")
                 options = cast("_FieldOptions", raw_options)
             else:
@@ -484,7 +484,7 @@ class TableSpec:
             for name in names:
                 if not isinstance(name, str):
                     raise TypeError("Column metadata must follow the names")
-                if bool(options):
+                if options:
                     yield Field(kind, name=name, **options)
                 else:
                     yield _column(kind, name, key, unique=unique)

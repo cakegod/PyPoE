@@ -96,7 +96,7 @@ def test_art_downloads_each_indexed_bundle_once_and_follows_alias(
     monkeypatch.setattr(FileSystem, "get_file", get_file)
     with pytest.raises(FileNotFoundError, match="--allow-download"):
         expect_result(fs.dds("alias.dds"))
-    assert not bool(fetched)
+    assert not fetched
     assert not fs.temp.exists()
     fs.cdn = cdn
     assert fs.dds("alias.dds") == b"DDS example"

@@ -247,7 +247,7 @@ def test_schema_rejects_ambiguous_names_before_output(
             "--quiet", "schema", "generate", source, "--game", "2", "-o", destination
         )
         assert result.returncode == 1
-        assert not bool(result.stdout)
+        assert not result.stdout
         assert "Sample.dat" in result.stderr
         assert reason in result.stderr
         assert output.read_bytes() == b"previous candidate"
@@ -359,7 +359,7 @@ def test_ambiguous_suffixes_cannot_choose_an_arbitrary_alias() -> None:
         attr(import_schema, "_virtual_fields"),
     )
     old = Specification(1, {"Sample.dat": TableSpec([Field("int", name="ItemsKey")])})
-    assert not bool(virtual_fields("Sample", {"Items", "Item"}, old))
+    assert not virtual_fields("Sample", {"Items", "Item"}, old)
     assert virtual_fields("Sample", {"Items"}, old)["ItemsKey"].target == "Items"
 
 

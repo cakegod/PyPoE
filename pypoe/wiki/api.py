@@ -93,13 +93,13 @@ def _valid_revision_identity(pid: object, rev: object, page: Mapping[str, object
 
 
 def _valid_revision_text(page: Mapping[str, object], text: object, model: object) -> bool:
-    if not isinstance(text, str) or not isinstance(model, str) or not bool(model):
+    if not isinstance(text, str) or not isinstance(model, str) or not model:
         return False
     return page.get("contentmodel", model) == model
 
 
 def _valid_page_response(response: Mapping[str, object], query: object, timestamp: object) -> bool:
-    if bool(response.get("warnings")):
+    if response.get("warnings"):
         return False
     if response.get("batchcomplete") is False and "continue" not in response:
         return False
@@ -130,13 +130,13 @@ def _verification_row(
 ) -> None:
     pageid = row.get("pageid")
     title = expected.get(pageid) if type(pageid) is int else None
-    if bool(not bool(title) or row.get("title") != title or row.get("missing")):
+    if not title or row.get("title") != title or row.get("missing"):
         raise ValueError("Page moved or disappeared during verification")
     if script_errors is not None:
         _check_categories(row, script_errors)
-    if bool(row.get("revisions")):
+    if row.get("revisions"):
         page = Snapshot.from_page(row, timestamp)
-        if (bool(prior := found.get(title))) and not page.same_revision(prior):
+        if (prior := found.get(title)) and not page.same_revision(prior):
             raise ValueError(f"Conflicting saved revisions for {title}")
         found[title] = page
 
@@ -155,12 +155,12 @@ def _batches(names: list[str], limit: int = MAX_TITLES) -> Iterator[str]:
     length = 0
     for name in names:
         size = len(quote_plus(name)) + 3
-        if bool(group) and (len(group) == limit or length + size > MAX_URL_LENGTH):
+        if group and (len(group) == limit or length + size > MAX_URL_LENGTH):
             yield "|".join(group)
             group, length = [], 0
         group.append(name)
         length += size
-    if bool(group):
+    if group:
         yield "|".join(group)
 
 
@@ -214,13 +214,13 @@ class Snapshot:
     @classmethod
     def from_page(cls, page: Mapping[str, object], timestamp: str) -> Snapshot:
         title, ns = page.get("title"), page.get("ns")
-        if not isinstance(title, str) or not bool(title.strip()) or type(ns) is not int:
+        if not isinstance(title, str) or not title.strip() or type(ns) is not int:
             raise ValueError("Invalid wiki page identity")
         contentmodel = page.get("contentmodel", "wikitext")
         if not isinstance(contentmodel, str):
             invalid(f"Invalid wiki page model for {title!r}")
-        if bool(page.get("missing")):
-            if bool(bool(page.get("revisions")) or page.get("pageid")):
+        if page.get("missing"):
+            if page.get("revisions") or page.get("pageid"):
                 raise ValueError(f"Contradictory wiki response for {title!r}")
             return cls(title, 0, 0, "", timestamp, ns, contentmodel)
         error = f"Could not read the current revision of {title!r}"
@@ -262,7 +262,7 @@ def _continuation(
 
     Raises:
         ValueError: Raised for invalid or unsupported input."""
-    if not _is_dict(more) or not bool(more):
+    if not _is_dict(more) or not more:
         msg = "Invalid wiki continuation. Run again."
         raise ValueError(msg)
     token: dict[str, str | int] = {}
@@ -297,7 +297,7 @@ def page_queries(api: WikiAPI, **values: str | int) -> Iterator[tuple[PageQuery,
         response = api.request("GET", action="query", curtimestamp=1, **values, **more)
         query, timestamp = response.get("query"), response.get("curtimestamp")
         # A namespace with no pages can legitimately omit the generator result.
-        if bool(
+        if (
             query is None
             and values.get("generator") == "allpages"
             and response.get("batchcomplete")
@@ -336,7 +336,7 @@ def _write_interval(user: Mapping[str, object], action: str) -> float:
         The computed value."""
     limits = user.get("ratelimits")
     groups = _dict(limits).get(action) if _is_dict(limits) else None
-    if not bool(groups):
+    if not groups:
         rights = user.get("rights")
         return 0.5 if isinstance(rights, list) and "noratelimit" in rights else 1.0
     if not _is_dict(groups):
@@ -377,7 +377,7 @@ def _check_categories(page: Mapping[str, object], errors: set[str]) -> None:
     categories = _dicts(page.get("categories", []), msg)
     if not all(category.get("title") == SCRIPT_ERRORS for category in categories):
         raise ValueError(msg)
-    if bool(categories):
+    if categories:
         title = page.get("title")
         if isinstance(title, str):
             errors.add(title)
@@ -463,11 +463,7 @@ def _only_exists(warnings: object, name: str) -> bool:
 def _upload_confirmed(
     response: Mapping[str, object], upload: Mapping[str, object], name: str
 ) -> bool:
-    if bool(
-        upload.get("result") != "Success"
-        or bool(response.get("warnings"))
-        or upload.get("warnings")
-    ):
+    if upload.get("result") != "Success" or response.get("warnings") or upload.get("warnings"):
         return False
     filename = upload.get("filename", "")
     return isinstance(filename, str) and filename.replace("_", " ") == name
@@ -481,7 +477,7 @@ def _staged_key(
 ) -> str:
     key = staged.get("filekey")
     if (
-        bool(response.get("warnings"))
+        response.get("warnings")
         or raw_staged is None
         or staged.get("result") != "Warning"
         or not _only_exists(staged.get("warnings"), name)
@@ -490,7 +486,7 @@ def _staged_key(
         raise ValueError(
             f"Replacement stopped before publishing {name}. Unexpected upload warnings or missing stash key. {warnings or ''}".rstrip()
         )
-    if not isinstance(key, str) or not bool(key.strip()):
+    if not isinstance(key, str) or not key.strip():
         warnings = staged.get("warnings")
         raise ValueError(
             f"Replacement stopped before publishing {name}. Unexpected upload warnings or missing stash key. {warnings or ''}".rstrip()
@@ -501,24 +497,24 @@ def _staged_key(
 def _replacement_confirmed(
     response: Mapping[str, object], raw_result: object, result: Mapping[str, object], name: str
 ) -> bool:
-    if bool(response.get("warnings")) or raw_result is None or result.get("result") != "Success":
+    if response.get("warnings") or raw_result is None or result.get("result") != "Success":
         return False
-    if bool(result.get("warnings")) and not _only_exists(result["warnings"], name):
+    if result.get("warnings") and not _only_exists(result["warnings"], name):
         return False
     filename = result.get("filename")
     return isinstance(filename, str) and filename.replace("_", " ") == name
 
 
 def _valid_login_session(account: object, csrf: object, reader: str) -> bool:
-    if not isinstance(account, str) or not bool(account):
+    if not isinstance(account, str) or not account:
         return False
-    if not isinstance(csrf, str) or not bool(csrf) or csrf == "+\\":
+    if not isinstance(csrf, str) or not csrf or csrf == "+\\":
         return False
-    return not bool(reader) or account == reader
+    return not reader or account == reader
 
 
 def _image_index_rows(result: Mapping[str, object]) -> list[dict[str, object]]:
-    if bool(result.get("warnings")) or result.get("batchcomplete") is not True:
+    if result.get("warnings") or result.get("batchcomplete") is not True:
         raise ValueError("Incomplete wiki image index. Run again.")
     query = _dict(result.get("query", {}), "Incomplete wiki image index. Run again.")
     raw_rows = query.get("allimages")
@@ -532,11 +528,11 @@ def _image_index_entry(row: Mapping[str, object], images: Mapping[str, str]) -> 
     if row.get("ns") != FILE_NAMESPACE:
         raise ValueError(error)
     title, digest = row.get("title"), row.get("sha1")
-    if not isinstance(title, str) or not title.startswith("File:") or not bool(title[5:]):
+    if not isinstance(title, str) or not title.startswith("File:") or not title[5:]:
         raise ValueError(error)
     if title[5:] in images:
         raise ValueError(error)
-    if not isinstance(digest, str) or not bool(re.fullmatch(r"[0-9a-f]{40}", digest)):
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{40}", digest):
         raise ValueError(error)
     return title[5:], digest
 
@@ -647,17 +643,17 @@ class _SnapshotBatch:
 
     def add_row(self, row: Mapping[str, object], timestamp: str) -> None:
         title = row.get("title")
-        if not isinstance(title, str) or not bool(title):
+        if not isinstance(title, str) or not title:
             raise ValueError("Invalid wiki response title")
         if self.images is not None:
             self.images.update(_image_links(row))
         if self.script_errors is not None:
             _check_categories(row, self.script_errors)
-        if bool(row.get("invalid")):
-            if bool(title in self.pages or bool(row.get("revisions")) or row.get("pageid")):
+        if row.get("invalid"):
+            if title in self.pages or row.get("revisions") or row.get("pageid"):
                 raise ValueError(f"Contradictory wiki response for {title!r}")
             self.invalid.add(title)
-        elif bool(bool(row.get("missing")) or row.get("revisions")):
+        elif row.get("missing") or row.get("revisions"):
             page = Snapshot.from_page(row, timestamp)
             if title in self.invalid or not self.pages.setdefault(title, page).same_revision(page):
                 raise ValueError(f"Contradictory wiki response for {title!r}")
@@ -671,9 +667,9 @@ class _SnapshotBatch:
             source, target = link.get("from"), link.get("to")
             if (
                 not isinstance(source, str)
-                or not bool(source)
+                or not source
                 or not isinstance(target, str)
-                or not bool(target)
+                or not target
             ):
                 raise ValueError(f"Invalid wiki {key} entry")
             if mapping.setdefault(source, target) != target:
@@ -684,7 +680,7 @@ class _SnapshotBatch:
             row_title = row.get("title")
             page = self.pages.get(row_title) if isinstance(row_title, str) else None
             if (
-                not bool(page)
+                not page
                 or row.get("pageid", page.page_id) != page.page_id
                 or row.get("ns", page.namespace) != page.namespace
                 or row.get("lastrevid", page.revision) != page.revision
@@ -700,9 +696,7 @@ class _SnapshotBatch:
         page = self.pages.get(title)
         if page is None and title not in seen and title not in self.invalid:
             raise ValueError(f"Incomplete wiki response for {name!r}")
-        return title, None if (
-            title in seen or (bool(seen) and bool(page) and page.missing)
-        ) else page
+        return title, None if title in seen or (seen and page and page.missing) else page
 
 
 def _snapshot_parameters(
@@ -797,7 +791,7 @@ class WikiAPI:
     ) -> dict[str, object]:
         data: dict[str, str | int] = {"format": "json", "formatversion": "2", "maxlag": 5, **values}
         reading = data.get("action") in {"query", "parse", "expandtemplates", "cargoquery"}
-        if bool(reading and self._reader):
+        if reading and self._reader:
             data.update({"assert": "user", "assertuser": self._reader})
         action = data.get("action")
         # The TUI owns this transport across jobs. Pace once here, not again
@@ -817,7 +811,7 @@ class WikiAPI:
                 raise ValueError(f"{self.site.label} returned an unreadable response") from exc
             result = _dict(raw_result, f"{self.site.label} returned an unexpected response")
             error_value = result.get("error")
-            if not bool(error_value):
+            if not error_value:
                 return result
             request.handle_error(error_value, attempt, delay)
         raise AssertionError("unreachable")
@@ -840,7 +834,7 @@ class WikiAPI:
         Raises:
             ValueError: Raised for invalid or unsupported input."""
         names = list(dict.fromkeys(titles))
-        if any(not bool(t.strip()) or any(ch in t for ch in "|#\r\n") for t in names):
+        if any(not t.strip() or any(ch in t for ch in "|#\r\n") for t in names):
             raise ValueError("Enter one wiki page title per argument")
         found: dict[str, Snapshot | None] = {}
         # A single request has no intermediate progress. Keep the caller's
@@ -868,7 +862,7 @@ class WikiAPI:
                 title, value = batch.resolve(name)
                 targets.add(title)
                 found[name] = value
-            if bool(batch.pages.keys() - targets):
+            if batch.pages.keys() - targets:
                 raise ValueError("Unexpected wiki page in the title lookup")
         if len(batches) > 1:
             report_progress("Reading revisions", len(found), len(names), "pages")
@@ -893,7 +887,7 @@ class WikiAPI:
                     if (
                         targets.get(str(page.get("pageid"))) != title
                         or not isinstance(title, str)
-                        or not bool(title)
+                        or not title
                     ):
                         raise ValueError("Article changed during file lookup")
                     yield from _image_links(page)
@@ -921,7 +915,7 @@ class WikiAPI:
             ):
                 for row in query.get("pages", []):
                     title = row.get("title")
-                    if bool(
+                    if (
                         not isinstance(title, str)
                         or row.get("ns") != FILE_NAMESPACE
                         or title not in requested
@@ -931,7 +925,7 @@ class WikiAPI:
                     requested.remove(title)
                     digest: str | None = ""
                     raw_info = row.get("imageinfo")
-                    if bool(raw_info) and not bool(row.get("redirect")):
+                    if raw_info and not row.get("redirect"):
                         info = _dicts(raw_info, f"Invalid image metadata for {title}")
                         first = info[0]
                         raw_digest = first.get("sha1", "")
@@ -942,14 +936,14 @@ class WikiAPI:
                             urls[title[5:]] = url
                     elif (
                         row.get("missing") is True
-                        and not bool(row.get("imagerepository"))
+                        and not row.get("imagerepository")
                         and "pageid" not in row
                         and "imageinfo" not in row
-                        and not bool(row.get("redirect"))
+                        and not row.get("redirect")
                     ):
                         digest = None
                     result[title[5:]] = digest
-            if bool(requested):
+            if requested:
                 raise ValueError("Incomplete wiki file lookup")
         return result
 
@@ -1006,9 +1000,7 @@ class WikiAPI:
 
         Returns:
             The computed value."""
-        if bool(
-            preview and bool(self.preview_cache) and (cached := self.preview_cache.load(self, 6))
-        ):
+        if preview and self.preview_cache and (cached := self.preview_cache.load(self, 6)):
             cached_data, _ = cached
             if isinstance(cached_data, Mapping):
                 cached_images: dict[str, str] = {
@@ -1031,19 +1023,14 @@ class WikiAPI:
                 ailimit=self.list_limit,
                 **more,
             )
-            if not bool(more):
+            if not more:
                 raw_timestamp = result.get("curtimestamp")
                 timestamp = raw_timestamp if isinstance(raw_timestamp, str) else None
             for row in _image_index_rows(result):
                 key, digest = _image_index_entry(row, images)
                 images[key] = digest
             if "continue" not in result:
-                if (
-                    preview
-                    and bool(self.preview_cache)
-                    and bool(timestamp)
-                    and len(images) > self.list_limit
-                ):
+                if preview and self.preview_cache and timestamp and len(images) > self.list_limit:
                     self.preview_cache.store(6, timestamp, images)
                 return images
             more = _image_index_more(result, seen, continuation_seen)
@@ -1061,10 +1048,10 @@ class WikiAPI:
         )
         query = _dict(result.get("query", {}), "Cannot confirm wiki image checksum lookup")
         raw_rows = query.get("allimages")
-        if bool(result.get("warnings")) or not _is_list(raw_rows):
+        if result.get("warnings") or not _is_list(raw_rows):
             raise ValueError("Cannot confirm wiki image checksum lookup")
         rows = _dicts(raw_rows, "Unexpected wiki image checksum result")
-        if not bool(rows):
+        if not rows:
             if "continue" in result:
                 raise ValueError("Incomplete wiki image checksum lookup")
             return None
@@ -1080,7 +1067,7 @@ class WikiAPI:
         return title[5:]
 
     def upload_png(self, name: str, data: bytes, build: str) -> None:
-        if not bool(self.account) or not bool(self.csrf):
+        if not self.account or not self.csrf:
             raise ValueError("Log in before uploading")
         # Never pass ignorewarnings, even for an apparently missing name: the file
         # might have appeared after preflight or exist under a different title.
@@ -1109,13 +1096,13 @@ class WikiAPI:
             ValueError: Raised for invalid or unsupported input."""
         from pypoe.wiki.images import file_name
 
-        if not bool(self.account) or not bool(self.csrf):
+        if not self.account or not self.csrf:
             raise ValueError("Log in before replacing an image.")
         digest = hashlib.sha1(data, usedforsecurity=False).hexdigest()
         if (
             file_name(name) != name
             or not name.endswith(".png")
-            or not bool(re.fullmatch(r"[a-f0-9]{40}", expected))
+            or not re.fullmatch(r"[a-f0-9]{40}", expected)
             or digest == expected
         ):
             raise ValueError("Expected a different version of an existing PNG.")
@@ -1221,7 +1208,7 @@ class WikiAPI:
         query = _dict(result.get("query"))
         user = _dict(query.get("userinfo"))
         name = user.get("name")
-        if not isinstance(name, str) or not bool(name):
+        if not isinstance(name, str) or not name:
             raise ValueError("Could not verify the signed-in wiki account.")
         raw_rights = user.get("rights")
         if not _is_list(raw_rights):
@@ -1273,7 +1260,7 @@ class WikiAPI:
         summary: str = "update reviewed item data",
         bot: bool = False,
     ) -> int | None:
-        if not bool(self.account) or not bool(self.csrf):
+        if not self.account or not self.csrf:
             raise ValueError("Log in before publishing")
         target: dict[str, str | int] = (
             {"title": base.title, "createonly": 1, "contentmodel": base.model}
@@ -1312,7 +1299,7 @@ def sign_in_reader(api: WikiAPI) -> None:
     prefix = api.site.env
     user = os.getenv(prefix + "_READ_USER")
     password = os.getenv(prefix + "_READ_PASSWORD")
-    if not bool(user) or not bool(password):
+    if not user or not password:
         raise ValueError(
             f"Set {prefix}_READ_USER and {prefix}_READ_PASSWORD for an authenticated read."
         )

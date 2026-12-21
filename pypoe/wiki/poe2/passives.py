@@ -58,16 +58,16 @@ def _item_override_target(row: object, owner: str, anchors: set[str]) -> str | N
     target = single_row(_lookup(row, "Override"))
     source = single_row(_lookup(row, "SkillToOverride"))
     owner_row = single_row(_lookup(row, owner))
-    if source is None or target is None or owner_row is None or not bool(_text(owner_row, "Id")):
+    if source is None or target is None or owner_row is None or not _text(owner_row, "Id"):
         return None
-    if bool(owner == "AscendancyToOverrideFor" and _lookup(owner_row, "Disabled")):
+    if owner == "AscendancyToOverrideFor" and _lookup(owner_row, "Disabled"):
         return None
     return game_id(target) if game_id(source) in anchors else None
 
 
 def _granted_skill_id(value: object) -> object:
     effects = column_values(_lookup(value, "GemEffects"))
-    if not bool(effects):
+    if not effects:
         return ""
     variant = single_row(effects[0])
     if variant is None:
@@ -159,7 +159,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
         anchors: set[str] = set()
         types: set[str] = set()
         for row in self.rr[self.table_name]:
-            if not parser.visible_name(_text(row, "Name")) or not bool(_text(row, "Id")):
+            if not parser.visible_name(_text(row, "Name")) or not _text(row, "Id"):
                 continue
             position = _int(row, "PassiveSkillGraphId", -1)
             if not any(position in nodes for nodes in self._skill_trees.values()):
@@ -189,7 +189,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
         return replacements
 
     def _variant_replacements(self, types: set[str]) -> set[str]:
-        if not bool(types) or "PassiveSkillVariants.dat" not in self.specification:
+        if not types or "PassiveSkillVariants.dat" not in self.specification:
             return set()
         replacements: set[str] = set()
         for row in self.rr["PassiveSkillVariants.dat"]:
@@ -217,7 +217,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             # A DAT record can outlive its tree. An isolated node with no
             # edges is different from one missing from every client graph.
             if not in_tree and (
-                not bool(_text(passive, "Id")) or game_id(passive) not in self._graph_replacements
+                not _text(passive, "Id") or game_id(passive) not in self._graph_replacements
             ):
                 self.page_issues.append("Passive is absent from all available client graphs")
             hidden = self._hidden_nodes.intersection(
@@ -226,14 +226,14 @@ class PassiveSkillParser(BasePassiveSkillParser):
                 if key.endswith("_connections") and isinstance(links, str)
                 for target in links.split(",")
             )
-            if bool(hidden):
+            if hidden:
                 self.page_issues.append("Linked to hidden passive " + ", ".join(sorted(hidden)))
             genesis = _lookup(passive, "SkillType") == constants.PassiveSkillTypes.GENESIS
-            if genesis and not bool(self._skill_trees.get(GameId("BrequelTree"))):
+            if genesis and not self._skill_trees.get(GameId("BrequelTree")):
                 self.page_issues.append("Missing Genesis tree graph")
 
     def _grant_text(self, kind: str, amount: int) -> str:
-        if not bool(amount) or amount <= 0:
+        if not amount or amount <= 0:
             return ""
         key = f"PassiveNodeGrants{kind}Point" + ("" if amount == 1 else "s")
         message = single_row(self._index_for("ClientStrings.dat64", "Id").get(key))
@@ -245,7 +245,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
         kind = "atlas" if atlas else "passive_skill"
         base = f"{kind}_stat_descriptions.csd"
         # Variant files include the base but override some of its descriptions.
-        if bool(bool(stats) and self.specification.poe2_patch):
+        if stats and self.specification.poe2_patch:
             variant = f"{kind}_variant_stat_descriptions.csd"
             if any(not self.tc[base].describes(s) and self.tc[variant].describes(s) for s in stats):
                 return variant
@@ -261,7 +261,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
                 self.page_issues.append("Granted skill has no visible client name")
             skill_name = ""
         parts = (
-            f"Grants Skill: [[{skill_name}]]" if bool(skill_name) else "",
+            f"Grants Skill: [[{skill_name}]]" if skill_name else "",
             self._grant_text("Passive", _int(passive, "SkillPointsGranted")),
             self._grant_text("Specialisation", _int(passive, "WeaponPointsGranted")),
             self._stat_text(

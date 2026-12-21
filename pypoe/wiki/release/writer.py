@@ -30,7 +30,7 @@ _MAX_BATCH_SIZE = 50
 def _matches_saved(page: Snapshot, entry: JournalEntry, saved: int | None) -> bool:
     if page.missing or page.model != entry.model:
         return False
-    if bool(saved) and saved != page.revision:
+    if saved and saved != page.revision:
         return False
     return content_digest(page.text) == entry.after
 
@@ -73,19 +73,19 @@ def verify_batch(
             page
             and not page.redirect
             and page.title == title
-            and (not bool(page_id) or page_id == page.page_id)
+            and (not page_id or page_id == page.page_id)
             and log.site.normalize(title)[1] == page.namespace
         )
         saved = entry.saved_or_submitted
-        if page is not None and bool(same) and _matches_saved(page, entry, saved):
+        if page is not None and same and _matches_saved(page, entry, saved):
             matched[title] = page
             if page.model == "wikitext" and title not in errors:
                 articles.append((entry.topic, page))
         elif (
             page is not None
-            and bool(same)
+            and same
             and retry
-            and not bool(saved)
+            and not saved
             and _matches_retry(page, entry, revision)
         ):
             continue
@@ -107,19 +107,19 @@ def verify_batch(
             )
         log.confirm(
             page,
-            source=changes[title].source if bool(changes) else None,
+            source=changes[title].source if changes else None,
             issue=issues.get(title),
             script_error=title in errors,
             recovered=changes is None,
         )
     log.baseline.commit()
-    if bool(failed):
+    if failed:
         raise ValueError(f"Stopped after a saved revision did not match: {', '.join(failed)}")
-    if bool(errors):
+    if errors:
         raise ValueError(
             f"Stopped after the wiki reported script errors on {', '.join(sorted(errors))}"
         )
-    if bool(issues):
+    if issues:
         raise ValueError(
             "Verification incomplete. Check the report and run wiki verify before continuing."
         )
@@ -151,7 +151,7 @@ def _collect_attempts(
         ):
             msg = f"Unexpected edit in the journal: {title}"
             raise ValueError(msg)
-        if edit.model != entry.model or (bool(edit.page_id) and edit.page_id != entry.page_id):
+        if edit.model != entry.model or (edit.page_id and edit.page_id != entry.page_id):
             msg = f"Unexpected edit in the journal: {title}"
             raise ValueError(msg)
         entries.append(entry)
@@ -166,7 +166,7 @@ def _verify_uploads(
     *,
     retry: bool,
 ) -> set[str]:
-    if not bool(attempted):
+    if not attempted:
         return set()
     states = api.file_states(attempted)
     done: set[str] = set()
@@ -225,7 +225,7 @@ class ReleaseWriter:
         if not log.publish:
             return
         msg = "Publishing requires a reviewed approval for this site and build."
-        if not bool(approval) or approval.digest != log.approval:
+        if not approval or approval.digest != log.approval:
             raise ValueError(msg)
         if (
             log.site != approval.selection.site
@@ -247,7 +247,7 @@ class ReleaseWriter:
                 log.metadata["publisher_login_failed"] = True
                 msg = "Publisher sign-in failed. Check the Bot Password and connection."
                 raise ValueError(msg) from exc
-            if bool(approval.selection.uploads) and "upload" not in rights:
+            if approval.selection.uploads and "upload" not in rights:
                 msg = "The wiki account lacks upload permission."
                 raise ValueError(msg)
         log.metadata["read_batch_limit"] = api.title_limit
@@ -258,7 +258,7 @@ class ReleaseWriter:
 
         Raises:
             ValueError: Raised for invalid or unsupported input."""
-        if self.selection is None or bool(self.prepared) or self.can_edit:
+        if self.selection is None or self.prepared or self.can_edit:
             msg = "Expected one fresh comparison of the approved changes."
             raise ValueError(msg)
         expected = self.selection.pending
@@ -267,13 +267,13 @@ class ReleaseWriter:
             title = change.title
             edit = expected.get(title)
             msg = f"{title} no longer matches the approval. Compare again."
-            if not bool(edit):
+            if not edit:
                 raise ValueError(msg)
             if title in ready or edit.topic != change.topic:
                 raise ValueError(msg)
             if (
-                edit.identity != (change.source.identity[1] if bool(change.source) else "")
-                or (bool(change.source) and change.source.game != self.log.site.game)
+                edit.identity != (change.source.identity[1] if change.source else "")
+                or (change.source and change.source.game != self.log.site.game)
                 or change.base.namespace != self.log.site.normalize(title)[1]
             ):
                 raise ValueError(msg)
@@ -290,7 +290,7 @@ class ReleaseWriter:
         self.prepared = ready
 
     def authenticate(self) -> None:
-        if not bool(self.prepared):
+        if not self.prepared:
             raise RuntimeError("Cannot write before checking the approval")
         if not self.can_edit:
             self.api.enable_edits()
@@ -338,12 +338,12 @@ class ReleaseWriter:
                         f"Stopped at {change.title}. Review the conflict before continuing."
                     ) from exc
                 saved[change.title] = change
-                if bool(revision):
+                if revision:
                     _ = self.log.record(
                         self.log.attempts[change.title].with_values(submitted=revision)
                     )
         finally:
-            if bool(saved):
+            if saved:
                 report_progress("Rechecking saved revisions")
                 verified = verify_batch(
                     self.api, self.log, [self.log.attempts[t] for t in saved], changes=saved

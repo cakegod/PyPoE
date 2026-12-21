@@ -527,7 +527,7 @@ class TestTranslationResults:
             row = table.index["Id"]["ReminderTextLowLife"]
         except KeyError:
             pytest.skip("ClientStrings has no ReminderTextLowLife row in this game version")
-        if not bool(row):
+        if not row:
             pytest.skip("ClientStrings has no ReminderTextLowLife row in this game version")
         row = row[0]
         tags = [
@@ -679,7 +679,7 @@ def test_translation_error_identifies_stat_and_does_not_print_client_text(
     source = "description\r\n\t1 strength\r\n\t1\r\n\t\tbroken\r\n"
     with pytest.raises(ParserError, match="strength"):
         translations.TranslationFile().read(source.encode("utf-16"))
-    assert not bool(capsys.readouterr().out)
+    assert not capsys.readouterr().out
 
 
 def test_missing_companion_is_zero_in_the_text_and_result() -> None:
@@ -814,11 +814,11 @@ def test_custom_hidden_is_a_marker_not_text(tmp_path: Path) -> None:
     result = translation_file.get_translation(["first", "second"], [1, 2])
 
     assert result.lines == ["First 1", "Second 2"]
-    assert [m.output.markers for m in result.matches if bool(m.output)] == [
+    assert [m.output.markers for m in result.matches if m.output] == [
         frozenset({"custom_hidden"}),
         frozenset(),
     ]
-    assert [m.output.extra_strings for m in result.matches if bool(m.output)] == [
+    assert [m.output.extra_strings for m in result.matches if m.output] == [
         OrderedDict(),
         OrderedDict(),
     ]
@@ -864,7 +864,7 @@ def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables
         ):
             translation_quantifiers.install_data_dependant_quantifiers(reader)
         assert register.call_count == len(installed)
-        assert not bool(reader.open_files)
+        assert not reader.open_files
         return installed
 
     first = install(1)
@@ -1018,7 +1018,7 @@ def test_reader_quantifier_resolves_a_real_item_class_only_when_used() -> None:
                 "utf-16"
             )
         )
-        assert not bool(reader.open_files)
+        assert not reader.open_files
         assert file.get_translation(["mystat"], [5]).lines == ["Class: Rings"]
         assert list(reader.open_files) == ["Data/ItemClasses.datc64"]
 
@@ -1034,7 +1034,7 @@ def test_missing_tempest_enum_stops_registration_at_the_same_lookup(tmp_path: Pa
     ):
         translation_quantifiers.install_data_dependant_quantifiers(reader)
     assert list(installed) == ["reminderstring", "custom_client_string", "mod_value_to_item_class"]
-    assert not bool(reader.open_files)
+    assert not reader.open_files
 
 
 def test_marker_and_text_quantifiers_are_handled_differently() -> None:
@@ -1290,7 +1290,7 @@ def test_no_matching_branch_keeps_input_and_does_not_shift_markers() -> None:
     skipped, shown = result.matches
     assert skipped.inputs == [2]
     assert skipped.output is None
-    assert bool(shown.output)
+    assert shown.output
     assert shown.output.markers == {"custom_hidden"}
     assert result.lines == ["Other 4"]
     assert result.missing == [("unknown", 9)]
@@ -1483,7 +1483,7 @@ def test_cyclic_translation_include_is_rejected_without_caching(
         cache["a.csd"]
     assert "Data/StatDescriptions/a.csd" in str(exc.value)
     assert "Data/StatDescriptions/b.csd" in str(exc.value)
-    assert not bool(cache.open_files)
+    assert not cache.open_files
 
 
 def test_number_formatting_is_locale_independent() -> None:

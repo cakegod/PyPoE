@@ -116,7 +116,7 @@ def inspect_site(
     for asset in assets:
         page = pages[asset.title]
         status = asset.compare(page)
-        if bool(page) and page.missing:
+        if page and page.missing:
             page = replace(page, model=asset.model)
         results.append((asset, page, status))
     return results
@@ -151,7 +151,7 @@ def site_command(args: _SiteOptions) -> int:
         api = WikiAPI()
         rows = inspect_site(api)
         page = api.snapshots([modifier.TITLE]).get(modifier.TITLE)
-        if bool(page) and not page.missing:
+        if page and not page.missing:
             try:
                 draft = modifier.reader_draft(page)
             except ValueError as exc:
@@ -174,10 +174,10 @@ def site_command(args: _SiteOptions) -> int:
                 "model": asset.model,
                 "sha256": content_digest(text),
                 "status": status,
-                "revision": page.revision if bool(page) else None,
+                "revision": page.revision if page else None,
             }
         )
-        if bool(page) and status not in {"keep wrapper", "current"}:
+        if page and status not in {"keep wrapper", "current"}:
             diff = unified_diff(
                 page.text.splitlines(),
                 text.splitlines(),
@@ -207,7 +207,7 @@ class Rendered(HTMLParser):
 
     @override
     def handle_data(self, data: str) -> None:
-        if bool(data.strip()):
+        if data.strip():
             self.labels.add(data.strip())
 
     @override
@@ -270,9 +270,9 @@ def preview_modifiers(api: WikiAPI, changes: Iterable[_ArticleChange]) -> None:
         seen.add(features)
         parser = _render(api, change.title, block)
         labels: set[str] = set()
-        if bool(fields.get("domain_name")):
+        if fields.get("domain_name"):
             labels.add(f"{fields['domain_name']} ({fields['domain']})")
-        if bool(fields.get("max_level")):
+        if fields.get("max_level"):
             labels.add(f"{fields['required_level']} (client maximum {fields['max_level']})")
         if parser.error or not parser.mod_box or not labels <= parser.labels:
             msg = (

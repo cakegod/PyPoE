@@ -157,10 +157,10 @@ def test_granted_skills_follow_the_linked_modifier(
     added = reader.add(f"{table}.dat64", {"Mod": mod, key: skill})
     assert added.table_rows == 1
     [page] = build_inventory(context, {"mods"}, tmp_path, "digest").pages["mods"]
-    assert not bool(page.hold)
+    assert not page.hold
     fields = ArticleTemplate.read(page.text, "Mod").fields
     assert fields["granted_skill"] == "ParryPlayer"
-    assert not bool(fields.get("stat_text"))
+    assert not fields.get("stat_text")
     assert "stat1_id" not in fields
 
 
@@ -180,7 +180,7 @@ def test_bad_stat_link_leaves_the_other_modifiers_reviewable(
     fields = ArticleTemplate.read(first.text, "Mod").fields
     assert fields["name"] == "Fire Rune"
     assert fields["stat_text"] == "100 Power"
-    assert not bool(first.hold)
+    assert not first.hold
     assert "untranslated" in last.hold
 
 
@@ -199,7 +199,7 @@ def test_missing_effect_and_orphan_amounts_require_review(
     assert fields["stat1_id"] == "local_power"
     assert fields["stat1_min"] == fields["stat1_max"] == "0"
     assert "No modifier description" in blank.hold
-    assert not bool(complete.hold)
+    assert not complete.hold
 
 
 def test_only_retained_private_mod_inputs_can_lack_a_translation(
@@ -214,7 +214,7 @@ def test_only_retained_private_mod_inputs_can_lack_a_translation(
     )
     inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
     mixed, empty, unknown, public = inventory.pages["mods"]
-    assert not bool(mixed.hold)
+    assert not mixed.hold
     fields = ArticleTemplate.read(mixed.text, "Mod").fields
     assert fields["stat_text"] == "100 Power"
     assert fields["stat2_id"] == "internal_flag"
@@ -237,9 +237,9 @@ def test_conflicting_ranges_keep_slots_without_choosing_an_input(
     fields = ArticleTemplate.read(conflict.text, "Mod").fields
     assert [fields[f"stat{i}_min"] for i in range(1, 4)] == ["100", "5", "7"]
     assert fields["stat2_max"] == "10"
-    assert not bool(fields.get("stat_text"))
+    assert not fields.get("stat_text")
     assert conflict.hold.count("Conflicting ranges for local_power") == 1
-    assert not bool(identical.hold)
+    assert not identical.hold
     assert ArticleTemplate.read(identical.text, "Mod").fields["stat_text"] == "100 Power"
 
 
@@ -256,7 +256,7 @@ def test_inactive_storage_requires_two_agreeing_sources(
     )
     inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
     valid, incomplete, sparse = inventory.pages["mods"]
-    assert not bool(valid.hold)
+    assert not valid.hold
     assert inventory.sources["mods"]["inactive_ranges"] == {"Mod0": {"Stat2": (1, 5)}}
     assert "stat2_min" not in valid.text
     assert "no stat ID" in incomplete.hold
@@ -275,18 +275,18 @@ def test_placeholder_is_not_an_editor_name_and_unused_mods_have_no_target(
     )
     inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
     valid, unused, unfinished, incomplete = inventory.pages["mods"]
-    assert not bool(valid.hold)
+    assert not valid.hold
     assert "TBD" not in valid.text
     assert inventory.sources["mods"]["placeholder_names"] == ["Mod0"]
     old = valid.text.replace("}}", "|name = Editor name\n}}").replace("100 Power", "90 Power")
     base = Snapshot(valid.title, 1, 21, old, "now", 10004)
     assert merge(valid, base) == old.replace("90 Power", "100 Power")
-    assert bool(unused.local_only)
-    assert not bool(unused.hold)
+    assert unused.local_only
+    assert not unused.hold
     with pytest.raises(ValueError, match="DNT-UNUSED"):
         expect_result(merge(unused, base))
-    assert bool(unfinished.hold)
-    assert bool(incomplete.hold)
+    assert unfinished.hold
+    assert incomplete.hold
 
 
 def test_mod_bounds_and_buff_capacity(
@@ -304,7 +304,7 @@ def test_mod_bounds_and_buff_capacity(
     )
     one, two, inverted = build_inventory(context, {"mods"}, tmp_path, "digest").pages["mods"]
     fields = ArticleTemplate.read(one.text, "Mod").fields
-    assert not bool(one.hold)
+    assert not one.hold
     assert fields["max_level"] == "68"
     assert fields["granted_buff_id"] == "Aura"
     assert fields["granted_buff_value"] == "40"
@@ -326,10 +326,10 @@ def test_confirmed_stats_can_be_stored_without_a_tooltip(
     raw, zero, mismatch = build_inventory(context, {"mods"}, tmp_path, "digest").pages["mods"]
     for page, amount in ((raw, "100"), (zero, "0")):
         fields = ArticleTemplate.read(page.text, "Mod").fields
-        assert not bool(page.hold)
+        assert not page.hold
         assert fields["stat1_id"] == "radius"
         assert fields["stat1_min"] == fields["stat1_max"] == amount
-        assert not bool(fields.get("stat_text"))
+        assert not fields.get("stat_text")
     assert "disagree with ModType" in mismatch.hold
 
 
@@ -346,7 +346,7 @@ def test_standalone_modifier_can_select_a_branch_but_cannot_invent_amounts(
     )
     with pytest.warns(translations.DuplicateIdentifierWarning):
         [page] = build_inventory(context, {"mods"}, tmp_path, "digest").pages["mods"]
-    assert not bool(page.hold)
+    assert not page.hold
     fields = ArticleTemplate.read(page.text, "Mod").fields
     assert fields["stat_text"] == "100 Power"
     assert fields["stat1_id"] == "local_power"
@@ -363,7 +363,7 @@ def test_partial_description_requires_review_even_when_a_line_renders(
     )
     with pytest.warns(translations.PartialTagMatchWarning):
         inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
-    assert not bool(inventory.failures)
+    assert not inventory.failures
     assert len(inventory.pages["mods"]) == TWO
     for page in inventory.pages["mods"]:
         assert "100 Power" in page.text
@@ -382,7 +382,7 @@ def test_map_descriptions_follow_the_domain_and_spawn_tags(
         {"Stat1": {"Id": "endgame_gain"}, "Domain": "AREA"},
     )
     inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
-    assert not bool(inventory.failures)
+    assert not inventory.failures
     synthesis, map_mod, item_mod, corruption = inventory.pages["mods"]
     assert all("100 extra Waystones" in page.text for page in [synthesis, map_mod])
     assert "map_gain" in item_mod.hold
@@ -474,7 +474,7 @@ def test_heist_contract_supplements_but_does_not_replace_map_text(
         encoding="utf-16",
     )
     inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
-    assert not bool(inventory.failures)
+    assert not inventory.failures
     [page] = inventory.pages["mods"]
     assert "Lockdown 100" in page.text
-    assert not bool(page.hold)
+    assert not page.hold

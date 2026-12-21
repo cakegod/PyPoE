@@ -94,7 +94,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         directory = CACHE_ROOT / patch
         if directory.is_dir():
             summary = write_page_list(directory, pages.rows)
-            if bool(summary):
+            if summary:
                 print(summary, flush=True)
     return rc
 

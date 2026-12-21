@@ -43,8 +43,8 @@ def test_rending_dash_icon_by_granted_effect() -> None:
         "Art/2DArt/SkillIcons/DuelistDash.webp",
     ]
     assert len(covers) == 1
-    assert not bool(card.icon_path(dict(fields, skill_id="UniqueRendingDashPlayer"), report))
-    assert not bool(card.art_paths(fields, "Art/2DArt/SkillIcons/../other.dds")[0])
+    assert not card.icon_path(dict(fields, skill_id="UniqueRendingDashPlayer"), report)
+    assert not card.art_paths(fields, "Art/2DArt/SkillIcons/../other.dds")[0]
 
 
 def test_missing_cover_keeps_icon_only_in_header() -> None:

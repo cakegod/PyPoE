@@ -208,7 +208,7 @@ def _install_bulk_gem_projection(monkeypatch: pytest.MonkeyPatch, *, fail: bool)
 
     def project(context: DataContext, **_kwargs: object) -> GemBuild:
         assert context.language == "French"
-        return GemBuild(records, texts, Counter(r.get("status", "") for r in records), 0)
+        return GemBuild(records, texts, Counter(str(r.get("status", "")) for r in records), 0)
 
     monkeypatch.setattr(release_inventory, "project_gems", project)
 
@@ -243,7 +243,7 @@ async def _drive_gem_review_navigation(
     assert app.screen is screen
     assert screen.search.value == "renamed"
     matching = [change for change in report.changes if "renamed" in change.title.lower()]
-    assert bool(matching)
+    assert matching
     assert screen.entries == matching
 
 
@@ -260,11 +260,11 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
         form = await open_preview(app, pilot)
         await pilot.press("f6", "f5")
         assert not form.live
-        assert not bool(calls)
+        assert not calls
         form.set_copy(pages)
         form.set_folder(tmp_path / "release reviews")
         await pilot.press("end", "enter")
-        if bool(app.write_task):
+        if app.write_task:
             await app.write_task
         await pilot.pause()
         screen = screen_of(app.screen, ReviewScreen)
@@ -309,11 +309,11 @@ async def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
         assert form.snapshot is None
         form.set_folder(tmp_path)
         await pilot.press("end", "enter")
-        assert not bool(calls)
+        assert not calls
         assert form.status.has_class("error")
         form.set_folder(output)
         await pilot.press("end", "enter")
-        if bool(app.write_task):
+        if app.write_task:
             await app.write_task
         await pilot.pause()
         [argv] = calls
@@ -387,7 +387,7 @@ async def test_topic_actions_keep_the_build_when_switching_format(
         assert form.formats[0] == "wikitext"
         form.set_folder(tmp_path / "drafts")
         await pilot.press("home", "enter", "end", "enter")
-        if bool(app.write_task):
+        if app.write_task:
             await app.write_task
         assert calls == [
             contract.bulk_export(
@@ -416,7 +416,7 @@ def test_incomplete_report_keeps_earlier_decisions(tmp_path: Path) -> None:
     assert report.problems[0].title == "Test"
     assert not report.changes[0].selectable
     with pytest.raises(ValueError, match="completed preview"):
-        assert bool(report.save_selection(report.changes))
+        assert report.save_selection(report.changes)
     assert report.changes[0].detail().endswith("-old\n+new\n")
 
 
@@ -549,7 +549,7 @@ async def _choose_review_selection(
         await pilot.press("down", "enter")
     else:
         await pilot.press("enter")
-    if bool(app.write_task):
+    if app.write_task:
         await app.write_task
     await pilot.pause()
 
@@ -563,7 +563,7 @@ async def _verify_offline_saved_review(
     assert dialog.selection.count == 1
     assert json.loads(dialog.selection.path.read_bytes())["title"] == "Modifier:Test2"
     await pilot.press("f8", "f9")
-    assert not bool(calls)
+    assert not calls
     assert app.screen is dialog
 
 
@@ -589,26 +589,26 @@ async def _check_publish_dialogs(
     assert screen.batch_actions.content_region.height == screen.batch_actions.option_count
     await pilot.press("up", "tab", "enter")
     publish = screen_of(app.screen, PublishBatch)
-    assert not bool(calls)
+    assert not calls
     assert "Wiki account" in str(publish.status.content)
     await pilot.press("escape")
     app.session.reader = ReaderLogin("Test@Reader", "test", 500)
     await pilot.press("enter")
     publish = screen_of(app.screen, PublishBatch)
-    assert not bool(calls)
+    assert not calls
     assert "cannot edit" in str(publish.status.content)
     await pilot.press("escape")
     app.session.reader = ReaderLogin("Test@Bot", "test", 500, frozenset({"edit"}))
     await pilot.press("enter")
     dialog = screen_of(app.screen, PublishBatch)
-    assert not bool(calls)
+    assert not calls
     assert dialog.status.has_class("warning")
     assert len(dialog.changes) == _EXPECTED_DIALOG_CHANGES
     assert "Test@Bot" in str(dialog.status.content)
     await pilot.press("up", "pagedown")
     assert highlighted(dialog.actions).id == "cancel"
     await pilot.press("enter")
-    assert not bool(calls)
+    assert not calls
     assert app.screen is screen
     assert len(list(job.directory.glob("reviewed*.jsonl"))) == 1
 
@@ -624,7 +624,7 @@ async def _finish_live_publish(
     from pypoe.tui.review import ReviewScreen
 
     await pilot.press("enter", "down", "enter")
-    if bool(app.write_task):
+    if app.write_task:
         await app.write_task
     await pilot.pause()
     [argv] = calls
@@ -645,8 +645,8 @@ async def _finish_live_publish(
     assert mods["saved"] == _EXPECTED_SAVED_MODS
     await pilot.press("escape")
     assert app.screen is screen
-    assert not bool(screen.chosen)
-    assert not bool(screen.entries)
+    assert not screen.chosen
+    assert not screen.entries
     assert highlighted(screen.batch_actions).id == "back"
 
 
@@ -729,7 +729,7 @@ async def test_local_wiki_actions_are_scoped_to_the_selected_game(
     async with app.run_test(size=(110, 32)) as pilot:
         await pilot.press(*"wiki", "enter", "slash", *"preview")
         menu = screen_of(app.screen, WikiUpdates)
-        assert bool(menu.actions.option_count)
+        assert menu.actions.option_count
         menu.search.value = search
         await pilot.pause()
         assert menu.actions.option_count == 1
@@ -742,7 +742,7 @@ async def test_local_wiki_actions_are_scoped_to_the_selected_game(
             form.actions.restore("tree")
             await pilot.press("enter")
         await pilot.press("end", "enter")
-        if bool(app.write_task):
+        if app.write_task:
             await app.write_task
         [argv] = calls
         assert ("--alternate" in argv) == (action[0] == "passive")
@@ -751,7 +751,7 @@ async def test_local_wiki_actions_are_scoped_to_the_selected_game(
         assert ("--patch" in argv) == (game == _POE2_GAME)
         assert ("--exclude-gems" in argv) == (search == "export base items")
         assert ("--class-id" in argv) == (search == "export gems")
-        if bool(operand):
+        if operand:
             assert argv[-1] == operand
         readout = screen_of(app.screen, Readout)
         assert isinstance(readout.data, str)
@@ -779,7 +779,7 @@ async def test_poe1_menu_and_confirmation_use_the_selected_wiki(
             menu.actions.restore("compare:" + key)
             await pilot.press("enter")
             form = screen_of(app.screen, WikiTask)
-            assert not bool({"seed", "discovery"} & {o.id for o in form.actions.options})
+            assert not {"seed", "discovery"} & {o.id for o in form.actions.options}
             if key == "module":
                 form.actions.restore("module")
                 await pilot.press("enter")
@@ -804,7 +804,7 @@ async def test_poe1_menu_and_confirmation_use_the_selected_wiki(
                 assert "Heist" in dialog.message
             await pilot.press("escape", "escape")
             assert app.screen is menu
-        assert not bool(calls)
+        assert not calls
 
 
 async def test_table_preview_can_include_a_new_catalog(editor: EDITOR, tmp_path: Path) -> None:
@@ -852,12 +852,12 @@ async def test_live_read_requires_explicit_choice_and_shows_early_failure(editor
     async with app.run_test(size=(120, 36)) as pilot:
         form = await open_preview(app, pilot)
         assert form.live
-        assert not bool(calls)
-        assert not bool(
-            {"reader", "data", "copy", "scope"}.intersection(o.id for o in form.actions.options)
+        assert not calls
+        assert not {"reader", "data", "copy", "scope"}.intersection(
+            o.id for o in form.actions.options
         )
         await pilot.press("enter", "down", "enter")
-        if bool(app.write_task):
+        if app.write_task:
             await app.write_task
         [argv] = calls
         assert argv[:3] == ("wiki", "compare", "--live")
@@ -909,7 +909,7 @@ async def test_wiki_search_help_and_validation(editor: EDITOR, tmp_path: Path) -
         readout = screen_of(app.screen, Readout)
         assert isinstance(readout.data, str)
         assert "revision" in readout.data
-        assert not bool(calls)
+        assert not calls
 
 
 async def test_import_poe1_copy_preserves_masteries_and_uses_its_own_folder(
@@ -963,7 +963,7 @@ async def test_import_copy_and_compare_without_pasting_internal_paths(
         await pilot.press("enter")
         app.screen.query_one(Input).value = str(pages)
         await pilot.press("enter")
-        if bool(app.write_task):
+        if app.write_task:
             await app.write_task
         await pilot.pause()
         [argv] = calls
@@ -1011,9 +1011,9 @@ async def test_download_requires_explicit_confirmation_without_a_game(
         await pilot.press(*"copies", "enter", "enter", "escape", "enter")
         confirm = screen_of(app.screen, Confirm)
         assert ("Helper@Read" if signed_in else "Anonymous") in confirm.message
-        assert not bool(calls)
+        assert not calls
         await pilot.press("down", "enter")
-        if bool(app.write_task):
+        if app.write_task:
             await app.write_task
         [argv] = calls
         assert argv[:3] == ("wiki", "audit", "--live")
@@ -1046,7 +1046,7 @@ async def test_browsing_history_does_not_redirect_future_reports(
         await pilot.press("enter")
         assert screen_of(app.screen, History).root == other
         assert app.session.reports == original
-        assert not bool(calls)
+        assert not calls
 
 
 def _prepare_history_job(app: Shell, tmp_path: Path) -> tuple[contract.ReleasePreview, Path, str]:
@@ -1150,14 +1150,14 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
         await pilot.press("escape")
         assert app.screen is original
         assert len(original.chosen) == _EXPECTED_SELECTED
-        assert not bool(calls)
+        assert not calls
         assert list(job.directory.glob("reviewed*.jsonl")) == [saved]
         await pilot.press("up", "space", "tab", "down", "enter")
-        if bool(app.write_task):
+        if app.write_task:
             await app.write_task
         await pilot.pause()
         saved_screen = screen_of(app.screen, SavedReview)
-        assert not bool(calls)
+        assert not calls
         assert "recheck" not in {o.id for o in saved_screen.actions.options}
         await pilot.press("escape")
         assert original.results.has_focus
@@ -1165,7 +1165,7 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
         previous = set(job.directory.glob("reviewed*.jsonl"))
         app.runner = _HistoryRecheck(calls, job, saved, line)
         await pilot.press("enter")
-        assert not bool(calls)
+        assert not calls
         await pilot.press("down", "enter")
         await pilot.pause()
         assert len(calls) == 1
@@ -1175,7 +1175,7 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
         assert previous == set(job.directory.glob("reviewed*.jsonl"))
         write_text(saved, line.replace("old", "changed"))
         with pytest.raises(ValueError, match="does not match"):
-            assert bool(Review.read(job.directory).restore(saved)[1])
+            assert Review.read(job.directory).restore(saved)[1]
 
 
 async def test_live_discovery_and_reader_settings_do_not_leak_offline(
@@ -1208,12 +1208,12 @@ async def test_live_discovery_and_reader_settings_do_not_leak_offline(
         path = tmp_path / "pages"
         path.touch()
         form.set_copy(path)
-        assert not bool({"discovery", "seed"}.intersection(o.id for o in form.actions.options))
+        assert not {"discovery", "seed"}.intersection(o.id for o in form.actions.options)
         assert "saved copy" in str(form.info.content)
-        assert not bool(
-            {"--discovery", "--login-reader", "--seed-dump"}.intersection(form.request().argv)
+        assert not {"--discovery", "--login-reader", "--seed-dump"}.intersection(
+            form.request().argv
         )
-        assert not bool(calls)
+        assert not calls
 
 
 @final
@@ -1263,10 +1263,10 @@ async def _start_stoppable_operation(
 
 
 def _assert_running_panel(app: Shell, form: WikiTask | WikiCopies, operation: str) -> None:
-    assert bool(app.write_task)
+    assert app.write_task
     assert form.actions.disabled
     assert "Esc Stop" in str(form.keys.content)
-    assert not bool(str(form.row_actions.content))
+    assert not str(form.row_actions.content)
     panel = form.status.region
     assert panel.y < _MAX_PANEL_TOP
     assert panel.height == _EXPECTED_PANEL_HEIGHT
@@ -1283,7 +1283,7 @@ def _assert_running_panel(app: Shell, form: WikiTask | WikiCopies, operation: st
 
 def _assert_stopped_panel(app: Shell, form: WikiTask | WikiCopies) -> None:
     assert app.screen is form
-    assert not bool(app.write_task)
+    assert not app.write_task
     assert not form.actions.disabled
     assert "stopped" in str(form.status.content)
     assert not form.status.has_class("working")
@@ -1321,7 +1321,7 @@ async def test_escape_stops_wiki_progress_and_restores_controls(
         assert runner.stopped == runner.calls
         if operation == "live":
             await pilot.press("end", "enter", "down", "enter", "escape")
-            assert not bool(app.write_task)
+            assert not app.write_task
             assert len(runner.stopped) == _EXPECTED_STOPPED
 
 
@@ -1373,19 +1373,19 @@ async def test_reader_login_validates_before_comparison_and_supports_sign_out(
         assert "Account@Preview" in str(setup.status.content)
         setup.user.value = "Reader@Preview"
         await pilot.press("enter", "enter")
-        assert not bool(checks)
+        assert not checks
         assert setup.password.has_focus
         assert setup.status.has_class("error")
         setup.password.value = "bad-password"
         await pilot.press("enter", "enter")
-        assert not bool(checks)
+        assert not checks
         await pilot.press("enter", "down", "enter")
         await wait_workers(app)
         assert app.screen is setup
         assert "Login failed" in str(setup.status.content)
-        assert not bool(app.session.reader)
-        assert not bool(calls)
-        assert not bool(setup.password.value)
+        assert not app.session.reader
+        assert not calls
+        assert not setup.password.value
         setup.password.value = "generated-test-password"
         await pilot.press("enter", "down", "enter")
         await wait_workers(app)
@@ -1393,16 +1393,16 @@ async def test_reader_login_validates_before_comparison_and_supports_sign_out(
         assert app.screen is form
         assert "Signed in" in str(form.message.content)
         assert "account applies immediately" in str(form.message.content)
-        assert not bool(form.edited_settings())
+        assert not form.edited_settings()
         assert "generated-test-password" not in repr(app.session.reader)
         assert "generated-test-password" not in repr(app.session.preferences())
         await pilot.press("enter", "escape")
-        assert bool(app.session.reader)
-        assert not bool(calls)
+        assert app.session.reader
+        assert not calls
         await pilot.press("enter", "down", "down", "enter")
         assert not app.session.reader
         assert "Signed out" in str(form.message.content)
-        assert not bool(calls)
+        assert not calls
 
 
 async def test_failed_reader_session_reports_settings_without_opening_login(editor: EDITOR) -> None:
@@ -1437,7 +1437,7 @@ async def test_failed_reader_session_reports_settings_without_opening_login(edit
     async with app.run_test(size=(120, 36)) as pilot:
         form = await open_preview(app, pilot)
         await pilot.press("enter", "down", "enter")
-        if bool(app.write_task):
+        if app.write_task:
             await app.write_task
         await pilot.pause()
         assert app.screen is form
@@ -1509,35 +1509,35 @@ async def test_reader_login_keyring_controls(
         assert str(setup.row_actions.content) == "Enter Toggle"
         await pilot.press("enter", "up", "enter", "down", "enter")
         await wait_workers(app)
-        assert not bool(keyring.stored)
-        assert not bool(app.session.reader)
+        assert not keyring.stored
+        assert not app.session.reader
         setup.password.value = "generated-test-password"
         await pilot.press("tab", "enter", "down", "enter")
         await wait_workers(app)
         assert keyring.stored[BotLogin.READER] == ("Reader@Preview", "generated-test-password")
         await pilot.press("enter", "down", "down", "enter")
         assert current_reader() is None
-        assert bool(keyring.stored)
+        assert keyring.stored
         await pilot.press("enter", "enter", "down", "enter")
         await wait_workers(app)
         assert current_reader() is not None
         assert keyring.checks == ["Reader@Preview"] * 2
         await pilot.press("enter", "up", "enter")
         assert app.screen is form
-        assert bool(keyring.stored)
+        assert keyring.stored
         assert current_reader() is not None
         await pilot.press("enter", "end", "enter")
         await wait_workers(app)
         await pilot.press("up", "enter")
         assert isinstance(app.screen, ReaderSetup)
-        assert bool(keyring.stored)
+        assert keyring.stored
         assert current_reader() is not None
         await pilot.press("enter")
         await wait_workers(app)
         await pilot.press("down", "enter")
         await wait_workers(app)
         assert current_reader() is None
-        assert not bool(keyring.stored)
+        assert not keyring.stored
 
 
 _TWO_ZONE_TITLES = ("Area:MapSwarm", "Area:MapMezzanine")
@@ -1660,11 +1660,11 @@ async def _run_partial_publish_flow(
     await pilot.press(*"wiki", "enter", *"areas", "enter")
     form = screen_of(app.screen, WikiTask)
     assert not form.direct
-    assert not bool(calls)
+    assert not calls
     await pilot.press("up", "enter")
-    assert not bool(calls)
+    assert not calls
     await pilot.press("escape", "down", "enter", "down", "enter")
-    if bool(app.write_task):
+    if app.write_task:
         await app.write_task
     await pilot.pause()
     screen = screen_of(app.screen, ReviewScreen)
@@ -1678,7 +1678,7 @@ async def _run_partial_publish_flow(
     assert screen.results.has_focus
     await pilot.press("up")
     await pilot.press("space", "down", "space", "down", "enter", "down", "enter")
-    if bool(app.write_task):
+    if app.write_task:
         await app.write_task
     await pilot.pause()
     assert len(calls) == _EXPECTED_CALLS
@@ -1709,7 +1709,7 @@ async def _run_interrupted_publish_flow(
 
     app.runner = _InterruptedRunner(calls)
     await pilot.press("escape", "tab", "enter", "down", "enter")
-    if bool(app.write_task):
+    if app.write_task:
         await app.write_task
     await pilot.pause()
     assert len(calls) == _EXPECTED_CALLS_THREE
@@ -1838,7 +1838,7 @@ async def test_export_bundled_snapshot_offline_without_a_build(
         assert form.language == "English"
         form.set_folder(folder)
         await pilot.press("end", "enter")
-        if bool(app.write_task):
+        if app.write_task:
             await app.write_task
         await pilot.pause()
         readout = screen_of(app.screen, Readout)
@@ -1862,7 +1862,7 @@ async def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor:
         await pilot.press("escape", "up", "enter")
         topics = screen_of(app.screen, WikiUpdates)
         assert [o.id for o in topics.actions.options] == [
-            f"draft:{key}" for key in TOPICS if bool(contract.bulk_formats(key, 2))
+            f"draft:{key}" for key in TOPICS if contract.bulk_formats(key, 2)
         ]
         await pilot.press("end", "up", "enter", *"monster pack", "enter")
         task = screen_of(app.screen, WikiTask)
@@ -1872,7 +1872,7 @@ async def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor:
         assert highlighted(topics.actions).id == "draft:module"
         await pilot.press("escape", *"export packs", "enter")
         assert screen_of(app.screen, WikiTask).module == "packs"
-        assert not bool(calls)
+        assert not calls
 
 
 async def test_export_setup_keeps_options_and_never_uses_an_offline_copy(
@@ -1892,7 +1892,7 @@ async def test_export_setup_keeps_options_and_never_uses_an_offline_copy(
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"draft item", "enter")
         form = screen_of(app.screen, WikiTask)
-        assert not bool(form.snapshot)
+        assert not form.snapshot
         assert highlighted(form.actions).id == "data"
         await pilot.press("home", "enter", "down", "enter")
         path = screen_of(app.screen, LocalPath)
@@ -1911,7 +1911,7 @@ async def test_export_setup_keeps_options_and_never_uses_an_offline_copy(
         assert form.output == tmp_path / "new drafts"
         assert form.formats[0] == "lua"
         assert highlighted(form.actions).id == "run"
-        assert not bool(calls)
+        assert not calls
         visible = "\n".join(line.text for line in compositor(form).render_strips())
         assert all(label in visible for label in ("French", "Lua", "new drafts", "Save drafts"))
 
@@ -1938,7 +1938,7 @@ async def test_missing_copy_can_be_chosen_without_reentering_the_comparison(
         assert form.snapshot == pages
         assert app.screen is form
         assert highlighted(form.actions).id == "run"
-        assert not bool(calls)
+        assert not calls
 
 
 async def test_matching_choices_reflect_the_actual_comparison(editor: EDITOR) -> None:
@@ -1958,7 +1958,7 @@ async def test_matching_choices_reflect_the_actual_comparison(editor: EDITOR) ->
             form = WikiTask(app.session.source, topic, export=False, selection=selection)
             await app.push_screen(form)
             await pilot.pause()
-            assert not bool(form.matching_mode)
+            assert not form.matching_mode
             assert "discovery" not in {o.id for o in form.actions.options}
             assert text in str(form.info.content)
             assert form.info.region.bottom <= form.actions.region.y
@@ -1967,7 +1967,7 @@ async def test_matching_choices_reflect_the_actual_comparison(editor: EDITOR) ->
                 assert "several minutes" in screen_of(app.screen, Confirm).message
                 await pilot.press("escape")
             await pilot.press("escape")
-        assert not bool(calls)
+        assert not calls
 
 
 async def test_import_from_source_returns_to_ready_comparison_only(
@@ -1990,14 +1990,14 @@ async def test_import_from_source_returns_to_ready_comparison_only(
         await pilot.press("enter", "enter")
         app.screen.query_one(Input).value = str(pages)
         await pilot.press("enter")
-        if bool(app.write_task):
+        if app.write_task:
             await app.write_task
         await pilot.pause()
         assert app.screen is form
         assert form.actions.highlighted_option is form.actions.get_option("run")
-        assert bool(form.snapshot)
+        assert form.snapshot
         assert form.snapshot.is_file()
-        assert not bool(app.session.wiki_copy)
+        assert not app.session.wiki_copy
         assert len(calls) == 1
         assert calls[0][:2] == ("wiki", "audit")
         assert str(form.snapshot) in form.request().argv
@@ -2058,10 +2058,10 @@ async def test_map_series_lookup_blocks_export_until_menu_opens(
             assert await asyncio.to_thread(started.wait, 5)
             assert form.busy
             assert form.actions.disabled
-            assert not bool(str(form.row_actions.content))
+            assert not str(form.row_actions.content)
             assert "Esc Cancel" in str(form.keys.content)
             form.action_start()
-            assert not bool(app.write_task)
+            assert not app.write_task
             release.set()
             await wait_workers(app)
             await pilot.pause()

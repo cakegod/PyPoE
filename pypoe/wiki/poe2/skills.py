@@ -108,7 +108,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
         support: bool = False,
     ) -> None:
         self.schema.skills.write(fields, block.fields, prefix, support=support)
-        if bool(bool(prefix) and block.lines):
+        if prefix and block.lines:
             fields[prefix + "stat_text"] = strip_keywords(self._format_lines(block.lines))
         self._write_stats(fields, block.values, prefix or "static_")
 
@@ -128,7 +128,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
         self._skill_requirements(ctx)
         self._skill_effect_fields(ctx)
         self._skill_quality(ctx)
-        if not bool(ctx.levels):
+        if not ctx.levels:
             self._skill_warn(
                 ctx, f"{ctx.msg_name}: no primary stat-set level 1; exporting without progression."
             )
@@ -163,7 +163,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
         ctx.gem_item = options.gem_effect is not None
         ctx.source = SkillLevels(self._index_for, ctx.gra_eff, options.skill_gem)
         ctx.levels = ctx.source.projection()
-        if not bool(ctx.levels) and not ctx.gem_item:
+        if not ctx.levels and not ctx.gem_item:
             raise ValueError(
                 f"{ctx.msg_name}: no primary stat-set level 1 for the legacy projection"
             )
@@ -180,12 +180,12 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
 
     def _skill_translation(self, ctx: SkillContext) -> TranslationFile:
         act_skill = ctx.act_skill
-        if not bool(act_skill):
+        if not act_skill:
             return self.tc["gem_stat_descriptions.csd"]
         tf = self.tc[text_field(act_skill, "StatDescription")]
         icon = text_field(act_skill, "Icon_DDSFile")
         parsed_args = ctx.parsed_args
-        if bool(parsed_args is not None and parsed_args.store_images and icon):
+        if parsed_args is not None and parsed_args.store_images and icon:
             file_path_4k = posixpath.join(posixpath.dirname(icon), "4k", posixpath.basename(icon))
             try:
                 data = self.file_system.get_file(file_path_4k)
@@ -204,34 +204,28 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
         if gem_effect is not None:
             effects = (ctx.gra_eff, *record_list_field(gem_effect, "AdditionalGrantedEffects"))
             for granted in effects:
-                if bool(
-                    bool(granted)
-                    and is_command(granted)
-                    and (action := command_target(self.rr, granted))
-                ):
+                if granted and is_command(granted) and (action := command_target(self.rr, granted)):
                     commands[granted] = action
         return commands
 
     @staticmethod
     def _skill_header(ctx: SkillContext) -> None:
         display = ctx.display
-        if bool(display):
+        if display:
             description = text_field(display, "Description")
-            if bool(description):
+            if description:
                 ctx.infobox["gem_description"] = parser.process_keywords(
                     "<br>".join(description.splitlines())
                 )
             displayed = text_field(display, "DisplayedName")
-            if bool(displayed):
+            if displayed:
                 ctx.infobox["active_skill_name"] = (
                     gem_name(displayed) if ctx.gem_item else displayed
                 )
 
     def _skill_requirements(self, ctx: SkillContext) -> None:
-        requirements = (
-            record_field(ctx.act_skill, "WeaponRequirements") if bool(ctx.act_skill) else None
-        )
-        if not bool(ctx.act_skill) or not bool(requirements):
+        requirements = record_field(ctx.act_skill, "WeaponRequirements") if ctx.act_skill else None
+        if not ctx.act_skill or not requirements:
             return
         classes = record_list_field(requirements, "WieldableClasses")
         ctx.infobox["item_class_id_restriction"] = ", ".join(
@@ -240,7 +234,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
         requirement_string = record_field(requirements, "String")
         equipment = (
             text_field(requirement_string, "Text")
-            if bool(requirement_string)
+            if requirement_string
             else self._skill_equipment(classes)
         )
         ctx.infobox["equipment_requirement"] = parser.process_keywords(equipment)
@@ -251,15 +245,13 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
         for item_class in sorted((row for row in item_classes if row is not None), key=row_id):
             category = record_field(item_class, "ItemClassCategory")
             name = text_field(item_class, "Name")
-            if bool(name):
+            if name:
                 # Keep the category link target, but use the localized
                 # class name for the tooltip, including irregular plurals.
-                if bool(
-                    bool(category) and re.fullmatch(r"\[[^|\]]+\]", text_field(category, "Text"))
-                ):
+                if category and re.fullmatch(r"\[[^|\]]+\]", text_field(category, "Text")):
                     name = text_field(category, "Text")[:-1] + "|" + name + "]"
                 categories.append(name)
-            elif bool(bool(category) and text_field(category, "Text")):
+            elif category and text_field(category, "Text"):
                 categories.append(text_field(category, "Text"))
             elif self.lang == "English":
                 categories.append(game_id(item_class))
@@ -268,7 +260,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
     def _skill_effect_fields(self, ctx: SkillContext) -> None:
         infobox = ctx.infobox
         infobox["skill_id"] = game_id(ctx.gra_eff)
-        if bool(ctx.gem_item and (speed := self.projectile_speed(ctx.gra_eff))):
+        if ctx.gem_item and (speed := self.projectile_speed(ctx.gra_eff)):
             infobox["projectile_speed"] = speed
         ctx.is_support = bool_field(ctx.gra_eff, "IsSupport")
         if ctx.is_support:
@@ -277,7 +269,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
         else:
             infobox["cast_time"] = number_field(ctx.gra_eff, "CastTime") / 1000
         cost_types = record_list_field(ctx.gra_eff, "CostTypes")
-        if bool(cost_types):
+        if cost_types:
             infobox["static_cost_types"] = ",".join(game_id(ct) for ct in cost_types)
 
     @staticmethod
@@ -288,7 +280,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
         if level is None:
             return
         multiplier = int_field(level, "ReservationMultiplier", 0)
-        if bool(multiplier) and multiplier != PERCENT:
+        if multiplier and multiplier != PERCENT:
             ctx.infobox["reservation_multiplier"] = multiplier
 
     def _skill_quality(self, ctx: SkillContext) -> None:
@@ -296,12 +288,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
         ctx.max_level = projected_count(len(levels), support=ctx.gem_item and ctx.is_support)
         ctx.first = 0
         skill_gem = ctx.options.skill_gem
-        if (
-            not bool(ctx.source.fixed)
-            and ctx.gem_item
-            and skill_gem is not None
-            and not ctx.is_support
-        ):
+        if not ctx.source.fixed and ctx.gem_item and skill_gem is not None and not ctx.is_support:
             tier = int_field(skill_gem, "CraftingLevel", 0)
             if tier is not None and 1 < tier <= ctx.max_level:
                 ctx.infobox["gem_min_level"] = tier
@@ -321,30 +308,28 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
         infobox = ctx.infobox
         key = "quality_type1_stat_text"
         existing = infobox.get(key)
-        bonuses = existing.split("<br>") if bool(isinstance(existing, str) and existing) else []
+        bonuses = existing.split("<br>") if isinstance(existing, str) and existing else []
         extras = (
             *record_list_field(gem_effect, "AdditionalGrantedEffects"),
             *ctx.commands.values(),
         )
         for extra in extras:
-            if not bool(extra):
+            if not extra:
                 continue
             owner = record_field(extra, "ActiveSkill")
             path = (
-                text_field(owner, "StatDescription")
-                if bool(owner)
-                else "meta_gem_stat_descriptions.csd"
+                text_field(owner, "StatDescription") if owner else "meta_gem_stat_descriptions.csd"
             )
             secondary: dict[str, object] = {}
             self.write_quality(secondary, extra, self.tc[path], owner)
             secondary_value = secondary.get(key)
-            if bool(isinstance(secondary_value, str) and secondary_value):
+            if isinstance(secondary_value, str) and secondary_value:
                 bonuses.extend(secondary_value.split("<br>"))
-        if bool(bonuses):
+        if bonuses:
             infobox[key] = "<br>".join(dict.fromkeys(bonuses))
 
     def _skill_progression(self, ctx: SkillContext) -> None:
-        if bool(ctx.source.fixed) and ctx.source.fixed != 1:
+        if ctx.source.fixed and ctx.source.fixed != 1:
             ctx.infobox["gem_fixed_level"] = ctx.source.fixed
         progression = self._skill_progression_data(ctx)
         summary = progression.summary
@@ -391,7 +376,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
                 )
             except KeyError, FileNotFoundError:
                 hint = None
-            if bool(hint):
+            if hint:
                 body = "<br>".join(filter(None, (text_field(hint.only(), "Text"), body)))
         return body
 
@@ -403,7 +388,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
             and int_field(skill_gem, "GemType", 0) == META_GEM_TYPE
         )
         gem_effect = ctx.options.gem_effect
-        gem_title = text_field(gem_effect, "Name") if bool(ctx.gem_item and gem_effect) else ""
+        gem_title = text_field(gem_effect, "Name") if ctx.gem_item and gem_effect else ""
         return self.stat_sections(
             ctx.gra_eff,
             gem_effect,
@@ -414,7 +399,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
             commands=ctx.commands,
             gem_title=gem_title or ctx.msg_name,
             translation_path=text_field(ctx.act_skill, "StatDescription")
-            if bool(ctx.act_skill)
+            if ctx.act_skill
             else None,
             evidence=ctx.options.evidence,
         )
@@ -425,17 +410,17 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
         if ctx.gem_item:
             for i, (raw_label, text, section_support) in enumerate(sections, 1):
                 label = raw_label
-                if bool(label) and not parser.visible_name(label):
+                if label and not parser.visible_name(label):
                     self._skill_warn(ctx, f"Client marks section {i} label as internal: {label}")
                     label = ""
-                if bool(label):
+                if label:
                     ctx.infobox[f"skill_section{i}_name"] = self.section_label(label)
                 if section_support:
                     ctx.infobox[f"skill_section{i}_kind"] = "support"
                 ctx.infobox[f"skill_section{i}_text"] = text.replace("<br>", "\n")
         else:
             ctx.infobox["stat_text"] = self._format_lines(
-                f"'''{label}'''<br>{text}" if bool(label) else text for label, text, _ in sections
+                f"'''{label}'''<br>{text}" if label else text for label, text, _ in sections
             )
 
     def _skill_write_levels(
@@ -469,7 +454,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
             ("Int", "intelligence_requirement"),
         ):
             attr_value = int_field(skill_gem, attr, 0)
-            if bool(attr_value):
+            if attr_value:
                 ctx.infobox[prefix + requirement_field] = gem_stat_requirement(
                     required_level, attr_value
                 )
@@ -489,7 +474,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
             return []
         timing = self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")
         visible = [row for row in rows if row is not None]
-        if not bool(visible):
+        if not visible:
             return []
         lead = effect_properties(
             granted,
@@ -499,7 +484,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
             copied=bool(copied),
             parent_skill=parent_skill,
         )
-        if bool(self.lang == "English" and (speed := self.projectile_speed(granted))):
+        if self.lang == "English" and (speed := self.projectile_speed(granted)):
             lead.append(f"Projectile Speed: {speed} metres per second")
         return lead
 
@@ -545,5 +530,5 @@ class SkillParser(SkillBuilder, SkillParserShared):
     ) -> None:
         evidence = SectionEvidence()
         self.skill(skill, record.fields, parsed_args, evidence=evidence)
-        if bool(hold := evidence.standalone_hold()):
+        if hold := evidence.standalone_hold():
             record.issues.append(hold)

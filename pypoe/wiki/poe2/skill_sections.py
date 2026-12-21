@@ -80,9 +80,7 @@ class SkillSectionMixin(SkillRenderBase):
     @staticmethod
     def _stat_initialize(ctx: SectionContext) -> None:
         ctx.additional_effects = (
-            record_slots_field(ctx.gem_effect, "AdditionalGrantedEffects")
-            if bool(ctx.gem_effect)
-            else []
+            record_slots_field(ctx.gem_effect, "AdditionalGrantedEffects") if ctx.gem_effect else []
         )
         ctx.additional_stat_sets = record_slots_field(ctx.effect, "AdditionalStatSets")
         ctx.cleric_skill = (
@@ -100,7 +98,7 @@ class SkillSectionMixin(SkillRenderBase):
 
     @staticmethod
     def _stat_flat(ctx: SectionContext) -> list[tuple[str, str, bool]]:
-        return [("", ctx.primary_text, False)] if bool(ctx.primary_text) else []
+        return [("", ctx.primary_text, False)] if ctx.primary_text else []
 
     def _stat_levels(self, ctx: SectionContext) -> bool:
         ctx.index = self._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet")
@@ -119,13 +117,13 @@ class SkillSectionMixin(SkillRenderBase):
     def _stat_label(ctx: SectionContext, stat_set: Row, default: str) -> str:
         label = record_field(stat_set, "Label")
         text = text_field(label, "Text") if label is not None else ""
-        if not bool(text):
+        if not text:
             return default
         # A local label such as "Pulse" can belong to both the attack and
         # spell. Keep the client's context token for section_label to localize.
-        if bool(
-            bool(ctx.options.gem_title)
-            and not bool(CONTEXT_SUFFIX.search(text))
+        if (
+            ctx.options.gem_title
+            and not CONTEXT_SUFFIX.search(text)
             and (context := CONTEXT_SUFFIX.search(default))
         ):
             return f"{text} {context[0]}"
@@ -193,7 +191,7 @@ class SkillSectionMixin(SkillRenderBase):
         lines = [
             line
             for _, line in sorted((m.translation.tf_index, m.text) for m in translated.matches)
-            if bool(line)
+            if line
         ]
         if (
             self.lang == "English"
@@ -202,14 +200,14 @@ class SkillSectionMixin(SkillRenderBase):
         ):
             lines.append("Fires 1 [Projectile]")
         request.duration_translated = request.inherited_duration and any(
-            m.translation.ids == [DURATION] and bool(m.text) and bool(m.string) and m.string.slots
+            m.translation.ids == [DURATION] and m.text and m.string and m.string.slots
             for m in translated.matches
         )
         self._stat_prepend_hit_lines(request, lines)
         return lines
 
     def _stat_prepend_hit_lines(self, request: StatSectionRequest, lines: list[str]) -> None:
-        if not bool(request.rows) or not (bool(request.attack or request.parent_rows)):
+        if not request.rows or not (request.attack or request.parent_rows):
             return
         first_row, last_row = request.rows[0], request.rows[-1]
         if first_row is None or last_row is None:
@@ -220,20 +218,12 @@ class SkillSectionMixin(SkillRenderBase):
             return
         # UseSetAttackMulti governs inheritance. Independent hits can
         # also carry an explicit BaseMultiplier without setting it.
-        if bool(
-            (
-                bool(
-                    request.attack
-                    or bool(first_row.get("BaseMultiplier"))
-                    or last_row.get("BaseMultiplier")
-                )
-            )
-            and (damage := section_attack_damage(first_row, last_row, strings))
-        ):
+        if (
+            request.attack or first_row.get("BaseMultiplier") or last_row.get("BaseMultiplier")
+        ) and (damage := section_attack_damage(first_row, last_row, strings)):
             lines.insert(0, damage)
-        if bool(
-            bool(request.parent_rows)
-            and (crit := section_critical_chance(request.rows, request.parent_rows, strings))
+        if request.parent_rows and (
+            crit := section_critical_chance(request.rows, request.parent_rows, strings)
         ):
             lines.insert(0, crit)
 
@@ -243,14 +233,14 @@ class SkillSectionMixin(SkillRenderBase):
         self._stat_section_tags(ctx, request)
         lines = self._stat_section_lines(request)
         lines = [*request.lead, *lines]
-        text = parser.process_keywords(self._format_lines(lines)) if bool(lines) else ""
+        text = parser.process_keywords(self._format_lines(lines)) if lines else ""
         if (
             ctx.source_text is not None
-            and bool(request.rows)
+            and request.rows
             and all(row is not None for row in request.rows)
         ):
             ctx.source_text[game_id(request.stat_set)] = text
-        if not bool(text):
+        if not text:
             return None
         if request.duration_translated:
             ctx.duration_sections.add(text)
@@ -258,12 +248,8 @@ class SkillSectionMixin(SkillRenderBase):
 
     def _stat_primary_label(self, ctx: SectionContext, primary_set: Row) -> str:
         active = record_field(ctx.effect, "ActiveSkill") if ctx.options.meta_tooltip else None
-        default = text_field(active, "DisplayedName") if bool(active) else ctx.options.gem_title
-        if (
-            bool(ctx.options.gem_title)
-            and bool_field(ctx.effect, "IsSupport")
-            and self.lang == "English"
-        ):
+        default = text_field(active, "DisplayedName") if active else ctx.options.gem_title
+        if ctx.options.gem_title and bool_field(ctx.effect, "IsSupport") and self.lang == "English":
             default = "Support"
         return self._stat_label(ctx, primary_set, default)
 
@@ -274,7 +260,7 @@ class SkillSectionMixin(SkillRenderBase):
         primary_label = self._stat_primary_label(ctx, primary_set)
         if ctx.source_text is not None:
             ctx.source_text[game_id(primary_set)] = ctx.primary_text
-        sections = [(primary_label, ctx.primary_text, False)] if bool(ctx.primary_text) else []
+        sections = [(primary_label, ctx.primary_text, False)] if ctx.primary_text else []
         inherited = level_values(primary_set, ctx.levels)
         ctx.seen = {game_id(primary_set)}
         self._stat_child_sections(ctx, sections, inherited)
@@ -307,8 +293,8 @@ class SkillSectionMixin(SkillRenderBase):
             # An unnamed child can repeat a shared property verbatim
             # (Forge of the Molten One). Keep every named or distinct hit.
             if (
-                bool(ctx.options.gem_title)
-                and not bool(result[0])
+                ctx.options.gem_title
+                and not result[0]
                 and result[1] in ctx.primary_text.split("<br>")
             ):
                 continue
@@ -317,12 +303,12 @@ class SkillSectionMixin(SkillRenderBase):
     @staticmethod
     def _stat_granted_default(ctx: SectionContext, active: Row | None, *, is_support: bool) -> str:
         default_label = (
-            "Support" if is_support else text_field(active, "DisplayedName") if bool(active) else ""
+            "Support" if is_support else text_field(active, "DisplayedName") if active else ""
         )
         gem_title = ctx.options.gem_title
         # Frozen Vortex's secondary skill still carries an internal prefix.
         # Only reuse a name corroborated by the public gem variant itself.
-        if bool(gem_title) and default_label == f"[DNT-UNUSED] {gem_title}":
+        if gem_title and default_label == f"[DNT-UNUSED] {gem_title}":
             default_label = gem_title
         return default_label
 
@@ -331,7 +317,7 @@ class SkillSectionMixin(SkillRenderBase):
         if parent is None:
             return None
         active = record_field(granted, "ActiveSkill")
-        tf = self.tc[text_field(active, "StatDescription")] if bool(active) else ctx.translation
+        tf = self.tc[text_field(active, "StatDescription")] if active else ctx.translation
         is_support = ctx.options.meta_tooltip and bool_field(granted, "IsSupport")
         if is_support:
             tf = self.tc["meta_gem_stat_descriptions.csd"]
@@ -344,14 +330,14 @@ class SkillSectionMixin(SkillRenderBase):
         # A support itself has one level, but its triggered active skill
         # may scale with the supported gem. Never extend fixed skills.
         if (
-            bool(rule.active)
+            rule.active
             and not bool_field(granted, "IsSupport")
             and bool_field(ctx.effect, "IsSupport")
         ):
             available = level_axis(lookup_rows(ctx.index, rule.parent), "GemLevel")
             own = projected_level_keys(available)
             evidence = ctx.options.evidence
-            if bool(evidence is not None and own):
+            if evidence is not None and own:
                 # Check before a missing key truncates the copied progression.
                 last = max(key for key in available if 1 <= key <= MAX_LEVEL)
                 evidence.check(rule.parent, available, range(1, last + 1))
@@ -371,7 +357,7 @@ class SkillSectionMixin(SkillRenderBase):
         if rule.is_support:
             return self._additional_properties(granted, parent_rows, axis_changed)
         if (
-            not bool(rule.active)
+            not rule.active
             or bool_field(granted, "IsSupport")
             or granted in (ctx.options.commands or {})
         ):
@@ -379,10 +365,10 @@ class SkillSectionMixin(SkillRenderBase):
         main = record_field(ctx.effect, "ActiveSkill")
         lead = self._additional_properties(granted, parent_rows, axis_changed, main)
         description = text_field(rule.active, "Description")
-        main_description = text_field(main, "Description") if bool(main) else ""
+        main_description = text_field(main, "Description") if main else ""
         if (
-            bool(description)
-            and (not bool(main) or description != main_description)
+            description
+            and (not main or description != main_description)
             and not description.startswith("[DNT")
         ):
             lead.append(description)
@@ -409,11 +395,11 @@ class SkillSectionMixin(SkillRenderBase):
                 continue
             ctx.seen.add(game_id(stat_set))
             primary = index_number == 0
-            if not primary and not bool(inherited):
+            if not primary and not inherited:
                 inherited = level_values(rule.parent, parent_rows)
             path = (
                 text_field(rule.active, "StatDescription")
-                if (bool(rule.active) and not rule.is_support)
+                if rule.active and not rule.is_support
                 else None
             )
             request = StatSectionRequest(
@@ -426,13 +412,13 @@ class SkillSectionMixin(SkillRenderBase):
                 () if primary else parent_rows,
             )
             result = self._stat_section(ctx, request)
-            if bool(result):
+            if result:
                 group.append((*result, rule.is_support))
         return group
 
     @staticmethod
     def _stat_display_order(ctx: SectionContext) -> list[int]:
-        if not (bool(bool(ctx.options.gem_title) and ctx.gem_effect)):
+        if not (ctx.options.gem_title and ctx.gem_effect):
             return []
         return [
             value
@@ -449,11 +435,11 @@ class SkillSectionMixin(SkillRenderBase):
             cleric = monsters.get(
                 "Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonClericPlayerSummoned_"
             )
-            if bool(cleric):
+            if cleric:
                 abilities = {
                     str(game_id(e)): e
                     for e in record_list_field(cleric.only(), "GrantedEffects")
-                    if bool(e)
+                    if e
                 }
                 actions.extend(
                     (None, abilities[name])
@@ -466,7 +452,7 @@ class SkillSectionMixin(SkillRenderBase):
         self, ctx: SectionContext, sections: list[tuple[str, str, bool]]
     ) -> None:
         actions = self._stat_actions(ctx)
-        if not bool(actions):
+        if not actions:
             return
         indexes = ActionIndexes(
             self._index_for("ClientStrings.dat64", "Id"),
@@ -485,7 +471,7 @@ class SkillSectionMixin(SkillRenderBase):
         command: Row | None,
         indexes: ActionIndexes,
     ) -> None:
-        if not bool(command) or command == ctx.effect:
+        if not command or command == ctx.effect:
             return
         owner = record_field(command, "StatSet")
         if owner is None:
@@ -498,11 +484,11 @@ class SkillSectionMixin(SkillRenderBase):
             indexes.strings,
             command=True,
         )
-        if not bool(cost):
+        if not cost:
             return
         label = self._stat_label(ctx, owner, "")
         text = parser.process_keywords(self._format_lines(cost))
-        if bool(sections) and bool(label) and sections[-1][0] == label:
+        if sections and label and sections[-1][0] == label:
             sections[-1] = (label, text + "<br>" + sections[-1][1], False)
         else:
             sections.append((label, text, False))
@@ -550,7 +536,7 @@ class SkillSectionMixin(SkillRenderBase):
             return
         axis = level_axis(lookup_rows(ctx.index, owner), "GemLevel")
         keys = sorted(key for key in axis if 1 <= key <= MAX_LEVEL)
-        if not bool(keys):
+        if not keys:
             return
         if ctx.gem_levels[0] in keys:
             keys = [key for key in keys if key >= ctx.gem_levels[0]]
@@ -563,7 +549,7 @@ class SkillSectionMixin(SkillRenderBase):
         action_lead = self._stat_action_lead(state, number, rows)
         action_base: list[dict[str, StatNumber]] = (
             level_values(state.parent, [state.parent_axis.get(key) for key in keys])
-            if bool(number)
+            if number
             else [{} for _ in keys]
         )
         local_tf = self._section_translation(state.path, number, state.tf)
@@ -578,7 +564,7 @@ class SkillSectionMixin(SkillRenderBase):
                 action_lead,
             ),
         )
-        if bool(result):
+        if result:
             sections.append((*result, False))
 
     def _stat_action_lead(
@@ -587,12 +573,12 @@ class SkillSectionMixin(SkillRenderBase):
         number: int,
         rows: Sequence[Row],
     ) -> list[str]:
-        if bool(number):
+        if number:
             return []
         lead: list[str] = []
         if not state.standalone:
             description = text_field(state.active, "Description")
-            if bool(description):
+            if description:
                 lead.append(description)
         lead.extend(
             self._effect_properties(
@@ -602,7 +588,7 @@ class SkillSectionMixin(SkillRenderBase):
                 state.indexes.strings,
             )
         )
-        if bool(self.lang == "English" and (speed := self.projectile_speed(state.action))):
+        if self.lang == "English" and (speed := self.projectile_speed(state.action)):
             lead.append(f"Projectile Speed: {speed} metres per second")
         return lead
 
@@ -614,7 +600,7 @@ class SkillSectionMixin(SkillRenderBase):
         if evidence is not None and any(text in ctx.duration_sections for _, text, _ in sections):
             evidence.untranslated.discard(DURATION)
         if (
-            bool(ctx.options.gem_title)
+            ctx.options.gem_title
             and len(sections) > 1
             and not any(label for label, _, _ in sections)
         ):

@@ -27,7 +27,7 @@ class _Assertions:
 
     @property
     def call_args(self) -> Call | None:
-        return self.calls[-1] if bool(self.calls) else None
+        return self.calls[-1] if self.calls else None
 
     @property
     def call_args_list(self) -> list[Call]:
@@ -37,7 +37,7 @@ class _Assertions:
         self.calls.clear()
 
     def assert_not_called(self) -> None:
-        assert not bool(self.calls)
+        assert not self.calls
 
     def assert_called_once(self) -> None:
         assert len(self.calls) == 1

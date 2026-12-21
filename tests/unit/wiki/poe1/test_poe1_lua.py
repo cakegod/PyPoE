@@ -104,7 +104,7 @@ def test_minimap_modules_keep_file_and_result_order(monkeypatch: pytest.MonkeyPa
     assert lookup.out_file == "minimap_icons_lookup.lua"
     assert lookup.titles == ("Module:Minimap/minimap_icons_lookup",)
     assert lookup.game == 1
-    assert not bool(lookup.related)
+    assert not lookup.related
 
 
 def test_delve_radius_has_one_stat_for_two_amounts(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -228,7 +228,7 @@ def test_monster_pack_area_weights(
         return {}
 
     monkeypatch.setattr(parser, "_index_for", index_for)
-    if not bool(expected):
+    if not expected:
         with pytest.raises(ValueError, match="zip"):
             pytest.fail(str(parser.packs(BuilderOptions())))
         return
@@ -395,14 +395,14 @@ def test_mercenary_icon_read_conversion_and_write_order(
     monkeypatch.setattr(parser, "_write_dds", write_dds)
 
     args = BuilderOptions(store_images=True)
-    if bool(failure):
+    if failure:
         with pytest.raises(OSError, match=failure):
             pytest.fail(str(parser.mercenaries(args)))
         assert events == ([] if failure == "lookup" else ["Art/Fresh.dds"])
     else:
         modules = parser.mercenaries(args)
         assert events == ["Art/Fresh.dds", f"Icon mercenary {role} icon.dds"]
-        [owner] = [page for page in modules if bool(page.files)]
+        [owner] = [page for page in modules if page.files]
         assert owner.title == "Module:Mercenaries/" + table.lower()
         assert owner.files == ((f"Icon mercenary {role} icon.png", "Art/Fresh.dds"),)
 

@@ -71,7 +71,7 @@ class SkillProjection(WikiParser):
         support: bool = False,
     ) -> None:
         self.schema.skills.write(fields, block.fields, prefix, support=support)
-        if bool(bool(prefix) and block.lines):
+        if prefix and block.lines:
             fields[prefix + "stat_text"] = strip_keywords(self._format_lines(block.lines))
         self._write_stats(fields, block.values, prefix or "static_")
 
@@ -88,7 +88,7 @@ class SkillBuilder(TableSelection, SkillProjection):
         index = self._index_for(self.table_name, "ActiveSkill")
         effects: list[DatRecord] = []
         for row in active:
-            if bool(isinstance(row, DatRecord) and row["DisplayedName"]):
+            if isinstance(row, DatRecord) and row["DisplayedName"]:
                 effects.extend(index.get(row, ()))
         return self.export(parsed_args, list(unique_effects(effects)))
 
@@ -114,16 +114,16 @@ class SkillBuilder(TableSelection, SkillProjection):
             ValueError: The candidate is malformed or fails an exact projection check.
         """
         skill_id = game_id(skill)
-        if not bool(skill_id.strip()):
+        if not skill_id.strip():
             where = skill.rowid if isinstance(skill, DatRecord) else type(skill).__name__
             raise ValueError(f"Missing skill ID at row {where}")
         state.key = skill_id
-        if bool(state.embedded) and skill in state.embedded:
+        if state.embedded and skill in state.embedded:
             pages.skipped.append((skill_id, "Gem effect; use pypoe gem export NAME"))
             return False
         record = Record("skill", skill_id)
         self._project_skill(skill, record, parsed_args)
-        if bool(not self.standalone_only and state.exact and record.issues):
+        if not self.standalone_only and state.exact and record.issues:
             raise ValueError(". ".join(record.issues))
         if "skill_id" not in record.fields and not self.standalone_only and not state.exact:
             pages.skipped.append((skill_id, ". ".join(record.issues) or "Missing skill level data"))
@@ -131,7 +131,7 @@ class SkillBuilder(TableSelection, SkillProjection):
         if record.fields.get("skill_id") != skill_id:
             raise ValueError("Missing or incorrect skill_id")
         record.emit(pages, self.schema, parsed_args)
-        if bool(state.exact and pages.failures):
+        if state.exact and pages.failures:
             raise ValueError(pages.failures[-1][1])
         active_name = record.fields.get("active_skill_name")
         state.active_name = active_name if isinstance(active_name, str) else None
@@ -150,7 +150,7 @@ class SkillBuilder(TableSelection, SkillProjection):
         # PoE 1 may select by gem ID rather than the resulting active skill name.
         embedded: Container[object] = (
             self._index_for("GemEffects.dat64", "GrantedEffect")
-            if bool(self.standalone_only and skills)
+            if self.standalone_only and skills
             else ()
         )
         for candidate in skills:
@@ -174,7 +174,7 @@ class SkillBuilder(TableSelection, SkillProjection):
                 names.discard(state.active_name)
             ids.discard(state.key)
         # A name may resolve to both a standalone effect and a gem.
-        if bool(self.standalone_only and (missing := names | ids)):
-            hint = " For gem effects, use pypoe gem export NAME." if bool(pages.skipped) else ""
+        if self.standalone_only and (missing := names | ids):
+            hint = " For gem effects, use pypoe gem export NAME." if pages.skipped else ""
             raise ValueError(f"No standalone skill for {', '.join(sorted(missing))}.{hint}")
         return pages

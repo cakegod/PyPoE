@@ -32,11 +32,11 @@ def _outcome_effects(text: str) -> list[str]:
     effects: list[str] = []
     for raw in _BREAK.split(text):
         line = " ".join(raw.split())
-        if not bool(line):
+        if not line:
             continue
         for part in _OUTCOME_LABEL.split(line):
             effect = " ".join(part.split())
-            if bool(effect) and effect not in effects:
+            if effect and effect not in effects:
                 effects.append(effect)
     return effects
 
@@ -68,7 +68,7 @@ def _one_character_edit(old: str, new: str) -> bool:
 
 def _jewel_update(old: str, new: str) -> bool:
     intro, _, outcomes = new.partition("<br><br>")
-    if not bool(intro) or not bool(outcomes):
+    if not intro or not outcomes:
         return False
     if old == intro:
         return True
@@ -94,7 +94,7 @@ class TooltipReview:
         owned: set[str] = set()
         for key in TOOLTIPS:
             old, new = before.get(key), after.get(key)
-            if not bool(old) or not bool(new) or old == new or _visible(old) == _visible(new):
+            if not old or not new or old == new or _visible(old) == _visible(new):
                 continue
             if key == "help_text":
                 if old == item_help.expanded:
@@ -103,7 +103,7 @@ class TooltipReview:
                     owned.add(key)
                     continue
                 if old.startswith(new) and old[len(new) :].strip() == "Shift click to unstack.":
-                    stack = after.get("stack_size", "").strip()
+                    stack = str(after.get("stack_size", "")).strip()
                     if stack.isdigit() and int(stack) == 1:
                         owned.add(key)
                         continue

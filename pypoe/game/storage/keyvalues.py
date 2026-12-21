@@ -177,7 +177,7 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
         raw_ancestors = kwargs.get("ancestors", frozenset[str]())
         ancestors = _read_ancestors(raw_ancestors)
         text = buffer.read().decode("utf-16")
-        if not (bool(header := _HEADER.match(text))):
+        if not (header := _HEADER.match(text)):
             raise ParserError(f"File is not a valid {type(self).__name__} file.")
         self.clear()
         self.version = int(header["version"])
@@ -189,7 +189,7 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
                 section[pair[1]] = _value(pair[2])
 
         extends = self.extends
-        if bool(extends):
+        if extends:
             self.merge(self._resolve_parent(extends, ancestors))
 
     def merge(self, parent: KeyValueFile) -> None:

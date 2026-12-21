@@ -21,7 +21,7 @@ def test_progress_uses_stderr_and_quiet_does_not_hide_errors(
         diagnostics.console("Missing file", msg=diagnostics.Msg.error)
     diagnostics.console("Skipped table", msg=diagnostics.Msg.warning)
     output = capsys.readouterr()
-    assert not bool(output.out)
+    assert not output.out
     assert output.err == "Reading tables\nError: Missing file\nWarning: Skipped table\n"
 
 
@@ -89,7 +89,7 @@ def test_broken_pipe_at_shutdown_has_no_traceback(
         context.setenv("HOME", str(tmp_path))
         context.setenv("APPDATA", str(tmp_path))
         assert main_cli() == 1
-    assert not bool(capsys.readouterr().err)
+    assert not capsys.readouterr().err
 
 
 def test_unlisted_error_is_formatted(capsys: pytest.CaptureFixture[str]) -> None:

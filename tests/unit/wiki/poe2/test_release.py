@@ -153,7 +153,7 @@ def test_unique_id_match_wins_over_same_title_with_different_metadata(
         m.projection.key: m for m in index.resolve([b, a] if reverse else [a, b], {"Herald": page})
     }
     assert matches[a.key].page == page
-    assert not bool(matches[a.key].reason)
+    assert not matches[a.key].reason
     assert "matches this article by ID" in matches[b.key].reason
     missing = replace(page, page_id=0, revision=0, text="")
     for target in (None, missing):
@@ -213,10 +213,7 @@ def test_current_variant_id_disambiguates_shared_effects() -> None:
                 )
             )
         )
-    assert [m.page.title for m in index.resolve([a, b], {}) if bool(m.page)] == [
-        "Renamed A",
-        "Renamed B",
-    ]
+    assert [m.page.title for m in index.resolve([a, b], {}) if m.page] == ["Renamed A", "Renamed B"]
 
 
 def test_bundled_unique_inventory_is_comparison_only(tmp_path: Path) -> None:
@@ -224,7 +221,7 @@ def test_bundled_unique_inventory_is_comparison_only(tmp_path: Path) -> None:
         DataContext(str(tmp_path), Language("English"), DEFAULT_BUILD), {"uniques"}, tmp_path, ""
     )
     assert inventory.failures == []
-    assert bool(inventory.sources["uniques"]["reference_only"])
+    assert inventory.sources["uniques"]["reference_only"]
     page = next(p for p in inventory.pages["uniques"] if p.title == "Widowhail")
     with pytest.raises(ValueError, match="no verified client build"):
         expect_result(merge(page, Snapshot(page.title, 12, 45, page.text, "now")))
@@ -265,7 +262,7 @@ def test_local_variant_names_never_become_wiki_titles() -> None:
     expect_result(index.add(found))
     [match] = index.resolve([page], {})
     assert match.page == found
-    assert not bool(match.reason)
+    assert not match.reason
 
 
 def test_mod_without_text_or_identity_cannot_erase_an_editor_description() -> None:
@@ -605,7 +602,7 @@ def test_tooltip_help_requires_evidence_instead_of_prose_or_suffix_guessing() ->
         tips = TooltipReview()
         owned = tips.updates({"help_text": old}, {"help_text": new}, item_help=ItemHelp())
         assert (owned == {"help_text"}) == (old == "This is Delirousness.")
-        assert ("help_text" in tips.differences) == (not bool(owned))
+        assert ("help_text" in tips.differences) == (not owned)
     for old, new in (
         ("Open the gate.", "Open the late."),
         ("Use on a ring.", "Use on a bring."),

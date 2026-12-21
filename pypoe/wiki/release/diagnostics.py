@@ -135,10 +135,10 @@ def _artwork_summary(record: Mapping[str, object]) -> str | None:
 
 def _review_summary(record: Mapping[str, object]) -> str:
     conflicts = record.get("conflicts")
-    if bool(_is_mapping(conflicts) and conflicts):
+    if _is_mapping(conflicts) and conflicts:
         return ", ".join(conflicts)[:120]
     differences = record.get("differences")
-    if _is_mapping(differences) and bool(differences) and not bool(record.get("reason")):
+    if _is_mapping(differences) and differences and not record.get("reason"):
         return ", ".join(str(key) for key in differences)[:120]
     reason = str(record.get("reason", ""))
     if reason.startswith("Edited since "):
@@ -151,7 +151,7 @@ def warning_summary(record: Mapping[str, object]) -> str:
 
     Returns:
         The computed value."""
-    if bool(record.get("status") == "current" and record.get("class_id")):
+    if record.get("status") == "current" and record.get("class_id"):
         return "Currency" if record["class_id"] == "StackableCurrency" else str(record["class_id"])
     if (summary := _artwork_summary(record)) is not None:
         return summary
@@ -171,11 +171,11 @@ def warning_search(record: Mapping[str, object]) -> str:
         if not _is_mapping(mapping):
             continue
         for name, values in mapping.items():
-            parts.append(name)
+            parts.append(str(name))
             if _is_mapping(values):
                 for field in ("confirmed", "wiki", "proposed", "client"):
                     value = values.get(field)
-                    if bool(isinstance(value, str) and value):
+                    if isinstance(value, str) and value:
                         parts.append(value)
     return " ".join(" ".join(parts).split())
 
@@ -437,7 +437,7 @@ def _detail_metadata(row: Mapping[str, object]) -> list[str]:
 
 
 def warning_detail(row: Mapping[str, object]) -> str:
-    if bool(row["status"] == "conflict" and row.get("conflicts")):
+    if row["status"] == "conflict" and row.get("conflicts"):
         return _conflict_detail(row)
     lines = [str(row.get("reason") or row["status"]), "", "How to resolve", _next_step(row)]
     lines.extend(_detail_candidates(row))

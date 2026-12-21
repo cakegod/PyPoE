@@ -153,7 +153,7 @@ def option_id(option: Option) -> str:
 def action_label(actions: Matches, key: str | None = None) -> str:
     from pypoe.tui.chrome import CommandLabel
 
-    option = actions.get_option(key) if bool(key) else highlighted(actions)
+    option = actions.get_option(key) if key else highlighted(actions)
     prompt = option.prompt
     assert isinstance(prompt, CommandLabel)
     return prompt.label

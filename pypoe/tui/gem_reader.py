@@ -50,9 +50,7 @@ class Request(NamedTuple):
     @classmethod
     def for_name(cls, kind: str, name: str) -> Request:
         return cls(
-            kind,
-            "names" if not bool(name) else "id" if name.startswith("Metadata/") else "name",
-            name,
+            kind, "names" if not name else "id" if name.startswith("Metadata/") else "name", name
         )
 
 
@@ -160,7 +158,7 @@ class _PreviewWorker:
 
         self.root = root
         self.game = game
-        self.patch = PatchVersion(build) if bool(build) else None
+        self.patch = PatchVersion(build) if build else None
         self.context = DataContext(root, Language(language), self.patch, game=game)
         self.sources = {}
         self.checked = False
@@ -169,11 +167,11 @@ class _PreviewWorker:
         kind, operation, name = request
         if request != Request.for_name(kind, name):
             raise ValueError("Invalid preview request")
-        if bool(kind == "unique" and name):
+        if kind == "unique" and name:
             return self._read_unique(name)
-        if bool(bool(self.root) and kind == "table" and name):
+        if self.root and kind == "table" and name:
             return _table_preview(self.context, name, self.game), ""
-        if not bool(self.root) or not bool(self.patch):
+        if not self.root or not self.patch:
             raise ValueError("Choose a known local build first.")
         if kind not in {"gem", "item"}:
             raise ValueError("Invalid preview request")
@@ -204,13 +202,13 @@ class _PreviewWorker:
         from pypoe.export.options import BuilderOptions
 
         patch = self.patch
-        if not bool(self.root) or patch is None:
+        if not self.root or patch is None:
             raise ValueError("Choose a known local build first.")
         gem = kind == "gem"
         if gem and not self.checked:
             from pypoe.game.source.manifest import pinned_index_sha256
 
-            if not bool(pinned_index_sha256(Path(self.root), patch)):
+            if not pinned_index_sha256(Path(self.root), patch):
                 return "", "Missing pinned index digest."
             self.checked = True
         args = BuilderOptions(
@@ -332,12 +330,12 @@ class GemReader:
         self.aliases = None
 
     async def close(self) -> None:
-        if bool(self.pending):
+        if self.pending:
             pending = self.pending
             if pending.cancel() or pending.done():
                 await gather_tasks(pending)
             self.pending = None
-        if bool(bool(self.process) and self.process.stdin):
+        if self.process and self.process.stdin:
             self.process.stdin.close()
             with suppress(TimeoutError):
                 await asyncio.wait_for(wait_process(self.process), 0.5)
@@ -345,14 +343,14 @@ class GemReader:
         await self.writer.close()
 
     async def _stop(self) -> None:
-        if bool(self.process):
+        if self.process:
             child, self.process = self.process, None
             with suppress(ProcessLookupError):
                 child.kill()
             await wait_process(child)
 
     async def _read(self, source: Source, request: Request) -> tuple[Result, str | None]:
-        if self.source != source or not bool(self.process) or self.process.returncode is not None:
+        if self.source != source or not self.process or self.process.returncode is not None:
             generation = self.generation
             await self._stop()
             self.process = await asyncio.create_subprocess_exec(
@@ -379,7 +377,7 @@ class GemReader:
                 raise RuntimeError("Source changed during startup")
             self.source = source
         child = self.process
-        if not bool(child.stdin) or not bool(child.stdout):
+        if not child.stdin or not child.stdout:
             raise RuntimeError("Gem reader pipes unavailable")
         child.stdin.write((json.dumps(request) + "\n").encode())
         await child.stdin.drain()
@@ -404,7 +402,7 @@ class GemReader:
                 self.invalidate()
                 self.version_source = source
             generation = self.generation
-            if request.kind == "unique" or (request.kind == "table" and not bool(request.selector)):
+            if request.kind == "unique" or (request.kind == "table" and not request.selector):
                 if self.bundled is None:
                     try:
                         stamp = await asyncio.to_thread(package_stamp, Path(DIR))
@@ -415,7 +413,7 @@ class GemReader:
                     self.bundled = stamp.hex()
                 version = self.bundled
                 identity = () if request.kind == "unique" else (source.game, source.build)
-            elif bool(bool(source.root) and source.game == _POE2 and source.build):
+            elif source.root and source.game == _POE2 and source.build:
                 if self.version is None:
                     version = await asyncio.to_thread(
                         fingerprint, source.directory(), source.build, source.language
@@ -429,7 +427,7 @@ class GemReader:
                 return None
             return (
                 json.dumps(["local-v4", __version__, version, identity, request])
-                if bool(version)
+                if version
                 else None
             )
 
@@ -453,7 +451,7 @@ class GemReader:
         self, source: Source, request: Request, generation: int
     ) -> tuple[Result, str | None]:
         async with asyncio.timeout(30):
-            if bool(self.pending):
+            if self.pending:
                 previous = await asyncio.shield(self.pending)
                 if self.pending_key == (generation, request):
                     return previous
@@ -470,14 +468,14 @@ class GemReader:
             try:
                 return await self._serial_locked(source, request, generation)
             except OSError, ValueError, RuntimeError:
-                if bool(self.pending):
+                if self.pending:
                     pending = self.pending
                     if pending.cancel() or pending.done():
                         await gather_tasks(pending)
                 await self._stop()
                 raise
             finally:
-                if bool(self.pending) and self.pending.done():
+                if self.pending and self.pending.done():
                     self.pending = None
 
     async def _cached_result(
@@ -489,7 +487,7 @@ class GemReader:
         generation: int,
     ) -> tuple[Result, str | None] | None:
         data = await asyncio.to_thread(preview_cache.get, key)
-        if not bool(data):
+        if not data:
             return None
         if generation != self.generation:
             raise asyncio.CancelledError
@@ -527,7 +525,7 @@ class GemReader:
         *,
         unique_names: bool,
     ) -> tuple[Result, str | None]:
-        if request.kind in {"unique", "table"} and not bool(request.selector):
+        if request.kind in {"unique", "table"} and not request.selector:
             result, aliases = await asyncio.to_thread(_bundled_names, source, request.kind)
             if generation != self.generation:
                 raise asyncio.CancelledError
@@ -562,13 +560,13 @@ class GemReader:
         flush: asyncio.Event | None = None,
     ) -> tuple[Result, str | None]:
         request = Request.for_name(kind, name)
-        unique_names = kind == "unique" and not bool(name)
+        unique_names = kind == "unique" and not name
         cached = self.cached(source, kind, name)
         if cached is not None:
             return cached
         key = await self._key(source, request)
         generation = self.generation
-        if bool(key):
+        if key:
             cached = await self._cached_result(
                 request, key, unique_names=unique_names, generation=generation
             )
@@ -580,9 +578,9 @@ class GemReader:
         result, icon = await self._fetch(source, request, generation, unique_names=unique_names)
         if generation != self.generation:
             raise asyncio.CancelledError
-        if bool(result.returncode) or not bool(result.stdout.strip()) or len(result.stdout) > LIMIT:
+        if result.returncode or not result.stdout.strip() or len(result.stdout) > LIMIT:
             return result, icon
-        if bool(key):
+        if key:
             self._store(key, result, icon, unique_names=unique_names)
         return self._remember(request, (result, icon))
 

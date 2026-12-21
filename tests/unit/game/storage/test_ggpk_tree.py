@@ -127,7 +127,7 @@ def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path: Path) 
             compared.append(int(self))
             if self == _FIRST_HASH:
                 raise ValueError("unreadable hash")
-            return super().__ne__(other)
+            return bool(super().__ne__(other))
 
     new = _read({"z": b"", "added": b"", "b": b"", "a": b""})
     old = _read({"a": b"", "gone": b"", "z": b"", "b": b""})

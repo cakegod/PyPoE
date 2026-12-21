@@ -29,7 +29,7 @@ class PatchVersion:
     value: str
 
     def __post_init__(self) -> None:
-        if not bool(re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", self.value)):
+        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", self.value):
             raise ValueError(f"Invalid patch version {self.value!r}; expected dotted numbers")
 
     @property

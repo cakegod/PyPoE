@@ -303,7 +303,7 @@ class GGPKFile:
         if not isinstance(header, GGPKRecord):
             raise ParserError("Read the archive first")
         for offset in header.offsets:
-            if bool(offset):
+            if offset:
                 record = self._record(stream, offset)
                 if isinstance(record, DirectoryRecord):
                     return record
@@ -381,7 +381,7 @@ class GGPKFile:
             root = DirectoryNode(None, self._root(stream), None)
             pending = [root]
             seen: set[int] = set()
-            while bool(pending):
+            while pending:
                 node = pending.pop()
                 directory = node.record
                 if not isinstance(directory, DirectoryRecord):
@@ -414,7 +414,7 @@ class GGPKFile:
         new = sorted(first.keys() - second.keys())
         removed = sorted(second.keys() - first.keys())
         changed = [key for key in sorted(first) if key in second and first[key] != second[key]]
-        if bool(out_file):
+        if out_file:
             with Path(out_file).open("w", encoding="utf-8") as stream:
                 _write_text(stream, "Diff between two ggpk files\n\n")
                 for header, paths in (

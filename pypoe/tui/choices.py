@@ -46,7 +46,7 @@ def ranked_choices(rows: list[tuple[str, str, str]], query: str) -> list[tuple[s
     Returns:
         The computed value.
     """
-    if not bool(query.strip()):
+    if not query.strip():
         return rows
     return sorted(
         rows,
@@ -109,42 +109,37 @@ class ChoiceList(Matches):
     def populate(self, options: list[Option], title: str = "", initial: str | None = None) -> None:
         search = self.search_field
         current = self.highlighted_option
-        key = current.id if bool(current) else initial
-        if bool(bool(search) and search.value):
+        key = current.id if current else initial
+        if search and search.value:
             self.before_search = self.before_search or key
             if search.has_focus:
                 key = None
-        elif bool(self.before_search):
+        elif self.before_search:
             key, self.before_search = self.before_search, None
         require_scheduled(self.set_options(options), "option update")
         self.restore(key)
         set_border_title(
-            self,
-            title
-            if bool(options)
-            else "No matches"
-            if bool(bool(search) and search.value)
-            else "No entries",
+            self, title if options else "No matches" if search and search.value else "No entries"
         )
 
     def shortcuts(self, verb: str = "Open") -> tuple[str, str]:
         search = self.search_field
-        if not bool(self.option_count):
+        if not self.option_count:
             return "", ""
         move = (
             f"↓ {self.movement_label}"
-            if (bool(search) and search.has_focus)
+            if search and search.has_focus
             else "↑↓ Move"
             if self.option_count > 1
             else ""
         )
-        if bool(search) and not search.display:
+        if search and not search.display:
             move += "  Type to filter"
         option = self.highlighted_option
-        if bool(option) and isinstance(option.prompt, CommandLabel):
+        if option and isinstance(option.prompt, CommandLabel):
             hint = "Enter"
         else:
-            hint = f"Enter {verb}" if bool(option) else ""
+            hint = f"Enter {verb}" if option else ""
         return hint, move.strip()
 
 
@@ -277,9 +272,7 @@ class Choices(_ChoiceSelectionMixin, AppearanceScreen[object]):
             return
         back = "Esc Clear" if self.search.display else "Esc Back"
         option = self.actions.highlighted_option
-        hint, movement = self.actions.shortcuts(
-            self.enter_verb(option.id or "") if bool(option) else ""
-        )
+        hint, movement = self.actions.shortcuts(self.enter_verb(option.id or "") if option else "")
         self.row_actions.update(hint)
         self.keys.update(f"{movement}  {back}  {GLOBAL_KEYS}".strip())
 
@@ -301,11 +294,11 @@ class Choices(_ChoiceSelectionMixin, AppearanceScreen[object]):
             self.search = self.search.focus()
 
     def action_browse(self) -> None:
-        if bool(self.actions.option_count):
+        if self.actions.option_count:
             self.actions = self.actions.focus()
 
     def action_back(self) -> None:
-        if bool(app_of(self).write_task):
+        if app_of(self).write_task:
             return
         if self.search.display:
             self.search.value = ""
@@ -320,14 +313,12 @@ class Choices(_ChoiceSelectionMixin, AppearanceScreen[object]):
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         stop_event(event)
-        if bool(self.actions.option_count) and event.value == self.search.value:
+        if self.actions.option_count and event.value == self.search.value:
             self.actions = self.actions.focus()
             self.actions.action_select()
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if bool(
-            not bool(app_of(self).write_task) and self.actions.accepts(event) and event.option_id
-        ):
+        if not app_of(self).write_task and self.actions.accepts(event) and event.option_id:
             self.choose(event.option_id)
 
 

@@ -28,7 +28,7 @@ def get_app_dir() -> str:
     """
     if os.name == "nt":
         appdata = os.environ.get("APPDATA")
-        base = Path(appdata) if bool(appdata) else Path.home() / "AppData" / "Roaming"
+        base = Path(appdata) if appdata else Path.home() / "AppData" / "Roaming"
         return str(base / "PyPoE")
     return str(Path.home() / ".PyPoE")
 

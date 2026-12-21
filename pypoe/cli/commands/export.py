@@ -171,7 +171,7 @@ def _output(parser: argparse.ArgumentParser, kind: str) -> None:
 
 
 def _pattern(value: str) -> str:
-    if not bool(value):
+    if not value:
         raise argparse.ArgumentTypeError("give a pattern, or use --all to select every row")
     try:
         pattern = re.compile(value)
@@ -183,7 +183,7 @@ def _pattern(value: str) -> str:
 
 
 def _enum_name(value: str) -> str:
-    if not bool(value.strip()):
+    if not value.strip():
         raise argparse.ArgumentTypeError("expected a non-blank value")
     return re.sub(r"[\s-]+", "_", value.strip().upper())
 
@@ -434,11 +434,11 @@ def _catalog(args: ExportArgs) -> int:
     with new_directory(args.output_dir) as folder:
         catalog, _ = build_catalog(DataContext(str(root), Language("English"), patch), folder)
     console(f"Saved {len(catalog.tables):,} tables to {args.output_dir}")
-    if bool(catalog.unindexed):
+    if catalog.unindexed:
         console(
             f"Check tables.json for ambiguous or missing keys in {len(catalog.unindexed)} tables."
         )
-    if bool(catalog.failures) or not bool(catalog.tables):
+    if catalog.failures or not catalog.tables:
         console(f"Check {args.output_dir / 'tables.json'} for unreadable or missing tables.")
         return 1
     return 0
@@ -494,28 +494,28 @@ def _tables(args: ExportArgs) -> int:
 
 def _selection(args: ExportArgs) -> str:
     gem = getattr(args, "gem", None)
-    if bool(bool(args.name) and (bool(args.id) or bool(args.rows) or args.all or gem)):
+    if args.name and (args.id or args.rows or args.all or gem):
         raise UsageError("Use names or a selection flag, not both")
-    if bool(args.rows) and not 0 <= args.rows[0] < args.rows[1]:
+    if args.rows and not 0 <= args.rows[0] < args.rows[1]:
         raise UsageError("--rows needs 0 <= START < STOP")
     filter_id = getattr(args, "re_id", None)
     by_filter = any(
         getattr(args, key, None)
         for key in ("re_name", "item_class", "item_class_id", *_MOD_FILTERS)
     ) or (filter_id and args.kind not in {"passive", "mastery"})
-    if bool(args.all and (bool(by_filter) or filter_id)):
+    if args.all and (by_filter or filter_id):
         raise UsageError("Filters select matching records directly; remove --all")
-    if bool(bool(by_filter) and (bool(args.name) or bool(args.id) or args.rows)):
+    if by_filter and (args.name or args.id or args.rows):
         raise UsageError("These filters cannot be combined with names, --id or --rows")
-    if bool(by_filter):
+    if by_filter:
         return "by_filter"
-    if bool(gem):
+    if gem:
         return "by_gem"
-    if bool(args.id):
+    if args.id:
         return "by_id"
-    if bool(args.name):
+    if args.name:
         return "by_name"
-    if bool(bool(args.rows) or args.all or filter_id):
+    if args.rows or args.all or filter_id:
         return "by_rowid"
     raise UsageError("Give a name or choose a selection such as --id, --rows or --all")
 
@@ -542,9 +542,9 @@ def _map_command(args: ExportArgs) -> BuilderCommand | None:
     if args.kind != "map":
         return None
     if args.map_kind != "item":
-        if bool(args.format):
+        if args.format:
             raise UsageError("--format only applies to map items")
-        if bool(args.name) or args.all:
+        if args.name or args.all:
             raise UsageError("Map names and --all are only accepted when exporting map items")
     if args.map_kind == "series" and (
         args.map_series is not None or args.map_series_id is not None
@@ -566,7 +566,7 @@ def _validate_mod_filters(args: ExportArgs) -> None:
         ("generation_type", args.generation_type, limits.ModGenerationType),
         ("game_mode", args.game_mode, poe1_constants.GameModes if args.game == 1 else None),
     ):
-        if not bool(value):
+        if not value:
             continue
         if allowed is None:
             raise UsageError(f"{_flag(field)} is not available for PoE {args.game}")
@@ -582,11 +582,11 @@ def _command(args: ExportArgs) -> BuilderCommand:
     kind, game = args.kind, args.game
     if kind == "unique":
         return RESOURCES[kind].command(game, "all")
-    if bool(game == _POE2 and kind == "skill" and args.gem):
+    if game == _POE2 and kind == "skill" and args.gem:
         raise UsageError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
-    if bool(module := _module_command(args)):
+    if module := _module_command(args):
         return module
-    if bool(map_export := _map_command(args)):
+    if map_export := _map_command(args):
         return map_export
     action = _selection(args)
     _validate_mod_filters(args)
@@ -634,11 +634,11 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
 
 
 def _convert_images(image_format: str | None, image_dir: Path | None) -> str | None:
-    if bool(image_format) and not bool(image_dir):
+    if image_format and not image_dir:
         raise UsageError("--image-format requires --images-dir DIR")
-    if bool(image_format) and not bool(re.fullmatch(r"[A-Za-z0-9]+", image_format)):
+    if image_format and not re.fullmatch(r"[A-Za-z0-9]+", image_format):
         raise UsageError("Use an image format such as png, dds or md5sum")
-    if not bool(image_format) or image_format == "dds":
+    if not image_format or image_format == "dds":
         return None
     return "md5sum" if image_format == "md5sum" else "." + image_format
 
@@ -653,8 +653,8 @@ def _data_directory(args: ExportArgs) -> str | None:
 
 def _row_bounds(args: ExportArgs) -> tuple[int, int | None]:
     rows = cast("list[int] | None", getattr(args, "rows", None))
-    start = rows[0] if bool(rows) else 0
-    end = rows[1] if (bool(rows) and len(rows) > 1) else None
+    start = rows[0] if rows else 0
+    end = rows[1] if rows and len(rows) > 1 else None
     return start, end
 
 
@@ -719,7 +719,7 @@ def _split_files(pages: ExporterResult, *, lua: bool) -> dict[str, tuple[str, st
         name = page_filename(page.out_file, f"page-{index}.wiki")
         if lua:
             name = name.removesuffix(".wiki").removesuffix(".txt") + ".lua"
-        if bool(page.hold):
+        if page.hold:
             path = Path(name)
             name = f"{path.stem} - review{path.suffix}"
         key = name.casefold()
@@ -780,7 +780,7 @@ def _write_export_directory(output_dir: Path, files: dict[str, tuple[str, str]],
                 if written != len(text):
                     raise OSError(f"Short write for {name}")
     console(f"Saved {len(files):,} {'file' if len(files) == 1 else 'files'} in {output_dir}")
-    if bool(held):
+    if held:
         console(f"Check the {held:,} files marked 'review' for incomplete data.")
 
 

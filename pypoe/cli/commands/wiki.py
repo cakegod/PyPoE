@@ -264,10 +264,10 @@ def _compare(args: CompareArgs) -> int:
     from pypoe.wiki.workflow import compare
 
     topics = tuple(args.topic or ())
-    if not bool(topics) and not args.all:
-        if bool(args.draft) or bool(args.mapping) or args.check_existing:
+    if not topics and not args.all:
+        if args.draft or args.mapping or args.check_existing:
             topics = ("artwork",)
-        elif bool(args.page):
+        elif args.page:
             topics = ("item", "gem")
     return compare(
         Comparison(
@@ -302,13 +302,13 @@ def _print_review_rows(review: Review, args: ReviewArgs) -> None:
     rows = [
         r
         for r in review.changes + review.problems + review.references
-        if not bool(args.page) or r.title == args.page
+        if not args.page or r.title == args.page
     ]
-    if bool(args.page) and not bool(rows):
+    if args.page and not rows:
         raise ValueError(f"No change or issue for {args.page}.")
     for row in rows:
         print(f"{row.status} · {row.title}")
-        if bool(args.diff or args.page):
+        if args.diff or args.page:
             print(review.detail(row))
 
 
@@ -322,22 +322,22 @@ def _print_review_causes(review: Review) -> None:
 
 
 def _show_review(review: Review, args: ReviewArgs) -> int:
-    if bool(args.icon):
+    if args.icon:
         raise ValueError("Choose shared icons when approving the changes.")
     _print_review_rows(review, args)
     _print_review_causes(review)
     if "snapshot" in review.report:
         print("Offline comparison. Compare live revisions before approving.")
-    elif bool(review.changes):
+    elif review.changes:
         print("Inspect with --page TITLE or --diff. Approve with --approve TITLE or --approve-all.")
     return 0
 
 
 def _choose_review_changes(review: Review, args: ReviewArgs) -> set[Decision]:
     chosen = {change for change in review.changes if change.selectable}
-    if bool(args.approve_marks):
+    if args.approve_marks:
         chosen, _ = review.restore(args.approve_marks)
-    elif bool(args.approve):
+    elif args.approve:
         titles = set(args.approve)
         chosen = {change for change in chosen if change.title in titles}
         if len(chosen) != len(titles) or {change.title for change in chosen} != titles:
@@ -376,7 +376,7 @@ def _review(args: ReviewArgs) -> int:
     if not review.completed:
         raise ValueError(" ".join(review.errors) or "Choose a completed comparison.")
     print(f"{review.report.get('site', '')} · {review.report['build']}\n{review.totals}")
-    if not (bool(args.approve_all or bool(args.approve) or args.approve_marks)):
+    if not (args.approve_all or args.approve or args.approve_marks):
         return _show_review(review, args)
     chosen = _choose_review_changes(review, args)
     icons = _select_shared_icons(chosen, args)
@@ -419,14 +419,14 @@ def _prompt_login(user: str = "", password: str = "") -> tuple[str, str]:
     user = user or input("Bot login (Account@Bot): ").strip()
     if user.count("@") != 1 or not all(part.strip() for part in user.split("@")):
         raise ValueError("Use a Bot Password login (Account@Bot)")
-    if not bool(password):
+    if not password:
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
             try:
                 password = getpass.getpass("Bot password: ")
             except getpass.GetPassWarning as exc:
                 raise ValueError("Cannot hide password input on this terminal") from exc
-    if not bool(password):
+    if not password:
         raise ValueError("Enter the generated Bot Password")
     return user, password
 
@@ -458,15 +458,15 @@ def _credentials(*, interactive: bool, site: Site) -> tuple[str, str]:
     user = os.environ.get(f"{site.env}_BOT_USER", "")
     password = os.environ.get(f"{site.env}_BOT_PASSWORD", "")
     if interactive:
-        if not bool(user) and not bool(password):
+        if not user and not password:
             try:
                 saved = BotLogin.PUBLISHER.for_game(site.game).load()
             except ValueError:
                 saved = None
-            if bool(saved):
+            if saved:
                 return saved
         return _prompt_login(user, password)
-    if not bool(user) or not bool(password):
+    if not user or not password:
         raise ValueError(
             f"Use a Bot Password login, or set {site.env}_BOT_USER and {site.env}_BOT_PASSWORD in your environment"
         )

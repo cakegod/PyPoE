@@ -25,7 +25,7 @@ def _block(lines: Iterator[tuple[int, str]], start: int) -> list[str]:
             return stats
         # A stat ID can contain operators such as +%. Only $ denotes a group.
         for token in line.split():
-            if not bool(re.fullmatch(r"\$\w+|[#@]?[\w+%.-]+", token)):
+            if not re.fullmatch(r"\$\w+|[#@]?[\w+%.-]+", token):
                 raise ParserError(f"Malformed stat filter token {token!r} at line {number}")
             stats.append(token)
     raise ParserError(f"Unclosed stat filter block at line {start}")
@@ -88,26 +88,26 @@ class StatFilterFile(AbstractFileReadOnly[None]):
         lines = (
             (i, line)
             for i, raw in enumerate(text.splitlines(), 1)
-            if (bool(line := raw.partition("//")[0].strip()))
+            if (line := raw.partition("//")[0].strip())
         )
         for number, header in lines:
-            if bool(group := re.fullmatch(r"group\s+(\w+)", header)):
+            if group := re.fullmatch(r"group\s+(\w+)", header):
                 if group[1] in groups:
                     raise ParserError(f"Duplicate stat filter group {group[1]!r} at line {number}")
                 groups[group[1]] = _block(lines, number)
-            elif bool(skill := re.fullmatch(r'(\w+)\s+"([\w/.-]+)"', header)):
+            elif skill := re.fullmatch(r'(\w+)\s+"([\w/.-]+)"', header):
                 name, path = skill.groups()
                 if name in skills:
                     raise ParserError(f"Duplicate stat filter skill {name!r} at line {number}")
                 skills[name] = SkillEntry(name, path, _block(lines, number))
-            elif bool(alias := re.fullmatch(r"copy\s+(\w+)\s+(\w+)", header)):
+            elif alias := re.fullmatch(r"copy\s+(\w+)\s+(\w+)", header):
                 name, source = alias.groups()
                 # The client repeats some identical copy directives.
                 if copies.setdefault(name, source) != source:
                     raise ParserError(f"Conflicting stat filter copy {name!r}")
             else:
                 raise ParserError(f"Malformed stat filter section at line {number}")
-        if bool(duplicates := copies.keys() & skills.keys()):
+        if duplicates := copies.keys() & skills.keys():
             raise ParserError(f"Conflicting stat filter copy {min(duplicates)!r}")
         _resolve(groups, skills, copies)
         self.groups, self.skills = groups, skills

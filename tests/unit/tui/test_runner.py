@@ -200,7 +200,7 @@ async def test_real_build_child_reports_progress_without_polluting_stderr(tmp_pa
         result = await runner.run_cli(
             ("build", "verify", "--offline", "--patch", "1.2.3", "--cache-dir", str(tmp_path))
         )
-        assert bool(result.returncode)
+        assert result.returncode
         assert b"incomplete" in result.stderr
         assert b"\x1e" not in result.stderr
         assert Progress("Reading manifest") in events
@@ -273,7 +273,7 @@ async def test_session_reader_is_only_given_to_live_reader_child(
         assert reader.user not in args
         env = kwargs.get("env")
         assert env is not None
-        assert not bool({"PYPOE_READ_USER", "PYPOE_READ_PASSWORD"}.intersection(env))
+        assert not {"PYPOE_READ_USER", "PYPOE_READ_PASSWORD"}.intersection(env)
         seen.append(CHANNEL in env)
         return await spawn(sys.executable, "-c", "pass", **kwargs)
 

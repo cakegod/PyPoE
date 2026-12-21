@@ -125,7 +125,7 @@ def _object(value: object, error: str) -> dict[str, object]:
 
 def _mapping(path: Path) -> list[Artwork]:
     pairs = _json_value(path.read_text(encoding="utf-8"), pairs=True)
-    if not _is_list(pairs) or not bool(pairs):
+    if not _is_list(pairs) or not pairs:
         raise ValueError("Expected a JSON object mapping PNG filenames to Art/...dds paths")
     artworks: list[Artwork] = []
     for pair in pairs:
@@ -148,7 +148,7 @@ def _valid_batch_row(
         return False
     if any(row.get(key) for key in ("hold", "review", "match_only", "local_only")):
         return False
-    if not isinstance(title, str) or not bool(title.strip()):
+    if not isinstance(title, str) or not title.strip():
         return False
     return isinstance(text, str) and bool(text.strip())
 
@@ -163,7 +163,7 @@ def _batch(file: Path, patch: PatchVersion) -> Iterator[tuple[str, str]]:
             if not _valid_batch_row(row, patch, title, text):
                 raise ValueError(error)
             yield f"{file}:{count} ({cast('str', title)})", cast("str", text)
-    if not bool(count):
+    if not count:
         raise ValueError(f"Empty draft batch: {file}")
 
 
@@ -196,7 +196,7 @@ def _draft_files(path: Path) -> list[Path]:
         and not file.is_symlink()
         and file.is_file()
     )
-    if not bool(files):
+    if not files:
         raise ValueError(f"No unheld .wiki or exported .txt drafts in {path}")
     return files
 
@@ -212,7 +212,7 @@ def _gem_report(path: Path) -> dict[str, object]:
 def _package_gem_checks(report: Mapping[str, object], path: Path) -> dict[ItemKey, bool]:
     checks: dict[ItemKey, bool] = {}
     rows = report.get("variants")
-    if not _is_list(rows) or not bool(rows):
+    if not _is_list(rows) or not rows:
         raise ValueError(f"{path}: incomplete gem export")
     for row in rows:
         fields = _object(row, f"{path}: incomplete gem export")
@@ -231,9 +231,7 @@ def _package_gem_checks(report: Mapping[str, object], path: Path) -> dict[ItemKe
         if key in checks:
             raise ValueError(f"{path}: duplicate gem identity {key}")
         checks[key] = (
-            status == "checked"
-            and not bool(fields.get("findings"))
-            and not bool(fields.get("internal_reason"))
+            status == "checked" and not fields.get("findings") and not fields.get("internal_reason")
         )
     return checks
 
@@ -261,7 +259,7 @@ def _gem_checks(
         if (
             game != POE2_GAME
             or report.get("build") != patch.value
-            or not bool(report.get("bundle_index_sha256"))
+            or not report.get("bundle_index_sha256")
             or (digest is not None and report["bundle_index_sha256"] != digest)
         ):
             raise ValueError(
@@ -271,7 +269,7 @@ def _gem_checks(
             from pypoe.wiki.poe2.gems.comparison import Baseline
 
             baseline = Baseline.parse(report, "English")
-            if bool(checks.keys() & baseline.artwork.keys()):
+            if checks.keys() & baseline.artwork.keys():
                 raise ValueError(f"{path}: duplicate gem identity across package and audit")
             checks.update(baseline.artwork)
             continue
@@ -302,7 +300,7 @@ def drafts(
     gems: dict[Path, dict[ItemKey, bool]] = {}
     for path in paths:
         files = _draft_files(path)
-        numbered = {f.parent for f in files if bool(re.fullmatch(r"\d{5,}_.*\.wiki", f.name))}
+        numbered = {f.parent for f in files if re.fullmatch(r"\d{5,}_.*\.wiki", f.name)}
         for folder in sorted({file.parent for file in files}):
             if _is_batch_folder(folder, numbered):
                 msg = (
@@ -318,7 +316,7 @@ def drafts(
                 yield from _batch(file, patch)
             else:
                 text = file.read_text(encoding="utf-8")
-                if (bool(checks := gems[file.parent])) and not _gem_draft_allowed(
+                if (checks := gems[file.parent]) and not _gem_draft_allowed(
                     file, text, checks, path
                 ):
                     continue
@@ -456,7 +454,7 @@ class _ArtworkCollector:
 
     def _find_art(self, owner: str, text: str) -> list[Artwork]:
         target = self.shared.get(owner)
-        if bool(target):
+        if target:
             # The editor approved this specific shared link. Re-resolve
             # every contributing default texture from the current client.
             article = ArticleTemplate.read(text)
@@ -466,11 +464,11 @@ class _ArtworkCollector:
         else:
             article_text = text
         found = list(article_art(self.context, article_text))
-        return self._shared_found(owner, found, target) if bool(target) else found
+        return self._shared_found(owner, found, target) if target else found
 
     def _add_draft(self, owner: str, text: str) -> None:
         attachments = self.attachments
-        if bool(attachments) and owner in attachments:
+        if attachments and owner in attachments:
             self._add_attachments(owner, attachments)
             return
         try:
@@ -480,7 +478,7 @@ class _ArtworkCollector:
                 raise ValueError(f"Cannot verify the shared icon for {owner}: {exc}") from exc
             self.issues.append([owner, str(exc)])
             return
-        if not bool(found) and self.report_empty:
+        if not found and self.report_empty:
             self.issues.append(
                 [owner, "No automatic client artwork; use --mapping for missing files"]
             )
@@ -512,22 +510,18 @@ class _StageState:
             "remote_sha1": remote,
             "sources": sorted(self.sources[name]),
         }
-        if bool(self.targets[name]) and self.targets[name] != self.owners[name]:
+        if self.targets[name] and self.targets[name] != self.owners[name]:
             # Linked pictures also include other articles' icons, for example
             # the full currency table transcluded on an item page.
             row["targets"] = sorted(self.targets[name])
         is_shared = name in self.shared_names
         if len(self.sources[name]) > 1 and not is_shared:
             row["status"] = "conflict"
-        elif isinstance(remote, str) and not bool(remote):
+        elif isinstance(remote, str) and not remote:
             row["status"] = "reserved"
-        elif (
-            bool(remote)
-            and not is_shared
-            and (not self.check_existing or not bool(self.sources[name]))
-        ):
+        elif remote and not is_shared and (not self.check_existing or not self.sources[name]):
             row["status"] = "present"
-        elif not bool(self.sources[name]):
+        elif not self.sources[name]:
             row["status"] = "unmapped"
         else:
             row = self._rendered_row(name, row, remote, is_shared=is_shared)
@@ -552,7 +546,7 @@ class _StageState:
 
     def _compare_remote(self, name: str, row: ArtworkFile, remote: str, data: bytes) -> str:
         url = self.urls.get(name)
-        if self.previous is None and not bool(url):
+        if self.previous is None and not url:
             row["error"] = "Pixels not compared: Wiki image URL unavailable"
             return "different"
         try:
@@ -562,7 +556,7 @@ class _StageState:
             # nor a visual change and cannot authorize replacing the file.
             row["error"] = "Pixels not compared: " + str(exc).removeprefix("Pixels not compared: ")
             return "different"
-        if bool(difference) and original is not None:
+        if difference and original is not None:
             row["pixel_change"] = difference
             originals = self.folder / "wiki" / "images"
             originals.mkdir(parents=True, exist_ok=True)
@@ -570,7 +564,7 @@ class _StageState:
             if written != len(original):
                 raise OSError(f"Incomplete write for {name}")
             row["wiki_sha256"] = hashlib.sha256(original).hexdigest()
-        return "pixel_mismatch" if bool(difference) else "pixel_match"
+        return "pixel_mismatch" if difference else "pixel_match"
 
     def _rendered_row(
         self, name: str, row: ArtworkFile, remote: str | None, *, is_shared: bool
@@ -586,7 +580,7 @@ class _StageState:
             return row
         sha1 = hashlib.sha1(data, usedforsecurity=False).hexdigest()
         status = "missing" if remote is None else "identical"
-        if bool(remote) and remote != sha1:
+        if remote and remote != sha1:
             status = self._compare_remote(name, row, remote, data)
         row.update(
             status=status,
@@ -700,7 +694,7 @@ def _stage_request(
         index.update(api.image_index(preview=True))
         states.update((name, index[name]) for name in owners if name in index)
     unresolved = sorted(owners.keys() - states.keys())
-    if bool(unresolved):
+    if unresolved:
         states.update(
             api.file_states(unresolved, urls=urls if settings.check_existing and not bulk else None)
         )
@@ -1015,16 +1009,16 @@ def _selected_pending(
         if not _missing_client_png(row, name, sources):
             raise ValueError(f"Not a missing client PNG: {name}")
         image = read_image(folder, row)
-        if not bool(image):
+        if not image:
             raise ValueError(f"Empty client PNG: {name}")
         pending[name] = row
-    if bool(selected - pending.keys()):
+    if selected - pending.keys():
         raise ValueError("Select only missing filenames in this plan")
     return pending
 
 
 def _check_revisions(api: WikiAPI, revisions: Mapping[str, int]) -> None:
-    pages = api.snapshots(revisions) if bool(revisions) else {}
+    pages = api.snapshots(revisions) if revisions else {}
     if set(pages) != set(revisions):
         raise ValueError("Incomplete article lookups for the reviewed artwork.")
     for title, page in pages.items():
@@ -1056,8 +1050,8 @@ def _check_hash_duplicates(api: WikiAPI, pending: Mapping[str, Mapping[str, obje
     for name, row in pending.items():
         raw_sha1 = row.get("sha1")
         row_sha1 = raw_sha1 if isinstance(raw_sha1, str) else ""
-        match = by_hash.get(row_sha1) if bool(by_hash) else api.image_for_sha1(row_sha1)
-        if bool(match):
+        match = by_hash.get(row_sha1) if by_hash else api.image_for_sha1(row_sha1)
+        if match:
             raise ValueError(
                 f"{name} already exists as File:{match}. Reuse it or review the article links."
             )
@@ -1082,12 +1076,12 @@ def check_uploads(
         raise ValueError("Asset plan changed. Reopen the preview before uploading.")
     selected = {file_name(name) for name in selection}
     pending = _selected_pending(folder, plan["files"], selected)
-    if not bool(pending):
+    if not pending:
         return {}
     revisions = plan.get("revisions", {})
     _check_revisions(api, revisions)
     _filter_existing(api, pending)
-    if not bool(pending):
+    if not pending:
         return {}
     _check_hash_duplicates(api, pending)
     return pending

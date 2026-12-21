@@ -63,7 +63,7 @@ fn main() {
             if operands.len == 1 && arg == "export" {
                 exporting = true;
                 if operands[0] == "ascendancy" || operands[0] == "module" || operands[0] == "item" || operands[0] == "gem" { wiki = operands[0]; }
-                route = if route == "table find" { "table export" } else { "unique export" };
+                route = if wiki == "module" { "module export" } else if wiki == "item" { "item export" } else if wiki == "ascendancy" { "ascendancy export" } else if wiki == "gem" { "gem export" } else if route == "table find" { "table export" } else { "unique export" };
             }
             if operands.len == 0 && (arg == "item" || arg == "gem" || arg == "start") { route = arg; }
             operands.push(arg);
@@ -71,6 +71,11 @@ fn main() {
         }
         if arg == "--help" || arg == "-h" {
             if operands.len > 0 && operands[0] == "start" { write_stdout(embed_file("help/start.txt")); }
+            else if wiki.len > 0 {
+                if wiki == "gem" { write_stdout("For full gem drafts use python -m pypoe --offline gem export --help\n"); return; }
+                let selection = if wiki == "module" { "(tags | gemtags)" } else if wiki == "item" { "(NAME ... | --id ID | --all | --class NAME | --class-id ID) [--filter-name REGEX] [--game {1,2}]" } else { "(NAME ... | --id ID | --all) [--format {wikitext,lua}]" };
+                write_stdout(str("Usage: pypoe ", route, " ", selection, "\n  [--data-dir DIR] [--patch BUILD] [--language NAME] [-o FILE | --output-dir DIR] [--quiet]\n"));
+            }
             else if route == "item" { write_stdout(embed_file("help/item_find.txt")); }
             else if route == "gem" { write_stdout(embed_file("help/gem_find.txt")); }
             else if route == "table find" { write_stdout(embed_file("help/table_find.txt")); }

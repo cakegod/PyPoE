@@ -44,19 +44,23 @@ fn filename(name: u8[:]) -> u8[>..] {
     return out;
 }
 
+fn lua_field(out: u8[>..]&, key: u8[:], value: u8[:]) {
+    format(out, "    [\"", key, "\"] = \"");
+    for c in value {
+        if c == '"' || c == '\\' || c < 32 {
+            out.append("\\0");
+            if c < 10 { out.push('0'); }
+            format(out, c as i64);
+        } else { out.push(c); }
+    }
+    out.append("\",\n");
+}
+
 fn render(row: json::Node&, lua: bool) -> u8[>..] {
     var out: u8[>..] = [];
     fn put(key: u8[:], value: u8[:]) {
         if lua {
-            format(out, "    [\"", key, "\"] = \"");
-            for c in value {
-                if c == '"' || c == '\\' || c < 32 {
-                    out.append("\\0");
-                    if c < 10 { out.push('0'); }
-                    format(out, c as i64);
-                } else { out.push(c); }
-            }
-            out.append("\",\n");
+            lua_field(out, key, value);
         } else { format(out, "|", key, " = ", value, "\n"); }
     }
     fn mods() {

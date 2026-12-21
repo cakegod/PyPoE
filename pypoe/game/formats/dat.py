@@ -774,14 +774,28 @@ class _TableConfig:
     @classmethod
     def from_options(cls, options: Mapping[str, object]) -> _TableConfig:
         validate_options("Table.__init__", options, _TableOptions)
-        for name, value in options.items():
-            if name == "auto_build_index":
-                if isinstance(value, bool) or value == "lazy":
-                    continue
-                raise TypeError("auto_build_index must be a bool or 'lazy'")
+        raw_index = options.get("auto_build_index", False)
+        if isinstance(raw_index, bool):
+            index_mode: bool | Literal["lazy"] = raw_index
+        elif raw_index == "lazy":
+            index_mode = "lazy"
+        else:
+            raise TypeError("auto_build_index must be a bool or 'lazy'")
+
+        def flag(name: str, *, default: bool = False) -> bool:
+            value = options.get(name, default)
             if not isinstance(value, bool):
                 raise TypeError(f"{name} must be a bool")
-        return cls(**cast("_TableOptions", options))
+            return value
+
+        return cls(
+            use_dat_value=flag("use_dat_value", default=True),
+            auto_build_index=index_mode,
+            x64=flag("x64"),
+            defer_relations=flag("defer_relations"),
+            defer_cells=flag("defer_cells"),
+            allow_trailing_columns=flag("allow_trailing_columns"),
+        )
 
 
 @final

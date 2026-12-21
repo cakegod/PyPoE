@@ -2,7 +2,7 @@ import struct
 
 import pytest
 
-from pypoe.game.formats.languages import read_languages
+from pypoe.game.formats.languages import LanguageRecord, read_languages
 
 
 def _record(index: int, *strings: str) -> bytes:
@@ -20,8 +20,8 @@ def test_inline_languages_preserve_native_text_empty_codes_and_unidentified_word
         + _record(1, "Japanese", "日本語", "ja-JP", "jp")
     )
     assert read_languages(raw) == [
-        (0, "French", "Français", "fr", "", 0, 1, 0),
-        (1, "Japanese", "日本語", "ja-JP", "jp", 0, 1, 0),
+        LanguageRecord(0, "French", "Français", "fr", "", (0, 1, 0)),
+        LanguageRecord(1, "Japanese", "日本語", "ja-JP", "jp", (0, 1, 0)),
     ]
     for length in range(len(raw)):
         with pytest.raises(ValueError, match=r"Truncated|Unterminated"):

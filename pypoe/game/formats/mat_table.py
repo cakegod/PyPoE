@@ -4,12 +4,33 @@ The two sorted sections have different layouts. Preserve their order and
 numeric keys without assuming what the keys or their payloads represent.
 """
 
+from dataclasses import dataclass
 from struct import Struct, unpack_from
 lazy from collections.abc import Iterator
 
 from pypoe.game.schemas.fields import Field, TableSpec
 
-MatRecord = tuple[int, int, int | None, int | None, tuple[int, ...] | None]
+
+@dataclass(frozen=True, slots=True)
+class MatPair:
+    key: int
+    value: int
+
+    def cells(self) -> tuple[int, int, int, None, None]:
+        return (1, self.key, self.value, None, None)
+
+
+@dataclass(frozen=True, slots=True)
+class MatSpan:
+    key: int
+    offset: int
+    words: tuple[int, ...]
+
+    def cells(self) -> tuple[int, int, None, int, tuple[int, ...]]:
+        return (2, self.key, None, self.offset, self.words)
+
+
+type MatRecord = MatPair | MatSpan
 
 MAT_SPEC = TableSpec(
     [
@@ -67,7 +88,7 @@ def iter_mat_table(raw: bytes) -> Iterator[MatRecord]:
     for key, value in pairs_iter:
         if key <= previous:
             raise ValueError("Unordered mat_table pair keys")
-        yield (1, key, value, None, None)
+        yield MatPair(key, value)
         previous = key
 
     previous = -1
@@ -79,7 +100,7 @@ def iter_mat_table(raw: bytes) -> Iterator[MatRecord]:
         if start != cursor or (start + size) * _WORD.size > len(words):
             raise ValueError("Invalid mat_table span")
         values: tuple[int, ...] = unpack_from(f"<{size}H", words, start * _WORD.size)
-        yield (2, key, None, start, values)
+        yield MatSpan(key, start, values)
         previous = key
         cursor += size
     if cursor * _WORD.size != len(words):

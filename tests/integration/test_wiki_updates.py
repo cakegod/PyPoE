@@ -7,6 +7,7 @@ from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
 from typing import cast
+lazy from collections.abc import Sequence
 
 import pytest
 
@@ -14,7 +15,7 @@ from pypoe.export.context import DataContext
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, Table
 from pypoe.game.formats.identity import Language
 from pypoe.game.formats.languages import LANGUAGE_SPEC, read_languages
-from pypoe.game.formats.mat_table import MAT_SPEC, MatRecord, read_mat_table
+from pypoe.game.formats.mat_table import MAT_SPEC, MatPair, MatRecord, MatSpan, read_mat_table
 from pypoe.game.formats.table_paths import table_is_64bit
 from pypoe.game.source.builds import PatchVersion
 from pypoe.game.source.manifest import download_needed, pinned_index_sha256
@@ -57,7 +58,6 @@ _EXPECTED_PINS = 803
 _EXPECTED_LANGUAGES = 13
 _EXPECTED_EMPTY_LAYOUTS = 9
 _EXPECTED_LANGUAGE_SKIPPED = 18
-_EXPECTED_SECTION = 2
 
 
 pytestmark = pytest.mark.slow
@@ -1057,20 +1057,15 @@ def _wire_value(value: object) -> str:
 def _check_mat_table(raw: bytes) -> list[MatRecord]:
     records = read_mat_table(raw)
     pairs, spans, words = bytearray(), bytearray(), bytearray()
-    for section, key, value, offset, values in records:
-        if section == 1:
+    for record in records:
+        if isinstance(record, MatPair):
             assert not spans
-            assert offset is None
-            assert values is None
-            pairs.extend(struct.pack("<QQ", key, value))
+            pairs.extend(struct.pack("<QQ", record.key, record.value))
         else:
-            assert section == _EXPECTED_SECTION
-            assert value is None
-            assert offset is not None
-            assert values is not None
-            assert offset * 2 == len(words)
-            spans.extend(struct.pack("<QIH", key, offset, len(values)))
-            words.extend(struct.pack(f"<{len(values)}H", *values))
+            assert isinstance(record, MatSpan)
+            assert record.offset * 2 == len(words)
+            spans.extend(struct.pack("<QIH", record.key, record.offset, len(record.words)))
+            words.extend(struct.pack(f"<{len(record.words)}H", *record.words))
     assert raw == (
         struct.pack("<II", 2, 355758)
         + pairs
@@ -1106,34 +1101,37 @@ def test_pinned_table_reader(
                 assert raw == bytes(4) + DAT_FILE_MAGIC_NUMBER
                 write_stream(stream, b"[]")
                 continue
+            rows: Sequence[object]
             if name == "mat_table":
                 fields = list(MAT_SPEC.fields)
                 records = _check_mat_table(raw)
+                rows = [record.cells() for record in records]
             elif name == "languages":
                 fields = list(LANGUAGE_SPEC.fields)
                 records = read_languages(raw)
                 # Prove every source byte is accounted for, including empty codes.
                 rebuilt = bytearray(struct.pack("<I", len(records)))
-                for key, *values in records:
-                    rebuilt.extend(struct.pack("<I", key))
-                    for text in values[:4]:
-                        assert isinstance(text, str)
+                for record in records:
+                    rebuilt.extend(struct.pack("<I", record.id))
+                    for text in (record.name, record.native_name, record.locale, record.short_code):
                         rebuilt.extend((text + "\0").encode("utf-16-le"))
-                    rebuilt.extend(struct.pack("<III", *values[4:]))
+                    rebuilt.extend(struct.pack("<III", *record.unknown))
                 assert rebuilt == raw
+                rows = [record.cells() for record in records]
             else:
                 table = DatFile(name + ".dat", context.specification).read(
                     raw, use_dat_value=False, x64=table_is_64bit(path)
                 )
-                fields, records = list(table.specification.fields), table.table_data
+                fields = list(table.specification.fields)
+                rows = table.table_data
                 del table
-            assert len(records) == _number(info["count"]), name
+            assert len(rows) == _number(info["count"]), name
             if name != "mat_table":
-                assert len(records) == int.from_bytes(raw[:4], "little"), name
+                assert len(rows) == int.from_bytes(raw[:4], "little"), name
             write_stream(stream, _wire_value(fields).encode())
-            for row in records:
+            for row in rows:
                 write_stream(stream, "".join(map(_wire_value, row)).encode())
-            del records
+            del rows
     reader = Path(__file__).resolve().parents[2] / "pypoe/wiki/poe2/site/PyPoE.lua"
     assert (
         run_process(

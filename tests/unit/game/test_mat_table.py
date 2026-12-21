@@ -4,7 +4,7 @@ import struct
 
 import pytest
 
-from pypoe.game.formats.mat_table import read_mat_table
+from pypoe.game.formats.mat_table import MatPair, MatRecord, MatSpan, read_mat_table
 
 _SPAN_KEYS_OFFSET = 58
 
@@ -17,10 +17,10 @@ def sample() -> bytes:
 
 def test_sorted_sections_preserve_unsigned_words_and_empty_spans() -> None:
     assert read_mat_table(sample()) == [
-        (1, 0, 0, None, None),
-        (1, 1, 2**64 - 1, None, None),
-        (2, 5, None, 0, ()),
-        (2, 2**64 - 1, None, 0, (0, 65535)),
+        MatPair(0, 0),
+        MatPair(1, 2**64 - 1),
+        MatSpan(5, 0, ()),
+        MatSpan(2**64 - 1, 0, (0, 65535)),
     ]
 
 
@@ -55,13 +55,13 @@ def test_mixed_spans_match_individually_decoded_words() -> None:
     sizes = [1, 0, 7, 65535, 2]
     spans = bytearray()
     words = bytearray()
-    expected: list[tuple[int, int, int | None, int | None, tuple[int, ...] | None]] = []
+    expected: list[MatRecord] = []
     for key, size in enumerate(sizes):
         start = len(words) // 2
         spans.extend(struct.pack("<QIH", key, start, size))
         chunk = bytes(range(256)) * (size // 128 + 1)
         words.extend(chunk[: size * 2])
         values = tuple(n for (n,) in struct.iter_unpack("<H", chunk[: size * 2]))
-        expected.append((2, key, None, start, values))
+        expected.append(MatSpan(key, start, values))
     raw = struct.pack("<III", 2, 0, len(sizes)) + spans + struct.pack("<I", len(words) // 2) + words
     assert read_mat_table(raw) == expected

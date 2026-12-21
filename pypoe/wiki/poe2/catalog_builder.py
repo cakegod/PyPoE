@@ -18,7 +18,7 @@ from pypoe.wiki.poe2.catalog import Catalog, Dataset, TableIssue
 lazy from pypoe.export.context import DataContext
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 
 _POE2 = 2
 _CATALOG_FAILURES = (
@@ -37,9 +37,17 @@ class _UnknownLayoutError(ValueError):
     """A client file has no recognized table layout."""
 
 
+def _language_cells(raw: bytes) -> Iterator[tuple[object, ...]]:
+    return (record.cells() for record in read_languages(raw))
+
+
+def _mat_cells(raw: bytes) -> Iterator[tuple[object, ...]]:
+    return (record.cells() for record in iter_mat_table(raw))
+
+
 _INLINE: dict[str, tuple[str, TableSpec, Callable[[bytes], Iterable[Sequence[object]]]]] = {
-    "data/balance/languages.dat": ("languages", LANGUAGE_SPEC, read_languages),
-    "data/mat_table.dat": ("mat_table", MAT_SPEC, iter_mat_table),
+    "data/balance/languages.dat": ("languages", LANGUAGE_SPEC, _language_cells),
+    "data/mat_table.dat": ("mat_table", MAT_SPEC, _mat_cells),
 }
 
 

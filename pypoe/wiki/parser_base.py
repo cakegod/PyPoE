@@ -305,6 +305,7 @@ class WikiParser:
             by_ids.setdefault(keys, []).append(text)
         missing = {key for key, _ in result.missing}
         ids: list[tuple[TranslationId, ...]] = []
+        positions: dict[tuple[TranslationId, ...], int] = {}
         lines: list[str] = []
         covered: set[TranslationId] = set()
         for match in default.matches:
@@ -312,20 +313,23 @@ class WikiParser:
             if not suppressed.isdisjoint(keys):
                 continue
             for actual in by_ids.get(keys, ()):
+                _ = positions.setdefault(keys, len(ids))
                 ids.append(keys)
                 lines.append(self._monster_line(text, actual))
             if not missing.isdisjoint(keys):
                 covered.update(keys)
                 if text:
+                    _ = positions.setdefault(keys, len(ids))
                     ids.append(keys)
                     lines.append(f"{self._stat_markup(text, hidden=True)} (Hidden)")
 
         # Keep game-only entries next to the last matching line.
         position = 0
         for keys, text in current:
-            try:
-                position = ids.index(keys) + 1
-            except ValueError:
+            if (existing := positions.get(keys)) is not None:
+                position = existing + 1
+            else:
+                positions[keys] = position
                 ids.insert(position, keys)
                 lines.insert(position, self._stat_markup(text))
                 position += 1

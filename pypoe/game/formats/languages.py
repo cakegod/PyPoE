@@ -1,5 +1,6 @@
 """PoE 2 languages.dat: inline UTF-16 strings, not fixed-width DAT pointers."""
 
+from dataclasses import dataclass
 from struct import Struct
 
 from pypoe.game.schemas.fields import Field, TableSpec
@@ -18,7 +19,20 @@ LANGUAGE_SPEC = TableSpec(
 _UINT = Struct("<I")
 
 
-def read_languages(raw: bytes) -> list[tuple[int | str, ...]]:
+@dataclass(frozen=True, slots=True)
+class LanguageRecord:
+    id: int
+    name: str
+    native_name: str
+    locale: str
+    short_code: str
+    unknown: tuple[int, int, int]
+
+    def cells(self) -> tuple[int | str, ...]:
+        return (self.id, self.name, self.native_name, self.locale, self.short_code, *self.unknown)
+
+
+def read_languages(raw: bytes) -> list[LanguageRecord]:
     offset = 0
 
     def number() -> int:
@@ -38,12 +52,14 @@ def read_languages(raw: bytes) -> list[tuple[int | str, ...]]:
                 return raw[start : offset - 2].decode("utf-16-le")
         raise ValueError("Unterminated languages.dat string")
 
-    records: list[tuple[int | str, ...]] = []
+    records: list[LanguageRecord] = []
     for index in range(number()):
         key = number()
         if key != index:
             raise ValueError(f"Unexpected language ID {key} at row {index}")
-        records.append((key, text(), text(), text(), text(), number(), number(), number()))
+        records.append(
+            LanguageRecord(key, text(), text(), text(), text(), (number(), number(), number()))
+        )
     if offset != len(raw):
         raise ValueError("Unexpected trailing languages.dat bytes")
     return records

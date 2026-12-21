@@ -11,6 +11,7 @@ from pypoe.wiki.poe2.skill_stats import (
     level_axis,
     number_field,
     record_list_field,
+    record_slots_field,
     value_list,
 )
 lazy from pypoe.game.formats.dat import IndexMap
@@ -36,10 +37,10 @@ def _record(row: Row, key: str) -> Row | None:
     return records[0] if len(records) == 1 else None
 
 
-def _numbers(row: Row, key: str) -> list[float | None]:
+def _cost_amounts(row: Row) -> list[float | None]:
     return [
         float(item) if isinstance(item, (int, float)) and not isinstance(item, bool) else None
-        for item in value_list(row, key)
+        for item in value_list(row, "CostAmounts")
     ]
 
 
@@ -113,14 +114,11 @@ def _cost_properties(
 
     if not (low and high):
         return lines
-    low_costs = _numbers(low, "CostAmounts")
-    high_costs = _numbers(high, "CostAmounts")
-    for i, cost in enumerate(record_list_field(effect, "CostTypes")):
-        if i >= len(low_costs) or i >= len(high_costs):
+    costs = record_slots_field(effect, "CostTypes")
+    for cost, start, end in zip(costs, _cost_amounts(low), _cost_amounts(high), strict=False):
+        if cost is None or start is None or end is None:
             continue
-        start, end = low_costs[i], high_costs[i]
-        divisor = number_field(cost, "Divisor")
-        if start is not None and end is not None and divisor:
+        if divisor := number_field(cost, "Divisor"):
             amount = _span(round(start / divisor, 2), round(end / divisor, 2))
             add("ManaCost", _text_cell(cost.get("FormatText")).replace("{0}", amount))
     if command:

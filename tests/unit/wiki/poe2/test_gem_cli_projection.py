@@ -64,6 +64,7 @@ class _PrismClientOptions:
     cold_style: object = GemStyles.UNUSED_1
     hot_style: object = GemStyles.DEFAULT
     sparse_quality: bool = False
+    sparse_secondary_cost: bool = False
     base_name: str = "Prism"
 
 
@@ -76,6 +77,7 @@ def _client_options(options: Mapping[str, object]) -> _PrismClientOptions:
         "hot_style",
         "base_name",
         "sparse_quality",
+        "sparse_secondary_cost",
     }
     if unknown := sorted(options.keys() - allowed):
         raise TypeError(f"Unexpected build option {unknown[0]!r}")
@@ -89,6 +91,7 @@ def _client_options(options: Mapping[str, object]) -> _PrismClientOptions:
         ),
         vaal=cast("bool", options.get("vaal", defaults.vaal)),
         sparse_quality=cast("bool", options.get("sparse_quality", defaults.sparse_quality)),
+        sparse_secondary_cost=cast("bool", options.get("sparse_secondary_cost", False)),
         cold_style=options.get("cold_style", defaults.cold_style),
         hot_style=options.get("hot_style", defaults.hot_style),
         base_name=cast("str", options.get("base_name", defaults.base_name)),
@@ -220,7 +223,12 @@ def _add_prism_variants(rr: _MemoryTables, config: _PrismClientOptions) -> _Pris
         )
         | ({"AdditionalStatSets": [None, stats[3]]} if config.sparse_quality else {}),
         _effect("ColdPrism", "A sheet of frost.", 950, "cold.csd", stats[1]),
-        _effect("Pulse", "Creates a pulse.", 1000, "pulse.csd", stats[2]),
+        _effect("Pulse", "Creates a pulse.", 1000, "pulse.csd", stats[2])
+        | (
+            {"CostTypes": [None, {"Id": "Life", "FormatText": "{0} Life", "Divisor": 1}]}
+            if config.sparse_secondary_cost
+            else {}
+        ),
     )
     variants = rr.add(
         "GemEffects.dat64",
@@ -277,13 +285,7 @@ def _add_prism_variants(rr: _MemoryTables, config: _PrismClientOptions) -> _Pris
     return _PrismRows(hot, cold, pulse, xp)
 
 
-def _add_progression(
-    rr: _MemoryTables,
-    rows: _PrismRows,
-    *,
-    hot_levels: Sequence[tuple[int, int]],
-    pulse_levels: Sequence[tuple[int, int]],
-) -> None:
+def _add_progression(rr: _MemoryTables, rows: _PrismRows, config: _PrismClientOptions) -> None:
     hot, cold, pulse, xp = rows.hot, rows.cold, rows.pulse, rows.xp
     # Each source deliberately has a different order. Level 5 has stats but no timing.
     expect_result(
@@ -295,6 +297,15 @@ def _add_progression(
             ),
         )
     )
+    pulse_costs = (
+        (_timing(pulse, 2, 99, 7), _timing(pulse, 3, 99, 11))
+        if config.sparse_secondary_cost
+        else ()
+    )
+    if pulse_costs:
+        expect_result(
+            rr.add("ClientStrings.dat64", {"Id": "ItemDisplaySkillGemManaCost", "Text": "Cost"})
+        )
     expect_result(
         rr.add(
             "GrantedEffectsPerLevel.dat64",
@@ -304,6 +315,7 @@ def _add_progression(
             _timing(cold, 3, 13, 4),
             _timing(hot, 2, 11, 7),
             _timing(cold, 1, 5, 1),
+            *pulse_costs,
         )
     )
     expect_result(
@@ -322,9 +334,9 @@ def _add_progression(
                     "AdditionalStatsValues": [],
                 }
                 for effect, levels in (
-                    (hot, hot_levels),
+                    (hot, config.hot_levels),
                     (cold, [(3, 55), (1, 21), (2, 34)]),
-                    (pulse, pulse_levels),
+                    (pulse, config.pulse_levels),
                 )
                 for level, power in levels
             ),
@@ -404,12 +416,7 @@ def build_prism_client(
                 _write_text(numbered / f"statset_{slot}.csd", stat, encoding="utf-16")
         rr = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
         rows = _add_prism_variants(rr, config)
-        _add_progression(
-            rr,
-            rows,
-            hot_levels=config.hot_levels,
-            pulse_levels=config.pulse_levels,
-        )
+        _add_progression(rr, rows, config)
 
         def relational_reader(*_args: object, **_kwargs: object) -> _MemoryTables:
             return rr
@@ -458,6 +465,25 @@ def test_gem_export_preserves_sparse_numbered_quality_slots(
     quality = _pages(result.stdout)["PrismHot"]["quality_type1_stat_text"]
     assert "(0-5)% intended quality bonus" in quality
     assert "wrong quality bonus" not in quality
+
+
+def test_gem_export_preserves_sparse_secondary_cost_slots(
+    exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path]
+) -> None:
+    result = exporter_cli(
+        "gem",
+        "export",
+        "Prism",
+        "--data-dir",
+        build_prism_client(sparse_secondary_cost=True),
+        "--patch",
+        DEFAULT_BUILD.value,
+    )
+
+    assert result.returncode == 0, result.stderr
+    pulse = _pages(result.stdout)["PrismHot"]["skill_section2_text"]
+    assert "Cost: (7-11) Life" in pulse
+    assert "99 Life" not in pulse
 
 
 def test_bulk_drafts_keep_both_variants_and_the_audit(

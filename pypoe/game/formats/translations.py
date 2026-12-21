@@ -233,30 +233,27 @@ class TranslationLanguage:
                 short_values.append(item)
             else:
                 lower, upper = item
-                # Use the greater value unless it is zero.
                 test_values.append(upper or lower)
-                if lower == upper:
-                    short_values.append(lower)
-                else:
-                    short_values.append(item)
+                short_values.append(lower if lower == upper else item)
 
-        # A matching quality line takes precedence over ordinary wording.
-        # Keep the first equally specific line in client order.
-        best = (False, 0)
+        # Each range scores at most 3. Shift quality matches above ordinary
+        # ones; ties keep client order and nothing can beat the ceiling.
+        cap = 3 * len(test_values)
+        quality = restriction == "gem_quality"
+        ceiling = cap * (2 if quality else 1)
+        best = 0
         chosen = None
         for ts in self.strings:
-            if ts.restrictions and (
-                restriction != "gem_quality" or "gem_quality" not in ts.restrictions
-            ):
+            if ts.restrictions and (not quality or "gem_quality" not in ts.restrictions):
                 continue
-            rating = ts.match_range(test_values)
-            score = (bool(ts.restrictions), rating)
-            if rating > 0 and score > best:
+            if (rating := ts.match_range(test_values)) <= 0:
+                continue
+            score = rating + cap if ts.restrictions else rating
+            if score == ceiling:
+                return ts, short_values
+            if score > best:
                 chosen, best = ts, score
-        if chosen is None:
-            return None
-
-        return chosen, short_values
+        return (chosen, short_values) if chosen is not None else None
 
 
 def _show_plus(spec: str, value: QuantifiedScalar) -> bool:

@@ -26,7 +26,17 @@ def test_ot_export_skips_zero_and_preserves_stat_order(
     descriptions.mkdir(parents=True)
     write_text(
         descriptions / "stat_descriptions.csd",
-        'description\n 1 first_ot\n 1\n # "[Meter|mètres] {0}"\ndescription\n 1 last_ot\n 1\n # "Final {0}"\n',
+        """description
+ 1 first_ot
+ 3
+ # "Fallback {0}"
+ 4 "[Meter|mètres] {0}"
+ 4 "The later tied branch cannot win"
+description
+ 1 last_ot
+ 1
+ # "Final {0}"
+""",
         encoding="utf-16",
     )
     for name in ("Character", "Monster"):

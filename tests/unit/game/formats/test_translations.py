@@ -715,6 +715,28 @@ def test_virtual_stat_alias_preserves_the_original_values() -> None:
     assert values == {key: _SAMPLE_STAT_VALUE}
 
 
+def test_translation_rank_keeps_first_exact_and_prefers_quality() -> None:
+    dictionary = translations.TranslationFile(
+        _csd_bytes(
+            "description\n 1 count\n 6\n",
+            ' # "Fallback {0}"\n',
+            ' 5 "Exact {0}"\n',
+            ' 5 "Later exact {0}"\n',
+            ' # gem_quality "Quality fallback {0}"\n',
+            ' 7 gem_quality "Exact quality {0}"\n',
+            ' 7 gem_quality "Later exact quality {0}"\n',
+        )
+    )
+    assert dictionary.get_translation(["count"], [5]).lines == ["Exact 5"]
+    assert dictionary.get_translation(["count"], [9]).lines == ["Fallback 9"]
+    assert dictionary.get_translation(["count"], [5], restriction="gem_quality").lines == [
+        "Quality fallback 5"
+    ]
+    assert dictionary.get_translation(["count"], [7], restriction="gem_quality").lines == [
+        "Exact quality 7"
+    ]
+
+
 def test_matcher_deduplicates_compounds_in_first_seen_order() -> None:
     source = _csd_bytes(
         'description\n 2 a b\n 1\n # # "Both {0}/{1}"\n',

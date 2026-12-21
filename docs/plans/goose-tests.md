@@ -33,7 +33,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/game/formats/test_passive_graph.py | 0 | 0 | 0 | 8 |
 | tests/unit/game/formats/test_stat_filters.py | 0 | 0 | 0 | 12 |
 | tests/unit/game/formats/test_table_paths.py | 0 | 0 | 0 | 2 |
-| tests/unit/game/formats/test_translations.py | 0 | 6 | 0 | 100 |
+| tests/unit/game/formats/test_translations.py | 0 | 12 | 0 | 94 |
 | tests/unit/game/simulation/test_formula.py | 0 | 128 | 0 | 1 |
 | tests/unit/game/storage/test_bundle_properties.py | 0 | 0 | 0 | 21 |
 | tests/unit/game/storage/test_filesystem_images.py | 0 | 0 | 0 | 4 |
@@ -87,7 +87,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe1/test_poe1_audit.py | 0 | 0 | 0 | 10 |
 | tests/unit/wiki/poe1/test_poe1_items.py | 0 | 0 | 0 | 53 |
 | tests/unit/wiki/poe1/test_poe1_lua.py | 0 | 0 | 0 | 19 |
-| tests/unit/wiki/poe1/test_poe1_parser.py | 0 | 0 | 0 | 33 |
+| tests/unit/wiki/poe1/test_poe1_parser.py | 0 | 17 | 0 | 16 |
 | tests/unit/wiki/poe1/test_skill_progression.py | 0 | 0 | 0 | 4 |
 | tests/unit/wiki/poe1/test_topics.py | 0 | 0 | 0 | 11 |
 | tests/unit/wiki/poe1/test_workflow.py | 0 | 0 | 0 | 36 |
@@ -125,7 +125,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_skill_export.py | 0 | 0 | 0 | 17 |
 | tests/unit/wiki/poe2/test_skill_lua.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/poe2/test_skill_stat_sections.py | 0 | 0 | 0 | 42 |
-| tests/unit/wiki/poe2/test_tag_handler.py | 0 | 0 | 0 | 3 |
+| tests/unit/wiki/poe2/test_tag_handler.py | 0 | 2 | 0 | 1 |
 | tests/unit/wiki/poe2/test_unique_refresh.py | 0 | 0 | 0 | 67 |
 | tests/unit/wiki/poe2/test_update_api.py | 0 | 0 | 0 | 70 |
 | tests/unit/wiki/poe2/test_wiki_preview_indexes.py | 0 | 0 | 0 | 8 |
@@ -140,8 +140,8 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_item_arguments.py | 0 | 0 | 0 | 2 |
 | tests/unit/wiki/test_item_families.py | 0 | 0 | 0 | 29 |
 | tests/unit/wiki/test_item_model.py | 0 | 0 | 0 | 23 |
-| tests/unit/wiki/test_shared_renderers.py | 0 | 0 | 0 | 15 |
+| tests/unit/wiki/test_shared_renderers.py | 0 | 3 | 0 | 12 |
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 0 | 0 | 28 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 120 | 1587 | 0 | 3317 |
+| Total | 120 | 1615 | 0 | 3289 |

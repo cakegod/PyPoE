@@ -715,6 +715,7 @@ def test_virtual_stat_alias_preserves_the_original_values() -> None:
     assert values == {key: _SAMPLE_STAT_VALUE}
 
 
+@pytest.mark.ported("translations.goose")
 def test_translation_rank_keeps_first_exact_and_prefers_quality() -> None:
     dictionary = translations.TranslationFile(
         _csd_bytes(
@@ -1251,6 +1252,7 @@ def test_description_can_replace_suppression_and_reread_resets_it() -> None:
 
 
 @pytest.mark.parametrize("defer", [False, True])
+@pytest.mark.ported("translations.goose")
 def test_client_crlf_suppresses_inherited_stat_with_punctuation(
     tmp_path: Path,
     *,
@@ -1299,6 +1301,7 @@ def test_no_matching_branch_keeps_input_and_does_not_shift_markers() -> None:
     assert result.missing == [("unknown", 9)]
 
 
+@pytest.mark.ported("translations.goose")
 def test_negated_bounds_and_implicit_slots_keep_client_order() -> None:
     source = """description
     2 a b
@@ -1313,6 +1316,7 @@ def test_negated_bounds_and_implicit_slots_keep_client_order() -> None:
     assert file.get_translation(["a", "b"], [1, -1]).lines == ["fallback"]
 
 
+@pytest.mark.ported("translations.goose")
 def test_negated_wildcard_never_matches() -> None:
     file = translations.TranslationFile(
         _csd_bytes('description\n 1 damage\n 2\n !# "never"\n # "fallback"\n')
@@ -1497,6 +1501,7 @@ def test_number_formatting_is_locale_independent() -> None:
     assert handlers["divide_by_two_0dp"].format(2.6) == "2"
 
 
+@pytest.mark.ported("translations.goose")
 def test_negative_modifier_roll_orders_display_magnitudes_not_progression() -> None:
     tf = translations.TranslationFile(
         'description\n 1 penalty\n 1\n # "{0}% reduced" negate 1\n'.encode("utf-16")

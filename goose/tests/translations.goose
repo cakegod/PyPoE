@@ -1,6 +1,69 @@
 import std;
+import os;
 import game from "../game";
+fn indexed() {
+    var book = game::Descriptions {};
+    let base = "description\n2 low high\n1\n# # \"Range {0} to {1}\"\ndescription\n1 count\n6\n# \"Fallback {0}\"\n5 \"Exact {0}\"\n5 \"Later exact {0}\"\n# gem_quality \"Quality fallback {0}\"\n7 gem_quality \"Exact quality {0}\"\n7 gem_quality \"Later exact quality {0}\"\ndescription\n1 obsolete\n1\n# \"Old\"";
+    let child = "include \"base.csd\"\nno_description obsolete\ndescription\n1 count\n1\n# gem_quality \"New {0}\"";
+    if !book.index_text("base.csd", base, "French") || !book.index_text("skill.csd", child, "English") { abort("descriptions"); }
+    fn check(file: i64, id: u8[:], n: i64, quality: bool, expected: u8[:]) {
+        let stat = game::Stat { id, n, n };
+        var hits: i64[>..] = [];
+        book.match_groups(file, [stat], quality, hits);
+        if hits.len != 1 { abort("group count"); }
+        let group = book.groups[hits[0]];
+        var low: i64[>..] = []; var high: i64[>..] = [];
+        let rule, missing = game::select_rule(group, [stat], quality, low, high);
+        let result, valid = game::render_stat(rule.template, rule.modifiers, low, high);
+        if !valid || result != expected || (missing != 0) != (id == "high") { print(result); abort(expected); }
+    }
+    check(0, "count", 5, false, "Exact 5");
+    check(0, "count", 9, false, "Fallback 9");
+    check(0, "count", 5, true, "Quality fallback 5");
+    check(0, "count", 7, true, "Exact quality 7");
+    check(1, "count", 5, false, "Exact 5");
+    check(1, "count", 5, true, "New 5");
+    check(1, "high", 7, false, "Range 0 to 7");
+    if !book.suppresses(1, "obsolete") || book.suppresses(0, "obsolete") { abort("no_description"); }
+    let inherited = "description\r\n1 action_speed_-%\r\n1\r\n# \"Speed {0}\"\r\n";
+    let suppress = "include \"root.csd\"\r\nno_description action_speed_-%\r\nno_description map_summon_exploding_buff_storms\r\ndescription\r\n1 life\r\n1\r\n# \"Life {0}\"\r\n";
+    if !book.index_text("root.csd", inherited, "English") || !book.index_text("child.csd", suppress, "English") { abort("CRLF"); }
+    if !book.suppresses(3, "action_speed_-%") || !book.suppresses(3, "map_summon_exploding_buff_storms") { abort("inherited suppression"); }
+    var received: i64[>..] = [];
+    book.match_groups(3, [game::Stat { "action_speed_-%", 1, 1 }, game::Stat { "life", 2, 2 }], false, received);
+    if received.len != 1 || book.groups[received[0]].ids[0] != "life" { abort("suppressed group"); }
+    check(2, "action_speed_-%", 1, false, "Speed 1");
+    check(3, "life", 2, false, "Life 2");
+    let compound = "description\n2 a b\n1\n# # \"Both {0}/{1}\"\ndescription\n1 solo\n1\n# \"Single {0}\"\ndescription\n2 b a\n1\n# # \"Reversed {0}/{1}\"";
+    if !book.index_text("groups", compound, "English") { abort("compound groups"); }
+    let input = [game::Stat { "solo", 4, 4 }, game::Stat { "b", 6, 6 }, game::Stat { "a", 8, 8 }, game::Stat { "a", 9, 9 }];
+    received.clear(); book.match_groups(4, input, false, received);
+    if received.len != 3 { abort("duplicate compound"); }
+    for hit, i in received {
+        if hit != [1, 0, 2][i] + book.groups.len - 3 { abort("group order"); }
+        var lo: i64[>..] = []; var hi: i64[>..] = [];
+        let rule, mask = game::select_rule(book.groups[hit], input, false, lo, hi);
+        let text, rendered = game::render_stat(rule.template, rule.modifiers, lo, hi);
+        if !rendered || mask != 0 || text != ["Single 4", "Both 9/6", "Reversed 6/9"][i] { abort("compound translation"); }
+    }
+    if !book.index_text("alias", "description\n1 virtual_plague_bearer_maximum_stored_poison_damage\n1\n# \"Damage {0}\"", "English") { abort("alias"); }
+    check(5, "corrosive_shroud_maximum_stored_poison_damage", 25, false, "Damage 25");
+    book.custom = book.files.len;
+    if !book.index_text("custom", "description\n1 count\n1\n# \"Custom {0}\"", "English") { abort("custom"); }
+    check(0, "count", 5, false, "Custom 5");
+    if book.index_text("broken", "description\n1 invalid\n1\n# \"unclosed", "English") { abort("invalid description"); }
+}
 fn main() {
+    indexed();
+    for path in args()[1..] {
+        var book = game::Descriptions {};
+        var data: u8[>..] = [];
+        if !read_file(path, data) || !book.index_text(path, data, "English") {
+            print(path, " ", book.groups.len, " ", book.error);
+            abort("cannot index descriptions");
+        }
+        print(path, " ", book.groups.len, " groups, ", book.rules.len, " rules");
+    }
     let source = embed_file("../../tests/unit/game/formats/fixtures/Metadata/StatDescriptions/descriptions_base.txt");
     let text, ok = game::stat_text(source);
     if !ok { abort("UTF-16 CSD"); }
@@ -42,5 +105,26 @@ fn main() {
     if !valid || signed != "+(4-8), again (4-8); 0" { abort("signed ranges"); }
     let compound, scaled = game::render_stat("Tablets {0}", "negate 1 divide_by_two_0dp 1", [4], [8]);
     if !scaled || compound != "Tablets -(2-4)" { abort("compound range"); }
+    for standalone in [true, false] {
+        let n, valid = game::render_stat("{0}% reduced", "negate 1", [-15], [-10], standalone);
+        if !valid || n != "(10-15)% reduced" { abort("negative roll"); }
+    }
+    let progression, ok_progress = game::render_stat("{0}% reduced", "negate 1", [-15], [-10], false, 0, true);
+    let paired, good_pair = game::render_stat("{0}% and {1}% reduced", "negate 1 negate 2", [-15, -20], [-10, -5]);
+    if !ok_progress || progression != "(15-10)% reduced" || !good_pair || paired != "(15-10)% and (20-5)% reduced" { abort("correlated rolls"); }
+    for raw, i in [embed_file("../../pypoe/resources/poe1/custom_descriptions.txt"), embed_file("../../pypoe/resources/poe2/custom_descriptions.txt")] {
+        var book = game::Descriptions {};
+        let body, decoded = game::stat_text(raw, true);
+        if !decoded || !book.index_text("custom", body, "English") || book.groups.len != [233, 8][i] { abort("custom descriptions"); }
+    }
+    let explicit = "description\n2 a b\n3\n!1|3 # \"outside {0:+d} {}\"\n1|3 !#|0 \"inside {1} {0} {}\"\n# # \"fallback\"";
+    for pair, i in [[4, 5], [3, 5], [1, -1]] {
+        let actual, ok = game::translate(explicit, "a b", pair, "English");
+        if !ok || actual != ["outside +4 5", "inside 5 3 5", "fallback"][i] { abort("implicit slots"); }
+    }
+    let wildcard, hit = game::translate("description\n1 damage\n2\n!# \"never\"\n# \"fallback\"", "damage", [5], "English");
+    if !hit || wildcard != "fallback" { abort("negated wildcard"); }
+    let coloured, colour_ok = game::render_stat("<enchanted>{{{0}%% increased Pack size}}\\n{1:+d}", "", [7, 9]);
+    if !colour_ok || coloured != "<enchanted>{{7% increased Pack size}}\n+9" { abort("colour braces"); }
     if game::accepts("!2|5", 4) || !game::accepts("!2|5", 6) { abort("negated interval"); }
 }

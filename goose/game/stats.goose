@@ -2,15 +2,11 @@ namespace game;
 import std;
 import math;
 
-fn stat_text(data: u8[:]) -> u8[>..], bool {
-    if !starts_with(data, "\xff\xfe") { return str(data), true; }
-    if data.len % 2 != 0 { return str(""), false; }
-    var terminated: u8[>..] = [];
-    terminated.append(data);
-    terminated.push(0); terminated.push(0);
-    var pos = 2;
-    let decoded, ok = utf16(terminated, pos, false);
-    return decoded, ok && pos == terminated.len;
+fn stat_text(data: u8[:], descriptions: bool = false) -> u8[>..], bool {
+    let bom = starts_with(data, "\xff\xfe");
+    if !bom && !descriptions { return str(data), true; }
+    var pos = if bom { 2 } else { 0 };
+    return utf16(data, pos, false, false);
 }
 
 fn accepts(rule: u8[:], value: i64) -> bool {
@@ -56,11 +52,14 @@ fn scale_stat(n: StatNumber&, name: u8[:]) -> bool {
 fn quantify(modifiers: u8[:], values: i64[:], numbers: StatNumber[>..]&) -> bool {
     for value in values { numbers.push(StatNumber { value, -1, false }); }
     let rules = words(modifiers);
-    if rules.len % 2 != 0 { return false; }
-    for j in rules.len / 2 {
-        let name = rules[2 * j];
-        if name == "reminderstring" { continue; }
-        let pos, ok = parse_int(rules[2 * j + 1]);
+    var j = 0;
+    while j < rules.len {
+        let name = rules[j]; j++;
+        if name == "custom_hidden" { continue; }
+        if j == rules.len { return false; }
+        let arg = rules[j]; j++;
+        if name == "reminderstring" || name == "custom_veiled" || name == "custom_client_string" { continue; }
+        let pos, ok = parse_int(arg);
         if !ok || pos < 1 || pos > numbers.len { return false; }
         let i = pos - 1;
         if name == "negate" { numbers[i].value = -numbers[i].value; }
@@ -80,31 +79,42 @@ fn stat_number(out: u8[>..]&, n: StatNumber, value: f64) {
     } else if floor(value) == value { format(out, value as i64); }
     else { format(out, value); }
 }
-fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:], upper: i64[:] = []) -> u8[>..], bool {
+fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:], upper: i64[:] = [], standalone: bool = false, missing: u64 = 0, progression: bool = false) -> u8[>..], bool {
     var numbers: StatNumber[>..] = [];
     var ends:    StatNumber[>..] = [];
     if !quantify(modifiers, values, numbers) { return str(""), false; }
     if upper.len != 0 && (upper.len != values.len || !quantify(modifiers, upper, ends)) { return str(""), false; }
+    var rolls = 0;
+    for x, i in upper { if x != values[i] { rolls++; } }
     var out: u8[>..] = [];
     var next = 0;
-    var rest: const u8[:] = template;
-    loop {
-        let before, after, more = split_once(rest, '{');
-        out.append(before);
-        if !more { break; }
-        let field, remaining, closed = split_once(after, '}');
-        if !closed { return str(""), false; }
-        let index, spec, colon = split_once(field, ':');
+    var at = 0;
+    while at < template.len {
+        let c = template[at]; at++;
+        if c == '%' && at < template.len && template[at] == '%' { at++; out.push('%'); continue; }
+        if c == '\\' && at < template.len && template[at] == 'n' { at++; out.push('\n'); continue; }
+        if c != '{' { out.push(c); continue; }
+        var end = at;
+        while end < template.len && template[end] != '{' && template[end] != '}' { end++; }
+        if end == template.len || template[end] != '}' { out.push(c); continue; }
+        var pos = at;
+        while pos < end && template[pos] >= '0' && template[pos] <= '9' { pos++; }
+        let spec = template[pos..end];
+        if spec.len > 0 && spec[0] != ':' && !(any(["d", "%", "+", "-", "+d", "-d", "+%", "-%"]) { it == spec }) { out.push(c); continue; }
         var slot = next;
-        if index.len == 0 { next++; }
-        else {
-            let n, ok = parse_int(index);
+        if pos > at {
+            let index, ok = parse_int(template[at..pos]);
             if !ok { return str(""), false; }
-            slot = n;
+            slot = index;
         }
         if slot < 0 || slot >= numbers.len { return str(""), false; }
-        let n = numbers[slot];
-        let last = if ends.len > 0 { ends[slot].value } else { n.value };
+        if standalone && slot < 64 && (missing & ((1 as u64) << slot)) != 0 { return str(""), true; }
+        next = slot + 1; at = end + 1;
+        var n = numbers[slot];
+        var last = if ends.len > 0 { ends[slot].value } else { n.value };
+        if !progression && rolls == 1 && (standalone || (values[slot] < 0 && upper[slot] <= 0)) && n.value > last && last >= 0 {
+            let tmp = n.value; n.value = last; last = tmp;
+        }
         if contains(spec, '+') && last > 0 { out.push('+'); }
         if last == n.value { stat_number(out, n, last); }
         else {
@@ -115,59 +125,24 @@ fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:], upper: i64[:] 
             stat_number(out, n, if last < 0 { -last } else { last });
             out.push(')');
         }
-        rest = remaining;
     }
     return out, true;
 }
 
-// Match one ordered group, preserving the file's variant precedence. A missing
-// locale falls back to English; unknown quantifiers must not invent a value.
 fn translate(text: u8[:], ids: u8[:], values: i64[:], language: u8[:], upper: i64[:] = []) -> u8[>..], bool {
-    var header = false;
-    var active = false;
-    var locale: const u8[:] = text[..0];
-    var left = 0;
-    var fallback: u8[>..] = [];
-    var best = -1; var matched = false;
-    for raw in split(text, '\n') {
-        let line = trim(raw);
-        if line.len == 0 { continue; }
-        if line == "description" { if active { break; } header = true; active = false; left = 0; locale = text[..0]; continue; }
-        if header {
-            header = false;
-            let keys = words(line);
-            let names = words(ids);
-            if keys.len != names.len + 1 || names.len != values.len { continue; }
-            let count, ok = parse_int(keys[0]);
-            active = ok && count == values.len;
-            for id, i in names { if keys[i + 1] != id { active = false; } }
-            continue;
-        }
-        if !active { continue; }
-        if starts_with(line, "lang \"") && ends_with(line, "\"") && line.len >= 7 { locale = line[6..line.len - 1]; left = 0; continue; }
-        if left == 0 {
-            let n, ok = parse_int(line);
-            if !ok || n < 0 { return str(""), false; }
-            left = n;
-            continue;
-        }
-        left--;
-        let requested = locale == language || (locale.len == 0 && language == "English");
-        if !requested && locale.len != 0 { continue; }
-        let bounds, rest, quote = split_once(line, '"');
-        let template, modifiers, closed = split_once(rest, '"');
-        let rules = words(bounds);
-        if !quote || !closed || rules.len != values.len { return str(""), false; }
-        var score = if requested { 4 * values.len } else { 0 };
-        for rule, i in rules {
-            if !accepts(rule, values[i]) { score = -1; break; }
-            score += if rule == "#" { 1 } else if contains(rule, '#') { 2 } else { 3 };
-        }
-        if score <= best { continue; }
-        best = score;
-        let rendered, ok = render_stat(template, modifiers, values, upper);
-        matched = ok; fallback.clear();
-        if ok { fallback.append(rendered); }
+    var book = Descriptions {};
+    let names = words(ids);
+    if names.len != values.len || (upper.len != 0 && upper.len != values.len) || !book.index_text("", text, language) { return str(""), false; }
+    var stats: Stat[>..] = [];
+    for id, i in names { stats.push(Stat { id, values[i], if upper.len == 0 { values[i] } else { upper[i] } }); }
+    for group in book.groups {
+        if group.ids.len != names.len { continue; }
+        var same = true;
+        for id, i in names { if group.ids[i] != id { same = false; break; } }
+        if !same { continue; }
+        var low: i64[>..] = []; var high: i64[>..] = [];
+        let rule, missing = select_rule(group, stats, false, low, high);
+        if rule.bounds.len > 0 { return render_stat(rule.template, rule.modifiers, low, high); }
     }
-    return fallback, matched;
+    return str(""), false;
 }

@@ -33,6 +33,7 @@ if [[ -n ${2:-} ]]; then
     compare map --kind atlas --series-id Necropolis
     compare map --all --series-id Necropolis
     compare map --all --series-id Faridun --format lua
+    compare module ot --game 1
     compare module monster --game 1
     compare module minimap --game 1
     compare module bestiary --game 1

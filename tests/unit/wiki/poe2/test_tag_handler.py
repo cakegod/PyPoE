@@ -3,12 +3,12 @@
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
+import pytest
+
 from pypoe.wiki.poe2 import parser
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-    import pytest
 
 
 def test_tag_handler_is_built_once_per_reader(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -33,6 +33,7 @@ def test_tag_handler_is_built_once_per_reader(monkeypatch: pytest.MonkeyPatch) -
     assert calls == [rr]
 
 
+@pytest.mark.ported("links.goose")
 def test_keyword_targets_prefer_exact_and_longest_spelling(monkeypatch: pytest.MonkeyPatch) -> None:
     keyword_links = cast("dict[str, object]", vars(parser)["_KEYWORD_LINK_MAP"])
     monkeypatch.setitem(
@@ -46,6 +47,7 @@ def test_keyword_targets_prefer_exact_and_longest_spelling(monkeypatch: pytest.M
     )
 
 
+@pytest.mark.ported("links.goose")
 def test_keyword_terms_suppress_links_and_preserve_existing_markup(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

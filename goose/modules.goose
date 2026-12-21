@@ -28,19 +28,6 @@ fn decimal_field(r: Rows&, key: u8[:], value: f64) {
     if contains(b[..n], '.') || contains(b[..n], 'e') { raw_field(r, key, b[..n]); }
     else { raw_field(r, key, str(b[..n], ".0")); }
 }
-fn module_links(text: u8[:], strip: bool) -> u8[>..] {
-    var out: u8[>..] = []; var rest: const u8[:] = text;
-    while rest.len > 0 {
-        let pre, tail, found = split_once(rest, '['); out.append(pre); if !found { break; }
-        let token, end, closed = split_once(tail, ']');
-        if !closed { out.push('['); out.append(tail); break; }
-        let id, label, both = split_once(token, '|');
-        if strip { out.append(if both { label } else { id }); }
-        else { format(out, "{{keyword|", token, "}}"); }
-        rest = end;
-    }
-    return out;
-}
 fn module_text(root: u8[:], path: u8[:], index: storage::Index&) -> u8[>..] {
     var raw: u8[>..] = [];
     if !storage::load(root, path, index, raw) { fail(str("Cannot read ", path)); }
@@ -51,18 +38,11 @@ fn object_stats(root: u8[:], first: bool, lang: u8[:], out: Drafts&) {
     let csd = if first { "Metadata/StatDescriptions/stat_descriptions.csd" } else { "Data/StatDescriptions/stat_descriptions.csd" };
     let paths: const u8[:][] = ["Metadata/Characters/Character.ot", "Metadata/Monsters/Monster.ot", csd];
     var index = storage::Index {}; if !storage::index_data(root, paths[..], index) { fail("Cannot read object index."); }
-    let text = module_text(root, csd, index);
-    var blocks = dictionary<const u8[:], const u8[:]> {};
-    var start = -1; var pos = 0;
-    for line in split(text, '\n') {
-        if trim(line) == "description" { start = pos; }
-        else if start >= 0 && trim(line).len > 0 {
-            let keys = words(line);
-            if keys.len == 2 && keys[0] == "1" && !blocks.contains(keys[1]) { blocks.insert(keys[1], text[start..]); }
-            start = -1;
-        }
-        pos += line.len + 1;
-    }
+    var book = game::Descriptions {};
+    let file_id = load_csd(book, root, csd, lang, index);
+    custom_descriptions(book, first, lang);
+    var links = game::Links {};
+    if first && lang == "English" { links.init_links(true); }
     for name, i in ["Character", "Monster"] {
         let file = module_text(root, paths[i], index);
         var r = rows(first); var active = false;
@@ -75,8 +55,18 @@ fn object_stats(root: u8[:], first: bool, lang: u8[:], out: Drafts&) {
             let id = trim(key);
             begin_row(r); string_field(r, "name", name); string_field(r, "id", id); raw_field(r, "value", str(n));
             var label: u8[>..] = [];
-            let entry = blocks.get(id);
-            if entry { let rendered, ok = game::translate(entry, id, [n], lang); if ok { label.append(module_links(rendered, true)); } }
+            let stats = [game::Stat { id, n, n }];
+            var hits: i64[>..] = [];
+            book.match_groups(file_id, stats, false, hits);
+            for hit in hits {
+                var low: i64[>..] = []; var high: i64[>..] = [];
+                let rule, missing = game::select_rule(book.groups[hit], stats, false, low, high);
+                let text, valid = game::render_stat(rule.template, rule.modifiers, low, high);
+                if valid && text.len > 0 {
+                    if label.len > 0 { label.append("<br>"); }
+                    label.append(links.keywords(links.english(text), first, true));
+                }
+            }
             string_field(r, "stat_text", label); end_row(r);
         }
         finish_rows(r, out, str(if first { name } else if i == 0 { "character" } else { "monster" }, "_stats"));
@@ -98,7 +88,7 @@ fn bestiary(t: game::Table[:], out: Drafts&) {
         let id = text_at(recipes, i, "Id"); begin_row(a); string_field(a, "id", id);
         string_field(a, "header", text_at(t[2], reference(recipes, i, "Category"), "Text"));
         let desc = text_at(recipes, i, "Description"); let note = text_at(recipes, i, "Notes");
-        if desc.len > 0 { string_field(a, "subheader", module_links(desc, false)); }
+        if desc.len > 0 { var links = game::Links {}; string_field(a, "subheader", links.keywords(desc, true)); }
         if note.len > 0 { string_field(a, "notes", note); }
         raw_field(a, "game_mode", str(integer_at(recipes, i, "GameMode"))); end_row(a);
         let refs = list_at(recipes, i, "BestiaryRecipeComponentKeys");

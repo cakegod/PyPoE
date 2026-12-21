@@ -307,10 +307,22 @@ missing versus unreadable entries: only missing entries allow a fallback.
 ## Phase 4: local wiki drafts (partial)
 
 `goose/wiki.goose` renders PoE 2 ascendancy pages (wikitext and Lua) and
-`tags` / `gemtags` Lua modules. `goose/modules.goose` exports `monster` and
-`minimap` for both games, `bestiary` for PoE 1 and `ot` for PoE 2. Use
-`--output-dir DIR` for these multi-file modules. PoE 1 `ot` is partial:
-its supplemental translations and wiki links differ from Python.
+`tags` / `gemtags` Lua modules. `goose/modules.goose` exports `monster`,
+`minimap` and `ot` for both games and `bestiary` for PoE 1. Use
+`--output-dir DIR` for these multi-file modules.
+
+`goose/game/descriptions.goose` indexes rules by stat ID and locale, including
+compound inputs, suppressed stats, quality variants and custom overrides.
+`goose/game/data/` contains the ordered English link spellings from PoE 1
+`inter_wiki` and PoE 2 `keyword_links` targets. The native tests include the
+17 original English phrase pairs and check existing wiki links and aliases.
+
+For `module export ot` (three local runs, median wall time and peak RSS,
+baseline 93d703ad), PoE 2 1.0.0.5.2 went from 498 ms / 148 MiB to 257 ms /
+75 MiB. PoE 1 3.30.0.9.2 went from 794 ms / 137 MiB to 237 ms / 69 MiB.
+All four Lua files match Python, including previously missing PoE 1 links
+and custom descriptions. PoE 2 output also matches the native baseline.
+
 `goose/maps.goose` exports PoE 1 series, historical and current atlas nodes,
 legacy maps and map keys. Map and equipment exports accept `--images-dir`
 for raw DDS icons (including aliases and Brotli-wrapped data). This does not
@@ -335,9 +347,9 @@ bash tools/ci/goose-wiki.sh "$root" .cache/pypoe/3.30.0.9.2
 The offline comparison needs complete caches; the PoE 1 argument is optional.
 On those builds 26 bows, 27 ascendancies, 19 PoE 2 recovery flasks and 30 PoE 1
 recovery flasks (including hybrids) matched Python byte for byte in both formats,
-as did tags, gemtags and 18 files from the six verified multi-file exports
+as did tags, gemtags and 20 files from the seven verified multi-file exports
 plus the map catalogue, current atlas, Necropolis atlas, Necropolis wikitext
-and Faridun Lua exports (21 directory comparisons total). Shared pytest contracts also exercise both games' equipment
+and Faridun Lua exports (22 directory comparisons total). Shared pytest contracts also exercise both games' equipment
 fixtures, localized tags, Lua escaping and selection errors. The discovery script
 checks guide cancellation, stdout and no-clobber behavior.
 

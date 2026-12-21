@@ -140,11 +140,13 @@ def test_shared_lua_tokens_leave_independent_module_formatters_intact(module: _L
 
 
 @pytest.mark.parametrize("game", [1, 2])
+@pytest.mark.ported("links.goose")
 def test_strip_only_client_keywords(game: int) -> None:
     parser = poe1 if game == 1 else poe2
     assert parser.strip_keywords("[Fire|Burn] [[Page|Label]] [Cold]") == "Burn [[Page|Label]] Cold"
 
 
+@pytest.mark.ported("links.goose")
 def test_keyword_separator_preserves_empty_labels_and_wiki_links() -> None:
     text = "[Attack|Attack] [Attack|] [Total|first|second] [[Page|Text]] []"
     assert poe1.process_keywords(text) == (

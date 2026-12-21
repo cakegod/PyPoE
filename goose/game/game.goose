@@ -1,5 +1,7 @@
 namespace game;
 import .stats;
+import .descriptions;
+import .links;
 import .catalog;
 import .index;
 import math;
@@ -132,12 +134,12 @@ fn number(xs: Cells&, i: i64) -> f32, bool {
     return binary::read_f32le(xs.data, i * xs.size);
 }
 
-fn utf16(tail: u8[:], pos: i64&, double_zero: bool) -> u8[>..], bool {
+fn utf16(tail: u8[:], pos: i64&, double_zero: bool, terminated: bool = true) -> u8[>..], bool {
     var out: u8[>..] = [];
     while pos <= tail.len - 2 {
         let a, ok = binary::read_u16le(tail, pos);
         let b, valid = binary::read_u16le(tail, pos + 2);
-        if a == 0 && (!double_zero || (valid && b == 0)) { pos += 2; return out, true; }
+        if a == 0 && (!double_zero || (valid && b == 0)) { pos += 2; return out, terminated; }
         if a >= 0xd800 && a <= 0xdbff {
             if b < 0xdc00 || b > 0xdfff { return out, false; }
             push_utf8(out, 0x10000 + ((a as i64) - 0xd800) * 1024 + (b - 0xdc00));
@@ -148,7 +150,7 @@ fn utf16(tail: u8[:], pos: i64&, double_zero: bool) -> u8[>..], bool {
             pos += 2;
         }
     }
-    return out, false;
+    return out, !terminated && pos == tail.len;
 }
 
 fn string_at(t: Table&, off: i64) -> u8[>..], bool {

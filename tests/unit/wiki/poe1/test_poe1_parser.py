@@ -500,6 +500,7 @@ def test_divination_card_tags(parserobj: _TestBaseParser) -> None:
 
 
 @pytest.mark.parametrize(("string", "result"), iwdata)
+@pytest.mark.ported("links.goose")
 def test_interwiki_linker(string: str, result: str) -> None:
     assert parser.make_inter_wiki_links(string) == result
 

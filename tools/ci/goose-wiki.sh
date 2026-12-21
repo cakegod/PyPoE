@@ -20,3 +20,4 @@ compare ascendancy --all --format lua
 compare module tags
 compare module gemtags
 compare item --class-id Bow
+compare item --class-id Bow --format lua

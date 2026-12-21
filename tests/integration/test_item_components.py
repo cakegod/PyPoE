@@ -64,6 +64,32 @@ def test_export_equipment_components(
         table("ArmourTypes", "Q8x5i4x", (1, 52, 0, 24, -131, 12))
         table("WeaponTypes", "Q8xiQ8x5i", (0, 555, null, 832, 1, 6, 125, 475))
 
+    for name in ("Test Bow", "Test Shield"):
+        lua = exporter_cli(
+            "item",
+            "export",
+            "--game",
+            str(game),
+            "--patch",
+            root.name,
+            name,
+            "--format",
+            "lua",
+            "--quiet",
+        )
+        assert lua.returncode == 0, lua.stderr
+        assert lua.stdout.startswith('return {\n    ["rarity_id"] = "normal",\n')
+        assert f'["name"] = "{name}",' in lua.stdout
+        assert '["tags"] = "test",' in lua.stdout
+        if name == "Test Bow":
+            assert '["flavour_text"] = "On the edge <<Whispers>>",' in lua.stdout
+            assert (
+                '["physical_damage_min"] = "1",\n    ["physical_damage_max"] = "6",' in lua.stdout
+            )
+            assert ('["reload_time"] = "0.475",' in lua.stdout) == (game == 2)
+        else:
+            assert lua.stdout.endswith('    ["block"] = "0",\n}\n')
+
     result = exporter_cli(
         "item", "export", "--game", str(game), "--patch", root.name, "--all", "--quiet"
     )

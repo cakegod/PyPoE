@@ -3,7 +3,7 @@ import dictionary;
 import os;
 import std;
 
-struct Source { root: const u8[:], patch: const u8[:], language: const u8[:], index: const u8[:] }
+struct Source { root: const u8[:], patch: const u8[:], language: const u8[:], index: storage::Index& }
 
 fn table_bytes(src: Source&, name: u8[:], optional: bool = false) -> u8[>..] {
     var bytes: u8[>..] = [];
@@ -213,8 +213,15 @@ fn discover(options: Selection&, resource: u8[:], query: u8[:], interactive: boo
     let folder = source_folder(root, config, requested);
     let parts = split(folder, '/');
     let hint = if requested.len == 0 { parts[parts.len - 1] } else { requested };
-    var index: u8[>..] = [];
-    if !storage::index_data(folder, index) { fail("Could not read the bundle index."); }
+    var paths: u8[][>..] = [];
+    for table in ["ItemClasses", "BaseItemTypes", "SkillGems", "GemEffects", "QuestItems", "Tags"] {
+        if resource == "gem" && (table == "QuestItems" || table == "Tags") { continue; }
+        if resource != "gem" && (table == "SkillGems" || table == "GemEffects") { continue; }
+        if locale.len > 0 && locale != "English" { paths.push(str("Data/Balance/", locale, "/", table, ".datc64")); }
+        paths.push(str("Data/Balance/", table, ".datc64"));
+    }
+    var index = storage::Index {};
+    if !storage::index_data(folder, paths[..], index) { fail("Could not read the bundle index."); }
     let client = Source { folder, hint, locale, index };
     let class_data = table_bytes(client, "ItemClasses");
     let base_data = table_bytes(client, "BaseItemTypes");

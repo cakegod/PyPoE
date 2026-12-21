@@ -54,7 +54,22 @@ import sys
 from pathlib import Path
 from tests.unit.game.storage.examples import make_archive, make_raw_index
 from tests.integration.fixtures import bundle
+import struct
 root = Path(sys.argv[1])
+# Split a file record across chunks and read a slice spanning two partial chunks
+# and a complete one. The last duplicate wins.
+def chunks(data):
+    blocks = [bundle(data[i:i+256])[64:] for i in range(0, len(data), 256)]
+    header = bytearray(bundle(b'x')[:60])
+    struct.pack_into('<Q', header, 20, len(data))
+    struct.pack_into('<II', header, 36, len(blocks), 256)
+    return header + b''.join(struct.pack('<I', len(b)) for b in blocks) + b''.join(blocks)
+folder = root / 'split' / 'Bundles2'
+folder.mkdir(parents=True)
+key = 0xA6871C8FFA4A0449
+entries = [(key, 0, 3)] + [(n, 0, 1) for n in range(10)] + [(key, 251, 265)]
+(folder / '_.index.bin').write_bytes(chunks(make_raw_index(entries)))
+(folder / 'test.bundle.bin').write_bytes(chunks(b'x'*251 + b'a'*265 + b'z'*5))
 for version in (2, 4):
     target = root / str(version)
     target.mkdir()
@@ -63,6 +78,11 @@ for version in (2, 4):
     tree = {'Bundles2': {'_.index.bin': index, 'test.bundle.bin': bundle(b'pad' + payload)}}
     (target / 'Content.ggpk').write_bytes(make_archive(tree, version))
 PY
+.cache/goose/storage "$work/split" Data/ItemClasses.datc64 >"$work/span"
+printf '%0265d' 0 | tr 0 a | cmp - "$work/span"
+truncate -s -1 "$work/split/Bundles2/test.bundle.bin"
+if .cache/goose/storage "$work/split" Data/ItemClasses.datc64 >"$work/span" 2>/dev/null; then exit 1; fi
+test ! -s "$work/span"
 for version in 2 4; do
     test "$(.cache/goose/storage "$work/$version" Data/ItemClasses.datc64)" = 'from GGPK'
 done

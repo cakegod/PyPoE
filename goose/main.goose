@@ -19,9 +19,9 @@ fn usage(route: u8[:], message: u8[:]) {
 
 fn main() {
     let argv = args();
-    var path:     const u8[:]      = "pypoe/resources/poe2/poe2db_uniques.json";
-    var operands: const u8[:][>..] = [];
-    var target:   const u8[:]      = "-";
+    var raw_path:   const u8[:]      = "pypoe/resources/poe2/poe2db_uniques.json";
+    var operands:   const u8[:][>..] = [];
+    var raw_target: const u8[:]      = "-";
     var folder = false;
     var lua = false;
     var quiet = false;
@@ -63,11 +63,14 @@ fn main() {
             if i == argv.len || (argv[i].len > 1 && starts_with(argv[i], "-")) { usage(route, str("argument ", option, ": expected one argument")); }
             value = argv[i]; i++;
         }
+        if trim(value).len == 0 {
+            usage(route, str("argument ", if short || option == "--output" { "-o/--output" } else { option }, ": expected a non-blank value"));
+        }
         // Offline unique commands intentionally don't load game configuration.
         if option == "--config" { continue; }
         if option == "--unique-snapshot" {
             if custom { usage(route, "argument --unique-snapshot: can only be supplied once"); }
-            custom = true; path = value;
+            custom = true; raw_path = value;
         } else if option == "--format" {
             if value != "wikitext" && value != "lua" { usage(route, str("argument --format: invalid choice: '", value, "' (choose from 'wikitext', 'lua')")); }
             lua = value == "lua";
@@ -78,9 +81,11 @@ fn main() {
                 if folder == directory { usage(route, str("argument ", label, ": can only be supplied once")); }
                 usage(route, str("argument ", label, ": not allowed with argument ", if folder { "--output-dir" } else { "-o/--output" }));
             }
-            output = true; folder = directory; target = value;
+            output = true; folder = directory; raw_target = value;
         }
     }
+    let path = local_path(raw_path);
+    let target = local_path(raw_target);
     let starting = operands.len > 0 && operands[0] == "start";
     if starting && operands.len > 3 { usage("start", "Too many arguments"); }
     if !starting && (operands.len < 2 || operands[0] != "unique" || (!exporting && operands[1] != "find")) { usage(route, "Expected unique find or export"); }

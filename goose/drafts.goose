@@ -12,6 +12,23 @@ fn terminated(path: u8[:]) -> u8[>..] {
     return z;
 }
 
+fn local_path(value: u8[:]) -> u8[>..] {
+    var path: u8[>..] = [];
+    if value == "~" || starts_with(value, "~/") {
+        if !env("HOME", path) { fail("Cannot determine home folder."); }
+        path.append(value[1..]);
+    } else { path.append(value); }
+    var clean: u8[>..] = [];
+    if starts_with(path, "/") { clean.push('/'); }
+    for part in split(path, '/') {
+        if part.len == 0 || part == "." { continue; }
+        if clean.len > 0 && clean[clean.len - 1] != '/' { clean.push('/'); }
+        clean.append(part);
+    }
+    if clean.len == 0 { clean.push('.'); }
+    return clean;
+}
+
 fn check_output(path: u8[:], source: u8[:]) {
     let state = destination_state(terminated(path), terminated(source));
     if state == 2 { fail("Choose an output file separate from the unique snapshot."); }

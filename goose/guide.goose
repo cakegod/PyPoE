@@ -92,7 +92,12 @@ fn destination(row: json::Node&) -> bool {
         if answer == "back" { return false; }
         var value = answer[..];
         if value.len >= 2 && (value[0] == '"' || value[0] == '\'') && value[0] == value[value.len - 1] { value = value[1..value.len - 1]; }
-        let path: u8[>..] = if is_dir(value) { fresh(name, value) } else { str(value) };
+        if trim(value).len == 0 || find(value, "://") >= 0 || starts_with(value, "//") || starts_with(value, "\\\\") || (any(value) { it < 32 || it == 127 }) {
+            write_stderr("Choose a local file or folder.\n");
+            continue;
+        }
+        let local = local_path(value);
+        let path: u8[>..] = if is_dir(local) { fresh(name, local) } else { str(local) };
         if path != "-" {
             let state = destination_state(terminated(path), terminated(""));
             if state < 0 { write_stderr("A parent is not a folder. Choose a different path.\n"); continue; }

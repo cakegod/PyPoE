@@ -21,6 +21,7 @@ _USAGE_ERROR = 2
 _EXPECTED_ITEM_PAGES = 2
 
 
+@pytest.mark.shared_cli
 def test_find_and_print_share_the_offline_source(exporter_cli: ExporterCli, tmp_path: Path) -> None:
     bad = tmp_path / "bad.conf"
     write_text(bad, "[Config", encoding="utf-8")
@@ -41,6 +42,7 @@ def test_find_and_print_share_the_offline_source(exporter_cli: ExporterCli, tmp_
     assert target.read_text(encoding="utf-8") == exported.stdout
 
 
+@pytest.mark.shared_cli
 def test_aliases_are_searchable_but_never_extra_drafts(exporter_cli: ExporterCli) -> None:
     source = uniques.UniquesParser(None)
     assert set(exporter_cli(*unique_find("").argv).stdout.splitlines()) == source.names
@@ -55,6 +57,7 @@ def test_aliases_are_searchable_but_never_extra_drafts(exporter_cli: ExporterCli
     assert "|name = Vow of Naoma" in result.stdout
 
 
+@pytest.mark.shared_cli
 def test_missing_source_and_failed_exact_selection_are_not_empty_searches(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -75,6 +78,7 @@ def test_missing_source_and_failed_exact_selection_are_not_empty_searches(
     assert not partial.stdout
 
 
+@pytest.mark.shared_cli
 def test_dash_prefixed_operands_are_data_not_flags(exporter_cli: ExporterCli) -> None:
     source = Path("-custom.json")
     rows = [{"name": name, "base_item": "Bow", "class_id": "Bow"} for name in ("--all", "Other")]

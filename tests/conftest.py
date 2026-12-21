@@ -20,6 +20,7 @@ from pypoe.game.source.manifest import poe2_build
 from pypoe.game.storage.bundle import Index
 from pypoe.game.storage.filesystem import FileSystem
 from pypoe.support.settings import Settings, config
+from tests._process import DEVNULL, run_process
 lazy from pypoe.game.schemas.fields import Specification
 
 if TYPE_CHECKING:
@@ -161,6 +162,9 @@ def get_specification(config: pytest.Config) -> Specification:
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
+        "--with-goose", action="store_true", help="Also exercise native shared CLI contracts"
+    )
+    parser.addoption(
         "--poe-version",
         action="store",
         choices=[*_argparse_versions, "auto"],
@@ -173,6 +177,10 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 
 def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
+    if metafunc.definition.get_closest_marker(
+        "shared_cli"
+    ) is not None and metafunc.config.getoption("--with-goose"):
+        metafunc.parametrize("exporter_cli", ["python", "goose"], indirect=True)
     if "schema_table" not in metafunc.fixturenames:
         return
 
@@ -292,6 +300,7 @@ class CliResult(NamedTuple):
 
 @pytest.fixture
 def exporter_cli(
+    request: pytest.FixtureRequest,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -309,6 +318,24 @@ def exporter_cli(
     monkeypatch.chdir(tmp_path)
     # Keep normal lookup order without seeing a developer's checkout-local cache.
     monkeypatch.setattr(discovery, "DIR", str(tmp_path / "checkout" / "PyPoE"))
+
+    if getattr(request, "param", None) == "goose":
+        binary = request.config.rootpath / ".cache/goose/pypoe"
+        if not binary.is_file():
+            pytest.fail("Build the native CLI with bash tools/ci/goose.sh before --with-goose")
+
+        def native(*args: object) -> CliResult:
+            result = run_process(
+                [binary, *map(str, args)],
+                stdin=DEVNULL,
+                capture_output=True,
+                encoding="utf-8",
+                check=False,
+                timeout=30,
+            )
+            return CliResult(result.returncode, result.stdout, result.stderr)
+
+        return native
 
     def run(*args: object) -> CliResult:
         assert isinstance(capsys.readouterr().out, str)

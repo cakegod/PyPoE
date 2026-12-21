@@ -658,6 +658,26 @@ def local_discovery_source(poe2_tables: PoeTables) -> Path:
     return root
 
 
+@pytest.mark.shared_cli
+@pytest.mark.parametrize(
+    ("kind", "language", "expected"),
+    [
+        ("item", "English", "Urn Relic"),
+        ("gem", "English", "Uncut Skill Gem"),
+        ("item", "French", "Relique d'urne"),
+        ("gem", "French", "Gemme brute"),
+    ],
+)
+def test_local_catalogue_names(
+    local_discovery_source: Path, exporter_cli: ExporterCli, kind: str, language: str, expected: str
+) -> None:
+    result = exporter_cli(
+        "--offline", kind, "find", "--language", language, "--data-dir", local_discovery_source
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == expected + "\n"
+
+
 @pytest.mark.parametrize("space", ["\u00a0", "\u202f"])
 async def test_french_labels_and_paths_round_trip_exactly(
     local_discovery_source: Path,

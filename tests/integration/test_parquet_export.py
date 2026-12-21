@@ -22,6 +22,7 @@ class _JsonTable(TypedDict):
     data: list[dict[str, object]]
 
 
+@pytest.mark.shared_cli
 def test_parquet_cli_help_explains_the_required_output_directory(
     exporter_cli: ExporterCli,
 ) -> None:
@@ -232,6 +233,7 @@ def test_failed_parquet_batch_leaves_no_new_directory(
 
 
 @pytest.mark.parametrize("existing", [False, True], ids=["new", "refresh"])
+@pytest.mark.shared_cli
 def test_completed_parquet_batch_publishes_only_selected_tables(
     tmp_path: Path,
     exporter_cli: ExporterCli,

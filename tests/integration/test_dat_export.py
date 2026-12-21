@@ -106,6 +106,7 @@ def poe1_cache(tmp_path: Path) -> Path:
     ("folder", "option"),
     [("French", " frEnCh "), ("Japanese", "japanese"), ("french", "french"), ("Custom", "Custom")],
 )
+@pytest.mark.shared_cli
 def test_language_override_prefers_the_requested_loose_table(
     poe2_tables: PoeTables, exporter_cli: ExporterCli, folder: str, option: str
 ) -> None:
@@ -138,6 +139,7 @@ def test_invalid_language_cannot_replace_a_table_with_english(
 
 
 @pytest.mark.parametrize("output_format", ["json", "parquet"])
+@pytest.mark.shared_cli
 def test_two_exact_paths_for_one_table_cannot_replace_the_previous_export(
     poe1_cache: Path, exporter_cli: ExporterCli, tmp_path: Path, output_format: str
 ) -> None:
@@ -171,6 +173,7 @@ def test_two_exact_paths_for_one_table_cannot_replace_the_previous_export(
         assert previous.read_bytes() == b"previous export"
 
 
+@pytest.mark.shared_cli
 def test_poe1_patch_accepts_loose_files_and_a_matching_manifest(
     poe1_cache: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -211,6 +214,7 @@ def test_poe1_patch_rejects_a_mislabeled_cache_before_export(
 @pytest.mark.parametrize(
     "invalid", ["{", '{"tables": {}, "files": {}}'], ids=["malformed", "missing-patch"]
 )
+@pytest.mark.shared_cli
 def test_poe1_patch_does_not_treat_a_broken_manifest_as_absent(
     poe1_cache: Path, exporter_cli: ExporterCli, invalid: str
 ) -> None:
@@ -221,6 +225,7 @@ def test_poe1_patch_does_not_treat_a_broken_manifest_as_absent(
     assert "Invalid patch manifest" in result.stderr
 
 
+@pytest.mark.shared_cli
 def test_compact_json_keeps_values(exporter_cli: ExporterCli) -> None:
     args = ("table", "export", TABLE, "--game", "1", "--data-dir", ROOT)
     normal = exporter_cli(*args, "--objects")
@@ -233,6 +238,7 @@ def test_compact_json_keeps_values(exporter_cli: ExporterCli) -> None:
 @pytest.mark.parametrize(
     "flag", ["--objects", "--compact", "--virtual-fields", "--record-length", "--ascii"]
 )
+@pytest.mark.shared_cli
 def test_json_only_options_reject_parquet_before_writing(
     flag: str, tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -324,6 +330,7 @@ def test_json_export_poe2_resolves_name_and_explicit_path(
     ("build", "folder_name", "has_second_passive"),
     [("1.0.0.2.5", "1.0.0.2.6", False), ("1.0.0.2.6", "1.0.0.2.5", True)],
 )
+@pytest.mark.shared_cli
 def test_reward_export_follows_manifest_not_folder_name(
     tmp_path: Path,
     exporter_cli: ExporterCli,

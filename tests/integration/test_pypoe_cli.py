@@ -350,6 +350,7 @@ def test_export_rejects_wiki_write_flags(exporter_cli: ExporterCli, flag: str) -
     assert f"unrecognized arguments: {flag}" in result.stderr
 
 
+@pytest.mark.shared_cli
 def test_quick_unique_is_offline_and_has_clean_output(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -688,6 +689,7 @@ def test_gem_help_needs_no_client_or_config(exporter_cli: ExporterCli, tmp_path:
     assert not list((tmp_path / "home").iterdir())
 
 
+@pytest.mark.shared_cli
 def test_find_and_export_snapshot_names_without_config(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -708,6 +710,7 @@ def test_find_and_export_snapshot_names_without_config(
     assert target.read_text() == "unchanged"
 
 
+@pytest.mark.shared_cli
 def test_bundled_agnar_is_discoverable_and_exportable_offline(
     exporter_cli: ExporterCli,
 ) -> None:
@@ -724,6 +727,7 @@ def test_bundled_agnar_is_discoverable_and_exportable_offline(
     assert "|explicit6_text =" in text
 
 
+@pytest.mark.shared_cli
 def test_custom_snapshot_uses_the_same_names_for_search_and_export(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:

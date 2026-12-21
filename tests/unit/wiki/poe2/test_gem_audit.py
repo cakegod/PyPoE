@@ -545,7 +545,8 @@ def test_internal_status_uses_client_identity_and_primary_text_only() -> None:
     assert checks.internal_reason(variant(description="Trigger a spell")) is None
 
 
-def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values() -> None:
+@pytest.mark.parametrize("tier", [0, 2, 14, 16])
+def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values(tier: int) -> None:
     fields = {
         "gem_fixed_level": "14",
         "gem_levels": "level; level_requirement\n14; 58",
@@ -562,7 +563,7 @@ def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values() 
             experience={14: row(Level=58)},
             cost_types=[],
             attributes={},
-            tier=0,
+            tier=tier,
             support=False,
             fixed_level=14,
         )

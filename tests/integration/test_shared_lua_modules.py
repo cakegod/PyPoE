@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 _POE2 = 2
 
 
+@pytest.mark.shared_cli
 @pytest.mark.parametrize("game", [1, 2])
 def test_ot_export_skips_zero_and_preserves_stat_order(
     game: int,
@@ -60,6 +61,7 @@ description
         assert "zero_ot" not in text
 
 
+@pytest.mark.shared_cli
 @pytest.mark.parametrize("game", [1, 2])
 def test_monster_export_joins_only_the_scaling_tables(
     game: int,

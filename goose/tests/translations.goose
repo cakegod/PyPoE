@@ -38,4 +38,9 @@ fn main() {
     rate("milliseconds_to_seconds_2dp_if_required", 725, "0.73");
     rate("milliseconds_to_seconds_2dp_if_required", -725, "-0.73");
     rate("milliseconds_to_seconds_2dp_if_required", 10000, "10");
+    let signed, valid = game::render_stat("{0:+d}, again {0}; {1:+d}", "", [4, 0], [8, 0]);
+    if !valid || signed != "+(4-8), again (4-8); 0" { abort("signed ranges"); }
+    let compound, scaled = game::render_stat("Tablets {0}", "negate 1 divide_by_two_0dp 1", [4], [8]);
+    if !scaled || compound != "Tablets -(2-4)" { abort("compound range"); }
+    if game::accepts("!2|5", 4) || !game::accepts("!2|5", 6) { abort("negated interval"); }
 }

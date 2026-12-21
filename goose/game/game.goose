@@ -1,4 +1,5 @@
 namespace game;
+import .stats;
 import math;
 import binary;
 import std;

@@ -23,17 +23,13 @@ fn usage(route: u8[:], message: u8[:]) {
 
 fn main() {
     let argv = args();
-    var first = 1;
-    var profile: const u8[:] = "";
-    while first < argv.len {
-        if argv[first] == "--offline" { first++; }
-        else if argv[first] == "--config" && first + 1 < argv.len { profile = argv[first + 1]; first += 2; }
-        else { break; }
-    }
-    if argv.len > first + 1 && (argv[first] == "item" || argv[first] == "gem") && argv[first + 1] == "find" { discover(argv[first..], profile); return; }
-    var raw_path:   const u8[:]      = "pypoe/resources/poe2/poe2db_uniques.json";
-    var operands:   const u8[:][>..] = [];
-    var raw_target: const u8[:]      = "-";
+    var profile:      const u8[:]      = "";
+    var folder_opt:   const u8[:]      = "";
+    var patch_opt:    const u8[:]      = "";
+    var language_opt: const u8[:]      = "";
+    var raw_path:     const u8[:]      = "pypoe/resources/poe2/poe2db_uniques.json";
+    var operands:     const u8[:][>..] = [];
+    var raw_target:   const u8[:]      = "-";
     var folder = false;
     var lua = false;
     var quiet = false;
@@ -50,6 +46,7 @@ fn main() {
         if flags && arg == "--" { flags = false; continue; }
         if !flags || !starts_with(arg, "-") || arg == "-" {
             if operands.len == 1 && arg == "export" { exporting = true; route = "unique export"; }
+            if operands.len == 0 && (arg == "item" || arg == "gem" || arg == "start") { route = arg; }
             operands.push(arg);
             continue;
         }
@@ -66,7 +63,8 @@ fn main() {
         let option, inline_value, eq = split_once(arg, '=');
         let short = starts_with(arg, "-o");
         let dest = short || option == "--output" || option == "--output-dir";
-        if option != "--unique-snapshot" && option != "--config" && !(exporting && (dest || option == "--format")) {
+        let local = (route == "start" || route == "item" || route == "gem") && (option == "--data-dir" || option == "--language" || option == "--patch");
+        if !local && option != "--unique-snapshot" && option != "--config" && !(exporting && (dest || option == "--format")) {
             usage(route, str("unrecognized arguments: ", arg));
         }
         var value: const u8[:] = inline_value;
@@ -79,7 +77,13 @@ fn main() {
             usage(route, str("argument ", if short || option == "--output" { "-o/--output" } else { option }, ": expected a non-blank value"));
         }
         // Offline unique commands intentionally don't load game configuration.
-        if option == "--config" { continue; }
+        if option == "--config" { profile = value; continue; }
+        if local {
+            if option == "--data-dir" { folder_opt = value; }
+            else if option == "--language" { language_opt = value; }
+            else { patch_opt = value; }
+            continue;
+        }
         if option == "--unique-snapshot" {
             if custom { usage(route, "argument --unique-snapshot: can only be supplied once"); }
             custom = true; raw_path = value;
@@ -95,6 +99,13 @@ fn main() {
             }
             output = true; folder = directory; raw_target = value;
         }
+    }
+    let source = Selection { folder_opt, language_opt, patch_opt, profile };
+    if route == "item" || route == "gem" {
+        if operands.len < 2 || operands[1] != "find" || operands.len > 3 { usage(route, "Expected find [TEXT]"); }
+        let query = if operands.len == 3 { operands[2] } else { "" };
+        discover(source, route, query, false);
+        return;
     }
     let path = local_path(raw_path);
     let target = local_path(raw_target);
@@ -146,7 +157,7 @@ fn main() {
             add(alias.key, target);
         };
     }
-    if starting { guide(choices, records, operands[1..]); return; }
+    if starting { guide(choices, records, operands[1..], source); return; }
     if exporting {
         var selected: bool[>..] = [];
         for i in records.len { selected.push(every); }

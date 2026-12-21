@@ -190,28 +190,20 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
     }
 }
 
-fn discover(argv: u8[:][:], profile: u8[:]) {
-    var root:      const u8[:] = argv[0][..0];
-    var requested: const u8[:] = argv[0][..0];
-    var language:  const u8[:] = argv[0][..0];
-    var query:     const u8[:] = argv[0][..0];
-    let route = str(argv[0], " find");
-    var i = 2;
-    while i < argv.len {
-        let arg = argv[i]; i++;
-        if arg == "--offline" { continue; }
-        if !starts_with(arg, "-") && query.len == 0 { query = arg; continue; }
-        let option, inline_value, eq = split_once(arg, '=');
-        var value = inline_value;
-        if !eq {
-            if i == argv.len { usage(route, str("Expected a value for ", option)); }
-            value = argv[i]; i++;
-        }
-        if option == "--data-dir" { root = value; }
-        else if option == "--language" { language = value; }
-        else if option == "--patch" { requested = value; }
-        else { usage(route, str("unrecognized arguments: ", arg)); }
-    }
+struct Selection { root: const u8[:], language: const u8[:], patch: const u8[:], config: const u8[:] }
+
+fn quoted(value: u8[:]) -> u8[>..] {
+    var out = str("'");
+    format_replaced(out, value, "'", "'\"'\"'");
+    out.push(39);
+    return out;
+}
+
+fn discover(options: Selection&, resource: u8[:], query: u8[:], interactive: bool) -> bool {
+    let root = options.root;
+    let requested = options.patch;
+    let language = options.language;
+    let profile = options.config;
     var config: u8[>..] = [];
     if profile.len > 0 || language.len == 0 || root.len == 0 {
         let path = local_path(if profile.len > 0 { profile } else { "~/.PyPoE/exporter.conf" });
@@ -233,7 +225,19 @@ fn discover(argv: u8[:][:], profile: u8[:]) {
     let base = opened(base_data, base_fields, "BaseItemTypes");
     var names:   u8[>..]     = [];
     var choices: Choice[>..] = [];
-    catalogue(src, base, classes, argv[0] == "gem", names, choices);
+    catalogue(src, base, classes, resource == "gem", names, choices);
+    if choices.len == 0 { fail(str("No ", resource, " names available.")); }
+    if interactive {
+        let example = if resource == "gem" { "Ice Nova" } else { "Crude Bow" };
+        let index = pick(choices, choices.len, query, example, resource);
+        if index < 0 { return false; }
+        let name = choices[index].name;
+        write_stderr(str("\nSelected ", name, "\nNo draft saved. Render with Python:\npython -m pypoe --offline ", resource, " export --data-dir ", quoted(folder), " --language ", quoted(locale)));
+        if requested.len > 0 { write_stderr(str(" --patch ", quoted(requested))); }
+        write_stderr(str(" -- ", quoted(name), "\n"));
+        return true;
+    }
     let hits = search(choices, choices.len, query);
     for hit in hits { print(choices[hit.index].name); }
+    return true;
 }

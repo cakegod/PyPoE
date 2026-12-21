@@ -18,28 +18,28 @@ fn ask(prompt: u8[:], fallback: u8[:] = "") -> u8[>..] {
     return str(value);
 }
 
-fn menu() {
+fn menu() -> const u8[:] {
     write_stderr("  1  Unique item  Widowhail (included)\n  2  Base item    Crude Bow (game data)\n  3  Gem          Ice Nova (game data)\n");
     loop {
         let answer = folded(ask("\nChoose 1-3 [1]", "1"));
-        if answer == "1" || answer == "unique" { return; }
+        if answer == "1" || answer == "unique" { return "unique"; }
         if answer == "back" { continue; }
-        if answer == "2" || answer == "item" || answer == "3" || answer == "gem" {
-            write_stderr("Game data is not supported by this Goose build. Choose 1 to try an included item offline.\n");
-        } else { write_stderr("Enter a number from 1 to 3, or q to quit.\n"); }
+        if answer == "2" || answer == "item" { return "item"; }
+        if answer == "3" || answer == "gem" { return "gem"; }
+        write_stderr("Enter a number from 1 to 3, or q to quit.\n");
     }
 }
 
-fn pick(choices: Choice[:], count: i64, initial: u8[:]) -> i64 {
+fn pick(choices: Choice[:], count: i64, initial: u8[:], example: u8[:] = "Widowhail", resource: u8[:] = "unique item") -> i64 {
     var query: u8[>..<] = [];
     query.append(initial);
     loop {
-        if query.len == 0 { query.append(ask("Name or part of a name [Widowhail]", "Widowhail")); }
+        if query.len == 0 { query.append(ask(str("Name or part of a name [", example, "]"), example)); }
         if query == "back" { return -1; }
         let hits = search(choices, count, query);
         if hits.len == 0 {
             let hint = suggestion(choices[..count], query);
-            write_stderr(str("No unique item names match '", query, "'.", if hint.len > 0 { hint } else { " Try a shorter search or omit it." }, "\n"));
+            write_stderr(str("No ", resource, " names match '", query, "'.", if hint.len > 0 { hint } else { " Try a shorter search or omit it." }, "\n"));
             query.resize(0);
             query.append(ask("Search again"));
             continue;
@@ -123,15 +123,26 @@ fn destination(row: json::Node&) -> bool {
     }
 }
 
-fn guide(choices: Choice[:], records: json::Node&[:], args: const u8[:][:]) {
+fn guide(choices: Choice[:], records: json::Node&[:], args: const u8[:][:], source: Selection&) {
     write_stderr("PoE 2 wiki drafts\nCreate a local infobox. Nothing is published.\nType back to go back or q to quit.\n\n");
-    if args.len == 0 { menu(); }
-    else if args[0] != "unique" { fail("Game data is not supported by this Goose build."); }
-    var initial: const u8[:] = if args.len == 2 { args[1] } else { "" };
+    var show_menu = args.len == 0;
+    var first = true;
     loop {
-        let index = pick(choices, records.len, initial);
-        initial = "";
-        if index < 0 { menu(); continue; }
-        if destination(records[index]) { return; }
+        let route = if show_menu { menu() } else { args[0] };
+        let initial = if first && args.len == 2 { args[1] } else { "" };
+        first = false;
+        show_menu = true;
+        if route == "item" || route == "gem" {
+            if discover(source, route, initial, true) { return; }
+            continue;
+        }
+        if route != "unique" { usage("start", "Expected unique, item or gem."); }
+        var query: const u8[:] = initial;
+        loop {
+            let index = pick(choices, records.len, query);
+            if index < 0 { break; }
+            if destination(records[index]) { return; }
+            query = "";
+        }
     }
 }

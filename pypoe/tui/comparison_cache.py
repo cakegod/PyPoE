@@ -14,6 +14,8 @@ from pypoe.support.file_version import file_version
 from pypoe.wiki.release import new_run_name, run_name
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from pypoe.tui.session import ReaderLogin
     from pypoe.wiki.contract import ReleasePreview
     from pypoe.wiki.release.review import Review
@@ -53,40 +55,32 @@ def fresh_request(request: ReleasePreview) -> ReleasePreview:
     )
 
 
-def _saved_artwork_paths(folder: Path, build: Path) -> list[Path]:
+def _saved_artwork_paths(folder: Path, build: Path) -> Iterator[Path]:
     plan_path = folder / "artwork" / "plan.json"
     if plan_path.is_symlink() or not plan_path.is_file():
-        return []
+        return
     try:
         plan = msgspec.json.decode(plan_path.read_bytes(), type=object)
     except OSError, ValueError, TypeError:
-        return []
-    if not _is_dict(plan):
-        return []
-    rows = plan.get("files")
-    if not _is_list(rows):
-        return []
-    paths: list[Path] = []
+        return
+    if not _is_dict(plan) or not _is_list(rows := plan.get("files")):
+        return
+    saved_roots: dict[str, Path] = {}
     for candidate in rows:
         if not _is_dict(candidate):
             continue
         origin, name = candidate.get("saved_run"), candidate.get("name")
         if not isinstance(origin, str) or not isinstance(name, str):
             continue
-        try:
-            saved = build / run_name(origin)
-        except ValueError:
-            continue
-        artwork = saved / "artwork"
-        paths.extend(
-            (
-                artwork,
-                artwork / "plan.json",
-                artwork / "images" / name,
-                artwork / "wiki" / "images" / name,
-            )
-        )
-    return paths
+        if (artwork := saved_roots.get(origin)) is None:
+            try:
+                artwork = saved_roots[origin] = build / run_name(origin) / "artwork"
+            except ValueError:
+                continue
+            yield artwork
+            yield artwork / "plan.json"
+        yield artwork / "images" / name
+        yield artwork / "wiki" / "images" / name
 
 
 def _inputs(request: ReleasePreview) -> tuple[InputSignature, tuple[VersionEntry, ...]]:
@@ -128,7 +122,9 @@ def _inputs(request: ReleasePreview) -> tuple[InputSignature, tuple[VersionEntry
                 (directory, name, file_version(Path(directory) / name, missing_ok=True))
                 for name in sorted(names)
             )
-    return tuple(file_version(path, missing_ok=True) for path in paths), tuple(versions)
+    unique_paths = {os.fspath(path): path for path in paths}
+    stamps = tuple(file_version(path, missing_ok=True) for path in unique_paths.values())
+    return stamps, tuple(versions)
 
 
 @final

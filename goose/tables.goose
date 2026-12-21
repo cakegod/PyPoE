@@ -14,21 +14,24 @@ fn find_tables(opts: TableOptions&, patch: u8[:], args: const u8[:][:]) {
     let tables = game::catalog(opts.game_id, build);
     var choices: Choice[>..] = [];
     var keys:    u8[>..]     = [];
+    table_choices(tables, keys, choices);
+    let hits = search(choices, choices.len, if args.len == 1 { args[0] } else { "" });
+    for hit in hits { print(choices[hit.index].name); }
+}
+
+fn table_choices(tables: game::TableSpec[:], keys: u8[>..]&, choices: Choice[>..]&) {
     for table, i in tables {
         let start = keys.len;
         keys.append(folded(table.name));
         choices.push(Choice { table.name, i, keys[start..] });
     }
-    let hits = search(choices, choices.len, if args.len == 1 { args[0] } else { "" });
-    for hit in hits { print(choices[hit.index].name); }
-    if hits.len == 0 { print(""); }
 }
 
 extern fn shadow(target: const u8[:], source: const u8[:], directory: i32) -> i32;
 extern fn begin_tables(target: const u8[:], directory: i32) -> i32;
 extern fn finish_tables() -> i32;
 
-fn table_root(id: i64, options: Selection&, config: u8[:]) -> u8[>..] {
+fn table_root(id: i64, options: Selection&, config: Profile&) -> u8[>..] {
     if options.root.len > 0 { return local_path(options.root); }
     if id == 2 { return source_folder(options.root, config, options.patch); }
     if options.patch.len > 0 { return str(".cache/pypoe/", options.patch); }
@@ -98,7 +101,12 @@ fn selection(specs: game::TableSpec[:], args: const u8[:][:], every: bool, names
             if !duplicate { result.push(Request { spec, path }); }
             break;
         }
-        if !found { fail(str("Table(s) not in the specification: ", path, ". Run 'pypoe table find' to see available names.")); }
+        if !found {
+            var choices: Choice[>..] = [];
+            var keys:    u8[>..]     = [];
+            table_choices(specs, keys, choices);
+            fail(str("Table(s) not in the specification: ", path, ".", suggestion(choices, key), " Run 'pypoe table find' to see available names."));
+        }
     }
     sort(result) { a, b => compare(a.spec.name, b.spec.name) < 0 };
     return result;
@@ -110,11 +118,9 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
     if opts.parquet != folder { usage("table export", "Use --output-dir for Parquet and --output for JSON"); }
     if options.patch.len > 0 && !build_number(options.patch) { fail("Invalid patch version."); }
     let printing = target == "-" && !folder;
-    var config: u8[>..] = [];
-    if options.language.len == 0 || options.root.len == 0 {
-        let profile = local_path(if options.config.len > 0 { options.config } else { "~/.PyPoE/exporter.conf" });
-        if file_exists(profile) && !read_file(profile, config) { fail("Cannot read config."); }
-    }
+    var document: u8[>..] = [];
+    var config = Profile {};
+    if options.config.len > 0 || options.language.len == 0 || options.root.len == 0 { config = load_profile(options.config, document); }
     let root = table_root(opts.game_id, options, config);
     let build = table_build(root, options.patch);
     let requested = if options.language.len > 0 { options.language } else { setting(config, "language") };
@@ -170,7 +176,7 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
             found = true;
             break;
         }
-        if !found && !every { fail(str("Cannot find table ", req.spec.name, " in ", root)); }
+        if !found && !every { fail(str("Cannot find table ", req.path, " in ", root)); }
     }
     if count == 0 { fail(str("No tables found in ", root, ". Check the selected game and data directory.")); }
     if !folder { output(if opts.compact { "]\n" } else { "\n]\n" }); }

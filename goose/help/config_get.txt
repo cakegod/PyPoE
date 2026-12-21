@@ -1,0 +1,10 @@
+Usage: pypoe config get KEY
+
+Print the value of one setting
+
+Arguments:
+  KEY  language, poe2_data_dir, ggpk_path, distributor, theme, icons,
+       artwork_bundles, game, recent, build1, build2
+
+Example:
+  pypoe config get language

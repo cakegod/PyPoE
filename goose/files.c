@@ -30,3 +30,16 @@ int32_t publish_new(Bytes from, Bytes to) {
 int64_t working_directory(Bytes out) {
     return getcwd(out.data, out.len) ? (int64_t)strlen(out.data) : -1;
 }
+
+// Resolve existing profile symlinks before the atomic replacement.
+int64_t profile_target(Bytes path, Bytes out) {
+    char *resolved = realpath(path.data, NULL);
+    if (!resolved) {
+        struct stat st;
+        return errno == ENOENT && lstat(path.data, &st) && errno == ENOENT ? 0 : -1;
+    }
+    int64_t n = strlen(resolved);
+    if (n <= out.len) memcpy(out.data, resolved, n);
+    free(resolved);
+    return n <= out.len ? n : -1;
+}

@@ -24,6 +24,45 @@ compare() {
 }
 
 exec </dev/null
+profile="$work/profile/settings.conf"
+compare 0 --config "$profile" config show
+compare 2 --config "$profile" config get langauge
+compare 2 --config "$profile" config get xyz
+test ! -e "$work/profile"
+for key in GGG STEAM GARENA INTERNATIONAL ALL; do
+    "$candidate" --config "$profile" config set distributor "$key"
+    compare 0 --config "$profile" config get distributor
+done
+mkdir -p "$work/Path of Exile, 100% #2"
+cat > "$profile" <<'PROFILE'
+# local profile
+[Config]
+other = keep me
+[Another]
+user = editor
+PROFILE
+cp "$profile" "$work/profile.before"
+"$candidate" config set poe2_data_dir "$work/Path of Exile, 100% #2" --config "$profile"
+compare 0 --config "$profile" config get poe2_data_dir
+"$candidate" config unset poe2_data_dir --config "$profile"
+cmp "$profile" "$work/profile.before"
+printf '[Config]\nlanguage = German\n[Terminal]\nlanguage = French\nicons = unicode\nfolder2 = "%s"\nbuild2 = 1.0.0.5.2\nextra = keep\n' "$work" > "$profile"
+compare 0 --config "$profile" config show
+"$candidate" --config "$profile" config set language japanese
+test "$("$candidate" --config "$profile" config get language)" = Japanese
+"$candidate" --config "$profile" config unset language
+test "$("$candidate" --config "$profile" config get language)" = English
+"$candidate" --config "$profile" config set poe2_data_dir "$work/"
+test "$("$candidate" --config "$profile" config get build2)" = 1.0.0.5.2
+"$candidate" --config "$profile" config set poe2_data_dir "$work/profile"
+test -z "$("$candidate" --config "$profile" config get build2)"
+grep -q 'extra = keep' "$profile"
+cp "$profile" "$work/profile.before"
+for pair in 'theme bad' 'icons bad' 'language invalid' 'game 3' 'artwork_bundles x' 'distributor 123'; do
+    compare 1 --config "$profile" config set "${pair% *}" "${pair#* }"
+done
+cmp "$profile" "$work/profile.before"
+
 compare 0 unique --help
 compare 0 unique find --help
 compare 0 unique export --help

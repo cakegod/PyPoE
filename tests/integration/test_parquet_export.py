@@ -67,6 +67,7 @@ def test_parquet_matches_all_json_columns_on_real_table(
     assert table.to_pylist() == [dict(row, _rowid=i) for i, row in enumerate(expected_rows)]
 
 
+@pytest.mark.shared_cli
 def test_parquet_writes_typed_empty_tables(tmp_path: Path, exporter_cli: ExporterCli) -> None:
     pytest.importorskip("pyarrow")
     import pyarrow as pa

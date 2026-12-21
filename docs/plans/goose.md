@@ -152,6 +152,15 @@ data-dependent quantifiers, other specialist formats, sparse clients, non-Linux
 installation detection, and the remaining game-data functionality. Unsupported
 numeric modifiers return no translation rather than an invented result.
 
+### Profiles
+
+The native CLI supports `config show`, `get`, `set` and `unset`. It reads the
+same default profile and `--config PATH` as Python, including legacy Terminal
+keys. Reads never create a file. Edits preserve unrelated sections, clear
+stale build pins on a folder change and use an atomic replacement. The
+offline parity script uses an isolated home and compares profile operations,
+missing files, legacy values, reset hints and invalid settings.
+
 ## Phase 3: table search and export
 
 ```sh

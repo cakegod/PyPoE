@@ -7,15 +7,15 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 |---|---:|---:|---:|---:|
 | tests/integration/test_bestiary_export.py | 1 | 0 | 0 | 0 |
 | tests/integration/test_cached_tables.py | 0 | 0 | 0 | 6 |
-| tests/integration/test_dat_export.py | 37 | 1 | 0 | 19 |
+| tests/integration/test_dat_export.py | 39 | 1 | 0 | 17 |
 | tests/integration/test_export_parity.py | 0 | 0 | 0 | 6 |
 | tests/integration/test_fetch_cli.py | 5 | 0 | 0 | 75 |
 | tests/integration/test_import_behavior.py | 0 | 0 | 0 | 5 |
 | tests/integration/test_item_components.py | 10 | 0 | 0 | 0 |
 | tests/integration/test_map_export.py | 27 | 0 | 0 | 5 |
 | tests/integration/test_mod_export.py | 0 | 0 | 0 | 11 |
-| tests/integration/test_parquet_export.py | 7 | 0 | 0 | 7 |
-| tests/integration/test_pypoe_cli.py | 13 | 0 | 0 | 80 |
+| tests/integration/test_parquet_export.py | 8 | 0 | 0 | 6 |
+| tests/integration/test_pypoe_cli.py | 18 | 0 | 0 | 75 |
 | tests/integration/test_schema_import_cli.py | 0 | 0 | 0 | 24 |
 | tests/integration/test_shared_lua_modules.py | 4 | 0 | 0 | 0 |
 | tests/integration/test_table_specifications.py | 0 | 1448 | 0 | 2 |
@@ -144,4 +144,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 0 | 0 | 28 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 112 | 1587 | 0 | 3325 |
+| Total | 120 | 1587 | 0 | 3317 |

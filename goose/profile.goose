@@ -1,33 +1,10 @@
 import std;
 import os;
 
-fn setting(document: u8[:], key: u8[:]) -> const u8[:] {
-    var config = false;
-    for raw in split(document, '\n') {
-        let line = trim(raw);
-        if line.len == 0 || line[0] == '#' || line[0] == ';' { continue; }
-        if line[0] == '[' {
-            if !ends_with(line, "]") { fail("Could not read config: malformed section."); }
-            config = line == "[Config]";
-            continue;
-        }
-        if !config { continue; }
-        let name, text, ok = split_once(line, '=');
-        if !ok { fail("Could not read config: expected key = value."); }
-        if trim(name) != key { continue; }
-        let value = trim(text);
-        if value.len >= 2 && (value[0] == '"' || value[0] == '\'') && value[0] == value[value.len - 1] { return value[1..value.len - 1]; }
-        return value;
-    }
-    return "";
-}
-
 fn language_name(name: u8[:]) -> const u8[:] {
     if name.len == 0 { return "English"; }
-    let key = folded(name);
-    for value in ["English", "French", "German", "Portuguese", "Russian", "Spanish", "Thai", "Simplified Chinese", "Traditional Chinese", "Korean", "Japanese"] {
-        if folded(value) == key { return value; }
-    }
+    let key = folded(trim(name));
+    for option in split(preferences()[0].choices, ", ") { if folded(option) == key { return option; } }
     fail(str("Invalid language '", name, "'."));
     return "";
 }
@@ -38,7 +15,7 @@ fn build_number(s: u8[:]) -> bool {
     return true;
 }
 
-fn source_folder(directory: u8[:], profile: u8[:], patch: u8[:]) -> u8[>..] {
+fn source_folder(directory: u8[:], profile: Profile&, patch: u8[:]) -> u8[>..] {
     if patch.len > 0 && !build_number(patch) { fail("Invalid patch version; expected dotted numbers."); }
     if directory.len > 0 { return local_path(directory); }
     if patch.len > 0 { return str(".cache/pypoe2/", patch); }

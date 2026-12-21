@@ -1,0 +1,14 @@
+Usage: pypoe config COMMAND ...
+
+Show your preferences and where they are saved. No setup is required.
+
+Commands:
+  show   Show preferences and the profile path
+  get    Print the value of one setting
+  set    Save a setting
+  unset  Restore the default for one setting
+
+Examples:
+  pypoe config show
+  pypoe config set language French
+  pypoe config unset language

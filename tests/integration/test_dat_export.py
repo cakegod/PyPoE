@@ -81,6 +81,7 @@ def test_item_classes_fixture_decodes_and_indexes_every_row() -> None:
         assert lookup[value].only() is row, value
 
 
+@pytest.mark.shared_cli
 def test_json_export_path(tmp_path: Path, exporter_cli: ExporterCli) -> None:
     result = exporter_cli("config", "set", "ggpk_path", ROOT)
     assert result.returncode == 0, result.stderr
@@ -298,6 +299,7 @@ def test_json_pipe_preserves_unicode_across_legacy_encodings(
     assert json.loads(output)[0]["data"][0]["Text"] == text
 
 
+@pytest.mark.shared_cli
 def test_json_export_poe2_resolves_name_and_explicit_path(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:

@@ -111,9 +111,9 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     if module && r.names.len != 1 { fail("Expected one Lua module name."); }
     if r.topic == "gem" || (r.topic == "ascendancy" && r.game_id != 2) { fail("This draft requires the Python CLI."); }
     if r.topic != "map" && ((r.every == (r.names.len + r.ids.len + r.classes.len + r.class_ids.len > 0)) || (r.names.len > 0 && r.ids.len > 0)) { usage(r.topic, "Choose names, --id or --all"); }
-    var config: u8[>..] = [];
-    let profile = local_path(if options.config.len > 0 { options.config } else { "~/.PyPoE/exporter.conf" });
-    if file_exists(profile) && !read_file(profile, config) { fail("Cannot read config."); }
+    var document: u8[>..] = [];
+    var config = Profile {};
+    if options.config.len > 0 || options.language.len == 0 || options.root.len == 0 { config = load_profile(options.config, document); }
     let root = table_root(r.game_id, options, config);
     let build = table_build(root, options.patch);
     let language = language_name(if options.language.len > 0 { options.language } else { setting(config, "language") });

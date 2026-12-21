@@ -1,3 +1,4 @@
+import settings;
 import maps;
 import modules;
 import equipment;
@@ -62,8 +63,9 @@ fn main() {
         i++;
         if flags && arg == "--" { flags = false; continue; }
         if !flags || !starts_with(arg, "-") || arg == "-" {
+            if operands.len == 0 && arg == "config" { route = "config"; }
             if operands.len == 0 && arg == "table" { route = "table find"; }
-            if operands.len == 1 && arg == "export" {
+            if operands.len == 1 && arg == "export" && route != "config" {
                 exporting = true;
                 if operands[0] == "map" { opts.game_id = 1; wiki = "map"; }
                 if operands[0] == "ascendancy" || operands[0] == "module" || operands[0] == "item" || operands[0] == "gem" { wiki = operands[0]; }
@@ -74,7 +76,14 @@ fn main() {
             continue;
         }
         if arg == "--help" || arg == "-h" {
-            if operands.len > 0 && operands[0] == "start" { write_stdout(embed_file("help/start.txt")); }
+            if route == "config" {
+                let action = if operands.len > 1 { operands[1] } else { "" };
+                if action == "get" { write_stdout(embed_file("help/config_get.txt")); }
+                else if action == "set" { write_stdout(embed_file("help/config_set.txt")); }
+                else if action == "unset" { write_stdout(embed_file("help/config_unset.txt")); }
+                else if action == "show" { write_stdout(embed_file("help/config_show.txt")); }
+                else { write_stdout(embed_file("help/config.txt")); }
+            } else if operands.len > 0 && operands[0] == "start" { write_stdout(embed_file("help/start.txt")); }
             else if wiki.len > 0 {
                 if wiki == "gem" { write_stdout("For full gem drafts use python -m pypoe --offline gem export --help\n"); return; }
                 let selection = if wiki == "map" { "(NAME ... | --all | --kind series | --kind atlas) [--series NAME | --series-id ID] [--images-dir DIR]" } else if wiki == "module" { "(tags | gemtags | ot | monster | minimap | bestiary) [--game {1,2}]" } else if wiki == "item" { "(NAME ... | --id ID | --all | --class NAME | --class-id ID) [--images-dir DIR] [--filter-name REGEX] [--game {1,2}] [--format {wikitext,lua}]" } else { "(NAME ... | --id ID | --all) [--format {wikitext,lua}]" };
@@ -176,6 +185,7 @@ fn main() {
             output = true; folder = directory; raw_target = value;
         }
     }
+    if route == "config" { config_command(operands[1..], profile); return; }
     let source = Selection { folder_opt, language_opt, patch_opt, profile };
     if wiki.len > 0 {
         let request = WikiRequest { wiki, opts.game_id, operands[2..], ids[..], classes[..], class_ids[..], filter, every };

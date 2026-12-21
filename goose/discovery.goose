@@ -236,11 +236,9 @@ fn discover(options: Selection&, resource: u8[:], query: u8[:], interactive: boo
     let requested = options.patch;
     let language = options.language;
     let profile = options.config;
-    var config: u8[>..] = [];
-    if profile.len > 0 || language.len == 0 || root.len == 0 {
-        let path = local_path(if profile.len > 0 { profile } else { "~/.PyPoE/exporter.conf" });
-        if (profile.len > 0 || file_exists(path)) && !read_file(path, config) { fail(str("Could not read config ", path)); }
-    }
+    var document: u8[>..] = [];
+    var config = Profile {};
+    if options.config.len > 0 || options.language.len == 0 || options.root.len == 0 { config = load_profile(options.config, document); }
     let saved = setting(config, "language");
     let locale = language_name(if language.len == 0 { saved } else { language });
     let folder = source_folder(root, config, requested);

@@ -87,6 +87,6 @@ fn write_json(t: game::Table&, spec: game::TableSpec&, opts: TableOptions&, firs
     if t.count > 0 { output(indent); }
     output("]");
     if opts.virtual { output(str(",", indent, "\"virtual_header\"", colon)); escaped(headers[offset + 1], opts.ascii_only); }
-    if opts.lengths { output(str(",", indent, "\"record_length\"", colon, t.width)); }
+    if opts.lengths { output(str(",", indent, "\"record_length\"", colon, if t.count == 0 { 0 } else { t.width })); }
     output(str(line, "}"));
 }

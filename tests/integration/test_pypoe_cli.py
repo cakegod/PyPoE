@@ -161,6 +161,7 @@ def test_local_read_language_does_not_supply_a_source(
         assert "Could not read config" not in invalid.stderr
 
 
+@pytest.mark.shared_cli
 def test_help_ignores_corrupt_profile_but_settings_reports_it(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -203,6 +204,7 @@ def test_module_settings_persist_between_processes(
     assert not list((tmp_path / "home").iterdir())
 
 
+@pytest.mark.shared_cli
 def test_settings_reset_hint_only_changes_the_selected_profile(
     exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -226,6 +228,7 @@ def test_settings_reset_hint_only_changes_the_selected_profile(
     assert exporter_cli("config", "get", "language", "--config", profile).stdout == "English\n"
 
 
+@pytest.mark.shared_cli
 def test_dat_discovery_and_explicit_source_overrides(
     exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -536,6 +539,7 @@ def test_module_without_args_shows_task_help_when_not_a_tty(
     assert not list((tmp_path / "home").iterdir())
 
 
+@pytest.mark.shared_cli
 def test_general_flags_work_after_the_task(exporter_cli: ExporterCli, tmp_path: Path) -> None:
     path = tmp_path / "options.conf"
     saved = exporter_cli("config", "set", "language", "French", "--config", path)
@@ -815,6 +819,7 @@ def test_split_export_checks_all_final_paths_before_replacing_any_drafts(
             assert last.is_dir()
 
 
+@pytest.mark.shared_cli
 def test_table_search_suggests_a_real_name(exporter_cli: ExporterCli) -> None:
     result = exporter_cli("table", "find", "itemclases")
     assert result.returncode == 0

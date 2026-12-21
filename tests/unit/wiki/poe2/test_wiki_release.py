@@ -3405,6 +3405,45 @@ def test_retired_base_rejects_invalid_markers_and_dated_removal(
         assert load_dict(plan.with_name("todos.jsonl").read_text()) == row
 
 
+@pytest.mark.parametrize("explicit_removal", [False, True])
+@pytest.mark.parametrize(
+    ("later_line", "expected"),
+    [
+        ("Reintroduced.", "review"),
+        ("<!-- Reintroduced. -->", "historical"),
+        ('<span class="hidden">Reintroduced.</span>', "historical"),
+    ],
+)
+def test_retired_base_checks_later_rows_before_accepting_removal(
+    wiki: Wiki, tmp_path: Path, later_line: str, expected: str, *, explicit_removal: bool
+) -> None:
+    draft = replace(BOW, text=BOW.text.replace("|class_id", "|name=Bow|class_id"))
+    wiki.inventory.pages["items"] = [draft]
+    removal = "|removal_version=0.3.0" if explicit_removal else ""
+    page = (
+        "{{Historical content}}\n"
+        + draft.text[:-2]
+        + "|release_version=0.1.0|drop_enabled=false"
+        + removal
+        + "}}\n"
+        + "==Version history==\n"
+        + "{{Version history table row|0.1.0|\n* Removed from the game.\n}}\n"
+        + "{{Version history table row|0.3.0|\n* Drop disabled.\n}}\n"
+        + "{{Version history table row|upcoming|\n* "
+        + later_line
+        + "\n}}"
+    )
+    wiki.pages["Bow"] = Snapshot("Bow", 7, 8, page, "now")
+    assert run(tmp_path, "preview", "--topic", "item", "--create") == 0
+    [plan] = tmp_path.glob("*/*/plan.jsonl")
+    assert not plan.read_bytes()
+    assert not wiki.writes
+    row = load_dict(plan.with_name("coverage.jsonl").read_text())
+    assert row["status"] == expected
+    if expected == "historical":
+        assert "Version 0.3.0 records “Drop disabled.”" in _text(row["reason"])
+
+
 def test_retired_base_allows_historical_mechanics_drift(wiki: Wiki, tmp_path: Path) -> None:
     draft = replace(BOW, text=BOW.text.replace("|class_id", "|name=Bow|class_id"))
     wiki.inventory.pages["items"] = [draft]

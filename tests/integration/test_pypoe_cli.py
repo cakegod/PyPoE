@@ -394,6 +394,7 @@ def test_quick_unique_is_offline_and_has_clean_output(
     ],
     ids=["names", "ids"],
 )
+@pytest.mark.shared_cli
 def test_incomplete_selection_cannot_replace_a_complete_draft(
     poe2_tables: PoeTables,
     exporter_cli: ExporterCli,
@@ -446,6 +447,7 @@ def fragment_export(poe2_tables: PoeTables) -> tuple[str, ...]:
     return "item", "export", "--patch", root.name, "--quiet"
 
 
+@pytest.mark.shared_cli
 def test_class_name_matches_every_id_once_in_item_order(
     fragment_export: tuple[str, ...], exporter_cli: ExporterCli
 ) -> None:
@@ -466,6 +468,7 @@ def test_class_name_matches_every_id_once_in_item_order(
 
 
 @pytest.mark.parametrize(("flag", "valid"), [("--class", "Relics"), ("--class-id", "Relic")])
+@pytest.mark.shared_cli
 def test_unknown_class_cannot_broaden_or_truncate_export(
     fragment_export: tuple[str, ...],
     exporter_cli: ExporterCli,
@@ -621,6 +624,7 @@ def test_lua_export_keeps_the_lookup_separate_from_the_data(
     assert all(text.count("return data") == 1 for text in files.values())
 
 
+@pytest.mark.shared_cli
 def test_gem_tags_export_quotes_localized_lookup_keys(
     poe2_tables: PoeTables, exporter_cli: ExporterCli
 ) -> None:

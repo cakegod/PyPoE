@@ -24,6 +24,7 @@ def _templates(text: str) -> list[Template]:
 
 
 @pytest.mark.parametrize("game", [1, 2])
+@pytest.mark.shared_cli
 def test_export_equipment_components(
     game: int, poe1_tables: PoeTables, poe2_tables: PoeTables, exporter_cli: ExporterCli
 ) -> None:

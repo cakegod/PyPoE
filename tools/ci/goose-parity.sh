@@ -24,6 +24,10 @@ compare() {
 }
 
 exec </dev/null
+compare 0 unique --help
+compare 0 unique find --help
+compare 0 unique export --help
+compare 0 start --help
 compare 0 unique find hail
 compare 0 unique find vowofnoama
 compare 0 unique find ''
@@ -42,12 +46,17 @@ for term in STRASSE epee $'E\u0301pe\u0301e' oldname; do
     compare 0 unique find "$term" --unique-snapshot "$source_file"
 done
 compare 0 unique export --unique-snapshot="$source_file" 'Old Name' 'Épée'
-for invalid in '{' '[]' '{"uniques":[],"uniques":[]}' '{"uniques":[{}]}' \
+for invalid in '{"uniques":{}}' '{"uniques":[],"aliases":[]}' '{"uniques":[],"aliases":{" ":"Missing"}}' \
+    '{"uniques":[],"aliases":{"foo":1}}' '{"uniques":[],"source":2}' '{"uniques":[],"fetched_at":null}' \
+    '{"uniques":[1]}' '{"uniques":[{"name":2}]}' '{"uniques":[{"name":"x","base_item":"x","class_id":"x","implicit_mods":[""]}]}' \
+    '{' '[]' '{"uniques":[],"uniques":[]}' '{"uniques":[{}]}' \
     '{"uniques":[],"aliases":{"Old":"Missing"}}' \
     '{"uniques":[{"name":"Bow","class_id":"Bow","base_item":"Oak"},{"name":"BOW","class_id":"Bow","base_item":"Oak"}]}'; do
     echo "$invalid" > "$source_file"
     compare 1 unique find --unique-snapshot "$source_file"
 done
+echo '{"uniques":[]}' > "$source_file"
+compare 1 unique export --all --unique-snapshot "$source_file"
 compare 0 unique export widowhail
 compare 0 unique export --all
 compare 0 unique export --format lua Widowhail

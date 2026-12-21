@@ -11,7 +11,7 @@ from pypoe.support.options import validate_options
 from pypoe.wiki.game_id import game_id
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Iterator, Mapping, Sequence
 
 StatIds = tuple[str, ...]
 StatPairs = tuple[tuple[str, StatNumber], ...]
@@ -32,6 +32,17 @@ def _number(value: object) -> StatNumber:
     raise TypeError(f"Expected a numeric stat value, got {type(value).__name__}")
 
 
+def _add_stats(
+    row: DatRecord | Mapping[str, object], keys: str, amounts: str, values: dict[str, StatNumber]
+) -> Iterator[str]:
+    # Pair before skipping empty DAT slots so adjacent fields cannot shift.
+    for stat, amount in zip(_list(row, keys), _list(row, amounts), strict=False):
+        if stat is not None:
+            key = game_id(stat)
+            values[key] = values.get(key, 0) + _number(amount)
+            yield key
+
+
 @dataclass(frozen=True, slots=True)
 class StatValues:
     """The tags to translate and all their values, including companion stats."""
@@ -42,35 +53,19 @@ class StatValues:
     @classmethod
     def from_set(cls, row: DatRecord | Mapping[str, object]) -> StatValues:
         # Implicit stats are flags. Repeated flags still contribute exactly one.
-        values: dict[str, StatNumber] = {}
-        for stat in _list(row, "ImplicitStats"):
-            if stat is not None:
-                values[game_id(stat)] = 1
+        flags = (game_id(stat) for stat in _list(row, "ImplicitStats") if stat is not None)
+        values: dict[str, StatNumber] = dict.fromkeys(flags, 1)
         implicit = tuple(values)
-        tags: list[str] = []
-        for stat, amount in zip(
-            _list(row, "ConstantStats"), _list(row, "ConstantStatsValues"), strict=False
-        ):
-            if stat is not None:
-                key = game_id(stat)
-                tags.append(key)
-                values[key] = values.get(key, 0) + _number(amount)
+        tags = _add_stats(row, "ConstantStats", "ConstantStatsValues", values)
         return cls(tuple(dict.fromkeys((*tags, *implicit))), values)
 
     def at_level(self, row: DatRecord | Mapping[str, object]) -> StatValues:
         values = self.values.copy()
-        tags: list[str] = []
-        # A FloatStats slot can lack a value. Never shift the adjacent arrays.
-        for keys, amounts in (
-            ("FloatStats", "BaseResolvedValues"),
-            ("AdditionalStats", "AdditionalStatsValues"),
-        ):
-            for stat, amount in zip(_list(row, keys), _list(row, amounts), strict=False):
-                if stat is not None:
-                    key = game_id(stat)
-                    tags.append(key)
-                    values[key] = values.get(key, 0) + _number(amount)
-        return StatValues(tuple(key for key in tags if values[key]), values)
+        tags = (
+            *_add_stats(row, "FloatStats", "BaseResolvedValues", values),
+            *_add_stats(row, "AdditionalStats", "AdditionalStatsValues", values),
+        )
+        return StatValues(tags, values)
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +109,6 @@ class _SkillProgressionOptions(_SkillProgressionRequired, total=False):
 
 
 _Groups = dict[StatIds, _Translation]
-_DURATION = ("base_skill_effect_duration",)
 
 
 @dataclass(slots=True)
@@ -129,16 +123,10 @@ class _Descriptions:
             return groups
         result = self.tf.get_translation(stats.tags, stats.values, lang=self.language)
         for match in result.matches:
-            # One description can consume several stats. Omit unused zero slots
-            # from both the identity and the values, keeping their order aligned.
-            pairs = [
-                (key, _number(value))
-                for key, value in zip(match.translation.ids, match.inputs, strict=True)
-                if value
-            ]
-            if pairs:
-                ids, values = zip(*pairs, strict=True)
-                groups[ids] = _Translation(values, match.text, match.translation.tf_index)
+            # A zero companion still identifies the same description at the next level.
+            ids = tuple(match.translation.ids)
+            values = tuple(map(_number, match.inputs))
+            groups[ids] = _Translation(values, match.text, match.translation.tf_index)
         for key, value in result.missing:
             if not self.tf.suppresses(key):
                 if (missing := self.options.get("untranslated")) is not None:
@@ -183,13 +171,14 @@ def level_axis(
     return result
 
 
-def _level_fields(level: SkillLevel, options: _SkillProgressionOptions) -> dict[str, object]:
-    fields: dict[str, object] = {}
+def _level_fields(
+    level: SkillLevel, stats: StatValues, options: _SkillProgressionOptions
+) -> dict[str, object]:
+    fields = {key: level.stats[key] for key in options["stat_fields"]}
     if level.effect is not None:
-        for key in options["effect_fields"]:
-            fields[key] = level.effect[key]
-    for key in options["stat_fields"]:
-        fields[key] = level.stats[key]
+        fields = {key: level.effect[key] for key in options["effect_fields"]} | fields
+    if duration := stats.values.get("base_skill_effect_duration"):
+        fields["BaseDuration"] = duration
     return fields
 
 
@@ -206,11 +195,15 @@ def _common_fields(rows: list[dict[str, object]]) -> dict[str, object]:
 class _Progression:
     """Group translated stats once, then use the same order for summary and levels."""
 
-    def __init__(self, base: StatValues, rows: list[_Groups], text: _Descriptions) -> None:
-        self.rows = rows
+    def __init__(self, levels: Sequence[SkillLevel], base: StatValues, text: _Descriptions) -> None:
+        samples = [base.at_level(level.stats) for level in levels]
+        self.rows = _level_stats(samples, base, text)
+        self.fields = [
+            _level_fields(lv, s, text.options) for lv, s in zip(levels, samples, strict=True)
+        ]
         self.text = text
-        first, rest = rows[0], rows[1:]
-        order = {ids: group.order for row in rows for ids, group in row.items()}
+        first, rest = self.rows[0], self.rows[1:]
+        order = {ids: group.order for row in self.rows for ids, group in row.items()}
         varying = {
             ids
             for ids in order
@@ -218,59 +211,54 @@ class _Progression:
             or any(ids not in row or row[ids].values != first[ids].values for row in rest)
         }
         self.varying_ids = {key for ids in varying for key in ids}
-        # Keep companion values available when translating a constant description.
-        constants = tuple(key for key in base.tags if key not in self.varying_ids)
-        fixed = text.translate(StatValues(constants, base.values))
-        self.fixed_ids = {key for ids in fixed for key in ids}
-        self.static = {ids: group for ids, group in first.items() if ids not in varying} | fixed
-        order.update((ids, group.order) for ids, group in fixed.items())
+        self.static = {ids: group for ids, group in first.items() if ids not in varying}
+        self.fixed_ids = {key for ids in self.static for key in ids}
         self.keys = sorted(order, key=lambda ids: (order[ids], "__".join(ids)))
         self.dynamic = [ids for ids in self.keys if ids in varying]
 
     def summary(self, common: dict[str, object]) -> StatBlock:
         lines: list[str] = []
-        values: list[tuple[str, StatNumber]] = []
+        values: dict[str, StatNumber] = {}
         for ids in self.keys:
             if group := self.static.get(ids):
-                values.extend(zip(ids, group.values, strict=True))
+                values.update(zip(ids, group.values, strict=True))
                 if group.text and self.varying_ids.isdisjoint(ids):
                     lines.append(group.text)
             elif line := self.text.range_line(ids, self.rows):
                 lines.append(line)
-        if _DURATION in self.static and _DURATION not in self.dynamic:
-            common["BaseDuration"] = self.static[_DURATION].values[0]
-        return StatBlock(common, tuple(lines), tuple(values))
+        return StatBlock(common, tuple(lines), tuple((key, v) for key, v in values.items() if v))
 
     def changes(
         self, row: _Groups, fields: dict[str, object], common: dict[str, object]
     ) -> StatBlock:
         varying = {key: value for key, value in fields.items() if key not in common}
         lines: list[str] = []
-        values: list[tuple[str, StatNumber]] = []
+        values: dict[str, StatNumber] = {}
         for ids in self.dynamic:
             if (group := row.get(ids)) is None:
                 continue
-            if ids == _DURATION:
-                varying["BaseDuration"] = group.values[0]
             if group.text:
                 lines.append(group.text)
-            values.extend(
-                (key, value)
-                for key, value in zip(ids, group.values, strict=True)
-                if key not in self.fixed_ids
-            )
-        return StatBlock(varying, tuple(lines), tuple(values))
+            values.update(zip(ids, group.values, strict=True))
+        pairs = tuple(
+            (key, value) for key, value in values.items() if value and key not in self.fixed_ids
+        )
+        return StatBlock(varying, tuple(lines), pairs)
 
 
 def _level_stats(
-    levels: Sequence[SkillLevel], base: StatValues, text: _Descriptions
+    samples: Sequence[StatValues], base: StatValues, text: _Descriptions
 ) -> list[_Groups]:
     rows: list[_Groups] = []
     previous = None
-    for level in levels:
-        stats = base.at_level(level.stats)
+    touched = {key for sample in samples for key in sample.tags}
+    fixed = tuple(k for k in base.tags if k not in touched and text.tf.independent_stat(k))
+    constants = text.translate(StatValues(fixed, base.values))
+    shared = tuple(key for key in base.tags if key not in fixed)
+    for sample in samples:
+        stats = StatValues(tuple(dict.fromkeys(shared + sample.tags)), sample.values)
         # Sparse level tables often carry the same values through many levels.
-        rows.append(rows[-1] if stats == previous else text.translate(stats))
+        rows.append(rows[-1] if stats == previous else constants | text.translate(stats))
         previous = stats
     return rows
 
@@ -294,14 +282,11 @@ def skill_progression(
     if not levels:
         raise ValueError("Skill progression requires at least one level")
     text = _Descriptions(tf, language, options)
-    base = StatValues.from_set(stat_set)
-    rows = _level_stats(levels, base, text)
-    progression = _Progression(base, rows, text)
-    fields = [_level_fields(level, options) for level in levels]
-    common = _common_fields(fields)
+    progression = _Progression(levels, StatValues.from_set(stat_set), text)
+    common = _common_fields(progression.fields)
     summary = progression.summary(common)
     changes = tuple(
         (level, progression.changes(row, attributes, common))
-        for level, row, attributes in zip(levels, rows, fields, strict=True)
+        for level, row, attributes in zip(levels, progression.rows, progression.fields, strict=True)
     )
     return SkillProgression(summary, changes)

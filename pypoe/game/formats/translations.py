@@ -11,7 +11,6 @@ import math
 import pathlib
 import re
 import warnings
-from collections import Counter
 from collections.abc import Callable, Generator, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -70,7 +69,7 @@ regex_tokens = re.compile(
 )
 
 
-def _preview_tokens(data: str) -> Iterator[re.Match[str]]:
+def _description_tokens(data: str) -> Iterator[re.Match[str]]:
     """Jump between candidate line starts rather than scanning localized prose.
 
     Yields:
@@ -1035,14 +1034,12 @@ class TranslationFile(AbstractFileReadOnly[None]):
         self.suppressed.clear()
         self._included = None
         data = _decode_descriptions(buffer.read())
-        tokens, deferred, counts = self._tokens_and_deferred(
-            data, defer_descriptions=defer_descriptions
-        )
+        tokens, deferred = self._tokens_and_deferred(data, defer_descriptions=defer_descriptions)
         match = next(tokens, None)
         while match is not None:
             match_next = next(tokens, None)
             if match["description"]:
-                self._read_description_token(data, match, match_next, deferred, counts)
+                self._read_description_token(data, match, match_next, deferred)
             elif match.group("no_description"):
                 self._suppress(TranslationId(match["no_description"]))
             elif match.group("include"):
@@ -1051,37 +1048,25 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
     def _tokens_and_deferred(
         self, data: str, *, defer_descriptions: bool
-    ) -> tuple[Iterator[re.Match[str]], dict[int, str], Counter[str]]:
-        # Browser readers usually need just a handful of the 11k descriptions.
-        # Only independent, single-ID blocks can be postponed. Keep compound
-        # IDs, duplicates, removals and non-leading merges in source order.
-        tokens = regex_tokens.finditer(data)
-        deferred: dict[int, str] = {}
-        counts: Counter[str] = Counter()
-        parent = self._parent
-        if not (defer_descriptions and parent and parent.share_includes):
-            return tokens, deferred, counts
-        headers = list(_preview_tokens(data))
+    ) -> tuple[Iterator[re.Match[str]], dict[int, str]]:
+        tokens = _description_tokens(data)
+        if not (defer_descriptions and self._parent and self._parent.share_includes):
+            return tokens, {}
+        headers = list(tokens)
         if any(header["include"] for header in headers[1:]):
-            return iter(headers), deferred, counts
+            return iter(headers), {}
+        # A stat can be deferred only if it occurs once, alone, and is never suppressed.
+        positions: dict[str, int | None] = {}
         for header in headers:
-            self._count_preview_header(data, header, deferred, counts)
-        return iter(headers), deferred, counts
-
-    @staticmethod
-    def _count_preview_header(
-        data: str,
-        header: re.Match[str],
-        deferred: dict[int, str],
-        counts: Counter[str],
-    ) -> None:
-        if header["no_description"]:
-            counts[header["no_description"]] += 1
-        elif header["description"] and (ids := regex_ids.search(data, header.end())):
-            names = ids[2].split()
-            counts.update(names)
-            if len(names) == 1:
-                deferred[header.start()] = names[0]
+            if key := header["no_description"]:
+                positions[key] = None
+            elif header["description"] and (ids := regex_ids.search(data, header.end())):
+                names = ids[2].split()
+                for name in names:
+                    positions[name] = (
+                        header.start() if len(names) == 1 and name not in positions else None
+                    )
+        return iter(headers), {pos: name for name, pos in positions.items() if pos is not None}
 
     def _read_description_token(
         self,
@@ -1089,11 +1074,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
         match: re.Match[str],
         match_next: re.Match[str] | None,
         deferred: dict[int, str],
-        counts: Counter[str],
     ) -> None:
         end = match_next.start() if match_next else len(data)
-        key = deferred.get(match.start())
-        if key and counts[key] == 1:
+        if key := deferred.get(match.start()):
             self._pending[TranslationId(key)] = (match, end, self.next_index)
         else:
             translation = self._read_description(data, match, end, self.next_index)

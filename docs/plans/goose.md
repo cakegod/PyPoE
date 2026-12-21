@@ -280,25 +280,26 @@ missing versus unreadable entries: only missing entries allow a fallback.
 
 `goose/wiki.goose` renders PoE 2 ascendancy pages (wikitext and Lua) and
 `tags` / `gemtags` Lua modules. `goose/equipment.goose` joins PoE 1 and 2
-base rows to equipment components and resolves inherited `.it` tags, rarity
-rules and implicit IDs. Drafts share the existing no-clobber publisher.
+base rows to equipment and recovery flask components for wikitext and Lua. It
+resolves inherited `.it` tags, client help, rarity rules and implicit IDs. Drafts share the existing no-clobber publisher.
 
 ```bash
 root=.cache/pypoe2/1.0.0.5.2
 .cache/goose/pypoe --offline item export 'Crude Bow' --data-dir "$root"
 .cache/goose/pypoe --offline ascendancy export Deadeye --format lua --data-dir "$root"
 .cache/goose/pypoe --offline module export gemtags --data-dir "$root"
-bash tools/ci/goose-wiki.sh "$root"
+bash tools/ci/goose-wiki.sh "$root" .cache/pypoe/3.30.0.9.2
 ```
 
-The opt-in offline comparison needs a complete cache. On that build the full
-Bow class (26 files), 27 ascendancies in each format, and both modules matched
-Python byte for byte. Shared pytest contracts also exercise both games' equipment
+The offline comparison needs complete caches; the PoE 1 argument is optional.
+On those builds 26 bows, 27 ascendancies, 19 PoE 2 recovery flasks and 30 PoE 1
+recovery flasks (including hybrids) matched Python byte for byte in both formats,
+as did both Lua modules. Shared pytest contracts also exercise both games' equipment
 fixtures, localized tags, Lua escaping and selection errors. The discovery script
 checks guide cancellation, stdout and no-clobber behavior.
 
 Use Python for full skill-gem progression and translated stats, specialist item
-classes, item Lua, other wiki topics and image handling. Generic equipment
+classes such as utility flasks, other wiki topics and image handling. Generic equipment
 output is not proof of parity for every class or `--all`. Name filters use
 Goose regex syntax with simple start/end boundary checks, not Python `re`.
 

@@ -21,3 +21,11 @@ compare module tags
 compare module gemtags
 compare item --class-id Bow
 compare item --class-id Bow --format lua
+compare item --class-id LifeFlask --class-id ManaFlask
+compare item --class-id LifeFlask --class-id ManaFlask --format lua
+if [[ -n ${2:-} ]]; then
+    root=$2
+    flasks=(--game 1 --class-id LifeFlask --class-id ManaFlask --class-id HybridFlask)
+    compare item "${flasks[@]}"
+    compare item "${flasks[@]}" --format lua
+fi

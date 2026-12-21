@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+bash tools/ci/goose-schema.sh
 tools/goose format --check goose
 for test in goose/tests/*.goose; do
     tools/goose check "$test"

@@ -20,10 +20,11 @@ jobs:
           version: '0.14.0'
           python-version: '3.15'
           enable-cache: false
-      - run: uv sync --locked
+      - run: uv sync --locked --extra parquet
       - run: tools/goose install
       - run: bash tools/ci/goose.sh
       - run: bash tools/ci/goose-discovery.sh
+      - run: bash tools/ci/goose-tables.sh
       - run: bash tools/ci/goose-parity.sh .cache/goose/pypoe
 
   quality:

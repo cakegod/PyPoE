@@ -3,7 +3,7 @@
 Branch `refactor/goose` starts at `38c7f01b` (`fix/survey`). Target:
 [aardappel Goose](https://aardappel.github.io/goose/), not Go or the Goose AI agent.
 The goal is a standalone Goose application. Python remains the shipped application
-and executable reference until replacement behavior is demonstrated. The native CLI reads game tables, searches local catalogues and exports unique
+and executable reference until replacement behavior is demonstrated. The native CLI searches local catalogues and exports tables and unique
 drafts without running Python. The build uses the locked Python environment for
 schema and rule generation. Python also supplies the reference tests.
 
@@ -131,10 +131,46 @@ Real caches tested: PoE 1 `3.30.0.9.2` and PoE 2 `1.0.0.5.2`. The optional
 comparison checks the bytes of ItemClasses and BaseItemTypes in each game
 and the full PoE 2 item and gem name lists. It is not proof of all-table parity.
 PoE 1 data is exposed through the reader, not the PoE 2 name-search commands.
-Keep Python for table exports, full wiki rendering, CSD include resolution and
+Keep Python for full wiki rendering, CSD include resolution and
 data-dependent quantifiers, other specialist formats, sparse clients, non-Linux
 installation detection, and the remaining game-data functionality. Unsupported
 numeric modifiers return no translation rather than an invented result.
+
+## Phase 3: table search and export
+
+```sh
+.cache/goose/pypoe --offline table find ItemClass --game 1
+.cache/goose/pypoe --offline table export --game 1 --data-dir tests/fixtures/minimal_data \
+    ItemClasses --objects --compact -o items.json
+.cache/goose/pypoe --offline table export --game 2 --data-dir /path/to/poe2 \
+    ItemClasses BaseItemTypes --format parquet --output-dir tables
+```
+
+Search uses the embedded catalogue, not installed game files. Exports read local
+DAT tables. Give the build with `--patch` for unversioned PoE 2 sources. Use
+`--language French` for localized lookup or give an exact client path. `--all`
+skips absent schema tables but fails if an indexed bundle cannot be read.
+`--help` lists JSON-only options including virtual headers and record lengths.
+
+- JSON is emitted one row at a time into staging. Even stdout needs enough
+  working disk space for the complete JSON document; run from the HDD checkout.
+  A decode failure must not print a partial document. File and directory
+  destinations must be new and are published via a no-replace rename.
+- JSON and search do not require Arrow. To enable Parquet, use the HDD setup
+  above with `uv sync --locked --extra parquet`, then `bash tools/ci/goose.sh`.
+  `tools/ci/goose-parquet.sh` compiles the optional C++20 adapter beside the
+  executable using the wheel's Arrow and Parquet shared libraries. No Python
+  interpreter is loaded. Rebuild after moving the environment or updating Arrow;
+  the local adapter references the build environment's library location.
+- Parquet writes one Zstandard-compressed file per table, with a non-nullable
+  `_rowid` and physical columns in 16,384-row batches. The reader still holds
+  one decoded DAT source at a time, subject to the Phase 2 size limits.
+- `bash tools/ci/goose-tables.sh` compares schema searches and JSON bytes to
+  Python, reads back Parquet schemas and values when available, and tests late
+  failures and output protection. `tests/integration/test_dat_export.py` tests
+  the Python reference, not the native executable. Additional manual comparisons
+  covered ItemClasses and BaseItemTypes in both Phase 2 real caches, not every
+  table or every error message.
 
 ## Migration checklist
 
@@ -151,9 +187,8 @@ blockers early; do not assume Python packages have Goose equivalents.
   rules and gem calculations. See Phase 2 for the exact coverage.
 - [ ] **Game-data parity** — remaining formats, data-dependent translations,
   sparse source handling, other platforms and full native item/gem rendering.
-- [ ] **Tables** — `pypoe/table_export`, schema and resource loading. Compare
-  `tests/integration/test_dat_export.py` results, column ordering, nulls and
-  binary values. Resolve optional PyArrow/Parquet support explicitly.
+- [x] **Tables** — local schema search, JSON and optional Parquet. See Phase 3
+  for the verified scope and runtime library requirements.
 - [ ] **Drafts and wiki models** — `pypoe/export`, `pypoe/wiki`, `pypoe/resources`.
   Port one topic and game at a time; compare local batch files, markup, localized
   values, image handling and cancellation. Check parser and Pillow alternatives.

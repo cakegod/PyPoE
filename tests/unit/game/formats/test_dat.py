@@ -756,6 +756,23 @@ def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(
     assert table.index["ForeignKey"][1].only() is row
 
 
+def test_streaming_values_preserve_edits_without_filling_unread_rows() -> None:
+    spec = TableSpec([Field("int", name="Value")])
+    raw = struct.pack("<4i", len(_ROW_VALUES), *_ROW_VALUES) + dat.DAT_FILE_MAGIC_NUMBER
+    table = dat.DatFile("Test.dat", Specification(1, {"Test.dat": spec})).read(
+        raw, use_dat_value=False, defer_cells=True
+    )
+    middle = table[1]
+    middle[0] = _UPDATED_VALUE
+    assert list(table.iter_values()) == [[_ROW_VALUES[0]], [_UPDATED_VALUE], [_ROW_VALUES[2]]]
+    assert vars(table)["_rows"] == [None, middle, None]
+
+
+def test_streaming_relations_match_record_iteration(rr_temp_dir: str) -> None:
+    table = _reader(rr_temp_dir, defer_cells=True, defer_relations=True)["Main.dat"]
+    assert list(table.iter_values()) == list(map(list, table))
+
+
 def test_deferred_cells_do_not_decode_unused_columns() -> None:
     spec = TableSpec([Field("int", name="Level"), Field("ref|string", name="Unused")])
     raw = struct.pack("<III", 1, _DEFERRED_LEVEL, 8) + dat.DAT_FILE_MAGIC_NUMBER

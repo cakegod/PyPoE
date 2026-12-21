@@ -6,7 +6,7 @@ selects a release after all referenced data pages have been verified.
 
 import math
 import re
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from hashlib import sha256
@@ -23,6 +23,7 @@ CATALOG = "Module:PyPoE/catalog"
 DATA_ROOT = "Module:PyPoE/data/"
 FORMAT = 1
 PAGE_BYTES = 192 * 1024
+_BLOCK_ROWS = 2048
 _ESCAPE = {n: f"\\{n:03}" for n in range(32)} | {34: '\\"', 92: "\\\\", 127: "\\127"}
 
 
@@ -34,46 +35,26 @@ def _is_mapping(value: object) -> TypeGuard[Mapping[object, object]]:
     return isinstance(value, Mapping)
 
 
-def _scalar_literal(value: object) -> str | None:
-    if value is None:
-        return "nil"
-    if isinstance(value, str):
-        return '"' + value.translate(_ESCAPE) + '"'
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, int):
-        # Lua 5.1 numbers are doubles. Preserve large identifiers exactly.
-        return str(int(value)) if abs(value) < 2**53 else literal(str(int(value)))
-    if isinstance(value, float) and math.isfinite(value):
-        return repr(value)
-    return None
-
-
-def _encode_rows(
-    records: Sequence[Sequence[object]], fields: list[str], col: int | None
-) -> tuple[list[str], dict[str, int], dict[str, list[int]]]:
-    rows: list[str] = []
-    ids: dict[str, int] = {}
-    unindexed: dict[str, list[int]] = {}
-    for number, row in enumerate(records, 1):
-        values = list(row)
-        if len(values) != len(fields):
-            raise ValueError(f"Unexpected field count in row {number - 1}")
-        rows.append(literal(values))
-        if col is None:
-            continue
-        key_value = values[col]
-        if type(key_value) is not int and not (isinstance(key_value, str) and key_value):
-            unindexed.setdefault("", []).append(number - 1)
-            continue
-        value = str(key_value)
-        if value in ids:
-            # Zero suppresses an ambiguous Lua lookup. Report every zero-based DAT row.
-            unindexed.setdefault(value, [ids[value] - 1]).append(number - 1)
-            ids[value] = 0
-        else:
-            ids[value] = number
-    return rows, ids, unindexed
+def _index_id(
+    ids: dict[str, int],
+    unindexed: dict[str, list[int]],
+    values: Sequence[object],
+    column: int | None,
+    number: int,
+) -> None:
+    if column is None:
+        return
+    raw = values[column]
+    if type(raw) is not int and not (isinstance(raw, str) and raw):
+        unindexed.setdefault("", []).append(number - 1)
+        return
+    key = str(raw)
+    if key in ids:
+        # Zero suppresses an ambiguous Lua lookup. Report every zero-based DAT row.
+        unindexed.setdefault(key, [ids[key] - 1]).append(number - 1)
+        ids[key] = 0
+    else:
+        ids[key] = number
 
 
 def literal(value: object) -> str:
@@ -86,13 +67,25 @@ def literal(value: object) -> str:
     Raises:
         ValueError: If the input is invalid.
     """
-    if (scalar := _scalar_literal(value)) is not None:
-        return scalar
+    if value is None:
+        return "nil"
+    if isinstance(value, int):
+        if isinstance(value, bool):
+            return "true" if value else "false"
+        # Lua 5.1 numbers are doubles. Preserve large identifiers exactly.
+        number = str(int(value))
+        return number if abs(value) < 2**53 else f'"{number}"'
+    if isinstance(value, str):
+        return '"' + value.translate(_ESCAPE) + '"'
+    if isinstance(value, float) and math.isfinite(value):
+        return repr(value)
     if _is_sequence(value):
-        return "{" + ",".join(map(literal, value)) + "}"
-    if _is_mapping(value):
-        return "{" + ",".join(f"[{literal(k)}]={literal(v)}" for k, v in value.items()) + "}"
-    raise ValueError(f"Unrepresentable field value: {value!r}")
+        items = map(literal, value)
+    elif _is_mapping(value):
+        items = (f"[{literal(k)}]={literal(v)}" for k, v in value.items())
+    else:
+        raise ValueError(f"Unrepresentable field value: {value!r}")
+    return "{" + ",".join(items) + "}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -192,8 +185,8 @@ class Catalog:
             else:
                 yield ends[end - 1], self.store(body)
 
-        for start in range(0, len(entries), 2048):
-            yield from emit(start, min(start + 2048, len(entries)))
+        for start in range(0, len(entries), _BLOCK_ROWS):
+            yield from emit(start, min(start + _BLOCK_ROWS, len(entries)))
 
     def add(self, name: str, table: Table) -> Dataset:
         """
@@ -209,44 +202,74 @@ class Catalog:
             raise ValueError(
                 f"Row layout mismatch: schema {table.cast_size}, client {table.table_record_length}"
             )
-        if table.table_rows != len(table.table_data):
-            raise ValueError(f"{name}: decoded row count differs from the DAT header")
-        return self.add_rows(name, table.specification, table.table_data)
+        return self.add_rows(
+            name, table.specification, table.iter_values(), expected=table.table_rows
+        )
 
-    def add_rows(self, name: str, spec: TableSpec, records: Sequence[Sequence[object]]) -> Dataset:
+    def add_rows(
+        self,
+        name: str,
+        spec: TableSpec,
+        records: Iterable[Sequence[object]],
+        *,
+        expected: int | None = None,
+    ) -> Dataset:
         fields: list[str] = list(spec.fields)
         key = "Id" if "Id" in fields else next(iter(spec.columns_unique), "")
+        ids: dict[str, int] = {}
+        unindexed: dict[str, list[int]] = {}
+        parts: list[tuple[str | int, str]] = []
+        rows: list[str] = []
+        size = count = 0
+
+        def flush(end: int) -> None:
+            parts.extend(self._parts(rows, range(end - len(rows) + 1, end + 1)))
+            rows.clear()
+
+        # Keep small tables inline. Once that is impossible, flush complete
+        # blocks at the same boundaries regardless of the encoded cell sizes.
+        column = fields.index(key) if key else None
+        for count, values in enumerate(records, 1):
+            if len(values) != len(fields):
+                raise ValueError(f"Unexpected field count in row {count - 1}")
+            _index_id(ids, unindexed, values, column, count)
+            line = "{" + ",".join(map(literal, values)) + "}"
+            rows.append(line)
+            size += len(line)
+            if count % _BLOCK_ROWS == 0 and size >= self.page_bytes:
+                flush(count)
+        if expected is not None and count != expected:
+            raise ValueError(f"{name}: decoded row count differs from the DAT header")
         directory: dict[str, object] = {
             "fields": fields,
             "types": [f.type for f in spec.fields.values()],
             "key": key,
-            "count": len(records),
+            "count": count,
             "links": {
                 k: [f.key.removesuffix(".dat"), f.key_offset, f.key_id or ""]
                 for k, f in spec.fields.items()
                 if f.key
             },
         }
-        col = fields.index(key) if key else None
-        rows, ids, unindexed = _encode_rows(records, fields, col)
         # Keep singular lookup fail-closed, but expose every ambiguous row to
         # callers that explicitly request matches (including the blank group).
         if unindexed:
             directory["unindexed"] = unindexed
         inline = ""
-        if sum(map(len, rows)) < self.page_bytes:
+        if size < self.page_bytes:
             header = literal(directory)[:-1]
             inline = header + ',["rows"]={' + ",\n".join(rows) + '},["ids"]=' + literal(ids) + "}"
         if inline and len(inline.encode()) + 7 <= self.page_bytes:
             digest = self.store(inline)
         else:
-            directory["parts"] = list(self._parts(rows, range(1, len(rows) + 1)))
+            flush(count)
+            directory["parts"] = parts
             keys = sorted(ids)
             directory["keyParts"] = list(
                 self._parts([f"[{literal(k)}]={ids[k]}" for k in keys], keys)
             )
             digest = self.store(literal(directory))
-        dataset = Dataset(name, digest, len(records), key, self.build)
+        dataset = Dataset(name, digest, count, key, self.build)
         self.record(name, dataset)
         if unindexed:
             self.unindexed[name] = unindexed

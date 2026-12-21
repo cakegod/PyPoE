@@ -409,7 +409,7 @@ def test_nonfinite_json_names_the_cell_before_writing(
 
     table, column, bad = case
 
-    monkeypatch.setattr(writer, "_BATCH_ROWS", 1)
+    monkeypatch.setattr(writer, "BATCH_ROWS", 1)
     path = tmp_path / "Data/Balance" / f"{table}.datc64"
     path.parent.mkdir(parents=True)
     args = ("table", "export", table, "--data-dir", tmp_path, "--patch", "1.0.0.2.8")
@@ -437,6 +437,35 @@ def test_nonfinite_json_names_the_cell_before_writing(
         assert target.read_bytes() == b"previous export"
         assert not candidate.exists()
         assert not list(tmp_path.glob("*.part"))
+
+
+@pytest.mark.parametrize("output", ["stdout", "json", "parquet"])
+def test_truncated_last_list_never_publishes_a_partial_batch(
+    tmp_path: Path, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch, output: str
+) -> None:
+    from pypoe.table_export import json as writer
+    from pypoe.table_export import parquet
+
+    if output == "parquet":
+        pytest.importorskip("pyarrow")
+    monkeypatch.setattr(writer, "BATCH_ROWS", 1)
+    monkeypatch.setattr(parquet, "_BATCH_ROWS", 1)
+    data = tmp_path / "Data/Balance/SurgeEffects.datc64"
+    data.parent.mkdir(parents=True)
+    write_bytes(data, _float_table("SurgeEffects", 2.5)[:-1])
+    target = tmp_path / "out"
+    args = ("table", "export", "SurgeEffects", "--data-dir", tmp_path, "--patch", "1.0.0.2.8")
+    flag = "--output-dir" if output == "parquet" else "-o"
+    options = () if output == "stdout" else ("--format", output, flag, target)
+    with pytest.warns(UserWarning, match="Failed to cast"):
+        result = exporter_cli(*args, *options)
+    assert result.returncode == 1
+    assert "Cannot decode" in result.stderr
+    assert "SurgeEffects" in result.stderr
+    assert not result.stdout
+    assert not target.exists()
+    assert not list(tmp_path.glob("*.part"))
+    assert not list(tmp_path.glob(".pypoe-*"))
 
 
 def test_missing_later_table_leaves_no_partial_json(

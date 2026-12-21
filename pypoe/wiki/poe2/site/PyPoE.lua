@@ -20,23 +20,19 @@ local function dataset(name)
     if entry then return load(entry[1]), entry[4] end
 end
 
--- Page boundaries are inclusive. Row numbers in wikitext and DAT links start at zero.
-local function byKey(data, key)
-    local id = tostring(key)
-    if data.ids then return data.ids[id] end
-    for _, part in ipairs(data.keyParts) do
-        if id <= part[1] then return load(part[2])[id] end
+-- Shard bounds are inclusive. mw.loadData proxies don't support #parts.
+local function find(inline, parts, key)
+    if inline then return inline[key] end
+    local lo, hi = 1, 1
+    while parts[hi] and parts[hi][1] < key do lo, hi = hi + 1, hi * 2 end
+    while lo < hi do
+        local mid = math.floor((lo + hi) / 2)
+        local part = parts[mid]
+        if part and part[1] < key then lo = mid + 1 else hi = mid end
     end
-end
-
-local function rowAt(data, index)
-    if not index or index < 1 or index > data.count or index % 1 ~= 0 then return end
-    if data.rows then return data.rows[index] end
-    local offset = 0
-    for _, part in ipairs(data.parts) do
-        if index <= part[1] then return load(part[2])[index - offset] end
-        offset = part[1]
-    end
+    if not parts[lo] then return end
+    if type(key) == 'number' and lo > 1 then key = key - parts[lo-1][1] end
+    return load(parts[lo][2])[key]
 end
 
 local function lookup(name, id, row)
@@ -44,12 +40,13 @@ local function lookup(name, id, row)
     if not data then return end
     local index
     if row ~= nil then
-        if not tonumber(row) then return end
-        index = tonumber(row) + 1
+        local n = tonumber(row)
+        if n then index = n + 1 end
     elseif id ~= nil then
-        index = byKey(data, id)
+        index = find(data.ids, data.keyParts, tostring(id))
     end
-    local values = rowAt(data, index)
+    if not index or index < 1 or index > data.count or index % 1 ~= 0 then return end
+    local values = find(data.rows, data.parts, index)
     if not values then return end
     local record = {}
     for i, key in ipairs(data.fields) do record[key] = values[i] end
@@ -105,7 +102,7 @@ function p.rowsForKey(name, id)
         for i, number in ipairs(matches) do rows[i] = number end
         return rows
     end
-    local index = byKey(data, id)
+    local index = find(data.ids, data.keyParts, tostring(id))
     if index and index > 0 then return {index - 1} end
     return {}
 end

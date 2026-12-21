@@ -3,11 +3,12 @@
 import struct
 from dataclasses import dataclass
 from typing import cast
+lazy from collections.abc import Iterator
 lazy from pathlib import Path
 
 import pytest
 
-from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, RelationalReader
+from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatCell, RelationalReader
 from pypoe.game.formats.identity import Language
 from pypoe.game.schemas.fields import Field, Specification, TableSpec
 from pypoe.table_export.plan import DatExportError, ExportPlan, TableRequest, iter_dat_files
@@ -141,13 +142,15 @@ def test_preview_only_decodes_the_visible_prefix(
     source.__dict__["specification"] = spec
     source.__dict__["file_system"] = FileSystem(root_path=str(data_root))
     visited: list[int] = []
-    original = Table.raw_cell
+    original = Table.iter_values
 
-    def read(table: Table, row: int, column: int) -> object:
-        visited.append(row)
-        return original(table, row, column)
+    def read(table: Table) -> Iterator[list[DatCell]]:
+        for values in original(table):
+            assert isinstance(values[0], int)
+            visited.append(values[0])
+            yield values
 
-    monkeypatch.setattr(Table, "raw_cell", read)
+    monkeypatch.setattr(Table, "iter_values", read)
     from pypoe.table_export.json import preview_table
 
     plan = ExportPlan.select(spec, ["TestSpec"], Language("English"))

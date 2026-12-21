@@ -2,6 +2,7 @@
 
 import struct
 from dataclasses import dataclass
+from itertools import batched
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -16,7 +17,7 @@ from pypoe.support.settings import LANGUAGES, validate
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
-    from pypoe.game.formats.dat import Table
+    from pypoe.game.formats.dat import DatCell, Table
     from pypoe.game.formats.identity import Language
     from pypoe.game.schemas.fields import Specification
     from pypoe.game.storage.filesystem import FileSystem
@@ -121,6 +122,14 @@ class ExportPlan:
 class LoadedTable:
     request: TableRequest
     reader: Table
+
+
+def row_batches(reader: Table, size: int) -> Iterator[tuple[int, tuple[list[DatCell], ...]]]:
+    try:
+        for i, rows in enumerate(batched(reader.iter_values(), size, strict=False)):
+            yield i * size, rows
+    except struct.error as exc:
+        raise DatExportError(f"Cannot decode {reader.file_name}: {exc}") from exc
 
 
 def iter_dat_files(

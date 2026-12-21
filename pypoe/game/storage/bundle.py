@@ -2,9 +2,9 @@
 
 import os
 import struct
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import nullcontext
+from contextlib import closing
 from dataclasses import dataclass
 from enum import IntEnum
 from functools import cached_property
@@ -93,18 +93,15 @@ _FNV1A_ROOT = 0x07E47507B4A92E53
 
 _DECODE_WORKERS = min(2, os.process_cpu_count() or 1)
 _PARALLEL_CHUNKS = 16
+_CACHED_CHUNKS = 4
 
 
 class Bundle(AbstractFileReadOnly[None]):
-    uncompressed_size: int
-    data_size: int
-    head_size: int
-
-    def __init__(self) -> None:
+    def __init__(self, *, source: Callable[[int, int], bytes] | None = None) -> None:
         super().__init__()
-        self.uncompressed_size = 0
-        self.data_size = 0
-        self.head_size = 0
+        self.uncompressed_size: int = 0
+        self.data_size: int = 0
+        self.head_size: int = 0
         self.encoder: EncodeTypes | None = None
         self.unknown: int | None = None
         self.size_decompressed: int | None = None
@@ -115,10 +112,10 @@ class Bundle(AbstractFileReadOnly[None]):
         self.unknown4: int | None = None
         self.unknown5: int | None = None
         self.unknown6: int | None = None
-        self.chunks: tuple[int, ...] | None = None
+        self.chunks: tuple[int, ...] = ()
         self.data: dict[int, bytes] | bytes = {}
         self._decoded_chunks: set[int] = set()
-        self._source: LocalSpan | None = None
+        self._source: LocalSpan | Callable[[int, int], bytes] | None = source
         self._offsets: list[int] = []
 
     @property
@@ -137,7 +134,7 @@ class Bundle(AbstractFileReadOnly[None]):
 
         self._source = None
         self.read_header(buffer)
-        self.data = {i: self._chunk(buffer, size) for i, size in enumerate(self.chunks or ())}
+        self.data = {i: self._chunk(buffer, size) for i, size in enumerate(self.chunks)}
 
     @staticmethod
     def _chunk(stream: ReadBuffer, size: int) -> bytes:
@@ -157,7 +154,7 @@ class Bundle(AbstractFileReadOnly[None]):
         """
         with Path(path).open("rb") as stream:
             self.read_header(stream, os.fstat(stream.fileno()).st_size)
-            sizes = self.chunks or ()
+            sizes = self.chunks
             chunks = (self._chunk(stream, size) for size in sizes)
             size = sum(map(len, self._decode(range(len(sizes)), chunks)))
         if not size or size != self.size_decompressed:
@@ -194,9 +191,7 @@ class Bundle(AbstractFileReadOnly[None]):
         offset = _HEADER.size + size
         if length is not None and offset > length:
             raise struct.error("Truncated bundle chunk table")
-        self.chunks = cast(
-            "tuple[int, ...]", struct.unpack(f"<{self.entry_count}I", buffer.read(size))
-        )
+        self.chunks = struct.unpack(f"<{self.entry_count}I", buffer.read(size))
         self._offsets = list(accumulate(self.chunks, initial=offset))
         if length is not None and self._offsets[-1] > length:
             raise struct.error("Truncated bundle chunk data")
@@ -243,13 +238,21 @@ class Bundle(AbstractFileReadOnly[None]):
         last = (span.end - 1) // self.chunk_size
         return BundleSpan(offset, span.size).extract(self.decompress(first, last + 1))
 
-    def _local_blocks(
-        self, stream: ReadBuffer, start: int, sizes: tuple[int, ...], missing: list[int]
-    ) -> Iterator[bytes]:
-        for i in missing:
-            if stream.seek(start + self._offsets[i]) < 0:
-                raise OSError("Could not seek in bundle")
-            yield self._chunk(stream, sizes[i])
+    def _blocks(
+        self, chunks: dict[int, bytes], sizes: tuple[int, ...], missing: list[int]
+    ) -> Generator[bytes]:
+        source = self._source
+        if isinstance(source, LocalSpan):
+            with source.open() as stream:
+                for i in missing:
+                    if stream.seek(source.start + self._offsets[i]) < 0:
+                        raise OSError("Could not seek in bundle")
+                    yield self._chunk(stream, sizes[i])
+        elif source is None:
+            yield from map(chunks.__getitem__, missing)
+        else:
+            for i in missing:
+                yield source(self._offsets[i], sizes[i])
 
     def decompress(self, start: int = 0, end: int | None = None) -> bytes:
         """Return decoded chunks [start, end), opening a local source at most once.
@@ -274,12 +277,7 @@ class Bundle(AbstractFileReadOnly[None]):
         requested = range(start, end)
         missing = [i for i in requested if i not in self._decoded_chunks]
         if missing:
-            source = self._source
-            with source.open() if source else nullcontext() as stream:
-                if stream and source:
-                    blocks = self._local_blocks(stream, source.start, sizes, missing)
-                else:
-                    blocks = (chunks[i] for i in missing)
+            with closing(self._blocks(chunks, sizes, missing)) as blocks:
                 for i, block in zip(missing, self._decode(missing, blocks), strict=True):
                     chunks[i] = block
                     self._decoded_chunks.add(i)
@@ -287,6 +285,11 @@ class Bundle(AbstractFileReadOnly[None]):
         if len(requested) == len(sizes):
             self.data = payload
             self._decoded_chunks.clear()
+        # Nearby files share boundary chunks. Only discard blocks we can reread.
+        elif self._source and len(chunks) > _CACHED_CHUNKS:
+            for i in list(chunks)[:-_CACHED_CHUNKS]:
+                del chunks[i]
+                self._decoded_chunks.remove(i)
         return payload
 
     @property
@@ -471,13 +474,11 @@ def fnv1a_64(data: bytes) -> int:
     return value
 
 
+@dataclass(slots=True, eq=False)
 class FileRecordMap(Mapping[int, FileRecord]):
     """Mapping of file hash to a record built on demand."""
 
     parent: Index
-
-    def __init__(self, parent: Index) -> None:
-        self.parent = parent
 
     @override
     def __getitem__(self, key: int) -> FileRecord:
@@ -551,6 +552,7 @@ class Index(Bundle):
         self._file_offset = 0
         self._directory_offset = 0
         self._paths_offset = 0
+        self.directory_bundle: Bundle = Bundle(source=self._path_block)
         self.file_hashes = np.empty(0, dtype=np.uint64)
         self._file_lookup = None
         self.hash_algorithm = None
@@ -579,20 +581,12 @@ class Index(Bundle):
         except KeyError:
             raise FileNotFoundError(path) from None
 
-    @cached_property
-    def directory_bundle(self) -> Bundle:
-        """The file names are themselves a chunked bundle at the end of the index."""
-        if self._source:
-            packed = Bundle()
-            packed.open_local(self._source)
-            size = (packed.size_decompressed or 0) - self._paths_offset
-            raw = packed.extract(BundleSpan(self._paths_offset, size))
-        else:
-            raw = bytes(memoryview(self._raw)[self._paths_offset :])
-            del self._raw[self._paths_offset :]
-        bundle = Bundle()
-        bundle.read(raw)
-        return bundle
+    def _path_block(self, offset: int, size: int) -> bytes:
+        # The file names form a second bundle inside the decompressed index.
+        start = self._paths_offset + offset
+        if start + size <= len(self._raw):
+            return bytes(memoryview(self._raw)[start : start + size])
+        return self.extract(BundleSpan(start, size))
 
     def find_file_row(self, file_hash: int) -> int | None:
         # Scan the contiguous hashes for small exports. A larger run amortizes
@@ -648,7 +642,7 @@ class Index(Bundle):
         """
         if self._raw:
             raise ValueError("Index bundle has been read already.")
-        self._source: LocalSpan | None = LocalSpan.from_path(path)
+        self._source: LocalSpan | Callable[[int, int], bytes] | None = LocalSpan.from_path(path)
         with self._source.open() as stream:
             self._read(stream, self._source.length)
 
@@ -684,7 +678,7 @@ class Index(Bundle):
     ) -> None:
         size = (self.size_decompressed or 0) if self._source else len(raw)
         header = BytesIO(raw[self._paths_offset : header_end])
-        Bundle().read_header(header, size - self._paths_offset)
+        self.directory_bundle.read_header(header, size - self._paths_offset)
         # Retain one contiguous column for scans. Unpack a row's other fields
         # straight from the original bytes only when a file is actually read.
         hashes = np.ndarray(
@@ -712,7 +706,7 @@ class Index(Bundle):
             raise ValueError("Index bundle has been read already.")
         raw = self._raw
         self.read_header(buffer, length)
-        sizes = self.chunks or ()
+        sizes = self.chunks
         consumed = 0
 
         def append(stop: int) -> None:

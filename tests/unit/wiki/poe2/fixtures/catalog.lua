@@ -5,11 +5,27 @@ mw = {
     loadData = function(name)
         if name == 'Module:PyPoE/catalog' then return dofile(dir .. 'catalog.lua') end
         local digest = assert(name:match('^Module:PyPoE/data/(%x+)$'))
-        return dofile(dir .. digest .. '.lua')
+        local page = dofile(dir .. digest .. '.lua')
+        -- Scribunto directories are indexable proxies, not ordinary arrays.
+        for _, name in ipairs({'parts', 'keyParts'}) do
+            local parts = page[name]
+            if parts then page[name] = setmetatable({}, {__index = parts}) end
+        end
+        return page
     end,
 }
 local data = dofile(arg[1])
 assert(data.version() == '1')
+for i = 0, 119 do
+    local id = string.format('Row%03d', i)
+    assert(data.get('Records', nil, 'Id', i) == id)
+    assert(data.rowsForKey('Records', id)[1] == i)
+end
+assert(data.get('Records', 'Row120') == nil)
+assert(data.get('Records', 'Row000x') == nil)
+assert(data.get('Records', 'A') == nil)
+assert(data.get('Records', nil, nil, 120) == nil)
+assert(data.get('Records', nil, nil, 0.5) == nil)
 assert(data.get('Records','Row001','Visible') == false)
 assert(data.get('Records','Row002','Value') == 0)
 assert(data.get('Records','Row003','Target.Name') == 'Flame')

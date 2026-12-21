@@ -136,17 +136,13 @@ def export_json(args: TablesArgs) -> int:
         virtual_fields=args.virtual_fields,
         record_length=args.record_length,
     )
-    tables = iter_dat_files(plan, root)
+    tables = iter_dat_files(plan, root, defer_cells=True)
     if target is None:
         if can_stream_directly(plan):
-            written = write_tables(sys.stdout.write, tables, options)
-            if written < 0:
-                raise ValueError("Negated table count")
+            _ = write_tables(sys.stdout.write, tables, options)
         else:
             with SpooledTemporaryFile(mode="w+", encoding="utf-8", max_size=2**20) as buffer:
-                written = write_tables(buffer.write, tables, options)
-                if written < 0:
-                    raise ValueError("Negated table count")
+                _ = write_tables(buffer.write, tables, options)
                 if buffer.seek(0) != 0:
                     raise OSError("Could not rewind spooled output")
                 copyfileobj(buffer, sys.stdout)
@@ -167,9 +163,7 @@ def export_json(args: TablesArgs) -> int:
 
 def export_parquet(args: TablesArgs) -> int:
     try:
-        module = importlib.import_module("pyarrow.parquet")
-        if module.__name__ != "pyarrow.parquet":
-            raise ImportError("Unexpected parquet module")
+        _ = importlib.import_module("pyarrow.parquet")
     except ModuleNotFoundError as exc:
         if exc.name != "pyarrow":
             raise
@@ -194,21 +188,20 @@ def export_parquet(args: TablesArgs) -> int:
     _check_shadow_destination(target_dir, plan, root, directory=True)
     parent = target_dir.parent
     parent.mkdir(parents=True, exist_ok=True)
-    targets: list[Path] = []
+    count = 0
     with TemporaryDirectory(prefix=".pypoe-", dir=parent) as temp:
         staged = Path(temp) / "tables"
         staged.mkdir()
-        for table in iter_dat_files(plan, root):
+        for table in iter_dat_files(plan, root, defer_cells=True):
             target = target_dir / Path(table.request.key).with_suffix(".parquet").name
             if (staged / target.name).exists():
                 raise DatExportError(f"Multiple tables would write {target.name}")
             write_table(staged / target.name, table.reader)
-            # Rows point back to their table. Drop them before decoding the next one.
             table.reader.release_rows()
-            targets.append(target)
+            count += 1
 
         renamed = staged.rename(target_dir)
         if renamed != target_dir:
             raise OSError("Could not publish parquet files")
-    console(f'Wrote {len(targets)} Parquet file(s) to "{target_dir}"')
+    console(f'Wrote {count} Parquet file(s) to "{target_dir}"')
     return 0

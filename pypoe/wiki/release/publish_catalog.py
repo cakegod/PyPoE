@@ -54,7 +54,7 @@ def _verify_retained(writer: ReleaseWriter, retained: Mapping[str, Dataset]) -> 
     dependencies: set[str] = set()
     for directories in (True, False):
         hashes = sorted(roots if directories else dependencies)
-        if not hashes:
+        if not bool(hashes):
             continue
         phase = "Checking retained table indexes" if directories else "Checking retained table data"
         report_progress(phase, 0, len(hashes), "modules")
@@ -90,7 +90,7 @@ def _empty_data_prefix(writer: ReleaseWriter) -> str | None:
     query, timestamp = result.get("query"), result.get("curtimestamp")
     if result.get("batchcomplete") is not True or "continue" in result or "warnings" in result:
         return None
-    if not isinstance(timestamp, str) or not timestamp:
+    if not isinstance(timestamp, str) or not bool(timestamp):
         return None
     if is_object_dict(query) and query.get("allpages") == []:
         return timestamp
@@ -106,12 +106,12 @@ def shard_groups(catalog: Catalog | CatalogRelease) -> Iterator[list[str]]:
     size = 0
     for digest, path in catalog.shards.items():
         length = path.stat().st_size
-        if group and (len(group) >= _SHARD_LIMIT or size + length > _BATCH * PAGE_BYTES):
+        if bool(group) and (len(group) >= _SHARD_LIMIT or size + length > _BATCH * PAGE_BYTES):
             yield group
             group, size = [], 0
         group.append(DATA_ROOT + digest)
         size += length
-    if group:
+    if bool(group):
         yield group
 
 
@@ -126,7 +126,7 @@ def _active_group(
 def _group_pages(
     writer: ReleaseWriter, group: list[str], empty_at: str | None
 ) -> dict[str, Snapshot | None]:
-    if empty_at:
+    if bool(empty_at):
         return {title: Snapshot(title, 0, 0, "", empty_at, 828) for title in group}
     return writer.api.snapshots(group)
 
@@ -193,13 +193,13 @@ def _stage(
     if first and not log.publish and "snapshot" not in log.metadata and total > _BATCH:
         empty_at = _empty_data_prefix(writer)
     phase = "Comparing game table modules"
-    selected = writer.selection.pending if writer.selection else None
+    selected = writer.selection.pending if bool(writer.selection) else None
     activate = selected is None or CATALOG in selected
     report_progress(phase, 0, total, "modules")
     completed = 0
     for original_group in shard_groups(catalog):
         group = _active_group(original_group, selected, activate=activate)
-        if not group:
+        if not bool(group):
             continue
         yield from _stage_titles(writer, catalog, group, selected=selected, empty_at=empty_at)
         completed += len(group)
@@ -278,7 +278,7 @@ def _plan_catalog_changes(
     _verify_retained(writer, retained)
     _note_retained(log, catalog, previous, retained)
     changes = list(_stage(writer, candidate, first=base.missing))
-    if writer.selection and CATALOG not in writer.selection.pending:
+    if bool(writer.selection) and CATALOG not in writer.selection.pending:
         return changes
     if base.text == text:
         log.note("data", "current", CATALOG, revision=base.revision)
@@ -293,7 +293,7 @@ def plan_catalog(
     writer: ReleaseWriter, catalog: Catalog, *, create: bool, ready: bool
 ) -> list[Change]:
     log = writer.log
-    if not catalog.tables:
+    if not bool(catalog.tables):
         log.note("data", "error", CATALOG, "No readable tables. Keeping the current catalog.")
         return []
     try:
@@ -305,7 +305,7 @@ def plan_catalog(
 
 def activate(writer: ReleaseWriter, changes: list[Change]) -> None:
     """The manifest is always last and never shares an unverified batch."""
-    if not changes:
+    if not bool(changes):
         return
     manifest = changes[-1].title == CATALOG
     staged = changes[:-1] if manifest else changes

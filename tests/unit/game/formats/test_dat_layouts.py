@@ -49,7 +49,7 @@ def test_every_physical_column_in_all_reader_modes(build: str | None, *, x64: bo
         return struct.pack("<" + code, value), None if missing else value
 
     for name, layout in schema.items():
-        if not layout.fields:
+        if not bool(layout.fields):
             continue
         payload = bytearray(DAT_FILE_MAGIC_NUMBER)
         rows: list[list[tuple[bytes, object]]] = [

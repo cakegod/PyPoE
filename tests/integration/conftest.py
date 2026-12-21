@@ -69,7 +69,7 @@ def _write_table(
         for offset in empty_strings:
             struct.pack_into("<Q", record, offset, len(payload))
         records.extend(record)
-    if empty_strings:
+    if bool(empty_strings):
         payload.extend(bytes(4))
     write_bytes(data / f"{name}.datc64", struct.pack("<I", len(rows)) + records + payload)
 

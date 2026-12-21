@@ -179,7 +179,7 @@ def test_named_refresh_merges_fresh_pages_without_recrawling(
     assert untouched == old_uniques[1]
     assert added == first_uniques[2]
     assert added["source_url"] == "https://poe2db.tw/us/Test_Unique"
-    assert not added["flavour_text"]
+    assert not bool(added["flavour_text"])
     assert requests == [
         snapshot.LIST_URL,
         added["source_url"],

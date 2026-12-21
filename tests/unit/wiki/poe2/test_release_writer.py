@@ -322,7 +322,7 @@ def test_moved_script_error_page_stays_held_by_page_id(tmp_path: Path) -> None:
         assert source.identity not in baseline.records
     finally:
         baseline.close()
-    assert not (log.directory / "plan.jsonl").read_text()
+    assert not bool((log.directory / "plan.jsonl").read_text())
 
 
 def test_moved_script_error_hold_survives_pending_new_title_entry(tmp_path: Path) -> None:

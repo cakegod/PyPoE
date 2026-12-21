@@ -133,7 +133,7 @@ def destination_kind(key: str) -> str:
     group, _, name = key.partition(":")
     if group == "setting":
         return name
-    return topic_kind(name) if name and group in {"compare", "draft"} else group
+    return topic_kind(name) if (bool(name) and group in {"compare", "draft"}) else group
 
 
 def _theme_color(theme: Theme, key: str) -> str:
@@ -181,7 +181,7 @@ class NavigationLabel(Padding):
         self.badge = badge
         self.text = text
         self.trailing = trailing
-        right = trailing.cell_length + 1 if trailing else 0
+        right = trailing.cell_length + 1 if bool(trailing) else 0
         super().__init__(text, Spacing(0, right, 0, badge.cell_length + 1))
 
     @override
@@ -199,10 +199,10 @@ class NavigationLabel(Padding):
         self, width: int, height: int | None, style: Style, options: RenderOptions
     ) -> list[Strip]:
         rows = super().render_strips(width, height, style, options)
-        if rows:
+        if bool(rows):
             badge = self.badge.render_strips(self.badge.cell_length, 1, style, options)[0]
             rows[0] = Strip.join([badge, rows[0].crop(badge.cell_length)])
-            if self.trailing:
+            if bool(self.trailing):
                 cells = self.trailing.cell_length
                 end = self.trailing.render_strips(cells, 1, style, options)[0]
                 rows[0] = Strip.join([rows[0].crop(0, width - cells), end])
@@ -234,7 +234,7 @@ class CommandLabel(NavigationLabel):
         self.label = label.strip()
         color = semantic_color(kind)
         text = Content.styled(label, f"bold {color}")
-        if hint:
+        if bool(hint):
             text = Content.assemble(
                 (label, f"bold {color}"),
                 (hint, f"not bold {semantic_color('secondary')}"),
@@ -249,7 +249,7 @@ class SourceLabel(Static):
     @override
     def render(self) -> Content:
         parts = str(self.content).split(" · ")
-        while parts:
+        while bool(parts):
             label = " · ".join(parts)
             if cell_len(label) <= self.size.width:
                 return Content(label)
@@ -274,11 +274,11 @@ HeaderLine .meta { width: 1fr; text-align: right; color: $secondary; height: 1; 
     def __init__(self, view: str, kind: str = "") -> None:
         super().__init__()
         self.kind, self.title_text = kind, view
-        self.view = navigation_label(kind, view + " ") if kind else Content(f" {view} ")
+        self.view = navigation_label(kind, view + " ") if bool(kind) else Content(f" {view} ")
         self.context = SourceLabel(markup=False, classes="meta")
 
     def refresh_icon(self) -> None:
-        if self.kind:
+        if bool(self.kind):
             self.view = navigation_label(self.kind, self.title_text + " ")
             self.query_one(".view", Static).update(self.view)
 

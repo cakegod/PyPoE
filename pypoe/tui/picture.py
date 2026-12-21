@@ -37,7 +37,7 @@ def _picture(
         rgb.paste(rgba, mask=rgba.getchannel("A"))
         result = Text(no_wrap=True)
         for y in range(0, rgb.height, 2):
-            if y:
+            if bool(y):
                 result = result.append("\n")
             for x in range(rgb.width):
                 top_pixel = rgb.getpixel((x, y))
@@ -83,13 +83,15 @@ class Picture(Static):
             raise TypeError(msg)
         name = plain_text(raw_name)
         wiki = self.row.get("original")
-        source, symbol, tint = ("Wiki", "wiki", "run") if wiki else ("Client", "data", "active")
+        source, symbol, tint = (
+            ("Wiki", "wiki", "run") if bool(wiki) else ("Client", "data", "active")
+        )
         label = Text.assemble(
             (icon_slot(symbol) + " " + source, f"bold {semantic_color(tint)}"),
             f" · {name}",
             (f" · {width} x {height}", semantic_color("secondary")),
         )
-        if widget:
+        if bool(widget):
             if not isinstance(image, io.BytesIO):
                 msg = f"Expected native image, got {type(image).__name__}"
                 raise TypeError(msg)

@@ -316,7 +316,7 @@ class _MapExportHarness:
         icon_name = "Example" if is_skipped else "Example (Sample Series)"
         icon_field = "inventory_icon" if is_skipped else "map_series_icon"
         fields = page.fields
-        assert fields
+        assert bool(fields)
         assert (fields["map_tier"], fields["map_area_level"]) == (case.tier, 67 + case.tier)
         assert fields["map_series"] == "Sample Series"
         assert fields[icon_field] == icon_name

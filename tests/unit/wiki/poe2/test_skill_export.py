@@ -172,7 +172,7 @@ def test_exact_skill_failure_writes_nothing(
     out = tmp_path / "drafts"
     result = exporter_cli(*skill_client, *selectors, "--output-dir", out, "--quiet")
     assert result.returncode == 1
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert reason in result.stderr
     assert "Traceback" not in result.stderr
     assert not out.exists()
@@ -184,7 +184,7 @@ def test_bulk_skills_keep_valid_drafts_and_separate_exclusions_from_failures(
     out = tmp_path / "drafts"
     result = exporter_cli(*skill_client, "--all", "--output-dir", out)
     assert result.returncode == 1
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert "Failed to render 1" in result.stderr
     assert "BrokenPlayer" in result.stderr
     assert "Skipped 2" in result.stderr
@@ -198,7 +198,7 @@ def test_bulk_skills_keep_valid_drafts_and_separate_exclusions_from_failures(
     # One active name has both a gem and a standalone effect.
     echo = exporter_cli(*skill_client, "Echo", "--quiet")
     assert echo.returncode == 0
-    assert not echo.stderr
+    assert not bool(echo.stderr)
     assert (
         echo.stdout.rstrip() == (out / "skill_EchoPlayer.txt").read_text(encoding="utf-8").rstrip()
     )
@@ -245,7 +245,7 @@ def test_missing_secondary_level_is_not_a_zero_even_with_identical_wikitext(
     missing = export((1, 30))
     assert missing.stdout == zero.stdout
     assert "Pulse power (30-0)" in missing.stdout
-    assert not zero.stderr
+    assert not bool(zero.stderr)
     assert "Review skill_EchoPlayer.txt" in missing.stderr
     assert "Missing secondary levels (PulseStats): 2" in missing.stderr
 
@@ -279,7 +279,7 @@ def test_overlapping_constant_and_level_stats_use_the_combined_value(
     )
     result = exporter_cli(*skill_client, "--id", "EchoPlayer", "--quiet")
     assert result.returncode == 0, result.stderr
-    if line:
+    if bool(line):
         assert f"|stat_text = {line}\n" in result.stdout
         for key, amount in expected.items():
             assert f"|{key} = {amount}\n" in result.stdout
@@ -327,7 +327,7 @@ def test_compound_description_keeps_its_companion_at_every_level(
     result = exporter_cli(*skill_client, "--id", "EchoPlayer", "--quiet")
     assert result.returncode == 0, result.stderr
     assert f"|stat_text = Damage {lower} to 19\n" in result.stdout
-    assert not result.stderr
+    assert not bool(result.stderr)
 
 
 @pytest.mark.parametrize(
@@ -364,4 +364,4 @@ def test_duration_field_is_independent_of_translation_group(
     assert result.returncode == 0, result.stderr
     for key, amount in expected.items():
         assert f"|{key} = {amount}\n" in result.stdout
-    assert not result.stderr
+    assert not bool(result.stderr)

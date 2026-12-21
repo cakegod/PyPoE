@@ -30,9 +30,11 @@ def parse_names(
     data: bytes, limit: int, *, valid: Callable[[str], bool] = str.isprintable
 ) -> list[str]:
     if len(data) <= LIMIT:
-        names = data.decode().replace("\r\n", "\n").removesuffix("\n").split("\n") if data else []
+        names = (
+            data.decode().replace("\r\n", "\n").removesuffix("\n").split("\n") if bool(data) else []
+        )
         if len(names) <= limit and all(
-            s.strip() and len(s) <= _MAX_NAME_LENGTH and valid(s) for s in names
+            bool(s.strip()) and len(s) <= _MAX_NAME_LENGTH and valid(s) for s in names
         ):
             return names
     raise ValueError("Invalid or oversized name list. Try a narrower search.")
@@ -103,7 +105,7 @@ def _decode_document(name: str, document: object) -> Table:
     if not _is_dict(table) or table.get("filename") != name:
         raise ValueError
     header, rows = table.get("header"), table.get("data")
-    if not _is_list(header) or not header or not _is_list(rows):
+    if not _is_list(header) or not bool(header) or not _is_list(rows):
         raise ValueError
     columns = _decode_columns(header)
     return Table(columns, _decode_rows(rows, len(columns)), _sample_total(table, len(rows)))
@@ -117,7 +119,7 @@ def _decode_columns(header: list[object]) -> list[str]:
         if field_value.get("rowid") != index or type(field_value.get("rowid")) is not int:
             raise ValueError
         key = field_value.get("name")
-        if not isinstance(key, str) or not key.strip() or not key.isprintable():
+        if not isinstance(key, str) or not bool(key.strip()) or not key.isprintable():
             raise ValueError
         columns.append(key)
     return columns
@@ -182,7 +184,7 @@ def _validated_report(data: bytes, request: LocalRequest) -> str:
         raise ValueError
     patch = _validate_report_fields(raw_report, request)
     parsed_patch = PatchVersion(patch)
-    if not parsed_patch.value:
+    if not bool(parsed_patch.value):
         raise ValueError
     return text
 
@@ -224,20 +226,21 @@ def _validate_report_source(raw_source: dict[str, object], request: LocalRequest
     if request.metadata_id is not None and item != request.metadata_id:
         raise ValueError
     tables = raw_source["tables"]
-    if not _is_dict(tables) or not tables:
+    if not _is_dict(tables) or not bool(tables):
         raise ValueError
     if not all(
-        _is_list(rows) and rows and all(_is_dict(row) for row in rows) for rows in tables.values()
+        _is_list(rows) and bool(rows) and all(_is_dict(row) for row in rows)
+        for rows in tables.values()
     ):
         raise ValueError
     return item
 
 
 async def _finish_save(result: Result, target: Path, diagnostics: str) -> str:
-    if result.returncode:
+    if bool(result.returncode):
         return f"{diagnostics.strip()}\nCLI exit {result.returncode}.".strip()
     info = await asyncio.to_thread(target.stat, follow_symlinks=False)
-    if result.stdout or not stat.S_ISREG(info.st_mode) or not info.st_size:
+    if bool(result.stdout) or not stat.S_ISREG(info.st_mode) or not bool(info.st_size):
         msg = "No new file was verified. Check the destination before retrying."
         _raise(ValueError(msg))
     return ""

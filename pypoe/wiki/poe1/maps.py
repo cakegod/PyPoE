@@ -73,7 +73,7 @@ def _first(value: object) -> object:
             return item
         return None
     if _is_sequence(value):
-        return value[0] if value else None
+        return value[0] if bool(value) else None
     return value
 
 
@@ -287,7 +287,7 @@ class MapsParser(ItemsParser):
             name = f"{row_text(base_item_type, 'Name')} ({labels[suffix]})"
         else:
             name = row_text(base_item_type, "Name")
-        if map_series:
+        if bool(map_series):
             name = f"{name} ({row_text(map_series, 'Name')})"
         return name
 
@@ -307,11 +307,11 @@ class MapsParser(ItemsParser):
         options: dict[str, str] = {}
         for row in source.rr[cls._MAPSERIES_FILE_NAME]:
             key = game_id(row)
-            if not key or key in options:
+            if not bool(key) or key in options:
                 raise ValueError(f"Missing or duplicate map series ID {key!r}.")
             if not atlas or not source._is_legacy_series(key, warn=False):
                 options[key] = row_text(row, "Name")
-        if not options:
+        if not bool(options):
             raise ValueError("No matching map series in this build.")
         return list(options.items())
 
@@ -331,7 +331,7 @@ class MapsParser(ItemsParser):
             return map_series
 
         matches = self._index_for(self._MAPSERIES_FILE_NAME, column).get(value)
-        if not matches:
+        if not bool(matches):
             raise ValueError(
                 f"Unknown map series {label} {value!r}. List series with 'pypoe map export --kind series'."
             )
@@ -395,7 +395,7 @@ class MapsParser(ItemsParser):
             if generation is not None and row_field(map_data, "MapGeneration") != generation:
                 continue
             item = row_field(map_data, item_column)
-            if self._in_skip_list(item) or (names and row_text(item, "Name") not in names):
+            if self._in_skip_list(item) or (bool(names) and row_text(item, "Name") not in names):
                 continue
             # Legacy rows and map keys supply their own tier when rendered.
             tier = self._get_map_series_tier(map_data, map_series) if mode == "series" else 0
@@ -409,7 +409,7 @@ class MapsParser(ItemsParser):
             return 0
         column = self._series_tier_column(game_id(map_series))
         tier = _int_value(_record_value(tiers, column))
-        if tier:
+        if bool(tier):
             return tier
         item = row_lookup(map_data, "BaseItemTypesKey")
         if item is None or game_id(item) not in self._MAPS_OFF_ATLAS:
@@ -423,7 +423,7 @@ class MapsParser(ItemsParser):
             return 0
         for earlier in reversed(columns[:index]):
             earlier_tier = _record_value(tiers, earlier)
-            if (
+            if bool(
                 isinstance(earlier_tier, int)
                 and not isinstance(earlier_tier, bool)
                 and earlier_tier
@@ -443,7 +443,7 @@ class MapsParser(ItemsParser):
         images: dict[str, PILImage | None] = {}
         for name, column in self._PLATES.items():
             file = row_text(map_series, column)
-            if file:
+            if bool(file):
                 raw = self.file_system.get_file(file)
                 image = crop_map_icon(decode_dds(self.file_system.extract_dds(raw)))
                 self._write_dds(
@@ -460,11 +460,11 @@ class MapsParser(ItemsParser):
 
     def _plate(self, item: object, plates: Mapping[str, object]) -> str:
         key = game_id(item)
-        if key in self._MAPS_NIGHTMARE and plates["Nightmare"]:
+        if bool(key in self._MAPS_NIGHTMARE and plates["Nightmare"]):
             return "Nightmare"
-        if key in self._MAPS_UBER_MEMORY and plates["UberMemory"]:
+        if bool(key in self._MAPS_UBER_MEMORY and plates["UberMemory"]):
             return "UberMemory"
-        if plates["Shaper"] and any(
+        if bool(plates["Shaper"]) and any(
             game_id(mod) == "MapShaperInfluence" for mod in row_values(item, "Implicit_ModsKeys")
         ):
             return "Shaper"
@@ -620,7 +620,7 @@ class MapsParser(ItemsParser):
             }
             key = self._plate(item, paths)
             raw_path = paths[key]
-            if not raw_path:
+            if not bool(raw_path):
                 raise ValueError("Missing map plate")
             tablets[key] = crop_map_icon(load(_str_value(raw_path)))
         return self._get_map_icon_process(
@@ -638,12 +638,12 @@ class MapsParser(ItemsParser):
         item_column: str,
     ) -> None:
         parsed_args = self.parsed_args
-        if not (requested := parsed_args.name):
+        if not (bool(requested := parsed_args.name)):
             return
         missing = set(requested).difference(
             row_text(row_field(row, item_column), "Name") for row, _ in maps
         )
-        if missing:
+        if bool(missing):
             names = ", ".join(sorted(map(repr, missing)))
             raise ValueError(f"No matching map in series {row_text(map_series, 'Name')!r}: {names}")
 
@@ -669,7 +669,7 @@ class MapsParser(ItemsParser):
     ) -> None:
         infobox["map_tier"] = tier
         infobox["map_area_level"] = 67 + tier
-        if row_field(map_data, "Unique_WorldAreasKey"):
+        if bool(row_field(map_data, "Unique_WorldAreasKey")):
             infobox["unique_map_area_level"] = 67 + tier
         # Maps drop at one tier lower, except tier 1 maps can drop early.
         infobox["drop_level"] = 66 + tier if tier > 1 else 58
@@ -728,7 +728,7 @@ class MapsParser(ItemsParser):
             return
         visual = as_row(row_field(row.base_row, "ItemVisualIdentity"))
         dds_file_path = row_text(visual, "DDSFile") if visual is not None else ""
-        if not dds_file_path:
+        if not bool(dds_file_path):
             warnings.warn(
                 f'Missing inventory icon for "{row_text(row.base_row, "Name")}"',
                 stacklevel=2,
@@ -835,7 +835,7 @@ class MapsParser(ItemsParser):
                 row_field(map_data, "Regular_WorldAreasKey"),
                 row_field(map_data, "Unique_WorldAreasKey"),
             ):
-                if not world_area:
+                if not bool(world_area):
                     continue
                 node_data: dict[str, object] = {
                     "series_id": game_id(map_series),
@@ -882,7 +882,7 @@ class MapsParser(ItemsParser):
 
             path = row_text(node, "Node_DDSFile")
             name = game_id(node)
-            if path:
+            if bool(path):
                 files.append((name + ".png", path))
                 if parsed_args.store_images:
                     self._write_dds(

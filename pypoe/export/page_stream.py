@@ -57,7 +57,7 @@ def write_page_list(directory: Path, rows: Iterable[tuple[str, str]]) -> str | N
     Raises:
         OSError: Raised for invalid or unsupported input."""
     ordered = sorted(rows, key=itemgetter(1))
-    if not ordered:
+    if not bool(ordered):
         return None
     text = "".join(f"{digest}\t{title}\n" for digest, title in ordered)
     path = directory / "pages.jsonl"

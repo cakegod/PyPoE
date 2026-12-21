@@ -48,7 +48,7 @@ def normalized_field(key: str, value: str) -> str | list[list[str]]:
     value = value.strip().replace("{{!}}", "|")
     if key in GEM_TABLES:
         return gem_table_rows(key, value)
-    if SECTION_TEXT.fullmatch(key):
+    if bool(SECTION_TEXT.fullmatch(key)):
         return "\n".join(line.strip() for line in value.splitlines())
     return normalize_stat_text(key, value)
 
@@ -82,7 +82,7 @@ def decoded_fields(decoded: Mapping[str, str]) -> dict[str, str]:
             if key == "gem_levels":
                 fields[address] = "True"  # A level can exist without any dynamic columns.
                 for column, cell in zip(header[1:], row[1:], strict=True):
-                    if cell:
+                    if bool(cell):
                         fields[f"{address}.{column}"] = cell
             elif key in {"gem_stats", "gem_quality_stats"}:
                 fields[f"{address}.{row[2]}"] = row[3]
@@ -110,9 +110,9 @@ def audit_status(row: Record) -> str:
     """
     if any(entry["severity"] == "error" for entry in row["findings"]):
         return "error"
-    if row.get("internal_reason"):
+    if bool(row.get("internal_reason")):
         return "internal"
-    return "review" if row["findings"] else "checked"
+    return "review" if bool(row["findings"]) else "checked"
 
 
 class _Report(TypedDict):
@@ -128,12 +128,12 @@ class _Report(TypedDict):
 def _baseline_key(row: Record) -> ItemKey:
     fields = row.get("fields")
     if (
-        not fields
-        or not row["name"].strip()
+        not bool(fields)
+        or not bool(row["name"].strip())
         or any(
             entry.get("severity") != "review"
             or not isinstance(entry.get("check"), str)
-            or not entry["check"]
+            or not bool(entry["check"])
             for entry in row["findings"]
         )
     ):
@@ -180,14 +180,14 @@ class Baseline:
         if report["language"] != language:
             raise ValueError(f"Gem audit baseline must use the same language ({language})")
         digest, rows = report["bundle_index_sha256"], report["records"]
-        if not rows or not re.fullmatch(r"[a-f0-9]{64}", digest):
+        if not bool(rows) or not bool(re.fullmatch(r"[a-f0-9]{64}", digest)):
             raise ValueError("Incomplete gem audit baseline")
         records = _index(rows)
         artwork = {_baseline_key(row): row.get("status") == "checked" for row in rows}
         counts = report["counts"]
-        if counts.keys() - {"checked", "review", "internal", "error"} or Counter(counts) != Counter(
-            row.get("status") for row in rows
-        ):
+        if bool(counts.keys() - {"checked", "review", "internal", "error"}) or Counter(
+            counts
+        ) != Counter(row.get("status") for row in rows):
             raise ValueError(
                 "Gem audit baseline counts do not match its records; use the complete, unfiltered report"
             )
@@ -236,7 +236,7 @@ def compare_audits(baseline: Baseline, records: Sequence[Record]) -> dict[str, o
         }
         previous = before[key]
         if (
-            differences
+            bool(differences)
             or previous["findings"] != row["findings"]
             or previous.get("untranslated_stats") != row.get("untranslated_stats")
             or previous.get("internal_reason") != row.get("internal_reason")

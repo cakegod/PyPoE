@@ -30,7 +30,7 @@ def test_cache_expiry_and_corruption(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert preview_cache.get("key", days=0) is None
     cache_path = cast("Callable[[], Path]", attr(preview_cache, "_path"))
     with closing(sqlite3.connect(cache_path())) as db, db:
-        assert db.execute("UPDATE previews SET value=X'00'")
+        assert bool(db.execute("UPDATE previews SET value=X'00'"))
     assert preview_cache.get("key") is None
 
 
@@ -241,7 +241,7 @@ async def test_bundled_names_and_aliases_survive_restart_without_game_data(
 
     first = gem_reader.GemReader()
     names, _ = await first.read(source, kind="unique")
-    assert first.aliases
+    assert bool(first.aliases)
     assert first.process is None
     alias, target = next(iter(first.aliases.items()))
     assert target in names.stdout.decode().splitlines()
@@ -256,10 +256,10 @@ async def test_bundled_names_and_aliases_survive_restart_without_game_data(
     assert (await second.read(source, kind="unique"))[0] == names
     assert second.aliases == first.aliases
     draft, _ = await second.read(source, alias, kind="unique")
-    assert not draft.returncode
+    assert not bool(draft.returncode)
     assert target in draft.stdout.decode()
     child = second.process
-    assert child
+    assert bool(child)
     child.kill()
     assert (await child.wait()) < 0
     assert (await second.read(source, target, kind="unique"))[0].stdout == draft.stdout

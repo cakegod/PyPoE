@@ -87,11 +87,11 @@ class IDLFile(AbstractFile, list[IDLRecord]):
         records: list[IDLRecord] = []
         sources: dict[str, str] = {}
         for line_number, line in enumerate(text.splitlines(), 1):
-            if match := self._line.match(line):
+            if bool(match := self._line.match(line)):
                 destination, source, x1, y1, x2, y2 = match.groups()
                 source = sources.setdefault(source, source)
                 records.append(IDLRecord(destination, source, int(x1), int(y1), int(x2), int(y2)))
-            elif (stripped := line.strip()) and not stripped.startswith("//"):
+            elif (bool(stripped := line.strip())) and not stripped.startswith("//"):
                 warnings.warn(
                     f"Malformed IDL line {line_number}: {line!r}", ParserWarning, stacklevel=2
                 )

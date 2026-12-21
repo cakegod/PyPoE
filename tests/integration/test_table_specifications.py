@@ -31,8 +31,8 @@ def schema_table(request: pytest.FixtureRequest, read_table: ReadTable) -> Table
 @pytest.mark.slow
 def test_definitions(schema_table: Table, game_build: str | None) -> None:
     assert schema_table.table_rows == len(schema_table.table_data)
-    assert schema_table.table_columns
-    if schema_table.table_rows:
+    assert bool(schema_table.table_columns)
+    if bool(schema_table.table_rows):
         assert schema_table.table_data[0] is not None
         if game_build in {"1.0.0.2.8", "1.0.0.4.3", "1.0.0.5.2"}:
             assert schema_table.cast_size == schema_table.table_record_length
@@ -45,7 +45,7 @@ def test_known_base_item_type_values(
         pytest.skip("This example uses the PoE 2 Fireball gem")
     reader = read_table("BaseItemTypes.dat")
     rows = [row for row in reader if row["Name"] == "Fireball"]
-    if not rows:
+    if not bool(rows):
         pytest.skip("the BaseItemTypes table has no Fireball row in this patch")
     reader.build_index("Name")
     assert reader.index["Name"].get("Fireball") == rows
@@ -79,11 +79,11 @@ def test_missing(file_system: FileSystem, game_specification: Specification) -> 
             except FileNotFoundError:
                 continue
             tables.add(name.lower())
-    assert tables, "No DAT tables found in the selected client index"
+    assert bool(tables), "No DAT tables found in the selected client index"
     schemas = {name.lower() for name in game_specification}
-    if unexpected := sorted(tables - schemas):
+    if bool(unexpected := sorted(tables - schemas)):
         pytest.xfail(f"{len(unexpected)} tables have no layout: {', '.join(unexpected)}")
-    if missing := sorted(schemas - tables):
+    if bool(missing := sorted(schemas - tables)):
         pytest.skip(f"{len(missing)} tables absent from this build, including {missing[0]}")
 
 

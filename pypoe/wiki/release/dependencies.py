@@ -35,12 +35,12 @@ def _batches(names: list[str], limit: int = MAX_TITLES) -> Iterator[str]:
     length = 0
     for name in names:
         size = len(quote_plus(name)) + 3
-        if group and (len(group) == limit or length + size > _MAX_BATCH_URL):
+        if bool(group) and (len(group) == limit or length + size > _MAX_BATCH_URL):
             yield "|".join(group)
             group, length = [], 0
         group.append(name)
         length += size
-    if group:
+    if bool(group):
         yield "|".join(group)
 
 
@@ -61,14 +61,14 @@ def _item_class_block(
     heading_line: str, lines: Iterator[str], invalid: str
 ) -> tuple[str, dict[str, str]]:
     heading = _CLASS.fullmatch(heading_line)
-    if not heading:
+    if not bool(heading):
         raise ValueError(invalid)
     values: dict[str, str] = {}
     for field_line in lines:
         if field_line == "    },":
             break
         match = _VALUE.fullmatch(field_line)
-        if not match or match[1] in values:
+        if not bool(match) or match[1] in values:
             raise ValueError(invalid)
         values[match[1]] = match[2]
     else:
@@ -94,7 +94,7 @@ def item_classes(text: str) -> set[str]:
     if text.count(_HEADER) != 1:
         raise ValueError(invalid)
     body, end, _ = text.split(_HEADER, 1)[1].partition("\n}")
-    if not end:
+    if not bool(end):
         raise ValueError(invalid)
     lines = iter(body.splitlines())
     classes: set[str] = set()
@@ -106,7 +106,7 @@ def item_classes(text: str) -> set[str]:
         classes.add(name)
         if values.get("disabled") == "true":
             disabled.add(name)
-    if not classes:
+    if not bool(classes):
         raise ValueError(invalid)
     return classes - disabled
 
@@ -119,7 +119,7 @@ def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
 
     Raises:
         ValueError: Raised for invalid or unsupported input."""
-    if any(not _ID.fullmatch(mid) for mid in ids):
+    if any(not bool(_ID.fullmatch(mid)) for mid in ids):
         raise ValueError("Check the modifier IDs before querying Cargo.")
     counts: Counter[str] = Counter()
     for batch in _batches(sorted(ids)):
@@ -140,7 +140,7 @@ def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
         if (
             rows_value is None
             or len(rows_value) >= _CARGO_LIMIT
-            or result_row.get("warnings")
+            or bool(result_row.get("warnings"))
             or "continue" in result_row
         ):
             raise ValueError("Incomplete Cargo modifier lookup. Compare again.")
@@ -161,7 +161,7 @@ def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
 
 def _constant_names(page: Snapshot | None, title: str) -> set[str]:
     msg = f"Cannot verify {title}. Check the installed item reader."
-    if not page:
+    if not bool(page):
         invalid_value(msg)
     if (
         page.missing
@@ -181,11 +181,11 @@ def _check_constants(
     issues: dict[str, list[str]],
 ) -> None:
     needed: dict[str, tuple[dict[str, set[str]], str]] = {}
-    if classes:
+    if bool(classes):
         needed[GAME] = classes, "Missing or disabled class in "
-    if tags or (classes and api.site.game == _POE2_GAME):
+    if bool(tags) or (bool(classes) and api.site.game == _POE2_GAME):
         needed[TAGS] = tags, "Missing from "
-    if not needed:
+    if not bool(needed):
         return
     modules = api.snapshots(needed)
     for title, (references, label) in needed.items():
@@ -198,7 +198,7 @@ def _check_constants(
                 issues[name].append(str(exc))
             continue
         for name, values in references.items():
-            if missing := sorted(values - known):
+            if bool(missing := sorted(values - known)):
                 issues[name].append(f"{label}{title}: {', '.join(missing)}")
 
 
@@ -212,7 +212,7 @@ def _skills(api: WikiAPI, ids: set[str]) -> dict[str, set[str]]:
     found: dict[str, set[str]] = {}
     for key, title in titles.items():
         page = pages.get(title)
-        if not page:
+        if not bool(page):
             continue
         if (
             page.missing
@@ -228,10 +228,10 @@ def _skills(api: WikiAPI, ids: set[str]) -> dict[str, set[str]]:
             continue
         if (
             fields.get("skill_id") == key
-            and not fields.get("removal_version")
+            and not bool(fields.get("removal_version"))
             and fields.get("is_in_game", "").casefold() not in {"false", "no", "0"}
         ):
-            found[key] = {v for k, v in fields.items() if re.fullmatch(r"level\d+", k)}
+            found[key] = {v for k, v in fields.items() if bool(re.fullmatch(r"level\d+", k))}
     return found
 
 
@@ -246,19 +246,19 @@ def _check_modifiers(
         all_ids.update(ids)
     counts = stored_modifiers(api, all_ids)
     for title, mid in creating.items():
-        if counts[mid]:
+        if bool(counts[mid]):
             issues[title].append(
                 f"Cargo already stores {mid}. Check its page and redirects before creating it."
             )
     for title, ids in mods.items():
-        if missing := sorted(mid for mid in ids if not counts[mid]):
+        if bool(missing := sorted(mid for mid in ids if not bool(counts[mid]))):
             action = (
                 "Check modifier pages and indexing"
                 if api.site.game == 1
                 else "Check indexing and Missing item modifiers"
             )
             issues[title].append(f"Missing from Cargo. {action}: " + ", ".join(missing))
-        if duplicates := sorted(mid for mid in ids if counts[mid] > 1):
+        if bool(duplicates := sorted(mid for mid in ids if counts[mid] > 1)):
             issues[title].append("Multiple modifier rows in Cargo: " + ", ".join(duplicates))
 
 
@@ -293,34 +293,35 @@ class _DependencyScan:
     def add_field(
         self, title: str, topic: str, fields: Mapping[str, str], key: str, value: str
     ) -> None:
-        if not value:
+        if not bool(value):
             return
-        if key == "tags" or (
-            self.poe1 and re.fullmatch(r"(?:spawn|generation)_weight\d+_tag", key)
+        if bool(
+            key == "tags"
+            or (self.poe1 and re.fullmatch(r"(?:spawn|generation)_weight\d+_tag", key))
         ):
             self.add_tags(title, value)
         elif self.poe1 and key == "item_class_id_restriction":
             self.classes[title] = {v.strip() for v in value.split(",")}
-        elif self.poe1 and topic != "skills" and _GRANT.fullmatch(key):
+        elif bool(self.poe1 and topic != "skills" and _GRANT.fullmatch(key)):
             self.add_grants(title, fields, key, value)
-        elif (match := _MOD.fullmatch(key)) or (self.poe1 and _POE1_MOD.fullmatch(key)):
-            self.add_mods(title, key, value, match[1] if match else None)
+        elif bool((bool(match := _MOD.fullmatch(key))) or (self.poe1 and _POE1_MOD.fullmatch(key))):
+            self.add_mods(title, key, value, match[1] if bool(match) else None)
 
     def add_tags(self, title: str, value: str) -> None:
-        self.tags[title].update(v.strip() for v in value.split(",") if v.strip())
+        self.tags[title].update(v.strip() for v in value.split(",") if bool(v.strip()))
 
     def add_grants(self, title: str, fields: Mapping[str, str], key: str, value: str) -> None:
         level = fields.get(key[:-3] + "_level", "") if key.startswith("granted_effect") else ""
         for skill in map(str.strip, value.split(",")):
-            if _ID.fullmatch(skill):
+            if bool(_ID.fullmatch(skill)):
                 self.grants[title].add((skill, level))
             else:
                 self.issues[title].append(f"Check the skill ID in {key}")
 
     def add_mods(self, title: str, key: str, value: str, random_list: str | None) -> None:
-        parts = value.split(",") if not random_list else [value]
+        parts = value.split(",") if not bool(random_list) else [value]
         for mid in parts:
-            if not _ID.fullmatch(mid.strip()):
+            if not bool(_ID.fullmatch(mid.strip())):
                 self.issues[title].append(f"Check the modifier ID in {key}")
             else:
                 self.mods[title].add(mid.strip())
@@ -331,14 +332,14 @@ def _verify_grants(
     grants: Mapping[str, set[tuple[str, str]]],
     issues: dict[str, list[str]],
 ) -> None:
-    if not grants:
+    if not bool(grants):
         return
     skills = _skills(api, {key for refs in grants.values() for key, _ in refs})
     for title, refs in grants.items():
         for key, level in sorted(refs):
-            if key not in skills or (level and level not in skills[key]):
+            if key not in skills or (bool(level) and level not in skills[key]):
                 issues[title].append(
-                    "Check granted skill: " + key + (f" level {level}" if level else "")
+                    "Check granted skill: " + key + (f" level {level}" if bool(level) else "")
                 )
 
 

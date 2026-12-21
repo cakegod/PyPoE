@@ -143,7 +143,7 @@ def _name_lower(value: object) -> object:
 
 def _first_id(value: object) -> object:
     items = _items(value)
-    if not items:
+    if not bool(items):
         raise IndexError("empty relation")
     return game_id(items[0])
 
@@ -177,7 +177,7 @@ def _unlock_locations(value: object) -> object:
     parts: list[str] = []
     for item in _items(value):
         location = row_text(item, "UnlockDescription")
-        if not location:
+        if not bool(location):
             area = as_row(row_field(item, "UnlockArea"))
             if area is not None:
                 location = row_text(area, "Name")
@@ -201,7 +201,7 @@ def _leader_lines(text: str) -> str:
     leader = markup_to_wiki(text).splitlines()
     for i in range(1, len(leader)):
         line = leader[i]
-        if line and "Pack Leader" not in line:
+        if bool(line) and "Pack Leader" not in line:
             bullet = "*" if line.startswith("{{c|white|") else "**"
             leader[i] = f"{bullet} {line}"
     return "\n".join(leader)
@@ -488,7 +488,7 @@ class Lua(LuaTables, parser.BaseParser):
             stats = _ids(
                 row_field(item, "StatsKey") for item in row_records(row, "HeistNPCStatsKeys")
             )
-            if stats:
+            if bool(stats):
                 npc_stats.extend(_stat_rows(row, stats, npc_id=npc_id))
                 npc["stat_text"] = self._stat_text(stats, row_values(row, "StatValues"))
 
@@ -514,13 +514,13 @@ class Lua(LuaTables, parser.BaseParser):
         souls: list[dict[str, object]] = []
         stats_out: list[dict[str, object]] = []
         for row in self.rr["PantheonPanelLayout.dat64"]:
-            if row_field(row, "IsDisabled"):
+            if bool(row_field(row, "IsDisabled")):
                 continue
             god = game_id(row)
             pantheon.append(project(row, self._PANTHEON))
             for i in range(1, 5):
                 stats = _ids(row_records(row, f"Effect{i}_StatsKeys"))
-                if not stats:
+                if not bool(stats):
                     continue
                 values = row_values(row, f"Effect{i}_Values")
                 # Slot one is the god. Later slots index the associated souls.
@@ -685,7 +685,7 @@ class Lua(LuaTables, parser.BaseParser):
         data["monsters"] = [
             _monster(row_field(entry, "MonsterVarietiesKey"))
             for entry in entries
-            if row_field(entry, "MonsterVarietiesKey")
+            if bool(row_field(entry, "MonsterVarietiesKey"))
         ]
         data["boss_monsters"] = [
             _monster(boss) for boss in row_values(pack, "BossMonster_MonsterVarietiesKeys")
@@ -705,16 +705,16 @@ class Lua(LuaTables, parser.BaseParser):
             data["description"] = "\n* ".join(description)
 
             leader_text = row_text(pack, "PackLeader2")
-            if leader_text:
+            if bool(leader_text):
                 leader = _leader_lines(leader_text)
-                if leader:
+                if bool(leader):
                     data["leader"] = leader
 
-            if mod := row_field(pack, "Mod"):
+            if bool(mod := row_field(pack, "Mod")):
                 data["mod_id"] = game_id(mod)
 
             monster_packs = self._index_for("MonsterPacks.dat64", "NecropolisPack").get(pack)
-            if monster_packs:
+            if bool(monster_packs):
                 data["monster_pack_ids"] = _ids(monster_packs)
 
             necro_data[game_id(pack)] = data
@@ -790,7 +790,7 @@ class Lua(LuaTables, parser.BaseParser):
         files: defaultdict[str, list[tuple[str, str]]] = defaultdict(list)
 
         def icon(role: str, row: object, fields: dict[str, object], column: str) -> None:
-            if not row_field(row, column):
+            if not bool(row_field(row, column)):
                 return
             path = row_field(row, column)
             if not isinstance(path, str):
@@ -825,7 +825,7 @@ class Lua(LuaTables, parser.BaseParser):
         for row in self.rr["MercenarySupports.dat64"]:
             support = project(row, self._MERCENARY_SUPPORTS)
             supports.append(support)
-            if stats := _ids(row_records(row, "Stats")):
+            if bool(stats := _ids(row_records(row, "Stats"))):
                 support_stats.extend(_stat_rows(row, stats, support_id=game_id(row)))
                 support["stat_text"] = self._stat_text(
                     stats,

@@ -316,7 +316,7 @@ def _download(url: str, cache_path: Path | None, delay: float) -> tuple[str, str
                 _fail(f"poe2db fetch failed for {url}: {exc}")
             time.sleep(5 * attempt)
             continue
-        if not body or "text/html" not in content_type:
+        if not bool(body) or "text/html" not in content_type:
             _fail(f"poe2db returned no HTML for {url} (type {content_type})")
         if cache_path is not None:
             cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -399,12 +399,12 @@ def _card_fields(anchor: Node) -> _CardFields:
         card = card.parent
     base = first_text(anchor, "span", "uniqueTypeLine")
     grandparent = parent.parent
-    if card is None or not base or grandparent is None:
+    if card is None or not bool(base) or grandparent is None:
         return {}
     # Category has no class; it is the sibling immediately after the title block.
     blocks = [n for n in grandparent.children if not isinstance(n, str)]
     category = next((b for a, b in pairwise(blocks) if a is parent), None)
-    if category is None or category.tag != "div" or classes(category):
+    if bool(category is None or category.tag != "div" or classes(category)):
         return {}
     return {
         "base_item": base,
@@ -428,13 +428,13 @@ def _check_sections(root: Node) -> tuple[set[Node], set[str]]:
         if "tab-pane" not in classes(tab):
             continue
         key = tab.attrs.get("id")
-        if not key or key in seen:
+        if not bool(key) or key in seen:
             _fail(f"Missing or duplicate PoE2DB section id: {key!r}")
         seen.add(key)
         title = first_text(tab, "h5", "card-header")
         count = re.search(r"/\s*(\d+)$", title)
         cards = [n for n in walk(tab) if "col" in classes(n)]
-        if not count or int(count[1]) != len(cards):
+        if not bool(count) or int(count[1]) != len(cards):
             _fail(f"Incomplete PoE2DB section: {title} ({len(cards)} cards)")
         for card in cards:
             if key == "CultivatedUniques":
@@ -448,13 +448,13 @@ def _check_sections(root: Node) -> tuple[set[Node], set[str]]:
                 parents.update(links)
                 continue
             anchors = [
-                n for n in walk(card) if n.tag == "a" and first_text(n, "span", "uniqueName")
+                n for n in walk(card) if bool(n.tag == "a" and first_text(n, "span", "uniqueName"))
             ]
             if len(anchors) != 1:
                 _fail(f"Unrecognised PoE2DB card in {title}")
             titles.add(anchors[0])
     missing = SECTION_NAMES.keys() - seen
-    if missing:
+    if bool(missing):
         _fail("Missing PoE2DB sections: " + ", ".join(sorted(missing)))
     return titles, parents
 
@@ -463,7 +463,7 @@ def _section_name(anchor: Node) -> str:
     parent = anchor.parent
     while parent is not None:
         section_id = parent.attrs.get("id")
-        if "tab-pane" in classes(parent) and section_id:
+        if bool("tab-pane" in classes(parent) and section_id):
             return SECTION_NAMES.get(section_id, section_id)
         parent = parent.parent
     return "Other"
@@ -487,21 +487,21 @@ def _validate_card(
     source, name = row["source_url"], row["name"]
     if anchor not in state.titles:
         _fail(f"Unexpected PoE2DB item outside normal cards: {name!r}")
-    if len(names) != 1 or not name or not _item_link(source):
+    if len(names) != 1 or not bool(name) or not _item_link(source):
         _fail(f"Unexpected PoE2DB item link for {name!r}: {source}")
     if source in state.seen or name.casefold() in state.seen_names:
         _fail(f"Ambiguous PoE2DB item: {name!r} ({source})")
-    if not fields.get("class_id") or not fields.get("explicit_mods"):
+    if not bool(fields.get("class_id")) or not bool(fields.get("explicit_mods")):
         _fail(f"Incomplete PoE2DB card for {name!r}")
     state.seen_names.add(name.casefold())
 
 
 def _list_row(anchor: Node, *, strict: bool) -> tuple[_ListRow, list[Node], _CardFields] | None:
     names = [node for node in walk(anchor) if node.tag == "span" and "uniqueName" in classes(node)]
-    if not names:
+    if not bool(names):
         return None
     href = anchor.attrs.get("href", "")
-    if not href:
+    if not bool(href):
         if strict:
             _fail("Missing PoE2DB item link")
         return None
@@ -551,7 +551,7 @@ def first_node(root: Node, tag: str, class_name: str) -> Node | None:
 
 def first_text(root: Node, tag: str, class_name: str) -> str:
     node = first_node(root, tag, class_name)
-    return clean(node.text("|")) if node else ""
+    return clean(node.text("|")) if bool(node) else ""
 
 
 def category_class(category: str) -> str:
@@ -563,7 +563,7 @@ def category_class(category: str) -> str:
 
 def parse_number(value: str) -> float | None:
     match = re.search(r"-?\d+(?:\.\d+)?", value.replace(",", ""))
-    return float(match.group()) if match else None
+    return float(match.group()) if bool(match) else None
 
 
 _NUMERIC_PROPERTIES = {
@@ -581,7 +581,7 @@ _RATE_PROPERTIES = {
 
 def _physical_damage(value: str) -> dict[str, float | int]:
     match = re.match(r"(\d+)-(\d+)", value)
-    if not match:
+    if not bool(match):
         return {}
     return {
         "physical_damage_min": int(match.group(1)),
@@ -617,7 +617,7 @@ def parse_properties(properties: Sequence[str]) -> dict[str, float | int]:
 def parse_requirements(text: str) -> dict[str, int]:
     req: dict[str, int] = {}
     level = re.search(r"Level\s+(\d+)", text)
-    if level:
+    if bool(level):
         req["required_level"] = int(level.group(1))
     for match in re.finditer(r"(\d+)\s+(Str|Dex|Int)\b", text):
         amount, attribute = match.group(1), match.group(2)
@@ -646,14 +646,14 @@ def _drop_value(card: Node) -> str | None:
         return None
     value = value.replace("Dropped by", "").strip()
     value = value.replace("「", "").replace("」", "").strip()
-    return "Dropped by " + value if value else None
+    return "Dropped by " + value if bool(value) else None
 
 
 def parse_drop_info(root: Node) -> str:
     for card in walk(root):
         if card.tag == "div" and "name-value" in classes(card):
             value = _drop_value(card)
-            if value:
+            if bool(value):
                 return value
     return ""
 
@@ -666,7 +666,8 @@ def _find_popup(root: Node, row: _ListRow, name: str, *, require_single: bool) -
         and {"newItemPopup", "UniquePopup"} <= classes(node)
         and first_text(node, "div", "itemName") == name
         and (
-            not row.get("base_item") or first_text(node, "div", "typeLine") == row.get("base_item")
+            not bool(row.get("base_item"))
+            or first_text(node, "div", "typeLine") == row.get("base_item")
         )
     ]
     base_item = row.get("base_item")
@@ -681,7 +682,7 @@ def _find_popup(root: Node, row: _ListRow, name: str, *, require_single: bool) -
             and first_text(node, "div", "requirements") == row.get("requirements", "")
             and category_class(first_text(node, "div", "property")) == row.get("class_id")
         ]
-    if not matches:
+    if not bool(matches):
         _invalid(f"no matching unique item popup for {name}")
     if require_single and len(matches) != 1:
         _invalid(f"multiple unique item popups for {name}")
@@ -700,7 +701,9 @@ def _flavour_text(popup: Node) -> str:
     flavour_node = first_node(popup, "div", "FlavourText")
     if flavour_node is None:
         return ""
-    return "\n".join(clean(line) for line in flavour_node.text("\n").split("\n") if line.strip())
+    return "\n".join(
+        clean(line) for line in flavour_node.text("\n").split("\n") if bool(line.strip())
+    )
 
 
 def parse_item(html: str, row: _ListRow, fetched_at: str, *, require_single: bool = False) -> _Row:
@@ -708,7 +711,7 @@ def parse_item(html: str, row: _ListRow, fetched_at: str, *, require_single: boo
     name = clean(row["name"])
     popup = _find_popup(root, row, name, require_single=require_single)
     type_line = _popup_type_line(popup)
-    if not name or not type_line:
+    if not bool(name) or not bool(type_line):
         _invalid("missing item name or base type")
     category = first_text(popup, "div", "property")
     properties = [
@@ -737,7 +740,7 @@ def parse_item(html: str, row: _ListRow, fetched_at: str, *, require_single: boo
         data["is_corrupted"] = True
     if class_id == "Jewel":
         for prop in properties:
-            if limit := re.fullmatch(r"Limited To: (\d+)", prop):
+            if bool(limit := re.fullmatch(r"Limited To: (\d+)", prop)):
                 data["jewel_limit"] = int(limit[1])
     data.update(parse_requirements(requirements))
     data.update(parse_properties(properties))
@@ -769,7 +772,7 @@ def _merge_base(path: Path) -> tuple[_Snapshot, dict[str, _Row]]:
         _fail(f"Not a valid version 1 PoE2DB unique snapshot: {path}: {exc}")
     rows = snapshot.get("uniques", [])
     if (
-        not rows
+        not bool(rows)
         or snapshot.get("schema_version") != 1
         or snapshot.get("source") != LIST_URL
         or snapshot.get("count") != len(rows)
@@ -791,7 +794,7 @@ def _merge_base(path: Path) -> tuple[_Snapshot, dict[str, _Row]]:
     aliases = snapshot.get("aliases", {})
     keys = by_name.keys() | {key.casefold() for key in aliases}
     if len(keys) != len(by_name) + len(aliases) or any(
-        not alias.strip() or target not in names for alias, target in aliases.items()
+        not bool(alias.strip()) or target not in names for alias, target in aliases.items()
     ):
         _fail(f"Invalid unique aliases in {path}")
     return snapshot, by_name
@@ -862,7 +865,7 @@ def _cards_with_unlisted(
     direct: set[str] = set()
     for name, slug in unlisted:
         url = SITE_ROOT + "/us/" + slug
-        if not name.strip() or name in cards or not _item_link(url) or url in links:
+        if not bool(name.strip()) or name in cards or not _item_link(url) or url in links:
             _fail(f"Invalid or duplicate unlisted item: {name!r}, {slug!r}")
         cards[name] = {"name": name, "section": "Unlisted", "source_url": url, "slug": slug}
         links.add(url)
@@ -882,7 +885,7 @@ def _apply_new_aliases(
         if new not in cards:
             _fail(f"Alias target not in the index: {new!r}")
         old_row = previous.get(old.casefold())
-        if old_row is not None and old_row.get("review_note"):
+        if bool(old_row is not None and old_row.get("review_note")):
             _fail(f"{old!r} is held for review; resolve its review_note first")
         # A later rename of the current target must also update its older spellings.
         for alias, target in aliases.items():
@@ -899,15 +902,18 @@ def _validate_alias_names(
 ) -> None:
     known = {row.get("name", "") for row in previous.values()} | cards.keys()
     for old, new in aliases.items():
-        if not old.strip() or new not in known or new in aliases:
+        if not bool(old.strip()) or new not in known or new in aliases:
             _fail(f"Invalid alias {old!r} -> {new!r}")
         # Reviewed old and current cards may list different level requirements.
         # Do not silently hide different bases or different sets of modifiers.
-        if old in cards and (
-            old in direct
-            or new in direct
-            or new not in cards
-            or set(_differences(cards[old], cards[new])) - {"requirements"}
+        if bool(
+            old in cards
+            and (
+                old in direct
+                or new in direct
+                or new not in cards
+                or set(_differences(cards[old], cards[new])) - {"requirements"}
+            )
         ):
             _fail(f"Alias {old!r} and {new!r} have different cards; review both")
     names = known | aliases.keys()
@@ -927,19 +933,19 @@ def _changed_rows(
     listed: Sequence[_ListRow], previous: Mapping[str, _Row], context: _AliasContext
 ) -> tuple[list[str], list[str], list[_ListRow], list[str], list[str]]:
     missing = [
-        str(row.get("name", ""))
+        row.get("name", "")
         for row in previous.values()
         if row.get("name") not in context.cards and row.get("name") not in context.aliases
     ]
     added: list[str] = []
     changed: list[str] = []
     selected: list[_ListRow] = []
-    held = [str(row.get("name", "")) for row in previous.values() if row.get("review_note")]
+    held = [row.get("name", "") for row in previous.values() if bool(row.get("review_note"))]
     for row in listed:
         old = previous.get(row["name"].casefold())
-        if old is not None and old.get("review_note"):
+        if bool(old is not None and old.get("review_note")):
             continue
-        if (
+        if bool(
             old is None
             or row["name"] in context.direct
             or row["name"] in context.unlisted
@@ -978,7 +984,7 @@ def _refresh_rows(
     _report("Missing from index, retained", missing)
     _report("Held for manual review", held)
     _report("Reviewed aliases", [f"{old} -> {new}" for old, new in aliases.items()])
-    if direct:
+    if bool(direct):
         _report("Explicit unlisted details", sorted(direct))
     result["unlisted"] = sorted(set(missing) | direct)
     return selected
@@ -1008,9 +1014,9 @@ def _merge_item(
     *,
     refresh: bool,
 ) -> _Row:
-    if not item.get("class_id") or not item.get("explicit_mods"):
+    if not bool(item.get("class_id")) or not bool(item.get("explicit_mods")):
         raise ValueError("missing item class or modifiers")
-    if "base_item" in row and (fields := _differences(row, item)):
+    if bool("base_item" in row and (fields := _differences(row, item))):
         raise ValueError("index and detail disagree on " + ", ".join(fields))
     # _named_rows verified URL ownership, including reviewed renames.
     # Check freshness and drops by URL, but retain prose only by title.
@@ -1019,7 +1025,7 @@ def _merge_item(
     if (
         refresh
         and old is not None
-        and old_fetched_at
+        and bool(old_fetched_at)
         and _timestamp(page_fetched_at) < _timestamp(old_fetched_at)
     ):
         raise ValueError("item capture predates the snapshot; choose a fresh cache")
@@ -1029,7 +1035,7 @@ def _merge_item(
         else ""
     )
     drop_info = old.get("drop_info") if old is not None else None
-    if not item.get("drop_info") and drop_info:
+    if bool(not bool(item.get("drop_info")) and drop_info):
         item["drop_info"] = drop_info
         print(f"Review retained drop info: {item.get('name', '')}")
     return item
@@ -1089,7 +1095,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _resolve_target(parser: argparse.ArgumentParser, args: _Args) -> tuple[Path, bool]:
-    if (args.alias or args.unlisted) and not args.refresh:
+    if (bool(bool(args.alias) or args.unlisted)) and not args.refresh:
         parser.error("--alias and --unlisted require --refresh")
     if args.out.resolve() == SNAPSHOT.resolve():
         parser.error("Choose an --out FILE distinct from the bundled snapshot")
@@ -1132,13 +1138,13 @@ def _select_rows(
         return _refresh_rows(
             rows, state.result, state.previous, args.alias, args.unlisted
         ), state.result.get("aliases", {})
-    if args.name:
+    if bool(args.name):
         snapshot_aliases = state.result.get("aliases", {})
         for name in args.name:
             if name in snapshot_aliases:
                 parser.error(f"{name!r} is an alias; use {snapshot_aliases[name]!r}")
             old_row = state.previous.get(name.casefold())
-            if old_row is not None and old_row.get("review_note"):
+            if bool(old_row is not None and old_row.get("review_note")):
                 parser.error(f"{name!r} is held for review; resolve its review_note first")
         return _named_rows(rows, args.name, state.previous), {}
     if args.limit is not None:
@@ -1159,7 +1165,7 @@ def _collect_rows(
         cache_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", row["slug"]) + ".html"
         try:
             html, page_fetched_at = fetch(
-                row["source_url"], cache / "pages" / cache_name if cache else None, args.delay
+                row["source_url"], cache / "pages" / cache_name if bool(cache) else None, args.delay
             )
             item = parse_item(html, row, page_fetched_at, require_single=merge)
             if merge:
@@ -1185,7 +1191,7 @@ class _MergeWork:
 
 
 def _merge_result(work: _MergeWork) -> None:
-    work.previous.update((str(row.get("name", "")).casefold(), row) for row in work.uniques)
+    work.previous.update((row.get("name", "").casefold(), row) for row in work.uniques)
     for alias_name in work.aliases:
         key = alias_name.casefold()
         if key in work.previous:
@@ -1246,19 +1252,19 @@ def main(argv: Sequence[str] | None = None) -> None:
     out, merge = _resolve_target(parser, args)
     result, previous = _merge_state(parser, out, merge=merge)
     previous_by_url = _rows_by_url(previous)
-    cache = None if args.name else args.cache
-    if not merge and not cache:
+    cache = None if bool(args.name) else args.cache
+    if not merge and not bool(cache):
         cache = Path(".cache/poe2db")
     list_html, list_fetched_at = fetch(
-        LIST_URL, cache / "Unique_item.html" if cache else None, args.delay
+        LIST_URL, cache / "Unique_item.html" if bool(cache) else None, args.delay
     )
     rows = parse_list(list_html, strict=args.refresh)
-    if not rows:
+    if not bool(rows):
         _fail("poe2db unique list had no unique links")
     state = _BaseState(result, previous, list_fetched_at)
     rows, aliases = _select_rows(parser, args, rows, state)
     uniques, errors = _collect_rows(rows, cache, args, previous_by_url)
-    if errors:
+    if bool(errors):
         print("\n".join(errors), flush=True)
         _fail(f"{len(errors)} unique page(s) could not be parsed")
     if merge:

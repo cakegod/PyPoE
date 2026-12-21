@@ -530,7 +530,7 @@ def test_audit_can_pipe_json_and_still_signal_errors(
 
 def test_internal_status_uses_client_identity_and_primary_text_only() -> None:
     def variant(effect: str = "Normal", description: str = "", support_text: str = "") -> DatRecord:
-        active = row(Description=description) if description else None
+        active = row(Description=description) if bool(description) else None
         return row(
             GrantedEffect=row(Id=effect, ActiveSkill=active),
             SupportText=support_text,
@@ -540,8 +540,8 @@ def test_internal_status_uses_client_identity_and_primary_text_only() -> None:
     assert checks.internal_reason(variant("DoLiterallyNothingPlayer")) == "Placeholder effect"
     assert checks.internal_reason(variant("UnusablePlayer")) == "Removed skill"
     assert checks.internal_reason(variant("PlaytestSpell")) == "Playtest skill"
-    assert checks.internal_reason(variant(description="[DNT-UNUSED] Internal"))
-    assert checks.internal_reason(variant(support_text="[DNT] Description"))
+    assert bool(checks.internal_reason(variant(description="[DNT-UNUSED] Internal")))
+    assert bool(checks.internal_reason(variant(support_text="[DNT] Description")))
     assert checks.internal_reason(variant(description="Trigger a spell")) is None
 
 
@@ -592,7 +592,7 @@ def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_
     xp, effect = row(Level=26), row(Reservation=60)
     owner = row(Id="FixedLevel8")
     level = single_gem_level(owner, {8: xp}, {8: effect}, {1: static})
-    assert level
+    assert bool(level)
     assert (level.number, level.effect, level.stats) == (8, effect, static)
     assert single_gem_level(owner, {8: xp}, {1: effect}, {1: static}) is None
     assert single_gem_level(row(Id="Normal"), {8: xp}, {8: effect}, {8: static}) is None
@@ -601,7 +601,7 @@ def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_
     level = single_gem_level(
         row(Id="GemProgressionSingleLevel"), {1: xp}, {1: effect, 2: effect}, {1: static, 2: static}
     )
-    assert level
+    assert bool(level)
     assert level.number == 1
 
 

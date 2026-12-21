@@ -22,8 +22,8 @@ class ReviewActionsMixin:
         owner = review_host(self)
         if (
             owner.can_resume
-            and owner.chosen
-            and not owner.app.write_task
+            and bool(owner.chosen)
+            and not bool(owner.app.write_task)
             and not owner.reveal_hidden()
         ):
             source = owner.app.session.source
@@ -53,7 +53,7 @@ class ReviewActionsMixin:
         reader = session.reader
 
         def start(confirmed: CallbackFlag | None) -> None:
-            if not confirmed or owner.app.write_task:
+            if bool(not bool(confirmed) or owner.app.write_task):
                 return
             if not owner.can_verify or session.reader is not reader:
                 owner.status.show("Wiki settings changed. Confirm again.", "error")
@@ -78,12 +78,12 @@ class ReviewActionsMixin:
 
     def start_selection(self, *, publish: bool) -> None:
         owner = review_host(self)
-        if not owner.selectable or owner.app.write_task or owner.reveal_hidden():
+        if not owner.selectable or bool(owner.app.write_task) or owner.reveal_hidden():
             return
-        if not owner.chosen:
+        if not bool(owner.chosen):
             owner.app.notify("Mark a change with Space first.")
             return
-        if publish and owner.can_publish and owner.preview:
+        if bool(publish and owner.can_publish and owner.preview):
             owner.app.confirm_changes(
                 owner, owner.preview, [r for r in owner.remaining if r in owner.chosen]
             )
@@ -93,7 +93,7 @@ class ReviewActionsMixin:
     def save_or_reuse(self, chosen: frozenset[Decision]) -> SavedSelection:
         owner = review_host(self)
         if (
-            owner.saved
+            bool(owner.saved)
             and chosen == owner.original_marks
             and owner.saved.matches(owner.review, chosen)
         ):

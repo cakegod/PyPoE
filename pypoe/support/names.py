@@ -69,14 +69,14 @@ def id_words(identifier: str) -> str:
 def suggestion(query: str, names: Iterable[str]) -> str:
     canonical = {name.casefold(): name for name in sorted(names)}
     matches = get_close_matches(query.casefold(), canonical, n=1, cutoff=0.67)
-    return f" Did you mean {canonical[matches[0]]}?" if matches else ""
+    return f" Did you mean {canonical[matches[0]]}?" if bool(matches) else ""
 
 
 @lru_cache(maxsize=16384)
 def _search_key(value: str) -> tuple[str, str]:
     # The browser searches the same labels on every keystroke. Keep original
     # spelling and punctuation for display and exact export.
-    folded = "".join(c for c in normalize("NFD", value.casefold()) if not combining(c))
+    folded = "".join(c for c in normalize("NFD", value.casefold()) if not bool(combining(c)))
     return folded, re.sub(r"[\W_]", "", folded)
 
 
@@ -93,7 +93,7 @@ def search_ranks(
         The computed value.
     """
     needle, plain = _search_key(query.strip())
-    if not needle:
+    if not bool(needle):
         return dict.fromkeys(names, 0)
     words = needle.split()
     literal: dict[str, int] = {}
@@ -105,7 +105,7 @@ def search_ranks(
         if needle in text:
             exact = text == needle or (table and text.removesuffix(".dat") == needle)
             literal[name] = 0 if exact else 1
-        elif plain and plain in key:
+        elif bool(plain) and plain in key:
             compact[name] = 1
             if plain == key:
                 full[name] = 0
@@ -114,10 +114,10 @@ def search_ranks(
     # BleedI should still find Bleed I alongside Bleeding Concoction. An
     # exact match already present takes precedence over alternate spellings,
     # and punctuation-insensitive exact matches outrank substring hits.
-    if literal and 0 not in literal.values():
+    if bool(literal) and 0 not in literal.values():
         literal.update(full)
     matches: dict[str, int] = literal or compact or terms
-    if aliases:
+    if bool(aliases):
         _merge_aliases(matches, aliases, query, needle, plain)
     return matches
 
@@ -137,7 +137,7 @@ def _merge_aliases(
         if direct and needle not in text and plain != key:
             continue
         target = aliases[alias]
-        rank = 0 if score == 0 or (plain and plain == key) else 2
+        rank = 0 if (score == 0 or (bool(plain) and plain == key)) else 2
         matches[target] = min(matches.get(target, rank), rank)
 
 
@@ -147,14 +147,14 @@ def matching_names(
     def order(name: str) -> tuple[list[object], str]:
         # Show level 2 before level 10.
         return [
-            int(part) if i % 2 else part.casefold()
+            int(part) if bool(i % 2) else part.casefold()
             for i, part in enumerate(re.split(r"(\d+)", name))
         ], name
 
     choices = set(names)
     matches = search_ranks(choices, query or "", table=label == "table", aliases=aliases)
-    if not matches:
-        if not choices:
+    if not bool(matches):
+        if not bool(choices):
             raise ValueError(f"No {label} names available.")
         hint = suggestion(query or "", choices) or " Try a shorter search or omit it."
         raise NoNameMatchesError(f"No {label} names match {query!r}.{hint}")
@@ -171,7 +171,7 @@ def exact_names(terms: Sequence[str], available: AbstractSet[str], help_text: st
         ValueError: Raised when the operation cannot complete.
     """
     folded: dict[str, list[str]] = {term.casefold(): [] for term in terms if term not in available}
-    if not folded:
+    if not bool(folded):
         return list(terms)
     for name in available:
         if (bucket := folded.get(name.casefold())) is not None:
@@ -182,12 +182,12 @@ def exact_names(terms: Sequence[str], available: AbstractSet[str], help_text: st
         choices = (term,) if term in available else folded[term.casefold()]
         if len(choices) > 1:
             raise ValueError(f"Use the exact spelling for {term!r}: {', '.join(sorted(choices))}")
-        if choices and choices[0]:
+        if bool(bool(choices) and choices[0]):
             names.append(choices[0])
             continue
         prefix = term.casefold() + " ("
         variants = sorted(n for n in available if n.casefold().startswith(prefix))
-        if variants:
+        if bool(variants):
             options = "\n  ".join(variants)
             raise ValueError(f"Choose a version of {term!r}.\n  {options}")
         raise ValueError(

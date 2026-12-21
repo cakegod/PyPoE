@@ -58,7 +58,7 @@ def _guide_commands() -> list[object]:
                 while line.endswith("\\"):
                     line = line[:-1] + next(lines)[1]
                 cases.append(pytest.param(line, id=f"{guide.name}:{number}"))
-    assert cases, "No pypoe examples found in docs/guides"
+    assert bool(cases), "No pypoe examples found in docs/guides"
     return cases
 
 
@@ -96,13 +96,13 @@ def test_help_paths_match_flags_without_loading_settings(
     assert main_cli(["help", *path]) == 0
     help_output = capsys.readouterr()
     assert help_output.out.startswith(f"Usage: {' '.join(('pypoe', *path))}")
-    assert not help_output.err
+    assert not bool(help_output.err)
     with pytest.raises(SystemExit) as exit_info:
         pytest.fail(str(main_cli([*path, "--help"])))
     assert exit_info.value.code == 0
     assert capsys.readouterr() == help_output
     if profile is None:
-        assert not list(tmp_path.iterdir())
+        assert not bool(list(tmp_path.iterdir()))
     else:
         assert config.read_bytes() == profile
         assert list(config.parent.iterdir()) == [config]
@@ -151,9 +151,9 @@ def test_narrow_help_keeps_commands_copyable_and_defaults_in_sync(
     monkeypatch.setenv("COLUMNS", "50")
     assert main_cli(["help", *path]) == 0
     output = capsys.readouterr()
-    assert not output.err
+    assert not bool(output.err)
     examples = [line.strip() for line in output.out.splitlines() if line.startswith("  pypoe ")]
-    assert examples
+    assert bool(examples)
     parser = _parser()
     for line in examples:
         args = parser.parse_args(shlex.split(line)[1:])
@@ -217,8 +217,8 @@ def test_discovery_does_not_import_game_or_wiki_backends(tmp_path: Path) -> None
 
     result = asyncio.run(run_check())
     assert result.returncode == 0, result.stdout + result.stderr
-    assert not result.stderr
-    assert not list(home.iterdir())
+    assert not bool(result.stderr)
+    assert not bool(list(home.iterdir()))
 
 
 @pytest.mark.parametrize(
@@ -239,7 +239,7 @@ def test_input_errors_offer_a_local_fix(
     assert exit_info.value.code == _USAGE_ERROR
     output = capsys.readouterr()
     assert hint in output.err
-    assert not output.out
+    assert not bool(output.out)
 
 
 @pytest.mark.parametrize(
@@ -264,7 +264,7 @@ def test_unknown_flag_values_are_not_repeated(
         pytest.fail(str(main_cli([*prefix, *args])))
     assert exc.value.code == _USAGE_ERROR
     output = capsys.readouterr()
-    assert not output.out
+    assert not bool(output.out)
     assert "--wiki-password" in output.err
     assert "private" not in output.err
 
@@ -291,7 +291,7 @@ def test_duplicate_options_stop_before_dispatch(
         pytest.fail(str(main_cli(words)))
     assert exc.value.code == _USAGE_ERROR
     output = capsys.readouterr()
-    assert not output.out
+    assert not bool(output.out)
     assert "only be supplied once" in output.err
 
 
@@ -307,7 +307,7 @@ def test_repeated_selectors_still_accumulate_and_parser_state_resets() -> None:
     parser = _parser()
     for _ in range(2):
         args = parser.parse_args(["-q", "item", "export", "--id", "A", "--id=B"])
-        assert cast("object", args.quiet)
+        assert bool(cast("object", args.quiet))
         assert cast("object", args.id) == ["A", "B"]
 
 
@@ -321,7 +321,7 @@ def test_completion_covers_lazy_commands_without_reading_config(
         pytest.fail(str(main_cli(["--config", str(config), "--completion", shell])))
     assert result.value.code == 0
     script = capsys.readouterr()
-    assert not script.err
+    assert not bool(script.err)
     for word in (
         "pypoe",
         "ascendancy",
@@ -365,7 +365,7 @@ def test_unknown_short_flags_do_not_disclose_their_values(
         pytest.fail(str(main_cli([*prefix, *option])))
     assert exc.value.code == _USAGE_ERROR
     output = capsys.readouterr()
-    assert not output.out
+    assert not bool(output.out)
     assert "-w" in output.err
     assert "private" not in output.err
 
@@ -379,14 +379,14 @@ def test_unknown_short_flag_in_cluster_cannot_disclose_value(
         pytest.fail(str(main_cli([*prefix, *option])))
     output = capsys.readouterr()
     assert exc.value.code == _USAGE_ERROR
-    assert not output.out
+    assert not bool(output.out)
     assert "-w" in output.err
     assert "private" not in output.err
 
 
 def test_clusters_stop_at_a_value_or_literal_operand() -> None:
     args = _parser().parse_args(["unique", "export", "-qodraft.wiki", "--", "-qwLITERAL"])
-    assert cast("object", args.quiet)
+    assert bool(cast("object", args.quiet))
     assert cast("object", args.output) == Path("draft.wiki")
     assert cast("object", args.name) == ["-qwLITERAL"]
 
@@ -432,7 +432,7 @@ def test_blank_path_rejected_before_any_effect(
     effect.assert_not_called()
     output = capsys.readouterr()
     assert exc.value.code == _USAGE_ERROR
-    assert not output.out
+    assert not bool(output.out)
     assert option in output.err
     assert "non-blank" in output.err
 
@@ -440,7 +440,7 @@ def test_blank_path_rejected_before_any_effect(
 def test_explicit_current_directory_and_empty_search_are_valid() -> None:
     parser = _parser()
     search = parser.parse_args(["item", "find", "", "--data-dir", "."])
-    assert not cast("object", search.query)
+    assert not bool(cast("object", search.query))
     assert cast("object", search.data_dir) == "."
     assert (
         cast("object", parser.parse_args(["build", "verify", "--cache-dir", "."]).cache) == Path()
@@ -479,7 +479,7 @@ def test_offline_rejects_all_network_modes_before_dispatch(
     output = capsys.readouterr()
     assert exc.value.code == _USAGE_ERROR
     assert "--offline" in output.err
-    assert not output.out
+    assert not bool(output.out)
 
 
 @pytest.mark.parametrize(
@@ -517,8 +517,8 @@ def test_missing_or_conflicting_intent_cannot_dispatch(
         pytest.fail(str(main_cli(args)))
     output = capsys.readouterr()
     assert exc.value.code == _USAGE_ERROR
-    assert output.err
-    assert not output.out
+    assert bool(output.err)
+    assert not bool(output.out)
 
 
 def test_command_index_is_complete_and_matches_the_cli() -> None:
@@ -534,8 +534,8 @@ def test_command_index_is_complete_and_matches_the_cli() -> None:
     index = dict(parser.command_index())
     assert set(index) == set(commands(parser))
     for task, summary in index.items():
-        assert task.description
-        assert summary
+        assert bool(task.description)
+        assert bool(summary)
         assert task.format_help().startswith(f"Usage: {task.prog}")
 
 
@@ -563,5 +563,5 @@ def test_no_matches_hint_is_only_for_an_interactive_terminal(
         args.append("--quiet")
     assert main_cli(args) == 0
     captured = capsys.readouterr()
-    assert not captured.out
+    assert not bool(captured.out)
     assert ("Did you mean Widowhail?" in captured.err) is not quiet

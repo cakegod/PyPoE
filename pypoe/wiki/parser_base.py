@@ -270,16 +270,16 @@ class WikiParser:
         if self.page_issues is None:
             return
         missing = sorted({key for match in result.matches for key in match.omitted})
-        if not missing:
+        if not bool(missing):
             return
         reason = "Translation assumed zero for missing inputs: " + ", ".join(missing)
         if reason not in self.page_issues:
             self.page_issues.append(reason)
 
     def _monster_line(self, expected: str, actual: str) -> str:
-        if expected and actual and expected != actual:
+        if bool(expected) and bool(actual) and expected != actual:
             return f'<span class="tooltip" title="{expected}">{actual}</span>'
-        if actual:
+        if bool(actual):
             return f"{self._stat_markup(actual, hidden=True)} (Hidden)"
         return ""
 
@@ -316,7 +316,7 @@ class WikiParser:
                 lines.append(self._monster_line(text, actual))
             if not missing.isdisjoint(keys):
                 covered.update(keys)
-                if text:
+                if bool(text):
                     ids.append(keys)
                     lines.append(f"{self._stat_markup(text, hidden=True)} (Hidden)")
 
@@ -329,7 +329,7 @@ class WikiParser:
                 ids.insert(position, keys)
                 lines.insert(position, self._stat_markup(text))
                 position += 1
-        return [line for line in lines if line], covered
+        return [line for line in lines if bool(line)], covered
 
     def _prepare_stats(
         self,
@@ -357,7 +357,7 @@ class WikiParser:
     ) -> dict[str, StatInput]:
         inputs: dict[str, StatInput] = {}
         for name, value in zip_longest(stats, values, fillvalue=None):
-            if not isinstance(name, str) or not name or value is None:
+            if not isinstance(name, str) or not bool(name) or value is None:
                 raise InvalidStatError(f"Unpaired stat ID or amount in {mod_id}")
             if isinstance(value, tuple):
                 low, high = value
@@ -383,11 +383,11 @@ class WikiParser:
     def _match_lines(self, result: TranslationResult) -> list[str]:
         lines: list[str] = []
         for match in result.matches:
-            if not match.output or not (line := match.text):
+            if not bool(match.output) or not (bool(line := match.text)):
                 continue
             # The client wraps coloured stat lines in double braces, which
             # the wiki would read as a template invocation.
-            if line.startswith("<") and (span := re.fullmatch(r"<\w+>\{\{(.+)\}\}", line)):
+            if bool(line.startswith("<") and (span := re.fullmatch(r"<\w+>\{\{(.+)\}\}", line))):
                 line = span[1]
             if CUSTOM_HIDDEN in match.output.markers:
                 line += " (Hidden)"
@@ -407,7 +407,7 @@ class WikiParser:
         }
         self._check_partial_translation(result)
         lines: list[str] = []
-        if effect := self._effect_line(prepared.mod, result):
+        if bool(effect := self._effect_line(prepared.mod, result)):
             lines.append(effect)
         covered: set[TranslationId] = set()
         if prepared.mod is not None and getattr(prepared.mod["Domain"], "name", None) == "MONSTER":
@@ -438,7 +438,7 @@ class WikiParser:
         ]
 
     def _report_missing(self, mod_id: str, missing: list[tuple[TranslationId, StatInput]]) -> None:
-        if not missing:
+        if not bool(missing):
             return
         if self.page_issues is not None:
             self.page_issues.append(
@@ -526,13 +526,13 @@ class WikiParser:
             written = Path(path.with_suffix(".md5sum")).write_text(checksum, encoding="utf-8")
             if written != len(checksum):
                 raise OSError(f"Incomplete checksum write for {path}")
-        elif parsed_args.convert_images:
+        elif bool(parsed_args.convert_images):
             out_img = image
             if out_img is None:
                 out_img = decode_dds(self.file_system.extract_dds(data))
-                if process:
+                if bool(process):
                     out_img = process(out_img)
-            if out_img:
+            if bool(out_img):
                 suffix = parsed_args.convert_images
                 out_img.save(path.with_suffix(suffix))
                 console(f'Converted "{path}" to {suffix.lstrip(".")}')

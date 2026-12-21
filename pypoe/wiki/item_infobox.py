@@ -42,11 +42,11 @@ _ORDER = {
 def _order(key: str) -> tuple[int, int, int, str]:
     if key in _ORDER:
         return _ORDER[key]
-    if match := re.fullmatch(r"skill_section(\d+)_(name|kind|text)", key):
+    if bool(match := re.fullmatch(r"skill_section(\d+)_(name|kind|text)", key)):
         return 2, 100, int(match[1]), str(("name", "kind", "text").index(match[2]))
-    if match := re.fullmatch(r"(quality_type|level)(\d+)_(.+)", key):
+    if bool(match := re.fullmatch(r"(quality_type|level)(\d+)_(.+)", key)):
         return (3 if match[1] == "quality_type" else 4), -1, int(match[2]), match[3]
-    if match := re.fullmatch(r"(implicit|explicit)(\d+)_(.+)", key):
+    if bool(match := re.fullmatch(r"(implicit|explicit)(\d+)_(.+)", key)):
         return 2, 60 if match[1] == "implicit" else 70, int(match[2]), match[3]
     return 2, 50, 0, key
 
@@ -63,7 +63,7 @@ def format_item_infobox(data: Mapping[str, object]) -> str:
     """
     if (
         "gem_format" in data or "gem_level_count" in data or "gem_fixed_level" in data
-    ) and not decode_gem(data):
+    ) and not bool(decode_gem(data)):
         raise ValueError("Gem infobox has no fields to format")
     formatted: dict[str, object] = {}
     for key in sorted(data, key=_order):
@@ -75,13 +75,13 @@ def format_item_infobox(data: Mapping[str, object]) -> str:
             continue
         if key in GEM_TABLES:
             formatted[key] = "\n" + _aligned_table(key, value)
-        elif re.fullmatch(
-            r"(?:quality_type[1-9]\d*|static|level[1-9]\d*)_stat_text|stat_text", key
+        elif bool(
+            re.fullmatch(r"(?:quality_type[1-9]\d*|static|level[1-9]\d*)_stat_text|stat_text", key)
         ):
             # Preserve authored newlines (leading spaces can change MediaWiki markup).
             if "\n" not in value.strip():
                 formatted[key] = "\n" + value.strip().replace("<br>", "<br>\n")
-        elif re.fullmatch(r"skill_section[1-9]\d*_text", key):
+        elif bool(re.fullmatch(r"skill_section[1-9]\d*_text", key)):
             formatted[key] = "\n" + value.lstrip("\n")
         # A bare pipe is an argument separator even when the same value also
         # contains a piped link or nested template. Escape only outer text.

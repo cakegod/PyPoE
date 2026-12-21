@@ -87,13 +87,13 @@ def test_export_equipment_components(
     )
     assert armour["block"] == "0"
     assert armour["required_intelligence"] == "11"
-    assert (
-        not {"required_strength", "required_dexterity", "evasion_min", "ward_max"} & armour.keys()
+    assert not bool(
+        {"required_strength", "required_dexterity", "evasion_min", "ward_max"} & armour.keys()
     )
     if game == 1:
         data = DataContext(str(root), Language("English"), root.name, game=1)
         result = build_inventory(data, {"items"}, root, "", targets={"items": {shield}})
-        assert not result.failures
+        assert not bool(result.failures)
         [selected] = result.pages["items"]
         assert selected.identity == ("items", shield)
         assert selected.cleared == {"required_dexterity", "energy_shield_min", "ward_max"}
@@ -115,4 +115,4 @@ def test_export_equipment_components(
         assert armour["energy_shield_min"] == armour["energy_shield_max"] == "24"
         assert armour["movement_speed"] == "-1.31"
         assert weapon["reload_time"] == "0.475"
-        assert not {"ward_min", "evasion_max"} & armour.keys()
+        assert not bool({"ward_min", "evasion_max"} & armour.keys())

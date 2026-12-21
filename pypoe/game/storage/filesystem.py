@@ -61,10 +61,10 @@ class FileSystem:
         return str(Path(self.root_path) / relative)
 
     def _bundle(self, path: str) -> str | LocalSpan:
-        return self.ggpk.file(path).local() if self.ggpk else self._local(path)
+        return self.ggpk.file(path).local() if bool(self.ggpk) else self._local(path)
 
     def get_file(self, path: str) -> bytes:
-        if self.index:
+        if bool(self.index):
             try:
                 fr = self.index.get_file_record(path)
             except FileNotFoundError:
@@ -79,7 +79,7 @@ class FileSystem:
                     ) from exc
                 return fr.get_file()
 
-        if self.ggpk:
+        if bool(self.ggpk):
             try:
                 return self.ggpk.file(path).extract().read()
             except FileNotFoundError:
@@ -184,12 +184,12 @@ class FileSystem:
                     raise ValueError(f"Expected file node for {name}")
 
     def _add_ggpk(self, root: FileSystemNode) -> None:
-        if not self.ggpk:
+        if not bool(self.ggpk):
             return
         pending: list[tuple[AbstractFileSystemNode, FileSystemNode]] = [
             (self.ggpk.build_directory(), root)
         ]
-        while pending:
+        while bool(pending):
             directory, parent = pending.pop()
             for child in reversed(directory.children.values()):
                 node = self._add_node(
@@ -202,7 +202,7 @@ class FileSystem:
                     pending.append((child, node))
 
     def _add_index(self, root: FileSystemNode) -> None:
-        if not self.index:
+        if not bool(self.index):
             return
         # Bundle paths are lower-case; merge them into matching disk or GGPK folders.
         for record in self.index.directories.values():

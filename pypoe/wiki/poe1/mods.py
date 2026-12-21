@@ -45,13 +45,13 @@ class ModParser(ModBuilder, parser.BaseParser):
 
     def _sell_price(self, price_id: str) -> dict[str, object]:
         amounts = constants.MOD_SELL_PRICES.get(price_id)
-        if not amounts:
+        if not bool(amounts):
             return {}
         items = self._index_for("BaseItemTypes.dat64", "Id")
         fields: dict[str, object] = {}
         for slot, (item, amount) in enumerate(amounts.items(), 1):
             rows = index_rows(items, item)
-            if not rows:
+            if not bool(rows):
                 raise KeyError(f"Missing currency item {item!r}")
             fields[f"sell_price{slot}_name"] = row_text(rows[0], "Name")
             fields[f"sell_price{slot}_amount"] = amount

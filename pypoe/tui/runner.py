@@ -86,7 +86,7 @@ async def _drain(stream: asyncio.StreamReader | None, limit: int = LIMIT) -> byt
     if stream is None:
         raise RuntimeError("Missing CLI output pipe.")
     data = bytearray()
-    while block := await stream.read(16384):
+    while bool(block := await stream.read(16384)):
         if len(data) <= limit:
             data.extend(block[: limit + 1 - len(data)])
     return bytes(data)
@@ -139,14 +139,14 @@ async def _diagnostics(stream: asyncio.StreamReader | None, limit: int, tag: str
         The computed value.
     """
     listener = progress_listener.get()
-    if not listener or stream is None:
+    if not bool(listener) or stream is None:
         return await _drain(stream, limit)
     marker = b"\x1e" + tag.encode() + b":"
     data = bytearray()
     pending = b""
-    while chunk := await stream.read(16384):
+    while bool(chunk := await stream.read(16384)):
         pending += chunk
-        while pending:
+        while bool(pending):
             index = pending.find(b"\x1e")
             if index != 0:
                 count = len(pending) if index < 0 else index
@@ -179,7 +179,7 @@ _STOP = object()
 
 def stop_progress(task: asyncio.Task[None]) -> None:
     def stop() -> None:
-        if task.done() or task.cancelling():
+        if bool(task.done() or task.cancelling()):
             return
         if task.cancel(_STOP) or task.done():
             return
@@ -206,7 +206,7 @@ async def run_cli(
             or argv[:2] == ("wiki", "verify")
         )
         and "--login-reader" in argv
-        and not {"--offline", "--wiki-snapshot"}.intersection(argv)
+        and not bool({"--offline", "--wiki-snapshot"}.intersection(argv))
     ):
         if reader is not None:
             return await _run(
@@ -235,7 +235,7 @@ async def _run(
 ) -> Result:
     env = {key: os.environ[key] for key in environment if key in os.environ}
     tag = secrets.token_hex(16)
-    if progress_listener.get():
+    if bool(progress_listener.get()):
         env[CHANNEL] = tag
     command = (
         sys.executable,
@@ -283,7 +283,7 @@ async def _run(
                 with suppress(ProcessLookupError):
                     process.send_signal(signal.SIGINT)
                 _, pending_after_stop = await asyncio.wait([done], timeout=2)
-                if pending_after_stop and process.returncode is None:
+                if bool(pending_after_stop) and process.returncode is None:
                     with suppress(ProcessLookupError):
                         process.kill()
             if process.returncode is None:

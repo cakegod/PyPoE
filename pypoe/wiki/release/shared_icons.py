@@ -40,7 +40,7 @@ def icon_filename(value: str) -> str:
         stem = stem[:-4].strip()
     if stem.endswith(" inventory icon"):
         stem = stem.removesuffix(" inventory icon").strip()
-    if not stem or stem.endswith(".") or "&" in stem or "''" in stem:
+    if not bool(stem) or stem.endswith(".") or "&" in stem or "''" in stem:
         raise ValueError("Enter a plain name for the icon.")
     return file_name(stem + SUFFIX)
 
@@ -57,14 +57,14 @@ def link_icon(text: str, filename: str, *, original: str = "") -> str:
         raise ValueError("Invalid shared inventory icon name.")
     article = ArticleTemplate.read(text)
     fields = article.fields
-    if original and file_name(asset_stem(fields.get("name", "")) + SUFFIX) != original:
+    if bool(original) and file_name(asset_stem(fields.get("name", "")) + SUFFIX) != original:
         raise ValueError(f"Cannot change the default icon {original!r}.")
     stem = filename.removesuffix(SUFFIX)
     if "inventory_icon" in fields:
         if fields["inventory_icon"] != stem:
             raise ValueError("An existing inventory_icon field needs manual review.")
         return text
-    if not fields.get("name"):
+    if not bool(fields.get("name")):
         raise ValueError("The item has no unambiguous default icon name.")
     if file_name(asset_stem(fields["name"]) + SUFFIX) == filename:
         return text
@@ -106,8 +106,8 @@ class Upload(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
         if (
             file_name(self.name) != self.name
             or not self.name.endswith(".png")
-            or not re.fullmatch(r"[a-f0-9]{64}", self.sha256)
-            or not re.fullmatch(r"[a-f0-9]{40}", self.sha1)
+            or not bool(re.fullmatch(r"[a-f0-9]{64}", self.sha256))
+            or not bool(re.fullmatch(r"[a-f0-9]{40}", self.sha1))
         ):
             raise ValueError(f"Invalid reviewed artwork for {self.name!r}")
 

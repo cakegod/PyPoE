@@ -70,12 +70,12 @@ def _stash_names(
         word = words[key]
         old = _optional_text(word, "Text")
         name = _optional_text(word, "Text2") or old
-        if not name:
+        if not bool(name):
             raise ValueError(f"Missing name at Words row {key}")
         names[name] += 1
-        if old and old != name:
+        if bool(old) and old != name:
             renames.add((old, name))
-    if not names:
+    if not bool(names):
         raise ValueError("No named slots in UniqueStashLayout")
     return names, renames
 
@@ -116,7 +116,7 @@ def _check_bases(
     print(f"Known client base/class pairs: {total - len(unmatched)}/{total} drafts")
     for row in unmatched:
         print(f"Review base: {row.name} -> {row.base_item} ({row.class_id})")
-    return not unmatched
+    return not bool(unmatched)
 
 
 def _parse_options(argv: Sequence[str] | None) -> tuple[argparse.ArgumentParser, _Options]:
@@ -155,9 +155,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return table.table_data
 
     names, renames = _stash_names(read("UniqueStashLayout.dat"), read("Words.dat"))
-    print(f"Build: {patch.value if patch else 'unversioned'}")
+    print(f"Build: {patch.value if bool(patch) else 'unversioned'}")
     print(f"UniqueStashLayout: {names.total()} named slots, {len(names)} distinct display names")
-    if args.unique_file:
+    if bool(args.unique_file):
         snapshot = UniquesParser(None, BuilderOptions(unique_file=args.unique_file))
         _compare(snapshot, names, renames)
         if args.check_bases and not _check_bases(
@@ -170,7 +170,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         index = file_system.index
         _path, _data = find_table(
-            "UniqueItems", index.get_file_record if index else file_system.get_file, sequel=2
+            "UniqueItems", index.get_file_record if bool(index) else file_system.get_file, sequel=2
         )
         table_in_index = True
     except FileNotFoundError:

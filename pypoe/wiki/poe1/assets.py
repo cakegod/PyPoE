@@ -41,7 +41,7 @@ _ICON_MIN_SIZE = 78
 
 def skill_art(effect: object, fields: Mapping[str, object], fallback: str) -> Iterator[Artwork]:
     active = as_row(row_field(effect, "ActiveSkill"))
-    if active is not None and (icon := row_text(active, "Icon_DDSFile")):
+    if bool(active is not None and (icon := row_text(active, "Icon_DDSFile"))):
         stem = skill_icon_name(active) or fallback
         if fields.get("skill_icon", stem) != stem:
             raise ValueError("Skill icon differs from the client")
@@ -81,7 +81,7 @@ def _map_art(
     visual: RowValue | None,
     fields: Mapping[str, object],
 ) -> Iterator[Artwork]:
-    if visual is not None and (path := row_text(visual, "DDSFile")):
+    if bool(visual is not None and (path := row_text(visual, "DDSFile"))):
         series, stem = MapsParser(context.base_path, context=context).icon_series(item, fields)
         identity = f"{key}#{game_id(series)}"
         yield Artwork(stem + " inventory icon.png", path, "map_icon", identity)
@@ -97,7 +97,7 @@ def _card_art(
     matches = cards.index["BaseItemTypesKey"].get(item.rowid, ())
     first = next(iter(matches), None) if len(matches) == 1 else None
     source = row_text(first, "ArtFile") if first is not None else ""
-    if source:
+    if bool(source):
         yield Artwork(name + " card art.png", card_art_path(source), "card_art")
 
 
@@ -108,13 +108,13 @@ def _inventory_art(
     visual: RowValue | None,
 ) -> Iterator[Artwork]:
     path = row_text(visual, "DDSFile") if visual is not None else ""
-    if visual is None or not path or path in ItemsParser.PLACEHOLDER_IMAGES:
+    if visual is None or not bool(path) or path in ItemsParser.PLACEHOLDER_IMAGES:
         return
     stem = name.replace(":", "")
     if fields.get("inventory_icon", stem) != stem or fields.get("name", name) != name:
         return
     comp = _composition(row_field(visual, "Composition"))
-    if comp == ItemVisualCompositions.GEM and not identity:
+    if comp == ItemVisualCompositions.GEM and not bool(identity):
         raise ValueError("Gem artwork needs an exact variant")
     role = "flask" if comp == ItemVisualCompositions.FLASK else "inventory_icon"
     yield Artwork(stem + " inventory icon.png", path, role, identity)
@@ -188,7 +188,7 @@ def _compose_inventory(
     image: Image.Image,
     layer: Callable[[str], Image.Image],
 ) -> Image.Image:
-    if not art.identity:
+    if not bool(art.identity):
         return inventory_icon(image, flask=False)
     key, _, skill = art.identity.partition("#")
     item = by_id(context.rr, "BaseItemTypes", key)

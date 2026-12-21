@@ -157,8 +157,8 @@ def test_mod_filters_and_stat_text_use_the_selected_client(
     build: str, tablet: int, vault: int
 ) -> None:
     field = load_for_poe2_patch(build)["Mods.dat"].fields["Domain"]
-    assert field.enum
-    domain_factory: object = getattr(poe2, field.enum) if field.enum else None
+    assert bool(field.enum)
+    domain_factory: object = getattr(poe2, field.enum) if bool(field.enum) else None
     assert callable(domain_factory)
     rows = [{"Domain": domain_factory(number)} for number in (tablet, vault)]
     assert _filter_mods(rows, "--domain", "tablet") == rows[:1]
@@ -232,7 +232,7 @@ def test_gem_selector_maps_to_names_without_mutating_the_cli(tmp_path: Path) -> 
     assert _command_for(args) is not None
     options = _options_for(args, None)
     assert options.name == ("Fireball",)
-    assert not options.gem
+    assert not bool(options.gem)
     assert vars(args) == before
 
 
@@ -307,7 +307,7 @@ def test_every_leaf_has_a_parseable_example() -> None:
     root = _root_parser()
 
     def check(parser: CommandParser) -> None:
-        if parser.children:
+        if bool(parser.children):
             for child in parser.children.values():
                 check(child)
             return
@@ -316,13 +316,13 @@ def test_every_leaf_has_a_parseable_example() -> None:
             "pypoe wiki publish",
         }:
             # Never offer copy-and-paste examples that change credentials or publish edits.
-            assert not parser.epilog
+            assert not bool(parser.epilog)
             return
-        assert parser.epilog, parser.prog
+        assert bool(parser.epilog), parser.prog
         examples = [
             line.strip() for line in parser.epilog.splitlines() if line.strip().startswith("pypoe ")
         ]
-        assert examples, parser.prog
+        assert bool(examples), parser.prog
         for example in examples:
             args = root.parse_args(shlex.split(example)[1:])
             assert _arg_value(args, "command_parser") is parser
@@ -337,7 +337,7 @@ def test_bulk_page_exports_require_explicit_selection(kind: str) -> None:
     for selection in ([], ["Name", "--all"]):
         with pytest.raises(ValueError, match="--all"):
             pytest.fail(str(_command_for(parser.parse_args([kind, "export", *selection]))))
-    assert _command_for(parser.parse_args([kind, "export", "--all"]))
+    assert bool(_command_for(parser.parse_args([kind, "export", "--all"])))
 
 
 def test_default_download_matches_preview(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -26,17 +26,17 @@ def test_find_and_print_share_the_offline_source(exporter_cli: ExporterCli, tmp_
     write_text(bad, "[Config", encoding="utf-8")
     found = exporter_cli("--config", bad, *unique_find("hail").argv)
     assert found.returncode == 0
-    assert not found.stderr
+    assert not bool(found.stderr)
     assert found.stdout == "Spinehail\nWidowhail\n"
     exported = exporter_cli(*unique_export("Widowhail").argv)
     assert exported.returncode == 0
-    assert not exported.stderr
+    assert not bool(exported.stderr)
     assert "|base_item = Crude Bow" in exported.stdout
     assert exporter_cli("unique", "export", "-o", "-", "Widowhail").stdout == exported.stdout
     target = tmp_path / "my drafts" / "Widowhail.wiki"
     saved = exporter_cli(*unique_export("Widowhail", output=target).argv)
     assert saved.returncode == 0
-    assert not saved.stdout
+    assert not bool(saved.stdout)
     assert str(target) in saved.stderr
     assert target.read_text(encoding="utf-8") == exported.stdout
 
@@ -60,19 +60,19 @@ def test_missing_source_and_failed_exact_selection_are_not_empty_searches(
 ) -> None:
     empty = exporter_cli(*unique_find("no-such-item-999").argv)
     assert empty.returncode == 0
-    assert not empty.stdout
-    assert not empty.stderr
+    assert not bool(empty.stdout)
+    assert not bool(empty.stderr)
     missing = exporter_cli(*unique_find("hail", snapshot=tmp_path / "missing.json").argv)
     assert missing.returncode == 1
-    assert not missing.stdout
+    assert not bool(missing.stdout)
     assert "missing.json" in missing.stderr
     split = exporter_cli("unique", "export", "Vow", "of", "Naoma")
     assert split.returncode == 1
-    assert not split.stdout
+    assert not bool(split.stdout)
     assert "pypoe unique find" in split.stderr
     partial = exporter_cli("unique", "export", "Widowhail", "Widwhail")
     assert partial.returncode == 1
-    assert not partial.stdout
+    assert not bool(partial.stdout)
 
 
 def test_dash_prefixed_operands_are_data_not_flags(exporter_cli: ExporterCli) -> None:
@@ -83,7 +83,7 @@ def test_dash_prefixed_operands_are_data_not_flags(exporter_cli: ExporterCli) ->
     target = Path("-draft")
     saved = exporter_cli(*unique_export("--all", snapshot=source, output=target).argv)
     assert saved.returncode == 0
-    assert not saved.stdout
+    assert not bool(saved.stdout)
     text = target.read_text(encoding="utf-8")
     assert "|name = --all" in text
     assert "Other" not in text
@@ -114,8 +114,8 @@ def test_invalid_arguments_never_open_a_snapshot(
     monkeypatch.setattr(uniques, "UniquesParser", unexpected)
     result = exporter_cli("unique", *arguments)
     assert result.returncode == _USAGE_ERROR
-    assert result.stderr
-    assert not result.stdout
+    assert bool(result.stderr)
+    assert not bool(result.stdout)
 
 
 @pytest.mark.parametrize("custom", [False, True])
@@ -164,9 +164,9 @@ def test_save_refuses_new_and_existing_collisions(
         result = exporter_cli(*request.argv)
         assert result.returncode == 1
         assert "already exists" in result.stderr
-        assert not result.stdout
+        assert not bool(result.stdout)
         assert target.read_bytes() == b"manual edits"
-        assert not list(tmp_path.glob("*.part"))
+        assert not bool(list(tmp_path.glob("*.part")))
 
 
 def test_multiple_lua_modules_need_a_fresh_directory(
@@ -176,11 +176,11 @@ def test_multiple_lua_modules_need_a_fresh_directory(
     rejected = exporter_cli(*args)
     assert rejected.returncode == 1
     assert "--output-dir" in rejected.stderr
-    assert not rejected.stdout
+    assert not bool(rejected.stdout)
     folder = tmp_path / "modules"
     result = exporter_cli(*args, "--output-dir", folder)
     assert result.returncode == 0
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert {file.name for file in folder.iterdir()} == {"unique_Widowhail.lua", "unique_Agnar.lua"}
     assert exporter_cli(*args, "--output-dir", folder).returncode == 1
 
@@ -202,12 +202,12 @@ def test_disk_full_does_not_leave_partial_drafts(
     monkeypatch.setattr(Path, "open", stop_after_first)
     result = exporter_cli("unique", "export", "--output-dir", folder, "Widowhail", "Agnar")
     assert result.returncode == 1
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert "Export incomplete" in result.stderr
     assert str(folder) in result.stderr
     assert "No space left" in result.stderr
     assert not folder.exists()
-    assert not list(tmp_path.glob(".pypoe-*"))
+    assert not bool(list(tmp_path.glob(".pypoe-*")))
 
 
 def test_save_refuses_unsafe_fallback_on_filesystems_without_links(
@@ -221,9 +221,9 @@ def test_save_refuses_unsafe_fallback_on_filesystems_without_links(
     result = exporter_cli(*unique_export("Widowhail", output=target).argv)
     assert result.returncode == 1
     assert "supports hard links" in result.stderr
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert not target.exists()
-    assert not list(tmp_path.glob("*.part"))
+    assert not bool(list(tmp_path.glob("*.part")))
 
 
 def test_review_notes_survive_quiet_exports_without_becoming_wikitext(
@@ -266,4 +266,4 @@ def test_invalid_review_note_is_not_silently_discarded(
     result = exporter_cli("unique", "export", "Test", "--unique-snapshot", source)
     assert result.returncode == 1
     assert "review_note" in result.stderr
-    assert not result.stdout
+    assert not bool(result.stdout)

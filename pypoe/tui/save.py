@@ -21,7 +21,7 @@ def _destination(value: str) -> Path:
     value = single_value(value)
     portable = value.replace("\\", "/")
     if (
-        not value.strip()
+        not bool(value.strip())
         or not value.isprintable()
         or portable.startswith("//")
         or "://" in portable
@@ -71,7 +71,7 @@ def _toggle_error(status: StatusLine, *, enabled: bool) -> StatusLine:
 
 def _checked_destination(value: str, suffix: str) -> Path:
     target = _destination(value)
-    if suffix and target.suffix.lower() != suffix:
+    if bool(suffix) and target.suffix.lower() != suffix:
         raise ValueError(f"Choose a new {suffix} file.")
     return target
 
@@ -99,7 +99,7 @@ class SaveNew(ModalScreen[None]):
         self.status = StatusLine("Choose a new local file", id="status", markup=False)
         suffix = self.spec.required_suffix or ".wiki"
         suggestion = ""
-        if self.spec.name:
+        if bool(self.spec.name):
             with suppress(OSError):
                 # A path elsewhere may still work in an inaccessible launch folder.
                 suggestion = str(suggested_file(self.spec.name, suffix))
@@ -150,7 +150,7 @@ class SaveNew(ModalScreen[None]):
         self._phase = "edit"
         self._target = None
         self.status = _toggle_error(self.status, enabled=bool(error))
-        self.status.update("Choose a different path" if error else "Choose a new local file")
+        self.status.update("Choose a different path" if bool(error) else "Choose a new local file")
         self.text.update(error or self.spec.subject)
         self.messages.scroll_home(animate=False)
         self.row_actions.update("")
@@ -214,16 +214,16 @@ class SaveNew(ModalScreen[None]):
         self.keys.update("Please wait. Back and quit locked.")
 
     def finish(self, error: str, diagnostics: str) -> None:
-        if error:
+        if bool(error):
             self._edit(error)
             return
         self._phase = "saved"
         warning = review_warning(diagnostics)
-        if warning:
+        if bool(warning):
             self.status.show("Saved · Needs review\n" + warning, "warning")
         else:
             self.status.show("New file saved", "success")
-        log = f"\n\nCLI stderr:\n{diagnostics}" if diagnostics else ""
+        log = f"\n\nCLI stderr:\n{diagnostics}" if bool(diagnostics) else ""
         self.text.update(f"Saved to: {self._target}\n{self.spec.subject}{log}")
         self.messages.scroll_home(animate=False)
         self.row_actions.update("")

@@ -154,7 +154,7 @@ def index_rows(index: object, key: object) -> list[RowValue]:
     # Iterating an index materializes every lazy result.
     if not isinstance(index, _IndexLike):
         raise TypeError(f"Expected a DAT index, got {type(index).__name__}")
-    return value_rows(index.get(key)) if index else []
+    return value_rows(index.get(key)) if bool(index) else []
 
 
 def row_text(row: object, key: str) -> str:
@@ -189,7 +189,7 @@ def skill_icon_name(active: object) -> str:
         The display name to use for the skill icon.
     """
     base = as_row(row_field(active, "TransfigureBase"))
-    if base and row_text(active, "Icon_DDSFile") == row_text(base, "Icon_DDSFile"):
+    if bool(base) and row_text(active, "Icon_DDSFile") == row_text(base, "Icon_DDSFile"):
         return row_text(base, "DisplayedName")
     return row_text(active, "DisplayedName")
 
@@ -215,7 +215,7 @@ class BaseParser(WikiParser):
     ) -> tuple[str, str]:
         name, icon_name = row_text(active, "DisplayedName"), skill_icon_name(active)
         icon = row_text(active, "Icon_DDSFile")
-        if parsed_args.store_images and icon:
+        if bool(parsed_args.store_images and icon):
             self._write_dds(
                 data=self.file_system.get_file(icon),
                 out_path=self._img_path / f"{icon_name or fallback()} skill icon.dds",
@@ -242,7 +242,7 @@ class BaseParser(WikiParser):
     @override
     def _granted_effect(self, mod: Row, result: TranslationResult) -> str | None:
         effects = row_records(mod, "GrantedEffectsPerLevelKeys")
-        if not effects or not effects[0]:
+        if not bool(effects) or not bool(effects[0]):
             return None
         found = {stat for match in result.matches for stat in match.translation.ids}
         if not any(
@@ -258,14 +258,14 @@ class BaseParser(WikiParser):
             return None
         skill = game_id(granted)
         link = f"{{{{sl|id={skill}}}}}"
-        if row_field(granted, "IsSupport"):
+        if bool(row_field(granted, "IsSupport")):
             message = "ModGrantsSupportEffectWithLevel"
-            if name := row_text(granted, "SupportName"):
+            if bool(name := row_text(granted, "SupportName")):
                 link = f"{{{{sl|id={skill}|name={name}}}}}"
         else:
             message = (
                 "ModGrantsEffect"
-                if row_field(granted, "CannotBeSupported")
+                if bool(row_field(granted, "CannotBeSupported"))
                 else "ModGrantsEffectWithLevel"
             )
         strings = self._index_for("ClientStrings.dat64", "Id")

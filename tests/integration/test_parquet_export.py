@@ -28,7 +28,7 @@ def test_parquet_cli_help_explains_the_required_output_directory(
     result = exporter_cli("table", "export", "--help")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "Parquet requires --output-dir DIR" in " ".join(result.stdout.split())
-    assert not result.stderr
+    assert not bool(result.stderr)
 
 
 def test_parquet_matches_all_json_columns_on_real_table(
@@ -124,8 +124,8 @@ def test_parquet_preserves_a_directory_created_during_export(
     assert result.returncode == 1, result.stdout + result.stderr
     assert "already exists" in result.stderr
     assert target.is_dir()
-    assert not list(target.iterdir())
-    assert not list(tmp_path.glob(".pypoe-*"))
+    assert not bool(list(target.iterdir()))
+    assert not bool(list(tmp_path.glob(".pypoe-*")))
 
 
 def test_interrupted_parquet_export_preserves_previous_file(
@@ -162,7 +162,7 @@ def test_interrupted_parquet_export_preserves_previous_file(
     assert result.returncode == 1
     assert "no space left" in result.stderr
     assert not (tmp_path / "candidate").exists()
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert existing.read_bytes() == b"previous export"
     assert list(target.iterdir()) == [existing]
 
@@ -207,7 +207,7 @@ def test_late_parquet_failure_preserves_the_previous_batch(
     original = set(target.iterdir())
     result = exporter_cli(*parquet_batch, "--output-dir", target)
     assert result.returncode == 1
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert "already exists" in result.stderr
     if problem != "directory":
         failed = exporter_cli(*parquet_batch, "--output-dir", tmp_path / "candidate")
@@ -253,7 +253,7 @@ def test_completed_parquet_batch_publishes_only_selected_tables(
     write_bytes(tmp_path / "Data/Stats.datc64", bytes(4) + DAT_FILE_MAGIC_NUMBER)
 
     result = exporter_cli(*parquet_batch, "--output-dir", target)
-    assert not result.stdout
+    assert not bool(result.stdout)
     if existing:
         assert result.returncode == 1
         assert "already exists" in result.stderr

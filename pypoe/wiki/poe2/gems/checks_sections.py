@@ -64,8 +64,8 @@ def check_description(arguments: Mapping[str, str], description: str) -> list[di
                 "actual": actual,
             }
         ]
-    if not expected and not any(
-        SECTION_TEXT.fullmatch(key) and text.strip() for key, text in arguments.items()
+    if not bool(expected) and not any(
+        bool(SECTION_TEXT.fullmatch(key)) and text.strip() for key, text in arguments.items()
     ):
         return [{"severity": "review", "check": "no_description"}]
     return []
@@ -78,13 +78,15 @@ def _control_only(owner: Row, rows: Sequence[Row], *, primary: bool) -> bool:
     Returns:
         The computed value.
     """
-    if not rows or any(row.get("FloatStats") or row.get("AdditionalStats") for row in rows):
+    if not bool(rows) or any(
+        bool(row.get("FloatStats")) or row.get("AdditionalStats") for row in rows
+    ):
         return False
     for stat in row_raw_list(owner, "ImplicitStats"):
         # A new public flag without a translation still needs an editor.
         if not is_row(stat):
             return False
-        if stat.get("IsPublic") and game_id(stat) not in {
+        if bool(stat.get("IsPublic")) and game_id(stat) not in {
             "disable_all_skill_indicators",
             "ignore_talisman_inherent_form_restriction",
             "projectile_uses_contact_direction",
@@ -109,7 +111,7 @@ def _control_only(owner: Row, rows: Sequence[Row], *, primary: bool) -> bool:
         key = game_id(stat)
         # The primary spear's reach is stored and independently checked in
         # gem_stats. It is not a second damage/radius line for the explosion.
-        if primary and key == "main_hand_weapon_range_+" and not stat.get("IsPublic"):
+        if primary and key == "main_hand_weapon_range_+" and not bool(stat.get("IsPublic")):
             continue
         if (
             key == "support_%_chance_to_trigger_forward_sword_on_attack_hit"
@@ -142,17 +144,19 @@ def section_findings(
     sections = [
         (arguments.get(key.removesuffix("text") + "name", "").strip(), body(text))
         for key, text in arguments.items()
-        if SECTION_TEXT.fullmatch(key)
+        if bool(SECTION_TEXT.fullmatch(key))
     ]
-    counts = Counter(line for _, text in sections for line in set(text.splitlines()) if line)
+    counts = Counter(line for _, text in sections for line in set(text.splitlines()) if bool(line))
     repeated = {line for line, count in counts.items() if count > 1}
-    if repeated:
+    if bool(repeated):
         # A projectile and its explosion can share conversion or damage. Require
         # distinct named hits and a complete independently translated block for each.
         shared = [
-            (name, text) for name, text in sections if repeated.intersection(text.splitlines())
+            (name, text)
+            for name, text in sections
+            if bool(repeated.intersection(text.splitlines()))
         ]
-        names = {name.casefold() for name, _ in shared if name}
+        names = {name.casefold() for name, _ in shared if bool(name)}
         texts = {text for _, text in shared}
         if not (
             len(names) == len(texts) == len(shared)
@@ -171,16 +175,16 @@ def section_findings(
         for key, owner in owners.items():
             if key in source_text:
                 translated = body(source_text[key])
-                if translated and any(f"\n{translated}\n" in block for block in blocks):
+                if bool(translated) and any(f"\n{translated}\n" in block for block in blocks):
                     continue
-                if not translated and _control_only(
+                if not bool(translated) and _control_only(
                     owner,
                     lookup_rows(levels, owner),
                     primary=owner == primary,
                 ):
                     continue
             unexplained.append(key)
-        if unexplained:
+        if bool(unexplained):
             yield {
                 "severity": "review",
                 "check": "fewer_sections_than_stat_owners",

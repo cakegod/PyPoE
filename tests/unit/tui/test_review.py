@@ -136,13 +136,13 @@ def _prepare_artwork_review(folder: Path, name: str, state: str, *, confirmed: b
     }
     art = folder / "artwork"
     for subdir, prefix, color in [(art, "", "red"), (art / "wiki", "wiki_", "green")]:
-        if prefix and not confirmed:
+        if bool(prefix) and not confirmed:
             continue
         path = subdir / "images" / name
         path.parent.mkdir(parents=True)
         Image.new("RGB", (108, 108), color).save(path)
         image[prefix + "sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
-        image["remote_sha1" if prefix else "sha1"] = hashlib.sha1(
+        image["remote_sha1" if bool(prefix) else "sha1"] = hashlib.sha1(
             path.read_bytes(), usedforsecurity=False
         ).hexdigest()
     digest = write_plan(art, {"format": 1, "build": BUILD, "wiki": POE2.api, "files": [image]})
@@ -214,7 +214,7 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
         assert "Text OK" in visible()
         assert "Currency" in visible()
         assert "Preview artwork" in visible()
-        assert not screen.bulk_rows
+        assert not bool(screen.bulk_rows)
         screen.results = screen.results.focus()
         await pilot.press("enter")
         await wait_workers(shell)
@@ -234,8 +234,8 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
         assert action_label(screen.batch_actions, "images") == "Artwork (1)"
         from pypoe.tui.icons import icon
 
-        assert icon("images").strip()
-        assert icon("verify").strip()
+        assert bool(icon("images").strip())
+        assert bool(icon("verify").strip())
         screen.switch("images")
         await pilot.pause()
         assert [row.title for row in screen.entries] == ["File:" + name]
@@ -329,7 +329,7 @@ def test_bad_counts_keep_readable_diffs_but_disable_selection(
     assert "report.json" in review.errors[0]
     assert "+new 1" in review.changes[1].detail()
     with pytest.raises(ValueError, match="completed preview"):
-        assert review.save_selection(review.changes)
+        assert bool(review.save_selection(review.changes))
 
 
 _BAD_FILTERS: list[_BadFilters] = [
@@ -343,7 +343,7 @@ _BAD_FILTERS: list[_BadFilters] = [
 @pytest.mark.parametrize("bad", _BAD_FILTERS)
 def test_bad_history_filters_cannot_expand_a_recheck(tmp_path: Path, bad: _BadFilters) -> None:
     review = Review.read(comparison(tmp_path, **bad))
-    assert review.errors
+    assert bool(review.errors)
     assert not review.completed
 
 
@@ -568,7 +568,7 @@ async def test_history_orders_instants_and_numbers_and_preserves_selection(shell
         await shell.push_screen(history)
         await pilot.pause()
         assert [folder for folder, _ in history.files.values()] == [last] * 5 + [first, older]
-        assert [path.stem for _, path in history.files.values() if path] == [
+        assert [path.stem for _, path in history.files.values() if bool(path)] == [
             "reviewed-11",
             "reviewed-10",
             "reviewed-9",
@@ -579,7 +579,7 @@ async def test_history_orders_instants_and_numbers_and_preserves_selection(shell
         key = highlighted(history.actions).id
         assert key is not None
         path = history.files[key][1]
-        assert path
+        assert bool(path)
         assert path.stem == "reviewed-10"
         await pilot.press(*"mods", "escape")
         (last / "reviewed-12.jsonl").touch()
@@ -621,10 +621,10 @@ async def test_history_rejects_symlinked_reports_root(shell: ShellT, tmp_path: P
         root.symlink_to(target, target_is_directory=True)
         history.scan()
         await pilot.pause()
-        assert not history.files
-        assert not history.rows
+        assert not bool(history.files)
+        assert not bool(history.rows)
         assert history.actions.option_count == 1
-        assert history.root_problem
+        assert bool(history.root_problem)
         assert "not a link" in history.root_problem
         assert history.status.has_class("error")
         assert "not a link" in str(history.status.content)
@@ -713,7 +713,7 @@ def test_foreign_plan_cannot_be_marked_even_when_report_matches(tmp_path: Path) 
     write_text(plan, plan.read_text().replace(POE1.api, POE2.api))
     review = Review.read(folder)
     assert not review.completed
-    assert not review.changes
+    assert not bool(review.changes)
     assert "different wiki" in review.errors[0]
 
 
@@ -788,7 +788,7 @@ async def test_publish_scope_and_titles_stay_visible_and_resize_disarms(
         assert dialog.actions.highlighted == 0
         await pilot.press("enter")
         assert shell.screen is screen
-        assert not list(folder.glob("reviewed*"))
+        assert not bool(list(folder.glob("reviewed*")))
 
 
 async def test_mark_only_visible_rows_restore_search_and_warning_positions(shell: ShellT) -> None:
@@ -811,7 +811,7 @@ async def test_mark_only_visible_rows_restore_search_and_warning_positions(shell
         await pilot.pause()
         assert screen.results.scroll_y > _MIN_SCROLL_Y
         await pilot.press("space")
-        assert not screen.chosen
+        assert not bool(screen.chosen)
         assert screen.results.scroll_y <= 1
         await pilot.press("space")
         assert screen.chosen == {review.changes[101]}
@@ -865,12 +865,12 @@ async def test_hidden_marks_must_be_revealed_before_batch_actions(
         assert screen.results.highlighted is not None
         assert screen.entries[screen.start + screen.results.highlighted].title == "Mod 101"
         await pilot.press("x", "down", "enter")
-        assert not screen.results.option_count
+        assert not bool(screen.results.option_count)
         assert screen.search.has_focus
         assert highlighted(screen.batch_actions).id == "show"
         assert shell.screen is screen
-        assert not shell.write_task
-        assert not list(folder.glob("reviewed*"))
+        assert not bool(shell.write_task)
+        assert not bool(list(folder.glob("reviewed*")))
         await pilot.press("tab", "enter")
         assert screen.results.has_focus
         assert not screen.search.display
@@ -975,7 +975,7 @@ async def test_completed_comparison_explains_blocked_fields_without_allowing_mar
         assert isinstance(detail.data, str)
         assert "Possible articles" in detail.data
         assert "How to resolve" in detail.data
-        assert not screen.chosen
+        assert not bool(screen.chosen)
         assert not screen.selectable
 
 
@@ -1007,7 +1007,7 @@ async def _retry_replaced_saved_file(
     from pypoe.tui.wiki_updates import Recheck
 
     saved = screen.saved
-    assert saved
+    assert bool(saved)
     folder = saved.path.parent
     write_text(saved.path, (folder / "plan.jsonl").read_text().splitlines()[0] + "\n")
     await pilot.press("down", "enter")
@@ -1018,9 +1018,9 @@ async def _retry_replaced_saved_file(
     assert screen.chosen == {review.changes[1]}
     assert screen.saved is None
     with pytest.raises(ValueError, match="changed"):
-        assert Recheck(review, tuple(screen.chosen), saved).prepare()[1]
+        assert bool(Recheck(review, tuple(screen.chosen), saved).prepare()[1])
     await pilot.press("escape", "tab", "enter")
-    if shell.write_task:
+    if bool(shell.write_task):
         await shell.write_task
     await pilot.pause()
     saved_now = cast("SavedSelection", cast("object", screen.saved))
@@ -1047,12 +1047,12 @@ async def test_save_restores_article_and_rejects_replaced_file(shell: ShellT) ->
         assert isinstance(shell.screen, Confirm)
         assert shell.screen.actions.highlighted == 0
         await pilot.press("escape", "tab", "enter")
-        if shell.write_task:
+        if bool(shell.write_task):
             await shell.write_task
         await pilot.pause()
         assert isinstance(shell.screen, SavedReview)
         saved = screen.saved
-        assert saved
+        assert bool(saved)
         assert screen.chosen == {review.changes[1]}
         await pilot.press("enter", "enter")
         await wait_workers(shell)
@@ -1061,7 +1061,7 @@ async def test_save_restores_article_and_rejects_replaced_file(shell: ShellT) ->
         assert isinstance(detail.data, str)
         assert "+new 1" in detail.data
         await pilot.press("escape", "tab", "enter")
-        if shell.write_task:
+        if bool(shell.write_task):
             await shell.write_task
         await pilot.pause()
         assert isinstance(shell.screen, SavedReview)
@@ -1168,7 +1168,7 @@ async def test_compare_recovers_from_a_copy_that_changed_after_selection(
         assert highlighted(form.actions).id == "copies"
         assert "unavailable" in str(form.status.content)
         assert not form.live
-        assert not shell.write_task
+        assert not bool(shell.write_task)
         await pilot.press("enter", "escape")
         assert shell.screen is form
         assert not form.live
@@ -1180,12 +1180,12 @@ async def test_compare_recovers_from_a_copy_that_changed_after_selection(
         await pilot.press(*"use live wiki", "enter")
         assert shell.screen is form
         assert form.live
-        assert not shell.write_task
-        assert not form.snapshot
+        assert not bool(shell.write_task)
+        assert not bool(form.snapshot)
         assert session.wiki_copy == original
         await pilot.press("enter")
         assert isinstance(shell.screen, Confirm)
-        assert not shell.write_task
+        assert not bool(shell.write_task)
         assert "Read pages from www.poe2wiki.net" in shell.screen.message
         await pilot.press("escape")
         assert shell.screen is form
@@ -1205,12 +1205,12 @@ async def test_copies_reports_symlinked_copies_root(shell: ShellT, tmp_path: Pat
     async with shell.run_test(size=(102, 30)) as pilot:
         await shell.push_screen(copies)
         await pilot.pause()
-        assert copies.root_problem
+        assert bool(copies.root_problem)
         assert "link" in copies.root_problem
         assert copies.status.has_class("error")
         assert "link" in str(copies.status.content)
         assert "link" in copies.help_text
-        assert not copies.files
+        assert not bool(copies.files)
 
 
 async def test_chooser_does_not_select_stale_row(shell: ShellT) -> None:
@@ -1225,8 +1225,8 @@ async def test_chooser_does_not_select_stale_row(shell: ShellT) -> None:
         original.unlink()
         await pilot.press("enter")
         assert shell.screen is copies
-        assert not copies.files
-        assert not shell.session.wiki_copy
+        assert not bool(copies.files)
+        assert not bool(shell.session.wiki_copy)
         assert highlighted(copies.actions).id == "import"
         assert "Copy unavailable" in str(copies.status.content)
 
@@ -1265,7 +1265,7 @@ async def test_import_retry_keeps_path_and_full_error_in_help(
         await pilot.press("enter")
         shell.screen.query_one(Input).value = str(path)
         await pilot.press("enter")
-        if shell.write_task:
+        if bool(shell.write_task):
             await shell.write_task
         await pilot.pause()
         displayed = "\n".join(line.text for line in compositor(copies).render_strips())
@@ -1280,16 +1280,16 @@ async def test_import_retry_keeps_path_and_full_error_in_help(
         assert field.value == str(path)
         assert field.has_focus
         await pilot.press("escape", "enter", "enter")
-        if shell.write_task:
+        if bool(shell.write_task):
             await shell.write_task
         await pilot.pause()
         assert len(calls) == _EXPECTED_CALLS
-        assert not copies.import_path
-        assert not copies.copy_error
+        assert not bool(copies.import_path)
+        assert not bool(copies.copy_error)
         assert copies.status.has_class("success")
-        assert not shell.session.wiki_copy
+        assert not bool(shell.session.wiki_copy)
         await pilot.press("enter")
-        assert shell.session.wiki_copy
+        assert bool(shell.session.wiki_copy)
         assert shell.session.wiki_copy.is_file()
 
 
@@ -1373,7 +1373,7 @@ async def test_replacement_copy_only_applies_to_the_current_comparison(shell: Sh
         assert session.wiki_copy == original
         assert form.snapshot == replacement
         assert not form.live
-        assert not shell.write_task
+        assert not bool(shell.write_task)
         assert "--offline" in form.request().argv
 
 
@@ -1526,28 +1526,28 @@ async def test_comparison_source_picker_preserves_other_choices_and_session_defa
         await pilot.press("escape")
         assert form.actions.highlighted_option is form.actions.get_option("copies")
         assert form.live
-        assert not shell.write_task
+        assert not bool(shell.write_task)
         await pilot.press("enter", "home", "enter")
         assert shell.screen is form
         assert form.snapshot == saved
-        assert not session.wiki_copy
+        assert not bool(session.wiki_copy)
         assert not form.live
         assert not form.create
         assert form.output == tmp_path / "custom"
         assert "--offline" in form.request().argv
-        assert not {"seed", "discovery"}.intersection(o.id for o in form.actions.options)
+        assert not bool({"seed", "discovery"}.intersection(o.id for o in form.actions.options))
         await pilot.press("home", "enter")
         current_form = screen_of(shell.screen, WikiCopies)
         assert "Current" in str(highlighted(current_form.actions).prompt)
         await pilot.press(*"live", "enter")
         assert shell.screen is form
         assert form.live
-        assert not form.snapshot
+        assert not bool(form.snapshot)
         assert not form.create
         assert form.output == tmp_path / "custom"
         await pilot.press("enter")
         assert isinstance(shell.screen, Confirm)
-        assert not shell.write_task
+        assert not bool(shell.write_task)
 
 
 async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels_both(
@@ -1601,7 +1601,7 @@ async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels
         await pilot.press("enter")
         assert shell.screen is screen
         assert len(screen.chosen) == _EXPECTED_CHOSEN
-        assert not list(folder.glob("reviewed*"))
+        assert not bool(list(folder.glob("reviewed*")))
 
 
 def test_marked_icon_groups_only_include_selected_inventory_icons(tmp_path: Path) -> None:
@@ -1685,7 +1685,7 @@ async def test_partial_publication_refreshes_shared_icon_group(
         assert screen.remaining == [second]
         assert screen.shared == {}
         assert screen.entries == []
-        assert not screen.bulk_rows
+        assert not bool(screen.bulk_rows)
         screen.search.value = "png upload"
         screen.filter()
         assert screen.entries == [second]
@@ -1787,7 +1787,7 @@ async def test_empty_stderr_without_outcome_issue_has_no_warning(
     async def check(pilot: Pilot[None], screen: ReviewScreen) -> None:
         await asyncio.sleep(0)
         del pilot
-        assert not list(screen.query("#warning"))
+        assert not bool(list(screen.query("#warning")))
 
     await review_view(shell, tmp_path, check, status="Published", outcome="Saved.", exit_code=1)
 
@@ -1819,7 +1819,7 @@ async def test_warning_priority(
         await asyncio.sleep(0)
         del pilot
         if expected is None:
-            assert not list(screen.query("#warning"))
+            assert not bool(list(screen.query("#warning")))
         else:
             assert screen.query_one("#warning", Static).content == expected
 
@@ -1843,7 +1843,7 @@ def _write_shared_icon_plan(folder: Path) -> None:
             {
                 "topic": "items",
                 "title": name,
-                "before": text if i else "",
+                "before": text if bool(i) else "",
                 "after": text,
                 "page_id": i,
                 "revision": i,
@@ -1910,7 +1910,7 @@ async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel
         dialog = screen_of(shell.screen, PublishBatch)
         assert dialog.files == ["Strawberry inventory icon.png"]
         assert dialog.actions.highlighted == 0
-        assert not dialog.artwork_only
+        assert not bool(dialog.artwork_only)
         assert "Potato · inventory_icon = Strawberry" in "\n".join(
             s.text for s in compositor(dialog).render_strips()
         )
@@ -1924,7 +1924,7 @@ async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel
         await pilot.press("escape")
         assert shell.screen is screen
         assert screen.chosen == set(review.changes)
-        assert not list(folder.glob("approval*"))
+        assert not bool(list(folder.glob("approval*")))
 
 
 @pytest.mark.parametrize("pair", [False, True])
@@ -2020,7 +2020,7 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
         assert "F5" in str(screen.status.content)
         await pilot.press("0", "0", "1", "f5")
         await pilot.pause()
-        if shell.write_task:
+        if bool(shell.write_task):
             await shell.write_task
         await pilot.pause()
         assert len(sent) == _EXPECTED_SENT_TWO
@@ -2034,7 +2034,7 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
         changed = await ReviewScreen.compare(app, task())
         assert len(sent) == _EXPECTED_SENT_THREE
         write_text(changed.review.directory / "plan.jsonl", "tampered")
-        assert await ReviewScreen.compare(app, task())
+        assert bool(await ReviewScreen.compare(app, task()))
         assert len(sent) == _EXPECTED_SENT_FOUR
 
 
@@ -2051,7 +2051,7 @@ def test_recent_preview_expires_is_account_scoped_and_never_reuses_marked_rechec
     )
     reader = ReaderLogin("Me", "", 500)
     key = cache.key(request, reader)
-    assert key
+    assert bool(key)
     assert key != cache.key(request, ReaderLogin("Other", "", 500))
     assert (
         cache.key(replace(request, argv=(*request.argv, "--marks", "marks.json")), reader) is None
@@ -2061,7 +2061,7 @@ def test_recent_preview_expires_is_account_scoped_and_never_reuses_marked_rechec
     review = Review.read(comparison(tmp_path, request.directory.name))
     cache.remember(key, request, review, 0)
     clock[0] += 299
-    assert cache.find(key)
+    assert bool(cache.find(key))
     clock[0] += 1
     assert cache.find(key) is None
     cache.remember(key, request, review, 2)
@@ -2158,7 +2158,7 @@ async def test_review_search_keeps_current_rows_only_while_querying_changes(shel
         screen.switch("warnings")
         screen.search.value = "current"
         screen.filter()
-        assert not screen.entries
+        assert not bool(screen.entries)
         assert screen.total == len(review.problems)
 
 
@@ -2211,7 +2211,7 @@ async def test_standalone_artwork_warning_has_status_summary(shell: ShellT, tmp_
     )
     review = Review.read(folder)
     assert review.completed
-    assert review.problems
+    assert bool(review.problems)
     screen = ReviewScreen(review, 0, history=True)
     async with shell.run_test(size=(102, 30)) as pilot:
         await shell.push_screen(screen)
@@ -2266,14 +2266,14 @@ def test_comparison_cache_inputs_include_saved_run_artwork(
     monkeypatch.setattr(comparison_module, "file_version", file_probe)
     cache = comparison_module.ComparisonCache()
     key = cache.key(request, None)
-    assert key
+    assert bool(key)
     review = Review(request.directory, {"completed": True})
     cache.remember(key, request, review, 0)
     assert seen.count(origin) == seen.count(origin / "plan.json") == 1
     assert seen.count(origin / "images" / "Key.png") == seen.count(saved) == 1
     assert seen.count(other) == 1
     hit = cache.find(key)
-    assert hit
+    assert bool(hit)
     assert hit.review is review
     write_bytes(saved, b"changed")
     assert cache.find(key) is None

@@ -57,7 +57,7 @@ def test_defaults_make_an_offline_draft_without_overwriting(
     write_text(draft, "custom edits")
     result = start("\n\n\n")
     assert draft.read_text(encoding="utf-8") == "custom edits"
-    assert not result.out
+    assert not bool(result.out)
     copy = Path("Widowhail (2).wiki")
     assert "|name = Widowhail" in copy.read_text(encoding="utf-8")
     assert str(copy.absolute()) in result.err
@@ -102,7 +102,7 @@ def test_guide_lists_each_renamed_match_once_before_a_numbered_choice(
     result = start("1\nold\n2\n-\n")
     assert "  1  First\n  2  Second\n" in result.err
     assert "|name = Second" in result.out
-    assert not list(Path.cwd().glob("*.wiki"))
+    assert not bool(list(Path.cwd().glob("*.wiki")))
 
 
 def test_select_number_fix_typo_and_choose_another_file(
@@ -124,9 +124,9 @@ def test_quit_or_end_of_input_cancels_the_draft(
     start: Callable[..., GuideOutput], answers: str
 ) -> None:
     result = start(answers)
-    assert not result.out
+    assert not bool(result.out)
     assert "Cancelled" in result.err
-    assert not list(Path.cwd().glob("*.wiki"))
+    assert not bool(list(Path.cwd().glob("*.wiki")))
 
 
 def test_decline_download_and_print_offline_instead(
@@ -155,7 +155,7 @@ def test_partial_name_prompts_only_when_another_item_matches(
     assert ("Pick a number" in result.err) is ambiguous
     assert "|name = Widowhail" in result.out
     assert "Spinehail" not in result.out
-    assert not list(Path.cwd().glob("*.wiki"))
+    assert not bool(list(Path.cwd().glob("*.wiki")))
 
 
 def test_guide_asks_before_selecting_a_literal_substring_over_a_full_gem_name(
@@ -236,7 +236,7 @@ def test_an_interrupted_download_offers_to_resume_before_search(
     monkeypatch.setattr("pypoe.cli.frontend.main_cli", execute)
     monkeypatch.setattr(data, "available_names", names)
     assert "Resume downloading" in start("2\nn\nq\n").err
-    assert not calls
+    assert not bool(calls)
     assert start("2\ny\n\n-\n") is not None
     assert isinstance(calls[0], fetch.FetchRequest)
     assert calls[0].patch == DEFAULT_BUILD
@@ -275,7 +275,7 @@ def test_checkout_relative_partial_cache_offers_resume(
     result = start("2\nn\nq\n")
     assert "Resume downloading" in result.err
     assert str(cache) in result.err
-    assert not calls
+    assert not bool(calls)
 
 
 @pytest.mark.parametrize("interactive_mode", [0, 1])
@@ -319,7 +319,7 @@ def test_guide_does_not_invent_a_gem_build_for_unversioned_files(
     direct = exporter_cli("gem", "export", "--data-dir", tmp_path, "Ice Nova")
     for result in (direct, guided):
         assert result.returncode == 1
-        assert not result.stdout
+        assert not bool(result.stdout)
         assert "Unknown PoE 2 build" in result.stderr
         assert "--patch BUILD" in result.stderr
         assert "Download game data now" not in result.stderr
@@ -346,7 +346,7 @@ def test_start_with_query_and_back_out_of_destination_without_losing_guide(
     changed = start("back\nRing\n-\n", "unique", "bow")
     assert "|name = Ring" in changed.out
     assert "|name = Bow" not in changed.out
-    assert not list(Path.cwd().glob("*.wiki"))
+    assert not bool(list(Path.cwd().glob("*.wiki")))
 
 
 def test_guide_retries_a_bad_number_and_goes_back_a_page(
@@ -369,4 +369,4 @@ def test_back_from_lookup_changes_resource_and_folder_uses_fresh_name(
     result = start("1\nback\n1\n\n'my drafts'\n")
     assert original.read_text() == "manual edits"
     assert (folder / "Widowhail (2).wiki").is_file()
-    assert not result.out
+    assert not bool(result.out)

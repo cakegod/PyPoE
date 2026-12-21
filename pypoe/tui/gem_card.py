@@ -56,7 +56,7 @@ def icon_path(fields: dict[str, str], report: bytes) -> str:
     Returns:
         The computed value.
     """
-    if not report or len(report) > REPORT_LIMIT:
+    if not bool(report) or len(report) > REPORT_LIMIT:
         return ""
     try:
         decoded = msgspec.json.decode(report, type=object)
@@ -85,14 +85,14 @@ def _icon_from_report(decoded: object, fields: dict[str, str]) -> str:
 
 def art_paths(fields: dict[str, str], icon: str) -> tuple[list[str], list[str]]:
     icons: list[str] = []
-    if re.fullmatch(r"Art/2DArt/SkillIcons/(?:[A-Za-z0-9_ -]+/)*[A-Za-z0-9_ -]+\.dds", icon):
+    if bool(re.fullmatch(r"Art/2DArt/SkillIcons/(?:[A-Za-z0-9_ -]+/)*[A-Za-z0-9_ -]+\.dds", icon)):
         parent, name = icon[:-4].rsplit("/", 1)
         icons = [f"{parent}/4k/{name}.webp".lower(), f"{parent}/{name}.webp"]
     stem = fields["metadata_id"].rsplit("/", 1)[-1].removeprefix("Unique").removeprefix("SkillGem")
     covers: list[str] = [
         f"{_HOVER}GemHoverImage/GemHoverImage{key}.webp"
         for key in dict.fromkeys((stem, fields.get("skill_id", "").removesuffix("Player")))
-        if re.fullmatch(r"[a-zA-Z0-9_]+", key)
+        if bool(re.fullmatch(r"[a-zA-Z0-9_]+", key))
     ]
     return icons, covers
 
@@ -133,12 +133,12 @@ def _font(style: str) -> str:
 def _stats(value: str, css: str = "") -> str:
     rows: list[str] = []
     for line in re.split(r"<br\s*/?>|\n", value, flags=re.IGNORECASE):
-        if not line.strip():
+        if not bool(line.strip()):
             continue
         label, sep, amount = line.partition(": ")
-        if sep:
+        if bool(sep):
             label = text_value(label)
-        if sep and label in {
+        if bool(sep) and label in {
             "Attack Damage",
             "Attack Speed",
             "Attack Time",
@@ -209,12 +209,12 @@ def _card_chrome(assets: _CardAssets) -> list[str]:
         f"<style>{assets.fonts}{_CSS}</style>",
         '<main id="gem-card">',
     ]
-    if assets.cover:
+    if bool(assets.cover):
         parts.append(f'<img class="cover" src="{assets.cover}">')
-    if assets.frame:
+    if bool(assets.frame):
         parts.append(f'<img class="frame" src="{assets.frame}">')
     parts.append("<header>")
-    if assets.icon:
+    if bool(assets.icon):
         parts.append(f'<img class="icon" src="{assets.icon}">')
     return parts
 
@@ -225,7 +225,7 @@ def _property_parts(
     parts: list[str] = []
     for raw_label, raw_value in gem_properties(fields):
         css = "requires" if raw_label.startswith("Requires") else ""
-        if css and has_properties:
+        if bool(css) and has_properties:
             parts.append(divider)
         has_properties = True
         label = "Critical Hit Chance" if raw_label == "Critical Strike Chance" else raw_label
@@ -238,16 +238,16 @@ def _property_parts(
 
 def _section_parts(fields: dict[str, str], divider: str) -> list[str]:
     sections = [
-        k.removesuffix("_text") for k in fields if re.fullmatch(r"skill_section\d+_text", k)
+        k.removesuffix("_text") for k in fields if bool(re.fullmatch(r"skill_section\d+_text", k))
     ]
     sections.sort(key=lambda k: fields.get(k + "_kind") == "support")
     parts: list[str] = []
     for index, key in enumerate(sections or ["stat"]):
         parts.append("<section>")
-        if name := fields.get(key + "_name"):
+        if bool(name := fields.get(key + "_name")):
             parts.append(f'<div class="tab"><span>{escape(text_value(name))}</span></div>')
         parts.append('<div class="stats">' + _stats(fields.get(key + "_text", "")) + "</div>")
-        if index == 0 and (quality := fields.get("quality_type1_stat_text")):
+        if bool(index == 0 and (quality := fields.get("quality_type1_stat_text"))):
             parts.extend(
                 (
                     divider,
@@ -266,15 +266,19 @@ def document(fields: dict[str, str], **options: object) -> str:
         The computed value.
     """
     assets = _card_assets(options)
-    tags = [text_value(tag.strip()) for tag in fields.get("gem_tags", "").split(",") if tag.strip()]
+    tags = [
+        text_value(tag.strip())
+        for tag in fields.get("gem_tags", "").split(",")
+        if bool(tag.strip())
+    ]
     divider = (
         f'<div class="divider"><img src="{assets.separator}" alt=""></div>'
-        if assets.separator
+        if bool(assets.separator)
         else ""
     )
     parts = _card_chrome(assets)
     parts.extend((f"{escape(fields['name'])}</header>", '<div class="properties">'))
-    if tags:
+    if bool(tags):
         links = ", ".join(f"<u>{escape(tag)}</u>" for tag in tags)
         parts.append(f'<div class="tags">{links}</div>')
     properties, has_properties = _property_parts(fields, divider, has_properties=bool(tags))
@@ -282,10 +286,10 @@ def document(fields: dict[str, str], **options: object) -> str:
     parts.append("</div>")
     if has_properties:
         parts.append(divider)
-    if description := fields.get("gem_description"):
+    if bool(description := fields.get("gem_description")):
         parts.append(f'<div class="description">{_description(description)}</div>')
     parts.extend(_section_parts(fields, divider))
-    if help_text := fields.get("help_text"):
+    if bool(help_text := fields.get("help_text")):
         parts.extend((divider, f"<footer>{escape(text_value(help_text))}</footer>"))
     return "".join(parts) + "</main>"
 
@@ -333,7 +337,7 @@ def _region_colors(
         region = pixels[y:bottom, x:right]
     samples = region[::2, ::2].reshape(-1, 3)
     samples = samples[samples.max(axis=1) > _MIN_SAMPLE_CHANNEL]
-    if not len(samples):
+    if not bool(len(samples)):
         return []
     swatch = Image.fromarray(samples.reshape(1, -1, 3)).quantize(count)
     # Pillow looks up the nearest palette entry in reduced-precision RGB

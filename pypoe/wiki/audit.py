@@ -61,7 +61,7 @@ def _precheck_page(page: Snapshot) -> Review | None:
         return Review(page.model)
     if page.redirect:
         return Review("redirects")
-    if HISTORICAL.search(page.text):
+    if bool(HISTORICAL.search(page.text)):
         return Review("historical")
     return None
 
@@ -74,7 +74,7 @@ def _classify_page(page: Snapshot, site: Site) -> tuple[str, str] | Review:
     if page.namespace in namespaces:
         topic = namespaces[page.namespace]
         return topic, family_for(site.game, topic).template
-    if page.namespace == 0 and (m := _MAIN.search(page.text)):
+    if bool(page.namespace == 0 and (m := _MAIN.search(page.text))):
         name = _NAMES[m[1].casefold()]
         topic = MAIN_TEMPLATES[name]
         if topic == "incursion" and site.game != 1:
@@ -128,7 +128,7 @@ def _item_requirements(
     required = ["class_id", "release_version"]
     if fields.get("rarity_id") == "unique":
         return "uniques", [*required, "base_item"], ""
-    if not fields.get("base_item_id"):
+    if not bool(fields.get("base_item_id")):
         required.append("metadata_id")
     if site.game == 1:
         return _poe1_item_topic(fields, topic, required)
@@ -148,7 +148,7 @@ def _field_requirements(
         topic, required, reason = _item_requirements(site, topic, fields)
     elif topic in namespaces.values() or topic == "incursion":
         required.append(family_for(site.game, topic).identity)
-    elif topic == "monsters" and not fields.get("metadata_id"):
+    elif topic == "monsters" and not bool(fields.get("metadata_id")):
         reason = "No explicit monster metadata ID. Resolve the name against client variants."
     elif topic == "ascendancies":
         required.append("name")
@@ -168,7 +168,7 @@ def review(page: Snapshot, site: Site = POE2) -> Review:
         return Review("historical")
     namespaces = DATA_NAMESPACES[site.game]
     topic, required, reason = _field_requirements(site, name, topic, fields, namespaces)
-    return Review(topic, tuple(key for key in required if not fields.get(key)), reason)
+    return Review(topic, tuple(key for key in required if not bool(fields.get(key))), reason)
 
 
 class AuditArgs(Protocol):
@@ -180,10 +180,14 @@ class AuditArgs(Protocol):
 
 
 def audit_command(args: AuditArgs) -> int:
-    if args.snapshot and args.login_reader:
+    if bool(args.snapshot) and args.login_reader:
         raise ValueError("--login-reader requires --live")
     site = SITES[args.game]
-    output = args.output.expanduser() if args.output else Path(site.domain.split(".")[0] + "-audit")
+    output = (
+        args.output.expanduser()
+        if bool(args.output)
+        else Path(site.domain.split(".")[0] + "-audit")
+    )
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         raise ValueError(f"Use an empty output directory: {output}")
@@ -192,14 +196,14 @@ def audit_command(args: AuditArgs) -> int:
     with TemporaryDirectory(prefix=".pypoe-", dir=output) as temp:
         staged = Path(temp)
         job = JobAPI.inherited() if args.login_reader else None
-        api = job or (WikiAPI(site.game) if not args.snapshot else None)
-        with closing(api.session) if api and not job else nullcontext():
-            if api and api.site != site:
+        api = job or (WikiAPI(site.game) if not bool(args.snapshot) else None)
+        with closing(api.session) if (bool(api) and not bool(job)) else nullcontext():
+            if bool(api) and api.site != site:
                 raise ValueError("This reader session belongs to a different wiki.")
-            if api and args.login_reader and job is None:
+            if bool(api) and args.login_reader and job is None:
                 sign_in_reader(api)
             summary = _write_audit(args, staged, site, api)
-        if api and site.game == POE2.game:
+        if bool(api) and site.game == POE2.game:
             from pypoe.wiki.release.indexes import prepare_snapshot
 
             try:
@@ -218,7 +222,7 @@ def audit_command(args: AuditArgs) -> int:
 
 
 def _source_pages(args: AuditArgs, site: Site, api: WikiAPI | None) -> Iterator[Snapshot]:
-    if api:
+    if bool(api):
         return import_wiki(api, site.cache_path(args.cache.expanduser()), site.namespaces)
     snapshot = args.snapshot
     if snapshot is None:
@@ -273,7 +277,7 @@ class _AuditArchive:
                 line=line,
                 reason=task,
             )
-        if result.missing:
+        if bool(result.missing):
             self.missing.update(result.missing)
             self.issue(
                 "missing_fields",
@@ -282,7 +286,7 @@ class _AuditArchive:
                 revision=page.revision,
                 fields=result.missing,
             )
-        if result.reason:
+        if bool(result.reason):
             self.issue(
                 "review",
                 page.title,
@@ -305,12 +309,12 @@ class _AuditArchive:
     def summary(
         self, args: AuditArgs, output: Path, api: WikiAPI | None, unavailable: list[str]
     ) -> dict[str, object]:
-        extra = {"read_batch_limit": api.title_limit} if api and args.login_reader else {}
+        extra = {"read_batch_limit": api.title_limit} if (bool(api) and args.login_reader) else {}
         return {
             "wiki": self.site.api,
             "source": str(args.snapshot or "live"),
             "snapshot_sha256": sha256(output / "pages.jsonl.gz"),
-            "complete_namespaces": list(self.site.namespaces) if api else [],
+            "complete_namespaces": list(self.site.namespaces) if bool(api) else [],
             "pages": self.topics.total(),
             **extra,
             "namespaces": self.namespaces,
@@ -340,7 +344,7 @@ def _write_audit(args: AuditArgs, output: Path, site: Site, api: WikiAPI | None)
         for number, page in enumerate(pages):
             report_progress("Archiving", number, unit="pages")
             audit.record(page)
-        unavailable = audit.check_links(api) if api else []
+        unavailable = audit.check_links(api) if bool(api) else []
     summary = audit.summary(args, output, api, unavailable)
     _write_report(output, summary)
     return (

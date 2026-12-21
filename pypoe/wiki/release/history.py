@@ -32,7 +32,7 @@ type _VersionKey = tuple[tuple[int, ...], str]
 
 def _version_key(version: str) -> _VersionKey:
     match = re.fullmatch(r"([0-9]+(?:\.[0-9]+){1,})([a-z]?)", version)
-    if not match:
+    if not bool(match):
         raise ValueError(f"Invalid version {version!r}")
     numbers = tuple(int(part) for part in match[1].split("."))
     if len(numbers) > _MAX_VERSION_PARTS:
@@ -148,7 +148,7 @@ def _hidden_tag(tag: _TagNode) -> bool:
     if "hidden" in attributes or attributes.get("aria-hidden", "").casefold() == "true":
         return True
     style = re.sub(r"\s+", "", attributes.get("style", "")).casefold()
-    if re.search(r"(?:^|;)(?:display:none|visibility:hidden)(?:!important)?(?:;|$)", style):
+    if bool(re.search(r"(?:^|;)(?:display:none|visibility:hidden)(?:!important)?(?:;|$)", style)):
         return True
     classes = attributes.get("class", "").casefold().split()
     return bool({"hidden", "d-none", "invisible"}.intersection(classes))
@@ -206,7 +206,7 @@ def _lines(row: _Row) -> Iterator[str]:
         while end < len(nodes) and not _is_bullet(nodes[end]):
             end += 1
         segment = _node_text(nodes[index + 1 : end]).strip()
-        if segment:
+        if bool(segment):
             yield " ".join(segment.splitlines()[0].split())
         index = end
 
@@ -228,7 +228,7 @@ def _stem(word: str) -> str:
 
 
 def _mentions_item(line: str, name: str) -> bool:
-    if not name:
+    if not bool(name):
         return False
     cleaned = re.sub(r"[']s\b", "", line.casefold())
     words: list[str] = re.findall(r"[a-z0-9]+", cleaned)
@@ -236,7 +236,7 @@ def _mentions_item(line: str, name: str) -> bool:
     name_text = re.sub(r"[']s\b", "", name.casefold())
     name_words: list[str] = re.findall(r"[a-z0-9]+", name_text)
     name_stems = [_stem(word) for word in name_words]
-    if not name_stems:
+    if not bool(name_stems):
         return False
     width = len(name_stems)
     return any(
@@ -246,15 +246,15 @@ def _mentions_item(line: str, name: str) -> bool:
 
 
 def _removal_line(line: str, name: str) -> str:
-    if _EXACT_REMOVAL.fullmatch(line) or _IMPLICIT_REMOVAL.match(line):
+    if bool(bool(_EXACT_REMOVAL.fullmatch(line)) or _IMPLICIT_REMOVAL.match(line)):
         return line
-    if re.match(r"^(?:A|An) bug\b|^Fixed\b", line, re.IGNORECASE):
+    if bool(re.match(r"^(?:A|An) bug\b|^Fixed\b", line, re.IGNORECASE)):
         return ""
-    if not _REMOVAL.search(line):
+    if not bool(_REMOVAL.search(line)):
         return ""
     if _mentions_item(line, name):
         return line
-    if re.match(r"^(?:The|This) item\b", line, re.IGNORECASE):
+    if bool(re.match(r"^(?:The|This) item\b", line, re.IGNORECASE)):
         return line
     return ""
 
@@ -270,7 +270,7 @@ def _find_removal(
             # A later reintroduction invalidates even a matching removal date.
             if _reintroduced(line):
                 return None
-            if selected and (note := _removal_line(line, name)):
+            if bool(selected and (note := _removal_line(line, name))):
                 evidence = version, note
                 selected = False
     return evidence
@@ -282,7 +282,7 @@ def removal_note(article: ArticleTemplate, version: str, name: str = "") -> str:
     Returns:
         The removal text, or an empty string when unconfirmed."""
     evidence = _find_removal(article, name, lambda candidate: candidate == version)
-    return evidence[1] if evidence else ""
+    return evidence[1] if bool(evidence) else ""
 
 
 def _historical_removal(
@@ -327,8 +327,8 @@ def _retirement_details(
 ) -> tuple[str, str, bool] | None:
     released = before.get("release_version", "").strip()
     removed = before.get("removal_version", "").strip()
-    if (released and not _VERSION.fullmatch(released)) or (
-        removed and not _VERSION.fullmatch(removed)
+    if (bool(bool(released) and not bool(_VERSION.fullmatch(released)))) or (
+        bool(removed) and not bool(_VERSION.fullmatch(removed))
     ):
         return None
     in_game_false = before.get("is_in_game", "").strip().casefold() in {"false", "no", "0"}
@@ -340,9 +340,9 @@ def _retirement_details(
         return None
     if not (in_game_false or drop_disabled):
         return None
-    if historical and not (released or removed):
+    if historical and not (bool(bool(released) or removed)):
         return None
-    if not before.get("name"):
+    if not bool(before.get("name")):
         return None
     return released, removed, in_game_false
 
@@ -355,7 +355,7 @@ def _retirement_document(source: Draft, page: Snapshot) -> _RetirementDocument |
     except ValueError, RecursionError:
         return None
     historical_text = re.sub(r"<!--.*?-->", "", page.text, flags=re.DOTALL)
-    if _UNRELEASED_TEMPLATE.search(historical_text):
+    if bool(_UNRELEASED_TEMPLATE.search(historical_text)):
         return None
     historical = bool(_HISTORICAL_TEMPLATE.search(historical_text))
     details = _retirement_details(before, historical=historical)
@@ -369,7 +369,12 @@ def _retirement_name(document: _RetirementDocument) -> str | None:
     name = document.before.get("name", "")
     after_name = document.after.get("name", "")
     name_matches = name == after_name
-    if document.historical and document.released and document.removed and not name_matches:
+    if (
+        document.historical
+        and bool(document.released)
+        and bool(document.removed)
+        and not name_matches
+    ):
         name_matches = after_name.startswith(name + " ") and bool(
             _ROMAN.fullmatch(after_name[len(name) + 1 :])
         )
@@ -388,7 +393,7 @@ def _retirement_class_matches(before: dict[str, str], after: dict[str, str]) -> 
 
 def _retirement_identity_matches(document: _RetirementDocument, name: str) -> bool:
     before, after = document.before, document.after
-    if before.get("base_item"):
+    if bool(before.get("base_item")):
         return False
     if name != before.get("name", ""):
         return False
@@ -419,10 +424,10 @@ def _removal_evidence(
     notes = prepared_removals.get()
     note = (
         notes[page.text]
-        if notes and page.text in notes
+        if (bool(notes) and page.text in notes)
         else removal_note(document.history, document.removed, document.before.get("name", ""))
     )
-    return (document.removed, note) if note else None
+    return (document.removed, note) if bool(note) else None
 
 
 def _release_evidence(
@@ -448,11 +453,11 @@ def _retirement_evidence(
     build_key: _VersionKey,
 ) -> tuple[str, str] | None:
     released, removed = document.released, document.removed
-    if released and removed:
+    if bool(bool(released) and removed):
         return _removal_evidence(document, page, build_key)
-    if released:
+    if bool(released):
         return _release_evidence(document, build_key)
-    return None if removed else ("", "")
+    return None if bool(removed) else ("", "")
 
 
 def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement | None:
@@ -479,10 +484,10 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
     if evidence is None:
         return None
     reason_version, note = evidence
-    if not note and not document.in_game_false:
+    if not bool(note) and not document.in_game_false:
         return None
     fields = _retirement_fields(document.before, document.after)
-    if note:
+    if bool(note):
         reason = (
             f"Matched metadata ID, name and class with {len(fields)} "
             f"fields. Version {reason_version} records “{note}”"
@@ -490,6 +495,6 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
     else:
         reason = (
             "Matched metadata ID, name and class; page explicitly marks the item unavailable"
-            + (f" (release {document.released})" if document.released else "")
+            + (f" (release {document.released})" if bool(document.released) else "")
         )
     return Retirement(reason, fields)

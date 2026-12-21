@@ -96,5 +96,5 @@ def test_invalid_filters_fail_before_publishing_partial_state(text: str, message
     parsed = stat_filters.StatFilterFile()
     with pytest.raises(ParserError, match=message):
         parsed.read(text.encode("utf-16"))
-    assert not parsed.skills
-    assert not parsed.groups
+    assert not bool(parsed.skills)
+    assert not bool(parsed.groups)

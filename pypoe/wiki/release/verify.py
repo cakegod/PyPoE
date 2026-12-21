@@ -38,14 +38,14 @@ def _parse(api: WikiAPI, expected: str, **params: str | int) -> dict[str, object
     result = send_request(api, "POST", action="parse", disableeditsection=1, **params)
     raw_parsed = result.get("parse")
     msg = f"{expected} did not render cleanly."
-    if result.get("warnings") or not is_object_dict(raw_parsed):
+    if bool(result.get("warnings")) or not is_object_dict(raw_parsed):
         raise ValueError(msg)
     parsed = object_row(raw_parsed)
     categories = object_list(parsed.get("categories"))
     text = parsed.get("text")
     if parsed.get("title") != expected or categories is None:
         raise ValueError(msg)
-    if not isinstance(text, str) or not text.strip() or parsed.get("parsewarnings") != []:
+    if not isinstance(text, str) or not bool(text.strip()) or parsed.get("parsewarnings") != []:
         raise ValueError(msg)
     output = Rendered()
     output.feed(text)
@@ -130,7 +130,12 @@ def _records(
     )
     rows = object_list(result.get("cargoquery"))
     incomplete = f"Incomplete Cargo response for {table}."
-    if result.get("warnings") or "continue" in result or rows is None or len(rows) >= _CARGO_LIMIT:
+    if (
+        bool(result.get("warnings"))
+        or "continue" in result
+        or rows is None
+        or len(rows) >= _CARGO_LIMIT
+    ):
         raise ValueError(incomplete)
     indexed: dict[int, object] = {}
     for row in rows:
@@ -161,7 +166,7 @@ def _cargo_target(api: WikiAPI, topic: str, page: Snapshot) -> tuple[str, str] |
     _render(api, page)
     family = family_for(api.site.game, topic)
     field = family.cargo
-    if not field:
+    if not bool(field):
         return None
     fields = ArticleTemplate.read(page.text, family.template).fields
     if family.template == "Item":
@@ -169,7 +174,7 @@ def _cargo_target(api: WikiAPI, topic: str, page: Snapshot) -> tuple[str, str] |
         field, identity = "items." + item.column, item.metadata
     else:
         identity = fields[field.split(".")[1]]
-    if not identity:
+    if not bool(identity):
         msg = "Missing identity for the Cargo check."
         invalid_value(msg)
     return field, identity

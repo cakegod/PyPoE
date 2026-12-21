@@ -312,7 +312,7 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
     assert batch.Batch([job]).run(directory=output, fail_fast=True) == int(broken)
     report = _load_json((output / "report.json").read_text())
     assert report["execution_complete"] is not broken
-    assert not report["coverage_complete"]
+    assert not bool(report["coverage_complete"])
     if not broken:
         row = _load_json((output / "pages.jsonl").read_text())
         assert row["title"] is None
@@ -378,8 +378,8 @@ def test_poe1_batch_uses_its_own_namespace_and_includes_gems(
     assert "PoE 1 builder summary" in result.stdout
     assert "Not run" not in result.stdout
     report = _load_json((folder / "report.json").read_text())
-    assert report["coverage_complete"]
-    assert not report["excluded"]
+    assert bool(report["coverage_complete"])
+    assert not bool(report["excluded"])
     job_rows = cast("list[dict[str, object]]", report["jobs"])
     counts = cast("dict[str, object]", job_rows[0]["counts"])
     assert counts["blocked"] == 0

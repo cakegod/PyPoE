@@ -112,7 +112,7 @@ class SharedIconPicker(ModalScreen[None]):
         )
         self.actions.highlighted = names.index(selected) if selected in names else 0
         self.custom.value = selected.removesuffix(SUFFIX) if selected not in names else ""
-        focus_widget(self.custom if self.custom.value else self.actions)
+        focus_widget(self.custom if bool(self.custom.value) else self.actions)
         self.update_choice()
 
     def update_choice(self) -> None:
@@ -126,7 +126,7 @@ class SharedIconPicker(ModalScreen[None]):
         if self.custom.has_focus:
             movement = "↓ Names"
             primary = ""
-            if self.custom.value:
+            if bool(self.custom.value):
                 back = "Esc Clear"
                 try:
                     message = icon_filename(self.custom.value)
@@ -146,7 +146,7 @@ class SharedIconPicker(ModalScreen[None]):
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         stop_event(event)
-        if event.value and event.value == self.custom.value and self.custom.has_focus:
+        if bool(event.value) and event.value == self.custom.value and self.custom.has_focus:
             self.choose(event.value)
 
     def action_names(self) -> None:
@@ -158,7 +158,7 @@ class SharedIconPicker(ModalScreen[None]):
             self.choose(self.groups[self.index][1][event.option_index])
 
     def choose(self, value: str) -> None:
-        if not self.is_active or app_of(self).write_task or not usable(app_of(self).size):
+        if not self.is_active or bool(app_of(self).write_task) or not usable(app_of(self).size):
             return
         digest, _ = self.groups[self.index]
         try:
@@ -179,10 +179,10 @@ class SharedIconPicker(ModalScreen[None]):
         return PublishBatch(self.preview, self.owner, self.changes, icons=self.names)
 
     def action_back(self) -> None:
-        if self.custom.has_focus and self.custom.value:
+        if bool(self.custom.has_focus and self.custom.value):
             self.custom.value = ""
             self.actions = self.actions.focus()
-        elif self.index:
+        elif bool(self.index):
             self.index -= 1
             self.show_group()
         else:
@@ -225,7 +225,7 @@ class PublishBatch(ModalScreen[None]):
         self.owner = owner
         self.originals = changes
         self.icons = dict(icons or {})
-        if self.icons:
+        if bool(self.icons):
             changes = owner.review.with_shared_icons(changes, self.icons)
         self.changes = changes
         self.creates = sum(row.status == "Create" for row in changes)
@@ -249,14 +249,14 @@ class PublishBatch(ModalScreen[None]):
         details: list[str] = []
         for original, row in zip(self.originals, self.changes, strict=True):
             link = ""
-            if row.reuse_icon:
+            if bool(row.reuse_icon):
                 link = f" · Use existing {row.reuse_icon.name}"
-            elif row.shared_icon and row.uploads != original.uploads:
+            elif bool(row.shared_icon) and row.uploads != original.uploads:
                 link = f" · inventory_icon = {row.shared_icon.removesuffix(SUFFIX)}"
             details.append(f"{self.owner.display_status(row)}   {row.title}{link}")
-        if self.files:
+        if bool(self.files):
             details.extend(["", "Upload missing files only", *self.files])
-        if self.artwork_only and not self.owner.artwork:
+        if bool(self.artwork_only) and not self.owner.artwork:
             details.append("Artwork-only rows leave the article text unchanged.")
         if any(row.artwork_notes for row in self.changes):
             details.append("Files identified for manual review will not be uploaded.")
@@ -300,12 +300,12 @@ class PublishBatch(ModalScreen[None]):
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if (
-            app_of(self).write_task
+            bool(app_of(self).write_task)
             or not usable(app_of(self).size)
             or not self.actions.accepts(event)
         ):
             return
-        if self.publisher and event.option_index == 1:
+        if bool(self.publisher) and event.option_index == 1:
             self.action_publish()
         else:
             self.action_back()
@@ -316,7 +316,7 @@ class PublishBatch(ModalScreen[None]):
         self.actions.highlighted = 0
         self.row_actions.update("Enter Back")
         self.keys.update(
-            "Esc Back  PgUp/PgDn Details" if self.messages.max_scroll_y else "Esc Back"
+            "Esc Back  PgUp/PgDn Details" if bool(self.messages.max_scroll_y) else "Esc Back"
         )
 
     def check_source(self) -> None:
@@ -341,7 +341,11 @@ class PublishBatch(ModalScreen[None]):
             raise ValueError("The game source changed. Compare again before publishing.")
 
     def action_publish(self) -> None:
-        if not self.publisher or app_of(self).write_task or not usable(app_of(self).size):
+        if (
+            not bool(self.publisher)
+            or bool(app_of(self).write_task)
+            or not usable(app_of(self).size)
+        ):
             return
         self.actions.disabled = True
         self.row_actions.update("")
@@ -402,7 +406,7 @@ class PublishBatch(ModalScreen[None]):
         except (OSError, RuntimeError) as exc:
             code, error = 1, str(exc) or "Connection lost during publication."
         report = await asyncio.to_thread(Review.read, request.directory, mode="publish")
-        if report.report and not saved.matches(report.report):
+        if bool(report.report) and not saved.matches(report.report):
             error, code = "The publishing report does not match this approval.", 1
             report = Review(request.directory, errors=[error])
         results = await asyncio.to_thread(report.publication_results, self.changes)
@@ -413,7 +417,7 @@ class PublishBatch(ModalScreen[None]):
         )
 
     def action_back(self) -> None:
-        if app_of(self).write_task:
+        if bool(app_of(self).write_task):
             return
         require_scheduled(self.dismiss(), "screen dismissal")
 

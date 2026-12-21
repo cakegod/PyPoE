@@ -61,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
     if options.runs < 1:
         parser.error("--runs must be at least 1")
     expected = options.expect_sha256
-    if expected is not None and not _DIGEST_RE.fullmatch(expected):
+    if expected is not None and not bool(_DIGEST_RE.fullmatch(expected)):
         parser.error("--expect-sha256 needs a 64-digit hexadecimal page digest")
 
     cpus: list[float] = []
@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
             f"BENCH run={number} wall={run.wall:.3f} cpu={run.cpu:.3f} rss_mb={run.rss_mb:.1f} pages={digest.pages} failures={digest.failures} bytes={digest.byte_count} sha256={digest.sha256} rc={run.rc}",
             flush=True,
         )
-        if run.rc or digest.failures or not digest.pages:
+        if bool(run.rc) or bool(digest.failures) or not bool(digest.pages):
             print("Export failed or returned no pages.", file=sys.stderr)
             return 1
         expected = expected or digest.sha256

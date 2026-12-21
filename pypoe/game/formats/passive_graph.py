@@ -80,7 +80,7 @@ class _GraphReader[Ref]:
         roots: list[Ref | int] = []
         for _ in range(root_count):
             key, curvature_value = self.integers(_ROOT)
-            if curvature_value:
+            if bool(curvature_value):
                 raise ValueError(
                     f"Unknown extra value {curvature_value} set for root passive {key} at offset {self.offset - _ROOT.size}"
                 )
@@ -109,7 +109,7 @@ class _GraphReader[Ref]:
             raise error(f"Truncated connections for passive {key}")
         if count > _MAX_ITEMS:
             warnings.warn(f"Skipping {count} connections for passive {key}", stacklevel=2)
-        elif count:
+        elif bool(count):
             edges: Iterator[tuple[int, int]] = _EDGE.iter_unpack(self.data[self.offset : end])
             for target, curve in edges:
                 node.connections.append(self.resolve(target))

@@ -114,7 +114,7 @@ def _check_distribution() -> Path:
 def _check_help(runner: _Runner) -> None:
     version = runner("--version")
     assert version.stdout == f"PyPoE {pypoe.__version__}\n"
-    assert not version.stderr
+    assert not bool(version.stderr)
     assert runner("--version", launcher=(sys.executable, "-I", "-m", "PyPoE")) == version
     alias = runner(
         "-I",
@@ -122,7 +122,7 @@ def _check_help(runner: _Runner) -> None:
         "import sys; assert 'pypoe' not in sys.modules; import PyPoE.wiki.api, pypoe.wiki.api; assert PyPoE.wiki.api is pypoe.wiki.api",
         launcher=(sys.executable,),
     )
-    assert not alias.stderr
+    assert not bool(alias.stderr)
     with chdir(runner.work), patch.dict(os.environ, runner.env, clear=True):
         for task in (
             "start",
@@ -138,7 +138,7 @@ def _check_help(runner: _Runner) -> None:
             with redirect_stdout(stdout), redirect_stderr(stderr):
                 assert main_cli(["help", *task.split()]) == 0, task
             assert stdout.getvalue().startswith(f"Usage: pypoe {task}"), stdout.getvalue()
-            assert not stderr.getvalue(), stderr.getvalue()
+            assert not bool(stderr.getvalue()), stderr.getvalue()
 
     for words, hint in (
         (("gem", "check", "--fail-on-change"), "requires --baseline"),
@@ -161,7 +161,7 @@ def _check_help(runner: _Runner) -> None:
         (("help", "--offline"), "help expects command names"),
     ):
         rejected = runner(*words, expected_status=2)
-        assert not rejected.stdout, rejected
+        assert not bool(rejected.stdout), rejected
         assert hint in rejected.stderr, rejected
         assert "Did you mean" not in rejected.stderr, rejected
 
@@ -172,7 +172,7 @@ def _check_tui_and_parquet(runner: _Runner) -> None:
     assert "--data-dir DIR" in runner("help", "tui", "table").stdout
     for view in ((), ("table", "--data-dir", ".")):
         rejected = runner("tui", *view, expected_status=1)
-        assert not rejected.stdout, rejected
+        assert not bool(rejected.stdout), rejected
         assert "Traceback" not in rejected.stderr, rejected
         if find_spec("textual") is None:
             assert "uv run --locked --no-dev --extra tui pypoe tui" in rejected.stderr
@@ -191,7 +191,7 @@ def _check_tui_and_parquet(runner: _Runner) -> None:
             "tables",
         )
         missing = runner(*parquet, expected_status=1)
-        assert not missing.stdout
+        assert not bool(missing.stdout)
         assert not (runner.work / "tables").exists()
         for command in (
             'uv tool install --force ".[parquet]"',
@@ -229,15 +229,15 @@ def _check_exports(runner: _Runner, home: Path) -> None:
     module = runner(*export, launcher=(sys.executable, "-I", "-m", "pypoe"))
     assert module.stdout == draft.stdout
     assert module.stderr == draft.stderr
-    assert not draft.stderr, draft.stderr
+    assert not bool(draft.stderr), draft.stderr
     assert draft.stdout.startswith("{{Item\n"), draft.stdout
     assert "|name = Widowhail" in " ".join(draft.stdout.split()), draft.stdout
     assert "jewel_limit" not in draft.stdout, draft.stdout
     guided = runner("start", stdin="\n\n\n")
-    assert not guided.stdout, guided.stdout
+    assert not bool(guided.stdout), guided.stdout
     assert "Selected Widowhail" in guided.stderr, guided.stderr
     assert (runner.work / "Widowhail.wiki").read_text(encoding="utf-8") == draft.stdout
-    assert not list(home.iterdir()), "Offline commands unexpectedly wrote user config"
+    assert not bool(list(home.iterdir())), "Offline commands unexpectedly wrote user config"
 
 
 def main() -> None:

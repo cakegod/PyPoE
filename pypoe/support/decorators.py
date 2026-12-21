@@ -19,7 +19,7 @@ def doc[T](*, prepend: object = "", append: object = "", doc: object = None) -> 
     def decorate(target: T) -> T:
         source = target if doc is None else doc
         text = _text(prepend) + _text(source) + _text(append)
-        if text:
+        if bool(text):
             obj = getattr(target, "__func__", target)
             obj.__doc__ = text
         return target

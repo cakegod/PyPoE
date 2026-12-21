@@ -56,7 +56,7 @@ def test_room_uses_the_single_matching_id_without_rewriting_the_draft(tmp_path: 
         assert edit.text == text.replace("tier=1", "tier=2")
         assert edit.source == ROOM
     edits, counts = compare(tmp_path, [replace(other, text=text), alternate])
-    assert not edits
+    assert not bool(edits)
     assert counts["review"] == 1
 
 
@@ -80,24 +80,24 @@ def test_map_aliases_must_match_the_metadata_and_selected_series(tmp_path: Path)
         [edit], _ = compare(tmp_path, [primary, other], draft)
         assert edit.title == draft.title
         edits, counts = compare(tmp_path, [other], draft)
-        assert not edits
+        assert not bool(edits)
         assert counts["review"] == 1
     edits, counts = compare(tmp_path, [old, primary], draft)
-    assert not edits
+    assert not bool(edits)
     assert counts["review"] == 1
 
 
 def test_creation_needs_proof_that_every_candidate_title_is_absent(tmp_path: Path) -> None:
     missing = Snapshot(ROOM.title, 0, 0, "", "now")
     edits, counts = compare(tmp_path, [missing], complete=False)
-    assert not edits
+    assert not bool(edits)
     assert counts["review"] == 1
     [edit], counts = compare(tmp_path, [])
     assert edit.title == ROOM.title
     assert counts["create"] == 1
     invalid = Snapshot(ROOM.alternatives[0], 2, 6, "#REDIRECT [[Gone]]", "now", redirect=True)
     edits, counts = compare(tmp_path, [invalid])
-    assert not edits
+    assert not bool(edits)
     assert counts["review"] == 1
 
 
@@ -116,7 +116,7 @@ def test_cosmetic_alternate_and_redirect_are_one_target(tmp_path: Path) -> None:
     assert edit.title == "Moon Armour"
     assert edit.text == item.text
     edits, counts = compare(tmp_path, [old, replace(alias, redirect=False, text=old.text)], item)
-    assert not edits
+    assert not bool(edits)
     assert counts["review"] == 1
 
 

@@ -33,7 +33,7 @@ def optional_record(value: object) -> Row | None:
         return None
     if is_row(value):
         return value
-    return value.only() if isinstance(value, IndexResult) and value else None
+    return value.only() if bool(isinstance(value, IndexResult) and value) else None
 
 
 def as_record(value: object) -> Row | None:
@@ -60,7 +60,7 @@ def as_records(value: object) -> list[Row]:
     items = value if is_list(value) else (value,)
     rows: list[Row] = []
     for item in items:
-        if isinstance(item, IndexResult) and not item:
+        if isinstance(item, IndexResult) and not bool(item):
             continue
         if (row := as_record(item)) is not None:
             rows.append(row)
@@ -260,7 +260,7 @@ class SkillLevels:
         self.fixed = None
         if xp is not None and not bool_field(effect, "IsSupport"):
             single = single_gem_level(xp, self.experience, self.timing, self.primary)
-            if single:
+            if bool(single):
                 self.fixed = single.number
                 self.primary = {single.number: single.stats}
 
@@ -296,7 +296,7 @@ def section_values(
     """
     local = level_values(stat_set, levels)
     ignored = {game_id(stat) for stat in record_list_field(stat_set, "IgnoredStats")}
-    tags = dict.fromkeys(stat for row in local for stat, amount in row.items() if amount)
+    tags = dict.fromkeys(stat for row in local for stat, amount in row.items() if bool(amount))
     result: dict[str, StatInput] = {}
     pairs = list(zip(local, inherited, strict=True))
 
@@ -306,9 +306,9 @@ def section_values(
 
     for stat in dict.fromkeys((*tags, *(stat for row in inherited for stat in row))):
         start, end = total(stat, 0), total(stat, -1)
-        if not start and not end:
-            middle = [v for i in range(1, len(pairs) - 1) if (v := total(stat, i))]
-            if not middle:
+        if not bool(start) and not bool(end):
+            middle = [v for i in range(1, len(pairs) - 1) if (bool(v := total(stat, i)))]
+            if not bool(middle):
                 continue
             start, end = middle[0], middle[-1]
         result[stat] = start if start == end else StatProgression(start, end)
@@ -333,7 +333,7 @@ def stat_amounts(
     amounts: dict[str, int] = {}
     for i, (stat, value) in enumerate(zip(stats, values, strict=True)):
         key = stat.get("Id") if stat is not None else None
-        if not isinstance(key, str) or not key or key in amounts:
+        if not isinstance(key, str) or not bool(key) or key in amounts:
             raise ValueError(f"{source} missing or duplicate stat ID at slot {i}: {key!r}")
         if type(value) is not int:
             raise ValueError(f"{source} expected integer amount for {key} at slot {i}")
@@ -355,7 +355,7 @@ class QualityStats:
                 record_slots_field(row, keys),
                 value_list(row, amounts),
             )
-            return MappingProxyType({key: value for key, value in bonuses.items() if value})
+            return MappingProxyType({key: value for key, value in bonuses.items() if bool(value)})
 
         self.standard = read("Stats", "StatsValuesPermille")
         self.alternate = read("AltStats", "AltStatValuesPermille")
@@ -368,13 +368,13 @@ def quality_lines(
     *,
     companions: Mapping[str, StatInput] | None = None,
 ) -> list[str]:
-    if not values:
+    if not bool(values):
         return []
     # The table stores the bonus per 1% quality in permille. The tooltip spans 0 to 20%.
     ranges: dict[str, StatInput] = {
-        stat: StatProgression(0, amount / 50) for stat, amount in values.items() if amount
+        stat: StatProgression(0, amount / 50) for stat, amount in values.items() if bool(amount)
     }
-    if not ranges:
+    if not bool(ranges):
         return []
     inputs = {**(companions or {}), **ranges}
     result = tf.get_translation(list(ranges), inputs, lang=language, restriction="gem_quality")
@@ -382,7 +382,7 @@ def quality_lines(
     # Some quality bonuses, particularly AltStats, use the normal stat text.
     covered = {stat for string in result.string_instances for stat in string.ids}
     remaining = [stat for stat in ranges if stat not in covered]
-    if remaining:
+    if bool(remaining):
         lines += tf.get_translation(remaining, inputs, lang=language).lines
     return list(dict.fromkeys(lines))
 
@@ -413,7 +413,7 @@ def quality_fallback(effect: str, values: Mapping[str, int], language: str) -> l
         return []
     stat, amount = next(iter(values.items()))
     unit = _QUALITY_UNITS.get((effect, stat))
-    if not unit or amount <= 0:
+    if not bool(unit) or amount <= 0:
         return []
     scale, label = unit
     maximum = amount * 20 / (1000 * scale)

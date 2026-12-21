@@ -79,9 +79,9 @@ def support_item_level(fields: Mapping[str, str], tier: str) -> str | None:
         The computed value.
     """
     value = fields.get("support_item_level")
-    if value:
+    if bool(value):
         try:
-            threshold = int(str(value).strip())
+            threshold = int(value.strip())
         except ValueError:
             pass
         else:
@@ -150,7 +150,7 @@ def quality_type_number(key: str) -> int | None:
         The number, or None when the key is not a quality field.
     """
     match = _QUALITY_KEY.fullmatch(key)
-    return int(match[1]) if match else None
+    return int(match[1]) if bool(match) else None
 
 
 def _level_field(key: str) -> GemField | None:
@@ -162,7 +162,7 @@ def _level_field(key: str) -> GemField | None:
         return GemField(editable=True, owned=True, progression=True)
     if suffix == "stat_text":
         return GemField(editable=True, owned=True, progression=True, stat_text=True)
-    if suffix in _COLUMNS or _STAT_SUFFIX.fullmatch(suffix):
+    if bool(suffix in _COLUMNS or _STAT_SUFFIX.fullmatch(suffix)):
         return GemField(editable=True, owned=True, progression=True)
     return GemField(editable=True)
 
@@ -173,7 +173,7 @@ def _static_field(key: str) -> GemField | None:
     name = key.removeprefix("static_")
     if name == "stat_text":
         return GemField(editable=True, owned=True, progression=True, stat_text=True)
-    if name in _STATIC_COLUMNS or _STAT_SUFFIX.fullmatch(name):
+    if bool(name in _STATIC_COLUMNS or _STAT_SUFFIX.fullmatch(name)):
         return GemField(editable=True, owned=True, progression=True)
     return GemField(editable=True)
 
@@ -187,13 +187,13 @@ def _quality_field(key: str) -> GemField | None:
         return GemField(editable=True, owned=True, progression=True, stat_text=True, tooltip=True)
     if suffix == "breakpoints":
         return GemField(editable=True, owned=number == 1, progression=True, tooltip=True)
-    if _STAT_SUFFIX.fullmatch(suffix):
+    if bool(_STAT_SUFFIX.fullmatch(suffix)):
         return GemField(editable=True, owned=True, progression=True, tooltip=True)
     return GemField(editable=True, tooltip=True)
 
 
 def _section_field(key: str) -> GemField | None:
-    if _SKILL_SECTION.fullmatch(key):
+    if bool(_SKILL_SECTION.fullmatch(key)):
         return GemField(owned=True, tooltip=True)
     if key.startswith(("skill_section", "quality_type")):
         return GemField(tooltip=True)
@@ -259,7 +259,7 @@ def _mechanical_value(column: str, value: str) -> bool:
         return bool(re.fullmatch(_COST_TYPES, value))
     parts = value.split(",") if column == "cost_amounts" else [value]
     for part in parts:
-        if not re.fullmatch(_NUMBER, part.strip()):
+        if not bool(re.fullmatch(_NUMBER, part.strip())):
             return False
         number = float(part)
         if not math.isfinite(number) or (column not in _FLOAT_FIELDS and not number.is_integer()):
@@ -283,7 +283,7 @@ def _presence_levels(data: Mapping[str, object]) -> set[int]:
     levels = {
         int(m[1])
         for k, v in data.items()
-        if (m := _LEVEL.fullmatch(k)) and not m[2] and str(v) == "True"
+        if ((bool(m := _LEVEL.fullmatch(k))) and not bool(m[2]) and str(v) == "True")
     }
     fixed = data.get("gem_fixed_level")
     if fixed is not None:
@@ -303,7 +303,7 @@ class _CompactEncoder:
 
     def __post_init__(self) -> None:
         self.result = {"gem_format": GEM_FORMAT}
-        if self.levels:
+        if bool(self.levels):
             self.result["gem_level_count"] = len(self.levels)
         self.tables = {key: [] for key in HEADERS}
 
@@ -324,8 +324,8 @@ class _CompactEncoder:
         self.result[key] = value
 
     def _consume_stat_value(self, key: str) -> bool:
-        if not key.endswith("_value") or not re.fullmatch(
-            r"(?:level\d+|static|quality_type\d+)_stat\d+_value", key
+        if not key.endswith("_value") or not bool(
+            re.fullmatch(r"(?:level\d+|static|quality_type\d+)_stat\d+_value", key)
         ):
             return False
         if self.data.get(key.removesuffix("_value") + "_id") is None:
@@ -340,7 +340,7 @@ class _CompactEncoder:
         group = stat[1].removeprefix("level")
         amount = self.data.get(key.removesuffix("_id") + "_value")
         if (
-            not _STAT_ID.fullmatch(text)
+            not bool(_STAT_ID.fullmatch(text))
             or not _index(stat[2])
             or not _mechanical_value("", str(amount))
         ):
@@ -362,7 +362,7 @@ class _CompactEncoder:
         return True
 
     def _add_level_text(self, key: str, level: str, text: str) -> None:
-        if not text.strip() or len(text.splitlines()) != 1 or "\n" in text or "\r" in text:
+        if not bool(text.strip()) or len(text.splitlines()) != 1 or "\n" in text or "\r" in text:
             raise ValueError(f"Expected single-line text for {key}")
         self.tables["gem_level_text"].append([level, text])
 
@@ -382,10 +382,10 @@ class _CompactEncoder:
 
     def finish(self) -> dict[str, object]:
         for key, rows in self.tables.items():
-            if rows:
+            if bool(rows):
                 rows.sort(key=lambda row: _order(key, row))
                 self.result[key] = _table(HEADERS[key], rows)
-        if not decode_gem(self.result):
+        if not bool(decode_gem(self.result)):
             raise ValueError("Gem infobox has no fields to decode")
         return self.result
 
@@ -437,11 +437,11 @@ def gem_key(fields: Mapping[str, str]) -> ItemKey:
         raise ValueError("Generated gem class or rarity mismatch")
     key = ItemKey.from_fields(fields)
     if kind in GEM_CLASSES:
-        if not key.skill or not key.variant:
+        if not bool(key.skill) or not bool(key.variant):
             raise ValueError("A skill gem requires both skill_id and gem_effect_id")
     elif (
-        key.skill
-        or key.variant
+        bool(key.skill)
+        or bool(key.variant)
         or any(progression_field(name) for name in fields if name != "gem_format")
     ):
         raise ValueError("An uncut gem cannot have a skill, variant or progression")
@@ -496,7 +496,7 @@ class _StatsDecoder:
         self._check_group(group, where)
         _, slot, value, stat = row
         self._record_slot(where, group, number, slot)
-        if not _STAT_ID.fullmatch(stat) or not _mechanical_value("", value):
+        if not bool(_STAT_ID.fullmatch(stat)) or not _mechanical_value("", value):
             raise ValueError(f"{where}: invalid stat or value")
         identity = (group, stat)
         if group == "static":
@@ -600,8 +600,8 @@ class _SimpleTableDecoder:
 def _decode_table(key: str, block: str, state: _DecodeState) -> str | None:
     header = HEADERS[key]
     rows = gem_table_rows(key, block)
-    fields = rows.pop(0) if rows else []
-    if not rows or fields != header.split("; "):
+    fields = rows.pop(0) if bool(rows) else []
+    if not bool(rows) or fields != header.split("; "):
         raise ValueError(f"{key}: expected {header} and at least one row")
     if key in {"gem_stats", "gem_quality_stats"}:
         return _StatsDecoder(key, header, fields, rows, state).decode()
@@ -626,7 +626,7 @@ def _validate_fixed_level(args: Mapping[str, str], n: int, fixed: str | None) ->
 
 
 def _level_keys(fixed: str | None, n: int) -> Iterable[str]:
-    if fixed:
+    if bool(fixed):
         return (fixed,)
     return map(str, range(1, n + 1))
 
@@ -634,12 +634,12 @@ def _level_keys(fixed: str | None, n: int) -> Iterable[str]:
 def _quality_types(args: Mapping[str, str]) -> set[int]:
     quality_types: set[int] = set()
     for name in args:
-        if m := re.fullmatch(r"quality_type([0-9]+)_stat_text", name):
+        if bool(m := re.fullmatch(r"quality_type([0-9]+)_stat_text", name)):
             if not _index(m[1]):
                 raise ValueError(f"Invalid quality type: {m[1]}")
             quality_types.add(int(m[1]))
-        if (
-            re.match(r"level[0-9]+(?:_|$)", name)
+        if bool(
+            bool(re.match(r"level[0-9]+(?:_|$)", name))
             or (name.startswith("static_") and name != "static_stat_text")
             or re.match(r"quality_type\d+_stat\d+_", name)
         ):
@@ -650,7 +650,7 @@ def _quality_types(args: Mapping[str, str]) -> set[int]:
 def _finish_levels(args: dict[str, str], state: _DecodeState, n: int) -> None:
     if max(state.quality_types, default=0) != len(state.quality_types):
         raise ValueError("gem_quality_stats needs consecutive quality types starting at 1")
-    if not n:
+    if not bool(n):
         return
     ordered = sorted(state.columns, key=lambda field_name: _order("gem_static", [field_name]))
     args["gem_levels"] = _table(
@@ -714,9 +714,9 @@ def gem_table_rows(key: str, block: str) -> list[list[str]]:
     rows = [
         [cell.strip() for cell in line.split(";", limit)]
         for line in block.splitlines()
-        if line.strip()
+        if bool(line.strip())
     ]
-    if key == "gem_stats" and rows and rows[0] == ["stat_id"]:
+    if key == "gem_stats" and bool(rows) and rows[0] == ["stat_id"]:
         return _legacy_grouped_stats(rows)
     return rows
 
@@ -746,12 +746,12 @@ def _legacy_grouped_stats(rows: list[list[str]]) -> list[list[str]]:
     populated = False
     result = [["level", "slot", "stat", "value"]]
     for row in rows[2:]:
-        if len(row) == 1 and _STAT_ID.fullmatch(row[0]):
-            if stat and not populated:
+        if bool(len(row) == 1 and _STAT_ID.fullmatch(row[0])):
+            if bool(stat) and not populated:
                 msg = "Empty gem_stats group"
                 raise ValueError(msg)
             stat, populated = row[0], False
-        elif stat and _valid_grouped_row(row):
+        elif bool(stat) and _valid_grouped_row(row):
             result.append(["0" if row[0] == "static" else row[0], row[1], stat, row[2]])
             populated = True
         else:

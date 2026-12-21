@@ -18,7 +18,7 @@ class CardImage:
 
 def asset_stem(name: str) -> str:
     safe = re.sub(r'[<>:"/\\|?*#\[\]{}\x00-\x1f]+', "_", name).strip(" .")
-    if not safe:
+    if not bool(safe):
         raise ValueError(f"Gem has no usable filename: {name!r}")
     return safe
 
@@ -40,7 +40,7 @@ def card_images(
     images: list[CardImage] = []
     name = asset_stem(display_name)
     stem = re.fullmatch(r"SkillGem([A-Za-z0-9_]+)", posixpath.basename(metadata_id))
-    if icon:
+    if bool(icon):
         directory, filename = posixpath.split(icon)
         variants = (posixpath.join(directory, "4k", filename), icon)
         for path in variants:
@@ -51,9 +51,9 @@ def card_images(
             del record
             images.append(CardImage(path, name + " skill icon.png", "skill_card_icon"))
             break
-    candidates: list[str] = [stem[1]] if stem else []
+    candidates: list[str] = [stem[1]] if bool(stem) else []
     for id_ in cover_ids:
-        if re.fullmatch(r"[A-Za-z0-9_]+", id_):
+        if bool(re.fullmatch(r"[A-Za-z0-9_]+", id_)):
             candidates.extend((id_, id_.removesuffix("Player")))
     for candidate in dict.fromkeys(candidates):
         path = f"{_COVER_ROOT}/GemHoverImage{candidate}.dds"

@@ -56,7 +56,7 @@ class _ProcessSpec(NamedTuple):
 @final
 class WikiChannel:
     def __init__(self, reader: ReaderLogin) -> None:
-        if reader.closed or not reader.api or not reader.api.reader_name:
+        if reader.closed or not bool(reader.api) or not bool(reader.api.reader_name):
             raise ValueError("Wiki session ended. Sign in again in Settings → Wiki account.")
         if reader.api.site.game != reader.game:
             raise ValueError("This account belongs to a different wiki.")
@@ -148,9 +148,9 @@ class WikiChannel:
             raise ValueError(msg)
         key = (target, revision, after)
         if (
-            values.keys() - fields
+            bool(values.keys() - fields)
             or key not in self._approved
-            or (not key[1] and values.get("contentmodel") != self._approved[key])
+            or (not bool(key[1]) and values.get("contentmodel") != self._approved[key])
         ):
             msg = "This change does not match the confirmed review."
             raise ValueError(msg)
@@ -193,7 +193,7 @@ class WikiChannel:
         return {"png": base64.b64encode(data).decode("ascii")}
 
     def _upload_reply(self, values: Mapping[str, object]) -> dict[str, object] | None:
-        if not (self.publishing and self._token and self.remaining):
+        if not (bool(self.publishing and bool(self._token) and self.remaining)):
             return None
         name = values.get("filename")
         png = values.get("png")
@@ -290,7 +290,7 @@ class WikiChannel:
         stop = Event()
         token = None if self.publishing else read_stop.set(stop)
         try:
-            while packet := await stream.readline():
+            while bool(packet := await stream.readline()):
                 # Keep network waits and large revision encodes off the UI loop.
                 writer.write(await asyncio.to_thread(self._reply, packet))
                 await writer.drain()

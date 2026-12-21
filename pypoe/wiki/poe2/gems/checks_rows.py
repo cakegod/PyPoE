@@ -147,7 +147,7 @@ def row_text(row: Row | None, key: str, default: str = "") -> str:
 
 
 def comma_fields(value: str) -> list[str]:
-    return [field for part in value.split(",") if (field := part.strip())]
+    return [field for part in value.split(",") if (bool(field := part.strip()))]
 
 
 def add_finding(

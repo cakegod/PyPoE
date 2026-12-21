@@ -80,7 +80,7 @@ class _BytesCall:
             raise AssertionError(f"Expected one call with {path!r}, got {self.calls!r}")
 
     def assert_not_called(self) -> None:
-        if self.calls:
+        if bool(self.calls):
             raise AssertionError(f"Expected no calls, got {self.calls!r}")
 
 
@@ -293,7 +293,7 @@ def test_client_inventory_layers_match_the_local_png_and_ignore_editor_aliases(
     local = parser.icon_process({}, item)
     assert local is not None
     assert Image.open(BytesIO(data)).tobytes() == local(image).tobytes()
-    assert not list(article_art(client, text[:-2] + "|inventory_icon=Shared}}"))
+    assert not bool(list(article_art(client, text[:-2] + "|inventory_icon=Shared}}")))
     with pytest.raises(ValueError, match="rarity"):
         pytest.fail(str(list(article_art(client, text[:-2] + "|rarity_id=unique}}"))))
 
@@ -317,7 +317,7 @@ def test_gem_art_rebuilds_the_exact_style_from_the_reviewed_variant(
     _fs(client).dds_call.side_effect = lambda path: dds(
         texture if path == "Art/Ice.dds" else overlay
     )
-    field = "base_item_id" if name else "metadata_id"
+    field = "base_item_id" if bool(name) else "metadata_id"
     text = "{{Item|class_id=Active Skill Gem|" + field + "=Metadata/Ice|skill_id=IceA}}"
     [art] = article_art(client, text)
     assert art.name == (name or "Ice") + " inventory icon.png"

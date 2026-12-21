@@ -53,18 +53,18 @@ def test_session_reused_and_closed_on_switch_and_sign_out(reader: ReaderLogin) -
     app.reader = reader
     api = _api(reader)
     for _ in range(3):
-        assert reader.request("GET", {"action": "query"}, publishing=False)
+        assert bool(reader.request("GET", {"action": "query"}, publishing=False))
     api.login_reader.assert_called_once()
     api.session.close.assert_not_called()
     app.reader = ReaderLogin("Bob@Wiki", "other", 50)
     api.session.close.assert_called_once()
     with pytest.raises(ValueError, match="ended"):
-        assert reader.request("GET", {"action": "query"}, publishing=False)
+        assert bool(reader.request("GET", {"action": "query"}, publishing=False))
     other = app.reader
     app.reader = None
     assert other is not None
     assert other.closed
-    assert not other.password
+    assert not bool(other.password)
 
 
 @pytest.mark.parametrize("outcome", ["ok", "rejected", "changed", "failed", "twice"])
@@ -88,7 +88,7 @@ def test_renew_only_rejected_read_once(reader: ReaderLogin, outcome: str) -> Non
         assert not reader.closed
     else:
         with pytest.raises(ValueError, match="expired"):
-            assert reader.request("GET", {}, publishing=False)
+            assert bool(reader.request("GET", {}, publishing=False))
         assert reader.closed
         api.session.close.assert_called_once()
     assert api.login_reader.call_count == _EXPECTED_LOGIN_ATTEMPTS
@@ -109,7 +109,7 @@ def test_no_replay_of_publication_or_unrelated_refusal(
     api = _api(reader)
     _request(api).side_effect = WikiRefusalError(code, "stopped")
     with pytest.raises(WikiRefusalError):
-        assert reader.request(method, {}, publishing=publishing)
+        assert bool(reader.request(method, {}, publishing=publishing))
     _request(api).assert_called_once()
     api.login_reader.assert_called_once()
 
@@ -136,7 +136,7 @@ async def test_two_comparisons_and_download_reuse_one_session(
         data: dict[str, object] | None,
         **_kwargs: object,
     ) -> Mock:
-        if data and data["action"] == "login":
+        if bool(data) and data["action"] == "login":
             logins.append(data["lgname"])
             cookie = session.cookies.set("wiki", "simulated-login")
             assert cookie is not None
@@ -199,7 +199,7 @@ async def test_two_comparisons_and_download_reuse_one_session(
     assert len(reads) >= _MIN_READS
     assert set(reads) == {reader.api.session}
     reader.close()
-    assert events
+    assert bool(events)
     assert not any("Signing in" in event.phase for event in events)
     progress_listener.reset(token)
 
@@ -219,7 +219,7 @@ def _wiki_response(method: str, **params: object) -> dict[str, object]:
         assert params["gaplimit"] == _EXPECTED_QUERY_LIMIT
     return {
         "curtimestamp": "2026-01-01T00:00:00Z",
-        "query": {"pages": [page] if not params.get("gapnamespace") else []},
+        "query": {"pages": [page] if not bool(params.get("gapnamespace")) else []},
     }
 
 
@@ -249,7 +249,7 @@ def test_read_only_channel_cannot_arm_or_change_the_session(
     from pypoe.tui.wiki_channel import WikiChannel
 
     with pytest.raises(ValueError, match="not approved"):
-        assert WikiChannel(reader).exchange(method, values)
+        assert bool(WikiChannel(reader).exchange(method, values))
     _request(_api(reader)).assert_not_called()
 
 
@@ -260,7 +260,7 @@ def test_reader_can_render_an_exact_saved_revision_without_an_edit_token(
 
     channel = WikiChannel(reader)
     values = {"action": "parse", "oldid": 7, "disableeditsection": 1, "prop": "text|revid"}
-    assert channel.exchange("POST", values)
+    assert bool(channel.exchange("POST", values))
     api = _api(reader)
     _request(api).assert_called_once_with("POST", **values)
     api.enable_edits.assert_not_called()
@@ -344,7 +344,7 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(
     preview = release_preview("area", patch=build, data_dir=tmp_path, state_dir=tmp_path, live=True)
     job = approved_request(preview, before="text", after="text", uploads=[file])
     with pytest.raises(ValueError, match="upload rights"):
-        assert WikiChannel.reviewed(reader, job).account
+        assert bool(WikiChannel.reviewed(reader, job).account)
     reader.rights |= {"upload"}
     channel = WikiChannel.reviewed(reader, job)
     assert not cast("bool", attr(channel, "_approved"))
@@ -355,7 +355,7 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(
         "png": base64.b64encode(data).decode(),
     }
     with pytest.raises(ValueError, match=r"not approved|confirmed review"):
-        assert channel.exchange("upload", packet)
+        assert bool(channel.exchange("upload", packet))
     api = _api(reader)
     set_attr(api, "_reader", "Alice")
     api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(
@@ -384,11 +384,11 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(
         {"token": "bad"},
     ):
         with pytest.raises(ValueError, match=r"not approved|confirmed review"):
-            assert channel.exchange("upload", packet | wrong)
+            assert bool(channel.exchange("upload", packet | wrong))
     api.upload_png.assert_not_called()
     assert channel.exchange("upload", packet) == {}
     with pytest.raises(ValueError, match=r"not approved|confirmed review"):
-        assert channel.exchange("upload", packet)
+        assert bool(channel.exchange("upload", packet))
     api.upload_png.assert_called_once_with("Town.png", data, build)
     _request(api).assert_called_once_with(
         "GET",
@@ -427,7 +427,7 @@ def test_switching_games_isolates_active_accounts_and_copies(
     session.close_readers()
     api.session.close.assert_called_once()
     assert one.closed
-    assert not one.password
+    assert not bool(one.password)
 
 
 def test_mismatched_http_session_cannot_receive_a_login_or_open_a_job(
@@ -443,11 +443,13 @@ def test_mismatched_http_session_cannot_receive_a_login_or_open_a_job(
 
     monkeypatch.setattr("pypoe.tui.session.WikiAPI", make_api)
     with pytest.raises(ValueError, match="another wiki"):
-        assert ReaderLogin.connect("Test@Read", "test-only", 1).user
+        assert bool(ReaderLogin.connect("Test@Read", "test-only", 1).user)
     api.login_reader.assert_not_called()
     with pytest.raises(ValueError, match="different wiki"):
-        assert WikiChannel(
-            ReaderLogin(
-                "Test@Read", "test-only", 50, api=cast("WikiAPI", cast("object", api)), game=1
-            )
-        ).account
+        assert bool(
+            WikiChannel(
+                ReaderLogin(
+                    "Test@Read", "test-only", 50, api=cast("WikiAPI", cast("object", api)), game=1
+                )
+            ).account
+        )

@@ -33,7 +33,7 @@ class SelectionReader:
             self.cancel()
 
     def cancel(self) -> None:
-        if self.stop:
+        if bool(self.stop):
             self.stop()
 
     def open[T](
@@ -43,7 +43,7 @@ class SelectionReader:
         show: Callable[[T], object],
         failed: Callable[[str], object],
     ) -> None:
-        if self.stop:
+        if bool(self.stop):
             return
         current = self.actions.highlighted_option
         status = self.status

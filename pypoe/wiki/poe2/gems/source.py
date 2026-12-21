@@ -155,10 +155,10 @@ def _gem_choices(
         ):
             continue
         name = _text(base, "Name")
-        if not name or "[DNT" in name or "[UNUSED" in name:
+        if not bool(name) or "[DNT" in name or "[UNUSED" in name:
             continue
         variants = gem_variants(rr, base, include_unrendered=include_unrendered)
-        if variants or cls in UNCUT_GEM_CLASSES or include_unrendered:
+        if bool(variants) or cls in UNCUT_GEM_CLASSES or include_unrendered:
             yield base, variants
 
 
@@ -187,7 +187,7 @@ def gem_names(rr: RelationalReader) -> set[str]:
     for base, variants in _gem_choices(rr):
         names: dict[str, str] = {}
         for row in (base, *variants):
-            if raw := _text(row, "Name"):
+            if bool(raw := _text(row, "Name")):
                 name = gem_name(checked_local_name(raw))
                 _ = names.setdefault(name.casefold(), name)
         for folded, name in names.items():
@@ -210,12 +210,12 @@ def select_gem(
         rr, item_id=query if by_id else None, include_unrendered=include_unrendered
     ):
         filtered = variants
-        if effect:
+        if bool(effect):
             filtered = tuple(v for v in variants if game_id(_lookup(v, "GrantedEffect")) == effect)
-            if not filtered:
+            if not bool(filtered):
                 continue
         display = gem_name(_text(base, "Name"))
-        aliases = [gem_name(_text(v, "Name")) for v in filtered if _text(v, "Name")]
+        aliases = [gem_name(_text(v, "Name")) for v in filtered if bool(_text(v, "Name"))]
         names.add(display)
         names.update(aliases)
         primary = (
@@ -225,8 +225,8 @@ def select_gem(
         )
         if primary or any(gem_name_matches(folded, alias, base) for alias in aliases):
             matches.append((base, primary))
-    if not matches:
-        if effect:
+    if not bool(matches):
+        if bool(effect):
             msg = (
                 f"No matching PoE 2 gem: {query!r} with granted effect {effect!r}.\n"
                 "Check the granted effects with pypoe gem inspect NAME or pypoe gem inspect --id ID."
@@ -265,7 +265,7 @@ class _GemSourceExtractor:
     def run(self) -> dict[str, object]:
         self.capture(self.item)
         gem_rows = _indexed(self.rr, "SkillGems", "BaseItemType", self.item.rowid)
-        if not gem_rows and game_id(self.item.get("ItemClass")) not in UNCUT_GEM_CLASSES:
+        if not bool(gem_rows) and game_id(self.item.get("ItemClass")) not in UNCUT_GEM_CLASSES:
             raise ValueError(f"No SkillGems row for {game_id(self.item)}")
         for gem in gem_rows:
             self._capture_gem(gem)
@@ -288,7 +288,7 @@ class _GemSourceExtractor:
         fields: dict[str, object] = {}
         links: dict[str, object] = {}
         for key, value, _ in row.iter():
-            original = row.raw(key) if reader.specification.fields[key].key else value
+            original = row.raw(key) if bool(reader.specification.fields[key].key) else value
             fields[key] = original
             resolved = _resolved(value)
             if original != resolved:
@@ -322,7 +322,7 @@ class _GemSourceExtractor:
         for row in rows:
             self.capture(row)
         keys = Counter(_int(row, field) for row in rows)
-        if duplicates := sorted(level for level, count in keys.items() if count > 1):
+        if bool(duplicates := sorted(level for level, count in keys.items() if count > 1)):
             self.diagnostics.append(
                 {"row": _reference(owner), "duplicate_axis_keys": {field: duplicates}}
             )
@@ -377,7 +377,7 @@ class _GemSourceExtractor:
                 "ItemCurrentLevel",
                 xp,
             )
-            if not levels:
+            if not bool(levels):
                 return
         self._capture_supports(gem)
         self._capture_variants(gem)
@@ -442,7 +442,7 @@ class _GemSourceExtractor:
         legacy_keys = set(
             projected_level_keys(primary_keys, support=_lookup(effect, "IsSupport") is True)
         )
-        if omitted := sorted(primary_keys - legacy_keys):
+        if bool(omitted := sorted(primary_keys - legacy_keys)):
             self.diagnostics.append({"row": _reference(effect), "outside_legacy_rows": omitted})
 
     def _capture_quality(self, effect: DatRecord) -> None:

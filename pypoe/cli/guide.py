@@ -32,7 +32,7 @@ class _BackError(Exception):
 def _ask(prompt: str, default: str = "") -> str:
     print(prompt + " ", end="", file=sys.stderr, flush=True)
     line = sys.stdin.readline()
-    if not line or line.strip().casefold() in {"q", "quit"}:
+    if not bool(line) or line.strip().casefold() in {"q", "quit"}:
         raise EOFError
     if line.strip().casefold() == "back":
         raise _BackError
@@ -44,7 +44,7 @@ def _browse_matches(matches: list[str]) -> tuple[str | None, str]:
     while True:
         group = matches[offset : offset + 8]
         more = offset + len(group) < len(matches)
-        if more or offset:
+        if bool(more or offset):
             _show(f"Matches {offset + 1}-{offset + len(group)} of {len(matches)}")
         for i, name in enumerate(group, 1):
             _show(f"  {i}  {name}")
@@ -53,16 +53,16 @@ def _browse_matches(matches: list[str]) -> tuple[str | None, str]:
                 "Pick a number or type a new search." + (" Enter for more." if more else "")
             )
         except _BackError:
-            if offset:
+            if bool(offset):
                 offset -= 8
                 continue
             return None, ""
-        if not answer and more:
+        if not bool(answer) and more:
             offset += 8
             continue
         if answer in {str(i) for i in range(1, len(group) + 1)}:
             return group[int(answer) - 1], ""
-        if not answer or answer.isdecimal():
+        if not bool(answer) or answer.isdecimal():
             _show(f"Choose 1 to {len(group)}, type a new search or enter back.")
             continue
         return None, answer
@@ -70,7 +70,7 @@ def _browse_matches(matches: list[str]) -> tuple[str | None, str]:
 
 def _pick(search: Callable[[str], list[str]], example: str, query: str = "") -> str:
     while True:
-        if not query:
+        if not bool(query):
             query = _ask(f"Name or part of a name [{example}]", example)
         try:
             matches = search(query)
@@ -136,14 +136,17 @@ def _local_data(args: _GuideArgs, *, needs_build: bool) -> bool:
     try:
         root = resolve_data_root(poe2=True, data_dir=args.data_dir, patch=args.patch)
     except FileNotFoundError:
-        if args.data_dir or (
-            args.patch is None
-            and (os.environ.get("PYPOE2_DATA_DIR") or config.get("poe2_data_dir"))
+        if bool(
+            bool(args.data_dir)
+            or (
+                args.patch is None
+                and (bool(os.environ.get("PYPOE2_DATA_DIR")) or config.get("poe2_data_dir"))
+            )
         ):
             raise
         root = cache
     if (
-        not args.data_dir
+        not bool(args.data_dir)
         and any(root == candidate or root.resolve() == candidate.resolve() for candidate in caches)
         and not (root / "Data/Balance").is_dir()
         and download_needed(root)
@@ -166,7 +169,7 @@ def _local_data(args: _GuideArgs, *, needs_build: bool) -> bool:
         request = fetch.FetchRequest(
             fetch.FetchGame.POE2, patch, root.parent, None, fetch.FetchMode.REUSE
         )
-        if fetch.fetch(request, report=_show):
+        if bool(fetch.fetch(request, report=_show)):
             raise RuntimeError("The download stopped. Run pypoe start again to retry.") from None
     args.patch = poe2_build(root, args.patch)
     if args.patch is None:
@@ -205,11 +208,11 @@ def _draft_options(args: _GuideArgs, resource: str) -> list[str]:
         _show("Download skipped. Choose 1 to try an included item offline.")
         raise _BackError
     options: list[str] = []
-    if args.patch:
+    if bool(args.patch):
         options = ["--patch", args.patch.value]
-    if args.data_dir:
+    if bool(args.data_dir):
         options.extend(["--data-dir", args.data_dir])
-    if args.config:
+    if bool(args.config):
         options.extend(["--config", str(args.config)])
     return options
 
@@ -227,16 +230,16 @@ def _draft(args: _GuideArgs, resource: str, query: str, execute: Callable[[list[
             query = ""
 
     command = [resource, "export"]
-    output = ["-o", str(path)] if path else []
+    output = ["-o", str(path)] if bool(path) else []
     flags = ["--debug"] if args.debug else ["--quiet"]
     status = execute([*command, *options, *flags, *output, "--", name])
-    if not status:
-        if path:
+    if not bool(status):
+        if bool(path):
             _show(
                 f"Saved {path}\nOpen it in a text editor. Copy the text into the wiki editor and choose Show preview."
             )
         shortcut = ["pypoe", *command, *options, *(["--"] if name.startswith("-") else []), name]
-        if os.environ.get("UV_RUN_RECURSION_DEPTH"):
+        if bool(os.environ.get("UV_RUN_RECURSION_DEPTH")):
             shortcut = ["uv", "run", "--locked", "--no-dev", *shortcut]
         _show("Print this draft again with " + format_command_line(shortcut))
     return status

@@ -97,7 +97,7 @@ def lua() -> str:
         Path to the selected Lua executable.
     """
     for name in ("lua5.1", "luajit", "lua", "texlua"):
-        if executable := shutil.which(name):
+        if bool(executable := shutil.which(name)):
             return executable
     pytest.skip("Install Lua 5.1 to test the wiki modules")
 
@@ -119,7 +119,7 @@ def pytest_collection_finish(session: pytest.Session) -> None:
         pytest.UsageError: The explicit data source is invalid.
     """
     collectonly: object = getattr(session.config.option, "collectonly", False)
-    if collectonly is True or not (root := os.environ.get("PYPOE_DATA_DIR")):
+    if collectonly is True or not (bool(root := os.environ.get("PYPOE_DATA_DIR"))):
         return
     if not any(
         {"poe_path", "poe1_data"}.intersection(getattr(item, "fixturenames", ()))
@@ -137,7 +137,7 @@ def get_version(config: pytest.Config) -> VERSION:
     if option != "auto":
         return _argparse_versions[option]
     root = os.environ.get("PYPOE_DATA_DIR")
-    if root and (index_path := Path(root) / Index.PATH).is_file():
+    if bool(root) and (index_path := Path(root) / Index.PATH).is_file():
         index = Index(sparse_lookup=True)
         index.read_local(str(index_path))
         try:
@@ -146,7 +146,7 @@ def get_version(config: pytest.Config) -> VERSION:
             pass
         else:
             return VERSION.POE2
-    elif root and (version := _loose_version(Path(root))) is not None:
+    elif bool(root) and (version := _loose_version(Path(root))) is not None:
         return version
     return VERSION.GENERATED
 
@@ -154,7 +154,7 @@ def get_version(config: pytest.Config) -> VERSION:
 @cache
 def get_specification(config: pytest.Config) -> Specification:
     version = get_version(config)
-    if version == VERSION.POE2 and (root := os.environ.get("PYPOE_DATA_DIR")):
+    if bool(version == VERSION.POE2 and (root := os.environ.get("PYPOE_DATA_DIR"))):
         return load_for_poe2_patch(poe2_build(Path(root)))
     return load(version=version)
 
@@ -227,10 +227,10 @@ def read_table(
 @pytest.fixture(scope="session")
 def poe_path(poe_version: VERSION) -> str:
     data_dir = os.environ.get("PYPOE_DATA_DIR")
-    if data_dir:
+    if bool(data_dir):
         return data_dir
 
-    if poe_version != VERSION.POE2 and (path := poe1_installation(DISTRIBUTOR.INTERNATIONAL)):
+    if bool(poe_version != VERSION.POE2 and (path := poe1_installation(DISTRIBUTOR.INTERNATIONAL))):
         return str(path)
 
     pytest.skip(
@@ -250,7 +250,7 @@ def file_system(table_files: FileSystem) -> FileSystem:
     Returns:
         The shared file system fixture.
     """
-    if (root := os.environ.get("PYPOE_DATA_DIR")) and not (Path(root) / Index.PATH).is_file():
+    if (bool(root := os.environ.get("PYPOE_DATA_DIR"))) and not (Path(root) / Index.PATH).is_file():
         pytest.skip(f"This check requires {Index.PATH}, not just loose DAT tables.")
     return table_files
 
@@ -275,7 +275,7 @@ def poe1_data(poe_version: VERSION) -> str:
     Returns:
         Data directory root.
     """
-    if poe_version == VERSION.POE2 or not (root := os.environ.get("PYPOE_DATA_DIR")):
+    if poe_version == VERSION.POE2 or not (bool(root := os.environ.get("PYPOE_DATA_DIR"))):
         pytest.skip("Set PYPOE_DATA_DIR to a PoE 1 build.")
     if not (Path(root) / Index.PATH).is_file() and not any(
         (Path(root) / "Data").glob("BaseItemTypes.dat*")

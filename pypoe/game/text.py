@@ -35,7 +35,7 @@ class Tag:
     parameter: str | None = None
 
     def append_to_children(self, text: str) -> None:
-        if self.children and isinstance(self.children[-1], str):
+        if bool(self.children) and isinstance(self.children[-1], str):
             self.children[-1] += text
         else:
             self.children.append(text)
@@ -175,7 +175,7 @@ class _TagParser:
             frame.tag.append_to_children("}")
         elif frame.body_pending:
             self._close_frame()
-        elif frame.brace_depth:
+        elif bool(frame.brace_depth):
             frame.tag.append_to_children("}")
             frame.brace_depth -= 1
         else:
@@ -194,5 +194,5 @@ def parse_description_tags(text: str) -> Tag:
         The computed value.
     """
     if "<" not in text and ">>" not in text:
-        return Tag(children=[text] if text else [])
+        return Tag(children=[text] if bool(text) else [])
     return _TagParser(text).parse()

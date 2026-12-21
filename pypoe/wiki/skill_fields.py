@@ -99,9 +99,9 @@ class SkillColumns:
             condition = column.when
             if prefix is None:
                 condition = column.static_when or condition
-            if condition is None or condition(value):
+            if bool(condition is None or condition(value)):
                 output[(prefix or "static_") + column.target] = (
-                    column.format(value) if column.format else value
+                    column.format(value) if bool(column.format) else value
                 )
 
 

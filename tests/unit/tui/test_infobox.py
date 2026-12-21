@@ -221,4 +221,4 @@ def test_single_level_requirement_floor_and_scaling_support(render: Callable[...
 
 def test_item_template_without_name_reports_value_error() -> None:
     with pytest.raises(ValueError, match="no name"):
-        assert render_infobox("item", "{{Item|class_id=Bow}}")
+        assert bool(render_infobox("item", "{{Item|class_id=Bow}}"))

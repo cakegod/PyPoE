@@ -38,7 +38,7 @@ def _parse_options(argv: Sequence[str] | None) -> _Options:
         help="comma-separated exact names",
     )
     options = parser.parse_args(argv, namespace=_Options())
-    if not options.data_dir:
+    if not bool(options.data_dir):
         parser.error("pass --data-dir")
     return options
 
@@ -69,7 +69,7 @@ def _scan_table(
 
 def main(argv: Sequence[str] | None = None) -> ExitCode:
     options = _parse_options(argv)
-    names = {name.strip() for name in options.names.split(",") if name.strip()}
+    names = {name.strip() for name in options.names.split(",") if bool(name.strip())}
     started = perf_counter()
     file_system = FileSystem(options.data_dir)
     index = file_system.index
@@ -111,7 +111,7 @@ def main(argv: Sequence[str] | None = None) -> ExitCode:
     print(f"hit tables: {', '.join(sorted(tables))}")
     print(f"exact name hits: {hits}")
     print(f"scan time: {perf_counter() - started:.2f} s")
-    return ExitCode.SUCCESS if hits else ExitCode.FAILURE
+    return ExitCode.SUCCESS if bool(hits) else ExitCode.FAILURE
 
 
 if __name__ == "__main__":

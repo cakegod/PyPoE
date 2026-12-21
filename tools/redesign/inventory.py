@@ -50,7 +50,7 @@ def sources(ref: str | None) -> Iterator[_SourceRow]:
     for module, text, package in _sources(ref):
         if module == "pypoe.game.schemas.poe2":
             _, marker, patches = text.partition("# Hand-written PoE 2 patch layouts")
-            if not marker:  # Older revisions kept the patches in their own file.
+            if not bool(marker):  # Older revisions kept the patches in their own file.
                 continue
             yield module, marker + patches, package
             continue
@@ -67,7 +67,7 @@ def cycles(graph: Mapping[str, set[str]]) -> list[tuple[str, ...]]:
     def reachable(start: str) -> set[str]:
         seen: set[str] = set()
         stack = [start]
-        while stack:
+        while bool(stack):
             name = stack.pop()
             if name not in seen:
                 seen.add(name)

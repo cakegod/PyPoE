@@ -51,11 +51,11 @@ GLOBAL_KEYS = "F1 Help  F2 Settings  Ctrl+Q Quit"
 
 
 def _split_groups(text: str) -> list[str]:
-    return [group for group in re.split(r" {2,}|\n", text.strip()) if group]
+    return [group for group in re.split(r" {2,}|\n", text.strip()) if bool(group)]
 
 
 def _action(key: str, label: str, accent: str | None) -> Content:
-    return Content.assemble((key, f"bold {accent or ''}"), f" {label}" if label else "")
+    return Content.assemble((key, f"bold {accent or ''}"), f" {label}" if bool(label) else "")
 
 
 @final
@@ -95,7 +95,7 @@ class KeyBar(Static):
 
     def groups(self) -> list[str]:
         groups = self.navigation()
-        if self.activity_hint():
+        if bool(self.activity_hint()):
             groups = groups[1:]
         if self.actions is not None and not self.actions.has_class("inlined"):
             groups = _split_groups(self.actions.current()) + groups
@@ -144,7 +144,7 @@ class KeyBar(Static):
             groups.sort(key=lambda group: priority.get(group.partition(" ")[0], 5))
         for group in groups:
             key, _, label = group.partition(" ")
-            if not key:
+            if not bool(key):
                 continue
             if compact:
                 label = {
@@ -157,13 +157,13 @@ class KeyBar(Static):
             size = cell_len(str(action))
             if size > width:
                 continue
-            if used and used + _KEY_GAP + size > width:
+            if bool(used) and used + _KEY_GAP + size > width:
                 if len(lines) == _MAX_HELP_LINES:
                     continue
                 lines.append([])
                 used = 0
             lines[-1].append(action)
-            used += (2 if used else 0) + size
+            used += (2 if bool(used) else 0) + size
         return Content("\n").join(Content("  ").join(line) for line in lines)
 
     def on_resize(self) -> None:
@@ -184,7 +184,7 @@ class RowActions(Static):
     def current(self, *, inline: bool = False) -> str:
         text = str(self.content)
         target = self.screen.focused
-        if isinstance(target, OptionList) and target.highlighted_option:
+        if bool(isinstance(target, OptionList) and target.highlighted_option):
             prompt = target.highlighted_option.prompt
             if isinstance(prompt, CommandLabel) and text.partition(" ")[0] == "Enter":
                 label = f"Enter {prompt.label.strip()}"
@@ -248,9 +248,9 @@ def shortcut_help(screen: Screen[object], description: str = "") -> str:
         ("Global", global_keys),
     ):
         entries = list(dict.fromkeys(items))
-        if entries:
+        if bool(entries):
             sections.append(heading + "\n" + "\n".join(entries))
-    if description:
+    if bool(description):
         sections.append(description)
     return "\n\n".join(sections)
 
@@ -264,8 +264,8 @@ def _byte_size(n: float) -> str:
 
 
 def _byte_parts(event: Progress, idle: int) -> list[str]:
-    parts = [_byte_size(event.done) + (f"/{_byte_size(event.total)}" if event.total else "")]
-    if event.rate and idle < _IDLE_SECONDS:
+    parts = [_byte_size(event.done) + (f"/{_byte_size(event.total)}" if bool(event.total) else "")]
+    if bool(event.rate) and idle < _IDLE_SECONDS:
         parts.append(f"{_byte_size(event.rate)}/s")
         if event.total > event.done:
             parts.append(f"ETA {int((event.total - event.done) / event.rate)}s")
@@ -283,10 +283,10 @@ def activity_text(event: Progress, elapsed: int, idle: int, width: int) -> str:
     parts: list[str] = []
     if event.unit == "bytes":
         parts.extend(_byte_parts(event, idle))
-    elif event.unit:
-        count = f"{event.done:,}" + (f"/{event.total:,}" if event.total else "")
+    elif bool(event.unit):
+        count = f"{event.done:,}" + (f"/{event.total:,}" if bool(event.total) else "")
         parts.append(f"{count} {event.unit}")
-    if event.total and event.done <= event.total:
+    if bool(event.total) and event.done <= event.total:
         percent = event.done * 100 // event.total
         parts.insert(0, f"{percent}%")
         if width >= _COMPACT_WIDTH:
@@ -294,9 +294,9 @@ def activity_text(event: Progress, elapsed: int, idle: int, width: int) -> str:
             parts.insert(0, "[" + "#" * cells + "-" * (_PERCENT_STEP - cells) + "]")
     if idle >= _STALE_SECONDS:
         parts.insert(0, f"No update for {idle}s")
-    if event.detail:
+    if bool(event.detail):
         parts.append(event.detail)
-    return f"{timer}  {phase}" + ("\n" + "  ".join(parts) if parts else "")
+    return f"{timer}  {phase}" + ("\n" + "  ".join(parts) if bool(parts) else "")
 
 
 @final
@@ -314,15 +314,15 @@ class StatusLine(Static):
 
     @override
     def render(self) -> Content | NavigationLabel:
-        if not self.content:
+        if not bool(self.content):
             return Content("")
         kind = next((name for name in self.kinds if self.has_class(name)), "info")
         symbol = icon_slot(kind)
-        if kind == "working" and self.frame:
+        if bool(kind == "working" and self.frame):
             symbol = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"[self.frame % 10] + " "
         body = self.content if isinstance(self.content, Content) else Content(str(self.content))
         hint = None
-        if self.activity_keys is not None and (label := self.activity_keys.activity_hint()):
+        if bool(self.activity_keys is not None and (label := self.activity_keys.activity_hint())):
             hint = Content.styled(label, f"bold {app_of(self).current_theme.accent}")
         return NavigationLabel(Content.styled(symbol, "not bold"), body, hint)
 
@@ -351,7 +351,7 @@ class StatusLine(Static):
             # A transfer percentage belongs to a single file, not the build.
             if event.unit == "files" and event.total > event.done:
                 file_position = f"file {event.done + 1}/{event.total}"
-            elif event.unit == "bytes" and file_position:
+            elif bool(event.unit == "bytes" and file_position):
                 event = replace(event, phase=f"{event.phase} {file_position}")
             else:
                 file_position = ""

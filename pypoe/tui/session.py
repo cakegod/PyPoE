@@ -69,7 +69,7 @@ class Source:
 
     @property
     def build_label(self) -> str:
-        value = (self.build or "Unknown build") if self.root else "No local data"
+        value = (self.build or "Unknown build") if bool(self.root) else "No local data"
         return f"PoE {self.game} · {value}"
 
     @property
@@ -81,7 +81,7 @@ class Source:
         return f"{self.summary} · {self.root}" if self.root else self.summary
 
     def directory(self) -> Path:
-        if not self.root:
+        if not bool(self.root):
             raise ValueError("Choose a game folder or cached build in Game data.")
         if (self.selected or self.root).resolve() != self.root or not self.root.is_dir():
             raise ValueError("The game folder changed. Select it again in Game data.")
@@ -105,7 +105,7 @@ class Source:
     ) -> contract.LocalRequest:
         if self.game != _POE2 or kind not in {"item", "gem"}:
             raise ValueError("Choose a PoE 2 base item or gem.")
-        if kind == "gem" and action != "find" and not self.build:
+        if kind == "gem" and action != "find" and not bool(self.build):
             raise ValueError(
                 "Gem details need a known build. Use Game data to select a build or identify this folder."
             )
@@ -196,7 +196,7 @@ class ReaderLogin:
         """
         try:
             with self._lock:
-                if self.closed or not self.api or not self.api.reader_name:
+                if self.closed or not bool(self.api) or not bool(self.api.reader_name):
                     raise ValueError(
                         "Wiki session ended. Sign in again in Settings → Wiki account."
                     )
@@ -232,7 +232,7 @@ class ReaderLogin:
         try:
             with self._lock:
                 api = self.api
-                if self.closed or api is None or not api.reader_name:
+                if self.closed or api is None or not bool(api.reader_name):
                     msg = "Wiki session ended. Sign in again in Settings → Wiki account."
                     raise ValueError(msg)
                 return self._send_request(api, method, params, publishing=publishing)
@@ -359,17 +359,17 @@ class Session:
     @property
     def reader(self) -> ReaderLogin | None:
         reader = self._readers.get(self.source.game)
-        return reader if reader and not reader.closed else None
+        return reader if (bool(reader) and not reader.closed) else None
 
     @reader.setter
     def reader(self, value: ReaderLogin | None) -> None:
         game = self.source.game
-        if value and game != value.game:
+        if bool(value) and game != value.game:
             raise ValueError("Choose the account for the selected wiki.")
         previous = self._readers.pop(game, None)
-        if previous and previous is not value:
+        if bool(previous) and previous is not value:
             previous.close()
-        if value:
+        if bool(value):
             self._readers[game] = value
 
     def close_readers(self) -> None:
@@ -383,7 +383,7 @@ class Session:
 
     @language_warning.setter
     def language_warning(self, value: str) -> None:
-        if value:
+        if bool(value):
             self.setting_warnings["language"] = value
         elif "language" in self.setting_warnings:
             del self.setting_warnings["language"]
@@ -391,7 +391,7 @@ class Session:
     @property
     def settings_repair_warning(self) -> str:
         keys = [key for key in PREFERENCE_KEYS if key in self.repair_settings]
-        if not keys:
+        if not bool(keys):
             return ""
         labels = ", ".join(SETTING_LABELS[key] for key in keys)
         return (
@@ -407,7 +407,7 @@ class Session:
         ]
         repair = (
             f"Saved preferences need repair: {', '.join(others)}. Save changes in Settings."
-            if others
+            if bool(others)
             else ""
         )
         return "\n".join(filter(None, (self.language_warning, repair, self.source_warning)))
@@ -477,7 +477,7 @@ class Session:
 
     def select(self, path: str, build: str | None = None) -> None:
         if (
-            not path.strip()
+            not bool(path.strip())
             or not contract.is_local_literal(path)
             or path.replace("\\", "/").startswith("//")
         ):
@@ -486,12 +486,12 @@ class Session:
         selected = resolve_data_root(poe2=game == _POE2, data_dir=path)
         root = selected.resolve()
         detected = client_build(root)
-        if build:
-            if detected and detected.value != build:
+        if bool(build):
+            if bool(detected) and detected.value != build:
                 raise ValueError(f"This folder identifies build {detected.value}, not {build}.")
             detected = PatchVersion(build)
         self.source = Source(
-            game, root, detected.value if detected else None, self.source.language, selected
+            game, root, detected.value if bool(detected) else None, self.source.language, selected
         )
         self.source_warning = ""
 
@@ -516,7 +516,7 @@ class Session:
             except ValueError:
                 pending_language = (
                     raw_language.strip()
-                    if isinstance(raw_language, str) and raw_language.strip()
+                    if bool(isinstance(raw_language, str) and raw_language.strip())
                     else SETTINGS["language"].default
                 )
                 language = SETTINGS["language"].default
@@ -589,14 +589,16 @@ class Session:
     ) -> None:
         folder_key = "poe2_data_dir" if game == _POE2 else "ggpk_path"
         configured = config.option.get(folder_key, "")
-        if isinstance(configured, str) and configured.strip():
+        if bool(isinstance(configured, str) and configured.strip()):
             folder = configured
             raw_build = config.option.get(f"build{game}", "")
-            build = str(raw_build) if isinstance(raw_build, str) and raw_build.strip() else None
+            build = (
+                str(raw_build) if bool(isinstance(raw_build, str) and raw_build.strip()) else None
+            )
         else:
             folder = None
             build = None
-        if (game != _POE2 or not os.getenv("PYPOE2_DATA_DIR")) and folder:
+        if bool((game != _POE2 or not bool(os.getenv("PYPOE2_DATA_DIR"))) and folder):
             self.select(str(folder), build)
             if pending_language is not None:
                 self.source = replace(
@@ -607,7 +609,7 @@ class Session:
         try:
             root = resolve_data_root(poe2=game == _POE2, settings=config)
         except FileNotFoundError:
-            if game == _POE2 and os.getenv("PYPOE2_DATA_DIR"):
+            if bool(game == _POE2 and os.getenv("PYPOE2_DATA_DIR")):
                 raise
             roots = cached_roots(poe2=game == _POE2)
             root = next(
@@ -618,7 +620,7 @@ class Session:
                 ),
                 None,
             )
-            if not root:
+            if not bool(root):
                 self.source_warning = (
                     "No game data found. Open Game data to add a folder or download a build."
                 )
@@ -652,7 +654,7 @@ class Session:
             _set_setting(profile, "game", str(source.game))
             _set_setting(profile, "recent", " ".join(self.recent))
             folder_key = "poe2_data_dir" if source.game == _POE2 else "ggpk_path"
-            _set_setting(profile, folder_key, str(source.directory()) if source.root else "")
+            _set_setting(profile, folder_key, str(source.directory()) if bool(source.root) else "")
             _set_setting(profile, f"build{source.game}", source.build or "")
         settings = self.settings()
         edited = settings if only is None else {key: settings[key] for key in only}

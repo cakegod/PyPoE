@@ -40,7 +40,7 @@ class _StatChecker:
         static = stats.pop(0, {})
         if self.owner is not None:
             self._check_owner(self.owner, static, stats)
-        if stats or (static and not self.levels):
+        if bool(stats) or (bool(static) and not bool(self.levels)):
             add_finding(
                 self.findings,
                 "error",
@@ -123,7 +123,7 @@ class _StatChecker:
         self, owner: Row, static: dict[str, str], stats: dict[int, dict[str, str]]
     ) -> None:
         implicit = Counter(game_id(stat) for stat in row_records(owner, "ImplicitStats"))
-        if duplicates := sorted(stat for stat, count in implicit.items() if count > 1):
+        if bool(duplicates := sorted(stat for stat, count in implicit.items() if count > 1)):
             self.findings.append(
                 {"severity": "review", "check": "repeated_implicit_flags", "stats": duplicates}
             )
@@ -160,7 +160,7 @@ class _StatChecker:
                     bonuses[key] = value
         exported = self._read("gem_quality_stats")
         self._compare("gem_quality_stats", 1, bonuses, exported.pop(1, {}))
-        if exported:
+        if bool(exported):
             add_finding(
                 self.findings, "error", "unexpected_quality_groups", groups=sorted(exported)
             )

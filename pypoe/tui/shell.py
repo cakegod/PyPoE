@@ -104,18 +104,18 @@ class Destinations(Matches):
     def populate(self) -> None:
         query = app_of(self).search.value.strip()
         current = self.highlighted_option
-        if current and not self.active_query:
+        if bool(current) and not bool(self.active_query):
             self.section = current.id or self.section
         options: list[Option] = []
         session = app_of(self).session
-        if query:
+        if bool(query):
             for key, label, aliases in ranked_choices(destinations(session, query), query):
                 if matches_query(query, label, aliases):
                     kind = destination_kind(key)
                     options.append(Option(navigation_label(kind, label), id=key))
             if not any(option.id == "all" for option in options):
                 options.append(Option(navigation_label("all", ALL_RESOURCES), id="all"))
-            selected = current.id if query == self.active_query and current else None
+            selected = current.id if bool(query == self.active_query and current) else None
         else:
             for key, (title, description, _) in HOME.items():
                 hint = description if self.size.width >= _MIN_HINT_WIDTH else ""
@@ -136,7 +136,7 @@ def _ioctl_cell_size(fd: int) -> tuple[int, int] | None:
     buffer = array("H", [0, 0, 0, 0])
     ioctl(fd, TIOCGWINSZ, buffer)
     rows, columns, screen_width, screen_height = buffer
-    if rows and columns:
+    if bool(bool(rows) and columns):
         return int(screen_width / columns), int(screen_height / rows)
     return None
 
@@ -194,8 +194,8 @@ class _ShellHomeMixin:
         owner.filter_home()
         owner.context.update(source.summary)
         warning = owner.session.warning
-        if not warning or warning.startswith("No game data found."):
-            warning = "Choose Game data for setup" if not source.root else ""
+        if not bool(warning) or warning.startswith("No game data found."):
+            warning = "Choose Game data for setup" if not bool(source.root) else ""
         owner.notice.display = bool(notice)
         owner.notice.show(notice, "success")
         owner.warning.display = bool(warning)
@@ -218,10 +218,10 @@ class _ShellHomeMixin:
 
     def home_keys(self) -> None:
         owner = _owner(self)
-        if owner.search.value:
+        if bool(owner.search.value):
             move = "↓ Results" if owner.search.has_focus else "↑↓ Move"
             option = owner.home.highlighted_option
-            verb = task_verb(option.id or "") if option else "Open"
+            verb = task_verb(option.id or "") if bool(option) else "Open"
             owner.row_actions.update(f"Enter {verb}")
             owner.keys.update(f"{move}  Esc Clear  {GLOBAL_KEYS}")
         elif owner.search.has_focus:
@@ -243,7 +243,7 @@ class _ShellHomeMixin:
         if owner.search.has_focus and event.key in {"up", "down"}:
             owner.home = owner.home.focus()
             stop_event(event)
-        elif (owner.search.has_focus or owner.search.value) and event.key == "escape":
+        elif (bool(owner.search.has_focus or owner.search.value)) and event.key == "escape":
             owner.search.value = ""
             owner.home = owner.home.focus()
             stop_event(event)
@@ -253,7 +253,7 @@ class _ShellHomeMixin:
         if event.input is owner.search and owner.screen is owner.home.screen:
             if event.value != owner.search.value:
                 return
-            if owner.home.highlighted_option:
+            if bool(owner.home.highlighted_option):
                 owner.open_home(owner.home.highlighted_option.id)
 
     def open_home(self, key: str | None) -> None:
@@ -265,9 +265,9 @@ class _ShellHomeMixin:
             owner.session.positions[owner.session.source, "all"] = (term, 0)
         if key in HOME:
             owner.home.section = key
-        elif key and key.startswith(("draft:", "module:")):
+        elif bool(key) and key.startswith(("draft:", "module:")):
             owner.home.section = "export"
-        elif key and key.startswith("setting:"):
+        elif bool(key) and key.startswith("setting:"):
             owner.home.section = "settings"
         else:
             owner.home.section = "browse" if key in RESOURCES or key == "all" else "wiki"
@@ -282,10 +282,10 @@ class _ShellHomeMixin:
 
     def action_context_help(self) -> None:
         owner = _owner(self)
-        if owner.write_task or isinstance(owner.screen, Readout):
+        if bool(owner.write_task) or isinstance(owner.screen, Readout):
             return
         text = getattr(owner.screen, "save_error", "") or getattr(owner.screen, "help_text", None)
-        if not text:
+        if not bool(text):
             text = (
                 "Type a name to search local resources, or a task such as “compare gems” to go straight to it. "
                 "Open a result to see its actions beside the preview.\n\n"
@@ -302,7 +302,7 @@ class _ShellHomeMixin:
     def action_open_settings(self) -> None:
         owner = _owner(self)
         current = owner.screen
-        if owner.write_task or owner.settings_open or isinstance(current, ModalScreen):
+        if bool(owner.write_task) or owner.settings_open or isinstance(current, ModalScreen):
             return
         if current is owner.home.screen:
             owner.home = owner.home.focus()
@@ -313,17 +313,17 @@ class _ShellHomeMixin:
 
     def managed(self, menu: Manage | None = None) -> None:
         owner = _owner(self)
-        if owner.session.reader:
+        if bool(owner.session.reader):
             owner.login_status.display = False
         owner.header.refresh_icon()
-        if owner.gems and not owner.session.names:
+        if bool(owner.gems) and not bool(owner.session.names):
             owner.gems.invalidate()
-        owner.update_home("Preferences saved." if menu and menu.saved else "")
+        owner.update_home("Preferences saved." if (bool(menu) and menu.saved) else "")
         owner.notice = owner.notice.refresh()
         owner.warning = owner.warning.refresh()
         owner.login_status = owner.login_status.refresh()
         pending, owner.pending_resource = owner.pending_resource, None
-        if pending and owner.session.source.root and owner.session.source.game == _POE2:
+        if bool(pending) and bool(owner.session.source.root) and owner.session.source.game == _POE2:
             owner.navigate(pending)
 
 
@@ -422,7 +422,7 @@ class Shell(_ShellHomeMixin, TerminalApp):
         if not self.session.offline and self.session.reader is None:
             self.restoring_reader = True
             require_scheduled(self.restore_reader(), "reader restore")
-        if self.initial:
+        if bool(self.initial):
             self.navigate(self.initial)
 
     @work(description="Restore saved Wiki account")
@@ -435,7 +435,7 @@ class Shell(_ShellHomeMixin, TerminalApp):
             except ValueError:
                 return  # The native keyring is optional.
             if (
-                not pair
+                not bool(pair)
                 or self.session.offline
                 or self.session.source.site != site
                 or self.session.reader is not None
@@ -468,7 +468,7 @@ class Shell(_ShellHomeMixin, TerminalApp):
         return any(isinstance(screen, Manage) and screen.settings for screen in self.screen_stack)
 
     def navigate(self, key: object) -> None:
-        if not isinstance(key, str) or not key or self.screen is not self.home.screen:
+        if not isinstance(key, str) or not bool(key) or self.screen is not self.home.screen:
             return
         self.notice.display = False
         if key == "browse":
@@ -477,7 +477,7 @@ class Shell(_ShellHomeMixin, TerminalApp):
             require_scheduled(
                 self.push_screen(
                     ActionMenu(
-                        "Browse", rows, kind="browse", initial=recent[0] if recent else None
+                        "Browse", rows, kind="browse", initial=recent[0] if bool(recent) else None
                     ),
                     self.navigate,
                 ),
@@ -496,7 +496,7 @@ class Shell(_ShellHomeMixin, TerminalApp):
                 )
             return
         source = self.session.source
-        if key in {"gem", "item"} and (not source.root or source.game != _POE2):
+        if key in {"gem", "item"} and (not bool(source.root) or source.game != _POE2):
             self.pending_resource = key
             setup = Manage()
             require_scheduled(self.push_screen(setup, self.managed), "screen change")
@@ -541,7 +541,7 @@ class Shell(_ShellHomeMixin, TerminalApp):
         from pypoe.tui.publish import PublishBatch, SharedIconPicker
         from pypoe.wiki.release.shared_icons import shared_icons
 
-        if groups := shared_icons(changes):
+        if bool(groups := shared_icons(changes)):
             require_scheduled(
                 self.push_screen(SharedIconPicker(preview, owner, changes, groups)), "screen change"
             )
@@ -572,7 +572,9 @@ class Shell(_ShellHomeMixin, TerminalApp):
                         "Open website",
                         kind="external",
                     ),
-                    lambda yes: self.open_url(url) if yes and not self.session.offline else None,
+                    lambda yes: (
+                        self.open_url(url) if (bool(yes) and not self.session.offline) else None
+                    ),
                 ),
                 "screen change",
             )
@@ -595,7 +597,7 @@ class Shell(_ShellHomeMixin, TerminalApp):
         return await self.runner(request.argv, durable=True)
 
     def start_save(self, dialog: SaveNew, target: Path, argv: tuple[str, ...]) -> None:
-        if self.screen is not dialog or self.write_task:
+        if bool(self.screen is not dialog or self.write_task):
             raise ValueError("Return to the preview and try again.")
         self.write_task = asyncio.create_task(self.save(dialog, target, argv))
 
@@ -610,23 +612,23 @@ class Shell(_ShellHomeMixin, TerminalApp):
 
     @override
     async def action_quit(self) -> None:
-        if self.write_task:
+        if bool(self.write_task):
             return
         # Quitting leaves every stacked review, not just the visible one.
         warnings: list[str] = []
         for screen in reversed(self.screen_stack):
             if isinstance(screen, DiscardMarks):
                 return
-            if message := getattr(screen, "unsaved_marks", ""):
+            if bool(message := getattr(screen, "unsaved_marks", "")):
                 warnings.append(message)
             guard = getattr(screen, "guard_quit", None)
-            if guard and guard():
+            if bool(bool(guard) and guard()):
                 return
-        if warnings:
+        if bool(warnings):
             require_scheduled(
                 self.push_screen(
                     DiscardMarks("\n".join(warnings), quit_app=True),
-                    lambda discard: self.exit() if discard else None,
+                    lambda discard: self.exit() if bool(discard) else None,
                 ),
                 "screen change",
             )
@@ -635,10 +637,10 @@ class Shell(_ShellHomeMixin, TerminalApp):
 
     async def on_unmount(self) -> None:
         try:
-            if self.gems:
+            if bool(self.gems):
                 await self.gems.close()
             await self.renderer.close()
-            if self.write_task:
+            if bool(self.write_task):
                 await self.write_task
         finally:
             self.session.close_readers()

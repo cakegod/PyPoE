@@ -85,10 +85,10 @@ def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, *, by_name: b
         except ValueError:
             _check_numbers(reader, batch, start)
             raise
-        if encoder.indent:
+        if bool(encoder.indent):
             body = body.removesuffix("\n").replace("\n", "\n        ")
         _write(write, body)
-    _write(write, "\n        ]" if wrote and encoder.indent else "]")
+    _write(write, "\n        ]" if bool(wrote and encoder.indent) else "]")
 
 
 def preview_table(table: LoadedTable, *, limit: int) -> str:
@@ -119,7 +119,7 @@ def preview_table(table: LoadedTable, *, limit: int) -> str:
         if remaining >= reserve:
             sampled = len(rows)
     if remaining < 0:
-        if not sampled:
+        if not bool(sampled):
             raise DatExportError(
                 "Table header or first row exceeds preview limit. No partial rows shown."
             )
@@ -147,7 +147,7 @@ def write_tables(write: Write, tables: Iterable[LoadedTable], options: JsonOptio
     for table in tables:
         reader = table.reader
         spec = reader.specification
-        _write(write, "[" if not count else ",")
+        _write(write, "[" if not bool(count) else ",")
         field("filename", table.request.key, line + "{")
         field("header", _header(spec.fields, by_name=options.objects))
         _write(write, f',{indent}"data"{colon}')
@@ -160,5 +160,5 @@ def write_tables(write: Write, tables: Iterable[LoadedTable], options: JsonOptio
         count += 1
         reader.release_rows()
     end = "]" if options.compact else "\n]"
-    _write(write, end if count else "[]")
+    _write(write, end if bool(count) else "[]")
     return count

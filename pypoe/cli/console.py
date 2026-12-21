@@ -46,10 +46,11 @@ def _error_message(exc: Exception) -> str:
     if isinstance(exc, OSError):
         filename = cast("str | None", exc.filename)
         strerror = exc.strerror
-        if filename and strerror:
+        if bool(bool(filename) and strerror):
             return f"{strerror}: {filename}"
-    if isinstance(exc, (ValueError, OSError, RuntimeError, argparse.ArgumentTypeError)) and str(
-        exc
+    if bool(
+        isinstance(exc, (ValueError, OSError, RuntimeError, argparse.ArgumentTypeError))
+        and str(exc)
     ):
         return str(exc)
     return f"{type(exc).__name__}: {exc}\nRun with --debug for a traceback."

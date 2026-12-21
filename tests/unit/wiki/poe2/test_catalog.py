@@ -110,7 +110,7 @@ def test_patch_changes_only_one_shard_and_its_directory(tmp_path: Path) -> None:
     other = Catalog(tmp_path / "new", "1.1", PAGE_BYTES)
     expect_result(other.add("Records", records(1)))
     assert len(other.shards.keys() - first.shards.keys()) == TWO
-    assert first.shards.keys() & other.shards.keys()
+    assert bool(first.shards.keys() & other.shards.keys())
     for digest, path in other.shards.items():
         assert path.stat().st_size <= PAGE_BYTES
         assert content_digest(path.read_text(encoding="utf-8")) == digest
@@ -156,7 +156,7 @@ def test_shards_flush_at_fixed_boundaries_without_losing_duplicate_ids(tmp_path:
     def rows() -> Iterator[list[str]]:
         for i in range(2 * block + 1):
             if i == block:
-                assert catalog.shards
+                assert bool(catalog.shards)
             yield ["duplicate" if i % block == 0 else f"Entry{i:04}"]
 
     dataset = catalog.add_rows("Lookup", spec, rows())
@@ -173,7 +173,7 @@ def test_utf8_rows_flush_as_soon_as_a_block_exceeds_the_byte_budget(tmp_path: Pa
         for _ in range(block):
             yield ["火"]
         # This block fits as characters but exceeds the budget in UTF-8.
-        assert catalog.shards
+        assert bool(catalog.shards)
         yield ["end"]
 
     dataset = catalog.add_rows("Text", spec, rows())
@@ -315,7 +315,7 @@ def test_inline_ids_can_share_names_with_shard_directories(tmp_path: Path) -> No
     draft = Catalog(tmp_path, "1.0")
     spec = TableSpec([Field(name="Id", type="ref|string")])
     dataset = draft.add_rows("Lookup", spec, [["parts"], ["keyParts"], ["parts"]])
-    assert not referenced_shards(draft.shards[dataset.digest].read_text(), dataset.count)
+    assert not bool(referenced_shards(draft.shards[dataset.digest].read_text(), dataset.count))
 
 
 @pytest.mark.parametrize("separator", ["", ",,", ", ", ";"])

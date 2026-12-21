@@ -134,7 +134,7 @@ def field_summary(before: str, after: str) -> str:
             lines.append(
                 f"{name} · {label[:1].upper()}{label[1:]}: {old.get(key, '(absent)')} → {new.get(key, '(removed)')}"
             )
-    return "Field changes\n" + "\n".join(lines) + "\n\nFull wikitext diff\n" if lines else ""
+    return "Field changes\n" + "\n".join(lines) + "\n\nFull wikitext diff\n" if bool(lines) else ""
 
 
 @dataclass(slots=True)
@@ -167,7 +167,9 @@ class Decision:
 
     @property
     def selectable(self) -> bool:
-        return not self.outcome and self.path.name == "plan.jsonl" and self.topic in WRITE_TOPICS
+        return (
+            not bool(self.outcome) and self.path.name == "plan.jsonl" and self.topic in WRITE_TOPICS
+        )
 
     def line(self, stream: BinaryIO) -> bytes:
         position = stream.seek(self.offset)
@@ -189,21 +191,21 @@ class Decision:
             return fallback
 
     def detail(self, *, summarize: bool = False) -> str:
-        if self.outcome:
+        if bool(self.outcome):
             return self.outcome
         with self.path.open("rb") as stream:
             row = load_row(self.line(stream))
         if self.path.name == "plan.jsonl":
             artwork: list[str] = []
-            if self.reuse_icon:
+            if bool(self.reuse_icon):
                 artwork.append(f"Use existing file · {self.reuse_icon.name}")
-            if self.uploads:
+            if bool(self.uploads):
                 artwork.extend(["Upload missing PNGs", *(file.name for file in self.uploads)])
-            if self.artwork_notes:
+            if bool(self.artwork_notes):
                 artwork.extend(["Needs manual review", *self.artwork_notes])
             if self.status == "Artwork" and self.topic != "artwork":
                 artwork.append("Article text is current. No page edit is needed.")
-            if artwork:
+            if bool(artwork):
                 artwork.append("")
             before, after = row.get("before"), row.get("after")
             before_text = before if isinstance(before, str) else ""
@@ -316,7 +318,7 @@ class Review:
 
     def _link_article_images(self, entry: _ArtworkEntry) -> None:
         # Transcluded links alone do not identify an article's client icon.
-        if not entry.sources:
+        if not bool(entry.sources):
             return
         for target in entry.targets or entry.owners:
             self.article_images.setdefault(target, []).append(entry.title)
@@ -352,8 +354,8 @@ class Review:
         # The two hashes and the saved client PNG still carry the evidence.
         if (
             state == "present"
-            and row.get("sha1")
-            and row.get("remote_sha1")
+            and bool(row.get("sha1"))
+            and bool(row.get("remote_sha1"))
             and row.get("sha1") != row.get("remote_sha1")
         ):
             self.problems.append(self._artwork_different_problem(entry, path))
@@ -430,7 +432,7 @@ class Review:
         if entry in self.matched:
             text = "Article text matches the game data.\n" + text.removeprefix("current\n")
             images = self.artwork_for(entry)
-            if not images:
+            if not bool(images):
                 text += "\n\nNo verified artwork comparison for this article."
             states = {
                 "pixel_mismatch": "Pixels differ. Check the client preview before replacing the wiki image.",
@@ -445,9 +447,9 @@ class Review:
                 state = states.get(status, fallback)
                 text += f"\n\nFile:{_text(image, 'name')}\n{state}"
                 saved = _text(image, "saved_at")
-                if saved:
+                if bool(saved):
                     text += f"\nSaved artwork check · {saved}"
-        if row := self.images.get(entry.title):
+        if bool(row := self.images.get(entry.title)):
             owners = string_list(row.get("owners")) or []
             targets = string_list(row.get("targets", row.get("owners"))) or owners
             sources = string_lists(row.get("sources")) or []
@@ -475,7 +477,7 @@ class Review:
         return folder
 
     def pictures(self, entry: Decision) -> list[tuple[Path, dict[str, object]]]:
-        if self.image_folder and (rows := self.artwork_for(entry)):
+        if bool(bool(self.image_folder) and (rows := self.artwork_for(entry))):
             base_folder = self.image_folder
             pictures: list[tuple[Path, dict[str, object]]] = []
             for row in rows:
@@ -484,12 +486,12 @@ class Review:
                 except ValueError:
                     folder = base_folder
                 name = _text(row, "name")
-                if not row.get("sha256") or (
+                if not bool(row.get("sha256")) or (
                     row.get("status") == "identical" and not (folder / "images" / name).is_file()
                 ):
                     continue
                 pictures.append((folder, row))
-                if row.get("wiki_sha256"):
+                if bool(row.get("wiki_sha256")):
                     pictures.append(
                         (
                             folder / "wiki",
@@ -506,12 +508,12 @@ class Review:
         return [
             (folder, {"name": file.name, "sha256": file.sha256, "sha1": file.sha1})
             for file in entry.uploads
-            if not entry.outcome and not entry.shared_icon and folder.is_dir()
+            if not bool(entry.outcome) and not bool(entry.shared_icon) and folder.is_dir()
         ]
 
     @property
     def completed(self) -> bool:
-        return self.report.get("completed") is True and not self.errors
+        return self.report.get("completed") is True and not bool(self.errors)
 
     def _issue_by_key(self) -> dict[tuple[str, str], Decision]:
         priority = {"error": 2, "pending": 1}
@@ -562,7 +564,7 @@ class Review:
             )
         elif (
             original.topic == "artwork"
-            and original.uploads
+            and bool(original.uploads)
             and problem is None
             and any(file.name in self.verified_files for file in original.uploads)
         ):
@@ -606,7 +608,7 @@ class Review:
         for original in selected:
             key = original.topic, original.title
             status, detail = self._publication_status(original, issues.get(key), details)
-            if original.uploads:
+            if bool(original.uploads):
                 status, files = self._upload_details(original.uploads, status)
                 detail += "\n\n" + "\n".join(files)
             if status == PublicationStatus.UNVERIFIED:
@@ -632,7 +634,7 @@ class Review:
                 hashes.append(sha256(line).digest())
         wanted = set(hashes)
         marked = {d for d in self.changes if d.selectable and d.digest in wanted}
-        if not marked or len(marked) != len(hashes) or {d.digest for d in marked} != wanted:
+        if not bool(marked) or len(marked) != len(hashes) or {d.digest for d in marked} != wanted:
             raise ValueError(
                 "Saved review does not match this comparison. Open the full comparison instead."
             )
@@ -687,7 +689,7 @@ class Review:
             raise ValueError("Choose a completed preview before saving changes.")
         wanted = set(chosen)
         rows = [d for d in self.changes if d in wanted and d.selectable]
-        if not rows or len(rows) != len(wanted):
+        if not bool(rows) or len(rows) != len(wanted):
             raise ValueError("Choose changes from this comparison.")
         return rows
 
@@ -744,7 +746,7 @@ class Review:
                 search=warning_search(row),
             )
         elif (
-            not self.report
+            not bool(self.report)
             and isinstance(row.get("before"), str)
             and isinstance(row.get("after"), str)
         ):
@@ -776,7 +778,7 @@ class Review:
             except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
                 self.errors.append(f"Could not finish {name}. {exc}")
                 return
-            if not line:
+            if not bool(line):
                 return
             try:
                 entry, row = self._parse_record(name, line, path, offset)
@@ -855,7 +857,7 @@ class Review:
         self.problems = [entry for entry, _ in self._records("todos.jsonl")]
         if mode != "verify":
             self.changes = [entry for entry, _ in self._records("plan.jsonl")]
-        if mode in {"publish", "verify"} and self.report:
+        if bool(mode in {"publish", "verify"} and self.report):
             self._coverage()
 
     def _check_preview_coverage(
@@ -868,8 +870,8 @@ class Review:
         coverage = directory / "coverage.jsonl"
         if not (
             mode == "preview"
-            and self.report
-            and (coverage.is_file() or historical or any(current.values()))
+            and bool(self.report)
+            and (coverage.is_file() or bool(historical) or any(current.values()))
         ):
             return
         if not coverage.is_file():
@@ -896,7 +898,7 @@ class Review:
         art = info.artwork
         if not (mode == "preview" and art is not None):
             return
-        if not (art.get("plan_sha256") or info.topics == ("artwork",)):
+        if not (bool(art.get("plan_sha256")) or info.topics == ("artwork",)):
             return
         try:
             self.load_artwork(directory / "artwork")

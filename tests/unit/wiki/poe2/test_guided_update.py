@@ -218,7 +218,7 @@ def test_local_publishing_login(
     login = Mock(side_effect=ValueError("Rejected"))
     monkeypatch.setattr(WikiAPI, "login_reader", login)
     assert main_cli(["wiki", "login"]) == 1
-    assert not store
+    assert not bool(store)
     login.side_effect = None
     assert main_cli(["wiki", "login"]) == 0
     login.assert_called_with("Bot@Editor", "fake-password")
@@ -244,7 +244,7 @@ def test_local_publishing_login(
             expect_result(publisher.load())
     store[BotLogin.PUBLISHER.value] = "["
     assert main_cli(["wiki", "login", "--forget"]) == 0
-    assert not store
+    assert not bool(store)
     assert "fake-password" not in str(capsys.readouterr())
     assert main_cli(["wiki", "login", "--forget", "--offline"]) == 0
     assert "No saved" in capsys.readouterr().out

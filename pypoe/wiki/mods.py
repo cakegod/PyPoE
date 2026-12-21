@@ -56,8 +56,8 @@ class ModBuilder(TableSelection, WikiParser):
         mods: list[Row] = [
             mod
             for mod in filter_ids(self.rr[self.table_name], parsed_args.re_id)
-            if (not domain or getattr(mod["Domain"], "name", None) == domain)
-            and (not generation or getattr(mod["GenerationType"], "name", None) == generation)
+            if (not bool(domain) or getattr(mod["Domain"], "name", None) == domain)
+            and (not bool(generation) or getattr(mod["GenerationType"], "name", None) == generation)
             and (mode in {None, "ALL"} or getattr(mod["GameMode"], "name", None) in {"ALL", mode})
         ]
         return self.export(parsed_args, mods)
@@ -66,12 +66,12 @@ class ModBuilder(TableSelection, WikiParser):
         buffs = [*_records(mod["BuffTemplate"]), *_records(mod.get("BuffTemplate2"))]
         if len(buffs) > 1 and self.page_issues is not None:
             self.page_issues.append("Multiple granted buffs cannot share one wiki field")
-        if buffs:
+        if bool(buffs):
             definition = buffs[0].get(self.schema.buff_definition)
             if isinstance(definition, (DatRecord, Mapping)):
                 fields["granted_buff_id"] = game_id(cast("object", definition))
                 fields["granted_buff_value"] = buffs[0]["AuraRadius"]
-        if skills:
+        if bool(skills):
             fields["granted_skill"] = ", ".join(skills)
         return [stat for buff in buffs for stat in _records(buff["StatsKey"])]
 
@@ -89,7 +89,7 @@ class ModBuilder(TableSelection, WikiParser):
     @override
     def export(self, parsed_args: BuilderOptions, mods: Sequence[Row]) -> ExporterResult:
         pages = ExporterResult()
-        if not mods:
+        if not bool(mods):
             console("No modifiers found.", msg=Msg.warning)
             return pages
         console(f"Found {len(mods)} mods. Processing...")

@@ -134,7 +134,7 @@ def _argument(action: argparse.Action) -> str:
         name += "[]"
     if action.nargs is not None:
         name += f":{action.nargs}" if isinstance(action.nargs, int) else action.nargs
-    if action.required and action.option_strings:
+    if bool(action.required and action.option_strings):
         name += "!"
     return name
 
@@ -147,16 +147,16 @@ def _inventory(parser: CommandParser, path: str = "") -> dict[str, list[str]]:
         for action in _actions(parser)
         if _action_name(action) != "_SubParsersAction"
         and not (
-            path
+            bool(path)
             and action.help == argparse.SUPPRESS
             and action.dest in {"help", "config", "debug", "quiet", "mem", "offline"}
         )
     )
-    if not path or callable(cast("object", parser.get_default("func"))):
+    if not bool(path) or callable(cast("object", parser.get_default("func"))):
         inventory[path or "pypoe"] = local
     else:
-        assert children, f"Unclassified command group or missing handler: {path}"
-        assert not local, f"Unclassified command group or missing handler: {path}"
+        assert bool(children), f"Unclassified command group or missing handler: {path}"
+        assert not bool(local), f"Unclassified command group or missing handler: {path}"
     for name, child in children.items():
         inventory.update(_inventory(child, f"{path} {name}".strip()))
     return inventory
@@ -217,9 +217,9 @@ def test_localized_export_links_and_exclusive_name_or_id(
 ) -> None:
     parser = _parser()
     route = [resource, "export"]
-    assert cast("object", parser.parse_args(route).english_file_link)
-    assert not cast(
-        "object", parser.parse_args([*route, "--no-english-file-links"]).english_file_link
+    assert bool(cast("object", parser.parse_args(route).english_file_link))
+    assert not bool(
+        cast("object", parser.parse_args([*route, "--no-english-file-links"]).english_file_link)
     )
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(parser.parse_args([*route, flag, "A", f"{flag}-id=B"])))
@@ -234,7 +234,7 @@ def test_both_help_entry_points_show_the_same_command(
     assert main_cli(["help", *route.split()]) == 0
     direct = capsys.readouterr()
     assert direct.out.startswith(f"Usage: pypoe {route}")
-    assert not direct.err
+    assert not bool(direct.err)
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli([*route.split(), "--help"])))
     assert exc.value.code == 0
@@ -249,7 +249,7 @@ def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path: Path, 
         if topic in SELECTORS and game in resource.games:
             assert formats == resource.formats
         if topic in {"artwork", "todo"} or game not in resource.games:
-            assert not formats
+            assert not bool(formats)
         for output_format in formats:
             for module in MODULES[game] if topic == "module" else [None]:
                 bundled = topic == "unique"
@@ -264,7 +264,7 @@ def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path: Path, 
                     output_dir=tmp_path / "drafts",
                 )
                 args = parser.parse_args(job.argv)
-                assert cast("object", args.offline)
+                assert bool(cast("object", args.offline))
                 assert cast("object", args.output_dir) == job.directory
                 assert getattr(args, "game", game) == game
                 assert ("--language" in job.argv) == (game == _POE2_GAME and resource.language)
@@ -278,9 +278,9 @@ def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path: Path, 
                         "Active Skill Gem",
                         "Support Skill Gem",
                     ]
-                    assert not cast("object", args.all)
-                    assert not cast("object", args.exclude_gems)
-                if module:
+                    assert not bool(cast("object", args.all))
+                    assert not bool(cast("object", args.exclude_gems))
+                if bool(module):
                     assert cast("object", args.module) == module
 
 
@@ -292,8 +292,8 @@ def test_bulk_export_uses_exact_local_files(
         "gem", game=2, patch="1.2", data_dir="my client", output_dir="--drafts", language="French"
     )
     args = _parser().parse_args(export.argv)
-    assert cast("object", args.all)
-    assert cast("object", args.offline)
+    assert bool(cast("object", args.all))
+    assert bool(cast("object", args.offline))
     assert cast("object", args.language) == "French"
     assert cast("PatchVersion", args.patch).value == "1.2"
     assert cast("object", args.data_dir) == str(tmp_path / "my client")
@@ -388,9 +388,9 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(
     assert cast("object", args.marks) == tmp_path / "approved changes.jsonl"
     assert cast("object", args.marks_sha256) == "b" * 64
     assert cast("object", args.data_dir) == str(tmp_path / "my client")
-    assert cast("object", args.offline)
-    assert cast("object", args.create)
-    assert not cast("object", args.live)
+    assert bool(cast("object", args.offline))
+    assert bool(cast("object", args.create))
+    assert not bool(cast("object", args.live))
     assert cast("object", args.action) == "compare"
     assert (
         request.report
@@ -617,8 +617,8 @@ def test_artwork_requests_preserve_literal_titles_and_resolve_local_paths(
     )
     args = _parser().parse_args(job.argv)
     assert cast("object", args.page) == ["--create", "--login-reader"]
-    assert not cast("object", args.create)
-    assert not cast("object", args.login_reader)
+    assert not bool(cast("object", args.create))
+    assert not bool(cast("object", args.login_reader))
     assert cast("object", args.draft) == [tmp_path / "--drafts"]
     assert cast("object", args.mapping) == [tmp_path / "image sources"]
 
@@ -869,10 +869,10 @@ def test_build_verification_freezes_the_callers_parent_and_filters(
         "--table=--latest",
     )
     args = _parser().parse_args(request.argv)
-    assert cast("object", args.check)
-    assert cast("object", args.offline)
-    assert not cast("object", args.latest)
-    assert not cast("object", args.force)
+    assert bool(cast("object", args.check))
+    assert bool(cast("object", args.offline))
+    assert not bool(cast("object", args.latest))
+    assert not bool(cast("object", args.force))
     assert cast("object", args.game) == 1
     assert cast("object", args.table) == list(tables)
     assert cast("object", args.cache) == root
@@ -960,7 +960,7 @@ def test_local_reads_pin_the_callers_root_and_keep_dash_prefixed_operands(
     )
     args = _parser().parse_args(lookup.argv)
     assert cast("object", args.query) == "--help"
-    assert cast("object", args.offline)
+    assert bool(cast("object", args.offline))
     assert "--config" not in lookup.argv
     assert item_find("", data_dir=root, language="English").argv == (
         "item",
@@ -1023,7 +1023,7 @@ def test_local_drafts_keep_option_like_names_and_filters_literal(tmp_path: Path)
     assert item.argv[:3] == ("item", "export", "--offline")
     args = _parser().parse_args(item.argv)
     assert cast("object", args.name) == ["--all"]
-    assert not cast("object", args.all)
+    assert not bool(cast("object", args.all))
     assert cast("object", args.game) == _POE2_GAME
     assert cast("object", args.format) == "wikitext"
     assert cast("object", args.language) == "French"
@@ -1038,7 +1038,7 @@ def test_local_drafts_keep_option_like_names_and_filters_literal(tmp_path: Path)
     assert cast("object", args.effect) == "--allow-download"
     assert cast("object", args.output) is None
     assert cast("object", args.output_dir) is None
-    assert not cast("object", args.allow_download)
+    assert not bool(cast("object", args.allow_download))
 
 
 @pytest.mark.parametrize("effect", ["", "  ", "Effect\nID"])

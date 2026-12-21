@@ -205,7 +205,7 @@ def test_flush_left_export_keeps_item_arguments_and_wiki_markup() -> None:
         assert [cell.strip() for cell in row.split(";")] == second
     assert "|skill_section1_text =\n[[Physical|Phys]] damage\nA second line\n" in text
     result = find_template(text, "Item")
-    assert not result["args"]
+    assert not bool(result["args"])
     assert set(result["kwargs"]) == data.keys()
 
 

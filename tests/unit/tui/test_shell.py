@@ -95,7 +95,7 @@ def test_discover_and_persist_without_writing_on_startup(
     assert restored.source.build is None
     assert "--patch" not in restored.source.find("gem")
     with pytest.raises(ValueError, match="known build"):
-        assert restored.source.export("gem", "Ice Nova")
+        assert bool(restored.source.export("gem", "Ice Nova"))
     restored.select(str(tmp_path), "2.1")
     assert "2.1" in restored.source.export("table", "ItemClasses")
 
@@ -163,7 +163,7 @@ async def _inspect_home_flow(
     from pypoe.tui.browser import Browser
     from pypoe.tui.readout import Readout
 
-    assert not calls
+    assert not bool(calls)
     assert app.home.has_focus
     await p.press("enter", "enter")
     await settle(app, p)
@@ -221,7 +221,7 @@ async def _save_home_flow(
     assert target.read_text() == "draft"
     await p.press("escape", "escape", "escape")
     browser = screen_of(app.screen, Browser)
-    assert not browser.search.value
+    assert not bool(browser.search.value)
     assert browser.search.has_focus
     await p.press("escape")
     assert app.home.has_focus
@@ -283,10 +283,10 @@ async def test_verify_is_immediate_download_requires_confirmation(ui: UI) -> Non
         data.field.value = "1.3.0"
         await p.press("enter")
         assert data.mode == "confirm"
-        assert not calls
+        assert not bool(calls)
         await p.press("up", "enter")
         assert data.mode == "menu"
-        assert not calls
+        assert not bool(calls)
         data.actions.highlighted = data.actions.get_option_index("specific")
         await p.press("enter")
         data.field.value = "1.3.0"
@@ -300,7 +300,9 @@ async def test_verify_is_immediate_download_requires_confirmation(ui: UI) -> Non
         app.session.offline = True
         await p.press(*"build", "enter")
         offline_menu = screen_of(app.screen, Manage)
-        assert not {"latest", "specific"}.intersection(o.id for o in offline_menu.actions.options)
+        assert not bool(
+            {"latest", "specific"}.intersection(o.id for o in offline_menu.actions.options)
+        )
 
 
 async def test_version_lookup_does_not_authorize_download(
@@ -325,16 +327,16 @@ async def test_version_lookup_does_not_authorize_download(
         data.actions.highlighted = data.actions.get_option_index("latest")
         await pilot.press("enter", "up", "enter")
         assert app.screen is data
-        assert not lookups
-        assert not calls
+        assert not bool(lookups)
+        assert not bool(calls)
         await pilot.press("enter", "down", "enter")
         await settle(app, pilot)
         assert len(lookups) == 1
-        assert not calls
+        assert not bool(calls)
         assert data.mode == "confirm"
         assert highlighted_id(data.confirmation) == "cancel"
         await pilot.press("enter")
-        assert not calls
+        assert not bool(calls)
         assert data.mode == "menu"
 
 
@@ -351,7 +353,7 @@ async def test_first_run_and_source_change_return_to_search(ui: UI, tmp_path: Pa
 
     async with app.run_test(size=(120, 36)) as p:
         await p.press(*"gems", "enter")
-        assert not calls
+        assert not bool(calls)
         manage = screen_of(app.screen, Manage)
         assert manage.actions.has_focus
         await p.press("enter")
@@ -364,7 +366,7 @@ async def test_first_run_and_source_change_return_to_search(ui: UI, tmp_path: Pa
         )
         await settle(app, p)
         browser = screen_of(app.screen, Browser)
-        assert not browser.search.value
+        assert not bool(browser.search.value)
         assert browser.source.build == "1.2.3"
         assert "1.2.3" in calls[-1][0]
         await p.press("enter", *"technical", "enter")
@@ -501,7 +503,7 @@ async def _check_published_card(
     assert view.ready
     assert view.picture is not None
     assert titles == ["Ice Nova"]
-    assert not urls
+    assert not bool(urls)
     assert view.picture.display
     assert not view.body.display
     assert "Published card" in str(view.status.content)
@@ -512,7 +514,7 @@ async def _check_published_card(
     assert view.actions.has_focus
     assert titles == ["Ice Nova"]
     await pilot.press(*"browser", "enter", "enter")
-    assert not urls
+    assert not bool(urls)
     await pilot.press(*"browser", "enter", "down", "enter")
     await pilot.press(*"local text", "enter")
     assert urls == ["https://www.poe2wiki.net/wiki/Ice_Nova"]
@@ -620,8 +622,8 @@ async def test_all_streams_groups_preserving_selection_and_deferred_enter(ui: UI
         view = screen_of(app.screen, Browser)
         await pilot.press("i", "c", "e", "enter")
         assert not view.loaded
-        assert view.filtered
-        assert not previews
+        assert bool(view.filtered)
+        assert not bool(previews)
         assert "Esc Cancel" in str(view.keys.content)
         await pilot.press("escape")
         assert not view.submitted
@@ -692,7 +694,7 @@ async def test_login_search_opens_settings_and_operational_shortcuts_are_inert(
         menu = screen_of(app.screen, Manage)
         assert menu.settings
         assert highlighted_id(menu.actions) == "account"
-        assert not calls
+        assert not bool(calls)
         await p.press("enter")
         await p.pause()
         assert isinstance(app.screen, ReaderSetup)
@@ -725,7 +727,7 @@ async def test_cards_autoload_without_a_setting_and_manual_loading_requires_cons
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"settings", "enter")
         menu = screen_of(app.screen, Manage)
-        assert not {"cards", "wiki"} & {o.id for o in menu.actions.options}
+        assert not bool({"cards", "wiki"} & {o.id for o in menu.actions.options})
         await pilot.press("escape")
         await pilot.press(*"gems", "enter", *"nova", "enter")
         await settle(app, pilot)
@@ -834,7 +836,7 @@ async def test_quick_input_and_paste_filter_before_selecting(ui: UI) -> None:
         assert menu.search.value == "draft passive"
         await pilot.press("escape")
         assert menu.actions.highlighted == current
-        assert not calls
+        assert not bool(calls)
 
 
 async def test_f2_opens_settings_from_main_screens(ui: UI) -> None:
@@ -891,7 +893,7 @@ async def test_language_picker_starts_on_saved_language_and_clear_restores_it(ui
         assert highlighted_id(menu.actions) == "French"
         await pilot.press("enter")
         assert app.session.source.language == "French"
-        assert not app.session.changed_preferences()
+        assert not bool(app.session.changed_preferences())
 
 
 async def test_home_shortcuts_share_their_menu_context_and_never_toggle(ui: UI) -> None:
@@ -927,7 +929,7 @@ async def test_home_shortcuts_share_their_menu_context_and_never_toggle(ui: UI) 
         assert menu.settings
         assert highlighted_id(menu.actions) == "theme"
         assert app.session.preferences() == previous
-        assert not calls
+        assert not bool(calls)
         await pilot.press("escape")
         assert highlighted_id(app.home) == "settings"
 
@@ -957,7 +959,7 @@ def test_home_search_only_offers_available_wiki_tasks(session: Session) -> None:
         "setting:account",
         "setting:reference",
     } <= targets
-    assert not {"setting:wiki", "setting:cards", "compare:implicit", "compare:data"} & targets
+    assert not bool({"setting:wiki", "setting:cards", "compare:implicit", "compare:data"} & targets)
 
 
 async def test_pending_preview_tracks_count_without_moving_the_list_or_restarting(ui: UI) -> None:
@@ -995,7 +997,7 @@ async def test_pending_preview_tracks_count_without_moving_the_list_or_restartin
         await pilot.press("z")
         assert view.matches.option_count == view.matches.virtual_size.height == 0
         assert not view.ready
-        assert not view.current
+        assert not bool(view.current)
 
 
 async def test_identical_names_keep_separate_click_targets(ui: UI) -> None:
@@ -1043,14 +1045,14 @@ async def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"ice")
         view = screen_of(app.screen, Browser)
-        assert view.failures
+        assert bool(view.failures)
         assert "Enter Retry loading names" in str(view.keys.render())
         await pilot.press("enter")
         await settle(app, pilot)
         assert app.screen is view
         assert attempts == _EXPECTED_ATTEMPTS
         assert view.ready
-        assert not view.failures
+        assert not bool(view.failures)
         assert view.search.value == "ice"
         assert "Esc Clear" in str(view.keys.content)
         await pilot.press("enter")
@@ -1068,7 +1070,7 @@ async def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(
         await pilot.press("escape")
         await pilot.pause()
         assert view.actions.has_focus
-        assert not view.action_filter.value
+        assert not bool(view.action_filter.value)
         await pilot.press("escape", "slash")
         assert view.search.has_focus
         assert view.search.value == "ice"
@@ -1165,7 +1167,7 @@ async def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatc
         assert isinstance(help_screen.data, str)
         assert "Usage: pypoe wiki publish" in help_screen.data
         assert "--sha256" in help_screen.data
-        assert not calls
+        assert not bool(calls)
         await pilot.press("escape")
         assert app.screen is reference
         assert reference.search.value == "wiki publish"
@@ -1180,7 +1182,7 @@ async def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatc
         assert highlighted_id(app.home) == "settings"
         await pilot.press("enter", "end", "enter")
         reference = screen_of(app.screen, CLIReference)
-        assert not calls
+        assert not bool(calls)
 
 
 async def test_settings_change_reloads_the_search_and_replaces_stale_actions(ui: UI) -> None:
@@ -1230,7 +1232,7 @@ async def test_settings_change_updates_wiki_draft_and_preserves_folder(
         assert app.screen is form
         assert form.language == "German"
         assert form.output == tmp_path / "my drafts"
-        assert not calls
+        assert not bool(calls)
         assert "German" in form.request().argv
 
 
@@ -1258,7 +1260,7 @@ async def test_game_data_prompts_return_to_the_same_action_and_use_the_entered_f
         await pilot.press("enter")
         assert app.screen is app.home.screen
         assert app.session.source.root == folder
-        assert not calls
+        assert not bool(calls)
         assert app.session.path is not None
         assert "poe2_data_dir" not in app.session.path.read_text()
 
@@ -1286,7 +1288,7 @@ async def test_home_and_browse_share_resource_names_aliases_and_search_scope(ui:
         await settle(app, pilot)
         browser = screen_of(app.screen, Browser)
         assert browser.kind == "all"
-        assert not browser.search.value
+        assert not bool(browser.search.value)
 
 
 async def test_home_and_wiki_return_the_same_ranked_tasks_even_when_menu_terms_match(
@@ -1321,7 +1323,7 @@ async def test_home_and_wiki_return_the_same_ranked_tasks_even_when_menu_terms_m
             wiki.search.value = query
             await pilot.pause()
             assert [option_id(o) for o in wiki.actions.options] == rows
-        assert not calls
+        assert not bool(calls)
 
 
 def _browser_pane_borders(view: Browser) -> tuple[object, ...]:
@@ -1399,7 +1401,7 @@ async def test_browser_panes_stay_fixed_and_actions_keep_the_preview(
         assert "No matches" in _browser_pane_visible(view)
         assert initial == _browser_pane_borders(view)
         assert not view.actions.display
-        assert not view.current
+        assert not bool(view.current)
 
 
 def test_persist_restores_selected_build_without_manifest(session: Session, tmp_path: Path) -> None:

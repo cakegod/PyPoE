@@ -66,7 +66,7 @@ def _skill_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[A
 def _incursion_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Artwork]:
     room = by_id(context.rr, "IncursionRooms", _identity(fields, "id", "IncursionRooms"))
     path = _text(_field(room, "UIIcon"))
-    if not path:
+    if not bool(path):
         return
     stem = _text(room_icon(path))
     if _text(fields.get("icon") or stem) != stem:
@@ -82,7 +82,7 @@ def _mastery_art(context: DataContext, fields: Mapping[str, object]) -> Iterator
         _identity(fields, "id", "PassiveSkillMasteryGroups"),
     )
     path = _text(_field(_field(group, "Art"), "InactiveIcon"))
-    if not path:
+    if not bool(path):
         return
     stem = posixpath.basename(path).removesuffix(".dds")
     if _text(fields.get("icon") or stem) != stem:
@@ -104,10 +104,10 @@ def _high_passive_path(context: DataContext, path: str) -> str:
 
 
 def _passive_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Artwork]:
-    table = "AlternatePassiveSkills" if fields.get("alternate_tree") else "PassiveSkills"
+    table = "AlternatePassiveSkills" if bool(fields.get("alternate_tree")) else "PassiveSkills"
     row = by_id(context.rr, table, _identity(fields, "id", table))
     path = _text(_field(row, "Icon_DDSFile"))
-    if not path:
+    if not bool(path):
         return
     stem = passive_icon(path)
     if _text(fields.get("icon") or stem) != stem:
@@ -122,8 +122,8 @@ def _passive_art(context: DataContext, fields: Mapping[str, object]) -> Iterator
 def _area_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Artwork]:
     row = by_id(context.rr, "WorldAreas", _identity(fields, "id", "WorldAreas"))
     loading = _rows(_field(row, "LoadingScreens"))
-    path = _text(loading[0]) if loading else ""
-    if not path:
+    path = _text(loading[0]) if bool(loading) else ""
+    if not bool(path):
         return
     stem = posixpath.basename(path).removesuffix(".dds")
     if _text(fields.get("loading_screen") or stem) != stem:

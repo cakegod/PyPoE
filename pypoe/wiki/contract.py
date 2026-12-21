@@ -55,13 +55,13 @@ def _options(**values: object) -> tuple[str, ...]:
 
 
 def _operand(value: str) -> tuple[str, ...]:
-    if not value:
+    if not bool(value):
         return ()
     return ("--", value) if value.startswith("-") else (value,)
 
 
 def validate_unique_name(name: str) -> None:
-    if not name.strip():
+    if not bool(name.strip()):
         raise ValueError("Choose one unique name to export.")
 
 
@@ -140,7 +140,7 @@ def _game(game: int) -> None:
 def _exact_patch(patch: str | None) -> None:
     if type(patch) is not str:
         raise ValueError("Choose an exact patch.")
-    if not PatchVersion(patch).value:
+    if not bool(PatchVersion(patch).value):
         raise ValueError("Choose an exact patch.")
 
 
@@ -154,7 +154,7 @@ def _absolute(path: Path, label: str) -> Path:
 def local_path(value: str | Path, label: str) -> Path:
     text = str(value)
     if (
-        not text.strip()
+        not bool(text.strip())
         or "://" in text
         or text.replace("\\", "/").startswith("//")
         or not is_local_literal(text)
@@ -184,9 +184,9 @@ def bulk_formats(topic: str, game: int) -> tuple[str, ...]:
     """
     _game(game)
     resource = RESOURCES.get(_draft_command(topic, game))
-    if not resource or game not in resource.games:
+    if not bool(resource) or game not in resource.games:
         return ()
-    if not resource.builder and topic not in {"gem", "module", "data", *MAP_KINDS}:
+    if not bool(resource.builder) and topic not in {"gem", "module", "data", *MAP_KINDS}:
         return ()
     return resource.formats
 
@@ -256,7 +256,7 @@ def _bulk_request(topic: str, options: _BulkExportOptions) -> _BulkRequest:
 
 def _bulk_target(request: _BulkRequest) -> _BulkTarget:
     formats = bulk_formats(request.topic, request.game)
-    if not formats:
+    if not bool(formats):
         raise ValueError(f"No bulk export for {request.topic} in PoE {request.game}.")
     if request.output_format not in formats:
         raise ValueError(f"Choose a supported {request.topic} format: {', '.join(formats)}.")
@@ -267,7 +267,7 @@ def _bulk_target(request: _BulkRequest) -> _BulkTarget:
     if request.topic != "module" and request.module is not None:
         raise ValueError("Only a module export accepts a module name.")
     if request.series_id is not None and (
-        request.topic not in SERIES_TOPICS or not request.series_id.strip()
+        request.topic not in SERIES_TOPICS or not bool(request.series_id.strip())
     ):
         raise ValueError("Choose a map series ID with maps or atlas nodes.")
     command = _draft_command(request.topic, request.game)
@@ -289,7 +289,7 @@ def _bulk_draft_export(
         classes = tuple(GEM_CLASSES)
     kind = MAP_KINDS.get(request.topic) if request.topic != "map" else None
     args = _options(
-        all=not (request.module or classes or kind),
+        all=not (bool(bool(request.module) or bool(classes) or kind)),
         class_id=classes,
         kind=kind,
         alternate=request.alternate,
@@ -306,7 +306,7 @@ def _bulk_draft_export(
         output_dir=folder,
     )
     argv = (
-        "map" if kind else target.command,
+        "map" if bool(kind) else target.command,
         "export",
         "--offline",
         *args,
@@ -603,14 +603,14 @@ class BuildVerification:
     def __post_init__(self) -> None:
         _game(self.game)
         _exact_patch(self.patch)
-        if not str(self.cache_dir).strip():
+        if not bool(str(self.cache_dir).strip()):
             raise ValueError("Choose a local cache parent.")
         parent = _absolute(self.cache_dir, "cache parent")
         if not str(parent).isprintable():
             raise ValueError("Choose a cache parent without control characters.")
         object.__setattr__(self, "cache_dir", parent)
         if type(self.tables) is not tuple or any(
-            not name.strip() or not name.isprintable() for name in self.tables
+            not bool(name.strip()) or not name.isprintable() for name in self.tables
         ):
             raise ValueError("Give each table name as a separate non-blank value.")
 
@@ -635,7 +635,7 @@ def build_verify(
     """
     if isinstance(cache_dir, str):
         # Path("") would silently turn a blank form field into the current directory.
-        if not cache_dir.strip() or "://" in cache_dir:
+        if not bool(cache_dir.strip()) or "://" in cache_dir:
             raise ValueError("Choose a local cache parent.")
         cache_dir = Path(cache_dir)
     return BuildVerification(game, patch, cache_dir, tables)
@@ -669,11 +669,11 @@ class _LocalExtrasOptions(TypedDict, total=False):
 def _local_extras(args: tuple[object, ...], options: dict[str, object]) -> _LocalExtras:
     if len(args) > 1:
         raise TypeError("local_request() takes at most 6 positional arguments")
-    if args and "patch" in options:
+    if bool(args) and "patch" in options:
         raise TypeError("local_request() got multiple values for argument 'patch'")
-    if not args and "patch" not in options:
+    if not bool(args) and "patch" not in options:
         raise TypeError("local_request() missing required argument: 'patch'")
-    patch = args[0] if args else options.pop("patch")
+    patch = args[0] if bool(args) else options.pop("patch")
     validate_options("local_request", options, _LocalExtrasOptions)
     return _LocalExtras(
         cast("str | None", patch),
@@ -736,11 +736,13 @@ def local_request(
     if action == "find" and (metadata_id is not None or output is not None):
         raise ValueError("A local search accepts a query and prints names to stdout.")
     if effect is not None and (
-        (resource, action) != ("gem", "export") or not effect.strip() or not effect.isprintable()
+        (resource, action) != ("gem", "export")
+        or not bool(effect.strip())
+        or not effect.isprintable()
     ):
         raise ValueError("Give a non-blank granted-effect ID or omit the effect filter.")
     value = name if action == "find" else selector(resource, name, metadata_id)
-    valid_operand = str.isprintable if metadata_id else is_local_literal
+    valid_operand = str.isprintable if bool(metadata_id) else is_local_literal
     if (
         not isinstance(value, str)
         or not valid_operand(value)
@@ -762,7 +764,7 @@ def local_request(
         output=output,
         id=metadata_id,
     )
-    argv = (resource, action, "--offline", *cli_args, *_operand("" if metadata_id else value))
+    argv = (resource, action, "--offline", *cli_args, *_operand("" if bool(metadata_id) else value))
     return LocalRequest(root, language, patch, argv, metadata_id)
 
 
@@ -788,16 +790,15 @@ def selector(kind: str, name: str | None, metadata_id: str | None) -> str:
         ValueError: Raised when the operation cannot complete.
     """
     if name is None and metadata_id is not None:
-        if (
-            not metadata_id.startswith("Metadata/")
-            or not metadata_id.removeprefix("Metadata/").strip()
+        if not metadata_id.startswith("Metadata/") or not bool(
+            metadata_id.removeprefix("Metadata/").strip()
         ):
             raise ValueError("--id needs the exact Metadata/... identifier.")
         return metadata_id
     if (
         metadata_id is not None
         or not isinstance(name, str)
-        or not name.strip()
+        or not bool(name.strip())
         or name.casefold().startswith("metadata/")
     ):
         raise ValueError(f"Give one {kind} name or use --id Metadata/… for an exact game ID.")
@@ -928,7 +929,7 @@ def table_export(name: str, **options: Unpack[_TableExportOptions]) -> TableInvo
     validate_options("table_export", options, _TableExportOptions)
     game = options["game"]
     language = options["language"]
-    if not name.strip() or not language.strip():
+    if not bool(name.strip()) or not bool(language.strip()):
         raise ValueError("Choose one table and a language.")
     _game(game)
     args = _options(

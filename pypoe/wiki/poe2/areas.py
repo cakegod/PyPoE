@@ -121,12 +121,12 @@ class AreaParser(AreaBuilder, parser.BaseParser):
         for pin in self.rr["MapPins.datc64"]:
             flavour = _text(pin, "FlavourText")
             for area in _records(pin, "WorldAreasKeys"):
-                if flavour:
+                if bool(flavour):
                     texts[game_id(area)].add(flavour)
         for row in self.rr["EndgameMaps.datc64"]:
             world_area = _get(row, "WorldArea")
             flavour = _text(row, "FlavourText")
-            if world_area and flavour:
+            if bool(bool(world_area) and flavour):
                 texts[game_id(world_area)].add(flavour)
         return texts
 
@@ -135,7 +135,7 @@ class AreaParser(AreaBuilder, parser.BaseParser):
         name = _text(area, "Name")
         if key in _SCENES:
             return False
-        if not key or not name:
+        if not bool(key) or not bool(name):
             pages.skipped.append((key or name or "?", "Missing area ID or name"))
             return False
         if _playable(area):
@@ -152,12 +152,12 @@ class AreaParser(AreaBuilder, parser.BaseParser):
             if isinstance(row, (DatRecord, IndexResult)) or _is_mapping(row):
                 (visible if _playable(row) else excluded).append(row)
         links = _distinct(visible)
-        if links:
+        if bool(links):
             record.fields["connection_ids"] = links
-        if excluded:
+        if bool(excluded):
             record.issues.append("Omitted connections to excluded areas: " + _distinct(excluded))
         texts = self._flavour.get(record.key)
-        if texts:
+        if bool(texts):
             if len(texts) > 1:
                 record.issues.append("Conflicting area flavour text in map pins or endgame maps")
             elif not parser.visible_name(text := next(iter(texts))):

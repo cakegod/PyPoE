@@ -108,11 +108,11 @@ def test_renamed_keyword_requires_the_client_id_and_term(monkeypatch: pytest.Mon
     monkeypatch.setattr(builder, "rr", {"KeywordPopups.dat64": [row]}, raising=False)
     monkeypatch.setattr(lua, "_KEYWORD_LINK_MAP", {"HitDamage": {"default": "Hit"}})
     result = builder.keywords(BuilderOptions())
-    assert not result.skipped
+    assert not bool(result.skipped)
     assert "default = 'Hit'" in result[0].text
     assert "HitDamage" not in result[1].text
     row["Term"] = "Different"
-    assert builder.keywords(BuilderOptions()).skipped
+    assert bool(builder.keywords(BuilderOptions()).skipped)
 
 
 def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels() -> None:

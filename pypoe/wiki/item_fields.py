@@ -127,7 +127,7 @@ def gem_effects(
                 continue
             if (
                 default_style is None
-                or not gem["IsVaalVariant"]
+                or not bool(gem["IsVaalVariant"])
                 or _field(effect, "ItemColor") == default_style
             ):
                 yield gem, effect

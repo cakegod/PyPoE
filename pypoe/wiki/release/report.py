@@ -222,7 +222,7 @@ class ComparisonReport(Mapping[str, object]):
             if values is None or not all(v.strip() for v in values):
                 invalid_value(f"Invalid comparison {option}.")
         series = self._row.get("series_id")
-        if series is not None and (not isinstance(series, str) or not series.strip()):
+        if series is not None and (not isinstance(series, str) or not bool(series.strip())):
             invalid_value("Invalid map series ID.")
         return effective
 
@@ -258,7 +258,7 @@ class ComparisonReport(Mapping[str, object]):
         if (
             not isinstance(build, str)
             or not isinstance(digest, str)
-            or not re.fullmatch(r"[0-9a-f]{64}", digest)
+            or not bool(re.fullmatch(r"[0-9a-f]{64}", digest))
             or not isinstance(run_id, str)
             or run_id != directory.name
         ):
@@ -280,7 +280,7 @@ class ComparisonReport(Mapping[str, object]):
             or "snapshot" in self._row
             or type(self._row.get("create")) is not bool
             or self._row.get("language") != "English"
-            or not self._row.get("data_dir")
+            or not bool(self._row.get("data_dir"))
         ):
             raise ValueError(error)
         build_version = PatchVersion(build)

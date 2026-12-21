@@ -54,6 +54,22 @@ def test_null_stat_link_does_not_hide_a_later_link_to_row_zero(
     assert "stat2_id" not in fields
 
 
+def test_mod_export_applies_compounded_numeric_ranges_before_formatting(
+    tablet_patch: Path, exporter_cli: ExporterCli
+) -> None:
+    source = tablet_patch / "Data" / "StatDescriptions" / "tablet_stat_descriptions.csd"
+    write_text(
+        source,
+        'description\n 1 tablet_count\n 1\n # "Tablets {0}" negate 1 divide_by_two_0dp 1\n',
+        encoding="utf-16",
+    )
+    result = exporter_cli("mod", "export", "--id", "Sparse", "--patch", tablet_patch.name)
+    assert result.returncode == 0, result.stderr
+    fields = ArticleTemplate.read(result.stdout, "Mod").fields
+    assert fields["stat_text"] == "Tablets -(2-4)"
+    assert (fields["stat1_min"], fields["stat1_max"]) == ("4", "8")
+
+
 @pytest.mark.parametrize(
     "case",
     [pytest.param((False, "Broken", "Stat1", 1)), pytest.param((True, "Sparse", "Stat3", 0))],

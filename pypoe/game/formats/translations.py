@@ -570,9 +570,10 @@ class TranslationQuantifierHandler:
         del is_range
         quantified: list[QuantifiedValue] = list(values)
         formats = [noop_quantifier] * len(values)
-        self._apply_index_handlers(quantified, formats, values)
+        if self.index_handlers:
+            self._apply_index_handlers(quantified, formats, values)
         self._normalize_numbers(quantified)
-        strings = self._apply_string_handlers()
+        strings = self._apply_string_handlers() if self.string_handlers else {}
         return quantified, strings, frozenset(self.marker_handlers), formats
 
     def _apply_index_handlers(
@@ -583,59 +584,29 @@ class TranslationQuantifierHandler:
     ) -> None:
         for name, indices in self.index_handlers.items():
             quantifier = self._lookup_quantifier(name)
-            if quantifier.handler is None:
+            if (callback := quantifier.handler) is None:
                 continue
-            handler = (name, quantifier)
-            if quantifier.arg_size > 1:
-                self._apply_composite_quantifier(indices, handler, quantified, formats, values)
-            else:
-                self._apply_simple_quantifier(indices, handler, quantified, formats, values)
-
-    @staticmethod
-    def _apply_composite_quantifier(
-        indices: list[int],
-        handler: tuple[str, TranslationQuantifier],
-        quantified: list[QuantifiedValue],
-        formats: list[TranslationQuantifier],
-        values: Sequence[StatInput],
-    ) -> None:
-        name, quantifier = handler
-        callback = quantifier.handler
-        if callback is None:
-            return
-        size = quantifier.arg_size
-        for start in range(0, len(indices), size):
-            slots = indices[start : start + size]
-            if len(slots) != size or any(not 1 <= i <= len(values) for i in slots):
-                raise ValueError(f"Invalid stat positions for {name}: {slots}")
-            # A composite lookup replaces only its first slot. Read companion
-            # keys from the raw inputs, even if a prior rule formatted them.
-            target = slots[0] - 1
-            quantified[target] = callback(*(values[i - 1] for i in slots))
-            formats[target] = quantifier
-
-    @staticmethod
-    def _apply_simple_quantifier(
-        indices: list[int],
-        handler: tuple[str, TranslationQuantifier],
-        quantified: list[QuantifiedValue],
-        formats: list[TranslationQuantifier],
-        values: Sequence[StatInput],
-    ) -> None:
-        name, quantifier = handler
-        callback = quantifier.handler
-        if callback is None:
-            return
-        if invalid := [position for position in indices if not 1 <= position <= len(values)]:
-            raise ValueError(f"Invalid stat positions for {name}: {invalid}")
-        for position in indices:
-            index = position - 1
-            value = quantified[index]
-            if isinstance(value, tuple):
-                quantified[index] = (callback(value[0]), callback(value[1]))
-            else:
-                quantified[index] = callback(value)
-            formats[index] = quantifier
+            if (size := quantifier.arg_size) > 1:
+                for start in range(0, len(indices), size):
+                    slots = indices[start : start + size]
+                    if len(slots) != size or any(not 1 <= i <= len(values) for i in slots):
+                        raise ValueError(f"Invalid stat positions for {name}: {slots}")
+                    # Only the first slot changes; companion keys come from the raw inputs.
+                    target = slots[0] - 1
+                    quantified[target] = callback(*(values[i - 1] for i in slots))
+                    formats[target] = quantifier
+                continue
+            if invalid := [position for position in indices if not 1 <= position <= len(values)]:
+                raise ValueError(f"Invalid stat positions for {name}: {invalid}")
+            for position in indices:
+                index = position - 1
+                value = quantified[index]
+                quantified[index] = (
+                    (callback(value[0]), callback(value[1]))
+                    if isinstance(value, tuple)
+                    else callback(value)
+                )
+                formats[index] = quantifier
 
     @classmethod
     def _normalize_numbers(cls, quantified: list[QuantifiedValue]) -> None:

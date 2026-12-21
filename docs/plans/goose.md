@@ -3,13 +3,15 @@
 Branch `refactor/goose` starts at `38c7f01b` (`fix/survey`). Target:
 [aardappel Goose](https://aardappel.github.io/goose/), not Go or the Goose AI agent.
 The goal is a standalone Goose application. Python remains the shipped application
-and executable reference until replacement behavior is demonstrated. No command
-has been ported yet. Do not mix the two runtimes silently.
+and executable reference until replacement behavior is demonstrated. The native CLI handles offline unique drafts without invoking Python.
+Python is only needed for comparison tests.
 
 ## Local setup (Linux x86-64)
 
 Run from the HDD checkout root. Requires Bash, curl, GNU coreutils, tar, gzip and
-an existing C compiler. No sudo, PATH changes or global package installation.
+a C compiler, glibc with `renameat2` and ICU development headers and `libicuuc`
+(`pkg-config --modversion icu-uc` checks the local installation). The wrapper
+does not install system dependencies or change PATH.
 
 ```sh
 tools/goose install  # once per fresh checkout; skip if already installed
@@ -28,8 +30,9 @@ the [online reference](https://aardappel.github.io/goose/docs/reference.html) ma
 
 CI checks formatting and runs each `goose/tests/*.goose` program through type
 checking, debug execution and a native build. The initial test reads the bundled
-PoE2DB JSON and verifies nonempty names and the declared record count. It does
-not implement search. Python quality jobs remain required.
+PoE2DB JSON and verifies nonempty names and the declared record count. It is
+followed by a debug search and a native CLI build. CI runs the comparison suite
+against that executable. Python quality jobs remain required.
 
 Use the existing `.venv` for Python checks. If provisioning a new one, keep uv's
 managed Python, downloads and temporary files on the HDD too (Bash):
@@ -41,30 +44,45 @@ mkdir -p "$TMPDIR" "$XDG_CACHE_HOME"
 uv sync --locked --all-extras
 ```
 
-## First implementation ticket: offline unique search
-
-Start with `pypoe/wiki/contract.py`, `pypoe/wiki/poe2/uniques.py`,
-`pypoe/support/names.py` and `tests/integration/test_unique_commands.py`.
-Create `goose/main.goose` when implementing the first command. Read the existing
-snapshot, not a copied database. Support `--offline unique find [TEXT]` and
-`--unique-snapshot FILE`. Preserve alias resolution, canonical ordering, Unicode
-case folding and normalization, and invalid-source errors. Prove a Unicode
-solution before claiming parity; ASCII lowercasing is insufficient.
+## Phase 1: offline unique CLI (Linux x86-64)
 
 ```sh
-.venv/bin/python -m pytest -q tests/integration/test_unique_commands.py tests/unit/support/test_names.py tests/unit/wiki/poe2/test_poe2_uniques.py
-# Harness self-check now (not proof of a port):
-bash tools/ci/goose-parity.sh .venv/bin/pypoe
-# Once goose/main.goose exists:
-tools/goose build goose/main.goose -o .cache/goose/pypoe
-bash tools/ci/goose-parity.sh .cache/goose/pypoe
+bash tools/ci/goose.sh
+.cache/goose/pypoe --offline unique find hail
+.cache/goose/pypoe --offline unique export Widowhail
+.cache/goose/pypoe --offline start unique hail
 ```
 
-The harness compares status and both output streams for `hail`, an alias, full
-listing, no matches and a missing file. Add omitted query, accented names,
-duplicate/malformed snapshots and custom paths. Wire candidate parity into CI
-with the Python reference when the first route works. No downloads or game
-installation are needed for these cases.
+`goose/main.goose` embeds the tracked PoE2DB JSON at build time, so the binary
+also works outside the checkout. Rebuild after refreshing the snapshot. Use
+`--unique-snapshot FILE` on `unique find` or `unique export` to read another
+local file. These commands do not depend on game settings; `--config` does
+not load or write a config file. The guide supports the included unique items,
+not base items or gems. Those choices require the next game-data milestone.
+Use Python for those choices, downloads, settings and all other routes.
+
+`goose/unicode.c` calls system ICU (Unicode License) for case folding and
+canonical decomposition. It writes into caller-owned storage and fails on
+conversion errors. `goose/files.c` uses Linux `mkdtemp` and `renameat2` with
+`RENAME_NOREPLACE` to publish a complete file or folder from the same parent.
+A conflicting destination or unsupported filesystem fails without replacing
+the destination. Other operating systems need equivalent no-replace semantics.
+
+### Regression checks
+
+```sh
+bash tools/ci/goose-parity.sh .cache/goose/pypoe
+.venv/bin/python -m pytest -q tests/integration/test_unique_commands.py tests/unit/support/test_names.py tests/unit/wiki/poe2/test_poe2_uniques.py tests/unit/test_cli_contract.py tests/unit/test_guide.py tests/unit/test_atomic_output.py
+```
+
+The first command compares status, stdout and stderr including all bundled
+wikitext drafts, Unicode queries, aliases, malformed input, help, guide retries
+and cancellation. It also compares files and split directories, checks existing
+files and symlinks, and tests a numbered default save outside the checkout.
+The second runs the Python reference tests, not the native candidate. Keep
+`pypoe/support/names.py`, `pypoe/wiki/poe2/uniques.py` and `pypoe/cli/guide.py`
+as the behavior references. These checks do not certify every CLI option,
+Unicode edge case, filesystem failure or platform.
 
 ## Migration checklist
 
@@ -73,12 +91,12 @@ record the passing tests alongside each completed item. Investigate dependency
 blockers early; do not assume Python packages have Goose equivalents.
 
 - [x] Pin compiler, exercise native JSON parsing, add CI and CLI comparison tooling.
-- [ ] **Offline CLI and support** — first ticket above, then unique export and
-  `start`. Match Widowhail draft bytes, prompts, exit codes, config, diagnostics,
-  atomic saves and no-overwrite behavior. Check `tests/unit/test_cli_contract.py`,
-  `test_guide.py` and `test_atomic_output.py` in the same directory.
+- [x] **Offline unique CLI** — `unique find`, `unique export` and the unique
+  path through `start`. Linux validation: 68 CLI comparisons, file/directory
+  checks and 231 Python reference tests (commands above).
 - [ ] **Game data** — `pypoe/game` constants, schemas, formats, storage, sources,
-  installation and simulation. Start with `tests/fixtures/minimal_data/Data/ItemClasses.datc64`,
+  installation and simulation. Connect local game settings and the item and gem
+  paths through `start`. Start with `tests/fixtures/minimal_data/Data/ItemClasses.datc64`,
   `tests/unit/game/formats/test_dat*.py` and synthetic layouts in `tests/integration/conftest.py`.
   Verify both games, UTF-16, bad offsets, truncation, translations and bounded
   memory. Evaluate Brotli and pyooz replacements before bundle support.

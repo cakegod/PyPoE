@@ -50,7 +50,7 @@ for version in (2, 4):
     target = root / str(version)
     target.mkdir()
     payload = b'from GGPK'
-    index = bundle(make_raw_index([(0xA6871C8FFA4A0449, 0, 3, len(payload))]))
+    index = bundle(make_raw_index([(0xA6871C8FFA4A0449, 3, len(payload))]))
     tree = {'Bundles2': {'_.index.bin': index, 'test.bundle.bin': bundle(b'pad' + payload)}}
     (target / 'Content.ggpk').write_bytes(make_archive(tree, version))
 PY

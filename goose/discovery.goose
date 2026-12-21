@@ -190,7 +190,7 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
     }
 }
 
-fn discover(argv: u8[:][:]) {
+fn discover(argv: u8[:][:], profile: u8[:]) {
     var root:      const u8[:] = argv[0][..0];
     var requested: const u8[:] = argv[0][..0];
     var language:  const u8[:] = argv[0][..0];
@@ -212,13 +212,19 @@ fn discover(argv: u8[:][:]) {
         else if option == "--patch" { requested = value; }
         else { usage(route, str("unrecognized arguments: ", arg)); }
     }
-    if root.len == 0 { fail("Provide --data-dir DIR to read local game files."); }
-    let folder = local_path(root);
+    var config: u8[>..] = [];
+    if profile.len > 0 || language.len == 0 || root.len == 0 {
+        let path = local_path(if profile.len > 0 { profile } else { "~/.PyPoE/exporter.conf" });
+        if (profile.len > 0 || file_exists(path)) && !read_file(path, config) { fail(str("Could not read config ", path)); }
+    }
+    let saved = setting(config, "language");
+    let locale = language_name(if language.len == 0 { saved } else { language });
+    let folder = source_folder(root, config, requested);
     let parts = split(folder, '/');
     let patch = if requested.len == 0 { parts[parts.len - 1] } else { requested };
     var index: u8[>..] = [];
     if !storage::index_data(folder, index) { fail("Could not read the bundle index."); }
-    let src = Source { folder, patch, language, index };
+    let src = Source { folder, patch, locale, index };
     let class_data = table_bytes(src, "ItemClasses");
     let class_fields = game::schema(2, patch, "ItemClasses");
     let classes = opened(class_data, class_fields, "ItemClasses");

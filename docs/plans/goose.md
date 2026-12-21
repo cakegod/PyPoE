@@ -31,10 +31,9 @@ re-run from a clean cache. Use the bundled `docs/` for version-specific examples
 the [online reference](https://aardappel.github.io/goose/docs/reference.html) may differ.
 
 CI checks formatting and runs each `goose/tests/*.goose` program through type
-checking, debug execution and a native build. The initial test reads the bundled
-PoE2DB JSON and verifies nonempty names and the declared record count. It is
-followed by a debug search and a native CLI build. CI runs the comparison suite
-against that executable. Python quality jobs remain required.
+checking, debug execution and a native build. The table test consumes a fresh
+export produced by the native CLI and checks known fixture values without
+consulting Python. CI separately runs the Python comparison suites. Python quality jobs remain required.
 
 Use the existing `.venv` for the build and Python checks. If provisioning a new one, keep uv's
 managed Python, downloads and temporary files on the HDD too (Bash):

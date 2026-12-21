@@ -29,6 +29,13 @@ for resource in item gem; do
         diff -u "$work/ref" "$work/out"
     done
 done
+# Native selection must not write a partial wiki draft before rendering is ported.
+.cache/goose/pypoe --offline start item urne --language French --data-dir "$root" </dev/null >"$work/out" 2>"$work/guide"
+test ! -s "$work/out"
+grep -Fq "Selected Relique d'urne" "$work/guide"
+grep -Fq "python -m pypoe --offline item export" "$work/guide"
+printf "3\nUncut\n" | .cache/goose/pypoe --offline start --data-dir "$root" >"$work/out" 2>"$work/guide"
+grep -Fq "Selected Uncut Skill Gem" "$work/guide"
 # Offline settings and archive tests
 printf '[Config]\npoe2_data_dir = "%s"\nlanguage = French\n' "$root" > "$work/game.conf"
 check() {

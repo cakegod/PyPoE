@@ -2221,35 +2221,73 @@ async def test_standalone_artwork_warning_has_status_summary(shell: ShellT, tmp_
         assert "Artwork ·" in str(screen.status.content)
 
 
-def test_comparison_cache_inputs_include_saved_run_artwork(tmp_path: Path) -> None:
+def test_comparison_cache_inputs_include_saved_run_artwork(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pypoe.support.file_version import file_version
     from pypoe.tui import comparison_cache as comparison_module
-    from pypoe.wiki.contract import ReleasePreview
+    from pypoe.wiki.contract import release_preview
 
-    inputs = cast(
-        "Callable[[ReleasePreview], object]",
-        attr(comparison_module, "_inputs"),
+    request = release_preview(
+        "item",
+        patch=BUILD,
+        data_dir=tmp_path,
+        state_dir=tmp_path,
+        snapshot=tmp_path / "snapshot.jsonl",
+        live=False,
     )
-
-    folder = tmp_path / BUILD / "run1"
-    art = folder / "artwork"
+    art = request.directory / "artwork"
     art.mkdir(parents=True)
-    write_text(art / "plan.json", json.dumps({"files": [{"name": "Key.png", "saved_run": "run0"}]}))
-    saved = tmp_path / BUILD / "run0" / "artwork" / "images" / "Key.png"
+    files = [
+        {"name": name, "saved_run": run}
+        for name, run in (
+            ("Key.png", "run0"),
+            ("Chest.png", "run0"),
+            ("Key.png", "run0"),
+            ("Key.png", "other"),
+        )
+    ]
+    write_text(art / "plan.json", json.dumps({"files": files}))
+    origin = request.directory.parent / "run0" / "artwork"
+    saved = origin / "images" / "Chest.png"
     saved.parent.mkdir(parents=True)
     write_bytes(saved, b"one")
-    request = ReleasePreview(
-        argv=(),
-        directory=folder,
-        topic="artwork",
-        patch=BUILD,
-        data_dir=tmp_path / "data",
-        live=False,
-        create=False,
-        game=2,
-    )
-    before = inputs(request)
-    write_bytes(saved, b"two")
-    assert inputs(request) != before
+    other = request.directory.parent / "other" / "artwork" / "images" / "Key.png"
+    other.parent.mkdir(parents=True)
+    write_bytes(other, b"two")
+    seen: list[Path] = []
+
+    def file_probe(
+        path: Path, *, missing_ok: bool = False
+    ) -> tuple[int, int, int, int, int] | None:
+        seen.append(path)
+        return file_version(path, missing_ok=missing_ok)
+
+    monkeypatch.setattr(comparison_module, "file_version", file_probe)
+    cache = comparison_module.ComparisonCache()
+    key = cache.key(request, None)
+    assert key
+    review = Review(request.directory, {"completed": True})
+    cache.remember(key, request, review, 0)
+    assert seen.count(origin) == seen.count(origin / "plan.json") == 1
+    assert seen.count(origin / "images" / "Key.png") == seen.count(saved) == 1
+    assert seen.count(other) == 1
+    hit = cache.find(key)
+    assert hit
+    assert hit.review is review
+    write_bytes(saved, b"changed")
+    assert cache.find(key) is None
+    cache.remember(key, request, review, 0)
+    other.unlink()
+    assert cache.find(key) is None
+    cache.remember(key, request, review, 0)
+    write_bytes(other, b"two")
+    assert cache.find(key) is None
+    cache.remember(key, request, review, 0)
+    previous = origin.rename(origin.with_name("previous"))
+    origin.mkdir()
+    _ = (previous / "images").rename(origin / "images")
+    assert cache.find(key) is None
 
 
 def test_preview_rejects_missing_or_extra_current_coverage(tmp_path: Path) -> None:

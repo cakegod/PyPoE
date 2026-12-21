@@ -1774,12 +1774,30 @@ def test_smart_filters_unrelated_pages_but_keeps_duplicates_and_unclassified(wik
     wiki.request = Spy(
         side_effect=[
             {"cargoquery": [row(1, "Bow"), row(2, "Bow"), row(3, None)]},
-            {"cargoquery": [row(1, "Active Skill Gem"), row(4, "Bow", "Metadata/Spark")]},
+            {
+                "cargoquery": [
+                    row(1, "Active Skill Gem"),
+                    row(4, "Bow", "Metadata/Spark"),
+                    row(3, "Bow"),
+                ]
+            },
+            {"cargoquery": [row(4, "Bow"), row(2, "Bow")]},
         ]
     )
     assert unrelated_items(cast("WikiAPI", cast("object", wiki)), [GEM], {"gems"}) == {2}
-    assert wiki.request.call_args is not None
-    assert wiki.request.call_args.kwargs["offset"] == THREE
+    assert [call.kwargs["offset"] for call in wiki.request.call_args_list] == [0, THREE, 2 * THREE]
+
+
+def test_smart_falls_back_when_cargo_repeats_a_full_page(wiki: Wiki, tmp_path: Path) -> None:
+    fake = {"title": {"pid": "99", "kind": "Bow", "metadata": "Metadata/Unknown"}}
+    wiki.list_limit = 1
+    wiki.request = Spy(side_effect=[{"cargoquery": [fake]}, {"cargoquery": [fake]}])
+    assert run(tmp_path, "preview", "--topic", "gem") == 0
+    [report] = reports(tmp_path)
+    assert report["discovery"] == "exhaustive"
+    assert report["counts"]["gems"] == {"update": 1}
+    assert [call.kwargs["offset"] for call in wiki.request.call_args_list[:2]] == [0, 1]
+    assert not wiki.writes
 
 
 def test_reader_login_failure_is_blocked_not_an_uncertain_edit(tmp_path: Path) -> None:

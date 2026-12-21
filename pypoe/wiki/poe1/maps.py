@@ -117,6 +117,16 @@ def crop_map_icon(image: PILImage) -> PILImage:
     return image.crop((0, 0, 78, 78))
 
 
+type _MapMode = Literal["map_key", "legacy", "series"]
+type _SelectedMap = tuple[DatRecord, int]
+
+_MAP_SOURCES = {
+    "map_key": ("MapKeys.dat64", "BaseItemType"),
+    "legacy": ("Maps.dat64", "BaseItemTypesKey"),
+    "series": ("Maps.dat64", "BaseItemTypesKey"),
+}
+
+
 @dataclass(frozen=True, slots=True)
 class _MapExportRow:
     map_data: object
@@ -376,24 +386,21 @@ class MapsParser(ItemsParser):
         )
         return boundary is not None and _rowid_int(map_series) >= boundary
 
-    def _get_maps_in_series(self, map_series: object) -> list[DatRecord]:
-        parsed_args = self.parsed_args
-        series_id = game_id(map_series)
-        generation = self._get_map_generation(series_id)
-        legacy = self._is_legacy_series(series_id)
-        names = set(parsed_args.name) if parsed_args.name else None
-        maps: list[DatRecord] = []
-        for map_data in self.rr["Maps.dat64"]:
-            if row_field(map_data, "MapGeneration") != generation:
+    def _get_maps_in_series(self, map_series: object, *, mode: _MapMode) -> list[_SelectedMap]:
+        table, item_column = _MAP_SOURCES[mode]
+        generation = None if mode == "map_key" else self._get_map_generation(game_id(map_series))
+        names = set(self.parsed_args.name)
+        maps: list[_SelectedMap] = []
+        for map_data in self.rr[table]:
+            if generation is not None and row_field(map_data, "MapGeneration") != generation:
                 continue
-            item = row_field(map_data, "BaseItemTypesKey")
-            if self._in_skip_list(item):
+            item = row_field(map_data, item_column)
+            if self._in_skip_list(item) or (names and row_text(item, "Name") not in names):
                 continue
-            # Only include named maps, if filtering by name
-            if names and row_text(item, "Name") not in names:
-                continue
-            if legacy or self._get_map_series_tier(map_data, map_series) > 0:
-                maps.append(map_data)
+            # Legacy rows and map keys supply their own tier when rendered.
+            tier = self._get_map_series_tier(map_data, map_series) if mode == "series" else 0
+            if mode != "series" or tier > 0:
+                maps.append((map_data, tier))
         return maps
 
     def _get_map_series_tier(self, map_data: object, map_series: object) -> int:
@@ -626,7 +633,7 @@ class MapsParser(ItemsParser):
 
     def _validate_requested_maps(
         self,
-        maps: Sequence[object],
+        maps: Sequence[_SelectedMap],
         map_series: object,
         item_column: str,
     ) -> None:
@@ -634,7 +641,7 @@ class MapsParser(ItemsParser):
         if not (requested := parsed_args.name):
             return
         missing = set(requested).difference(
-            row_text(row_field(row, item_column), "Name") for row in maps
+            row_text(row_field(row, item_column), "Name") for row, _ in maps
         )
         if missing:
             names = ", ".join(sorted(map(repr, missing)))
@@ -646,15 +653,6 @@ class MapsParser(ItemsParser):
         if base_item_type is None:
             raise ValueError("Map data has no base item type")
         return cast("Row", base_item_type)
-
-    def _map_row_tier(
-        self, map_data: object, map_series: object, *, mode: Literal["map_key", "legacy", "series"]
-    ) -> int:
-        if mode == "map_key":
-            return 0
-        if mode == "series":
-            return self._get_map_series_tier(map_data, map_series)
-        return _int_value(row_field(map_data, "Tier"))
 
     @staticmethod
     def _apply_map_component(
@@ -678,17 +676,19 @@ class MapsParser(ItemsParser):
 
     def _prepare_map_row(
         self,
-        map_data: object,
+        map_data: DatRecord,
         map_series: object,
+        tier: int,
         *,
-        mode: Literal["map_key", "legacy", "series"],
+        mode: _MapMode,
     ) -> _MapExportRow | None:
         map_keys = mode == "map_key"
-        item_column = "BaseItemType" if map_keys else "BaseItemTypesKey"
+        _, item_column = _MAP_SOURCES[mode]
         base_row = self._map_base_row(map_data, item_column)
         name = self._format_map_name(base_row)
         name_series = self._format_map_name(base_row, map_series)
-        tier = self._map_row_tier(map_data, map_series, mode=mode)
+        if mode == "legacy":
+            tier = _int_value(row_field(map_data, "Tier"))
         infobox: dict[str, object] = {}
         definition = self._process_base_item_type(base_row, infobox)
         del definition
@@ -720,7 +720,7 @@ class MapsParser(ItemsParser):
         self,
         row: _MapExportRow,
         *,
-        mode: Literal["map_key", "legacy", "series"],
+        mode: _MapMode,
         tablet_images: dict[str, PILImage | None] | None,
     ) -> None:
         parsed_args = self.parsed_args
@@ -756,7 +756,7 @@ class MapsParser(ItemsParser):
         row: _MapExportRow,
         map_series: object,
         *,
-        mode: Literal["map_key", "legacy", "series"],
+        mode: _MapMode,
         tablet_images: dict[str, PILImage | None] | None,
     ) -> None:
         Record(
@@ -771,21 +771,21 @@ class MapsParser(ItemsParser):
 
     def _export_map_items(
         self,
-        maps: Sequence[object],
+        maps: Sequence[_SelectedMap],
         map_series: object,
         *,
-        mode: Literal["map_key", "legacy", "series"],
+        mode: _MapMode,
     ) -> ExporterResult:
         parsed_args = self.parsed_args
         result = ExporterResult()
-        item_column = "BaseItemType" if mode == "map_key" else "BaseItemTypesKey"
+        _, item_column = _MAP_SOURCES[mode]
         self._validate_requested_maps(maps, map_series, item_column)
         tablet_images: dict[str, PILImage | None] | None = None
         if parsed_args.store_images:
             self._image_init(parsed_args)
             tablet_images = None if mode == "legacy" else self._get_map_tablet_images(map_series)
-        for map_data in maps:
-            row = self._prepare_map_row(map_data, map_series, mode=mode)
+        for map_data, tier in maps:
+            row = self._prepare_map_row(map_data, map_series, tier, mode=mode)
             if row is not None:
                 self._report_map_export(
                     result, row, map_series, mode=mode, tablet_images=tablet_images
@@ -793,23 +793,13 @@ class MapsParser(ItemsParser):
         return result
 
     def _export_legacy_maps(self, map_series: object) -> ExporterResult:
-        legacy = self._is_legacy_series(game_id(map_series))
-        maps = self._get_maps_in_series(map_series)
+        mode = "legacy" if self._is_legacy_series(game_id(map_series)) else "series"
+        maps = self._get_maps_in_series(map_series, mode=mode)
         console(f"Processing {len(maps)} maps in {row_text(map_series, 'Name')} series...")
-        return self._export_map_items(maps, map_series, mode="legacy" if legacy else "series")
+        return self._export_map_items(maps, map_series, mode=mode)
 
     def _export_map_keys(self, map_series: object) -> ExporterResult:
-        parsed_args = self.parsed_args
-        names = set(parsed_args.name) if parsed_args.name else None
-        maps: list[DatRecord] = []
-        for map_data in self.rr["MapKeys.dat64"]:
-            item = row_field(map_data, "BaseItemType")
-            if self._in_skip_list(item):
-                continue
-            # Only include named maps, if filtering by name
-            if names and row_text(item, "Name") not in names:
-                continue
-            maps.append(map_data)
+        maps = self._get_maps_in_series(map_series, mode="map_key")
         console(f"Processing {len(maps)} maps...")
         return self._export_map_items(maps, map_series, mode="map_key")
 
@@ -834,13 +824,13 @@ class MapsParser(ItemsParser):
             f"{row_text(map_series, 'Name')} is not the current map series. The export will not be able to include all Atlas node data.",
             msg=Msg.warning,
         )
-        maps = self._get_maps_in_series(map_series)
+        maps = self._get_maps_in_series(map_series, mode="series")
         console(
             f"Processing Atlas nodes for {len(maps)} maps in {row_text(map_series, 'Name')} series..."
         )
 
         atlas_data: list[dict[str, object]] = []
-        for map_data in maps:
+        for map_data, tier in maps:
             for world_area in (
                 row_field(map_data, "Regular_WorldAreasKey"),
                 row_field(map_data, "Unique_WorldAreasKey"),
@@ -850,7 +840,7 @@ class MapsParser(ItemsParser):
                 node_data: dict[str, object] = {
                     "series_id": game_id(map_series),
                     "area_id": game_id(world_area),
-                    "tier_0": self._get_map_series_tier(map_data, map_series),
+                    "tier_0": tier,
                 }
                 atlas_data.append(node_data)
         atlas_data.sort(key=lambda x: str(x["area_id"]))

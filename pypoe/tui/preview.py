@@ -106,15 +106,7 @@ def _decode_document(name: str, document: object) -> Table:
     if not _is_list(header) or not header or not _is_list(rows):
         raise ValueError
     columns = _decode_columns(header)
-    parsed_rows = [
-        [plain_text(_encode_json(value)) for value in row]
-        for row in _decode_rows(rows, len(columns))
-    ]
-    return Table(columns, parsed_rows, _sample_total(table, len(rows)))
-
-
-def _encode_json(value: object) -> str:
-    return json.JSONEncoder(ensure_ascii=False, allow_nan=False).encode(value)
+    return Table(columns, _decode_rows(rows, len(columns)), _sample_total(table, len(rows)))
 
 
 def _decode_columns(header: list[object]) -> list[str]:
@@ -131,12 +123,15 @@ def _decode_columns(header: list[object]) -> list[str]:
     return columns
 
 
-def _decode_rows(rows: list[object], width: int) -> list[list[object]]:
-    parsed: list[list[object]] = []
-    for row_value in rows:
-        if not _is_list(row_value) or len(row_value) != width:
+def _decode_rows(rows: list[object], width: int) -> list[list[str]]:
+    encode = json.JSONEncoder(ensure_ascii=False, allow_nan=False).encode
+    parsed: list[list[str]] = []
+    for row in rows:
+        if not _is_list(row) or len(row) != width:
             raise ValueError
-        parsed.append(row_value)
+        parsed.append(
+            [str(value) if type(value) is int else plain_text(encode(value)) for value in row]
+        )
     return parsed
 
 

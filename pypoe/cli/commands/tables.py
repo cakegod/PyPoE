@@ -4,7 +4,7 @@ import importlib
 import sys
 from pathlib import Path
 from shutil import copyfileobj
-from tempfile import SpooledTemporaryFile, TemporaryDirectory
+from tempfile import SpooledTemporaryFile
 from typing import TYPE_CHECKING, Protocol
 
 from pypoe.cli.arguments import UsageError, json_needs_ascii
@@ -13,7 +13,7 @@ from pypoe.game import schemas
 from pypoe.game.formats.identity import Language
 from pypoe.game.formats.table_paths import table_candidates
 from pypoe.game.source.discovery import resolve_data_root
-from pypoe.support.atomic import atomic_output
+from pypoe.support.atomic import atomic_output, new_directory
 from pypoe.support.diagnostics import console
 from pypoe.support.names import matching_names
 from pypoe.support.settings import config
@@ -186,22 +186,14 @@ def export_parquet(args: TablesArgs) -> int:
     # Stream to the destination filesystem, but don't publish early tables if a later
     # table is missing, malformed or fails to write.
     _check_shadow_destination(target_dir, plan, root, directory=True)
-    parent = target_dir.parent
-    parent.mkdir(parents=True, exist_ok=True)
     count = 0
-    with TemporaryDirectory(prefix=".pypoe-", dir=parent) as temp:
-        staged = Path(temp) / "tables"
-        staged.mkdir()
+    with new_directory(target_dir) as staged:
         for table in iter_dat_files(plan, root, defer_cells=True):
-            target = target_dir / Path(table.request.key).with_suffix(".parquet").name
-            if (staged / target.name).exists():
+            target = staged / Path(table.request.key).with_suffix(".parquet").name
+            if target.exists():
                 raise DatExportError(f"Multiple tables would write {target.name}")
-            write_table(staged / target.name, table.reader)
+            write_table(target, table.reader)
             table.reader.release_rows()
             count += 1
-
-        renamed = staged.rename(target_dir)
-        if renamed != target_dir:
-            raise OSError("Could not publish parquet files")
     console(f'Wrote {count} Parquet file(s) to "{target_dir}"')
     return 0

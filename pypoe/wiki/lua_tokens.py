@@ -37,10 +37,7 @@ def _quoted(text: str, quote: str) -> str:
 
 
 def module_key(key: object, quote: str) -> str:
-    """Only portable Lua identifiers can be used as bare table keys.
-
-    Returns:
-        The computed value."""
+    # Only portable Lua identifiers can be used as bare table keys.
     text = str(key)
     if text.isascii() and text.isidentifier() and text not in _LUA_KEYWORDS:
         return text
@@ -48,20 +45,14 @@ def module_key(key: object, quote: str) -> str:
 
 
 def module_string(text: str, quote: str, *, br: bool) -> str:
-    """Apply wiki line breaks to display values, never to lookup keys.
-
-    Returns:
-        The computed value."""
+    # Apply wiki line breaks to display values, never to lookup keys.
     if br:
         text = text.replace("\n", "<br>")
     return _quoted(text.replace("\r", ""), quote)
 
 
 def format_template_module(fields: Mapping[str, object]) -> str:
-    """Export template arguments as strings in a loadable Lua 5.1 data module.
-
-    Returns:
-        The computed value."""
+    # Export template arguments as strings in a loadable Lua 5.1 data module.
 
     def quote(text: str) -> str:
         return (

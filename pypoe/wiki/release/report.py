@@ -32,11 +32,7 @@ def _is_str_sequence(value: object) -> TypeGuard[Sequence[str]]:
 
 
 def valid_counts(counts: object) -> bool:
-    """Only non-negative integer counts can establish a clean comparison.
-
-    Returns:
-        The computed value.
-    """
+    # Only non-negative integer counts can establish a clean comparison.
     if not is_object_dict(counts):
         return False
     for values_value in counts.values():

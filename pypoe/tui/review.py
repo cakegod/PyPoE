@@ -124,14 +124,7 @@ class ReviewScreen(
         *,
         refresh: bool = False,
     ) -> ReviewScreen:
-        """Only unmarked previews can reopen a recent, unmodified report.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input.
-        """
+        # Only unmarked previews can reopen a recent, unmodified report.
         if app.session.offline and request.live:
             raise ValueError("Wiki access is disabled offline.")
         cache = app.comparisons

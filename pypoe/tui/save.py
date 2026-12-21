@@ -45,11 +45,7 @@ def _destination(value: str) -> Path:
 
 
 def review_warning(diagnostics: str) -> str:
-    """Summarize holds; the complete diagnostic is still available in Details.
-
-    Returns:
-        The computed value.
-    """
+    # Summarize holds; the complete diagnostic is still available in Details.
     return "\n".join(
         line.partition(" · ")[2] or line.removeprefix("Review ")
         for line in diagnostics.splitlines()

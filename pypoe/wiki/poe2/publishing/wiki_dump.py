@@ -71,15 +71,7 @@ def _pages(path: Path) -> Iterator[Snapshot]:
 
 
 def seed_dump(path: Path, cache: Path) -> int:
-    """
-    Keep dump text out of audit and publish reads, even after a preview.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: If the input is invalid.
-    """
+    # Keep dump text out of audit and publish reads, even after a preview.
     cache.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(cache)) as db, db:
         cursor = db.execute(

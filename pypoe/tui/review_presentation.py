@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, TypeGuard
 
 from pypoe.export.catalog import LUA_TOPICS
+from pypoe.support.guards import is_sequence
 from pypoe.wiki.release.review import PublicationStatus
 
 if TYPE_CHECKING:
@@ -17,10 +18,6 @@ SUMMARY_WIDTH = 65
 
 def is_object_dict(value: object) -> TypeGuard[dict[str, object]]:
     return isinstance(value, dict)
-
-
-def is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
-    return isinstance(value, (list, tuple))
 
 
 def strings_value(value: object) -> tuple[str, ...]:

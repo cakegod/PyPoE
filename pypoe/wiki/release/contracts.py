@@ -583,13 +583,7 @@ def merge(
     tooltips: TooltipReview | None = None,
     fields: tuple[str, ...] = (),
 ) -> str:
-    """Update only a positively identified template in its real namespace.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # Update only a positively identified template in its real namespace.
     family = family_for(draft.game, draft.topic)
     poe1 = draft.game == 1
     _validate_merge_targets(draft, base, family, fields=fields)
@@ -665,10 +659,7 @@ def _ambiguous_destination(source: Draft, existing: dict[int, Snapshot]) -> Matc
 
 
 def _destination(source: Draft, pages: dict[str, Snapshot | None]) -> Match:
-    """An alternate title can identify an existing page, never a second creation.
-
-    Returns:
-        The computed value."""
+    # An alternate title can identify an existing page, never a second creation.
     primary = pages.get(source.title)
     if not source.alternatives:
         return Match(source, primary)

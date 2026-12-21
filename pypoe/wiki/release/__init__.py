@@ -35,13 +35,7 @@ _POE2_GAME = 2
 
 
 def run_name(name: str) -> str:
-    """A portable, single-use directory name below the selected build.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # A portable, single-use directory name below the selected build.
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}", name) or re.fullmatch(
         r"CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", name, re.IGNORECASE
     ):
@@ -162,10 +156,7 @@ class Comparison:
             _ = review_digest(self.marks_digest)
 
     def targets(self) -> tuple[set[str], str | None]:
-        """Resolve the same constraints before CLI dispatch and terminal confirmation.
-
-        Returns:
-            The computed value."""
+        # Resolve the same constraints before CLI dispatch and terminal confirmation.
         self._validate_flags()
         topics, scopes = self._select_topics()
         self._validate_topic_options()

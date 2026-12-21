@@ -707,7 +707,7 @@ type CastResult = DatCell
 """A raw value produced by a cast, before it is stored in a row."""
 
 
-type IndexKey = CellValue | bytes | Enum | DatRecord | IndexResult
+type IndexKey = CellValue | bytes | Enum | DatRecord | IndexResult | Mapping[str, object]
 """A value stored as a key in one column's lookup map."""
 
 type _Index = defaultdict[IndexKey, IndexResult]

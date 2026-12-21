@@ -57,10 +57,7 @@ class Site:
         return "Live " + self.label
 
     def owns_report(self, report: Mapping[str, object]) -> bool:
-        """Only legacy PoE 2 previews can lack a game and an endpoint.
-
-        Returns:
-            The computed value."""
+        # Only legacy PoE 2 previews can lack a game and an endpoint.
         if "game" not in report and "site" not in report:
             return self.game == POE2_GAME and report.get("mode") == "preview"
         game = report.get("game")
@@ -83,20 +80,14 @@ class Site:
         return root if self.game == POE2_GAME else root / self.domain
 
     def cache_path(self, cache: Path) -> Path:
-        """Keep an explicit cache path; namespace only the shared default cache for PoE 1.
-
-        Returns:
-            The computed value."""
+        # Keep an explicit cache path; namespace only the shared default cache for PoE 1.
         cache = cache.expanduser()
         if self.game == 1 and cache.absolute() == DEFAULT_WIKI_CACHE.expanduser().absolute():
             return self.state(cache.parent) / cache.name
         return cache
 
     def normalize(self, name: str) -> tuple[str, int]:
-        """Match namespaces and first letters without folding the whole article name.
-
-        Returns:
-            The computed value."""
+        # Match namespaces and first letters without folding the whole article name.
         name = " ".join(name.replace("_", " ").strip().lstrip(":").split())
         prefix, sep, rest = name.partition(":")
         ns = self.prefixes.get(prefix.casefold(), 0) if sep else 0

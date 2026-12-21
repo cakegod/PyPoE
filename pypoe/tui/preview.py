@@ -44,11 +44,7 @@ class Table(NamedTuple):
     sample_total: int | None = None
 
     def row_text(self, index: int) -> str | None:
-        """Formatting can expand compact JSON. Never show only part of a field.
-
-        Returns:
-            The computed value.
-        """
+        # Formatting can expand compact JSON. Never show only part of a field.
         fields = zip(self.columns, self.rows[index], strict=True)
         text = "\n".join(f"{key}: {value}" for key, value in fields)
         return text if len(text.encode()) <= LIMIT else None
@@ -79,14 +75,7 @@ def _object(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 
 def decode_table(name: str, data: bytes) -> Table:
-    """Map the CLI's single-table JSON response to literal cells, never a partial row.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input.
-    """
+    # Map the CLI's single-table JSON response to literal cells, never a partial row.
     try:
         text = data.decode()
         json.loads(text, object_pairs_hook=_object)
@@ -154,14 +143,7 @@ def _invalid_constant(value: str) -> None:
 
 
 def inspect_report(data: bytes, request: LocalRequest, *, limit: int = LIMIT) -> str:
-    """Validate a complete report, then return its original JSON.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input.
-    """
+    # Validate a complete report, then return its original JSON.
     if len(data) > limit:
         raise ValueError(
             f"Over the {limit // 1024} KiB limit. No partial report shown. See Source."

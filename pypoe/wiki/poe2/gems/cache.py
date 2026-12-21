@@ -66,6 +66,7 @@ _BUNDLED_DEPENDENCIES = (
     "support/enums.py",
     "support/exit_codes.py",
     "support/fingerprint.py",
+    "support/guards.py",
     "support/mixins.py",
     "support/murmur2.py",
     "support/names.py",
@@ -222,11 +223,7 @@ def _manifest_fingerprint(root: Path, build: str, language: str) -> str | None:
 
 
 def fingerprint(root: Path, build: str, language: str) -> str | None:
-    """Reuse a build only while the client data and gem exporter inputs are unchanged.
-
-    Returns:
-        The computed value.
-    """
+    # Reuse a build only while the client data and gem exporter inputs are unchanged.
     try:
         return _manifest_fingerprint(root, build, language)
     except OSError:

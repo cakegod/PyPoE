@@ -101,11 +101,7 @@ def _metadata_line(line: str, index: int, kind: str) -> Text | None:
 
 
 def review_text(text: str, kind: str, *, first: bool = True) -> Text:
-    """Style plain text. Never interpret markup from article values or error messages.
-
-    Returns:
-        The computed value.
-    """
+    # Style plain text. Never interpret markup from article values or error messages.
     del first
     result = Text()
     lines = text.split("\n")

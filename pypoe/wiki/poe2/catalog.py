@@ -16,6 +16,7 @@ from typing import TypeGuard
 lazy from pathlib import Path
 
 from pypoe.game.source.builds import PatchVersion
+from pypoe.support.guards import is_sequence
 from pypoe.wiki.wikitext import content_digest
 lazy from pypoe.game.formats.dat import Table
 lazy from pypoe.game.schemas.fields import TableSpec
@@ -27,10 +28,6 @@ PAGE_BYTES = 192 * 1024
 _BLOCK_ROWS = 2048
 _RETURN = b"return "
 _ESCAPE = {n: f"\\{n:03}" for n in range(32)} | {34: '\\"', 92: "\\\\", 127: "\\127"}
-
-
-def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
-    return isinstance(value, (list, tuple))
 
 
 def _is_mapping(value: object) -> TypeGuard[Mapping[object, object]]:
@@ -53,15 +50,7 @@ def _index_id(
 
 
 def literal(value: object) -> str:
-    """
-    Emit only Lua literals. Escape every string, including keys and line breaks.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: If the input is invalid.
-    """
+    # Emit only Lua literals. Escape every string, including keys and line breaks.
     if value is None:
         return "nil"
     if isinstance(value, int):
@@ -74,7 +63,7 @@ def literal(value: object) -> str:
         return '"' + value.translate(_ESCAPE) + '"'
     if isinstance(value, float) and math.isfinite(value):
         return repr(value)
-    if _is_sequence(value):
+    if is_sequence(value):
         items = map(literal, value)
     elif _is_mapping(value):
         items = (f"[{literal(k)}]={literal(v)}" for k, v in value.items())
@@ -196,15 +185,7 @@ class Catalog:
                 yield end, self._store(body)
 
     def add(self, name: str, table: Table) -> Dataset:
-        """
-        Publish all physical columns in client order, including zero and false.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: If the input is invalid.
-        """
+        # Publish all physical columns in client order, including zero and false.
         if table.table_rows and table.cast_size != table.table_record_length:
             raise ValueError(
                 f"Row layout mismatch: schema {table.cast_size}, client {table.table_record_length}"
@@ -293,12 +274,7 @@ class Catalog:
         return "-- PyPoE " + content_digest(body) + "\n" + body
 
     def retained(self, previous: Mapping[str, Dataset]) -> dict[str, Dataset]:
-        """
-        Unknown tables come from the case-folded bundle index, without schema casing.
-
-        Returns:
-            The computed value.
-        """
+        # Unknown tables come from the case-folded bundle index, without schema casing.
         return {
             name: data for name, data in previous.items() if name.casefold() in self._unavailable
         }
@@ -447,15 +423,7 @@ _ENTRY = re.compile(
 
 
 def read_manifest(text: str) -> dict[str, Dataset]:
-    """
-    Accept only our own complete manifest, without executing any wiki code.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: If the input is invalid.
-    """
+    # Accept only our own complete manifest, without executing any wiki code.
     marker, _, body = text.partition("\n")
     lines = body.splitlines()
     if (
@@ -511,15 +479,7 @@ def _shard_entries(entries: str, *, count: int | None = None) -> set[str]:
 
 
 def referenced_shards(text: str, count: int) -> set[str]:
-    """
-    Read both row and key directories of a verified content-addressed module.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: If the input is invalid.
-    """
+    # Read both row and key directories of a verified content-addressed module.
     if '["parts"]=' not in text and '["keyParts"]=' not in text:
         return set()
     prefix, _, tail = text.rpartition('["parts"]={')

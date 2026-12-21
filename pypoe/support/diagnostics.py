@@ -24,11 +24,7 @@ _QUIET_DEFAULT = True
 
 @contextmanager
 def quiet_mode(enabled: ModeFlag = _QUIET_DEFAULT) -> Generator[bool]:
-    """Temporarily silence progress messages and yield the previous setting.
-
-    Yields:
-        The computed value.
-    """
+    # Temporarily silence progress messages and yield the previous setting.
     previous = _quiet.get()
     token = _quiet.set(enabled)
     try:
@@ -50,11 +46,7 @@ def console(message: object, msg: Msg = Msg.default) -> None:
 
 
 def single_line(message: str) -> str:
-    """Snapshot notes, game labels and paths can contain terminal controls.
-
-    Returns:
-        The computed value.
-    """
+    # Snapshot notes, game labels and paths can contain terminal controls.
     return "".join(c if c.isprintable() else ascii(c)[1:-1] for c in message)
 
 

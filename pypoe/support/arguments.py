@@ -102,11 +102,7 @@ def suggested_file(name: str, suffix: str, folder: Path | None = None) -> Path:
 
 
 def single_value(value: str) -> str:
-    """Accept surrounding shell quotes without interpreting shell syntax.
-
-    Returns:
-        The computed value.
-    """
+    # Accept surrounding shell quotes without interpreting shell syntax.
     value = value.strip()
     if len(value) >= _MIN_QUOTED_LENGTH and value[0] == value[-1] and value[0] in {"'", '"'}:
         return value[1:-1]

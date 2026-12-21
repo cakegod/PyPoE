@@ -14,7 +14,7 @@ from typing import (
     runtime_checkable,
 )
 
-from pypoe.game.formats.dat import DatRecord, IndexResult, RelationalReader
+from pypoe.game.formats.dat import DatRecord, IndexResult, RelationalReader, Table
 from pypoe.game.formats.translations import (
     QuantifiedScalar,
     TQNumberFormat,
@@ -23,6 +23,7 @@ from pypoe.game.formats.translations import (
     TranslationWarning,
     enum_member_value,
 )
+from pypoe.support.guards import is_sequence
 from pypoe.support.options import validate_options
 
 if TYPE_CHECKING:
@@ -153,20 +154,41 @@ _COMMON = {
 
 
 def _keystone(name: str, reader: RelationalReader) -> TranslationQuantifier:
+    keystones: dict[tuple[object, int, object], list[str]] = {}
+    state: tuple[int, ...] | None = None
+
+    def rows(raw: object) -> tuple[tuple[int, ...], Iterable[object]]:
+        if isinstance(raw, Table):
+            return (0, id(raw), raw.generation, raw.table_rows), raw
+        if is_sequence(raw):
+            return (1, id(raw), len(raw)), raw
+        raise TypeError("AlternateTreeVersionKeystones.dat64 is not a row sequence")
+
+    def index() -> dict[tuple[object, int, object], list[str]]:
+        nonlocal state
+        key, table = rows(reader["AlternateTreeVersionKeystones.dat64"])
+        if key != state:
+            loaded: dict[tuple[object, int, object], list[str]] = {}
+            for row in table:
+                row_key = (
+                    _field(row, "StatValue", "keystone"),
+                    _row_id(_field(row, "Version", "keystone")),
+                    _field(row, "InternalVersion", "keystone"),
+                )
+                loaded.setdefault(row_key, []).append(_row_text(row, "Conqueror", "Conqueror"))
+            keystones.clear()
+            keystones.update(loaded)
+            state = key
+        return keystones
+
     def conqueror(stat: int, version: int, revision: int) -> str:
         # A roll range or a missing key does not identify a particular person.
-        matches: list[str] = [
-            _row_text(row, "Conqueror", "Conqueror")
-            for row in reader["AlternateTreeVersionKeystones.dat64"]
-            if row["StatValue"] == stat
-            and _row_id(row["Version"]) == version
-            and row["InternalVersion"] == revision
-        ]
-        if len(matches) > 1:
+        names = index().get((stat, version, revision), [])
+        if len(names) > 1:
             raise ValueError(f"{name}: ambiguous keystone {(stat, version, revision)}")
-        if not matches:
+        if not names:
             return "&lt;random Historical Figure&gt;"
-        return matches[0]
+        return names[0]
 
     return TranslationQuantifier(name, arg_size=3, handler=conqueror)
 

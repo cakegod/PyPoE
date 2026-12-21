@@ -140,10 +140,7 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog, *, create: bool) -> 
 
 
 def _review_inputs(match: Match) -> dict[str, object]:
-    """Report source differences without treating an incomplete draft as an edit.
-
-    Returns:
-        The computed value."""
+    # Report source differences without treating an incomplete draft as an edit.
     source, page = match.projection, match.page
     inputs: dict[str, object] = {"game_id": source.identity[1]}
     if match.candidates:

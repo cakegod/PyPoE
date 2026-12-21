@@ -105,11 +105,7 @@ class BotLogin(StrEnum):
             return _decode_login(raw)
 
     def forget(self, *, expected: tuple[str, str] | None = None) -> bool:
-        """Check the reviewed pair immediately before deletion. Keyrings lack atomic compare-and-delete.
-
-        Returns:
-            The computed value.
-        """
+        # Check the reviewed pair immediately before deletion. Keyrings lack atomic compare-and-delete.
         with _vault() as vault:
             raw = _call_keyring(vault.get_password, self.value, "login")
             if raw is None:

@@ -49,10 +49,7 @@ def item_rules(
     classes: Collection[str],
     patterns: Mapping[str, Collection[str]],
 ) -> tuple[dict[str, ItemRule], ItemExclusions]:
-    """Paths are relative to Metadata/Items unless the client spells the root differently.
-
-    Returns:
-        The computed value."""
+    # Paths are relative to Metadata/Items unless the client spells the root differently.
 
     def path(key: str) -> str:
         return key if key.startswith("Metadata/") else "Metadata/Items/" + key

@@ -200,10 +200,7 @@ class Snapshot:
         return self.page_id == 0
 
     def same_revision(self, other: Snapshot) -> bool:
-        """A later read may have a different server time, not different content.
-
-        Returns:
-            The computed value."""
+        # A later read may have a different server time, not different content.
         return (
             self.title == other.title
             and self.page_id == other.page_id
@@ -258,13 +255,7 @@ def _continuation(
     *,
     allow_offset: bool = False,
 ) -> dict[str, str | int]:
-    """Validate a MediaWiki continuation token and reject repeats.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # Validate a MediaWiki continuation token and reject repeats.
     if not _is_dict(more) or not more:
         msg = "Invalid wiki continuation. Run again."
         raise ValueError(msg)
@@ -333,10 +324,7 @@ def page_queries(api: WikiAPI, **values: str | int) -> Iterator[tuple[PageQuery,
 
 
 def _write_interval(user: Mapping[str, object], action: str) -> float:
-    """Use the strictest applicable quota. High read limits do not imply faster writes.
-
-    Returns:
-        The computed value."""
+    # Use the strictest applicable quota. High read limits do not imply faster writes.
     limits = user.get("ratelimits")
     groups = _dict(limits).get(action) if _is_dict(limits) else None
     if not groups:
@@ -389,13 +377,7 @@ def _check_categories(page: Mapping[str, object], errors: set[str]) -> None:
 def recheck_pages(
     api: WikiAPI, bases: list[Snapshot], *, script_errors: set[str] | None = None
 ) -> dict[str, Snapshot | None]:
-    """Use compact IDs when long titles would split an existing-page verification.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # Use compact IDs when long titles would split an existing-page verification.
     titles = [p.title for p in bases]
     if (
         any(p.missing for p in bases)
@@ -759,10 +741,7 @@ class WikiAPI:
     def request(
         self, method: str, upload: bytes | None = None, /, **values: str | int
     ) -> dict[str, object]:
-        """Perform one rate-limited API request.
-
-        Returns:
-            The computed value."""
+        # Perform one rate-limited API request.
         if upload is None:
             return self._request(method, **values)
         return self._request(method, upload, **values)
@@ -826,16 +805,9 @@ class WikiAPI:
         images: set[tuple[str, str]] | None = None,
         script_errors: set[str] | None = None,
     ) -> dict[str, Snapshot | None]:
-        """Resolve normalization and redirects by name, never by API result order.
-
-        Missing, directly requested titles have page_id zero. Invalid targets, redirect
-        loops and redirects to missing pages cannot be created through an alias.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input."""
+        # Resolve normalization and redirects by name, never by API result order.
+        # Missing, directly requested titles have page_id zero. Invalid targets, redirect
+        # loops and redirects to missing pages cannot be created through an alias.
         names = list(dict.fromkeys(titles))
         if any(not t.strip() or any(ch in t for ch in "|#\r\n") for t in names):
             raise ValueError("Enter one wiki page title per argument")
@@ -898,13 +870,7 @@ class WikiAPI:
     def file_states(
         self, names: Iterable[str], *, urls: dict[str, str] | None = None
     ) -> dict[str, str | None]:
-        """Return SHA-1, '' for reserved names, or None only for confirmed absence.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input."""
+        # Return SHA-1, '' for reserved names, or None only for confirmed absence.
         titles = list(dict.fromkeys("File:" + name for name in names))
         result: dict[str, str | None] = {}
         for batch in _batches(titles, self.title_limit):
@@ -951,13 +917,7 @@ class WikiAPI:
         return result
 
     def image_bytes(self, url: str, expected: str) -> bytes:
-        """Fetch only the bounded, same-site original pinned by the file lookup.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input."""
+        # Fetch only the bounded, same-site original pinned by the file lookup.
         if not url.startswith(self.site.origin + "/images/"):
             msg = "No trusted wiki image URL"
             raise ValueError(msg)
@@ -999,10 +959,7 @@ class WikiAPI:
                 data.extend(block)
 
     def image_index(self, *, preview: bool = False) -> dict[str, str]:
-        """Current local files by display name, for one artwork check.
-
-        Returns:
-            The computed value."""
+        # Current local files by display name, for one artwork check.
         if preview and self.preview_cache and (cached := self.preview_cache.load(self, 6)):
             cached_data, _ = cached
             if is_mapping(cached_data):
@@ -1036,13 +993,7 @@ class WikiAPI:
             more = _image_index_more(result, seen, continuation_seen)
 
     def image_for_sha1(self, digest: str) -> str | None:
-        """Find one current local wiki image with these exact bytes, independent of title.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input."""
+        # Find one current local wiki image with these exact bytes, independent of title.
         result = self._request(
             "GET", action="query", list="allimages", aisha1=digest, aiprop="sha1", ailimit=1
         )
@@ -1194,13 +1145,7 @@ class WikiAPI:
             raise ValueError("Bot login failed. Check the Bot Password login name and credential.")
 
     def login_reader(self, username: str, password: str) -> frozenset[str]:
-        """Use higher read limits only when the Bot Password session grants them.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input."""
+        # Use higher read limits only when the Bot Password session grants them.
         self._authenticate(username, password)
         result = self._request(
             "GET", action="query", meta="userinfo", uiprop="rights", **{"assert": "user"}

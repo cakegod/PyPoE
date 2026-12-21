@@ -22,10 +22,7 @@ PassiveNodeId = NewType("PassiveNodeId", int)
 
 
 def filter_ids(rows: Iterable[Row], expression: str | None) -> Iterable[Row]:
-    """Keep client order and validate IDs only when filtering on them.
-
-    Returns:
-        The computed value."""
+    # Keep client order and validate IDs only when filtering on them.
     if not expression:
         return rows
     match = re.compile(expression).match

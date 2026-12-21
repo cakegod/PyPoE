@@ -76,15 +76,7 @@ class ArticleTemplate:
 
     @classmethod
     def generated(cls, text: str, name: str = "Item") -> ArticleTemplate:
-        """
-        An export owns exactly one infobox. Surrounding text belongs to the article.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: If the input is invalid.
-        """
+        # An export owns exactly one infobox. Surrounding text belongs to the article.
         block = cls.read(text, name)
         if str(block.template) != text.strip():
             raise ValueError("Generated page is not a single infobox")
@@ -95,12 +87,7 @@ class ArticleTemplate:
         return {key: str(param.value).strip() for key, param in self.params.items()}
 
     def merge(self, source: ArticleTemplate, owned: set[str], *, regroup: bool = False) -> str:
-        """
-        Replace one complete group, including stale keys, in generated order.
-
-        Returns:
-            The computed value.
-        """
+        # Replace one complete group, including stale keys, in generated order.
         before, after = self.fields, source.fields
         changed = {key for key in owned if before.get(key) != after.get(key)}
         if not changed:
@@ -255,14 +242,9 @@ class _NamedFieldScanner:
 
 
 def _named_fields(text: str, name: str, *, generated: bool) -> dict[str, str] | None:
-    """Project a leading infobox using the same tokenizer as the editable tree.
-
-    Most parameters are one literal token. Build only structured values, leave
-    article prose alone and fall back for any non-standard template or key.
-
-    Returns:
-        The computed value.
-    """
+    # Project a leading infobox using the same tokenizer as the editable tree.
+    # Most parameters are one literal token. Build only structured values, leave
+    # article prose alone and fall back for any non-standard template or key.
     if not _USE_C or _CTOKENIZER is None or not text.startswith("{{" + name):
         return None
     stream = _CTOKENIZER().tokenize(text)
@@ -289,12 +271,7 @@ prepared_drafts: ContextVar[dict[str, dict[str, str]] | None] = ContextVar(
 
 
 def comparison_fields(text: str, name: str = "Item", *, generated: bool = False) -> dict[str, str]:
-    """
-    Share only exact-text read results. Editors always get a fresh tree.
-
-    Returns:
-        The computed value.
-    """
+    # Share only exact-text read results. Editors always get a fresh tree.
     items = prepared_drafts.get() if generated else prepared_items.get()
     if name == "Item" and items and text in items:
         return items[text].copy()

@@ -482,10 +482,7 @@ class SnapshotWiki(WikiAPI):
 
     @classmethod
     def open(cls, path: Path, site: Site = POE2) -> SnapshotWiki:
-        """Only an intact live audit proves absence across its captured namespaces.
-
-        Returns:
-            The computed value."""
+        # Only an intact live audit proves absence across its captured namespaces.
         info = snapshot_report(path, site)
         return cls.from_report(read_snapshot(path, site), site, info)
 

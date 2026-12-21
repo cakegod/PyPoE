@@ -20,13 +20,7 @@ DDS_DX10_HEADER_SIZE = 148
 
 
 def file_name(name: object) -> str:
-    """Normalize common MediaWiki aliases before grouping potential collisions.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # Normalize common MediaWiki aliases before grouping potential collisions.
     if not isinstance(name, str) or re.search(r'[<>:"/\\|?*#\[\]{}\x00-\x1f]', name):
         raise ValueError(f"Invalid asset filename: {name!r}")
     name = " ".join(name.replace("_", " ").split())
@@ -121,13 +115,7 @@ _DXGI_RAW_MODES = {
 
 
 def decode_dds(data: bytes) -> Image.Image:
-    """Decode the top level of a DDS texture, including legacy game variants.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        OSError: Raised for invalid or unsupported input."""
+    # Decode the top level of a DDS texture, including legacy game variants.
     if data.startswith(b"DDS ") and len(data) >= DDS_HEADER_SIZE:
         fourcc = data[84:88]
         if fourcc == b"DXT4":
@@ -158,13 +146,7 @@ def decode_dds(data: bytes) -> Image.Image:
 
 
 def crop_icon(image: Image.Image, x: int, y: int, width: int, height: int) -> Image.Image:
-    """Crop an atlas icon using the IDL's origin and size.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # Crop an atlas icon using the IDL's origin and size.
     if not (0 <= x < x + width <= image.width and 0 <= y < y + height <= image.height):
         raise ValueError(f"Icon crop {(x, y, width, height)} is outside a {image.size} atlas")
     return image.crop((x, y, x + width, y + height))
@@ -261,10 +243,7 @@ def _hsv_to_rgb(
 
 
 def shade_gem(base: Image.Image, constants: GemShadeConstants) -> Image.Image:
-    """Apply the game's gem color shifts without quantizing intermediate HSV values.
-
-    Returns:
-        The computed value."""
+    # Apply the game's gem color shifts without quantizing intermediate HSV values.
     if (pixels := np.asarray(base)).dtype == np.uint8:
         rgba = _SRGB8_LINEAR[pixels]
     else:

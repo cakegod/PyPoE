@@ -118,13 +118,7 @@ def _validate_selection_rows(
 def _selection(
     directory: Path, report: ComparisonReport, rows: tuple[_Mark, ...], icons: dict[str, str]
 ) -> Selection:
-    """Read only marked offsets. The hash pins the exact titles, revisions, text and files.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # Read only marked offsets. The hash pins the exact titles, revisions, text and files.
     details = report.details
     scope_name = details.scope
     scope = SCOPES.get(scope_name) if scope_name else None
@@ -166,14 +160,7 @@ def _operations(selection: Selection) -> tuple[_Operation, ...]:
 def approve(
     review: Review, chosen: Collection[Decision], *, icons: dict[str, str] | None = None
 ) -> Approval:
-    """Persist hashes only. The comparison remains the human-readable evidence.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        OSError: Raised for invalid or unsupported input.
-        ValueError: Raised for invalid or unsupported input."""
+    # Persist hashes only. The comparison remains the human-readable evidence.
     root = review.directory.resolve()
     wanted = review.selected(chosen)
     view = ComparisonReport(review.report)

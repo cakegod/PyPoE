@@ -51,11 +51,7 @@ def _field(value: object, *keys: str) -> object:
 
 
 def icon_path(fields: dict[str, str], report: bytes) -> str:
-    """Follow GrantedEffect -> ActiveSkill. Display names can identify several skills.
-
-    Returns:
-        The computed value.
-    """
+    # Follow GrantedEffect -> ActiveSkill. Display names can identify several skills.
     if not report or len(report) > REPORT_LIMIT:
         return ""
     try:
@@ -260,11 +256,7 @@ def _section_parts(fields: dict[str, str], divider: str) -> list[str]:
 
 
 def document(fields: dict[str, str], **options: object) -> str:
-    """Only embed escaped game text and locally encoded image and font bytes.
-
-    Returns:
-        The computed value.
-    """
+    # Only embed escaped game text and locally encoded image and font bytes.
     assets = _card_assets(options)
     tags = [text_value(tag.strip()) for tag in fields.get("gem_tags", "").split(",") if tag.strip()]
     divider = (
@@ -344,11 +336,7 @@ def _region_colors(
 
 
 def sixel_image(png: bytes, width: int, cell_height: int) -> Image.Image:
-    """Downsample once, then budget Sixel's 256 colors across the card's regions.
-
-    Returns:
-        The computed value.
-    """
+    # Downsample once, then budget Sixel's 256 colors across the card's regions.
     import io
 
     import numpy as np

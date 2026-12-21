@@ -147,10 +147,7 @@ def _review_summary(record: Mapping[str, object]) -> str:
 
 
 def warning_summary(record: Mapping[str, object]) -> str:
-    """One searchable line per result. Keep long values in the on-demand detail.
-
-    Returns:
-        The computed value."""
+    # One searchable line per result. Keep long values in the on-demand detail.
     if record.get("status") == "current" and record.get("class_id"):
         return "Currency" if record["class_id"] == "StackableCurrency" else str(record["class_id"])
     if (summary := _artwork_summary(record)) is not None:
@@ -161,10 +158,7 @@ def warning_summary(record: Mapping[str, object]) -> str:
 
 
 def warning_search(record: Mapping[str, object]) -> str:
-    """Field names and retained values for review search, separate from display text.
-
-    Returns:
-        The computed value."""
+    # Field names and retained values for review search, separate from display text.
     parts: list[str] = []
     for key in ("conflicts", "differences"):
         mapping = record.get(key)
@@ -452,10 +446,7 @@ def warning_detail(row: Mapping[str, object]) -> str:
 
 
 def _conflict_detail(row: Mapping[str, object]) -> str:
-    """Keep the original three versions available even after the next comparison.
-
-    Returns:
-        The computed value."""
+    # Keep the original three versions available even after the next comparison.
     lines = ["A wiki edit changed fields this update would overwrite. The update is blocked."]
     conflicts = row["conflicts"]
     if _is_mapping(conflicts):

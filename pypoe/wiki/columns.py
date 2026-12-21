@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from operator import itemgetter
 from typing import TYPE_CHECKING, TypeGuard
 
+from pypoe.support.guards import is_sequence
 from pypoe.wiki.game_id import GameIdSource, game_id
 
 if TYPE_CHECKING:
@@ -50,10 +51,6 @@ def is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
     return isinstance(value, Mapping)
 
 
-def is_object_tuple(value: object) -> TypeGuard[tuple[object, ...]]:
-    return isinstance(value, tuple)
-
-
 MAX_AREA_LEVEL = 100
 
 
@@ -61,12 +58,8 @@ def _below_100(value: object) -> bool:
     return isinstance(value, (int, float)) and value < MAX_AREA_LEVEL
 
 
-def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
-    return isinstance(value, (list, tuple))
-
-
 def _loading_screen(value: object) -> object:
-    if _is_sequence(value) and value:
+    if is_sequence(value) and value:
         first: object = value[0]
         if isinstance(first, str):
             return first.replace("Art/Textures/Interface/LoadingImages/", "").replace(".dds", "")
@@ -91,10 +84,7 @@ ColumnMap = tuple[Column, ...]
 
 
 def copied(*names: str, when: Callable[..., object] | None = None) -> ColumnMap:
-    """Copy client fields in order, e.g. MonsterLevel to monster_level.
-
-    Returns:
-        The computed value."""
+    # Copy client fields in order, e.g. MonsterLevel to monster_level.
     return tuple(
         Column(name, re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).lower(), when=when)
         for name in names
@@ -128,13 +118,7 @@ def project(
     required: bool = False,
     accept: Callable[[str, object], bool] | None = None,
 ) -> dict[str, object]:
-    """Offer raw values (None for missing columns) to the caller before formatting.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        KeyError: Raised for invalid or unsupported input."""
+    # Offer raw values (None for missing columns) to the caller before formatting.
     result: dict[str, object] = {}
     for column in columns:
         try:
@@ -156,10 +140,7 @@ def project(
 
 
 def lua_column(source: str, target: str, formatter: Callable[..., object] | None = None) -> Column:
-    """The sparse Lua tables omit empty strings and missing values but keep zero.
-
-    Returns:
-        The computed value."""
+    # The sparse Lua tables omit empty strings and missing values but keep zero.
     return Column(source, target, formatter, when=_lua_present)
 
 
@@ -170,13 +151,7 @@ def merge_rows(
     level: str | None = None,
     required: bool = False,
 ) -> list[dict[str, object]]:
-    """Join scaling tables by client level. Boss rows can start 65 levels earlier.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # Join scaling tables by client level. Boss rows can start 65 levels earlier.
     rows: dict[int, dict[str, object]] = {}
     for name, columns in tables.items():
         seen: set[int] = set()

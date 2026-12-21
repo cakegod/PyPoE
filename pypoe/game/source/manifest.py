@@ -105,14 +105,7 @@ def load_manifest(path: Path) -> CacheManifest | None:
 
 
 def checked_manifest(root: Path, requested: PatchVersion | None) -> CacheManifest | None:
-    """Allow a missing manifest, but reject invalid or conflicting build metadata.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised when the operation cannot complete.
-    """
+    # Allow a missing manifest, but reject invalid or conflicting build metadata.
     path = root / "manifest.json"
     if not path.is_file():
         return None
@@ -127,11 +120,7 @@ def checked_manifest(root: Path, requested: PatchVersion | None) -> CacheManifes
 
 
 def client_build(root: Path, requested: PatchVersion | None = None) -> PatchVersion | None:
-    """Choose a layout from the cache manifest, explicit build or versioned folder.
-
-    Returns:
-        The computed value.
-    """
+    # Choose a layout from the cache manifest, explicit build or versioned folder.
     if manifest := checked_manifest(root, requested):
         return manifest.patch
     return _folder_build(root, requested)
@@ -153,14 +142,7 @@ poe2_build = client_build
 
 
 def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
-    """Reject a mislabeled or replaced cache before selecting schemas or CDN data.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised when the operation cannot complete.
-    """
+    # Reject a mislabeled or replaced cache before selecting schemas or CDN data.
     # FileSystem prefers the archive; never pin a different, loose index.
     if (root / "Content.ggpk").exists() and (root / Index.PATH).exists():
         raise ValueError(
@@ -220,11 +202,7 @@ def file_matches(path: Path, expected: FileDigest | None) -> bool:
 
 
 def _cache_file_name(name: str) -> str | None:
-    """Return a safe normalized cache key, or None for a malformed name.
-
-    Returns:
-        The computed value.
-    """
+    # Return a safe normalized cache key, or None for a malformed name.
     if name == Index.PATH:
         return name
     if not name.startswith("Bundles2/"):
@@ -246,11 +224,7 @@ def _size_matches(cache: Path, name: str, entry: FileDigest) -> bool:
 
 
 def download_needed(cache: Path) -> bool:
-    """Spot partial downloads before a guided draft. Full hashes belong to build verify.
-
-    Returns:
-        The computed value.
-    """
+    # Spot partial downloads before a guided draft. Full hashes belong to build verify.
     manifest = load_manifest(cache / "manifest.json")
     if not manifest or manifest.partial or Index.PATH not in manifest.files or not manifest.tables:
         return True

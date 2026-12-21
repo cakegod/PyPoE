@@ -107,13 +107,7 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
         return "Update" if self.page_id else "Create"
 
     def choose(self, icons: dict[str, str]) -> PlanRow:
-        """Resolve the reviewed icon without rewriting the saved evidence.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input."""
+        # Resolve the reviewed icon without rewriting the saved evidence.
         selected = [
             f for f in self.uploads if f.sha256 in icons and is_shared_icon(self.topic, f.name)
         ]

@@ -6,12 +6,13 @@ import asyncio
 from dataclasses import dataclass
 from pathlib import Path
 from time import monotonic
-from typing import TYPE_CHECKING, ClassVar, TypedDict, TypeGuard, cast, final, override
+from typing import TYPE_CHECKING, ClassVar, TypedDict, cast, final, override
 
 from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
 from pypoe.export.catalog import ARTWORK_TOPICS, RESOURCES, SCOPES, SERIES_TOPICS, comparisons
+from pypoe.support.guards import is_sequence
 from pypoe.support.options import validate_options
 from pypoe.tui.appearance import AppearanceScreen
 from pypoe.tui.apptypes import TuiApp, app_node, app_of
@@ -55,10 +56,6 @@ _MIN_HINT_WIDTH = 46
 _MAX_PATH_WIDTH = 36
 
 
-def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
-    return isinstance(value, (list, tuple))
-
-
 def workflows(*, offline: bool) -> list[tuple[str, str, str]]:
     return [
         ("compare", "Compare pages", "wiki preview diff update outdated"),
@@ -93,11 +90,7 @@ def task_verb(key: str) -> str:
 
 
 def task_screen(source: Source, key: str) -> Screen[object] | Screen[str | None]:
-    """Resolve the same task from the topic menu or a search result.
-
-    Returns:
-        The computed value.
-    """
+    # Resolve the same task from the topic menu or a search result.
     if key == "draft:module":
         return WikiUpdates("modules")
     kind, topic = key.split(":", 1)
@@ -110,11 +103,7 @@ def task_screen(source: Source, key: str) -> Screen[object] | Screen[str | None]
 
 
 def topic_tasks(game: int, query: str = "", section: str = "") -> list[tuple[str, str, str]]:
-    """The same direct searches work on Home and in Wiki.
-
-    Returns:
-        The computed value.
-    """
+    # The same direct searches work on Home and in Wiki.
     rows: list[tuple[str, str, str]] = []
     comparable = [key for key in comparisons(game) if key not in {"unique", "todo", "artwork"}]
     for key in comparable if section == "compare" else TOPICS:
@@ -151,11 +140,7 @@ def topic_tasks(game: int, query: str = "", section: str = "") -> list[tuple[str
 
 
 def wiki_destinations(session: Session, query: str) -> list[tuple[str, str, str]]:
-    """The full set of searchable wiki workflows and topics in this session.
-
-    Returns:
-        The computed value.
-    """
+    # The full set of searchable wiki workflows and topics in this session.
     return [*workflows(offline=session.offline), *topic_tasks(session.source.game, query)]
 
 
@@ -919,11 +904,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
         return True
 
     async def choose_series(self) -> None:
-        """Names can repeat, so keep the game ID visible and send only that ID.
-
-        Raises:
-            CancelledError: Raised for invalid or unsupported input.
-        """
+        # Names can repeat, so keep the game ID visible and send only that ID.
         if self.busy or app_of(self).write_task:
             return
         self.busy = self.actions.disabled = True
@@ -994,13 +975,13 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
         raw_fields = report.get("fields")
         fields = (
             tuple(item for item in raw_fields if isinstance(item, str))
-            if _is_sequence(raw_fields)
+            if is_sequence(raw_fields)
             else ()
         )
         raw_modules = report.get("modules")
         modules = (
             tuple(item for item in raw_modules if isinstance(item, str))
-            if _is_sequence(raw_modules)
+            if is_sequence(raw_modules)
             else ()
         )
         raw_series = report.get("series_id")

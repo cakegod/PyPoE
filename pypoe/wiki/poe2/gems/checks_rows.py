@@ -27,12 +27,7 @@ def _canonical(value: str, key: str) -> object:
 
 
 def missing_fields(data: Mapping[str, object], arguments: Mapping[str, str]) -> list[str]:
-    """
-    Check the actual wikitext survived formatting, including delimiters and wiki links.
-
-    Returns:
-        The computed value.
-    """
+    # Check the actual wikitext survived formatting, including delimiters and wiki links.
     expected = {key: str(value) for key, value in data.items() if value is not None}
     changed = expected.keys() ^ arguments.keys()
     for key in expected.keys() & arguments.keys():

@@ -188,11 +188,7 @@ class _TagParser:
 
 
 def parse_description_tags(text: str) -> Tag:
-    """Parse description text, preserving literals and rejecting malformed markup.
-
-    Returns:
-        The computed value.
-    """
+    # Parse description text, preserving literals and rejecting malformed markup.
     if "<" not in text and ">>" not in text:
         return Tag(children=[text] if text else [])
     return _TagParser(text).parse()

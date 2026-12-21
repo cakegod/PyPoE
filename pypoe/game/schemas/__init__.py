@@ -10,6 +10,7 @@ lazy from types import CodeType
 
 from pypoe.game import constants
 from pypoe.game.schemas.fields import Specification
+from pypoe.support.guards import is_object_tuple
 
 __all__ = ["load", "load_for_poe2_patch"]
 
@@ -22,12 +23,8 @@ class _Versioned(Protocol):
     value: object
 
 
-def _is_object_tuple(value: object) -> TypeGuard[tuple[object, ...]]:
-    return isinstance(value, tuple)
-
-
 def _is_version(value: object) -> TypeGuard[tuple[int, ...]]:
-    if not _is_object_tuple(value):
+    if not is_object_tuple(value):
         return False
     return len(value) >= _MIN_VERSION_PARTS and all(
         isinstance(part, int) and not isinstance(part, bool) and part >= 0 for part in value
@@ -35,17 +32,9 @@ def _is_version(value: object) -> TypeGuard[tuple[int, ...]]:
 
 
 def load_for_poe2_patch(patch: object = None) -> Specification:
-    """Use the newest verified layout for this build, falling back to 0.5.5.10.
-
-    Accepts a build tag with a string ``value``, a dotted version string, a
-    numeric version tuple, or None for the legacy layout.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised when the operation cannot complete.
-    """
+    # Use the newest verified layout for this build, falling back to 0.5.5.10.
+    # Accepts a build tag with a string ``value``, a dotted version string, a
+    # numeric version tuple, or None for the legacy layout.
     from .poe2 import for_patch
 
     value: object = patch.value if isinstance(patch, _Versioned) else patch
@@ -76,19 +65,9 @@ def load(
     reload: bool = False,
     validate: bool | None = None,
 ) -> Specification:
-    """Load a module exposing a Specification named specification.
-
-    Built-ins use Python's import cache unless reload is set. Local modules
-    are executed on each call and validated by default.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ImportError: Raised when the operation cannot complete.
-        TypeError: Raised when the schema module does not define a Specification.
-        ValueError: Raised when the operation cannot complete.
-    """
+    # Load a module exposing a Specification named specification.
+    # Built-ins use Python's import cache unless reload is set. Local modules
+    # are executed on each call and validated by default.
     if validate is None:
         validate = path is not None
     if path is None:

@@ -178,12 +178,7 @@ def check_stats(
     quality: Sequence[Row],
     **options: Unpack[_LevelOptions],
 ) -> list[dict[str, object]]:
-    """
-    Check both directions, including omitted stats and level-zero (static) values.
-
-    Returns:
-        The computed value.
-    """
+    # Check both directions, including omitted stats and level-zero (static) values.
     return _StatChecker(
         args, owner, primary, quality, projected_level_keys(primary, **options)
     ).run()

@@ -8,9 +8,5 @@ GEM_ITEM_CLASSES = GEM_CLASSES | UNCUT_GEM_CLASSES
 
 
 def gem_name(name: str) -> str:
-    """A bound monster fills the suffix at runtime. An unbound gem has no such name.
-
-    Returns:
-        The computed value.
-    """
+    # A bound monster fills the suffix at runtime. An unbound gem has no such name.
     return name.rstrip().removesuffix(": {0}")

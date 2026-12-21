@@ -59,11 +59,7 @@ _POE2 = 2
 
 
 def settings_rows() -> list[tuple[str, str, str]]:
-    """The settings menu and Home index share labels, order and availability.
-
-    Returns:
-        The computed value.
-    """
+    # The settings menu and Home index share labels, order and availability.
     return [*PREFERENCES, *ACTIONS]
 
 

@@ -3,6 +3,7 @@
 import json
 import struct
 from dataclasses import asdict, dataclass
+from enum import StrEnum
 from hashlib import sha256
 from typing import TYPE_CHECKING
 lazy from pathlib import Path
@@ -37,6 +38,19 @@ class _UnknownLayoutError(ValueError):
     """A client file has no recognized table layout."""
 
 
+class TableLayout(StrEnum):
+    LANGUAGES = "languages"
+    MAT_TABLE = "mat_table"
+    EMPTY = "empty"
+
+
+@dataclass(frozen=True, slots=True)
+class _InlineLayout:
+    layout: TableLayout
+    schema: TableSpec
+    decode: Callable[[bytes], Iterable[Sequence[object]]]
+
+
 def _language_cells(raw: bytes) -> Iterator[tuple[object, ...]]:
     return (record.cells() for record in read_languages(raw))
 
@@ -45,9 +59,11 @@ def _mat_cells(raw: bytes) -> Iterator[tuple[object, ...]]:
     return (record.cells() for record in iter_mat_table(raw))
 
 
-_INLINE: dict[str, tuple[str, TableSpec, Callable[[bytes], Iterable[Sequence[object]]]]] = {
-    "data/balance/languages.dat": ("languages", LANGUAGE_SPEC, _language_cells),
-    "data/mat_table.dat": ("mat_table", MAT_SPEC, _mat_cells),
+_INLINE: dict[str, _InlineLayout] = {
+    "data/balance/languages.dat": _InlineLayout(
+        TableLayout.LANGUAGES, LANGUAGE_SPEC, _language_cells
+    ),
+    "data/mat_table.dat": _InlineLayout(TableLayout.MAT_TABLE, MAT_SPEC, _mat_cells),
 }
 
 
@@ -57,7 +73,7 @@ class ReadyTable:
     sha256: str
     fields: tuple[str, ...]
     dataset: Dataset
-    layout: str | None = None
+    layout: TableLayout | None = None
     unindexed: Mapping[str, list[int]] | None = None
 
 
@@ -69,30 +85,44 @@ class AbsentTable:
 @dataclass(frozen=True, slots=True)
 class FailedTable:
     path: str
-    issue: TableIssue
     reason: str
-    sha256: str | None = None
-    size: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class HashedFailedTable(FailedTable):
+    sha256: str
+
+
+@dataclass(frozen=True, slots=True)
+class UnknownLayoutTable(HashedFailedTable):
+    size: int
 
 
 type TableRecord = ReadyTable | AbsentTable | FailedTable
 
 
+@dataclass(frozen=True, slots=True)
+class _DecodedTable:
+    fields: tuple[str, ...]
+    dataset: Dataset
+    layout: TableLayout | None
+
+
 def _decode_table(
     context: DataContext, catalog: Catalog, entry: TableFile, raw: bytes, path: str
-) -> tuple[tuple[str, ...], Dataset, str | None]:
+) -> _DecodedTable:
     name = entry.key.removesuffix(".dat")
     if entry.known:
         table = DatFile(entry.key, context.specification).read(
             raw, use_dat_value=False, x64=table_is_64bit(path), defer_cells=True
         )
-        return tuple(table.specification.fields), catalog.add(name, table), None
+        return _DecodedTable(tuple(table.specification.fields), catalog.add(name, table), None)
     if inline := _INLINE.get(path.casefold()):
-        layout, schema, decode = inline
-        return tuple(schema.fields), catalog.add_rows(name, schema, decode(raw)), layout
+        dataset = catalog.add_rows(name, inline.schema, inline.decode(raw))
+        return _DecodedTable(tuple(inline.schema.fields), dataset, inline.layout)
     if raw == bytes(4) + DAT_FILE_MAGIC_NUMBER:
         # This proves zero rows, not a layout for a future nonempty build.
-        return (), catalog.add_rows(name, TableSpec(), []), "empty"
+        return _DecodedTable((), catalog.add_rows(name, TableSpec(), []), TableLayout.EMPTY)
     # A .dat extension alone does not establish a DAT row count.
     raise _UnknownLayoutError
 
@@ -101,40 +131,55 @@ def _add_table(context: DataContext, catalog: Catalog, entry: TableFile, name: s
     if not (path := entry.path):
         catalog.record(name, TableIssue.ABSENT)
         return AbsentTable()
-    raw: bytes | None = None
-    digest: str | None = None
-    before = len(catalog.shards)
     try:
         raw = context.file_system.get_file(path)
-        digest = sha256(raw).hexdigest()
-        fields, dataset, layout = _decode_table(context, catalog, entry, raw, path)
+    except _CATALOG_FAILURES as exc:
+        catalog.record(name, TableIssue.ERROR)
+        return FailedTable(path, f"{type(exc).__name__}: {exc}")
+    digest = sha256(raw).hexdigest()
+    before = len(catalog.shards)
+    try:
+        decoded = _decode_table(context, catalog, entry, raw, path)
     except _CATALOG_FAILURES as exc:
         while len(catalog.shards) > before:
             _, failed_path = catalog.shards.popitem()
             failed_path.unlink()
-        unknown = isinstance(exc, _UnknownLayoutError)
-        issue = TableIssue.UNKNOWN if unknown else TableIssue.ERROR
-        catalog.record(name, issue)
-        size = len(raw) if unknown and raw is not None else None
-        return FailedTable(path, issue, f"{type(exc).__name__}: {exc}", digest, size)
-    return ReadyTable(path, digest, fields, dataset, layout, catalog.unindexed.get(name))
+        reason = f"{type(exc).__name__}: {exc}"
+        if isinstance(exc, _UnknownLayoutError):
+            catalog.record(name, TableIssue.UNKNOWN)
+            return UnknownLayoutTable(path, reason, digest, len(raw))
+        catalog.record(name, TableIssue.ERROR)
+        return HashedFailedTable(path, reason, digest)
+    return ReadyTable(
+        path, digest, decoded.fields, decoded.dataset, decoded.layout, catalog.unindexed.get(name)
+    )
 
 
 def _json_record(row: TableRecord) -> dict[str, object]:
     if isinstance(row, AbsentTable):
         return {"path": None, "status": row.issue}
-    if isinstance(row, FailedTable):
-        result: dict[str, object] = {
+    if isinstance(row, UnknownLayoutTable):
+        return {
             "path": row.path,
-            "status": row.issue,
+            "status": TableIssue.UNKNOWN,
             "reason": row.reason,
+            "sha256": row.sha256,
+            "size": row.size,
         }
-        if row.sha256 is not None:
-            result["sha256"] = row.sha256
-        if row.size is not None:
-            result["size"] = row.size
-        return result
-    result = {"path": row.path, "sha256": row.sha256, "fields": list(row.fields)}
+    if isinstance(row, HashedFailedTable):
+        return {
+            "path": row.path,
+            "status": TableIssue.ERROR,
+            "reason": row.reason,
+            "sha256": row.sha256,
+        }
+    if isinstance(row, FailedTable):
+        return {"path": row.path, "status": TableIssue.ERROR, "reason": row.reason}
+    result: dict[str, object] = {
+        "path": row.path,
+        "sha256": row.sha256,
+        "fields": list(row.fields),
+    }
     if row.layout is not None:
         result["layout"] = row.layout
     result.update(asdict(row.dataset))

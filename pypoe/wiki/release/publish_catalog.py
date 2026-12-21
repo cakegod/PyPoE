@@ -72,10 +72,7 @@ def _verify_retained(writer: ReleaseWriter, retained: Mapping[str, Dataset]) -> 
 
 
 def _empty_data_prefix(writer: ReleaseWriter) -> str | None:
-    """Prove absence in a single live preview read, including partially staged catalogs.
-
-    Returns:
-        The computed value."""
+    # Prove absence in a single live preview read, including partially staged catalogs.
     report_progress("Checking for existing game table modules")
     result = send_request(
         writer.api,

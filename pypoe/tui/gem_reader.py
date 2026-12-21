@@ -58,11 +58,7 @@ _POE2 = 2
 
 
 def _bundled_names(source: Source, kind: str) -> tuple[Result, dict[str, str]]:
-    """Independent of the reader pipe, even while the game is opening.
-
-    Returns:
-        The computed value.
-    """
+    # Independent of the reader pipe, even while the game is opening.
     from pypoe.support.names import matching_names
 
     aliases = {}

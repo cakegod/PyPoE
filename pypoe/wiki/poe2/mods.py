@@ -111,12 +111,7 @@ def _mod_level(level: object) -> bool:
 
 
 def _mod_name(name: str) -> str:
-    """
-    A coloured tooltip has a one-line title above its effect descriptions.
-
-    Returns:
-        The computed value.
-    """
+    # A coloured tooltip has a one-line title above its effect descriptions.
     if name.startswith("<"):
         title = _RUNE_ICON.sub("", name.splitlines()[0])
         if match := re.fullmatch(r"<rgb\(\d+,\d+,\d+\)>\{([^{}]+)\}", title):

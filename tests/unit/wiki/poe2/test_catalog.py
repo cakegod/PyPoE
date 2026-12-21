@@ -7,9 +7,13 @@ import pytest
 from pypoe.export.context import DataContext
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatRecord, Table
 from pypoe.game.formats.identity import Language
+from pypoe.game.formats.languages import LANGUAGE_SPEC
+from pypoe.game.formats.mat_table import MAT_SPEC
 from pypoe.game.formats.table_paths import TableFile
 from pypoe.game.schemas.fields import Field, Specification, TableSpec
 from pypoe.game.storage.bundle import HashAlgorithm, Index
+from pypoe.support.guards import is_string_dict
+from pypoe.support.strict_json import loads as strict_loads
 from pypoe.wiki.poe2 import catalog_builder
 from pypoe.wiki.poe2.catalog import (
     Catalog,
@@ -245,6 +249,53 @@ def test_late_decode_failure_discards_only_the_incomplete_table(
     assert "Unordered mat_table pair keys" in failed.reason
     assert set(catalog.shards) == {catalog.tables["Empty"].digest}
     assert set(catalog.directory.iterdir()) == set(catalog.shards.values())
+
+
+def test_catalog_serializes_inline_language_and_mat_rows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    context = DataContext(str(tmp_path), Language("English"), "1.0.0.4.3")
+    index = context.file_system.index = Index()
+    index.hash_algorithm = HashAlgorithm.FNV1A64
+    entries = [
+        TableFile("languages.dat", "Data/Balance/languages.dat", known=False),
+        TableFile("mat_table.dat", "Data/mat_table.dat", known=False),
+    ]
+
+    def discovered(*_: object) -> Iterator[TableFile]:
+        return iter(entries)
+
+    monkeypatch.setattr(catalog_builder, "poe2_tables", discovered)
+    texts = ("English", "English", "en_GB", "en")
+    language_row = struct.pack("<I", 0)
+    language_row += b"".join(text.encode("utf-16-le") + b"\x00\x00" for text in texts)
+    language_row += struct.pack("<III", 1, 0, 0)
+    (tmp_path / "Data/Balance").mkdir(parents=True)
+    _write_bytes(tmp_path / "Data/Balance/languages.dat", struct.pack("<I", 1) + language_row)
+    mat_raw = (
+        struct.pack("<I", 2)
+        + struct.pack("<IQQ", 1, 1, 2)
+        + struct.pack("<IQIH", 1, 3, 0, 2)
+        + struct.pack("<IHH", 2, 4, 5)
+    )
+    _write_bytes(tmp_path / "Data/mat_table.dat", mat_raw)
+
+    catalog, report = catalog_builder.build_catalog(context, tmp_path)
+    languages, mat_table = report["languages"], report["mat_table"]
+    assert isinstance(languages, catalog_builder.ReadyTable)
+    assert isinstance(mat_table, catalog_builder.ReadyTable)
+    assert languages.layout is catalog_builder.TableLayout.LANGUAGES
+    assert mat_table.layout is catalog_builder.TableLayout.MAT_TABLE
+    assert languages.fields == tuple(LANGUAGE_SPEC.fields)
+    assert mat_table.fields == tuple(MAT_SPEC.fields)
+    assert catalog.tables["languages"].count == 1
+    assert catalog.tables["mat_table"].count == TWO
+    tables = strict_loads((tmp_path / "tables.json").read_text(encoding="utf-8"))
+    language_json, mat_json = tables["languages"], tables["mat_table"]
+    assert is_string_dict(language_json)
+    assert language_json.get("layout") == "languages"
+    assert is_string_dict(mat_json)
+    assert mat_json.get("layout") == "mat_table"
 
 
 def test_manifest_rejects_rehashed_ambiguous_or_foreign_content(tmp_path: Path) -> None:

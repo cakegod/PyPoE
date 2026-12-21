@@ -605,14 +605,7 @@ def _protect_snapshots(target: Path | None, snapshots: set[Path]) -> None:
 
 @contextmanager
 def _image_workspace(directory: Path | None, target: Path | None) -> Generator[str]:
-    """The builders write to workspace/img. Publish completed artwork to DIR.
-
-    Yields:
-        The computed value.
-
-    Raises:
-        UsageError: Raised when the operation cannot complete.
-    """
+    # The builders write to workspace/img. Publish completed artwork to DIR.
     if directory is None:
         yield "."
         return
@@ -706,14 +699,7 @@ def _options(args: ExportArgs, image_dir: Path | None) -> BuilderOptions:
 
 
 def _split_files(pages: ExporterResult, *, lua: bool) -> dict[str, tuple[str, str]]:
-    """Resolve every filename and collision before publishing pages or images.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised when the operation cannot complete.
-    """
+    # Resolve every filename and collision before publishing pages or images.
     files: dict[str, tuple[str, str]] = {}
     for index, page in enumerate(pages, 1):
         name = page_filename(page.out_file, f"page-{index}.wiki")

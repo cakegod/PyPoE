@@ -64,14 +64,10 @@ CopyChoice = Path | Literal["live"] | None
 
 
 def _linked(path: Path) -> bool:
-    """Reject a selected folder and its direct parent, not higher ancestors.
-
-        Normal home paths can contain symlinks higher in the tree. The direct root
-        and parent are the local trust boundary used for copies and history.
-
-    Returns:
-        The computed value.
-    """
+    # Reject a selected folder and its direct parent, not higher ancestors.
+    #
+    # Normal home paths can contain symlinks higher in the tree. The direct root
+    # and parent are the local trust boundary used for copies and history.
     return path.is_symlink() or path.parent.is_symlink()
 
 
@@ -90,11 +86,7 @@ def _root_problem(
 
 
 def available_copy(path: Path | None, *, root: Path | None = None) -> bool:
-    """A selected copy must still be a regular file in its own folder.
-
-    Returns:
-        The computed value.
-    """
+    # A selected copy must still be a regular file in its own folder.
     try:
         return bool(
             path

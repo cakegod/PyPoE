@@ -1,24 +1,24 @@
 """Compare live or captured pages. Rebuild an approved selection before any write."""
 
-import json
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from functools import partial
 from itertools import chain
 from pathlib import Path
-from typing import TYPE_CHECKING, TypedDict, TypeGuard, Unpack, cast
+from typing import TYPE_CHECKING, TypedDict, TypeGuard, Unpack
 
 from pypoe.export.catalog import ARTWORK_TOPICS, SCOPES
 from pypoe.game.source.builds import PatchVersion
 from pypoe.support.diagnostics import console
 from pypoe.support.options import validate_options
 from pypoe.support.progress import report_progress
+from pypoe.support.strict_json import loads as strict_loads
 from pypoe.wiki.job_api import JobAPI
 from pypoe.wiki.poe2.site import DATA_ASSETS, GEM_ASSETS, Asset, inspect_site
 from pypoe.wiki.release import Comparison
 from pypoe.wiki.release.approval import Approval, read_approval
 from pypoe.wiki.release.artwork import ReleaseArtwork
-from pypoe.wiki.release.diagnostics import is_object_dict, object_row
+from pypoe.wiki.release.diagnostics import object_row
 from pypoe.wiki.release.log import Change, ReleaseLog
 from pypoe.wiki.release.report import ComparisonReport
 from pypoe.wiki.release.selection import Selection
@@ -255,6 +255,18 @@ class _CompareRunner:
         self.site = log.site
         self.cache = self.site.cache_path(self.opts.cache.expanduser().absolute())
 
+    def _require_context(self) -> DataContext:
+        context = self.context
+        if context is None:
+            raise RuntimeError("Compare context is not initialized")
+        return context
+
+    def _require_inventory(self) -> Inventory:
+        inventory = self.inventory
+        if inventory is None:
+            raise RuntimeError("Compare inventory is not initialized")
+        return inventory
+
     def run(self) -> None:
         self._metadata()
         self._resolve_data()
@@ -406,7 +418,7 @@ class _CompareRunner:
         from pypoe.wiki.inventory import build_inventory
         from pypoe.wiki.release.client_index import store_items
 
-        context = cast("DataContext", self.context)
+        context = self._require_context()
         inventory = build_inventory(
             context,
             {self.scope} if self.scope else self.topics,
@@ -440,15 +452,12 @@ class _CompareRunner:
         if isinstance(api, SnapshotWiki) and self.topics & ARTWORK_TOPICS[self.site.game]:
             from pypoe.wiki.release.snapshot_artwork import check_saved_artwork
 
-            self.saved_artwork = cast(
-                "Callable[[list[Change]], Iterable[Change]]",
-                partial(
-                    check_saved_artwork,
-                    self.log,
-                    api,
-                    cast("DataContext", self.context),
-                    client=self.client,
-                ),
+            self.saved_artwork = partial(
+                check_saved_artwork,
+                self.log,
+                api,
+                self._require_context(),
+                client=self.client,
             )
 
     def _reader(self, api: WikiAPI) -> WikiAPI:
@@ -492,7 +501,7 @@ class _CompareRunner:
             "monsters",
         }:
             return reader
-        inventory = cast("Inventory", self.inventory)
+        inventory = self._require_inventory()
         if len(inventory.pages.get(topic, ())) <= api.title_limit:
             return reader
         from pypoe.wiki.release.contracts import family_for
@@ -521,7 +530,7 @@ class _CompareRunner:
             console("Quick preview: title lookups can miss renamed or duplicate articles.")
             return ()
         exclude: set[int] = set()
-        inventory = cast("Inventory", self.inventory)
+        inventory = self._require_inventory()
         if mode == "smart":
             sources = [s for t in ("gems", "items") for s in inventory.pages.get(t, ())]
             exclude = item_exclusions(api, sources, self.topics, self.log.metadata)
@@ -538,7 +547,7 @@ class _CompareRunner:
         )
 
     def _report_inventory(self) -> None:
-        inventory = cast("Inventory", self.inventory)
+        inventory = self._require_inventory()
         self.log.metadata.update(
             sources=inventory.sources,
             generated={key: len(value) for key, value in inventory.pages.items()},
@@ -589,7 +598,7 @@ class _CompareRunner:
                 allow_download=opts.allow_download,
                 check_existing=opts.check_existing,
             )
-        inventory = cast("Inventory", self.inventory)
+        inventory = self._require_inventory()
         changes = compare_wiki(
             reader,
             self.log,
@@ -727,18 +736,9 @@ def _verify_run(
 
 
 def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = None) -> int:
-    """Recheck journaled revisions and files, without an edit token or client install.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # Recheck journaled revisions and files, without an edit token or client install.
     directory = directory.expanduser().resolve()
-    raw_report = cast("object", json.loads((directory / "report.json").read_bytes()))
-    if not is_object_dict(raw_report):
-        raise ValueError("Choose a publishing run to verify.")
-    report = ComparisonReport(object_row(raw_report))
+    report = ComparisonReport(object_row(strict_loads((directory / "report.json").read_bytes())))
     details = report.details
     if details.mode != "publish" or details.run_id != directory.name:
         raise ValueError("Choose a publishing run to verify.")

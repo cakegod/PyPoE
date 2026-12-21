@@ -19,10 +19,7 @@ lazy from pypoe.wiki.skill_progression import StatBlock
 
 
 def unique_effects(effects: Iterable[DatRecord]) -> ValuesView[DatRecord]:
-    """Keep the last effect for each Id, in first-seen order.
-
-    Returns:
-        The computed value."""
+    # Keep the last effect for each Id, in first-seen order.
     return {game_id(effect): effect for effect in effects}.values()
 
 

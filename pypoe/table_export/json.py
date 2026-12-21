@@ -40,11 +40,7 @@ def _header(fields: Mapping[str, Field | VirtualField], *, by_name: bool) -> obj
 
 
 def can_stream_directly(plan: ExportPlan) -> bool:
-    """Only a single fixed-width table without floats is safe before the last row.
-
-    Returns:
-        The computed value.
-    """
+    # Only a single fixed-width table without floats is safe before the last row.
     if len(plan.tables) != 1:
         return False
     fields = plan.specification[plan.tables[0].key].fields
@@ -92,14 +88,7 @@ def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, *, by_name: b
 
 
 def preview_table(table: LoadedTable, *, limit: int) -> str:
-    """Return one bounded, compact table, marking a prefix with its full row count.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        DatExportError: Raised when the operation cannot complete.
-    """
+    # Return one bounded, compact table, marking a prefix with its full row count.
     reader = table.reader
     encode = JSONEncoder(ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode
     rows: list[object] = []

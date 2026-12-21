@@ -13,7 +13,7 @@ from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
 
-_EXPECTED_BUNDLED_DEPENDENCY_COUNT = 69
+_EXPECTED_BUNDLED_DEPENDENCY_COUNT = 70
 
 
 def test_cached_exports_are_scoped_and_disposable(tmp_path: Path) -> None:

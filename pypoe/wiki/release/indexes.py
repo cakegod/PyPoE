@@ -184,13 +184,7 @@ def _snapshot_fields(
 
 
 def index_snapshot(path: Path, site: Site, *, wiki: SnapshotWiki | None = None) -> WikiItems:
-    """Parse the article source independently of all builds and release history.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # Parse the article source independently of all builds and release history.
     version = _snapshot_version(path)
     if wiki is None:
         wiki = SnapshotWiki.open(path, site)

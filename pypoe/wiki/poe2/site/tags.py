@@ -30,12 +30,7 @@ def tag_rows(text: str) -> dict[str, str]:
 
 
 def merge_tags(existing: str, generated: str) -> str:
-    """
-    Older pages still depend on retired keys and wiki-maintained labels.
-
-    Returns:
-        The computed value.
-    """
+    # Older pages still depend on retired keys and wiki-maintained labels.
     known = tag_rows(existing)
     added = "".join(row for key, row in tag_rows(generated).items() if key not in known)
     if not added:

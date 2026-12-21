@@ -233,11 +233,7 @@ class Matches(OptionList):
         return self.scroll_offset == previous
 
     def accepts(self, event: OptionList.OptionSelected) -> bool:
-        """A queued selection is valid only while that same row is active.
-
-        Returns:
-            The computed value.
-        """
+        # A queued selection is valid only while that same row is active.
         return (
             event.option_list is self
             and self.is_attached
@@ -285,11 +281,7 @@ class MarkableMatches(Matches):
 
     @staticmethod
     def checkbox(*, marked: bool | None, shared: bool = False) -> Content:
-        """Use a stable, clickable target in every icon mode. None reserves an empty column.
-
-        Returns:
-            The computed value.
-        """
+        # Use a stable, clickable target in every icon mode. None reserves an empty column.
         if marked is None:
             return Content("    ")
         left, right = ("(", ")") if shared else ("[", "]")

@@ -340,15 +340,7 @@ class GGPKFile:
         return cached
 
     def file(self, path: str) -> FileRecord:
-        """Resolve only the directories on this path and cache their headers.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            FileNotFoundError: Raised when the operation cannot complete.
-            ParserError: Raised when the operation cannot complete.
-        """
+        # Resolve only the directories on this path and cache their headers.
         with read_buffer(self.source) as stream:
             record: Content = self._root(stream)
             seen: set[int] = set()

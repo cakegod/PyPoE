@@ -131,11 +131,7 @@ def available_names(kind: str, args: NameSearchArgs) -> set[str]:
 
 
 def name_search(kind: str, args: NameSearchArgs) -> Callable[[str], list[str]]:
-    """Load once for either a single command or repeated searches in the guide.
-
-    Returns:
-        The computed value.
-    """
+    # Load once for either a single command or repeated searches in the guide.
     if kind == "unique":
         from pypoe.wiki.poe2.uniques import UniquesParser
 

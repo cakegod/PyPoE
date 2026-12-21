@@ -278,14 +278,7 @@ async def _load_card_page(browser: Browser, markup: str) -> bytes:
 
 
 async def render_card(markup: str) -> bytes:
-    """Use a fresh sandboxed browser, with no executable page scripts or direct network access.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input.
-    """
+    # Use a fresh sandboxed browser, with no executable page scripts or direct network access.
     from playwright.async_api import Error
 
     try:

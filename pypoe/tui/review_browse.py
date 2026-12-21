@@ -6,17 +6,13 @@ from typing import TYPE_CHECKING
 
 from textual.content import Content
 
+from pypoe.support.guards import is_sequence
 from pypoe.tui.calls import require_scheduled
 from pypoe.tui.chrome import NavigationLabel, semantic_color
 from pypoe.tui.icons import icon_slot
 from pypoe.tui.readout import plain_text
 from pypoe.tui.review_host import review_host
-from pypoe.tui.review_presentation import (
-    SUMMARY_WIDTH,
-    count_text,
-    is_sequence,
-    row_glyph,
-)
+from pypoe.tui.review_presentation import SUMMARY_WIDTH, count_text, row_glyph
 
 if TYPE_CHECKING:
     from pypoe.wiki.release.review import Decision

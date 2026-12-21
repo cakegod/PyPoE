@@ -185,15 +185,8 @@ class ReaderLogin:
 
     @contextmanager
     def asset_session(self) -> Generator[WikiAPI]:
-        """Hold the verified connection for a batch, including multipart uploads.
-
-        Yields:
-            The verified Wiki API connection.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input.
-            WikiRefusalError: Raised for invalid or unsupported input.
-        """
+        # Hold the verified connection for a batch, including multipart uploads.
+        # Yields the verified Wiki API connection.
         try:
             with self._lock:
                 if self.closed or not self.api or not self.api.reader_name:
@@ -213,15 +206,7 @@ class ReaderLogin:
     def request(
         self, method: str, values: Mapping[str, object], *, publishing: bool
     ) -> dict[str, object]:
-        """Serialize use of requests.Session. Never replay a publication request.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            TypeError: Raised for invalid or unsupported input.
-            ValueError: Raised for invalid or unsupported input.
-        """
+        # Serialize use of requests.Session. Never replay a publication request.
         params: dict[str, str | int] = {}
         for key, value in values.items():
             if isinstance(value, str) or type(value) is int:
@@ -423,11 +408,7 @@ class Session:
         }
 
     def settings(self) -> dict[str, str]:
-        """Only these preferences participate in Settings → Save changes.
-
-        Returns:
-            The computed value.
-        """
+        # Only these preferences participate in Settings → Save changes.
         return {
             "language": self.source.language,
             "theme": self.theme,

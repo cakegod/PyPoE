@@ -72,12 +72,7 @@ GEM_TABLES = frozenset(HEADERS)
 
 
 def support_item_level(fields: Mapping[str, str], tier: str) -> str | None:
-    """
-    Displayed support unlock item level, preferring an exported client value.
-
-    Returns:
-        The computed value.
-    """
+    # Displayed support unlock item level, preferring an exported client value.
     value = fields.get("support_item_level")
     if value:
         try:
@@ -216,12 +211,7 @@ def gem_field(key: str) -> GemField:
 
 
 def progression_field(key: str) -> bool:
-    """
-    Fields consumed by the compact reader, including their legacy equivalents.
-
-    Returns:
-        The computed value.
-    """
+    # Fields consumed by the compact reader, including their legacy equivalents.
     return gem_field(key).progression
 
 
@@ -391,12 +381,7 @@ class _CompactEncoder:
 
 
 def compact_gem(data: Mapping[str, object]) -> dict[str, object]:
-    """
-    Encode builder arguments using just one flat schema, including sparse levels.
-
-    Returns:
-        The computed value.
-    """
+    # Encode builder arguments using just one flat schema, including sparse levels.
     encoder = _CompactEncoder(data, _presence_levels(data))
     for key, value in data.items():
         encoder.add(key, value)
@@ -404,12 +389,7 @@ def compact_gem(data: Mapping[str, object]) -> dict[str, object]:
 
 
 def flat_gem(data: Mapping[str, str]) -> bool:
-    """
-    The original wide format 1 had no level count and different table headers.
-
-    Returns:
-        The computed value.
-    """
+    # The original wide format 1 had no level count and different table headers.
     version = data.get("gem_format")
     if version != "1":
         return version == "3"
@@ -423,15 +403,7 @@ def flat_gem(data: Mapping[str, str]) -> bool:
 
 
 def gem_key(fields: Mapping[str, str]) -> ItemKey:
-    """
-    Read the identity shared by compact templates and normalized audit rows.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: If the input is invalid.
-    """
+    # Read the identity shared by compact templates and normalized audit rows.
     kind = fields.get("class_id")
     if kind not in GEM_ITEM_CLASSES or fields.get("rarity_id", "normal") != "normal":
         raise ValueError("Generated gem class or rarity mismatch")
@@ -675,12 +647,7 @@ def _passthrough(args: Mapping[str, str]) -> bool:
 
 
 def decode_gem(data: Mapping[str, object]) -> dict[str, str]:
-    """
-    Validate flat tables, then project to the same semantic tables as legacy readers.
-
-    Returns:
-        The computed value.
-    """
+    # Validate flat tables, then project to the same semantic tables as legacy readers.
     args = {key: str(value) for key, value in data.items() if value is not None}
     if _passthrough(args):
         return args
@@ -704,12 +671,7 @@ def decode_gem(data: Mapping[str, object]) -> dict[str, str]:
 
 
 def gem_table_rows(key: str, block: str) -> list[list[str]]:
-    """
-    Split a known table; everything after the first semicolon is text in gem_level_text.
-
-    Returns:
-        The computed value.
-    """
+    # Split a known table; everything after the first semicolon is text in gem_level_text.
     limit = 1 if key == "gem_level_text" else -1
     rows = [
         [cell.strip() for cell in line.split(";", limit)]
@@ -730,15 +692,7 @@ def _valid_grouped_row(row: list[str]) -> bool:
 
 
 def _legacy_grouped_stats(rows: list[list[str]]) -> list[list[str]]:
-    """
-    Normalize the grouped format-2 variant for article comparisons.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: If the input is invalid.
-    """
+    # Normalize the grouped format-2 variant for article comparisons.
     if rows[1:2] != [["level", "slot", "value"]]:
         msg = "Invalid grouped gem_stats header"
         raise ValueError(msg)

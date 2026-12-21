@@ -4,12 +4,22 @@ import hashlib
 import json
 import re
 from collections import Counter, defaultdict
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from io import BytesIO
 from itertools import chain
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, Protocol, TypedDict, TypeGuard, Unpack, cast, overload
+from typing import (
+    TYPE_CHECKING,
+    Protocol,
+    TypedDict,
+    TypeGuard,
+    Unpack,
+    cast,
+    overload,
+    runtime_checkable,
+)
 
 from PIL import Image
 
@@ -23,6 +33,7 @@ from pypoe.game.source.manifest import pinned_index_sha256
 from pypoe.game.source.steam import matching_steam_client
 from pypoe.game.storage.common import ParserError
 from pypoe.support.atomic import new_directory, require_new
+from pypoe.support.guards import is_sequence
 from pypoe.support.invalid import invalid
 from pypoe.support.options import validate_options
 from pypoe.support.progress import report_progress
@@ -61,7 +72,7 @@ MAX_LIST_LIMIT = 5000
 type Flag = bool
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+    from collections.abc import Callable, Iterator, Sequence
 
     from pypoe.export.context import DataContext
     from pypoe.wiki.api import Snapshot, WikiAPI
@@ -92,6 +103,7 @@ class AssetPlan(TypedDict):
     files: Sequence[Mapping[str, object]]
 
 
+@runtime_checkable
 class ComparisonCache(Protocol):
     bulk: bool
 
@@ -129,28 +141,28 @@ def _mapping(path: Path) -> list[Artwork]:
         raise ValueError("Expected a JSON object mapping PNG filenames to Art/...dds paths")
     artworks: list[Artwork] = []
     for pair in pairs:
-        if not isinstance(pair, (list, tuple)):
+        if not is_sequence(pair):
             invalid("Expected a JSON object mapping PNG filenames to Art/...dds paths")
-        items = cast("Sequence[object]", pair)
-        if len(items) != PAIR_SIZE:
+        if len(pair) != PAIR_SIZE:
             raise ValueError("Expected a JSON object mapping PNG filenames to Art/...dds paths")
-        first, second = items[0], items[1]
+        first, second = pair[0], pair[1]
         if not isinstance(first, str) or not isinstance(second, str):
             invalid("Expected a JSON object mapping PNG filenames to Art/...dds paths")
         artworks.append(Artwork(first, second, "explicit"))
     return artworks
 
 
-def _valid_batch_row(
-    row: Mapping[str, object], patch: PatchVersion, title: object, text: object
-) -> bool:
+def _batch_fields(row: Mapping[str, object], patch: PatchVersion, error: str) -> tuple[str, str]:
+    title, text = row.get("title"), row.get("text")
     if row.get("build") != patch.value or row.get("status") != "unheld":
-        return False
+        raise ValueError(error)
     if any(row.get(key) for key in ("hold", "review", "match_only", "local_only")):
-        return False
+        raise ValueError(error)
     if not isinstance(title, str) or not title.strip():
-        return False
-    return isinstance(text, str) and bool(text.strip())
+        raise ValueError(error)
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError(error)
+    return title, text
 
 
 def _batch(file: Path, patch: PatchVersion) -> Iterator[tuple[str, str]]:
@@ -159,10 +171,8 @@ def _batch(file: Path, patch: PatchVersion) -> Iterator[tuple[str, str]]:
         for count, line in enumerate(stream, 1):
             error = f"{file}:{count}: expected an unheld draft for build {patch.value}"
             row = _object(_json_value(line), error)
-            title, text = row.get("title"), row.get("text")
-            if not _valid_batch_row(row, patch, title, text):
-                raise ValueError(error)
-            yield f"{file}:{count} ({cast('str', title)})", cast("str", text)
+            title, text = _batch_fields(row, patch, error)
+            yield f"{file}:{count} ({title})", text
     if not count:
         raise ValueError(f"Empty draft batch: {file}")
 
@@ -239,13 +249,7 @@ def _package_gem_checks(report: Mapping[str, object], path: Path) -> dict[ItemKe
 def _gem_checks(
     folder: Path, patch: PatchVersion, game: int, digest: str | None
 ) -> dict[ItemKey, bool]:
-    """Bind package and bulk gem drafts to client identities, not display filenames.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # Bind package and bulk gem drafts to client identities, not display filenames.
     checks: dict[ItemKey, bool] = {}
     for name in ("manifest.json", "gems.json"):
         path = folder / name
@@ -369,13 +373,7 @@ class PixelHashes:
 
 
 def pixel_hashes(data: bytes) -> PixelHashes:
-    """Fingerprint visible pixels independently of file compression or palette.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # Fingerprint visible pixels independently of file compression or palette.
     with Image.open(BytesIO(data), formats=["PNG"]) as source:
         if getattr(source, "is_animated", False) or source.width * source.height > MAX_IMAGE_PIXELS:
             raise ValueError("Cannot compare an animated or oversized image")
@@ -392,10 +390,7 @@ def pixel_hashes(data: bytes) -> PixelHashes:
 
 
 def pixel_change(data: bytes, raw: bytes) -> str:
-    """Classify visible RGBA differences without a tolerance for small changes.
-
-    Returns:
-        The computed value."""
+    # Classify visible RGBA differences without a tolerance for small changes.
     return pixel_hashes(data).difference(pixel_hashes(raw))
 
 
@@ -528,7 +523,7 @@ class _StageState:
         return row
 
     def _verify_shared(self, name: str, row: ArtworkFile, data: bytes) -> None:
-        sources = cast("list[tuple[str, ...] | list[str]]", row.get("sources"))
+        sources = _row_sources(row)
         for other in sources[1:]:
             pixels, _ = _render(self.context, Artwork(name, *other))
             if data != pixels:
@@ -541,7 +536,9 @@ class _StageState:
     ) -> tuple[str, bytes | None]:
         if self.previous is not None:
             return self.previous.compare(name, remote, data, self.api, url)
-        original = self.api.image_bytes(cast("str", url), remote)
+        if not url:
+            raise ValueError("Pixels not compared: Wiki image URL unavailable")
+        original = self.api.image_bytes(url, remote)
         return pixel_change(data, original), original
 
     def _compare_remote(self, name: str, row: ArtworkFile, remote: str, data: bytes) -> str:
@@ -569,7 +566,7 @@ class _StageState:
     def _rendered_row(
         self, name: str, row: ArtworkFile, remote: str | None, *, is_shared: bool
     ) -> ArtworkFile:
-        sources = cast("list[tuple[str, ...] | list[str]]", row.get("sources"))
+        sources = _row_sources(row)
         source = sources[0]
         try:
             data, size = _render(self.context, Artwork(name, *source))
@@ -631,6 +628,98 @@ class _StageSettings:
     report_empty: bool = True
 
 
+def _row_sources(row: ArtworkFile) -> list[tuple[str, ...] | list[str]]:
+    sources = row.get("sources")
+    if sources is None:
+        raise ValueError("Artwork row has no sources")
+    return sources
+
+
+def _stage_bool(values: Mapping[str, object], name: str, *, default: bool | None = None) -> bool:
+    value = values.get(name, default)
+    if not isinstance(value, bool):
+        raise TypeError(f"stage() option {name!r} must be a bool")
+    return value
+
+
+def _stage_pairs(value: object, name: str) -> Iterator[tuple[str, str]]:
+    if isinstance(value, (str, bytes)) or not isinstance(value, Iterable):
+        raise TypeError(f"stage() option {name!r} must be an iterable of string pairs")
+    for item in value:
+        if not is_sequence(item) or len(item) != PAIR_SIZE:
+            raise TypeError(f"stage() option {name!r} must be an iterable of string pairs")
+        first, second = item[0], item[1]
+        if not isinstance(first, str) or not isinstance(second, str):
+            raise TypeError(f"stage() option {name!r} must be an iterable of string pairs")
+        yield first, second
+
+
+def _stage_paths(value: object) -> Iterator[Path]:
+    if isinstance(value, (str, bytes)) or not isinstance(value, Iterable):
+        raise TypeError("stage() option 'mappings' must be an iterable of paths")
+    for item in value:
+        if not isinstance(item, Path):
+            raise TypeError("stage() option 'mappings' must be an iterable of paths")
+        yield item
+
+
+def _is_string_mapping(value: object) -> TypeGuard[Mapping[str, str]]:
+    return isinstance(value, Mapping)
+
+
+def _stage_strings(value: object, name: str) -> Mapping[str, str] | None:
+    if value is None:
+        return None
+    if not _is_string_mapping(value):
+        raise TypeError(f"stage() option {name!r} must be a string mapping")
+    return value
+
+
+def _is_string_index(value: object) -> TypeGuard[dict[str, str]]:
+    return isinstance(value, dict)
+
+
+def _stage_image_index(value: object) -> dict[str, str] | None:
+    if value is None:
+        return None
+    if not _is_string_index(value):
+        raise TypeError("stage() option 'image_index' must be a string dictionary")
+    return value
+
+
+def _stage_attachments(
+    value: object,
+) -> Mapping[str, tuple[str, Sequence[tuple[str, str]]]] | None:
+    if value is None:
+        return None
+    if not _is_string_mapping(value):
+        raise TypeError("stage() option 'attachments' must be an attachment mapping")
+    result: dict[str, tuple[str, Sequence[tuple[str, str]]]] = {}
+    for owner, entry in value.items():
+        if not is_sequence(entry) or len(entry) != PAIR_SIZE:
+            raise TypeError("stage() option 'attachments' must be an attachment mapping")
+        category, pairs = entry[0], entry[1]
+        if not isinstance(category, str):
+            raise TypeError("stage() option 'attachments' must be an attachment mapping")
+        result[owner] = (category, tuple(_stage_pairs(pairs, "attachments")))
+    return result
+
+
+def _stage_supplied(value: object) -> Iterator[Artwork]:
+    if isinstance(value, (str, bytes)) or not isinstance(value, Iterable):
+        raise TypeError("stage() option 'supplied' must be an iterable of Artwork")
+    for item in value:
+        if not isinstance(item, Artwork):
+            raise TypeError("stage() option 'supplied' must be an iterable of Artwork")
+        yield item
+
+
+def _stage_previous(value: object) -> ComparisonCache | None:
+    if value is not None and not isinstance(value, ComparisonCache):
+        raise TypeError("stage() option 'previous' must be a comparison cache")
+    return value
+
+
 def _stage_settings(args: tuple[object, ...], options: dict[str, object]) -> _StageSettings:
     if len(args) > len(_STAGE_POSITIONAL):
         raise TypeError("stage() takes at most 7 positional arguments")
@@ -640,21 +729,19 @@ def _stage_settings(args: tuple[object, ...], options: dict[str, object]) -> _St
             raise TypeError(f"stage() got multiple values for argument {name!r}")
         values[name] = value
     validate_options("stage", values, _StageOptions, argument_label="required argument")
+    links = values.get("links")
     return _StageSettings(
-        drafts=cast("Iterable[tuple[str, str]]", values["drafts"]),
-        mappings=cast("Iterable[Path]", values["mappings"]),
-        check_existing=cast("bool", values["check_existing"]),
-        keep_identical=cast("bool", values.get("keep_identical", False)),
-        shared_icons=cast("Mapping[str, str] | None", values.get("shared_icons")),
-        image_index=cast("dict[str, str] | None", values.get("image_index")),
-        links=cast("Iterable[tuple[str, str]] | None", values.get("links")),
-        supplied=cast("Iterable[Artwork]", values.get("supplied", ())),
-        attachments=cast(
-            "Mapping[str, tuple[str, Sequence[tuple[str, str]]]] | None",
-            values.get("attachments"),
-        ),
-        previous=cast("ComparisonCache | None", values.get("previous")),
-        report_empty=cast("bool", values.get("report_empty", True)),
+        drafts=_stage_pairs(values["drafts"], "drafts"),
+        mappings=_stage_paths(values["mappings"]),
+        check_existing=_stage_bool(values, "check_existing"),
+        keep_identical=_stage_bool(values, "keep_identical", default=False),
+        shared_icons=_stage_strings(values.get("shared_icons"), "shared_icons"),
+        image_index=_stage_image_index(values.get("image_index")),
+        links=None if links is None else _stage_pairs(links, "links"),
+        supplied=_stage_supplied(values.get("supplied", ())),
+        attachments=_stage_attachments(values.get("attachments")),
+        previous=_stage_previous(values.get("previous")),
+        report_empty=_stage_bool(values, "report_empty", default=True),
     )
 
 
@@ -1064,13 +1151,7 @@ def check_uploads(
     digest: str,
     build: str,
 ) -> dict[str, Mapping[str, object]]:
-    """Check every reviewed PNG and wiki revision before any upload.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # Check every reviewed PNG and wiki revision before any upload.
     plan, current_digest = load_plan(folder, api.site)
     if digest != current_digest or plan.get("build") != build:
         raise ValueError("Asset plan changed. Reopen the preview before uploading.")

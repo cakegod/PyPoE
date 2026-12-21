@@ -74,14 +74,7 @@ def _dispatch(
 def run(
     parser: argparse.ArgumentParser, args: argparse.Namespace, prepare: Callable[[], None]
 ) -> int:
-    """Run a parsed command with predictable exit status and diagnostics.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        BrokenPipeError: Raised when the operation cannot complete.
-    """
+    # Run a parsed command with predictable exit status and diagnostics.
     quiet = cast("bool", getattr(args, "quiet", False))
     debug = cast("bool", getattr(args, "debug", False))
     action = cast("str | None", getattr(args, "action", None))

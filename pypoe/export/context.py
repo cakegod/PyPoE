@@ -38,11 +38,7 @@ def active_data() -> DataContext | None:
 
 
 def get_language() -> Language:
-    """Return the configured language, defaulting to English when unset.
-
-    Returns:
-        The computed value.
-    """
+    # Return the configured language, defaulting to English when unset.
     context = active_data()
     return context.language if context else Language(config.get("language"))
 
@@ -53,11 +49,7 @@ def wiki_reader(
     language: Language,
     relation_columns: RelationColumns | None = None,
 ) -> RelationalReader:
-    """Resolve only the cells used by the current export, keeping raw index keys.
-
-    Returns:
-        The computed value.
-    """
+    # Resolve only the cells used by the current export, keeping raw index keys.
     return RelationalReader(
         path_or_file_system=files,
         specification=specification,
@@ -106,11 +98,7 @@ class DataContext:
         return self.relational_reader()
 
     def table(self, name: str) -> Table:
-        """Accept short or physical table names.
-
-        Returns:
-            The computed value.
-        """
+        # Accept short or physical table names.
         return self.rr[name if "." in name else name + ".dat"]
 
     def relational_reader(

@@ -144,14 +144,7 @@ class Bundle(AbstractFileReadOnly[None]):
         return raw
 
     def verify_file(self, path: str) -> int:
-        """Check every compressed chunk without keeping the decoded payload.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised when the operation cannot complete.
-        """
+        # Check every compressed chunk without keeping the decoded payload.
         with Path(path).open("rb") as stream:
             self.read_header(stream, os.fstat(stream.fileno()).st_size)
             sizes = self.chunks
@@ -218,14 +211,7 @@ class Bundle(AbstractFileReadOnly[None]):
             yield from pool.map(self._unpack, indices, blocks, buffersize=2 * _DECODE_WORKERS)
 
     def extract(self, span: BundleSpan) -> bytes:
-        """Decode only the chunks intersecting a file, then trim the ends.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised when the operation cannot complete.
-        """
+        # Decode only the chunks intersecting a file, then trim the ends.
         if isinstance(self.data, bytes):
             return span.extract(self.data)
         if not self.chunk_size or self.size_decompressed is None:
@@ -255,14 +241,7 @@ class Bundle(AbstractFileReadOnly[None]):
                 yield source(self._offsets[i], sizes[i])
 
     def decompress(self, start: int = 0, end: int | None = None) -> bytes:
-        """Return decoded chunks [start, end), opening a local source at most once.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised when the operation cannot complete.
-        """
+        # Return decoded chunks [start, end), opening a local source at most once.
         sizes = self.chunks
         if not sizes or not self.chunk_size:
             raise ValueError("Bundle does not contain a loaded chunk table")
@@ -394,14 +373,7 @@ class FileRecord(IndexRecord):
         return BundleSpan(self.file_offset, self.file_size)
 
     def get_file(self) -> bytes:
-        """Extract this file from its loaded bundle.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised when the operation cannot complete.
-        """
+        # Extract this file from its loaded bundle.
         contents = self.bundle.contents
         if contents is None:
             raise ValueError(f"Bundle {self.bundle.file_name!r} is not loaded")
@@ -463,11 +435,7 @@ class DirectoryRecord(IndexRecord):
 
 
 def fnv1a_64(data: bytes) -> int:
-    """Compute the unsigned 64-bit FNV-1a hash used in older bundle indexes.
-
-    Returns:
-        The computed value.
-    """
+    # Compute the unsigned 64-bit FNV-1a hash used in older bundle indexes.
     value = 0xCBF29CE484222325
     for byte in data:
         value = ((value ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
@@ -612,14 +580,7 @@ class Index(Bundle):
         return FileRecord(self._raw, self, self._file_offset + row * FileRecord.SIZE)
 
     def get_hash(self, path: str | bytes, path_type: PathTypes | None = None) -> int:
-        """Hash client paths. Only legacy directory names are case-sensitive.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised when the operation cannot complete.
-        """
+        # Hash client paths. Only legacy directory names are case-sensitive.
         if isinstance(path, str):
             path = path.encode()
         if path.endswith(b"/"):
@@ -747,14 +708,7 @@ class Index(Bundle):
 
     @staticmethod
     def make_paths(raw: bytes, *, first_only: bool = False) -> list[bytes]:
-        """Resolve the directory's packed prefix references.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised when the operation cannot complete.
-        """
+        # Resolve the directory's packed prefix references.
         temp: list[bytes] = []
         paths: list[bytes] = []
         base = False

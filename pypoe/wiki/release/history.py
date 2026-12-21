@@ -3,11 +3,12 @@
 import re
 from contextvars import ContextVar
 from dataclasses import dataclass
-from typing import Protocol, TypeGuard, cast, runtime_checkable
+from typing import Protocol, cast, runtime_checkable
 lazy from collections.abc import Callable, Iterator, Sequence
 
 from mwparserfromhell.nodes import Tag, Text, Wikilink
 
+from pypoe.support.guards import is_sequence
 from pypoe.wiki.poe2.article import ArticleTemplate, comparison_fields
 from pypoe.wiki.poe2.item_constants import LEGACY_METADATA_ALIASES
 from pypoe.wiki.release.tooltips import TOOLTIPS
@@ -161,12 +162,8 @@ def _tag_text(value: Tag) -> str:
     return "" if _hidden_tag(tag) else _node_text(tag.contents)
 
 
-def _is_sequence(value: object) -> TypeGuard[Sequence[object]]:
-    return isinstance(value, (list, tuple))
-
-
 def _sequence_nodes(value: object) -> Sequence[object] | None:
-    if _is_sequence(value):
+    if is_sequence(value):
         return value
     if isinstance(value, _Nodes):
         return value.nodes
@@ -460,15 +457,11 @@ def _retirement_evidence(
 
 
 def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement | None:
-    """Verify an explicitly retired article by identity, dates and availability.
-
-    Historical pages are read-only. Current-client mechanics can legitimately
-    drift after an item leaves the game, so they are not required to match;
-    identity, release/removal interval, availability and dated history evidence
-    are still validated.
-
-    Returns:
-        The computed value."""
+    # Verify an explicitly retired article by identity, dates and availability.
+    # Historical pages are read-only. Current-client mechanics can legitimately
+    # drift after an item leaves the game, so they are not required to match;
+    # identity, release/removal interval, availability and dated history evidence
+    # are still validated.
     document = _retirement_document(source, page)
     if document is None:
         return None

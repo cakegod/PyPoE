@@ -10,7 +10,7 @@ lazy from pathlib import Path
 
 import msgspec
 
-from pypoe.wiki.columns import is_object_tuple
+from pypoe.support.guards import is_object_tuple
 from pypoe.wiki.request_api import send_request
 
 

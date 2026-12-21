@@ -47,13 +47,7 @@ def verify_batch(
     changes: dict[str, Change] | None = None,
     retry: bool = False,
 ) -> set[str]:
-    """An interrupted request is never retried until the live page proves it safe.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # An interrupted request is never retried until the live page proves it safe.
     errors: set[str] = set()
     bases = [Snapshot(entry.title, entry.page_id, entry.revision, "", "") for entry in entries]
     pages = recheck_pages(
@@ -183,10 +177,7 @@ def _verify_uploads(
 
 
 def recover(api: WikiAPI, log: ReleaseLog, approval: Approval, *, retry: bool) -> Selection:
-    """Check only the attempted writes belonging to this approval.
-
-    Returns:
-        The computed value."""
+    # Check only the attempted writes belonging to this approval.
     selection = approval.selection
     attempted, entries = _collect_attempts(selection, log)
     done = _verify_uploads(api, log, selection.uploads, attempted, retry=retry)

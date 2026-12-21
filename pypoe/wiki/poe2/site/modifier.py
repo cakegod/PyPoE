@@ -24,15 +24,7 @@ _PATCH = """        local text = tpl_args[key]
 
 
 def reader_draft(page: Snapshot) -> str:
-    """
-    Patch one known block in place. Never replace the surrounding site code.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: If the input is invalid.
-    """
+    # Patch one known block in place. Never replace the surrounding site code.
     if (
         page.title != TITLE
         or page.namespace != _SCRIBUNTO_NAMESPACE

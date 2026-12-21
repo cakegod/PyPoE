@@ -34,6 +34,7 @@ if TYPE_CHECKING:
 
     from pypoe.export.options import BuilderOptions
 
+from pypoe.support.guards import is_sequence
 from pypoe.wiki import item_fields
 from pypoe.wiki.columns import Column, is_mapping, project
 from pypoe.wiki.game_id import game_id
@@ -64,10 +65,6 @@ type ComponentFactory = Callable[..., Component]
 
 def _is_object_list(value: object) -> TypeGuard[list[object]]:
     return isinstance(value, list)
-
-
-def _is_object_sequence(value: object) -> TypeGuard[Sequence[object]]:
-    return isinstance(value, (list, tuple))
 
 
 def _row_value(row: object, key: str) -> object:
@@ -114,7 +111,7 @@ def _row_strings(value: object) -> list[str]:
         return [value]
     if is_mapping(value):
         return list(value)
-    if _is_object_sequence(value):
+    if is_sequence(value):
         return [item for item in value if isinstance(item, str)]
     return []
 
@@ -221,11 +218,7 @@ class _ComponentJoin:
 
 
 def _component(table: str, *columns: Column, **options: Unpack[_ComponentOptions]) -> Component:
-    """Join from the item (or the previous component) and project in declaration order.
-
-    Returns:
-        The computed value.
-    """
+    # Join from the item (or the previous component) and project in declaration order.
     validate_options("_component", options, _ComponentOptions)
     key = options["key"]
     join = _ComponentJoin(
@@ -305,10 +298,7 @@ def _equipment_groups(
 def equipment(
     join: Callable[..., Component], **options: Unpack[_EquipmentOptions]
 ) -> dict[str, tuple[Component, ...]]:
-    """Shields extend armour. Flasks require a level but not attributes or skills.
-
-    Returns:
-        The computed value."""
+    # Shields extend armour. Flasks require a level but not attributes or skills.
     validate_options("equipment", options, _EquipmentOptions)
     return _equipment_groups(join, options)
 
@@ -338,17 +328,11 @@ class ItemBuilder(TableSelection, WikiParser):
     table_name: ClassVar[str] = "BaseItemTypes.dat64"
 
     def index_for(self, table_name: str, column: str) -> IndexMap:
-        """Return a table index for component joins.
-
-        Returns:
-            The computed value."""
+        # Return a table index for component joins.
         return self._index_for(table_name, column)
 
     def accept_item_value(self, key: str, value: object) -> bool:
-        """Accept a projected value while tracking zero and missing fields.
-
-        Returns:
-            The computed value."""
+        # Accept a projected value while tracking zero and missing fields.
         return self._accept_item_value(key, value)
 
     @cached_property
@@ -534,10 +518,7 @@ class ItemBuilder(TableSelection, WikiParser):
         page: str,
         parsed_args: BuilderOptions,
     ) -> str:
-        """Set the wiki art fields and return the inventory icon's file stem.
-
-        Returns:
-            The computed value."""
+        # Set the wiki art fields and return the inventory icon's file stem.
         if self.lang != "English" and parsed_args.english_file_link:
             # Looking up an English image must not change the localized name or page.
             english: Fields = {}
@@ -566,13 +547,7 @@ class ItemBuilder(TableSelection, WikiParser):
         *,
         strict: bool = True,
     ) -> list[Fields]:
-        """Components can enrich one item, omit it or expand it into several variants.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            MissingBundleError: Raised for invalid or unsupported input."""
+        # Components can enrich one item, omit it or expand it into several variants.
         variants: list[Fields] = [fields]
         item_name = _row_text(item, "Name")
         for component in components:
@@ -618,17 +593,7 @@ class ItemBuilder(TableSelection, WikiParser):
         return definition
 
     def _definition(self, name: str, *, inherited: bool) -> ITFile | None:
-        """Only the item-specific file itself is optional, not its dependencies.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            KeyError: Raised for invalid or unsupported input.
-            MissingBundleError: Raised for invalid or unsupported input.
-            OSError: Raised for invalid or unsupported input.
-            ParserError: Raised for invalid or unsupported input.
-            UnicodeError: Raised for invalid or unsupported input."""
+        # Only the item-specific file itself is optional, not its dependencies.
         try:
             if inherited:
                 return self.data_context.it[name + ".it"]

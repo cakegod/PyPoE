@@ -178,10 +178,7 @@ class WikiParser:
         return self._format_lines(tr.lines)
 
     def format_translation(self, tr: TranslationResult) -> str:
-        """Format one translation result as wiki stat text.
-
-        Returns:
-            The computed value."""
+        # Format one translation result as wiki stat text.
         return self._format_tr(tr)
 
     @cached_property
@@ -224,10 +221,7 @@ class WikiParser:
         *,
         include_display: bool = False,
     ) -> tuple[list[str], list[StatValues]]:
-        """Read populated stat slots in order. PoE 2 renamed StatsKeyN to StatN.
-
-        Returns:
-            The computed value."""
+        # Read populated stat slots in order. PoE 2 renamed StatsKeyN to StatN.
         stats: list[str] = []
         values: list[StatValues] = []
         for _, _, stat, value in mod_slots(mod, linked_only=True):
@@ -245,20 +239,14 @@ class WikiParser:
         return stats, values
 
     def _stat_markup(self, text: str, *, hidden: bool = False, veiled: str | None = None) -> str:
-        """PoE 2 resolves keywords after combining the stat lines.
-
-        Returns:
-            The computed value."""
+        # PoE 2 resolves keywords after combining the stat lines.
         del hidden, veiled
         if self.schema.game != POE2.game:
             raise NotImplementedError(f"Game {self.schema.game} must implement _stat_markup")
         return text
 
     def _granted_effect(self, mod: Row, result: TranslationResult) -> str | None:
-        """PoE 1 can supply an extra line for a zero-valued display stat.
-
-        Returns:
-            The computed value."""
+        # PoE 1 can supply an extra line for a zero-valued display stat.
         del mod, result
         if self.schema.game != POE2.game:
             raise NotImplementedError(f"Game {self.schema.game} must implement _granted_effect")
@@ -286,10 +274,7 @@ class WikiParser:
     def _monster_lines(
         self, result: TranslationResult, suppressed: set[TranslationId], *, standalone: bool
     ) -> tuple[list[str], set[TranslationId]]:
-        """Compare game and default wording once, keeping the default stat order.
-
-        Returns:
-            The computed value."""
+        # Compare game and default wording once, keeping the default stat order.
         default = self.tc["stat_descriptions.csd"].get_translation(
             result.source_ids,
             result.source_values,

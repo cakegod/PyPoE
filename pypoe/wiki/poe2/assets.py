@@ -2,10 +2,11 @@
 
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, TypeGuard
+from typing import TYPE_CHECKING
 
 from pypoe.export.draft import ItemKey
 from pypoe.game.formats.dat import DatRecord, IndexResult, RelationalReader
+from pypoe.support.guards import is_sequence
 from pypoe.wiki.columns import is_mapping
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.images import Artwork, by_id, file_name
@@ -45,12 +46,7 @@ def _record(value: object) -> RowLike | None:
 
 
 def inventory_icons(rr: RelationalReader) -> defaultdict[str, list[DatRecord]]:
-    """
-    Group candidate owners once per client, resolving textures only for requested names.
-
-    Returns:
-        The computed value.
-    """
+    # Group candidate owners once per client, resolving textures only for requested names.
     items = rr["BaseItemTypes.dat64"]
     items.ensure_index("Id")
     owners: defaultdict[str, list[DatRecord]] = defaultdict(list)
@@ -72,12 +68,8 @@ def inventory_icons(rr: RelationalReader) -> defaultdict[str, list[DatRecord]]:
     return owners
 
 
-def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
-    return isinstance(value, (list, tuple))
-
-
 def _owner_rows(value: object) -> list[RowLike]:
-    if not _is_sequence(value):
+    if not is_sequence(value):
         return []
     return [row for row in value if isinstance(row, DatRecord) or is_mapping(row)]
 

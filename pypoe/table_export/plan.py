@@ -26,22 +26,14 @@ _POE2_GAME = 2
 
 
 def search_schema(game: int, patch: PatchVersion | str | None) -> Specification:
-    """Bundled names never need a local game installation.
-
-    Returns:
-        The computed value.
-    """
+    # Bundled names never need a local game installation.
     if game == _POE2_GAME:
         return schemas.load_for_poe2_patch(patch or DEFAULT_BUILD)
     return schemas.load()
 
 
 def _loose_language(root: Path, game: int, name: str) -> bool:
-    """Preserve exact local folder names, including custom translations.
-
-    Returns:
-        The computed value.
-    """
+    # Preserve exact local folder names, including custom translations.
     if name == ".." or Path(name).name != name:
         return False
     data = root / "Data"
@@ -49,11 +41,7 @@ def _loose_language(root: Path, game: int, name: str) -> bool:
 
 
 def table_language(root: Path, game: int, name: str) -> str:
-    """Resolve the same language for direct exports and explicit terminal previews.
-
-    Returns:
-        The computed value.
-    """
+    # Resolve the same language for direct exports and explicit terminal previews.
     if name in LANGUAGES or _loose_language(root, game, name):
         return name
     return validate("language", name)

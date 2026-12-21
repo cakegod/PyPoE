@@ -156,11 +156,7 @@ def _theme_color(theme: Theme, key: str) -> str:
 
 
 def semantic_color(key: str) -> str:
-    """Reserve success and failure for outcomes, not proposed actions.
-
-    Returns:
-        The computed value.
-    """
+    # Reserve success and failure for outcomes, not proposed actions.
     ref = _THEME_APP.get()
     app = ref() if ref is not None else None
     theme = CONTRAST_THEME if app is not None and app.theme == CONTRAST_THEME.name else POE_THEME

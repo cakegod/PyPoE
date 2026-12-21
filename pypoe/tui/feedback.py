@@ -219,11 +219,7 @@ class RowActions(Static):
 
 
 def shortcut_help(screen: Screen[object], description: str = "") -> str:
-    """Group the visible controls for F1 Help without a second key map.
-
-    Returns:
-        The computed value.
-    """
+    # Group the visible controls for F1 Help without a second key map.
     selected: list[str] = []
     for widget in screen.query(RowActions):
         selected.extend(_split_groups(widget.current()))
@@ -273,11 +269,7 @@ def _byte_parts(event: Progress, idle: int) -> list[str]:
 
 
 def activity_text(event: Progress, elapsed: int, idle: int, width: int) -> str:
-    """Use determinate progress only for counts with a known denominator.
-
-    Returns:
-        The computed value.
-    """
+    # Use determinate progress only for counts with a known denominator.
     phase = event.phase
     timer = f"{elapsed // 60:02}:{elapsed % 60:02}"
     parts: list[str] = []

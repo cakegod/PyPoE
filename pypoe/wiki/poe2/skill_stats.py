@@ -220,13 +220,11 @@ def lookup_rows(index: IndexMap, owner: Row) -> Sequence[Row]:
     Returns:
         The indexed rows, or an empty sequence when no row matches.
     """
-    if isinstance(owner, DatRecord):
+    try:
         rows = index.get(owner)
-        return rows if rows is not None else ()
-    for key, rows in index.items():
-        if key == owner:
-            return rows
-    return ()
+    except TypeError:
+        return ()
+    return rows if rows is not None else ()
 
 
 class SkillLevels:

@@ -69,14 +69,7 @@ def add_data_arguments(parser: argparse.ArgumentParser, *, poe1_only: bool = Fal
 
 
 def gem_source(args: SourceArgs) -> tuple[Path, PatchVersion]:
-    """Resolve the same local game as gem find, then pin its build for reporting.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised when the operation cannot complete.
-    """
+    # Resolve the same local game as gem find, then pin its build for reporting.
     from pypoe.game.source.discovery import resolve_data_root
     from pypoe.game.source.manifest import poe2_build
 

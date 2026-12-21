@@ -23,10 +23,7 @@ def _load_items(snapshot: Path, game: int) -> tuple[WikiItems, frozenset[int]]:
 
 
 def start_snapshot(stack: ExitStack, path: Path, site: Site) -> Callable[[], SnapshotWiki] | None:
-    """Use one isolated parser for large captures. Never send a wiki session.
-
-    Returns:
-        The computed value."""
+    # Use one isolated parser for large captures. Never send a wiki session.
     if path.stat().st_size < _SNAPSHOT_SIZE:
         return None
     if wiki := indexed_snapshot(stack, path, site):

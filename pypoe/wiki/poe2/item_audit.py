@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Protocol, TypeGuard, runtime_checkable
 from pypoe.game.formats.dat import DatRecord, IndexResult
 from pypoe.game.storage.common import ParserError
 from pypoe.game.storage.filesystem import MissingBundleError
+from pypoe.support.guards import is_sequence
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe2.article import comparison_fields
 
@@ -104,10 +105,6 @@ class _AuditContext(Protocol):
 
 def _is_mapping(value: object) -> TypeGuard[Mapping[object, object]]:
     return isinstance(value, Mapping)
-
-
-def _is_sequence(value: object) -> TypeGuard[tuple[object, ...] | list[object]]:
-    return isinstance(value, (tuple, list))
 
 
 def _row_rowid(row: object) -> int | None:
@@ -318,7 +315,7 @@ def _match_rows(matches: object) -> list[object]:
         return list(matches)
     if isinstance(matches, (DatRecord, Mapping)):
         return [matches]
-    if _is_sequence(matches):
+    if is_sequence(matches):
         result: list[object] = []
         result.extend(matches)
         return result
@@ -383,7 +380,7 @@ _SKIPPED_WITHOUT_TOPIC = 2
 def _normalize_skipped(skipped: Iterable[object]) -> list[tuple[str, str]]:
     result: list[tuple[str, str]] = []
     for entry in skipped:
-        if not _is_sequence(entry):
+        if not is_sequence(entry):
             continue
         if len(entry) == _SKIPPED_WITH_TOPIC:
             topic, title, reason = entry
@@ -677,15 +674,10 @@ def _audit_unaccounted(state: _DraftAuditState) -> None:
 def audit_base_items(
     context: _AuditContext, drafts: Iterable[Draft], skipped: Iterable[object] = ()
 ) -> ItemAudit:
-    """Audit one PoE 2 base-item export against its client rows.
-
-    ``drafts`` is usually ``inventory.pages["items"]`` and ``skipped`` is
-    ``inventory.skipped``.  The function never raises for malformed source
-    data; every anomaly becomes an :class:`ItemIssue`.
-
-    Returns:
-        The computed value.
-    """
+    # Audit one PoE 2 base-item export against its client rows.
+    # ``drafts`` is usually ``inventory.pages["items"]`` and ``skipped`` is
+    # ``inventory.skipped``. The function never raises for malformed source
+    # data; every anomaly becomes an :class:`ItemIssue`.
     draft_list = [draft for draft in drafts if draft.game == _POE2_GAME and draft.topic == "items"]
     normalized_skipped = _normalize_skipped(skipped)
     held = sum(1 for draft in draft_list if draft.hold)

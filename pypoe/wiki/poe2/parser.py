@@ -98,12 +98,7 @@ def get_keywords_rr() -> Table:
 
 
 def _link_suffix(display: str, prefix: str) -> str | None:
-    """
-    A wiki link can absorb a word ending, but never a possessive or another word.
-
-    Returns:
-        The computed value.
-    """
+    # A wiki link can absorb a word ending, but never a possessive or another word.
     if display.startswith(prefix):
         suffix = display[len(prefix) :]
         if "'" not in suffix and " " not in suffix:
@@ -149,12 +144,7 @@ def _keyword_markup(match: re.Match[str]) -> str:
 
 
 def process_keywords(text: str) -> str:
-    """
-    Render client [keyword|label] tags, leaving existing wiki links alone.
-
-    Returns:
-        The computed value.
-    """
+    # Render client [keyword|label] tags, leaving existing wiki links alone.
     if "[DNT" in text or "[UNUSED" in text:
         return text
     text = text.replace("\r", "").replace("\n", "<br>")
@@ -162,22 +152,12 @@ def process_keywords(text: str) -> str:
 
 
 def visible_name(name: str | None) -> bool:
-    """
-    Skip unnamed and disabled rows when selecting named wiki pages.
-
-    Returns:
-        The computed value.
-    """
+    # Skip unnamed and disabled rows when selecting named wiki pages.
     return bool(name and not name.startswith(("[DNT", "[UNUSED")))
 
 
 def _tag_handler_for(rr: RelationalReader) -> TagHandler:
-    """
-    Reuse one TagHandler for an immutable RelationalReader.
-
-    Returns:
-        The computed value.
-    """
+    # Reuse one TagHandler for an immutable RelationalReader.
     attributes = rr.__dict__
     cached = attributes.get("_pypoe_tag_handler")
     if isinstance(cached, TagHandler):

@@ -63,11 +63,7 @@ def _candidates(distributor: DISTRIBUTOR) -> Iterator[Path]:
 
 
 def poe1_installation(distributor: DISTRIBUTOR = DISTRIBUTOR.DEFAULT) -> Path | None:
-    """Skip stale registry entries and empty Steam folders.
-
-    Returns:
-        The computed value.
-    """
+    # Skip stale registry entries and empty Steam folders.
     from pypoe.game.storage.bundle import Index
 
     for folder in _candidates(distributor):

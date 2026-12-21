@@ -70,11 +70,7 @@ def _article_comparison(
     item_id: str,
     base_revision: int | None,
 ) -> dict[str, object]:
-    """Report differences only; inspect has no selected-field edit proposal.
-
-    Returns:
-        The computed value.
-    """
+    # Report differences only; inspect has no selected-field edit proposal.
     from pypoe.wiki.poe2.publishing.article_review import review_article
     from pypoe.wiki.wikitext import content_digest
 

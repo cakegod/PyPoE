@@ -21,12 +21,7 @@ _FULL_TRIGGER_CHANCE = 100
 
 
 def internal_reason(variant: Row) -> str | None:
-    """
-    Keep placeholders inspectable without proposing them as public wiki pages.
-
-    Returns:
-        The computed value.
-    """
+    # Keep placeholders inspectable without proposing them as public wiki pages.
     granted = row_record_like(variant, "GrantedEffect")
     if granted is None:
         return None
@@ -47,12 +42,7 @@ def internal_reason(variant: Row) -> str | None:
 
 
 def check_description(arguments: Mapping[str, str], description: str) -> list[dict[str, object]]:
-    """
-    Some gems describe their entire effect through translated stat lines.
-
-    Returns:
-        The computed value.
-    """
+    # Some gems describe their entire effect through translated stat lines.
     actual = arguments.get("gem_description", "").strip().replace("{{!}}", "|")
     expected = process_keywords(description or "").strip()
     if expected != actual:
@@ -72,12 +62,7 @@ def check_description(arguments: Mapping[str, str], description: str) -> list[di
 
 
 def _control_only(owner: Row, rows: Sequence[Row], *, primary: bool) -> bool:
-    """
-    Untranslated trigger, targeting and movement controls do not make a tooltip.
-
-    Returns:
-        The computed value.
-    """
+    # Untranslated trigger, targeting and movement controls do not make a tooltip.
     if not rows or any(row.get("FloatStats") or row.get("AdditionalStats") for row in rows):
         return False
     for stat in row_raw_list(owner, "ImplicitStats"):

@@ -354,11 +354,7 @@ def _table(layout: _Layout) -> str:
 
 
 def _installed(schema: Specification) -> dict[str, _Layout]:
-    """Normalize bundled definitions exactly like upstream columns, including field order.
-
-    Returns:
-        The computed value.
-    """
+    # Normalize bundled definitions exactly like upstream columns, including field order.
     defaults: dict[str, dict[str, object]] = {}
     layouts: dict[str, _Layout] = {}
     for key, spec in schema.items():
@@ -404,11 +400,7 @@ def _module(body: str) -> str:
 
 
 def _changes(current: dict[str, _Layout], earlier: dict[str, _Layout]) -> Iterator[str]:
-    """Reverse physical edits from right to left so later offsets cannot shift.
-
-    Yields:
-        The computed value.
-    """
+    # Reverse physical edits from right to left so later offsets cannot shift.
     for name, old in earlier.items():
         if name not in current or current[name][1] != old[1]:
             yield f"tables[{name!r}] = {_table(old)}"
@@ -497,11 +489,7 @@ specification = for_patch(_LAYOUTS[0])""")
 
 
 def bundled_modules(source: str | None = None) -> dict[str, str]:
-    """Regenerate current layouts and derive historical deltas from verified builds.
-
-    Returns:
-        The computed value.
-    """
+    # Regenerate current layouts and derive historical deltas from verified builds.
     legacy = _installed(schemas.load_for_poe2_patch("0.5.5.10"))
     initial = _installed(schemas.load_for_poe2_patch("1.0.0.1"))
     prior = _installed(schemas.load_for_poe2_patch("1.0.0.2.6"))
@@ -533,11 +521,7 @@ def _common_aliases(name: str) -> Iterator[str]:
 
 
 def _virtual_fields(table: str, source: set[str], schema: Specification) -> dict[str, VirtualField]:
-    """Carry the selected game's aliases forward when their columns still exist.
-
-    Returns:
-        The computed value.
-    """
+    # Carry the selected game's aliases forward when their columns still exist.
     spec = schema.get(f"{table}.dat")
     # Keep existing column order when replacing a definition or adding a new slot.
     virtual = dict(spec.virtual_fields) if spec else {}

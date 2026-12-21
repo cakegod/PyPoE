@@ -17,9 +17,9 @@ from pypoe.export.catalog import (
     comparisons,
 )
 from pypoe.game.source.builds import PatchVersion
+from pypoe.support.guards import is_object_tuple
 from pypoe.support.names import is_local_label, is_local_literal
 from pypoe.support.options import validate_options
-from pypoe.wiki.columns import is_object_tuple
 
 _POE2 = 2
 

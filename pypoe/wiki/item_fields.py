@@ -58,10 +58,7 @@ WEAPON = (
 
 
 def defences(*, split_bounds: bool) -> ColumnMap:
-    """PoE 2 fills both bounds from a single value; PoE 1 stores explicit ranges.
-
-    Returns:
-        The computed value."""
+    # PoE 2 fills both bounds from a single value; PoE 1 stores explicit ranges.
     return tuple(
         Column(source + (bound if split_bounds else ""), f"{target}_{bound.lower()}", when=positive)
         for source, target in (

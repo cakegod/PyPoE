@@ -8,11 +8,7 @@ from struct import iter_unpack
 
 
 def murmur2_64a(data: bytes | bytearray | memoryview, seed: int = 0x1337B33F) -> int:
-    """Hash little-endian 64-bit words and one optional partial word.
-
-    Returns:
-        The computed value.
-    """
+    # Hash little-endian 64-bit words and one optional partial word.
     m = 0xC6A4A7935BD1E995
     mask = 0xFFFFFFFFFFFFFFFF
     raw = bytes(data)

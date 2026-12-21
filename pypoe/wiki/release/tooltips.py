@@ -24,10 +24,7 @@ _OUTCOME_LABEL = re.compile(
 
 
 def _outcome_effects(text: str) -> list[str]:
-    """Compare normalized outcome content, ignoring old labels and wrappers.
-
-    Returns:
-        The computed value."""
+    # Compare normalized outcome content, ignoring old labels and wrappers.
     text = re.sub(r"\{\{c\|[^|}]+\|([^{}]*)\}\}", r"\1", text, flags=re.IGNORECASE)
     effects: list[str] = []
     for raw in _BREAK.split(text):

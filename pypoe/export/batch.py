@@ -83,11 +83,7 @@ def _schedule_exit(stack: ExitStack, callback: Callable[[], object]) -> None:
 
 @contextmanager
 def capture_pages(digest: PageDigest | None = None) -> Generator[PageDigest]:
-    """Measure a CLI run in this context, including summary-only exports.
-
-    Yields:
-        The computed value.
-    """
+    # Measure a CLI run in this context, including summary-only exports.
     digest = digest or PageDigest()
     token = _capture.set(digest)
     try:
@@ -208,11 +204,7 @@ class MemorySampler:
 
 
 def _peak_mb(value: float, platform: str = sys.platform) -> float:
-    """Normalize ru_maxrss: macOS reports bytes, Linux reports KiB.
-
-    Returns:
-        The computed value.
-    """
+    # Normalize ru_maxrss: macOS reports bytes, Linux reports KiB.
     return value / (1048576.0 if platform == "darwin" else 1024.0)
 
 

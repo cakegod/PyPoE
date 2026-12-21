@@ -72,14 +72,7 @@ class WikiChannel:
 
     @classmethod
     def reviewed(cls, reader: ReaderLogin, request: ReleasePublication) -> WikiChannel:
-        """Independently pin targets even if the worker is interrupted.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input.
-        """
+        # Independently pin targets even if the worker is interrupted.
         from pypoe.wiki.release.approval import read_approval
 
         channel = cls(reader)

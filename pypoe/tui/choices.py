@@ -27,11 +27,7 @@ if TYPE_CHECKING:
 
 
 def matches_query(query: str, label: str, aliases: str) -> bool:
-    """Match all words in any order. Keep short aliases from matching mid-word.
-
-    Returns:
-        The computed value.
-    """
+    # Match all words in any order. Keep short aliases from matching mid-word.
     name = label.casefold()
     words = aliases.casefold().split()
     return all(
@@ -41,11 +37,7 @@ def matches_query(query: str, label: str, aliases: str) -> bool:
 
 
 def ranked_choices(rows: list[tuple[str, str, str]], query: str) -> list[tuple[str, str, str]]:
-    """Prefer a title to an alias, keeping the menu order within each group.
-
-    Returns:
-        The computed value.
-    """
+    # Prefer a title to an alias, keeping the menu order within each group.
     if not query.strip():
         return rows
     return sorted(

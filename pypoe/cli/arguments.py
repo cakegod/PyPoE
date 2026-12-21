@@ -22,10 +22,12 @@ from typing import (
     Protocol,
     TextIO,
     TypedDict,
+    TypeGuard,
     Unpack,
     cast,
     overload,
     override,
+    runtime_checkable,
 )
 
 from pypoe.support.arguments import (
@@ -39,6 +41,7 @@ from pypoe.support.arguments import (
 )
 from pypoe.support.atomic import atomic_output, new_directory, require_new
 from pypoe.support.diagnostics import console
+from pypoe.support.guards import is_object_mapping, is_sequence
 from pypoe.support.options import validate_options
 
 if TYPE_CHECKING:
@@ -98,15 +101,45 @@ class CommandGroup(Protocol):
     def add_parser(self) -> Callable[..., CommandParser]: ...
 
 
+@runtime_checkable
 class _ExclusiveGroup(Protocol):
     required: bool
 
 
 def _group_actions(group: object) -> list[argparse.Action]:
     raw = getattr(group, "_group_actions", ())
-    if not isinstance(raw, list):
+    if not is_sequence(raw):
         return []
-    return cast("list[argparse.Action]", raw)
+    actions: list[argparse.Action] = []
+    for action in raw:
+        if not isinstance(action, argparse.Action):
+            return []
+        actions.append(action)
+    return actions
+
+
+def _exclusive_group(group: object) -> _ExclusiveGroup:
+    if not isinstance(group, _ExclusiveGroup):
+        raise TypeError("Expected an argparse argument group")
+    return group
+
+
+def _is_string_sequence(value: object) -> TypeGuard[Sequence[str]]:
+    return is_sequence(value) and all(isinstance(item, str) for item in value)
+
+
+def _display_groups(owner: object) -> Mapping[str, Sequence[str]] | None:
+    raw = cast("object", getattr(owner, "display_groups", None))
+    if raw is None:
+        return None
+    if not is_object_mapping(raw):
+        raise TypeError("Expected display_groups to map headings to command names")
+    groups: dict[str, Sequence[str]] = {}
+    for heading, names in raw.items():
+        if not isinstance(heading, str) or not _is_string_sequence(names):
+            raise TypeError("Expected display_groups to map headings to command names")
+        groups[heading] = names
+    return groups
 
 
 def _subactions(owner: object) -> list[argparse.Action] | None:
@@ -253,14 +286,7 @@ def add_wiki_source(parser: argparse.ArgumentParser) -> None:
 
 
 def nonblank(value: str) -> str:
-    """An explicitly empty selector or path must not silently choose a default.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ArgumentTypeError: Raised when the operation cannot complete.
-    """
+    # An explicitly empty selector or path must not silently choose a default.
     if not value.strip():
         raise argparse.ArgumentTypeError("expected a non-blank value")
     return value
@@ -289,22 +315,14 @@ def file_or_stdout(path: Path | None) -> Path | None:
 
 
 def json_needs_ascii(path: Path | None) -> bool:
-    """Let JSON escape Unicode before a legacy stdout codec can lose or reject it.
-
-    Returns:
-        The computed value.
-    """
+    # Let JSON escape Unicode before a legacy stdout codec can lose or reject it.
     encoding = cast("str | None", getattr(sys.stdout, "encoding", None))
     return path is None and bool(encoding) and not codecs.lookup(encoding).name.startswith("utf-")
 
 
 @contextmanager
 def text_output(path: Path | None, *, overwrite: bool = True) -> Generator[TextIO]:
-    """Publish a file only after the entire export succeeds.
-
-    Yields:
-        The computed value.
-    """
+    # Publish a file only after the entire export succeeds.
     if path is None:
         yield sys.stdout
         return
@@ -379,7 +397,7 @@ class HelpFormatter(argparse.HelpFormatter):
         prefix: str | None = None,
     ) -> None:
         action_items = tuple(actions)
-        group_items = tuple(cast("_ExclusiveGroup", group) for group in groups)
+        group_items = tuple(_exclusive_group(group) for group in groups)
         if usage is None:
             usage = self._usage_parts(action_items, group_items)
         del prefix
@@ -391,9 +409,7 @@ class HelpFormatter(argparse.HelpFormatter):
         # Align subcommands like options, without argparse's extra COMMAND row.
         subactions = _subactions(action)
         if subactions is not None:
-            groups = cast(
-                "Mapping[str, Sequence[str]] | None", getattr(action, "display_groups", None)
-            )
+            groups = _display_groups(action)
             if groups:
                 choices = {item.dest: item for item in subactions}
                 for heading, names in groups.items():
@@ -715,29 +731,18 @@ class CommandParser(argparse.ArgumentParser):
         return self._commands.choices if self._commands else dict[str, CommandParser]()
 
     def has_route(self) -> bool:
-        """Return whether a route marker exists, including reference-only None handlers.
-
-        Returns:
-            The computed value.
-        """
+        # Return whether a route marker exists, including reference-only None handlers.
         return "func" in self._defaults
 
     def command_index(self) -> Iterable[tuple[CommandParser, str]]:
-        """Expose the CLI's actual routes and summaries without configuring leaf commands.
-
-        Yields:
-            The computed value.
-        """
+        # Expose the CLI's actual routes and summaries without configuring leaf commands.
 
         def summaries(parent: CommandParser) -> Iterable[tuple[CommandParser, str]]:
             parent._load()
             if parent._commands:
                 subactions = _subactions(parent._commands) or []
                 titles = {action.dest: str(action.help or "") for action in subactions}
-                groups = cast(
-                    "Mapping[str, Sequence[str]] | None",
-                    getattr(parent._commands, "display_groups", None),
-                )
+                groups = _display_groups(parent._commands)
                 sections: Iterable[Iterable[str]] = groups.values() if groups else (titles,)
                 for section in sections:
                     for name in section:

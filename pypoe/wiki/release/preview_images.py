@@ -29,13 +29,7 @@ class PreviewImages:
         self.dirty = False
 
     def read(self, folder: Path, row: Mapping[str, object]) -> artwork.PixelHashes:
-        """A changed path, version or expected digest must pass validation again.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input."""
+        # A changed path, version or expected digest must pass validation again.
         raw_name = row.get("name")
         if not isinstance(raw_name, str):
             msg = "Unsafe preview image"

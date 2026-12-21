@@ -8,11 +8,7 @@ from pypoe.game.storage.bundle import Index
 
 
 def matching_steam_client(root: Path, game: int, digest: str) -> Path | None:
-    """A sparse download may use installed bundles only with its exact index.
-
-    Returns:
-        The computed value.
-    """
+    # A sparse download may use installed bundles only with its exact index.
     index = root / Index.PATH
     if not index.is_file():
         return None

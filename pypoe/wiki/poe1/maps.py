@@ -3,7 +3,7 @@
 import re
 import warnings
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, ClassVar, Literal, TypeGuard, cast, override
+from typing import TYPE_CHECKING, ClassVar, Literal, cast, override
 
 from PIL import Image
 
@@ -13,6 +13,7 @@ from pypoe.game.constants import poe1 as constants
 from pypoe.game.formats.dat import DatRecord, IndexResult, Table
 from pypoe.game.formats.identity import Language
 from pypoe.support.diagnostics import Msg, console
+from pypoe.support.guards import is_sequence
 from pypoe.wiki.columns import Column, ColumnMap, is_mapping, positive, present, project
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.images import decode_dds, shade_sigil
@@ -42,10 +43,6 @@ if TYPE_CHECKING:
     from pypoe.game.formats.dat import RelationalReader
 
 
-def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
-    return isinstance(value, (list, tuple))
-
-
 def _rowid_int(row: object) -> int:
     return row_id(row)
 
@@ -55,7 +52,7 @@ def _row_nth(values: object, index: int) -> RowValue:
         for i, item in enumerate(values):
             if i == index:
                 return item
-    elif _is_sequence(values) and 0 <= index < len(values):
+    elif is_sequence(values) and 0 <= index < len(values):
         row = as_row(values[index])
         if row is not None:
             return row
@@ -67,7 +64,7 @@ def _first(value: object) -> object:
         for item in value:
             return item
         return None
-    if _is_sequence(value):
+    if is_sequence(value):
         return value[0] if value else None
     return value
 
@@ -75,7 +72,7 @@ def _first(value: object) -> object:
 def _record_value(value: object, key: str) -> object:
     if isinstance(value, DatRecord) or is_mapping(value):
         return row_field(value, key)
-    if isinstance(value, IndexResult) or _is_sequence(value):
+    if isinstance(value, IndexResult) or is_sequence(value):
         return _record_value(_first(value), key)
     return None
 
@@ -83,7 +80,7 @@ def _record_value(value: object, key: str) -> object:
 def _values(value: object) -> list[object]:
     if isinstance(value, IndexResult):
         return list(value)
-    if _is_sequence(value):
+    if is_sequence(value):
         return list(value)
     return []
 

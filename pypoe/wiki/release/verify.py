@@ -176,10 +176,7 @@ def _cargo_target(api: WikiAPI, topic: str, page: Snapshot) -> tuple[str, str] |
 
 
 def verify_articles(api: WikiAPI, pages: list[tuple[str, Snapshot]]) -> dict[str, tuple[str, str]]:
-    """One exact render per article and one Cargo lookup per table per batch.
-
-    Returns:
-        The computed value."""
+    # One exact render per article and one Cargo lookup per table per batch.
     tables: defaultdict[str, dict[int, tuple[str, str]]] = defaultdict(dict)
     issues: dict[str, tuple[str, str]] = {}
     for number, (topic, page) in enumerate(pages):

@@ -54,11 +54,7 @@ _READ_CHUNK = 4096
 
 
 def plain_text(text: str) -> str:
-    """Escape nonprinting code points without changing accents or JSON string values.
-
-    Returns:
-        The computed value.
-    """
+    # Escape nonprinting code points without changing accents or JSON string values.
     if type(text) is str:
         if text.isprintable():
             return text
@@ -133,11 +129,7 @@ def _progress_event(payload: bytes) -> Progress | None:
 
 
 async def _diagnostics(stream: asyncio.StreamReader | None, limit: int, tag: str) -> bytes:
-    """Strip only this run's frames, even after diagnostic capture fills up.
-
-    Returns:
-        The computed value.
-    """
+    # Strip only this run's frames, even after diagnostic capture fills up.
     listener = progress_listener.get()
     if not listener or stream is None:
         return await _drain(stream, limit)
@@ -191,14 +183,7 @@ def stop_progress(task: asyncio.Task[None]) -> None:
 async def run_cli(
     argv: tuple[str, ...], *, durable: bool = False, reader: ReaderLogin | None = None
 ) -> Result:
-    """Use the interpreter and package that started the app, not PATH or the user's cwd.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input.
-    """
+    # Use the interpreter and package that started the app, not PATH or the user's cwd.
     environment = RUNTIME_PATHS
     if (
         (
@@ -217,11 +202,7 @@ async def run_cli(
 
 
 async def run_publication(request: ReleasePublication, publisher: PublisherLogin) -> Result:
-    """Only the confirmed release CLI can request reviewed edits.
-
-    Returns:
-        The computed value.
-    """
+    # Only the confirmed release CLI can request reviewed edits.
     channel = await asyncio.to_thread(WikiChannel.reviewed, publisher.reader, request)
     return await _run(request.argv, durable=True, environment=RUNTIME_PATHS, channel=channel)
 

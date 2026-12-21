@@ -101,10 +101,7 @@ def _text(row: dict[str, object], key: str, default: str = "") -> str:
 
 
 def field_summary(before: str, after: str) -> str:
-    """Show named, unambiguous top-level fields; always retain the complete diff.
-
-    Returns:
-        The computed value."""
+    # Show named, unambiguous top-level fields; always retain the complete diff.
 
     def fields(text: str) -> dict[tuple[str, str], str]:
         result: dict[tuple[str, str], str] = {}
@@ -179,10 +176,7 @@ class Decision:
         return line
 
     def issue_detail(self, fallback: str) -> str:
-        """A missing note must not erase the recorded result for any page.
-
-        Returns:
-            The computed value."""
+        # A missing note must not erase the recorded result for any page.
         try:
             return self.detail() or fallback
         except OSError, ValueError, KeyError, TypeError:
@@ -596,10 +590,7 @@ class Review:
         return status, files
 
     def publication_results(self, selected: Collection[Decision]) -> list[Decision]:
-        """Resolve only the requested titles. A proposal is not evidence of an edit.
-
-        Returns:
-            The computed value."""
+        # Resolve only the requested titles. A proposal is not evidence of an edit.
         issues = self._issue_by_key()
         details = self.report_info.details
         results: list[Decision] = []
@@ -615,13 +606,7 @@ class Review:
         return sorted(results, key=lambda row: row.status in VERIFIED_STATUSES)
 
     def restore(self, path: Path) -> tuple[set[Decision], str]:
-        """Restore only byte-identical rows of this comparison, never live authorization.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input."""
+        # Restore only byte-identical rows of this comparison, never live authorization.
         if path.is_symlink() or not path.is_file():
             raise ValueError("Saved review is missing or is a link. Save your marks again.")
         digest = sha256()
@@ -641,13 +626,7 @@ class Review:
     def with_shared_icons(
         self, chosen: Collection[Decision], icons: dict[str, str]
     ) -> list[Decision]:
-        """Resolve the same pinned proposals that will be written after confirmation.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input."""
+        # Resolve the same pinned proposals that will be written after confirmation.
         if set(icons) != shared_icons(chosen).keys():
             raise ValueError("Choose one name per shared inventory icon.")
         resolved: list[Decision] = []
@@ -676,13 +655,7 @@ class Review:
         return SITES[game] if type(game) is int else SITES[2]
 
     def selected(self, chosen: Collection[Decision]) -> list[Decision]:
-        """Validate marks and keep the plan's order for both saving and approval.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input."""
+        # Validate marks and keep the plan's order for both saving and approval.
         if not self.completed or self.report_info.details.mode != "preview":
             raise ValueError("Choose a completed preview before saving changes.")
         wanted = set(chosen)
@@ -692,13 +665,7 @@ class Review:
         return rows
 
     def save_selection(self, chosen: Collection[Decision]) -> SavedSelection:
-        """Save restorable marks. Authorization is a separate, explicit operation.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            OSError: Raised for invalid or unsupported input."""
+        # Save restorable marks. Authorization is a separate, explicit operation.
         wanted = self.selected(chosen)
         file = self.directory / "reviewed.jsonl"
         n = 1
@@ -919,12 +886,7 @@ class Review:
 
     @classmethod
     def read(cls, directory: Path, *, mode: str | None = "preview") -> Review:
-        """An interrupted run may still have usable rows before a truncated line.
-
-        Returns:
-            The computed value.
-
-        """
+        # An interrupted run may still have usable rows before a truncated line.
         review = cls(directory)
         load = _read_report(directory, mode)
         if load.error is not None:

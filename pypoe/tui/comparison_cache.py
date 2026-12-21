@@ -84,11 +84,7 @@ def _saved_artwork_paths(folder: Path, build: Path) -> Iterator[Path]:
 
 
 def _inputs(request: ReleasePreview) -> tuple[InputSignature, tuple[VersionEntry, ...]]:
-    """Cheap change detection for reopening only. Publishing still verifies bytes.
-
-    Returns:
-        The computed value.
-    """
+    # Cheap change detection for reopening only. Publishing still verifies bytes.
     folder, root = request.directory, request.data_dir
     build = folder.parent
     state = build.parent / ("poe2wiki.sqlite3" if request.game == _POE2 else "poewiki.sqlite3")

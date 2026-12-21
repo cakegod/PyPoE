@@ -1,11 +1,12 @@
 """Capture the source rows behind one gem without flattening their mechanics."""
 
 from collections import Counter, defaultdict
-from typing import TYPE_CHECKING, TypeGuard, final
+from typing import TYPE_CHECKING, final
 lazy from collections.abc import Iterable
 
 from pypoe.game.constants.poe2 import GemStyles
 from pypoe.game.formats.dat import DatRecord, IndexResult, RelationalReader
+from pypoe.support.guards import is_sequence
 from pypoe.support.names import checked_local_name, id_words, suggestion
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.item_fields import gem_effects
@@ -48,10 +49,6 @@ _RELATIONS = _RENDER_RELATIONS | {
 }
 
 
-def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
-    return isinstance(value, (list, tuple))
-
-
 def _lookup(row: object, key: str) -> object:
     return row.get(key) if is_row(row) else None
 
@@ -80,7 +77,7 @@ def _records(value: object) -> list[RowLike]:
         return [value]
     if isinstance(value, IndexResult):
         return list(value)
-    if _is_sequence(value):
+    if is_sequence(value):
         return [item for item in value if is_row(item)]
     return []
 
@@ -99,7 +96,7 @@ def _int(row: object, key: str) -> int:
 def _sequence_len(value: object) -> int:
     if isinstance(value, IndexResult):
         return len(value)
-    if _is_sequence(value):
+    if is_sequence(value):
         return len(value)
     return 0
 
@@ -163,12 +160,7 @@ def _gem_choices(
 
 
 def _qualified(name: str, base: DatRecord) -> str:
-    """
-    Distinguish identical game names using the readable part of the client ID.
-
-    Returns:
-        The computed value.
-    """
+    # Distinguish identical game names using the readable part of the client ID.
     words = id_words(game_id(base))
     if words.casefold().endswith(" " + name.casefold()):
         words = words[: -len(name) - 1]
@@ -294,7 +286,7 @@ class _GemSourceExtractor:
             if original != resolved:
                 links[key] = resolved
                 original_items: list[object] = []
-                if isinstance(original, IndexResult) or _is_sequence(original):
+                if isinstance(original, IndexResult) or is_sequence(original):
                     original_items = list(original)
                 resolved_items = resolved if is_list(resolved) else []
                 if (original is not None and resolved is None) or any(

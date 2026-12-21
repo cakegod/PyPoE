@@ -65,11 +65,7 @@ class ItemSkillMixin(ItemParserBase, SkillParserShared):
         return self._base_drop_level(base)
 
     def _support_item_level(self, tier: object) -> int | None:
-        """Read a support gem's unlock item level from the uncut-gem tier ladder.
-
-        Returns:
-            The computed value.
-        """
+        # Read a support gem's unlock item level from the uncut-gem tier ladder.
         if not isinstance(tier, (int, float, str, bytes, bytearray)):
             return None
         try:

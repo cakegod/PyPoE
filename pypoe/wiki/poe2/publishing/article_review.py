@@ -76,12 +76,7 @@ def require_editable_article(article: str) -> None:
 
 
 def require_guided_item(fields: Mapping[str, str], article: str = "") -> None:
-    """
-    Only current ordinary base items can use field-by-field updates.
-
-    Raises:
-        ValueError: If the input is invalid.
-    """
+    # Only current ordinary base items can use field-by-field updates.
     require_editable_article(article)
     if (
         fields.get("class_id") in GEM_ITEM_CLASSES
@@ -181,15 +176,7 @@ def _owned_gem_fields(before: Mapping[str, str], after: Mapping[str, str], cls: 
 
 
 def merge_gem(article: str | None, generated: str, *, expected_key: ItemKey | None = None) -> str:
-    """
-    Parse the same complete projection for creates, migrations and updates.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: If the input is invalid.
-    """
+    # Parse the same complete projection for creates, migrations and updates.
     source = ArticleTemplate.generated(generated)
     after = source.fields
     gem = CompactGem.parse(after)
@@ -231,15 +218,7 @@ def _check_identity(fields: Mapping[str, str], item_id: str, *, gem_only: bool) 
 
 
 def _value(key: str, generated: str) -> str:
-    """
-    Apply legacy escaping, rejecting strings that change the template structure.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: If the input is invalid.
-    """
+    # Apply legacy escaping, rejecting strings that change the template structure.
     text = format_template({key: generated}, "Item", 1)
     block = ArticleTemplate.read(text)
     if str(block.code) != str(block.template) or list(block.params) != [key]:
@@ -248,12 +227,7 @@ def _value(key: str, generated: str) -> str:
 
 
 def article_diff(before: str, after: str) -> str:
-    """
-    Keep the last removed and added lines separate even without final newlines.
-
-    Returns:
-        The computed value.
-    """
+    # Keep the last removed and added lines separate even without final newlines.
     return "".join(
         line if line.endswith("\n") else line + "\n"
         for line in unified_diff(
@@ -424,15 +398,7 @@ def review_article(
     *,
     gem_only: bool = True,
 ) -> ArticleReview:
-    """
-    Report all differences; replace only explicitly selected mechanical fields.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: If the input is invalid.
-    """
+    # Report all differences; replace only explicitly selected mechanical fields.
     block = ArticleTemplate.read(article)
     before = block.fields
     after = {key: str(value).strip() for key, value in generated.items() if value is not None}

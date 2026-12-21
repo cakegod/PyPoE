@@ -23,14 +23,10 @@ _INCLUDE_TAGS: frozenset[str] = frozenset({"includeonly", "noinclude", "onlyincl
 
 
 def find_template(wikitext: str, template_name: str) -> TemplateMatch:
-    """Split the original page around matching infoboxes and collect their parameters.
-
-    Search the page body and include-tag contents, not comments, literal markup,
-    or another template's parameters. Matches are visited in source order; as
-    before, the last named parameter with a given name wins across matches.
-
-    Returns:
-        The computed value."""
+    # Split the original page around matching infoboxes and collect their parameters.
+    # Search the page body and include-tag contents, not comments, literal markup,
+    # or another template's parameters. Matches are visited in source order; as
+    # before, the last named parameter with a given name wins across matches.
     code = parse(wikitext)
     placeholder = WikitextPlaceholder("\0pypoe-template:")
     while placeholder in wikitext:

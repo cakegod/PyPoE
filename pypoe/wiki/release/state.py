@@ -197,13 +197,7 @@ class Baseline:
     def conflict(
         self, source: Draft, page: Snapshot, proposed: str
     ) -> dict[str, dict[str, str | None]]:
-        """Retain the evidence for every field a proposal would overwrite after an edit.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input."""
+        # Retain the evidence for every field a proposal would overwrite after an edit.
         previous = self.records.get(source.identity)
         if previous is None or previous.revision == page.revision:
             return {}

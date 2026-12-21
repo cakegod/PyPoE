@@ -23,10 +23,7 @@ OT_NAMES = ("Character", "Monster")
 def ot_stats(
     builder: WikiParser, name: str, translations: TranslationFileCache
 ) -> list[dict[str, object]]:
-    """Only nonzero object-template stats have a translation in the module.
-
-    Returns:
-        The computed value."""
+    # Only nonzero object-template stats have a translation in the module.
     stats: list[dict[str, object]] = []
     section = builder.data_context.ot[f"Metadata/{name}s/{name}.ot"]["Stats"]
     for stat, value in section.items():
@@ -75,10 +72,7 @@ def unique_key(key: str, lookup: Mapping[str, object], label: str) -> str:
 def indexed_rows(
     table: Iterable[DatRecord], columns: ColumnMap, *, source_ids: bool = False
 ) -> tuple[list[dict[str, object]], dict[str, int]]:
-    """Export a table and its one-based Lua lookup in the same pass.
-
-    Returns:
-        The computed value."""
+    # Export a table and its one-based Lua lookup in the same pass.
     rows: list[dict[str, object]] = []
     lookup: dict[str, int] = {}
     for row in table:

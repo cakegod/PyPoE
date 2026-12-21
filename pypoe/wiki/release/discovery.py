@@ -71,13 +71,7 @@ def _classify_page(row: object, topics: set[str], identities: set[str]) -> tuple
 
 
 def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) -> set[int]:
-    """Keep unknowns and duplicates. An empty topic set checks individual game IDs.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input."""
+    # Keep unknowns and duplicates. An empty topic set checks individual game IDs.
     identities = {s.key.metadata for s in sources if s.key}
     pages: dict[int, bool] = {}
     offset = 0

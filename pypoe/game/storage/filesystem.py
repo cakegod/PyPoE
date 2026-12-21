@@ -96,14 +96,7 @@ class FileSystem:
         return self.extract_dds(self._dds_target(path))
 
     def _dds_target(self, path: str) -> bytes:
-        """Follow aliases until a raw or Brotli-compressed texture is reached.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised when the operation cannot complete.
-        """
+        # Follow aliases until a raw or Brotli-compressed texture is reached.
         seen: set[str] = set()
         # A loose directory can contain distinct files differing only in case.
         while path not in seen:
@@ -115,14 +108,7 @@ class FileSystem:
         raise ValueError(f"Cyclic DDS alias: {path}")
 
     def extract_dds(self, data: bytes) -> bytes:
-        """Resolve DDS references and unpack compressed textures without converting pixels.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ParserError: Raised when the operation cannot complete.
-        """
+        # Resolve DDS references and unpack compressed textures without converting pixels.
         if data[:1] == b"*":
             data = self._dds_target(data[1:].decode("utf-8"))
         if data[:4] == b"DDS ":
@@ -215,11 +201,7 @@ class FileSystem:
                     raise ValueError(f"Expected file node for {name}")
 
     def build_directory(self) -> FileSystemNode:
-        """Merge the three sources for explicit directory walks.
-
-        Returns:
-            The computed value.
-        """
+        # Merge the three sources for explicit directory walks.
         root = FileSystemNode(
             parent=None,
             file_system_type=FileSystemTypes.ROOT,

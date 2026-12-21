@@ -40,11 +40,7 @@ _MAX_LEVELS = 20
 
 
 def _tooltip_int(fields: dict[str, str], key: str, default: int, *, minimum: int = 0) -> int:
-    """Read an integer field, returning the default for invalid or out-of-range values.
-
-    Returns:
-        The computed value.
-    """
+    # Read an integer field, returning the default for invalid or out-of-range values.
     try:
         value = int(fields.get(key, default))
     except TypeError, ValueError:
@@ -243,14 +239,8 @@ class _GemProperties:
 def gem_properties(
     fields: dict[str, str], *, level: int | None = None
 ) -> Iterator[tuple[str, str]]:
-    """Use Skill.lua's display floor, not the first stored progression row.
-
-    Yields:
-        Pairs of property labels and rendered values.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input.
-    """
+    # Use Skill.lua's display floor, not the first stored progression row.
+    # Yields pairs of property labels and rendered values.
     properties = _GemProperties(fields, level=level)
     if properties.level_error is not None:
         raise ValueError(properties.level_error)
@@ -385,14 +375,7 @@ def _card(kind: str, fields: dict[str, str]) -> Content:
 
 @lru_cache(maxsize=32)
 def render_infobox(kind: str, draft: str, *, selected_name: str = "") -> Content:
-    """Render complete top-level cards only. One gem may export multiple variants.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised for invalid or unsupported input.
-    """
+    # Render complete top-level cards only. One gem may export multiple variants.
     templates = cast("_TemplateFilter", parse(draft)).filter_templates(recursive=False)
     cards = [
         _card(kind, article_fields(str(t)))

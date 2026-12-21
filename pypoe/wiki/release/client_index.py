@@ -72,10 +72,7 @@ def _stamp_client(root: Path, patch: PatchVersion) -> tuple[str, str] | None:
 
 
 def client_key(root: Path, patch: PatchVersion) -> tuple[str, str] | None:
-    """Any changed bundle or exporter invalidates the entire local projection.
-
-    Returns:
-        The computed value."""
+    # Any changed bundle or exporter invalidates the entire local projection.
     if not (root / "manifest.json").is_file() or (root / "Content.ggpk").exists():
         return None
     try:

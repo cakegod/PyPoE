@@ -31,12 +31,7 @@ def card_images(
     *,
     cover_ids: tuple[str, ...] = (),
 ) -> tuple[CardImage, ...]:
-    """
-    Use indexed client paths, never a URL derived from the localized name.
-
-    Returns:
-        The computed value.
-    """
+    # Use indexed client paths, never a URL derived from the localized name.
     images: list[CardImage] = []
     name = asset_stem(display_name)
     stem = re.fullmatch(r"SkillGem([A-Za-z0-9_]+)", posixpath.basename(metadata_id))

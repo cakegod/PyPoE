@@ -268,11 +268,6 @@ class _ProgressionAuditor:
 def check_progression(
     args: Mapping[str, str], **options: Unpack[_ProgressionOptions]
 ) -> list[dict[str, object]]:
-    """
-    Check the compact projection against the keyed DAT axes, not another export.
-
-    Returns:
-        The computed value.
-    """
+    # Check the compact projection against the keyed DAT axes, not another export.
     validate_options("check_progression", options, _ProgressionOptions)
     return _ProgressionAuditor(args, options).run()

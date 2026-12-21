@@ -10,6 +10,7 @@ from pypoe.export.options import BuilderOptions
 from pypoe.game.constants.poe2 import GemStyles
 from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
 from pypoe.game.storage.common import ParserError
+from pypoe.support.guards import is_sequence
 from pypoe.support.options import validate_options
 from pypoe.wiki.columns import is_mapping
 from pypoe.wiki.game_id import game_id
@@ -62,10 +63,6 @@ class _GemSource(Protocol):
     def projectile_speed(self, effect: Row) -> str | None: ...
 
 
-def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
-    return isinstance(value, (list, tuple))
-
-
 def _is_gem_source(value: object) -> TypeGuard[_GemSource]:
     return hasattr(value, "rr") and hasattr(value, "data_context")
 
@@ -86,7 +83,7 @@ def _dat_rows(value: object) -> list[Row]:
         return [value]
     if isinstance(value, IndexResult):
         return list(value)
-    if _is_sequence(value):
+    if is_sequence(value):
         return [item for item in value if isinstance(item, DatRecord) or is_mapping(item)]
     return []
 
@@ -117,15 +114,7 @@ class GemBuild:
 
 
 def source_variants(gems: Iterable[Row]) -> dict[str, tuple[Row, Row]]:
-    """
-    Key selectable source rows by variant, never by display name or granted effect.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: If the input is invalid.
-    """
+    # Key selectable source rows by variant, never by display name or granted effect.
     variants: dict[str, tuple[Row, Row]] = {}
     for gem, variant in gem_effects(cast("Iterable[DatRecord]", gems), GemStyles.DEFAULT):
         key = game_id(variant)
@@ -239,12 +228,7 @@ def check_gem_page(
     page: Draft,
     section_sources: Mapping[str, SectionEvidence],
 ) -> tuple[Record, str]:
-    """
-    Validate a single rendered infobox for both bulk and selected exports.
-
-    Returns:
-        The computed value.
-    """
+    # Validate a single rendered infobox for both bulk and selected exports.
     head = _read_page_head(base, page)
     findings = _page_findings(page, head)
     variant_id, internal, checks = _variant_details(source, head, variants, section_sources)
@@ -428,7 +412,7 @@ def _finding_text(finding: Mapping[str, object]) -> str:
     )
     if isinstance(owner := finding.get("owner"), str):
         reason += f" ({owner})"
-    if (levels := finding.get("levels")) and _is_sequence(levels):
+    if (levels := finding.get("levels")) and is_sequence(levels):
         reason += ": " + ", ".join(map(str, levels))
     return reason
 
@@ -527,12 +511,7 @@ def build_gem_drafts(
     on_review: Callable[[str], None],
     before_render: Callable[[], None] | None = None,
 ) -> tuple[DatRecord, list[Draft]]:
-    """
-    Select the same variants for CLI export and the reusable TUI reader.
-
-    Returns:
-        The computed value.
-    """
+    # Select the same variants for CLI export and the reusable TUI reader.
     gem_source = _require_gem_source(source)
     base, match_base = select_gem(gem_source.rr, args.gem, args.effect)
     variants = source_variants(

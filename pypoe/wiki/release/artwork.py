@@ -149,10 +149,7 @@ def _write_revision_plan(folder: Path, plan: AssetPlan, files: list[dict[str, ob
 
 
 def _record_file_revisions(api: WikiAPI, folder: Path, plan: AssetPlan, digest: str) -> str:
-    """Pin the File page revision that proved each saved pixel result.
-
-    Returns:
-        The computed value."""
+    # Pin the File page revision that proved each saved pixel result.
     files, rows = _plan_rows(plan)
     names = sorted({_text(row, "name") for row in rows})
     if not names:
@@ -663,10 +660,7 @@ class ReleaseArtwork:
         check_existing: bool = False,
         sources: Mapping[str, Mapping[str, object]] | None = None,
     ) -> list[Change]:
-        """Use the same review and journal for PNGs without a dependent text edit.
-
-        Returns:
-            The computed value."""
+        # Use the same review and journal for PNGs without a dependent text edit.
         writer = self.writer
         log = writer.log
         supplied = _supplied_artwork(writer, sources)

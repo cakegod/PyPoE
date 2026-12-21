@@ -22,14 +22,7 @@ class ItemKey:
 
     @staticmethod
     def target_metadata(identity: str) -> str:
-        """Read a reviewed metadata ID, optionally followed by one skill or variant.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised when the operation cannot complete.
-        """
+        # Read a reviewed metadata ID, optionally followed by one skill or variant.
         base, sep, variant = identity.partition("#")
         if not _METADATA.fullmatch(base) or (sep and not _EFFECT.fullmatch(variant)):
             raise ValueError(f"Invalid reviewed item identity {identity!r}")
@@ -37,14 +30,7 @@ class ItemKey:
 
     @classmethod
     def from_fields(cls, fields: Mapping[str, object]) -> ItemKey:
-        """Read a reference. Legacy articles and artwork lookups can omit an effect ID.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised when the operation cannot complete.
-        """
+        # Read a reference. Legacy articles and artwork lookups can omit an effect ID.
         column = "base_item_id" if "base_item_id" in fields else "metadata_id"
         metadata = fields.get(column)
         if (
@@ -66,14 +52,7 @@ class ItemKey:
 
     @classmethod
     def from_export(cls, fields: Mapping[str, object], metadata: str) -> ItemKey:
-        """An exported variant must also identify its granted skill.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised when the operation cannot complete.
-        """
+        # An exported variant must also identify its granted skill.
         try:
             key = cls.from_fields(fields)
         except ValueError as exc:

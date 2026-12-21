@@ -13,10 +13,7 @@ __all__ = ["PageDigest", "encode_page", "write_page_list"]
 
 
 def encode_page(title: str, body: bytes) -> bytes:
-    """Frame the UTF-8 title and text with little-endian byte lengths.
-
-    Returns:
-        The computed value."""
+    # Frame the UTF-8 title and text with little-endian byte lengths.
     name = title.encode()
     return struct.pack("<I", len(name)) + name + struct.pack("<I", len(body)) + body
 
@@ -49,13 +46,7 @@ class PageDigest:
 
 
 def write_page_list(directory: Path, rows: Iterable[tuple[str, str]]) -> str | None:
-    """Write a title-sorted ``sha256<TAB>title`` list and return its summary.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        OSError: Raised for invalid or unsupported input."""
+    # Write a title-sorted ``sha256<TAB>title`` list and return its summary.
     ordered = sorted(rows, key=itemgetter(1))
     if not ordered:
         return None

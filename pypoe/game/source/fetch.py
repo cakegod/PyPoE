@@ -88,14 +88,7 @@ class FetchGame(Enum):
 
 
 def latest_build(game: FetchGame) -> PatchVersion:
-    """Return the live build for ``game``, or fail without substituting a different build.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        RuntimeError: Raised when the operation cannot complete.
-    """
+    # Return the live build for ``game``, or fail without substituting a different build.
     request = urllib.request.Request(CURRENT_URL, headers={"User-Agent": f"PyPoE/{__version__}"})
     try:
         raw_response = cast("_Readable", urllib.request.urlopen(request, timeout=10))  # ruff: ignore[suspicious-url-open-usage] - Fixed HTTPS version service.
@@ -222,11 +215,7 @@ def verify_bundle(path: Path, file_records: Iterable[FileRecord]) -> int:
 
 
 def files_under(index: Index, path: str, suffix: str = "") -> list[FileRecord]:
-    """Return file records under ``path``, including subdirectories.
-
-    Returns:
-        The computed value.
-    """
+    # Return file records under ``path``, including subdirectories.
     path = path.lower().rstrip("/")
     prefix = path + "/"
     records: list[FileRecord] = []
@@ -241,11 +230,7 @@ def files_under(index: Index, path: str, suffix: str = "") -> list[FileRecord]:
 
 
 def all_poe1_tables(index: Index) -> list[str]:
-    """Every top-level DAT table in the PoE 1 client.
-
-    Returns:
-        The computed value.
-    """
+    # Every top-level DAT table in the PoE 1 client.
     try:
         files = index.get_dir_record("Data").files
     except FileNotFoundError:
@@ -291,11 +276,7 @@ def _download_command(
 
 
 def cache_check_command(game: FetchGame, cache: Path) -> str | None:
-    """Only suggest a check if it will target this exact PyPoE cache.
-
-    Returns:
-        The computed value.
-    """
+    # Only suggest a check if it will target this exact PyPoE cache.
     try:
         manifest = load_manifest(cache / "manifest.json")
     except OSError:
@@ -328,11 +309,7 @@ def _report_selected(
 
 
 def _manifest_keys(names: tuple[str, ...], sequel: Sequel) -> list[str] | None:
-    """A bare request records its first candidate, not necessarily its actual path.
-
-    Returns:
-        The computed value.
-    """
+    # A bare request records its first candidate, not necessarily its actual path.
     keys: list[str] = []
     for raw in names:
         name = raw.replace("\\", "/")

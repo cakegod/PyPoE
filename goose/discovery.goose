@@ -213,14 +213,16 @@ fn discover(options: Selection&, resource: u8[:], query: u8[:], interactive: boo
     let locale = language_name(if language.len == 0 { saved } else { language });
     let folder = source_folder(root, config, requested);
     let parts = split(folder, '/');
-    let patch = if requested.len == 0 { parts[parts.len - 1] } else { requested };
+    let hint = if requested.len == 0 { parts[parts.len - 1] } else { requested };
     var index: u8[>..] = [];
     if !storage::index_data(folder, index) { fail("Could not read the bundle index."); }
+    let client = Source { folder, hint, locale, index };
+    let class_data = table_bytes(client, "ItemClasses");
+    let base_data = table_bytes(client, "BaseItemTypes");
+    let patch = if build_number(hint) { hint } else { game::detect_build(class_data, base_data) };
     let src = Source { folder, patch, locale, index };
-    let class_data = table_bytes(src, "ItemClasses");
     let class_fields = game::schema(2, patch, "ItemClasses");
     let classes = opened(class_data, class_fields, "ItemClasses");
-    let base_data = table_bytes(src, "BaseItemTypes");
     let base_fields = game::schema(2, patch, "BaseItemTypes");
     let base = opened(base_data, base_fields, "BaseItemTypes");
     var names:   u8[>..]     = [];

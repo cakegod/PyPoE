@@ -1,0 +1,17 @@
+Usage: pypoe gem find [OPTIONS] [TEXT]
+
+Search local PoE 2 game data. Omit the query to list every name. Quote a
+phrase as one argument.
+
+Arguments:
+  TEXT             Part of a name
+
+Options:
+  --data-dir DIR   Read a game folder or downloaded build
+  --patch BUILD    Select a cached build or specify the layout of local PoE 2
+                   files
+  --language NAME  PoE 2 only: override the saved language. With --data-dir,
+                   skip the default profile.
+
+Example:
+  pypoe gem find ice

@@ -52,6 +52,8 @@ fn main() {
         }
         if arg == "--help" || arg == "-h" {
             if operands.len > 0 && operands[0] == "start" { write_stdout(embed_file("help/start.txt")); }
+            else if route == "item" { write_stdout(embed_file("help/item_find.txt")); }
+            else if route == "gem" { write_stdout(embed_file("help/gem_find.txt")); }
             else if exporting { write_stdout(embed_file("help/unique_export.txt")); }
             else if operands.len > 1 && operands[1] == "find" { write_stdout(embed_file("help/unique_find.txt")); }
             else { write_stdout(embed_file("help/unique.txt")); }

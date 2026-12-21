@@ -223,3 +223,22 @@ fn requirement(game_id: i64, level: i64, percent: i64, support: bool) -> i64 {
     }
     return -1;
 }
+
+// Steam's folder name contains no patch number. Try supported generations
+// newest first, validating both delimiters rather than guessing by file size.
+fn detect_build(classes: u8[:], base: u8[:]) -> const u8[:] {
+    let catalog = embed_file("../../.cache/goose/schema.tsv");
+    let lines = split(catalog, '\n');
+    var previous: const u8[:] = "-";
+    for i in lines.len {
+        let line = lines[lines.len - 1 - i];
+        if !starts_with(line, "2\t") { continue; }
+        let version, entry, ok = split_once(line[2..], '\t');
+        if !ok || version == previous { continue; }
+        previous = version;
+        let a = schema(2, version, "ItemClasses");
+        let b = schema(2, version, "BaseItemTypes");
+        if open_dat(classes, a, 8).width > 0 && open_dat(base, b, 8).width > 0 { return version; }
+    }
+    return "";
+}

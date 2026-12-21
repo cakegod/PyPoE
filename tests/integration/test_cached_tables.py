@@ -53,6 +53,7 @@ _POE2_SEQUEL = 2
 
 
 @pytest.mark.parametrize("name", list(ROW_COUNTS))
+@pytest.mark.ported("client.goose")
 def test_cache_parses_real_tables(name: str, read_table: ReadTable, game_build: str | None) -> None:
     reader = read_table(name)
     assert reader.table_rows == len(reader.table_data) > 0
@@ -60,6 +61,7 @@ def test_cache_parses_real_tables(name: str, read_table: ReadTable, game_build: 
         assert reader.table_rows == ROW_COUNTS[name][game_build], game_build
 
 
+@pytest.mark.ported("client.goose")
 def test_all_modifier_codes_have_names(
     read_table: ReadTable, game_specification: Specification
 ) -> None:

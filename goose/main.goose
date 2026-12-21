@@ -1,3 +1,6 @@
+import quantifiers;
+import modifiers;
+import records;
 import settings;
 import maps;
 import modules;
@@ -36,6 +39,7 @@ fn usage(route: u8[:], message: u8[:]) {
 fn main() {
     let argv = args();
     var map_opts = MapOptions {};
+    var rows = RowOptions {};
     var opts = TableOptions { 2, false, false, false, false, false, false };
     var profile:      const u8[:]      = "";
     var folder_opt:   const u8[:]      = "";
@@ -69,15 +73,17 @@ fn main() {
             if operands.len == 1 && arg == "export" && route != "config" {
                 exporting = true;
                 if operands[0] == "map" { opts.game_id = 1; wiki = "map"; }
-                if operands[0] == "ascendancy" || operands[0] == "module" || operands[0] == "item" || operands[0] == "gem" { wiki = operands[0]; }
-                route = if wiki == "map" { "map export" } else if wiki == "module" { "module export" } else if wiki == "item" { "item export" } else if wiki == "ascendancy" { "ascendancy export" } else if wiki == "gem" { "gem export" } else if route == "table find" { "table export" } else { "unique export" };
+                if operands[0] == "mod" || operands[0] == "ascendancy" || operands[0] == "module" || operands[0] == "item" || operands[0] == "gem" { wiki = operands[0]; }
+                route = if wiki == "mod" { "mod export" } else if wiki == "map" { "map export" } else if wiki == "module" { "module export" } else if wiki == "item" { "item export" } else if wiki == "ascendancy" { "ascendancy export" } else if wiki == "gem" { "gem export" } else if route == "table find" { "table export" } else { "unique export" };
             }
             if operands.len == 0 && (arg == "item" || arg == "gem" || arg == "start") { route = arg; }
             operands.push(arg);
             continue;
         }
         if arg == "--help" || arg == "-h" {
-            if route == "config" {
+            if operands.len > 0 && operands[0] == "mod" {
+                if exporting { write_stdout(embed_file("help/mod_export.txt")); } else { write_stdout(embed_file("help/mod.txt")); }
+            } else if route == "config" {
                 let action = if operands.len > 1 { operands[1] } else { "" };
                 if action == "get" { write_stdout(embed_file("help/config_get.txt")); }
                 else if action == "set" { write_stdout(embed_file("help/config_set.txt")); }
@@ -115,7 +121,15 @@ fn main() {
         let image_option = (wiki == "map" || wiki == "item") && (option == "--images-dir" || option == "--image-format");
         let map_option = image_option || (wiki == "map" && (option == "--kind" || option == "--series" || option == "--series-id"));
         if wiki == "map" && option == "--all-series" { usage(route, "Use --kind series to list map series"); }
-        let wiki_option = map_option || (wiki == "item" && (option == "--class" || option == "--class-id" || option == "--filter-name")) || ((wiki == "ascendancy" || wiki == "item") && option == "--id");
+        let row_option = wiki == "mod" && (option == "--id" || option == "--filter-id" || option == "--domain" || option == "--generation-type" || option == "--game-mode");
+        if wiki == "mod" && option == "--rows" {
+            if eq || i + 1 >= argv.len { usage(route, "argument --rows: expected 2 arguments"); }
+            let start, a = parse_int(argv[i]); let stop, b = parse_int(argv[i + 1]); i += 2;
+            if !a || !b || start < 0 || start >= stop { usage(route, "--rows needs 0 <= START < STOP"); }
+            if rows.stop > 0 { usage(route, "argument --rows: can only be supplied once"); }
+            rows.start = start; rows.stop = stop; continue;
+        }
+        let wiki_option = row_option || map_option || (wiki == "item" && (option == "--class" || option == "--class-id" || option == "--filter-name")) || ((wiki == "ascendancy" || wiki == "item") && option == "--id");
         let table_option = (wiki.len > 0 || starts_with(route, "table ")) && (option == "--game" || option == "--patch");
         let local = (wiki.len > 0 || route == "table export" || route == "start" || route == "item" || route == "gem") && (option == "--data-dir" || option == "--language" || option == "--patch");
         if starts_with(route, "table ") && option == "--unique-snapshot" { usage(route, str("unrecognized arguments: ", arg)); }
@@ -149,6 +163,9 @@ fn main() {
         if option == "--config" { profile = value; continue; }
         if wiki_option {
             if option == "--id" { ids.push(value); }
+            else if option == "--domain" { rows.domain = value; }
+            else if option == "--generation-type" { rows.generation = value; }
+            else if option == "--game-mode" { rows.mode = value; }
             else if option == "--class" { classes.push(value); }
             else if option == "--class-id" { class_ids.push(value); }
             else { filter = value; }
@@ -190,7 +207,7 @@ fn main() {
     let source = Selection { folder_opt, language_opt, patch_opt, profile };
     if wiki.len > 0 {
         let request = WikiRequest { wiki, opts.game_id, operands[2..], ids[..], classes[..], class_ids[..], filter, every };
-        wiki_export(source, request, local_path(raw_target), folder, quiet, lua, map_opts);
+        wiki_export(source, request, local_path(raw_target), folder, quiet, lua, map_opts, rows);
         return;
     }
     if starts_with(route, "table ") {

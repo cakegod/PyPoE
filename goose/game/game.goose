@@ -2,6 +2,7 @@ namespace game;
 import .stats;
 import .descriptions;
 import .links;
+import .mods;
 import .catalog;
 import .index;
 import math;

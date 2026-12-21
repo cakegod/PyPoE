@@ -925,8 +925,8 @@
 9	Greater Eldritch Ichor		Greater Eldritch Ichor	Greater Eldritch Ichors
 9	Grand Eldritch Ichor		Grand Eldritch Ichor	Grand Eldritch Ichors
 9	Exceptional Eldritch Ichor		Exceptional Eldritch Ichor	Exceptional Eldritch Ichors
-9	Basic Currency		Basic Currency Item	Basic Currency	Basic Currency Items
-9	Currency		Currency Item	Currency	Currency Items
+9	Basic Currency		Basic Currency Items	Basic Currency Item	Basic Currency
+9	Currency		Currency Items	Currency Item	Currency
 9	Quiver		Quiver	Quivers
 9	Tincture		Tincture	Tinctures
 9	Blighted Map		Blight Map	Blight Maps	Blighted Map	Blighted Maps
@@ -971,18 +971,18 @@
 10	Beyond Demon		Beyond Demon
 10	Beyond		Beyond
 10	Breach		Breach	Breaches
-10	Blight Encounter		Blight Encounter	Blight Encounters
-10	Blight Encounter	blight	Blight	Blighted
+10	Blight Encounter		Blight Encounters	Blight Encounter
+10	Blight Encounter	blight	Blighted	Blight
 10	Beast		Beast	Beasts
 10	Einhar		Einhar
 10	Harbinger		Harbinger	Harbingers
 10	Niko		Niko
-10	Voltaxic Sulphite		Voltaxic Sulphite Vein	Voltaxic Sulphite	Voltaxic Sulphite Veins	Sulphite Vein	Sulphite	Sulphite Veins
-10	Expedition		Expedition Encounter	Expedition	Expedition Encounters
+10	Voltaxic Sulphite		Voltaxic Sulphite Veins	Voltaxic Sulphite Vein	Voltaxic Sulphite	Sulphite Veins	Sulphite Vein	Sulphite
+10	Expedition		Expedition Encounters	Expedition Encounter	Expedition
 10	Jun		Jun
 10	Immortal Syndicate		Immortal Syndicate	Syndicate
-10	Legion		Legion Encounter	Legion	Legion Encounters
-10	Delirium		Delirium Encounter	Delirium	Delirium Encounters
+10	Legion		Legion Encounters	Legion Encounter	Legion
+10	Delirium		Delirium Encounters	Delirium Encounter	Delirium
 10	Essence		Essence	Essences
 10	Ore Deposit		Ore Deposit	Ore Deposits
 10	Ritual		Ritual	Rituals
@@ -992,7 +992,7 @@
 10	Harvest		Harvest	Harvested
 10	Shrine		Shrine	Shrines
 10	Smuggler's Cache		Smuggler's Cache	Smuggler's Caches
-10	Ultimatum		Ultimatum Encounter	Ultimatum	Ultimatum Encounters
+10	Ultimatum		Ultimatum Encounters	Ultimatum Encounter	Ultimatum
 10	Strongbox		Strongbox	Strongboxes
 10	Tormented Spirit		Tormented Spirit	Tormented Spirits
 10	Wildwood		Wildwood
@@ -1026,8 +1026,8 @@
 10	Trigger		Trigger	Triggers	Triggered
 10	Link skill	linked	Linked
 10	Stance		Stance
-10	Banner		Banner Skill	Banner	Banner Skills	Banners Skill	Banners	Banners Skills
-10	Offering		Offering Skill	Offering	Offering Skills	Offerings Skill	Offerings	Offerings Skills
+10	Banner		Banners Skills	Banner Skills	Banners Skill	Banner Skill	Banners	Banner
+10	Offering		Offerings Skills	Offering Skills	Offerings Skill	Offering Skill	Offerings	Offering
 10	Projectile		Projectile	Projectiles
 10	Pierce		Pierce	Piercing	Pierced
 10	Chain		Chain	Chained	Chaining
@@ -1035,7 +1035,7 @@
 10	Return	return	Return
 10	Return	returning	Returning
 10	Shrine		Shrine Buff	Shrine Buffs
-10	Guard skill		Guard Buff	Guard	Guard Buffs
+10	Guard skill		Guard Buffs	Guard Buff	Guard
 10	Dual Wielding		Dual Wield	Dual Wielding
 10	Unarmed		Unarmed
 10	Unencumbered		Unencumbered

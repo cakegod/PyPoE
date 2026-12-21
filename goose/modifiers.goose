@@ -1,0 +1,366 @@
+import std;
+import dictionary;
+
+struct StatSlot { link: game::Column, low: game::Column, high: game::Column }
+
+fn stat_slots(t: game::Table&, first: bool) -> StatSlot[>..] {
+    var slots: StatSlot[>..] = [];
+    for i in 1..9 {
+        let link = t.column(str(if first { "StatsKey" } else { "Stat" }, i));
+        if link.size > 0 { slots.push(StatSlot { link, t.column(str("Stat", i, "Min")), t.column(str("Stat", i, "Max")) }); }
+    }
+    return slots;
+}
+
+fn mod_stat(t: game::Table&, row: i64, slot: StatSlot, stats: game::Table&, id: u8[:], names: u8[>..]&) -> game::Stat, i64 {
+    let n = linked(t, row, slot.link);
+    if n == -1 { return game::Stat { "", 0, 0 }, -1; }
+    if n < 0 || n >= stats.count { fail(str(id, ": ", slot.link.name, " refers to unavailable Stats row ", n, ".")); }
+    let key = retain(names, text_at(stats, n, "Id"));
+    let low = t.cells(row, slot.low);
+    let high = t.cells(row, slot.high);
+    if low.missing(0) || high.missing(0) { fail(str(id, ": missing stat range for ", key)); }
+    return game::Stat { key, low.integer(0), high.integer(0) }, n;
+}
+
+fn stat_fields(b: Infobox&, stat: game::Stat, index: i64) {
+    b.put(str("stat", index, "_id"), stat.id);
+    b.put(str("stat", index, "_min"), stat.low);
+    b.put(str("stat", index, "_max"), stat.high);
+}
+
+fn inverted(stat: game::Stat) -> game::Stat {
+    let id = stat.id;
+    if id == "base_mana_cost_+_with_non_channelling_skills" || id == "base_mana_cost_+_with_channelling_skills" {
+        return game::Stat { id, abs(stat.low), abs(stat.high) };
+    }
+    if (any(["base_maximum_life", "base_maximum_mana", "base_maximum_energy_shield", "base_cold_damage_resistance_%", "base_fire_damage_resistance_%", "base_lightning_damage_resistance_%", "base_minimum_endurance_charges", "base_minimum_frenzy_charges", "base_minimum_power_charges"]) { it == id }) {
+        return game::Stat { id, -abs(stat.low), -abs(stat.high) };
+    }
+    return stat;
+}
+
+fn mod_title(name: u8[:]) -> u8[>..] {
+    var text = str(name);
+    var initial = true;
+    for c, i in text {
+        if c == '_' { text[i] = ' '; initial = true; continue; }
+        if initial && c >= 'a' && c <= 'z' { text[i] -= 32; }
+        initial = false;
+    }
+    return text;
+}
+
+fn mod_name(links: game::Links&, name: u8[:]) -> u8[>..] {
+    if starts_with(name, "<") {
+        let line, rest, more = split_once(name, '\n');
+        let title = clean_runes(trim(line));
+        let rgb, text, found = split_once(title, ")>{");
+        if starts_with(rgb, "<rgb(") && found && ends_with(text, "}") && text.len > 1 {
+            return links.keywords(text[..text.len - 1], false, true);
+        }
+    }
+    return str(name);
+}
+
+fn linked_ids(table: game::Table&, refs: game::Cells, field: u8[:] = "Id") -> u8[>..] {
+    var out: u8[>..] = [];
+    let col = table.column(field);
+    for j in refs.count {
+        if !refs.missing(j) { comma(out, field_text(table, refs.integer(j), col)); }
+    }
+    return out;
+}
+
+fn weights(b: Infobox&, tags: game::Table&, kind: u8[:], refs: game::Cells, values: game::Cells) {
+    let col = tags.column("Id");
+    for i in min(refs.count, values.count) {
+        b.put(str(kind, "_weight", i + 1, "_tag"), field_text(tags, refs.integer(i), col));
+        b.put(str(kind, "_weight", i + 1, "_value"), values.integer(i));
+    }
+}
+
+fn sell_prices(price: game::Table&, base: game::Table&, index: game::RowIndex&, data: u8[>..]&) -> const u8[:][>..] {
+    var prices: const u8[:][>..] = [];
+    let rules = split(embed_file("game/data/mod_prices.tsv"), '\n');
+    for i in price.count {
+        let id = text_at(price, i, "Id");
+        var fields: u8[>..] = [];
+        for row in rules {
+            let code, items, found = split_once(row, '\t');
+            if !found || code != id { continue; }
+            if index.count() == 0 && !index.build(base, base.column("Id")) { fail("Invalid currency index."); }
+            for item in split(items, '\t') {
+                let key, value, ok = split_once(item, ' ');
+                let n = index.lookup(key);
+                if n < 0 { continue; }
+                if fields.len > 0 { fields.push('\t'); }
+                format(fields, text_at(base, n, "Name"), "\t", value);
+            }
+            break;
+        }
+        prices.push(retain(data, fields));
+    }
+    return prices;
+}
+
+fn mod_buffs(b: Infobox&, mods: game::Table&, row: i64, templates: game::Table&, definitions: game::Table&, first: bool, excluded: i64[>..]&) {
+    let main = reference(mods, row, if first { "BuffTemplate1" } else { "BuffTemplate" });
+    let other = list_at(mods, row, "BuffTemplate2");
+    var shown = false;
+    for i in other.count + 1 {
+        let buff = if i == 0 { main } else { other.integer(i - 1) };
+        if buff < 0 || buff >= templates.count { continue; }
+        let n = reference(templates, buff, if first { "BuffDefinitionsKey" } else { "BuffDefinition" });
+        if !shown && n >= 0 && n < definitions.count {
+            b.put("granted_buff_id", text_at(definitions, n, "Id"));
+            b.put("granted_buff_value", integer_at(templates, buff, "AuraRadius"));
+        }
+        shown = true;
+        let ids = list_at(templates, buff, if first { "StatsKey" } else { "Stats" });
+        for j in ids.count { excluded.push(ids.integer(j)); }
+    }
+}
+
+struct GrantedSkill { mod: i64, skill: i64, column: const u8[:] }
+fn extra_skills(t: game::Table[:]) -> GrantedSkill[>..] {
+    var result: GrantedSkill[>..] = [];
+    for col, j in ["SkillGem", "Skill"] {
+        let source = t[11 + j];
+        for i in source.count {
+            let mod = reference(source, i, "Mod");
+            let gem = reference(source, i, col);
+            var skill = -1;
+            if gem >= 0 && gem < t[13].count {
+                let effects = list_at(t[13], gem, "GemEffects");
+                if effects.count == 1 { skill = reference(t[14], effects.integer(0), "GrantedEffect"); }
+            }
+            result.push(GrantedSkill { mod, skill, col });
+        }
+    }
+    return result;
+}
+
+fn mod_skills(b: Infobox&, row: i64, id: u8[:], refs: game::Cells, levels: game::Table&, effects: game::Table&, extra: GrantedSkill[:], first: bool) {
+    var list: i64[>..] = [];
+    for j in refs.count {
+        let n = reference(levels, refs.integer(j), "GrantedEffect");
+        if first || !contains(list, n) { list.push(n); }
+    }
+    for link in extra {
+        if link.mod != row { continue; }
+        if link.skill < 0 { fail(str(id, ": expected one effect for ", link.column)); }
+        if !contains(list, link.skill) { list.push(link.skill); }
+    }
+    var labels: u8[>..] = [];
+    for n in list { comma(labels, text_at(effects, n, "Id")); }
+    if labels.len > 0 { b.put("granted_skill", labels); }
+}
+
+fn display_grant(ctx: StatContext&, stats: game::Stat[:], refs: game::Cells, levels: game::Table&, effects: game::Table&) -> u8[>..] {
+    if refs.count == 0 || !(any(stats) { it.low == 0 && it.high == 0 && starts_with(it.id, "local_display_") }) { return str(""); }
+    let n = refs.integer(0);
+    let effect = reference(levels, n, "GrantedEffect");
+    let support = integer_at(effects, effect, "IsSupport") == 1;
+    let key = if support { "ModGrantsSupportEffectWithLevel" } else if integer_at(effects, effect, "CannotBeSupported") == 1 { "ModGrantsEffect" } else { "ModGrantsEffectWithLevel" };
+    var link = str("{{sl|id=", text_at(effects, effect, "Id"));
+    if support {
+        let name = text_at(effects, effect, "SupportName");
+        if name.len > 0 { format(link, "|name=", name); }
+    }
+    link.append("}}");
+    var line: u8[>..] = []; var result: u8[>..] = [];
+    format_replaced(line, ctx.client_text(key), "{0}", link);
+    format_replaced(result, line, "{1}", str(integer_at(levels, n, "Level")));
+    return result;
+}
+
+fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&) {
+    let first = r.game_id == 1;
+    let domains = game::mod_domains(first, build);
+    let common = ["Mods", "Stats", "ModType", "ModFamily", "Tags", "GrantedEffectsPerLevel", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "ClientStrings", "KeywordPopups"];
+    var tables: const u8[:][>..] = [];
+    tables.append(common);
+    if first { tables.append(["ModSellPriceTypes", "BaseItemTypes"]); }
+    else { tables.append(["CharacterSkillDisplayMods", "ModGrantedSkills", "SkillGems", "GemEffects"]); }
+    var data: u8[>..] = []; var fields: game::Column[>..] = []; var t: game::Table[>..] = [];
+    wiki_tables(root, build, lang, r.game_id, tables[..], 1, data, fields, t);
+    let mods = t[0]; let stats = t[1]; let types = t[2]; let families = t[3]; let tags = t[4];
+    let levels = t[5]; let effects = t[6];
+    let selected = select_rows(mods, r, rows, build);
+    if selected.len == 0 { fail("No modifiers found."); }
+    let slots = stat_slots(mods, first);
+    let domain_col = mods.column("Domain"); let gen_col = mods.column("GenerationType");
+    let id_col = mods.column("Id"); let name_col = mods.column("Name");
+    let type_col = mods.column(if first { "ModTypeKey" } else { "ModType" });
+    let tag_col = if first { "ImplicitTagsKeys" } else { "ImplicitTags" };
+    let grant_col = if first { "GrantedEffectsPerLevelKeys" } else { "GrantedEffectsPerLevel" };
+    let spawn_col = if first { "SpawnWeight_TagsKeys" } else { "SpawnWeight_Tags" };
+    var links = game::Links {};
+    if !first || lang == "English" { links.init_links(first); }
+    if !first { links.keyword_terms(t[10]); }
+    var book = game::Descriptions {};
+    var clients = game::RowIndex {};
+    var extra:  GrantedSkill[>..] = [];
+    var prices: const u8[:][>..]  = [];
+    var currency = game::RowIndex {};
+    if first { prices.append(sell_prices(t[11], t[12], currency, data)); }
+    else { extra.append(extra_skills(t[..])); }
+    var paths: const u8[:][>..] = [];
+    var wanted = dictionary<const u8[:], i64> {};
+    fn need(name: const u8[:]) {
+        if wanted.contains(name) { return; }
+        wanted.insert(name, paths.len);
+        paths.push(retain(data, csd_path(first, name)));
+    }
+    for i in selected {
+        let domain = linked(mods, i, domain_col);
+        if domain < 1 || domain > domains.len || domains[domain - 1] == "-" { fail(str("Unknown modifier domain: ", domain)); }
+        let kind = domains[domain - 1];
+        need(game::mod_csd(first, kind, linked(mods, i, gen_col)));
+        if kind == "monster" { need("stat_descriptions.csd"); }
+        if !first && kind == "area" && build.len > 0 { need("endgame_map_stat_descriptions.csd"); }
+        if kind == "desecrated" { need("map_stat_descriptions.csd"); }
+        if !first && kind == "heist_area" { need("heist_equipment_stat_descriptions.csd"); }
+    }
+    var index = storage::Index {};
+    var lookups = Quantifiers { root, build, lang, r.game_id, index };
+    for key, i in tables { lookups.tables.insert(key, t[i]); }
+    lookups.register(paths);
+    if !storage::index_data(root, paths[..], index) { fail("Cannot read description index."); }
+    let ctx = StatContext { first, book, links, t[9], clients, lookups };
+    custom_descriptions(book, first, lang);
+    fn source(name: u8[:]) -> i64 {
+        let slot = wanted.get(name);
+        guard slot else { fail(str("Missing description file ", name)); return -1; }
+        return load_csd(book, root, paths[slot], lang, index);
+    }
+    for row in selected {
+        let id = field_text(mods, row, id_col);
+        let domain = linked(mods, row, domain_col);
+        let kind = domains[domain - 1];
+        let generation = linked(mods, row, gen_col);
+        let level = integer_at(mods, row, "Level");
+        let name = field_text(mods, row, name_col);
+        let type_key = linked(mods, row, type_col);
+        let type_name = if type_key >= 0 && type_key < types.count { text_at(types, type_key, "Name") } else { str("") };
+        let groups = linked_ids(families, list_at(mods, row, "Families"));
+        var names:            u8[>..]         = [];
+        var rolls:            game::Stat[>..] = [];
+        var linked_ids_order: i64[>..]        = [];
+        for slot in slots {
+            let stat, n = mod_stat(mods, row, slot, stats, id, names);
+            if n < 0 { continue; }
+            rolls.push(stat); linked_ids_order.push(n);
+        }
+        var complete = !first && type_key >= 0 && type_key < types.count;
+        if complete {
+            let declared = list_at(types, type_key, "Stat");
+            complete = declared.count == linked_ids_order.len;
+            if complete { for n, j in linked_ids_order { if declared.integer(j) != n { complete = false; break; } } }
+        }
+        var b = box("Mod", 32, lua, !first);
+        b.put("id", id);
+        if !first && groups.len > 0 { b.put("mod_groups", groups); }
+        b.put("domain", domain);
+        b.put("generation_type", generation);
+        if !first || level > 0 { b.put("required_level", level); }
+        let max_level = integer_at(mods, row, "MaxLevel");
+        if !first && max_level != 100 { b.put("max_level", max_level); }
+        if name.len > 0 && !(complete && name == "TBD") {
+            if first { b.put("name", name); } else { b.put("name", mod_name(links, name)); }
+        }
+        if first && groups.len > 0 { b.put("mod_groups", groups); }
+        if type_name.len > 0 { b.put("mod_type", type_name); }
+        let labels = linked_ids(tags, list_at(mods, row, tag_col));
+        if labels.len > 0 { b.put("tags", labels); }
+        if first { b.put("game_mode", integer_at(mods, row, "GameMode")); }
+        else if domain >= 29 && domains.len == 40 { b.put("domain_name", mod_title(kind)); }
+        var excluded: i64[>..] = [];
+        mod_buffs(b, mods, row, t[7], t[8], first, excluded);
+        let grants = list_at(mods, row, grant_col);
+        mod_skills(b, row, id, grants, levels, effects, extra, first);
+        var values:    game::Stat[>..]  = [];
+        var conflicts: const u8[:][>..] = [];
+        for stat, k in rolls {
+            let n = linked_ids_order[k];
+            if !first { b.stat_fields(stat, k + 1); }
+            if contains(excluded, n) || (first && stat.low == 0 && stat.high == 0 && !starts_with(stat.id, "local_display_")) { continue; }
+            var repeated = false;
+            for old in values {
+                if old.id != stat.id { continue; }
+                repeated = true;
+                if old.low != stat.low || old.high != stat.high {
+                    if first { fail(str("Conflicting amounts for ", stat.id, " in ", id)); }
+                    conflicts.push(stat.id);
+                }
+            }
+            if first || !repeated { values.push(stat); }
+        }
+        var inputs: game::Stat[>..] = [];
+        let reverse = find(id, "Inverted") >= 0;
+        for stat in values {
+            if !(any(conflicts) { it == stat.id }) { inputs.push(if reverse { inverted(stat) } else { stat }); }
+        }
+        let spawn = list_at(mods, row, spawn_col);
+        var file = source(game::mod_csd(first, kind, generation));
+        if kind == "desecrated" {
+            for j in spawn.count { if text_at(tags, spawn.integer(j), "Id") == "map" { file = source("map_stat_descriptions.csd"); break; } }
+        }
+        if !first && kind == "area" && build.len > 0 {
+            for stat in inputs {
+                var known: i64[>..] = [];
+                book.lookup_groups(file, stat.id, false, known);
+                if known.len > 0 { continue; }
+                let other = source("endgame_map_stat_descriptions.csd");
+                book.lookup_groups(other, stat.id, false, known);
+                if known.len > 0 { file = other; break; }
+            }
+        }
+        let fallback = if kind == "monster" { source("stat_descriptions.csd") } else { -1 };
+        var description: u8[>..] = [];
+        if first { description.append(display_grant(ctx, inputs, grants, levels, effects)); }
+        if !first && kind == "heist_area" {
+            var normal: game::Stat[>..] = []; var contract: game::Stat[>..] = [];
+            let heist = source("heist_equipment_stat_descriptions.csd");
+            for stat in inputs {
+                if stat.id == "heist_contract_alert_level_+%_final" || stat.id == "heist_contract_lockdown_timer_+%" {
+                    var found: i64[>..] = [];
+                    if !book.lookup_groups(file, stat.id, false, found) && found.len == 0 {
+                        book.lookup_groups(heist, stat.id, false, found);
+                        if found.len > 0 { contract.push(stat); continue; }
+                    }
+                }
+                normal.push(stat);
+            }
+            append_stat(description, ctx.stats_text(file, normal, complete));
+            append_stat(description, ctx.stats_text(heist, contract, complete));
+        } else { append_stat(description, ctx.stats_text(file, inputs, complete, fallback)); }
+        b.put("stat_text", description);
+        if first {
+            for stat, j in values { b.stat_fields(stat, j + 1); }
+            for j in grants.count {
+                let key = grants.integer(j);
+                b.put(str("granted_effect", j + 1, "_id"), text_at(effects, reference(levels, key, "GrantedEffect"), "Id"));
+                b.put(str("granted_effect", j + 1, "_level"), integer_at(levels, key, "Level"));
+            }
+        }
+        b.weights(tags, "spawn", spawn, list_at(mods, row, "SpawnWeight_Values"));
+        if first {
+            b.weights(tags, "generation", list_at(mods, row, "GenerationWeight_TagsKeys"), list_at(mods, row, "GenerationWeight_Values"));
+            if type_key >= 0 && type_name != "SellPriceIsWisdomFragment" {
+                let ids = list_at(types, type_key, "ModSellPriceTypesKeys");
+                for j in ids.count {
+                    let k = ids.integer(j);
+                    if k < 0 || k >= prices.len || prices[k].len == 0 { continue; }
+                    let fields = split(prices[k], '\t');
+                    for slot in fields.len / 2 {
+                        b.put(str("sell_price", slot + 1, "_name"), fields[slot * 2]);
+                        b.put(str("sell_price", slot + 1, "_amount"), fields[slot * 2 + 1]);
+                    }
+                }
+            }
+        }
+        b.finish(out, "mod", id);
+    }
+}

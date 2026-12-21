@@ -51,6 +51,8 @@ fn indexed() {
     book.custom = book.files.len;
     if !book.index_text("custom", "description\n1 count\n1\n# \"Custom {0}\"", "English") { abort("custom"); }
     check(0, "count", 5, false, "Custom 5");
+    if !book.index_text("restored", "no_description count\ndescription\n1 count\n1\n# \"Here {0}\"", "English") { abort("replacement"); }
+    check(7, "count", 1, false, "Here 1");
     if book.index_text("broken", "description\n1 invalid\n1\n# \"unclosed", "English") { abort("invalid description"); }
 }
 fn main() {
@@ -92,6 +94,19 @@ fn main() {
         let result, valid = game::render_stat("{0}", str(rule, " 1"), [value]);
         if !valid || result != expected { print(rule, ": ", result); abort(expected); }
     }
+    rate("divide_by_three", 10, "3.33333");
+    rate("divide_by_ten_1dp", 20, "2.0");
+    rate("divide_by_ten_1dp_if_required", 20, "2");
+    rate("divide_by_ten_1dp_if_required", -15, "-1.5");
+    rate("old_leech_percent", 32, "6.4");
+    rate("old_leech_permyriad", 525, "1.05");
+    rate("permyriad_per_minute_to_%_per_second", 16200, "2.7");
+    rate("negate_and_double", -4, "8");
+    rate("degrees_per_second_to_degrees_2dp_if_required", 270, "1.33");
+    rate("multiplicative_permyriad_damage_modifier", -50, "99.5");
+    rate("locations_to_metres", 25, "2.5");
+    let marked, good = game::render_stat("X {0}", "negate_and_double 1 canonical_line canonical_stat 1", [-3]);
+    if !good || marked != "X 6" { abort("metadata modifiers"); }
     rate("per_minute_to_per_second", 117, "2");
     rate("per_minute_to_per_second", 12087, "201.5");
     rate("per_minute_to_per_second_1dp", 9, "0.2");
@@ -101,6 +116,9 @@ fn main() {
     rate("milliseconds_to_seconds_2dp_if_required", 725, "0.73");
     rate("milliseconds_to_seconds_2dp_if_required", -725, "-0.73");
     rate("milliseconds_to_seconds_2dp_if_required", 10000, "10");
+    let rounded, range_ok = game::render_stat("{0}", "per_minute_to_per_second_1dp 1", [47], [48]);
+    if !range_ok || rounded != "(0.8-0.8)" { abort("rounded roll range"); }
+    if !game::accepts("1|99#", 10) { abort("client bound with trailing wildcard"); }
     let signed, valid = game::render_stat("{0:+d}, again {0}; {1:+d}", "", [4, 0], [8, 0]);
     if !valid || signed != "+(4-8), again (4-8); 0" { abort("signed ranges"); }
     let compound, scaled = game::render_stat("Tablets {0}", "negate 1 divide_by_two_0dp 1", [4], [8]);
@@ -117,6 +135,8 @@ fn main() {
         let body, decoded = game::stat_text(raw, true);
         if !decoded || !book.index_text("custom", body, "English") || book.groups.len != [233, 8][i] { abort("custom descriptions"); }
     }
+    let labelled, replaced = game::render_stat("Sacrifice {0} for {1} {0}", "", [-11040, 4], [], false, 0, false, [game::StatLabel { 0, "20 Regal Orbs" }]);
+    if !replaced || labelled != "Sacrifice 20 Regal Orbs for 4 20 Regal Orbs" { abort("label arguments"); }
     let explicit = "description\n2 a b\n3\n!1|3 # \"outside {0:+d} {}\"\n1|3 !#|0 \"inside {1} {0} {}\"\n# # \"fallback\"";
     for pair, i in [[4, 5], [3, 5], [1, -1]] {
         let actual, ok = game::translate(explicit, "a b", pair, "English");

@@ -4,6 +4,7 @@ import game from "../game";
 fn main() {
     var links = game::Links {};
     links.init_links(true);
+    if links.english("Blight Monsters and Blighted Bosses") != "[[Blight]] [[Monster|Monsters]] and Blighted [[Boss|Bosses]]" { abort("Blight before linked nouns"); }
     for row in split(embed_file("fixtures/links.tsv"), '\n') {
         if row.len == 0 { continue; }
         let text, expected, ok = split_once(row, '\t');

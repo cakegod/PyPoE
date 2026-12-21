@@ -20,6 +20,8 @@ compare ascendancy --all --format lua
 compare module tags
 compare module gemtags
 compare module ot
+compare mod --rows 0 20
+compare mod --rows 0 20 --format lua
 compare module monster
 compare module minimap
 compare item --class-id Bow
@@ -34,6 +36,8 @@ if [[ -n ${2:-} ]]; then
     compare map --all --series-id Necropolis
     compare map --all --series-id Faridun --format lua
     compare module ot --game 1
+    compare mod --game 1 --rows 0 20
+    compare mod --game 1 --rows 0 20 --format lua
     compare module monster --game 1
     compare module minimap --game 1
     compare module bestiary --game 1

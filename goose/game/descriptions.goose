@@ -136,7 +136,13 @@ recursive fn lookup_groups(book: Descriptions&, file: i64, id: u8[:], quality: b
             while hits.len > before { hits.pop(); }
             special = true;
         }
-        if only == special { hits.push(entry.group); }
+        if only == special {
+            var replaced = false;
+            for hit in hits[before..] {
+                if same_ids(book.groups[hit], book.groups[entry.group]) { replaced = true; break; }
+            }
+            if !replaced { hits.push(entry.group); }
+        }
     }
     if hits.len > before {
         for i in (hits.len - before) / 2 {
@@ -164,13 +170,23 @@ fn same_ids(a: StatGroup, b: StatGroup) -> bool {
     return true;
 }
 
+fn masked(book: Descriptions&, file: i64, id: u8[:]) -> bool {
+    var pos = book.head(id);
+    while pos >= 0 {
+        let link = book.links[pos];
+        if link.source == file && link.group < 0 { return true; }
+        pos = link.next;
+    }
+    return false;
+}
+
 fn match_groups(book: Descriptions&, file: i64, stats: Stat[:], quality: bool, hits: i64[>..]&) {
     for stat in stats {
         if stat.low == 0 && stat.high == 0 { continue; }
         var found: i64[>..] = [];
         let id = stat_alias(stat.id);
         if book.lookup_groups(file, id, quality, found) { continue; }
-        if book.custom >= 0 {
+        if book.custom >= 0 && !book.masked(file, id) {
             var extra: i64[>..] = [];
             if book.lookup_groups(book.custom, id, quality, extra) { continue; }
             for entry in extra {

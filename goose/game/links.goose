@@ -177,6 +177,7 @@ fn english(l: Links&, text: u8[:]) -> u8[>..] {
             while pos >= 0 {
                 let r = l.rules[pos];
                 n = extent(r, before, tail);
+                if n > 0 && r.context == "blight" && j + 1 < words_at.len && words_at[j + 1].start == w.start + n + 1 && words_at[j + 1].end > 0 { n = 0; }
                 if n > 0 { break; }
                 pos = r.next;
             }

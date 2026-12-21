@@ -42,6 +42,7 @@ def tablet_patch(poe2_tables: PoeTables) -> Path:
     return root
 
 
+@pytest.mark.shared_cli
 def test_null_stat_link_does_not_hide_a_later_link_to_row_zero(
     tablet_patch: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -54,6 +55,7 @@ def test_null_stat_link_does_not_hide_a_later_link_to_row_zero(
     assert "stat2_id" not in fields
 
 
+@pytest.mark.shared_cli
 def test_monster_export_keeps_default_order_with_game_only_and_hidden_stats(
     tablet_patch: Path, poe2_tables: PoeTables, exporter_cli: ExporterCli
 ) -> None:
@@ -102,6 +104,7 @@ description
     ]
 
 
+@pytest.mark.shared_cli
 def test_mod_export_applies_compounded_numeric_ranges_before_formatting(
     tablet_patch: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -123,6 +126,7 @@ def test_mod_export_applies_compounded_numeric_ranges_before_formatting(
     [pytest.param((False, "Broken", "Stat1", 1)), pytest.param((True, "Sparse", "Stat3", 0))],
     ids=["out-of-range", "missing-table"],
 )
+@pytest.mark.shared_cli
 def test_unresolved_stat_cannot_replace_a_mod_draft(
     tablet_patch: Path,
     exporter_cli: ExporterCli,
@@ -145,6 +149,7 @@ def test_unresolved_stat_cannot_replace_a_mod_draft(
     assert output.read_text(encoding="utf-8") == "complete draft"
 
 
+@pytest.mark.shared_cli
 def test_misencoded_include_is_not_a_missing_stat_description(
     tablet_patch: Path, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -188,6 +193,7 @@ def test_misencoded_include_is_not_a_missing_stat_description(
         ("German", "Count (4-8), again (4-8)"),
     ],
 )
+@pytest.mark.shared_cli
 def test_repeated_client_string_ranges_match_localized_descriptions(
     tablet_patch: Path,
     poe2_tables: PoeTables,

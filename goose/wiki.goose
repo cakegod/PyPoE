@@ -106,11 +106,12 @@ fn ascendancies(t: game::Table&, r: WikiRequest&, patch: u8[:], lua: bool, out: 
     if missing.len > 0 { fail(str("Unknown ascendancy:", missing)); }
 }
 
-fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool, quiet: bool, lua: bool, m: MapOptions) {
+fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool, quiet: bool, lua: bool, m: MapOptions, rows: RowOptions = RowOptions {}) {
     let module = r.topic == "module";
     if module && r.names.len != 1 { fail("Expected one Lua module name."); }
     if r.topic == "gem" || (r.topic == "ascendancy" && r.game_id != 2) { fail("This draft requires the Python CLI."); }
-    if r.topic != "map" && ((r.every == (r.names.len + r.ids.len + r.classes.len + r.class_ids.len > 0)) || (r.names.len > 0 && r.ids.len > 0)) { usage(r.topic, "Choose names, --id or --all"); }
+    if r.topic == "mod" { check_rows(r, rows); }
+    else if r.topic != "map" && ((r.every == (r.names.len + r.ids.len + r.classes.len + r.class_ids.len > 0)) || (r.names.len > 0 && r.ids.len > 0)) { usage(r.topic, "Choose names, --id or --all"); }
     var document: u8[>..] = [];
     var config = Profile {};
     if options.config.len > 0 || options.language.len == 0 || options.root.len == 0 { config = load_profile(options.config, document); }
@@ -120,7 +121,8 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     var out = Drafts { [], [] };
     var art = Drafts { [], [] };
     var no_maps: MapItem[>..] = [];
-    if r.topic == "map" { if r.game_id != 1 { usage("map export", "Maps require --game 1"); } map_export(root, build, language, r, m, lua, out, art); }
+    if r.topic == "mod" { mod_export(root, build, language, r, rows, lua, out); }
+    else if r.topic == "map" { if r.game_id != 1 { usage("map export", "Maps require --game 1"); } map_export(root, build, language, r, m, lua, out, art); }
     else if module && r.names[0] == "ot" { object_stats(root, r.game_id == 1, language, out); }
     else if module && (r.names[0] == "minimap" || r.names[0] == "monster" || (r.names[0] == "bestiary" && r.game_id == 1)) { joined_module(root, build, language, r.game_id, r.names[0], out); }
     else if module && (r.game_id != 2 || (r.names[0] != "tags" && r.names[0] != "gemtags")) { fail("Unsupported Lua module."); }

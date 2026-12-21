@@ -153,6 +153,7 @@ def _filter_mods(rows: Sequence[Mapping[str, object]], *options: str) -> object:
     ("build", "tablet", "vault"),
     [("0.5.5.10", 34, 36), ("1.0.0.1", 36, 38), ("1.0.0.2.8", 36, 38)],
 )
+@pytest.mark.ported("client.goose")
 def test_mod_filters_and_stat_text_use_the_selected_client(
     build: str, tablet: int, vault: int
 ) -> None:
@@ -173,6 +174,7 @@ def test_mod_filters_and_stat_text_use_the_selected_client(
     )
 
 
+@pytest.mark.ported("client.goose")
 def test_poe1_mod_filters_include_shared_modes_and_combine_with_generation() -> None:
     rows = [
         {"GameMode": mode, "GenerationType": generation}
@@ -186,6 +188,7 @@ def test_poe1_mod_filters_include_shared_modes_and_combine_with_generation() -> 
     assert selected == [rows[1], rows[5]]
 
 
+@pytest.mark.ported("client.goose")
 def test_chart_translation_depends_on_generation() -> None:
     mod = {
         "Domain": poe1.ModDomain.DEEPWATER_CHART,

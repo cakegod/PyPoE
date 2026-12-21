@@ -1544,3 +1544,26 @@ def test_preview_only_verifies_local_game_files(
     with pytest.raises(ValueError, match="could not be verified"):
         pytest.fail(str(cached_patch(DEFAULT_BUILD)))
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.shared_cli
+def test_catalogue_exclusions_are_class_specific(
+    poe2_tables: PoeTables, exporter_cli: ExporterCli
+) -> None:
+    root, table = poe2_tables
+    table("ItemClasses", "QQ134x", ("StackableCurrency", "Currency"), ("MapFragment", "Fragments"))
+    rows = [
+        (f"Metadata/Items/Test/{key}", kind, 1, 2, name, "Metadata/Test", 1, 0xFEFEFEFEFEFEFEFE)
+        for key, kind, name in [
+            ("CurrencyBreachShard", 0, "Shard"),
+            ("CurrencyBreachStone", 0, "Stone"),
+            ("CurrencyBreachFragment", 0, "Hidden"),
+            ("ScarabsA", 1, "Hidden Fragment"),
+            ("ScarabsB", 0, "Currency Scarab"),
+            ("CurrencyBreachRing", 0, "Hidden Ring"),
+        ]
+    ]
+    table("BaseItemTypes", "QQ8xiiQQiQ8x297x", *rows)
+    result = exporter_cli("--offline", "item", "find", "--data-dir", root)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == ["Currency Scarab", "Shard", "Stone"]

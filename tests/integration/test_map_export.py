@@ -91,6 +91,7 @@ def map_patch(poe1_tables: PoeTables) -> str:
         pytest.param(("Original", "Arcade Map", "MapArcade", "1", "68")),
     ],
 )
+@pytest.mark.shared_cli
 def test_map_export_joins_the_selected_series_and_tier(
     map_patch: str,
     exporter_cli: ExporterCli,
@@ -109,6 +110,7 @@ def test_map_export_joins_the_selected_series_and_tier(
     assert (fields["map_tier"], fields["map_area_level"]) == (tier, level)
 
 
+@pytest.mark.shared_cli
 def test_off_atlas_tiers_come_from_series_columns_and_carry_forward(
     map_patch: str, poe1_tables: PoeTables, exporter_cli: ExporterCli
 ) -> None:
@@ -155,6 +157,7 @@ def test_off_atlas_tiers_come_from_series_columns_and_carry_forward(
     ]
 
 
+@pytest.mark.shared_cli
 def test_complete_map_selection_keeps_each_requested_key_once(
     map_patch: str, exporter_cli: ExporterCli
 ) -> None:
@@ -173,6 +176,7 @@ def test_complete_map_selection_keeps_each_requested_key_once(
         pytest.param(("Original", "Arcade Map", "Vaal Temple Map")),
     ],
 )
+@pytest.mark.shared_cli
 def test_incomplete_map_selection_preserves_the_previous_draft(
     map_patch: str,
     exporter_cli: ExporterCli,
@@ -191,6 +195,7 @@ def test_incomplete_map_selection_preserves_the_previous_draft(
     assert target.read_text(encoding="utf-8") == "complete draft"
 
 
+@pytest.mark.shared_cli
 def test_missing_map_is_reported_before_any_images_or_split_files(
     map_patch: str, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -216,6 +221,7 @@ def test_missing_map_is_reported_before_any_images_or_split_files(
         pytest.param((("--all",), 2, "map items")),
     ],
 )
+@pytest.mark.shared_cli
 def test_series_catalogue_rejects_selectors_before_replacing_a_draft(
     map_patch: str,
     exporter_cli: ExporterCli,
@@ -233,6 +239,7 @@ def test_series_catalogue_rejects_selectors_before_replacing_a_draft(
     assert target.read_text(encoding="utf-8") == "existing draft"
 
 
+@pytest.mark.shared_cli
 def test_map_catalogue_lists_every_series_and_atlas_honours_the_filter(
     map_patch: str, exporter_cli: ExporterCli
 ) -> None:
@@ -284,6 +291,7 @@ def test_historical_map_and_atlas_share_the_selected_tier(
     assert (item_reads, reads) == (1, 1)
 
 
+@pytest.mark.shared_cli
 def test_legacy_series_has_no_atlas_export(map_patch: str, exporter_cli: ExporterCli) -> None:
     result = exporter_cli(
         "map", "export", "--patch", map_patch, "--kind", "atlas", "--series-id", "Map2"
@@ -497,6 +505,7 @@ def test_wiki_inventory_uses_the_same_series_destinations_and_lua(
         ),
     ],
 )
+@pytest.mark.shared_cli
 def test_invalid_map_series_points_to_the_selector(
     map_patch: str,
     exporter_cli: ExporterCli,
@@ -513,6 +522,7 @@ def test_invalid_map_series_points_to_the_selector(
         assert selection[-1] in result.stderr
 
 
+@pytest.mark.shared_cli
 def test_series_id_disambiguates_maps_with_the_same_series_name(
     map_patch: str, exporter_cli: ExporterCli
 ) -> None:
@@ -540,6 +550,7 @@ def test_series_id_disambiguates_maps_with_the_same_series_name(
     ],
     ids=["missing-target", "self-link", "two-link-cycle", "broken-compression"],
 )
+@pytest.mark.shared_cli
 def test_missing_or_unreadable_icon_preserves_previous_dds(
     map_patch: str,
     poe1_tables: PoeTables,

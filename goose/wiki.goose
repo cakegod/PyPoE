@@ -108,8 +108,8 @@ fn ascendancies(t: game::Table&, r: WikiRequest&, patch: u8[:], lua: bool, out: 
 
 fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool, quiet: bool, lua: bool) {
     let module = r.topic == "module";
-    if module && (r.names.len != 1 || (r.names[0] != "gemtags" && r.names[0] != "tags")) { fail("Expected module export tags or gemtags"); }
-    if r.topic == "gem" || (r.topic != "item" && r.game_id != 2) { fail("This draft requires the Python CLI."); }
+    if module && r.names.len != 1 { fail("Expected one Lua module name."); }
+    if r.topic == "gem" || (r.topic == "ascendancy" && r.game_id != 2) { fail("This draft requires the Python CLI."); }
     if (r.every == (r.names.len + r.ids.len + r.classes.len + r.class_ids.len > 0)) || (r.names.len > 0 && r.ids.len > 0) { usage(r.topic, "Choose names, --id or --all"); }
     var config: u8[>..] = [];
     let profile = local_path(if options.config.len > 0 { options.config } else { "~/.PyPoE/exporter.conf" });
@@ -118,7 +118,9 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     let build = table_build(root, options.patch);
     let language = language_name(if options.language.len > 0 { options.language } else { setting(config, "language") });
     var out = Drafts { [], [] };
-    if r.topic == "item" { equipment(root, build, language, r, lua, out); } else {
+    if module && r.names[0] == "ot" { object_stats(root, r.game_id == 1, language, out); }
+    else if module && (r.game_id != 2 || (r.names[0] != "tags" && r.names[0] != "gemtags")) { fail("Unsupported Lua module."); }
+    else if r.topic == "item" { equipment(root, build, language, r, lua, out); } else {
         let table = if !module { "Ascendancy" } else if r.names[0] == "tags" { "Tags" } else { "GemTags" };
         var paths: u8[][>..] = [];
         if language != "English" { paths.push(str("Data/Balance/", language, "/", table, ".datc64")); }

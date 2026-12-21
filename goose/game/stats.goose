@@ -111,10 +111,11 @@ fn translate(text: u8[:], ids: u8[:], values: i64[:], language: u8[:]) -> u8[>..
     var locale: const u8[:] = text[..0];
     var left = 0;
     var fallback: u8[>..] = [];
+    var best = -1; var matched = false;
     for raw in split(text, '\n') {
         let line = trim(raw);
         if line.len == 0 { continue; }
-        if line == "description" { header = true; active = false; left = 0; locale = text[..0]; continue; }
+        if line == "description" { if active { break; } header = true; active = false; left = 0; locale = text[..0]; continue; }
         if header {
             header = false;
             let keys = words(line);
@@ -135,17 +136,21 @@ fn translate(text: u8[:], ids: u8[:], values: i64[:], language: u8[:]) -> u8[>..
         }
         left--;
         let requested = locale == language || (locale.len == 0 && language == "English");
-        if !requested && (locale.len != 0 || fallback.len > 0) { continue; }
+        if !requested && locale.len != 0 { continue; }
         let bounds, rest, quote = split_once(line, '"');
         let template, modifiers, closed = split_once(rest, '"');
         let rules = words(bounds);
         if !quote || !closed || rules.len != values.len { return str(""), false; }
-        var valid = true;
-        for rule, i in rules { if !accepts(rule, values[i]) { valid = false; break; } }
-        if !valid { continue; }
+        var score = if requested { 4 * values.len } else { 0 };
+        for rule, i in rules {
+            if !accepts(rule, values[i]) { score = -1; break; }
+            score += if rule == "#" { 1 } else if contains(rule, '#') { 2 } else { 3 };
+        }
+        if score <= best { continue; }
+        best = score;
         let rendered, ok = render_stat(template, modifiers, values);
-        if requested { return rendered, ok; }
+        matched = ok; fallback.clear();
         if ok { fallback.append(rendered); }
     }
-    return fallback, fallback.len > 0;
+    return fallback, matched;
 }

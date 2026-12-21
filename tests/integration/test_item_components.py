@@ -12,7 +12,9 @@ from pypoe.wiki.inventory import build_inventory
 from tests.conftest import write_text
 
 if TYPE_CHECKING:
-    from ._typing import ExporterCli, PoeTables
+    from pathlib import Path
+
+    from ._typing import ExporterCli, PoeTables, TableWriter
 
 
 class _Parsed(Protocol):
@@ -23,12 +25,7 @@ def _templates(text: str) -> list[Template]:
     return cast("_Parsed", cast("object", parse(text))).filter_templates()
 
 
-@pytest.mark.parametrize("game", [1, 2])
-@pytest.mark.shared_cli
-def test_export_equipment_components(
-    game: int, poe1_tables: PoeTables, poe2_tables: PoeTables, exporter_cli: ExporterCli
-) -> None:
-    root, table = poe1_tables if game == 1 else poe2_tables
+def _write_equipment(game: int, root: Path, table: TableWriter) -> str:
     bow, shield = "Metadata/Items/FixtureBow", "Metadata/Items/FixtureShield"
     null = 0xFEFEFEFEFEFEFEFE
     table(
@@ -64,6 +61,10 @@ def test_export_equipment_components(
         table("ArmourTypes", "Q8x5i4x", (1, 52, 0, 24, -131, 12))
         table("WeaponTypes", "Q8xiQ8x5i", (0, 555, null, 832, 1, 6, 125, 475))
 
+    return shield
+
+
+def _assert_equipment_lua(exporter_cli: ExporterCli, game: int, patch: str) -> None:
     for name in ("Test Bow", "Test Shield"):
         lua = exporter_cli(
             "item",
@@ -71,7 +72,7 @@ def test_export_equipment_components(
             "--game",
             str(game),
             "--patch",
-            root.name,
+            patch,
             name,
             "--format",
             "lua",
@@ -86,9 +87,27 @@ def test_export_equipment_components(
             assert (
                 '["physical_damage_min"] = "1",\n    ["physical_damage_max"] = "6",' in lua.stdout
             )
-            assert ('["reload_time"] = "0.475",' in lua.stdout) == (game == 2)
+            assert ('["reload_time"] = "0.475",' in lua.stdout) == (game != 1)
         else:
             assert lua.stdout.endswith('    ["block"] = "0",\n}\n')
+
+
+@pytest.mark.parametrize("lua", [False, True], ids=["wikitext", "lua"])
+@pytest.mark.parametrize("game", [1, 2])
+@pytest.mark.shared_cli
+def test_export_equipment_components(
+    *,
+    game: int,
+    lua: bool,
+    poe1_tables: PoeTables,
+    poe2_tables: PoeTables,
+    exporter_cli: ExporterCli,
+) -> None:
+    root, table = poe1_tables if game == 1 else poe2_tables
+    shield = _write_equipment(game, root, table)
+    if lua:
+        _assert_equipment_lua(exporter_cli, game, root.name)
+        return
 
     result = exporter_cli(
         "item", "export", "--game", str(game), "--patch", root.name, "--all", "--quiet"

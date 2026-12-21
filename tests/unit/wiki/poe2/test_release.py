@@ -409,6 +409,36 @@ def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(
         baseline.close()
 
 
+def test_reloading_malformed_baseline_closes_database(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sqlite3
+    from contextlib import closing
+
+    from pypoe.wiki.release.state import Baseline
+
+    baseline = Baseline(tmp_path, "1.0", publish=True)
+    with baseline.db:
+        baseline.db.executemany(
+            "INSERT INTO confirmed VALUES (?,?,?,?,?,?,?,?)",
+            [
+                ("items", "Alpha", "1.0", "fingerprint", "Alpha", 1, 2, "{}"),
+                ("items", "Beta", "1.0", "fingerprint", "Beta", 2, "wrong", "{}"),
+            ],
+        ).close()
+    baseline.close()
+    with closing(sqlite3.connect(tmp_path / "poe2wiki.sqlite3")) as connection:
+
+        def connect(_path: Path | str) -> sqlite3.Connection:
+            return connection
+
+        monkeypatch.setattr(sqlite3, "connect", connect)
+        with pytest.raises(ValueError, match="Invalid confirmed record"):
+            Baseline(tmp_path, "1.1", publish=False).close()
+        with pytest.raises(sqlite3.ProgrammingError, match="closed database"):
+            connection.execute("SELECT 1").close()
+
+
 @pytest.mark.parametrize(
     "bad",
     [

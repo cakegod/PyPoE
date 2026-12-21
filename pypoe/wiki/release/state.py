@@ -20,7 +20,6 @@ lazy from pypoe.export.draft import Draft
 lazy from pypoe.wiki.api import Snapshot
 
 _POE2_GAME = 2
-_RECORD_COLUMNS = 7
 
 
 def _fingerprint(source: Draft) -> str:
@@ -93,6 +92,13 @@ class Baseline:
         self.publish = publish
         path = root / ("poe2wiki.sqlite3" if site.game == _POE2_GAME else "poewiki.sqlite3")
         self.db = sqlite3.connect(path if publish or path.exists() else ":memory:")
+        try:
+            self.has_item_text, self.records = self._load_confirmed()
+        except BaseException:
+            self.db.close()
+            raise
+
+    def _load_confirmed(self) -> tuple[bool, dict[tuple[str, str], Confirmed]]:
         self.db.execute("""
             CREATE TABLE IF NOT EXISTS confirmed (
                 topic TEXT, game_id TEXT, build TEXT, fingerprint TEXT,
@@ -102,38 +108,27 @@ class Baseline:
         """).close()
         # A confirmed page can still contain manual fields. Old databases
         # didn't record which values actually came from the generator.
-        if publish:
+        if self.publish:
             self.db.execute("""
                 CREATE TABLE IF NOT EXISTS generated_item_text (
                     game_id TEXT PRIMARY KEY, revision INTEGER, fields TEXT
                 )
             """).close()
-        table_row = cast(
-            "object",
+        has_item_text = (
             self.db.execute(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='generated_item_text'"
-            ).fetchone(),
-        )
-        self.has_item_text = table_row is not None
-        raw_rows = cast(
-            "list[tuple[object, ...]]",
-            self.db.execute(
-                "SELECT topic, game_id, build, fingerprint, title, page_id, revision FROM confirmed"
-            ).fetchall(),
+            ).fetchone()
+            is not None
         )
         records: dict[tuple[str, str], Confirmed] = {}
-        for raw in raw_rows:
-            if len(raw) != _RECORD_COLUMNS:
-                msg = "Invalid confirmed record"
-                raise ValueError(msg)
+        rows = self.db.execute(
+            "SELECT topic, game_id, build, fingerprint, title, page_id, revision FROM confirmed"
+        )
+        for raw in cast("Iterable[tuple[object, ...]]", rows):
             topic, game_id, stored_build, fingerprint, title, page_id, revision = raw
             if not isinstance(page_id, int) or not isinstance(revision, int):
-                msg = "Invalid confirmed record"
-                invalid_value(msg)
-            key = (
-                _text_value(topic, "topic"),
-                _text_value(game_id, "game identity"),
-            )
+                invalid_value("Invalid confirmed record")
+            key = (_text_value(topic, "topic"), _text_value(game_id, "game identity"))
             records[key] = Confirmed(
                 _text_value(stored_build, "build"),
                 _text_value(fingerprint, "fingerprint"),
@@ -141,7 +136,8 @@ class Baseline:
                 page_id,
                 revision,
             )
-        self.records = records
+        rows.close()
+        return has_item_text, records
 
     def close(self) -> None:
         self.db.close()

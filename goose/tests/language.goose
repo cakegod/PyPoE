@@ -12,14 +12,15 @@ fn main() {
         }
         for n in [0, 1, 0] { binary::write_u32le(data, n as u32); }
     }
+    var decoded: u8[>..] = [];
     for i in data.len {
-        let short, ok = game::languages(data[..i]);
+        let short, ok = game::languages(data[..i], decoded);
         if ok { abort("accepted truncated language record"); }
     }
-    let rows, ok = game::languages(data);
+    let rows, ok = game::languages(data, decoded);
     if !ok || rows.len != 2 || rows[1].strings[1] != "日本語" || rows[0].strings[3].len > 0 || rows[1].flags[1] != 1 { abort("inline languages"); }
     data.push(0);
-    let trailing, valid = game::languages(data);
+    let trailing, valid = game::languages(data, decoded);
     if valid { abort("accepted trailing byte"); }
     for level, i in [2, 3, 8, 18] {
         let expected = [0, 9, 18, 35];

@@ -1,4 +1,5 @@
 namespace game;
+import math;
 import binary;
 import std;
 
@@ -131,15 +132,12 @@ fn number(xs: Cells&, i: i64) -> f32, bool {
     return binary::read_f32le(xs.data, i * xs.size);
 }
 
-fn string_at(t: Table&, off: i64) -> u8[>..], bool {
+fn utf16(tail: u8[:], pos: i64&, double_zero: bool) -> u8[>..], bool {
     var out: u8[>..] = [];
-    let tail = t.data[t.base..];
-    var pos = off;
-    if pos < 8 || pos > tail.len { return out, false; }
-    while pos <= tail.len - 4 {
+    while pos <= tail.len - 2 {
         let a, ok = binary::read_u16le(tail, pos);
         let b, valid = binary::read_u16le(tail, pos + 2);
-        if a == 0 && b == 0 { return out, true; }
+        if a == 0 && (!double_zero || (valid && b == 0)) { pos += 2; return out, true; }
         if a >= 0xd800 && a <= 0xdbff {
             if b < 0xdc00 || b > 0xdfff { return out, false; }
             push_utf8(out, 0x10000 + ((a as i64) - 0xd800) * 1024 + (b - 0xdc00));
@@ -151,6 +149,12 @@ fn string_at(t: Table&, off: i64) -> u8[>..], bool {
         }
     }
     return out, false;
+}
+
+fn string_at(t: Table&, off: i64) -> u8[>..], bool {
+    if off < 8 || off > t.data.len - t.base { return str(""), false; }
+    var pos = t.base + off;
+    return utf16(t.data, pos, true);
 }
 
 fn text(t: Table&, row: i64, c: Column) -> u8[>..], bool {
@@ -170,4 +174,51 @@ fn valid(t: Table&, row: i64, c: Column) -> bool {
         return true;
     }
     return cells(t, row, c).count == 1;
+}
+
+struct Language { flags: u32[3], strings: const u8[:][4] }
+
+fn languages(data: u8[:], decoded: u8[>..]&) -> Language[>..], bool {
+    var rows: Language[>..] = [];
+    let n, ok = binary::read_u32le(data, 0);
+    if !ok || n > (data.len - 4) / 24 { return rows, false; }
+    var pos = 4;
+    for i in n {
+        let id, valid = binary::read_u32le(data, pos);
+        if !valid || id != i { return rows, false; }
+        pos += 4;
+        var row = Language { [0, 0, 0], ["", "", "", ""] };
+        for j in 4 {
+            let value, found = utf16(data, pos, false);
+            if !found { return rows, false; }
+            let start = decoded.len; decoded.append(value); row.strings[j] = decoded[start..];
+        }
+        if pos > data.len - 12 { return rows, false; }
+        for j in 3 { row.flags[j] = binary::u32le(data, pos); pos += 4; }
+        rows.push(row);
+    }
+    return rows, pos == data.len;
+}
+
+// Invalid game or multiplier returns -1. PoE 1 uses nearest-even, PoE 2 half-up.
+fn requirement(game_id: i64, level: i64, percent: i64, support: bool) -> i64 {
+    if level < 0 || level > 0x7fffffff { return -1; }
+    if game_id == 2 {
+        if percent < 0 || percent > 0x7fffffff { return -1; }
+        let value = (5.0 + (level - 3) * 1.7) * pow(percent / 100.0, 0.9);
+        return if value < 3.5 { 0 } else { floor(value + 0.5) as i64 + 4 };
+    }
+    if game_id != 1 { return -1; }
+    let weights = if support { [250, 100, 60, 40] } else { [100, 75, 60, 40] };
+    let slopes = if support { [3.39, 1.495, 0.945, 0.6575] } else { [2.1, 1.62, 1.325, 0.924] };
+    let offsets = if support { [15.0, 6.0, 3.6, 2.4] } else { [7.75, 6.0, 4.8, 3.2] };
+    for weight, i in weights {
+        if percent != weight { continue; }
+        let raw = level * slopes[i] + offsets[i];
+        let lower = floor(raw) as i64;
+        let fraction = raw - lower;
+        let value = if fraction > 0.5 || (fraction == 0.5 && lower % 2 == 1) { lower + 1 } else { lower };
+        return if value < 14 { 0 } else { value };
+    }
+    return -1;
 }

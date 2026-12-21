@@ -192,9 +192,7 @@ def _index(rr: object, name: str, key: str = "BaseItemType") -> Mapping[object, 
 
 
 def _has(index: Mapping[object, object] | None, rowid: int | None) -> bool:
-    if index is None:
-        return True  # A missing table in a small fixture cannot prove a zero.
-    if rowid is None:
+    if index is None or rowid is None:
         return False
     try:
         return bool(index.get(rowid))
@@ -296,17 +294,6 @@ def _definition_section(definitions: Iterable[object], name: str) -> bool:
     return False
 
 
-def _optional_currency(context: _AuditContext, row: object) -> bool:
-    kind = _row_kind(row)
-    section = OPTIONAL_CURRENCY_SECTIONS.get(kind)
-    if section is None:
-        return False
-    definitions = list(_definitions(context, row))
-    return _definition_section(definitions, section) and not _definition_section(
-        definitions, "Stack"
-    )
-
-
 def _soulcore_matches(soulcore: object, rowid: int | None, metadata: str) -> bool:
     if not isinstance(soulcore, _LookupRow):
         return False
@@ -360,10 +347,12 @@ def _soulcore_optional(context: _AuditContext, row: object, metadata: str) -> bo
     return any(_ancient_limit(soulcore) for soulcore in rows)
 
 
-def _currency_join_optional(context: _AuditContext, row: object) -> bool:
-    if _optional_currency(context, row):
-        return True
-    kind = _row_kind(row)
+def _currency_join_optional(context: _AuditContext, row: object, kind: str) -> bool:
+    if section := OPTIONAL_CURRENCY_SECTIONS.get(kind):
+        definitions = list(_definitions(context, row))
+        return _definition_section(definitions, section) and not _definition_section(
+            definitions, "Stack"
+        )
     metadata = _row_id(row)
     if kind == "Omen":
         return metadata in OPTIONAL_OMEN_CURRENCY
@@ -642,23 +631,20 @@ class _JoinIndexes:
 
 
 def _source_join_issue(context: _AuditContext, row: object, indexes: _JoinIndexes) -> str | None:
-    metadata = _row_id(row)
     kind = _row_kind(row)
     rowid = _row_rowid(row)
-    if kind == "QuestItem" and (
-        indexes.quest is None or rowid is None or not _has(indexes.quest, rowid)
-    ):
+    if kind == "QuestItem" and not _has(indexes.quest, rowid):
         return "No matching QuestItems.dat64 record"
     if (
         kind in _CURRENCY_JOIN_CLASSES
-        and not _currency_join_optional(context, row)
-        and (indexes.currency is None or rowid is None or not _has(indexes.currency, rowid))
+        and not _has(indexes.currency, rowid)
+        and not _currency_join_optional(context, row, kind)
     ):
         return "No matching CurrencyItems.dat64 record"
     if (
         kind in _ATTRIBUTE_CLASSES
-        and metadata not in MISSING_ATTRIBUTE_REQUIREMENTS
-        and (indexes.attribute is None or rowid is None or not _has(indexes.attribute, rowid))
+        and _row_id(row) not in MISSING_ATTRIBUTE_REQUIREMENTS
+        and not _has(indexes.attribute, rowid)
     ):
         return "No matching AttributeRequirements.dat64 record"
     return None

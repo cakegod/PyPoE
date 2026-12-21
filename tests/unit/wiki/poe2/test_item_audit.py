@@ -210,6 +210,24 @@ def test_generic_omen_currency_join_is_reported_but_reviewed_exception_is_allowe
     assert audit.clean
 
 
+def test_present_currency_joins_do_not_read_exemption_sources() -> None:
+    class NoExemptionReads(UserDict[str, object]):
+        def __getitem__(self, key: str) -> object:
+            assert not key.endswith(".it"), key
+            assert key != "SoulCores.dat64"
+            return super().__getitem__(key)
+
+    rows = [row("Orb", "Orb", "Currency"), row("Core", "Core", "SoulCore", rowid=1)]
+    tables = NoExemptionReads(
+        {
+            "BaseItemTypes.dat64": Table(rows),
+            "CurrencyItems.dat64": Table(indexes={"BaseItemType": {0: [object()], 1: [object()]}}),
+        }
+    )
+    drafts = [draft("Orb", "Orb", "Currency"), draft("Core", "Core", "SoulCore")]
+    assert audit_base_items(Context(tables, tables), drafts).clean
+
+
 def test_soulcore_currency_join_requires_data_evidence_or_reviewed_exception() -> None:
     core = row("Core", "Core", "SoulCore")
     ctx = context(

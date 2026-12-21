@@ -1,16 +1,127 @@
 """PoE 2 modifier drafts from synthetic 1.0 DATC64 links."""
 
-from typing import TYPE_CHECKING
+import struct
+from typing import TYPE_CHECKING, cast
 lazy from pathlib import Path
 
 import pytest
 
-from pypoe.game.formats.dat import CastResult, Table
+from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, CastResult, Table
 from pypoe.wiki.poe2.article import ArticleTemplate
 from tests.conftest import write_bytes, write_text
 
 if TYPE_CHECKING:
-    from ._typing import ExporterCli, PoeTables, TableValue
+    from ._typing import ExporterCli, PoeTables, TableValue, TableWriter
+
+_NULL = 0xFEFEFEFEFEFEFEFE
+_FORMATS = {"string": "Q", "ref": "Q8x", "int": "i", "bool": "?", "list": "QQ"}
+_DEFAULTS: dict[str, object] = {"string": "", "ref": _NULL, "int": 0, "bool": 0, "list": []}
+_MODS = {
+    "Id": (0, "string"), "ModType": (10, "ref"), "Level": (26, "int"),
+    "Stat1": (30, "ref"), "Stat2": (46, "ref"), "Stat3": (62, "ref"), "Stat4": (78, "ref"),
+    "Domain": (94, "int"), "Name": (98, "string"), "GenerationType": (106, "int"),
+    "Families": (110, "list"),
+    "Stat1Min": (126, "int"), "Stat1Max": (130, "int"),
+    "Stat2Min": (134, "int"), "Stat2Max": (138, "int"),
+    "Stat3Min": (142, "int"), "Stat3Max": (146, "int"),
+    "Stat4Min": (150, "int"), "Stat4Max": (154, "int"),
+    "SpawnWeight_Tags": (158, "list"), "Tags": (190, "list"), "GrantedEffectsPerLevel": (206, "list"),
+    "Stat5Min": (294, "int"), "Stat5Max": (298, "int"), "Stat5": (302, "ref"),
+    "Stat6Min": (398, "int"), "Stat6Max": (402, "int"), "Stat6": (406, "ref"),
+    "MaxLevel": (422, "int"), "Stat7Min": (471, "int"), "Stat7Max": (475, "int"), "Stat7": (479, "ref"),
+    "Stat8": (495, "ref"), "Stat8Min": (511, "int"), "Stat8Max": (515, "int"),
+    "ImplicitTags": (523, "list"), "BuffTemplate": (604, "ref"), "BuffTemplate2": (632, "list"),
+    "SpawnWeight_Values": (677, "list"),
+}
+_STATS = {"Id": (0, "string"), "IsPublic": (8, "bool")}
+_MODTYPES = {"Name": (0, "string"), "Stat": (8, "list")}
+_BUFFS = {"Id": (0, "string"), "BuffDefinition": (8, "ref"), "AuraRadius": (40, "int"), "Stats": (97, "list")}
+
+
+def _write_rows(
+    table: TableWriter,
+    name: str,
+    fields: dict[str, tuple[int, str]],
+    rows: list[dict[str, object]],
+    size: int,
+) -> None:
+    layout = ""
+    columns: list[tuple[str, str]] = []
+    position = 0
+    for field, (offset, kind) in sorted(fields.items(), key=lambda item: item[1][0]):
+        if offset > position:
+            layout += f"{offset - position}x"
+        format_ = _FORMATS[kind]
+        layout += format_
+        position = offset + struct.calcsize("<" + format_)
+        columns.append((field, kind))
+    if position < size:
+        layout += f"{size - position}x"
+    packed = [
+        cast(
+            "tuple[TableValue, ...]",
+            tuple(row.get(field, _DEFAULTS[kind]) for field, kind in columns),
+        )
+        for row in rows
+    ]
+    table(name, layout, *packed)
+
+
+def _write_keywords(path: Path, rows: list[tuple[str, str]]) -> None:
+    payload = bytearray(DAT_FILE_MAGIC_NUMBER)
+    records = bytearray()
+    for id_, term in rows:
+        cells = []
+        for text in (id_, term, "", "", ""):
+            cells.append(len(payload))
+            payload.extend(text.encode("utf-16-le") + bytes(4))
+        records.extend(struct.pack("<QQQQQQ8xQ8x", *cells, _NULL, _NULL))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_bytes(path, struct.pack("<I", len(rows)) + records + payload)
+
+
+def _mod_row(mod_id: str, **changes: object) -> dict[str, object]:
+    row: dict[str, object] = {
+        "Id": mod_id,
+        "Level": 1,
+        "Domain": 36,
+        "GenerationType": 1,
+        "MaxLevel": 100,
+        "Stat1Min": 0,
+        "Stat1Max": 0,
+        "Stat2Min": 0,
+        "Stat2Max": 0,
+        "Stat3Min": 0,
+        "Stat3Max": 0,
+        "Stat4Min": 0,
+        "Stat4Max": 0,
+    }
+    row.update(changes)
+    return row
+
+
+def _mod_tables(
+    root: Path,
+    table: TableWriter,
+    *,
+    stats: list[dict[str, object]],
+    mods: list[dict[str, object]],
+    extra: dict[str, object] | None = None,
+) -> None:
+    values = extra or {}
+    folder = root / "Data" / "StatDescriptions"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, body in cast("dict[str, str]", values.get("descriptions", {})).items():
+        write_text(folder / name, body, encoding="utf-16")
+    _write_rows(table, "Stats", _STATS, stats, 106)
+    mod_types = cast("list[dict[str, object]] | None", values.get("mod_types"))
+    if mod_types is not None:
+        _write_rows(table, "ModType", _MODTYPES, mod_types, 41)
+    buffs = cast("list[dict[str, object]] | None", values.get("buffs"))
+    if buffs is not None:
+        _write_rows(table, "BuffTemplates", _BUFFS, buffs, 155)
+        _write_rows(table, "BuffDefinitions", {"Id": (0, "string")}, [{"Id": "Aura"}, {"Id": "Aura2"}], 367)
+    _write_rows(table, "Mods", _MODS, mods, 693)
 
 
 @pytest.fixture
@@ -277,3 +388,336 @@ def test_mod_batch_keeps_id_indexes_for_the_other_builders(tablet_patch: Path) -
     assert len(job.command.build(source, args)) == 1
     assert source.rr is context.rr
     assert context.rr["Stats.dat64"].index["Id"]["tablet_count"].rowid == 0
+
+
+@pytest.mark.shared_cli
+def test_mod_review_reports_missing_and_assumed_translations(
+    poe2_tables: PoeTables, exporter_cli: ExporterCli
+) -> None:
+    root, table = poe2_tables
+    _mod_tables(
+        root,
+        table,
+        stats=[
+            {"Id": "tablet_count", "IsPublic": 1},
+            {"Id": "untranslated", "IsPublic": 1},
+            {"Id": "private_stat", "IsPublic": 0},
+        ],
+        extra={
+            "descriptions": {"tablet_stat_descriptions.csd": 'description\n 1 tablet_count\n 1\n # "Tablets {0}"\n'},
+            "mod_types": [{"Name": "Private", "Stat": [2]}],
+        },
+        mods=[
+            _mod_row("Missing", Stat1=1, Stat1Min=1, Stat1Max=2, Stat3=0, Stat3Min=4, Stat3Max=8),
+            _mod_row("MappedPrivate", ModType=0, Stat1=2, Stat1Min=1, Stat1Max=2),
+        ],
+    )
+    patch = root.name
+    result = exporter_cli("mod", "export", "--rows", "0", "2", "--patch", patch, "--quiet")
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == "Review mod_Missing.txt · Missing translation for untranslated\n"
+    private = exporter_cli("mod", "export", "--id", "MappedPrivate", "--patch", patch, "--quiet")
+    assert private.returncode == 0, private.stderr
+    assert not private.stderr
+    fields = ArticleTemplate.read(private.stdout, "Mod").fields
+    assert fields["stat1_id"] == "private_stat"
+    assert not fields["stat_text"]
+
+    _mod_tables(
+        root,
+        table,
+        stats=[{"Id": "tablet_count", "IsPublic": 1}],
+        extra={
+            "descriptions": {
+                "tablet_stat_descriptions.csd": 'description\n 2 tablet_count companion\n 1\n # # "Tablets {0}"\n'
+            }
+        },
+        mods=[_mod_row("Partial", Stat1=0, Stat1Min=4, Stat1Max=8)],
+    )
+    partial = exporter_cli("mod", "export", "--id", "Partial", "--patch", patch, "--quiet")
+    assert partial.returncode == 0, partial.stderr
+    assert partial.stderr == (
+        "Review mod_Partial.txt · Translation assumed zero for missing inputs: companion\n"
+    )
+    assert ArticleTemplate.read(partial.stdout, "Mod").fields["stat_text"] == "Tablets (4-8)"
+
+
+@pytest.mark.shared_cli
+def test_mod_review_reports_conflicts_unfinished_and_unused_files(
+    poe2_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
+) -> None:
+    root, table = poe2_tables
+    _mod_tables(
+        root,
+        table,
+        stats=[{"Id": "tablet_count", "IsPublic": 1}, {"Id": "untranslated", "IsPublic": 1}],
+        extra={
+            "descriptions": {"tablet_stat_descriptions.csd": 'description\n 1 tablet_count\n 1\n # "Tablets {0}"\n'}
+        },
+        mods=[
+            _mod_row("Missing", Stat1=1, Stat1Min=9, Stat1Max=13, Stat3=0, Stat3Min=4, Stat3Max=8),
+            _mod_row("Unused", Stat1=0, Stat1Min=9, Stat1Max=13, Stat2=0, Stat2Min=4, Stat2Max=8, Name="[DNT-UNUSED]"),
+            _mod_row("Unfinished", Stat1=0, Stat1Min=9, Stat1Max=13, Stat2=0, Stat2Min=4, Stat2Max=8, Name="[DNT]"),
+        ],
+    )
+    patch = root.name
+    result = exporter_cli(
+        "mod", "export", "--rows", "0", "3", "--patch", patch, "--quiet"
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == (
+        "Review mod_Missing.txt · Missing translation for untranslated\n"
+        "Review mod_Unused - unused.txt · Conflicting ranges for tablet_count; translation omitted. "
+        "No modifier description for the client effect\n"
+        "Review mod_Unfinished.txt · Conflicting ranges for tablet_count; translation omitted. "
+        "Client marks the modifier as unfinished or unused. "
+        "No modifier description for the client effect\n"
+    )
+    out = tmp_path / "out"
+    result = exporter_cli(
+        "mod", "export", "--rows", "0", "3", "--patch", patch, "--output-dir", out
+    )
+    assert result.returncode == 0, result.stderr
+    assert sorted(p.name for p in out.iterdir()) == [
+        "mod_Missing - review.txt",
+        "mod_Unfinished - review.txt",
+        "mod_Unused - unused - review.txt",
+    ]
+    assert "Check the 3 files marked 'review' for incomplete data." in result.stderr
+    lua = tmp_path / "lua"
+    result = exporter_cli(
+        "mod", "export", "--rows", "0", "3", "--patch", patch,
+        "--format", "lua", "--output-dir", lua,
+    )
+    assert result.returncode == 0, result.stderr
+    assert sorted(p.name for p in lua.iterdir()) == [
+        "mod_Missing - review.lua",
+        "mod_Unfinished - review.lua",
+        "mod_Unused - unused - review.lua",
+    ]
+
+
+@pytest.mark.shared_cli
+def test_mod_review_reports_storage_modtype_grants_and_bounds(
+    poe2_tables: PoeTables, exporter_cli: ExporterCli
+) -> None:
+    root, table = poe2_tables
+    mods = [
+        _mod_row("InactiveOk", ModType=0, Stat2Min=1, Stat2Max=5),
+        _mod_row("InactiveBad", Stat2Min=1, Stat2Max=5),
+        _mod_row("Mismatch", ModType=0, Stat1=1, Stat1Min=1, Stat1Max=2),
+        _mod_row("Placeholder", ModType=1, Stat1=0, Stat1Min=4, Stat1Max=8, Name="TBD"),
+        _mod_row("Level", ModType=1, Stat1=0, Stat1Min=4, Stat1Max=8, MaxLevel=0),
+        _mod_row("TwoBuffs", BuffTemplate=0, BuffTemplate2=[1], Stat1=0, Stat1Min=5, Stat1Max=9),
+        _mod_row("BuffOnly", BuffTemplate=1),
+        _mod_row("MonsterMark", ModType=2, Stat1=4, Stat1Min=5, Stat1Max=9),
+    ]
+    _mod_tables(
+        root,
+        table,
+        stats=[
+            {"Id": "tablet_count", "IsPublic": 1},
+            {"Id": "untranslated", "IsPublic": 1},
+            {"Id": "private_stat", "IsPublic": 0},
+            {"Id": "buff_stat", "IsPublic": 1},
+            {"Id": "monster_stat", "IsPublic": 1},
+        ],
+        extra={
+            "descriptions": {
+                "tablet_stat_descriptions.csd": (
+                    'description\n 1 tablet_count\n 1\n # "Tablets {0}"\n'
+                    'description\n 1 monster_stat\n 1\n # "<Monster Mod> {0}"\n'
+                )
+            },
+            "mod_types": [
+                {"Name": "Empty", "Stat": []},
+                {"Name": "Tablet", "Stat": [0]},
+                {"Name": "Monster", "Stat": [4]},
+            ],
+            "buffs": [
+                {"Id": "BuffT", "BuffDefinition": 0, "AuraRadius": 40, "Stats": [3]},
+                {"Id": "BuffT2", "BuffDefinition": 1, "AuraRadius": 10, "Stats": []},
+            ],
+        },
+        mods=mods,
+    )
+    result = exporter_cli(
+        "mod", "export", "--rows", "0", "8", "--patch", root.name, "--quiet"
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == (
+        "Review mod_InactiveBad.txt · Stat2 has a nonzero range but no stat ID (1, 5). "
+        "No modifier description for the client effect\n"
+        "Review mod_Mismatch.txt · Linked stats disagree with ModType. "
+        "Missing translation for untranslated. No modifier description for the client effect\n"
+        "Review mod_Level.txt · Invalid modifier level range\n"
+        "Review mod_TwoBuffs.txt · Multiple granted buffs cannot share one wiki field\n"
+        "Review mod_MonsterMark.txt · Client description has an unresolved monster modifier\n"
+    )
+    drafts = result.stdout.split("\n\n")
+    assert len(drafts) == len(mods)
+    placeholder = ArticleTemplate.read(drafts[3], "Mod").fields
+    assert "name" not in placeholder
+    assert placeholder["mod_type"] == "Tablet"
+    assert placeholder["stat_text"] == "Tablets (4-8)"
+    level = ArticleTemplate.read(drafts[4], "Mod").fields
+    assert level["max_level"] == "0"
+    two = ArticleTemplate.read(drafts[5], "Mod").fields
+    assert two["granted_buff_id"] == "Aura"
+    assert two["granted_buff_value"] == "40"
+    buff_only = ArticleTemplate.read(drafts[6], "Mod").fields
+    assert buff_only["granted_buff_id"] == "Aura2"
+    assert buff_only["granted_buff_value"] == "10"
+    assert not buff_only["stat_text"]
+    monster = ArticleTemplate.read(drafts[7], "Mod").fields
+    assert monster["stat_text"] == "<Monster Mod> (5-9)"
+
+
+@pytest.mark.shared_cli
+def test_mod_french_keyword_links_use_english_terms(
+    poe2_tables: PoeTables, exporter_cli: ExporterCli
+) -> None:
+    root, table = poe2_tables
+    _mod_tables(
+        root,
+        table,
+        stats=[{"Id": "tablet_count", "IsPublic": 1}],
+        extra={
+            "descriptions": {
+                "tablet_stat_descriptions.csd": (
+                    'description\n 1 tablet_count\n 1\n # "{0} de [Strength|Force]"\n'
+                    'lang "French"\n 1\n # "{0} de [Strength|Force]"\n'
+                )
+            }
+        },
+        mods=[_mod_row("French", Stat1=0, Stat1Min=5, Stat1Max=8)],
+    )
+    _write_keywords(root / "Data" / "Balance" / "KeywordPopups.datc64", [("Strength", "Strength")])
+    _write_keywords(
+        root / "Data" / "Balance" / "French" / "KeywordPopups.datc64", [("Strength", "Force")]
+    )
+    result = exporter_cli(
+        "mod", "export", "--id", "French", "--patch", root.name, "--language", "French", "--quiet"
+    )
+    assert result.returncode == 0, result.stderr
+    fields = ArticleTemplate.read(result.stdout, "Mod").fields
+    assert fields["stat_text"] == "(5-8) de [[Strength|Force]]"
+
+
+@pytest.mark.shared_cli
+def test_mod_review_limit_and_debug(
+    poe2_tables: PoeTables, exporter_cli: ExporterCli
+) -> None:
+    root, table = poe2_tables
+    _mod_tables(
+        root,
+        table,
+        stats=[{"Id": "tablet_count", "IsPublic": 1}],
+        extra={
+            "descriptions": {
+                "tablet_stat_descriptions.csd": 'description\n 1 tablet_count\n 1\n # "Tablets {0}"\n'
+            }
+        },
+        mods=[_mod_row(f"M{i}") for i in range(6)],
+    )
+    args = ("mod", "export", "--rows", "0", "6", "--patch", root.name, "--quiet")
+    result = exporter_cli(*args)
+    assert result.returncode == 0, result.stderr
+    expected = "".join(
+        f"Review mod_M{i}.txt · No modifier description for the client effect\n" for i in range(5)
+    )
+    assert result.stderr == expected + "Review needed for 6 drafts. Use --debug for all reasons.\n"
+    debug = exporter_cli(*args, "--debug")
+    assert debug.returncode == 0, debug.stderr
+    assert debug.stderr == "".join(
+        f"Review mod_M{i}.txt · No modifier description for the client effect\n" for i in range(6)
+    )
+
+
+@pytest.mark.shared_cli
+def test_mod_review_monster_defaults_cover_missing_and_heist_supplements(
+    poe2_tables: PoeTables, exporter_cli: ExporterCli
+) -> None:
+    root, table = poe2_tables
+    _mod_tables(
+        root,
+        table,
+        stats=[
+            {"Id": "compare_stat", "IsPublic": 1},
+            {"Id": "extra_stat", "IsPublic": 1},
+            {"Id": "missing_stat", "IsPublic": 1},
+            {"Id": "map_gain", "IsPublic": 1},
+            {"Id": "heist_contract_lockdown_timer_+%", "IsPublic": 1},
+        ],
+        extra={
+            "descriptions": {
+                "stat_descriptions.csd": (
+                    'description\n 1 compare_stat\n 1\n # "Default {0}"\n'
+                    'description\n 1 missing_stat\n 1\n # "Fallback {0}"\n'
+                ),
+                "monster_stat_descriptions.csd": (
+                    'description\n 1 compare_stat\n 1\n # "Monster {0}"\n'
+                    'description\n 1 extra_stat\n 1\n # "Game only {0}"\n'
+                ),
+                "map_stat_descriptions.csd": 'description\n 1 map_gain\n 1\n # "Waystones {0}"\n',
+                "heist_equipment_stat_descriptions.csd": (
+                    'description\n 1 heist_contract_lockdown_timer_+%\n 1\n # "Lockdown {0}"\n'
+                ),
+            }
+        },
+        mods=[
+            _mod_row(
+                "Monster", Domain=3,
+                Stat1=0, Stat1Min=9, Stat1Max=13,
+                Stat2=1, Stat2Min=4, Stat2Max=8,
+                Stat3=2, Stat3Min=2, Stat3Max=5,
+            ),
+            _mod_row(
+                "Heist", Domain=23,
+                Stat1=3, Stat1Min=4, Stat1Max=8,
+                Stat2=4, Stat2Min=9, Stat2Max=13,
+            ),
+        ],
+    )
+    result = exporter_cli("mod", "export", "--rows", "0", "2", "--patch", root.name, "--quiet")
+    assert result.returncode == 0, result.stderr
+    assert not result.stderr
+    monster, heist = result.stdout.split("\n\n")
+    fields = ArticleTemplate.read(monster, "Mod").fields
+    assert fields["stat_text"].split("<br>") == [
+        '<span class="tooltip" title="Default (9-13)">Monster (9-13)</span>',
+        "Game only (4-8)",
+        "Fallback (2-5) (Hidden)",
+    ]
+    assert ArticleTemplate.read(heist, "Mod").fields["stat_text"] == (
+        "Waystones (4-8)<br>Lockdown (9-13)"
+    )
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        (4154, "monster_dropped_item_rarity_+%", "MapEndgameBossBonusRarity"),
+        (9871, "dummy_stat_display_nothing", "LifeRegenerationAuraUniqueAmulet21"),
+        (10304, "dummy_stat_display_nothing", "NearbyAlliesHaveFortifyUnique__1__"),
+        (32449, "dummy_stat_display_nothing", "MemoryAltarContainsHarbinger"),
+    ],
+)
+@pytest.mark.shared_cli
+def test_mod_review_poe1_conflict_preserves_existing_file(
+    poe1_data: str, exporter_cli: ExporterCli, tmp_path: Path, case: tuple[int, str, str]
+) -> None:
+    row, stat, mod_id = case
+    output = tmp_path / "existing.wiki"
+    write_text(output, "complete draft", encoding="utf-8")
+    data = Path(poe1_data)
+    if not data.is_absolute():
+        data = Path(__file__).resolve().parents[2] / data
+    result = exporter_cli(
+        "mod", "export", "--game", "1", "--rows", str(row), str(row + 1),
+        "--data-dir", str(data), "--quiet", "-o", output,
+    )
+    assert result.returncode == 1
+    assert not result.stdout
+    assert result.stderr == f"Error: Conflicting amounts for {stat} in {mod_id}\n"
+    assert output.read_text(encoding="utf-8") == "complete draft"

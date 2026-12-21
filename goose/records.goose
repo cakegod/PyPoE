@@ -6,15 +6,31 @@ struct RowOptions {
     domain: const u8[:] = "", generation: const u8[:] = "", mode: const u8[:] = "",
 }
 
+fn validate_selection(r: WikiRequest&, rows: RowOptions&, filters: bool, has_re_id: bool) {
+    let route = str(r.topic, " export");
+    let has_rows = rows.start != 0 || rows.stop != 0;
+    if r.names.len > 0 && (r.ids.len > 0 || has_rows || r.every) {
+        usage(route, "Use names or a selection flag, not both");
+    }
+    if has_rows && (rows.start < 0 || rows.start >= rows.stop) {
+        usage(route, "--rows needs 0 <= START < STOP");
+    }
+    if r.every && (filters || has_re_id) {
+        usage(route, "Filters select matching records directly; remove --all");
+    }
+    if filters && (r.names.len > 0 || r.ids.len > 0 || has_rows) {
+        usage(route, "These filters cannot be combined with names, --id or --rows");
+    }
+    if !(filters || r.filter.len > 0 || r.names.len > 0 || r.ids.len > 0 || has_rows || r.every) {
+        usage(route, "Give a name or choose a selection such as --id, --rows or --all");
+    }
+}
+
 fn check_rows(r: WikiRequest&, rows: RowOptions&) {
     let route = str(r.topic, " export");
     if rows.mode.len > 0 && r.game_id == 2 { usage(route, "--game-mode is not available for PoE 2"); }
     let filters = r.filter.len + rows.domain.len + rows.generation.len + rows.mode.len > 0;
-    var selected = 0; for n in [r.names.len, r.ids.len, rows.stop] { if n > 0 { selected++; } }
-    if filters && r.every { usage(route, "Filters select matching records directly; remove --all"); }
-    if filters && selected > 0 { usage(route, "These filters cannot be combined with names, --id or --rows"); }
-    if selected > 1 || (selected > 0 && r.every) { usage(route, "Choose one selection method"); }
-    if !r.every && !filters && selected == 0 { usage(route, "Give a name or choose a selection such as --id, --rows or --all"); }
+    validate_selection(r, rows, filters, r.filter.len > 0);
 }
 
 fn mod_choice(names: const u8[:][:], raw: u8[:], option: u8[:]) -> i64 {
@@ -91,7 +107,31 @@ fn put(b: Infobox&, key: u8[:], value: u8[:]) {
     }
 }
 fn put(b: Infobox&, key: u8[:], value: i64) { b.put(key, str(value)); }
-fn finish(b: Infobox&, out: Drafts&, prefix: u8[:], id: u8[:]) {
+fn add_issue(issues: u8[>..]&, reason: u8[:]) {
+    if reason.len == 0 { return; }
+    if issues.len > 0 { issues.append(". "); }
+    issues.append(reason);
+}
+
+fn has_issue(issues: u8[>..]&, reason: u8[:]) -> bool {
+    var start = 0;
+    while start <= issues.len {
+        let offset = find(issues[start..], ". ");
+        let stop = if offset < 0 { issues.len } else { start + offset };
+        if stop - start == reason.len {
+            var same = true;
+            for c, i in reason { if issues[start + i] != c { same = false; break; } }
+            if same { return true; }
+        }
+        if offset < 0 { break; }
+        start = stop + 2;
+    }
+    return false;
+}
+
+fn finish(b: Infobox&, out: Drafts&, prefix: u8[:], id: u8[:], hold: u8[:] = "", unused: bool = false) {
     b.body.append(if b.lua { "}" } else { "\n}}" });
-    page(out, str(prefix, "_", filename(id), if b.lua { ".lua" } else { ".txt" }), b.body);
+    let suffix = if unused { " - unused" } else { "" };
+    let label = str(prefix, "_", filename(id), suffix, if b.lua { ".lua" } else { ".txt" });
+    page_review(out, label, b.body, hold, str(prefix, "_", id, suffix, ".txt"));
 }

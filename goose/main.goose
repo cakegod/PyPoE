@@ -22,6 +22,9 @@ import snapshot;
 import guide;
 import tables;
 import wiki;
+import areas;
+import masteries;
+import gems from "./gems";
 
 extern fn cleanup_tables();
 
@@ -52,6 +55,10 @@ fn main() {
     var lua = false;
     var quiet = false;
     var every = false;
+    var gem_id:        const u8[:] = "";
+    var effect:        const u8[:] = "";
+    var gem_selection: const u8[:] = "";
+    var select_flag:   const u8[:] = "";
     var custom = false;
     var output = false;
     var exporting = false;
@@ -62,6 +69,7 @@ fn main() {
     var filter:    const u8[:]      = "";
     var route:     const u8[:]      = "unique find";
     var flags = true;
+    var debug = false;
     var i = 1;
     while i < argv.len {
         let arg = argv[i];
@@ -73,8 +81,19 @@ fn main() {
             if operands.len == 1 && arg == "export" && route != "config" {
                 exporting = true;
                 if operands[0] == "map" { opts.game_id = 1; wiki = "map"; }
+                if operands[0] == "area" { opts.game_id = 2; wiki = "area"; }
+                if operands[0] == "mastery" { opts.game_id = 1; wiki = "mastery"; }
                 if operands[0] == "mod" || operands[0] == "ascendancy" || operands[0] == "module" || operands[0] == "item" || operands[0] == "gem" { wiki = operands[0]; }
-                route = if wiki == "mod" { "mod export" } else if wiki == "map" { "map export" } else if wiki == "module" { "module export" } else if wiki == "item" { "item export" } else if wiki == "ascendancy" { "ascendancy export" } else if wiki == "gem" { "gem export" } else if route == "table find" { "table export" } else { "unique export" };
+                route = if wiki == "mod" { "mod export" } else if wiki == "map" { "map export" } else if wiki == "area" { "area export" } else if wiki == "mastery" { "mastery export" } else if wiki == "module" { "module export" } else if wiki == "item" { "item export" } else if wiki == "ascendancy" { "ascendancy export" } else if wiki == "gem" { "gem export" } else if route == "table find" { "table export" } else { "unique export" };
+            }
+            if exporting && wiki == "gem" && operands.len >= 2 {
+                if gem_selection == "id" { usage("gem export", "argument NAME: not allowed with argument --id"); }
+                if gem_selection == "all" { usage("gem export", "argument NAME: not allowed with argument --all"); }
+                if gem_selection == "name" {
+                    write_stderr(str("pypoe gem export: unrecognized arguments: ", arg, "\nQuote a name or search phrase as one argument. Try: pypoe gem export --help\n"));
+                    exit(2);
+                }
+                gem_selection = "name";
             }
             if operands.len == 0 && (arg == "item" || arg == "gem" || arg == "start") { route = arg; }
             operands.push(arg);
@@ -92,7 +111,9 @@ fn main() {
                 else { write_stdout(embed_file("help/config.txt")); }
             } else if operands.len > 0 && operands[0] == "start" { write_stdout(embed_file("help/start.txt")); }
             else if wiki.len > 0 {
-                if wiki == "gem" { write_stdout("For full gem drafts use python -m pypoe --offline gem export --help\n"); return; }
+                if wiki == "gem" { write_stdout(embed_file("help/gem_export.txt")); return; }
+                if wiki == "area" { write_stdout(embed_file("help/area_export.txt")); return; }
+                if wiki == "mastery" { write_stdout(embed_file("help/mastery_export.txt")); return; }
                 let selection = if wiki == "map" { "(NAME ... | --all | --kind series | --kind atlas) [--series NAME | --series-id ID] [--images-dir DIR]" } else if wiki == "module" { "(tags | gemtags | ot | monster | minimap | bestiary) [--game {1,2}]" } else if wiki == "item" { "(NAME ... | --id ID | --all | --class NAME | --class-id ID) [--images-dir DIR] [--filter-name REGEX] [--game {1,2}] [--format {wikitext,lua}]" } else { "(NAME ... | --id ID | --all) [--format {wikitext,lua}]" };
                 write_stdout(str("Usage: pypoe ", route, " ", selection, "\n  [--data-dir DIR] [--patch BUILD] [--language NAME] [-o FILE | --output-dir DIR] [--quiet]\n"));
             }
@@ -106,8 +127,22 @@ fn main() {
             return;
         }
         if arg == "--offline" { continue; }
+        if arg == "--debug" { debug = true; continue; }
         if arg == "--quiet" { quiet = true; continue; }
-        if exporting && arg == "--all" { every = true; continue; }
+        if exporting && arg == "--all" {
+            if wiki == "module" { usage(route, "unrecognized arguments: --all"); }
+            if wiki == "gem" {
+                if gem_selection == "name" { usage("gem export", "argument --all: not allowed with argument NAME"); }
+                if gem_selection == "id" { usage("gem export", "argument --all: not allowed with argument --id"); }
+                gem_selection = "all";
+            } else if wiki.len > 0 && wiki != "map" {
+                if select_flag.len > 0 && select_flag != "--all" {
+                    usage(route, str("argument --all: not allowed with argument ", select_flag));
+                }
+                select_flag = "--all";
+            }
+            every = true; continue;
+        }
         if route == "table export" {
             if arg == "--compact" { opts.compact = true; continue; }
             if arg == "--objects" { opts.objects = true; continue; }
@@ -118,22 +153,36 @@ fn main() {
         let option, inline_value, eq = split_once(arg, '=');
         let short = starts_with(arg, "-o");
         let dest = short || option == "--output" || option == "--output-dir";
-        let image_option = (wiki == "map" || wiki == "item") && (option == "--images-dir" || option == "--image-format");
-        let map_option = image_option || (wiki == "map" && (option == "--kind" || option == "--series" || option == "--series-id"));
+        let format_option = exporting && option == "--format" && wiki != "gem";
+        let image_option = (wiki == "map" || wiki == "item" || wiki == "mastery") && (option == "--images-dir" || option == "--image-format");
+        let map_option = wiki == "map" && (option == "--images-dir" || option == "--image-format" || option == "--kind" || option == "--series" || option == "--series-id");
         if wiki == "map" && option == "--all-series" { usage(route, "Use --kind series to list map series"); }
-        let row_option = wiki == "mod" && (option == "--id" || option == "--filter-id" || option == "--domain" || option == "--generation-type" || option == "--game-mode");
-        if wiki == "mod" && option == "--rows" {
+        let rows_option = (wiki == "mod" || wiki == "area" || wiki == "mastery") && option == "--rows";
+        if rows_option {
             if eq || i + 1 >= argv.len { usage(route, "argument --rows: expected 2 arguments"); }
-            let start, a = parse_int(argv[i]); let stop, b = parse_int(argv[i + 1]); i += 2;
-            if !a || !b || start < 0 || start >= stop { usage(route, "--rows needs 0 <= START < STOP"); }
-            if rows.stop > 0 { usage(route, "argument --rows: can only be supplied once"); }
-            rows.start = start; rows.stop = stop; continue;
+            if select_flag.len > 0 && select_flag != "--rows" {
+                usage(route, str("argument --rows: not allowed with argument ", select_flag));
+            }
+            let raw_start = argv[i]; let raw_stop = argv[i + 1]; i += 2;
+            let start, a = parse_int(raw_start); let stop, b = parse_int(raw_stop);
+            if !a { usage(route, str("argument --rows: invalid int value: '", raw_start, "'")); }
+            if !b { usage(route, str("argument --rows: invalid int value: '", raw_stop, "'")); }
+            if start < 0 || start >= stop { usage(route, "--rows needs 0 <= START < STOP"); }
+            if rows.start != 0 || rows.stop != 0 { usage(route, "argument --rows: can only be supplied once"); }
+            rows.start = start; rows.stop = stop; select_flag = "--rows"; continue;
         }
-        let wiki_option = row_option || map_option || (wiki == "item" && (option == "--class" || option == "--class-id" || option == "--filter-name")) || ((wiki == "ascendancy" || wiki == "item") && option == "--id");
-        let table_option = (wiki.len > 0 || starts_with(route, "table ")) && (option == "--game" || option == "--patch");
-        let local = (wiki.len > 0 || route == "table export" || route == "start" || route == "item" || route == "gem") && (option == "--data-dir" || option == "--language" || option == "--patch");
+        let row_option = (wiki == "mod" && (option == "--domain" || option == "--generation-type" || option == "--game-mode" || option == "--filter-id"))
+            || ((wiki == "area" || wiki == "mastery") && option == "--filter-id");
+        let id_option = (wiki == "mod" || wiki == "ascendancy" || wiki == "item" || wiki == "area" || wiki == "mastery") && option == "--id";
+        let gem_option = wiki == "gem" && (option == "--id" || option == "--effect");
+        let wiki_option = row_option || id_option || gem_option || map_option || (wiki == "item" && (option == "--class" || option == "--class-id" || option == "--filter-name"));
+        let table_option = (wiki.len > 0 || starts_with(route, "table ")) && option == "--patch";
+        let game_option = (wiki == "item" || wiki == "mod" || wiki == "area" || wiki == "module" || starts_with(route, "table ")) && option == "--game";
+        let local = (wiki.len > 0 || route == "table export" || route == "start" || route == "item" || route == "gem")
+            && (option == "--data-dir" || option == "--language" || option == "--patch")
+            && !((wiki == "map" || wiki == "mastery") && option == "--language");
         if starts_with(route, "table ") && option == "--unique-snapshot" { usage(route, str("unrecognized arguments: ", arg)); }
-        if !wiki_option && !local && !table_option && option != "--unique-snapshot" && option != "--config" && !(exporting && (dest || option == "--format")) {
+        if !wiki_option && !local && !table_option && !game_option && option != "--unique-snapshot" && option != "--config" && !(exporting && (dest || format_option)) {
             usage(route, str("unrecognized arguments: ", arg));
         }
         var value: const u8[:] = inline_value;
@@ -141,6 +190,12 @@ fn main() {
         else if !eq {
             if i == argv.len || (argv[i].len > 1 && starts_with(argv[i], "-")) { usage(route, str("argument ", option, ": expected one argument")); }
             value = argv[i]; i++;
+        }
+        if image_option && wiki != "map" {
+            if trim(value).len == 0 { usage(route, str("argument ", option, ": expected a non-blank value")); }
+            if option == "--images-dir" { map_opts.images = value; }
+            else if value != "dds" { usage(route, "Only DDS output is supported."); }
+            continue;
         }
         if map_option {
             if trim(value).len == 0 { usage(route, "Expected nonblank option; use --kind series to list series"); }
@@ -161,8 +216,22 @@ fn main() {
         }
         // Offline unique commands intentionally don't load game configuration.
         if option == "--config" { profile = value; continue; }
+        if gem_option {
+            if option == "--id" {
+                if gem_selection == "name" { usage("gem export", "argument --id: not allowed with argument NAME"); }
+                if gem_selection == "all" { usage("gem export", "argument --id: not allowed with argument --all"); }
+                gem_id = value; gem_selection = "id";
+            } else { effect = value; }
+            continue;
+        }
         if wiki_option {
-            if option == "--id" { ids.push(value); }
+            if option == "--id" {
+                if select_flag.len > 0 && select_flag != "--id" {
+                    usage(route, str("argument --id: not allowed with argument ", select_flag));
+                }
+                select_flag = "--id";
+                ids.push(value);
+            }
             else if option == "--domain" { rows.domain = value; }
             else if option == "--generation-type" { rows.generation = value; }
             else if option == "--game-mode" { rows.mode = value; }
@@ -171,7 +240,7 @@ fn main() {
             else { filter = value; }
             continue;
         }
-        if table_option && option == "--game" {
+        if game_option {
             if value != "1" && value != "2" { usage(route, "Expected --game 1 or 2"); }
             opts.game_id = if value == "1" { 1 } else { 2 };
             continue;
@@ -204,7 +273,36 @@ fn main() {
         }
     }
     if route == "config" { config_command(operands[1..], profile); return; }
-    let source = Selection { folder_opt, language_opt, patch_opt, profile };
+    if exporting && language_opt.len > 0 && opts.game_id == 1
+        && (wiki == "mod" || wiki == "item" || wiki == "area" || wiki == "ascendancy" || wiki == "module") {
+        usage(route, str("--language for ", route, " is PoE 2 only. For PoE 1 use --config FILE."));
+    }
+    let source = Selection { folder_opt, language_opt, patch_opt, profile, debug };
+    if wiki == "gem" {
+        if gem_selection.len == 0 {
+            write_stderr("pypoe gem export: one of the arguments NAME --id --all is required\nExample: pypoe gem export -o ice.wiki \"Ice Nova\"\n");
+            exit(2);
+        }
+        if every && (!folder || effect.len > 0) { usage("gem export", "Use --all with --output-dir DIR and no --effect."); }
+        if !every && folder { usage("gem export", "--output-dir requires --all. For one gem, use -o FILE."); }
+        var query: const u8[:] = "";
+        if gem_selection == "id" {
+            if !starts_with(gem_id, "Metadata/") || trim(gem_id["Metadata/".len..]).len == 0 {
+                usage("gem export", "--id needs the exact Metadata/... identifier.");
+            }
+            query = gem_id;
+        } else if gem_selection == "name" {
+            let name = operands[2];
+            if trim(name).len == 0 || starts_with(folded(name), "metadata/") {
+                usage("gem export", "Give one gem name or use --id Metadata/… for an exact game ID.");
+            }
+            query = name;
+        } else {
+            fail("Full gem --all export is not implemented natively yet.");
+        }
+        gem_export(source, query, effect, local_path(raw_target), quiet);
+        return;
+    }
     if wiki.len > 0 {
         let request = WikiRequest { wiki, opts.game_id, operands[2..], ids[..], classes[..], class_ids[..], filter, every };
         wiki_export(source, request, local_path(raw_target), folder, quiet, lua, map_opts, rows);

@@ -222,7 +222,7 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
     }
 }
 
-struct Selection { root: const u8[:], language: const u8[:], patch: const u8[:], config: const u8[:] }
+struct Selection { root: const u8[:], language: const u8[:], patch: const u8[:], config: const u8[:], debug: bool = false }
 
 fn quoted(value: u8[:]) -> u8[>..] {
     var out = str("'");
@@ -275,7 +275,7 @@ fn discover(options: Selection&, resource: u8[:], query: u8[:], interactive: boo
             let terms: const u8[:][]    = [name];
             let none:  const u8[:][>..] = [];
             let req = WikiRequest { "item", 2, terms[..], none[..], none[..], none[..], "", false };
-            let selected = Selection { folder, locale, patch, profile };
+            let selected = Selection { folder, locale, patch, profile, false };
             let done = destination(name, "item") { path => wiki_export(selected, req, path, false, true, false, MapOptions {}); };
             return done;
         }

@@ -1,0 +1,198 @@
+// Native contracts for PoE 2 gem selection helpers and uncut Item infoboxes.
+import std;
+import binary;
+import dictionary;
+import os;
+import game from "../game";
+import storage from "../storage";
+import gems from "../gems";
+
+fn expect_text(actual: u8[:], expected: u8[:]) {
+    if actual != expected { print("got: [", actual, "]"); abort(str("expected [", expected, "]")); }
+}
+
+root struct Fake { data: u8[>..] = [], payload: u8[>..] = [], width: i64 = 0, count: i64 = 0 }
+
+fn fake_init(f: Fake&, width: i64) {
+    f.data.clear(); f.payload.clear(); f.count = 0; f.width = width;
+    binary::write_u32le(f.data, 0);
+    for i in 8 { f.payload.push(0xBB); }
+}
+
+fn fake_row(f: Fake&) {
+    for i in f.width { f.data.push(0); }
+    f.count++;
+}
+
+fn put_u64(data: u8[:], at: i64, value: i64) {
+    var v = value as u64;
+    for j in 8 { data[at + j] = (v & 0xff) as u8; v >>= 8; }
+}
+
+fn put_u32(data: u8[:], at: i64, value: i64) {
+    var v = value as u64;
+    for j in 4 { data[at + j] = (v & 0xff) as u8; v >>= 8; }
+}
+
+fn fake_text(f: Fake&, row: i64, offset: i64, text: u8[:]) {
+    let off = f.payload.len;
+    each_utf8(text) { cp => binary::write_u16le(f.payload, cp as u16); };
+    for j in 4 { f.payload.push(0); }
+    put_u64(f.data[..], 4 + row * f.width + offset, off);
+}
+
+fn fake_ref(f: Fake&, row: i64, offset: i64, value: i64) {
+    put_u64(f.data[..], 4 + row * f.width + offset, value);
+}
+
+fn fake_int(f: Fake&, row: i64, offset: i64, value: i64) {
+    put_u32(f.data[..], 4 + row * f.width + offset, value);
+}
+
+fn fake_finish(f: Fake&) {
+    put_u32(f.data[..], 0, f.count);
+    f.data.append(f.payload);
+}
+
+fn col_text(name: const u8[:], offset: i64) -> game::Column {
+    return game::Column { name, "ref|string", offset, 8, 8, game::Kind.Text, false };
+}
+fn col_ref(name: const u8[:], offset: i64) -> game::Column {
+    return game::Column { name, "ref|out", offset, 8, 8, game::Kind.Ref, false };
+}
+fn col_int(name: const u8[:], offset: i64) -> game::Column {
+    return game::Column { name, "int", offset, 4, 4, game::Kind.Signed, false };
+}
+fn col_list(name: const u8[:], offset: i64) -> game::Column {
+    return game::Column { name, "ref|list|ref|out", offset, 16, 8, game::Kind.Ref, true };
+}
+
+fn write_it(path: u8[:], text: u8[:]) {
+    var data: u8[>..] = [];
+    data.push(0xff); data.push(0xfe);
+    each_utf8(text) { cp => binary::write_u16le(data, cp as u16); };
+    if !write_file(path, data) { abort(str("write ", path)); }
+}
+
+fn main() {
+    expect_text(gem_fold("ÉPÉE Straße", 0), "épée strasse");
+    expect_text(gem_name("Bound Gem: {0}  "), "Bound Gem");
+    expect_text(gem_name("Plain Name"), "Plain Name");
+    expect_text(gem_qualified("Uncut Skill Gem (Level 1)", "Metadata/Items/Gems/SkillGemUncut1"), "Uncut Skill Gem (Level 1) (Uncut 1)");
+    expect_text(gem_qualified("Uncut Skill Gem (Level 1)", "Metadata/Items/Gems/SkillGemUncutQuest1"), "Uncut Skill Gem (Level 1) (Uncut Quest 1)");
+    let folded = gem_fold("Uncut Skill Gem (Level 1) (Uncut 1)", 0);
+    if !gem_name_matches(folded, "Uncut Skill Gem (Level 1)", "Metadata/Items/Gems/SkillGemUncut1") { abort("qualified match"); }
+    if gem_name_matches(folded, "Uncut Skill Gem (Level 1)", "Metadata/Items/Gems/SkillGemUncutQuest1") { abort("qualified mismatch"); }
+    expect_text(gem_repr("Épée"), "'Épée'");
+    expect_text(gem_repr("it's"), "\"it's\"");
+    expect_text(gem_repr("a\nb"), "'a\\nb'");
+    if gem_similarity("abc", "abc") != 1.0 || gem_similarity("abc", "xyz") != 0.0 { abort("similarity"); }
+    let candidates = ["Uncut Skill Gem (Level 1)", "Uncut Skill Gem (Level 9)", "Fireball"];
+    expect_text(gem_suggestion(candidates[..], "Uncut Skill Gem"), " Did you mean Uncut Skill Gem (Level 9)?");
+    expect_text(gem_suggestion(candidates[..], "Firebal"), " Did you mean Fireball?");
+    expect_text(gem_suggestion(candidates[..], "zzzz"), "");
+
+    var fields: GemField[>..] = [];
+    fields.push(GemField { key: "help_text", value: "Help|Text" });
+    fields.push(GemField { key: "name", value: "Name" });
+    fields.push(GemField { key: "gem_format", value: "1" });
+    fields.push(GemField { key: "class_id", value: "UncutSkillGemStackable" });
+    fields.push(GemField { key: "rarity_id", value: "normal" });
+    fields.push(GemField { key: "metadata_id", value: "Metadata/Items/Gems/SkillGemUncut1" });
+    fields.push(GemField { key: "size_y", value: "1" });
+    fields.push(GemField { key: "size_x", value: "1" });
+    fields.push(GemField { key: "tags", value: "default" });
+    fields.push(GemField { key: "drop_level", value: "1" });
+    fields.push(GemField { key: "description", value: "[[Link|Text]]" });
+    expect_text(gem_format_fields(fields[..]),
+        "{{Item\n|gem_format = 1\n|name = Name\n|class_id = UncutSkillGemStackable\n|rarity_id = normal\n|metadata_id = Metadata/Items/Gems/SkillGemUncut1\n|size_x = 1\n|size_y = 1\n|tags = default\n|drop_level = 1\n|description = [[Link|Text]]\n|help_text = Help{{!}}Text\n}}");
+    var mechanics: GemField[>..] = [];
+    mechanics.push(GemField { key: "gem_level_text", value: "x" });
+    mechanics.push(GemField { key: "gem_static", value: "x" });
+    mechanics.push(GemField { key: "quality_type1_stat_text", value: "x" });
+    mechanics.push(GemField { key: "skill_section2_text", value: "x" });
+    mechanics.push(GemField { key: "skill_section1_name", value: "x" });
+    mechanics.push(GemField { key: "unknown_field", value: "x" });
+    expect_text(gem_format_fields(mechanics[..]),
+        "{{Item\n|unknown_field = x\n|skill_section1_name = x\n|skill_section2_text = x\n|quality_type1_stat_text = x\n|gem_static = x\n|gem_level_text = x\n}}");
+
+    let tmp = ".cache/goose/tmp-gems";
+    if !is_dir(tmp) { make_dir(tmp); }
+    if !is_dir(str(tmp, "/Metadata")) { make_dir(str(tmp, "/Metadata")); }
+    if !is_dir(str(tmp, "/Metadata/Items")) { make_dir(str(tmp, "/Metadata/Items")); }
+    if !is_dir(str(tmp, "/Metadata/Items/Gems")) { make_dir(str(tmp, "/Metadata/Items/Gems")); }
+    if !is_dir(str(tmp, "/Metadata/Items/QuestItems")) { make_dir(str(tmp, "/Metadata/Items/QuestItems")); }
+    let base_it = str(tmp, "/Metadata/Items/Item.it");
+    let uncut_it = str(tmp, "/Metadata/Items/Gems/AbstractUncutGem.it");
+    let quest_base_it = str(tmp, "/Metadata/Items/QuestItems/AbstractQuestItem.it");
+    let quest_it = str(tmp, "/Metadata/Items/Gems/SkillGemUncutQuest1.it");
+    write_it(base_it, "version 3\r\n\r\nBase\r\n{\r\n\ttag = \"default\"\r\n}\r\n");
+    write_it(uncut_it, "version 3\r\nabstract\r\nextends \"Metadata/Items/Item\"\r\n\r\nUsable\r\n{\r\n}\r\n");
+    write_it(quest_base_it, "version 3\r\nextends \"Metadata/Items/Item\"\r\n\r\nBase\r\n{\r\n\ttag = \"quest_item\"\r\n}\r\n");
+    write_it(quest_it, "version 3\r\nextends \"Metadata/Items/QuestItems/AbstractQuestItem\"\r\n\r\nUsable\r\n{\r\n}\r\n");
+
+    var base_f = Fake {}; fake_init(base_f, 68);
+    fake_row(base_f); fake_row(base_f);
+    fake_text(base_f, 0, 0, "Metadata/Items/Gems/SkillGemUncut1");
+    fake_ref(base_f, 0, 8, 0);
+    fake_int(base_f, 0, 16, 1); fake_int(base_f, 0, 20, 1);
+    fake_text(base_f, 0, 24, "Uncut Skill Gem (Level 1)");
+    fake_text(base_f, 0, 32, "Metadata/Items/Gems/AbstractUncutGem");
+    fake_int(base_f, 0, 40, 1);
+    fake_text(base_f, 1, 0, "Metadata/Items/Gems/SkillGemUncutQuest1");
+    fake_ref(base_f, 1, 8, 0);
+    fake_int(base_f, 1, 16, 1); fake_int(base_f, 1, 20, 1);
+    fake_text(base_f, 1, 24, "Uncut Skill Gem (Level 1)");
+    fake_text(base_f, 1, 32, "Metadata/Items/Gems/AbstractUncutGem");
+    fake_int(base_f, 1, 40, 1);
+    fake_finish(base_f);
+    var base_cols: game::Column[>..] = [
+        col_text("Id", 0), col_ref("ItemClass", 8), col_int("Width", 16), col_int("Height", 20),
+        col_text("Name", 24), col_text("InheritsFrom", 32), col_int("DropLevel", 40),
+        col_ref("FlavourText", 44), col_list("Tags", 52),
+    ];
+    let base_tbl = game::Table { base_f.data[..], base_cols[..], 8, base_f.count, base_f.width, 4 + base_f.count * base_f.width };
+
+    var cls_f = Fake {}; fake_init(cls_f, 8);
+    fake_row(cls_f);
+    fake_text(cls_f, 0, 0, "UncutSkillGemStackable");
+    fake_finish(cls_f);
+    var cls_cols: game::Column[>..] = [col_text("Id", 0)];
+    let cls_tbl = game::Table { cls_f.data[..], cls_cols[..], 8, cls_f.count, cls_f.width, 4 + cls_f.count * cls_f.width };
+
+    var cs_f = Fake {}; fake_init(cs_f, 16);
+    for i in 3 { fake_row(cs_f); }
+    fake_text(cs_f, 0, 0, "ItemDescriptionUncutSkillGem"); fake_text(cs_f, 0, 8, "Right Click to engrave a Skill Gem.");
+    fake_text(cs_f, 1, 0, "SkillGemBlueText"); fake_text(cs_f, 1, 8, "Creates a Skill Gem or Level an existing gem to level {0}");
+    fake_text(cs_f, 2, 0, "SkillGemBlueTextNoLevel"); fake_text(cs_f, 2, 8, "Creates a Skill Gem");
+    fake_finish(cs_f);
+    var cs_cols: game::Column[>..] = [col_text("Id", 0), col_text("Text", 8)];
+    let cs_tbl = game::Table { cs_f.data[..], cs_cols[..], 8, cs_f.count, cs_f.width, 4 + cs_f.count * cs_f.width };
+
+    var tags_f = Fake {}; fake_init(tags_f, 8);
+    fake_row(tags_f); fake_row(tags_f);
+    fake_text(tags_f, 0, 0, "default"); fake_text(tags_f, 1, 0, "quest_item");
+    fake_finish(tags_f);
+    var tags_cols: game::Column[>..] = [col_text("Id", 0)];
+    let tags_tbl = game::Table { tags_f.data[..], tags_cols[..], 8, tags_f.count, tags_f.width, 4 + tags_f.count * tags_f.width };
+
+    var flav_f = Fake {}; fake_init(flav_f, 8);
+    fake_finish(flav_f);
+    let flav_tbl = game::Table { flav_f.data[..], tags_cols[..], 8, flav_f.count, flav_f.width, 4 + flav_f.count * flav_f.width };
+
+    var d = GemData { tmp, "1.0.0.5.2", "English", [], [], dictionary<const u8[:], game::Table> {} };
+    d.tables.insert("BaseItemTypes", base_tbl);
+    d.tables.insert("ItemClasses", cls_tbl);
+    d.tables.insert("ClientStrings", cs_tbl);
+    d.tables.insert("Tags", tags_tbl);
+    d.tables.insert("FlavourText", flav_tbl);
+    var body: u8[>..] = [];
+    var err:  u8[>..] = [];
+    if !gem_render_uncut(d, 0, body, err) { print(err); abort("render uncut"); }
+    expect_text(body, "{{Item\n|gem_format = 1\n|name = Uncut Skill Gem (Level 1)\n|class_id = UncutSkillGemStackable\n|rarity_id = normal\n|metadata_id = Metadata/Items/Gems/SkillGemUncut1\n|size_x = 1\n|size_y = 1\n|tags = default\n|drop_level = 1\n|description = Creates a Skill Gem or Level an existing gem to level #\n|help_text = Right Click to engrave a Skill Gem.\n}}");
+    body.clear(); err.clear();
+    if !gem_render_uncut(d, 1, body, err) { print(err); abort("render quest"); }
+    expect_text(body, "{{Item\n|gem_format = 1\n|name = Uncut Skill Gem (Level 1)\n|class_id = UncutSkillGemStackable\n|rarity_id = normal\n|metadata_id = Metadata/Items/Gems/SkillGemUncutQuest1\n|size_x = 1\n|size_y = 1\n|tags = quest_item, default\n|drop_level = 1\n|description = Creates a Skill Gem\n|help_text = Right Click to engrave a Skill Gem.\n}}");
+    delete_file(base_it); delete_file(uncut_it); delete_file(quest_base_it); delete_file(quest_it);
+    print("Validated native gem selection helpers and uncut infoboxes");
+}

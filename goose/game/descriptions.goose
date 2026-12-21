@@ -180,21 +180,27 @@ fn masked(book: Descriptions&, file: i64, id: u8[:]) -> bool {
     return false;
 }
 
+// Merge one file and its custom overrides. True means a no_description masks it.
+fn merged_lookup(book: Descriptions&, file: i64, id: u8[:], quality: bool, found: i64[>..]&) -> bool {
+    if book.lookup_groups(file, id, quality, found) { return true; }
+    if book.custom >= 0 && !book.masked(file, id) {
+        var extra: i64[>..] = [];
+        if book.lookup_groups(book.custom, id, quality, extra) { return true; }
+        for entry in extra {
+            var same = -1;
+            for hit, j in found { if same_ids(book.groups[hit], book.groups[entry]) { same = j; break; } }
+            if same >= 0 { found[same] = entry; } else { found.push(entry); }
+        }
+    }
+    return false;
+}
+
 fn match_groups(book: Descriptions&, file: i64, stats: Stat[:], quality: bool, hits: i64[>..]&) {
     for stat in stats {
         if stat.low == 0 && stat.high == 0 { continue; }
         var found: i64[>..] = [];
         let id = stat_alias(stat.id);
-        if book.lookup_groups(file, id, quality, found) { continue; }
-        if book.custom >= 0 && !book.masked(file, id) {
-            var extra: i64[>..] = [];
-            if book.lookup_groups(book.custom, id, quality, extra) { continue; }
-            for entry in extra {
-                var same = -1;
-                for hit, j in found { if same_ids(book.groups[hit], book.groups[entry]) { same = j; break; } }
-                if same >= 0 { found[same] = entry; } else { found.push(entry); }
-            }
-        }
+        if merged_lookup(book, file, id, quality, found) { continue; }
         for entry in found { if !contains(hits, entry) { hits.push(entry); } }
     }
 }

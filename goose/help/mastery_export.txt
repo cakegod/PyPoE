@@ -1,0 +1,29 @@
+Usage: pypoe mastery export [OPTIONS] [NAME ...]
+
+Passive masteries (PoE 1). Choose names or one selection method.
+
+Arguments:
+  NAME                  Exact in-game names (quote names with spaces)
+
+Options:
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+
+Selection:
+  --id ID               Exact game ID (repeatable)
+  --rows START STOP     Row range: START included, STOP excluded
+  --all                 Select all rows
+  --filter-id REGEX     Filter by game ID (regular expression)
+
+Output:
+  --format {wikitext,lua}
+                        Output format (default: wikitext)
+  --images-dir DIR      Extract images into a new directory
+  --image-format FORMAT
+                        Image type or md5sum (default: dds)
+
+Example:
+  pypoe mastery export --rows 0 5

@@ -111,16 +111,94 @@ fn append_stat(lines: u8[>..]&, value: u8[:]) {
     format_replaced(lines, value, "\n", "<br>");
 }
 
+fn contains_id(ids: const u8[:][:], id: u8[:]) -> bool {
+    for item in ids { if item == id { return true; } }
+    return false;
+}
+
+fn collect_omitted(book: game::Descriptions&, groups: i64[:], stats: game::Stat[:], out: const u8[:][>..]&) {
+    for g in groups {
+        for id in book.groups[g].ids {
+            var present = false;
+            for stat in stats { if stat.id == id || game::stat_alias(stat.id) == id { present = true; break; } }
+            if !present && !contains_id(out, id) { out.push(id); }
+        }
+    }
+}
+
+fn report_assumed(issues: u8[>..]&, ids: const u8[:][>..]&) {
+    if ids.len == 0 { return; }
+    var sorted: const u8[:][>..] = [];
+    for id in ids { sorted.push(id); }
+    sort(sorted) { a, b => compare(a, b) < 0 };
+    var reason = str("Translation assumed zero for missing inputs: ");
+    for id, i in sorted { if i > 0 { reason.append(", "); } reason.append(id); }
+    if !has_issue(issues, reason) { add_issue(issues, reason); }
+}
+
+fn merged_describes(book: game::Descriptions&, file: i64, id: u8[:], quality: bool) -> bool {
+    var found: i64[>..] = [];
+    return !game::merged_lookup(book, file, id, quality, found) && found.len > 0;
+}
+
 struct StatLine { id: i64, text: const u8[:] }
-fn stats_text(ctx: StatContext&, file: i64, stats: game::Stat[:], standalone: bool, monster: i64 = -1, quality: bool = false) -> u8[>..] {
-    var hits: i64[>..] = [];
-    ctx.book.match_groups(file, stats, quality, hits);
+fn stats_text(ctx: StatContext&, file: i64, stats: game::Stat[:], standalone: bool, issues: u8[>..]&, private: const u8[:][:], monster: i64 = -1, quality: bool = false) -> u8[>..] {
+    var hits:            i64[>..]         = [];
+    var missing:         const u8[:][>..] = [];
+    var suppressed_keys: const u8[:][>..] = [];
+    var found:           i64[>..]         = [];
+    for stat in stats {
+        if stat.low == 0 && stat.high == 0 { continue; }
+        found.clear();
+        let id = game::stat_alias(stat.id);
+        let suppressed = game::merged_lookup(ctx.book, file, id, quality, found);
+        if suppressed || found.len == 0 {
+            missing.push(id);
+            if suppressed { suppressed_keys.push(id); }
+        } else { for entry in found { if !contains(hits, entry) { hits.push(entry); } } }
+    }
+    var defaults: i64[>..] = [];
+    if monster >= 0 { ctx.book.match_groups(monster, stats, quality, defaults); }
+    if !standalone {
+        var omitted: const u8[:][>..] = [];
+        collect_omitted(ctx.book, hits[..], stats, omitted);
+        report_assumed(issues, omitted);
+        if monster >= 0 {
+            var base_omitted: const u8[:][>..] = [];
+            collect_omitted(ctx.book, defaults[..], stats, base_omitted);
+            report_assumed(issues, base_omitted);
+        }
+    }
+    var covered: const u8[:][>..] = [];
+    if monster >= 0 {
+        for g in defaults {
+            let ids = ctx.book.groups[g].ids;
+            var blocked = false;
+            for id in ids { if contains_id(suppressed_keys[..], id) { blocked = true; break; } }
+            if blocked { continue; }
+            var hit_missing = false;
+            for id in ids { if contains_id(missing[..], id) { hit_missing = true; break; } }
+            if hit_missing { for id in ids { if !contains_id(covered[..], id) { covered.push(id); } } }
+        }
+    }
+    var report: const u8[:][>..] = [];
+    for id in missing {
+        if contains_id(covered[..], id) || contains_id(suppressed_keys[..], id) { continue; }
+        var exempt = false;
+        if standalone || contains_id(private, id) {
+            if !merged_describes(ctx.book, file, id, true) { exempt = true; }
+        }
+        if !exempt { report.push(id); }
+    }
+    if report.len > 0 {
+        var reason = str("Missing translation for ");
+        for id, i in report { if i > 0 { reason.append(", "); } reason.append(id); }
+        add_issue(issues, reason);
+    }
     var out: u8[>..] = [];
     if monster < 0 {
         for hit in hits { append_stat(out, ctx.stat_line(hit, stats, standalone, false, quality)); }
     } else {
-        var defaults: i64[>..] = [];
-        ctx.book.match_groups(monster, stats, quality, defaults);
         var entries: StatLine[>..] = [];
         var bytes:   u8[>..]       = [];
         fn hidden(text: u8[:]) -> u8[>..] {

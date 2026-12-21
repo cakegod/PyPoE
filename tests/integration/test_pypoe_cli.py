@@ -162,6 +162,41 @@ def test_local_read_language_does_not_supply_a_source(
 
 
 @pytest.mark.shared_cli
+@pytest.mark.parametrize("route", ["area", "mastery", "gem"])
+def test_wiki_export_help_matches_route_usage(
+    exporter_cli: ExporterCli, route: str
+) -> None:
+    result = exporter_cli(route, "export", "--help")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.startswith(f"Usage: pypoe {route} export")
+    assert not result.stderr
+
+
+@pytest.mark.shared_cli
+@pytest.mark.parametrize(
+    ("words", "reason"),
+    [
+        (("area", "export", "--rows", "0", "1", "--id", "X"), "argument --id: not allowed with argument --rows"),
+        (("area", "export", "Foo", "--all"), "Use names or a selection flag, not both"),
+        (("area", "export", "--game", "1", "--language", "French", "--rows", "0", "1"), "--language for area export is PoE 2 only. For PoE 1 use --config FILE."),
+        (("mastery", "export", "--game", "1"), "unrecognized arguments: --game"),
+        (("mastery", "export", "--language", "French"), "unrecognized arguments: --language"),
+        (("mastery", "export"), "Give a name or choose a selection such as --id, --rows or --all"),
+        (("gem", "export"), "one of the arguments NAME --id --all is required"),
+        (("gem", "export", "--id", "bad"), "--id needs the exact Metadata/... identifier."),
+        (("mod", "export", "--rows", "0", "1", "--id", "X"), "argument --id: not allowed with argument --rows"),
+    ],
+)
+def test_wiki_export_selectors_reject_conflicts(
+    exporter_cli: ExporterCli, words: tuple[str, ...], reason: str
+) -> None:
+    result = exporter_cli(*words)
+    assert result.returncode == _USAGE_ERROR
+    assert reason in result.stderr
+    assert not result.stdout
+
+
+@pytest.mark.shared_cli
 def test_help_ignores_corrupt_profile_but_settings_reports_it(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:

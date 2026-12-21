@@ -336,14 +336,36 @@ signed ranges, repeated fields and negated intervals.
 The release comparison covers all 18,698 PoE 2 modifiers and five PoE 1
 ranges (41,341 drafts). Python rejects four PoE 1 rows with conflicting
 stat amounts at indices 4154, 9871, 10304 and 32449. Both formats matched
-for the first 20 rows of each game.
+for the first 20 rows of each game. Draft review warnings, `--debug`
+truncation and held-file suffixes now match Python on synthetic fixtures,
+including preserving existing files on the four PoE 1 failures. Full PoE 2
+1.0.0.5.2 wikitext export matches Python byte for byte; French and 1.0.0.4.3
+samples also match.
 
-Next, port Python's draft review warnings for missing translations, assumed
-inputs and unfinished mods. Verify the four conflict failures leave existing
-files intact. Check older builds and French output, then profile the new
-exporter in isolation. Keep strict validation of the six known PoE 1 schema
-mismatches. The inventory still has 3,270 pending cases. Continue with gem
-progression and the remaining commands below before switching launchers.
+`goose/areas.goose` exports areas for both games (wikitext and Lua) and
+`goose/masteries.goose` exports PoE 1 masteries. On the available caches:
+PoE 2 1.0.0.5.2 produced all 525 area files byte-identical to Python,
+including the four `- review` names and summary. PoE 1 mastery produced all
+61 files byte-identical in both formats. The local PoE 1 area cache cannot
+run either implementation because its WorldAreas row size does not match the
+pinned schema. Non-quiet progress bylines (`PoE 2 data:`, mastery count) and
+Python warning lines are still omitted, and regex error text uses Goose
+diagnostics.
+
+`goose/gems/gems.goose` implements uncut gem export for PoE 2, wired into
+`gem export` for one name or `--id`. Skill gem progression and `gem export
+--all` still return explicit errors; `gem inspect`, `gem check` and `gem
+package` remain Python-only. `goose/formats/` ports keyvalues, IDL, MAT and
+table path parsing with native tests.
+
+Selection errors now match Python argparse messages for `--id`, `--rows`
+and `--all` conflicts. Measured on the local caches: 2,000 PoE 2 mod rows
+take about 560 ms CPU and 130 MiB RSS (same CPU as baseline, byte-identical
+output); full PoE 2 area export takes about 830 ms wall and 53 MiB; full
+PoE 1 mastery export takes about 480 ms wall and 84 MiB. Wall times vary
+with host load. The test inventory still marks most cases pending; continue
+with full gem progression, the remaining topics and commands before switching
+launchers.
 
 `goose/equipment.goose` joins PoE 1 and 2
 base rows to equipment and recovery flask components for wikitext and Lua. It
@@ -368,8 +390,8 @@ fixtures, localized tags, Lua escaping and selection errors. The discovery scrip
 checks guide cancellation, stdout and no-clobber behavior.
 
 Use Python for full skill-gem progression and translated stats, specialist item
-classes such as utility flasks, passives, areas, skills, monsters,
-masteries, incursions, other Lua modules, batch jobs and non-DDS image formats. Generic equipment
+classes such as utility flasks, passives, skills, monsters, incursions, other
+Lua modules, batch jobs and non-DDS image formats. Generic equipment
 output is not proof of parity for every class or `--all`. Name filters use
 Goose regex syntax with simple start/end boundary checks, not Python `re`.
 

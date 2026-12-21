@@ -5,15 +5,73 @@ import dictionary;
 struct WikiRequest {
     topic: const u8[:], game_id: i64, names: const u8[:][:], ids: const u8[:][:], classes: const u8[:][:], class_ids: const u8[:][:], filter: const u8[:], every: bool,
 }
-struct Page { label: const u8[:], body: const u8[:] }
+struct Page { label: const u8[:], body: const u8[:], hold: const u8[:], out: const u8[:] }
 root struct Drafts { text: u8[>..], pages: Page[>..] }
 
 fn page(out: Drafts&, label: u8[:], body: u8[:]) {
+    page_review(out, label, body, "", "");
+}
+fn page_review(out: Drafts&, label: u8[:], body: u8[:], hold: u8[:], name: u8[:]) {
     let first = out.text.len;
     out.text.append(label);
-    let mid = out.text.len;
+    let second = out.text.len;
     out.text.append(body);
-    out.pages.push(Page { out.text[first..mid], out.text[mid..] });
+    let third = out.text.len;
+    out.text.append(hold);
+    let fourth = out.text.len;
+    out.text.append(name);
+    out.pages.push(Page { out.text[first..second], out.text[second..third], out.text[third..fourth], out.text[fourth..] });
+}
+
+fn review_text(text: u8[:]) -> u8[>..] {
+    var out: u8[>..] = [];
+    let hex = "0123456789abcdef";
+    for c in text {
+        if c == '\n' { out.append("\\n"); }
+        else if c == '\r' { out.append("\\r"); }
+        else if c == '\t' { out.append("\\t"); }
+        else if c < 32 || c == 127 { out.append("\\x"); out.push(hex[c / 16]); out.push(hex[c % 16]); }
+        else { out.push(c); }
+    }
+    return out;
+}
+
+fn count_text(n: i64) -> u8[>..] {
+    let raw = str(n);
+    if raw.len <= 3 { return raw; }
+    var out: u8[>..] = [];
+    var lead = raw.len % 3;
+    if lead == 0 { lead = 3; }
+    for c, i in raw {
+        if i > 0 && (i - lead) % 3 == 0 { out.push(','); }
+        out.push(c);
+    }
+    return out;
+}
+
+fn report_reviews(out: Drafts&, debug: bool) -> i64 {
+    var held = 0;
+    for p in out.pages {
+        if p.hold.len == 0 { continue; }
+        held++;
+        if held <= 5 || debug {
+            var line = str("Review ");
+            line.append(review_text(str(p.out, " · ", p.hold)));
+            line.push('\n');
+            write_stderr(line);
+        }
+    }
+    if held > 5 && !debug {
+        write_stderr(str("Review needed for ", count_text(held), " drafts. Use --debug for all reasons.\n"));
+    }
+    return held;
+}
+
+fn review_filename(label: u8[:]) -> u8[>..] {
+    var dot = label.len;
+    while dot > 0 && label[dot - 1] != '.' { dot--; }
+    if dot == 0 { return str(label, " - review"); }
+    return str(label[..dot - 1], " - review", label[dot - 1..]);
 }
 
 fn lua_quote(s: u8[:]) -> u8[>..] {
@@ -109,9 +167,12 @@ fn ascendancies(t: game::Table&, r: WikiRequest&, patch: u8[:], lua: bool, out: 
 fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool, quiet: bool, lua: bool, m: MapOptions, rows: RowOptions = RowOptions {}) {
     let module = r.topic == "module";
     if module && r.names.len != 1 { fail("Expected one Lua module name."); }
-    if r.topic == "gem" || (r.topic == "ascendancy" && r.game_id != 2) { fail("This draft requires the Python CLI."); }
+    if r.topic == "ascendancy" && r.game_id != 2 { fail("This draft requires the Python CLI."); }
     if r.topic == "mod" { check_rows(r, rows); }
-    else if r.topic != "map" && ((r.every == (r.names.len + r.ids.len + r.classes.len + r.class_ids.len > 0)) || (r.names.len > 0 && r.ids.len > 0)) { usage(r.topic, "Choose names, --id or --all"); }
+    else if r.topic == "area" { validate_selection(r, rows, r.filter.len > 0, r.filter.len > 0); }
+    else if r.topic == "mastery" { validate_selection(r, rows, false, r.filter.len > 0); }
+    else if r.topic == "item" { validate_selection(r, rows, r.classes.len + r.class_ids.len + r.filter.len > 0, false); }
+    else if r.topic == "ascendancy" { validate_selection(r, rows, false, false); }
     var document: u8[>..] = [];
     var config = Profile {};
     if options.config.len > 0 || options.language.len == 0 || options.root.len == 0 { config = load_profile(options.config, document); }
@@ -122,6 +183,8 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     var art = Drafts { [], [] };
     var no_maps: MapItem[>..] = [];
     if r.topic == "mod" { mod_export(root, build, language, r, rows, lua, out); }
+    else if r.topic == "area" { area_export(root, build, language, r, rows, lua, out, quiet, options.debug); }
+    else if r.topic == "mastery" { mastery_export(root, build, language, r, rows, lua, out, art, m.images.len > 0, quiet); }
     else if r.topic == "map" { if r.game_id != 1 { usage("map export", "Maps require --game 1"); } map_export(root, build, language, r, m, lua, out, art); }
     else if module && r.names[0] == "ot" { object_stats(root, r.game_id == 1, language, out); }
     else if module && (r.names[0] == "minimap" || r.names[0] == "monster" || (r.names[0] == "bestiary" && r.game_id == 1)) { joined_module(root, build, language, r.game_id, r.names[0], out); }
@@ -140,6 +203,7 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
         if module { tag_module(t, table == "GemTags", out); } else { ascendancies(t, r, build, lua, out); }
     }
     if out.pages.len == 0 { fail("No matching drafts."); }
+    let held = report_reviews(out, options.debug);
     if (module || lua) && !folder && out.pages.len > 1 { fail("This export produces multiple Lua modules. Use --output-dir DIR."); }
     if folder || target != "-" { check_output(target); }
     let images = local_path(m.images);
@@ -147,8 +211,26 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
         if (folder || target != "-") && (images == target || starts_with(images, str(target, "/")) || starts_with(target, str(images, "/"))) { fail("Choose separate draft and image destinations."); }
         check_output(images);
     }
-    publish(out.pages[..], target, folder, quiet) { p, label, draft => label.append(p.label); draft.append(p.body); };
+    publish(out.pages[..], target, folder, quiet) { p, label, draft =>
+        if p.hold.len > 0 { label.append(review_filename(p.label)); } else { label.append(p.label); }
+        draft.append(p.body);
+    };
     if art.pages.len > 0 { publish(art.pages[..], images, true, quiet) { p, label, draft => label.append(p.label); draft.append(p.body); }; }
+    if folder && !quiet && held > 0 { write_stderr(str("Check the ", count_text(held), " files marked 'review' for incomplete data.\n")); }
+}
+
+fn gem_export(options: Selection&, query: u8[:], effect: u8[:], target: u8[:], quiet: bool) {
+    var document: u8[>..] = [];
+    var config = Profile {};
+    if options.config.len > 0 || options.language.len == 0 || options.root.len == 0 { config = load_profile(options.config, document); }
+    let root = table_root(2, options, config);
+    let build = table_build(root, options.patch);
+    let language = language_name(if options.language.len > 0 { options.language } else { setting(config, "language") });
+    var out = GemExport {};
+    if !gem_export_uncut(root, build, language, query, effect, out) { fail(out.error); }
+    var drafts = Drafts { [], [] };
+    page(drafts, "gem", out.text);
+    publish(drafts.pages[..], target, false, quiet) { p, label, draft => label.append("gem"); draft.append(p.body); };
 }
 
 fn wiki_tables(root: u8[:], build: u8[:], lang: u8[:], id: i64, tables, required: i64, data: u8[>..]&, fields: game::Column[>..]&, loaded: game::Table[>..]&) {

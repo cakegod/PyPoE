@@ -1,26 +1,49 @@
 import std;
 import dictionary;
 
-struct StatSlot { link: game::Column, low: game::Column, high: game::Column }
+struct StatSlot { index: i64, link: game::Column, low: game::Column, high: game::Column }
+struct Inactive { index: i64, low: i64, high: i64 }
 
 fn stat_slots(t: game::Table&, first: bool) -> StatSlot[>..] {
     var slots: StatSlot[>..] = [];
     for i in 1..9 {
         let link = t.column(str(if first { "StatsKey" } else { "Stat" }, i));
-        if link.size > 0 { slots.push(StatSlot { link, t.column(str("Stat", i, "Min")), t.column(str("Stat", i, "Max")) }); }
+        if link.size > 0 { slots.push(StatSlot { i, link, t.column(str("Stat", i, "Min")), t.column(str("Stat", i, "Max")) }); }
     }
     return slots;
 }
 
-fn mod_stat(t: game::Table&, row: i64, slot: StatSlot, stats: game::Table&, id: u8[:], names: u8[>..]&) -> game::Stat, i64 {
-    let n = linked(t, row, slot.link);
-    if n == -1 { return game::Stat { "", 0, 0 }, -1; }
-    if n < 0 || n >= stats.count { fail(str(id, ": ", slot.link.name, " refers to unavailable Stats row ", n, ".")); }
-    let key = retain(names, text_at(stats, n, "Id"));
-    let low = t.cells(row, slot.low);
-    let high = t.cells(row, slot.high);
-    if low.missing(0) || high.missing(0) { fail(str(id, ": missing stat range for ", key)); }
-    return game::Stat { key, low.integer(0), high.integer(0) }, n;
+fn stat_public(stats: game::Table&, n: i64) -> bool {
+    let col = stats.column("IsPublic");
+    if col.size == 0 { return true; }
+    let x = stats.cells(n, col);
+    if x.count == 0 { return true; }
+    return x.integer(0) != 0;
+}
+
+fn cell_int(t: game::Table&, row: i64, col: game::Column, fallback: i64) -> i64 {
+    if col.size == 0 { return fallback; }
+    let x = t.cells(row, col);
+    if x.count == 0 || x.missing(0) || x.kind == game::Kind.Float || x.kind == game::Kind.Flag || x.kind == game::Kind.Invalid { return fallback; }
+    return x.integer(0);
+}
+
+fn cell_range(t: game::Table&, row: i64, col: game::Column) -> i64 {
+    if col.size == 0 { return 0; }
+    let x = t.cells(row, col);
+    if x.count == 0 || x.missing(0) { return 0; }
+    return x.integer(0);
+}
+
+fn count_buffs(mods: game::Table&, row: i64, templates: game::Table&, first: bool) -> i64 {
+    var count = 0;
+    let main = reference(mods, row, if first { "BuffTemplate1" } else { "BuffTemplate" });
+    if main >= 0 && main < templates.count { count++; }
+    let other, ok = mods.list(row, mods.column("BuffTemplate2"));
+    if ok {
+        for j in other.count { let n = other.integer(j); if n >= 0 && n < templates.count { count++; } }
+    }
+    return count;
 }
 
 fn stat_fields(b: Infobox&, stat: game::Stat, index: i64) {
@@ -104,10 +127,11 @@ fn sell_prices(price: game::Table&, base: game::Table&, index: game::RowIndex&, 
     return prices;
 }
 
-fn mod_buffs(b: Infobox&, mods: game::Table&, row: i64, templates: game::Table&, definitions: game::Table&, first: bool, excluded: i64[>..]&) {
+fn mod_buffs(b: Infobox&, mods: game::Table&, row: i64, templates: game::Table&, definitions: game::Table&, first: bool, excluded: i64[>..]&) -> bool {
     let main = reference(mods, row, if first { "BuffTemplate1" } else { "BuffTemplate" });
     let other = list_at(mods, row, "BuffTemplate2");
     var shown = false;
+    var granted = false;
     for i in other.count + 1 {
         let buff = if i == 0 { main } else { other.integer(i - 1) };
         if buff < 0 || buff >= templates.count { continue; }
@@ -115,11 +139,13 @@ fn mod_buffs(b: Infobox&, mods: game::Table&, row: i64, templates: game::Table&,
         if !shown && n >= 0 && n < definitions.count {
             b.put("granted_buff_id", text_at(definitions, n, "Id"));
             b.put("granted_buff_value", integer_at(templates, buff, "AuraRadius"));
+            granted = true;
         }
         shown = true;
         let ids = list_at(templates, buff, if first { "StatsKey" } else { "Stats" });
         for j in ids.count { excluded.push(ids.integer(j)); }
     }
+    return granted;
 }
 
 struct GrantedSkill { mod: i64, skill: i64, column: const u8[:] }
@@ -141,7 +167,7 @@ fn extra_skills(t: game::Table[:]) -> GrantedSkill[>..] {
     return result;
 }
 
-fn mod_skills(b: Infobox&, row: i64, id: u8[:], refs: game::Cells, levels: game::Table&, effects: game::Table&, extra: GrantedSkill[:], first: bool) {
+fn mod_skills(b: Infobox&, row: i64, id: u8[:], refs: game::Cells, levels: game::Table&, effects: game::Table&, extra: GrantedSkill[:], first: bool) -> bool {
     var list: i64[>..] = [];
     for j in refs.count {
         let n = reference(levels, refs.integer(j), "GrantedEffect");
@@ -155,6 +181,7 @@ fn mod_skills(b: Infobox&, row: i64, id: u8[:], refs: game::Cells, levels: game:
     var labels: u8[>..] = [];
     for n in list { comma(labels, text_at(effects, n, "Id")); }
     if labels.len > 0 { b.put("granted_skill", labels); }
+    return labels.len > 0;
 }
 
 fn display_grant(ctx: StatContext&, stats: game::Stat[:], refs: game::Cells, levels: game::Table&, effects: game::Table&) -> u8[>..] {
@@ -198,7 +225,13 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
     let spawn_col = if first { "SpawnWeight_TagsKeys" } else { "SpawnWeight_Tags" };
     var links = game::Links {};
     if !first || lang == "English" { links.init_links(first); }
-    if !first { links.keyword_terms(t[10]); }
+    if !first {
+        if lang == "English" { links.keyword_terms(t[10]); }
+        else {
+            wiki_tables(root, build, "English", 2, ["KeywordPopups"], 0, data, fields, t);
+            links.keyword_terms(t[t.len - 1]);
+        }
+    }
     var book = game::Descriptions {};
     var clients = game::RowIndex {};
     var extra:  GrantedSkill[>..] = [];
@@ -240,24 +273,67 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
         let domain = linked(mods, row, domain_col);
         let kind = domains[domain - 1];
         let generation = linked(mods, row, gen_col);
-        let level = integer_at(mods, row, "Level");
-        let name = field_text(mods, row, name_col);
+        let level = cell_int(mods, row, mods.column("Level"), 0);
+        let name, name_ok = mods.text(row, name_col);
+        if !name_ok { name.clear(); }
         let type_key = linked(mods, row, type_col);
         let type_name = if type_key >= 0 && type_key < types.count { text_at(types, type_key, "Name") } else { str("") };
         let groups = linked_ids(families, list_at(mods, row, "Families"));
-        var names:            u8[>..]         = [];
-        var rolls:            game::Stat[>..] = [];
-        var linked_ids_order: i64[>..]        = [];
-        for slot in slots {
-            let stat, n = mod_stat(mods, row, slot, stats, id, names);
-            if n < 0 { continue; }
-            rolls.push(stat); linked_ids_order.push(n);
+        var hold: u8[>..] = [];
+        if count_buffs(mods, row, t[7], first) > 1 {
+            add_issue(hold, "Multiple granted buffs cannot share one wiki field");
         }
-        var complete = !first && type_key >= 0 && type_key < types.count;
-        if complete {
-            let declared = list_at(types, type_key, "Stat");
-            complete = declared.count == linked_ids_order.len;
-            if complete { for n, j in linked_ids_order { if declared.integer(j) != n { complete = false; break; } } }
+        var names:            u8[>..]          = [];
+        var rolls:            game::Stat[>..]  = [];
+        var linked_ids_order: i64[>..]         = [];
+        var public_ids:       const u8[:][>..] = [];
+        var inactive:         Inactive[>..]    = [];
+        var last_link = 0;
+        for slot in slots {
+            let n = linked(mods, row, slot.link);
+            if n == -1 {
+                if !first {
+                    let low = cell_range(mods, row, slot.low);
+                    let high = cell_range(mods, row, slot.high);
+                    if low != 0 || high != 0 { inactive.push(Inactive { slot.index, low, high }); }
+                }
+                continue;
+            }
+            if n < 0 || n >= stats.count { fail(str(id, ": ", slot.link.name, " refers to unavailable Stats row ", n, ".")); }
+            let low = mods.cells(row, slot.low);
+            let high = mods.cells(row, slot.high);
+            let key = retain(names, text_at(stats, n, "Id"));
+            if low.missing(0) || high.missing(0) { fail(str(id, ": missing stat range for ", key)); }
+            let stat = game::Stat { key, low.integer(0), high.integer(0) };
+            rolls.push(stat); linked_ids_order.push(n);
+            last_link = slot.index;
+            if !first && stat_public(stats, n) && !contains_id(public_ids[..], key) { public_ids.push(key); }
+        }
+        var complete = false;
+        if !first && type_key >= 0 && type_key < types.count {
+            let stat_col = types.column("Stat");
+            if stat_col.size > 0 {
+                let declared, ok = types.list(type_key, stat_col);
+                let count = if ok { declared.count } else { 0 };
+                complete = count == rolls.len;
+                if complete && ok {
+                    for j in count {
+                        if declared.missing(j) { complete = false; break; }
+                        let n = declared.integer(j);
+                        let key = if n >= 0 && n < stats.count { text_at(stats, n, "Id") } else { str("") };
+                        if key != rolls[j].id { complete = false; break; }
+                    }
+                }
+                if !complete { add_issue(hold, "Linked stats disagree with ModType"); }
+            }
+        }
+        if !first && inactive.len > 0 {
+            let valid_storage = complete && inactive[0].index > last_link;
+            if !valid_storage {
+                for item in inactive {
+                    add_issue(hold, str("Stat", item.index, " has a nonzero range but no stat ID (", item.low, ", ", item.high, ")"));
+                }
+            }
         }
         var b = box("Mod", 32, lua, !first);
         b.put("id", id);
@@ -265,8 +341,9 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
         b.put("domain", domain);
         b.put("generation_type", generation);
         if !first || level > 0 { b.put("required_level", level); }
-        let max_level = integer_at(mods, row, "MaxLevel");
-        if !first && max_level != 100 { b.put("max_level", max_level); }
+        let max_col = mods.column("MaxLevel");
+        let max_level = cell_int(mods, row, max_col, level);
+        if !first && max_col.size > 0 && max_level != 100 { b.put("max_level", max_level); }
         if name.len > 0 && !(complete && name == "TBD") {
             if first { b.put("name", name); } else { b.put("name", mod_name(links, name)); }
         }
@@ -277,30 +354,48 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
         if first { b.put("game_mode", integer_at(mods, row, "GameMode")); }
         else if domain >= 29 && domains.len == 40 { b.put("domain_name", mod_title(kind)); }
         var excluded: i64[>..] = [];
-        mod_buffs(b, mods, row, t[7], t[8], first, excluded);
+        let has_buff = mod_buffs(b, mods, row, t[7], t[8], first, excluded);
         let grants = list_at(mods, row, grant_col);
-        mod_skills(b, row, id, grants, levels, effects, extra, first);
+        let has_skill = mod_skills(b, row, id, grants, levels, effects, extra, first);
         var values:    game::Stat[>..]  = [];
         var conflicts: const u8[:][>..] = [];
         for stat, k in rolls {
             let n = linked_ids_order[k];
             if !first { b.stat_fields(stat, k + 1); }
             if contains(excluded, n) || (first && stat.low == 0 && stat.high == 0 && !starts_with(stat.id, "local_display_")) { continue; }
-            var repeated = false;
-            for old in values {
-                if old.id != stat.id { continue; }
-                repeated = true;
-                if old.low != stat.low || old.high != stat.high {
+            if contains_id(conflicts[..], stat.id) { continue; }
+            var existing = -1;
+            for old, j in values { if old.id == stat.id { existing = j; break; } }
+            if existing >= 0 {
+                if values[existing].low != stat.low || values[existing].high != stat.high {
                     if first { fail(str("Conflicting amounts for ", stat.id, " in ", id)); }
+                    var j = existing;
+                    while j + 1 < values.len { values[j] = values[j + 1]; j++; }
+                    values.pop();
                     conflicts.push(stat.id);
                 }
+                continue;
             }
-            if first || !repeated { values.push(stat); }
+            values.push(stat);
+        }
+        if !first {
+            var sorted_conflicts: const u8[:][>..] = [];
+            for c in conflicts { sorted_conflicts.push(c); }
+            sort(sorted_conflicts) { a, b => compare(a, b) < 0 };
+            for c in sorted_conflicts {
+                if !complete || c != "dummy_stat_display_nothing" || contains_id(public_ids[..], c) {
+                    add_issue(hold, str("Conflicting ranges for ", c, "; translation omitted"));
+                }
+            }
         }
         var inputs: game::Stat[>..] = [];
         let reverse = find(id, "Inverted") >= 0;
-        for stat in values {
-            if !(any(conflicts) { it == stat.id }) { inputs.push(if reverse { inverted(stat) } else { stat }); }
+        for stat in values { inputs.push(if reverse { inverted(stat) } else { stat }); }
+        var private: const u8[:][>..] = [];
+        if !first {
+            for stat in values {
+                if !contains_id(public_ids[..], stat.id) { private.push(stat.id); }
+            }
         }
         let spawn = list_at(mods, row, spawn_col);
         var file = source(game::mod_csd(first, kind, generation));
@@ -333,10 +428,22 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
                 }
                 normal.push(stat);
             }
-            append_stat(description, ctx.stats_text(file, normal, complete));
-            append_stat(description, ctx.stats_text(heist, contract, complete));
-        } else { append_stat(description, ctx.stats_text(file, inputs, complete, fallback)); }
+            append_stat(description, ctx.stats_text(file, normal, complete, hold, private[..]));
+            append_stat(description, ctx.stats_text(heist, contract, complete, hold, private[..]));
+        } else { append_stat(description, ctx.stats_text(file, inputs, complete, hold, private[..], fallback)); }
         b.put("stat_text", description);
+        var unused = false;
+        if !first {
+            unused = find(name, "[DNT-UNUSED]") >= 0 || find(description, "[DNT-UNUSED]") >= 0;
+            if (!complete && name == "TBD") || (!unused && (find(name, "[DNT") >= 0 || find(name, "[UNUSED") >= 0 || find(description, "[DNT") >= 0 || find(description, "[UNUSED") >= 0)) {
+                add_issue(hold, "Client marks the modifier as unfinished or unused");
+            }
+            if find(description, "<Monster Mod>") >= 0 { add_issue(hold, "Client description has an unresolved monster modifier"); }
+            if level < 0 || max_level < level { add_issue(hold, "Invalid modifier level range"); }
+            if !complete && trim(description).len == 0 && (values.len > 0 || conflicts.len > 0 || (!has_skill && !has_buff)) {
+                add_issue(hold, "No modifier description for the client effect");
+            }
+        }
         if first {
             for stat, j in values { b.stat_fields(stat, j + 1); }
             for j in grants.count {
@@ -361,6 +468,6 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
                 }
             }
         }
-        b.finish(out, "mod", id);
+        b.finish(out, "mod", id, hold, unused);
     }
 }

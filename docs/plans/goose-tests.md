@@ -13,9 +13,9 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/integration/test_import_behavior.py | 0 | 0 | 0 | 5 |
 | tests/integration/test_item_components.py | 10 | 0 | 0 | 0 |
 | tests/integration/test_map_export.py | 27 | 0 | 0 | 5 |
-| tests/integration/test_mod_export.py | 9 | 0 | 0 | 2 |
+| tests/integration/test_mod_export.py | 19 | 0 | 0 | 2 |
 | tests/integration/test_parquet_export.py | 8 | 0 | 0 | 6 |
-| tests/integration/test_pypoe_cli.py | 18 | 0 | 0 | 75 |
+| tests/integration/test_pypoe_cli.py | 30 | 0 | 0 | 75 |
 | tests/integration/test_schema_import_cli.py | 0 | 0 | 0 | 24 |
 | tests/integration/test_shared_lua_modules.py | 4 | 0 | 0 | 0 |
 | tests/integration/test_table_specifications.py | 0 | 1448 | 0 | 2 |
@@ -24,15 +24,15 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/integration/test_unique_commands.py | 8 | 0 | 0 | 19 |
 | tests/integration/test_wiki_editor.py | 0 | 0 | 0 | 2 |
 | tests/integration/test_wiki_updates.py | 0 | 0 | 0 | 13 |
-| tests/unit/game/formats/common/test_keyvalues.py | 0 | 0 | 0 | 19 |
+| tests/unit/game/formats/common/test_keyvalues.py | 0 | 18 | 0 | 1 |
 | tests/unit/game/formats/test_common.py | 0 | 0 | 0 | 8 |
 | tests/unit/game/formats/test_dat.py | 0 | 0 | 0 | 227 |
 | tests/unit/game/formats/test_dat_layouts.py | 0 | 0 | 0 | 10 |
 | tests/unit/game/formats/test_dat_properties.py | 0 | 0 | 0 | 16 |
-| tests/unit/game/formats/test_idl.py | 0 | 0 | 0 | 19 |
+| tests/unit/game/formats/test_idl.py | 0 | 9 | 0 | 10 |
 | tests/unit/game/formats/test_passive_graph.py | 0 | 0 | 0 | 8 |
 | tests/unit/game/formats/test_stat_filters.py | 0 | 0 | 0 | 12 |
-| tests/unit/game/formats/test_table_paths.py | 0 | 0 | 0 | 2 |
+| tests/unit/game/formats/test_table_paths.py | 0 | 2 | 0 | 0 |
 | tests/unit/game/formats/test_translations.py | 0 | 12 | 0 | 94 |
 | tests/unit/game/simulation/test_formula.py | 0 | 128 | 0 | 1 |
 | tests/unit/game/storage/test_bundle_properties.py | 0 | 0 | 0 | 21 |
@@ -40,7 +40,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/game/storage/test_ggpk_tree.py | 0 | 0 | 0 | 20 |
 | tests/unit/game/test_installation.py | 0 | 0 | 0 | 4 |
 | tests/unit/game/test_language_records.py | 0 | 1 | 0 | 0 |
-| tests/unit/game/test_mat_table.py | 0 | 0 | 0 | 9 |
+| tests/unit/game/test_mat_table.py | 0 | 9 | 0 | 0 |
 | tests/unit/game/test_schemas.py | 0 | 3 | 0 | 29 |
 | tests/unit/game/test_text.py | 0 | 0 | 0 | 22 |
 | tests/unit/support/test_decorators.py | 0 | 0 | 0 | 6 |
@@ -144,4 +144,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 0 | 0 | 28 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 129 | 1625 | 0 | 3270 |
+| Total | 151 | 1663 | 0 | 3232 |

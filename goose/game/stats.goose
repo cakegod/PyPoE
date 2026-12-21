@@ -1,5 +1,6 @@
 namespace game;
 import std;
+import math;
 
 fn stat_text(data: u8[:]) -> u8[>..], bool {
     if !starts_with(data, "\xff\xfe") { return str(data), true; }
@@ -25,9 +26,36 @@ fn accepts(rule: u8[:], value: i64) -> bool {
     return (low == "#" || (valid && value >= a)) && (high == "#" || (ok && value <= b));
 }
 
+struct StatNumber { value: f64, places: i64 = -1, fixed: bool = false }
+
+fn scale_stat(n: StatNumber&, name: u8[:]) -> bool {
+    var base = name;
+    if ends_with(name, "_2dp_if_required") {
+        n.places = 2;
+        base = name[..name.len - "_2dp_if_required".len];
+    } else if ends_with(name, "_0dp") || ends_with(name, "_1dp") || ends_with(name, "_2dp") {
+        n.places = name[name.len - 3] - '0';
+        n.fixed = true;
+        base = name[..name.len - 4];
+    }
+    if base == "divide_by_one_hundred" { n.value /= 100; }
+    else if base == "milliseconds_to_seconds" || base == "per_minute_to_per_second" {
+        let seconds = base == "milliseconds_to_seconds";
+        if !seconds && n.places < 0 { n.places = 1; }
+        let divisor: f64 = if seconds { 1000.0 } else { 60.0 };
+        // Scale before division to keep decimal ties exact for integral client values.
+        if n.places > 0 {
+            let scale: f64 = if n.places == 1 { 10.0 } else { 100.0 };
+            n.value = round(n.value * scale / divisor) / scale;
+        } else { n.value /= divisor; }
+    } else { return false; }
+    if n.places == 0 { n.value = trunc(n.value); }
+    return true;
+}
+
 fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:]) -> u8[>..], bool {
-    var numbers: f64[>..] = [];
-    for value in values { numbers.push(value); }
+    var numbers: StatNumber[>..] = [];
+    for value in values { numbers.push(StatNumber { value, -1, false }); }
     let rules = words(modifiers);
     if rules.len % 2 != 0 { return str(""), false; }
     for j in rules.len / 2 {
@@ -36,11 +64,10 @@ fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:]) -> u8[>..], bo
         let pos, ok = parse_int(rules[2 * j + 1]);
         if !ok || pos < 1 || pos > numbers.len { return str(""), false; }
         let i = pos - 1;
-        if name == "negate" { numbers[i] = -numbers[i]; }
-        else if name == "divide_by_one_hundred" { numbers[i] /= 100; }
-        else if name == "divide_by_ten" { numbers[i] /= 10; }
-        else if name == "divide_by_one_thousand" { numbers[i] /= 1000; }
-        else { return str(""), false; }
+        if name == "negate" { numbers[i].value = -numbers[i].value; }
+        else if name == "divide_by_ten" { numbers[i].value /= 10; }
+        else if name == "divide_by_one_thousand" { numbers[i].value /= 1000; }
+        else if !scale_stat(numbers[i], name) { return str(""), false; }
     }
     var out: u8[>..] = [];
     var next = 0;
@@ -60,9 +87,16 @@ fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:]) -> u8[>..], bo
             slot = n;
         }
         if slot < 0 || slot >= numbers.len { return str(""), false; }
-        let value = numbers[slot];
+        let n = numbers[slot];
+        let value = n.value;
         if spec == "+d" && value >= 0 { out.push('+'); }
-        if floor(value) == value { format(out, value as i64); }
+        if n.places > 0 {
+            format_flt(out, value, n.places);
+            if !n.fixed {
+                while out[out.len - 1] == '0' { out.pop(); }
+                if out[out.len - 1] == '.' { out.pop(); }
+            }
+        } else if floor(value) == value { format(out, value as i64); }
         else { format(out, value); }
         rest = remaining;
     }

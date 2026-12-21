@@ -832,6 +832,7 @@ def test_custom_hidden_is_a_marker_not_text(tmp_path: Path) -> None:
         ("per_minute_to_per_second", 60),
     ],
 )
+@pytest.mark.ported("translations.goose")
 def test_fixed_and_optional_quantifier_decimals(name: str, divisor: int) -> None:
     source = (
         'description\n 4 a b c d\n 1\n # # # # "{0}/{1}/{2}/{3}" '
@@ -1167,6 +1168,7 @@ def test_custom_overrides_keep_the_shared_dictionary_lazy(tmp_path: Path) -> Non
     assert custom.translations[0].tf_index == 0
 
 
+@pytest.mark.ported("translations.goose")
 def test_per_second_rounds_damage_at_half_tenths() -> None:
     source = 'description\n 1 damage\n 1\n # "{0}" per_minute_to_per_second 1\n'
     file = translations.TranslationFile()
@@ -1175,6 +1177,7 @@ def test_per_second_rounds_damage_at_half_tenths() -> None:
     assert file.get_translation(["damage"], [12087]).lines == ["201.5"]
 
 
+@pytest.mark.ported("translations.goose")
 def test_millisecond_precision_uses_decimal_ties_and_preserves_fixed_zeroes() -> None:
     source = (
         'description\n 1 delay\n 1\n # "{0}" milliseconds_to_seconds_1dp 1\n'
@@ -1373,6 +1376,7 @@ def test_keystone_uses_original_tree_and_revision_not_just_stat_value() -> None:
             assert render(1, 2, 0) is not None
 
 
+@pytest.mark.ported("translations.goose")
 def test_per_minute_precision_variants_use_decimal_ties() -> None:
     source = 'description\n 1 damage\n 1\n # "{0}" per_minute_to_per_second_1dp 1\n'
     file = translations.TranslationFile()

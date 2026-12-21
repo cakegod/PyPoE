@@ -14,6 +14,7 @@ from pypoe.wiki.poe2 import catalog_builder
 from pypoe.wiki.poe2.catalog import (
     Catalog,
     CatalogRelease,
+    Dataset,
     TableIssue,
     literal,
     read_manifest,
@@ -275,6 +276,53 @@ def test_generated_directory_lists_every_physical_dependency(tmp_path: Path) -> 
         expect_result(referenced_shards(data, root.count + 1))
     with pytest.raises(ValueError, match="directory"):
         expect_result(referenced_shards(data.replace('["keyParts"]', '["other"]'), root.count))
+
+
+@pytest.mark.parametrize("bounds", [["z", "a"], ["a", "a"], [""], ["A", "\n"], ["Ω", "A"]])
+def test_catalog_release_rejects_unsearchable_key_ranges(tmp_path: Path, bounds: list[str]) -> None:
+    draft = Catalog(tmp_path, "1.0", expected=frozenset({"Lookup"}))
+    rows = draft.store('{{"a"},{"z"}}')
+    keys = [(key, draft.store(literal({key: i}))) for i, key in enumerate(bounds, 1)]
+    root = draft.store(literal({"parts": [[2, rows]], "keyParts": keys}))
+    draft.record("Lookup", Dataset("Lookup", root, 2, "Id", draft.build))
+    with pytest.raises(ValueError, match="key shards"):
+        expect_result(CatalogRelease(draft, {}, draft.build, "a" * 64))
+
+
+def test_directory_orders_decoded_keys_including_escaped_characters() -> None:
+    bounds = ["\x00", "\n", '"', "0", "A", "\\", "\\000", "a", "},{", "\x7f", "Ω", "🔥"]
+    keys = [(key, content_digest(key)) for key in bounds]
+    rows = content_digest("rows")
+    text = "return " + literal({"parts": [[1, rows]], "keyParts": keys})
+    assert referenced_shards(text, 1) == {rows, *(digest for _, digest in keys)}
+
+
+@pytest.mark.parametrize("bad_bound", ["0", "1", r'"\n"', r'"\256"', r'"\065"', '"a\nb"'])
+def test_directory_rejects_noncanonical_key_bounds(bad_bound: str) -> None:
+    text = "return " + literal({"parts": [[1, "a" * 64]], "keyParts": [["key", "b" * 64]]})
+    with pytest.raises(ValueError, match="shard"):
+        expect_result(referenced_shards(text.replace('"key"', bad_bound), 1))
+
+
+@pytest.mark.parametrize("bounds", [[1, 1], [2, 1], ["1", "2"]])
+def test_directory_rejects_invalid_row_bounds(bounds: list[int | str]) -> None:
+    rows = [(bound, "a" * 64) for bound in bounds]
+    with pytest.raises(ValueError, match="row shards"):
+        expect_result(referenced_shards("return " + literal({"parts": rows, "keyParts": []}), 2))
+
+
+def test_inline_ids_can_share_names_with_shard_directories(tmp_path: Path) -> None:
+    draft = Catalog(tmp_path, "1.0")
+    spec = TableSpec([Field(name="Id", type="ref|string")])
+    dataset = draft.add_rows("Lookup", spec, [["parts"], ["keyParts"], ["parts"]])
+    assert not referenced_shards(draft.shards[dataset.digest].read_text(), dataset.count)
+
+
+@pytest.mark.parametrize("separator", ["", ",,", ", ", ";"])
+def test_directory_requires_exact_shard_separators(separator: str) -> None:
+    text = "return " + literal({"parts": [[1, "a" * 64], [2, "b" * 64]], "keyParts": []})
+    with pytest.raises(ValueError, match="shard"):
+        expect_result(referenced_shards(text.replace("},{", "}" + separator + "{"), 2))
 
 
 def test_only_exhaustive_single_build_results_can_be_released(tmp_path: Path) -> None:

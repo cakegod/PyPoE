@@ -19,3 +19,9 @@ PY
         echo "PoE $game: $path matches"
     done
 done
+for resource in item gem; do
+    .venv/bin/python -m pypoe --offline "$resource" find --data-dir "$2" >"$work/ref"
+    .cache/goose/pypoe --offline "$resource" find --data-dir "$2" >"$work/native"
+    diff -u "$work/ref" "$work/native"
+    echo "$resource catalogue matches"
+done

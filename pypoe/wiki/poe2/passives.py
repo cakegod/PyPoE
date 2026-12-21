@@ -1,11 +1,9 @@
 import posixpath
 import warnings
-from collections.abc import Iterable, Mapping, Sequence
 from functools import cached_property
-from typing import TYPE_CHECKING, ClassVar, TypeGuard, override
+from typing import TYPE_CHECKING, ClassVar, override
 
 from pypoe.game.constants import poe2 as constants
-from pypoe.game.formats.dat import DatRecord, IndexResult
 from pypoe.game.formats.identity import GameId
 from pypoe.wiki.columns import (
     Column,
@@ -17,9 +15,6 @@ from pypoe.wiki.columns import (
     project,
 )
 from pypoe.wiki.game_id import game_id
-
-if TYPE_CHECKING:
-    from pypoe.game.formats.passive_graph import GraphGroupNode
 from pypoe.wiki.passives import (
     FLAVOUR,
     IDENTITY,
@@ -28,6 +23,8 @@ from pypoe.wiki.passives import (
     PassiveBuilder,
     add_stat_slots,
     buff_ids,
+    column_values,
+    single_row,
 )
 from pypoe.wiki.poe2 import parser
 from pypoe.wiki.selection import (
@@ -38,21 +35,15 @@ from pypoe.wiki.selection import (
     normalize,
 )
 
-RowLike = DatRecord | Mapping[str, object]
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
 
-
-def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
-    return isinstance(value, Mapping)
+    from pypoe.game.formats.passive_graph import GraphGroupNode
 
 
 def _lookup(row: object, key: str) -> object:
-    if isinstance(row, DatRecord):
-        return row.get(key)
-    if _is_mapping(row):
-        return row.get(key)
-    if isinstance(row, IndexResult) and len(row) == 1:
-        return _lookup(row.only(), key)
-    return None
+    record = single_row(row)
+    return record.get(key) if record is not None else None
 
 
 def _text(row: object, key: str) -> str:
@@ -65,18 +56,10 @@ def _int(row: object, key: str, default: int = 0) -> int:
     return value if type(value) is int else default
 
 
-def _record(value: object) -> RowLike | None:
-    if isinstance(value, DatRecord) or _is_mapping(value):
-        return value
-    if isinstance(value, IndexResult) and len(value) == 1:
-        return value.only()
-    return None
-
-
 def _item_override_target(row: object, owner: str, anchors: set[str]) -> str | None:
-    target = _record(_lookup(row, "Override"))
-    source = _record(_lookup(row, "SkillToOverride"))
-    owner_row = _record(_lookup(row, owner))
+    target = single_row(_lookup(row, "Override"))
+    source = single_row(_lookup(row, "SkillToOverride"))
+    owner_row = single_row(_lookup(row, owner))
     if source is None or target is None or owner_row is None or not _text(owner_row, "Id"):
         return None
     if owner == "AscendancyToOverrideFor" and _lookup(owner_row, "Disabled"):
@@ -84,26 +67,18 @@ def _item_override_target(row: object, owner: str, anchors: set[str]) -> str | N
     return game_id(target) if game_id(source) in anchors else None
 
 
-def _list_field(row: object, key: str) -> list[object]:
-    value = _lookup(row, key)
-    if isinstance(value, list):
-        return [*value]
-    return []
-
-
 def _granted_skill_id(value: object) -> object:
-    effects = _list_field(value, "GemEffects")
+    effects = column_values(_lookup(value, "GemEffects"))
     if not effects:
         return ""
-    variant = _record(effects[0])
+    variant = single_row(effects[0])
     if variant is None:
         return ""
     return game_id(_lookup(variant, "GrantedEffect"))
 
 
 def _alternate_tree(value: object) -> object:
-    tree = _record(value)
-    return _lookup(tree, "ConquerorType") if tree is not None else None
+    return _lookup(value, "ConquerorType")
 
 
 class BasePassiveSkillParser(PassiveBuilder, parser.BaseParser):
@@ -192,7 +167,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             if not any(position in nodes for nodes in self._skill_trees.values()):
                 continue
             anchors.add(game_id(row))
-            variant = _record(_lookup(row, "VariantType"))
+            variant = single_row(_lookup(row, "VariantType"))
             if variant is not None:
                 types.add(game_id(variant))
         return anchors, types
@@ -220,8 +195,8 @@ class PassiveSkillParser(BasePassiveSkillParser):
             return set()
         replacements: set[str] = set()
         for row in self.rr["PassiveSkillVariants.dat"]:
-            variant = _record(_lookup(row, "Variant"))
-            variant_type = _record(_lookup(row, "Type"))
+            variant = single_row(_lookup(row, "Variant"))
+            variant_type = single_row(_lookup(row, "Type"))
             if variant is not None and variant_type is not None and game_id(variant_type) in types:
                 replacements.add(game_id(variant))
         return replacements
@@ -263,7 +238,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
         if not amount or amount <= 0:
             return ""
         key = f"PassiveNodeGrants{kind}Point" + ("" if amount == 1 else "s")
-        message = _record(self._index_for("ClientStrings.dat64", "Id").get(key))
+        message = single_row(self._index_for("ClientStrings.dat64", "Id").get(key))
         if message is None:
             raise KeyError(key)
         return parser.process_keywords(_text(message, "Text").format(amount))
@@ -281,14 +256,14 @@ class PassiveSkillParser(BasePassiveSkillParser):
     def _stats(self, passive: Row, fields: dict[str, object]) -> str:
         stats, values = add_stat_slots(passive, fields)
         self._check_stat_slots(passive, len(stats))
-        skill = _record(_lookup(passive, "GrantedSkill"))
-        skill_name = ""
-        if skill is not None:
-            base = _record(_lookup(skill, "BaseItemType"))
-            if base is not None:
-                skill_name = _text(base, "Name")
+        skill = _lookup(passive, "GrantedSkill")
+        skill_name = _text(_lookup(skill, "BaseItemType"), "Name")
+        if skill is not None and not parser.visible_name(skill_name):
+            if self.page_issues is not None:
+                self.page_issues.append("Granted skill has no visible client name")
+            skill_name = ""
         parts = (
-            f"Grants Skill: [[{skill_name}]]" if skill is not None else "",
+            f"Grants Skill: [[{skill_name}]]" if skill_name else "",
             self._grant_text("Passive", _int(passive, "SkillPointsGranted")),
             self._grant_text("Specialisation", _int(passive, "WeaponPointsGranted")),
             self._stat_text(
@@ -303,7 +278,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
         fields = project(passive, self._COPY_KEYS)
         if _lookup(passive, "SkillType") == constants.PassiveSkillTypes.ATLAS:
             fields["is_atlas_passive"] = True
-        ascendancy = _record(_lookup(passive, "Ascendancy"))
+        ascendancy = single_row(_lookup(passive, "Ascendancy"))
         if (
             self.page_issues is not None
             and ascendancy is not None

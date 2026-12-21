@@ -15,6 +15,8 @@ from tests.conftest import write_bytes, write_text
 from . import pin_loose_tables
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from ._typing import ExporterCli, PoeTables
 
 
@@ -251,6 +253,35 @@ def test_map_catalogue_lists_every_series_and_atlas_honours_the_filter(
     assert atlas == exporter_cli(*args, "atlas", "--series", "Necropolis")
     assert re.findall(r'series_id = "([^"]+)"', atlas.stdout) == ["Necropolis", "Necropolis"]
     assert re.findall(r'area_id = "([^"]+)"', atlas.stdout) == ["Temple", "UniqueTemple"]
+
+
+def test_historical_map_and_atlas_share_the_selected_tier(
+    map_patch: str, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pypoe.wiki.poe1.maps import MapsParser
+
+    expected_tiers = 2
+    reads = 0
+    tier = cast(
+        "Callable[[MapsParser, object, object], int]", vars(MapsParser)["_get_map_series_tier"]
+    )
+
+    def counted(parser: MapsParser, row: object, series: object) -> int:
+        nonlocal reads
+        reads += 1
+        return tier(parser, row, series)
+
+    monkeypatch.setattr(MapsParser, "_get_map_series_tier", counted)
+    args = ("map", "export", "--patch", map_patch, "--series-id", "Necropolis", "--quiet")
+    items = exporter_cli(*args, "Vaal Temple Map")
+    assert items.returncode == 0, items.stderr
+    [item] = _templates(items.stdout)
+    assert str(item.get("map_tier").value).strip() == "12"
+    item_reads, reads = reads, 0
+    atlas = exporter_cli(*args, "--kind", "atlas")
+    assert atlas.returncode == 0, atlas.stderr
+    assert atlas.stdout.count("tier_0 = 12") == expected_tiers
+    assert (item_reads, reads) == (1, 1)
 
 
 def test_legacy_series_has_no_atlas_export(map_patch: str, exporter_cli: ExporterCli) -> None:

@@ -278,9 +278,6 @@ class _MapExportHarness:
         def is_legacy(_: dict[str, object]) -> bool:
             return self.case.mode == "legacy"
 
-        def legacy_series_rows(_: dict[str, object]) -> list[dict[str, object]]:
-            return legacy_rows
-
         def series_tier(*_: object) -> int:
             return _NECROPOLIS_TIER
 
@@ -288,8 +285,11 @@ class _MapExportHarness:
             return None if row["Id"] == "duplicate" else str(row["Name"]) + " page"
 
         monkeypatch = self.monkeypatch
+        for row in legacy_rows:
+            row["MapGeneration"] = 4
+        monkeypatch.setattr(parser, "rr", {"Maps.dat64": legacy_rows}, raising=False)
+        monkeypatch.setattr(parser, "_in_skip_list", _skip_row)
         monkeypatch.setattr(parser, "_is_legacy_series", is_legacy)
-        monkeypatch.setattr(parser, "_get_maps_in_series", legacy_series_rows)
         monkeypatch.setattr(parser, "_get_map_series_tier", series_tier)
         monkeypatch.setattr(parser, "_type_map", _noop)
         monkeypatch.setattr(parser, "_process_name_conflicts", conflict_name)

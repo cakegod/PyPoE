@@ -1046,3 +1046,31 @@ def test_local_commands_do_not_hide_an_explicit_missing_game_root(
     assert str(missing) in result.stderr
     assert not result.stdout
     assert not (tmp_path / "package").exists()
+
+
+@pytest.mark.shared_cli
+def test_tag_module_escapes_keys_and_omits_empty_labels(
+    poe2_tables: PoeTables, exporter_cli: ExporterCli
+) -> None:
+    root, table = poe2_tables
+    table("Tags", "QiQ24x", ("default", 0, ""), ("gem-tag", 0, "L'éclat"))
+    result = exporter_cli("module", "export", "tags", "--data-dir", root, "--quiet")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == (
+        "local data = {\n\tdefault = {},\n\t['gem-tag'] = {\n"
+        "\t\tname = 'L\\'éclat',\n\t},\n}\nreturn data\n"
+    )
+
+
+@pytest.mark.shared_cli
+def test_ascendancy_lua_lines(poe2_tables: PoeTables, exporter_cli: ExporterCli) -> None:
+    root, table = poe2_tables
+    table("Ascendancy", "Q36xQQ105x", ("Ranger1", "Deadeye", 'Aim "true".\n  Always.'))
+    result = exporter_cli(
+        "ascendancy", "export", "Deadeye", "--format", "lua", "--data-dir", root, "--quiet"
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == (
+        'return {\n    ["name"] = "Deadeye",\n'
+        '    ["flavour_text"] = "\'\'Aim \\034true\\034.<br>Always.\'\'",\n}\n'
+    )

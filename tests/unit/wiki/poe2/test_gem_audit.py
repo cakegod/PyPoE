@@ -133,9 +133,11 @@ def test_grouped_sections_require_complete_lines_and_evidence_for_silent_owners(
     assert check(text | {"trigger": "Duration 2"}) == []
 
 
-def test_release_and_audit_share_the_rendered_variant_identity(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+type _AuditCase = tuple[_Builder, str, list[str], DataContext]
+
+
+@pytest.fixture
+def shared_gem_audit(monkeypatch: pytest.MonkeyPatch) -> _AuditCase:
     class Base(UserDict[str, object]):
         rowid: int = 12
 
@@ -163,6 +165,8 @@ def test_release_and_audit_share_the_rendered_variant_identity(
         }
     )
 
+    rendered_variants = ["A", "B"]
+
     def render(_source: object, options: BuilderOptions, bases: list[object]) -> ExporterResult:
         assert bases == [base]
         assert options.item_scope == "gems"
@@ -171,7 +175,7 @@ def test_release_and_audit_share_the_rendered_variant_identity(
         assert diagnostics is not None
         diagnostics["test"] += 1
         result = ExporterResult()
-        for key in ("A", "B"):
+        for key in rendered_variants:
             Record(
                 "gem",
                 base_id,
@@ -198,12 +202,19 @@ def test_release_and_audit_share_the_rendered_variant_identity(
 
     monkeypatch.setattr(projection, "BuilderCommand", make_command)
     monkeypatch.setattr(projection, "variant_findings", no_findings)
+    context = cast("DataContext", cast("object", SimpleNamespace(patch=None)))
+    return builder, base_id, rendered_variants, context
+
+
+def test_release_and_audit_share_the_rendered_variant_identity(
+    shared_gem_audit: _AuditCase,
+) -> None:
+    builder, base_id, _, context = shared_gem_audit
     exports: list[tuple[str, str, set[str], str | None]] = []
 
     def on_export(metadata: str, name: str, names: set[str], text: str | None) -> None:
         exports.append((metadata, name, names, text))
 
-    context = cast("DataContext", cast("object", SimpleNamespace(patch=None)))
     build = projection.project_gems(context, on_export=on_export)
     assert builder.open_calls == 1
     assert builder.build_calls == 1
@@ -226,6 +237,32 @@ def test_release_and_audit_share_the_rendered_variant_identity(
         assert data["variant"] in {"A", "B"}
         text = build.text[data["id"], data["variant"]]
         assert article_fields(text)["gem_effect_id"] == data["variant"]
+
+    first_export = exports[0]
+    exports.clear()
+    audit_only = projection.project_gems(context, on_export=on_export, retain_text=False)
+    assert audit_only.text == {}
+    assert audit_only.records == build.records
+    assert exports == [first_export]
+
+
+@pytest.mark.parametrize("retain", [True, False])
+@pytest.mark.parametrize(
+    ("keys", "error"), [(["A"], "Missing variants"), (["A", "A"], "Duplicate export")]
+)
+def test_failed_gem_keeps_no_partial_sibling_text(
+    shared_gem_audit: _AuditCase, keys: list[str], error: str, *, retain: bool
+) -> None:
+    _, _, rendered_variants, context = shared_gem_audit
+    rendered_variants[:] = keys
+
+    def reject_export(*_args: object) -> None:
+        pytest.fail("A failed base must not enter the export cache")
+
+    rejected = projection.project_gems(context, on_export=reject_export, retain_text=retain)
+    assert rejected.counts == {"error": 1}
+    assert error in str(rejected.records[0]["findings"][0]["message"])
+    assert rejected.text == {}
 
 
 def test_audit_catches_level_floor_and_a_mismatch_not_a_format_difference() -> None:
@@ -472,7 +509,8 @@ def test_audit_can_pipe_json_and_still_signal_errors(
 
     build = projection.GemBuild([], {}, Counter(error=1), 0)
 
-    def fake_project(*_args: object, **_options: object) -> projection.GemBuild:
+    def fake_project(*_args: object, **options: object) -> projection.GemBuild:
+        assert options["retain_text"] is False
         return build
 
     monkeypatch.chdir(tmp_path)

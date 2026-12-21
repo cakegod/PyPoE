@@ -54,6 +54,15 @@ compare export "${two[@]}" SurgeEffects ClientStrings AttackSkillDamageScalingVa
 reject export "${two[@]}" ClientStrings -o "$root/manifest.json"
 test ! -e "$root/manifest.json"
 if .venv/bin/python -c 'import pyarrow.parquet' 2>/dev/null; then
+    .venv/bin/python - "$root" <<'PY'
+import struct, sys
+from pathlib import Path
+n = 16385
+rows = struct.pack('<Q8xif', 0, 1, 0.1) * n
+(Path(sys.argv[1])/'Data/Balance/AttackSkillDamageScalingValues.datc64').write_bytes(
+    struct.pack('<I', n) + rows + b'\xbb'*8)
+PY
+    compare export "${two[@]}" AttackSkillDamageScalingValues --compact
     for game in one two; do
         if [[ $game == one ]]; then args=("${one[@]}" ItemClasses); else args=("${two[@]}" ClientStrings SurgeEffects AttackSkillDamageScalingValues); fi
         ref export "${args[@]}" --format parquet --output-dir "$work/arrow-$game"
@@ -67,6 +76,8 @@ assert sorted(p.name for p in ref.iterdir()) == sorted(p.name for p in actual.it
 for file in ref.iterdir():
     a, b = pq.read_table(file), pq.read_table(actual/file.name)
     assert a.schema == b.schema and a.equals(b), file.name
+    if a.num_rows > 16384:
+        assert pq.ParquetFile(actual/file.name).num_row_groups == 2
 PY
     done
 fi
@@ -77,3 +88,18 @@ truncate -s 7 "$root/Data/Balance/SurgeEffects.datc64"
 reject export "${two[@]}" ClientStrings SurgeEffects -o "$work/fail.json"
 test ! -e "$work/fail.json"
 if compgen -G "$work/.pypoe-??????" >/dev/null; then echo "Leaked temporary export"; exit 1; fi
+# An index entry with a missing bundle is not an absent optional schema table.
+.venv/bin/python - "$work/partial" <<'PY'
+import sys
+from pathlib import Path
+from tests.unit.game.storage.examples import make_raw_index
+from tests.integration.fixtures import bundle
+root = Path(sys.argv[1])
+(root/'Bundles2').mkdir(parents=True)
+(root/'Data').mkdir()
+(root/'Data/Stats.datc64').write_bytes(bytes(4) + b'\xbb'*8)
+index = make_raw_index([(0xA6871C8FFA4A0449, 0, 100)])
+(root/'Bundles2/_.index.bin').write_bytes(bundle(index))
+PY
+reject export --game 1 --data-dir "$work/partial" --all
+grep -qi bundle "$work/err"

@@ -598,60 +598,56 @@ class _DeferredDatRecord(DatRecord):
         return (self._cell(i) for i in range(len(self)))
 
 
+type _Match = int | DatRecord
+
+
 @final
 class IndexResult(Sequence[DatRecord]):
     """Matches in table order. Field access requires exactly one match."""
 
-    __slots__ = ("_column", "_generation", "_positions", "_reader", "_records")
+    __slots__ = ("_column", "_generation", "_matches", "_reader")
 
     def __init__(self, reader: Table, column: ColumnName) -> None:
         self._reader = reader
         self._column = column
         self._generation = reader.generation
-        self._positions: int | list[int] | None = None
-        self._records: list[DatRecord] | None = None
+        self._matches: _Match | list[_Match] | None = None
+
+    def append(self, row: _Match) -> None:
+        """Keep the first match inline. Only duplicate keys need a list."""
+        if self._matches is None:
+            self._matches = row
+        elif isinstance(self._matches, list):
+            self._matches.append(row)
+        else:
+            self._matches = [self._matches, row]
 
     def add_position(self, row: int) -> None:
-        """Store a single row ID inline. Allocate a list only for repeated keys."""
-        if self._records is not None:
-            self._records.append(self._reader[row])
-        elif self._positions is None:
-            self._positions = row
-        elif isinstance(self._positions, int):
-            self._positions = [self._positions, row]
-        else:
-            self._positions.append(row)
+        self.append(row)
 
     @property
-    def _rows(self) -> list[DatRecord]:
-        if self._records is not None:
-            return self._records
+    def _entries(self) -> Sequence[_Match]:
+        matches = self._matches
+        if matches is None:
+            return ()
+        return matches if isinstance(matches, list) else (matches,)
+
+    def _record(self, match: _Match) -> DatRecord:
         if self._generation != self._reader.generation:
             raise ValueError(f"{self._reader.file_name}: index no longer belongs to this table")
-        positions = self._positions
-        if isinstance(positions, int):
-            self._records = [self._reader[positions]]
-        else:
-            self._records = [self._reader[i] for i in positions or ()]
-        self._positions = None
-        return self._records
-
-    def append(self, row: DatRecord) -> None:
-        self._rows.append(row)
+        return self._reader[match] if isinstance(match, int) else match
 
     @override
     def __len__(self) -> int:
-        if self._records is not None:
-            return len(self._records)
-        return 1 if isinstance(self._positions, int) else len(self._positions or ())
+        return len(self._entries)
 
     @override
     def __iter__(self) -> Iterator[DatRecord]:
-        return iter(self._rows)
+        return map(self._record, self._entries)
 
     @override
     def __repr__(self) -> str:
-        return repr(self._rows)
+        return repr(list(self))
 
     def only(self) -> DatRecord:
         """Require one row when using an index result as a record.
@@ -662,11 +658,12 @@ class IndexResult(Sequence[DatRecord]):
         Raises:
             KeyError: The result does not contain exactly one row.
         """
-        if len(self) != 1:
+        if self._matches is None or isinstance(self._matches, list):
             raise KeyError(
                 f"{self._reader.file_name}.index[{self._column!r}] assumed unique results, but there were {len(self)} matches for the requested key."
             )
-        return self._rows[0]
+        self._matches = self._record(self._matches)
+        return self._matches
 
     @override
     def __hash__(self) -> int:
@@ -676,9 +673,7 @@ class IndexResult(Sequence[DatRecord]):
     def __eq__(self, other: object) -> bool:
         if isinstance(other, DatRecord):
             return self.only() == other
-        if isinstance(other, IndexResult):
-            return self._rows == other._rows
-        return self._rows == other
+        return list(self) == (list(other) if isinstance(other, IndexResult) else other)
 
     @overload
     def __getitem__(self, item: SupportsIndex) -> DatRecord: ...
@@ -693,7 +688,11 @@ class IndexResult(Sequence[DatRecord]):
     def __getitem__(
         self, item: SupportsIndex | slice | str
     ) -> DatRecord | list[DatRecord] | DatCell:
-        return self.only()[item] if isinstance(item, str) else self._rows[item]
+        if isinstance(item, str):
+            return self.only()[item]
+        if isinstance(item, slice):
+            return [self._record(match) for match in self._entries[item]]
+        return self._record(self._entries[operator.index(item)])
 
     @property
     def rowid(self) -> RowId:
@@ -990,23 +989,16 @@ class Table(ReprMixin):
     def _index_rows(self, name: str, slot: _ColumnCast, lookup: _Index) -> None:
         # Unique keys are original IDs, even after following a relation.
         raw = self.auto_build_index == "lazy" and name in self.specification.columns_unique
-        values = self._raw_column(slot) if raw else (row[name] for row in self)
+        matches = enumerate(self._raw_column(slot)) if raw else ((row, row[name]) for row in self)
         multiple = is_list_field_type(slot.field.type)
-        for i, value in enumerate(values):
-            if multiple:
-                if raw and value is None:
-                    continue
+        for row, value in matches:
+            if not multiple:
+                lookup[_index_key(value)].append(row)
+            elif not raw or value is not None:
                 if not _is_sequence(value):
                     raise TypeError("List field index value is not a sequence")
-                keys: Iterable[object] = dict.fromkeys(value)
-            else:
-                keys = (value,)
-            for key in keys:
-                matches = lookup[_index_key(key)]
-                if raw:
-                    matches.add_position(i)
-                else:
-                    matches.append(self[i])
+                for key in dict.fromkeys(value):
+                    lookup[_index_key(key)].append(row)
 
     def _index_relation(self, slot: _ColumnCast, lookup: _Index) -> None:
         # Distinct raw IDs can resolve to the same owner or null. Append in

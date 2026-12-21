@@ -14,16 +14,15 @@ fn stat_text(data: u8[:]) -> u8[>..], bool {
 }
 
 fn accepts(rule: u8[:], value: i64) -> bool {
-    if rule == "#" { return true; }
-    if starts_with(rule, "!") {
-        let n, valid = parse_int(rule[1..]);
-        return valid && n != value;
-    }
-    let low, high, range = split_once(rule, '|');
+    let negated = starts_with(rule, "!");
+    let body = if negated { rule[1..] } else { rule };
+    if body == "#" { return !negated; }
+    let low, high, range = split_once(body, '|');
     let a, valid = parse_int(low);
-    if !range { return valid && value == a; }
+    if !range { return valid && ((value == a) != negated); }
     let b, ok = parse_int(high);
-    return (low == "#" || (valid && value >= a)) && (high == "#" || (ok && value <= b));
+    if (!valid && low != "#") || (!ok && high != "#") { return false; }
+    return ((low == "#" || value >= a) && (high == "#" || value <= b)) != negated;
 }
 
 struct StatNumber { value: f64, places: i64 = -1, fixed: bool = false }
@@ -38,7 +37,8 @@ fn scale_stat(n: StatNumber&, name: u8[:]) -> bool {
         n.fixed = true;
         base = name[..name.len - 4];
     }
-    if base == "divide_by_one_hundred" { n.value /= 100; }
+    if base == "divide_by_two" { n.value /= 2; }
+    else if base == "divide_by_one_hundred" { n.value /= 100; }
     else if base == "milliseconds_to_seconds" || base == "per_minute_to_per_second" {
         let seconds = base == "milliseconds_to_seconds";
         if !seconds && n.places < 0 { n.places = 1; }
@@ -53,22 +53,38 @@ fn scale_stat(n: StatNumber&, name: u8[:]) -> bool {
     return true;
 }
 
-fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:]) -> u8[>..], bool {
-    var numbers: StatNumber[>..] = [];
+fn quantify(modifiers: u8[:], values: i64[:], numbers: StatNumber[>..]&) -> bool {
     for value in values { numbers.push(StatNumber { value, -1, false }); }
     let rules = words(modifiers);
-    if rules.len % 2 != 0 { return str(""), false; }
+    if rules.len % 2 != 0 { return false; }
     for j in rules.len / 2 {
         let name = rules[2 * j];
         if name == "reminderstring" { continue; }
         let pos, ok = parse_int(rules[2 * j + 1]);
-        if !ok || pos < 1 || pos > numbers.len { return str(""), false; }
+        if !ok || pos < 1 || pos > numbers.len { return false; }
         let i = pos - 1;
         if name == "negate" { numbers[i].value = -numbers[i].value; }
         else if name == "divide_by_ten" { numbers[i].value /= 10; }
         else if name == "divide_by_one_thousand" { numbers[i].value /= 1000; }
-        else if !scale_stat(numbers[i], name) { return str(""), false; }
+        else if !scale_stat(numbers[i], name) { return false; }
     }
+    return true;
+}
+fn stat_number(out: u8[>..]&, n: StatNumber, value: f64) {
+    if n.places > 0 {
+        format_flt(out, value, n.places);
+        if !n.fixed {
+            while out[out.len - 1] == '0' { out.pop(); }
+            if out[out.len - 1] == '.' { out.pop(); }
+        }
+    } else if floor(value) == value { format(out, value as i64); }
+    else { format(out, value); }
+}
+fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:], upper: i64[:] = []) -> u8[>..], bool {
+    var numbers: StatNumber[>..] = [];
+    var ends:    StatNumber[>..] = [];
+    if !quantify(modifiers, values, numbers) { return str(""), false; }
+    if upper.len != 0 && (upper.len != values.len || !quantify(modifiers, upper, ends)) { return str(""), false; }
     var out: u8[>..] = [];
     var next = 0;
     var rest: const u8[:] = template;
@@ -88,16 +104,17 @@ fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:]) -> u8[>..], bo
         }
         if slot < 0 || slot >= numbers.len { return str(""), false; }
         let n = numbers[slot];
-        let value = n.value;
-        if spec == "+d" && value >= 0 { out.push('+'); }
-        if n.places > 0 {
-            format_flt(out, value, n.places);
-            if !n.fixed {
-                while out[out.len - 1] == '0' { out.pop(); }
-                if out[out.len - 1] == '.' { out.pop(); }
-            }
-        } else if floor(value) == value { format(out, value as i64); }
-        else { format(out, value); }
+        let last = if ends.len > 0 { ends[slot].value } else { n.value };
+        if contains(spec, '+') && last > 0 { out.push('+'); }
+        if last == n.value { stat_number(out, n, last); }
+        else {
+            if last < 0 { out.push('-'); }
+            out.push('(');
+            stat_number(out, n, if last < 0 { -n.value } else { n.value });
+            out.push('-');
+            stat_number(out, n, if last < 0 { -last } else { last });
+            out.push(')');
+        }
         rest = remaining;
     }
     return out, true;
@@ -105,7 +122,7 @@ fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:]) -> u8[>..], bo
 
 // Match one ordered group, preserving the file's variant precedence. A missing
 // locale falls back to English; unknown quantifiers must not invent a value.
-fn translate(text: u8[:], ids: u8[:], values: i64[:], language: u8[:]) -> u8[>..], bool {
+fn translate(text: u8[:], ids: u8[:], values: i64[:], language: u8[:], upper: i64[:] = []) -> u8[>..], bool {
     var header = false;
     var active = false;
     var locale: const u8[:] = text[..0];
@@ -148,7 +165,7 @@ fn translate(text: u8[:], ids: u8[:], values: i64[:], language: u8[:]) -> u8[>..
         }
         if score <= best { continue; }
         best = score;
-        let rendered, ok = render_stat(template, modifiers, values);
+        let rendered, ok = render_stat(template, modifiers, values, upper);
         matched = ok; fallback.clear();
         if ok { fallback.append(rendered); }
     }

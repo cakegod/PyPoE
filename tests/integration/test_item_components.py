@@ -185,9 +185,11 @@ def test_recovery_flask(
     )
     write_text(
         root / "Base.it",
-        'version 1\nextends "nothing"\nBase\n{\n tag = "flask"\n}\n',
+        'version 1\nextends "nothing"\nBase\n{\n tag = "flask"\n description_text = "Drink"\n}\n'
+        'client\n{\n Base\n {\n  tag = "flask"\n }\n}\n',
         encoding="utf-16",
     )
+    table("ClientStrings", "QQ36x", ("Drink", "Drink." if game == 1 else "Use [Wells|Wells]."))
     table("ComponentCharges", "Qiiii", (key, 45, 9, 0, 0))
     table(
         "Flasks", "Q8xQ4iQ8x36x" if game == 1 else "Q8xQ4i4xQ8x20x", (0, "Test", 0, 0, 85, 35, null)
@@ -210,6 +212,8 @@ def test_recovery_flask(
     )
     assert result.returncode == 0, result.stderr
     for label, value in (
+        ("tags", "flask"),
+        ("help_text", "Drink." if game == 1 else "Use [[Wells]]."),
         ("flask_mana", "85"),
         ("flask_duration", "3.5"),
         ("charges_max", "45"),

@@ -24,8 +24,11 @@ for game, versions in [(1, [None]), (2, [None, *reversed(_LAYOUTS)])]:
 PY
 mv "$out" .cache/goose/schema.tsv
 .venv/bin/python - >.cache/goose/item-rules.tsv <<'PY'
+from pathlib import Path
+from pypoe.wiki.poe1.item_constants import EXCLUSIONS as POE1
 from pypoe.wiki.poe2.item_constants import DRAFT_SUFFIXES, EXCLUSIONS, RULES
 from pypoe.wiki.gem_constants import GEM_ITEM_CLASSES, UNCUT_GEM_CLASSES
+Path('.cache/goose/poe1-excluded.tsv').write_text('\n'.join(sorted(POE1.ids)))
 for kind, keys in [('id', EXCLUSIONS.ids), ('class', EXCLUSIONS.classes), ('gem', GEM_ITEM_CLASSES), ('uncut', UNCUT_GEM_CLASSES)]:
     for key in sorted(keys):
         print(kind, key, sep='\t')

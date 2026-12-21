@@ -12,14 +12,14 @@ fn comma(out: u8[>..]&, value: u8[:]) {
     out.append(value);
 }
 
-struct Definition { parent: const u8[:], tags: const u8[:], rarities: const u8[:] }
+struct Definition { parent: const u8[:], tags: const u8[:], rarities: const u8[:], help: const u8[:] }
 root struct Definitions { bytes: u8[>..], cache: dictionary<const u8[:], Definition> }
 fn retain(bytes: u8[>..]&, value: u8[:]) -> const u8[:] {
     let at = bytes.len;
     bytes.append(value);
     return bytes[at..];
 }
-fn inherit_item(root: u8[:], base: u8[:], defs: Definitions&, tags: u8[>..]&, rarities: u8[>..]&) {
+fn inherit_item(root: u8[:], base: u8[:], defs: Definitions&, tags: u8[>..]&, rarities: u8[>..]&, help: u8[>..]&) {
     var current = str(base);
     for depth in 32 {
         if current == "nothing" || current.len == 0 { return; }
@@ -32,23 +32,27 @@ fn inherit_item(root: u8[:], base: u8[:], defs: Definitions&, tags: u8[>..]&, ra
             var pos = if bytes[0] == 255 && bytes[1] == 254 { 2 } else { 0 };
             let text, ok = game::utf16(bytes, pos, false);
             if !ok { fail("Invalid UTF-16 item definition."); }
-            var own_tags: u8[>..]     = [];
-            var mods:     u8[>..]     = [];
-            var parent:   const u8[:] = text[..0];
+            var own_tags:    u8[>..]     = [];
+            var mods:        u8[>..]     = [];
+            var parent:      const u8[:] = text[..0];
+            var description: const u8[:] = text[..0];
             for line in split(text, '\n') {
+                if trim(line) == "client" { break; }
                 let parts = split(line, '"');
                 if parts.len < 3 { continue; }
                 let key = trim(parts[0]);
                 if key == "extends" { parent = parts[1]; }
+                if key == "description_text =" { description = parts[1]; }
                 if key == "tag =" { comma(own_tags, parts[1]); }
                 if key == "enable_rarity =" { comma(mods, parts[1]); }
             }
-            let d = Definition { retain(defs.bytes, parent), retain(defs.bytes, own_tags), retain(defs.bytes, mods) };
+            let d = Definition { retain(defs.bytes, parent), retain(defs.bytes, own_tags), retain(defs.bytes, mods), retain(defs.bytes, description) };
             defs.cache.insert(retain(defs.bytes, current), d);
         }
         let d = defs.cache.get(current);
         guard d else { return; }
         comma(tags, d.tags); comma(rarities, d.rarities);
+        if help.len == 0 { help.append(d.help); }
         current.clear(); current.append(d.parent);
     }
     fail("Item definition inheritance cycle or too many parents.");
@@ -71,11 +75,11 @@ fn flavour_text(raw: u8[:]) -> u8[>..] {
     return text;
 }
 
-struct Parts { req: i64 = -1, weapon: i64 = -1, shield: i64 = -1, armour: i64 = -1 }
+struct Parts { req: i64 = -1, weapon: i64 = -1, shield: i64 = -1, armour: i64 = -1, flask: i64 = -1 }
 fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool, out: Drafts&) {
     let first = r.game_id == 1;
     let requirements = if first { "ComponentAttributeRequirements" } else { "AttributeRequirements" };
-    let tables: const u8[:][] = ["BaseItemTypes", "ItemClasses", requirements, "WeaponTypes", "ShieldTypes", "ArmourTypes", "FlavourText", "Tags"];
+    let tables: const u8[:][] = ["BaseItemTypes", "ItemClasses", requirements, "WeaponTypes", "ShieldTypes", "ArmourTypes", "Flasks", "ComponentCharges", "FlavourText", "Tags"];
     var paths: u8[][>..] = [];
     for table in tables { paths.push(item_path(r.game_id, lang, table)); }
     if lang != "English" { for table in tables { paths.push(item_path(r.game_id, "English", table)); } }
@@ -96,7 +100,7 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
         if !ok { loaded.push(game::Table { "", cols, 8, 0, 0, 0 }); continue; }
         loaded.push(opened(retain(data, raw), cols, table));
     }
-    let base = loaded[0]; let classes = loaded[1]; let req = loaded[2]; let weapon = loaded[3]; let shield = loaded[4]; let armour = loaded[5]; let flavours = loaded[6]; let tags = loaded[7];
+    let base = loaded[0]; let classes = loaded[1]; let req = loaded[2]; let weapon = loaded[3]; let shield = loaded[4]; let armour = loaded[5]; let flasks = loaded[6]; let charges = loaded[7]; let flavours = loaded[8]; let tags = loaded[9];
     let class_col = base.column(if first { "ItemClassesKey" } else { "ItemClass" });
     let id_col = base.column("Id"); let name_col = base.column("Name");
     let class_id = classes.column("Id"); let class_name = classes.column("Name");
@@ -125,7 +129,7 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
         parts.push(Parts {});
         if first { ids.insert(retain(data, field_text(base, i, id_col)), i); }
     }
-    for j in 4 {
+    for j in 5 {
         let t = loaded[j + 2];
         let ref_col = t.column(if first { "BaseItemTypesKey" } else { "BaseItemType" });
         for k in t.count {
@@ -140,12 +144,20 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
             if j == 1 { parts[row].weapon = k; }
             if j == 2 { parts[row].shield = k; }
             if j == 3 { parts[row].armour = k; }
+            if j == 4 { parts[row].flask = k; }
         }
     }
+    var charge_rows = dictionary<const u8[:], i64> {};
+    let charge_key = charges.column("BaseItemTypesKey");
+    for row in charges.count { charge_rows.insert(retain(data, field_text(charges, row, charge_key)), row); }
+    var client_data: u8[>..] = [];
+    let client_columns = game::schema(r.game_id, build, "ClientStrings");
+    var help_text = dictionary<const u8[:], const u8[:]> {};
     var excluded = dictionary<const u8[:], bool> {};
     var compiled: regex::Regex[>..] = [];
     var patterns = dictionary<const u8[:], regex::Regex?> {};
-    if !first { exclusions(excluded, compiled, patterns, false); }
+    if first { for id in split(embed_file("../.cache/goose/poe1-excluded.tsv"), '\n') { excluded.insert(id, true); } }
+    else { exclusions(excluded, compiled, patterns, false); }
     let domain = base.column("ModDomain");
     let implicit_col = base.column(if first { "Implicit_ModsKeys" } else { "Implicit_Mods" });
     var mod_data: u8[>..] = [];
@@ -167,17 +179,24 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
             let id = field_text(base, i, id_col);
             if r.ids.len > 0 && id != terms[n] { continue; }
             let kind = field_text(classes, cls, class_id);
+            if first && excluded.contains(id) { continue; }
             if !first && excluded_item(kind, id, linked(base, i, domain) == 1, excluded, patterns) { continue; }
             var body = str(if lua { "return {\n" } else { "{{Item" });
+            let ordered = first || lua;
+            fn prefix(key: u8[:]) {
+                format(body, "\n|", key);
+                if first { for k in max(0, 39 - key.len) { body.push(' '); } }
+                body.append(" = ");
+            }
             fn put(key: u8[:], value: u8[:]) {
                 if lua { lua_field(body, key, value); }
-                else { format(body, "\n|", key, " = ", value); }
+                else { prefix(key); body.append(value); }
             }
             fn number(label: u8[:], value: i64, scale: i64 = 1) {
                 if value <= 0 && label != "movement_speed" && label != "block" { return; }
                 if value == 0 && label == "movement_speed" { return; }
                 if lua { format(body, "    [\"", label, "\"] = \""); }
-                else { format(body, "\n|", label, " = "); }
+                else { prefix(label); }
                 if value < 0 { body.push('-'); }
                 let n = abs(value);
                 format(body, n / scale);
@@ -186,18 +205,54 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
                 while n % place != 0 { place /= 10; body.push(('0' + n / place % 10) as u8); }
                 if lua { body.append("\",\n"); }
             }
-            if lua { put("rarity_id", "normal"); }
+            if ordered { put("rarity_id", "normal"); }
             put("name", name);
             put("class_id", kind);
-            if !lua { put("rarity_id", "normal"); put("metadata_id", id); }
+            if !ordered { put("rarity_id", "normal"); put("metadata_id", id); }
             number("size_x", linked(base, i, base.column("Width")));
             number("size_y", linked(base, i, base.column("Height")));
             var labels: u8[>..] = []; var rarities: u8[>..] = [];
             let refs, ok = base.list(i, base.column(if first { "TagsKeys" } else { "Tags" }));
             if !ok { fail("Invalid item tags."); }
             for k in refs.count { comma(labels, field_text(tags, refs.integer(k), tags.column("Id"))); }
+            var help: u8[>..] = [];
             let parent = field_text(base, i, base.column("InheritsFrom"));
-            if parent.len > 0 && (file_exists(str(root, "/", parent, ".it")) || starts_with(parent, "Metadata/")) { inherit_item(root, parent, defs, labels, rarities); }
+            if parent.len > 0 && (file_exists(str(root, "/", parent, ".it")) || starts_with(parent, "Metadata/")) { inherit_item(root, parent, defs, labels, rarities, help); }
+            fn description() {
+                if help.len == 0 { return; }
+                if !help_text.contains(help) {
+                    if client_data.len == 0 {
+                        var source: u8[>..] = [];
+                        if !storage::extract(root, item_path(r.game_id, lang, "ClientStrings"), source) { fail("Cannot read ClientStrings."); }
+                        client_data.append(source);
+                    }
+                    let clients = opened(client_data, client_columns, "ClientStrings");
+                    let key = clients.column("Id");
+                    for row in clients.count {
+                        if field_text(clients, row, key) != help { continue; }
+                        let raw = field_text(clients, row, clients.column("Text"));
+                        var text: u8[>..] = [];
+                        var at = 0;
+                        while at < raw.len {
+                            if !first && raw[at] == '[' {
+                                let end = find(raw[at..], "]");
+                                if end > 1 {
+                                    let target, display, pair = split_once(raw[at + 1..at + end], '|');
+                                    format(text, "[[", target);
+                                    if pair && target != display { format(text, "|", display); }
+                                    text.append("]]"); at += end + 1; continue;
+                                }
+                            }
+                            if raw[at] == '\n' { text.append("<br>"); }
+                            else if raw[at] != '\r' { text.push(raw[at]); }
+                            at++;
+                        }
+                        help_text.insert(retain(data, help), retain(data, text)); break;
+                    }
+                }
+                let value = help_text.get(help);
+                if value { put("help_text", value); }
+            }
             fn flavour() {
                 let f = linked(base, i, base.column(if first { "FlavourTextKey" } else { "FlavourText" }));
                 if f >= 0 { put("flavour_text", flavour_text(field_text(flavours, f, flavours.column("Text")))); }
@@ -216,18 +271,19 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
                     for j in mods.count { put(str("implicit", j + 1), field_text(modifiers, mods.integer(j), key)); }
                 }
             }
-            if lua { flavour(); }
+            if ordered { flavour(); }
             else if labels.len > 0 { put("tags", labels); }
             let level = linked(base, i, base.column("DropLevel"));
             number("drop_level", level);
-            if lua {
+            if ordered {
                 if rarities.len > 0 { put("drop_rarities_ids", rarities); }
                 put("tags", labels);
                 put("metadata_id", id);
+                description();
                 implicit_fields();
             }
             let p = parts[i];
-            if p.weapon >= 0 || p.armour >= 0 || p.req >= 0 { number("required_level", level); }
+            if p.weapon >= 0 || p.armour >= 0 || p.req >= 0 || p.flask >= 0 { number("required_level", level); }
             if p.req >= 0 {
                 number("required_strength", linked(req, p.req, req.column("ReqStr")));
                 number("required_dexterity", linked(req, p.req, req.column("ReqDex")));
@@ -252,8 +308,23 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
                 if speed > 0 { number("attack_speed", (100000 + speed / 2) / speed, 100); }
                 if !lua { number("critical_strike_chance", crit, 100); }
             }
-            if !lua {
+            fn recovery() {
+                if p.flask < 0 { return; }
+                let duration = linked(flasks, p.flask, flasks.column("RecoveryTime"));
+                if !ordered { number("flask_duration", duration, 10); }
+                number("flask_life", linked(flasks, p.flask, flasks.column("LifePerUse")));
+                number("flask_mana", linked(flasks, p.flask, flasks.column("ManaPerUse")));
+                if ordered { number("flask_duration", duration, 10); }
+            }
+            if ordered { recovery(); } else { description(); }
+            let charge = charge_rows.get(id);
+            if charge && p.flask >= 0 {
+                number("charges_max", linked(charges, charge, charges.column("MaxCharges")));
+                number("charges_per_use", linked(charges, charge, charges.column("PerCharge")));
+            }
+            if !ordered {
                 if rarities.len > 0 { put("drop_rarities_ids", rarities); }
+                recovery();
                 implicit_fields();
                 flavour();
             }

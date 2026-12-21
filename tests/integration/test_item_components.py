@@ -9,7 +9,7 @@ lazy from mwparserfromhell.nodes import Template
 from pypoe.export.context import DataContext
 from pypoe.game.formats.identity import Language
 from pypoe.wiki.inventory import build_inventory
-from tests.conftest import write_text
+from tests.conftest import write_bytes, write_text
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -229,3 +229,45 @@ def test_recovery_flask(
         )
         assert field in result.stdout.splitlines()
     assert "flask_life" not in result.stdout
+
+
+@pytest.mark.shared_cli
+@pytest.mark.parametrize("game", [1, 2])
+def test_equipment_dds(
+    game: int,
+    poe1_tables: PoeTables,
+    poe2_tables: PoeTables,
+    exporter_cli: ExporterCli,
+    tmp_path: Path,
+) -> None:
+    root, table = poe1_tables if game == 1 else poe2_tables
+    _write_equipment(game, root, table)
+    if game == 2:
+        table("ItemVisualIdentity", "QQ1017x", ("Icon", "icon.dds"))
+    write_bytes(root / "icon.dds", b"*bow.dds")
+    images = tmp_path / "art"
+    draft = tmp_path / "bow.txt"
+    args = (
+        "item",
+        "export",
+        "Test Bow",
+        "--game",
+        str(game),
+        "--patch",
+        root.name,
+        "--images-dir",
+        images,
+        "-o",
+        draft,
+    )
+    failed = exporter_cli(*args)
+    assert failed.returncode == 1 and "bow.dds" in failed.stderr, failed.stderr
+    assert not draft.exists() and not images.exists()
+    payload = b"DDS " + bytes(124)
+    write_bytes(root / "bow.dds", payload)
+    result = exporter_cli(*args)
+    assert result.returncode == 0, result.stderr
+    assert draft.exists()
+    [icon] = images.iterdir()
+    assert icon.name == "Test Bow inventory icon.dds"
+    assert icon.read_bytes() == payload

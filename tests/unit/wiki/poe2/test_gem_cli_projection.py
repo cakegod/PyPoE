@@ -63,11 +63,20 @@ class _PrismClientOptions:
     vaal: bool = False
     cold_style: object = GemStyles.UNUSED_1
     hot_style: object = GemStyles.DEFAULT
+    sparse_quality: bool = False
     base_name: str = "Prism"
 
 
 def _client_options(options: Mapping[str, object]) -> _PrismClientOptions:
-    allowed = {"hot_levels", "pulse_levels", "vaal", "cold_style", "hot_style", "base_name"}
+    allowed = {
+        "hot_levels",
+        "pulse_levels",
+        "vaal",
+        "cold_style",
+        "hot_style",
+        "base_name",
+        "sparse_quality",
+    }
     if unknown := sorted(options.keys() - allowed):
         raise TypeError(f"Unexpected build option {unknown[0]!r}")
     defaults = _PrismClientOptions()
@@ -79,6 +88,7 @@ def _client_options(options: Mapping[str, object]) -> _PrismClientOptions:
             "Sequence[tuple[int, int]]", options.get("pulse_levels", defaults.pulse_levels)
         ),
         vaal=cast("bool", options.get("vaal", defaults.vaal)),
+        sparse_quality=cast("bool", options.get("sparse_quality", defaults.sparse_quality)),
         cold_style=options.get("cold_style", defaults.cold_style),
         hot_style=options.get("hot_style", defaults.hot_style),
         base_name=cast("str", options.get("base_name", defaults.base_name)),
@@ -185,14 +195,7 @@ def _timing(effect: object, level: int, mana: int, life: int) -> dict[str, objec
     }
 
 
-def _add_prism_variants(
-    rr: _MemoryTables,
-    *,
-    vaal: bool = False,
-    cold_style: object = GemStyles.UNUSED_1,
-    hot_style: object = GemStyles.DEFAULT,
-    base_name: str = "Prism",
-) -> _PrismRows:
+def _add_prism_variants(rr: _MemoryTables, config: _PrismClientOptions) -> _PrismRows:
     stat_rows: list[dict[str, object]] = [
         {
             "Id": name,
@@ -203,10 +206,19 @@ def _add_prism_variants(
         }
         for name in ("HotStats", "ColdStats", "PulseStats")
     ]
+    if config.sparse_quality:
+        stat_rows.append(stat_rows[2] | {"Id": "SparseQualityStats"})
     stats = rr.add("GrantedEffectStatSets.dat64", *stat_rows)
     hot, cold, pulse = rr.add(
         "GrantedEffects.dat64",
-        _effect("HotPrism", "A rushing flame.", 650, "hot.csd", stats[0]),
+        _effect(
+            "HotPrism",
+            "A rushing flame.",
+            650,
+            "prism/statset_0.csd" if config.sparse_quality else "hot.csd",
+            stats[0],
+        )
+        | ({"AdditionalStatSets": [None, stats[3]]} if config.sparse_quality else {}),
         _effect("ColdPrism", "A sheet of frost.", 950, "cold.csd", stats[1]),
         _effect("Pulse", "Creates a pulse.", 1000, "pulse.csd", stats[2]),
     )
@@ -223,8 +235,8 @@ def _add_prism_variants(
                 "SupportText": "",
             }
             for key, name, effect, extra, style in (
-                ("PrismCold", "Cold Prism", cold, [], cold_style),
-                ("PrismHot", "", hot, [pulse], hot_style),
+                ("PrismCold", "Cold Prism", cold, [], config.cold_style),
+                ("PrismHot", "", hot, [pulse], config.hot_style),
             )
         ),
     )
@@ -234,7 +246,7 @@ def _add_prism_variants(
             {"Id": "Metadata/Other", "Name": "Other", "ItemClass": {"Id": "QuestItem"}},
             {
                 "Id": BASE_ID,
-                "Name": base_name,
+                "Name": config.base_name,
                 "ItemClass": {"Id": "Active Skill Gem"},
                 "Width": 1,
                 "Height": 1,
@@ -255,7 +267,7 @@ def _add_prism_variants(
                 "ItemExperienceType": xp,
                 "CraftingLevel": 2,
                 "GemType": 0,
-                "IsVaalVariant": vaal,
+                "IsVaalVariant": config.vaal,
                 "StrengthRequirementPercent": 0,
                 "DexterityRequirementPercent": 0,
                 "IntelligenceRequirementPercent": 100,
@@ -369,14 +381,29 @@ def build_prism_client(
 
     def build(**options: object) -> Path:
         config = _client_options(options)
+        if config.sparse_quality:
+            numbered = descriptions / "prism"
+            numbered.mkdir()
+            for slot, stat in (
+                (
+                    0,
+                    (
+                        'description\n 1 test_prism_power\n 1\n # "hot power {0}"\n'
+                        'description\n 1 test_prism_alt_quality\n 1\n # "{0}% bonus pulse damage"\n'
+                    ),
+                ),
+                (
+                    1,
+                    'description\n 1 test_prism_quality\n 1\n # gem_quality "{0}% wrong quality bonus"\n',
+                ),
+                (
+                    2,
+                    'description\n 1 test_prism_quality\n 1\n # gem_quality "{0}% intended quality bonus"\n',
+                ),
+            ):
+                _write_text(numbered / f"statset_{slot}.csd", stat, encoding="utf-16")
         rr = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
-        rows = _add_prism_variants(
-            rr,
-            vaal=config.vaal,
-            cold_style=config.cold_style,
-            hot_style=config.hot_style,
-            base_name=config.base_name,
-        )
+        rows = _add_prism_variants(rr, config)
         _add_progression(
             rr,
             rows,
@@ -412,6 +439,25 @@ def _row_values(page: Mapping[str, str], field: str) -> list[tuple[int, str]]:
         for level, name, value in gem_table_rows("gem_levels", page["gem_levels"])[1:]
         if name == field
     ]
+
+
+def test_gem_export_preserves_sparse_numbered_quality_slots(
+    exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path]
+) -> None:
+    result = exporter_cli(
+        "gem",
+        "export",
+        "Prism",
+        "--data-dir",
+        build_prism_client(sparse_quality=True),
+        "--patch",
+        DEFAULT_BUILD.value,
+    )
+
+    assert result.returncode == 0, result.stderr
+    quality = _pages(result.stdout)["PrismHot"]["quality_type1_stat_text"]
+    assert "(0-5)% intended quality bonus" in quality
+    assert "wrong quality bonus" not in quality
 
 
 def test_bulk_drafts_keep_both_variants_and_the_audit(

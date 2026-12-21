@@ -214,10 +214,12 @@ def test_passive_export_and_preview_cover_regular_and_alternate_trees(
             encoding="utf-16",
         )
     tables["PassiveSkillTrees.dat64"] = [{"Id": "Atlas", "PassiveSkillGraph": "Atlas"}]
-    (tmp_path / "Atlas.psg").write_bytes(
-        bytes(3)
-        + struct.pack("<IIffIIbI", 0, 1, 0.0, 0.0, 0, 0, 0, 1)
-        + struct.pack("<IIII", 1, 0, 0, 0)
+    expect_result(
+        (tmp_path / "Atlas.psg").write_bytes(
+            bytes(3)
+            + struct.pack("<IIffIIbI", 0, 1, 0.0, 0.0, 0, 0, 0, 1)
+            + struct.pack("<IIII", 1, 0, 0, 0)
+        )
     )
     tables["PassiveSkills.dat"] = tables.add(
         "PassiveSkills.datc64",

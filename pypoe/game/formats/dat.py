@@ -782,15 +782,14 @@ class _TableConfig:
     @classmethod
     def from_options(cls, options: Mapping[str, object]) -> _TableConfig:
         validate_options("Table.__init__", options, _TableOptions)
-        values = dict(options)
-        return cls(
-            use_dat_value=cast("bool", values.get("use_dat_value", True)),
-            auto_build_index=cast("bool | Literal['lazy']", values.get("auto_build_index", False)),
-            x64=cast("bool", values.get("x64", False)),
-            defer_relations=cast("bool", values.get("defer_relations", False)),
-            defer_cells=cast("bool", values.get("defer_cells", False)),
-            allow_trailing_columns=cast("bool", values.get("allow_trailing_columns", False)),
-        )
+        for name, value in options.items():
+            if name == "auto_build_index":
+                if isinstance(value, bool) or value == "lazy":
+                    continue
+                raise TypeError("auto_build_index must be a bool or 'lazy'")
+            if not isinstance(value, bool):
+                raise TypeError(f"{name} must be a bool")
+        return cls(**cast("_TableOptions", options))
 
 
 @final
@@ -1192,54 +1191,68 @@ class Table(ReprMixin):
         return map(list, self)
 
     def _decode_rows(self) -> Iterator[list[DatCell]]:
+        if self.use_dat_value:
+            return self._decode_wrapped_rows()
+        return self._decode_plain_rows()
+
+    def _decode_wrapped_rows(self) -> Iterator[list[DatCell]]:
+        generation = self.generation
+        for i, values in enumerate(self._unpack_rows()):
+            if (cached := self._scan_row(i, generation)) is not None:
+                yield list(cached)
+                continue
+            offset = self._table_offset + i * self.table_record_length
+            row: list[DatCell] = []
+            for _, spec, cell, relative, parts in self._plan.columns:
+                try:
+                    row.append(
+                        self._cast_from_spec(spec, cell, offset + relative, data=values[parts])
+                    )
+                except Exception:
+                    warnings.warn(
+                        f"Failed to cast {spec.name} at offset {offset + relative} in {self.file_name}",
+                        stacklevel=2,
+                    )
+                    raise
+            yield row
+
+    def _decode_plain_rows(self) -> Iterator[list[DatCell]]:
         generation = self.generation
         plan = self._plan
-        casts = plan.columns if self.use_dat_value else plan.pointers
-        nullable = () if self.use_dat_value else plan.nullable
         strings: dict[int, str] = {}
         for i, values in enumerate(self._unpack_rows()):
             if (cached := self._scan_row(i, generation)) is not None:
                 yield list(cached)
                 continue
             offset = self._table_offset + i * self.table_record_length
-            row: list[DatCell] = [None] * len(plan.columns) if self.use_dat_value else list(values)
-            for position in nullable:
+            row: list[DatCell] = list(values)
+            for position in plan.nullable:
                 if values[position] in _NULL_VALUES:
                     row[position] = None
-            for slot in casts:
+            for column, spec, cell, relative, parts in plan.pointers:
                 try:
-                    self._assign_cell(row, slot, values, strings, offset)
+                    if cell.kind is CastType.LIST:
+                        # The count and offset occupy a single output column.
+                        del row[column + 1]
+                    row[column] = (
+                        self._decode_string(values[parts.start], strings)
+                        if spec.type == "ref|string"
+                        else self._cast_from_spec(spec, cell, offset + relative, data=values[parts])
+                    )
                 except Exception:
                     warnings.warn(
-                        f"Failed to cast {slot.field.name} at offset {offset + slot.offset} in {self.file_name}",
+                        f"Failed to cast {spec.name} at offset {offset + relative} in {self.file_name}",
                         stacklevel=2,
                     )
                     raise
             yield row
 
-    def _assign_cell(
-        self,
-        row: list[DatCell],
-        slot: _ColumnCast,
-        values: tuple[int | float, ...],
-        strings: dict[int, str],
-        offset: int,
-    ) -> None:
-        column, spec, cell, relative, parts = slot
+    def _decode_string(self, pointer: object, strings: dict[int, str]) -> str:
+        start = self._pointer_start(_int_value(pointer))
         # The client reuses string offsets, especially for empty labels.
-        if not self.use_dat_value and spec.type == "ref|string":
-            start = self._pointer_start(_int_value(values[parts.start]))
-            if start not in strings:
-                strings[start] = self._read_string(start)[0]
-            row[column] = strings[start]
-            return
-        if not self.use_dat_value and cell.kind is CastType.LIST:
-            # The count and offset occupy a single output column.
-            del row[column + 1]
-            if not values[parts.start]:
-                row[column] = []
-                return
-        row[column] = self._cast_from_spec(spec, cell, offset + relative, data=values[parts])
+        if start not in strings:
+            strings[start] = self._read_string(start)[0]
+        return strings[start]
 
     def _data_start(self) -> int:
         """Prefer the schema boundary; fall back to aligned separators for wider rows.
@@ -1319,47 +1332,8 @@ class DatFile(AbstractFileReadOnly[Table]):
 
     @override
     def _read(self, buffer: ReadBuffer, *_args: object, **options: object) -> Table:
-        use_dat_value = options.pop("use_dat_value", True)
-        if not isinstance(use_dat_value, bool):
-            msg = "use_dat_value must be a bool"
-            raise TypeError(msg)
-        raw_auto_build_index = options.pop("auto_build_index", False)
-        auto_build_index: bool | Literal["lazy"]
-        if isinstance(raw_auto_build_index, bool):
-            auto_build_index = raw_auto_build_index
-        elif raw_auto_build_index == "lazy":
-            auto_build_index = "lazy"
-        else:
-            msg = "auto_build_index must be a bool or 'lazy'"
-            raise TypeError(msg)
-        x64 = options.pop("x64", False)
-        if not isinstance(x64, bool):
-            msg = "x64 must be a bool"
-            raise TypeError(msg)
-        defer_relations = options.pop("defer_relations", False)
-        if not isinstance(defer_relations, bool):
-            msg = "defer_relations must be a bool"
-            raise TypeError(msg)
-        defer_cells = options.pop("defer_cells", False)
-        if not isinstance(defer_cells, bool):
-            msg = "defer_cells must be a bool"
-            raise TypeError(msg)
-        allow_trailing_columns = options.pop("allow_trailing_columns", False)
-        if not isinstance(allow_trailing_columns, bool):
-            msg = "allow_trailing_columns must be a bool"
-            raise TypeError(msg)
-        validate_options("Table", options, _TableOptions)
         self.reader = None
-        reader = Table(
-            self._file_name,
-            use_dat_value=use_dat_value,
-            specification=self.specification,
-            auto_build_index=auto_build_index,
-            x64=x64,
-            defer_relations=defer_relations,
-            defer_cells=defer_cells,
-            allow_trailing_columns=allow_trailing_columns,
-        )
+        reader = Table(self._file_name, specification=self.specification, **options)
         reader.load(buffer.read())
         self.reader = reader
         return reader
@@ -1404,21 +1378,7 @@ class _ReaderConfig:
     @classmethod
     def from_options(cls, options: Mapping[str, object]) -> _ReaderConfig:
         validate_options("RelationalReader.__init__", options, _ReaderOptions)
-        values = dict(options)
-        return cls(
-            raise_error_on_missing_relation=cast(
-                "bool", values.get("raise_error_on_missing_relation", False)
-            ),
-            specification=cast("Specification | None", values.get("specification")),
-            language=cast("Language | None", values.get("language")),
-            path_or_file_system=cast("str | FileSystem | None", values.get("path_or_file_system")),
-            files=cast("Iterable[str] | None", values.get("files")),
-            files_shortcut=cast("bool", values.get("files_shortcut", True)),
-            instance_options=cast("Mapping[str, object] | None", values.get("instance_options")),
-            read_options=cast("Mapping[str, object] | None", values.get("read_options")),
-            relation_columns=cast("RelationColumns | None", values.get("relation_columns")),
-            defer_relations=cast("bool", values.get("defer_relations", False)),
-        )
+        return cls(**cast("_ReaderOptions", options))
 
 
 @final

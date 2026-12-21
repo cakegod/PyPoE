@@ -18,6 +18,8 @@ for folder, item, gem in [('', 'Urn Relic', 'Uncut Skill Gem'), ('French/', "Rel
     table(folder + 'BaseItemTypes', 'QQ8xiiQQiQ8x297x',
           ('Metadata/Items/Test/Urn', 0, 1, 2, item, 'Metadata/Test', 1, 0xFEFEFEFEFEFEFEFE),
           ('Metadata/Items/Test/Gem', 1, 1, 1, gem, 'Metadata/Test', 1, 0xFEFEFEFEFEFEFEFE))
+(root / "Metadata").mkdir()
+(root / "Metadata/Test.it").write_text('version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n', encoding="utf-16")
 pin_loose_tables(root)
 PY
 for resource in item gem; do
@@ -29,11 +31,18 @@ for resource in item gem; do
         diff -u "$work/ref" "$work/out"
     done
 done
-# Native selection must not write a partial wiki draft before rendering is ported.
+# EOF cancels before rendering. Printing and saving must use the same local draft.
 .cache/goose/pypoe --offline start item urne --language French --data-dir "$root" </dev/null >"$work/out" 2>"$work/guide"
 test ! -s "$work/out"
 grep -Fq "Selected Relique d'urne" "$work/guide"
-grep -Fq "python -m pypoe --offline item export" "$work/guide"
+grep -Fq "Cancelled. No draft saved." "$work/guide"
+item=(.cache/goose/pypoe --offline start item urne --language French --data-dir "$root")
+printf '%s\n' - | "${item[@]}" >"$work/out" 2>"$work/guide"
+grep -Fxq "|name = Relique d'urne" "$work/out"
+grep -Fxq '|tags = test' "$work/out"
+printf '%s\n' "$work/out" "$work/new.wiki" | "${item[@]}" 2>"$work/guide"
+grep -Fq 'already exists' "$work/guide"
+cmp "$work/out" "$work/new.wiki"
 printf "3\nUncut\n" | .cache/goose/pypoe --offline start --data-dir "$root" >"$work/out" 2>"$work/guide"
 grep -Fq "Selected Uncut Skill Gem" "$work/guide"
 # Offline settings and archive tests

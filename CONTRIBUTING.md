@@ -208,3 +208,8 @@ mutations as surviving even though direct pytest and subprocess runs caught
 both, even with two plugin workers. CI parallelizes modules in separate
 checkouts. Keep the subprocess backend until that discrepancy is resolved. Check
 **no coverage** as well as survivors: untested mutants don't lower the score.
+
+## Goose migration
+
+See the [migration plan](docs/plans/goose.md) for HDD-local setup, offline
+comparison tests and the implementation checklist. Python remains the default.

@@ -84,3 +84,16 @@ extern "C" int64_t decimal(double value, Bytes out) {
     auto result = std::to_chars(out.data, out.data + out.len, value, style);
     return result.ec == std::errc{} ? result.ptr - out.data : 0;
 }
+
+#include <dlfcn.h>
+extern "C" int32_t arrow_event(Bytes op, int64_t column, Bytes text, int64_t value, double number) {
+    using Write = int32_t(*)(const char*, const char*, int64_t, const char*, int64_t, int64_t, double);
+    static auto plugin = dlopen("$ORIGIN/pypoe-parquet.so", RTLD_NOW | RTLD_LOCAL);
+    static auto write = plugin ? reinterpret_cast<Write>(dlsym(plugin, "write_arrow")) : nullptr;
+    if (!write) return -1;
+    if (column == -1) {
+        auto path = stage / std::string(op.data, op.len);
+        return write(path.c_str(), "open", column, text.data, text.len, value, number);
+    }
+    return write(nullptr, std::string(op.data, op.len).c_str(), column, text.data, text.len, value, number);
+}

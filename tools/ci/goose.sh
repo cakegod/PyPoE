@@ -2,6 +2,7 @@
 set -euo pipefail
 bash tools/ci/goose-schema.sh
 bash tools/ci/goose-codec.sh
+bash tools/ci/goose-parquet.sh
 tools/goose format --check goose
 for test in goose/tests/*.goose; do
     tools/goose check "$test"

@@ -180,7 +180,6 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
     }
     var index: u8[>..] = [];
     if !storage::index_data(root, index) { fail("Could not read the bundle index."); }
-    if folder { fail("Parquet writer not installed."); }
     if begin_tables(terminated(target), directory) == 0 { fail("Cannot stage table output."); }
     var count = 0;
     for &req in selected {
@@ -196,7 +195,8 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
             let columns = game::schema(opts.game_id, build, name[..name.len - 4], word);
             let table = game::open_dat(data, columns, word);
             if table.width == 0 { fail(str("Cannot decode ", path, ": unexpected DAT layout.")); }
-            write_json(table, req.spec, opts, count == 0);
+            if folder { write_parquet(table, name); }
+            else { write_json(table, req.spec, opts, count == 0); }
             count++;
             found = true;
             break;
@@ -204,7 +204,7 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
         if !found && !every { fail(str("Cannot find table ", req.spec.name, " in ", root)); }
     }
     if count == 0 { fail(str("No tables found in ", root, ". Check the selected game and data directory.")); }
-    output(if opts.compact { "]\n" } else { "\n]\n" });
+    if !folder { output(if opts.compact { "]\n" } else { "\n]\n" }); }
     if finish_tables() == 0 { fail(str("Could not publish ", target)); }
     if !printing && !quiet { write_stderr(str("Wrote ", count, " table(s) to \"", target, "\"\n")); }
 }

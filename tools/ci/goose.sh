@@ -8,3 +8,8 @@ for test in goose/tests/*.goose; do
     tools/goose build "$test" -o "$exe"
     "$exe"
 done
+
+tools/goose check goose/main.goose --offline
+tools/goose run goose/main.goose --offline --debug -- --offline unique find hail \
+    | diff -u <(printf 'Spinehail\nWidowhail\n') -
+tools/goose build goose/main.goose --offline -o .cache/goose/pypoe

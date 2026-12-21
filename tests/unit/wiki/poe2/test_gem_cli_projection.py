@@ -66,6 +66,8 @@ class _PrismClientOptions:
     sparse_quality: bool = False
     sparse_secondary_cost: bool = False
     base_name: str = "Prism"
+    cold_name: str = "Cold Prism"
+    twin: bool = False
 
 
 def _client_options(options: Mapping[str, object]) -> _PrismClientOptions:
@@ -76,6 +78,8 @@ def _client_options(options: Mapping[str, object]) -> _PrismClientOptions:
         "cold_style",
         "hot_style",
         "base_name",
+        "cold_name",
+        "twin",
         "sparse_quality",
         "sparse_secondary_cost",
     }
@@ -95,6 +99,8 @@ def _client_options(options: Mapping[str, object]) -> _PrismClientOptions:
         cold_style=options.get("cold_style", defaults.cold_style),
         hot_style=options.get("hot_style", defaults.hot_style),
         base_name=cast("str", options.get("base_name", defaults.base_name)),
+        cold_name=cast("str", options.get("cold_name", defaults.cold_name)),
+        twin=cast("bool", options.get("twin", defaults.twin)),
     )
 
 
@@ -243,44 +249,40 @@ def _add_prism_variants(rr: _MemoryTables, config: _PrismClientOptions) -> _Pris
                 "SupportText": "",
             }
             for key, name, effect, extra, style in (
-                ("PrismCold", "Cold Prism", cold, [], config.cold_style),
+                ("PrismCold", config.cold_name, cold, [], config.cold_style),
                 ("PrismHot", "", hot, [pulse], config.hot_style),
             )
         ),
     )
-    expect_result(
-        rr.add(
-            "BaseItemTypes.dat64",
-            {"Id": "Metadata/Other", "Name": "Other", "ItemClass": {"Id": "QuestItem"}},
-            {
-                "Id": BASE_ID,
-                "Name": config.base_name,
-                "ItemClass": {"Id": "Active Skill Gem"},
-                "Width": 1,
-                "Height": 1,
-                "DropLevel": 1,
-                "InheritsFrom": "Metadata/Gem",
-                "Tags": [],
-                "Implicit_Mods": [],
-            },
-        )
-    )
+    base: dict[str, object] = {
+        "Id": BASE_ID,
+        "Name": config.base_name,
+        "ItemClass": {"Id": "Active Skill Gem"},
+        "Width": 1,
+        "Height": 1,
+        "DropLevel": 1,
+        "InheritsFrom": "Metadata/Gem",
+        "Tags": [],
+        "Implicit_Mods": [],
+    }
+    bases = [{"Id": "Metadata/Other", "Name": "Other", "ItemClass": {"Id": "QuestItem"}}, base]
+    if config.twin:
+        bases.append(base | {"Id": BASE_ID + "Twin"})
+    expect_result(rr.add("BaseItemTypes.dat64", *bases))
     (xp,) = rr.add("ItemExperienceTypes.dat64", {"Id": "PrismProgression"})
+    gem = {
+        "BaseItemType": 1,
+        "GemEffects": list(variants),
+        "ItemExperienceType": xp,
+        "CraftingLevel": 2,
+        "GemType": 0,
+        "IsVaalVariant": config.vaal,
+        "StrengthRequirementPercent": 0,
+        "DexterityRequirementPercent": 0,
+        "IntelligenceRequirementPercent": 100,
+    }
     expect_result(
-        rr.add(
-            "SkillGems.dat64",
-            {
-                "BaseItemType": 1,
-                "GemEffects": list(variants),
-                "ItemExperienceType": xp,
-                "CraftingLevel": 2,
-                "GemType": 0,
-                "IsVaalVariant": config.vaal,
-                "StrengthRequirementPercent": 0,
-                "DexterityRequirementPercent": 0,
-                "IntelligenceRequirementPercent": 100,
-            },
-        )
+        rr.add("SkillGems.dat64", gem, *((gem | {"BaseItemType": 2},) if config.twin else ()))
     )
     return _PrismRows(hot, cold, pulse, xp)
 
@@ -899,6 +901,31 @@ def test_discovery_only_offers_renderable_gems(
             assert query[-1] in rejected.stderr
             assert not rejected.stdout
             assert target.read_text() == "manual edits"
+
+
+@pytest.mark.parametrize("twin", [False, True])
+def test_gem_find_only_counts_case_aliases_once_per_base(
+    exporter_cli: Callable[..., CliResult],
+    build_prism_client: Callable[..., Path],
+    *,
+    twin: bool,
+) -> None:
+    client = build_prism_client(cold_name="pRiSM", twin=twin)
+    args = ("--data-dir", client, "--patch", DEFAULT_BUILD.value)
+    result = exporter_cli("gem", "find", *args)
+    assert result.returncode == 0, result.stderr
+    expected = (
+        {"Prism (Skill Gem)": BASE_ID, "Prism (Prism Twin)": BASE_ID + "Twin"}
+        if twin
+        else {"Prism": BASE_ID}
+    )
+    assert result.stdout.splitlines() == sorted(expected)
+    for name, metadata in expected.items():
+        exported = exporter_cli("gem", "export", name, *args)
+        assert exported.returncode == 0, exported.stderr
+        pages = _pages(exported.stdout)
+        assert set(pages) == {"PrismHot", "PrismCold"}
+        assert pages["PrismHot"]["metadata_id"] == metadata
 
 
 def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant(

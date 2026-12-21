@@ -185,15 +185,13 @@ def gem_name_matches(query: str, name: str, base: DatRecord) -> bool:
 def gem_names(rr: RelationalReader) -> set[str]:
     groups: defaultdict[str, list[tuple[str, DatRecord]]] = defaultdict(list)
     for base, variants in _gem_choices(rr):
-        # gem_name trims trailing whitespace, including malformed line breaks.
-        names = {gem_name(checked_local_name(_text(base, "Name")))}
-        names.update(
-            gem_name(checked_local_name(_text(variant, "Name")))
-            for variant in variants
-            if _text(variant, "Name")
-        )
-        for name in names:
-            groups[name.casefold()].append((name, base))
+        names: dict[str, str] = {}
+        for row in (base, *variants):
+            if raw := _text(row, "Name"):
+                name = gem_name(checked_local_name(raw))
+                _ = names.setdefault(name.casefold(), name)
+        for folded, name in names.items():
+            groups[folded].append((name, base))
     return {
         name if len(group) == 1 else _qualified(name, base)
         for group in groups.values()

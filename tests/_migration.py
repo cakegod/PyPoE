@@ -52,5 +52,5 @@ def pytest_collection_finish(session: pytest.Session) -> None:
         values = " | ".join(str(group[status]) for status in _STATUSES)
         lines.append(f"| {module} | {values} |")
     root = Path(".cache/goose")
-    (root / "inventory.tsv").write_text("\n".join(cases) + "\n", encoding="utf-8")
-    (root / "inventory.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    _ = (root / "inventory.tsv").write_text("\n".join(cases) + "\n", encoding="utf-8")
+    _ = (root / "inventory.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

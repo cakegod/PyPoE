@@ -166,10 +166,55 @@ skips absent schema tables but fails if an indexed bundle cannot be read.
   one decoded DAT source at a time, subject to the Phase 2 size limits.
 - `bash tools/ci/goose-tables.sh` compares schema searches and JSON bytes to
   Python, reads back Parquet schemas and values when available, and tests late
-  failures and output protection. `tests/integration/test_dat_export.py` tests
-  the Python reference, not the native executable. Additional manual comparisons
+  failures and output protection. Marked cases in `tests/integration/test_dat_export.py`
+  also run against Goose with `--with-goose`. Additional manual comparisons
   covered ItemClasses and BaseItemTypes in both Phase 2 real caches, not every
   table or every error message.
+
+## Phase 3.5: test migration
+
+Run from the checkout root with the locked environment and Parquet extra.
+
+```sh
+export TMPDIR="$PWD/.cache/goose/tmp"
+mkdir -p "$TMPDIR"
+bash tools/ci/goose.sh                 # build, then native debug + compiled tests
+bash tools/ci/goose-tests.sh           # rerun native tests using the existing CLI
+.venv/bin/python -m pytest -q --with-goose -m shared_cli tests
+bash tools/ci/goose-inventory.sh       # all cases, including slow, without executing them
+```
+
+[Inventory by module](goose-tests.md) counts each original pytest case once,
+not twice for two backends. Collection uses `--poe-version generated` without
+`PYPOE_DATA_DIR` so local installations do not change the baseline. The detailed
+report `.cache/goose/inventory.tsv` lists status, evidence and pytest node ID.
+These are migration assignments, **not** pass counts or line coverage. Python-only
+pytest remains the default. Differential scripts remain useful, but a matching
+Python result alone does not count as a port.
+
+- **Shared**: `@pytest.mark.shared_cli` on offline contracts using `exporter_cli`.
+  With `--with-goose`, pytest repeats the same assertions with the in-process
+  Python runner and the compiled CLI subprocess. Both use the test's isolated
+  working directory and environment. Do not mark tests requiring Python
+  monkeypatches inside the application or interactive stdin.
+- **Ported**: `@pytest.mark.ported("language.goose")` names a program in
+  `goose/tests/` covering the same assertions, including every parameter. Add a
+  new `.goose` file there with `fn main()`; abort with a specific message on
+  failure. The runner checks and runs each in debug and compiled mode. For
+  CLI output tests, pipe the binary's stdout through `run_test` like `tables.goose`.
+  Share fixtures in `tests/fixtures/`, e.g. `gem_requirements.tsv`. Keep the
+  original Python assertions until retirement.
+- **Obsolete**: `@pytest.mark.obsolete("specific reason")` only for behavior
+  genuinely irrelevant to the replacement, not an unimplemented feature.
+- **Pending**: the default. Partial coverage is pending. Native-only tests do
+  not increase migration counts unless tied to equivalent Python cases.
+
+For each port, identify the cases, run failing tests first, implement the
+behavior, run both backends and the relevant parity scripts, then review the
+inventory diff. After intentional changes copy `.cache/goose/inventory.md` to
+`docs/plans/goose-tests.md` and rerun the inventory check. CI rejects conflicting
+markers, missing native references and stale module counts. Changes to the
+assertions themselves still require review.
 
 ## Migration checklist
 
@@ -188,6 +233,8 @@ blockers early; do not assume Python packages have Goose equivalents.
   sparse source handling, other platforms and full native item/gem rendering.
 - [x] **Tables** — local schema search, JSON and optional Parquet. See Phase 3
   for the verified scope and runtime library requirements.
+- [x] **Test migration infrastructure** — shared CLI contracts, native runner and inventory.
+- [ ] **Port outstanding tests** — track pending cases by module through cutover.
 - [ ] **Drafts and wiki models** — `pypoe/export`, `pypoe/wiki`, `pypoe/resources`.
   Port one topic and game at a time; compare local batch files, markup, localized
   values, image handling and cancellation. Check parser and Pillow alternatives.

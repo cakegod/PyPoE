@@ -12,3 +12,8 @@ and build outputs on the HDD under `.cache/goose/`. The pinned v2026.6
 compiler and its bundled documentation take precedence over the skill.
 
 For migration tasks, follow [the project plan](docs/plans/goose.md) and keep Python runnable.
+
+Follow [Phase 3.5](docs/plans/goose.md#phase-35-test-migration) for each port:
+start with failing shared pytest contracts or equivalent native tests, reuse
+fixtures, then run both backends and update the migration inventory. Never
+count Python-only tests or differential comparisons as native coverage.

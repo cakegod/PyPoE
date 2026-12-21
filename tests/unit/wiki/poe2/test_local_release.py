@@ -1,9 +1,9 @@
 """Exercise offline commands with real table layouts and tiny client records."""
 
 import json
+import struct
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from types import SimpleNamespace
 from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
@@ -196,17 +196,11 @@ def passive_export_data(
 def test_passive_export_and_preview_cover_regular_and_alternate_trees(
     passive_export_data: PassiveExportData,
     exporter_cli: Callable[..., CliResult],
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from pypoe.wiki.poe2.passives import PassiveSkillParser
-
     tables = passive_export_data.tables
     drafts = passive_export_data.drafts
     preview = passive_export_data.preview
     tmp_path = passive_export_data.tmp_path
-    monkeypatch.setattr(
-        PassiveSkillParser, "_skill_trees", {"Atlas": {1: SimpleNamespace(connections=[])}}
-    )
     folder = tmp_path / "Data" / "StatDescriptions"
     folder.mkdir(parents=True)
     for name, stat in (
@@ -219,7 +213,12 @@ def test_passive_export_and_preview_cover_regular_and_alternate_trees(
             f'description\n 1 {stat}\n 1\n # "{{0}} {stat}"\n',
             encoding="utf-16",
         )
-    tables["PassiveSkillTrees.dat64"] = []
+    tables["PassiveSkillTrees.dat64"] = [{"Id": "Atlas", "PassiveSkillGraph": "Atlas"}]
+    (tmp_path / "Atlas.psg").write_bytes(
+        bytes(3)
+        + struct.pack("<IIffIIbI", 0, 1, 0.0, 0.0, 0, 0, 0, 1)
+        + struct.pack("<IIII", 1, 0, 0, 0)
+    )
     tables["PassiveSkills.dat"] = tables.add(
         "PassiveSkills.datc64",
         {

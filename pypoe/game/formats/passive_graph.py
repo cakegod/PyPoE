@@ -8,13 +8,16 @@ from typing import TYPE_CHECKING, cast, final, override
 from pypoe.game.storage.common import AbstractFileReadOnly, ReadBuffer
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from pypoe.game.formats.dat import IndexMap, Table
 
 PSG_COL = "PassiveSkillGraphId"
 
+_HEADER = Struct("<BBB")
 _COUNT = Struct("<I")
 _ROOT = Struct("<II")
-_GROUP = Struct("<ffIIbI")
+_GROUP = Struct("<ffI5xI")
 _NODE = Struct("<IIII")
 _EDGE = Struct("<Ii")
 _MAX_ITEMS = 1000
@@ -52,29 +55,19 @@ class _GraphData[Ref]:
 class _GraphReader[Ref]:
     """Decode a passive graph buffer while keeping parsing state local."""
 
-    data: bytes
+    data: memoryview
     index: IndexMap | None
     offset: int
 
     def __init__(self, data: bytes, index: IndexMap | None) -> None:
-        self.data = data
+        self.data = memoryview(data)
         self.index = index
         self.offset = 0
 
-    def take(self, layout: Struct) -> tuple[int | float, ...]:
-        values: tuple[int | float, ...] = layout.unpack_from(self.data, self.offset)
+    def integers(self, layout: Struct) -> tuple[int, ...]:
+        values: tuple[int, ...] = layout.unpack_from(self.data, self.offset)
         self.offset += layout.size
         return values
-
-    @staticmethod
-    def integer(value: object) -> int:
-        if not isinstance(value, int) or isinstance(value, bool):
-            raise TypeError(f"Expected integer, got {type(value).__name__}")
-        return value
-
-    @staticmethod
-    def number(value: float) -> float:
-        return float(value)
 
     def resolve(self, key: int) -> Ref | int:
         if self.index is None:
@@ -82,27 +75,24 @@ class _GraphReader[Ref]:
         return cast("Ref", self.index[key])
 
     def read(self) -> _GraphData[Ref]:
-        major, minor, orbits = self.take(Struct("<BBB"))
-        orbit_count = self.integer(orbits)
-        orbit_sizes = tuple(self.integer(value) for value in self.take(Struct(f"<{orbit_count}B")))
+        major, minor, orbits = self.integers(_HEADER)
+        orbit_sizes = self.integers(Struct(f"<{orbits}B"))
         roots = self._read_roots()
         groups = self._read_groups()
         return _GraphData(
-            unk=(self.integer(major), self.integer(minor)),
+            unk=(major, minor),
             skills_per_orbit=orbit_sizes,
             root_passives=roots,
             groups=groups,
         )
 
     def _read_roots(self) -> list[Ref | int]:
-        (root_count_value,) = self.take(_COUNT)
-        root_count = self.integer(root_count_value)
+        (root_count,) = self.integers(_COUNT)
         if root_count > _MAX_ITEMS:
             raise ValueError(f"root_length is unrealistically large at {root_count}")
         roots: list[Ref | int] = []
         for _ in range(root_count):
-            key_value, curvature_value = self.take(_ROOT)
-            key = self.integer(key_value)
+            key, curvature_value = self.integers(_ROOT)
             if curvature_value:
                 raise ValueError(
                     f"Unknown extra value {curvature_value} set for root passive {key} at offset {self.offset - _ROOT.size}"
@@ -111,48 +101,35 @@ class _GraphReader[Ref]:
         return roots
 
     def _read_groups(self) -> list[GraphGroup[Ref | int]]:
-        (group_count_value,) = self.take(_COUNT)
-        group_count = self.integer(group_count_value)
+        (group_count,) = self.integers(_COUNT)
         return [self._read_group(group_id) for group_id in range(group_count)]
 
     def _read_group(self, group_id: int) -> GraphGroup[Ref | int]:
-        x_value, y_value, flag_value, _, _, size_value = self.take(_GROUP)
-        x = self.number(x_value)
-        y = self.number(y_value)
-        flag = self.integer(flag_value)
-        size = self.integer(size_value)
+        header: tuple[float, float, int, int] = _GROUP.unpack_from(self.data, self.offset)
+        self.offset += _GROUP.size
+        x, y, flag, size = header
         group: GraphGroup[Ref | int] = GraphGroup(x, y, group_id, flag)
         for _ in range(size):
             group.nodes.append(self._read_node(group))
         return group
 
     def _read_node(self, group: GraphGroup[Ref | int]) -> GraphGroupNode[Ref | int]:
-        key_value, radius_value, position_value, count_value = self.take(_NODE)
-        key = self.integer(key_value)
-        radius = self.integer(radius_value)
-        position = self.integer(position_value)
-        count = self.integer(count_value)
+        key, radius, position, count = self.integers(_NODE)
         node: GraphGroupNode[Ref | int] = GraphGroupNode(
             group, self.resolve(key), radius, position, [], []
         )
-        if count > _MAX_ITEMS:
-            self._skip_edges(key, count)
-        else:
-            self._read_edges(node, count)
-        return node
-
-    def _skip_edges(self, key: int, count: int) -> None:
-        if self.offset + _EDGE.size * count > len(self.data):
+        end = self.offset + _EDGE.size * count
+        if end > len(self.data):
             raise error(f"Truncated connections for passive {key}")
-        warnings.warn(f"Skipping {count} connections for passive {key}", stacklevel=2)
-        self.offset += _EDGE.size * count
-
-    def _read_edges(self, node: GraphGroupNode[Ref | int], count: int) -> None:
-        for _ in range(count):
-            target_value, curve_value = self.take(_EDGE)
-            target = self.integer(target_value)
-            node.connections.append(self.resolve(target))
-            node.splines.append(self.integer(curve_value))
+        if count > _MAX_ITEMS:
+            warnings.warn(f"Skipping {count} connections for passive {key}", stacklevel=2)
+        elif count:
+            edges: Iterator[tuple[int, int]] = _EDGE.iter_unpack(self.data[self.offset : end])
+            for target, curve in edges:
+                node.connections.append(self.resolve(target))
+                node.splines.append(curve)
+        self.offset = end
+        return node
 
 
 class PSGFile[Ref](AbstractFileReadOnly[None]):

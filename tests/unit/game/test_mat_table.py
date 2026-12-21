@@ -15,6 +15,7 @@ def sample() -> bytes:
     return pairs + spans + struct.pack("<IHH", 2, 0, 65535)
 
 
+@pytest.mark.ported("mat_table.goose")
 def test_sorted_sections_preserve_unsigned_words_and_empty_spans() -> None:
     assert read_mat_table(sample()) == [
         (1, 0, 0, None, None),
@@ -24,6 +25,7 @@ def test_sorted_sections_preserve_unsigned_words_and_empty_spans() -> None:
     ]
 
 
+@pytest.mark.ported("mat_table.goose")
 def test_rejects_truncation_or_trailing_bytes() -> None:
     raw = sample()
     for size in range(len(raw)):
@@ -44,6 +46,7 @@ def test_rejects_truncation_or_trailing_bytes() -> None:
         (70, 3, "Invalid"),
     ],
 )
+@pytest.mark.ported("mat_table.goose")
 def test_rejects_invalid_structure(offset: int, value: int, error: str) -> None:
     raw = bytearray(sample())
     struct.pack_into("<Q" if offset == _SPAN_KEYS_OFFSET else "<H", raw, offset, value)
@@ -51,6 +54,7 @@ def test_rejects_invalid_structure(offset: int, value: int, error: str) -> None:
         assert read_mat_table(bytes(raw)) is not None
 
 
+@pytest.mark.ported("mat_table.goose")
 def test_mixed_spans_match_individually_decoded_words() -> None:
     sizes = [1, 0, 7, 65535, 2]
     spans = bytearray()

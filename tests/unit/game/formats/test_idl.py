@@ -54,6 +54,7 @@ def idl_record_extra() -> IDLRecord:
 
 class TestIDLRecord:
     @staticmethod
+    @pytest.mark.ported("idl.goose")
     def test_init(idl_record: tuple[IDLRecord, Row]) -> None:
         record, d = idl_record
         slots: Iterable[str] = record.__slots__
@@ -61,6 +62,7 @@ class TestIDLRecord:
             assert getattr(record, attr) == d[i], f"Attribute {attr} mismatch"
 
     @staticmethod
+    @pytest.mark.ported("idl.goose")
     def test_eq(idl_record: tuple[IDLRecord, Row], idl_record_extra: IDLRecord) -> None:
         record, d = idl_record
         same = record
@@ -135,6 +137,7 @@ class TestIDLFile:
         assert idl_file == [first]
 
     @staticmethod
+    @pytest.mark.ported("idl.goose")
     def test_read(idl_file: IDLFile, idl_records: list[IDLRecord]) -> None:
         with pytest.warns(ParserWarning, match="Malformed IDL line"):
             idl_file.read(idl_path)
@@ -143,6 +146,7 @@ class TestIDLFile:
         assert idl_file[0].source is idl_file[1].source is idl_file[2].source
 
     @staticmethod
+    @pytest.mark.ported("idl.goose")
     def test_write(idl_file: IDLFile, idl_records: list[IDLRecord]) -> None:
         for record in idl_records:
             idl_file.append(record)
@@ -179,6 +183,7 @@ def test_local_binary_stream_lifetime_and_invalid_mutation(
     assert data == idl_records
 
 
+@pytest.mark.ported("idl.goose")
 def test_malformed_lines_warn_and_keep_valid_records() -> None:
     source = ('// comment\n"Art/A" "Tex/B.dds" 1 2 3 4\ngarbage\n').encode("utf-16")
     file = IDLFile()

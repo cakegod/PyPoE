@@ -86,16 +86,19 @@ class TestKeyValuesFile:
     ]
 
     @staticmethod
+    @pytest.mark.ported("keyvalues.goose")
     def test_read_attrs(kf_file: KeyValuesFile) -> None:
         assert kf_file.version == _FILE_VERSION
         assert kf_file.extends == "keyvalues_base"
 
     @pytest.mark.parametrize(("section", "key", "value"), data)
     @staticmethod
+    @pytest.mark.ported("keyvalues.goose")
     def test_read_keyvalues(kf_file: KeyValuesFile, section: str, key: str, value: object) -> None:
         assert kf_file[section][key] == value
 
     @staticmethod
+    @pytest.mark.ported("keyvalues.goose")
     def test_write(kf_memory_file: KeyValuesFile) -> None:
         with TemporaryDirectory() as d:
             tmp_path = Path(d) / _write_file_name
@@ -123,6 +126,7 @@ def _items(value: object) -> list[object]:
     return list(value)
 
 
+@pytest.mark.ported("keyvalues.goose")
 def test_inherited_repeated_values_do_not_alias_parent() -> None:
     parent = KeyValuesFile()
     parent["Append"]["key"] = 1
@@ -137,6 +141,7 @@ def test_inherited_repeated_values_do_not_alias_parent() -> None:
     assert _items(child["Hash"]["key"]) == [1, 2]
 
 
+@pytest.mark.ported("keyvalues.goose")
 def test_object_template_repeated_keys_and_boolean_round_trip(tmp_path: Path) -> None:
     for cls in (OTFile, ITFile):
         source = cls(version=2)
@@ -153,6 +158,7 @@ def test_object_template_repeated_keys_and_boolean_round_trip(tmp_path: Path) ->
         assert source == result
 
 
+@pytest.mark.ported("keyvalues.goose")
 def test_cyclic_parent_is_rejected(tmp_path: Path) -> None:
     text = 'version 2\nextends "self"'.encode("utf-16")
     assert (tmp_path / "self.kv").write_bytes(text) is not None
@@ -160,6 +166,7 @@ def test_cyclic_parent_is_rejected(tmp_path: Path) -> None:
         KeyValuesFile(FileSystem(root_path=str(tmp_path))).read(text)
 
 
+@pytest.mark.ported("keyvalues.goose")
 def test_effective_write_does_not_duplicate_inherited_appends(tmp_path: Path) -> None:
     file_system = FileSystem(root_path=str(data_dir))
     source = KeyValuesFile(parent_or_file_system=file_system)
@@ -179,6 +186,7 @@ def test_effective_write_does_not_duplicate_inherited_appends(tmp_path: Path) ->
     assert result == source
 
 
+@pytest.mark.ported("keyvalues.goose")
 def test_abstract_flag_round_trips(tmp_path: Path) -> None:
     source = KeyValuesFile(version=2, abstract=True)
     source["Section"]["key"] = 42

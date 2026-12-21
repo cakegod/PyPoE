@@ -1,11 +1,13 @@
 """Tests for pypoe.game.formats.table_paths."""
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 from pypoe.game.formats.table_paths import find_table, table_candidates, table_key
 
 
+@pytest.mark.ported("table_paths.goose")
 def test_windows_separators_resolve_like_client_paths() -> None:
     assert table_key(r"Data\Balance\Foo.datc64") == "Foo.dat"
     assert table_key("Data/Foo.dat64") == "Foo.dat"
@@ -30,6 +32,7 @@ def test_windows_separators_resolve_like_client_paths() -> None:
         max_size=6,
     )
 )
+@pytest.mark.ported("table_paths.goose")
 def test_exact_paths_never_fall_back_to_a_bare_name(parts: list[str]) -> None:
     client = "/".join(parts) + ".datc64"
     windows = client.replace("/", "\\")

@@ -7,6 +7,8 @@ and executable reference until replacement behavior is demonstrated. The native 
 drafts without running Python. The build uses the locked Python environment for
 schema and rule generation. Python also supplies the reference tests.
 
+The [community Goose skill](https://github.com/immutex/goose-language/tree/063e5ce97ccc785588a6f71f18fa69eaa6ff409d) is MIT licensed; the pinned compiler documentation takes precedence.
+
 ## Local setup (Linux x86-64)
 
 Run from the HDD checkout root. Requires Bash, curl, GNU coreutils, tar, gzip and
@@ -111,7 +113,8 @@ Python export command. They **do not** execute it or write a partial draft.
 - `goose/storage/` reads loose tables and indexed bundles (including `Content.ggpk`).
   It uses bounded reads for the index and requested spans (256 MiB each), with
   up to 4 MiB decoded per chunk. Use trusted client files. A native decoder is not
-  an isolation boundary. The index is held in memory, not streamed from disk.
+  an isolation boundary. The reader retains the bundle names and requested hits,
+  not the full decompressed index.
 - `tools/ci/goose-codec.sh` fetches the SHA-256-pinned pyooz 0.0.8 source from
   PyPI on the first build and caches it on the checkout disk. Only its GPL-3.0+
   C++ decoder is compiled, not the Python extension. The adapter passes
@@ -216,6 +219,63 @@ inventory diff. After intentional changes copy `.cache/goose/inventory.md` to
 markers, missing native references and stale module counts. Changes to the
 assertions themselves still require review.
 
+## Phase 3.6: native performance
+
+Preserve observable behavior, not Python's internal layouts. Collect baseline
+and candidate executables with their **own matching** optional Parquet adapter.
+From the repository root, save the old build **before** rebuilding the candidate:
+
+```bash
+mkdir -p .cache/goose/baseline
+cp .cache/goose/pypoe .cache/goose/baseline/
+# If installed, also copy .cache/goose/pypoe-parquet.so into baseline/.
+bash tools/ci/goose.sh
+root=.cache/pypoe2/1.0.0.5.2
+.venv/bin/python -m tools.goose_benchmark .cache/goose/baseline/pypoe "$root" --runs 8 --parquet
+```
+
+Omit `--parquet` without Arrow. Use the same command with an extracted root to
+isolate catalogue and writer costs. Linux `wait4` reports peak RSS per process;
+wall time includes startup. The runner discards one warmup, alternates order,
+checks every result (bytes for text/JSON; decoded values and schema for Parquet),
+and reports medians. Keep timing gates off shared CI runners.
+
+```bash
+tools/goose build goose/bench/storage.goose --offline -o .cache/goose/profile
+.cache/goose/profile "$root" Data/Balance/ItemClasses.datc64 Data/Balance/BaseItemTypes.datc64
+tools/goose build goose/bench/workers.goose --offline -o .cache/goose/workers
+for n in 1 2 4; do
+  .cache/goose/bench/measure .cache/goose/workers "$root/Bundles2/_.index.bin" "$n"
+done
+```
+
+PoE 2 `1.0.0.5.2` on this Linux HDD checkout, eight warm trials per build,
+`24464401` vs `931b2a8f` (both native Goose):
+
+| Workload | Median ms before → after | Peak RSS MiB before → after |
+| --- | ---: | ---: |
+| Item catalogue | 284.97 → 101.86 | 184.18 → 16.78 |
+| Gem catalogue | 272.68 → 98.06 | 185.25 → 17.32 |
+| Compact JSON | 252.32 → 106.71 | 183.10 → 20.93 |
+| Parquet | 316.44 → 138.97 | 229.59 → 70.83 |
+
+Both exports use ItemClasses and BaseItemTypes. The first probe times request resolution and each table read. The second
+compares sampled checksums across full loose-index decodes; the timer (built
+by the CLI benchmark) prints ms and KiB on stderr. On the i5-4430, 1/2/4 workers
+took 225/126/113 ms and 8.6/13.1/21.0 MiB in six trials each. This isn't the CLI:
+production scans backwards in bounded windows, stops on preferred hits and
+preserves last-record priority. Keep workers experimental until ordered merging
+beats early stopping end to end. Don't persist a second index without reliable
+invalidation for both GGPK and loose updates; stale offsets can select wrong data.
+
+Resolve field types once per layout and columns once per catalogue. Cache only
+referenced classes; keep ICU for non-ASCII. Full chunks decode into the destination
+with 64 bytes of temporary padding. Numeric scalar Parquet columns (integers,
+booleans and references) cross the adapter once per column per 16,384-row group.
+Extracted Parquet improved from 61.8 to 55.3 ms at a cost of 4.4 MiB peak RSS
+(12 trials). Rebuild both binary and adapter together. Keep explicit errors for
+missing versus unreadable entries: only missing entries allow a fallback.
+
 ## Migration checklist
 
 Each row is a milestone, not a single commit. Split by command or format and
@@ -234,6 +294,7 @@ blockers early; do not assume Python packages have Goose equivalents.
 - [x] **Tables** — local schema search, JSON and optional Parquet. See Phase 3
   for the verified scope and runtime library requirements.
 - [x] **Test migration infrastructure** — shared CLI contracts, native runner and inventory.
+- [x] **Native performance** — bounded storage, typed decoding, catalogue and Arrow batching, reproducible benchmarks.
 - [ ] **Port outstanding tests** — track pending cases by module through cutover.
 - [ ] **Drafts and wiki models** — `pypoe/export`, `pypoe/wiki`, `pypoe/resources`.
   Port one topic and game at a time; compare local batch files, markup, localized

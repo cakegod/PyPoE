@@ -154,6 +154,14 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, out: Draft
             if j == 3 { parts[row].armour = k; }
         }
     }
+    var excluded = dictionary<const u8[:], bool> {};
+    var compiled: regex::Regex[>..] = [];
+    var patterns = dictionary<const u8[:], regex::Regex?> {};
+    if !first { exclusions(excluded, compiled, patterns, false); }
+    let domain = base.column("ModDomain");
+    let implicit_col = base.column(if first { "Implicit_ModsKeys" } else { "Implicit_Mods" });
+    var mod_data: u8[>..] = [];
+    let mod_columns = game::schema(r.game_id, build, "Mods");
     var defs = Definitions { [], dictionary<const u8[:], Definition> {} };
     let terms = if r.ids.len > 0 { r.ids } else { r.names };
     for n in max(1, terms.len) {
@@ -171,6 +179,7 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, out: Draft
             let id = field_text(base, i, id_col);
             if r.ids.len > 0 && id != terms[n] { continue; }
             let kind = field_text(classes, cls, class_id);
+            if !first && excluded_item(kind, id, linked(base, i, domain) == 1, excluded, patterns) { continue; }
             var body = str("{{Item\n|name = ", name, "\n|class_id = ", kind, "\n|rarity_id = normal\n|metadata_id = ", id);
             number_field(body, "size_x", linked(base, i, base.column("Width")));
             number_field(body, "size_y", linked(base, i, base.column("Height")));
@@ -208,6 +217,18 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, out: Draft
                 number_field(body, "critical_strike_chance", linked(weapon, p.weapon, weapon.column(if first { "Critical" } else { "CritChance" })), 100);
             }
             if rarities.len > 0 { format(body, "\n|drop_rarities_ids = ", rarities); }
+            let mods, valid = base.list(i, implicit_col);
+            if !valid { fail("Invalid implicit modifier list."); }
+            if mods.count > 0 {
+                if mod_data.len == 0 {
+                    var raw: u8[>..] = [];
+                    if !storage::extract(root, item_path(r.game_id, "English", "Mods"), raw) { fail("Cannot read Mods."); }
+                    mod_data.append(raw);
+                }
+                let modifiers = opened(mod_data, mod_columns, "Mods");
+                let key = modifiers.column("Id");
+                for j in mods.count { format(body, "\n|implicit", j + 1, " = ", field_text(modifiers, mods.integer(j), key)); }
+            }
             let f = linked(base, i, base.column(if first { "FlavourTextKey" } else { "FlavourText" }));
             if f >= 0 { format(body, "\n|flavour_text = ", flavour_text(field_text(flavours, f, flavours.column("Text")))); }
             if p.weapon >= 0 {

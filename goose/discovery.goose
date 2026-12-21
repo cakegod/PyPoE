@@ -99,6 +99,23 @@ fn hidden_tag(src: Source&) -> i64 {
 
 struct Found { row: i64, name: const u8[:] }
 
+fn exclusions(excluded: dictionary<const u8[:], bool>&, compiled: regex::Regex[>..]&, patterns: dictionary<const u8[:], regex::Regex?>&, gem: bool) {
+    for line in split(embed_file("../.cache/goose/item-rules.tsv"), '\n') {
+        let rule, rest, ok = split_once(line, '\t');
+        if rule == "pattern" {
+            let cls, value, found = split_once(rest, '\t');
+            if gem { continue; }
+            patterns.insert(cls, compiled.push(regex::compile(value)));
+        } else if rule == "class" || rule == "id" { excluded.insert(rest, true); }
+    }
+}
+fn excluded_item(kind: u8[:], id: u8[:], equipment: bool, excluded: dictionary<const u8[:], bool>&, patterns: dictionary<const u8[:], regex::Regex?>&) -> bool {
+    if excluded.contains(kind) || ends_with(kind, "_OLD") || excluded.contains(id) { return true; }
+    if equipment && find(id, "Verisium") >= 0 && id != "Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt3Verisium9" { return true; }
+    let pattern = patterns.get(kind);
+    return pattern && regex::matches(pattern, folded(id));
+}
+
 fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool, names: u8[>..]&, choices: Choice[>..]&) {
     let available = selectable(src, base.count, gem);
     let hidden = if gem { -1 } else { hidden_tag(src) };
@@ -108,18 +125,14 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
     var compiled: regex::Regex[>..] = [];
     var patterns = dictionary<const u8[:], regex::Regex?> {};
     var gems = dictionary<const u8[:], bool> {};
+    exclusions(excluded, compiled, patterns, gem);
     for line in split(embed_file("../.cache/goose/item-rules.tsv"), '\n') {
         let rule, rest, ok = split_once(line, '\t');
         if rule == "english" || rule == "local" {
             let id, suffix, valid = split_once(rest, '\t');
             if rule == language { titles.insert(id, suffix); }
-        } else if rule == "pattern" {
-            let cls, value, found = split_once(rest, '\t');
-            if gem { continue; }
-            patterns.insert(cls, compiled.push(regex::compile(value)));
         } else if rule == "gem" { gems.insert(rest, false); }
         else if rule == "uncut" { gems.update(rest, true) { it = true; }; }
-        else if ok { excluded.insert(rest, true); }
     }
     var counts = dictionary<const u8[:], i64> {};
     var items: Found[>..] = [];
@@ -147,11 +160,10 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
             guard uncut else { continue; }
             if !uncut && !available[i] { continue; }
         } else {
-            if excluded.contains(kind) || ends_with(kind, "_OLD") || (kind == "QuestItem" && !available[i]) { continue; }
+            if kind == "QuestItem" && !available[i] { continue; }
             let id = field_text(base, i, base_id);
-            if excluded.contains(id) { continue; }
             let equipment = linked(base, i, domain) == 1;
-            if equipment && find(id, "Verisium") >= 0 && id != "Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt3Verisium9" { continue; }
+            if excluded_item(kind, id, equipment, excluded, patterns) { continue; }
             if hidden >= 0 && equipment {
                 let tags, ok = base.list(i, base_tags);
                 if !ok { fail("Invalid item tag list."); }
@@ -159,8 +171,6 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
                 for j in tags.count { if tags.integer(j) == hidden { hide = true; break; } }
                 if hide { continue; }
             }
-            let pattern = patterns.get(kind);
-            if pattern && regex::matches(pattern, folded(id)) { continue; }
         }
         let text = field_text(base, i, base_name);
         var name = trim(text);

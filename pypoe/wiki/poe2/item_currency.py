@@ -20,14 +20,13 @@ from pypoe.wiki.poe2.item_rows import (
     integer,
     lookup,
     number,
-    records,
     required_record,
     row_values,
     rowid,
     rowlike,
-    stat_values,
     text,
 )
+from pypoe.wiki.poe2.skill_stats import record_slots_field, stat_amounts, value_list
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -49,24 +48,24 @@ class ItemCurrencyMixin(ItemParserBase):
         item: Row,
         linked: Row | None = None,
     ) -> bool:
-        del item
-        flask_row = as_record(linked)
-        if flask_row is None:
+        if (flask_row := as_record(linked)) is None:
             raise TypeError(f"Expected flask record, got {type(linked).__name__}")
-        buffs = records(flask_row, "UtilityBuff")
-        if not buffs:
+        if not (buffs := record_slots_field(flask_row, "UtilityBuff")):
             return True
 
         parts: list[str] = []
         for buff in buffs:
+            if buff is None:
+                raise ValueError(f"Unresolved flask utility buff for {game_id(item)}")
             # Each buff owns its values, even when two buffs use the same stat.
             definition = required_record(buff, "BuffDefinition")
-            flags = records(definition, "GrantedFlags")
-            stats = [game_id(stat) for stat in (*records(definition, "StatsKeys"), *flags)]
-            values = [*stat_values(buff, "StatValues"), *([1] * len(flags))]
-            if len(stats) != len(values):
-                raise ValueError("Flask buff stats and values have different lengths")
-            lines = self._get_stats(stats, values, translation_file="stat_descriptions.csd")
+            flags = record_slots_field(definition, "GrantedFlags")
+            stats = stat_amounts(
+                "Flask buff",
+                record_slots_field(definition, "StatsKeys") + flags,
+                value_list(buff, "StatValues") + [1] * len(flags),
+            )
+            lines = self._get_stats(stats, stats.values(), translation_file="stat_descriptions.csd")
             if text_value := parser.process_keywords(self._format_lines(lines)):
                 parts.append(text_value)
         fields["buff_stat_text"] = "<br>".join(parts)

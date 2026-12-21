@@ -11,7 +11,6 @@ from pypoe.wiki.poe2.item_constants import OPTIONAL_SOULCORE_CURRENCY
 from pypoe.wiki.poe2.item_currency import ItemCurrencyMixin
 from pypoe.wiki.poe2.item_rows import (
     RowLike,
-    as_list,
     as_record,
     augment_limit,
     base_item_id,
@@ -24,13 +23,12 @@ from pypoe.wiki.poe2.item_rows import (
     row_values,
     soulcore_type_id,
     soulcore_type_name,
-    stat_values_from,
     text,
 )
+from pypoe.wiki.poe2.skill_stats import record_slots_field, stat_amounts, value_list
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
-
+    from pypoe.wiki.parser_base import StatValues
     from pypoe.wiki.selection import Row
 
 
@@ -39,12 +37,17 @@ class ItemSoulcoreMixin(ItemCurrencyMixin):
 
     _item_help: ItemHelp
 
-    def _augment_lines(self, links: Sequence[RowLike], amounts: Iterable[object]) -> list[str]:
-        ids = [str(game_id(stat)) for stat in links]
-        values = stat_values_from(amounts)
-        if len(ids) != len(values) or len(set(ids)) != len(ids):
-            self._item_issue("Augment stat IDs and values have different lengths or duplicate IDs")
+    def _augment_lines(self, row: RowLike, field: str) -> list[str]:
+        try:
+            links = record_slots_field(row, field)
+            stats = stat_amounts(f"Augment {field}", links, value_list(row, field + "Values"))
+        except (TypeError, ValueError) as exc:
+            self._item_issue(str(exc))
             return []
+        if not stats:
+            return []
+        ids = list(stats)
+        values: list[int | StatValues] = list(stats.values())
         dictionary = self.tc["stat_descriptions.csd"]
         # A suffix increases both the suffix cap and the overall cap by one.
         # The Fox Idol grants the effect and enables its display. Each paired
@@ -67,13 +70,9 @@ class ItemSoulcoreMixin(ItemCurrencyMixin):
                 return lines
         # This private Buckler effect has no client prose. Distinguish an
         # editorial description from a visible, localized tooltip.
-        hidden_buckler = (
-            self.lang == "English"
-            and ids == ["companions_gain_onslaught_when_you_parry"]
-            and values == [1]
-        )
         if (
-            hidden_buckler
+            self.lang == "English"
+            and stats == {"companions_gain_onslaught_when_you_parry": 1}
             and lookup(links[0], "IsPublic") is False
             and not dictionary.describes(ids[0])
             and not dictionary.suppresses(ids[0])
@@ -118,11 +117,7 @@ class ItemSoulcoreMixin(ItemCurrencyMixin):
             classes = records(category, "TargetItemClasses")
             target = text(category, "Display") or (text(classes[0], "Name") if classes else "")
             for field, lines in (("Stats", ordinary), ("BondedStats", bonded)):
-                entries = records(row, field)
-                if not entries:
-                    continue
-                rendered = self._augment_lines(entries, as_list(row, field + "Values"))
-                if rendered:
+                if rendered := self._augment_lines(row, field):
                     lines.append(f"{target}: {'<br>'.join(rendered)}")
         return ordinary, bonded, targets
 

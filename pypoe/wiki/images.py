@@ -177,11 +177,14 @@ SRGB_GAMMA_THRESHOLD = 0.0031308
 def _srgb_to_linear(img: NDArray[np.float32]) -> NDArray[np.float32]:
     # Evaluate the power in double precision before rounding to the image dtype.
     # A float32 power can turn a round trip through the gem shader from 64 to 63.
-    linear: NDArray[np.float32] = np.float_power((img + 0.055) / 1.055, 2.4).astype(img.dtype)
-    result = np.array(linear, copy=True)
+    result: NDArray[np.float32] = np.float_power((img + 0.055) / 1.055, 2.4).astype(img.dtype)
     low = img < SRGB_LINEAR_THRESHOLD
     result[low] = img[low] / 12.92
     return result
+
+
+# Every 8-bit channel starts as one of these values, with the original rounding.
+_SRGB8_LINEAR = _srgb_to_linear(np.arange(256, dtype=np.float32) / 255.0)
 
 
 def _linear_to_srgb(img: NDArray[np.float32]) -> NDArray[np.float64]:
@@ -238,33 +241,23 @@ def _rgb_to_hsv(
     return hue, saturation, value
 
 
+# Channel order by hue sector: value, low, rising, falling.
+_HSV_RGB_CHANNELS = np.array(
+    ((0, 2, 1), (3, 0, 1), (1, 0, 2), (1, 3, 0), (2, 1, 0), (0, 1, 3)), dtype=np.int8
+)
+
+
 def _hsv_to_rgb(
     hue: NDArray[np.float32], saturation: NDArray[np.float32], value: NDArray[np.float32]
 ) -> NDArray[np.float32]:
     sextant = hue * 6.0
     whole = sextant.astype(int)
     frac = sextant - whole
-    sector = whole % 6
     low: NDArray[np.float32] = (value * (1.0 - saturation)).astype(np.float32)
     falling: NDArray[np.float32] = (value * (1.0 - saturation * frac)).astype(np.float32)
     rising: NDArray[np.float32] = (value * (1.0 - saturation * (1.0 - frac))).astype(np.float32)
-    red = np.array(value, copy=True)
-    green = np.array(value, copy=True)
-    blue = np.array(value, copy=True)
-    sectors: tuple[tuple[NDArray[np.float32], NDArray[np.float32], NDArray[np.float32]], ...] = (
-        (value, rising, low),
-        (falling, value, low),
-        (low, value, rising),
-        (low, falling, value),
-        (rising, low, value),
-        (value, low, falling),
-    )
-    for index, target in enumerate(sectors):
-        mask = cast("NDArray[np.bool_]", sector == index)
-        red[mask], green[mask], blue[mask] = target[0][mask], target[1][mask], target[2][mask]
-    result = np.empty((*value.shape, 3), dtype=value.dtype)
-    result[..., 0], result[..., 1], result[..., 2] = red, green, blue
-    return result
+    channels = np.stack((value, low, rising, falling), axis=-1)
+    return np.take_along_axis(channels, _HSV_RGB_CHANNELS[whole % 6], axis=-1)
 
 
 def shade_gem(base: Image.Image, constants: GemShadeConstants) -> Image.Image:
@@ -272,7 +265,10 @@ def shade_gem(base: Image.Image, constants: GemShadeConstants) -> Image.Image:
 
     Returns:
         The computed value."""
-    rgba = _srgb_to_linear(np.asarray(base, dtype=np.float32) / 255.0)
+    if (pixels := np.asarray(base)).dtype == np.uint8:
+        rgba = _SRGB8_LINEAR[pixels]
+    else:
+        rgba = _srgb_to_linear(pixels.astype(np.float32) / 255.0)
     rgb = rgba[..., :3]
     lum = rgb[..., 0] * 0.2999 + rgb[..., 1] * 0.587 + rgb[..., 2] * 0.114
     mix = (lum[..., None] ** 0.02) * (1.0 - constants.lum_factor)

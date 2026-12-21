@@ -137,8 +137,10 @@ def test_gem_shader_matches_previous_output(
     # Reference pixels captured from the former Matplotlib-based shader.
     raw = bytes.fromhex("00000000ff0000ff00ff00800000ff01fffffffeffff004000ffff17105096de")
     image = Image.frombytes("RGBA", (4, 2), raw)
-    result = shade_gem(image, GemShadeConstants(*shifts))
+    constants = GemShadeConstants(*shifts)
+    result = shade_gem(image, constants)
     assert result.mode == "RGBA"
     assert result.size == image.size
     assert result.tobytes() == bytes.fromhex(pixels)
+    assert shade_gem(image.convert("RGB"), constants).tobytes() == result.convert("RGB").tobytes()
     assert image.tobytes() == raw

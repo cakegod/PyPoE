@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Protocol, cast, override
 import pytest
 
 from pypoe.export.options import BuilderOptions
-from pypoe.game.formats.dat import DatRecord, RelationalReader
+from pypoe.game.formats.dat import DatRecord, IndexResult, RelationalReader, Table
 from pypoe.game.formats.translations import TranslationFile
 from pypoe.game.schemas import load, load_for_poe2_patch
 from pypoe.game.text import parse_description_tags
@@ -502,3 +502,13 @@ def test_modifier_schema_and_export_agree_across_gaps_and_last_two_slots(
     assert row["StatsKeys"] == [None] * 6 + ["cold", "fire"]
     assert row["Stats"] == [[None, None, None]] * 6 + [["cold", -4, 0], ["fire", 0, 9]]
     assert row["Stats"] == [[stat, *bounds] for _, _, stat, bounds in mod_slots(row)]
+    assert isinstance(row.parent, Table)
+    matches = IndexResult(row.parent, "Id")
+    assert not list(mod_slots(matches))
+    matches.append(row)
+    assert list(mod_slots(matches, linked_only=True)) == [
+        (7, key + "7", "cold", (-4, 0)),
+        (8, key + "8", "fire", (0, 9)),
+    ]
+    matches.append(row)
+    assert not list(mod_slots(matches))

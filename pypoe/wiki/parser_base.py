@@ -96,15 +96,14 @@ def mod_slots(
 
     Yields:
         The generated values."""
-    columns: Iterable[str] = ()
-    if isinstance(mod, (DatRecord, Mapping)):
-        columns = mod.keys()
-    elif len(mod) == 1:
+    if not isinstance(mod, (DatRecord, Mapping)):
+        if len(mod) != 1:
+            return
         mod = mod.only()
-        columns = mod.keys()
+    columns = mod.keys()
     for i, (poe1, poe2, low, high) in enumerate(MOD_STAT_COLUMNS, 1):
         key = poe1 if poe1 in columns else poe2
-        if key in columns and low in columns and isinstance(mod, (DatRecord, Mapping)):
+        if key in columns and low in columns:
             stat = mod[key]
             if stat is not None or not linked_only:
                 yield i, key, stat, (mod[low], mod[high])

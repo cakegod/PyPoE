@@ -3,7 +3,7 @@
 Branch `refactor/goose` starts at `38c7f01b` (`fix/survey`). Target:
 [aardappel Goose](https://aardappel.github.io/goose/), not Go or the Goose AI agent.
 The goal is a standalone Goose application. Python remains the shipped application
-and executable reference until replacement behavior is demonstrated. The native CLI searches local catalogues and exports tables and unique
+and executable reference until replacement behavior is demonstrated. The native CLI searches local catalogues and exports tables and selected wiki
 drafts without running Python. The build uses the locked Python environment for
 schema and rule generation. Python also supplies the reference tests.
 
@@ -101,8 +101,8 @@ Use a client directory, extracted `Data/Balance` parent, or downloaded build roo
 `build2`, `language`), then Linux Steam libraries. No downloads, config writes or
 sparse cache merges. An unversioned install is matched against both ItemClasses
 and BaseItemTypes delimiters, newest first; specify the patch for ambiguous
-layouts. `start item` and `start gem` select a real name and print a quoted
-Python export command. They **do not** execute it or write a partial draft.
+layouts. `start item` can print or save a native equipment draft. `start gem` prints
+a quoted Python export command without executing it.
 
 ### Implementation and dependencies
 
@@ -275,6 +275,32 @@ booleans and references) cross the adapter once per column per 16,384-row group.
 Extracted Parquet improved from 61.8 to 55.3 ms at a cost of 4.4 MiB peak RSS
 (12 trials). Rebuild both binary and adapter together. Keep explicit errors for
 missing versus unreadable entries: only missing entries allow a fallback.
+
+## Phase 4: local wiki drafts (partial)
+
+`goose/wiki.goose` renders PoE 2 ascendancy pages (wikitext and Lua) and
+`tags` / `gemtags` Lua modules. `goose/equipment.goose` joins PoE 1 and 2
+base rows to equipment components and resolves inherited `.it` tags, rarity
+rules and implicit IDs. Drafts share the existing no-clobber publisher.
+
+```bash
+root=.cache/pypoe2/1.0.0.5.2
+.cache/goose/pypoe --offline item export 'Crude Bow' --data-dir "$root"
+.cache/goose/pypoe --offline ascendancy export Deadeye --format lua --data-dir "$root"
+.cache/goose/pypoe --offline module export gemtags --data-dir "$root"
+bash tools/ci/goose-wiki.sh "$root"
+```
+
+The opt-in offline comparison needs a complete cache. On that build the full
+Bow class (26 files), 27 ascendancies in each format, and both modules matched
+Python byte for byte. Shared pytest contracts also exercise both games' equipment
+fixtures, localized tags, Lua escaping and selection errors. The discovery script
+checks guide cancellation, stdout and no-clobber behavior.
+
+Use Python for full skill-gem progression and translated stats, specialist item
+classes, item Lua, other wiki topics and image handling. Generic equipment
+output is not proof of parity for every class or `--all`. Name filters use
+Goose regex syntax with simple start/end boundary checks, not Python `re`.
 
 ## Migration checklist
 

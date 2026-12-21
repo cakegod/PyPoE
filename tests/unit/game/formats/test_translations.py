@@ -715,6 +715,22 @@ def test_virtual_stat_alias_preserves_the_original_values() -> None:
     assert values == {key: _SAMPLE_STAT_VALUE}
 
 
+def test_matcher_deduplicates_compounds_in_first_seen_order() -> None:
+    source = _csd_bytes(
+        'description\n 2 a b\n 1\n # # "Both {0}/{1}"\n',
+        'description\n 1 solo\n 1\n # "Single {0}"\n',
+        'description\n 2 b a\n 1\n # # "Reversed {0}/{1}"\n',
+    )
+    with pytest.warns(translations.DuplicateIdentifierWarning):
+        dictionary = translations.TranslationFile(source)
+
+    result = dictionary.get_translation(["solo", "b", "a", "a"], [4, 6, 8, 9])
+
+    assert result.lines == ["Single 4", "Both 9/6", "Reversed 6/9"]
+    assert result.tf_indices == [1, 0, 2]
+    assert result.formatted_values == {"solo": ("4", "4"), "a": ("9", "9"), "b": ("6", "6")}
+
+
 def test_merge_offsets_each_description_once_and_keeps_cached_order() -> None:
     source = translations.TranslationFile()
     source.read(

@@ -1221,7 +1221,32 @@ class TranslationFile(AbstractFileReadOnly[None]):
         """
         context = _FormatContext(lang, restriction, use_placeholder, **options)
         tag_ids, normalized = self._normalize_translations(tags, values)
-        found, missing = self._collect_translations(tag_ids, normalized, restriction)
+        found: list[Translation] = []
+        by_ids: dict[tuple[TranslationId, ...], list[Translation]] = {}
+        missing: list[tuple[TranslationId, StatInput]] = []
+        for tag in tag_ids:
+            if tag not in normalized:
+                warnings.warn(
+                    f"tag {tag} not present in supplied values {normalized}",
+                    TranslationWarning,
+                    stacklevel=2,
+                )
+                continue
+            value = normalized[tag]
+            if value in {0, (0, 0)}:
+                continue
+            matches = self.lookup(tag)
+            if matches and (len(matches) > 1 or matches[0].quality_only):
+                quality = restriction == "gem_quality" and any(t.quality_only for t in matches)
+                matches = [t for t in matches if t.quality_only == quality]
+            if not matches:
+                missing.append((tag, value))
+                continue
+            for tr in matches:
+                group = by_ids.setdefault(tuple(tr.ids), [])
+                if tr not in group:
+                    group.append(tr)
+                    found.append(tr)
         partial: list[str] = []
         results = [self._format_match(tr, normalized, context, partial) for tr in found]
         if partial:
@@ -1246,32 +1271,6 @@ class TranslationFile(AbstractFileReadOnly[None]):
             if key in normalized:
                 normalized = {**normalized, alias: normalized[key]}
         return tag_ids, normalized
-
-    def _collect_translations(
-        self, tag_ids: list[TranslationId], values: Mapping[str, StatInput], restriction: str | None
-    ) -> tuple[list[Translation], list[tuple[TranslationId, StatInput]]]:
-        found: list[Translation] = []
-        missing: list[tuple[TranslationId, StatInput]] = []
-        for tag in tag_ids:
-            if tag not in values:
-                warnings.warn(
-                    f"tag {tag} not present in supplied values {values}",
-                    TranslationWarning,
-                    stacklevel=3,
-                )
-                continue
-            value = values[tag]
-            if value in {0, (0, 0)}:
-                continue
-            matches = self.lookup(tag)
-            if matches and (len(matches) > 1 or matches[0].quality_only):
-                quality = restriction == "gem_quality" and any(t.quality_only for t in matches)
-                matches = [t for t in matches if t.quality_only == quality]
-            if not matches:
-                missing.append((tag, value))
-                continue
-            found.extend(tr for tr in matches if tr not in found)
-        return found, missing
 
     @staticmethod
     def _format_match(

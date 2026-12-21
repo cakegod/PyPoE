@@ -39,9 +39,16 @@ def _single_index_row(match: Row) -> Row:
     return match
 
 
+def readonly_index(table: Table, column: str) -> IndexMap:
+    if hasattr(table, "ensure_readonly_relation_index"):
+        table.ensure_readonly_relation_index(column)
+    else:
+        table.ensure_index(column)
+    return table.index[column]
+
+
 def select_indexed_rows(table: Table, column: str, terms: Iterable[str]) -> list[Row]:
-    table.ensure_index(column)
-    index = table.index[column]
+    index = readonly_index(table, column)
     unique = column in table.specification.columns_unique
     rows: list[Row] = []
     missing: list[str] = []

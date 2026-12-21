@@ -831,6 +831,66 @@ def test_readonly_grouped_relation_index_matches_resolved_rows(rr_temp_dir: str,
     assert fast == table.index[name]
 
 
+def test_readonly_index_loads_only_requested_rows_across_aliases(rr_temp_dir: str) -> None:
+    rr = _reader(rr_temp_dir, defer_cells=True, defer_relations=True)
+    spec = rr.specification["Main.dat"]
+    rr.specification["Main.dat"] = TableSpec(
+        list(spec.fields.values()), [Alias("Owner", "ForeignKeyOffset")]
+    )
+    table = rr["Main.dat"]
+    target = rr["Other.dat"]
+    table.ensure_readonly_relation_index("Owner")
+    index = table.index["Owner"]
+    assert index is table.index["ForeignKeyOffset"]
+    assert list(index) == list(target)
+    assert index.get(None) is None
+    assert None not in index
+    match = index[target[1]]
+    assert len(match) == 1
+    slots = cast("list[object]", vars(table)["_rows"])
+    assert slots == [None] * table.table_rows
+    assert match.only() is table[1]
+    assert slots == [None, match.only(), None]
+    assert match["Owner"] is target[1]
+    assert match.raw("Owner") == _RAW_OFFSET_VALUE
+    assert index[target[1]] is match
+
+
+def test_lazy_duplicate_keys_do_not_force_rows_or_cross_reloads(rr_temp_dir: str) -> None:
+    table = _reader(rr_temp_dir, defer_cells=True, auto_index="lazy")["Other.dat"]
+    table.load(struct.pack("<I3i", 3, 10, 20, 10) + dat.DAT_FILE_MAGIC_NUMBER)
+    index = table.index["Value"]
+    first = index[_TEN]
+    second = index[_LATE_KEY_VALUE]
+    with pytest.raises(KeyError, match="2 matches"):
+        _ = first.only()
+    slots = cast("list[object]", vars(table)["_rows"])
+    assert slots == [None] * table.table_rows
+    assert first[:] == [table[0], table[2]]
+    assert slots[1] is None
+    table.load(struct.pack("<I2i", 2, 10, 30) + dat.DAT_FILE_MAGIC_NUMBER)
+    with pytest.raises(ValueError, match="index no longer belongs"):
+        _ = second.only()
+    assert table.index["Value"][_TEN].only() is table[0]
+
+
+@pytest.mark.parametrize("x64", [False, True])
+def test_lazy_string_index_respects_trailing_bytes_and_shared_offsets(*, x64: bool) -> None:
+    spec = TableSpec([Field("ubyte", name="Kind"), Field("ref|string", name="Id", unique=True)])
+    layout = struct.Struct("<BQ3x" if x64 else "<BI3x")
+    first = "Café".encode("utf-16-le") + bytes(4)
+    start = len(dat.DAT_FILE_MAGIC_NUMBER)
+    rows = b"".join(layout.pack(1, offset) for offset in (start, start + len(first), start))
+    raw = struct.pack("<I", 3) + rows + dat.DAT_FILE_MAGIC_NUMBER + first + bytes(4)
+    table = dat.DatFile("Test.dat", Specification(1, {"Test.dat": spec})).read(
+        raw, x64=x64, defer_cells=True, auto_build_index="lazy", allow_trailing_columns=True
+    )
+    index = table.index["Id"]
+    assert list(index) == ["Café", ""]
+    assert index["Café"] == [table[0], table[2]]
+    assert index[""].only() is table[1]
+
+
 def test_readonly_index_keeps_order_across_distinct_null_markers(tmp_path: Path) -> None:
     data = tmp_path / "Data"
     data.mkdir()

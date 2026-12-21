@@ -1,12 +1,11 @@
 """Capture the source rows behind one gem without flattening their mechanics."""
 
 from collections import Counter, defaultdict
-from enum import Enum
 from typing import TYPE_CHECKING, TypeGuard, final
 lazy from collections.abc import Iterable
 
 from pypoe.game.constants.poe2 import GemStyles
-from pypoe.game.formats.dat import DatRecord, IndexKey, IndexResult, RelationalReader
+from pypoe.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from pypoe.support.names import checked_local_name, id_words, suggestion
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.item_fields import gem_effects
@@ -14,6 +13,7 @@ from pypoe.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES, UNCUT_GEM_CLASSES, ge
 from pypoe.wiki.poe2.minion_commands import command_target, is_command
 from pypoe.wiki.poe2.skill_stats import Row, is_list, is_row, projected_level_keys
 from pypoe.wiki.poe2.skills import SkillParser
+from pypoe.wiki.selection import readonly_index
 
 if TYPE_CHECKING:
     from pypoe.export.context import DataContext
@@ -104,15 +104,6 @@ def _sequence_len(value: object) -> int:
     return 0
 
 
-def _index_value(value: object) -> IndexKey:
-    if (
-        isinstance(value, (DatRecord, IndexResult, bytes, str, int, float, bool, Enum))
-        or value is None
-    ):
-        return value
-    raise TypeError(f"Unsupported index key type: {type(value).__name__}")
-
-
 def read_gem_source(context: DataContext, item_id: str) -> dict[str, object]:
     rr = context.relational_reader(relation_columns=_RELATIONS)
     # Inspection covers source rows, even when a style has no standalone draft.
@@ -139,10 +130,11 @@ def _resolved(value: object) -> object:
     return value
 
 
-def _indexed(rr: RelationalReader, table: str, column: str, value: object) -> tuple[DatRecord, ...]:
-    reader = rr[table + ".dat64"]
-    reader.ensure_index(column)
-    return tuple(reader.index[column].get(_index_value(value), ()))
+def _indexed(
+    rr: RelationalReader, table: str, column: str, value: DatRecord | int
+) -> tuple[DatRecord, ...]:
+    index = readonly_index(rr[table + ".dat64"], column)
+    return tuple(index.get(value, ()))
 
 
 def gem_variants(
@@ -156,7 +148,6 @@ def gem_variants(
 def _gem_choices(
     rr: RelationalReader, *, item_id: str | None = None, include_unrendered: bool = False
 ) -> Iterable[tuple[DatRecord, tuple[RowLike, ...]]]:
-    rr["SkillGems.dat64"].ensure_index("BaseItemType")
     for base in rr["BaseItemTypes.dat64"]:
         cls = game_id(_lookup(base, "ItemClass"))
         if cls not in GEM_ITEM_CLASSES or (
@@ -419,17 +410,12 @@ class _GemSourceExtractor:
     def _capture_stat_sets(self, effect: DatRecord) -> set[int]:
         primary = _record_field(effect, "StatSet")
         primary_keys: set[int] = set()
-        stat_sets: list[RowLike | None] = [
-            primary,
-            *[_record(item) for item in _record_list(effect, "AdditionalStatSets")],
-        ]
-        for raw_statset in stat_sets:
-            if raw_statset is None:
+        additional = _record_list(effect, "AdditionalStatSets")
+        for statset in (primary, *map(_record, additional)):
+            if statset is None:
                 continue
-            statset = raw_statset
-            if isinstance(statset, DatRecord):
-                self.capture(statset)
-                self.compare_pairs(statset, (("ConstantStats", "ConstantStatsValues"),))
+            self.capture(statset)
+            self.compare_pairs(statset, (("ConstantStats", "ConstantStatsValues"),))
             rows = _indexed(self.rr, "GrantedEffectStatSetsPerLevel", "StatSet", statset)
             keys = self.axis(rows, "GemLevel", effect)
             if primary is not None and statset == primary:

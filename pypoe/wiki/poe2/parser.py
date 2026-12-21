@@ -17,6 +17,7 @@ from pypoe.wiki.model import POE2, GameAdapter
 from pypoe.wiki.parser_base import ParserConstants, WikiParser
 from pypoe.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from pypoe.wiki.poe2.keyword_links import KeywordLink
+from pypoe.wiki.selection import readonly_index
 lazy from pypoe.export.options import BuilderOptions
 
 if TYPE_CHECKING:
@@ -72,8 +73,7 @@ class BaseParser(WikiParser):
             links = self.rr[table]
         except FileNotFoundError, KeyError:
             return {}
-        links.ensure_index("Mod")
-        return links.index["Mod"]
+        return readonly_index(links, "Mod")
 
     @cached_property
     def _character_skills(self) -> IndexMap:

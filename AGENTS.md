@@ -3,10 +3,12 @@
 Use conventional git commit messages.
 Commit after every significant change.
 
-## Goose migration
+## Goose
 
-Read [the migration plan](docs/plans/goose.md) before porting. Use
-[goose-port](.agents/skills/goose-port/SKILL.md) for implementation and
-[goose-parity](.agents/skills/goose-parity/SKILL.md) for comparisons and review.
-Keep installs, caches, temporary builds and generated binaries on the HDD.
-Use `tools/goose`, not a global compiler. Keep Python runnable as the reference.
+For aardappel Goose, use the [Goose language skill](.agents/skills/goose/SKILL.md).
+Its references and examples are from [immutex/goose-language](https://github.com/immutex/goose-language/tree/063e5ce97ccc785588a6f71f18fa69eaa6ff409d) (MIT).
+Use `tools/goose` in place of `goose` in all examples. Keep installs, caches
+and build outputs on the HDD under `.cache/goose/`. The pinned v2026.6
+compiler and its bundled documentation take precedence over the skill.
+
+For migration tasks, follow [the project plan](docs/plans/goose.md) and keep Python runnable.

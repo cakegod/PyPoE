@@ -4,13 +4,13 @@ import json;
 import dictionary;
 import names;
 import drafts;
+import snapshot;
+import guide;
 
 fn fail(message: u8[:]) {
     write_stderr(str("Error: ", message, "\n"));
     exit(1);
 }
-
-import snapshot;
 
 fn usage(route: u8[:], message: u8[:]) {
     write_stderr(str("pypoe ", route, ": ", message, if ends_with(message, " ") { "" } else { "\n" }, "Try: pypoe ", route, " --help\n"));
@@ -74,14 +74,17 @@ fn main() {
             output = true; folder = directory; target = value;
         }
     }
-    if operands.len < 2 || operands[0] != "unique" || (!exporting && operands[1] != "find") { usage(route, "Expected unique find or export"); }
+    let starting = operands.len > 0 && operands[0] == "start";
+    if starting && operands.len > 3 { usage("start", "Too many arguments"); }
+    if !starting && (operands.len < 2 || operands[0] != "unique" || (!exporting && operands[1] != "find")) { usage(route, "Expected unique find or export"); }
     if exporting {
         if every == (operands.len > 2) { usage(route, "Give one or more unique names, or use --all"); }
         for name in operands[2..] { if trim(name).len == 0 { usage(route, "argument NAME: expected a non-blank value"); } }
         if folder || target != "-" { check_output(target, path); }
     } else if operands.len > 3 { usage(route, str("unrecognized arguments: ", operands[3], "\nQuote a name or search phrase as one argument. ")); }
     var text: u8[>..] = [];
-    guard read_file(path, text) else { fail(str("Unique data file not found: ", path, ". Check the path to your JSON snapshot.")); return; }
+    if !custom { text.append(embed_file("../pypoe/resources/poe2/poe2db_uniques.json")); }
+    else if !read_file(path, text) { fail(str("Unique data file not found: ", path, ". Check the path to your JSON snapshot.")); return; }
     var doc:     json::Node[>..] = [];
     var decoded: u8[>..]         = [];
     let root, err = json::parse(text, doc, decoded);
@@ -118,6 +121,7 @@ fn main() {
             add(alias.key, target);
         };
     }
+    if starting { guide(choices, records, operands[1..]); return; }
     if exporting {
         var selected: bool[>..] = [];
         for i in records.len { selected.push(every); }

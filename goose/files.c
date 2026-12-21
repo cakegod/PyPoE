@@ -26,3 +26,7 @@ int32_t publish_new(Bytes from, Bytes to) {
     if (!renameat2(AT_FDCWD, from.data, AT_FDCWD, to.data, RENAME_NOREPLACE)) return 0;
     return errno == EEXIST ? 1 : -1;
 }
+
+int64_t working_directory(Bytes out) {
+    return getcwd(out.data, out.len) ? (int64_t)strlen(out.data) : -1;
+}

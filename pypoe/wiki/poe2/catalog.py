@@ -63,7 +63,7 @@ def _encode_rows(
         if col is None:
             continue
         key_value = values[col]
-        if not isinstance(key_value, (str, int)) or not key_value:
+        if type(key_value) is not int and not (isinstance(key_value, str) and key_value):
             unindexed.setdefault("", []).append(number - 1)
             continue
         value = str(key_value)

@@ -80,26 +80,10 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
     let first = r.game_id == 1;
     let requirements = if first { "ComponentAttributeRequirements" } else { "AttributeRequirements" };
     let tables: const u8[:][] = ["BaseItemTypes", "ItemClasses", requirements, "WeaponTypes", "ShieldTypes", "ArmourTypes", "Flasks", "ComponentCharges", "FlavourText", "Tags"];
-    var paths: u8[][>..] = [];
-    for table in tables { paths.push(item_path(r.game_id, lang, table)); }
-    if lang != "English" { for table in tables { paths.push(item_path(r.game_id, "English", table)); } }
-    var index = storage::Index {};
-    if !storage::index_data(root, paths[..], index, tables.len) { fail("Cannot read item index."); }
     var data:   u8[>..]           = [];
     var fields: game::Column[>..] = [];
     var loaded: game::Table[>..]  = [];
-    for table, j in tables {
-        let start = fields.len;
-        fields.append(game::schema(r.game_id, build, table));
-        let cols = fields[start..];
-        var raw: u8[>..] = [];
-        var present = false;
-        var ok = storage::load_checked(root, item_path(r.game_id, lang, table), index, raw, present);
-        if !ok && !present && lang != "English" { ok = storage::load_checked(root, item_path(r.game_id, "English", table), index, raw, present); }
-        if !ok && (present || j < 2) { fail(str("Cannot read ", table)); }
-        if !ok { loaded.push(game::Table { "", cols, 8, 0, 0, 0 }); continue; }
-        loaded.push(opened(retain(data, raw), cols, table));
-    }
+    wiki_tables(root, build, lang, r.game_id, tables[..], 2, data, fields, loaded);
     let base = loaded[0]; let classes = loaded[1]; let req = loaded[2]; let weapon = loaded[3]; let shield = loaded[4]; let armour = loaded[5]; let flasks = loaded[6]; let charges = loaded[7]; let flavours = loaded[8]; let tags = loaded[9];
     let class_col = base.column(if first { "ItemClassesKey" } else { "ItemClass" });
     let id_col = base.column("Id"); let name_col = base.column("Name");

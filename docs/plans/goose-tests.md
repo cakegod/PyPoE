@@ -5,7 +5,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 
 | Module | Shared | Ported | Obsolete | Pending |
 |---|---:|---:|---:|---:|
-| tests/integration/test_bestiary_export.py | 0 | 0 | 0 | 1 |
+| tests/integration/test_bestiary_export.py | 1 | 0 | 0 | 0 |
 | tests/integration/test_cached_tables.py | 0 | 0 | 0 | 6 |
 | tests/integration/test_dat_export.py | 17 | 0 | 0 | 40 |
 | tests/integration/test_export_parity.py | 0 | 0 | 0 | 6 |
@@ -17,7 +17,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/integration/test_parquet_export.py | 3 | 0 | 0 | 11 |
 | tests/integration/test_pypoe_cli.py | 12 | 0 | 0 | 81 |
 | tests/integration/test_schema_import_cli.py | 0 | 0 | 0 | 24 |
-| tests/integration/test_shared_lua_modules.py | 0 | 0 | 0 | 4 |
+| tests/integration/test_shared_lua_modules.py | 4 | 0 | 0 | 0 |
 | tests/integration/test_table_specifications.py | 0 | 0 | 0 | 1450 |
 | tests/integration/test_tui_cli.py | 0 | 0 | 0 | 29 |
 | tests/integration/test_tui_discovery.py | 0 | 0 | 0 | 1 |
@@ -144,4 +144,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 0 | 0 | 28 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 50 | 133 | 0 | 4839 |
+| Total | 55 | 133 | 0 | 4834 |

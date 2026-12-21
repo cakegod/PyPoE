@@ -119,6 +119,7 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     let language = language_name(if options.language.len > 0 { options.language } else { setting(config, "language") });
     var out = Drafts { [], [] };
     if module && r.names[0] == "ot" { object_stats(root, r.game_id == 1, language, out); }
+    else if module && (r.names[0] == "monster" || (r.names[0] == "bestiary" && r.game_id == 1)) { joined_module(root, build, language, r.game_id, r.names[0] == "monster", out); }
     else if module && (r.game_id != 2 || (r.names[0] != "tags" && r.names[0] != "gemtags")) { fail("Unsupported Lua module."); }
     else if r.topic == "item" { equipment(root, build, language, r, lua, out); } else {
         let table = if !module { "Ascendancy" } else if r.names[0] == "tags" { "Tags" } else { "GemTags" };
@@ -137,4 +138,24 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     if lua && !folder && out.pages.len > 1 { fail("This export produces multiple Lua modules. Use --output-dir DIR."); }
     if folder || target != "-" { check_output(target); }
     publish(out.pages[..], target, folder, quiet) { p, label, draft => label.append(p.label); draft.append(p.body); };
+}
+
+fn wiki_tables(root: u8[:], build: u8[:], lang: u8[:], id: i64, tables, required: i64, data: u8[>..]&, fields: game::Column[>..]&, loaded: game::Table[>..]&) {
+    var paths: u8[][>..] = [];
+    for table in tables { paths.push(item_path(id, lang, table)); }
+    if lang != "English" { for table in tables { paths.push(item_path(id, "English", table)); } }
+    var index = storage::Index {};
+    if !storage::index_data(root, paths[..], index, tables.len) { fail("Cannot read wiki index."); }
+    for table, j in tables {
+        let start = fields.len;
+        fields.append(game::schema(id, build, table));
+        let cols = fields[start..];
+        var raw: u8[>..] = [];
+        var present = false;
+        var ok = storage::load_checked(root, item_path(id, lang, table), index, raw, present);
+        if !ok && !present && lang != "English" { ok = storage::load_checked(root, item_path(id, "English", table), index, raw, present); }
+        if !ok && (present || j < required) { fail(str("Cannot read ", table)); }
+        if !ok { loaded.push(game::Table { "", cols, 8, 0, 0, 0 }); continue; }
+        loaded.push(opened(retain(data, raw), cols, table));
+    }
 }

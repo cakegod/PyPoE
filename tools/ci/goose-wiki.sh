@@ -19,12 +19,16 @@ compare ascendancy --all
 compare ascendancy --all --format lua
 compare module tags
 compare module gemtags
+compare module ot
+compare module monster
 compare item --class-id Bow
 compare item --class-id Bow --format lua
 compare item --class-id LifeFlask --class-id ManaFlask
 compare item --class-id LifeFlask --class-id ManaFlask --format lua
 if [[ -n ${2:-} ]]; then
     root=$2
+    compare module monster --game 1
+    compare module bestiary --game 1
     flasks=(--game 1 --class-id LifeFlask --class-id ManaFlask --class-id HybridFlask)
     compare item "${flasks[@]}"
     compare item "${flasks[@]}" --format lua

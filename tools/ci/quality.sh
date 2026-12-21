@@ -7,7 +7,7 @@ trap 'rm -rf "$work"' EXIT
 case ${1:-all} in
   all)
     status=0
-    for group in format lint ty basedpyright architecture rules dependencies contracts workflows tests; do
+    for group in format lint ty pyrefly basedpyright architecture rules dependencies contracts workflows tests; do
       echo "== $group =="
       bash "$0" "$group" || status=1
     done
@@ -20,6 +20,7 @@ case ${1:-all} in
       pre-commit run "$hook" --all-files
     done ;;
   ty) ty check ;;
+  pyrefly) pyrefly check ;;
   basedpyright) basedpyright ;;
   architecture) lint-imports --no-cache ;;
   rules)

@@ -45,12 +45,13 @@ dev = [
     "import-linter>=2.18",
     "mypy>=2.5.0",
     "pre-commit>=4.7.0,<5",
+    "pyrefly==1.6.0.dev5",
     "pytest>=9.2.0,<10",
     "pytest-asyncio>=1,<2",
     "ruff==0.17.7",
     "semgrep>=1.190.0",
     "twine>=7.0.0",
-    "ty==1.4.0",
+    "ty==1.5.0",
     "vulture>=2.16",
     "zizmor>=1.33.1",
 ]
@@ -143,6 +144,15 @@ addopts = "-m 'not slow' --strict-markers --strict-config -W error"
 python-version = "3.15"
 # Hand-written stubs for optional compiled extensions that ship without types.
 extra-paths = ["typings"]
+
+[tool.ty.analysis]
+strict-equality-semantics = true
+strict-generic-narrowing = true
+
+[tool.ty.rules]
+missing-type-argument = "error"
+non-exhaustive-match = "error"
+unsound-return = "error"
 
 [tool.ty.terminal]
 error-on-warning = true

@@ -162,10 +162,6 @@ class ReviewSelectionMixin:
             owner.chosen.symmetric_difference_update([entry])
             owner.redraw_selection()
 
-    def bulk_rows(self) -> set[Decision]:
-        owner = review_host(self)
-        return {row for row in owner.entries if row.selectable and not owner.duplicate(row)}
-
     def duplicate(self, row: Decision) -> bool:
         owner = review_host(self)
         return bool(
@@ -176,7 +172,7 @@ class ReviewSelectionMixin:
         owner = review_host(self)
         if not owner.selectable or owner.app.write_task:
             return
-        rows = owner.bulk_rows()
+        rows = owner.bulk_rows
         if rows <= owner.chosen:
             owner.chosen -= rows
         else:

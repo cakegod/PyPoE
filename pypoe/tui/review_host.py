@@ -44,6 +44,7 @@ class ReviewHost(Protocol):
     search_index: list[tuple[Decision, str]]
     positions: dict[str, Decision]
     entries: list[Decision]
+    bulk_rows: set[Decision]
     uncertain: set[tuple[str, str]]
     outcomes: list[Decision] | None
     preview: ReleasePreview | None
@@ -74,7 +75,6 @@ class ReviewHost(Protocol):
     action_back: Callable[[], None]
     action_files: Callable[[], None]
     action_page: Callable[..., None]
-    bulk_rows: Callable[[], set[Decision]]
     duplicate: Callable[[Decision], bool]
     redraw_selection: Callable[[], None]
     reveal_hidden: Callable[[], bool]

@@ -22,10 +22,12 @@ extern "C" int32_t shadow(Bytes target, Bytes source, int32_t directory) {
     return b == s.end() || (!directory && a == t.end());
 }
 
-static void cleanup() {
+extern "C" void cleanup_tables() {
     if (stream) std::fclose(stream);
+    stream = nullptr;
     std::error_code ec;
     if (!stage.empty()) fs::remove_all(stage, ec);
+    stage.clear();
 }
 
 extern "C" int32_t begin_tables(Bytes target, int32_t directory) {
@@ -39,8 +41,13 @@ extern "C" int32_t begin_tables(Bytes target, int32_t directory) {
     auto name = (parent / ".pypoe-XXXXXX").string();
     if (!mkdtemp(name.data())) return 0;
     stage = name;
-    std::atexit(cleanup);
+    std::atexit(cleanup_tables);
     if (!directory) stream = std::fopen((stage/"tables.json").c_str(), "w+b");
+    if (printing && stream) {
+        fs::remove(stage/"tables.json", ec);
+        if (ec || !fs::remove(stage, ec)) return 0;
+        stage.clear();
+    }
     return directory || stream;
 }
 

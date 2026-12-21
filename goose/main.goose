@@ -13,7 +13,10 @@ import snapshot;
 import guide;
 import tables;
 
+extern fn cleanup_tables();
+
 fn fail(message: u8[:]) {
+    cleanup_tables();
     write_stderr(str("Error: ", message, "\n"));
     exit(1);
 }

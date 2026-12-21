@@ -28,6 +28,7 @@ run export "${one[@]}" ItemClasses --compact -o "$work/new dir/items.json"
 ref export "${one[@]}" ItemClasses --compact >"$work/ref"
 cmp "$work/ref" "$work/new dir/items.json"
 reject export "${one[@]}" Stats ItemClasses
+if compgen -G ".pypoe-??????/tables.json" >/dev/null; then echo "Leaked stdout staging file"; exit 1; fi
 reject export "${one[@]}" ItemClasses -o "$work/new dir/items.json"
 cmp "$work/ref" "$work/new dir/items.json"
 reject export "${one[@]}" Data/ItemClasses.datc64 Data/French/ItemClasses.datc64
@@ -75,3 +76,4 @@ grep -q 'row 1, column Scaling' "$work/err"
 truncate -s 7 "$root/Data/Balance/SurgeEffects.datc64"
 reject export "${two[@]}" ClientStrings SurgeEffects -o "$work/fail.json"
 test ! -e "$work/fail.json"
+if compgen -G "$work/.pypoe-??????" >/dev/null; then echo "Leaked temporary export"; exit 1; fi

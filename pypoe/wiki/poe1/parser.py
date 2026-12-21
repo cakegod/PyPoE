@@ -320,7 +320,6 @@ def process_keywords(text: str) -> str:
         return text
 
     def replace(match: re.Match[str]) -> str:
-        key, _, label = match[1].partition("|")
-        return "{{keyword|" + (key if key == label else match[1]) + "}}"
+        return "{{keyword|" + (match[2] if match[2] == match[3] else match[1]) + "}}"
 
     return KEYWORD.sub(replace, text)

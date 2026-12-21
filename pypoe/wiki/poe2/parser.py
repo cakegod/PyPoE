@@ -136,12 +136,12 @@ def _keyword_target(key: str, display: str) -> str | None:
 
 
 def _keyword_markup(match: re.Match[str]) -> str:
-    key, separator, label = match[1].partition("|")
-    display = label if separator else key
+    key, label = match[2], match[3]
+    display = key if label is None else label
     target = _keyword_target(key, display)
     if not target:
         return display
-    if not separator:
+    if label is None:
         return f"[[{target}|{key}]]" if "(" in target else f"[[{key}]]"
     if key == display:
         return f"[[{display}]]"

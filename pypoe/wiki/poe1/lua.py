@@ -5,7 +5,7 @@ from collections import Counter, UserString, defaultdict
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING, ClassVar, Protocol, TypeGuard, cast, override, runtime_checkable
+from typing import TYPE_CHECKING, ClassVar, Protocol, TypeGuard, override, runtime_checkable
 
 from pypoe.game.constants.poe1 import LifeforceTypes
 from pypoe.wiki.columns import (
@@ -49,6 +49,10 @@ class _Named(Protocol):
 
 def _is_sequence(value: object) -> TypeGuard[Sequence[object]]:
     return isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray))
+
+
+def _is_pair_iterator(value: object) -> TypeGuard[Iterator[tuple[object, object]]]:
+    return isinstance(value, Iterator)
 
 
 def _items(value: object) -> Sequence[object]:
@@ -433,9 +437,9 @@ class Lua(LuaTables, parser.BaseParser):
             option["effect_html"] = self._format_description_tags(row_text(row, "Text"), tags)
             # A zipped DAT column is a one-shot iterator, not a list.
             costs = row["Lifeforce"]
-            if not isinstance(costs, Iterator):
+            if not _is_pair_iterator(costs):
                 raise TypeError("Expected a zipped Lifeforce column")
-            for kind, cost in cast("Iterator[tuple[object, object]]", costs):
+            for kind, cost in costs:
                 if not isinstance(kind, LifeforceTypes):
                     raise TypeError(f"Unknown Lifeforce type {kind!r}")
                 option[f"cost_{kind.name_lower}"] = cost

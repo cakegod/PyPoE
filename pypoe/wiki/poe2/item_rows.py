@@ -43,9 +43,7 @@ def lookup(row: object, key: str) -> object:
 
 
 def rowlike(value: object) -> RowLike | None:
-    if isinstance(value, DatRecord):
-        return value
-    if is_mapping(value):
+    if isinstance(value, DatRecord) or is_mapping(value):
         return value
     return None
 

@@ -23,3 +23,17 @@ for game, versions in [(1, [None]), (2, [None, *reversed(_LAYOUTS)])]:
         previous = current
 PY
 mv "$out" .cache/goose/schema.tsv
+.venv/bin/python - >.cache/goose/item-rules.tsv <<'PY'
+from pypoe.wiki.poe2.item_constants import DRAFT_SUFFIXES, EXCLUSIONS, RULES
+from pypoe.wiki.gem_constants import GEM_ITEM_CLASSES, UNCUT_GEM_CLASSES
+for kind, keys in [('id', EXCLUSIONS.ids), ('class', EXCLUSIONS.classes), ('gem', GEM_ITEM_CLASSES), ('uncut', UNCUT_GEM_CLASSES)]:
+    for key in sorted(keys):
+        print(kind, key, sep='\t')
+for key, suffix in sorted(DRAFT_SUFFIXES.items()):
+    print("local", key, suffix, sep="\t")
+for key, suffix in sorted((DRAFT_SUFFIXES | {key: rule.suffix for key, rule in RULES.items()}).items()):
+    if suffix is not None:
+        print("english", key, suffix or " (Normal)", sep="\t")
+for key, pattern in EXCLUSIONS.patterns.items():
+    print('pattern', key, pattern.pattern.lower(), sep='\t')
+PY

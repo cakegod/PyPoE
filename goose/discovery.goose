@@ -1,0 +1,233 @@
+import regex;
+import dictionary;
+import os;
+import std;
+
+struct Source { root: const u8[:], patch: const u8[:], language: const u8[:], index: const u8[:] }
+
+fn table_bytes(src: Source&, name: u8[:], optional: bool = false) -> u8[>..] {
+    var bytes: u8[>..] = [];
+    if src.language.len > 0 && src.language != "English" {
+        let local = str("Data/Balance/", src.language, "/", name, ".datc64");
+        if storage::load(src.root, local, src.index, bytes) { return bytes; }
+        if bytes.len > 0 { fail(str("Incomplete localized table: ", name)); }
+    }
+    if !storage::load(src.root, str("Data/Balance/", name, ".datc64"), src.index, bytes) && (!optional || bytes.len > 0) {
+        fail(str("Cannot read ", name, " from ", src.root));
+    }
+    return bytes;
+}
+
+fn opened(data: u8[:], columns: game::Column[:], name: u8[:]) -> game::Table {
+    let t = game::open_dat(data, columns, 8);
+    if t.width == 0 { fail(str("Unexpected DAT layout for ", name, ". Check --patch and the local game files.")); }
+    return t;
+}
+
+fn field_text(t: game::Table&, i: i64, col: u8[:]) -> u8[>..] {
+    let text, ok = t.text(i, t.column(col));
+    if !ok { fail(str("Invalid ", col, " reference in row ", i, ".")); }
+    return text;
+}
+
+fn linked(t: game::Table&, i: i64, col: u8[:]) -> i64 {
+    let link = t.cells(i, t.column(col));
+    if link.missing(0) { return -1; }
+    return link.integer(0);
+}
+
+fn selectable(src: Source&, count: i64, gem: bool) -> bool[>..] {
+    var available: bool[>..] = [];
+    for i in count { available.push(false); }
+    let table = if gem { "SkillGems" } else { "QuestItems" };
+    let raw = table_bytes(src, table, !gem);
+    if raw.len == 0 { return available; }
+    let columns = game::schema(2, src.patch, table);
+    let rows = opened(raw, columns, table);
+    if rows.count == 0 { return available; }
+    if !gem {
+        for i in rows.count {
+            let item = linked(rows, i, "BaseItemType");
+            if item >= 0 && item < count { available[item] = true; }
+        }
+        return available;
+    }
+    let effects_raw = table_bytes(src, "GemEffects");
+    let fields = game::schema(2, src.patch, "GemEffects");
+    let effects = opened(effects_raw, fields, "GemEffects");
+    for i in rows.count {
+        let item = linked(rows, i, "BaseItemType");
+        if item < 0 || item >= count { continue; }
+        let variants, ok = rows.list(i, rows.column("GemEffects"));
+        if !ok { fail("Invalid gem effects list."); }
+        for j in variants.count {
+            let v = variants.integer(j);
+            if v < 0 || v >= effects.count || linked(effects, v, "GrantedEffect") < 0 { continue; }
+            if linked(rows, i, "IsVaalVariant") == 1 && linked(effects, v, "ItemColor") != 3 { continue; }
+            if find(field_text(effects, v, "Name"), "[DNT") < 0 { available[item] = true; break; }
+        }
+    }
+    return available;
+}
+
+fn id_label(id: u8[:]) -> u8[>..] {
+    let parts = split(id, '/');
+    let stem = parts[parts.len - 1];
+    var label: u8[>..] = [];
+    for c, i in stem {
+        if i > 0 && stem[i - 1] >= 'a' && stem[i - 1] <= 'z' && ((c >= 'A' && c <= 'Z') || digit(c)) { label.push(' '); }
+        label.push(if c == '_' { ' ' } else { c });
+    }
+    return label;
+}
+
+fn hidden_tag(src: Source&) -> i64 {
+    let raw = table_bytes(src, "Tags", true);
+    if raw.len == 0 { return -1; }
+    let cols = game::schema(2, src.patch, "Tags");
+    let tags = opened(raw, cols, "Tags");
+    for i in tags.count { if field_text(tags, i, "Id") == "demigods" { return i; } }
+    return -1;
+}
+
+struct Found { row: i64, name: const u8[:] }
+
+fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool, names: u8[>..]&, choices: Choice[>..]&) {
+    let available = selectable(src, base.count, gem);
+    let hidden = if gem { -1 } else { hidden_tag(src) };
+    var titles = dictionary<const u8[:], const u8[:]> {};
+    let language = if src.language.len == 0 || src.language == "English" { "english" } else { "local" };
+    var excluded = dictionary<const u8[:], bool> {};
+    var patterns = dictionary<const u8[:], const u8[:]> {};
+    var gems = dictionary<const u8[:], bool> {};
+    for line in split(embed_file("../.cache/goose/item-rules.tsv"), '\n') {
+        let rule, rest, ok = split_once(line, '\t');
+        if rule == "english" || rule == "local" {
+            let id, suffix, valid = split_once(rest, '\t');
+            if rule == language { titles.insert(id, suffix); }
+        } else if rule == "pattern" {
+            let cls, value, found = split_once(rest, '\t');
+            patterns.insert(cls, value);
+        } else if rule == "gem" { gems.insert(rest, false); }
+        else if rule == "uncut" { gems.update(rest, true) { it = true; }; }
+        else if ok { excluded.insert(rest, true); }
+    }
+    var counts = dictionary<const u8[:], i64> {};
+    var items: Found[>..] = [];
+    for i in base.count {
+        let class_id = linked(base, i, "ItemClass");
+        if class_id < 0 || class_id >= classes.count { continue; }
+        let kind = field_text(classes, class_id, "Id");
+        if gem {
+            let uncut = gems.get(kind);
+            guard uncut else { continue; }
+            if !uncut && !available[i] { continue; }
+        } else {
+            if excluded.contains(kind) || ends_with(kind, "_OLD") || (kind == "QuestItem" && !available[i]) { continue; }
+            let id = field_text(base, i, "Id");
+            if excluded.contains(id) { continue; }
+            if linked(base, i, "ModDomain") == 1 && find(id, "Verisium") >= 0 && id != "Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt3Verisium9" { continue; }
+            if hidden >= 0 && linked(base, i, "ModDomain") == 1 {
+                let tags, ok = base.list(i, base.column("Tags"));
+                if !ok { fail("Invalid item tag list."); }
+                var hide = false;
+                for j in tags.count { if tags.integer(j) == hidden { hide = true; break; } }
+                if hide { continue; }
+            }
+            let pattern = patterns.get(kind);
+            if pattern {
+                let re = regex::compile(pattern);
+                if regex::matches(re, folded(id)) { continue; }
+            }
+        }
+        let text = field_text(base, i, "Name");
+        var name = trim(text);
+        if name.len == 0 || find(name, "[DNT") >= 0 || find(name, "[UNUSED") >= 0 { continue; }
+        if gem && ends_with(name, ": {0}") { name = name[..name.len - 5]; }
+        let from = names.len;
+        names.append(name);
+        let stored = names[from..];
+        counts.update(stored, 0) { it += 1; };
+        items.push(Found { i, stored });
+    }
+    var seen = dictionary<const u8[:], bool> {};
+    for item in items {
+        let count = counts.get(item.name);
+        guard count else { continue; }
+        let from = names.len;
+        names.append(item.name);
+        if count > 1 && !gem {
+            let id = field_text(base, item.row, "Id");
+            let title = titles.get(id);
+            let cls = linked(base, item.row, "ItemClass");
+            let level = linked(base, item.row, "DropLevel");
+            if title { names.append(title); }
+            else {
+                let kind = field_text(classes, cls, "Id");
+                var unique_class = true;
+                var unique_level = true;
+                for other in items {
+                    if other.row == item.row || other.name != item.name { continue; }
+                    if linked(base, other.row, "ItemClass") == cls { unique_class = false; }
+                    if linked(base, other.row, "DropLevel") == level { unique_level = false; }
+                }
+                if unique_class && kind == "QuestItem" { names.append(" (Quest Item)"); }
+                else if unique_level { format(names, " (drop level ", level, ")"); }
+                else { format(names, " (", id_label(if unique_class { kind } else { id }), ")"); }
+            }
+        } else if count > 1 {
+            let label = id_label(field_text(base, item.row, "Id"));
+            var suffix = label[..];
+            if label.len > item.name.len && ends_with(folded(label), str(" ", folded(item.name))) { suffix = suffix[..suffix.len - item.name.len - 1]; }
+            if starts_with(suffix, "Skill Gem ") { suffix = suffix[10..]; }
+            format(names, " (", suffix, ")");
+        }
+        let name = names[from..];
+        let begin = names.len;
+        names.append(folded(name));
+        let key = names[begin..];
+        if seen.insert(key, true) { choices.push(Choice { name, choices.len, key }); }
+    }
+}
+
+fn discover(argv: u8[:][:]) {
+    var root:      const u8[:] = argv[0][..0];
+    var requested: const u8[:] = argv[0][..0];
+    var language:  const u8[:] = argv[0][..0];
+    var query:     const u8[:] = argv[0][..0];
+    let route = str(argv[0], " find");
+    var i = 2;
+    while i < argv.len {
+        let arg = argv[i]; i++;
+        if arg == "--offline" { continue; }
+        if !starts_with(arg, "-") && query.len == 0 { query = arg; continue; }
+        let option, inline_value, eq = split_once(arg, '=');
+        var value = inline_value;
+        if !eq {
+            if i == argv.len { usage(route, str("Expected a value for ", option)); }
+            value = argv[i]; i++;
+        }
+        if option == "--data-dir" { root = value; }
+        else if option == "--language" { language = value; }
+        else if option == "--patch" { requested = value; }
+        else { usage(route, str("unrecognized arguments: ", arg)); }
+    }
+    if root.len == 0 { fail("Provide --data-dir DIR to read local game files."); }
+    let folder = local_path(root);
+    let parts = split(folder, '/');
+    let patch = if requested.len == 0 { parts[parts.len - 1] } else { requested };
+    var index: u8[>..] = [];
+    if !storage::index_data(folder, index) { fail("Could not read the bundle index."); }
+    let src = Source { folder, patch, language, index };
+    let class_data = table_bytes(src, "ItemClasses");
+    let class_fields = game::schema(2, patch, "ItemClasses");
+    let classes = opened(class_data, class_fields, "ItemClasses");
+    let base_data = table_bytes(src, "BaseItemTypes");
+    let base_fields = game::schema(2, patch, "BaseItemTypes");
+    let base = opened(base_data, base_fields, "BaseItemTypes");
+    var names:   u8[>..]     = [];
+    var choices: Choice[>..] = [];
+    catalogue(src, base, classes, argv[0] == "gem", names, choices);
+    let hits = search(choices, choices.len, query);
+    for hit in hits { print(choices[hit.index].name); }
+}

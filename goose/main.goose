@@ -1,3 +1,6 @@
+import game from "./game";
+import storage from "./storage";
+import discovery;
 import std;
 import os;
 import json;
@@ -19,6 +22,8 @@ fn usage(route: u8[:], message: u8[:]) {
 
 fn main() {
     let argv = args();
+    let first = if argv.len > 1 && argv[1] == "--offline" { 2 } else { 1 };
+    if argv.len > first + 1 && (argv[first] == "item" || argv[first] == "gem") && argv[first + 1] == "find" { discover(argv[first..]); return; }
     var raw_path:   const u8[:]      = "pypoe/resources/poe2/poe2db_uniques.json";
     var operands:   const u8[:][>..] = [];
     var raw_target: const u8[:]      = "-";

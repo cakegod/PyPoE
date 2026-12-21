@@ -117,6 +117,16 @@ fn review(name: u8[:], note: u8[:]) {
 
 fn save(rows: json::Node&[:], target: u8[:], folder: bool, lua: bool, quiet: bool) {
     if lua && !folder && rows.len > 1 { fail("This export produces multiple Lua modules. Use --output-dir DIR."); }
+    publish(rows, target, folder, quiet) { row, label, draft =>
+        let name = field(row, "name");
+        let note = trim(field(row, "review_note"));
+        if note.len > 0 { review(name, note); }
+        format(label, "unique_", filename(name), if note.len > 0 { " - review" } else { "" }, if lua { ".lua" } else { ".txt" });
+        draft.append(render(row, lua));
+    };
+}
+
+fn publish<F>(rows, target: u8[:], folder: bool, quiet: bool) {
     let stdout = !folder && target == "-";
     var parent = 0;
     for c, i in target {
@@ -134,12 +144,9 @@ fn save(rows: json::Node&[:], target: u8[:], folder: bool, lua: bool, quiet: boo
     var files:    u8[][>..] = [];
     var failed = false;
     for row, i in rows {
-        let name = field(row, "name");
-        let note = trim(field(row, "review_note"));
-        if note.len > 0 { review(name, note); }
-        let draft = render(row, lua);
+        var label: u8[>..] = []; var draft: u8[>..] = []; F(row, label, draft);
         if folder {
-            let file = str(dir, "/unique_", filename(name), if note.len > 0 { " - review" } else { "" }, if lua { ".lua" } else { ".txt" });
+            let file = str(dir, "/", label);
             files.push(copy(file));
             if file_exists(file) || !write_file(file, draft) { failed = true; break; }
         } else {

@@ -13,6 +13,7 @@ import drafts;
 import snapshot;
 import guide;
 import tables;
+import wiki;
 
 extern fn cleanup_tables();
 
@@ -44,7 +45,12 @@ fn main() {
     var custom = false;
     var output = false;
     var exporting = false;
-    var route: const u8[:] = "unique find";
+    var wiki:      const u8[:]      = "";
+    var ids:       const u8[:][>..] = [];
+    var classes:   const u8[:][>..] = [];
+    var class_ids: const u8[:][>..] = [];
+    var filter:    const u8[:]      = "";
+    var route:     const u8[:]      = "unique find";
     var flags = true;
     var i = 1;
     while i < argv.len {
@@ -55,6 +61,7 @@ fn main() {
             if operands.len == 0 && arg == "table" { route = "table find"; }
             if operands.len == 1 && arg == "export" {
                 exporting = true;
+                if operands[0] == "ascendancy" || operands[0] == "module" || operands[0] == "item" || operands[0] == "gem" { wiki = operands[0]; }
                 route = if route == "table find" { "table export" } else { "unique export" };
             }
             if operands.len == 0 && (arg == "item" || arg == "gem" || arg == "start") { route = arg; }
@@ -85,10 +92,11 @@ fn main() {
         let option, inline_value, eq = split_once(arg, '=');
         let short = starts_with(arg, "-o");
         let dest = short || option == "--output" || option == "--output-dir";
-        let table_option = starts_with(route, "table ") && (option == "--game" || option == "--patch");
-        let local = (route == "table export" || route == "start" || route == "item" || route == "gem") && (option == "--data-dir" || option == "--language" || option == "--patch");
+        let wiki_option = (wiki == "item" && (option == "--class" || option == "--class-id" || option == "--filter-name")) || ((wiki == "ascendancy" || wiki == "item") && option == "--id");
+        let table_option = (wiki.len > 0 || starts_with(route, "table ")) && (option == "--game" || option == "--patch");
+        let local = (wiki.len > 0 || route == "table export" || route == "start" || route == "item" || route == "gem") && (option == "--data-dir" || option == "--language" || option == "--patch");
         if starts_with(route, "table ") && option == "--unique-snapshot" { usage(route, str("unrecognized arguments: ", arg)); }
-        if !local && !table_option && option != "--unique-snapshot" && option != "--config" && !(exporting && (dest || option == "--format")) {
+        if !wiki_option && !local && !table_option && option != "--unique-snapshot" && option != "--config" && !(exporting && (dest || option == "--format")) {
             usage(route, str("unrecognized arguments: ", arg));
         }
         var value: const u8[:] = inline_value;
@@ -102,6 +110,13 @@ fn main() {
         }
         // Offline unique commands intentionally don't load game configuration.
         if option == "--config" { profile = value; continue; }
+        if wiki_option {
+            if option == "--id" { ids.push(value); }
+            else if option == "--class" { classes.push(value); }
+            else if option == "--class-id" { class_ids.push(value); }
+            else { filter = value; }
+            continue;
+        }
         if table_option && option == "--game" {
             if value != "1" && value != "2" { usage(route, "Expected --game 1 or 2"); }
             opts.game_id = if value == "1" { 1 } else { 2 };
@@ -135,6 +150,11 @@ fn main() {
         }
     }
     let source = Selection { folder_opt, language_opt, patch_opt, profile };
+    if wiki.len > 0 {
+        let request = WikiRequest { wiki, opts.game_id, operands[2..], ids[..], classes[..], class_ids[..], filter, every };
+        wiki_export(source, request, local_path(raw_target), folder, quiet, lua);
+        return;
+    }
     if starts_with(route, "table ") {
         if operands.len < 2 || (operands[1] != "find" && operands[1] != "export") { usage(route, "Expected find or export"); }
         if exporting { export_tables(source, opts, operands[2..], every, local_path(raw_target), folder, quiet); }

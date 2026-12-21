@@ -1,0 +1,116 @@
+import std;
+import os;
+import dictionary;
+
+struct WikiRequest {
+    topic: const u8[:], game_id: i64, names: const u8[:][:], ids: const u8[:][:], classes: const u8[:][:], class_ids: const u8[:][:], filter: const u8[:], every: bool,
+}
+struct Page { label: const u8[:], body: const u8[:] }
+root struct Drafts { text: u8[>..], pages: Page[>..] }
+
+fn page(out: Drafts&, label: u8[:], body: u8[:]) {
+    let first = out.text.len;
+    out.text.append(label);
+    let mid = out.text.len;
+    out.text.append(body);
+    out.pages.push(Page { out.text[first..mid], out.text[mid..] });
+}
+
+fn lua_quote(s: u8[:]) -> u8[>..] {
+    var out = str("'");
+    for c in s {
+        if c == '\n' { out.append("\\n"); }
+        else if c == '\r' { out.append("\\r"); }
+        else { if c == 39 || c == 92 { out.push(92); } out.push(c); }
+    }
+    out.push(39);
+    return out;
+}
+fn lua_key(s: u8[:]) -> u8[>..] {
+    var bare = s.len > 0 && !digit(s[0]);
+    for c in s { if !digit(c) && !(c >= 'A' && c <= 'Z') && !(c >= 'a' && c <= 'z') && c != '_' { bare = false; } }
+    for k in split("and break do else elseif end false for function goto if in local nil not or repeat return then true until while", ' ') { if k == s { bare = false; } }
+    if bare { return str(s); }
+    return str("[", lua_quote(s), "]");
+}
+fn gem_tags(t: game::Table&, out: Drafts&) {
+    var tags = str("local data = {}\ndata.tags = {\n");
+    var lookup = str("}\ndata.lookup = {\n");
+    var strings: u8[>..] = [];
+    var seen = dictionary<const u8[:], bool> {};
+    let id_col = t.column("Id");
+    let name_col = t.column("Name");
+    for i in t.count {
+        let id = field_text(t, i, id_col);
+        let raw = field_text(t, i, name_col);
+        let name = if starts_with(raw, "[") && ends_with(raw, "]") { split(raw[1..raw.len - 1], '|') } else { split(raw, 0) };
+        let label = name[name.len - 1];
+        for part in 2 { let key = if part == 0 { str("id:", id) } else { str("tag:", label) };
+            if key == "tag:" { continue; }
+            let start = strings.len;
+            strings.append(key);
+            let stored = strings[start..];
+            if seen.contains(stored) { fail(str("Duplicate gem tag: ", key)); }
+            seen.insert(stored, true);
+        }
+        format(tags, "\t", lua_key(id), " = {\n\t\tid = ", i + 1, ",\n\t\ttag = ", lua_quote(label), ",\n\t},\n");
+        if label.len > 0 { format(lookup, "\t", lua_key(label), " = ", lua_quote(id), ",\n"); }
+    }
+    format(tags, lookup, "}\nreturn data");
+    page(out, "lua_module_gem_tags.lua", tags);
+}
+
+fn ascendancies(t: game::Table&, r: WikiRequest&, patch: u8[:], out: Drafts&) {
+    let by_id = r.ids.len > 0;
+    let terms = if by_id { r.ids } else { r.names };
+    let id_col = t.column("Id");
+    let name_col = t.column("Name");
+    let text_col = t.column("FlavourText");
+    let disabled = t.column("Disabled");
+    var missing: u8[>..] = [];
+    for n in max(1, terms.len) {
+        let before = out.pages.len;
+        for i in t.count {
+            if linked(t, i, disabled) == 1 { continue; }
+            let id = field_text(t, i, id_col);
+            let name = field_text(t, i, name_col);
+            if !r.every && terms[n] != (if by_id { id[..] } else { name[..] }) { continue; }
+            let raw = field_text(t, i, text_col);
+            if id.len == 0 || name.len == 0 || trim(raw).len == 0 || find(name, "[DNT") >= 0 { continue; }
+            var body = str("{{Ascendancy class\n|name = ", if game::at_least(patch, "1.0") { name[..] } else { id[..] }, "\n|flavour_text = ''");
+            for line, j in split(trim(raw), '\n') { if j > 0 { body.append("<br>"); } body.append(trim(line)); }
+            body.append("''\n}}");
+            page(out, str("ascendancy_", filename(id), ".txt"), body);
+        }
+        if !r.every && before == out.pages.len { format(missing, " ", terms[n]); }
+    }
+    if missing.len > 0 { fail(str("Unknown ascendancy:", missing)); }
+}
+
+fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool, quiet: bool, lua: bool) {
+    let module = r.topic == "module";
+    if module && (r.names.len != 1 || r.names[0] != "gemtags") { fail("Expected module export gemtags"); }
+    if r.topic == "gem" || r.topic == "item" || r.game_id != 2 || (lua && !module) { fail("This draft requires the Python CLI."); }
+    if (r.every == (r.names.len + r.ids.len > 0)) || (r.names.len > 0 && r.ids.len > 0) { usage(r.topic, "Choose names, --id or --all"); }
+    var config: u8[>..] = [];
+    let profile = local_path(if options.config.len > 0 { options.config } else { "~/.PyPoE/exporter.conf" });
+    if file_exists(profile) && !read_file(profile, config) { fail("Cannot read config."); }
+    let root = table_root(r.game_id, options, config);
+    let build = table_build(root, options.patch);
+    let language = language_name(if options.language.len > 0 { options.language } else { setting(config, "language") });
+    let table = if module { "GemTags" } else { "Ascendancy" };
+    var paths: u8[][>..] = [];
+    if language != "English" { paths.push(str("Data/Balance/", language, "/", table, ".datc64")); }
+    paths.push(str("Data/Balance/", table, ".datc64"));
+    var index = storage::Index {};
+    if !storage::index_data(root, paths[..], index) { fail("Could not read the bundle index."); }
+    let src = Source { root, build, language, index };
+    let raw = table_bytes(src, table);
+    let cols = game::schema(2, build, table);
+    let t = opened(raw, cols, table);
+    var out = Drafts { [], [] };
+    if module { gem_tags(t, out); } else { ascendancies(t, r, build, out); }
+    if out.pages.len == 0 { fail("No matching drafts."); }
+    if folder || target != "-" { check_output(target); }
+    publish(out.pages[..], target, folder, quiet) { p, label, draft => label.append(p.label); draft.append(p.body); };
+}

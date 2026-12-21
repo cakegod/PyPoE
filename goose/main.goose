@@ -77,7 +77,7 @@ fn main() {
             if operands.len > 0 && operands[0] == "start" { write_stdout(embed_file("help/start.txt")); }
             else if wiki.len > 0 {
                 if wiki == "gem" { write_stdout("For full gem drafts use python -m pypoe --offline gem export --help\n"); return; }
-                let selection = if wiki == "map" { "(NAME ... | --all | --kind series | --kind atlas) [--series NAME | --series-id ID] [--images-dir DIR]" } else if wiki == "module" { "(tags | gemtags | ot | monster | minimap | bestiary) [--game {1,2}]" } else if wiki == "item" { "(NAME ... | --id ID | --all | --class NAME | --class-id ID) [--filter-name REGEX] [--game {1,2}] [--format {wikitext,lua}]" } else { "(NAME ... | --id ID | --all) [--format {wikitext,lua}]" };
+                let selection = if wiki == "map" { "(NAME ... | --all | --kind series | --kind atlas) [--series NAME | --series-id ID] [--images-dir DIR]" } else if wiki == "module" { "(tags | gemtags | ot | monster | minimap | bestiary) [--game {1,2}]" } else if wiki == "item" { "(NAME ... | --id ID | --all | --class NAME | --class-id ID) [--images-dir DIR] [--filter-name REGEX] [--game {1,2}] [--format {wikitext,lua}]" } else { "(NAME ... | --id ID | --all) [--format {wikitext,lua}]" };
                 write_stdout(str("Usage: pypoe ", route, " ", selection, "\n  [--data-dir DIR] [--patch BUILD] [--language NAME] [-o FILE | --output-dir DIR] [--quiet]\n"));
             }
             else if route == "item" { write_stdout(embed_file("help/item_find.txt")); }
@@ -102,7 +102,8 @@ fn main() {
         let option, inline_value, eq = split_once(arg, '=');
         let short = starts_with(arg, "-o");
         let dest = short || option == "--output" || option == "--output-dir";
-        let map_option = wiki == "map" && (option == "--kind" || option == "--series" || option == "--series-id" || option == "--images-dir" || option == "--image-format");
+        let image_option = (wiki == "map" || wiki == "item") && (option == "--images-dir" || option == "--image-format");
+        let map_option = image_option || (wiki == "map" && (option == "--kind" || option == "--series" || option == "--series-id"));
         if wiki == "map" && option == "--all-series" { usage(route, "Use --kind series to list map series"); }
         let wiki_option = map_option || (wiki == "item" && (option == "--class" || option == "--class-id" || option == "--filter-name")) || ((wiki == "ascendancy" || wiki == "item") && option == "--id");
         let table_option = (wiki.len > 0 || starts_with(route, "table ")) && (option == "--game" || option == "--patch");

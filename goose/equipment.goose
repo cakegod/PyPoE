@@ -76,14 +76,14 @@ fn flavour_text(raw: u8[:]) -> u8[>..] {
 }
 
 struct Parts { req: i64 = -1, weapon: i64 = -1, shield: i64 = -1, armour: i64 = -1, flask: i64 = -1 }
-fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool, out: Drafts&, maps: MapItem[:]) {
+fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool, out: Drafts&, maps: MapItem[:], images: bool, art: Drafts&) {
     let first = r.game_id == 1;
     let requirements = if first { "ComponentAttributeRequirements" } else { "AttributeRequirements" };
-    let tables: const u8[:][] = ["BaseItemTypes", "ItemClasses", requirements, "WeaponTypes", "ShieldTypes", "ArmourTypes", "Flasks", "ComponentCharges", "FlavourText", "Tags"];
+    let tables: const u8[:][] = ["BaseItemTypes", "ItemClasses", requirements, "WeaponTypes", "ShieldTypes", "ArmourTypes", "Flasks", "ComponentCharges", "FlavourText", "Tags", "ItemVisualIdentity"];
     var data:   u8[>..]           = [];
     var fields: game::Column[>..] = [];
     var loaded: game::Table[>..]  = [];
-    wiki_tables(root, build, lang, r.game_id, tables[..], 2, data, fields, loaded);
+    wiki_tables(root, build, lang, r.game_id, tables[..if images { tables.len } else { tables.len - 1 }], 2, data, fields, loaded);
     let base = loaded[0]; let classes = loaded[1]; let req = loaded[2]; let weapon = loaded[3]; let shield = loaded[4]; let armour = loaded[5]; let flasks = loaded[6]; let charges = loaded[7]; let flavours = loaded[8]; let tags = loaded[9];
     let class_col = base.column(if first { "ItemClassesKey" } else { "ItemClass" });
     let id_col = base.column("Id"); let name_col = base.column("Name");
@@ -334,6 +334,15 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
                 put("map_series", map.series); put(if precomposed(id) { "inventory_icon" } else { "map_series_icon" }, map_icon(id, name, map.series));
             }
             body.append(if lua { "}" } else { "\n}}" });
+            if images {
+                let visual = reference(base, i, "ItemVisualIdentity");
+                let path = text_at(loaded[10], visual, "DDSFile");
+                if path.len > 0 {
+                    var label = str(name);
+                    if mapping { label.clear(); label.append(map_icon(id, name, maps[pos].series)); }
+                    page(art, str(filename(label), " inventory icon.dds"), dds(root, path));
+                }
+            }
             page(out, str(if mapping { "map_" } else { "item_" }, if mapping { filename(map_label(id, name)) } else { filename(name) }, if lua { ".lua" } else { ".txt" }), body);
         }
         if terms.len > 0 && out.pages.len == before { fail(str("Unknown item: ", terms[n])); }

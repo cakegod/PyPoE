@@ -242,7 +242,7 @@ def test_equipment_dds(
 ) -> None:
     root, table = poe1_tables if game == 1 else poe2_tables
     _write_equipment(game, root, table)
-    if game == 2:
+    if game != 1:
         table("ItemVisualIdentity", "QQ1017x", ("Icon", "icon.dds"))
     write_bytes(root / "icon.dds", b"*bow.dds")
     images = tmp_path / "art"
@@ -261,8 +261,10 @@ def test_equipment_dds(
         draft,
     )
     failed = exporter_cli(*args)
-    assert failed.returncode == 1 and "bow.dds" in failed.stderr, failed.stderr
-    assert not draft.exists() and not images.exists()
+    assert failed.returncode == 1, failed.stderr
+    assert "bow.dds" in failed.stderr, failed.stderr
+    assert not draft.exists()
+    assert not images.exists()
     payload = b"DDS " + bytes(124)
     write_bytes(root / "bow.dds", payload)
     result = exporter_cli(*args)

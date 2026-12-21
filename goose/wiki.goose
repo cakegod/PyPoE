@@ -124,7 +124,7 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     else if module && r.names[0] == "ot" { object_stats(root, r.game_id == 1, language, out); }
     else if module && (r.names[0] == "minimap" || r.names[0] == "monster" || (r.names[0] == "bestiary" && r.game_id == 1)) { joined_module(root, build, language, r.game_id, r.names[0], out); }
     else if module && (r.game_id != 2 || (r.names[0] != "tags" && r.names[0] != "gemtags")) { fail("Unsupported Lua module."); }
-    else if r.topic == "item" { equipment(root, build, language, r, lua, out, no_maps[..]); } else {
+    else if r.topic == "item" { equipment(root, build, language, r, lua, out, no_maps[..], m.images.len > 0, art); } else {
         let table = if !module { "Ascendancy" } else if r.names[0] == "tags" { "Tags" } else { "GemTags" };
         var paths: u8[][>..] = [];
         if language != "English" { paths.push(str("Data/Balance/", language, "/", table, ".datc64")); }
@@ -140,7 +140,11 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     if out.pages.len == 0 { fail("No matching drafts."); }
     if (module || lua) && !folder && out.pages.len > 1 { fail("This export produces multiple Lua modules. Use --output-dir DIR."); }
     if folder || target != "-" { check_output(target); }
-    let images = local_path(m.images); if art.pages.len > 0 { check_output(images); }
+    let images = local_path(m.images);
+    if art.pages.len > 0 {
+        if (folder || target != "-") && (images == target || starts_with(images, str(target, "/")) || starts_with(target, str(images, "/"))) { fail("Choose separate draft and image destinations."); }
+        check_output(images);
+    }
     publish(out.pages[..], target, folder, quiet) { p, label, draft => label.append(p.label); draft.append(p.body); };
     if art.pages.len > 0 { publish(art.pages[..], images, true, quiet) { p, label, draft => label.append(p.label); draft.append(p.body); }; }
 }

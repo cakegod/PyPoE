@@ -22,9 +22,9 @@ fn map_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, m: MapOpt
     if catalogue && m.series.len > 0 { usage("map export", "--kind series does not take a series selector"); }
     if m.kind != "item" && (r.every || r.names.len > 0) { usage("map export", "Names and --all select map items only"); }
     if m.kind == "item" && r.every == (r.names.len > 0) { usage("map export", "Choose map names or --all"); }
-    let names = ["MapSeries", "BaseItemTypes", "Maps", "MapSeriesTiers", "WorldAreas", "MapKeys", "MapTiers", "ItemVisualIdentity"];
+    let names = ["MapSeries", "BaseItemTypes", "Maps", "MapSeriesTiers", "WorldAreas", "MapKeys", "MapTiers"];
     var data: u8[>..] = []; var fields: game::Column[>..] = []; var loaded: game::Table[>..] = [];
-    wiki_tables(root, build, lang, 1, names[..if catalogue { 1 } else if m.images.len == 0 { 7 } else { 8 }], 1, data, fields, loaded);
+    wiki_tables(root, build, lang, 1, names[..if catalogue { 1 } else { names.len }], 1, data, fields, loaded);
     let series = loaded[0]; var selected = -1; var boundary = series.count; var matches: u8[>..] = [];
     var list = rows(true);
     for i in series.count {
@@ -86,8 +86,7 @@ fn map_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, m: MapOpt
         finish_rows(list, out, str("atlas_nodes_", filename(id))); return;
     }
     if items.len == 0 { fail(str("No matching map in series '", name, "'")); }
-    equipment(root, build, lang, r, lua, out, items[..]);
-    if m.images.len > 0 { map_art(root, base, loaded[7], items[..], art); }
+    equipment(root, build, lang, r, lua, out, items[..], m.images.len > 0, art);
 }
 fn dds(root: u8[:], source: u8[:]) -> u8[>..] {
     var path = str(source); var seen = dictionary<const u8[:], bool> {}; var paths: u8[>..] = [];
@@ -104,13 +103,6 @@ fn dds(root: u8[:], source: u8[:]) -> u8[>..] {
         return decoded;
     }
     fail("Too many DDS aliases."); return str("");
-}
-fn map_art(root: u8[:], base: game::Table&, visuals: game::Table&, items: MapItem[:], art: Drafts&) {
-    for item in items {
-        let visual = reference(base, item.base, "ItemVisualIdentity"); if visual < 0 { continue; }
-        let path = text_at(visuals, visual, "DDSFile"); if path.len == 0 { continue; }
-        page(art, str(filename(map_icon(text_at(base, item.base, "Id"), text_at(base, item.base, "Name"), item.series)), " inventory icon.dds"), dds(root, path));
-    }
 }
 fn map_label(id: u8[:], name: u8[:]) -> u8[>..] {
     let labels = ["Low Tier", "Mid Tier", "High Tier", "Max Tier"];

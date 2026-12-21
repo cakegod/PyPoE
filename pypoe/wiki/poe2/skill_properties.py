@@ -8,12 +8,12 @@ from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe2.skill_stats import (
     Row,
     as_records,
-    level_axis,
     number_field,
     record_list_field,
     record_slots_field,
     value_list,
 )
+from pypoe.wiki.skill_progression import level_axis
 lazy from pypoe.game.formats.dat import IndexMap
 
 if TYPE_CHECKING:

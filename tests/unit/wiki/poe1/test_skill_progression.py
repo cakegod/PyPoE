@@ -2,20 +2,25 @@ from collections import OrderedDict
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Protocol
 
+import pytest
+
+from pypoe.export.context import DataContext
 from pypoe.export.options import BuilderOptions
 from pypoe.game.constants.poe1 import ATTRIBUTES
 from pypoe.game.formats.translations import TranslationFile
 from pypoe.game.schemas import load
 from pypoe.wiki.poe1 import parser as poe1_parser
 from pypoe.wiki.poe1 import skills
+from pypoe.wiki.poe2.article import ArticleTemplate
+from tests.conftest import write_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
-
-    import pytest
+    from pathlib import Path
 
     from pypoe.game.formats.dat import DatRecord, Table
     from pypoe.game.schemas.fields import Specification
+    from tests.conftest import CliResult
 
 
 class _TestTables(Protocol):
@@ -108,3 +113,84 @@ def test_sparse_effect_and_stat_rows_carry_forward_independently(
     assert fields["level3"] == _LEVEL_FOUR
     assert fields["level3_level_requirement"] == _FOUR_PLAYER_LEVEL
     assert fields["level3_stat1_value"] == _STAT_VALUE_TEN
+
+
+@pytest.mark.parametrize("duplicate", ["", "Level", "GemLevel"])
+def test_skill_export_refuses_ambiguous_source_levels(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    exporter_cli: Callable[..., CliResult],
+    dat_tables: Callable[[Specification], _TestTables],
+    duplicate: str,
+) -> None:
+    data = tmp_path / "Data"
+    data.mkdir()
+    scripts = tmp_path / "Metadata" / "StatDescriptions"
+    scripts.mkdir(parents=True)
+    write_text(
+        scripts / "gem_stat_descriptions.csd",
+        'description\n 1 damage\n 1\n # "Damage {0}"\n',
+        encoding="utf-16",
+    )
+    rr = dat_tables(load())
+    owner = rr.add("GrantedEffectStatSets.dat64", {"Id": "SparseStats"})[0]
+    effect = rr.add(
+        "GrantedEffects.dat64",
+        {
+            "Id": "SparseSkill",
+            "StatSet1": owner,
+            "CastTime": 500,
+            "Attribute": ATTRIBUTES.NONE,
+        },
+    )[0]
+    parser = object.__new__(_TestSkillParser)
+    timing = [
+        dict.fromkeys(parser.gepl_columns(), 0)
+        | {
+            "GrantedEffect": effect,
+            "Level": n,
+            "PlayerLevelReq": n,
+            "CostAmounts": [n],
+            "CostTypes": [],
+        }
+        for n in (4, 1)
+    ]
+    progression = [
+        dict.fromkeys(parser.gesspl_columns(), 0)
+        | {
+            "StatSet": owner,
+            "GemLevel": n,
+            "PlayerLevelReq": n + 1,
+            "FloatStats": [{"Id": "damage"}],
+            "BaseResolvedValues": [n * 5],
+        }
+        for n in (1, 2)
+    ]
+    if duplicate == "Level":
+        timing.append(timing[-1] | {"CostAmounts": [99]})
+    elif duplicate == "GemLevel":
+        progression.append(progression[0] | {"BaseResolvedValues": [99]})
+    _ = rr.add("GrantedEffectsPerLevel.dat64", *timing)
+    _ = rr.add("GrantedEffectStatSetsPerLevel.dat64", *progression)
+    _ = rr.add("GemEffects.dat64")
+    _ = rr.add("GrantedEffectQualityStats.dat64")
+
+    def relational_reader(*_args: object, **_kwargs: object) -> _TestTables:
+        return rr
+
+    monkeypatch.setattr(DataContext, "relational_reader", relational_reader)
+    monkeypatch.setattr(DataContext, "quantifiers", {})
+    result = exporter_cli(
+        "skill", "export", "--game", 1, "--data-dir", tmp_path, "--id", "SparseSkill"
+    )
+    if duplicate:
+        assert result.returncode == 1, result.stdout
+        assert f"duplicate {duplicate} 1" in result.stderr
+        assert not result.stdout
+    else:
+        assert result.returncode == 0, result.stderr
+        fields = ArticleTemplate.read(result.stdout, "Skill").fields
+        assert fields["stat_text"] == "Damage (5-10)"
+        assert fields["level2_cost_amounts"] == "1"
+        assert fields["level3"] == "4"
+        assert fields["level3_stat1_value"] == "10"

@@ -22,7 +22,7 @@ from pypoe.wiki.poe1.parser import (
 )
 from pypoe.wiki.selection import select_indexed_rows
 from pypoe.wiki.skill_effects import SkillBuilder
-from pypoe.wiki.skill_progression import SkillLevel, SkillProgression, skill_progression
+from pypoe.wiki.skill_progression import SkillLevel, SkillProgression, level_axis, skill_progression
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
@@ -97,16 +97,8 @@ class SkillParser(SkillBuilder, parser.BaseParser):
         sets = index_rows(
             self._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet"), stat_set
         )
-        by_level: dict[int, RowValue] = {}
-        for row in effects:
-            level = row_field(row, "Level")
-            if isinstance(level, int) and not isinstance(level, bool):
-                by_level[level] = row
-        by_gem_level: dict[int, RowValue] = {}
-        for row in sets:
-            gem_level = row_field(row, "GemLevel")
-            if isinstance(gem_level, int) and not isinstance(gem_level, bool):
-                by_gem_level[gem_level] = row
+        by_level = level_axis(effects, "Level")
+        by_gem_level = level_axis(sets, "GemLevel")
         if not by_level or not by_gem_level:
             kind = "levels" if not by_level else "level stats"
             console(f'No {kind} found for "{game_id(effect)}". Skipping.', msg=Msg.error)

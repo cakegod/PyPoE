@@ -163,6 +163,26 @@ class _Descriptions:
         return lines[0] if lines else ""
 
 
+def level_axis(
+    rows: Sequence[DatRecord | Mapping[str, object]], column: str
+) -> dict[int, DatRecord | Mapping[str, object]]:
+    """Index one owner's level rows without treating row order as the level key.
+
+    Returns:
+        Rows keyed by their integer level number.
+
+    Raises:
+        ValueError: A level is missing, non-integer or duplicated.
+    """
+    result: dict[int, DatRecord | Mapping[str, object]] = {}
+    for row in rows:
+        level = row.get(column)
+        if type(level) is not int or level in result:
+            raise ValueError(f"Invalid or duplicate {column} {level!r}")
+        result[level] = row
+    return result
+
+
 def _level_fields(level: SkillLevel, options: _SkillProgressionOptions) -> dict[str, object]:
     fields: dict[str, object] = {}
     if level.effect is not None:

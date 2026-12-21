@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast, override
 lazy from pathlib import Path
 
-lazy import pytest
+import pytest
 
 from pypoe.cli.commands import gem_audit
 from pypoe.export.result import ExporterResult
@@ -333,6 +333,71 @@ def test_audit_checks_mixed_static_level_and_standard_quality_in_both_directions
     }
 
 
+@pytest.mark.parametrize(
+    ("count", "visible"), [(1, 1), (3, 1), (10, 1), (19, 1), (20, 20), (40, 20)]
+)
+def test_support_audit_checks_only_the_playable_rows(count: int, visible: int) -> None:
+    owner = row(ImplicitStats=[], ConstantStats=[], ConstantStatsValues=[])
+    primary = {
+        level: row(FloatStats=[row(Id="power")], BaseResolvedValues=[level], BaseMultiplier=0)
+        for level in range(1, count + 1)
+    }
+    timing = dict.fromkeys(primary, row(CostMultiplier=100, CostAmounts=[]))
+    fields = {
+        "gem_static": "field; value\ncost_multiplier; 100",
+        "gem_levels": "level" + "".join(f"\n{level}" for level in range(1, visible + 1)),
+        "gem_stats": "level; slot; stat; value"
+        + "".join(f"\n{level}; 1; power; {level}" for level in range(1, visible + 1)),
+    }
+
+    def check() -> list[dict[str, object]]:
+        return check_progression(
+            fields,
+            primary=primary,
+            timing=timing,
+            experience={},
+            cost_types=[],
+            attributes={},
+            tier=0,
+            support=True,
+        )
+
+    assert check() == []
+    assert check_stats(fields, owner, primary, [], support=True) == []
+    fields["gem_levels"] += f"\n{visible + 1}"
+    assert check()[0]["check"] == "wrong_level_keys"
+    fields["gem_stats"] += f"\n{visible + 1}; 1; power; {visible + 1}"
+    assert (
+        check_stats(fields, owner, primary, [], support=True)[0]["check"]
+        == "stats_outside_projection"
+    )
+    fields["gem_stats"] = fields["gem_stats"].rsplit("\n", 2)[0]
+    assert check_stats(fields, owner, primary, [], support=True) == [
+        {
+            "severity": "error",
+            "check": "wrong_stat_value",
+            "table": "gem_stats",
+            "group": visible,
+            "stat": "power",
+            "expected": visible,
+            "actual": None,
+        }
+    ]
+
+
+def test_support_cap_does_not_conceal_a_gap_in_the_source() -> None:
+    assert check_progression(
+        {"gem_levels": "level\n1", "gem_static": "field; value\ncost_multiplier; 100"},
+        primary=dict.fromkeys((1, 2, 4), row(BaseMultiplier=0)),
+        timing={1: row(CostMultiplier=100, CostAmounts=[])},
+        experience={},
+        cost_types=[],
+        attributes={},
+        tier=0,
+        support=True,
+    ) == [{"severity": "review", "check": "unprojected_primary_levels", "levels": [4]}]
+
+
 def test_audit_checks_support_multiplier_and_timing_units() -> None:
     args = {
         "reservation_multiplier": "110",
@@ -449,10 +514,12 @@ def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values() 
         "gem_static": "field; value\nspirit_reservation_flat; 100",
     }
 
+    primary = {14: row(BaseMultiplier=0)}
+
     def check() -> list[dict[str, object]]:
         return check_progression(
             fields,
-            primary={14: row(BaseMultiplier=0)},
+            primary=primary,
             timing={14: row(AttackSpeedMultiplier=0, Reservation=100, CostAmounts=[])},
             experience={14: row(Level=58)},
             cost_types=[],
@@ -467,6 +534,9 @@ def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values() 
     assert check()[0]["field"] == "level_requirement"
     fields["gem_fixed_level"] = "1"
     assert check()[0]["check"] == "wrong_fixed_level"
+    primary.clear()
+    fields["gem_fixed_level"] = "14"
+    assert check()[0] == {"severity": "error", "check": "missing_fixed_level", "level": 14}
 
 
 def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_stats() -> None:

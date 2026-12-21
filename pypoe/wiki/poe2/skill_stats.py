@@ -12,26 +12,15 @@ from pypoe.wiki.game_id import game_id
 from pypoe.wiki.skill_progression import SkillLevel, StatValues
 
 Row = DatRecord | Mapping[str, object]
-_MAX_LEVEL = 20
+MAX_LEVEL = 20
 
 
-def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
-    return isinstance(value, Mapping)
+def is_row(value: object) -> TypeGuard[Row]:
+    return isinstance(value, (DatRecord, Mapping))
 
 
-def _is_list(value: object) -> TypeGuard[list[object]]:
+def is_list(value: object) -> TypeGuard[list[object]]:
     return isinstance(value, list)
-
-
-def field(row: Row, key: str) -> object:
-    """Read a field from a client row or a plain mapping used by reduced sources.
-
-    Returns:
-        The field value, or None when the row has no such field.
-    """
-    if isinstance(row, DatRecord):
-        return row.get(key)
-    return row.get(key)
 
 
 def optional_record(value: object) -> Row | None:
@@ -42,9 +31,7 @@ def optional_record(value: object) -> Row | None:
     """
     if value is None:
         return None
-    if isinstance(value, DatRecord):
-        return value
-    if _is_mapping(value):
+    if is_row(value):
         return value
     if isinstance(value, IndexResult):
         if not value:
@@ -71,9 +58,7 @@ def as_record(value: object) -> Row | None:
 def _as_list_record(item: object) -> Row | None:
     if item is None:
         return None
-    if isinstance(item, DatRecord):
-        return item
-    if _is_mapping(item):
+    if is_row(item):
         return item
     if isinstance(item, IndexResult):
         return item.only() if item else None
@@ -91,10 +76,10 @@ def as_records(value: object) -> list[Row]:
     """
     if value is None:
         return []
-    if isinstance(value, DatRecord) or _is_mapping(value) or isinstance(value, IndexResult):
+    if is_row(value) or isinstance(value, IndexResult):
         record = optional_record(value)
         return [] if record is None else [record]
-    if _is_list(value):
+    if is_list(value):
         rows: list[Row] = []
         for item in value:
             record = _as_list_record(item)
@@ -105,11 +90,11 @@ def as_records(value: object) -> list[Row]:
 
 
 def record_field(row: Row, key: str) -> Row | None:
-    return as_record(field(row, key))
+    return as_record(row.get(key))
 
 
 def record_list_field(row: Row, key: str) -> list[Row]:
-    return as_records(field(row, key))
+    return as_records(row.get(key))
 
 
 def record_slots_field(row: Row, key: str) -> list[Row | None]:
@@ -118,28 +103,23 @@ def record_slots_field(row: Row, key: str) -> list[Row | None]:
     Returns:
         The row slots in source order, with None for null entries.
     """
-    value = field(row, key)
+    value = row.get(key)
     if value is None:
         return []
     if isinstance(value, IndexResult):
         return list(value)
-    if _is_list(value):
+    if is_list(value):
         return [optional_record(item) for item in value]
     record = optional_record(value)
     return [record] if record is not None else []
 
 
 def text_field(row: Row, key: str) -> str:
-    value = field(row, key)
-    if isinstance(value, str):
-        return value
-    if value is None:
-        return ""
-    raise TypeError(f"Expected text in {key!r}, got {type(value).__name__}")
+    return optional_text_field(row, key) or ""
 
 
 def optional_text_field(row: Row, key: str) -> str | None:
-    value = field(row, key)
+    value = row.get(key)
     if isinstance(value, str):
         return value
     if value is None:
@@ -148,7 +128,7 @@ def optional_text_field(row: Row, key: str) -> str | None:
 
 
 def int_field(row: Row, key: str, default: int | None = None) -> int | None:
-    value = field(row, key)
+    value = row.get(key)
     if type(value) is int:
         return value
     if value is None:
@@ -157,7 +137,7 @@ def int_field(row: Row, key: str, default: int | None = None) -> int | None:
 
 
 def bool_field(row: Row, key: str, *, default: bool = False) -> bool:
-    value = field(row, key)
+    value = row.get(key)
     if isinstance(value, bool):
         return value
     if value is None:
@@ -168,7 +148,7 @@ def bool_field(row: Row, key: str, *, default: bool = False) -> bool:
 
 
 def number_field(row: Row, key: str, default: float = 0) -> float:
-    value = field(row, key)
+    value = row.get(key)
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return float(value)
     if value is None:
@@ -181,13 +161,13 @@ def _values_list(value: object) -> list[object]:
         return []
     if isinstance(value, IndexResult):
         return list(value)
-    if _is_list(value):
+    if is_list(value):
         return list(value)
     raise TypeError(f"Expected a list of values, got {type(value).__name__}")
 
 
 def value_list(row: Row, key: str) -> list[object]:
-    return _values_list(field(row, key))
+    return _values_list(row.get(key))
 
 
 def level_axis(rows: Sequence[Row], column: str) -> dict[int, Row]:
@@ -201,20 +181,36 @@ def level_axis(rows: Sequence[Row], column: str) -> dict[int, Row]:
     """
     result: dict[int, Row] = {}
     for row in rows:
-        level = field(row, column)
+        level = row.get(column)
         if type(level) is not int or level in result:
             raise ValueError(f"Invalid or duplicate {column} {level!r}")
         result[level] = row
     return result
 
 
-def legacy_level_keys(levels: Collection[int]) -> list[int]:
-    """The Item reader stops at the first missing presence flag.
+def level_keys(primary: Collection[int], *, fixed_level: int | None = None) -> list[int]:
+    """Keep the original DAT keys, stopping at the first missing row.
 
     Returns:
-        The consecutive level digits present from one onward.
+        All consecutive levels used to distinguish constant stats from changing ones.
     """
-    return list(takewhile(levels.__contains__, range(1, len(levels) + 1)))
+    if fixed_level is not None:
+        return [fixed_level] if fixed_level in primary else []
+    return list(takewhile(primary.__contains__, range(1, len(primary) + 1)))
+
+
+def projected_count(count: int, *, support: bool) -> int:
+    # Only a full support progression scales with the socketed gem.
+    # Short legacy progressions have one visible level.
+    limit = 1 if support and count < MAX_LEVEL else MAX_LEVEL
+    return min(count, limit)
+
+
+def projected_level_keys(
+    primary: Collection[int], *, fixed_level: int | None = None, support: bool = False
+) -> list[int]:
+    keys = level_keys(primary, fixed_level=fixed_level)
+    return keys[: projected_count(len(keys), support=support)]
 
 
 def single_gem_level(
@@ -231,7 +227,7 @@ def single_gem_level(
     if experience_type is None or len(requirements) != 1:
         return None
     level = next(iter(requirements))
-    if not 1 <= level <= _MAX_LEVEL or level not in effects:
+    if not 1 <= level <= MAX_LEVEL or level not in effects:
         return None
     kind = game_id(experience_type)
     if kind == "GemProgressionSingleLevel" and level == 1 and 1 in primary:
@@ -247,7 +243,7 @@ def _fixed_level(level: int, effect: Row, primary: Mapping[int, Row]) -> SkillLe
     # Hydra has fixed level 8 timing and requirements. Its sole stat row at
     # level 1 contains no scaling data. Never borrow values from a different level.
     if set(primary) == {1} and not any(
-        field(primary[1], key)
+        primary[1].get(key)
         for key in (
             "FloatStats",
             "AdditionalStats",
@@ -316,7 +312,7 @@ class SkillLevels:
                 self.primary = {single.number: single.stats}
 
     def projection(self) -> list[SkillLevel]:
-        levels = [self.fixed] if self.fixed else legacy_level_keys(self.primary)
+        levels = level_keys(self.primary, fixed_level=self.fixed)
         return [_skill_level(n, self.timing.get(n), self.primary[n]) for n in levels]
 
 
@@ -376,7 +372,7 @@ class QualityStats:
     def __init__(self, effect: str, row: Row) -> None:
         def read(keys: str, amounts: str) -> Mapping[str, int]:
             stats = record_slots_field(row, keys)
-            values = _values_list(field(row, amounts))
+            values = _values_list(row.get(amounts))
             if len(stats) != len(values):
                 raise ValueError(
                     f"{effect}: {keys} has {len(stats)} entries but {amounts} has {len(values)}"

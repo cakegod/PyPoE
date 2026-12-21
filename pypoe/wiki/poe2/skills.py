@@ -3,7 +3,7 @@
 import posixpath
 import re
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, override
+from typing import TYPE_CHECKING, ClassVar, Unpack, override
 
 from pypoe.game.simulation.poe2_formulas import gem_stat_requirement
 from pypoe.support.diagnostics import Msg, console
@@ -13,26 +13,27 @@ from pypoe.wiki.gem_constants import gem_name
 from pypoe.wiki.poe2 import parser
 from pypoe.wiki.poe2.minion_commands import command_target, is_command
 from pypoe.wiki.poe2.skill_model import (
-    MAX_LEVEL,
     META_GEM_TYPE,
     PERCENT,
     SectionEvidence,
     SkillContext,
+    SkillOptions,
     UntranslatedSkillStatWarning,
     display_sections,
     row_id,
-    skill_options,
 )
 from pypoe.wiki.poe2.skill_properties import effect_properties
 from pypoe.wiki.poe2.skill_quality import SkillQualityMixin
 from pypoe.wiki.poe2.skill_sections import SkillSectionMixin
 from pypoe.wiki.poe2.skill_stats import (
+    MAX_LEVEL,
     Row,
     SkillLevels,
     bool_field,
     int_field,
     lookup_rows,
     number_field,
+    projected_count,
     record_field,
     record_list_field,
     text_field,
@@ -52,6 +53,7 @@ if TYPE_CHECKING:
     from pypoe.game.formats.dat import DatRecord, IndexMap, RelationColumns
     from pypoe.game.formats.translations import TranslationFile
     from pypoe.wiki.model import Record
+    from pypoe.wiki.poe2.skill_model import SkillOptionKeys
 
 __all__ = [
     "SectionEvidence",
@@ -115,9 +117,9 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
         gra_eff: Row,
         infobox: dict[str, object],
         parsed_args: BuilderOptions | None,
-        **options: object,
+        **options: Unpack[SkillOptionKeys],
     ) -> None:
-        ctx = SkillContext(gra_eff, infobox, parsed_args, skill_options(options))
+        ctx = SkillContext(gra_eff, infobox, parsed_args, SkillOptions(**options))
         self._skill_run(ctx)
 
     def _skill_run(self, ctx: SkillContext) -> None:
@@ -283,9 +285,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
 
     def _skill_quality(self, ctx: SkillContext) -> None:
         levels = ctx.levels
-        ctx.scaled_support = ctx.gem_item and ctx.is_support and len(levels) >= MAX_LEVEL
-        limit = 1 if ctx.gem_item and ctx.is_support and not ctx.scaled_support else MAX_LEVEL
-        ctx.max_level = min(limit, len(levels))
+        ctx.max_level = projected_count(len(levels), support=ctx.gem_item and ctx.is_support)
         ctx.first = 0
         skill_gem = ctx.options.skill_gem
         if not ctx.source.fixed and ctx.gem_item and skill_gem is not None and not ctx.is_support:
@@ -369,7 +369,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
         if self.lang == "English" and dict(summary.values).get("base_number_of_projectiles") == 1:
             head, _, tail = body.partition("<br>")
             body = "<br>".join(filter(None, (head, "Fires 1 [Projectile]", tail)))
-        if ctx.scaled_support:
+        if ctx.gem_item and ctx.is_support and ctx.max_level == MAX_LEVEL:
             try:
                 hint = self._index_for("ClientStrings.dat64", "Id").get(
                     "ItemDisplaySkillGemLevelWillCopyGemLevelFromParent"

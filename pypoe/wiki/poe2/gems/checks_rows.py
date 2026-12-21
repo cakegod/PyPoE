@@ -1,14 +1,12 @@
 """Shared row access and comparison helpers for gem checks."""
 
 import math
-from collections.abc import Iterator, Mapping
-from itertools import takewhile
-from typing import TypeGuard, cast
+lazy from collections.abc import Mapping, Sequence
 
 from pypoe.game.formats.dat import DatRecord, IndexResult
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe2.gems.comparison import normalized_field
-lazy from pypoe.wiki.poe2.skill_stats import Row
+from pypoe.wiki.poe2.skill_stats import Row, is_list, is_row
 
 _LABELS = {
     "fewer_sections_than_stat_owners": "Fewer visible sections than stat sets",
@@ -56,30 +54,13 @@ def numeric(value: str | None, expected: object) -> bool:
         return False
 
 
-def contiguous_levels(primary: Mapping[int, Row], fixed_level: int | None = None) -> Iterator[int]:
-    levels = range(1, 21) if fixed_level is None else (fixed_level,)
-    return takewhile(primary.__contains__, levels)
-
-
-def is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
-    return isinstance(value, Mapping)
-
-
-def row_get(row: Row, key: str) -> object:
-    if isinstance(row, DatRecord):
-        return row.get(key)
-    return row.get(key)
-
-
-def row_raw_list(row: Row, key: str) -> list[object]:
-    value = row_get(row, key)
-    if not isinstance(value, list):
-        return []
-    return list(cast("list[object]", value))
+def row_raw_list(row: Row, key: str) -> Sequence[object]:
+    value = row.get(key)
+    return value if is_list(value) else ()
 
 
 def row_number(row: Row, key: str, default: float = 0) -> int | float:
-    value = row_get(row, key)
+    value = row.get(key)
     if isinstance(value, (int, float)):
         return value
     if value is None:
@@ -88,11 +69,8 @@ def row_number(row: Row, key: str, default: float = 0) -> int | float:
 
 
 def row_numbers(row: Row, key: str) -> list[int | float | None]:
-    value = row_get(row, key)
-    if not isinstance(value, list):
-        return []
     result: list[int | float | None] = []
-    for item in cast("list[object]", value):
+    for item in row_raw_list(row, key):
         if isinstance(item, (int, float)):
             result.append(item)
         elif item is None:
@@ -104,20 +82,16 @@ def row_numbers(row: Row, key: str) -> list[int | float | None]:
 
 
 def row_records(row: Row, key: str) -> list[Row]:
-    return value_rows(row_get(row, key))
+    return value_rows(row.get(key))
 
 
 def value_rows(value: object) -> list[Row]:
-    if isinstance(value, DatRecord) or is_mapping(value):
+    if is_row(value):
         return [value]
     if isinstance(value, IndexResult):
         return list(value)
-    if isinstance(value, list):
-        return [
-            item
-            for item in cast("list[object]", value)
-            if isinstance(item, DatRecord) or is_mapping(item)
-        ]
+    if is_list(value):
+        return [item for item in value if is_row(item)]
     return []
 
 
@@ -126,7 +100,7 @@ def row_dat_records(row: Row, key: str) -> list[DatRecord]:
 
 
 def row_record(row: Row, key: str) -> DatRecord | None:
-    value = row_get(row, key)
+    value = row.get(key)
     if isinstance(value, DatRecord):
         return value
     if isinstance(value, IndexResult) and len(value) == 1:
@@ -135,10 +109,10 @@ def row_record(row: Row, key: str) -> DatRecord | None:
 
 
 def row_record_like(row: Row, key: str) -> Row | None:
-    value = row_get(row, key)
+    value = row.get(key)
     if isinstance(value, IndexResult):
         return value.only() if len(value) == 1 else None
-    if isinstance(value, DatRecord) or is_mapping(value):
+    if is_row(value):
         return value
     return None
 
@@ -148,12 +122,12 @@ def row_ids(row: Row, key: str) -> list[str]:
 
 
 def row_flag(row: Row, key: str) -> bool:
-    value = row_get(row, key)
+    value = row.get(key)
     return value if isinstance(value, bool) else False
 
 
 def row_int(row: Row, key: str, default: int = 0) -> int:
-    value = row_get(row, key)
+    value = row.get(key)
     if type(value) is int:
         return value
     if value is None:
@@ -164,7 +138,7 @@ def row_int(row: Row, key: str, default: int = 0) -> int:
 def row_text(row: Row | None, key: str, default: str = "") -> str:
     if row is None:
         return default
-    value = row_get(row, key)
+    value = row.get(key)
     if isinstance(value, str):
         return value
     if value is None:

@@ -8,8 +8,8 @@ from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe2.skill_stats import (
     Row,
     as_records,
-    field,
     level_axis,
+    number_field,
     record_list_field,
     value_list,
 )
@@ -25,21 +25,8 @@ def _span(first: float, last: float) -> str:
     return f"{first:g}" if first == last else f"({first:g}-{last:g})"
 
 
-def _number(row: Row, key: str, default: float = 0) -> float:
-    value = field(row, key)
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        return float(value)
-    if value is None:
-        return default
-    raise TypeError(f"Expected number in {key!r}, got {type(value).__name__}")
-
-
-def _records(row: Row, key: str) -> list[Row]:
-    return record_list_field(row, key)
-
-
 def _record(row: Row, key: str) -> Row | None:
-    value = field(row, key)
+    value = row.get(key)
     if value is None:
         return None
     try:
@@ -80,8 +67,8 @@ def section_attack_damage(first: Row, last: Row, strings: IndexMap) -> str:
     """
     label = _text(strings, "ItemDisplaySkillGemAttackDamageEffectiveness")
     amount = _span(
-        _PERCENT + _number(first, "BaseMultiplier") / _PERCENT,
-        _PERCENT + _number(last, "BaseMultiplier") / _PERCENT,
+        _PERCENT + number_field(first, "BaseMultiplier") / _PERCENT,
+        _PERCENT + number_field(last, "BaseMultiplier") / _PERCENT,
     )
     return f"{label}: {amount}%" if label else ""
 
@@ -97,13 +84,13 @@ def section_critical_chance(
     if not rows or rows[0] is None or rows[-1] is None:
         return ""
     for key in ("SpellCritChance", "AttackCritChance"):
-        if not (_number(rows[0], key) or _number(rows[-1], key)):
+        if not (number_field(rows[0], key) or number_field(rows[-1], key)):
             continue
         label = _text(strings, "ItemDisplaySkillGemCriticalStrikeChance")
         if not label or not parents[0] or not parents[-1]:
             return ""
-        first = _number(parents[0], key) + _number(rows[0], key)
-        last = _number(parents[-1], key) + _number(rows[-1], key)
+        first = number_field(parents[0], key) + number_field(rows[0], key)
+        last = number_field(parents[-1], key) + number_field(rows[-1], key)
         if min(first, last) >= 0:
             return f"{label}: {_span(first / _PERCENT, last / _PERCENT)}%"
     return ""
@@ -128,26 +115,26 @@ def _cost_properties(
         return lines
     low_costs = _numbers(low, "CostAmounts")
     high_costs = _numbers(high, "CostAmounts")
-    for i, cost in enumerate(_records(effect, "CostTypes")):
+    for i, cost in enumerate(record_list_field(effect, "CostTypes")):
         if i >= len(low_costs) or i >= len(high_costs):
             continue
         start, end = low_costs[i], high_costs[i]
-        divisor = _number(cost, "Divisor")
+        divisor = number_field(cost, "Divisor")
         if start is not None and end is not None and divisor:
             amount = _span(round(start / divisor, 2), round(end / divisor, 2))
-            add("ManaCost", _text_cell(field(cost, "FormatText")).replace("{0}", amount))
+            add("ManaCost", _text_cell(cost.get("FormatText")).replace("{0}", amount))
     if command:
         return lines
-    start = _number(low, "CostMultiplier", _PERCENT)
-    end = _number(high, "CostMultiplier", _PERCENT)
+    start = number_field(low, "CostMultiplier", _PERCENT)
+    end = number_field(high, "CostMultiplier", _PERCENT)
     if start != _PERCENT or end != _PERCENT:
         add("CostMultiplier", _span(start, end) + "%")
-    if _number(low, "Cooldown") or _number(high, "Cooldown"):
-        seconds = _span(_number(low, "Cooldown") / 1000, _number(high, "Cooldown") / 1000)
-        uses = _span(_number(low, "StoredUses"), _number(high, "StoredUses"))
+    if number_field(low, "Cooldown") or number_field(high, "Cooldown"):
+        seconds = _span(number_field(low, "Cooldown") / 1000, number_field(high, "Cooldown") / 1000)
+        uses = _span(number_field(low, "StoredUses"), number_field(high, "StoredUses"))
         value = (
             _text(strings, "ItemDisplaySkillGemCooldownValueCount", seconds, uses)
-            if max(_number(low, "StoredUses"), _number(high, "StoredUses")) > 1
+            if max(number_field(low, "StoredUses"), number_field(high, "StoredUses")) > 1
             else _text(strings, "ItemDisplaySkillGemCooldownValue", seconds)
         )
         add("CooldownTime", value)
@@ -174,8 +161,10 @@ def _attack_hit_lines(context: _AttackContext, strings: IndexMap) -> list[str]:
     lines: list[str] = []
     first, last = context.rows[0], context.rows[-1]
     low, high = context.low, context.high
-    if low and high and (_number(low, "AttackTime") or _number(high, "AttackTime")):
-        seconds = _span(_number(low, "AttackTime") / 1000, _number(high, "AttackTime") / 1000)
+    if low and high and (number_field(low, "AttackTime") or number_field(high, "AttackTime")):
+        seconds = _span(
+            number_field(low, "AttackTime") / 1000, number_field(high, "AttackTime") / 1000
+        )
         _add_line(
             lines,
             strings,
@@ -185,19 +174,22 @@ def _attack_hit_lines(context: _AttackContext, strings: IndexMap) -> list[str]:
     if (
         low
         and high
-        and (_number(low, "AttackSpeedMultiplier") or _number(high, "AttackSpeedMultiplier"))
+        and (
+            number_field(low, "AttackSpeedMultiplier")
+            or number_field(high, "AttackSpeedMultiplier")
+        )
     ):
         speed = _span(
-            _PERCENT + _number(low, "AttackSpeedMultiplier"),
-            _PERCENT + _number(high, "AttackSpeedMultiplier"),
+            _PERCENT + number_field(low, "AttackSpeedMultiplier"),
+            _PERCENT + number_field(high, "AttackSpeedMultiplier"),
         )
         _add_line(
             lines, strings, "AttackSpeedMultiplier", _text(strings, "PercentageOfBase", speed)
         )
-    if _number(first, "BaseMultiplier") or _number(last, "BaseMultiplier"):
+    if number_field(first, "BaseMultiplier") or number_field(last, "BaseMultiplier"):
         damage = _span(
-            _PERCENT + _number(first, "BaseMultiplier") / _PERCENT,
-            _PERCENT + _number(last, "BaseMultiplier") / _PERCENT,
+            _PERCENT + number_field(first, "BaseMultiplier") / _PERCENT,
+            _PERCENT + number_field(last, "BaseMultiplier") / _PERCENT,
         )
         _add_line(
             lines, strings, "AttackDamageEffectiveness", _text(strings, "PercentageOfBase", damage)
@@ -208,12 +200,13 @@ def _attack_hit_lines(context: _AttackContext, strings: IndexMap) -> list[str]:
 def _crit_lines(first: Row, last: Row, strings: IndexMap) -> list[str]:
     lines: list[str] = []
     for key in ("SpellCritChance", "AttackCritChance"):
-        if _number(first, key) or _number(last, key):
+        if number_field(first, key) or number_field(last, key):
             _add_line(
                 lines,
                 strings,
                 "CriticalStrikeChance",
-                _span(_number(first, key) / _PERCENT, _number(last, key) / _PERCENT) + "%",
+                _span(number_field(first, key) / _PERCENT, number_field(last, key) / _PERCENT)
+                + "%",
             )
             break
     return lines
@@ -221,14 +214,19 @@ def _crit_lines(first: Row, last: Row, strings: IndexMap) -> list[str]:
 
 def _attack_properties(context: _AttackContext, strings: IndexMap) -> list[str]:
     lines: list[str] = []
-    kinds = {game_id(k) for k in _records(context.active, "ActiveSkillTypes")}
+    kinds = {game_id(k) for k in record_list_field(context.active, "ActiveSkillTypes")}
     if "Attack" in kinds:
         lines.extend(_attack_hit_lines(context, strings))
     timing_kinds = kinds
     if context.parent_skill and not kinds.intersection({"Spell", "Warcry"}):
-        timing_kinds = {game_id(k) for k in _records(context.parent_skill, "ActiveSkillTypes")}
-    if timing_kinds.intersection({"Spell", "Warcry"}) and _number(context.effect, "CastTime") >= 0:
-        cast_time = _number(context.effect, "CastTime")
+        timing_kinds = {
+            game_id(k) for k in record_list_field(context.parent_skill, "ActiveSkillTypes")
+        }
+    if (
+        timing_kinds.intersection({"Spell", "Warcry"})
+        and number_field(context.effect, "CastTime") >= 0
+    ):
+        cast_time = number_field(context.effect, "CastTime")
         value = (
             _text(strings, "SkillIsInstant")
             if cast_time == 0
@@ -283,8 +281,8 @@ def effect_properties(
         return []
     first, last = rows[0], rows[-1]
     times = level_axis(timing, "Level")
-    low = times.get(int(_number(first, "GemLevel")))
-    high = times.get(int(_number(last, "GemLevel")))
+    low = times.get(int(number_field(first, "GemLevel")))
+    high = times.get(int(number_field(last, "GemLevel")))
     lines = _cost_properties(effect, low, high, strings, command=opts.command)
     if opts.copied:
         lines = _copied_lines(first, last, strings) + lines
@@ -301,7 +299,9 @@ def _copied_lines(first: Row, last: Row, strings: IndexMap) -> list[str]:
     lines: list[str] = []
     label = _text(strings, "Level")
     if label:
-        lines.append(f"{label}: {_span(_number(first, 'GemLevel'), _number(last, 'GemLevel'))}")
+        lines.append(
+            f"{label}: {_span(number_field(first, 'GemLevel'), number_field(last, 'GemLevel'))}"
+        )
     if hint := _text(strings, "ItemDisplaySkillGemLevelWillCopyGemLevelFromParent"):
         lines.append(hint)
     return lines

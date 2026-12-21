@@ -9,7 +9,7 @@ from typing import TypeGuard
 from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult
 from pypoe.game.formats.translations import StatInput, StatNumber, StatProgression, TranslationFile
 from pypoe.wiki.game_id import game_id
-from pypoe.wiki.skill_progression import SkillLevel, StatValues
+from pypoe.wiki.skill_progression import SkillLevel, StatValues, level_axis
 
 Row = DatRecord | Mapping[str, object]
 MAX_LEVEL = 20
@@ -139,24 +139,6 @@ def value_list(row: Row, key: str) -> list[object]:
     if isinstance(value, IndexResult) or is_list(value):
         return list(value)
     raise TypeError(f"Expected a list in {key!r}, got {type(value).__name__}")
-
-
-def level_axis(rows: Sequence[Row], column: str) -> dict[int, Row]:
-    """Index one owner's level rows without treating row order as the level key.
-
-    Returns:
-        Rows keyed by their integer level number.
-
-    Raises:
-        ValueError: A level is missing, non-integer or duplicated.
-    """
-    result: dict[int, Row] = {}
-    for row in rows:
-        level = row.get(column)
-        if type(level) is not int or level in result:
-            raise ValueError(f"Invalid or duplicate {column} {level!r}")
-        result[level] = row
-    return result
 
 
 def level_keys(primary: Collection[int], *, fixed_level: int | None = None) -> list[int]:

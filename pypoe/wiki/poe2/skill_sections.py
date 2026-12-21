@@ -23,7 +23,6 @@ from pypoe.wiki.poe2.skill_stats import (
     bool_field,
     hidden_stat_set,
     int_field,
-    level_axis,
     level_values,
     lookup_rows,
     projected_level_keys,
@@ -34,6 +33,7 @@ from pypoe.wiki.poe2.skill_stats import (
     text_field,
     value_list,
 )
+from pypoe.wiki.skill_progression import level_axis
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

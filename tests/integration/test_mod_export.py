@@ -54,6 +54,54 @@ def test_null_stat_link_does_not_hide_a_later_link_to_row_zero(
     assert "stat2_id" not in fields
 
 
+def test_monster_export_keeps_default_order_with_game_only_and_hidden_stats(
+    tablet_patch: Path, poe2_tables: PoeTables, exporter_cli: ExporterCli
+) -> None:
+    _, table = poe2_tables
+    source = tablet_patch / "Data" / "StatDescriptions"
+    write_text(
+        source / "stat_descriptions.csd",
+        """description
+ 1 compare_stat
+ 1
+ # "Default {0}"
+description
+ 1 missing_stat
+ 1
+ # "Fallback {0}"
+""",
+        encoding="utf-16",
+    )
+    write_text(
+        source / "monster_stat_descriptions.csd",
+        """description
+ 1 compare_stat
+ 1
+ # "Monster {0}"
+description
+ 1 extra_stat
+ 1
+ # "Game only {0}"
+""",
+        encoding="utf-16",
+    )
+    table("Stats", "Q98x", ("compare_stat",), ("extra_stat",), ("missing_stat",))
+    null = 0xFEFEFEFEFEFEFEFE
+    table(
+        "Mods",
+        "Q2xQ8xi" + "Q8x" * 4 + "iQi16x6i152xQ96xQ65xQ8xQ101xQ81x",
+        ("Comparator", null, 1, 0, 1, 2, null, 3, "", 1, 9, 13, 4, 8, 2, 5) + (null,) * 5,
+    )
+    result = exporter_cli("mod", "export", "--id", "Comparator", "--patch", tablet_patch.name)
+    assert result.returncode == 0, result.stderr
+    fields = ArticleTemplate.read(result.stdout, "Mod").fields
+    assert fields["stat_text"].split("<br>") == [
+        '<span class="tooltip" title="Default (9-13)">Monster (9-13)</span>',
+        "Game only (4-8)",
+        "Fallback (2-5) (Hidden)",
+    ]
+
+
 def test_mod_export_applies_compounded_numeric_ranges_before_formatting(
     tablet_patch: Path, exporter_cli: ExporterCli
 ) -> None:

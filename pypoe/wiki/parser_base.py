@@ -283,21 +283,6 @@ class WikiParser:
             return f"{self._stat_markup(actual, hidden=True)} (Hidden)"
         return ""
 
-    def _monster_current_lines(
-        self,
-        keys: list[TranslationId],
-        text: str,
-        current: list[tuple[list[TranslationId], str]],
-        ids: list[list[TranslationId]],
-    ) -> list[str]:
-        lines: list[str] = []
-        for other_keys, actual in current:
-            if keys != other_keys:
-                continue
-            ids.append(keys)
-            lines.append(self._monster_line(text, actual))
-        return lines
-
     def _monster_lines(
         self, result: TranslationResult, suppressed: set[TranslationId], *, standalone: bool
     ) -> tuple[list[str], set[TranslationId]]:
@@ -312,19 +297,24 @@ class WikiParser:
             standalone=standalone,
         )
         self._check_partial_translation(default)
-        current: list[tuple[list[TranslationId], str]] = [
-            (m.translation.ids, m.text) for m in result.matches
-        ]
-        missing: set[TranslationId] = {key for key, _ in result.missing}
-        ids: list[list[TranslationId]] = []
+        current: list[tuple[tuple[TranslationId, ...], str]] = []
+        by_ids: dict[tuple[TranslationId, ...], list[str]] = {}
+        for match in result.matches:
+            keys, text = tuple(match.translation.ids), match.text
+            current.append((keys, text))
+            by_ids.setdefault(keys, []).append(text)
+        missing = {key for key, _ in result.missing}
+        ids: list[tuple[TranslationId, ...]] = []
         lines: list[str] = []
         covered: set[TranslationId] = set()
         for match in default.matches:
-            keys, text = match.translation.ids, match.text
-            if suppressed.intersection(keys):
+            keys, text = tuple(match.translation.ids), match.text
+            if not suppressed.isdisjoint(keys):
                 continue
-            lines.extend(self._monster_current_lines(keys, text, current, ids))
-            if missing.intersection(keys):
+            for actual in by_ids.get(keys, ()):
+                ids.append(keys)
+                lines.append(self._monster_line(text, actual))
+            if not missing.isdisjoint(keys):
                 covered.update(keys)
                 if text:
                     ids.append(keys)
@@ -333,9 +323,9 @@ class WikiParser:
         # Keep game-only entries next to the last matching line.
         position = 0
         for keys, text in current:
-            if keys in ids:
+            try:
                 position = ids.index(keys) + 1
-            else:
+            except ValueError:
                 ids.insert(position, keys)
                 lines.insert(position, self._stat_markup(text))
                 position += 1

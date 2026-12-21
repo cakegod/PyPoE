@@ -22,7 +22,6 @@ from pypoe.wiki.poe2.item_rows import (
     number,
     required_record,
     row_values,
-    rowid,
     rowlike,
     text,
 )
@@ -228,14 +227,6 @@ class ItemCurrencyMixin(ItemParserBase):
         "CurrencyItems", *item_fields.currency(), extra=_currency_extra, missing="ignore"
     )
 
-    def currency_row_exists(self, base_item_type: Row) -> bool:
-        try:
-            return bool(
-                self._index_for("CurrencyItems.dat64", "BaseItemType").get(rowid(base_item_type))
-            )
-        except FileNotFoundError, KeyError:
-            return False
-
     def _type_omen_currency(
         self: ItemBuilder,
         fields: dict[str, object],
@@ -243,11 +234,13 @@ class ItemCurrencyMixin(ItemParserBase):
         linked: Row | None = None,
     ) -> bool:
         del linked
-        currency = cast("ItemCurrencyMixin", self)
-        cls = type(currency)
-        if base_item_id(item) in OPTIONAL_OMEN_CURRENCY and not currency.currency_row_exists(item):
-            return bool(cls.optional_currency(self, fields, item))
-        return bool(cls.currency_component(self, fields, item))
+        cls = type(cast("ItemCurrencyMixin", self))
+        component = (
+            cls.optional_currency
+            if base_item_id(item) in OPTIONAL_OMEN_CURRENCY
+            else cls.currency_component
+        )
+        return bool(component(self, fields, item))
 
     _type_tiered_currency: Component = poe2_component(
         "TieredCurrency",

@@ -2,7 +2,7 @@
 
 from collections import UserDict
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from pypoe.export.draft import Draft, ItemKey
 from pypoe.wiki.poe2.item_audit import ItemAudit, audit_base_items
@@ -212,6 +212,7 @@ def test_generic_omen_currency_join_is_reported_but_reviewed_exception_is_allowe
 
 def test_present_currency_joins_do_not_read_exemption_sources() -> None:
     class NoExemptionReads(UserDict[str, object]):
+        @override
         def __getitem__(self, key: str) -> object:
             assert not key.endswith(".it"), key
             assert key != "SoulCores.dat64"

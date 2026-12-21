@@ -94,6 +94,40 @@ def test_parquet_writes_typed_empty_tables(tmp_path: Path, exporter_cli: Exporte
     assert table.schema.field("Id").type == pa.string()
 
 
+def test_parquet_preserves_a_directory_created_during_export(
+    tmp_path: Path, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("pyarrow.parquet")
+    from pyarrow import RecordBatch, parquet
+
+    original_write = parquet.ParquetWriter.write_batch
+    target = tmp_path / "tables"
+
+    def write_then_create_destination(self: parquet.ParquetWriter, batch: RecordBatch) -> None:
+        original_write(self, batch)
+        target.mkdir(exist_ok=True)
+
+    monkeypatch.setattr(parquet.ParquetWriter, "write_batch", write_then_create_destination)
+    result = exporter_cli(
+        "table",
+        "export",
+        TABLE,
+        "--game",
+        "1",
+        "--data-dir",
+        ROOT,
+        "--format",
+        "parquet",
+        "--output-dir",
+        target,
+    )
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "already exists" in result.stderr
+    assert target.is_dir()
+    assert not list(target.iterdir())
+    assert not list(tmp_path.glob(".pypoe-*"))
+
+
 def test_interrupted_parquet_export_preserves_previous_file(
     tmp_path: Path, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
 ) -> None:

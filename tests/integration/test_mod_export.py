@@ -155,7 +155,7 @@ def test_repeated_client_string_ranges_match_localized_descriptions(
     )
 
 
-def test_mod_row_export_only_reads_selected_ids(
+def test_mod_row_export_only_reads_selected_rows(
     tablet_patch: Path,
     poe2_tables: PoeTables,
     exporter_cli: ExporterCli,
@@ -163,23 +163,19 @@ def test_mod_row_export_only_reads_selected_ids(
 ) -> None:
     _, table = poe2_tables
     table("Stats", "Q98x", ("tablet_count",), ("other",))
-    table("ReminderText", "QQQ", ("TestReminder", "Details", ""))
+    table("ReminderText", "QQQ", ("Unused", "Ignore", ""), ("TestReminder", "Details", ""))
     description = tablet_patch / "Data" / "StatDescriptions" / "tablet_stat_descriptions.csd"
     write_text(
         description,
         'description\n 1 tablet_count\n 1\n # "Tablets {0}" reminderstring TestReminder\n',
         encoding="utf-16",
     )
-    ids: dict[str, set[int]] = {
-        "Mods.dat64": set(),
-        "Stats.dat64": set(),
-        "ReminderText.dat64": set(),
-    }
+    reads: set[tuple[str, int, str]] = set()
     raw_cell = Table.raw_cell
 
     def track(reader: Table, rowid: int, column: int) -> CastResult:
-        if reader.file_name in ids and column == reader.table_columns["Id"]:
-            ids[reader.file_name].add(rowid)
+        if reader.file_name in {"Mods.dat64", "Stats.dat64", "ReminderText.dat64"}:
+            reads.add((reader.file_name, rowid, list(reader.specification.fields)[column]))
         return raw_cell(reader, rowid, column)
 
     monkeypatch.setattr(Table, "raw_cell", track)
@@ -188,7 +184,13 @@ def test_mod_row_export_only_reads_selected_ids(
     fields = ArticleTemplate.read(result.stdout, "Mod").fields
     assert fields["id"] == "Sparse"
     assert fields["stat_text"] == "Tablets (4-8)"
-    assert ids == {"Mods.dat64": {0}, "Stats.dat64": {0}, "ReminderText.dat64": {0}}
+    assert {(name, row) for name, row, _ in reads} == {
+        ("Mods.dat64", 0),
+        ("Stats.dat64", 0),
+        ("ReminderText.dat64", 1),
+    }
+    # The index scans ID offsets directly. Only the matching text needs a cell read.
+    assert {field for name, _, field in reads if name == "ReminderText.dat64"} == {"Text"}
 
 
 def test_mod_batch_keeps_id_indexes_for_the_other_builders(tablet_patch: Path) -> None:

@@ -766,11 +766,32 @@ def test_streaming_values_preserve_edits_without_filling_unread_rows() -> None:
     middle[0] = _UPDATED_VALUE
     assert list(table.iter_values()) == [[_ROW_VALUES[0]], [_UPDATED_VALUE], [_ROW_VALUES[2]]]
     assert vars(table)["_rows"] == [None, middle, None]
+    del table.table_data[-1]
+    assert list(table.iter_values()) == [[_ROW_VALUES[0]], [_UPDATED_VALUE]]
 
 
 def test_streaming_relations_match_record_iteration(rr_temp_dir: str) -> None:
     table = _reader(rr_temp_dir, defer_cells=True, defer_relations=True)["Main.dat"]
     assert list(table.iter_values()) == list(map(list, table))
+
+
+@pytest.mark.parametrize("deferred", [False, True])
+@pytest.mark.parametrize("wrapped", [False, True])
+@pytest.mark.parametrize("release", [False, True])
+def test_scans_cannot_mix_table_generations(
+    rr_temp_dir: str, *, deferred: bool, wrapped: bool, release: bool
+) -> None:
+    table = _reader(rr_temp_dir, defer_cells=deferred, wrapped=wrapped)["Other.dat"]
+    records = iter(table)
+    values = table.iter_values()
+    assert next(values) == list(next(records))
+    if release:
+        table.release_rows()
+    else:
+        table.load(struct.pack("<I3i", 3, 5, 6, 7) + dat.DAT_FILE_MAGIC_NUMBER)
+    for scan in (records, values):
+        with pytest.raises(ValueError, match=r"Other\.dat.*scan"):
+            _ = next(scan)
 
 
 def test_deferred_cells_do_not_decode_unused_columns() -> None:

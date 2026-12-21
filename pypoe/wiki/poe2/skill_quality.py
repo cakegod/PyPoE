@@ -14,7 +14,7 @@ from pypoe.wiki.poe2.skill_stats import (
     quality_fallback,
     quality_lines,
     record_field,
-    record_list_field,
+    record_slots_field,
     section_values,
     text_field,
 )
@@ -94,31 +94,28 @@ class SkillQualityMixin(SkillRenderBase):
         *,
         standard: bool,
     ) -> list[str]:
-        text = quality_lines(context.tf, bonus, self.lang, companions=context.companions)
-        if bonus and context.act_skill:
+        if not bonus:
+            return []
+
+        def render(tf: TranslationFile) -> list[str]:
+            return quality_lines(tf, bonus, self.lang, companions=context.companions)
+
+        text = render(context.tf)
+        if context.act_skill:
+            # Numbered dictionaries follow DAT slots, including absent and hidden rows.
             for number, extra in enumerate(
-                record_list_field(context.gra_eff, "AdditionalStatSets"), 1
+                record_slots_field(context.gra_eff, "AdditionalStatSets"), 1
             ):
-                if hidden_stat_set(extra):
+                if extra is None or hidden_stat_set(extra):
                     continue
                 local_tf = self._section_translation(
                     text_field(context.act_skill, "StatDescription"), number, context.tf
                 )
                 if local_tf is not context.tf:
-                    # One stat can describe distinct effects in each tab
-                    # (e.g. impact radius vs. cloud radius).
-                    text.extend(
-                        quality_lines(local_tf, bonus, self.lang, companions=context.companions)
-                    )
-        if not text and bonus and context.act_skill:
-            # Shield Wall and Trinity define quality only in the
-            # common gem dictionary, not the skill's stat sets.
-            text = quality_lines(
-                self.tc["gem_stat_descriptions.csd"],
-                bonus,
-                self.lang,
-                companions=context.companions,
-            )
-        if not text and bonus and standard:
-            text = quality_fallback(game_id(context.gra_eff), bonus, self.lang)
-        return text
+                    text.extend(render(local_tf))
+            if not text:
+                # Some skills define quality only in the common gem dictionary.
+                text = render(self.tc["gem_stat_descriptions.csd"])
+        return text or (
+            quality_fallback(game_id(context.gra_eff), bonus, self.lang) if standard else []
+        )

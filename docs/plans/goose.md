@@ -3,14 +3,16 @@
 Branch `refactor/goose` starts at `38c7f01b` (`fix/survey`). Target:
 [aardappel Goose](https://aardappel.github.io/goose/), not Go or the Goose AI agent.
 The goal is a standalone Goose application. Python remains the shipped application
-and executable reference until replacement behavior is demonstrated. The native CLI handles offline unique drafts without invoking Python.
-Python is only needed for comparison tests.
+and executable reference until replacement behavior is demonstrated. The native CLI reads game tables, searches local catalogues and exports unique
+drafts without running Python. The build uses the locked Python environment for
+schema and rule generation. Python also supplies the reference tests.
 
 ## Local setup (Linux x86-64)
 
 Run from the HDD checkout root. Requires Bash, curl, GNU coreutils, tar, gzip and
-a C compiler, glibc with `renameat2` and ICU development headers and `libicuuc`
-(`pkg-config --modversion icu-uc` checks the local installation). The wrapper
+C and C++ compilers, glibc with `renameat2`, and ICU and Brotli development
+headers and libraries (`pkg-config --modversion icu-uc libbrotlidec`). Provision
+`.venv` as described below before the first build. The wrapper
 does not install system dependencies or change PATH.
 
 ```sh
@@ -34,7 +36,7 @@ PoE2DB JSON and verifies nonempty names and the declared record count. It is
 followed by a debug search and a native CLI build. CI runs the comparison suite
 against that executable. Python quality jobs remain required.
 
-Use the existing `.venv` for Python checks. If provisioning a new one, keep uv's
+Use the existing `.venv` for the build and Python checks. If provisioning a new one, keep uv's
 managed Python, downloads and temporary files on the HDD too (Bash):
 
 ```bash
@@ -57,9 +59,7 @@ bash tools/ci/goose.sh
 also works outside the checkout. Rebuild after refreshing the snapshot. Use
 `--unique-snapshot FILE` on `unique find` or `unique export` to read another
 local file. These commands do not depend on game settings; `--config` does
-not load or write a config file. The guide supports the included unique items,
-not base items or gems. Those choices require the next game-data milestone.
-Use Python for those choices, downloads, settings and all other routes.
+not load or write a config file. The guide saves unique drafts natively. See below for item and gem selection.
 
 `goose/unicode.c` calls system ICU (Unicode License) for case folding and
 canonical decomposition. It writes into caller-owned storage and fails on
@@ -84,6 +84,58 @@ The second runs the Python reference tests, not the native candidate. Keep
 as the behavior references. These checks do not certify every CLI option,
 Unicode edge case, filesystem failure or platform.
 
+## Phase 2: local game data (Linux x86-64)
+
+```sh
+bash tools/ci/goose.sh
+.cache/goose/pypoe --offline item find bow --data-dir /path/to/poe2
+.cache/goose/pypoe --offline gem find ice --data-dir /path/to/poe2 --language English
+.cache/goose/pypoe --offline start item 'Crude Bow' --data-dir /path/to/poe2
+```
+
+Use a client directory, extracted `Data/Balance` parent, or downloaded build root.
+`--patch` overrides layout inference. Without `--data-dir`, `--patch BUILD` uses
+`.cache/pypoe2/BUILD`. Otherwise the reader checks `PYPOE2_DATA_DIR`, the
+`[Config]` section of `--config FILE` or `~/.PyPoE/exporter.conf` (`poe2_data_dir`,
+`build2`, `language`), then Linux Steam libraries. No downloads, config writes or
+sparse cache merges. An unversioned install is matched against both ItemClasses
+and BaseItemTypes delimiters, newest first; specify the patch for ambiguous
+layouts. `start item` and `start gem` select a real name and print a quoted
+Python export command. They **do not** execute it or write a partial draft.
+
+### Implementation and dependencies
+
+- `tools/ci/goose-schema.sh` converts the tracked Python schemas and name rules
+  into ignored TSV files embedded by Goose. Regenerate after schema changes.
+  `goose/game/` reads DAT32/64 scalars, references, lists, UTF-16, inline
+  languages and common numeric CSD variants. It also exposes gem requirements.
+- `goose/storage/` reads loose tables and indexed bundles (including `Content.ggpk`).
+  It uses bounded reads for the index and requested spans (256 MiB each), with
+  up to 4 MiB decoded per chunk. Use trusted client files. A native decoder is not
+  an isolation boundary. The index is held in memory, not streamed from disk.
+- `tools/ci/goose-codec.sh` fetches the SHA-256-pinned pyooz 0.0.8 source from
+  PyPI on the first build and caches it on the checkout disk. Only its GPL-3.0+
+  C++ decoder is compiled, not the Python extension. The adapter passes
+  caller-owned buffers with the required 64 bytes of output padding. Brotli uses
+  the system `libbrotlidec` (MIT); no third-party binaries are committed.
+
+### Verification and limits
+
+```sh
+bash tools/ci/goose-discovery.sh     # synthetic bilingual data, GGPK v2/v4, config and Steam
+bash tools/ci/goose-game.sh /path/to/poe1 /path/to/poe2  # optional, both caches required
+.venv/bin/python -m pytest -q tests/unit/game
+```
+
+Real caches tested: PoE 1 `3.30.0.9.2` and PoE 2 `1.0.0.5.2`. The optional
+comparison checks the bytes of ItemClasses and BaseItemTypes in each game
+and the full PoE 2 item and gem name lists. It is not proof of all-table parity.
+PoE 1 data is exposed through the reader, not the PoE 2 name-search commands.
+Keep Python for table exports, full wiki rendering, CSD include resolution and
+data-dependent quantifiers, other specialist formats, sparse clients, non-Linux
+installation detection, and the remaining game-data functionality. Unsupported
+numeric modifiers return no translation rather than an invented result.
+
 ## Migration checklist
 
 Each row is a milestone, not a single commit. Split by command or format and
@@ -94,12 +146,11 @@ blockers early; do not assume Python packages have Goose equivalents.
 - [x] **Offline unique CLI** — `unique find`, `unique export` and the unique
   path through `start`. Linux validation: 68 CLI comparisons, file/directory
   checks and 231 Python reference tests (commands above).
-- [ ] **Game data** — `pypoe/game` constants, schemas, formats, storage, sources,
-  installation and simulation. Connect local game settings and the item and gem
-  paths through `start`. Start with `tests/fixtures/minimal_data/Data/ItemClasses.datc64`,
-  `tests/unit/game/formats/test_dat*.py` and synthetic layouts in `tests/integration/conftest.py`.
-  Verify both games, UTF-16, bad offsets, truncation, translations and bounded
-  memory. Evaluate Brotli and pyooz replacements before bundle support.
+- [x] **Local game-data core** — binary readers, local source discovery, native
+  codecs, linked item/gem catalogues, guide selection, common numeric stat
+  rules and gem calculations. See Phase 2 for the exact coverage.
+- [ ] **Game-data parity** — remaining formats, data-dependent translations,
+  sparse source handling, other platforms and full native item/gem rendering.
 - [ ] **Tables** — `pypoe/table_export`, schema and resource loading. Compare
   `tests/integration/test_dat_export.py` results, column ordering, nulls and
   binary values. Resolve optional PyArrow/Parquet support explicitly.

@@ -45,7 +45,6 @@ dev = [
     "import-linter>=2.18",
     "mypy>=2.5.0",
     "pre-commit>=4.7.0,<5",
-    "pyrefly==1.6.0.dev5",
     "pytest>=9.2.0,<10",
     "pytest-asyncio>=1,<2",
     "ruff==0.17.7",

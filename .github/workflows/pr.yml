@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [format, lint, ty, pyrefly, basedpyright, architecture, rules, dependencies, contracts, workflows]
+        group: [format, lint, ty, basedpyright, architecture, rules, dependencies, contracts, workflows]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

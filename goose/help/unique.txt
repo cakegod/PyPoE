@@ -1,0 +1,11 @@
+Usage: pypoe unique COMMAND ...
+
+Find unique items and export drafts offline.
+
+Commands:
+  find    Search unique item names
+  export  Print or save unique item drafts
+
+Show options and examples:
+  pypoe unique find --help
+  pypoe unique export --help

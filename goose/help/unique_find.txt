@@ -1,0 +1,15 @@
+Usage: pypoe unique find [OPTIONS] [TEXT]
+
+Search current names and aliases in the unique item snapshot. Omit the query
+to list every name. Quote a phrase as one argument.
+
+Arguments:
+  TEXT                  Part of a name
+
+Options:
+  --unique-snapshot FILE
+                        Read this local PoE2DB JSON snapshot instead of the
+                        included copy
+
+Example:
+  pypoe unique find hail

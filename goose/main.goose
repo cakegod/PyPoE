@@ -41,6 +41,13 @@ fn main() {
             operands.push(arg);
             continue;
         }
+        if arg == "--help" || arg == "-h" {
+            if operands.len > 0 && operands[0] == "start" { write_stdout(embed_file("help/start.txt")); }
+            else if exporting { write_stdout(embed_file("help/unique_export.txt")); }
+            else if operands.len > 1 && operands[1] == "find" { write_stdout(embed_file("help/unique_find.txt")); }
+            else { write_stdout(embed_file("help/unique.txt")); }
+            return;
+        }
         if arg == "--offline" { continue; }
         if arg == "--quiet" { quiet = true; continue; }
         if exporting && arg == "--all" { every = true; continue; }
@@ -93,7 +100,9 @@ fn main() {
     match root.val { Obj => {}, _ => { fail(str("Unique data file \"", path, "\" has no uniques list. Use a JSON object with a \"uniques\" array.")); }, }
     let rows = json::member(root, "uniques");
     guard rows else { fail(str("Invalid unique data file \"", path, "\": Object missing required field `uniques`")); return; }
-    match rows.val { Arr => {}, _ => { fail(str("Invalid unique data file \"", path, "\": Expected array: uniques")); }, }
+    let prefix = str("Invalid unique data file \"", path, "\": ");
+    expect(rows, "array", prefix, " - at `$.uniques`");
+    validate_metadata(root, prefix);
     var keys:    u8[>..]          = [];
     var choices: Choice[>..]      = [];
     var records: json::Node&[>..] = [];
@@ -112,7 +121,6 @@ fn main() {
     };
     let aliases = json::member(root, "aliases");
     if aliases {
-        match aliases.val { Obj => {}, _ => { fail(str(path, ": invalid aliases.")); }, }
         json::each(aliases) { alias =>
             let name, ok = json::as_string(alias);
             let target = lookup.get(folded(name));
@@ -135,6 +143,10 @@ fn main() {
         }
         var chosen: json::Node&[>..] = [];
         for row, index in records { if selected[index] { chosen.push(row); } }
+        if chosen.len == 0 {
+            write_stderr(str("Warning: No unique items found in ", path, "\n"));
+            fail("No matching export. Check the in-game or snapshot spelling and your filters.");
+        }
         save(chosen, target, folder, lua, quiet);
         return;
     }

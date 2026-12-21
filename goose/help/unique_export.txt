@@ -1,0 +1,24 @@
+Usage: pypoe unique export [OPTIONS] (NAME [NAME ...] | --all)
+
+Export the included PoE2DB snapshot or a local JSON file. Existing files are
+never replaced.
+
+Arguments:
+  NAME                  Exact name or known alias
+
+Options:
+  --all                 Select every unique in the snapshot
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+  --unique-snapshot FILE
+                        Read this local PoE2DB JSON snapshot instead of the
+                        included copy
+
+Output:
+  --format {wikitext,lua}
+                        Output format (default: wikitext)
+
+Examples:
+  pypoe unique export -o Widowhail.wiki Widowhail
+  pypoe unique export --output-dir drafts "Vow of Naoma" Agnar

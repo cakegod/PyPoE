@@ -1154,6 +1154,8 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path
         source / "child.csd",
         'include "Data/StatDescriptions/base.csd"\n',
         'description\n 1 life\n 1\n # "Health {0}"\n',
+        'description\n 1 repeat\n 1\n # "Discarded {0}"\n',
+        'description\n 1 repeat\n 1\n # "Final {0}"\n',
         'description\n 2 low high\n 1\n # # "Range {0} to {1}"\n',
         'description\n 1 mana\n 1\n # gem_quality "Extra {0}"\n',
         'description\n 1 gone\n 1\n # "Gone {0}"\nno_description gone\n',
@@ -1174,6 +1176,8 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path
         values: list[translations.StatInput] = list(range(1, len(tags) + 1))
         a, b = (tf.get_translation(tags, values) for tf in (eager, lazy))
         assert (a.lines, a.tf_indices) == (b.lines, b.tf_indices)
+    for dictionary in (eager, lazy):
+        assert dictionary.get_translation(["repeat"], [3]).lines == ["Final 3"]
     assert not lazy.describes("gone")
     assert lazy.suppresses("gone")
     assert not lazy.suppresses("missing")

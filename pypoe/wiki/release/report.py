@@ -209,11 +209,9 @@ class ComparisonReport(Mapping[str, object]):
         """
         if self._row.get("run_id") != directory.name:
             invalid_value("The report belongs to a different run.")
-        effective = mode
-        if effective is None:
-            raw_mode = self._row.get("mode")
-            effective = raw_mode if isinstance(raw_mode, str) else ""
-        if effective not in _MODES or self._row.get("mode") != effective:
+        raw_mode = self._row.get("mode")
+        effective = raw_mode if mode is None else mode
+        if raw_mode != effective or not isinstance(effective, str) or effective not in _MODES:
             invalid_value(f"Expected a release {effective} report.")
         if not valid_counts(self._row.get("counts")):
             invalid_value("Invalid comparison counts.")

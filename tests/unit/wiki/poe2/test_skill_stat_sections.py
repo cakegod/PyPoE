@@ -6,13 +6,21 @@ import pytest
 
 from pypoe.export.options import BuilderOptions
 from pypoe.game.formats.translations import TranslationFile
-from pypoe.wiki.poe2 import skills
-from pypoe.wiki.poe2.skill_stats import quality_fallback, quality_lines, section_values
+from pypoe.wiki.poe2 import skill_sections, skills
+from pypoe.wiki.poe2.skill_stats import (
+    level_values,
+    quality_fallback,
+    quality_lines,
+    section_values,
+)
 
 from ._checks import expect_result
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
+
+    from pypoe.game.formats.translations import StatNumber
+    from pypoe.wiki.poe2.skill_stats import Row as SkillRow
 
 SIX = 6
 
@@ -217,6 +225,42 @@ def test_single_zero_endpoint_is_not_replaced_by_a_middle_value() -> None:
     )
     assert tags == ["drain"]
     assert values == {"drain": (0, -3)}
+
+
+@pytest.mark.parametrize("siblings", [0, 3])
+def test_granted_siblings_decode_parent_once_and_skip_hidden_sets(
+    monkeypatch: pytest.MonkeyPatch, siblings: int
+) -> None:
+    primary = stat_set("Primary", "Primary")
+    parent = stat_set("Parent", "Aftershock", [("power", 7)])
+    hidden = stat_set("Hidden", "Hidden", [("power", "invalid value")])
+    children = [stat_set(f"Child{i}", f"Child {i}", [("power", i)]) for i in range(1, siblings + 1)]
+    grants = Row(StatSet=parent, AdditionalStatSets=[None, hidden, *children])
+    levels = [Row(GemLevel=n) for n in (1, 2, 3)]
+    source = object.__new__(skills.SkillParser)
+    source.lang = "English"
+    monkeypatch.setattr(source, "_index_for", _empty_indexes)
+    monkeypatch.setattr(skills.parser, "process_keywords", _identity_text)
+    calls: list[object] = []
+
+    def track(owner: SkillRow, rows: Sequence[SkillRow | None]) -> list[dict[str, StatNumber]]:
+        calls.append(owner["Id"])
+        return level_values(owner, rows)
+
+    monkeypatch.setattr(skill_sections, "level_values", track)
+    tf = translations('description\n 1 power\n 1\n # "Power {0}"\n')
+    sections = source.stat_sections(
+        Row(StatSet=primary),
+        Row(AdditionalGrantedEffects=[grants]),
+        tf,
+        levels,
+        "",
+    )
+    assert sections == [
+        ("Aftershock", "Power 7", False),
+        *((f"Child {i}", f"Power {7 + i}", False) for i in range(1, siblings + 1)),
+    ]
+    assert calls == (["Primary", "Parent"] if siblings else ["Primary"])
 
 
 def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static_sets(

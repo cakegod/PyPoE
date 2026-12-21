@@ -1108,9 +1108,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def translations_hash(self) -> dict[TranslationId, list[Translation]]:
         """Expand deferred entries and inherited keys only for full enumeration."""
         for key in list(self._pending):
-            resolved = self.lookup(key)
-            if resolved is None:
-                continue
+            _ = self.lookup(key)
         if self._included is not None:
             # Empty local lists mask inherited descriptions. Never mutate the base.
             inherited = self._included.translations_hash

@@ -348,18 +348,6 @@ def _compare_ordered[ComparableT: (int, float, str, bytes)](
     return left >= right
 
 
-def _compare_pair(
-    left: object, right: object, operation: Literal["lt", "le", "gt", "ge"]
-) -> bool | None:
-    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
-        return _compare_ordered(left, right, operation)
-    if isinstance(left, str) and isinstance(right, str):
-        return _compare_ordered(left, right, operation)
-    if isinstance(left, bytes) and isinstance(right, bytes):
-        return _compare_ordered(left, right, operation)
-    return None
-
-
 def _compare_sequences(
     left: Sequence[object], right: Sequence[object], operation: Literal["lt", "le", "gt", "ge"]
 ) -> bool:
@@ -375,9 +363,12 @@ def _compare_sequences(
 
 
 def _compare(left: object, right: object, operation: Literal["lt", "le", "gt", "ge"]) -> bool:
-    result = _compare_pair(left, right, operation)
-    if result is not None:
-        return result
+    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+        return _compare_ordered(left, right, operation)
+    if isinstance(left, str) and isinstance(right, str):
+        return _compare_ordered(left, right, operation)
+    if isinstance(left, bytes) and isinstance(right, bytes):
+        return _compare_ordered(left, right, operation)
     if _is_sequence(left) and _is_sequence(right):
         return _compare_sequences(left, right, operation)
     raise TypeError(f"Cannot compare {type(left).__name__} and {type(right).__name__}")

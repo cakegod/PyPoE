@@ -19,7 +19,7 @@ from dataclasses import dataclass, field, replace
 from enum import IntEnum
 from functools import cached_property
 from string import ascii_letters
-from typing import TYPE_CHECKING, ClassVar, NamedTuple, NewType, TypedDict, Unpack, cast, override
+from typing import TYPE_CHECKING, ClassVar, NamedTuple, NewType, TypedDict, Unpack, override
 lazy from types import ModuleType
 
 from pypoe import DATA_DIR
@@ -651,13 +651,11 @@ class TranslationQuantifier:
 
     id: str
     arg_size: int = 1
-    type: QuantifierTypes | str = QuantifierTypes.INT
+    type: QuantifierTypes = QuantifierTypes.INT
     handler: Callable[..., QuantifiedScalar] | None = None
     format: Callable[[QuantifiedScalar], str] = str
 
     def __post_init__(self) -> None:
-        if not isinstance(self.type, self.QuantifierTypes):
-            raise TypeError("Type must be a QuantifierTypes instance")
         TranslationQuantifierHandler.install_quantifier(self)
 
     def range_format(
@@ -692,15 +690,14 @@ class TQNumberFormat(TranslationQuantifier):
     dp: int | None
     fixed: bool
 
-    def __init__(self, identifier: str, **options: object) -> None:
+    def __init__(self, identifier: str, **options: Unpack[_NumberFormatOptions]) -> None:
         validate_options("TQNumberFormat", options, _NumberFormatOptions)
-        values = dict(options)
-        self.multiplier = cast("float", values.get("multiplier", 1))
-        self.divisor = cast("float", values.get("divisor", 1))
-        self.addend = cast("float", values.get("addend", 0))
-        self.exponent = cast("float", values.get("exponent", 1))
-        self.dp = cast("int | None", values.get("dp"))
-        self.fixed = cast("bool", values.get("fixed", False))
+        self.multiplier = options.get("multiplier", 1)
+        self.divisor = options.get("divisor", 1)
+        self.addend = options.get("addend", 0)
+        self.exponent = options.get("exponent", 1)
+        self.dp = options.get("dp")
+        self.fixed = options.get("fixed", False)
         super().__init__(
             id=identifier,
             format=self._format_number,
@@ -1316,7 +1313,7 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         self,
         path_or_file_system: str | FileSystem | None = None,
         files: Iterable[str] | None = None,
-        **options: object,
+        **options: Unpack[_CacheOptions],
     ) -> None:
         """Select one language plus English, or leave language unset to parse all.
 
@@ -1327,11 +1324,11 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
             TypeError: The custom file option is not a supported value.
         """
         validate_options("TranslationFileCache", options, _CacheOptions)
-        values = dict(options)
-        self.share_includes = cast("bool", values.get("share_includes", False))
-        self.sequel = cast("int", values.get("sequel", 1))
-        self.language = cast("str | None", values.get("language"))
-        custom_file = values.get("merge_with_custom_file")
+        self.share_includes = options.get("share_includes", False)
+        self.sequel = options.get("sequel", 1)
+        self.language = options.get("language")
+        raw_options: Mapping[str, object] = options
+        custom_file = raw_options.get("merge_with_custom_file")
         custom: TranslationFile | None
         if custom_file is True:
             custom = get_custom_translation_file(sequel=self.sequel)
@@ -1347,9 +1344,9 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         super().__init__(
             path_or_file_system,
             files,
-            files_shortcut=cast("bool", values.get("files_shortcut", True)),
-            instance_options=cast("Mapping[str, object] | None", values.get("instance_options")),
-            read_options=cast("Mapping[str, object] | None", values.get("read_options")),
+            files_shortcut=options.get("files_shortcut", True),
+            instance_options=options.get("instance_options"),
+            read_options=options.get("read_options"),
         )
 
     @override

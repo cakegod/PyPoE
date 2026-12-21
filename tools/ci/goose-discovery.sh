@@ -29,6 +29,34 @@ for resource in item gem; do
         diff -u "$work/ref" "$work/out"
     done
 done
+# Offline settings and archive tests
+printf '[Config]\npoe2_data_dir = "%s"\nlanguage = French\n' "$root" > "$work/game.conf"
+check() {
+    .venv/bin/python -m pypoe --offline "$@" >"$work/ref"
+    .cache/goose/pypoe --offline "$@" >"$work/out"
+    diff -u "$work/ref" "$work/out"
+}
+check --config "$work/game.conf" item find urne
+check --config "$work/game.conf" gem find --language English
+check gem find --data-dir "$root" --language french
+PYPOE2_DATA_DIR="$root" check item find urn
+.venv/bin/python - "$work" <<'PY'
+import sys
+from pathlib import Path
+from tests.unit.game.storage.examples import make_archive, make_raw_index
+from tests.integration.fixtures import bundle
+root = Path(sys.argv[1])
+for version in (2, 4):
+    target = root / str(version)
+    target.mkdir()
+    payload = b'from GGPK'
+    index = bundle(make_raw_index([(0xA6871C8FFA4A0449, 0, 3, len(payload))]))
+    tree = {'Bundles2': {'_.index.bin': index, 'test.bundle.bin': bundle(b'pad' + payload)}}
+    (target / 'Content.ggpk').write_bytes(make_archive(tree, version))
+PY
+for version in 2 4; do
+    test "$(.cache/goose/storage "$work/$version" Data/ItemClasses.datc64)" = 'from GGPK'
+done
 truncate -s 11 "$root/Data/Balance/BaseItemTypes.datc64"
 if .cache/goose/pypoe --offline item find --data-dir "$root" >"$work/out" 2>"$work/err"; then exit 1; fi
 test ! -s "$work/out"

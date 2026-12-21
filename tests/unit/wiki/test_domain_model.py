@@ -15,7 +15,7 @@ from pypoe.export.catalog import (
 )
 from pypoe.export.options import BuilderOptions
 from pypoe.wiki.model import POE1, POE2, Record
-lazy from pypoe.game.formats.dat import IndexMap
+lazy from pypoe.game.formats.dat import IndexKey, IndexMap, IndexResult
 
 
 def _attr(obj: object, name: str) -> object:
@@ -75,7 +75,7 @@ def test_native_area_columns_produce_the_same_domain_fields(
 
     def index_for(*args: object) -> IndexMap:
         del args
-        return {}
+        return dict[IndexKey, IndexResult]()
 
     monkeypatch.setattr(source, "_index_for", index_for)
     _set_attr(source, "rr", {"MapPins.datc64": [], "EndgameMaps.datc64": []})
@@ -103,7 +103,7 @@ def test_exact_skill_render_failure_rejects_the_whole_selection(
 
     def index_for(*args: object) -> IndexMap:
         del args
-        return {}
+        return dict[IndexKey, IndexResult]()
 
     monkeypatch.setattr(source, "_index_for", index_for)
 

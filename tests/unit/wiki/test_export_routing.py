@@ -3,6 +3,7 @@
 import shlex
 import sys
 import warnings
+from enum import Enum
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Protocol, cast
@@ -33,7 +34,6 @@ from pypoe.wiki.selection import TableSelection
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Callable, Mapping, Sequence
-    from enum import Enum
 
     from pypoe.cli.arguments import CommandParser
     from pypoe.cli.commands.export import ExportArgs
@@ -159,7 +159,8 @@ def test_mod_filters_and_stat_text_use_the_selected_client(
     field = load_for_poe2_patch(build)["Mods.dat"].fields["Domain"]
     assert field.enum
     domain_factory: object = getattr(poe2, field.enum) if field.enum else None
-    assert callable(domain_factory)
+    assert isinstance(domain_factory, type)
+    assert issubclass(domain_factory, Enum)
     rows = [{"Domain": domain_factory(number)} for number in (tablet, vault)]
     assert _filter_mods(rows, "--domain", "tablet") == rows[:1]
     assert _filter_mods(rows, "--domain", "Vault Key") == rows[1:]

@@ -47,7 +47,6 @@ __all__ = ["Batch", "PageDigest", "capture_pages", "encode_page"]
 
 _capture: ContextVar[PageDigest | None] = ContextVar("page_digest", default=None)
 _POE2 = 2
-_PAIR_LENGTH = 2
 _BUILD_FAILURES = (
     OSError,
     ValueError,
@@ -392,10 +391,11 @@ class Batch:
         pairs: list[tuple[str, str]] = []
         for entry in cast("list[object] | tuple[object, ...]", raw):
             if isinstance(entry, tuple):
-                pair = cast("tuple[object, ...]", entry)
-                if len(pair) == _PAIR_LENGTH:
-                    label, reason = pair
-                    pairs.append((str(label), str(reason)))
+                try:
+                    label, reason = cast("tuple[object, object]", entry)
+                except ValueError:
+                    continue
+                pairs.append((str(label), str(reason)))
         return pairs
 
     def _render_result(

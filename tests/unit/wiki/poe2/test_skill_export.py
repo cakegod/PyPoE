@@ -1,6 +1,6 @@
 """Verify standalone skill export against synthetic, schema-backed client rows."""
 
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Protocol, cast
 lazy from pathlib import Path
 
 import pytest
@@ -19,6 +19,8 @@ from ._io import write_text as _write_text
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
+    from pypoe.game.formats.dat import DatCell
+
 
 def _row(**fields: object) -> dict[str, object]:
     return fields
@@ -26,6 +28,11 @@ def _row(**fields: object) -> dict[str, object]:
 
 def _row_from(base: Mapping[str, object], **fields: object) -> dict[str, object]:
     return {**base, **fields}
+
+
+def _list_cell(value: DatCell) -> list[DatCell]:
+    assert isinstance(value, list)
+    return cast("list[DatCell]", value)
 
 
 class _Tables(Protocol):
@@ -224,9 +231,7 @@ def test_missing_secondary_level_is_not_a_zero_even_with_identical_wikitext(
 ) -> None:
     effect = skill_tables["GrantedEffects.dat64"][0]
     child = skill_tables["GrantedEffectStatSets.dat64"][3]
-    additional = effect["AdditionalStatSets"]
-    assert isinstance(additional, list)
-    additional.append(child)
+    _list_cell(effect["AdditionalStatSets"]).append(child)
 
     def export(*secondary: tuple[int, int]) -> CliResult:
         expect_result(
@@ -266,9 +271,8 @@ def test_overlapping_constant_and_level_stats_use_the_combined_value(
 ) -> None:
     first, second, line, expected = case
     owner = skill_tables["GrantedEffectStatSets.dat64"][0]
-    stats, values = owner["ConstantStats"], owner["ConstantStatsValues"]
-    assert isinstance(stats, list)
-    assert isinstance(values, list)
+    stats = _list_cell(owner["ConstantStats"])
+    values = _list_cell(owner["ConstantStatsValues"])
     stats.append(skill_tables.add("Stats.dat64", {"Id": "echo_power"})[0])
     values.append(3)
     level_one = _level(owner, 1, first)
@@ -307,9 +311,8 @@ def test_compound_description_keeps_its_companion_at_every_level(
 ) -> None:
     deltas, lower = case
     owner = skill_tables["GrantedEffectStatSets.dat64"][0]
-    stats, values = owner["ConstantStats"], owner["ConstantStatsValues"]
-    assert isinstance(stats, list)
-    assert isinstance(values, list)
+    stats = _list_cell(owner["ConstantStats"])
+    values = _list_cell(owner["ConstantStatsValues"])
     stats.extend(skill_tables.add("Stats.dat64", {"Id": "low"}, {"Id": "high"}))
     values.extend([3, 19])
     _write_text(
@@ -343,9 +346,8 @@ def test_duration_field_is_independent_of_translation_group(
 ) -> None:
     second, expected = case
     owner = skill_tables["GrantedEffectStatSets.dat64"][0]
-    stats, values = owner["ConstantStats"], owner["ConstantStatsValues"]
-    assert isinstance(stats, list)
-    assert isinstance(values, list)
+    stats = _list_cell(owner["ConstantStats"])
+    values = _list_cell(owner["ConstantStatsValues"])
     stats.append(skill_tables.add("Stats.dat64", {"Id": "extra"})[0])
     values.append(0)
     _write_text(

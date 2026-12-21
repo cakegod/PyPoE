@@ -2,7 +2,6 @@
 
 import re
 import warnings
-from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, ClassVar, Literal, TypeGuard, cast, override
 
@@ -14,7 +13,7 @@ from pypoe.game.constants import poe1 as constants
 from pypoe.game.formats.dat import DatRecord, IndexResult, Table
 from pypoe.game.formats.identity import Language
 from pypoe.support.diagnostics import Msg, console
-from pypoe.wiki.columns import Column, ColumnMap, positive, present, project
+from pypoe.wiki.columns import Column, ColumnMap, is_mapping, positive, present, project
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.images import decode_dds, shade_sigil
 from pypoe.wiki.items import Component, Fields, poe1_component
@@ -35,7 +34,7 @@ if TYPE_CHECKING:
     from pypoe.wiki.items import ItemBuilder
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from PIL.Image import Image as PILImage
 
@@ -63,10 +62,6 @@ def _row_nth(values: object, index: int) -> RowValue:
     raise IndexError(index)
 
 
-def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:
-    return isinstance(value, Mapping)
-
-
 def _first(value: object) -> object:
     if isinstance(value, IndexResult):
         for item in value:
@@ -78,7 +73,7 @@ def _first(value: object) -> object:
 
 
 def _record_value(value: object, key: str) -> object:
-    if isinstance(value, DatRecord) or _mapping_str(value):
+    if isinstance(value, DatRecord) or is_mapping(value):
         return row_field(value, key)
     if isinstance(value, IndexResult) or _is_sequence(value):
         return _record_value(_first(value), key)

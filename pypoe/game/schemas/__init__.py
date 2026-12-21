@@ -22,9 +22,9 @@ class _Versioned(Protocol):
 
 
 def _is_version(value: object) -> TypeGuard[tuple[int, ...]]:
+    items = cast("tuple[object, ...]", value)
     if not isinstance(value, tuple):
         return False
-    items = cast("tuple[object, ...]", value)
     return len(items) >= _MIN_VERSION_PARTS and all(
         isinstance(part, int) and not isinstance(part, bool) and part >= 0 for part in items
     )

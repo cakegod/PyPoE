@@ -1,6 +1,6 @@
 """Load PoE 1 data and format tagged text for wiki page builders."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from functools import cached_property
 from typing import (
     TYPE_CHECKING,
@@ -17,6 +17,7 @@ from pypoe.export.context import DataContext, get_language
 from pypoe.game.constants import poe1 as constants
 from pypoe.game.formats.dat import DatRecord, IndexResult
 from pypoe.game.source.discovery import resolve_data_root
+from pypoe.wiki.columns import is_mapping
 from pypoe.wiki.description_tags import KEYWORD, DescriptionTags, strip_keywords
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.model import POE1, GameAdapter
@@ -26,7 +27,7 @@ from pypoe.wiki.wikitext import find_template
 
 if TYPE_CHECKING:
     import re
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from pypoe.export.options import BuilderOptions
     from pypoe.game.formats.translations import TranslationResult
@@ -76,10 +77,6 @@ def row_id(row: object) -> int:
     raise TypeError(f"Expected a row with an integer rowid, got {type(row).__name__}")
 
 
-def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
-    return isinstance(value, Mapping)
-
-
 def _is_list(value: object) -> TypeGuard[list[object]]:
     return isinstance(value, list)
 
@@ -94,13 +91,13 @@ def as_row(value: object) -> RowValue | None:
     Returns:
         The record, mapping, or None when no unique row is present.
     """
-    if isinstance(value, DatRecord) or _is_mapping(value):
+    if isinstance(value, DatRecord) or is_mapping(value):
         return value
     if isinstance(value, IndexResult) and len(value) == 1:
         return value.only()
     if _is_list(value) and len(value) == 1:
         item = value[0]
-        if isinstance(item, DatRecord) or _is_mapping(item):
+        if isinstance(item, DatRecord) or is_mapping(item):
             return item
     return None
 
@@ -111,7 +108,7 @@ def row_field(row: object, key: str) -> object:
     Returns:
         The raw field value, or None when the row has no such field.
     """
-    if isinstance(row, (DatRecord, IndexResult)) or _is_mapping(row):
+    if isinstance(row, (DatRecord, IndexResult)) or is_mapping(row):
         return row[key]
     return None
 
@@ -120,7 +117,7 @@ def row_lookup(row: object, key: str) -> object:
     # Optional columns can be absent, but their links must still resolve.
     if isinstance(row, IndexResult):
         row = row.only()
-    if isinstance(row, DatRecord) or _is_mapping(row):
+    if isinstance(row, DatRecord) or is_mapping(row):
         return row.get(key)
     return None
 
@@ -136,7 +133,7 @@ def value_rows(value: object) -> list[RowValue]:
     Returns:
         The contained records, preserving source order.
     """
-    if isinstance(value, DatRecord) or _is_mapping(value):
+    if isinstance(value, DatRecord) or is_mapping(value):
         return [value]
     if isinstance(value, IndexResult):
         return list(value)
@@ -320,6 +317,6 @@ def process_keywords(text: str) -> str:
         return text
 
     def replace(match: re.Match[str]) -> str:
-        return "{{keyword|" + (match[2] if match[2] == match[3] else match[1]) + "}}"
+        return "{{keyword|" + str(match[2] if match[2] == match[3] else match[1]) + "}}"
 
     return KEYWORD.sub(replace, text)

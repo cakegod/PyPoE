@@ -16,7 +16,7 @@ from dataclasses import dataclass, fields
 from enum import StrEnum
 from functools import cached_property, lru_cache
 from types import MappingProxyType, ModuleType
-from typing import Literal, TypedDict, cast, final, overload
+from typing import Literal, TypedDict, TypeIs, cast, final, overload
 
 from pypoe.game import constants
 from pypoe.game.schemas.errors import SpecificationError
@@ -250,6 +250,10 @@ class Specification(UserDict[FieldKey, "TableSpec"]):
 type ColumnLayout = tuple[str, ...] | tuple[str, *tuple[str, ...], Mapping[str, object]]
 
 
+def _is_layout(value: object) -> TypeIs[tuple[ColumnLayout, ...]]:
+    return isinstance(value, tuple)
+
+
 _MIN_GROUP_LENGTH = 2
 
 
@@ -270,22 +274,6 @@ def _invalid_zip_input(table: TableSpec, key: str, source: Field | None) -> bool
     if source is not None:
         return not is_list_field_type(source.type)
     return not table.is_scalar_group(key)
-
-
-def _is_stale_edit(
-    groups: tuple[ColumnLayout, ...] | Mapping[str, Field],
-    start: int,
-    end: int,
-    expected: tuple[ColumnLayout, ...],
-) -> bool:
-    if not isinstance(groups, tuple):
-        return True
-    return (
-        start < 0
-        or end > len(groups)
-        or groups[start:end] != expected
-        or (not expected and bool(groups))
-    )
 
 
 ID = ("ref|string", "Id")
@@ -378,7 +366,12 @@ class TableSpec:
         """
         groups = self._physical
         end = start + len(expected)
-        if not isinstance(groups, tuple) or _is_stale_edit(groups, start, end, expected):
+        if (
+            not _is_layout(groups)
+            or not 0 <= start <= end <= len(groups)
+            or groups[start:end] != expected
+            or (not expected and bool(groups))
+        ):
             raise ValueError(f"Stale schema edit at group {start}: expected {expected!r}")
         layout = groups[:start] + replacement + groups[end:]
         return TableSpec(virtual_fields=self._virtual, layout=layout)
@@ -451,8 +444,9 @@ class TableSpec:
     @property
     def fields(self) -> Mapping[str, Field]:
         physical = self._physical
-        if isinstance(physical, tuple):
-            self._physical = physical = self._named(self._expand(physical))
+        if _is_layout(physical):
+            physical = self._named(self._expand(physical))
+            self._physical = physical
         return physical
 
     @staticmethod
@@ -474,8 +468,7 @@ class TableSpec:
                 key = target + ".dat"
                 kind = "ref|list|ref|out" if kind == "refs" else "ref|out"
             elif not isinstance(rest[-1], str):
-                names = rest[:-1]
-                raw_options = rest[-1]
+                names, raw_options = rest[:-1], rest[-1]
                 if not names or not isinstance(raw_options, Mapping):
                     raise ValueError("Expected column names followed by metadata")
                 options = cast("_FieldOptions", raw_options)
@@ -493,23 +486,24 @@ class TableSpec:
     # column sets only on demand, keeping each view independent of edits to others.
     @cached_property
     def columns_data(self) -> dict[str, None]:
-        return dict.fromkeys(self.fields)
+        columns: dict[str, None] = dict.fromkeys(self.fields, None)
+        return columns
 
     @cached_property
     def columns_unique(self) -> dict[str, None]:
-        return dict.fromkeys(name for name, field in self.fields.items() if field.unique)
+        return {name: None for name, field in self.fields.items() if field.unique}
 
     @cached_property
     def columns_all(self) -> dict[str, None]:
-        return dict.fromkeys((*self.fields, *self.virtual_fields))
+        columns: dict[str, None] = dict.fromkeys((*self.fields, *self.virtual_fields), None)
+        return columns
 
     def _visible(self, *, zip_only: bool) -> dict[str, None]:
-        columns = dict.fromkeys((*self.fields, *self.virtual_fields))
+        columns: dict[str, None] = dict.fromkeys((*self.fields, *self.virtual_fields), None)
         for virtual in self.virtual_fields.values():
             if virtual.zip or not zip_only:
                 for key in virtual.fields:
-                    if key in columns:
-                        del columns[key]
+                    columns.pop(key, None)
         return columns
 
     @cached_property

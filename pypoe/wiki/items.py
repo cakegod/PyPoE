@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from pypoe.export.options import BuilderOptions
 
 from pypoe.wiki import item_fields
-from pypoe.wiki.columns import Column, project
+from pypoe.wiki.columns import Column, is_mapping, project
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.item_rules import DEFAULT, ItemRule
 from pypoe.wiki.model import POE1, POE2, Record
@@ -62,10 +62,6 @@ class Component(Protocol):
 type ComponentFactory = Callable[..., Component]
 
 
-def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
-    return isinstance(value, Mapping)
-
-
 def _is_object_list(value: object) -> TypeGuard[list[object]]:
     return isinstance(value, list)
 
@@ -81,7 +77,7 @@ def _row_value(row: object, key: str) -> object:
         if len(row) != 1:
             return None
         return _row_value(row.only(), key)
-    if _is_mapping(row):
+    if is_mapping(row):
         return row.get(key)
     return None
 
@@ -96,7 +92,7 @@ def _opaque(value: object) -> object:
 
 
 def _row_record(value: object) -> DatRecord | Mapping[str, object] | None:
-    if isinstance(value, DatRecord) or _is_mapping(value):
+    if isinstance(value, DatRecord) or is_mapping(value):
         return value
     if isinstance(value, IndexResult) and len(value) == 1:
         return value.only()
@@ -104,7 +100,7 @@ def _row_record(value: object) -> DatRecord | Mapping[str, object] | None:
 
 
 def _row_records(value: object) -> list[object]:
-    if isinstance(value, DatRecord) or _is_mapping(value):
+    if isinstance(value, DatRecord) or is_mapping(value):
         return [value]
     if isinstance(value, IndexResult):
         return list(value)
@@ -116,7 +112,7 @@ def _row_records(value: object) -> list[object]:
 def _row_strings(value: object) -> list[str]:
     if isinstance(value, str):
         return [value]
-    if _is_mapping(value):
+    if is_mapping(value):
         return list(value)
     if _is_object_sequence(value):
         return [item for item in value if isinstance(item, str)]
@@ -213,7 +209,7 @@ class _ComponentJoin:
     def _project_target(
         matched: object,
     ) -> DatRecord | IndexResult | Mapping[str, object] | None:
-        if isinstance(matched, (DatRecord, IndexResult)) or _is_mapping(matched):
+        if isinstance(matched, (DatRecord, IndexResult)) or is_mapping(matched):
             return matched
         rows = _row_records(matched)
         return _row_record(rows[0]) if rows else None
@@ -357,7 +353,7 @@ class ItemBuilder(TableSelection, WikiParser):
 
     @cached_property
     def _draft_names(self) -> Mapping[str, str]:
-        return {}
+        return dict[str, str]()
 
     def _in_skip_list(self, item: object) -> bool:
         del item
@@ -685,15 +681,15 @@ class ItemBuilder(TableSelection, WikiParser):
 
         sections: Mapping[str, object] = definition if definition is not None else {}
         mods = sections.get("Mods")
-        if _is_mapping(mods) and "enable_rarity" in mods:
+        if is_mapping(mods) and "enable_rarity" in mods:
             fields["drop_rarities_ids"] = ", ".join(_row_strings(mods["enable_rarity"]))
         info = sections.get("Base")
-        base_info: Mapping[str, object] = info if _is_mapping(info) else {}
+        base_info: Mapping[str, object] = info if is_mapping(info) else {}
         tags = [game_id(tag) for tag in _row_records(_row_value(item, "TagsKeys"))]
         fields["tags"] = ", ".join([*tags, *_row_strings(base_info.get("tag"))])
         fields["metadata_id"] = metadata
         stack = sections.get("Stack")
-        stack_info: Mapping[str, object] = stack if _is_mapping(stack) else {}
+        stack_info: Mapping[str, object] = stack if is_mapping(stack) else {}
         if description := stack_info.get("function_text"):
             fields["description"] = self._description(self._client_text(description))
         if help_text := base_info.get("description_text"):

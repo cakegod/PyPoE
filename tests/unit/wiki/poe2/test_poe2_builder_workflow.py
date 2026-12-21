@@ -793,7 +793,7 @@ def test_flask_export_joins_recovery_and_charges_to_the_same_base(
         assert fields["metadata_id"] == item["Id"]
         item_class = item["ItemClass"]
         assert isinstance(item_class, Mapping)
-        assert fields["class_id"] == item_class["Id"]
+        assert fields["class_id"] == cast("Mapping[str, object]", item_class)["Id"]
         assert {k: fields[k] for k in ("flask_life", "flask_mana") if k in fields} == recovery
         assert fields["flask_duration"] == duration
         assert fields["charges_max"] == maximum

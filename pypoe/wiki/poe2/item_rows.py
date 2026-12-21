@@ -6,8 +6,9 @@ from enum import Enum
 from typing import TYPE_CHECKING, TypeGuard, overload
 
 from pypoe.game.constants import poe2 as constants
-from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
+from pypoe.game.formats.dat import DatRecord, IndexKey, IndexMap, IndexResult, RelationalReader
 from pypoe.support.names import checked_local_name, id_words
+from pypoe.wiki.columns import is_mapping
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe2 import parser
 from pypoe.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
@@ -18,16 +19,11 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
     from pypoe.export.context import DataContext
-    from pypoe.game.formats.dat import IndexKey
     from pypoe.game.formats.identity import GameId
     from pypoe.wiki.parser_base import StatValues
     from pypoe.wiki.selection import Row
 
 type RowLike = DatRecord | Mapping[str, object]
-
-
-def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
-    return isinstance(value, Mapping)
 
 
 def _is_object_list(value: object) -> TypeGuard[list[object]]:
@@ -41,7 +37,7 @@ def lookup(row: object, key: str) -> object:
         if len(row) != 1:
             return None
         return lookup(row.only(), key)
-    if _is_mapping(row):
+    if is_mapping(row):
         return row.get(key)
     return None
 
@@ -49,7 +45,7 @@ def lookup(row: object, key: str) -> object:
 def rowlike(value: object) -> RowLike | None:
     if isinstance(value, DatRecord):
         return value
-    if _is_mapping(value):
+    if is_mapping(value):
         return value
     return None
 
@@ -171,13 +167,13 @@ def item_conditions(ids: list[str], values: list[int | StatValues]) -> None:
 
 
 def soulcore_type_id(value: object) -> object:
-    if isinstance(value, (DatRecord, IndexResult)) or _is_mapping(value):
+    if isinstance(value, (DatRecord, IndexResult)) or is_mapping(value):
         return game_id(value)
     return value
 
 
 def soulcore_type_name(value: object) -> object:
-    if not isinstance(value, (DatRecord, IndexResult)) and not _is_mapping(value):
+    if not isinstance(value, (DatRecord, IndexResult)) and not is_mapping(value):
         return value
     name = lookup(value, "Name")
     if isinstance(name, str):
@@ -240,7 +236,7 @@ def _quest_join_index(rr: RelationalReader | None) -> IndexMap | None:
         table.ensure_index("BaseItemType")
         return table.index["BaseItemType"]
     except FileNotFoundError, KeyError, AttributeError, TypeError:
-        return {}
+        return dict[IndexKey, IndexResult]()
 
 
 def exportable_items(

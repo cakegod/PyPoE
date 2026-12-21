@@ -45,9 +45,9 @@ def _order(key: str) -> tuple[int, int, int, str]:
     if match := re.fullmatch(r"skill_section(\d+)_(name|kind|text)", key):
         return 2, 100, int(match[1]), str(("name", "kind", "text").index(match[2]))
     if match := re.fullmatch(r"(quality_type|level)(\d+)_(.+)", key):
-        return (3 if match[1] == "quality_type" else 4), -1, int(match[2]), match[3]
+        return (3 if match[1] == "quality_type" else 4), -1, int(match[2]), str(match[3])
     if match := re.fullmatch(r"(implicit|explicit)(\d+)_(.+)", key):
-        return 2, 60 if match[1] == "implicit" else 70, int(match[2]), match[3]
+        return 2, 60 if match[1] == "implicit" else 70, int(match[2]), str(match[3])
     return 2, 50, 0, key
 
 

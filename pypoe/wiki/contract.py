@@ -19,6 +19,7 @@ from pypoe.export.catalog import (
 from pypoe.game.source.builds import PatchVersion
 from pypoe.support.names import is_local_label, is_local_literal
 from pypoe.support.options import validate_options
+from pypoe.wiki.columns import is_object_tuple
 
 _POE2 = 2
 
@@ -42,7 +43,7 @@ def _options(**values: object) -> tuple[str, ...]:
         if value is True:
             args.append(flag)
             continue
-        items = cast("tuple[object, ...]", value) if isinstance(value, tuple) else (value,)
+        items = value if is_object_tuple(value) else (value,)
         for item in items:
             text = str(item)
             if "\0" in text:

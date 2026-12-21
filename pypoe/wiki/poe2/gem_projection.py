@@ -1,9 +1,8 @@
 """One pass over the client to build checked gem records and rendered variants."""
 
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
-from typing import Protocol, TypedDict, TypeGuard, Unpack, cast, final
+from typing import TYPE_CHECKING, Protocol, TypedDict, TypeGuard, Unpack, cast, final
 
 from pypoe import __version__
 from pypoe.export.catalog import BuilderCommand, BuilderParser
@@ -12,6 +11,7 @@ from pypoe.game.constants.poe2 import GemStyles
 from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
 from pypoe.game.storage.common import ParserError
 from pypoe.support.options import validate_options
+from pypoe.wiki.columns import is_mapping
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.item_fields import gem_effects
 from pypoe.wiki.poe2.article import comparison_fields
@@ -39,6 +39,9 @@ lazy from pypoe.export.draft import Draft
 lazy from pypoe.wiki.parser_base import WikiParser
 lazy from pypoe.wiki.poe2.skill_stats import Row
 lazy from pypoe.wiki.poe2.skills import SectionEvidence
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Mapping
 
 _PROJECTION_FAILURES = (
     OSError,
@@ -79,12 +82,12 @@ def _row_text(row: Row, key: str) -> str:
 
 
 def _dat_rows(value: object) -> list[Row]:
-    if isinstance(value, (DatRecord, Mapping)):
+    if isinstance(value, DatRecord) or is_mapping(value):
         return [value]
     if isinstance(value, IndexResult):
         return list(value)
     if _is_sequence(value):
-        return [item for item in value if isinstance(item, (DatRecord, Mapping))]
+        return [item for item in value if isinstance(item, DatRecord) or is_mapping(item)]
     return []
 
 

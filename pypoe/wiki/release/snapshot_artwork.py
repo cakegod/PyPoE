@@ -60,9 +60,7 @@ def _page_matches(wiki: SnapshotWiki, name: str, revision: object, remote: str) 
     page = wiki.pages.get("File:" + name)
     if not page or page.redirect or page.missing or page.namespace != _FILE_NAMESPACE:
         return False
-    return getattr(page, "revision", None) == revision and bool(
-        re.fullmatch(r"[a-f0-9]{40}", remote)
-    )
+    return page.revision == revision and re.fullmatch(r"[a-f0-9]{40}", remote) is not None
 
 
 def _hashes_valid(raw_sha1: object, raw_sha256: object) -> bool:

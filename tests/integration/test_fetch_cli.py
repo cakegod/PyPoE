@@ -1137,12 +1137,10 @@ def test_explicit_schema_cannot_override_a_versioned_loose_folder(tmp_path: Path
 def _catalog_report_paths(output: Path) -> tuple[Path, Path]:
     [report] = output.glob("0.0.0/*/report.json")
     tables = decode_object((report.parent / "tables.json").read_text())
-    classes = tables["ItemClasses"]
-    assert isinstance(classes, dict)
+    classes = object_dict(tables["ItemClasses"])
     assert classes["count"] == 0
     assert classes["status"] == "ready"
-    bases = tables["BaseItemTypes"]
-    assert isinstance(bases, dict)
+    bases = object_dict(tables["BaseItemTypes"])
     assert bases["status"] == "absent"
     [path] = (report.parent / "data").glob("*.lua")
     plan = [decode_object(row) for row in (report.parent / "plan.jsonl").read_text().splitlines()]

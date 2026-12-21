@@ -1,12 +1,12 @@
 """Resolve PoE 2 item textures, including skill cards and covers."""
 
 from collections import defaultdict
-from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, TypeGuard
 
 from pypoe.export.draft import ItemKey
 from pypoe.game.formats.dat import DatRecord, IndexResult, RelationalReader
+from pypoe.wiki.columns import is_mapping
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.images import Artwork, by_id, file_name
 from pypoe.wiki.item_rules import DEFAULT
@@ -16,19 +16,17 @@ from pypoe.wiki.poe2.gems.source import gem_variants
 from pypoe.wiki.poe2.item_constants import RULES
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
+
     from pypoe.export.context import DataContext
 
-RowLike = DatRecord | Mapping[str, object]
-
-
-def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
-    return isinstance(value, Mapping)
+type RowLike = DatRecord | Mapping[str, object]
 
 
 def _lookup(row: object, key: str) -> object:
     if isinstance(row, DatRecord):
         return row.get(key)
-    if _is_mapping(row):
+    if is_mapping(row):
         return row.get(key)
     return None
 
@@ -39,7 +37,7 @@ def _text(row: object, key: str) -> str:
 
 
 def _record(value: object) -> RowLike | None:
-    if isinstance(value, DatRecord) or _is_mapping(value):
+    if isinstance(value, DatRecord) or is_mapping(value):
         return value
     if isinstance(value, IndexResult) and len(value) == 1:
         return value.only()
@@ -81,7 +79,7 @@ def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
 def _owner_rows(value: object) -> list[RowLike]:
     if not _is_sequence(value):
         return []
-    return [row for row in value if isinstance(row, DatRecord) or _is_mapping(row)]
+    return [row for row in value if isinstance(row, DatRecord) or is_mapping(row)]
 
 
 def _check_inventory_icon(

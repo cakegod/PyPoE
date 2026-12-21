@@ -1,11 +1,13 @@
 """Ordered item component fields, independent of each game's DAT joins."""
 
-from collections.abc import Callable, Iterable, Iterator, Mapping
-from typing import cast
+from typing import TYPE_CHECKING
 
 from pypoe.game.formats.dat import DatRecord, IndexResult
-from pypoe.wiki.columns import Column, ColumnMap, positive
+from pypoe.wiki.columns import Column, ColumnMap, is_mapping, positive
 from pypoe.wiki.game_id import game_id
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Iterator, Mapping
 
 COMMON_WEAPONS = (
     "Claw",
@@ -90,8 +92,8 @@ def currency(directions: Callable[[str], str] | None = None) -> ColumnMap:
 
 
 def _field(row: object, key: str) -> object:
-    if isinstance(row, Mapping):
-        return cast("Mapping[str, object]", row).get(key)
+    if is_mapping(row):
+        return row.get(key)
     if isinstance(row, DatRecord):
         return row[key]
     if isinstance(row, IndexResult) and len(row) == 1:
@@ -114,7 +116,7 @@ def gem_effects(
         if not isinstance(raw_effects, (list, IndexResult)):
             continue
         for effect in raw_effects:
-            if not isinstance(effect, (DatRecord, Mapping)):
+            if not (isinstance(effect, DatRecord) or is_mapping(effect)):
                 if strict:
                     raise ValueError("Unresolved gem variant or granted effect")
                 continue

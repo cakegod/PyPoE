@@ -31,7 +31,7 @@ class _BackError(Exception):
 
 def _ask(prompt: str, default: str = "") -> str:
     print(prompt + " ", end="", file=sys.stderr, flush=True)
-    line = sys.stdin.readline()
+    line: str = sys.stdin.readline()
     if not line or line.strip().casefold() in {"q", "quit"}:
         raise EOFError
     if line.strip().casefold() == "back":

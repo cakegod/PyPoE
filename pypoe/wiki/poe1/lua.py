@@ -5,7 +5,7 @@ from collections import Counter, UserString, defaultdict
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING, ClassVar, Protocol, TypeGuard, override, runtime_checkable
+from typing import TYPE_CHECKING, ClassVar, Protocol, TypeGuard, cast, override, runtime_checkable
 
 from pypoe.game.constants.poe1 import LifeforceTypes
 from pypoe.wiki.columns import (
@@ -435,7 +435,7 @@ class Lua(LuaTables, parser.BaseParser):
             costs = row["Lifeforce"]
             if not isinstance(costs, Iterator):
                 raise TypeError("Expected a zipped Lifeforce column")
-            for kind, cost in costs:
+            for kind, cost in cast("Iterator[tuple[object, object]]", costs):
                 if not isinstance(kind, LifeforceTypes):
                     raise TypeError(f"Unknown Lifeforce type {kind!r}")
                 option[f"cost_{kind.name_lower}"] = cost

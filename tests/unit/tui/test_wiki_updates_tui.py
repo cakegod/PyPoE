@@ -28,6 +28,7 @@ from pypoe.wiki import inventory as release_inventory
 from pypoe.wiki.api import Snapshot
 from pypoe.wiki.poe2.gem_projection import GemBuild
 from pypoe.wiki.release.approval import read_approval
+from pypoe.wiki.release.diagnostics import object_row
 from pypoe.wiki.release.review import Review
 
 from . import (
@@ -275,8 +276,7 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
         assert screen.exit_code == 1
         assert report.completed
         assert report.report["language"] == "English"
-        counts = report.report["counts"]
-        assert isinstance(counts, dict)
+        counts = object_row(report.report["counts"])
         assert counts["gems"] == {
             "current": 1,
             "update": 1,

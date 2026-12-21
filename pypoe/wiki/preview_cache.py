@@ -10,6 +10,7 @@ lazy from pathlib import Path
 
 import msgspec
 
+from pypoe.wiki.columns import is_object_tuple
 from pypoe.wiki.request_api import send_request
 
 
@@ -25,7 +26,7 @@ ROW_COLUMNS = 3
 
 
 def _is_three_tuple(value: object) -> TypeGuard[tuple[object, object, object]]:
-    return isinstance(value, tuple) and len(cast("tuple[object, ...]", value)) == ROW_COLUMNS
+    return is_object_tuple(value) and len(value) == ROW_COLUMNS
 
 
 def _cached_row(path: Path, ns: int, owner: str) -> tuple[object, object, object] | None:

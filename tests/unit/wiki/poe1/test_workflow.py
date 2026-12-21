@@ -321,7 +321,10 @@ class Wiki:
 
     @staticmethod
     def _missing_files(names: Iterable[str], **_kwargs: object) -> Mapping[str, str | None]:
-        return dict.fromkeys(names)
+        missing = dict[str, str | None]()
+        for name in names:
+            missing[name] = None
+        return missing
 
     @staticmethod
     def _no_image(_digest: str) -> str | None:

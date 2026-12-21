@@ -340,7 +340,7 @@ def _region_colors(
     # buckets. Do not let a nearly identical art color win that lookup.
     art = np.array((swatch.getpalette() or [])[: count * 3], dtype=np.int16).reshape(-1, 3)
     distances = np.abs(art[:, None, :] - inks).max(axis=2)
-    return art[distances.min(axis=1) > _MIN_COLOR_DISTANCE].flatten().tolist()
+    return [int(value) for value in art[distances.min(axis=1) > _MIN_COLOR_DISTANCE].flatten()]
 
 
 def sixel_image(png: bytes, width: int, cell_height: int) -> Image.Image:

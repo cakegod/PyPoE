@@ -475,13 +475,18 @@ def _fault_journal_copy(journal: Path, failure: str, monkeypatch: pytest.MonkeyP
                     raise OSError("Injected journal read failure")
                 if failure == "short-read":
                     return b""
-            return super().read(size) or b""
+            result = super().read(size)
+            assert isinstance(result, bytes)
+            return result
 
         @override
         def write(self, data: Buffer, /) -> int:
             if not self.source and failure == "short-write":
-                return super().write(memoryview(data)[:1]) or 0
-            return super().write(data) or 0
+                result = super().write(memoryview(data)[:1])
+            else:
+                result = super().write(data)
+            assert isinstance(result, int)
+            return result
 
     def open_faulty(
         path: Path, mode: str = "r", *args: object, **kwargs: object

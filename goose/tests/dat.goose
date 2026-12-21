@@ -3,6 +3,22 @@ import binary;
 import std;
 
 fn main() {
+    let scalars = game::layout("A:byte B:ubyte C:short D:ushort E:int F:uint G:float H:bool", 8);
+    var sample_bytes: u8[>..] = [];
+    binary::write_u32le(sample_bytes, 1);
+    for i in 14 { sample_bytes.push(255); }
+    binary::write_u32le(sample_bytes, 0x3fc00000);
+    sample_bytes.push(1);
+    for i in 8 { sample_bytes.push(0xbb); }
+    let data_row = game::open_dat(sample_bytes, scalars, 8);
+    for expected, i in [-1, 255, -1, 65535, -1, 4294967295] {
+        let cell = data_row.cells(0, scalars[i]);
+        if cell.integer(0) != expected || cell.missing(0) != (i == 5) { abort("integer width or sentinel"); }
+    }
+    let f = data_row.cells(0, scalars[6]);
+    let flag = data_row.cells(0, scalars[7]);
+    let value, number_ok = f.number(0);
+    if !number_ok || value != 1.5 || flag.integer(0) != 1 { abort("float or flag"); }
     let raw = embed_file("../../tests/fixtures/minimal_data/Data/ItemClasses.datc64");
     let layout = game::schema(1, "", "ItemClasses");
     let table = game::open_dat(raw, layout, 8);

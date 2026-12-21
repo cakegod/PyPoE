@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from functools import cached_property, lru_cache, partial
 from io import BytesIO
+from itertools import starmap
 from types import MappingProxyType
 from typing import (
     TYPE_CHECKING,
@@ -156,8 +157,7 @@ class _ColumnCast(NamedTuple):
     field: SpecField
     cast: Cast
     offset: int
-    values: slice
-    start: int
+    values: slice[int, int, None]
 
 
 class _RowPlan(NamedTuple):
@@ -197,7 +197,7 @@ def _row_plan(table: TableSpec, file_name: str, *, x64: bool) -> _RowPlan:
         if cell.kind is CastType.VALUE and fmt[0] in _NULL_CODES:
             nullable.append(position)
         end = position + (2 if cell.kind is CastType.LIST else 1)
-        columns.append(_ColumnCast(index, spec, cell, offset, slice(position, end), position))
+        columns.append(_ColumnCast(index, spec, cell, offset, slice(position, end)))
         position = end
         offset += cell.layout.size
 
@@ -909,10 +909,16 @@ class Table(ReprMixin):
             raise ValueError(f"Table {self.file_name} has unloaded rows")
         return rows
 
+    def _scan_row(self, i: int, generation: int) -> DatRecord | None:
+        if self.generation != generation:
+            raise ValueError(f"{self.file_name}: table changed during scan")
+        return self._rows[i]
+
     def __iter__(self) -> Iterator[DatRecord]:
-        if self._defer_cells and "table_data" not in self.__dict__:
-            return (self[i] for i in range(len(self._rows)))
-        return (row for row in self._rows if row is not None)
+        generation = self.generation
+        for i in range(len(self._rows)):
+            row = self._scan_row(i, generation)
+            yield self[i] if row is None else row
 
     @overload
     def __getitem__(self, item: int) -> DatRecord: ...
@@ -957,28 +963,27 @@ class Table(ReprMixin):
     def _index_columns(self, column: str | Iterable[str] | None) -> Iterable[str]:
         if column is None:
             return self.specification.columns_unique
-        if isinstance(column, str):
-            return (column,)
-        return column
+        return (column,) if isinstance(column, str) else column
 
-    def _column_values(self, slot: _ColumnCast) -> Iterator[int | float]:
-        # Pad to the physical row width, including any unknown trailing fields.
-        if self.table_rows:
-            layout = slot.cast.layout
-            padding = self.table_record_length - slot.offset - layout.size
-            fmt = f"<{slot.offset}x{layout.format[1:]}{padding}x"
-            data = memoryview(self._file_raw)[self._table_offset : self.data_offset]
-            rows: Iterator[tuple[int | float]] = struct.iter_unpack(fmt, data)
-            for (value,) in rows:
-                yield value
+    def _unpack_rows(self, slot: _ColumnCast | None = None) -> Iterator[tuple[int | float, ...]]:
+        if not self.table_rows:
+            return iter(())
+        # A column scan and a full row scan both stride over any unknown trailing fields.
+        layout = self._plan.row if slot is None else slot.cast.layout
+        offset = 0 if slot is None else slot.offset
+        padding = self.table_record_length - offset - layout.size
+        if offset or padding:
+            layout = struct.Struct(f"<{offset}x{layout.format[1:]}{padding}x")
+        data = memoryview(self._file_raw)[self._table_offset : self.data_offset]
+        return layout.iter_unpack(data)
 
     def _raw_column(self, slot: _ColumnCast) -> Iterable[object]:
         if slot.cast.kind is CastType.VALUE:
-            return map(_scalar, self._column_values(slot))
+            return starmap(_scalar, self._unpack_rows(slot))
         if slot.field.type == "ref|string":
             return (
                 self._read_string(self._pointer_start(_int_value(offset)))[0]
-                for offset in self._column_values(slot)
+                for (offset,) in self._unpack_rows(slot)
             )
         return (_unwrap(self.raw_cell(i, slot.column)) for i in range(self.table_rows))
 
@@ -1001,7 +1006,7 @@ class Table(ReprMixin):
         # source order so interleaved rows stay in order after resolution.
         buckets: dict[int | float, IndexResult] = {}
         resolve = self.deferred_relations[slot.column]
-        for i, key in enumerate(self._column_values(slot)):
+        for i, (key,) in enumerate(self._unpack_rows(slot)):
             bucket = buckets.get(key)
             if bucket is None:
                 raw = _scalar(key)
@@ -1186,36 +1191,39 @@ class Table(ReprMixin):
     def iter_values(self) -> Iterator[list[DatCell]]:
         """Scan physical rows without populating the random-access row cache.
 
-        Yields:
-            One list per row, retaining edits and any configured relations.
+        Returns:
+            Rows in client order, retaining edits and any configured relations.
         """
-        if self.deferred_relations or self.use_dat_value:
-            yield from map(list, self)
-            return
-        strings: dict[int, str] = {}
-        for i, row in enumerate(self._rows):
-            yield self._decode_row(i, strings) if row is None else list(row)
+        deferred = self._defer_cells and "table_data" not in vars(self)
+        if deferred and not self.use_dat_value and not self.deferred_relations:
+            return self._decode_rows()
+        return map(list, self)
 
-    def _decode_row(self, rowid: int, strings: dict[int, str]) -> list[DatCell]:
-        offset = self._table_offset + rowid * self.table_record_length
-        row: list[DatCell] = []
-        values = _unpack_values(self._plan.row, self._file_raw, offset)
-        casts = self._plan.columns if self.use_dat_value else self._plan.pointers
-        if not self.use_dat_value:
-            row.extend(values)
-            for position in self._plan.nullable:
+    def _decode_rows(self) -> Iterator[list[DatCell]]:
+        generation = self.generation
+        plan = self._plan
+        casts = plan.columns if self.use_dat_value else plan.pointers
+        nullable = () if self.use_dat_value else plan.nullable
+        strings: dict[int, str] = {}
+        for i, values in enumerate(self._unpack_rows()):
+            if (cached := self._scan_row(i, generation)) is not None:
+                yield list(cached)
+                continue
+            offset = self._table_offset + i * self.table_record_length
+            row: list[DatCell] = [None] * len(plan.columns) if self.use_dat_value else list(values)
+            for position in nullable:
                 if values[position] in _NULL_VALUES:
                     row[position] = None
-        for slot in casts:
-            try:
-                self._assign_cell(row, slot, values, strings, offset)
-            except Exception:
-                warnings.warn(
-                    f"Failed to cast {slot.field.name} at offset {offset + slot.offset} in {self.file_name}",
-                    stacklevel=2,
-                )
-                raise
-        return row
+            for slot in casts:
+                try:
+                    self._assign_cell(row, slot, values, strings, offset)
+                except Exception:
+                    warnings.warn(
+                        f"Failed to cast {slot.field.name} at offset {offset + slot.offset} in {self.file_name}",
+                        stacklevel=2,
+                    )
+                    raise
+            yield row
 
     def _assign_cell(
         self,
@@ -1225,10 +1233,10 @@ class Table(ReprMixin):
         strings: dict[int, str],
         offset: int,
     ) -> None:
-        column, spec, cell, relative, parts, part_start = slot
+        column, spec, cell, relative, parts = slot
         # The client reuses string offsets, especially for empty labels.
         if not self.use_dat_value and spec.type == "ref|string":
-            start = self._pointer_start(_int_value(values[part_start]))
+            start = self._pointer_start(_int_value(values[parts.start]))
             if start not in strings:
                 strings[start] = self._read_string(start)[0]
             row[column] = strings[start]
@@ -1236,14 +1244,10 @@ class Table(ReprMixin):
         if not self.use_dat_value and cell.kind is CastType.LIST:
             # The count and offset occupy a single output column.
             del row[column + 1]
-            if not values[part_start]:
+            if not values[parts.start]:
                 row[column] = []
                 return
-        value = self._cast_from_spec(spec, cell, offset + relative, data=values[parts])
-        if self.use_dat_value:
-            row.append(value)
-        else:
-            row[column] = value
+        row[column] = self._cast_from_spec(spec, cell, offset + relative, data=values[parts])
 
     def _data_start(self) -> int:
         """Prefer the schema boundary; fall back to aligned separators for wider rows.
@@ -1269,14 +1273,11 @@ class Table(ReprMixin):
         raise ValueError(f'Did not find data magic number in "{self.file_name}"')
 
     def read(self, raw: bytes | BytesIO) -> list[DatRecord]:
-        self._load(raw)
+        self.load(raw)
         return self.table_data
 
     def load(self, raw: bytes | BytesIO) -> None:
         """Load binary rows without forcing eager decoding."""
-        self._load(raw)
-
-    def _load(self, raw: bytes | BytesIO) -> None:
         try:
             self._populate(raw)
         except BaseException:
@@ -1305,14 +1306,10 @@ class Table(ReprMixin):
         self.generation += 1
         self.index.clear()
         self.__dict__.pop("table_data", None)
-        if self._defer_cells:
-            self._rows = [None] * self.table_rows
-        else:
-            strings: dict[int, str] = {}
-            self._rows = [
-                self._row_type(self, i, self._decode_row(i, strings))
-                for i in range(self.table_rows)
-            ]
+        self._rows = [None] * self.table_rows
+        if not self._defer_cells:
+            for i, values in enumerate(self._decode_rows()):
+                self._rows[i] = self._row_type(self, i, values)
             self._file_raw = b""
         if self.auto_build_index is True:
             self.build_index()

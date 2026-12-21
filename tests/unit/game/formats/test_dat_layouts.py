@@ -1,6 +1,7 @@
 """Exercise every installed layout with independent wire encodings, offline."""
 
 import struct
+from itertools import product
 
 import pytest
 
@@ -9,7 +10,7 @@ from pypoe.game.schemas import load, load_for_poe2_patch
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("build", ["poe1", None, "1.0.0.1", "1.0.0.4.3"])
+@pytest.mark.parametrize("build", ["poe1", None, "1.0.0.1", "1.0.0.4.3", "1.0.0.5.2"])
 @pytest.mark.parametrize("x64", [False, True])
 def test_every_physical_column_in_all_reader_modes(build: str | None, *, x64: bool) -> None:
     schema = load() if build == "poe1" else load_for_poe2_patch(build)
@@ -57,13 +58,16 @@ def test_every_physical_column_in_all_reader_modes(build: str | None, *, x64: bo
         ]
         data = b"".join(raw for row in rows for raw, _ in row)
         raw = struct.pack("<I", len(rows)) + data + payload
-        for wrapped in (False, True):
-            for deferred in (False, True):
-                table = Table(
-                    name, specification=schema, x64=x64, use_dat_value=wrapped, defer_cells=deferred
-                )
-                for row, expected in zip(table.read(raw), rows, strict=True):
-                    for key, (_, value) in zip(layout.fields, expected, strict=True):
-                        # Equality alone conflates False, 0 and 0.0, including in lists.
-                        assert repr(row[key]) == repr(value), (name, key, wrapped, deferred)
-                table.release_rows()
+        for wrapped, deferred in product((False, True), repeat=2):
+            table = Table(
+                name, specification=schema, x64=x64, use_dat_value=wrapped, defer_cells=deferred
+            )
+            table.load(raw)
+            if deferred and not wrapped:
+                values = [[value for _, value in row] for row in rows]
+                assert repr(list(table.iter_values())) == repr(values), name
+            for row, expected in zip(table, rows, strict=True):
+                for key, (_, value) in zip(layout.fields, expected, strict=True):
+                    # Equality alone conflates False, 0 and 0.0, including in lists.
+                    assert repr(row[key]) == repr(value), (name, key, wrapped, deferred)
+            table.release_rows()

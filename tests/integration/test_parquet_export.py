@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import TYPE_CHECKING, TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict
 
 import msgspec
 import pytest
@@ -8,10 +8,8 @@ from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from pypoe.table_export import parquet as writer
 from tests.conftest import write_bytes, write_text
 
-from ._typing import attr
-
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from io import BytesIO
 
     from ._typing import ExporterCli
 
@@ -247,14 +245,14 @@ def test_parquet_releases_finished_rows_before_loading_next_table(
     write_bytes(tmp_path / "Data/Stats.datc64", bytes(4) + DAT_FILE_MAGIC_NUMBER)
     readers: WeakSet[Table] = WeakSet()
     retained: list[tuple[str, int]] = []
-    read = cast("Callable[[Table, bytes], None]", attr(Table, "_load"))
+    load = Table.load
 
-    def track(reader: Table, raw: bytes) -> None:
+    def track(reader: Table, raw: bytes | BytesIO) -> None:
         retained.append((reader.file_name, sum(len(t.table_data) for t in readers)))
         readers.add(reader)
-        read(reader, raw)
+        load(reader, raw)
 
-    monkeypatch.setattr(Table, "_load", track)
+    monkeypatch.setattr(Table, "load", track)
     result = exporter_cli(*parquet_batch, "--output-dir", tmp_path / "tables")
     assert result.returncode == 0, result.stderr
     assert retained == [("ItemClasses.dat", 0), ("Stats.dat", 0)]

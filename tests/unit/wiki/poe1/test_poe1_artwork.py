@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Protocol, TypeGuard, cast, override
 import pytest
 from PIL import Image
 
+from pypoe.cli.frontend import main_cli
 from pypoe.export.context import DataContext
 from pypoe.export.options import BuilderOptions
 from pypoe.game.constants.poe1 import ATTRIBUTES, GemStyles, ItemVisualCompositions
@@ -409,6 +410,56 @@ def test_incursion_review_crops_the_same_rectangle_as_local_export(
     fs.dds_call.return_value = dds(Image.new("RGBA", (11, 14)))
     with pytest.raises(ValueError, match="outside"):
         pytest.fail(str(_render_artwork(client, art)))
+
+
+def test_incursion_cli_exports_distinct_rectangles_from_one_atlas(
+    client: DataContext, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = "Art/2DArt/UIImages/InGame/Incursion/Rooms/"
+    filename = "Art/Atlas.dds"
+    _ = _add(
+        client,
+        "IncursionRooms.dat64",
+        *({"Id": name, "Name": name, "UIIcon": base + name} for name in ("Palace", "Garden")),
+    )
+    atlas = Image.new("RGBA", (16, 20))
+    atlas.paste("red", (0, 0, 7, 9))
+    atlas.paste("green", (7, 9, 14, 18))
+    fs = _fs(client)
+    fs.get_file_call.side_effect = {
+        "Art/UIImages1.txt": (
+            f'"{base}Palace" "{filename}" 0 0 7 9\r\n"{base}Garden" "{filename}" 7 9 14 18\r\n'
+        ).encode("utf-16"),
+        filename: dds(atlas),
+    }.__getitem__
+    monkeypatch.setattr(client, "quantifiers", {})
+
+    def context(*_args: object, **_kwargs: object) -> DataContext:
+        return client
+
+    monkeypatch.setattr("pypoe.export.context.DataContext", context)
+    image_dir = tmp_path / "icons"
+    assert (
+        main_cli(
+            [
+                "incursion",
+                "export",
+                "--offline",
+                "--all",
+                "--data-dir",
+                str(tmp_path),
+                "--images-dir",
+                str(image_dir),
+                "--image-format",
+                "png",
+            ]
+        )
+        == 0
+    )
+    assert fs.get_file_call.calls == ["Art/UIImages1.txt", filename]
+    for name, colour in (("Palace", "red"), ("Garden", "green")):
+        with Image.open(image_dir / f"{name} incursion room icon.png") as icon:
+            assert icon.tobytes() == Image.new("RGBA", (7, 9), colour).tobytes()
 
 
 @pytest.mark.parametrize(

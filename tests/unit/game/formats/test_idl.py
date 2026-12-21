@@ -3,7 +3,7 @@
 from itertools import starmap
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, cast, override
 
 import pytest
 
@@ -140,6 +140,7 @@ class TestIDLFile:
             idl_file.read(idl_path)
 
         assert idl_file == idl_records, "The records read should match the testing records."
+        assert idl_file[0].source is idl_file[1].source is idl_file[2].source
 
     @staticmethod
     def test_write(idl_file: IDLFile, idl_records: list[IDLRecord]) -> None:
@@ -184,3 +185,18 @@ def test_malformed_lines_warn_and_keep_valid_records() -> None:
     with pytest.warns(ParserWarning, match="Malformed IDL line 3"):
         file.read(source)
     assert file == [IDLRecord("Art/A", "Tex/B.dds", 1, 2, 3, 4)]
+
+
+def test_read_retains_subclass_slice_validation() -> None:
+    class CheckedIDLFile(IDLFile):
+        @override
+        def __setitem__(self, _key: object, _value: object, /) -> None:
+            raise ValueError("Rejected IDL")
+
+    file = CheckedIDLFile()
+    existing = IDLRecord("Art/Existing", "Art/Atlas.dds", 1, 2, 3, 4)
+    file.append(existing)
+    payload = '"Art/New" "Art/Atlas.dds" 5 6 7 8'.encode("utf-16")
+    with pytest.raises(ValueError, match="Rejected IDL"):
+        file.read(payload)
+    assert file == [existing]

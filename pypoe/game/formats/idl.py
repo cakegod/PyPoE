@@ -85,14 +85,13 @@ class IDLFile(AbstractFile, list[IDLRecord]):
     def _read(self, buffer: ReadBuffer, *_args: object, **_kwargs: object) -> None:
         text = buffer.read().decode("utf-16")
         records: list[IDLRecord] = []
+        sources: dict[str, str] = {}
         for line_number, line in enumerate(text.splitlines(), 1):
-            stripped = line.strip()
-            if not stripped or stripped.startswith("//"):
-                continue
             if match := self._line.match(line):
                 destination, source, x1, y1, x2, y2 = match.groups()
+                source = sources.setdefault(source, source)
                 records.append(IDLRecord(destination, source, int(x1), int(y1), int(x2), int(y2)))
-            else:
+            elif (stripped := line.strip()) and not stripped.startswith("//"):
                 warnings.warn(
                     f"Malformed IDL line {line_number}: {line!r}", ParserWarning, stacklevel=2
                 )

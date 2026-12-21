@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from pypoe.export.draft import Draft
+    from pypoe.game.formats.dat import IndexMap
     from pypoe.wiki.selection import Row
     from tests.conftest import CliResult
 
@@ -1389,6 +1390,59 @@ def _augment(
     path.parent.mkdir(parents=True)
     _write_text(path, csd, encoding="utf-16")
     return context
+
+
+@pytest.mark.parametrize(
+    "case", [("Omen", False), ("Omen", True), ("SoulCore", False), ("SoulCore", True)]
+)
+def test_optional_stack_record_is_projected_with_one_join(
+    item_context: Callable[..., DataContext],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    exporter_cli: Callable[..., CliResult],
+    case: tuple[str, bool],
+) -> None:
+    kind, with_stack = case
+    if kind == "Omen":
+        item = item_row("Omen of Recombination", "Omen", kind)
+        item["Id"] = "Metadata/Items/Currency/OmenRecombination"
+        context = item_context(item)
+    else:
+        context = _augment(
+            item_context,
+            tmp_path,
+            ["resist"],
+            [15],
+            'description\n 1 resist\n 1\n # "Resist {0}"\n',
+            Limit={"Id": "AncientAugment", "Text": "{0} Ancient Augment", "Limit": 1},
+        )
+    tables = _tables(context)
+    tables["CurrencyItems.dat64"] = Table()
+    if with_stack:
+        expect_result(
+            tables.add(
+                "CurrencyItems.dat64",
+                {"BaseItemType": 0, "StackSize": 10, "CurrencyTab_StackSize": 5000},
+            )
+        )
+    index_for = cast(
+        "Callable[[ItemsParser, str, str], IndexMap]", _private(ItemsParser, "_index_for")
+    )
+    lookups = 0
+
+    def counted(parser: ItemsParser, table: str, column: str) -> IndexMap:
+        nonlocal lookups
+        if table == "CurrencyItems.dat64":
+            lookups += 1
+        return index_for(parser, table, column)
+
+    monkeypatch.setattr(export_context, "DataContext", _context_factory(context))
+    monkeypatch.setattr(ItemsParser, "_index_for", counted)
+    result = exporter_cli("item", "export", "--rows", "0", "1", "--data-dir", tmp_path, "--quiet")
+    assert result.returncode == 0, result.stderr
+    assert "No matching CurrencyItems.dat64" not in result.stderr
+    assert article_fields(result.stdout).get("stack_size") == ("10" if with_stack else None)
+    assert lookups == 1
 
 
 @pytest.mark.parametrize(

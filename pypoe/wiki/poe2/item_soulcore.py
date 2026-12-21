@@ -86,15 +86,11 @@ class ItemSoulcoreMixin(ItemCurrencyMixin):
     ) -> bool:
         cls = type(self)
         limit = lookup(soulcore_row, "Limit")
-        if limit and game_id(limit) == "AncientAugment":
-            if self.currency_row_exists(base_item_type):
-                return bool(cls.currency_component(self, infobox, base_item_type))
-            return bool(cls.optional_currency(self, infobox, base_item_type))
-        if base_item_id(
-            base_item_type
-        ) in OPTIONAL_SOULCORE_CURRENCY and not self.currency_row_exists(base_item_type):
-            return bool(cls.optional_currency(self, infobox, base_item_type))
-        return bool(cls.currency_component(self, infobox, base_item_type))
+        optional = (limit and game_id(limit) == "AncientAugment") or (
+            base_item_id(base_item_type) in OPTIONAL_SOULCORE_CURRENCY
+        )
+        component = cls.optional_currency if optional else cls.currency_component
+        return bool(component(self, infobox, base_item_type))
 
     def _soulcore_ancient_help(self, infobox: dict[str, object], soulcore_row: RowLike) -> None:
         limit = lookup(soulcore_row, "Limit")

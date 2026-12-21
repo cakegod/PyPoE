@@ -179,12 +179,17 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
         let schema = if opts.game_id == 2 { str("PoE 2 ", version) } else { str("PoE 1") };
         write_stderr(str("DAT schema: ", schema, " (", language, ")\nReading DAT tables from ", root, "\n"));
     }
-    var paths: u8[][>..] = [];
+    var paths:        u8[][>..] = [];
+    var alternatives: u8[][>..] = [];
     for &req in selected {
-        for path in candidates(req, opts.game_id, language) { paths.push(copy(path)); }
+        for path, i in candidates(req, opts.game_id, language) {
+            if i == 0 { paths.push(copy(path)); }
+            else { alternatives.push(copy(path)); }
+        }
     }
+    paths.append(alternatives);
     var index = storage::Index {};
-    if !storage::index_data(root, paths[..], index) { fail("Could not read the bundle index."); }
+    if !storage::index_data(root, paths[..], index, selected.len) { fail("Could not read the bundle index."); }
     if begin_tables(terminated(target), directory) == 0 { fail("Cannot stage table output."); }
     var count = 0;
     for &req in selected {

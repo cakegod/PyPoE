@@ -175,7 +175,7 @@ fn read_span(path: u8[:], b: Bundle&, start: i64, bytes: i64, out: u8[>..]&) -> 
     return true;
 }
 
-struct Entry { bundle: i64, offset: i64, size: i64 }
+struct Entry { bundle: i64, offset: i64, size: i64, primary: bool }
 root struct Index {
     seed:    u64                    = 0,
     names:   u8[>..]                = [],
@@ -183,7 +183,7 @@ root struct Index {
     entries: dictionary<u64, Entry> = dictionary<u64, Entry> {},
 }
 
-fn index_data(root: u8[:], paths, idx: Index&) -> bool {
+fn index_data(root: u8[:], paths, idx: Index&, preferred: i64 = -1) -> bool {
     let file = str(root, "/Bundles2/_.index.bin");
     let archive = str(root, "/Content.ggpk");
     let loose = file_exists(file);
@@ -219,12 +219,17 @@ fn index_data(root: u8[:], paths, idx: Index&) -> bool {
     idx.seed = binary::u64le(directory, 4);
     // Reject most hashes with a byte lookup before probing the request set.
     var wanted: bool[>..] = []; wanted.resize(65536, false);
-    for name in paths {
+    var left = 0;
+    for name, i in paths {
         let h = key(name, idx.seed);
         wanted[h & 65535] = true;
-        idx.entries.insert(h, Entry { -1, 0, 0 });
+        // The preferred paths come first. Keep fallback hits, but don't wait
+        // for them after resolving every first choice.
+        if idx.entries.get(h) { continue; }
+        let primary = preferred < 0 || i < preferred;
+        if primary { left++; }
+        idx.entries.insert(h, Entry { -1, 0, 0, primary });
     }
-    var left = idx.entries.count;
     // Read backwards in whole records: later duplicates shadow earlier ones.
     while end > pos && left > 0 {
         let start = max(pos, end - 20 * 131072);
@@ -240,7 +245,7 @@ fn index_data(root: u8[:], paths, idx: Index&) -> bool {
                 hit.bundle = binary::u32le(window, at + 8);
                 hit.offset = binary::u32le(window, at + 12);
                 hit.size = binary::u32le(window, at + 16);
-                left--;
+                if hit.primary { left--; }
             }
         }
         end = start;

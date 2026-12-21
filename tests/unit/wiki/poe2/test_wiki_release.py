@@ -2793,12 +2793,15 @@ def test_uncertain_write_checks_live_state_before_retry(
     assert publish_approval(approval) == 1
     wiki.save = save
     journal = approval.path.parent.parent / "edits.jsonl"
-    damaged = journal.read_bytes() + b'{"title":"\xc3'
+    prefix = journal.read_bytes() * 2048  # Recover across multiple backup blocks.
+    damaged = prefix + b'{"title":"\xc3'
     _write_bytes(journal, damaged)
     assert publish_approval(approval) == 0
     [backup] = journal.parent.glob("*/edits.original.jsonl")
     assert backup.read_bytes() == damaged
-    assert all(load_dict(line) for line in journal.read_bytes().splitlines())
+    recovered = journal.read_bytes()
+    assert recovered.startswith(prefix)
+    assert all(load_dict(line) for line in recovered.splitlines())
     assert [t for t, _ in wiki.writes] == ["Old Spark", "Bow"]
     assert not wiki.pending
 

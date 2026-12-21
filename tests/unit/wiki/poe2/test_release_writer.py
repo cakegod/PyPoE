@@ -1,6 +1,8 @@
+import os
 from dataclasses import replace
-from typing import TYPE_CHECKING, TypedDict, Unpack, cast
-lazy from pathlib import Path
+from io import FileIO
+from pathlib import Path
+from typing import IO, TYPE_CHECKING, TypedDict, Unpack, cast, override
 
 import msgspec
 import pytest
@@ -19,7 +21,7 @@ from ._checks import expect_result
 from ._spy import Spy
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Sequence
+    from collections.abc import Buffer, Callable, Iterable, Sequence
 
 BUILD = "1.0.0.1"
 ITEM_OLD = "{{Item|metadata_id=Metadata/A|class_id=Bow|stack_size=1}}"
@@ -456,3 +458,103 @@ def test_journal_recovery_preserves_complete_records_and_refuses_interior_damage
     ):
         pytest.fail("Corrupt journal accepted")
     assert journal.read_bytes() == interior
+
+
+def _fault_journal_copy(journal: Path, failure: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    real_open = Path.open
+
+    class FaultyFile(FileIO):
+        def __init__(self, path: Path, mode: str) -> None:
+            super().__init__(path, mode)
+            self.source: bool = path == journal
+
+        @override
+        def read(self, size: int | None = -1, /) -> bytes:
+            if self.source:
+                if failure == "read":
+                    raise OSError("Injected journal read failure")
+                if failure == "short-read":
+                    return b""
+            return super().read(size) or b""
+
+        @override
+        def write(self, data: Buffer, /) -> int:
+            if not self.source and failure == "short-write":
+                return super().write(memoryview(data)[:1]) or 0
+            return super().write(data) or 0
+
+    def open_faulty(
+        path: Path, mode: str = "r", *args: object, **kwargs: object
+    ) -> IO[str] | IO[bytes]:
+        if (path == journal and mode == "r+b") or (
+            path.name == "edits.original.jsonl" and mode == "xb"
+        ):
+            return FaultyFile(path, mode)
+        opener = cast("Callable[..., IO[str] | IO[bytes]]", real_open)
+        return opener(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", open_faulty)
+
+
+def _fault_journal_sync(
+    journal: Path, failure: str, appended: bytes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_sync = os.fsync
+
+    def sync_faulty(fd: int) -> None:
+        if failure == "sync":
+            raise OSError("Injected journal sync failure")
+        real_sync(fd)
+        if failure == "growth":
+            with journal.open("ab") as writer:
+                assert writer.write(appended) == len(appended)
+
+    monkeypatch.setattr(os, "fsync", sync_faulty)
+
+
+_JOURNAL_CHANGED = "Journal changed during recovery. Stop other writers and retry."
+
+
+@pytest.mark.parametrize(
+    ("failure", "error", "message"),
+    [
+        ("read", OSError, "Injected journal read failure"),
+        ("short-read", ValueError, _JOURNAL_CHANGED),
+        ("short-write", OSError, "Incomplete journal backup"),
+        ("sync", OSError, "Injected journal sync failure"),
+        ("growth", ValueError, _JOURNAL_CHANGED),
+    ],
+)
+def test_failed_journal_backup_leaves_source_untouched(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    failure: str,
+    error: type[Exception],
+    message: str,
+) -> None:
+    with ReleaseLog(tmp_path, BUILD, publish=True) as log:
+        log.checkpoint(EDITS[0])
+    journal = log.history
+    prefix = journal.read_bytes()
+    damaged = prefix + b'{"title":'
+    assert journal.write_bytes(damaged) == len(damaged)
+    appended = b"racing append"
+    with monkeypatch.context() as faults:
+        _fault_journal_copy(journal, failure, faults)
+        _fault_journal_sync(journal, failure, appended, faults)
+        with pytest.raises(error) as failed, ReleaseLog(tmp_path, BUILD, publish=True):
+            pytest.fail("Recovery proceeded after a backup failure")
+    assert str(failed.value) == message
+    if failure == "growth":
+        [backup] = journal.parent.glob("*/edits.original.jsonl")
+        assert backup.read_bytes() == damaged
+        damaged += appended
+    assert journal.read_bytes() == damaged
+    if failure == "short-read":
+        [partial] = journal.parent.glob("*/edits.original.jsonl")
+        assert partial.read_bytes() == b""
+        assert not (partial.parent / "report.json").exists()
+        with ReleaseLog(tmp_path, BUILD, publish=True) as retry:
+            assert (retry.directory / "edits.original.jsonl").read_bytes() == damaged
+        assert journal.read_bytes() == prefix
+        assert partial.read_bytes() == b""

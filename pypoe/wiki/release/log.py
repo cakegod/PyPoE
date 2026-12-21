@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from contextlib import ExitStack, closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from io import DEFAULT_BUFFER_SIZE
 from typing import TYPE_CHECKING, TextIO, TypedDict, Unpack
 lazy from pathlib import Path
 
@@ -184,33 +185,31 @@ class ReleaseLog(ExitStack):
                 try:
                     row = load_row(line.decode())
                 except json.JSONDecodeError, UnicodeDecodeError:
-                    # No network write starts until its complete checkpoint is on disk.
-                    if self.publish:
-                        self._repair_tail(history.tell(), len(line))
-                    return
+                    row = None
                 if self.publish:
-                    self._repair_tail(history.tell(), 0)
-                yield row
+                    self._repair_tail(history.tell(), len(line) if row is None else 0)
+                if row is not None:
+                    yield row
                 return
 
     def _repair_tail(self, size: int, incomplete: int) -> None:
         backup = self.directory / "edits.original.jsonl"
-        with self.history.open("r+b") as journal:
-            original = journal.read()
-            if len(original) != size:
-                raise ValueError("Journal changed during recovery. Stop other writers and retry.")
-            with backup.open("xb") as stream:
-                if stream.write(original) != size:
-                    raise OSError("Incomplete journal backup")
-                stream.flush()
-                os.fsync(stream.fileno())
+        with self.history.open("r+b", buffering=0) as journal:
             if os.fstat(journal.fileno()).st_size != size:
+                raise ValueError("Journal changed during recovery. Stop other writers and retry.")
+            # A failed run keeps its exclusive backup; repair needs a synced, complete copy.
+            with backup.open("xb", buffering=0) as stream:
+                while block := journal.read(min(size - journal.tell(), DEFAULT_BUFFER_SIZE)):
+                    if stream.write(block) != len(block):
+                        raise OSError("Incomplete journal backup")
+                if journal.tell() == size:
+                    os.fsync(stream.fileno())
+            if journal.tell() != size or os.fstat(journal.fileno()).st_size != size:
                 raise ValueError("Journal changed during recovery. Stop other writers and retry.")
             if incomplete:
                 _ = journal.truncate(size - incomplete)
             elif journal.write(b"\n") != 1:
                 raise OSError("Incomplete journal separator")
-            journal.flush()
             os.fsync(journal.fileno())
 
     def note(self, topic: str, status: str, title: str, reason: str = "", **detail: object) -> None:

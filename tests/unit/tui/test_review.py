@@ -2063,6 +2063,21 @@ def test_paged_review_text_keeps_section_formatting() -> None:
     assert "How to resolve" in text.plain
 
 
+def test_review_text_keeps_diff_positions_and_colours() -> None:
+    from pypoe.tui.chrome import semantic_color
+    from pypoe.tui.review_detail import review_text
+
+    header = "@@ -1 +1 @@"
+    diff = f"{header}\n [literal] \x07\n-befóre\n+after雪\n"
+    text = review_text(diff, "warning")
+    assert text.plain == diff.replace("\x07", "")
+    assert [(text.plain[span.start : span.end], span.style) for span in text.spans] == [
+        (header, semantic_color("secondary")),
+        ("-befóre", semantic_color("error")),
+        ("+after雪", semantic_color("success")),
+    ]
+
+
 def test_warning_summary_and_search_include_field_differences() -> None:
     from pypoe.wiki.release.diagnostics import warning_search, warning_summary
 

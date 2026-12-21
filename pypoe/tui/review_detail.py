@@ -52,18 +52,6 @@ _SOURCE = re.compile(
 _VALUE_ROW = re.compile(r"^  (Confirmed|Wiki|Proposed|Client)  +(.+)$")
 
 
-def _diff_marker(line: str) -> Text | None:
-    if line.startswith(("--- ", "+++ ", "@@ ")):
-        return Text(line, style=semantic_color("secondary"))
-    return None
-
-
-def _change_line(line: str) -> Text | None:
-    if line.startswith(("+", "-")):
-        return Text(line, style=semantic_color("success" if line[0] == "+" else "error"))
-    return None
-
-
 def _section_line(line: str) -> tuple[Text, bool] | None:
     heading = _SECTIONS.get(line)
     if heading is None:
@@ -129,15 +117,17 @@ def review_text(text: str, kind: str, *, first: bool = True) -> Text:
             result = result.append("\n")
         if not line:
             continue
-        if marker := _diff_marker(line):
+        if line.startswith(("--- ", "+++ ", "@@ ")):
             in_diff = True
-            result = result.append_text(marker)
+            result = result.append(line, style=semantic_color("secondary"))
             continue
-        if change := _change_line(line):
-            result = result.append_text(change)
+        if line.startswith(("+", "-")):
+            result = result.append(
+                line, style=semantic_color("success" if line[0] == "+" else "error")
+            )
             continue
         if in_diff:
-            result = result.append_text(Text(line))
+            result = result.append(line)
             continue
         section = _section_line(line)
         if section is not None:
@@ -150,7 +140,7 @@ def review_text(text: str, kind: str, *, first: bool = True) -> Text:
             result = result.append_text(value)
             continue
         metadata = _metadata_line(line, index, kind)
-        result = result.append_text(metadata if metadata is not None else Text(line))
+        result = result.append(line) if metadata is None else result.append_text(metadata)
     return result
 
 

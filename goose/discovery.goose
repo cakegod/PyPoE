@@ -98,7 +98,8 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
     var titles = dictionary<const u8[:], const u8[:]> {};
     let language = if src.language.len == 0 || src.language == "English" { "english" } else { "local" };
     var excluded = dictionary<const u8[:], bool> {};
-    var patterns = dictionary<const u8[:], const u8[:]> {};
+    var compiled: regex::Regex[>..] = [];
+    var patterns = dictionary<const u8[:], regex::Regex?> {};
     var gems = dictionary<const u8[:], bool> {};
     for line in split(embed_file("../.cache/goose/item-rules.tsv"), '\n') {
         let rule, rest, ok = split_once(line, '\t');
@@ -107,7 +108,8 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
             if rule == language { titles.insert(id, suffix); }
         } else if rule == "pattern" {
             let cls, value, found = split_once(rest, '\t');
-            patterns.insert(cls, value);
+            if gem { continue; }
+            patterns.insert(cls, compiled.push(regex::compile(value)));
         } else if rule == "gem" { gems.insert(rest, false); }
         else if rule == "uncut" { gems.update(rest, true) { it = true; }; }
         else if ok { excluded.insert(rest, true); }
@@ -135,10 +137,7 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
                 if hide { continue; }
             }
             let pattern = patterns.get(kind);
-            if pattern {
-                let re = regex::compile(pattern);
-                if regex::matches(re, folded(id)) { continue; }
-            }
+            if pattern && regex::matches(pattern, folded(id)) { continue; }
         }
         let text = field_text(base, i, "Name");
         var name = trim(text);

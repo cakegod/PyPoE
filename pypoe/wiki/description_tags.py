@@ -19,12 +19,12 @@ def _italic_tag(*, hstr: str, **_: object) -> str:
     return f"''{hstr}''"
 
 
-# Match client keywords, not already-rendered [[wiki links]].
-KEYWORD = re.compile(r"(?<!\[)\[([^\[\]]+)\](?!\])")
+# Literal opener skips plain text; capture the full payload, the key, then an optional label.
+KEYWORD = re.compile(r"\[(?<!\[\[)((?=[^\[\]])([^|\[\]]*)(?:\|([^\[\]]*))?)\](?!\])")
 
 
 def strip_keywords(text: str) -> str:
-    return KEYWORD.sub(lambda match: match[1].split("|", 1)[-1], text)
+    return KEYWORD.sub(lambda match: match[2] if match[3] is None else match[3], text)
 
 
 class DescriptionTags:

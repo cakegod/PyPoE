@@ -3,7 +3,7 @@
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
-from typing import Protocol, TypeGuard, cast, final
+from typing import Protocol, TypedDict, TypeGuard, Unpack, cast, final
 
 from pypoe import __version__
 from pypoe.export.catalog import BuilderCommand, BuilderParser
@@ -11,6 +11,7 @@ from pypoe.export.options import BuilderOptions
 from pypoe.game.constants.poe2 import GemStyles
 from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
 from pypoe.game.storage.common import ParserError
+from pypoe.support.options import validate_options
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.item_fields import gem_effects
 from pypoe.wiki.poe2.article import comparison_fields
@@ -249,6 +250,13 @@ def check_gem_page(
     return record, head.rendered_text
 
 
+class _ProjectionOptions(TypedDict, total=False):
+    debug: bool
+    progress: Callable[[str], None] | None
+    on_export: Callable[[str, str, set[str], str | None], None] | None
+    metadata_ids: set[str] | None
+
+
 @final
 class _GemProjector:
     """Project all selectable bases while preserving per-base failure records."""
@@ -256,25 +264,25 @@ class _GemProjector:
     def __init__(
         self,
         context: DataContext,
+        options: _ProjectionOptions,
         *,
-        debug: bool = False,
-        progress: Callable[[str], None] | None = None,
-        on_export: Callable[[str, str, set[str], str | None], None] | None = None,
-        metadata_ids: set[str] | None = None,
+        retain_text: bool,
     ) -> None:
         from pypoe.wiki.poe2.items import ItemsParser
 
-        self.progress = progress
-        self.on_export = on_export
-        self.metadata_ids = metadata_ids
+        self.progress = options.get("progress")
+        self.on_export = options.get("on_export")
+        self.metadata_ids = options.get("metadata_ids")
         self.diagnostics: Counter[str] = Counter()
         self.section_sources: dict[str, SectionEvidence] = {}
         self.text_by_variant: dict[tuple[str, str | None], str] = {}
+        # An audit needs only committed identities for duplicate detection.
+        self.committed = self.text_by_variant if retain_text else set[tuple[str, str | None]]()
         self.records: list[Record] = []
         self.next_progress = 250
         self.skipped = 0
         self.args = BuilderOptions(
-            debug=debug,
+            debug=options.get("debug", False),
             skill_diagnostics=self.diagnostics,
             section_sources=self.section_sources,
             patch=context.patch,
@@ -336,58 +344,38 @@ class _GemProjector:
         # the same granted effect or use different subsets of its stats.
         self.section_sources.clear()
         metadata = game_id(base)
-        records, rendered, seen, cacheable = self._render_pages(base, metadata, variants)
-        if missing := variants.keys() - seen:
-            raise ValueError(f"Missing variants: {sorted(missing)}")
-        self._notify_export(metadata, name, variants, rendered, cacheable=cacheable)
-        return records
-
-    def _render_pages(
-        self, base: DatRecord, metadata: str, variants: Mapping[str, tuple[Row, Row]]
-    ) -> tuple[list[Record], list[str], set[str | None], bool]:
         pages = self.command.build(self.source, self.args, [base])
         if not pages:
             raise ValueError("No generated infobox")
-        rendered: list[str] = []
-        seen: set[str | None] = set()
-        cacheable = True
-        new_records: list[Record] = []
+        records: list[Record] = []
+        rendered: dict[tuple[str, str | None], str] = {}
         for page in pages:
-            record, rendered_text = check_gem_page(
+            record, text = check_gem_page(
                 self.gem_source, base, variants, page, self.section_sources
             )
-            variant_id = record["variant"]
-            if variant_id is not None:
-                seen.add(variant_id)
-            if record["findings"] or record.get("internal_reason"):
-                cacheable = False
-            rendered.append(rendered_text)
-            identity_key = (metadata, variant_id)
-            if identity_key in self.text_by_variant:
-                raise ValueError(f"Duplicate export {identity_key}")
-            self.text_by_variant[identity_key] = rendered_text
-            new_records.append(record)
-        return new_records, rendered, seen, cacheable
-
-    def _notify_export(
-        self,
-        metadata: str,
-        name: str,
-        variants: Mapping[str, tuple[Row, Row]],
-        rendered: list[str],
-        *,
-        cacheable: bool,
-    ) -> None:
-        if self.on_export is None:
-            return
-        # Only a selectable variant can shadow another base name in the export cache.
-        names = {name.casefold(), gem_name(name).casefold()}
-        names.update(
-            gem_name(text).casefold()
-            for _, variant in variants.values()
-            if (text := _row_text(variant, "Name"))
-        )
-        self.on_export(metadata, name, names, "\n\n".join(rendered) if cacheable else None)
+            key = metadata, record["variant"]
+            if key in rendered or key in self.committed:
+                raise ValueError(f"Duplicate export {key}")
+            records.append(record)
+            rendered[key] = text
+        if missing := sorted(
+            variant for variant in variants if (metadata, variant) not in rendered
+        ):
+            raise ValueError(f"Missing variants: {missing}")
+        if self.on_export is not None:
+            # Even held selectable variants participate in name collisions.
+            names = {name.casefold(), gem_name(name).casefold()}
+            names.update(
+                gem_name(alias).casefold()
+                for _, variant in variants.values()
+                if (alias := _row_text(variant, "Name"))
+            )
+            checked = all(not (row["findings"] or row.get("internal_reason")) for row in records)
+            self.on_export(
+                metadata, name, names, "\n\n".join(rendered.values()) if checked else None
+            )
+        self.committed.update(rendered)
+        return records
 
     def _count_statuses(self) -> Counter[str]:
         counts: Counter[str] = Counter()
@@ -416,22 +404,15 @@ def _failed_record(name: str, metadata: str, cls: str, exc: Exception) -> Record
 
 
 def project_gems(
-    context: DataContext,
-    *,
-    debug: bool = False,
-    progress: Callable[[str], None] | None = None,
-    on_export: Callable[[str, str, set[str], str | None], None] | None = None,
-    metadata_ids: set[str] | None = None,
+    context: DataContext, *, retain_text: bool = True, **options: Unpack[_ProjectionOptions]
 ) -> GemBuild:
-    """
-    Pass optional observers for progress and the disposable command cache.
+    """Project checked records; audit-only callers can discard rendered drafts.
 
     Returns:
-        The computed value.
+        The findings and, when requested, the validated bases' rendered text.
     """
-    return _GemProjector(
-        context, debug=debug, progress=progress, on_export=on_export, metadata_ids=metadata_ids
-    ).run()
+    validate_options("project_gems", options, _ProjectionOptions)
+    return _GemProjector(context, options, retain_text=retain_text).run()
 
 
 def _finding_text(finding: Mapping[str, object]) -> str:

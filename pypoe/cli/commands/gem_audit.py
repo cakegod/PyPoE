@@ -99,6 +99,7 @@ def _run_gem_build(
     build = project_gems(
         context,
         debug=args.debug,
+        retain_text=False,
         progress=console if sys.stderr.isatty() else None,
         on_export=cache.collect if cache else None,
     )

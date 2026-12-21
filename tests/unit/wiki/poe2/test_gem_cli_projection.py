@@ -601,6 +601,33 @@ def test_export_routes_variants_by_identity_and_progression_by_level(
     assert "PrismHot" in wrong.stderr
 
 
+def test_fixed_gem_with_engraving_tier_can_be_checked_and_exported(
+    exporter_cli: Callable[..., CliResult], prism_client: Path
+) -> None:
+    context = DataContext(str(prism_client), Language("English"), DEFAULT_BUILD)
+    tables = cast("_MemoryTables", cast("object", context.relational_reader()))
+    xp = tables["ItemExperienceTypes.dat64"][0]
+    xp[xp.parent.table_columns["Id"]] = "FixedLevel2"
+    for table, field in (
+        ("GrantedEffectStatSetsPerLevel.dat64", "GemLevel"),
+        ("GrantedEffectsPerLevel.dat64", "Level"),
+        ("ItemExperiencePerLevel.dat64", "ItemCurrentLevel"),
+    ):
+        rows = [dict(zip(r.keys(), r, strict=True)) for r in tables[table] if r[field] == TWO]
+        expect_result(tables.add(table, *rows))
+    source = ("--data-dir", prism_client, "--patch", DEFAULT_BUILD.value)
+    audit = exporter_cli("gem", "check", *source, "--format", "json")
+    assert audit.returncode == 0, audit.stderr
+    assert _json(audit.stdout)["counts"] == {"checked": 2}
+    exported = exporter_cli("gem", "export", "Prism", *source)
+    assert exported.returncode == 0, exported.stderr
+    pages = _pages(exported.stdout)
+    assert set(pages) == {"PrismHot", "PrismCold"}
+    for page in pages.values():
+        assert page["gem_fixed_level"] == "2"
+        assert "gem_min_level" not in page
+
+
 def test_quiet_selected_drafts_preserve_review_after_audit_and_repeated_exports(
     exporter_cli: Callable[..., CliResult],
     build_prism_client: Callable[..., Path],

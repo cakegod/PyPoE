@@ -39,12 +39,13 @@ class _ProgressionAuditor:
         self.experience = options["experience"]
         self.cost_types = options["cost_types"]
         self.attributes = options["attributes"]
-        self.tier = options["tier"]
         self.support = options["support"]
         self.fixed = options.get("fixed_level")
+        # Only a leveling active gem has an engraving floor; fixed gems use their sole DAT key.
+        self.floor = max(1, options["tier"]) if self.fixed is None and not self.support else 1
         self.available = level_keys(self.primary, fixed_level=self.fixed)
         self.expected = self.available[: projected_count(len(self.available), support=self.support)]
-        self.playable = {level for level in self.expected if self.support or level >= self.tier}
+        self.playable = {level for level in self.expected if level >= self.floor}
         self.table = gem_table_rows("gem_levels", args.get("gem_levels", ""))
         self.static = dict(gem_table_rows("gem_static", args.get("gem_static", ""))[1:])
         self.levels = {
@@ -94,7 +95,7 @@ class _ProgressionAuditor:
             add_finding(self.findings, "review", "no_primary_progression")
 
     def _check_display_start(self) -> None:
-        floor = self.tier if not self.support and self.tier > 1 and self.playable else None
+        floor = self.floor if self.floor > 1 and self.playable else None
         if not numeric(self.args.get("gem_min_level"), floor):
             add_finding(
                 self.findings,
@@ -121,22 +122,19 @@ class _ProgressionAuditor:
                 )
 
     def _check_playable_levels(self) -> None:
-        if not self.support and self.tier > 1 and not self.playable:
+        if self.floor > 1 and not self.playable:
             add_finding(
-                self.findings, "review", "engraving_tier_outside_projection", tier=self.tier
+                self.findings, "review", "engraving_tier_outside_projection", tier=self.floor
             )
         if not self.support and (missing := sorted(self.playable - self.experience.keys())):
             add_finding(self.findings, "review", "missing_playable_requirements", levels=missing)
         if missing := sorted(self.playable - self.timing.keys()):
             add_finding(self.findings, "review", "missing_playable_effect_rows", levels=missing)
 
-    def _check_extra_levels(self) -> None:
-        if extra := sorted(
-            level
-            for level in self.timing.keys() - self.primary.keys()
-            if self.fixed is None and not self.support and max(1, self.tier) <= level <= MAX_LEVEL
-        ):
-            add_finding(self.findings, "review", "effect_only_playable_rows", levels=extra)
+        if self.fixed is None and not self.support:
+            window = range(self.floor, MAX_LEVEL + 1)
+            if extra := [n for n in window if n in self.timing and n not in self.primary]:
+                add_finding(self.findings, "review", "effect_only_playable_rows", levels=extra)
 
     def _check_structure(self) -> None:
         self._check_fixed_level()
@@ -144,7 +142,6 @@ class _ProgressionAuditor:
         self._check_display_start()
         self._check_reservation()
         self._check_playable_levels()
-        self._check_extra_levels()
 
     def _check_cost_types(self) -> None:
         cost_types_text = comma_fields(self._static_value("cost_types") or "")

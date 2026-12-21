@@ -33,14 +33,7 @@ if TYPE_CHECKING:
 def select_pages(
     command: BuilderCommand, source: BuilderParser, args: BuilderOptions, kind: str
 ) -> ExporterResult:
-    """Check each exact operand before writing any drafts, including picker aliases.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised when the operation cannot complete.
-    """
+    # Check each exact operand before writing any drafts, including picker aliases.
     if (
         args.game != _POE2
         or kind not in {"item", "area", "ascendancy", "passive"}
@@ -112,14 +105,7 @@ def _builder_jobs(
 
 
 def check_pages(pages: ExporterResult, options: BuilderOptions) -> int:
-    """Explain incomplete drafts and reject empty exports before any output.
-
-    Returns:
-        The computed value.
-
-    Raises:
-        ValueError: Raised when the operation cannot complete.
-    """
+    # Explain incomplete drafts and reject empty exports before any output.
 
     _report_records(
         pages.failures, "Failed to render {:,} records.", Msg.error, debug=options.debug
@@ -169,11 +155,7 @@ class BatchJob:
         english_file_link: bool = True,
         item_scope: Literal["items", "gems"] | None = None,
     ) -> tuple[BuilderParser, BuilderOptions]:
-        """Open one builder and its row selection for a batch or inventory run.
-
-        Returns:
-            The computed value.
-        """
+        # Open one builder and its row selection for a batch or inventory run.
         args = BuilderOptions(
             game=context.game,
             patch=context.patch,
@@ -183,14 +165,7 @@ class BatchJob:
         return self.command.open(context.base_path, args, data_context=context), args
 
     def windows(self, source: BuilderParser) -> Iterable[tuple[int, int | None]]:
-        """Yield the builder's row windows without retaining its rendered pages.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised when the operation cannot complete.
-        """
+        # Yield the builder's row windows without retaining its rendered pages.
         if not self.chunk:
             return ((0, None),)
         if self.table is None:
@@ -227,11 +202,7 @@ _ORDER = {
 def release_jobs(
     topics: set[str] | None = None, modules: tuple[str, ...] = (), *, game: int = 2
 ) -> Iterator[BatchJob]:
-    """Choose builders before loading any game tables. New topics follow the stable batch order.
-
-    Yields:
-        The computed value.
-    """
+    # Choose builders before loading any game tables. New topics follow the stable batch order.
     if topics and len(topics) == 1 and (scope := SCOPES.get(next(iter(topics)))):
         if game in scope.games:
             command = RESOURCES[scope.resource].command(game, scope.action)

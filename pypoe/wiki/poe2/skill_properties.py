@@ -1,13 +1,14 @@
 """Client-formatted properties for skills shown inside another gem's tooltip."""
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict
 
 from pypoe.support.options import validate_options
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe2.skill_stats import (
     Row,
     as_records,
+    is_row,
     number_field,
     record_list_field,
     record_slots_field,
@@ -255,10 +256,13 @@ class _EffectOptionKeys(TypedDict, total=False):
 
 def _effect_options(options: Mapping[str, object]) -> _EffectOptions:
     validate_options("effect_properties", options, _EffectOptionKeys)
+    parent_skill = options.get("parent_skill")
+    if parent_skill is not None and not is_row(parent_skill):
+        raise TypeError("parent_skill must be a row")
     return _EffectOptions(
         command=bool(options.get("command", False)),
         copied=bool(options.get("copied", False)),
-        parent_skill=cast("Row | None", options.get("parent_skill")),
+        parent_skill=parent_skill,
     )
 
 

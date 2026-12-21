@@ -3,7 +3,7 @@
 import re
 from contextvars import ContextVar
 from dataclasses import dataclass
-from typing import Protocol, cast, runtime_checkable
+from typing import Protocol, TypeGuard, cast, runtime_checkable
 lazy from collections.abc import Callable, Iterator, Sequence
 
 from mwparserfromhell.nodes import Tag, Text, Wikilink
@@ -161,9 +161,13 @@ def _tag_text(value: Tag) -> str:
     return "" if _hidden_tag(tag) else _node_text(tag.contents)
 
 
+def _is_sequence(value: object) -> TypeGuard[Sequence[object]]:
+    return isinstance(value, (list, tuple))
+
+
 def _sequence_nodes(value: object) -> Sequence[object] | None:
-    if isinstance(value, (list, tuple)):
-        return cast("Sequence[object]", value)
+    if _is_sequence(value):
+        return value
     if isinstance(value, _Nodes):
         return value.nodes
     return None

@@ -5,7 +5,7 @@ import os
 import re
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_file_location
-from typing import Protocol, TypeGuard, cast, override
+from typing import Protocol, TypeGuard, override, runtime_checkable
 lazy from types import CodeType
 
 from pypoe.game import constants
@@ -17,16 +17,20 @@ __all__ = ["load", "load_for_poe2_patch"]
 _MIN_VERSION_PARTS = 2
 
 
+@runtime_checkable
 class _Versioned(Protocol):
     value: object
 
 
+def _is_object_tuple(value: object) -> TypeGuard[tuple[object, ...]]:
+    return isinstance(value, tuple)
+
+
 def _is_version(value: object) -> TypeGuard[tuple[int, ...]]:
-    items = cast("tuple[object, ...]", value)
-    if not isinstance(value, tuple):
+    if not _is_object_tuple(value):
         return False
-    return len(items) >= _MIN_VERSION_PARTS and all(
-        isinstance(part, int) and not isinstance(part, bool) and part >= 0 for part in items
+    return len(value) >= _MIN_VERSION_PARTS and all(
+        isinstance(part, int) and not isinstance(part, bool) and part >= 0 for part in value
     )
 
 
@@ -44,7 +48,7 @@ def load_for_poe2_patch(patch: object = None) -> Specification:
     """
     from .poe2 import for_patch
 
-    value: object = cast("_Versioned", patch).value if hasattr(patch, "value") else patch
+    value: object = patch.value if isinstance(patch, _Versioned) else patch
     if value is None:
         return for_patch(None)
     if isinstance(value, str) and re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", value):

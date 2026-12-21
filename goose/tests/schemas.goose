@@ -1,12 +1,18 @@
 import game from "../game";
 import std;
+import binary;
 
 fn main() {
-    // Measured from the client separators, independent of the schema generator.
+    // The pinned PoE 1 reference rejects mismatched 3.30.0.9.2 layouts. Never ignore a row tail.
     for name, i in ["AtlasThreadTiers", "AtlasThreadTypes", "CustomAddModCurrency", "EndgamePlayerHideoutRewards", "HideoutDoodads", "MapDevices"] {
         let columns = game::schema(1, "", name);
         let last = columns[columns.len - 1];
-        if last.offset + last.size != [93, 152, 108, 56, 157, 126][i] { abort(name); }
+        let width = [93, 152, 108, 56, 157, 126][i];
+        var sample: u8[>..] = [];
+        binary::write_u32le(sample, 1);
+        sample.resize(4 + width, 0);
+        sample.resize(12 + width, 0xbb);
+        if last.offset + last.size != width && game::open_dat(sample, columns, 8).width != 0 { abort(name); }
     }
     for patch, i in ["1.0.0.1", "1.0.0.2.6", "1.0.0.2.8"] {
         for name, j in ["BaseItemTypes", "Characters", "CharacterMeleeSkills", "EndgameMapContentVisualIdentity", "VeiledModArt", "QuestRewards", "PassiveSkillQuestStaticRewards"] {

@@ -173,6 +173,7 @@ def test_save_refuses_new_and_existing_collisions(
         assert not list(tmp_path.glob("*.part"))
 
 
+@pytest.mark.shared_cli
 def test_multiple_lua_modules_need_a_fresh_directory(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -230,6 +231,7 @@ def test_save_refuses_unsafe_fallback_on_filesystems_without_links(
     assert not list(tmp_path.glob("*.part"))
 
 
+@pytest.mark.shared_cli
 def test_review_notes_survive_quiet_exports_without_becoming_wikitext(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -256,6 +258,7 @@ def test_review_notes_survive_quiet_exports_without_becoming_wikitext(
     assert "Épreuve" not in draft.read_text()
 
 
+@pytest.mark.shared_cli
 def test_invalid_review_note_is_not_silently_discarded(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:

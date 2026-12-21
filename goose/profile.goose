@@ -28,7 +28,7 @@ fn language_name(name: u8[:]) -> const u8[:] {
     for value in ["English", "French", "German", "Portuguese", "Russian", "Spanish", "Thai", "Simplified Chinese", "Traditional Chinese", "Korean", "Japanese"] {
         if folded(value) == key { return value; }
     }
-    fail(str("Unknown game language: ", name));
+    fail(str("Invalid language '", name, "'."));
     return "";
 }
 

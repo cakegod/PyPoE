@@ -34,6 +34,7 @@ def test_bundled_schema_references_and_binary_layouts(version: VERSION) -> None:
     ("build", "reward_size", "passive_size"),
     [("1.0.0.1", 208, 73), ("1.0.0.2.6", 224, 89), ("1.0.0.2.8", 224, 89)],
 )
+@pytest.mark.ported("schemas.goose")
 def test_poe2_client_layouts(build: str, reward_size: int, passive_size: int) -> None:
     spec = load_for_poe2_patch(build)
     spec.validate()

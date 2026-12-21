@@ -125,6 +125,7 @@ def test_language_override_prefers_the_requested_loose_table(
 
 
 @pytest.mark.parametrize("language", ["Frnech", ""])
+@pytest.mark.shared_cli
 def test_invalid_language_cannot_replace_a_table_with_english(
     poe1_cache: Path, exporter_cli: ExporterCli, tmp_path: Path, language: str
 ) -> None:
@@ -194,6 +195,7 @@ def test_poe1_patch_accepts_loose_files_and_a_matching_manifest(
 @pytest.mark.parametrize(
     "command", [("table", TABLE), ("item", "Crude Bow")], ids=["table", "item"]
 )
+@pytest.mark.shared_cli
 def test_poe1_patch_rejects_a_mislabeled_cache_before_export(
     poe1_cache: Path, exporter_cli: ExporterCli, tmp_path: Path, command: tuple[str, ...]
 ) -> None:
@@ -475,6 +477,7 @@ def test_truncated_last_list_never_publishes_a_partial_batch(
     assert not list(tmp_path.glob(".pypoe-*"))
 
 
+@pytest.mark.shared_cli
 def test_missing_later_table_leaves_no_partial_json(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -496,6 +499,7 @@ def test_missing_later_table_leaves_no_partial_json(
 
 
 @pytest.mark.parametrize("old_version", ["STABLE", "BETA", "ALPHA", "POE2", "1"])
+@pytest.mark.shared_cli
 def test_old_settings_cannot_override_the_current_game(
     exporter_cli: ExporterCli, tmp_path: Path, old_version: str
 ) -> None:
@@ -551,6 +555,7 @@ def test_explicit_table_invocation_is_profile_free_and_byte_stable(
         "Bundles2/_.index.bin",
     ],
 )
+@pytest.mark.shared_cli
 def test_new_output_cannot_shadow_fallback_input_or_metadata(
     poe1_cache: Path, exporter_cli: ExporterCli, tmp_path: Path, relative: str
 ) -> None:
@@ -571,6 +576,7 @@ def test_new_output_cannot_shadow_fallback_input_or_metadata(
     assert exporter_cli(*args).stdout == before.stdout
 
 
+@pytest.mark.shared_cli
 def test_adjacent_json_is_still_allowed_and_table_selection_is_unchanged(
     poe1_cache: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -582,6 +588,7 @@ def test_adjacent_json_is_still_allowed_and_table_selection_is_unchanged(
     assert target.read_text(encoding="utf-8") == exporter_cli(*args).stdout
 
 
+@pytest.mark.shared_cli
 def test_parquet_directory_cannot_take_a_localized_table_path(
     poe1_cache: Path, exporter_cli: ExporterCli
 ) -> None:

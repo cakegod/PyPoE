@@ -132,6 +132,7 @@ fn main() {
             continue;
         }
         if trim(value).len == 0 {
+            if route == "table export" && option == "--language" { fail("Invalid language ''."); }
             usage(route, str("argument ", if short || option == "--output" { "-o/--output" } else { option }, ": expected a non-blank value"));
         }
         // Offline unique commands intentionally don't load game configuration.

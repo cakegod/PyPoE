@@ -189,6 +189,7 @@ def parquet_batch(tmp_path: Path) -> tuple[str | Path, ...]:
 
 
 @pytest.mark.parametrize("problem", ["missing", "truncated", "directory"])
+@pytest.mark.shared_cli
 def test_late_parquet_failure_preserves_the_previous_batch(
     tmp_path: Path,
     exporter_cli: ExporterCli,
@@ -222,6 +223,7 @@ def test_late_parquet_failure_preserves_the_previous_batch(
         assert str(target) in result.stderr
 
 
+@pytest.mark.shared_cli
 def test_failed_parquet_batch_leaves_no_new_directory(
     tmp_path: Path, exporter_cli: ExporterCli, parquet_batch: tuple[str | Path, ...]
 ) -> None:

@@ -161,6 +161,13 @@ fn index_data(root: u8[:], out: u8[>..]&) -> bool {
 }
 
 fn load(root: u8[:], path: u8[:], index: u8[:], out: u8[>..]&) -> bool {
+    var present = false;
+    return load_checked(root, path, index, out, present);
+}
+
+// A lookup miss permits a fallback. An unreadable indexed file does not.
+fn load_checked(root: u8[:], path: u8[:], index: u8[:], out: u8[>..]&, present: bool&) -> bool {
+    present = true;
     if !safe(path) { return false; }
     if index.len != 0 {
         let n, ok = binary::read_u32le(index, 0);
@@ -192,6 +199,7 @@ fn load(root: u8[:], path: u8[:], index: u8[:], out: u8[>..]&) -> bool {
     }
     let file = str(root, "/", path);
     let bytes = read_file(file, 0, 268435457, out);
+    present = bytes >= 0 || file_exists(file);
     return bytes >= 0 && bytes <= 268435456;
 }
 

@@ -87,6 +87,7 @@ fn main() {
         let dest = short || option == "--output" || option == "--output-dir";
         let table_option = starts_with(route, "table ") && (option == "--game" || option == "--patch");
         let local = (route == "table export" || route == "start" || route == "item" || route == "gem") && (option == "--data-dir" || option == "--language" || option == "--patch");
+        if starts_with(route, "table ") && option == "--unique-snapshot" { usage(route, str("unrecognized arguments: ", arg)); }
         if !local && !table_option && option != "--unique-snapshot" && option != "--config" && !(exporting && (dest || option == "--format")) {
             usage(route, str("unrecognized arguments: ", arg));
         }

@@ -31,6 +31,7 @@ fn catalog(game_id: i64, patch: u8[:]) -> TableSpec[>..] {
 }
 
 fn find_tables(opts: TableOptions&, patch: u8[:], args: const u8[:][:]) {
+    if patch.len > 0 && !build_number(patch) { fail("Invalid patch version."); }
     if args.len > 1 { usage("table find", "Quote a name or search phrase as one argument."); }
     if patch.len > 0 && opts.game_id == 1 { usage("table find", "Table names vary by patch only for PoE 2."); }
     let build = if patch.len > 0 { patch } else { embed_file("../.cache/goose/default-build") };
@@ -186,8 +187,9 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
         var found = false;
         for path in candidates(req, opts.game_id, language) {
             var data: u8[>..] = [];
-            if !storage::load(root, path, index, data) {
-                if data.len > 0 { fail(str("Incomplete table: ", path)); }
+            var present = false;
+            if !storage::load_checked(root, path, index, data, present) {
+                if present { fail(str("Cannot read ", path, ". Check the local file or indexed bundle.")); }
                 continue;
             }
             let word = if ends_with(path, ".dat") { 4 } else { 8 };

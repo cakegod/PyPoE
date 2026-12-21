@@ -74,13 +74,11 @@ class _TagParser:
     text: str
     root: Tag
     frames: list[_Frame]
-    pos: int
 
     def __init__(self, text: str) -> None:
         self.text = text
         self.root = Tag()
         self.frames = [_Frame(self.root, root=True)]
-        self.pos = 0
 
     def fail(self, message: str) -> NoReturn:
         raise ValueError(f"{message} in description text: {self.text!r}")
@@ -90,13 +88,8 @@ class _TagParser:
         return self.frames[-1]
 
     def parse(self) -> Tag:
-        while self.pos < len(self.text):
-            match = _TOKEN.match(self.text, self.pos)
-            if match is None:
-                self.fail("Could not parse description text")
-            part = match[0]
-            self.pos = match.end()
-            self._consume(part)
+        for match in _TOKEN.finditer(self.text):
+            self._consume(match[0])
         if any(frame.mode != "body" for frame in self.frames):
             self.fail("Unclosed description tag")
         if any(frame.brace_depth for frame in self.frames):
@@ -104,25 +97,23 @@ class _TagParser:
         return self.root
 
     def _consume(self, part: str) -> None:
-        if part == "<<":
-            self.fail("Unclosed literal double-angle tag")
-        if part == ">>":
-            self.fail("Unmatched closing double angle")
-        if part.startswith("<<"):
-            self._append_token(part)
-            return
-        handlers = {
-            "<": self._open_tag,
-            ">": self._close_angle,
-            ":": self._colon,
-            "{": self._open_brace,
-            "}": self._close_brace,
-        }
-        handler = handlers.get(part)
-        if handler is not None:
-            handler()
-            return
-        self._append_token(part)
+        match part:
+            case "<<":
+                self.fail("Unclosed literal double-angle tag")
+            case ">>":
+                self.fail("Unmatched closing double angle")
+            case "<":
+                self._open_tag()
+            case ">":
+                self._close_angle()
+            case ":":
+                self._colon()
+            case "{":
+                self._open_brace()
+            case "}":
+                self._close_brace()
+            case _:
+                self._append_token(part)
 
     def _append_token(self, token: str) -> None:
         frame = self.frame
@@ -202,6 +193,6 @@ def parse_description_tags(text: str) -> Tag:
     Returns:
         The computed value.
     """
-    if not text:
-        return Tag()
+    if "<" not in text and ">>" not in text:
+        return Tag(children=[text] if text else [])
     return _TagParser(text).parse()

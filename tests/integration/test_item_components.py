@@ -36,9 +36,16 @@ def test_export_equipment_components(
     table(
         "BaseItemTypes",
         "QQ8xiiQQiQ313x" if game == 1 else "QQ8xiiQQiQ8x297x",
-        (bow, 0, 2, 3, "Test Bow", "Base", 28, null),
-        (shield, 1, 2, 2, "Test Shield", "Base", 8, null),
+        (bow, 0, 2, 3, "Test Bow", "Base", 28, 0),
+        (shield, 1, 2, 2, "Test Shield", "Base", 8, 1),
     )
+    table(
+        "FlavourText",
+        "QiQ" if game == 1 else "QHQ",
+        ("FixtureBow", 0, "<size:24>{<smaller>{On the edge}} <<Whispers>>"),
+        ("FixtureShield", 0, "Plain: {brace} > comparison"),
+    )
+    table("Words", "iQ")
     write_text(
         root / "Base.it",
         'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n',
@@ -64,6 +71,10 @@ def test_export_equipment_components(
         {str(p.name).strip(): str(p.value).strip() for p in template.params}
         for template in _templates(result.stdout)
     ]
+    assert (weapon["flavour_text"], armour["flavour_text"]) == (
+        "On the edge <<Whispers>>",
+        "Plain: {brace} > comparison",
+    )
     assert (
         weapon["required_strength"],
         weapon["required_dexterity"],

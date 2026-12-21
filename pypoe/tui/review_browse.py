@@ -80,42 +80,39 @@ class ReviewBrowseMixin:
         joined = " ".join(str(term) for term in targets) if is_sequence(targets) else ""
         return f"{owner.label(entry)} {entry.summary} {entry.search} {joined}".casefold()
 
-    def _matching_entries(self, terms: list[str]) -> list[Decision]:
+    def _rows_for_mode(self, *, searching: bool) -> list[Decision]:
         owner = review_host(self)
-        if not owner.search_index:
-            owner.search_index = [(entry, owner.searchable(entry)) for entry in owner.entries]
-        return [entry for entry, text in owner.search_index if all(term in text for term in terms)]
+        review = owner.review
+        if owner.outcomes is not None:
+            return owner.outcomes.copy()
+        if owner.mode == "changes":
+            return [*owner.art_changes, *owner.remaining, *(review.matched if searching else ())]
+        rows = (owner.art_changes if owner.mode == "images" else owner.problems).copy()
+        if owner.mode not in {"images", "warnings"}:
+            rows.extend((*owner.remaining, *review.references, *review.matched))
+        if order := owner.art_order:
+            rows.sort(key=lambda row: order.get(row, len(order)))
+        return rows
 
     def filter(self, *, remember: bool = True) -> None:
         owner = review_host(self)
         if remember:
             owner.remember_position()
         owner.query_text = owner.search.value
-        if owner.outcomes is not None:
-            owner.entries = list(owner.outcomes)
-        elif owner.mode == "warnings":
-            owner.entries = list(owner.problems)
-        elif owner.mode == "images":
-            owner.entries = list(owner.art_changes)
-        elif owner.mode == "changes":
-            owner.entries = [*owner.art_changes, *owner.remaining]
-            if owner.query_text.strip():
-                owner.entries.extend(owner.review.matched)
-        else:
-            owner.entries = [
-                *owner.problems,
-                *owner.remaining,
-                *owner.review.references,
-                *owner.review.matched,
-            ]
-        if owner.art_changes and owner.mode != "changes" and owner.outcomes is None:
-            owner.entries.sort(key=lambda row: owner.art_order.get(row, len(owner.art_order)))
-        owner.total = len(owner.entries)
         position = 0
         if terms := owner.query_text.casefold().split():
-            owner.entries = self._matching_entries(terms)
-        elif (previous := owner.positions.get(owner.mode)) and previous in owner.entries:
-            position = owner.entries.index(previous)
+            if not owner.search_index:
+                rows = self._rows_for_mode(searching=True)
+                owner.search_index = [(entry, owner.searchable(entry)) for entry in rows]
+            index = owner.search_index
+            for term in terms:
+                index = [row for row in index if term in row[1]]
+            owner.entries = [entry for entry, _ in index]
+        else:
+            owner.entries = self._rows_for_mode(searching=False)
+            if (previous := owner.positions.get(owner.mode)) and previous in owner.entries:
+                position = owner.entries.index(previous)
+        owner.total = len(owner.search_index if terms else owner.entries)
         owner.start = position - position % owner.SIZE
         owner.action_page(0, index=position % owner.SIZE)
 

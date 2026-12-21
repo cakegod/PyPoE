@@ -2107,6 +2107,32 @@ async def test_review_search_matches_field_differences(shell: ShellT, tmp_path: 
         assert [entry.title for entry in screen.entries] == ["Check 0"]
 
 
+async def test_review_search_keeps_current_rows_only_while_querying_changes(shell: ShellT) -> None:
+    from pypoe.tui.review import ReviewScreen
+
+    review = Review.read(comparison(shell.session.reports, warnings=1))
+    current = replace(review.changes[0], title="Current Mod", status="current")
+    review.matched.append(current)
+    screen = ReviewScreen(review, 0, history=True)
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.pause()
+        for query, entries, total in (
+            ("current mod", [current], len(review.changes) + 1),
+            ("", review.changes, len(review.changes)),
+            ("mod 001", review.changes[1:], len(review.changes) + 1),
+        ):
+            screen.search.value = query
+            screen.filter()
+            assert screen.entries == entries
+            assert screen.total == total
+        screen.switch("warnings")
+        screen.search.value = "current"
+        screen.filter()
+        assert not screen.entries
+        assert screen.total == len(review.problems)
+
+
 async def test_standalone_artwork_warning_has_status_summary(shell: ShellT, tmp_path: Path) -> None:
     from pypoe.tui.review import ReviewScreen
     from pypoe.wiki.artwork import write_plan

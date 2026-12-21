@@ -92,6 +92,8 @@ def test_table_cells_keep_json_literals_and_escape_nonprinting_text() -> None:
     assert table.row_text(0) == 'Id: [false, null, "Épée"]'
     assert table.row_text(1) == r'Id: {"x": "a\u202fb"}'
     assert table.row_text(2) == r'Id: "[red]\n"'
+    scalars = ui.decode_table(TABLE, _response([[True], [-7], [1.0], [None]]))
+    assert scalars.rows == [["true"], ["-7"], ["1.0"], ["null"]]
 
 
 def test_preview_reader_reuses_filesystem_without_resolving_foreign_keys(

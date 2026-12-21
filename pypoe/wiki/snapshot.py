@@ -274,7 +274,7 @@ class _WikiImporter:
             }
         return {"generator": "allpages", "gapnamespace": ns, "gaplimit": self.api.list_limit}
 
-    def _index(self, ns: int) -> tuple[dict[int, tuple[int, str, str]], dict[str, int]]:
+    def _index(self, ns: int) -> dict[int, tuple[int, str, str]]:
         current: dict[int, tuple[int, str, str]] = {}
         titles: dict[str, int] = {}
         label = self._label(ns)
@@ -292,15 +292,17 @@ class _WikiImporter:
                     continue
                 current[key] = revision, title, timestamp
             report_progress("Indexing " + label, len(current), unit="pages")
-        return current, titles
+        if self.settings.items_only and not titles:
+            raise ValueError("Empty wiki item index. Run again.")
+        return current
 
     def _pending(self, ns: int, current: dict[int, tuple[int, str, str]]) -> list[int]:
-        existing_rows = cast(
+        rows = cast(
             "Iterable[tuple[int, int, str]]",
             self.db.execute("SELECT id, revision, title FROM wiki WHERE ns=?", (ns,)),
         )
-        existing = {id_: (revision, title) for id_, revision, title in existing_rows}
-        return [i for i, state in current.items() if existing.get(i) != state[:2]]
+        cached = {key for key, rev, title in rows if current.get(key, ())[:2] == (rev, title)}
+        return [key for key in current if key not in cached]
 
     def _seed(
         self, ns: int, current: dict[int, tuple[int, str, str]], pending: list[int]
@@ -397,16 +399,13 @@ class _WikiImporter:
         return detail
 
     def run_namespace(self, ns: int) -> Iterator[Snapshot]:
-        current, titles = self._index(ns)
-        if self.settings.items_only and not titles:
-            raise ValueError("Empty wiki item index. Run again.")
+        current = self._index(ns)
         if not current:
             if self.settings.stats is not None:
                 self.settings.stats.update(candidates=0, cached=0, downloads=0)
             return
         label = self._label(ns)
-        pending = self._pending(ns, current)
-        pending, seeded = self._seed(ns, current, pending)
+        pending, seeded = self._seed(ns, current, self._pending(ns, current))
         if self.settings.stats is not None:
             self.settings.stats.update(
                 candidates=len(current),

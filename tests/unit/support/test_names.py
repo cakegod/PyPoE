@@ -46,7 +46,13 @@ def test_punctuation_insensitive_exact_matches_outrank_substring_hits() -> None:
 
 def test_case_insensitive_lookup_never_guesses_between_variants() -> None:
     names = {"First", "FIRST"}
-    assert exact_names(["First"], names, "") == ["First"]
+    names.add("Second")
+    assert exact_names(["First", "SECOND", "FIRST", "SECOND"], names, "") == [
+        "First",
+        "Second",
+        "FIRST",
+        "Second",
+    ]
     with pytest.raises(ValueError, match="exact spelling"):
         assert not exact_names(["first"], names, "")
 

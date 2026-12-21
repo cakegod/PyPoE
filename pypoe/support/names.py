@@ -8,6 +8,7 @@ from unicodedata import category, combining, normalize
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Set as AbstractSet
 
 
 class NoNameMatchesError(ValueError):
@@ -160,7 +161,7 @@ def matching_names(
     return sorted(matches, key=lambda name: (matches[name], order(name)))
 
 
-def exact_names(terms: Sequence[str], available: set[str], help_text: str) -> list[str]:
+def exact_names(terms: Sequence[str], available: AbstractSet[str], help_text: str) -> list[str]:
     """Match each operand independently, allowing unambiguous capitalization.
 
     Returns:
@@ -169,32 +170,27 @@ def exact_names(terms: Sequence[str], available: set[str], help_text: str) -> li
     Raises:
         ValueError: Raised when the operation cannot complete.
     """
-    if all(term in available for term in terms):
+    folded: dict[str, list[str]] = {term.casefold(): [] for term in terms if term not in available}
+    if not folded:
         return list(terms)
-    folded: dict[str, list[str]] = {}
     for name in available:
-        folded.setdefault(name.casefold(), []).append(name)
-
-    def match(term: str) -> str | None:
-        if term in available:
-            return term
-        choices = folded.get(term.casefold(), [])
-        if len(choices) > 1:
-            raise ValueError(f"Use the exact spelling for {term!r}: {', '.join(sorted(choices))}")
-        return choices[0] if choices else None
+        if (bucket := folded.get(name.casefold())) is not None:
+            bucket.append(name)
 
     names: list[str] = []
     for term in terms:
-        name = match(term)
-        if not name:
-            variants = sorted(
-                n for n in available if n.casefold().startswith(term.casefold() + " (")
-            )
-            if variants:
-                options = "\n  ".join(variants)
-                raise ValueError(f"Choose a version of {term!r}.\n  {options}")
-            raise ValueError(
-                f"No matching export for {term!r}.{suggestion(term, available)}\n{help_text}"
-            )
-        names.append(name)
+        choices = (term,) if term in available else folded[term.casefold()]
+        if len(choices) > 1:
+            raise ValueError(f"Use the exact spelling for {term!r}: {', '.join(sorted(choices))}")
+        if choices and choices[0]:
+            names.append(choices[0])
+            continue
+        prefix = term.casefold() + " ("
+        variants = sorted(n for n in available if n.casefold().startswith(prefix))
+        if variants:
+            options = "\n  ".join(variants)
+            raise ValueError(f"Choose a version of {term!r}.\n  {options}")
+        raise ValueError(
+            f"No matching export for {term!r}.{suggestion(term, available)}\n{help_text}"
+        )
     return names

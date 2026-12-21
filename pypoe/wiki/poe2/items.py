@@ -311,7 +311,7 @@ class ItemsParser(ItemSkillMixin, ItemEssenceMixin, ItemSoulcoreMixin):
         choices = self._choices
         names = exact_names(
             parsed_args.name,
-            set(choices),
+            choices.keys(),
             "Find base items with pypoe item find TEXT. For gems use pypoe gem export NAME.",
         )
         return self.export(parsed_args, [choices[name] for name in names])

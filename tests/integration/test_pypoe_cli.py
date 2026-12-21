@@ -596,6 +596,7 @@ def test_lua_export_keeps_records_in_separate_modules(
     assert (out / "unique_Widowhail.lua").read_text().startswith('return {\n    ["rarity_id"]')
 
 
+@pytest.mark.shared_cli
 def test_lua_export_keeps_the_lookup_separate_from_the_data(
     poe2_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:

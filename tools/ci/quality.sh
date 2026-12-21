@@ -4,6 +4,12 @@ set -euo pipefail
 export SEMGREP_SEND_METRICS=off SEMGREP_ENABLE_VERSION_CHECK=0
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+check_dependencies() {
+  deptry pypoe
+  MYPYPATH=typings stubtest --ignore-missing-stub --allowlist typings/stubtest.allowlist configobj brotli ooz pyarrow
+}
+check_workflows() { zizmor --offline .github/workflows; }
+check_tests() { pytest -q; }
 case ${1:-all} in
   all)
     status=0
@@ -28,20 +34,18 @@ case ${1:-all} in
     semgrep scan --config .semgrep.yml --error --quiet pypoe tests tools typings PyPoE.py ;;
   dependencies)
     vulture
-    deptry pypoe
-    MYPYPATH=typings stubtest --ignore-missing-stub --allowlist typings/stubtest.allowlist configobj brotli ooz pyarrow ;;
+    check_dependencies ;;
   contracts)
     if [[ -n ${QUALITY_BASE:-} ]]; then
       git archive "$QUALITY_BASE" pypoe | tar -x -C "$work"
       export QUALITY_BASE_DIR=$work
     fi
     pytest -q tests/unit/test_type_boundaries.py tests/unit/test_cli_contract.py tests/unit/game/test_schemas.py tests/integration/test_schema_import_cli.py tests/integration/test_parquet_export.py ;;
-  workflows) zizmor --offline .github/workflows ;;
+  workflows) check_workflows ;;
   pre-push)
-    deptry pypoe
-    MYPYPATH=typings stubtest --ignore-missing-stub --allowlist typings/stubtest.allowlist configobj brotli ooz pyarrow
-    zizmor --offline .github/workflows
-    pytest -q ;;
-  tests) pytest -q ;;
+    check_dependencies
+    check_workflows
+    check_tests ;;
+  tests) check_tests ;;
   *) echo "Unknown quality group: $1" >&2; exit 2 ;;
 esac

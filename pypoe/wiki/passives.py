@@ -20,7 +20,6 @@ from pypoe.wiki.selection import PassiveNodeId, Row, TableSelection, filter_ids,
 if TYPE_CHECKING:
     from pypoe.export.options import BuilderOptions
     from pypoe.game.formats.identity import GameId
-    from pypoe.game.formats.passive_graph import GraphGroupNode
 
 
 type RowLike = DatRecord | Mapping[str, object]
@@ -246,12 +245,12 @@ class PassiveBuilder(TableSelection, WikiParser):
     def _icon_data(self, path: str) -> bytes:
         return self.file_system.get_file(path)
 
-    def _build_psg(self, filename: str) -> dict[PassiveNodeId, GraphGroupNode[int]]:
+    def _build_psg(self, filename: str) -> dict[PassiveNodeId, list[int]]:
         return index_passive_graph(self.file_system, filename)
 
     @cached_property
-    def _skill_trees(self) -> dict[GameId, Mapping[PassiveNodeId, GraphGroupNode[int]]]:
-        trees: dict[GameId, Mapping[PassiveNodeId, GraphGroupNode[int]]] = {}
+    def _skill_trees(self) -> dict[GameId, Mapping[PassiveNodeId, list[int]]]:
+        trees: dict[GameId, Mapping[PassiveNodeId, list[int]]] = {}
         for row in self.rr["PassiveSkillTrees.dat64"]:
             graph = _row_value(row, "PassiveSkillGraph")
             if isinstance(graph, str):

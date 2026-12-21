@@ -38,8 +38,6 @@ from pypoe.wiki.selection import (
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
-    from pypoe.game.formats.passive_graph import GraphGroupNode
-
 
 def _lookup(row: object, key: str) -> object:
     record = single_row(row)
@@ -135,7 +133,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
     )
 
     @override
-    def _build_psg(self, filename: str) -> dict[PassiveNodeId, GraphGroupNode[int]]:
+    def _build_psg(self, filename: str) -> dict[PassiveNodeId, list[int]]:
         try:
             return index_passive_graph(self.file_system, filename)
         except OSError:
@@ -214,11 +212,11 @@ class PassiveSkillParser(BasePassiveSkillParser):
     def _connections(self, passive: Row, fields: dict[str, object]) -> None:
         graph_id = normalize(_int(passive, "PassiveSkillGraphId"))
         by_id = self._index_for(self.table_name, "PassiveSkillGraphId")
-        add_tree_links(fields, graph_id, self._skill_trees, by_id)
+        in_tree = add_tree_links(fields, graph_id, self._skill_trees, by_id)
         if self.page_issues is not None:
             # A DAT record can outlive its tree. An isolated node with no
             # edges is different from one missing from every client graph.
-            if not any(graph_id in nodes for nodes in self._skill_trees.values()) and (
+            if not in_tree and (
                 not _text(passive, "Id") or game_id(passive) not in self._graph_replacements
             ):
                 self.page_issues.append("Passive is absent from all available client graphs")

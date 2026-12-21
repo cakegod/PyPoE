@@ -162,3 +162,66 @@ def test_export_equipment_components(
         assert armour["movement_speed"] == "-1.31"
         assert weapon["reload_time"] == "0.475"
         assert not {"ward_min", "evasion_max"} & armour.keys()
+
+
+@pytest.mark.shared_cli
+@pytest.mark.parametrize("game", [1, 2])
+@pytest.mark.parametrize("output", ["wikitext", "lua"])
+def test_recovery_flask(
+    game: int,
+    output: str,
+    poe1_tables: PoeTables,
+    poe2_tables: PoeTables,
+    exporter_cli: ExporterCli,
+) -> None:
+    root, table = poe1_tables if game == 1 else poe2_tables
+    key = "Metadata/Items/Flasks/Test"
+    null = 0xFEFEFEFEFEFEFEFE
+    table("ItemClasses", "QQ137x" if game == 1 else "QQ134x", ("ManaFlask", "Mana Flasks"))
+    table(
+        "BaseItemTypes",
+        "QQ8xiiQQiQ313x" if game == 1 else "QQ8xiiQQiQ8x297x",
+        (key, 0, 1, 2, "Test Flask", "Base", 7, null),
+    )
+    write_text(
+        root / "Base.it",
+        'version 1\nextends "nothing"\nBase\n{\n tag = "flask"\n}\n',
+        encoding="utf-16",
+    )
+    table("ComponentCharges", "Qiiii", (key, 45, 9, 0, 0))
+    table(
+        "Flasks", "Q8xQ4iQ8x36x" if game == 1 else "Q8xQ4i4xQ8x20x", (0, "Test", 0, 0, 85, 35, null)
+    )
+    if game == 1:
+        table("ItemVisualIdentity", "QQ604x", ("Icon", "icon.dds"))
+    else:
+        table("ItemInherentSkills", "Q8x17x")
+    result = exporter_cli(
+        "item",
+        "export",
+        "Test Flask",
+        "--game",
+        str(game),
+        "--patch",
+        root.name,
+        "--format",
+        output,
+        "--quiet",
+    )
+    assert result.returncode == 0, result.stderr
+    for label, value in (
+        ("flask_mana", "85"),
+        ("flask_duration", "3.5"),
+        ("charges_max", "45"),
+        ("charges_per_use", "9"),
+        ("required_level", "7"),
+    ):
+        field = (
+            f'    ["{label}"] = "{value}",'
+            if output == "lua"
+            else f"|{label:<39} = {value}"
+            if game == 1
+            else f"|{label} = {value}"
+        )
+        assert field in result.stdout.splitlines()
+    assert "flask_life" not in result.stdout

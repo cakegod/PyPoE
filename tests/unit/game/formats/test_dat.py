@@ -891,6 +891,49 @@ def test_lazy_duplicate_keys_do_not_force_rows_or_cross_reloads(rr_temp_dir: str
     assert table.index["Value"][_TEN].only() is table[0]
 
 
+def test_duplicate_index_decodes_only_the_requested_matches(rr_temp_dir: str) -> None:
+    table = _reader(rr_temp_dir, defer_cells=True, auto_index="lazy")["Other.dat"]
+    table.load(struct.pack("<I5i", 5, 10, 10, 20, 10, 10) + dat.DAT_FILE_MAGIC_NUMBER)
+    matches = table.index["Value"][_TEN]
+    slots = cast("list[object]", vars(table)["_rows"])
+    assert matches[1:1] == []
+    with pytest.raises(IndexError):
+        _ = matches[len(matches)]
+    assert slots == [None] * table.table_rows
+    assert matches[-1] is table[4]
+    assert slots == [None, None, None, None, table[4]]
+    assert matches[2::-2] == [table[3], table[0]]
+    assert slots == [table[0], None, None, table[3], table[4]]
+    assert [row.rowid for row in matches] == [0, 1, 3, 4]
+
+
+@pytest.mark.parametrize("policy", [True, "lazy"])
+@pytest.mark.parametrize("release", [True, False])
+def test_read_index_results_expire_with_their_table(
+    rr_temp_dir: str, *, policy: bool | Literal["lazy"], release: bool
+) -> None:
+    table = _reader(rr_temp_dir, auto_index=policy, defer_cells=policy == "lazy")["Other.dat"]
+    match = table.index["Value"][_TEN]
+    assert match["Value"] == _TEN
+    if release:
+        table.release_rows()
+    else:
+        table.load(struct.pack("<Ii", 1, _UPDATED_VALUE) + dat.DAT_FILE_MAGIC_NUMBER)
+    with pytest.raises(ValueError, match="index no longer belongs"):
+        _ = match["Value"]
+
+
+def test_reload_during_index_iteration_cannot_mix_tables(rr_temp_dir: str) -> None:
+    table = _reader(rr_temp_dir, defer_cells=True, auto_index="lazy")["Other.dat"]
+    table.load(struct.pack("<I3i", 3, 10, 20, 10) + dat.DAT_FILE_MAGIC_NUMBER)
+    matches = iter(table.index["Value"][_TEN])
+    assert next(matches) is table[0]
+    assert cast("list[object]", vars(table)["_rows"])[-1] is None
+    table.load(struct.pack("<I3i", 3, 10, 20, 30) + dat.DAT_FILE_MAGIC_NUMBER)
+    with pytest.raises(ValueError, match="index no longer belongs"):
+        _ = next(matches)
+
+
 @pytest.mark.parametrize("x64", [False, True])
 def test_lazy_string_index_respects_trailing_bytes_and_shared_offsets(*, x64: bool) -> None:
     spec = TableSpec([Field("ubyte", name="Kind"), Field("ref|string", name="Id", unique=True)])

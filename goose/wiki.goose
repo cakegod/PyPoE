@@ -90,26 +90,28 @@ fn ascendancies(t: game::Table&, r: WikiRequest&, patch: u8[:], out: Drafts&) {
 fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool, quiet: bool, lua: bool) {
     let module = r.topic == "module";
     if module && (r.names.len != 1 || r.names[0] != "gemtags") { fail("Expected module export gemtags"); }
-    if r.topic == "gem" || r.topic == "item" || r.game_id != 2 || (lua && !module) { fail("This draft requires the Python CLI."); }
-    if (r.every == (r.names.len + r.ids.len > 0)) || (r.names.len > 0 && r.ids.len > 0) { usage(r.topic, "Choose names, --id or --all"); }
+    if r.topic == "gem" || (r.topic != "item" && r.game_id != 2) || (lua && !module) { fail("This draft requires the Python CLI."); }
+    if (r.every == (r.names.len + r.ids.len + r.classes.len + r.class_ids.len > 0)) || (r.names.len > 0 && r.ids.len > 0) { usage(r.topic, "Choose names, --id or --all"); }
     var config: u8[>..] = [];
     let profile = local_path(if options.config.len > 0 { options.config } else { "~/.PyPoE/exporter.conf" });
     if file_exists(profile) && !read_file(profile, config) { fail("Cannot read config."); }
     let root = table_root(r.game_id, options, config);
     let build = table_build(root, options.patch);
     let language = language_name(if options.language.len > 0 { options.language } else { setting(config, "language") });
-    let table = if module { "GemTags" } else { "Ascendancy" };
-    var paths: u8[][>..] = [];
-    if language != "English" { paths.push(str("Data/Balance/", language, "/", table, ".datc64")); }
-    paths.push(str("Data/Balance/", table, ".datc64"));
-    var index = storage::Index {};
-    if !storage::index_data(root, paths[..], index) { fail("Could not read the bundle index."); }
-    let src = Source { root, build, language, index };
-    let raw = table_bytes(src, table);
-    let cols = game::schema(2, build, table);
-    let t = opened(raw, cols, table);
     var out = Drafts { [], [] };
-    if module { gem_tags(t, out); } else { ascendancies(t, r, build, out); }
+    if r.topic == "item" { equipment(root, build, language, r, out); } else {
+        let table = if module { "GemTags" } else { "Ascendancy" };
+        var paths: u8[][>..] = [];
+        if language != "English" { paths.push(str("Data/Balance/", language, "/", table, ".datc64")); }
+        paths.push(str("Data/Balance/", table, ".datc64"));
+        var index = storage::Index {};
+        if !storage::index_data(root, paths[..], index) { fail("Could not read the bundle index."); }
+        let src = Source { root, build, language, index };
+        let raw = table_bytes(src, table);
+        let cols = game::schema(2, build, table);
+        let t = opened(raw, cols, table);
+        if module { gem_tags(t, out); } else { ascendancies(t, r, build, out); }
+    }
     if out.pages.len == 0 { fail("No matching drafts."); }
     if folder || target != "-" { check_output(target); }
     publish(out.pages[..], target, folder, quiet) { p, label, draft => label.append(p.label); draft.append(p.body); };

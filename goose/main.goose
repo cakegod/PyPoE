@@ -1,3 +1,4 @@
+import equipment;
 import table_parquet;
 import table_json;
 import game from "./game";

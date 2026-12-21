@@ -739,10 +739,6 @@ class _LazyIndexes(UserDict[ColumnName, IndexMap]):
         return self[name]
 
 
-def _rows_loaded(rows: list[DatRecord | None]) -> TypeGuard[list[DatRecord]]:
-    return all(row is not None for row in rows)
-
-
 def _dat_value(value: CastResult) -> DatValue:
     if isinstance(value, DatValue):
         return value
@@ -814,9 +810,7 @@ class Table(ReprMixin):
         config = _TableConfig.from_options(options)
         self._allow_trailing_columns = config.allow_trailing_columns
         self.auto_build_index = config.auto_build_index
-        self._row_type = (
-            _DeferredDatRecord if config.defer_relations or config.defer_cells else DatRecord
-        )
+        self._row_type = _DeferredDatRecord if config.defer_relations else DatRecord
         self._defer_cells = config.defer_cells
         self.x64 = config.x64
         if config.auto_build_index == "lazy" and not config.defer_cells:
@@ -827,7 +821,7 @@ class Table(ReprMixin):
         self.data_offset = 0
         self.file_length = 0
         self._file_raw = b""
-        self._rows: list[DatRecord | None] = []
+        self._rows: list[DatRecord | None] | None = []
 
         self.table_length = 0
         self.table_record_length = 0
@@ -882,7 +876,8 @@ class Table(ReprMixin):
         Returns:
             True when the row belongs to this table.
         """
-        return row.rowid < len(self._rows) and self._rows[row.rowid] is row
+        rows = self._rows
+        return rows is not None and row.rowid < len(rows) and rows[row.rowid] is row
 
     @property
     def defer_cells(self) -> bool:
@@ -894,29 +889,23 @@ class Table(ReprMixin):
 
     @cached_property
     def table_data(self) -> list[DatRecord]:
-        """Fill empty slots once for callers that need a mutable list.
-
-        Returns:
-            The loaded row list.
-
-        Raises:
-            ValueError: The table still has unloaded rows.
-        """
-        if self._defer_cells:
-            self._rows = list(self)
-        rows = self._rows
-        if not _rows_loaded(rows):
-            raise ValueError(f"Table {self.file_name} has unloaded rows")
-        return rows
+        """Materialize every row only when a caller needs the mutable row list."""
+        if self._rows is None:
+            self._rows = [_DeferredDatRecord(self, i) for i in range(self.table_rows)]
+        elif self._defer_cells:
+            for i, row in enumerate(self._rows):
+                if row is None:
+                    self._rows[i] = _DeferredDatRecord(self, i)
+        return cast("list[DatRecord]", self._rows)
 
     def _scan_row(self, i: int, generation: int) -> DatRecord | None:
         if self.generation != generation:
             raise ValueError(f"{self.file_name}: table changed during scan")
-        return self._rows[i]
+        return rows[i] if (rows := self._rows) is not None else None
 
     def __iter__(self) -> Iterator[DatRecord]:
         generation = self.generation
-        for i in range(len(self._rows)):
+        for i in range(self.table_rows if self._rows is None else len(self._rows)):
             row = self._scan_row(i, generation)
             yield self[i] if row is None else row
 
@@ -927,19 +916,25 @@ class Table(ReprMixin):
     def __getitem__(self, item: slice) -> list[DatRecord]: ...
 
     def __getitem__(self, item: int | slice) -> DatRecord | list[DatRecord]:
+        rows = self._rows
         if isinstance(item, slice):
-            return [self[i] for i in range(*item.indices(len(self._rows)))]
-        row = self._rows[item]
-        if row is None:
-            position = item if item >= 0 else range(len(self._rows))[item]
-            row = self._rows[position] = _DeferredDatRecord(self, position)
+            return [self[i] for i in range(self.table_rows if rows is None else len(rows))[item]]
+        if rows is None:
+            item = range(self.table_rows)[item]
+            rows = self._rows = cast("list[DatRecord | None]", [None] * self.table_rows)
+        if (row := rows[item]) is None:
+            position = item if item >= 0 else len(rows) + item
+            row = rows[position] = _DeferredDatRecord(self, position)
         return row
 
     def release_rows(self) -> None:
         """Break the row-to-table cycle after export without filling unread slots."""
         self.generation += 1
         self.index.clear()
-        self._rows.clear()
+        if self._rows is None:
+            self._rows = []
+        else:
+            self._rows.clear()
         self.__dict__.pop("table_data", None)
         self._file_raw = b""
         self.file_length = self.data_offset = self.table_length = 0
@@ -1306,10 +1301,11 @@ class Table(ReprMixin):
         self.generation += 1
         self.index.clear()
         self.__dict__.pop("table_data", None)
-        self._rows = [None] * self.table_rows
+        self._rows = None
         if not self._defer_cells:
-            for i, values in enumerate(self._decode_rows()):
-                self._rows[i] = self._row_type(self, i, values)
+            self._rows = [
+                self._row_type(self, i, values) for i, values in enumerate(self._decode_rows())
+            ]
             self._file_raw = b""
         if self.auto_build_index is True:
             self.build_index()

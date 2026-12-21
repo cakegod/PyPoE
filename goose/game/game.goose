@@ -4,17 +4,24 @@ import math;
 import binary;
 import std;
 
-struct Column { name: const u8[:], kind: const u8[:], offset: i64, size: i64 }
+enum Kind { Invalid, Signed, Unsigned, Float, Flag, Text, Ref }
+struct Column { name: const u8[:], encoding: const u8[:], offset: i64, size: i64, element: i64, kind: Kind, many: bool }
 struct Table { data: const u8[:], columns: Column[:], word: i64, count: i64, width: i64, base: i64 }
-struct Cells { data: const u8[:], kind: const u8[:], count: i64, size: i64, word: i64 }
+struct Cells { data: const u8[:], kind: Kind, count: i64, size: i64, word: i64 }
 
-fn size_of_field(kind: u8[:], word: i64) -> i64 {
-    if kind == "byte" || kind == "ubyte" || kind == "bool" { return 1; }
-    if kind == "short" || kind == "ushort" { return 2; }
-    if kind == "int" || kind == "uint" || kind == "float" { return 4; }
-    if kind == "ref|generic" || kind == "ref|self" || kind == "ref|string" { return word; }
-    if kind == "ref|out" || starts_with(kind, "ref|list|") { return word * 2; }
-    return 0;
+fn scalar(kind: u8[:], word: i64) -> Kind, i64 {
+    if kind == "byte" { return Kind.Signed, 1; }
+    if kind == "ubyte" { return Kind.Unsigned, 1; }
+    if kind == "bool" { return Kind.Flag, 1; }
+    if kind == "short" { return Kind.Signed, 2; }
+    if kind == "ushort" { return Kind.Unsigned, 2; }
+    if kind == "int" { return Kind.Signed, 4; }
+    if kind == "uint" { return Kind.Unsigned, 4; }
+    if kind == "float" { return Kind.Float, 4; }
+    if kind == "ref|string" { return Kind.Text, word; }
+    if kind == "ref|generic" || kind == "ref|self" { return Kind.Ref, word; }
+    if kind == "ref|out" { return Kind.Ref, word * 2; }
+    return Kind.Invalid, 0;
 }
 
 fn layout(description: u8[:], word: i64) -> Column[>..] {
@@ -22,9 +29,11 @@ fn layout(description: u8[:], word: i64) -> Column[>..] {
     var offset = 0;
     for token in words(description) {
         let name, kind, ok = split_once(token, ':');
-        let width = size_of_field(kind, word);
-        if !ok || width == 0 { abort("unknown schema encoding"); }
-        result.push(Column { name, kind, offset, width });
+        let many = starts_with(kind, "ref|list|");
+        let field, size = scalar(if many { kind[9..] } else { kind }, word);
+        let width = if many { word * 2 } else { size };
+        if !ok || size == 0 { abort("unknown schema encoding"); }
+        result.push(Column { name, kind, offset, width, size, field, many });
         offset += width;
     }
     return result;
@@ -70,7 +79,7 @@ fn open_dat(data: u8[:], columns: Column[:], word: i64) -> Table {
 
 fn column(t: Table&, name: u8[:]) -> Column {
     for c in t.columns { if c.name == name { return c; } }
-    return Column { "", "", 0, 0 };
+    return Column { "", "", 0, 0, 0, Kind.Invalid, false };
 }
 
 fn pointer(data: u8[:], pos: i64, word: i64) -> i64 {
@@ -85,7 +94,7 @@ fn pointer(data: u8[:], pos: i64, word: i64) -> i64 {
 }
 
 fn cells(t: Table&, row: i64, c: Column) -> Cells {
-    let bad = Cells { "", "", 0, 0, t.word };
+    let bad = Cells { "", Kind.Invalid, 0, 0, t.word };
     if row < 0 || row >= t.count || c.size <= 0 || c.offset < 0 || c.offset > t.width - c.size { return bad; }
     let at = 4 + row * t.width + c.offset;
     return Cells { t.data[at..at + c.size], c.kind, 1, c.size, t.word };
@@ -93,10 +102,10 @@ fn cells(t: Table&, row: i64, c: Column) -> Cells {
 
 fn list(t: Table&, row: i64, c: Column) -> Cells, bool {
     let cell = cells(t, row, c);
-    let bad = Cells { "", "", 0, 0, t.word };
-    if cell.count == 0 || !starts_with(c.kind, "ref|list|") { return bad, false; }
-    let kind = c.kind[9..];
-    let size = size_of_field(kind, t.word);
+    let bad = Cells { "", Kind.Invalid, 0, 0, t.word };
+    if cell.count == 0 || !c.many { return bad, false; }
+    let kind = c.kind;
+    let size = c.element;
     let n = pointer(cell.data, 0, t.word);
     if size == 0 || n < 0 { return bad, false; }
     if n == 0 { return Cells { "", kind, 0, size, t.word }, true; }
@@ -109,27 +118,27 @@ fn list(t: Table&, row: i64, c: Column) -> Cells, bool {
 fn integer(xs: Cells&, i: i64) -> i64 {
     if i < 0 || i >= xs.count { return -1; }
     let pos = i * xs.size;
-    if xs.kind == "byte" { return xs.data[pos] as! i8; }
+    if xs.size == 1 && xs.kind == Kind.Signed { return xs.data[pos] as! i8; }
     if xs.size == 1 { return xs.data[pos]; }
     if xs.size == 2 {
         let n, ok = binary::read_u16le(xs.data, pos);
-        if xs.kind == "short" { return n as! i16; }
+        if xs.kind == Kind.Signed { return n as! i16; }
         return n;
     }
-    if xs.kind == "int" { let n, ok = binary::read_i32le(xs.data, pos); return n; }
-    if xs.kind == "uint" { let n, ok = binary::read_u32le(xs.data, pos); return n; }
+    if xs.kind == Kind.Signed { let n, ok = binary::read_i32le(xs.data, pos); return n; }
+    if xs.kind == Kind.Unsigned { let n, ok = binary::read_u32le(xs.data, pos); return n; }
     return pointer(xs.data, pos, xs.word);
 }
 
 fn missing(xs: Cells&, i: i64) -> bool {
     if i < 0 || i >= xs.count { return true; }
-    if xs.size < 4 || xs.kind == "float" { return false; }
+    if xs.size < 4 || xs.kind == Kind.Float { return false; }
     let n = integer(xs, i);
     return n == -16843010 || n == 0xfefefefe || n == -0x101010101010102 || n == 0xffffffff;
 }
 
 fn number(xs: Cells&, i: i64) -> f32, bool {
-    if xs.kind != "float" || i < 0 || i >= xs.count { return 0.0, false; }
+    if xs.kind != Kind.Float || i < 0 || i >= xs.count { return 0.0, false; }
     return binary::read_f32le(xs.data, i * xs.size);
 }
 
@@ -160,16 +169,16 @@ fn string_at(t: Table&, off: i64) -> u8[>..], bool {
 
 fn text(t: Table&, row: i64, c: Column) -> u8[>..], bool {
     let value = cells(t, row, c);
-    if value.kind != "ref|string" { return str(""), false; }
+    if c.many || value.kind != Kind.Text { return str(""), false; }
     return string_at(t, value.integer(0));
 }
 
 fn valid(t: Table&, row: i64, c: Column) -> bool {
-    if c.kind == "ref|string" { let v, ok = text(t, row, c); return ok; }
-    if starts_with(c.kind, "ref|list|") {
+    if !c.many && c.kind == Kind.Text { let v, ok = text(t, row, c); return ok; }
+    if c.many {
         let values, ok = list(t, row, c);
         if !ok { return false; }
-        if values.kind == "ref|string" {
+        if values.kind == Kind.Text {
             for i in values.count { let v, readable = string_at(t, values.integer(i)); if !readable { return false; } }
         }
         return true;

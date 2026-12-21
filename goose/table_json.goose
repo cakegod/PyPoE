@@ -30,12 +30,12 @@ fn indent_row(out: u8[>..]&, depth: i64, compact: bool) {
 }
 
 fn json_value(out: u8[>..]&, t: game::Table&, cells: game::Cells, pos: i64, label: u8[:], row: i64, name: u8[:]) {
-    if cells.kind == "ref|string" {
+    if cells.kind == game::Kind.Text {
         let text, ok = t.string_at(cells.integer(pos));
         if !ok { fail(str(label, ": invalid string at row ", row, ", column ", name)); }
         json::format_string(out, text);
     } else if cells.missing(pos) { out.append("null"); }
-    else if cells.kind == "float" {
+    else if cells.kind == game::Kind.Float {
         let number, ok = cells.number(pos);
         if !ok || !is_finite(number) { fail(str(label, ": row ", row, ", column ", name, " contains a non-finite number. JSON cannot represent NaN or infinity. Use --format parquet -o DIR to preserve these values.")); }
         var buffer: u8[64] = [0; 64];
@@ -43,8 +43,8 @@ fn json_value(out: u8[>..]&, t: game::Table&, cells: game::Cells, pos: i64, labe
         if n == 0 { fail("Cannot format DAT number."); }
         out.append(buffer[..n]);
         if !contains(buffer[..n], '.') && !contains(buffer[..n], 'e') { out.append(".0"); }
-    } else if cells.kind == "bool" { json::format_bool(out, cells.integer(pos) != 0); }
-    else if starts_with(cells.kind, "ref|") { format(out, cells.integer(pos) as! u64); }
+    } else if cells.kind == game::Kind.Flag { json::format_bool(out, cells.integer(pos) != 0); }
+    else if cells.kind == game::Kind.Ref { format(out, cells.integer(pos) as! u64); }
     else { format(out, cells.integer(pos)); }
 }
 
@@ -72,7 +72,7 @@ fn write_json(t: game::Table&, spec: TableSpec&, opts: TableOptions&, first: boo
             if i > 0 { out.push(','); }
             indent_row(out, 4, opts.compact);
             if opts.objects { json::format_string(out, c.name); out.append(colon); }
-            if starts_with(c.kind, "ref|list|") {
+            if c.many {
                 let xs, ok = t.list(row, c);
                 if !ok { fail(str(spec.name, ": invalid list at row ", row, ", column ", c.name)); }
                 out.push('[');

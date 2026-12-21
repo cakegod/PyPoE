@@ -602,19 +602,48 @@ class _DeferredDatRecord(DatRecord):
 class IndexResult(Sequence[DatRecord]):
     """Matches in table order. Field access requires exactly one match."""
 
-    __slots__ = ("_column", "_reader", "_rows")
+    __slots__ = ("_column", "_generation", "_positions", "_reader", "_records")
 
     def __init__(self, reader: Table, column: ColumnName) -> None:
         self._reader = reader
         self._column = column
-        self._rows: list[DatRecord] = []
+        self._generation = reader.generation
+        self._positions: int | list[int] | None = None
+        self._records: list[DatRecord] | None = None
+
+    def add_position(self, row: int) -> None:
+        """Store a single row ID inline. Allocate a list only for repeated keys."""
+        if self._records is not None:
+            self._records.append(self._reader[row])
+        elif self._positions is None:
+            self._positions = row
+        elif isinstance(self._positions, int):
+            self._positions = [self._positions, row]
+        else:
+            self._positions.append(row)
+
+    @property
+    def _rows(self) -> list[DatRecord]:
+        if self._records is not None:
+            return self._records
+        if self._generation != self._reader.generation:
+            raise ValueError(f"{self._reader.file_name}: index no longer belongs to this table")
+        positions = self._positions
+        if isinstance(positions, int):
+            self._records = [self._reader[positions]]
+        else:
+            self._records = [self._reader[i] for i in positions or ()]
+        self._positions = None
+        return self._records
 
     def append(self, row: DatRecord) -> None:
         self._rows.append(row)
 
     @override
     def __len__(self) -> int:
-        return len(self._rows)
+        if self._records is not None:
+            return len(self._records)
+        return 1 if isinstance(self._positions, int) else len(self._positions or ())
 
     @override
     def __iter__(self) -> Iterator[DatRecord]:
@@ -633,9 +662,9 @@ class IndexResult(Sequence[DatRecord]):
         Raises:
             KeyError: The result does not contain exactly one row.
         """
-        if len(self._rows) != 1:
+        if len(self) != 1:
             raise KeyError(
-                f"{self._reader.file_name}.index[{self._column!r}] assumed unique results, but there were {len(self._rows)} matches for the requested key."
+                f"{self._reader.file_name}.index[{self._column!r}] assumed unique results, but there were {len(self)} matches for the requested key."
             )
         return self._rows[0]
 
@@ -694,74 +723,9 @@ type CastResult = DatCell
 type IndexKey = CellValue | bytes | Enum | DatRecord | IndexResult
 """A value stored as a key in one column's lookup map."""
 
+type _Index = defaultdict[IndexKey, IndexResult]
 type IndexMap = Mapping[IndexKey, IndexResult]
 """One column's lookup map from a cell value to its rows."""
-
-
-@final
-class _RowIndex(Mapping[IndexKey, IndexResult]):
-    """Store a row number until lookup or a duplicate requires a result list."""
-
-    def __init__(self, table: Table, name: str) -> None:
-        self.table = table
-        self.name = name
-        self.entries: dict[IndexKey, int | IndexResult] = {}
-        slot = table.column_plan(name)
-        multiple = is_list_field_type(slot.field.type)
-        for i in range(table.table_rows):
-            value = _unwrap(table.raw_cell(i, slot.column))
-            if multiple:
-                if value is None:
-                    continue
-                if not _is_sequence(value):
-                    raise TypeError("List field index value is not a sequence")
-                keys: Iterable[object] = dict.fromkeys(value)
-            else:
-                keys = (value,)
-            for key in keys:
-                index_key = _index_key(key)
-                if index_key in self.entries:
-                    self[index_key].append(table[i])
-                else:
-                    self.entries[index_key] = i
-
-    @override
-    def __len__(self) -> int:
-        return len(self.entries)
-
-    @override
-    def __iter__(self) -> Iterator[IndexKey]:
-        return iter(self.entries)
-
-    @override
-    def __contains__(self, key: object) -> bool:
-        return key in self.entries
-
-    @overload
-    def get(self, key: object, /) -> IndexResult | None: ...
-
-    @overload
-    def get(self, key: object, default: IndexResult, /) -> IndexResult: ...
-
-    @overload
-    def get[DefaultT](self, key: object, default: DefaultT, /) -> IndexResult | DefaultT: ...
-
-    @override
-    def get(self, key: object, default: object = None, /) -> IndexResult | object:
-        if key in self.entries:
-            return self[_index_key(key)]
-        return default
-
-    @override
-    def __getitem__(self, key: IndexKey) -> IndexResult:
-        entry = self.entries.get(key)
-        if isinstance(entry, IndexResult):
-            return entry
-        result = IndexResult(self.table, self.name)
-        if entry is not None:
-            result.append(self.table[entry])
-        self.entries[key] = result
-        return result
 
 
 class _LazyIndexes(UserDict[ColumnName, IndexMap]):
@@ -843,6 +807,7 @@ class Table(ReprMixin):
     """Decode rows with a compiled binary layout and index them by column."""
 
     _table_offset = 4
+    generation: int = 0
 
     def __init__(
         self,
@@ -971,6 +936,7 @@ class Table(ReprMixin):
 
     def release_rows(self) -> None:
         """Break the row-to-table cycle after export without filling unread slots."""
+        self.generation += 1
         self.index.clear()
         self._rows.clear()
         self.__dict__.pop("table_data", None)
@@ -1000,35 +966,80 @@ class Table(ReprMixin):
             return (column,)
         return column
 
-    def _index_rows(self, name: str, lookup: defaultdict[IndexKey, IndexResult]) -> None:
-        if is_list_field_type(self.specification.fields[name].type):
-            for row in self:
-                values = row[name]
-                if not isinstance(values, (list, tuple)):
-                    raise TypeError("List field row value is not a sequence")
-                items: Sequence[object] = values
-                if not items:
-                    continue
-                # Preserve first occurrence order without changing the source list.
-                keys = items if len(items) == 1 else dict.fromkeys(items)
-                for key in keys:
-                    lookup[_index_key(key)].append(row)
-        else:
-            for row in self:
-                lookup[_index_key(row[name])].append(row)
+    def _column_values(self, slot: _ColumnCast) -> Iterator[int | float]:
+        # Pad to the physical row width, including any unknown trailing fields.
+        if self.table_rows:
+            layout = slot.cast.layout
+            padding = self.table_record_length - slot.offset - layout.size
+            fmt = f"<{slot.offset}x{layout.format[1:]}{padding}x"
+            data = memoryview(self._file_raw)[self._table_offset : self.data_offset]
+            rows: Iterator[tuple[int | float]] = struct.iter_unpack(fmt, data)
+            for (value,) in rows:
+                yield value
 
-    def build_index(self, column: str | Iterable[str] | None = None) -> None:
+    def _raw_column(self, slot: _ColumnCast) -> Iterable[object]:
+        if slot.cast.kind is CastType.VALUE:
+            return map(_scalar, self._column_values(slot))
+        if slot.field.type == "ref|string":
+            return (
+                self._read_string(self._pointer_start(_int_value(offset)))[0]
+                for offset in self._column_values(slot)
+            )
+        return (_unwrap(self.raw_cell(i, slot.column)) for i in range(self.table_rows))
+
+    def _index_rows(self, name: str, slot: _ColumnCast, lookup: _Index) -> None:
+        # Unique keys are original IDs, even after following a relation.
+        raw = self.auto_build_index == "lazy" and name in self.specification.columns_unique
+        values = self._raw_column(slot) if raw else (row[name] for row in self)
+        multiple = is_list_field_type(slot.field.type)
+        for i, value in enumerate(values):
+            if multiple:
+                if raw and value is None:
+                    continue
+                if not _is_sequence(value):
+                    raise TypeError("List field index value is not a sequence")
+                keys: Iterable[object] = dict.fromkeys(value)
+            else:
+                keys = (value,)
+            for key in keys:
+                matches = lookup[_index_key(key)]
+                if raw:
+                    matches.add_position(i)
+                else:
+                    matches.append(self[i])
+
+    def _index_relation(self, slot: _ColumnCast, lookup: _Index) -> None:
+        # Distinct raw IDs can resolve to the same owner or null. Append in
+        # source order so interleaved rows stay in order after resolution.
+        buckets: dict[int | float, IndexResult] = {}
+        resolve = self.deferred_relations[slot.column]
+        for i, key in enumerate(self._column_values(slot)):
+            bucket = buckets.get(key)
+            if bucket is None:
+                raw = _scalar(key)
+                owner = _index_key(resolve(raw)) if raw is not None else None
+                bucket = buckets[key] = lookup[owner]
+            bucket.add_position(i)
+
+    def build_index(
+        self, column: str | Iterable[str] | None = None, *, readonly: bool = False
+    ) -> None:
         """Rebuild the specified indexes or all unique indexes, including aliases."""
         columns = {self.resolve_alias(name) for name in self._index_columns(column)}
+        scan_ids = readonly and self._defer_cells and not self.use_dat_value
         for name in columns:
-            # Unique keys are original IDs, even after following a relation.
-            if self.auto_build_index == "lazy" and name in self.specification.columns_unique:
-                self.index[name] = _RowIndex(self, name)
-                continue
-            lookup: defaultdict[IndexKey, IndexResult] = defaultdict(
-                partial(IndexResult, self, name)
-            )
-            self._index_rows(name, lookup)
+            lookup: _Index = defaultdict(partial(IndexResult, self, name))
+            slot = self.column_plan(name)
+            by_row = slot.cast.kind is CastType.VALUE and slot.field.key and not slot.field.key_id
+            if (
+                scan_ids
+                and by_row
+                and slot.column in self.deferred_relations
+                and name not in self.specification.columns_unique
+            ):
+                self._index_relation(slot, lookup)
+            else:
+                self._index_rows(name, slot, lookup)
             self.index[name] = lookup
         for alias, target in self._aliases.items():
             if target in columns:
@@ -1036,41 +1047,8 @@ class Table(ReprMixin):
 
     def ensure_readonly_relation_index(self, name: str) -> None:
         """For unedited tables, resolve each distinct scalar foreign key just once."""
-        if name in self.index:
-            return
-        column = self.table_columns.get(name)
-        # Unique indexes are keyed by the original client IDs, not resolved rows.
-        if (
-            column is None
-            or name in self.specification.columns_unique
-            or not self._defer_cells
-            or self.use_dat_value
-        ):
-            self.ensure_index(name)
-            return
-        slot = self._plan.columns[column]
-        if (
-            slot.column not in self.deferred_relations
-            or slot.cast.kind is not CastType.VALUE
-            or not slot.field.key
-            or slot.field.key_id
-        ):
-            self.ensure_index(name)
-            return
-
-        lookup: defaultdict[IndexKey, IndexResult] = defaultdict(partial(IndexResult, self, name))
-        # Different raw keys may resolve to the same row (or None). Append to
-        # the resolved bucket in source order instead of regrouping at the end.
-        buckets: dict[object, IndexResult] = {}
-        offset = self._table_offset + slot.offset
-        for row in self:
-            key = _unpack_values(slot.cast.layout, self._file_raw, offset)[0]
-            bucket = buckets.get(key)
-            if bucket is None:
-                bucket = buckets[key] = lookup[_index_key(row[name])]
-            bucket.append(row)
-            offset += self.table_record_length
-        self.index[name] = lookup
+        if name not in self.index:
+            self.build_index(name, readonly=True)
 
     def ensure_index(self, column: str | Iterable[str] | None = None) -> None:
         """Build only missing indexes, preserving cached lookups."""
@@ -1329,6 +1307,7 @@ class Table(ReprMixin):
                 SpecificationError.ERRORS.RUNTIME_ROWSIZE_MISMATCH,
                 f'"{self.file_name}": Specification row size {self.cast_size} vs real size {self.table_record_length}',
             )
+        self.generation += 1
         self.index.clear()
         self.__dict__.pop("table_data", None)
         if self._defer_cells:

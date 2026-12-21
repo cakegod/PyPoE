@@ -40,7 +40,7 @@ lazy from pypoe.game.formats.identity import TranslationId
 lazy from pypoe.game.schemas.fields import Specification
 lazy from pypoe.game.storage.filesystem import FileSystem
 lazy from pypoe.wiki.description_tags import DescriptionTags
-lazy from pypoe.wiki.selection import Row
+lazy from pypoe.wiki.selection import Row, readonly_index
 
 # A stat's (min, max) value pair as read from a DAT row.
 StatValues = tuple[int, int]
@@ -219,12 +219,7 @@ class WikiParser:
         self._parsed_args = value
 
     def _index_for(self, table_name: str, column: str) -> IndexMap:
-        table = self.rr[table_name]
-        if hasattr(table, "ensure_readonly_relation_index"):
-            table.ensure_readonly_relation_index(column)
-        else:
-            table.ensure_index(column)
-        return table.index[column]
+        return readonly_index(self.rr[table_name], column)
 
     @staticmethod
     def _format_lines(lines: Iterable[str]) -> str:

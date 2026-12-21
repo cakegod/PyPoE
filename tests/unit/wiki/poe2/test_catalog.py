@@ -121,6 +121,16 @@ def test_catalog_retains_failed_table_with_actual_build(tmp_path: Path) -> None:
         expect_result(read_manifest(first.manifest() + " -- changed"))
 
 
+def test_zero_is_an_id_and_never_the_blank_group(tmp_path: Path) -> None:
+    catalog = Catalog(tmp_path, "1.0")
+    spec = TableSpec([Field(name="Id", type="int")])
+    entry = catalog.add_rows("Numbers", spec, [[0], [None]])
+    assert catalog.unindexed == {"Numbers": {"": [1]}}
+    assert '["ids"]={["0"]=1}' in catalog.shards[entry.digest].read_text()
+    expect_result(catalog.add_rows("Repeated", spec, [[0], [0]]))
+    assert catalog.unindexed["Repeated"] == {"0": [0, 1]}
+
+
 def test_missing_and_duplicate_ids_report_exact_rows_without_changing_lua_keys(
     tmp_path: Path,
 ) -> None:

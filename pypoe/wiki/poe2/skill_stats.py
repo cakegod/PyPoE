@@ -316,19 +316,19 @@ def section_values(
     ignored = {game_id(stat) for stat in record_list_field(stat_set, "IgnoredStats")}
     tags = dict.fromkeys(stat for row in local for stat, amount in row.items() if amount)
     result: dict[str, StatInput] = {}
-    all_stats = dict.fromkeys((*tags, *(stat for row in inherited for stat in row)))
-    for stat in all_stats:
-        values = [
-            row.get(stat, 0) + (0 if stat in ignored else parent.get(stat, 0))
-            for row, parent in zip(local, inherited, strict=True)
-        ]
-        if not any(values):
-            continue
-        start, end = values[0], values[-1]
+    pairs = list(zip(local, inherited, strict=True))
+
+    def total(stat: str, i: int) -> StatNumber:
+        row, parent = pairs[i]
+        return row.get(stat, 0) + (0 if stat in ignored else parent.get(stat, 0))
+
+    for stat in dict.fromkeys((*tags, *(stat for row in inherited for stat in row))):
+        start, end = total(stat, 0), total(stat, -1)
         if not start and not end:
-            # A stat can be exclusive to middle levels. Keep its progression endpoints.
-            start = next(value for value in values if value)
-            end = next(value for value in reversed(values) if value)
+            middle = [v for i in range(1, len(pairs) - 1) if (v := total(stat, i))]
+            if not middle:
+                continue
+            start, end = middle[0], middle[-1]
         result[stat] = start if start == end else StatProgression(start, end)
     return [stat for stat in tags if stat in result], result
 

@@ -17,18 +17,15 @@ from pypoe.game.schemas.fields import (
 )
 from pypoe.game.schemas.shared import shared_tables
 
+_LAYOUTS = ((1, 0, 0, 5, 2), (1, 0, 0, 2, 6), (1, 0, 0, 1))
+
+
+def for_patch(patch: tuple[int, ...] | None) -> Specification:
+    return _schema_at(next((layout for layout in _LAYOUTS if layout <= (patch or ())), None))
+
 
 @cache
-def for_patch(patch: tuple[int, ...] | None) -> Specification:
-    if patch is not None:
-        if patch >= (1, 0, 0, 5, 2):
-            patch = (1, 0, 0, 5, 2)
-        elif patch >= (1, 0, 0, 2, 6):
-            patch = (1, 0, 0, 2, 6)
-        elif patch >= (1, 0, 0, 1):
-            patch = (1, 0, 0, 1)
-        else:
-            patch = None
+def _schema_at(patch: tuple[int, ...] | None) -> Specification:
     tables = shared_tables() | {
         "AbyssAtlasPatterns.dat": table(
             ID,
@@ -7208,4 +7205,4 @@ def for_patch(patch: tuple[int, ...] | None) -> Specification:
     return schema
 
 
-specification = for_patch((1, 0, 0, 5, 2))
+specification = for_patch(_LAYOUTS[0])

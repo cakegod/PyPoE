@@ -89,17 +89,24 @@ def test_truncated_records_do_not_replace_the_last_tree() -> None:
         assert graph.groups is groups
 
 
-def test_oversized_connection_count_keeps_the_node_but_skips_edges() -> None:
-    header = bytes((7, 8, 0)) + struct.pack("<I", 0)
-    group = struct.pack("<I", 1) + struct.pack("<ffIIbI", 2.5, -4.0, 1, 0, 0, 1)
-    node = struct.pack("<IIII", 12, 2, 3, 1001)
-    edges = struct.pack("<Ii", 34, -1) * 1001
+@pytest.mark.parametrize(("count", "kept"), [(0, 0), (1, 1), (1000, 1000), (1001, 0)])
+def test_edge_run_ends_exactly_at_next_node(count: int, kept: int) -> None:
+    header = bytes((7, 8, 0)) + struct.pack("<IIffIIbI", 0, 1, 2.5, -4.0, 1, 27, -3, 2)
+    node = struct.pack("<IIII", 12, 2, 3, count)
+    edges = b"".join(struct.pack("<Ii", i + 34, -i) for i in range(count))
+    final = struct.pack("<IIIIIi", 11, 4, 5, 1, 12, -2147483648)
+    data = header + node + edges + final
     graph: psg.PSGFile[int] = psg.PSGFile()
-    with pytest.warns(UserWarning, match="Skipping 1001 connections for passive 12"):
-        graph.read(header + group + node + edges)
-    assert graph.is_read
-    (decoded_group,) = graph.groups
-    (decoded_node,) = decoded_group.nodes
-    assert (decoded_node.passive_skill, decoded_node.radius, decoded_node.position) == (12, 2, 3)
-    assert decoded_node.connections == []
-    assert decoded_node.splines == []
+    if count > kept:
+        with pytest.warns(UserWarning, match="Skipping 1001 connections for passive 12"):
+            graph.read(data)
+    else:
+        graph.read(data)
+    first, second = graph.groups[0].nodes
+    assert first.connections == list(range(34, 34 + kept))
+    assert first.splines == [-i for i in range(kept)]
+    assert (second.passive_skill, second.connections, second.splines) == (11, [12], [-2147483648])
+    if count:
+        with pytest.raises(struct.error, match="Truncated connections for passive 12"):
+            graph.read(header + node + edges[:-1])
+        assert graph.groups[0].nodes[0] is first

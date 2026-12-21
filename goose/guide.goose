@@ -80,8 +80,7 @@ fn fresh(name: u8[:], folder: u8[:]) -> u8[>..] {
     }
 }
 
-fn destination(row: json::Node&) -> bool {
-    let name = field(row, "name");
+fn destination<F>(name: const u8[:], topic: const u8[:]) -> bool {
     let target = fresh(name, "");
     var cwd: u8[4096] = [0; 4096];
     let len = working_directory(cwd);
@@ -103,14 +102,12 @@ fn destination(row: json::Node&) -> bool {
             if state < 0 { write_stderr("A parent is not a folder. Choose a different path.\n"); continue; }
             if state > 0 { write_stderr(str(path, " already exists. Choose a new name to keep your old draft.\n")); continue; }
         }
-        var rows: json::Node&[>..] = [];
-        rows.push(row);
-        save(rows, path, false, false, true);
+        F(path);
         if path != "-" {
             if !starts_with(path, "/") { write_stderr(str("Saved ", cwd[..len], "/")); } else { write_stderr("Saved "); }
             write_stderr(str(path, "\nOpen it in a text editor. Copy the text into the wiki editor and choose Show preview.\n"));
         }
-        write_stderr("Print this draft again with pypoe unique export ");
+        write_stderr(str("Print this draft again with pypoe ", topic, " export "));
         if starts_with(name, "-") { write_stderr("-- "); }
         if (all(name) { ascii::is_alnum(it) || contains("_@%+=:,./-", it) }) { write_stderr(name); }
         else {
@@ -141,7 +138,12 @@ fn guide(choices: Choice[:], records: json::Node&[:], args: const u8[:][:], sour
         loop {
             let index = pick(choices, records.len, query);
             if index < 0 { break; }
-            if destination(records[index]) { return; }
+            let done = destination(field(records[index], "name"), "unique") { path =>
+                var rows: json::Node&[>..] = [];
+                rows.push(records[index]);
+                save(rows, path, false, false, true);
+            };
+            if done { return; }
             query = "";
         }
     }

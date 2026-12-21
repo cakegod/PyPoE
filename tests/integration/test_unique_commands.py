@@ -271,3 +271,14 @@ def test_invalid_review_note_is_not_silently_discarded(
     assert result.returncode == 1
     assert "review_note" in result.stderr
     assert not result.stdout
+
+
+@pytest.mark.shared_cli
+def test_source_protection_precedes_name_lookup(exporter_cli: ExporterCli, tmp_path: Path) -> None:
+    source = tmp_path / "snapshot.json"
+    original = resources.UNIQUE_SNAPSHOT.read_bytes()
+    write_bytes(source, original)
+    result = exporter_cli("unique", "export", "Unknown", "--unique-snapshot", source, "-o", source)
+    assert result.returncode == 1
+    assert "separate from the unique snapshot" in result.stderr
+    assert source.read_bytes() == original

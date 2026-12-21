@@ -21,7 +21,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/integration/test_table_specifications.py | 0 | 0 | 0 | 1450 |
 | tests/integration/test_tui_cli.py | 0 | 0 | 0 | 29 |
 | tests/integration/test_tui_discovery.py | 0 | 0 | 0 | 1 |
-| tests/integration/test_unique_commands.py | 4 | 0 | 0 | 22 |
+| tests/integration/test_unique_commands.py | 5 | 0 | 0 | 22 |
 | tests/integration/test_wiki_editor.py | 0 | 0 | 0 | 2 |
 | tests/integration/test_wiki_updates.py | 0 | 0 | 0 | 13 |
 | tests/unit/game/formats/common/test_keyvalues.py | 0 | 0 | 0 | 19 |
@@ -144,4 +144,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 0 | 0 | 28 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 32 | 127 | 0 | 4853 |
+| Total | 33 | 127 | 0 | 4853 |

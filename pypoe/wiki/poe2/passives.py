@@ -2,7 +2,7 @@ import posixpath
 import warnings
 from collections.abc import Iterable, Mapping, Sequence
 from functools import cached_property
-from typing import TYPE_CHECKING, ClassVar, TypeGuard, cast, override
+from typing import TYPE_CHECKING, ClassVar, TypeGuard, override
 
 from pypoe.game.constants import poe2 as constants
 from pypoe.game.formats.dat import DatRecord, IndexResult
@@ -26,6 +26,7 @@ from pypoe.wiki.passives import (
     REMINDERS,
     AlternatePassives,
     PassiveBuilder,
+    add_stat_slots,
     buff_ids,
 )
 from pypoe.wiki.poe2 import parser
@@ -105,16 +106,6 @@ def _alternate_tree(value: object) -> object:
     return _lookup(tree, "ConquerorType") if tree is not None else None
 
 
-_INT_PAIR_LENGTH = 2
-
-
-def _is_int_pair(value: object) -> TypeGuard[tuple[int, int]]:
-    if not isinstance(value, tuple):
-        return False
-    items = cast("tuple[object, ...]", value)
-    return len(items) == _INT_PAIR_LENGTH and type(items[0]) is int and type(items[1]) is int
-
-
 class BasePassiveSkillParser(PassiveBuilder, parser.BaseParser):
     _review: bool = True
 
@@ -128,13 +119,9 @@ class BasePassiveSkillParser(PassiveBuilder, parser.BaseParser):
 
     @override
     def _stat_text(
-        self, stats: Iterable[str], values: Iterable[object], translation_file: str
+        self, stats: Iterable[str], values: Iterable[int | tuple[int, int]], translation_file: str
     ) -> str:
-        typed: list[int | tuple[int, int]] = [
-            value for value in values if type(value) is int or _is_int_pair(value)
-        ]
-        lines = self._get_stats(stats, typed, translation_file=translation_file)
-        return parser.process_keywords("<br>".join(lines))
+        return parser.process_keywords(super()._stat_text(stats, values, translation_file))
 
 
 class PassiveSkillParser(BasePassiveSkillParser):
@@ -292,7 +279,8 @@ class PassiveSkillParser(BasePassiveSkillParser):
         return base
 
     def _stats(self, passive: Row, fields: dict[str, object]) -> str:
-        stats, values = self._stat_slots(passive, fields)
+        stats, values = add_stat_slots(passive, fields)
+        self._check_stat_slots(passive, len(stats))
         skill = _record(_lookup(passive, "GrantedSkill"))
         skill_name = ""
         if skill is not None:

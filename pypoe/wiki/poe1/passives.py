@@ -1,6 +1,6 @@
 """PoE 1 passive skill builders."""
 
-from typing import TYPE_CHECKING, ClassVar, TypeGuard, cast, override
+from typing import TYPE_CHECKING, ClassVar, override
 
 from pypoe.game.constants import poe1 as constants
 from pypoe.wiki.columns import Column, ColumnMap, copied, name_of, positive, project
@@ -10,6 +10,7 @@ from pypoe.wiki.passives import (
     REMINDERS,
     AlternatePassives,
     PassiveBuilder,
+    add_stat_slots,
     buff_ids,
     get_translation_file,
 )
@@ -18,26 +19,7 @@ from pypoe.wiki.poe1.parser import row_field
 from pypoe.wiki.selection import add_tree_links, normalize
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
-
     from pypoe.wiki.selection import Row
-
-_STAT_PAIR_SIZE = 2
-
-
-def _stat_value(value: object) -> TypeGuard[int | tuple[int, int]]:
-    if isinstance(value, bool):
-        return False
-    if isinstance(value, int):
-        return True
-    if not isinstance(value, tuple):
-        return False
-    items = cast("tuple[object, ...]", value)
-    return len(items) == _STAT_PAIR_SIZE and isinstance(items[0], int) and isinstance(items[1], int)
-
-
-def _numeric_values(raw_values: Iterable[object]) -> list[int | tuple[int, int]]:
-    return [value for value in raw_values if _stat_value(value)]
 
 
 def _int_value(value: object) -> int:
@@ -74,10 +56,8 @@ class PassiveSkillParser(PassiveBuilder, parser.BaseParser):
 
     def _write_stats(self, passive: Row, fields: dict[str, object]) -> None:
         for prefix, suffix in (("", ""), ("ruthless_", "Hardmode")):
-            stats, raw_values = self._stat_slots(passive, fields, prefix, suffix)
-            text = self._stat_text(
-                stats, _numeric_values(raw_values), get_translation_file(game_id(passive))
-            )
+            stats, values = add_stat_slots(passive, fields, prefix, suffix, self._stat_limit)
+            text = self._stat_text(stats, values, get_translation_file(game_id(passive)))
             if text := self._buffs(passive, fields, len(stats) + 1, prefix, text):
                 fields[prefix + "stat_text"] = text
 

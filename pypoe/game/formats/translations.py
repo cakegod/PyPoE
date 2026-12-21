@@ -762,37 +762,24 @@ class _RelationalOptions(TypedDict, total=False):
 
 
 class TQRelationalData(TranslationQuantifier):
-    _reader: RelationalReader
-    _table_name: str
-    index_column: str | None
-    value_column: str
-    predicate: tuple[str, object] | None
-    placeholder: str | None
-    convert_type: str | None
-    format_value: Callable[[object], str]
-    index_start: int
-
     def __init__(
-        self, identifier: str, relational_reader: RelationalReader, table: str, **options: object
+        self,
+        identifier: str,
+        relational_reader: RelationalReader,
+        table: str,
+        **options: Unpack[_RelationalOptions],
     ) -> None:
         validate_options("TQRelationalData", options, _RelationalOptions)
-        values = dict(options)
         self._reader = relational_reader
         self._table_name = table
-        self.index_column = cast("str | None", values.get("index_column"))
-        self.value_column = cast("str", values.get("value_column", "Name"))
-        self.predicate = cast("tuple[str, object] | None", values.get("predicate"))
-        self.placeholder = cast("str | None", values.get("placeholder"))
-        self.convert_type = cast("str | None", values.get("convert_type"))
-        self.format_value = (
-            cast("Callable[[object], str] | None", values.get("format_value")) or str
-        )
-        self.index_start = cast("int", values.get("index_start", 0))
-        super().__init__(
-            id=identifier,
-            handler=self.handle,
-            arg_size=cast("int", values.get("arg_size", 1)),
-        )
+        self.index_column = options.get("index_column")
+        self.value_column = options.get("value_column", "Name")
+        self.predicate = options.get("predicate")
+        self.placeholder = options.get("placeholder")
+        self.convert_type = options.get("convert_type")
+        self.format_value = options.get("format_value") or str
+        self.index_start = options.get("index_start", 0)
+        super().__init__(id=identifier, handler=self.handle, arg_size=options.get("arg_size", 1))
 
     @cached_property
     def table(self) -> Table:

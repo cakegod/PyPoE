@@ -2,8 +2,10 @@
 set -euo pipefail
 run_test() {
     if [[ $test == goose/tests/tables.goose ]]; then
-        .cache/goose/pypoe --offline table export --quiet --game 1 \
-            --data-dir tests/fixtures/minimal_data ItemClasses --objects --record-length | "$@"
+        local -a table=(.cache/goose/pypoe --offline table export --quiet --game 1
+            --data-dir tests/fixtures/minimal_data ItemClasses --objects --record-length)
+        "${table[@]}" | "$@"
+        "${table[@]}" --compact | "$@" --compact
     elif [[ $test == goose/tests/unique.goose ]]; then
         .cache/goose/pypoe --offline unique export Widowhail | "$@"
     else
@@ -14,7 +16,7 @@ run_test() {
 for test in goose/tests/*.goose; do
     echo "Testing $test"
     tools/goose check "$test" --offline
-    run_test tools/goose run --offline --debug "$test"
+    run_test tools/goose run --offline --debug "$test" --
     exe=".cache/goose/$(basename "$test" .goose)"
     tools/goose build "$test" --offline -o "$exe"
     run_test "$exe"

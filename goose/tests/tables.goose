@@ -24,6 +24,9 @@ fn array(node: json::Node?, expected: i64) {
 fn main() {
     var text: u8[>..] = [];
     read_stdin(text);
+    let argv = args();
+    let compact = argv.len == 2 && argv[1] == "--compact";
+    if !ends_with(text, "\n") || (find(text, "\n") == text.len - 1) != compact { abort("incorrect JSON line breaks"); }
     var doc:     json::Node[>..] = [];
     var decoded: u8[>..]         = [];
     let root, err = json::parse(text, doc, decoded);

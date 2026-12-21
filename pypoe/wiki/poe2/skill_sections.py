@@ -1,33 +1,32 @@
 """Stat section rendering for PoE 2 skills."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Unpack
 
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe2 import parser
 from pypoe.wiki.poe2.skill_model import (
     CONTEXT_SUFFIX,
     DURATION,
-    MAX_LEVEL,
     ActionIndexes,
     ActionSkill,
     GrantedRule,
     SectionContext,
+    SectionOptions,
     StatSectionRequest,
     display_sections,
-    section_options,
 )
 from pypoe.wiki.poe2.skill_properties import section_attack_damage, section_critical_chance
 from pypoe.wiki.poe2.skill_render_base import SkillRenderBase
 from pypoe.wiki.poe2.skill_stats import (
+    MAX_LEVEL,
     Row,
     bool_field,
-    field,
     hidden_stat_set,
     int_field,
-    legacy_level_keys,
     level_axis,
     level_values,
     lookup_rows,
+    projected_level_keys,
     record_field,
     record_list_field,
     record_slots_field,
@@ -40,6 +39,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from pypoe.game.formats.translations import StatNumber, TranslationFile
+    from pypoe.wiki.poe2.skill_model import SectionOptionKeys
 
 
 class SkillSectionMixin(SkillRenderBase):
@@ -52,7 +52,7 @@ class SkillSectionMixin(SkillRenderBase):
         translation: TranslationFile,
         levels: Sequence[Row],
         primary_text: str,
-        **options: object,
+        **options: Unpack[SectionOptionKeys],
     ) -> list[tuple[str, str, bool]]:
         ctx = SectionContext(
             effect,
@@ -60,7 +60,7 @@ class SkillSectionMixin(SkillRenderBase):
             translation,
             levels,
             primary_text,
-            section_options(options),
+            SectionOptions(**options),
         )
         return self._stat_sections_run(ctx)
 
@@ -221,9 +221,7 @@ class SkillSectionMixin(SkillRenderBase):
         # UseSetAttackMulti governs inheritance. Independent hits can
         # also carry an explicit BaseMultiplier without setting it.
         if (
-            request.attack
-            or field(first_row, "BaseMultiplier")
-            or field(last_row, "BaseMultiplier")
+            request.attack or first_row.get("BaseMultiplier") or last_row.get("BaseMultiplier")
         ) and (damage := section_attack_damage(first_row, last_row, strings)):
             lines.insert(0, damage)
         if request.parent_rows and (
@@ -339,14 +337,14 @@ class SkillSectionMixin(SkillRenderBase):
             and bool_field(ctx.effect, "IsSupport")
         ):
             available = level_axis(lookup_rows(ctx.index, rule.parent), "GemLevel")
-            own = legacy_level_keys(available)
+            own = projected_level_keys(available)
             evidence = ctx.options.evidence
             if evidence is not None and own:
                 # Check before a missing key truncates the copied progression.
                 last = max(key for key in available if 1 <= key <= MAX_LEVEL)
                 evidence.check(rule.parent, available, range(1, last + 1))
             if len(own) > 1:
-                axis = own[:20]
+                axis = own
         return axis
 
     def _stat_effect_lead(

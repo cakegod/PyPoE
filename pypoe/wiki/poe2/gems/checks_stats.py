@@ -1,22 +1,21 @@
 """Check projected gem stat tables against client stat rows."""
 
 from collections import Counter
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, TypedDict, Unpack, final
 
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe2.gems.checks_rows import (
     add_finding,
-    contiguous_levels,
     numeric,
     row_raw_list,
     row_records,
 )
 from pypoe.wiki.poe2.gems.infobox import gem_table_rows
+from pypoe.wiki.poe2.skill_stats import Row, projected_level_keys
 from pypoe.wiki.skill_progression import StatValues
-lazy from pypoe.wiki.poe2.skill_stats import Row
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping, Sequence
+    from collections.abc import Mapping, Sequence
 
 
 @final
@@ -27,22 +26,21 @@ class _StatChecker:
         owner: Row | None,
         primary: Mapping[int, Row],
         quality: Sequence[Row],
-        fixed_level: int | None = None,
+        levels: Sequence[int],
     ) -> None:
         self.args = args
         self.owner = owner
         self.primary = primary
         self.quality = quality
-        self.fixed_level = fixed_level
+        self.levels = levels
         self.findings: list[dict[str, object]] = []
 
     def run(self) -> list[dict[str, object]]:
-        self.findings = []
         stats = self._read("gem_stats")
         static = stats.pop(0, {})
         if self.owner is not None:
             self._check_owner(self.owner, static, stats)
-        if stats or (static and (self.fixed_level or 1) not in self.primary):
+        if stats or (static and not self.levels):
             add_finding(
                 self.findings,
                 "error",
@@ -104,11 +102,9 @@ class _StatChecker:
                     actual=found,
                 )
 
-    def _validate_pairs(self, row: Row, ids: str, amounts: str) -> None:
-        for _entry in self._pairs(row, ids, amounts):
-            continue
-
-    def _pairs(self, row: Row, ids: str, amounts: str) -> Iterator[tuple[object, object]]:
+    def _check_vector(
+        self, row: Row, ids: str, amounts: str
+    ) -> tuple[Sequence[object], Sequence[object]]:
         raw_stats = row_raw_list(row, ids)
         raw_values = row_raw_list(row, amounts)
         if len(raw_stats) != len(raw_values) or None in raw_stats or None in raw_values:
@@ -121,7 +117,7 @@ class _StatChecker:
                     "values": len(raw_values),
                 }
             )
-        return iter(zip(raw_stats, raw_values, strict=False))
+        return raw_stats, raw_values
 
     def _check_owner(
         self, owner: Row, static: dict[str, str], stats: dict[int, dict[str, str]]
@@ -131,12 +127,12 @@ class _StatChecker:
             self.findings.append(
                 {"severity": "review", "check": "repeated_implicit_flags", "stats": duplicates}
             )
-        self._validate_pairs(owner, "ConstantStats", "ConstantStatsValues")
+        _ = self._check_vector(owner, "ConstantStats", "ConstantStatsValues")
         base = StatValues.from_set(owner)
-        for level in contiguous_levels(self.primary, self.fixed_level):
+        for level in self.levels:
             row = self.primary[level]
-            self._validate_pairs(row, "FloatStats", "BaseResolvedValues")
-            self._validate_pairs(row, "AdditionalStats", "AdditionalStatsValues")
+            _ = self._check_vector(row, "FloatStats", "BaseResolvedValues")
+            _ = self._check_vector(row, "AdditionalStats", "AdditionalStatsValues")
             dynamic = stats.pop(level, {})
             for stat in sorted(static.keys() & dynamic.keys()):
                 add_finding(
@@ -154,8 +150,9 @@ class _StatChecker:
         # Alternate stats have their own targets and may contribute tooltip text.
         bonuses: dict[str, int] = {}
         for row in self.quality:
-            self._validate_pairs(row, "AltStats", "AltStatValuesPermille")
-            for stat, value in self._pairs(row, "Stats", "StatsValuesPermille"):
+            _ = self._check_vector(row, "AltStats", "AltStatValuesPermille")
+            stats, values = self._check_vector(row, "Stats", "StatsValuesPermille")
+            for stat, value in zip(stats, values, strict=False):
                 if stat is not None and isinstance(value, int):
                     key = game_id(stat)
                     if key in bonuses:
@@ -169,13 +166,17 @@ class _StatChecker:
             )
 
 
+class _LevelOptions(TypedDict, total=False):
+    support: bool
+    fixed_level: int | None
+
+
 def check_stats(
     args: Mapping[str, str],
     owner: Row | None,
     primary: Mapping[int, Row],
     quality: Sequence[Row],
-    *,
-    fixed_level: int | None = None,
+    **options: Unpack[_LevelOptions],
 ) -> list[dict[str, object]]:
     """
     Check both directions, including omitted stats and level-zero (static) values.
@@ -183,4 +184,6 @@ def check_stats(
     Returns:
         The computed value.
     """
-    return _StatChecker(args, owner, primary, quality, fixed_level).run()
+    return _StatChecker(
+        args, owner, primary, quality, projected_level_keys(primary, **options)
+    ).run()

@@ -3,7 +3,7 @@
 import re
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
-from typing import TYPE_CHECKING, TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict
 
 from pypoe.game.formats.dat import DatRecord, IndexMap
 from pypoe.game.formats.translations import (
@@ -12,9 +12,8 @@ from pypoe.game.formats.translations import (
     StatNumber,
     TranslationFile,
 )
-from pypoe.support.options import validate_options
 from pypoe.wiki.game_id import game_id
-from pypoe.wiki.poe2.skill_stats import Row, SkillLevels, hidden_stat_set
+from pypoe.wiki.poe2.skill_stats import MAX_LEVEL, Row, SkillLevels, hidden_stat_set
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
@@ -24,7 +23,6 @@ if TYPE_CHECKING:
 
 CONTEXT_SUFFIX = re.compile(r"\((?:<<support_context_(?:attack|spell)>>|\[Matching\|[AS]\])\)$")
 PERCENT = 100
-MAX_LEVEL = 20
 META_GEM_TYPE = 2
 QUALITY_BREAKPOINT = 1000
 DURATION = "base_skill_effect_duration"
@@ -47,7 +45,7 @@ class SectionEvidence:
     def check_progression(self, stats: Mapping[int, object], timing: Mapping[int, object]) -> None:
         # A standalone skill has no experience table. Only check through
         # its last evidenced level in the wiki's playable window.
-        known = (stats.keys() | timing.keys()) & set(range(1, 21))
+        known = (stats.keys() | timing.keys()) & set(range(1, MAX_LEVEL + 1))
         expected = set(range(1, max(known, default=0) + 1))
         for kind, gaps in (
             ("primary", expected - stats.keys()),
@@ -94,16 +92,6 @@ class SkillOptionKeys(TypedDict, total=False):
     evidence: SectionEvidence | None
 
 
-def skill_options(options: Mapping[str, object]) -> SkillOptions:
-    validate_options("skill", options, SkillOptionKeys)
-    return SkillOptions(
-        msg_name=cast("str | None", options.get("msg_name")),
-        skill_gem=cast("Row | None", options.get("skill_gem")),
-        gem_effect=cast("Row | None", options.get("gem_effect")),
-        evidence=cast("SectionEvidence | None", options.get("evidence")),
-    )
-
-
 @dataclass(slots=True)
 class SkillContext:
     gra_eff: Row
@@ -120,7 +108,6 @@ class SkillContext:
     commands: dict[Row, Row] = dataclass_field(init=False)
     display: Row | None = dataclass_field(init=False)
     is_support: bool = dataclass_field(init=False)
-    scaled_support: bool = dataclass_field(init=False)
     max_level: int = dataclass_field(init=False)
     first: int = dataclass_field(init=False)
 
@@ -140,17 +127,6 @@ class SectionOptionKeys(TypedDict, total=False):
     gem_title: str
     translation_path: str | None
     evidence: SectionEvidence | None
-
-
-def section_options(options: Mapping[str, object]) -> SectionOptions:
-    validate_options("stat_sections", options, SectionOptionKeys)
-    return SectionOptions(
-        meta_tooltip=bool(options.get("meta_tooltip", False)),
-        commands=cast("Mapping[Row, Row] | None", options.get("commands")),
-        gem_title=cast("str", options.get("gem_title", "")),
-        translation_path=cast("str | None", options.get("translation_path")),
-        evidence=cast("SectionEvidence | None", options.get("evidence")),
-    )
 
 
 @dataclass(slots=True)

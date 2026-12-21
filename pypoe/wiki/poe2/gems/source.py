@@ -1,9 +1,9 @@
 """Capture the source rows behind one gem without flattening their mechanics."""
 
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping
 from enum import Enum
 from typing import TYPE_CHECKING, TypeGuard, final
+lazy from collections.abc import Iterable
 
 from pypoe.game.constants.poe2 import GemStyles
 from pypoe.game.formats.dat import DatRecord, IndexKey, IndexResult, RelationalReader
@@ -12,13 +12,13 @@ from pypoe.wiki.game_id import game_id
 from pypoe.wiki.item_fields import gem_effects
 from pypoe.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES, UNCUT_GEM_CLASSES, gem_name
 from pypoe.wiki.poe2.minion_commands import command_target, is_command
-from pypoe.wiki.poe2.skill_stats import legacy_level_keys
+from pypoe.wiki.poe2.skill_stats import Row, is_list, is_row, projected_level_keys
 from pypoe.wiki.poe2.skills import SkillParser
 
 if TYPE_CHECKING:
     from pypoe.export.context import DataContext
 
-RowLike = DatRecord | Mapping[str, object]
+RowLike = Row
 _MAX_MATCH_SUGGESTIONS = 6
 
 # Follow only useful edges; all other source columns are still copied unchanged.
@@ -48,24 +48,12 @@ _RELATIONS = _RENDER_RELATIONS | {
 }
 
 
-def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
-    return isinstance(value, Mapping)
-
-
-def _is_list(value: object) -> TypeGuard[list[object]]:
-    return isinstance(value, list)
-
-
 def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
     return isinstance(value, (list, tuple))
 
 
 def _lookup(row: object, key: str) -> object:
-    if isinstance(row, DatRecord):
-        return row.get(key)
-    if _is_mapping(row):
-        return row.get(key)
-    return None
+    return row.get(key) if is_row(row) else None
 
 
 def _text(row: object, key: str) -> str:
@@ -78,7 +66,7 @@ def _record(value: object) -> DatRecord | None:
         return value
     if isinstance(value, IndexResult) and len(value) == 1:
         return value.only()
-    if _is_list(value) and len(value) == 1:
+    if is_list(value) and len(value) == 1:
         return _record(value[0])
     return None
 
@@ -88,12 +76,12 @@ def _record_field(row: object, key: str) -> DatRecord | None:
 
 
 def _records(value: object) -> list[RowLike]:
-    if isinstance(value, DatRecord) or _is_mapping(value):
+    if is_row(value):
         return [value]
     if isinstance(value, IndexResult):
         return list(value)
     if _is_sequence(value):
-        return [item for item in value if isinstance(item, DatRecord) or _is_mapping(item)]
+        return [item for item in value if is_row(item)]
     return []
 
 
@@ -146,7 +134,7 @@ def _resolved(value: object) -> object:
         return _reference(value)
     if isinstance(value, IndexResult):
         return _reference(value.only()) if len(value) == 1 else [_reference(row) for row in value]
-    if _is_list(value):
+    if is_list(value):
         return [_resolved(v) for v in value]
     return value
 
@@ -319,7 +307,7 @@ class _GemSourceExtractor:
                 original_items: list[object] = []
                 if isinstance(original, IndexResult) or _is_sequence(original):
                     original_items = list(original)
-                resolved_items = resolved if _is_list(resolved) else []
+                resolved_items = resolved if is_list(resolved) else []
                 if (original is not None and resolved is None) or any(
                     left is not None and right is None
                     for left, right in zip(original_items, resolved_items, strict=False)
@@ -467,7 +455,9 @@ class _GemSourceExtractor:
                     "primary_set_only_levels": sorted(primary_keys - effect_keys),
                 }
             )
-        legacy_keys = set(legacy_level_keys(primary_keys)[:20])
+        legacy_keys = set(
+            projected_level_keys(primary_keys, support=_lookup(effect, "IsSupport") is True)
+        )
         if omitted := sorted(primary_keys - legacy_keys):
             self.diagnostics.append({"row": _reference(effect), "outside_legacy_rows": omitted})
 

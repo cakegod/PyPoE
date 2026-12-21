@@ -247,6 +247,7 @@ class _VariantAudit:
             self.levels.primary,
             self.quality,
             fixed_level=self.levels.fixed,
+            support=self.support,
         )
 
 

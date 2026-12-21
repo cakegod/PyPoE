@@ -1,21 +1,18 @@
 """Check gem descriptions, internal reasons and visible section layout."""
 
 from collections import Counter
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
-from pypoe.game.formats.dat import DatRecord, IndexKey, IndexResult
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe2.gems.checks_rows import (
-    is_mapping,
-    row_get,
     row_raw_list,
     row_record_like,
     row_text,
-    value_rows,
 )
 from pypoe.wiki.poe2.gems.comparison import SECTION_TEXT
 from pypoe.wiki.poe2.parser import process_keywords
-lazy from pypoe.wiki.poe2.skill_stats import Row
+from pypoe.wiki.poe2.skill_stats import Row, is_row, lookup_rows
+lazy from pypoe.game.formats.dat import IndexMap
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -81,15 +78,13 @@ def _control_only(owner: Row, rows: Sequence[Row], *, primary: bool) -> bool:
     Returns:
         The computed value.
     """
-    if not rows or any(
-        row_get(row, "FloatStats") or row_get(row, "AdditionalStats") for row in rows
-    ):
+    if not rows or any(row.get("FloatStats") or row.get("AdditionalStats") for row in rows):
         return False
     for stat in row_raw_list(owner, "ImplicitStats"):
         # A new public flag without a translation still needs an editor.
-        if stat is None or not (isinstance(stat, DatRecord) or is_mapping(stat)):
+        if not is_row(stat):
             return False
-        if row_get(stat, "IsPublic") and game_id(stat) not in {
+        if stat.get("IsPublic") and game_id(stat) not in {
             "disable_all_skill_indicators",
             "ignore_talisman_inherent_form_restriction",
             "projectile_uses_contact_direction",
@@ -109,12 +104,12 @@ def _control_only(owner: Row, rows: Sequence[Row], *, primary: bool) -> bool:
         row_raw_list(owner, "ConstantStatsValues"),
         strict=True,
     ):
-        if stat is None or not (isinstance(stat, DatRecord) or is_mapping(stat)):
+        if not is_row(stat):
             return False
         key = game_id(stat)
         # The primary spear's reach is stored and independently checked in
         # gem_stats. It is not a second damage/radius line for the explosion.
-        if primary and key == "main_hand_weapon_range_+" and not row_get(stat, "IsPublic"):
+        if primary and key == "main_hand_weapon_range_+" and not stat.get("IsPublic"):
             continue
         if (
             key == "support_%_chance_to_trigger_forward_sword_on_attack_hit"
@@ -129,7 +124,7 @@ def _control_only(owner: Row, rows: Sequence[Row], *, primary: bool) -> bool:
 def section_findings(
     arguments: Mapping[str, str],
     owners: Mapping[str, Row],
-    levels: Mapping[IndexKey, IndexResult],
+    levels: IndexMap,
     source_text: Mapping[str, str],
     *,
     primary: Row | None,
@@ -180,7 +175,7 @@ def section_findings(
                     continue
                 if not translated and _control_only(
                     owner,
-                    value_rows(levels.get(cast("IndexKey", owner))),
+                    lookup_rows(levels, owner),
                     primary=owner == primary,
                 ):
                     continue

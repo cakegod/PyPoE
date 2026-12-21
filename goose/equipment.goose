@@ -54,18 +54,6 @@ fn inherit_item(root: u8[:], base: u8[:], defs: Definitions&, tags: u8[>..]&, ra
     fail("Item definition inheritance cycle or too many parents.");
 }
 
-fn number_field(body: u8[>..]&, label: u8[:], value: i64, scale: i64 = 1) {
-    if value <= 0 && label != "movement_speed" && label != "block" { return; }
-    if value == 0 && label == "movement_speed" { return; }
-    format(body, "\n|", label, " = ");
-    if value < 0 { body.push('-'); }
-    let n = abs(value);
-    format(body, n / scale);
-    if n % scale == 0 { return; }
-    body.push('.');
-    var place = scale;
-    while n % place != 0 { place /= 10; body.push(('0' + n / place % 10) as u8); }
-}
 fn flavour_text(raw: u8[:]) -> u8[>..] {
     var text: u8[>..] = [];
     var depth = 0;
@@ -84,7 +72,7 @@ fn flavour_text(raw: u8[:]) -> u8[>..] {
 }
 
 struct Parts { req: i64 = -1, weapon: i64 = -1, shield: i64 = -1, armour: i64 = -1 }
-fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, out: Drafts&) {
+fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool, out: Drafts&) {
     let first = r.game_id == 1;
     let requirements = if first { "ComponentAttributeRequirements" } else { "AttributeRequirements" };
     let tables: const u8[:][] = ["BaseItemTypes", "ItemClasses", requirements, "WeaponTypes", "ShieldTypes", "ArmourTypes", "FlavourText", "Tags"];
@@ -180,24 +168,70 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, out: Draft
             if r.ids.len > 0 && id != terms[n] { continue; }
             let kind = field_text(classes, cls, class_id);
             if !first && excluded_item(kind, id, linked(base, i, domain) == 1, excluded, patterns) { continue; }
-            var body = str("{{Item\n|name = ", name, "\n|class_id = ", kind, "\n|rarity_id = normal\n|metadata_id = ", id);
-            number_field(body, "size_x", linked(base, i, base.column("Width")));
-            number_field(body, "size_y", linked(base, i, base.column("Height")));
+            var body = str(if lua { "return {\n" } else { "{{Item" });
+            fn put(key: u8[:], value: u8[:]) {
+                if lua { lua_field(body, key, value); }
+                else { format(body, "\n|", key, " = ", value); }
+            }
+            fn number(label: u8[:], value: i64, scale: i64 = 1) {
+                if value <= 0 && label != "movement_speed" && label != "block" { return; }
+                if value == 0 && label == "movement_speed" { return; }
+                if lua { format(body, "    [\"", label, "\"] = \""); }
+                else { format(body, "\n|", label, " = "); }
+                if value < 0 { body.push('-'); }
+                let n = abs(value);
+                format(body, n / scale);
+                if n % scale != 0 { body.push('.'); }
+                var place = scale;
+                while n % place != 0 { place /= 10; body.push(('0' + n / place % 10) as u8); }
+                if lua { body.append("\",\n"); }
+            }
+            if lua { put("rarity_id", "normal"); }
+            put("name", name);
+            put("class_id", kind);
+            if !lua { put("rarity_id", "normal"); put("metadata_id", id); }
+            number("size_x", linked(base, i, base.column("Width")));
+            number("size_y", linked(base, i, base.column("Height")));
             var labels: u8[>..] = []; var rarities: u8[>..] = [];
             let refs, ok = base.list(i, base.column(if first { "TagsKeys" } else { "Tags" }));
             if !ok { fail("Invalid item tags."); }
             for k in refs.count { comma(labels, field_text(tags, refs.integer(k), tags.column("Id"))); }
             let parent = field_text(base, i, base.column("InheritsFrom"));
             if parent.len > 0 && (file_exists(str(root, "/", parent, ".it")) || starts_with(parent, "Metadata/")) { inherit_item(root, parent, defs, labels, rarities); }
-            if labels.len > 0 { format(body, "\n|tags = ", labels); }
+            fn flavour() {
+                let f = linked(base, i, base.column(if first { "FlavourTextKey" } else { "FlavourText" }));
+                if f >= 0 { put("flavour_text", flavour_text(field_text(flavours, f, flavours.column("Text")))); }
+            }
+            fn implicit_fields() {
+                let mods, valid = base.list(i, implicit_col);
+                if !valid { fail("Invalid implicit modifier list."); }
+                if mods.count > 0 {
+                    if mod_data.len == 0 {
+                        var raw: u8[>..] = [];
+                        if !storage::extract(root, item_path(r.game_id, "English", "Mods"), raw) { fail("Cannot read Mods."); }
+                        mod_data.append(raw);
+                    }
+                    let modifiers = opened(mod_data, mod_columns, "Mods");
+                    let key = modifiers.column("Id");
+                    for j in mods.count { put(str("implicit", j + 1), field_text(modifiers, mods.integer(j), key)); }
+                }
+            }
+            if lua { flavour(); }
+            else if labels.len > 0 { put("tags", labels); }
             let level = linked(base, i, base.column("DropLevel"));
-            number_field(body, "drop_level", level);
+            number("drop_level", level);
+            if lua {
+                if rarities.len > 0 { put("drop_rarities_ids", rarities); }
+                put("tags", labels);
+                put("metadata_id", id);
+                implicit_fields();
+            }
             let p = parts[i];
-            if p.weapon >= 0 || p.armour >= 0 || p.req >= 0 { number_field(body, "required_level", level); }
+            if p.weapon >= 0 || p.armour >= 0 || p.req >= 0 { number("required_level", level); }
             if p.req >= 0 {
-                number_field(body, "required_strength", linked(req, p.req, req.column("ReqStr")));
-                number_field(body, "required_dexterity", linked(req, p.req, req.column("ReqDex")));
-                number_field(body, "required_intelligence", linked(req, p.req, req.column("ReqInt")));
+                number("required_strength", linked(req, p.req, req.column("ReqStr")));
+                number("required_dexterity", linked(req, p.req, req.column("ReqDex")));
+                number("required_intelligence", linked(req, p.req, req.column("ReqInt")));
             }
             if p.armour >= 0 {
                 for key, j in ["Armour", "Evasion", "EnergyShield", "Ward"] {
@@ -205,40 +239,37 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, out: Draft
                     let label = ["armour", "evasion", "energy_shield", "ward"][j];
                     for suffix in ["Min", "Max"] {
                         let col = armour.column(str(key, if first { suffix } else { "" }));
-                        number_field(body, str(label, "_", folded(suffix)), linked(armour, p.armour, col));
+                        number(str(label, "_", folded(suffix)), linked(armour, p.armour, col));
                     }
                 }
-                number_field(body, "movement_speed", linked(armour, p.armour, armour.column("IncreasedMovementSpeed")), if first { 1 } else { 100 });
+                number("movement_speed", linked(armour, p.armour, armour.column("IncreasedMovementSpeed")), if first { 1 } else { 100 });
             }
-            if p.shield >= 0 { number_field(body, "block", linked(shield, p.shield, shield.column("Block"))); }
+            if p.shield >= 0 { number("block", linked(shield, p.shield, shield.column("Block"))); }
             if p.weapon >= 0 {
                 let speed = linked(weapon, p.weapon, weapon.column("Speed"));
-                if speed > 0 { number_field(body, "attack_speed", (100000 + speed / 2) / speed, 100); }
-                number_field(body, "critical_strike_chance", linked(weapon, p.weapon, weapon.column(if first { "Critical" } else { "CritChance" })), 100);
+                let crit = linked(weapon, p.weapon, weapon.column(if first { "Critical" } else { "CritChance" }));
+                if lua { number("critical_strike_chance", crit, 100); }
+                if speed > 0 { number("attack_speed", (100000 + speed / 2) / speed, 100); }
+                if !lua { number("critical_strike_chance", crit, 100); }
             }
-            if rarities.len > 0 { format(body, "\n|drop_rarities_ids = ", rarities); }
-            let mods, valid = base.list(i, implicit_col);
-            if !valid { fail("Invalid implicit modifier list."); }
-            if mods.count > 0 {
-                if mod_data.len == 0 {
-                    var raw: u8[>..] = [];
-                    if !storage::extract(root, item_path(r.game_id, "English", "Mods"), raw) { fail("Cannot read Mods."); }
-                    mod_data.append(raw);
-                }
-                let modifiers = opened(mod_data, mod_columns, "Mods");
-                let key = modifiers.column("Id");
-                for j in mods.count { format(body, "\n|implicit", j + 1, " = ", field_text(modifiers, mods.integer(j), key)); }
+            if !lua {
+                if rarities.len > 0 { put("drop_rarities_ids", rarities); }
+                implicit_fields();
+                flavour();
             }
-            let f = linked(base, i, base.column(if first { "FlavourTextKey" } else { "FlavourText" }));
-            if f >= 0 { format(body, "\n|flavour_text = ", flavour_text(field_text(flavours, f, flavours.column("Text")))); }
             if p.weapon >= 0 {
-                number_field(body, "physical_damage_max", linked(weapon, p.weapon, weapon.column("DamageMax")));
-                number_field(body, "physical_damage_min", linked(weapon, p.weapon, weapon.column("DamageMin")));
-                if !first { number_field(body, "reload_time", linked(weapon, p.weapon, weapon.column("ReloadTime")), 1000); }
-                number_field(body, "weapon_range", linked(weapon, p.weapon, weapon.column("RangeMax")), 10);
+                let low = linked(weapon, p.weapon, weapon.column("DamageMin"));
+                let high = linked(weapon, p.weapon, weapon.column("DamageMax"));
+                let reach = linked(weapon, p.weapon, weapon.column("RangeMax"));
+                if lua { number("physical_damage_min", low); }
+                number("physical_damage_max", high);
+                if !lua { number("physical_damage_min", low); }
+                if lua { number("weapon_range", reach, 10); }
+                if !first { number("reload_time", linked(weapon, p.weapon, weapon.column("ReloadTime")), 1000); }
+                if !lua { number("weapon_range", reach, 10); }
             }
-            body.append("\n}}");
-            page(out, str("item_", filename(name), ".txt"), body);
+            body.append(if lua { "}" } else { "\n}}" });
+            page(out, str("item_", filename(name), if lua { ".lua" } else { ".txt" }), body);
         }
         if terms.len > 0 && out.pages.len == before { fail(str("Unknown item: ", terms[n])); }
     }

@@ -33,11 +33,7 @@ def optional_record(value: object) -> Row | None:
         return None
     if is_row(value):
         return value
-    if isinstance(value, IndexResult):
-        if not value:
-            return None
-        return value.only()
-    return None
+    return value.only() if isinstance(value, IndexResult) and value else None
 
 
 def as_record(value: object) -> Row | None:
@@ -55,38 +51,20 @@ def as_record(value: object) -> Row | None:
     raise TypeError(f"Expected a record row, got {type(value).__name__}")
 
 
-def _as_list_record(item: object) -> Row | None:
-    if item is None:
-        return None
-    if is_row(item):
-        return item
-    if isinstance(item, IndexResult):
-        return item.only() if item else None
-    raise TypeError(f"Expected a record row, got {type(item).__name__}")
-
-
 def as_records(value: object) -> list[Row]:
-    """Interpret a resolved list column as rows, skipping null slots.
+    """Read one row or a list of rows, skipping null slots and rejecting scalars.
 
     Returns:
         The non-null rows in source order.
-
-    Raises:
-        TypeError: The value is not a row or a list of rows.
     """
-    if value is None:
-        return []
-    if is_row(value) or isinstance(value, IndexResult):
-        record = optional_record(value)
-        return [] if record is None else [record]
-    if is_list(value):
-        rows: list[Row] = []
-        for item in value:
-            record = _as_list_record(item)
-            if record is not None:
-                rows.append(record)
-        return rows
-    raise TypeError(f"Expected a list of records, got {type(value).__name__}")
+    items = value if is_list(value) else (value,)
+    rows: list[Row] = []
+    for item in items:
+        if isinstance(item, IndexResult) and not item:
+            continue
+        if (row := as_record(item)) is not None:
+            rows.append(row)
+    return rows
 
 
 def record_field(row: Row, key: str) -> Row | None:
@@ -108,10 +86,8 @@ def record_slots_field(row: Row, key: str) -> list[Row | None]:
         return []
     if isinstance(value, IndexResult):
         return list(value)
-    if is_list(value):
-        return [optional_record(item) for item in value]
-    record = optional_record(value)
-    return [record] if record is not None else []
+    items = value if is_list(value) else (value,)
+    return [optional_record(item) for item in items]
 
 
 def text_field(row: Row, key: str) -> str:
@@ -156,18 +132,13 @@ def number_field(row: Row, key: str, default: float = 0) -> float:
     raise TypeError(f"Expected number in {key!r}, got {type(value).__name__}")
 
 
-def _values_list(value: object) -> list[object]:
+def value_list(row: Row, key: str) -> list[object]:
+    value = row.get(key)
     if value is None:
         return []
-    if isinstance(value, IndexResult):
+    if isinstance(value, IndexResult) or is_list(value):
         return list(value)
-    if is_list(value):
-        return list(value)
-    raise TypeError(f"Expected a list of values, got {type(value).__name__}")
-
-
-def value_list(row: Row, key: str) -> list[object]:
-    return _values_list(row.get(key))
+    raise TypeError(f"Expected a list in {key!r}, got {type(value).__name__}")
 
 
 def level_axis(rows: Sequence[Row], column: str) -> dict[int, Row]:
@@ -362,6 +333,32 @@ def section_values(
     return [stat for stat in tags if stat in result], result
 
 
+def stat_amounts(
+    source: str, stats: Sequence[Row | None], values: Sequence[object]
+) -> dict[str, int]:
+    """Pair original DAT slots before any filtering can shift a value to another stat.
+
+    Returns:
+        One integer per stat ID, in client order.
+
+    Raises:
+        ValueError: A slot is missing, malformed or ambiguous.
+    """
+    if len(stats) != len(values):
+        raise ValueError(
+            f"{source} IDs and values have different lengths: {len(stats)}, {len(values)}"
+        )
+    amounts: dict[str, int] = {}
+    for i, (stat, value) in enumerate(zip(stats, values, strict=True)):
+        key = stat.get("Id") if stat is not None else None
+        if not isinstance(key, str) or not key or key in amounts:
+            raise ValueError(f"{source} missing or duplicate stat ID at slot {i}: {key!r}")
+        if type(value) is not int:
+            raise ValueError(f"{source} expected integer amount for {key} at slot {i}")
+        amounts[key] = value
+    return amounts
+
+
 @dataclass(slots=True, init=False)
 class QualityStats:
     """Only standard bonuses occupy numeric slots. Both groups supply tooltip text."""
@@ -371,20 +368,11 @@ class QualityStats:
 
     def __init__(self, effect: str, row: Row) -> None:
         def read(keys: str, amounts: str) -> Mapping[str, int]:
-            stats = record_slots_field(row, keys)
-            values = _values_list(row.get(amounts))
-            if len(stats) != len(values):
-                raise ValueError(
-                    f"{effect}: {keys} has {len(stats)} entries but {amounts} has {len(values)}"
-                )
-            bonuses: dict[str, int] = {}
-            for i, (stat, value) in enumerate(zip(stats, values, strict=True)):
-                if stat is None or type(value) is not int:
-                    raise ValueError(f"{effect}: unresolved {keys}[{i}] or {amounts}[{i}]")
-                key = game_id(stat)
-                if not key or key in bonuses:
-                    raise ValueError(f"{effect}: empty or duplicate {keys} ID {key!r}")
-                bonuses[key] = value
+            bonuses = stat_amounts(
+                f"{effect}: {keys}/{amounts}",
+                record_slots_field(row, keys),
+                value_list(row, amounts),
+            )
             return MappingProxyType({key: value for key, value in bonuses.items() if value})
 
         self.standard = read("Stats", "StatsValuesPermille")

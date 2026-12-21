@@ -920,19 +920,22 @@ def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(
     assert article_fields(page.text)["description"] == "Intro<br><br>" + expected
 
 
-def test_charm_keeps_each_translated_buff_in_client_order(
+def test_charm_keeps_buffs_in_client_order_and_isolates_broken_charms(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     exporter_cli: Callable[..., CliResult],
     item_context: Callable[..., DataContext],
 ) -> None:
     charm = item_row("Fixture Charm", "Charm", "UtilityFlask")
-    context = item_context(charm, patch="1.0.0.2.8")
-    resistance, speed, hidden = _tables(context).add(
+    shifted = item_row("Shifted Charm", "Shifted", "UtilityFlask", rowid=1)
+    missing = item_row("Missing Charm", "Missing", "UtilityFlask", rowid=2)
+    context = item_context(charm, shifted, missing, patch="1.0.0.2.8")
+    resistance, speed, hidden, broken = _tables(context).add(
         "BuffDefinitions.dat64",
         {"Stats": [{"Id": "resist"}], "GrantedFlags": []},
         {"Stats": [{"Id": "speed"}], "GrantedFlags": [{"Id": "ward"}]},
         {"Stats": [{"Id": "untranslated"}], "GrantedFlags": []},
+        {"Stats": [{"Id": "speed"}, None], "GrantedFlags": []},
     )
     buffs = [
         {"BuffDefinition": speed, "StatValues": [13]},
@@ -940,22 +943,23 @@ def test_charm_keeps_each_translated_buff_in_client_order(
         {"BuffDefinition": resistance, "StatValues": [37]},
         {"BuffDefinition": resistance, "StatValues": [41]},
     ]
+    invalid = {"BuffDefinition": broken, "StatValues": [None, 42]}
+    flask = {"LifePerUse": 0, "ManaPerUse": 0, "RecoveryTime": 40}
     expect_result(
         _tables(context).add(
             "Flasks.dat64",
-            {
-                "BaseItemType": 0,
-                "LifePerUse": 0,
-                "ManaPerUse": 0,
-                "RecoveryTime": 40,
-                "UtilityBuff": buffs,
-            },
+            {**flask, "BaseItemType": 0, "UtilityBuff": buffs},
+            {**flask, "BaseItemType": 1, "UtilityBuff": [buffs[0], invalid]},
+            {**flask, "BaseItemType": 2, "UtilityBuff": [None, buffs[0]]},
         )
     )
     expect_result(
         _tables(context).add(
             "ComponentCharges.dat64",
-            {"BaseItemTypesKey": charm["Id"], "MaxCharges": 70, "PerCharge": 7},
+            *(
+                {"BaseItemTypesKey": item["Id"], "MaxCharges": 70, "PerCharge": 7}
+                for item in (charm, shifted, missing)
+            ),
         )
     )
     path = tmp_path / "Data" / "StatDescriptions" / "stat_descriptions.csd"
@@ -967,9 +971,14 @@ def test_charm_keeps_each_translated_buff_in_client_order(
     )
     monkeypatch.setattr(export_context, "DataContext", _context_factory(context))
 
-    result = exporter_cli("item", "export", charm["Name"], "--data-dir", tmp_path, "--quiet")
+    result = exporter_cli("item", "export", "--all", "--data-dir", tmp_path)
     assert result.returncode == 0, result.stderr
+    assert "Flask buff expected integer amount for speed at slot 0" in result.stderr
+    assert "Unresolved flask utility buff" in result.stderr
+    assert str(shifted["Id"]) not in result.stdout
+    assert str(missing["Id"]) not in result.stdout
     fields = article_fields(result.stdout)
+    assert fields["metadata_id"] == charm["Id"]
     assert (
         fields["buff_stat_text"] == "Speed 13%<br>Ward active 1<br>Resistance 37%<br>Resistance 41%"
     )
@@ -1332,8 +1341,8 @@ def test_recognize_only_the_client_stack_hint_on_stackable_items(
 def _augment(
     item_context: Callable[..., DataContext],
     tmp_path: Path,
-    stats: Sequence[str],
-    values: Sequence[int],
+    stats: Sequence[str | None],
+    values: Sequence[object],
     csd: str,
     **extra: object,
 ) -> DataContext:
@@ -1356,7 +1365,9 @@ def _augment(
             {
                 "SoulCore": core,
                 "StatCategory": category or {"Display": "Armour"},
-                "Stats": [{"Id": key, "IsPublic": False} for key in stats],
+                "Stats": [
+                    {"Id": key, "IsPublic": False} if key is not None else None for key in stats
+                ],
                 "StatsValues": list(values),
             },
         )
@@ -1365,6 +1376,35 @@ def _augment(
     path.parent.mkdir(parents=True)
     _write_text(path, csd, encoding="utf-16")
     return context
+
+
+@pytest.mark.parametrize(
+    ("keys", "amounts"),
+    [
+        (["foo", None, "bar"], [None, 7, 9]),
+        (["foo"], [True, 7]),
+        (["foo"], [7, None]),
+        (["foo"], [(7, 9)]),
+        (["foo", "foo"], [1, 2]),
+        ([], [7]),
+    ],
+)
+def test_augment_never_shifts_or_discards_unmatched_stat_slots(
+    item_context: Callable[..., DataContext],
+    tmp_path: Path,
+    keys: Sequence[str | None],
+    amounts: Sequence[object],
+) -> None:
+    context = _augment(
+        item_context,
+        tmp_path,
+        keys,
+        amounts,
+        'description\n 1 foo\n 1\n # "Foo {0}"\ndescription\n 1 bar\n 1\n # "Bar {0}"\n',
+    )
+    [source] = _item_projections(context)
+    assert not article_fields(source.text).get("augment_stat_text")
+    assert "Augment" in source.hold
 
 
 @dataclass(frozen=True, slots=True)

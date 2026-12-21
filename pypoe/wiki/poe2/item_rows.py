@@ -3,7 +3,7 @@
 from collections import Counter, defaultdict
 from collections.abc import Mapping
 from enum import Enum
-from typing import TYPE_CHECKING, TypeGuard, cast, overload
+from typing import TYPE_CHECKING, TypeGuard, overload
 
 from pypoe.game.constants import poe2 as constants
 from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
@@ -25,8 +25,6 @@ if TYPE_CHECKING:
 
 type RowLike = DatRecord | Mapping[str, object]
 
-_PAIR_SIZE = 2
-
 
 def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
     return isinstance(value, Mapping)
@@ -34,12 +32,6 @@ def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
 
 def _is_object_list(value: object) -> TypeGuard[list[object]]:
     return isinstance(value, list)
-
-
-def _is_pair(value: object) -> TypeGuard[tuple[object, object]]:
-    if not isinstance(value, tuple):
-        return False
-    return len(cast("tuple[object, ...]", value)) == _PAIR_SIZE
 
 
 def lookup(row: object, key: str) -> object:
@@ -164,28 +156,6 @@ def gem_weights(gem: object) -> dict[str, int]:
     for name in ("Strength", "Dexterity", "Intelligence"):
         weights[name.lower()] = integer(gem, name + "RequirementPercent")
     return weights
-
-
-def stat_values_from(amounts: Iterable[object]) -> list[int | StatValues]:
-    values: list[int | StatValues] = []
-    for value in amounts:
-        if type(value) is int:
-            values.append(value)
-        elif _is_pair(value):
-            first: object = value[0]
-            second: object = value[1]
-            if (
-                isinstance(first, int)
-                and not isinstance(first, bool)
-                and isinstance(second, int)
-                and not isinstance(second, bool)
-            ):
-                values.append((first, second))
-    return values
-
-
-def stat_values(row: object, key: str) -> list[int | StatValues]:
-    return stat_values_from(as_list(row, key))
 
 
 def item_conditions(ids: list[str], values: list[int | StatValues]) -> None:

@@ -325,7 +325,6 @@ class ItemBuilder(TableSelection, WikiParser):
     _gem_classes: ClassVar[Collection[str]] = ()
     _PLACEHOLDER_IMAGES: ClassVar[Collection[str]] = ()
     _cls_map: ClassVar[Mapping[str, Sequence[Component]]] = {}
-    _draft_names: Mapping[str, str] = {}
     _compact_gem: Callable[[Fields], Fields] | None = None
 
     def _get_icon_process(
@@ -355,6 +354,10 @@ class ItemBuilder(TableSelection, WikiParser):
         Returns:
             The computed value."""
         return self._accept_item_value(key, value)
+
+    @cached_property
+    def _draft_names(self) -> Mapping[str, str]:
+        return {}
 
     def _in_skip_list(self, item: object) -> bool:
         del item

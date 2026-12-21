@@ -49,12 +49,10 @@ from pypoe.wiki.poe2.item_skills import ItemSkillMixin
 from pypoe.wiki.poe2.item_soulcore import ItemSoulcoreMixin
 
 if TYPE_CHECKING:
-    import os
     from collections.abc import Callable, Collection, Mapping, Sequence
 
     from PIL.Image import Image
 
-    from pypoe.export.context import DataContext
     from pypoe.export.draft import ItemHelp
     from pypoe.export.options import BuilderOptions
     from pypoe.export.render import ExporterResult
@@ -90,17 +88,10 @@ class ItemsParser(ItemSkillMixin, ItemEssenceMixin, ItemSoulcoreMixin):
     _rules: ClassVar[Mapping[str, ItemRule]] = RULES
     _item_help: ItemHelp
 
-    def __init__(
-        self,
-        base_path: str | os.PathLike[str],
-        parsed_args: BuilderOptions | None = None,
-        *,
-        context: DataContext | None = None,
-    ) -> None:
-        super().__init__(base_path, parsed_args, context=context)
-        self._draft_names: Mapping[str, str] = {
-            game_id(row): label for label, row in self._choices.items()
-        }
+    @cached_property
+    @override
+    def _draft_names(self) -> Mapping[str, str]:
+        return {game_id(row): label for label, row in self._choices.items()}
 
     @override
     def _in_skip_list(self, item: object) -> bool:

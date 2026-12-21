@@ -29,8 +29,8 @@ def test_production_casts() -> None:
     base = os.environ.get("QUALITY_BASE_DIR")
     for path in Path("pypoe").rglob("*.py"):
         current = _unexplained(path.read_text(encoding="utf-8"))
-        if bool(bool(base) and current):
+        if base and current:
             old = Path(base) / path
             original = old.read_text(encoding="utf-8") if old.is_file() else ""
             added = current - _unexplained(original, enforce=False)
-            assert not bool(added), (path, added)
+            assert not added, (path, added)

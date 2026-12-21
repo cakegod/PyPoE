@@ -97,7 +97,7 @@ def _preview_readers(writer: ReleaseWriter, groups: dict[str, list[Change]]) -> 
     if writer.log.site.game == 1:
         preview_readers(writer.api, writer.prepared.values())
         return
-    if bool(mods := groups.get("mods")):
+    if mods := groups.get("mods"):
         preview_modifiers(
             writer.api, [_PreviewArticle(change.title, change.text) for change in mods]
         )
@@ -166,19 +166,19 @@ def _publish(
 ) -> None:
     log = writer.log
     groups, gems = _publish_groups(changes, log.site.game)
-    ready = not bool(gems) or _site(writer)
+    ready = not gems or _site(writer)
     if not log.publish:
         return
     if not ready:
         for change in gems:
             log.note("gems", "blocked", change.title, "Site readers require a manual merge.")
-    if any(bool(v["conflict"]) or bool(v["error"]) or v["blocked"] for v in log.counts.values()):
+    if any(v["conflict"] or v["error"] or v["blocked"] for v in log.counts.values()):
         return
     samples = _preview_publication(writer, changes, data, gems, groups)
     if samples is None:
         return
-    if bool(artwork):
-        artwork.publish(c for group in changes.values() for c in group if bool(c.uploads))
+    if artwork:
+        artwork.publish(c for group in changes.values() for c in group if c.uploads)
     _apply_publication(writer, groups, gems, samples, data)
 
 
@@ -189,13 +189,13 @@ def _connect(log: ReleaseLog, *, login_reader: bool = False) -> WikiAPI:
     api = job or WikiAPI(log.site.game)
     if api.site != log.site:
         raise ValueError("This session is for a different wiki. Sign in to the selected site.")
-    if not bool(job) and hasattr(api, "session"):
+    if not job and hasattr(api, "session"):
         restore_session = log.callback(api.session.close)
         del restore_session
     log.metadata["wiki_requests"] = api.request_stats
     if login_reader:
         try:
-            if not bool(job):
+            if not job:
                 sign_in_reader(api)
         except ValueError:
             log.metadata["reader_login_failed"] = True
@@ -291,13 +291,13 @@ class _CompareRunner:
             modules=opts.modules,
             series_id=opts.series_id,
         )
-        if bool(self.scope):
+        if self.scope:
             log.metadata["scope"] = self.scope
         snapshot = opts.snapshot
-        if bool(
+        if (
             snapshot is None
             or self.topics not in ({"items"}, {"gems"})
-            or bool(opts.marks)
+            or opts.marks
             or self.approval
         ):
             return
@@ -306,7 +306,7 @@ class _CompareRunner:
         self.prepared = start_snapshot(log, snapshot, self.site)
 
     def _resolve_data(self) -> None:
-        if not (bool(self.topics - {"uniques", "todos"})):
+        if not (self.topics - {"uniques", "todos"}):
             return
         from pypoe.game.source.discovery import resolve_data_root
         from pypoe.game.source.manifest import pinned_index_sha256
@@ -315,50 +315,50 @@ class _CompareRunner:
         opts, site = self.opts, self.site
         self.root = (
             resolve_data_root(poe2=site.game == POE2.game, data_dir=opts.data_dir)
-            if bool(opts.data_dir)
+            if opts.data_dir
             else _cached_patch(opts.build, site.game)
         )
         if self._can_use_client():
             self.item_key = client_key(self.root, opts.build)
-            if bool(self.item_key):
+            if self.item_key:
                 self.client = read_items(opts.build, self.item_key)
         self.digest = (
-            self.client.digest if bool(self.client) else pinned_index_sha256(self.root, opts.build)
+            self.client.digest if self.client else pinned_index_sha256(self.root, opts.build)
         )
-        if bool(self.client):
+        if self.client:
             self.log.metadata["indexed_items"] = len(self.client.drafts)
         self.log.metadata.update(
             data_dir=str(self.root.absolute()), bundle_index_sha256=self.digest
         )
-        if bool(self.approval) and self.digest != self.approval.report.details.bundle_index_sha256:
+        if self.approval and self.digest != self.approval.report.details.bundle_index_sha256:
             raise ValueError("The client build changed. Compare again before publishing.")
 
     def _can_use_client(self) -> bool:
         opts = self.opts
         if self.site.game != POE2.game or self.topics != {"items"} or self.log.publish:
             return False
-        if bool(bool(opts.marks) or opts.debug or bool(self.approval) or self.scope):
+        if opts.marks or opts.debug or self.approval or self.scope:
             return False
-        return not (bool(bool(opts.titles) or opts.fields))
+        return not (opts.titles or opts.fields)
 
     def _prepare_selection(self) -> None:
         opts = self.opts
-        if bool(opts.marks):
+        if opts.marks:
             self.selection = Selection.read(
                 opts.marks.expanduser(), self.topics, create=opts.create, site=self.site
             )
-            if not bool(opts.marks_digest) or self.selection.digest != opts.marks_digest:
+            if not opts.marks_digest or self.selection.digest != opts.marks_digest:
                 raise ValueError("The saved marks changed. Review again.")
             if self._invalid_scope_selection():
                 raise ValueError("This scope only accepts missing pages.")
             self.topics = {row.topic for row in self.selection.pending.values()}
             self.log.metadata["topics"] = sorted(self.topics)
-        if bool(self.approval):
+        if self.approval:
             self.log.metadata["reviewed"] = self.approval.reference
             self.log.report(completed=False)
 
     def _invalid_scope_selection(self) -> bool:
-        if not bool(self.scope) or not SCOPES[self.scope].create_only:
+        if not self.scope or not SCOPES[self.scope].create_only:
             return False
         selection = self.selection
         if selection is None:
@@ -381,7 +381,7 @@ class _CompareRunner:
         credentials = self.credentials
 
         def login() -> tuple[str, str]:
-            if not bool(credentials):
+            if not credentials:
                 raise ValueError("Publisher credentials required.")
             return credentials(self.site)
 
@@ -393,15 +393,15 @@ class _CompareRunner:
             batch_size=self.batch_size,
             limit=self.limit,
         )
-        if bool(self.approval):
+        if self.approval:
             self.selection = writer.selection
-            if not bool(self.selection) or not bool(self.selection.pending):
+            if not self.selection or not self.selection.pending:
                 return None
             self.topics = {edit.topic for edit in self.selection.pending.values()}
         return writer
 
     def _generate(self, targets: dict[str, set[str]] | None = None) -> Inventory:
-        if bool(self.client):
+        if self.client:
             return self.client.inventory(self.log)
         from pypoe.wiki.inventory import build_inventory
         from pypoe.wiki.release.client_index import store_items
@@ -409,7 +409,7 @@ class _CompareRunner:
         context = cast("DataContext", self.context)
         inventory = build_inventory(
             context,
-            {self.scope} if bool(self.scope) else self.topics,
+            {self.scope} if self.scope else self.topics,
             self.log.directory,
             self.digest,
             debug=self.opts.debug,
@@ -417,7 +417,7 @@ class _CompareRunner:
             series_id=self.opts.series_id,
             modules=self.opts.modules,
         )
-        if bool(self.item_key) and self.item_key[1] == self.digest:
+        if self.item_key and self.item_key[1] == self.digest:
             store_items(context, self.opts.build, self.item_key, inventory)
         return inventory
 
@@ -427,7 +427,7 @@ class _CompareRunner:
             return None
         targets: dict[str, set[str]] = {}
         for edit in selection.pending.values():
-            if not bool(edit.identity):
+            if not edit.identity:
                 return None
             targets.setdefault(edit.topic, set()).add(edit.identity)
         return targets
@@ -437,7 +437,7 @@ class _CompareRunner:
             self.inventory = self._generate(self._targets())
         from pypoe.wiki.snapshot import SnapshotWiki
 
-        if bool(isinstance(api, SnapshotWiki) and self.topics & ARTWORK_TOPICS[self.site.game]):
+        if isinstance(api, SnapshotWiki) and self.topics & ARTWORK_TOPICS[self.site.game]:
             from pypoe.wiki.release.snapshot_artwork import check_saved_artwork
 
             self.saved_artwork = cast(
@@ -465,7 +465,7 @@ class _CompareRunner:
 
             api.preview_cache = PreviewCache(self.cache, api.reader_name)
             self.log.metadata["reused_indexes"] = api.preview_cache.reused
-        if bool(opts.seed_dump):
+        if opts.seed_dump:
             from pypoe.wiki.poe2.publishing.wiki_dump import seed_dump
 
             self.log.metadata["seed_pages"] = seed_dump(opts.seed_dump.expanduser(), self.cache)
@@ -508,12 +508,12 @@ class _CompareRunner:
         )
 
     def _item_pages(self, api: WikiAPI) -> Iterable[Snapshot] | None:
-        if not self.live or "todos" in self.topics or not (bool(self.topics & {"items", "gems"})):
+        if not self.live or "todos" in self.topics or not (self.topics & {"items", "gems"}):
             return None
         from pypoe.wiki.release.discovery import item_exclusions
         from pypoe.wiki.snapshot import import_wiki
 
-        mode = "reviewed" if bool(self.selection) else self.opts.discovery or "smart"
+        mode = "reviewed" if self.selection else self.opts.discovery or "smart"
         if self.site.game == 1 and mode == "smart":
             mode = "exhaustive"
         self.log.metadata["discovery"] = mode
@@ -543,7 +543,7 @@ class _CompareRunner:
             sources=inventory.sources,
             generated={key: len(value) for key, value in inventory.pages.items()},
         )
-        if bool(inventory.audit):
+        if inventory.audit:
             self.log.metadata["item_audit"] = inventory.audit
         if self.selection is None:
             for group, title, reason in inventory.skipped:
@@ -554,14 +554,14 @@ class _CompareRunner:
         console("Matching wiki pages to game data…")
 
     def _needs_artwork(self) -> bool:
-        if not self.live or not (bool(self.topics & ARTWORK_TOPICS[self.opts.game])):
+        if not self.live or not (self.topics & ARTWORK_TOPICS[self.opts.game]):
             return False
-        if not bool(self.approval):
+        if not self.approval:
             return True
         selection = self.selection
         if selection is None:
             return False
-        return any(bool(edit.uploads) or edit.reuse_icon for edit in selection.pending.values())
+        return any(edit.uploads or edit.reuse_icon for edit in selection.pending.values())
 
     def _run_artwork(self, writer: ReleaseWriter) -> None:
         opts = self.opts
@@ -572,7 +572,7 @@ class _CompareRunner:
             drafts=opts.drafts,
             mappings=opts.mappings,
             check_existing=opts.check_existing,
-            sources=approval.report.details.artwork_sources() if bool(approval) else None,
+            sources=approval.report.details.artwork_sources() if approval else None,
         )
         _publish(writer, {"artwork": files}, [], artwork)
 
@@ -602,10 +602,10 @@ class _CompareRunner:
             fields=opts.fields,
             item_pages=self.item_pages,
             live_api=api if self.live else None,
-            check_artwork=artwork.check if bool(artwork) else self.saved_artwork,
+            check_artwork=artwork.check if artwork else self.saved_artwork,
         )
         data: list[Change] = []
-        if bool(inventory.catalog):
+        if inventory.catalog:
             from pypoe.wiki.release.publish_catalog import plan_catalog
 
             report_progress("Checking game table readers")
@@ -621,7 +621,7 @@ def _compare(request: _RunInput, log: ReleaseLog) -> None:
 
 def compare(opts: Comparison) -> int:
     topics, scope = opts.targets()
-    if bool(opts.data_dir) and not bool(opts.patch):
+    if opts.data_dir and not opts.patch:
         from pypoe.game.source.discovery import resolve_data_root
         from pypoe.game.source.manifest import client_build
 
@@ -646,9 +646,7 @@ def publish(
     validate_options("publish", options, _PublishOptions)
     limit = options.get("limit")
     approval = read_approval(path, digest)
-    if limit is not None and (
-        limit < 1 or (bool(approval.selection.uploads) and limit < approval.limit)
-    ):
+    if limit is not None and (limit < 1 or (approval.selection.uploads and limit < approval.limit)):
         raise ValueError("Set --limit high enough for all selected article edits and PNG uploads.")
     report = approval.report.approval_settings()
     opts = Comparison(
@@ -683,14 +681,14 @@ def _run(request: _RunInput) -> int:
     opts = request.opts
     site = SITES[opts.game]
     approval = request.approval
-    root = opts.output.expanduser() if bool(approval) else site.state(opts.output.expanduser())
+    root = opts.output.expanduser() if approval else site.state(opts.output.expanduser())
     with ReleaseLog(
         root,
         opts.build.value,
         publish=bool(approval),
         site=site,
         run_id=opts.run_id,
-        approval=approval.digest if bool(approval) else "",
+        approval=approval.digest if approval else "",
     ) as log:
         complete = False
         try:
@@ -722,7 +720,7 @@ def _verify_run(
         publication=directory.name,
         topics=sorted({e.topic for e in approval.selection.pending.values()}),
     )
-    if not bool(log.attempts):
+    if not log.attempts:
         raise ValueError("No attempted writes for this approval.")
     selection_state = recover(_connect(log, login_reader=login_reader), log, approval, retry=False)
     del selection_state

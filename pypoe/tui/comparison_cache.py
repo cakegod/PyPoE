@@ -161,12 +161,12 @@ class ComparisonCache:
             index = _run_id(request)
         except ValueError, IndexError:
             return None
-        account = (reader.user, id(reader)) if bool(request.live and reader) else None
+        account = (reader.user, id(reader)) if request.live and reader else None
         return account, request.directory.parent, request.argv[:index], request.argv[index + 1 :]
 
     def find(self, key: CacheKey) -> RecentComparison | None:
         hit = self.entries.pop(key, None)
-        if bool(hit) and (not hit.request.live or hit.age < _MAX_AGE_SECONDS):
+        if hit and (not hit.request.live or hit.age < _MAX_AGE_SECONDS):
             try:
                 if hit.inputs == _inputs(hit.request):
                     self.entries[key] = hit
@@ -180,7 +180,7 @@ class ComparisonCache:
             not review.completed
             or code not in {0, 1}
             or any(r.status in {"error", "blocked", "pending"} for r in review.problems)
-            or (bool(code) and not any(r.status == "conflict" for r in review.problems))
+            or (code and not any(r.status == "conflict" for r in review.problems))
         ):
             return
         try:

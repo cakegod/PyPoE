@@ -97,9 +97,9 @@ class ReviewScreen(
 
     @staticmethod
     def _validate_review(request: ReleasePreview, review: Review, error: str) -> None:
-        if bool(review.report) and not SITES[request.game].owns_report(review.report):
+        if review.report and not SITES[request.game].owns_report(review.report):
             raise ValueError("This comparison belongs to a different wiki.")
-        if bool(review.report.get("reader_login_failed")):
+        if review.report.get("reader_login_failed"):
             raise ValueError("Sign-in failed. Check Settings → Wiki account. No pages edited.")
         if request.topic == "artwork" and not review.completed:
             raise ValueError(error or " ".join(review.errors) or "Artwork check interrupted.")
@@ -108,7 +108,7 @@ class ReviewScreen(
     def _marked_changes(
         reviewed: tuple[Decision, ...] | None, returncode: int, review: Review
     ) -> set[Decision] | None:
-        if reviewed is None or bool(returncode) or not review.completed:
+        if reviewed is None or returncode or not review.completed:
             return None
         expected = {(row.topic, row.title) for row in reviewed}
         if any((row.topic, row.title) not in expected for row in review.changes):
@@ -136,10 +136,10 @@ class ReviewScreen(
             raise ValueError("Wiki access is disabled offline.")
         cache = app.comparisons
         key = cache.key(request, app.session.reader) if reviewed is None else None
-        if bool(key):
+        if key:
             if refresh:
                 _ = cache.entries.pop(key, None)
-            elif bool(hit := await asyncio.to_thread(cache.find, key)):
+            elif hit := await asyncio.to_thread(cache.find, key):
                 return cls(hit.review, hit.code, preview=hit.request, cached_age=hit.age)
         result = await app.run_wiki_task(request.argv)
         error = literal(result.stderr)
@@ -149,7 +149,7 @@ class ReviewScreen(
         self_validate = cls._validate_review
         self_validate(request, review, error)
         marked = cls._marked_changes(reviewed, result.returncode, review)
-        if bool(key):
+        if key:
             await asyncio.to_thread(cache.remember, key, request, review, result.returncode)
         return cls(review, result.returncode, error, preview=request, marked=marked)
 
@@ -190,17 +190,17 @@ class ReviewScreen(
         review = self.review
         topic = (
             review.changes[0].topic
-            if bool(history and review.changes)
+            if history and review.changes
             else comparisons(preview.game).get(preview.topic)
-            if bool(preview)
+            if preview
             else None
         )
         return bool(
             (preview or history)
-            and not bool(exit_code)
+            and not exit_code
             and review.completed
             and (
-                not bool(preview)
+                not preview
                 or (
                     review.directory == preview.directory
                     and SITES[preview.game].owns_report(review.report)
@@ -208,7 +208,7 @@ class ReviewScreen(
             )
             and review.report.get("mode") == "preview"
             and isinstance(review.report.get("build"), str)
-            and (not bool(preview) or review.report.get("build") == preview.patch)
+            and (not preview or review.report.get("build") == preview.patch)
             and review.report.get("topics") == [topic]
             and all(entry.topic == topic and entry.selectable for entry in review.changes)
             and review.changes
@@ -236,11 +236,7 @@ class ReviewScreen(
         self.publication = outcomes is not None or self.run_mode in {"publish", "verify"}
         self.verifying = False
         self.uncertain: set[tuple[str, str]] = set()
-        self.mode = (
-            "all"
-            if (self.publication or bool(exit_code) or not bool(review.changes))
-            else "changes"
-        )
+        self.mode = "all" if self.publication or exit_code or not review.changes else "changes"
         self.initial_mode = self.mode
         self.remaining = (
             []
@@ -297,7 +293,7 @@ class ReviewScreen(
         self.status = self.status.set_classes(level)
         self.status.display = bool(info)
         yield self.status
-        if bool(issue := self.issue_text()):
+        if issue := self.issue_text():
             yield Static(plain_text(issue), id="warning", markup=False)
         yield self.results
         yield self.batch_actions
@@ -312,7 +308,7 @@ class ReviewScreen(
         self.bundle_policy = app_of(self).session.artwork_download
         self.reader = SelectionReader(self.results, self.status)
         self.filter()
-        if not bool(self.entries):
+        if not self.entries:
             self.batch_actions = self.batch_actions.focus()
 
     @override
@@ -323,7 +319,7 @@ class ReviewScreen(
             self.refresh_actions(len(self.chosen.difference(self.entries)))
         if self.return_to_articles:
             self.return_to_articles = False
-            focus_widget(self.results if bool(self.entries) else self.batch_actions)
+            focus_widget(self.results if self.entries else self.batch_actions)
 
     async def compare_again(self, preview: ReleasePreview) -> None:
         try:
@@ -340,7 +336,7 @@ class ReviewScreen(
     async def _compare_again_work(self, preview: ReleasePreview) -> None:
         with self.status.activity("Refreshing comparison", keys=self.keys):
             new = await self.compare(app_of(self), fresh_request(preview), refresh=True)
-        if bool(self.search.value):
+        if self.search.value:
             new.query_text = self.search.value
             new.search.value = self.search.value
         if self.mode in {"all", "images", "warnings", "changes"}:
@@ -402,7 +398,7 @@ class ReviewScreen(
             checked = await asyncio.to_thread(Review.read, folder, mode="verify")
         report = checked.report
         error = literal(result.stderr)
-        if not bool(report):
+        if not report:
             raise ValueError(error or " ".join(checked.errors))
         if (
             not app_of(self).session.source.site.owns_report(report)
@@ -451,12 +447,12 @@ class ReviewScreen(
             return " · Artwork differs · Enter to compare"
         if "different" in states:
             return " · Check artwork · Enter to preview"
-        if bool(states) and states <= {"identical", "pixel_match"}:
+        if states and states <= {"identical", "pixel_match"}:
             return " · Artwork matches"
         return " · Artwork unchecked"
 
     def artwork_label(self, entry: Decision) -> str:
-        if bool(entry.outcome):
+        if entry.outcome:
             return ""
         if self.artwork:
             return " · Same PNG, choose one name" if self.duplicate(entry) else ""
@@ -465,11 +461,11 @@ class ReviewScreen(
         shared = sum(file.sha256 in self.shared for file in entry.uploads)
         other = len(entry.uploads) - shared
         label = " · Shared icon" if shared else ""
-        if bool(entry.reuse_icon):
+        if entry.reuse_icon:
             label += f" · Link {entry.reuse_icon.name}"
-        if bool(other):
+        if other:
             label += f" · {count_text(other, 'PNG')} to upload"
-        if bool(entry.artwork_notes):
+        if entry.artwork_notes:
             label += " · Artwork needs review"
         return label
 
@@ -506,7 +502,7 @@ class ReviewScreen(
             )
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        if bool(app_of(self).write_task):
+        if app_of(self).write_task:
             return
         if self.batch_actions.accepts(event):
             self._handle_batch_action(event.option_id or "")

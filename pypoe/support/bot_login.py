@@ -128,11 +128,6 @@ def _decode_login(raw: str) -> tuple[str, str]:
     if len(parts) != _LOGIN_PARTS:
         raise ValueError("Saved login is invalid")
     user, password = parts
-    if (
-        not isinstance(user, str)
-        or not bool(user)
-        or not isinstance(password, str)
-        or not bool(password)
-    ):
+    if not isinstance(user, str) or not user or not isinstance(password, str) or not password:
         raise ValueError("Saved login is invalid")
     return user, password

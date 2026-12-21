@@ -88,7 +88,7 @@ def test_client_index_is_discarded_when_a_bundle_or_its_manifest_changes(tmp_pat
         files["Bundles2/" + name] = {"size": 4, "sha256": hashlib.sha256(b"test").hexdigest()}
     _write_text(manifest, json.dumps({"patch": patch.value, "tables": {}, "files": files}))
     original = client_key(tmp_path, patch)
-    assert bool(original)
+    assert original
     assert original == client_key(tmp_path, patch)
     _write_bytes(directory / "Tiny.bundle.bin", b"diff")
     assert original != client_key(tmp_path, patch)
@@ -200,12 +200,12 @@ def test_saved_file_resolves_only_the_actual_artwork_targets(
     monkeypatch.setattr(snapshot_artwork, "saved_plans", saved_plans)
     assert list(evidence(log, wiki, articles)) == [("now", tmp_path, row, {"Bow"})]
     row["file_revision"] = 32
-    assert not bool(list(evidence(log, wiki, articles)))
+    assert not list(evidence(log, wiki, articles))
     expect_result(row.pop("file_revision"))
-    assert not bool(list(evidence(log, wiki, articles)))
+    assert not list(evidence(log, wiki, articles))
     row["file_revision"] = 31
     row["targets"] = ["Not an owner"]
-    assert not bool(list(evidence(log, wiki, articles)))
+    assert not list(evidence(log, wiki, articles))
 
 
 def test_snapshot_index_key_tracks_snapshot_and_parser_dependencies(
@@ -273,4 +273,4 @@ def test_parallel_snapshot_fields_keep_page_indices_and_skip_invalid_articles(
         if page.title.startswith("Item ")
     ]
     assert list(result.fields.items()) == expected
-    assert not bool(result.removals)
+    assert not result.removals

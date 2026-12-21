@@ -44,18 +44,18 @@ def review_noun(topics: Iterable[str]) -> str:
     topics = set(topics)
     if topics == {"artwork"}:
         return "file"
-    return "page" if bool(LUA_TOPICS & topics) else "article"
+    return "page" if LUA_TOPICS & topics else "article"
 
 
 def publish_label(changes: Collection[Decision]) -> str:
     edits = sum(row.status != "Artwork" for row in changes)
     files = len({file.name for row in changes for file in row.uploads})
     parts: list[str] = []
-    if bool(edits):
+    if edits:
         noun = review_noun(d.topic for d in changes)
         parts.append(f"Publish {count_text(edits, noun)}")
-    if bool(files):
-        verb = "upload" if bool(edits) else "Upload"
+    if files:
+        verb = "upload" if edits else "Upload"
         parts.append(f"{verb} {count_text(files, 'PNG')}")
     return " and ".join(parts)
 
@@ -102,22 +102,16 @@ def publication_summary(results: list[Decision]) -> tuple[str, str]:
     errors = sum(row.status == PublicationStatus.SAVED_WITH_ERRORS for row in results)
     outstanding = len(results) - saved - current - artwork - errors
     message: list[str] = []
-    if bool(saved):
+    if saved:
         message.append("Published " + count_text(saved, noun))
-    if bool(errors):
+    if errors:
         message.append(count_text(errors, noun) + " saved with errors")
-    if bool(current):
+    if current:
         message.append(f"{current:,} already up to date")
-    if bool(artwork):
+    if artwork:
         message.append(f"Artwork verified for {count_text(artwork, noun)}")
-    if bool(outstanding):
+    if outstanding:
         message.append(f"Check {count_text(outstanding, noun)}")
     verified = saved + current + artwork
-    level = (
-        "success"
-        if not bool(outstanding) and not bool(errors)
-        else "warning"
-        if bool(verified)
-        else "error"
-    )
+    level = "success" if not outstanding and not errors else "warning" if verified else "error"
     return " · ".join(message), level

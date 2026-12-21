@@ -49,7 +49,7 @@ class ItemCurrencyMixin(ItemParserBase):
     ) -> bool:
         if (flask_row := as_record(linked)) is None:
             raise TypeError(f"Expected flask record, got {type(linked).__name__}")
-        if not (bool(buffs := record_slots_field(flask_row, "UtilityBuff"))):
+        if not (buffs := record_slots_field(flask_row, "UtilityBuff")):
             return True
 
         parts: list[str] = []
@@ -65,7 +65,7 @@ class ItemCurrencyMixin(ItemParserBase):
                 value_list(buff, "StatValues") + [1] * len(flags),
             )
             lines = self._get_stats(stats, stats.values(), translation_file="stat_descriptions.csd")
-            if bool(text_value := parser.process_keywords(self._format_lines(lines))):
+            if text_value := parser.process_keywords(self._format_lines(lines)):
                 parts.append(text_value)
         fields["buff_stat_text"] = "<br>".join(parts)
         return True
@@ -80,7 +80,7 @@ class ItemCurrencyMixin(ItemParserBase):
     def _process_currency_text(self, infobox: dict[str, object]) -> None:
         for key in ("description", "help_text"):
             value = infobox.get(key)
-            if bool(isinstance(value, str) and value):
+            if isinstance(value, str) and value:
                 infobox[key] = parser.process_keywords(
                     parser.parse_and_handle_description_tags(rr=self.rr, text=value)
                 )
@@ -97,8 +97,8 @@ class ItemCurrencyMixin(ItemParserBase):
         # The client displays this separately from CurrencyItems.Directions.
         # Keep the wiki's choice of whether to include it in the tooltip.
         help_text = text(infobox, "help_text")
-        if bool(
-            bool(help_text)
+        if (
+            help_text
             and number(currency_row, "StackSize") > 1
             and (description := self._stack_description())
         ):
@@ -116,7 +116,7 @@ class ItemCurrencyMixin(ItemParserBase):
         self._process_currency_text(infobox)
         self._attach_stack_help(infobox, currency_row)
         action = text(currency_row, "Action")
-        if bool(action) and action.startswith("conquerors_reforge_"):
+        if action and action.startswith("conquerors_reforge_"):
             cls = type(self)
             return bool(cls.forgemark(self, infobox, base_item_type))
         if action in {"use_liquid_emotion", "use_liquid_emotion_then_fracture"}:
@@ -128,9 +128,7 @@ class ItemCurrencyMixin(ItemParserBase):
                 self._item_issue(f"Incomplete liquid emotion outcomes: {exc}")
             else:
                 intro = text(infobox, "description")
-                infobox["description"] = (intro + "<br><br>" if bool(intro) else "") + "<br>".join(
-                    lines
-                )
+                infobox["description"] = (intro + "<br><br>" if intro else "") + "<br>".join(lines)
         return True
 
     def _liquid_rows(self, item: Row) -> list[RowLike]:
@@ -150,7 +148,7 @@ class ItemCurrencyMixin(ItemParserBase):
             mod=mod, retained_private=frozenset({"local_jewel_effect_base_radius"})
         )
         result = self._format_lines(stats)
-        if not bool(result):
+        if not result:
             raise ValueError(f"no text for {game_id(mod)}")
         radius = integer(mod, "RadiusJewelType")
         if radius in {1, 2}:
@@ -214,7 +212,7 @@ class ItemCurrencyMixin(ItemParserBase):
         if all(pair == first for pair in choices.values()):
             choices = {"LiquidEmotionAllGems": first}
         lines = self._liquid_lines(choices, strings, fractured=fractured)
-        if not bool(lines):
+        if not lines:
             raise ValueError("no jewel modifiers")
         return lines
 

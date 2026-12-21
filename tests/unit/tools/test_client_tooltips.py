@@ -76,7 +76,7 @@ def test_capture_checks_order_and_precision_at_selected_level(
     example: tuple[_Audit, _Snapshot],
 ) -> None:
     audit, snapshot = example
-    assert not bool(list(compare_captures(audit, snapshot)))
+    assert not list(compare_captures(audit, snapshot))
     observed = snapshot["captures"][0]["observed"]
     tabs = observed["tabs"]
     assert isinstance(tabs, list)

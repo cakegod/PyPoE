@@ -263,9 +263,7 @@ RESOURCES = {
 # The map command exposes two additional Lua exports under --kind.
 MAP_KINDS = {"map": "item", "map-series": "series", "atlas": "atlas"}
 SERIES_TOPICS = MAP_KINDS.keys() - {"map-series"}
-SELECTORS = {
-    key: r for key, r in RESOURCES.items() if (bool(r.builder) and key not in {"map", "unique"})
-}
+SELECTORS = {key: r for key, r in RESOURCES.items() if r.builder and key not in {"map", "unique"}}
 _COMMON_LUA = ("ot", "minimap", "monster", "packs")
 MODULES = {
     1: (
@@ -327,7 +325,7 @@ def comparisons(game: int = 2) -> dict[str, str]:
     result: dict[str, str] = {}
     for key, resource in RESOURCES.items():
         games = resource.games if resource.wiki_games is None else resource.wiki_games
-        if bool(resource.topic) and game in games:
+        if resource.topic and game in games:
             result[key] = resource.topic
             result.update(
                 (k, s.topic) for k, s in SCOPES.items() if s.resource == key and game in s.games

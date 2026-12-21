@@ -140,14 +140,14 @@ class ReleaseLog(ExitStack):
             if not isinstance(title, str):
                 continue
             self.last[title] = entry
-            if bool(approval) and raw.get("approval") == approval:
+            if approval and raw.get("approval") == approval:
                 self.attempts[title] = entry
             if raw.get("saved") is None:
                 continue
             page_id = raw.get("page_id")
             if type(page_id) is not int:
                 continue
-            if bool(raw.get("script_error")):
+            if raw.get("script_error"):
                 self.script_error_holds[page_id] = entry
             else:
                 removed_hold = self.script_error_holds.pop(page_id, None)
@@ -199,14 +199,14 @@ class ReleaseLog(ExitStack):
                 raise ValueError("Journal changed during recovery. Stop other writers and retry.")
             # A failed run keeps its exclusive backup; repair needs a synced, complete copy.
             with backup.open("xb", buffering=0) as stream:
-                while bool(block := journal.read(min(size - journal.tell(), DEFAULT_BUFFER_SIZE))):
+                while block := journal.read(min(size - journal.tell(), DEFAULT_BUFFER_SIZE)):
                     if stream.write(block) != len(block):
                         raise OSError("Incomplete journal backup")
                 if journal.tell() == size:
                     os.fsync(stream.fileno())
             if journal.tell() != size or os.fstat(journal.fileno()).st_size != size:
                 raise ValueError("Journal changed during recovery. Stop other writers and retry.")
-            if bool(incomplete):
+            if incomplete:
                 _ = journal.truncate(size - incomplete)
             elif journal.write(b"\n") != 1:
                 raise OSError("Incomplete journal separator")
@@ -215,24 +215,24 @@ class ReleaseLog(ExitStack):
     def note(self, topic: str, status: str, title: str, reason: str = "", **detail: object) -> None:
         self.counts[topic][status] += 1
         row: dict[str, object] = {"topic": topic, "title": title, "status": status, **detail}
-        if bool(reason):
+        if reason:
             row["reason"] = reason
         _append(self.coverage, row)
         if status in PROBLEMS:
-            if bool(reason):
+            if reason:
                 cause = reason.splitlines()[0].split(": ", 1)[0]
                 self.causes[cause] += 1
             _append(self.todos, row)
 
     def _note_tooltip(self, change: Change, base: Snapshot) -> None:
-        if bool(change.tooltip_diff):
+        if change.tooltip_diff:
             self.note(
                 change.topic,
                 "review",
                 change.title,
                 "Item text differs from the client. Check the values and preserve editor notes. These fields are excluded from the proposed changes.",
                 revision=base.revision,
-                game_id=change.source.identity[1] if bool(change.source) else "",
+                game_id=change.source.identity[1] if change.source else "",
                 diff=change.tooltip_diff,
             )
 
@@ -255,7 +255,7 @@ class ReleaseLog(ExitStack):
     def _confirm_current(self, change: Change, base: Snapshot) -> None:
         if change.source is None:
             return
-        if bool(change.artwork_notes):
+        if change.artwork_notes:
             self.note(
                 change.topic,
                 "artwork_needed",
@@ -264,7 +264,7 @@ class ReleaseLog(ExitStack):
                 revision=base.revision,
             )
             return
-        if bool(change.tooltip_diff):
+        if change.tooltip_diff:
             return
         self.baseline.confirm(change.source, base)
         self.note(
@@ -273,13 +273,13 @@ class ReleaseLog(ExitStack):
             change.title,
             revision=base.revision,
             game_id=change.source.identity[1],
-            **({"class_id": change.source.item_class} if bool(change.source.item_class) else {}),
+            **({"class_id": change.source.item_class} if change.source.item_class else {}),
         )
 
     def _has_conflict(self, change: Change, base: Snapshot, previous: JournalEntry | None) -> bool:
         source = change.source
-        if bool(source) and source.identity in self.baseline.records:
-            if bool(conflicts := self.baseline.conflict(source, base, change.text)):
+        if source and source.identity in self.baseline.records:
+            if conflicts := self.baseline.conflict(source, base, change.text):
                 confirmed = self.baseline.records[source.identity]
                 self.note(
                     change.topic,
@@ -294,12 +294,12 @@ class ReleaseLog(ExitStack):
                     diff=article_diff(base.text, change.text),
                 )
                 return True
-            if bool(bool(previous) and previous.saved):
+            if previous and previous.saved:
                 previous = None
         if (
-            bool(previous)
+            previous
             and previous.after != content_digest(base.text)
-            and (bool(previous.saved) or base.revision != previous.revision)
+            and (previous.saved or base.revision != previous.revision)
         ):
             self.note(
                 change.topic,
@@ -319,7 +319,7 @@ class ReleaseLog(ExitStack):
         self._note_tooltip(change, base)
         if self._reject_script_error(change, base):
             return False
-        if bool(change.source) and not change.edits_text and not bool(change.uploads):
+        if change.source and not change.edits_text and not change.uploads:
             self._confirm_current(change, base)
             return False
         if self._has_conflict(change, base, previous):
@@ -329,8 +329,8 @@ class ReleaseLog(ExitStack):
             topic=change.topic,
             site=self.site.api,
             title=base.title,
-            source_title=source.title if (bool(source) and source.title != base.title) else "",
-            identity=source.identity[1] if bool(source) else "",
+            source_title=source.title if source and source.title != base.title else "",
+            identity=source.identity[1] if source else "",
             page_id=base.page_id,
             revision=base.revision,
             before=base.text,
@@ -398,7 +398,7 @@ class ReleaseLog(ExitStack):
     ) -> None:
         entry = self.attempts[page.title]
         topic = entry.topic
-        outcome = issue[0] if bool(issue) else "verified"
+        outcome = issue[0] if issue else "verified"
         row = dict(entry)
         row["page_id"] = page.page_id
         row["saved"] = page.revision
@@ -414,7 +414,7 @@ class ReleaseLog(ExitStack):
         else:
             held = self.script_error_holds.pop(page.page_id, None)
             del held
-        if bool(not bool(issue) and source):
+        if not issue and source:
             self.baseline.confirm(source, page)
         self.note(
             topic,
@@ -423,7 +423,7 @@ class ReleaseLog(ExitStack):
             revision=entry.revision,
             new_revision=page.revision,
         )
-        if bool(issue):
+        if issue:
             self.note(
                 topic,
                 issue[0],
@@ -450,7 +450,7 @@ class ReleaseLog(ExitStack):
     def recheck_script_errors(self, api: WikiAPI, titles: set[str] | None = None) -> None:
         """Clear a saved script-error hold only when the live category is clear."""
         journal = self.journal
-        if journal is None or not bool(self.script_error_holds):
+        if journal is None or not self.script_error_holds:
             return
         held = sorted(
             (
@@ -460,7 +460,7 @@ class ReleaseLog(ExitStack):
             ),
             key=lambda item: str(item[1].get("title", "")),
         )
-        if not bool(held):
+        if not held:
             return
         errors: set[str] = set()
         held_titles: list[str] = []

@@ -115,10 +115,10 @@ def _link_suffix(display: str, prefix: str) -> str | None:
 
 def _keyword_target(key: str, display: str) -> str | None:
     rule: KeywordLink = _KEYWORD_LINK_MAP.get(key, {})
-    if bool(rule.get("no_link")):
+    if rule.get("no_link"):
         return None
     default = rule.get("default")
-    if bool(default) and display == default:
+    if default and display == default:
         return default
 
     # Prefer the longest matching spelling. Equal lengths keep declaration order.
@@ -131,7 +131,7 @@ def _keyword_target(key: str, display: str) -> str | None:
     if best is not None:
         return best
     records = get_keywords_rr().index["Id"].get(key)
-    value = records[0]["Term"] if bool(records) else None
+    value = records[0]["Term"] if records else None
     return value if isinstance(value, str) else key
 
 
@@ -139,7 +139,7 @@ def _keyword_markup(match: re.Match[str]) -> str:
     key, label = match[2], match[3]
     display = key if label is None else label
     target = _keyword_target(key, display)
-    if not bool(target):
+    if not target:
         return display
     if label is None:
         return f"[[{target}|{key}]]" if "(" in target else f"[[{key}]]"

@@ -91,17 +91,17 @@ def _export_all(context: DataContext, output: Path, digest: str, *, debug: bool)
         for index, page in enumerate(pages, 1):
             # Display names repeat even when the underlying variants are distinct.
             name = page_filename(page.title, "Gem")[:55].rstrip(" .")
-            flag = " - review" if bool(page.hold) else ""
+            flag = " - review" if page.hold else ""
             with (folder / f"{name} ({index:04d}){flag}.wiki").open("x", encoding="utf-8") as file:
                 line = page.text.rstrip() + "\n"
                 if file.write(line) != len(line):
                     raise OSError(f"Short write for {name}")
-    if bool(held := sum(bool(page.hold) for page in pages)):
+    if held := sum(bool(page.hold) for page in pages):
         review(
             f"needed: {held:,} of {len(pages):,} gem drafts. Check {output / 'gems.json'} for details."
         )
     console(f"Saved {len(pages):,} gem drafts in {output}. Check gems.json before publishing.")
-    if bool(inventory.failures) or not bool(pages):
+    if inventory.failures or not pages:
         console(f"Incomplete export. Check {output / 'gems.json'} for missing gems.")
         return 1
     return 0
@@ -136,7 +136,7 @@ def _prepare_export(args: GemPackageArgs) -> _ExportSetup:
     )
     package_destination.check()
     destination = Destination(target)
-    if bool(target) and getattr(args, "all", False):
+    if target and getattr(args, "all", False):
         destination.check()
     root, patch = gem_source(args)
     args.patch = patch
@@ -266,7 +266,7 @@ class _PackageWriter:
         if not isinstance(visual, (DatRecord, Mapping)):
             return []
         path = visual["DDSFile"]
-        if not isinstance(path, str) or not bool(path):
+        if not isinstance(path, str) or not path:
             return []
         try:
             record = self.index.get_file_record(path)
@@ -347,7 +347,7 @@ class _PackageWriter:
                 "infobox": filename,
                 "variant": data.get("gem_effect_id"),
                 "effect": skill_id,
-                "status": "review" if bool(page.hold) else "checked",
+                "status": "review" if page.hold else "checked",
                 "images": images,
             }
         )
@@ -391,10 +391,10 @@ def _build_package(
 def export_gem_package(args: GemPackageArgs) -> int:
     setup = _prepare_export(args)
     version = query = None
-    if not (bool(setup.output) or bool(args.data_dir) or args.debug):
+    if not (setup.output or args.data_dir or args.debug):
         query = gem_cache.query_key(args.gem, args.effect)
         version = gem_cache.fingerprint(setup.root, setup.patch.value, setup.language)
-        if bool(cached := gem_cache.read(setup.root, version, query)):
+        if cached := gem_cache.read(setup.root, version, query):
             setup.destination.check()
             write_output(cached, setup.target, overwrite=False)
             return 0
@@ -408,7 +408,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
         rr, base, selected, reviewed = _build_drafts(context, args, setup.destination)
         if temp is None:
             text = "\n\n".join(page.text.rstrip() for page in selected)
-            if bool(version) and bool(query) and not reviewed:
+            if version and query and not reviewed:
                 gem_cache.store(setup.root, version, {query: text})
             write_output(text, setup.target, overwrite=False)
             return 0

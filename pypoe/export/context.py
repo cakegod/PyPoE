@@ -44,7 +44,7 @@ def get_language() -> Language:
         The computed value.
     """
     context = active_data()
-    return context.language if bool(context) else Language(config.get("language"))
+    return context.language if context else Language(config.get("language"))
 
 
 def wiki_reader(
@@ -169,7 +169,7 @@ class DataContext:
 def use_data_context(context: DataContext | None) -> Generator[None]:
     token = _ACTIVE_DATA_CONTEXT.set(context)
     try:
-        with use_translation_quantifiers(context.quantifiers if bool(context) else None):
+        with use_translation_quantifiers(context.quantifiers if context else None):
             yield
     finally:
         _ACTIVE_DATA_CONTEXT.reset(token)

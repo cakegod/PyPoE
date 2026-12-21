@@ -9,7 +9,7 @@ from pypoe.game import text
 
 
 def sample_parser(*, tag: str, parameter: str | None = None, hstr: str = "") -> str:
-    if bool(parameter):
+    if parameter:
         return f'<{tag} attr="{parameter}">{hstr}</{tag}>'
     return f"<{tag}>{hstr}</{tag}>"
 

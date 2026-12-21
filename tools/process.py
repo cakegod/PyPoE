@@ -98,6 +98,6 @@ def check_output(
     timeout: float | None = None,
 ) -> bytes:
     result = run(command, cwd=cwd, env=env, timeout=timeout)
-    if bool(result.returncode):
+    if result.returncode:
         raise ProcessError(f"Command failed with status {result.returncode}: {command!r}")
     return result.stdout

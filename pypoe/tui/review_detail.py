@@ -64,7 +64,7 @@ def _section_line(line: str) -> tuple[Text, bool] | None:
 
 
 def _value_line(line: str, next_line: str) -> Text | None:
-    if bool(match := _VALUE_ROW.match(line)):
+    if match := _VALUE_ROW.match(line):
         icon, tint = _VALUES[match[1]]
         style = semantic_color("secondary") if match[2].startswith("(") else ""
         return Text.assemble(
@@ -80,7 +80,7 @@ def _value_line(line: str, next_line: str) -> Text | None:
 
 
 def _metadata_line(line: str, index: int, kind: str) -> Text | None:
-    if bool(match := _SOURCE.fullmatch(line)):
+    if match := _SOURCE.fullmatch(line):
         label, _, value = match.groups()
         label = {"Game id": "Game ID", "Class id": "Class ID"}.get(label, label)
         return Text.assemble(
@@ -113,9 +113,9 @@ def review_text(text: str, kind: str, *, first: bool = True) -> Text:
     # later pages must keep headings, icons and value styling.
     in_diff = False
     for index, line in enumerate(lines):
-        if bool(index):
+        if index:
             result = result.append("\n")
-        if not bool(line):
+        if not line:
             continue
         if line.startswith(("--- ", "+++ ", "@@ ")):
             in_diff = True
@@ -136,7 +136,7 @@ def review_text(text: str, kind: str, *, first: bool = True) -> Text:
             result = result.append_text(styled)
             continue
         next_line = lines[index + 1] if index + 1 < len(lines) else ""
-        if bool(value := _value_line(line, next_line)):
+        if value := _value_line(line, next_line):
             result = result.append_text(value)
             continue
         metadata = _metadata_line(line, index, kind)

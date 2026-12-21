@@ -73,7 +73,7 @@ def test_missing_table_raises_with_candidates(data_root: Path, spec: Specificati
         require_all_tables=True,
     )
     with pytest.raises(DatExportError) as exc:
-        assert not bool(list(iter_dat_files(plan, data_root)))
+        assert not list(iter_dat_files(plan, data_root))
 
     message = str(exc.value)
     assert "Data/Missing.datc64" in message

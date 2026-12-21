@@ -27,10 +27,10 @@ def file_name(name: object) -> str:
 
     Raises:
         ValueError: Raised for invalid or unsupported input."""
-    if bool(not isinstance(name, str) or re.search(r'[<>:"/\\|?*#\[\]{}\x00-\x1f]', name)):
+    if not isinstance(name, str) or re.search(r'[<>:"/\\|?*#\[\]{}\x00-\x1f]', name):
         raise ValueError(f"Invalid asset filename: {name!r}")
     name = " ".join(name.replace("_", " ").split())
-    if not bool(name) or name.startswith(".") or len(name.encode()) > MAX_FILENAME_BYTES:
+    if not name or name.startswith(".") or len(name.encode()) > MAX_FILENAME_BYTES:
         raise ValueError(f"Invalid asset filename: {name!r}")
     return name[0].upper() + name[1:]
 
@@ -45,22 +45,19 @@ class Artwork:
     @property
     def source(self) -> tuple[str, ...]:
         """Only composed artwork needs a game identity as well as a texture."""
-        return (
-            (self.path, self.role, self.identity) if bool(self.identity) else (self.path, self.role)
-        )
+        return (self.path, self.role, self.identity) if self.identity else (self.path, self.role)
 
     def __post_init__(self) -> None:
         if not file_name(self.name).endswith(".png"):
             raise ValueError("Client textures require a .png filename")
-        if bool(
-            not bool(re.fullmatch(r"(?i)art/[^\\:\x00-\x1f]+\.dds", self.path))
-            or set(self.path.split("/")) & {"", ".", ".."}
-        ):
+        if not re.fullmatch(r"(?i)art/[^\\:\x00-\x1f]+\.dds", self.path) or set(
+            self.path.split("/")
+        ) & {"", ".", ".."}:
             raise ValueError(f"Expected an indexed Art/...dds path, got {self.path!r}")
 
 
 def by_id(rr: RelationalReader, table: str, identity: str) -> DatRecord:
-    if not bool(identity):
+    if not identity:
         raise ValueError(f"Missing {table} ID")
     rows = rr[table + ".dat64"]
     rows.ensure_index("Id")

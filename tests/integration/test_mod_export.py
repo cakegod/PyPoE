@@ -138,7 +138,7 @@ def test_unresolved_stat_cannot_replace_a_mod_draft(
         "mod", "export", "--domain", "tablet", "--patch", tablet_patch.name, "--quiet", "-o", output
     )
     assert result.returncode == 1
-    assert not bool(result.stdout)
+    assert not result.stdout
     assert name in result.stderr
     assert slot in result.stderr
     assert f"Stats row {index}" in result.stderr
@@ -166,7 +166,7 @@ def test_misencoded_include_is_not_a_missing_stat_description(
     write_bytes(child, text.encode("utf-8"))
     failed = exporter_cli(*args)
     assert failed.returncode == 1
-    assert not bool(failed.stdout)
+    assert not failed.stdout
     assert "extra.csd" in failed.stderr
     assert "UTF-16" in failed.stderr
     assert output.read_bytes() == draft
@@ -177,7 +177,7 @@ def test_misencoded_include_is_not_a_missing_stat_description(
     assert output.read_bytes() == draft
     fields = ArticleTemplate.read(replacement.read_text(encoding="utf-8"), "Mod").fields
     assert fields["stat1_id"] == "tablet_count"
-    assert not bool(fields["stat_text"])
+    assert not fields["stat_text"]
 
 
 @pytest.mark.parametrize(

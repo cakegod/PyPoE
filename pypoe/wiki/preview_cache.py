@@ -91,7 +91,7 @@ def _quiet_result(result: Mapping[object, object], raw_changes: object) -> bool:
     return (
         result.get("batchcomplete") is True
         and "continue" not in result
-        and not bool(result.get("warnings"))
+        and not result.get("warnings")
         and _is_list(raw_changes)
     )
 

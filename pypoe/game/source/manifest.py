@@ -23,7 +23,7 @@ class FileDigest:
     sha256: str
 
     def __post_init__(self) -> None:
-        if self.size < 0 or not bool(re.fullmatch(r"[0-9a-f]{64}", self.sha256)):
+        if self.size < 0 or not re.fullmatch(r"[0-9a-f]{64}", self.sha256):
             raise ValueError("Invalid file size or SHA-256 digest")
 
     @classmethod
@@ -68,7 +68,7 @@ def bundle_path(name: str) -> PurePosixPath:
         path.is_absolute()
         or ".." in path.parts
         or path.as_posix() != name
-        or not bool(re.fullmatch(r"[A-Za-z0-9_./ -]+\.bundle\.bin", name))
+        or not re.fullmatch(r"[A-Za-z0-9_./ -]+\.bundle\.bin", name)
     ):
         raise ValueError(f"Invalid bundle path in index: {name!r}")
     return path
@@ -132,7 +132,7 @@ def client_build(root: Path, requested: PatchVersion | None = None) -> PatchVers
     Returns:
         The computed value.
     """
-    if bool(manifest := checked_manifest(root, requested)):
+    if manifest := checked_manifest(root, requested):
         return manifest.patch
     return _folder_build(root, requested)
 
@@ -182,7 +182,7 @@ def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
 def save_manifest(path: Path, manifest: CacheManifest) -> CacheManifest:
     previous = load_manifest(path)
     if (
-        bool(previous)
+        previous
         and previous.patch == manifest.patch
         and previous.files.get(Index.PATH) == manifest.files[Index.PATH]
     ):
@@ -252,12 +252,7 @@ def download_needed(cache: Path) -> bool:
         The computed value.
     """
     manifest = load_manifest(cache / "manifest.json")
-    if (
-        not bool(manifest)
-        or manifest.partial
-        or Index.PATH not in manifest.files
-        or not bool(manifest.tables)
-    ):
+    if not manifest or manifest.partial or Index.PATH not in manifest.files or not manifest.tables:
         return True
     for name, entry in manifest.files.items():
         if _cache_file_name(name) is None or not _size_matches(cache, name, entry):
@@ -287,7 +282,7 @@ def cache_is_valid(
     files = {Index.PATH, *extra_files}
     for table in tables:
         bundle = entries.get(table)
-        if not bool(bundle):
+        if not bundle:
             return False
         try:
             path = f"Bundles2/{bundle_path(bundle)}"

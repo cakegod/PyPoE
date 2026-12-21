@@ -71,7 +71,7 @@ def editor(
 
 async def finish(app: Shell, pilot: Pilot[Shell] | Pilot[None]) -> None:
     await pilot.pause()
-    if bool(app.write_task):
+    if app.write_task:
         await app.write_task
     await pilot.pause()
 
@@ -106,7 +106,7 @@ async def _check_editor_results(
         assert (drafts / "tables.json").read_bytes() == (directory / "tables.json").read_bytes()
         assert (drafts / "catalog.lua").read_bytes() == (directory / "catalog.lua").read_bytes()
     else:
-        assert not bool(review_data.changes)
+        assert not review_data.changes
         assert Counter(row.status for row in entries) == {
             "missing": 13,
             "review": 40,

@@ -57,7 +57,7 @@ def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
 
 
 def _loading_screen(value: object) -> object:
-    if bool(_is_sequence(value) and value):
+    if _is_sequence(value) and value:
         first: object = value[0]
         if isinstance(first, str):
             return first.replace("Art/Textures/Interface/LoadingImages/", "").replace(".dds", "")
@@ -135,14 +135,14 @@ def project(
             names = row.keys()
             if required or column.source in names:
                 raise
-            if bool(accept):
+            if accept:
                 accepted = accept(column.target, None)
                 del accepted
             continue
-        if bool(accept) and not accept(column.target, value):
+        if accept and not accept(column.target, value):
             continue
-        if bool(column.when is None or column.when(value)):
-            result[column.target] = column.format(value) if bool(column.format) else value
+        if column.when is None or column.when(value):
+            result[column.target] = column.format(value) if column.format else value
     return result
 
 
@@ -172,10 +172,10 @@ def merge_rows(
     for name, columns in tables.items():
         seen: set[int] = set()
         for index, row in enumerate(reader[name]):
-            key = row[level] if bool(level) else index
+            key = row[level] if level else index
             if not isinstance(key, int) or key in seen:
                 raise ValueError(f"{name} row {index}: missing or duplicate {level} {key!r}")
             seen.add(key)
-            fields = rows.setdefault(key, {"level": key} if bool(level) else {})
+            fields = rows.setdefault(key, {"level": key} if level else {})
             fields.update(project(row, columns, required=required))
     return [rows[k] for k in sorted(rows)]

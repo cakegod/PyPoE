@@ -141,7 +141,7 @@ def _column_cast(kind: str, pointer: str) -> Cast:
         return Cast(CastType.VALUE, struct.Struct("<" + pointer + padding))
     if kind.startswith("ref|list|"):
         target = _column_cast(kind.removeprefix("ref|list|"), pointer)
-        if not bool(target.layout.size):
+        if not target.layout.size:
             raise ValueError("A list of strings requires ref|list|ref|string")
         return Cast(CastType.LIST, struct.Struct("<" + pointer * 2), target)
     if kind.startswith("ref|"):
@@ -189,7 +189,7 @@ def _row_plan(table: TableSpec, file_name: str, *, x64: bool) -> _RowPlan:
             cell = _column_cast(spec.type, "Q" if x64 else "I")
         except ValueError as exc:
             raise ValueError(f"{file_name}.{name}: {exc}") from exc
-        if not bool(cell.layout.size):
+        if not cell.layout.size:
             raise ValueError(f"{file_name}.{name}: string columns require a reference")
         fmt = cell.layout.format[1:]
         formats.append(fmt)
@@ -249,7 +249,7 @@ class DatValue:
 
     @override
     def __eq__(self, other: object) -> bool:
-        return self.get_value() == _unwrap(other)
+        return bool(self.get_value() == _unwrap(other))
 
     @override
     def __hash__(self) -> int:
@@ -273,7 +273,7 @@ class DatValue:
         """
         target = self.target
         if isinstance(target, list):
-            if not bool(target) or not isinstance(self.value, tuple):
+            if not target or not isinstance(self.value, tuple):
                 return 0
             return (target[0].size or 0) * self.value[0]
         if target is None:
@@ -466,7 +466,7 @@ class DatRecord(Sequence[DatCell]):
         if field is None:
             msg = f"No column {item!r} in table {self.parent.file_name!r} row {self.rowid}"
             raise KeyError(msg)
-        if bool(target := field.target):
+        if target := field.target:
             return self[target]
         if field.alias:
             return next((value for key in field.fields if (value := self[key]) is not None), None)
@@ -508,7 +508,7 @@ class DatRecord(Sequence[DatCell]):
         Returns:
             The unresolved field value.
         """
-        if bool(isinstance(self.parent, Table) and self.parent.file_length):
+        if isinstance(self.parent, Table) and self.parent.file_length:
             key = self.parent.resolve_alias(key)
             return _unwrap(self._read_cell(self.parent, self.parent.table_columns[key]))
         # Hand-built rows have no backing bytes.
@@ -574,7 +574,7 @@ class _DeferredDatRecord(DatRecord):
             self._cells[position] = value
         # Unique indexes can cache raw keys before resolvers are registered.
         resolve = parent.deferred_relations.get(position)
-        if resolve is not None and value is not None and not bool(self._resolved & (1 << position)):
+        if resolve is not None and value is not None and not self._resolved & (1 << position):
             value = resolve(value)
             self._cells[position] = value
             self._resolved |= 1 << position
@@ -941,7 +941,7 @@ class Table(ReprMixin):
         """
         self.ensure_index(column)
         rows = self.index[column].get(key)
-        if not bool(rows):
+        if not rows:
             raise KeyError(f"No {column}={key!r} in {self.file_name}")
         return rows.only()
 
@@ -951,13 +951,13 @@ class Table(ReprMixin):
         return (column,) if isinstance(column, str) else column
 
     def _unpack_rows(self, slot: _ColumnCast | None = None) -> Iterator[tuple[int | float, ...]]:
-        if not bool(self.table_rows):
+        if not self.table_rows:
             return iter(())
         # A column scan and a full row scan both stride over any unknown trailing fields.
         layout = self._plan.row if slot is None else slot.cast.layout
         offset = 0 if slot is None else slot.offset
         padding = self.table_record_length - offset - layout.size
-        if bool(bool(offset) or padding):
+        if offset or padding:
             layout = struct.Struct(f"<{offset}x{layout.format[1:]}{padding}x")
         data = memoryview(self._file_raw)[self._table_offset : self.data_offset]
         return layout.iter_unpack(data)
@@ -1009,7 +1009,7 @@ class Table(ReprMixin):
             unique = name in self.specification.columns_unique
             scalar = scan and slot.cast.kind is CastType.VALUE and not unique
             related = slot.column in self.deferred_relations
-            if scalar and related and bool(slot.field.key) and not bool(slot.field.key_id):
+            if scalar and related and slot.field.key and not slot.field.key_id:
                 self._index_relation(slot, lookup)
             else:
                 # A lazy unique key is always the original ID, even after resolution.
@@ -1030,7 +1030,7 @@ class Table(ReprMixin):
         if isinstance(column, str) and column in self.index:
             return
         missing = [name for name in self._index_columns(column) if name not in self.index]
-        if bool(missing):
+        if missing:
             self.build_index(missing)
 
     def _pointer_start(self, relative: int) -> int:
@@ -1041,7 +1041,7 @@ class Table(ReprMixin):
     def _read_string(self, offset: int) -> tuple[str, int]:
         # A terminator can overlap the last UTF-16 code unit by one byte.
         end = self._file_raw.find(b"\0\0\0\0", offset)
-        while bool(end >= 0 and (end - offset) % 2):
+        while end >= 0 and (end - offset) % 2:
             end = self._file_raw.find(b"\0\0\0\0", end + 1)
         if end < 0:
             raise ValueError(f"Unterminated string at offset {offset} in {self.file_name}")
@@ -1075,14 +1075,14 @@ class Table(ReprMixin):
                 else value
             )
         count = _int_value(data[0])
-        if not self.use_dat_value and cell.kind is CastType.LIST and not bool(count):
+        if not self.use_dat_value and cell.kind is CastType.LIST and not count:
             return []
         target = cell.target
         if target is None:
             raise ValueError(f"Missing pointer target for {spec.name}")
         start = (
             self._pointer_start(_int_value(data[-1]))
-            if bool(cell.kind is not CastType.LIST or count)
+            if cell.kind is not CastType.LIST or count
             else 0
         )
         node = self._dat_node(spec, cell, offset, parent, data)
@@ -1125,7 +1125,7 @@ class Table(ReprMixin):
     ) -> CastResult:
         layout = target.layout
         end = start + count * layout.size
-        if bool(count) and end > len(self._file_raw):
+        if count and end > len(self._file_raw):
             raise struct.error(f"Truncated list {spec.name} in {self.file_name}")
         if node is None and target.kind is CastType.VALUE:
             if count == 1:
@@ -1177,7 +1177,7 @@ class Table(ReprMixin):
             Rows in client order, retaining edits and any configured relations.
         """
         deferred = self._defer_cells and "table_data" not in vars(self)
-        if deferred and not self.use_dat_value and not bool(self.deferred_relations):
+        if deferred and not self.use_dat_value and not self.deferred_relations:
             return self._decode_rows()
         return map(list, self)
 
@@ -1259,7 +1259,7 @@ class Table(ReprMixin):
         expected = start + self.cast_size * self.table_rows
         if self._file_raw.startswith(DAT_FILE_MAGIC_NUMBER, expected):
             return expected
-        if not bool(self.table_rows):
+        if not self.table_rows:
             raise ValueError(f'Did not find data magic number in empty table "{self.file_name}"')
         offset = self._file_raw.find(DAT_FILE_MAGIC_NUMBER, start)
         while offset >= 0:
@@ -1291,7 +1291,7 @@ class Table(ReprMixin):
         self.table_record_length = self.table_length // self.table_rows if self.table_rows else 0
         width = self.table_record_length
         if self.table_rows and (
-            not bool(width)
+            not width
             or width < self.cast_size
             or (width > self.cast_size and not self._allow_trailing_columns)
         ):
@@ -1447,13 +1447,13 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         warnings.warn(message, SpecificationWarning, stacklevel=2)
 
     def _target(self, file_name: str, spec: SpecField) -> EnumLookup | Table | None:
-        if bool(spec.enum):
+        if spec.enum:
             constant = getattr(self.specification.constants, spec.enum, None)
             if isinstance(constant, NumericEnumMeta):
                 return constant
             msg = f"{file_name}.{spec.name}->enum: unknown enum {spec.enum!r}"
             raise SpecificationError(SpecificationError.ERRORS.INVALID_ENUM_NAME, msg)
-        if not bool(spec.key):
+        if not spec.key:
             return None
 
         name = spec.key
@@ -1466,7 +1466,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                 self._missing(f"Missing table {name} referenced by {file_name}.{spec.name}", exc)
                 self._tables[name] = None
                 return None
-        if bool(table is not None and spec.key_id):
+        if table is not None and spec.key_id:
             table.ensure_index(spec.key_id)
         return table
 
@@ -1484,7 +1484,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
             return [self._resolve(item, spec, target) for item in value]
         if isinstance(target, Table):
             return self._resolve_table(value, spec, target)
-        if bool(spec.enum):
+        if spec.enum:
             return self._resolve_enum(value, spec, target)
         return None
 
@@ -1505,9 +1505,9 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         return value
 
     def _resolve_table(self, value: DatCell, spec: SpecField, target: Table) -> DatCell:
-        if bool(spec.key_id):
+        if spec.key_id:
             rows = target.index[spec.key_id].get(_index_key(value))
-            if bool(rows):
+            if rows:
                 return rows
             self._missing(f"No row with {spec.key_id}={value!r} in {target.file_name}")
             return None
@@ -1553,9 +1553,9 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         spec: SpecField,
         included: set[str] | None,
     ) -> None:
-        if not bool(spec.key) and not bool(spec.enum):
+        if not spec.key and not spec.enum:
             return
-        if bool(spec.key) and included is not None and name not in included:
+        if spec.key and included is not None and name not in included:
             return
         self.specification.validate_relation(file_name, spec)
         index = reader.table_columns[name]

@@ -157,8 +157,8 @@ def test_internal_variants_stay_in_baselines_but_are_not_release_targets() -> No
 
     inventory = Inventory()
     inventory.add_gems(GemBuild([internal], {}, Counter(internal=1), 0))
-    assert not bool(inventory.pages)
-    assert not bool(inventory.failures)
+    assert not inventory.pages
+    assert not inventory.failures
 
 
 def test_parsed_baseline_cannot_be_changed_by_mutating_the_input() -> None:
@@ -166,7 +166,7 @@ def test_parsed_baseline_cannot_be_changed_by_mutating_the_input() -> None:
     saved = Baseline.parse(raw, "English")
     rows = cast("list[Record]", raw["records"])
     _fields(rows[0])["name"] = "Broken"
-    assert not bool(compare_audits(saved, [record()])["changed"])
+    assert not compare_audits(saved, [record()])["changed"]
 
 
 @pytest.mark.parametrize(
@@ -230,5 +230,5 @@ def test_failed_projection_with_diagnostic_fields_is_not_evidence_of_a_removal()
     failed["findings"] = [{"severity": "error", "check": "wrong_identity"}]
     changes = compare_audits(old, [failed])
     assert changes["unavailable"] == ["Metadata/Example"]
-    assert not bool(changes["changed"])
-    assert not bool(changes["removed"])
+    assert not changes["changed"]
+    assert not changes["removed"]

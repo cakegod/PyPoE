@@ -86,8 +86,7 @@ class Approval:
     @property
     def creates(self) -> int:
         return sum(
-            not bool(row.page_id) and row.topic != "artwork"
-            for row in self.selection.pending.values()
+            not row.page_id and row.topic != "artwork" for row in self.selection.pending.values()
         )
 
 
@@ -107,9 +106,9 @@ def _validate_selection_rows(
     selection: Selection, rows: tuple[_Mark, ...], *, create_only: bool
 ) -> None:
     for (title, edit), row in zip(selection.pending.items(), rows, strict=True):
-        if bool(row.title != title or row.topic != edit.topic or (create_only and edit.page_id)):
+        if row.title != title or row.topic != edit.topic or (create_only and edit.page_id):
             raise ValueError(f"{title} is outside the approved scope.")
-        if edit.topic not in {"data", "artwork"} and not bool(edit.identity):
+        if edit.topic not in {"data", "artwork"} and not edit.identity:
             raise ValueError(f"{title} has no game identity. Compare again.")
     uploads = selection.uploads
     if len({file.sha256 for file in uploads.values()}) != len(uploads):
@@ -128,13 +127,13 @@ def _selection(
         ValueError: Raised for invalid or unsupported input."""
     details = report.details
     scope_name = details.scope
-    scope = SCOPES.get(scope_name) if bool(scope_name) else None
+    scope = SCOPES.get(scope_name) if scope_name else None
     known_topics = set(details.topics)
     game = details.game
     if game is None or game not in SITES:
         raise ValueError("This comparison does not identify a supported wiki. Compare again.")
     topics = {row.topic for row in rows}
-    if not topics <= known_topics or (bool(scope) and topics != {scope.topic}):
+    if not topics <= known_topics or (scope and topics != {scope.topic}):
         raise ValueError("Changes outside the reviewed scope.")
     selection = Selection.parse(
         _marked_lines(directory, rows),
@@ -251,7 +250,7 @@ def read_approval(path: Path, digest: str) -> Approval:
     if path.is_symlink() or not path.is_file():
         raise ValueError("Choose an approval saved by wiki review.")
     raw = path.read_bytes()
-    if not bool(digest) or sha256(raw).hexdigest() != digest:
+    if not digest or sha256(raw).hexdigest() != digest:
         raise ValueError("The approval SHA-256 does not match. Review the changes again.")
     root = path.resolve().parent
     try:

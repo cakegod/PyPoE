@@ -93,7 +93,7 @@ def drafts(
         if success:
             assert result.returncode == 0, result.stderr
             return {p.name: p.read_text(encoding="utf-8") for p in job.directory.iterdir()}
-        assert bool(result.returncode)
+        assert result.returncode
         assert not job.directory.exists()
         return result.stderr
 
@@ -160,7 +160,7 @@ def test_module_export_matches_offline_preview(
         report = Review.read(directory)
         assert report.report["modules"] == ["gemtags"]
         assert cast("dict[str, object]", report.report["counts"])["modules"] == {state: 1}
-        assert not bool(report.changes)
+        assert not report.changes
         if before != text:
             [saved] = (directory / "modules").glob("*.lua")
             assert saved.read_text() == text
@@ -315,7 +315,7 @@ def test_area_exports_keep_the_area_pin_and_ignore_quest_text(
         "--quiet",
     )
     assert result.returncode == 1
-    assert not bool(result.stdout)
+    assert not result.stdout
     assert "Old" in result.stderr
     files = _draft_files(drafts("area"))
     assert set(files) == {"area_East.txt", "area_West - review.txt"}
@@ -384,7 +384,7 @@ def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
         target,
     )
     assert result.returncode == 1
-    assert not bool(result.stdout)
+    assert not result.stdout
     assert not target.exists()
     assert "Cannot export 'West Gate'" in result.stderr
     assert "East Gate" not in result.stderr

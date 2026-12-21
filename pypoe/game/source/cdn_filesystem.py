@@ -55,13 +55,13 @@ class CdnFileSystem(FileSystem):
             raise
 
     def _ensure_bundle(self, record: FileRecord) -> None:
-        if bool(record.bundle.contents is not None or self.ggpk):
+        if record.bundle.contents is not None or self.ggpk:
             return
         relative = bundle_path(record.bundle.file_name)
         local = Path(self.root_path, "Bundles2") / relative
         if _read_bundle(record, local):
             return
-        if bool(self.fallback) and _read_bundle(record, self.fallback / "Bundles2" / relative):
+        if self.fallback and _read_bundle(record, self.fallback / "Bundles2" / relative):
             return
         self._fetch_bundle(record, relative.as_posix())
 

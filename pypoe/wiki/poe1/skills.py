@@ -99,8 +99,8 @@ class SkillParser(SkillBuilder, parser.BaseParser):
         )
         by_level = level_axis(effects, "Level")
         by_gem_level = level_axis(sets, "GemLevel")
-        if not bool(by_level) or not bool(by_gem_level):
-            kind = "levels" if not bool(by_level) else "level stats"
+        if not by_level or not by_gem_level:
+            kind = "levels" if not by_level else "level stats"
             console(f'No {kind} found for "{game_id(effect)}". Skipping.', msg=Msg.error)
             return []
 
@@ -162,15 +162,15 @@ class SkillParser(SkillBuilder, parser.BaseParser):
     @staticmethod
     def _write_active_skill_fields(infobox: dict[str, object], act_skill: object) -> None:
         description = row_text(act_skill, "Description")
-        if bool(description):
+        if description:
             infobox["gem_description"] = parser.process_keywords(
                 "<br>".join(description.splitlines())
             )
         displayed_name = row_text(act_skill, "DisplayedName")
-        if bool(displayed_name):
+        if displayed_name:
             infobox["active_skill_name"] = displayed_name
         restrictions = row_records(act_skill, "WeaponRestriction_ItemClassesKeys")
-        if bool(restrictions):
+        if restrictions:
             infobox["item_class_id_restriction"] = ", ".join(
                 game_id(restriction) for restriction in restrictions
             )
@@ -188,7 +188,7 @@ class SkillParser(SkillBuilder, parser.BaseParser):
         else:
             infobox["cast_time"] = row_number(gra_eff, "CastTime") / 1000
         letter = row_text(gra_eff, "SupportGemLetter")
-        if bool(letter):
+        if letter:
             infobox["support_gem_letter"] = letter
         attribute = row_field(gra_eff, "Attribute")
         if attribute != constants.ATTRIBUTES.NONE:
@@ -251,7 +251,7 @@ class SkillParser(SkillBuilder, parser.BaseParser):
         max_level: int | None = None,
     ) -> None:
         levels = self._levels(gra_eff)
-        if not bool(levels):
+        if not levels:
             return
         act_skill = as_row(row_field(gra_eff, "ActiveSkill"))
         tf = self._skill_translations(act_skill)
@@ -282,7 +282,7 @@ class SkillParser(SkillBuilder, parser.BaseParser):
             raise ValueError(
                 f"{game_id(gra_eff)}: quality StatsKeys and StatsValuesPermille length mismatch"
             )
-        if not bool(quality_stat_ids):
+        if not quality_stat_ids:
             return None
         numeric_values = [_number(value) for value in raw_values]
         abs_stats = [abs(value) for value in numeric_values]
@@ -294,7 +294,7 @@ class SkillParser(SkillBuilder, parser.BaseParser):
         totals.breakpoints.update(
             _QUALITY_PERMILLE / value
             for value in (abs(item) for item in data.numeric_values)
-            if (bool(value) and value < _QUALITY_PERMILLE)
+            if value and value < _QUALITY_PERMILLE
         )
 
     def _translate_quality_row(
@@ -363,11 +363,11 @@ class SkillParser(SkillBuilder, parser.BaseParser):
             self._add_quality_breakpoints(data, totals)
             self._translate_quality_row(tf, data, totals)
             self._record_quality_stats(gra_eff, data, totals)
-        if bool(totals.lines):
+        if totals.lines:
             infobox[prefix + "stat_text"] = parser.process_keywords(
                 self._format_lines(totals.lines)
             )
-        if bool(totals.breakpoints):
+        if totals.breakpoints:
             infobox[prefix + "breakpoints"] = ",".join(str(v) for v in sorted(totals.breakpoints))
         self._write_stats(infobox, totals.stats, prefix)
 
@@ -380,7 +380,7 @@ class SkillParser(SkillBuilder, parser.BaseParser):
         effects: dict[str, RowValue] = {}
         for gem in gem_effects:
             for key in self._GEM_EFFECT_COLUMNS:
-                if bool(effect := row_field(gem, key)):
+                if effect := row_field(gem, key):
                     row = as_row(effect)
                     if row is not None:
                         effects[game_id(row)] = row
@@ -396,14 +396,14 @@ class SkillParser(SkillBuilder, parser.BaseParser):
         skill_gem: RowValue | None = None
         for column in self._GEM_EFFECT_COLUMNS:
             matches = index_rows(self._index_for("GemEffects.dat64", column), skill)
-            if bool(matches):
+            if matches:
                 gem_effect = matches[0]
                 gems = index_rows(self._index_for("SkillGems.dat64", "GemEffects"), gem_effect)
-                skill_gem = gems[0] if bool(gems) else None
+                skill_gem = gems[0] if gems else None
                 break
         if gem_effect is not None:
             support_text = row_text(gem_effect, "SupportText")
-            if bool(support_text):
+            if support_text:
                 data["gem_description"] = parser.process_keywords(
                     "<br>".join(support_text.splitlines())
                 )
@@ -412,7 +412,7 @@ class SkillParser(SkillBuilder, parser.BaseParser):
                 self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType"),
                 row_field(skill_gem, "ExperienceProgression"),
             )
-            max_level = len(levels) if bool(levels) else 1
+            max_level = len(levels) if levels else 1
 
         try:
             self._skill(gra_eff=skill, infobox=data, parsed_args=parsed_args, max_level=max_level)

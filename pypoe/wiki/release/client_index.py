@@ -46,7 +46,7 @@ def _files(
 
 def _stamp_client(root: Path, patch: PatchVersion) -> tuple[str, str] | None:
     manifest = checked_manifest(root, patch)
-    if not bool(manifest) or manifest.partial or Index.PATH not in manifest.files:
+    if not manifest or manifest.partial or Index.PATH not in manifest.files:
         return None
     bundles = dict(_files(root / "Bundles2"))
     for path, entry in manifest.files.items():
@@ -128,7 +128,7 @@ def read_items(patch: PatchVersion, key: tuple[str, str]) -> GameItems | None:
 def store_items(
     context: DataContext, patch: PatchVersion, key: tuple[str, str], inventory: Inventory
 ) -> None:
-    if bool(inventory.failures) or not bool(inventory.pages.get("items")):
+    if inventory.failures or not inventory.pages.get("items"):
         return
     drafts: list[Draft] = []
     fields: list[dict[str, str]] = []
@@ -142,7 +142,7 @@ def store_items(
             return
         drafts.append(replace(draft, fields=None))
         fields.append(values)
-        if bool(not bool(draft.key) or bool(draft.key.variant) or draft.key.skill):
+        if not draft.key or draft.key.variant or draft.key.skill:
             continue
         try:
             icons[_icon_key(values)] = list(item_art(context, values))
@@ -159,7 +159,7 @@ def store_items(
 
 def prepare_client(root: Path, patch: PatchVersion) -> None:
     key = client_key(root, patch)
-    if bool(not bool(key) or read_items(patch, key)):
+    if not key or read_items(patch, key):
         return
     report_progress("Indexing base items")
     digest = pinned_index_sha256(root, patch)

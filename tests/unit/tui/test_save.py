@@ -53,7 +53,7 @@ def _compete_at_publication(
     spawn = asyncio.create_subprocess_exec
 
     async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
-        if not bool(snapshot) and str(tmp_path / "occupied.json") not in args:
+        if not snapshot and str(tmp_path / "occupied.json") not in args:
             return await spawn(*args, **kwargs)
         assert args[4:7] == ("utf8", "-m", "pypoe")
         return await spawn(*args[:5], "-c", _CHILD, str(snapshot), *args[7:], **kwargs)
@@ -69,7 +69,7 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
         await _unique_child_scenario(tmp_path, monkeypatch)
     else:
         await _table_child_scenario(tmp_path, monkeypatch)
-    assert not bool(_partial_files(tmp_path))
+    assert not _partial_files(tmp_path)
 
 
 async def _unique_child_scenario(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -105,7 +105,7 @@ async def _unique_child_scenario(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     target = tmp_path / "drafts" / ("Fábio's export" + suffix)
     row["flavour_text"] = "new text" + str(row["flavour_text"])
     refresh()
-    assert not bool((await save(target))[0])
+    assert not (await save(target))[0]
     assert b"new text" in target.read_bytes()
     assert target.stat().st_size > LIMIT
 
@@ -135,7 +135,7 @@ def _assert_localized_table(root: Path, target: Path, original: bytes) -> None:
 async def _table_child_scenario(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = tmp_path / "game"
     alias = tmp_path / "selected"
-    assert bool(copytree(_MINIMAL_DATA, root))
+    assert copytree(_MINIMAL_DATA, root)
     alias.symlink_to(root, target_is_directory=True)
     source = Source(1, root, None, "French", alias)
     name = "ItemClasses.dat"
@@ -153,13 +153,13 @@ async def _table_child_scenario(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     shadow = alias / "Data" / "French" / "ItemClasses.dat" / "nested.json"
     assert "shadow game data" in (await save(shadow.resolve()))[0]
     original = _localize_table(root)
-    assert not bool((await save(target))[0])
+    assert not (await save(target))[0]
     assert b"TestFlask" in target.read_bytes()
     _assert_localized_table(root, target, original)
     alias.unlink()
     alias.symlink_to(tmp_path, target_is_directory=True)
     with pytest.raises(ValueError, match="folder changed"):
-        assert bool(source.export("table", name, target))
+        assert source.export("table", name, target)
 
 
 async def test_interrupted_or_unverified_save_is_an_error(tmp_path: Path) -> None:
@@ -168,7 +168,7 @@ async def test_interrupted_or_unverified_save_is_an_error(tmp_path: Path) -> Non
 
     async def run(argv: tuple[str, ...], *, durable: bool = False) -> Result:
         assert durable
-        if bool(argv):
+        if argv:
             raise asyncio.CancelledError
         await asyncio.sleep(0)
         return Result(0, b"", b"")

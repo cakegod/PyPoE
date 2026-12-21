@@ -50,7 +50,7 @@ _POE2 = 2
 
 
 def list_tables(args: TablesArgs) -> int:
-    if bool(args.patch) and args.game != _POE2:
+    if args.patch and args.game != _POE2:
         raise UsageError("Table names vary by patch only for PoE 2.")
     specification = search_schema(args.game, args.patch)
     print("\n".join(matching_names(specification, args.query, "table")))
@@ -60,10 +60,10 @@ def list_tables(args: TablesArgs) -> int:
 def _plan(args: TablesArgs) -> tuple[ExportPlan, Path]:
     language = config.get("language") if args.language is None else args.language
     names = args.files
-    if not bool(language):
+    if not language:
         raise DatExportError("Invalid language")
     # Older configurations stored PoE 2 installations under ggpk_path.
-    legacy_value = None if bool(args.data_dir) else config.option.get("ggpk_path")
+    legacy_value = None if args.data_dir else config.option.get("ggpk_path")
     legacy_path = legacy_value if isinstance(legacy_value, str) else None
     try:
         root = resolve_data_root(
@@ -74,7 +74,7 @@ def _plan(args: TablesArgs) -> tuple[ExportPlan, Path]:
         )
     except FileNotFoundError:
         # Give a spelling correction before asking for a potentially large download.
-        if bool(names):
+        if names:
             plan = ExportPlan.select(
                 search_schema(args.game, args.patch), names, Language(language)
             )
@@ -86,9 +86,7 @@ def _plan(args: TablesArgs) -> tuple[ExportPlan, Path]:
 
         patch = poe2_build(root, args.patch)
         spec = schemas.load_for_poe2_patch(patch)
-        layout = (
-            patch.value if bool(patch) else "base layout, use --patch BUILD to specify a version"
-        )
+        layout = patch.value if patch else "base layout, use --patch BUILD to specify a version"
         console(f"DAT schema: PoE 2 {layout} ({language})")
     else:
         spec = schemas.load()

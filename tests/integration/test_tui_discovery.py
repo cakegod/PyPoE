@@ -60,14 +60,14 @@ async def test_bilingual_source_preserves_selectors_and_rejects_build_changes(
         request = source.gem_report(name)
         assert name in request.argv
         result = await run_cli(request.argv)
-        assert bool(result.returncode)
+        assert result.returncode
         assert b"_.index.bin" in result.stderr
     assert snapshot() == before
 
     write_text(root / "manifest.json", json.dumps({"patch": "0.0.0", "files": {}, "tables": {}}))
     conflict = snapshot()
     result = await run_cli(source.find("gem"))
-    assert bool(result.returncode)
+    assert result.returncode
     assert b"cache contains 0.0.0" in result.stderr
-    assert not bool(result.stdout)
+    assert not result.stdout
     assert snapshot() == conflict

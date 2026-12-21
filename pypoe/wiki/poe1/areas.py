@@ -111,14 +111,14 @@ class AreaParser(AreaBuilder, parser.BaseParser):
         add_weights(record.fields, "spawn", tags, weights)
         atlas = index_rows(self._index_for("AtlasNode.datc64", "Area2"), area)
         flavour: object = None
-        if bool(atlas):
+        if atlas:
             text = as_row(row_field(atlas[0], "FlavourText"))
             flavour = row_field(text, "Text") if text is not None else None
         else:
             pins = index_rows(self._index_for("MapPins.datc64", "WorldAreasKeys"), area)
-            if bool(pins):
+            if pins:
                 flavour = row_field(pins[0], "FlavourText")
             else:
                 return
-        if bool(flavour):
+        if flavour:
             record.fields["flavour_text"] = self._format_lines([str(flavour)])

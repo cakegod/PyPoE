@@ -37,9 +37,9 @@ class AscendancyParser(TableSelection, parser.BaseParser):
             key = raw_key if isinstance(raw_key, str) else ""
             raw_text = _cell(row, "FlavourText")
             text = (raw_text if isinstance(raw_text, str) else "").strip()
-            if bool(_cell(row, "Disabled")) or (bool(name) and not parser.visible_name(name)):
+            if _cell(row, "Disabled") or (name and not parser.visible_name(name)):
                 continue
-            if not bool(key) or not bool(name) or not parser.visible_name(text):
+            if not key or not name or not parser.visible_name(text):
                 pages.skipped.append(
                     (name or key or "?", "Missing ascendancy ID, name or usable flavour text")
                 )
@@ -48,7 +48,7 @@ class AscendancyParser(TableSelection, parser.BaseParser):
             # Before 1.0, the template's name was the character's internal ID.
             flavour = "<br>".join(line.strip() for line in text.splitlines())
             data: dict[str, object] = {
-                "name": name if bool(self.specification.poe2_patch) else key,
+                "name": name if self.specification.poe2_patch else key,
                 "flavour_text": f"''{flavour}''",
             }
             Record("ascendancy", key, data, title=name, file_label=key).emit(

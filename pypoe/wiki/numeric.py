@@ -85,8 +85,8 @@ _FRACTIONAL = frozenset(
 
 
 def _number(key: str, value: object) -> Decimal:
-    if not isinstance(value, str | int | float) or not bool(
-        re.fullmatch(r"-?[0-9]+(?:\.[0-9]+)?", str(value))
+    if not isinstance(value, str | int | float) or not re.fullmatch(
+        r"-?[0-9]+(?:\.[0-9]+)?", str(value)
     ):
         raise ValueError(f"Review nonstandard value for {key}")
     number = Decimal(str(value))
@@ -114,9 +114,7 @@ def random_stats(fields: Mapping[str, object]) -> tuple[int, int] | None:
 def _numbers(fields: Mapping[str, object], *, existing: bool) -> dict[str, Decimal]:
     keys = fields.keys() & ITEM_NUMBERS
     keys.update(
-        k
-        for k in fields
-        if bool(k.startswith("buff_value") and re.fullmatch(r"buff_value[1-9]\d*", k))
+        k for k in fields if k.startswith("buff_value") and re.fullmatch(r"buff_value[1-9]\d*", k)
     )
     return {
         k: _number(k, fields[k])
@@ -143,12 +141,12 @@ def item_update(
         ValueError: Raised for invalid or unsupported input."""
     if cleared is None:
         cleared = frozenset()
-    if bool(not cleared <= OMITTED_ZERO or cleared.intersection(after)):
+    if not cleared <= OMITTED_ZERO or cleared.intersection(after):
         raise ValueError("Invalid or conflicting client zero evidence")
     current = _numbers(before, existing=True)
     desired = _numbers(after, existing=False)
     desired.update(dict.fromkeys(cleared, Decimal(0)))
-    if bool(missing := current.keys() - desired.keys()):
+    if missing := current.keys() - desired.keys():
         raise ValueError(f"No client evidence for {min(missing)}. Review the existing value.")
 
     for stem in ITEM_RANGES:

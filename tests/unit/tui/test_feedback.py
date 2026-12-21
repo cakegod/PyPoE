@@ -116,7 +116,7 @@ async def test_first_run_palette_and_settings(tmp_path: Path) -> None:
         assert "Unsaved changes" in screen_text(app)
         assert not path.exists()
         await pilot.press("end", "enter")
-        assert not bool(session.changed_preferences())
+        assert not session.changed_preferences()
     restored = Session(path)
     restored.discover()
     assert restored.theme == "contrast"
@@ -274,24 +274,22 @@ async def test_nerd_font_default_and_continuous_row(
         assert icon("settings") in row.text
         assert ord(icon("settings")) >= _NERD_FONT_MIN
         segments = [
-            s
-            for s in row.crop(row.text.index(icon("focus")))
-            if bool(s.text.strip()) and s.text != "│"
+            s for s in row.crop(row.text.index(icon("focus"))) if s.text.strip() and s.text != "│"
         ]
-        assert len({s.style.bgcolor for s in segments if bool(s.style)}) == 1
+        assert len({s.style.bgcolor for s in segments if s.style}) == 1
         focus = segments[0].style
         label = next(s.style for s in segments if "Settings" in s.text)
         hint = segments[-1].style
-        assert bool(focus)
-        assert bool(focus.color)
+        assert focus
+        assert focus.color
         if mono:
             assert len(set(focus.color.get_truecolor())) == 1
         else:
             assert focus.color.get_truecolor().hex == "#67d8ef"
-        assert bool(label)
-        assert bool(label.bold)
-        assert bool(hint)
-        assert not bool(hint.bold)
+        assert label
+        assert label.bold
+        assert hint
+        assert not hint.bold
 
 
 async def test_home_sections_reclaim_space_before_scrolling() -> None:
@@ -311,14 +309,14 @@ async def test_home_sections_reclaim_space_before_scrolling() -> None:
         for size in [(128, 40), (102, 30), (120, 36)]:
             await pilot.resize_terminal(*size)
             await pilot.pause()
-            assert bool(app.home.highlighted_option)
+            assert app.home.highlighted_option
             assert app.home.highlighted_option.id == "settings"
             assert "Settings" in screen_text(app)
             if size[1] >= _MIN_TERMINAL_HEIGHT:
                 assert app.home.virtual_size.height <= app.home.size.height
                 assert "Export" in screen_text(app)
         await pilot.press(*"offline wiki copies")
-        assert bool(app.home.highlighted_option)
+        assert app.home.highlighted_option
         assert app.home.highlighted_option.id == "copies"
 
 
@@ -387,7 +385,7 @@ async def test_wiki_control_types_and_resize(tmp_path: Path) -> None:
         await _exercise_wiki_controls_navigation(app, pilot, form)
         await pilot.resize_terminal(102, 30)
         await pilot.pause()
-        assert bool(form.actions.highlighted_option)
+        assert form.actions.highlighted_option
         assert form.actions.highlighted_option.id == "create"
         assert screen_text(app).count("Enter Toggle") == 1
         assert "Space Toggle" not in screen_text(app)
@@ -403,8 +401,8 @@ async def test_wiki_control_types_and_resize(tmp_path: Path) -> None:
         )
         await pilot.press("escape", "end", "space")
         assert app.screen is form
-        assert not bool(app.write_task)
-        assert bool(form.actions.highlighted_option)
+        assert not app.write_task
+        assert form.actions.highlighted_option
         assert form.actions.highlighted_option.id == "run"
         assert "Compare" in screen_text(app)
 
@@ -587,7 +585,7 @@ async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmation
         assert dialog.actions.region.y < _MAX_DIALOG_TOP
         await pilot.resize_terminal(102, 29)
         await pilot.press("down", "enter")
-        assert not bool(decisions)
+        assert not decisions
         await pilot.resize_terminal(102, 30)
         await pilot.press("enter")
         assert decisions == [False]
@@ -683,7 +681,7 @@ async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(
             await pilot.press("down", "enter")
             await wait_workers(app)
             assert app.screen is setup
-            assert bool(session.reader)
+            assert session.reader
             assert "Nothing deleted" in str(setup.status.content)
             vault.delete_password.assert_not_called()
         vault.get_password.return_value = saved
@@ -700,7 +698,7 @@ async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(
             proceed.set()
         await wait_workers(app)
         await pilot.pause()
-        assert not bool(session.reader)
+        assert not session.reader
         vault.delete_password.assert_called_once()
 
 
@@ -731,7 +729,7 @@ async def test_saved_preference_recovery_keeps_other_warnings_and_explicit_sourc
     session.discover()
     assert session.source.language == "English"
     assert "absent" in session.warning
-    assert bool(session.language_warning)
+    assert session.language_warning
     assert session.theme == "contrast"
     app = Shell(session=session)
     async with app.run_test(size=(102, 30)) as pilot:
@@ -742,7 +740,7 @@ async def test_saved_preference_recovery_keeps_other_warnings_and_explicit_sourc
         await pilot.press("end", "enter")
         failed = screen_text(app)
         assert "Save failed" in failed
-        assert bool(session.language_warning)
+        assert session.language_warning
         assert "F1 Details" in failed
         assert "F1 Help" not in failed
         await pilot.press("f1")
@@ -750,7 +748,7 @@ async def test_saved_preference_recovery_keeps_other_warnings_and_explicit_sourc
         assert "settings file" in str(app.screen.content_text.content)
         session.path = profile
         await pilot.press("escape", "enter")
-        assert not bool(session.language_warning)
+        assert not session.language_warning
         assert "absent" in session.warning
         assert "language = English" in profile.read_text()
         assert "Preferences saved." in screen_text(app)
@@ -783,15 +781,15 @@ async def test_pasted_path_cannot_submit_old_value_or_occupied_destination(
             assert dialog.destination.value == "old"
             assert "Paste one" in screen_text(app)
             assert dialog.destination.has_focus
-            assert not bool(writes)
+            assert not writes
         await pilot.press("backspace", "d", "enter")
         assert cast("str", attr(dialog, "_phase")) == "review"
-        assert not bool(writes)
+        assert not writes
         await pilot.press("escape")
         dialog.destination.value = "taken"
         await pilot.press("enter")
         assert "already exists" in str(dialog.text.content)
-        assert not bool(writes)
+        assert not writes
         assert dialog.destination.has_focus
         assert dialog.destination.value == "taken"
         dialog.destination.value = '  "clean.wiki"  '
@@ -818,7 +816,7 @@ async def test_offline_copy_selection_shows_feedback_on_home(tmp_path: Path) -> 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"offline copies", "enter")
         assert isinstance(app.screen, WikiCopies)
-        assert not bool(session.wiki_copy)
+        assert not session.wiki_copy
         await pilot.press("enter")
         assert session.wiki_copy == copy
         assert app.screen is app.home.screen
@@ -865,8 +863,8 @@ async def test_footer_stays_fixed_and_help_groups_selected_actions(
         first = str(form.row_actions.content)
         await pilot.press("down", "down")
         second = str(form.row_actions.content)
-        assert bool(first)
-        assert bool(second)
+        assert first
+        assert second
         assert first != second
         assert str(form.keys.content) == footer
         assert form.keys.region == footer_region
@@ -1045,7 +1043,7 @@ async def test_filtered_command_labels_have_one_effect_and_a_local_key() -> None
         assert "[" not in row.text
         assert "]" not in row.text
         assert row.text.index("Enter") - row.text.index(label) <= len(label) + 5
-        assert len({seg.style.bgcolor for seg in row if bool(seg.style)}) == 1
+        assert len({seg.style.bgcolor for seg in row if seg.style}) == 1
         await pilot.press("r", "e", "t", "down")
         assert menu.search.region.width <= _MAX_SEARCH_WIDTH
         assert "Type to filter" not in screen_text(app)
@@ -1100,7 +1098,7 @@ async def test_verification_replaces_sign_in_controls_and_cancellation_ignores_l
             assert "Sign in…" not in text
             assert "Remember login" not in text
             assert "Esc Cancel" in text
-            assert not bool(setup.password.value)
+            assert not setup.password.value
             assert not setup.actions.display
             assert not setup.user.display
             await pilot.press("escape")
@@ -1108,7 +1106,7 @@ async def test_verification_replaces_sign_in_controls_and_cancellation_ignores_l
             release.set()
         await pilot.pause()
         assert app.screen is app.home.screen
-        assert not bool(app.session.reader)
+        assert not app.session.reader
         assert checks == ["Example@Reader"]
 
 
@@ -1282,7 +1280,7 @@ async def test_poe1_reader_restoration_disposes_a_late_login_after_switching_gam
             release.set()
         await wait_workers(app)
         assert result.closed
-        assert not bool(result.password)
+        assert not result.password
         assert session.reader is None
         session.source = Source(game=1)
         assert session.reader is None
@@ -1329,14 +1327,14 @@ async def test_settings_only_offers_credentials_for_the_active_site(
         assert "PYPOE@Read" not in text
         assert "-secret" not in text
         setup.actions.restore("READ")
-        assert bool(setup.actions.focus())
+        assert setup.actions.focus()
         await pilot.press("enter")
         assert "www.poewiki.net" in screen_text(app)
-        assert not bool(logins)
+        assert not logins
         await pilot.press("down", "enter")
         await wait_workers(app)
         assert logins == [("PYPOE1@Read", "PYPOE1-secret", 1)]
-        assert bool(session.reader)
+        assert session.reader
         assert session.reader.game == 1
 
 
@@ -1378,7 +1376,7 @@ async def _check_settings_pickers(app: Shell, pilot: Pilot[None], menu: Manage) 
         assert picker.heading == SETTING_LABELS[key]
         assert picker.kind == key
         assert "Enter Select" in str(picker.row_actions.content)
-        options = [o.id for o in picker.actions.options if bool(o.id)]
+        options = [o.id for o in picker.actions.options if o.id]
         kinds = {picker.choice_kind(option) for option in options}
         assert len({semantic_color(kind) for kind in kinds}) == 1
         assert len({icon(kind) for kind in kinds}) == 1
@@ -1398,7 +1396,7 @@ async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path
         await pilot.pause()
         menu = screen_of(app.screen, Manage)
         assert menu.settings
-        assert [o.id for o in menu.actions.options if bool(o.id)] == [
+        assert [o.id for o in menu.actions.options if o.id] == [
             "language",
             "theme",
             "icons",
@@ -1425,13 +1423,13 @@ async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path
         await pilot.pause()
         assert app.screen is menu
         assert "unavailable offline" in str(menu.message.content).lower()
-        assert not bool(menu.edited_settings())
+        assert not menu.edited_settings()
         await pick_setting(app, pilot, "artwork_bundles", "download")
         assert session.artwork_download
         assert "Unsaved changes" in screen_text(app)
         await pick_setting(app, pilot, "artwork_bundles", "local")
         assert not session.artwork_download
-        assert not bool(menu.edited_settings())
+        assert not menu.edited_settings()
         assert "Unsaved changes" not in screen_text(app)
         await pilot.press("f1")
         await pilot.pause()
@@ -1483,8 +1481,8 @@ async def test_invalid_saved_preferences_stay_dirty_until_saved_and_are_repaired
         await pilot.press("end", "enter")
         await pilot.pause()
         assert app.screen is not menu
-        assert not bool(session.repair_settings)
-        assert not bool(session.warning)
+        assert not session.repair_settings
+        assert not session.warning
     saved = Settings()
     saved.load(profile)
     assert saved.get("language") == "English"
@@ -1493,8 +1491,8 @@ async def test_invalid_saved_preferences_stay_dirty_until_saved_and_are_repaired
     assert saved.get("artwork_bundles") == "local"
     restored = Session(profile, offline=True)
     restored.discover()
-    assert not bool(restored.repair_settings)
-    assert not bool(restored.warning)
+    assert not restored.repair_settings
+    assert not restored.warning
     assert restored.source.root == data.resolve()
 
 
@@ -1516,7 +1514,7 @@ async def test_dirty_settings_warn_on_ctrl_q_and_cancel_keeps_changes(tmp_path: 
         await pilot.pause()
         await pick_setting(app, pilot, "theme", "contrast")
         assert menu.edited_settings() == {"theme"}
-        assert bool(menu.unsaved_marks)
+        assert menu.unsaved_marks
         await pilot.press("end")
         await pilot.pause()
         assert str(menu.row_actions.content) == "Enter Save"

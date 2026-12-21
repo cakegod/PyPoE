@@ -51,51 +51,49 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
         plan = msgspec.convert(row, type=cls)
         if plan.site != site.api:
             raise ValueError("This selection belongs to a different wiki.")
-        if bool(plan.uploads) and plan.topic not in ARTWORK_TOPICS[site.game] | {"artwork"}:
+        if plan.uploads and plan.topic not in ARTWORK_TOPICS[site.game] | {"artwork"}:
             raise ValueError("Unexpected article artwork")
-        if "reuse_icon" in row and not bool(plan.reuse_icon):
+        if "reuse_icon" in row and not plan.reuse_icon:
             raise ValueError("Invalid shared icon reference")
         return plan
 
     def _validate_base(self) -> None:
-        if bool(
-            bool(self.page_id) != bool(self.revision) or (not bool(self.page_id) and self.before)
-        ):
+        if bool(self.page_id) != bool(self.revision) or (not self.page_id and self.before):
             msg = "Inconsistent page ID, revision or original text"
             raise ValueError(msg)
         if self.topic == "artwork":
             if (
-                bool(self.page_id)
-                or bool(self.after)
+                self.page_id
+                or self.after
                 or len(self.uploads) != 1
                 or self.title != "File:" + self.uploads[0].name
             ):
                 msg = "Expected one reviewed artwork upload"
                 raise ValueError(msg)
-        elif not bool(self.after.strip()):
+        elif not self.after.strip():
             msg = "Missing proposed article text"
             raise ValueError(msg)
-        if not bool(self.uploads) and self.before == self.after:
+        if not self.uploads and self.before == self.after:
             msg = "Expected a complete change for a selected article topic"
             raise ValueError(msg)
 
     def _validate_icons(self) -> None:
-        if not (bool(bool(self.uploads) or bool(self.reuse_icon) or self.shared_icon)):
+        if not (self.uploads or self.reuse_icon or self.shared_icon):
             return
         names = {f.name for f in self.uploads}
         if len(names) != len(self.uploads):
             msg = "Duplicate artwork on one article"
             raise ValueError(msg)
         # A reused file is a checked dependency, never an approved upload.
-        icon = self.reuse_icon.name if bool(self.reuse_icon) else self.shared_icon
+        icon = self.reuse_icon.name if self.reuse_icon else self.shared_icon
         msg = "Invalid shared icon reference"
-        if bool(icon) and not is_shared_icon(self.topic, icon):
+        if icon and not is_shared_icon(self.topic, icon):
             raise ValueError(msg)
-        if bool(icon) and icon_filename(icon) != icon:
+        if icon and icon_filename(icon) != icon:
             raise ValueError(msg)
-        if bool(icon) and bool(self.shared_icon) and icon not in names:
+        if icon and self.shared_icon and icon not in names:
             raise ValueError(msg)
-        if bool(icon) and bool(self.reuse_icon) and (bool(self.shared_icon) or icon in names):
+        if icon and self.reuse_icon and (self.shared_icon or icon in names):
             raise ValueError(msg)
 
     def __post_init__(self) -> None:
@@ -106,7 +104,7 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
     def status(self) -> str:
         if self.before == self.after:
             return "Artwork"
-        return "Update" if bool(self.page_id) else "Create"
+        return "Update" if self.page_id else "Create"
 
     def choose(self, icons: dict[str, str]) -> PlanRow:
         """Resolve the reviewed icon without rewriting the saved evidence.
@@ -119,7 +117,7 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
         selected = [
             f for f in self.uploads if f.sha256 in icons and is_shared_icon(self.topic, f.name)
         ]
-        if not bool(selected):
+        if not selected:
             return self
         if len(selected) != 1:
             raise ValueError(f"Ambiguous shared icon for {self.title}.")
@@ -159,7 +157,7 @@ class ReviewedEdit:
             from pypoe.wiki.poe2.catalog import CATALOG
 
             return "activate" if title == CATALOG else "stage"
-        return "create" if not bool(self.page_id) else "update"
+        return "create" if not self.page_id else "update"
 
     def matches(self, page: Snapshot, proposed: str) -> bool:
         if content_digest(proposed) != self.after:
@@ -215,9 +213,7 @@ class Selection:
         site: Site = POE2,
         icons: dict[str, str] | None = None,
     ) -> Selection:
-        if not bool(topics) or not topics <= WRITE_TOPICS.intersection(
-            comparisons(site.game).values()
-        ):
+        if not topics or not topics <= WRITE_TOPICS.intersection(comparisons(site.game).values()):
             msg = "Choose only supported changes from a comparison."
             raise ValueError(msg)
         builder = _SelectionBuilder(topics, site, create, icons)
@@ -231,7 +227,7 @@ class Selection:
             except (ValueError, KeyError, TypeError) as exc:
                 msg = f"Invalid review row {number}. {exc}"
                 raise ValueError(msg) from exc
-        if not bool(builder.pending):
+        if not builder.pending:
             msg = "A review requires at least one row from plan.jsonl."
             raise ValueError(msg)
         return cls(builder.pending, digest.hexdigest(), builder.source_titles, site)
@@ -250,7 +246,7 @@ class _SelectionBuilder:
 
     def add_line(self, line: bytes) -> None:
         plan = PlanRow.read(load_row(line), self.site)
-        if bool(self.icons):
+        if self.icons:
             plan = plan.choose(self.icons)
         self._add_plan(plan)
 
@@ -262,10 +258,10 @@ class _SelectionBuilder:
         source = plan.source_title or title
         self.source_titles.add((topic, self.site.normalize(source)[0]))
         name = self.site.normalize(title)[0]
-        if name in self.titles or (bool(page) and page in self.pages):
+        if name in self.titles or (page and page in self.pages):
             msg = f"Duplicate reviewed page {title!r}"
             invalid_value(msg)
-        if not bool(page) and not self.create and topic != "artwork":
+        if not page and not self.create and topic != "artwork":
             msg = f"Reviewed creation of {title!r} requires --create"
             invalid_value(msg)
         self.pages.add(page)

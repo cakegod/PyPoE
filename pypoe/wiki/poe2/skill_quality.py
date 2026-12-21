@@ -41,7 +41,7 @@ class SkillQualityMixin(SkillRenderBase):
             self._index_for("GrantedEffectQualityStats.dat64", "GrantedEffectsKey"), gra_eff
         )
 
-        if bool(qual_stats):
+        if qual_stats:
             prefix = "quality_type1_"
             quality_values: dict[str, int] = {}
             # Some bonuses modify one operand of a multi-stat description.
@@ -50,7 +50,7 @@ class SkillQualityMixin(SkillRenderBase):
             companions: dict[str, StatInput] = {}
             primary_stat_set = record_field(gra_eff, "StatSet")
             if (
-                bool(visible)
+                visible
                 and primary_stat_set is not None
                 and game_id(gra_eff)
                 in {
@@ -65,14 +65,14 @@ class SkillQualityMixin(SkillRenderBase):
             lines: list[str] = []
             for row in qual_stats:
                 quality = QualityStats(game_id(gra_eff), row)
-                if bool(overlap := quality_values.keys() & quality.standard.keys()):
+                if overlap := quality_values.keys() & quality.standard.keys():
                     raise ValueError(
                         f"{game_id(gra_eff)}: ambiguous quality Stats {sorted(overlap)}"
                     )
                 quality_values.update(quality.standard)
                 lines.extend(self._quality_bonus_lines(context, quality.standard, standard=True))
                 lines.extend(self._quality_bonus_lines(context, quality.alternate, standard=False))
-            if bool(lines):
+            if lines:
                 infobox[prefix + "stat_text"] = parser.process_keywords(
                     self._format_lines(dict.fromkeys(lines))
                 )
@@ -83,7 +83,7 @@ class SkillQualityMixin(SkillRenderBase):
                     if abs(v) < QUALITY_BREAKPOINT
                 }
             )
-            if bool(breakpoints):
+            if breakpoints:
                 infobox[prefix + "breakpoints"] = ",".join(map(str, breakpoints))
             self._write_stats(infobox, quality_values.items(), prefix)
 
@@ -94,14 +94,14 @@ class SkillQualityMixin(SkillRenderBase):
         *,
         standard: bool,
     ) -> list[str]:
-        if not bool(bonus):
+        if not bonus:
             return []
 
         def render(tf: TranslationFile) -> list[str]:
             return quality_lines(tf, bonus, self.lang, companions=context.companions)
 
         text = render(context.tf)
-        if bool(context.act_skill):
+        if context.act_skill:
             # Numbered dictionaries follow DAT slots, including absent and hidden rows.
             for number, extra in enumerate(
                 record_slots_field(context.gra_eff, "AdditionalStatSets"), 1
@@ -113,7 +113,7 @@ class SkillQualityMixin(SkillRenderBase):
                 )
                 if local_tf is not context.tf:
                     text.extend(render(local_tf))
-            if not bool(text):
+            if not text:
                 # Some skills define quality only in the common gem dictionary.
                 text = render(self.tc["gem_stat_descriptions.csd"])
         return text or (

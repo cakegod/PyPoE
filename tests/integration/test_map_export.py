@@ -185,7 +185,7 @@ def test_incomplete_map_selection_preserves_the_previous_draft(
     args = ("--patch", map_patch, "--series", series, "--quiet")
     result = exporter_cli("map", "export", valid, missing, *args, "-o", target)
     assert result.returncode == 1
-    assert not bool(result.stdout)
+    assert not result.stdout
     assert missing in result.stderr
     assert series in result.stderr
     assert target.read_text(encoding="utf-8") == "complete draft"
@@ -199,7 +199,7 @@ def test_missing_map_is_reported_before_any_images_or_split_files(
     args = ("--images-dir", images, "--output-dir", output, "--patch", map_patch, "--quiet")
     result = exporter_cli("map", "export", "Vaal Temple Map", "Absent Map", *args)
     assert result.returncode == 1
-    assert not bool(result.stdout)
+    assert not result.stdout
     assert "Absent Map" in result.stderr
     assert not images.exists()
     assert not output.exists()
@@ -228,7 +228,7 @@ def test_series_catalogue_rejects_selectors_before_replacing_a_draft(
     args = ("map", "export", "--kind", "series", "--patch", map_patch, "--quiet")
     result = exporter_cli(*args, *selection, "-o", target)
     assert result.returncode == status
-    assert not bool(result.stdout)
+    assert not result.stdout
     assert hint in result.stderr
     assert target.read_text(encoding="utf-8") == "existing draft"
 
@@ -289,7 +289,7 @@ def test_legacy_series_has_no_atlas_export(map_patch: str, exporter_cli: Exporte
         "map", "export", "--patch", map_patch, "--kind", "atlas", "--series-id", "Map2"
     )
     assert result.returncode == 1
-    assert not bool(result.stdout)
+    assert not result.stdout
     assert "No Atlas node data for legacy map series Archive" in result.stderr
 
 
@@ -383,8 +383,8 @@ def _check_map_review(
     assert details.returncode == 0
     assert "map_tier" in details.stdout
     refused = exporter_cli("wiki", "review", folder, "--approve-all")
-    assert bool(refused.returncode)
-    assert not bool(list(folder.glob("approval*.json")))
+    assert refused.returncode
+    assert not list(folder.glob("approval*.json"))
 
     # A saved subset rechecks only the selected series and Lua, with no second proposal for maps.
     selected = [row for row in review.changes if row.topic == "atlas-nodes"]
@@ -460,7 +460,7 @@ def test_wiki_inventory_uses_the_same_series_destinations_and_lua(
     context = DataContext(str(root), Language("English"), map_patch, game=1)
     topics = {"maps", "map-series", "atlas-nodes"}
     inventory = build_inventory(context, topics, tmp_path, "", series_id="Necropolis")
-    assert not bool(inventory.failures)
+    assert not inventory.failures
     assert set(inventory.pages) == topics
     [legacy] = inventory.pages["maps"]
     assert legacy.titles == ("Map:Vaal Temple Map (Necropolis)", "Map:Vaal Temple Map")
@@ -506,7 +506,7 @@ def test_invalid_map_series_points_to_the_selector(
 ) -> None:
     result = exporter_cli("map", "export", *selection, "--patch", map_patch, "--quiet")
     assert result.returncode == status
-    assert not bool(result.stdout)
+    assert not result.stdout
     assert hint in result.stderr
     assert "KeyError" not in result.stderr
     if status == 1:
@@ -519,7 +519,7 @@ def test_series_id_disambiguates_maps_with_the_same_series_name(
     args = ("map", "export", "Arcade Map", "--patch", map_patch, "--quiet")
     ambiguous = exporter_cli(*args, "--series", "Archive")
     assert ambiguous.returncode == 1
-    assert not bool(ambiguous.stdout)
+    assert not ambiguous.stdout
     assert all(word in ambiguous.stderr for word in ("Archive", "--series-id", "Map2", "MapAtlas"))
     for series_id in ("Map2", "MapAtlas"):
         result = exporter_cli(*args, "--series-id", series_id)
@@ -572,7 +572,7 @@ def test_missing_or_unreadable_icon_preserves_previous_dds(
     repeat = exporter_cli(*args, "--images-dir", retry, "--quiet")
     assert not retry.exists()
     assert repeat.returncode == 1
-    assert not bool(repeat.stdout)
+    assert not repeat.stdout
     assert error in repeat.stderr
     assert "recursion" not in repeat.stderr
 

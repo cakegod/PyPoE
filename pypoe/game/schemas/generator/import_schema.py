@@ -214,8 +214,8 @@ class _Column(msgspec.Struct, frozen=True):
             kind,
             name=name,
             enum=_ENUMS.get((table, name)),
-            key=f"{ref.table}.dat" if bool(ref) else None,
-            key_id=ref.column if bool(ref) else None,
+            key=f"{ref.table}.dat" if ref else None,
+            key_id=ref.column if ref else None,
             unique=self.unique,
             file_path=extension is not None,
             file_ext=extension,
@@ -232,7 +232,7 @@ _MIN_NUMBERED_NAMES = 4
 def _column_owners(table: str, columns: list[_Column]) -> dict[str, int]:
     owners: dict[str, int] = {}
     for index, col in enumerate(columns, 1):
-        if not bool(col.name):
+        if not col.name:
             continue
         for field in _expand(col.name, interval=col.interval):
             if field in owners:
@@ -255,7 +255,7 @@ def _physical(table: str, raw: tuple[object, ...]) -> list[Field]:
     counts: Counter[str] = Counter()
     physical: list[Field] = []
     for col in columns:
-        if bool(col.name):
+        if col.name:
             names = _expand(col.name, interval=col.interval)
         else:
             while True:
@@ -272,14 +272,14 @@ def _tables(data: tuple[_Table, ...], game: Game) -> dict[str, _Layout]:
     schema = schemas.load(version=version)
     candidate = Specification(game)
     for table in data:
-        if not bool(table.valid_for & game):
+        if not table.valid_for & game:
             continue
         stem = table.name
         name = f"{stem}.dat"
         if name in candidate:
             raise ValueError(f"{name}: duplicate table definition for game {game}.")
         columns = _physical(name, table.columns)
-        virtual = _virtual_fields(stem, {c.name for c in columns if bool(c.name)}, schema)
+        virtual = _virtual_fields(stem, {c.name for c in columns if c.name}, schema)
         candidate[name] = TableSpec(columns, tuple(virtual.values()))
     candidate.validate()
     return dict(sorted(_installed(candidate).items()))
@@ -294,7 +294,7 @@ def _numbered_group(kind: str, names: list[str]) -> str | None:
     prefix, start = match[1], int(match[2])
     if names != [f"{prefix}{i}" for i in range(start, start + len(names))]:
         return None
-    offset = f", start={start}" if bool(start) else ""
+    offset = f", start={start}" if start else ""
     return f"numbered({kind!r}, {prefix!r}, {len(names)}{offset})"
 
 
@@ -302,7 +302,7 @@ def _special_group(kind: str, names: list[str], options: dict[str, object]) -> s
     if kind == "ref|string":
         if names == ["Id"] and options == {"unique": True}:
             return "UNIQUE_ID"
-        if not bool(options) and names in (["Id"], ["Name"]):
+        if not options and names in (["Id"], ["Name"]):
             return names[0].upper()
     key = options.get("key")
     if kind in {"ref|out", "ref|list|ref|out"} and isinstance(key, str) and key.endswith(".dat"):
@@ -310,22 +310,22 @@ def _special_group(kind: str, names: list[str], options: dict[str, object]) -> s
         args = [target] if names == [target] else [target, *names]
         if options.keys() == {"key"}:
             return repr(("ref" if kind == "ref|out" else "refs", *args))
-        if bool(kind == "ref|out" and options.keys() == {"key", "unique"} and options["unique"]):
+        if kind == "ref|out" and options.keys() == {"key", "unique"} and options["unique"]:
             return repr(("unique_ref", *args))
-    if bool(
+    if (
         kind == "ref|string"
         and options.keys() == {"file_path", "file_ext"}
         and options["file_path"]
     ):
         return f"file({options['file_ext']!r}, {', '.join(map(repr, names))})"
-    return None if bool(options) else _numbered_group(kind, names)
+    return None if options else _numbered_group(kind, names)
 
 
 def _group(kind: str, names: list[str], options: dict[str, object]) -> str:
     special = _special_group(kind, names, options)
     if special is not None:
         return special
-    return repr((kind, *names, options) if bool(options) else (kind, *names))
+    return repr((kind, *names, options) if options else (kind, *names))
 
 
 _GROUP_KEY = cast("Callable[[_Physical], tuple[str, dict[str, object]]]", itemgetter(1, 2))
@@ -337,7 +337,7 @@ def _groups(columns: list[_Physical]) -> Iterator[str]:
 
 
 def _virtual(field: VirtualField) -> str:
-    if bool(target := field.target):
+    if target := field.target:
         return f"Alias({field.name!r}, {target!r})"
     if field.zip:
         return f"Zip({field.name!r}, {field.fields!r})"
@@ -348,7 +348,7 @@ def _virtual(field: VirtualField) -> str:
 def _table(layout: _Layout) -> str:
     columns, virtual = layout
     args = list(_groups(columns))
-    if bool(virtual):
+    if virtual:
         args.append(f"virtual_fields=({', '.join(virtual)},)")
     return f"table({', '.join(args)})"
 
@@ -396,7 +396,7 @@ def _module(body: str) -> str:
         "numbered",
         "table",
     )
-    used = ", ".join(name for name in names if bool(re.search(rf"\b{name}\b", body)))
+    used = ", ".join(name for name in names if re.search(rf"\b{name}\b", body))
     return (
         '"""Generated from poe-tool-dev/dat-schema."""\n\n'
         f"from pypoe.game.schemas.fields import {used}\n\n{body}\n"
@@ -424,8 +424,8 @@ def _changes(current: dict[str, _Layout], earlier: dict[str, _Layout]) -> Iterat
                 continue
             start, end, a, b = raw_start, raw_end, raw_a, raw_b
             # Include an unchanged neighbour so insertions also check their location.
-            if bool(op == "insert" and before):
-                if bool(start):
+            if op == "insert" and before:
+                if start:
                     start -= 1
                     a -= 1
                 else:
@@ -540,9 +540,9 @@ def _virtual_fields(table: str, source: set[str], schema: Specification) -> dict
     """
     spec = schema.get(f"{table}.dat")
     # Keep existing column order when replacing a definition or adding a new slot.
-    virtual = dict(spec.virtual_fields) if bool(spec) else {}
+    virtual = dict(spec.virtual_fields) if spec else {}
     virtual.update((field.name, field) for field in VIRTUAL_FIELDS[schema.sequel].get(table, ()))
-    if bool(spec):
+    if spec:
         for name in spec.fields:
             if name in source or name in virtual:
                 continue
@@ -553,13 +553,11 @@ def _virtual_fields(table: str, source: set[str], schema: Specification) -> dict
     # Each virtual column must ultimately resolve to physical columns. A schema
     # can omit whole groups, or supply a real column with a former alias's name.
     available = source.copy()
-    while bool(
-        ready := {
-            name
-            for name, field in virtual.items()
-            if name not in available and all(key in available for key in field.fields)
-        }
-    ):
+    while ready := {
+        name
+        for name, field in virtual.items()
+        if name not in available and all(key in available for key in field.fields)
+    }:
         available.update(ready)
     return {
         name: field for name, field in virtual.items() if name in available and name not in source

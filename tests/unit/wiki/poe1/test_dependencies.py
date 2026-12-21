@@ -80,10 +80,10 @@ def test_gem_variants_and_granted_levels_need_verified_skill_articles() -> None:
         Snapshot("Modifier:A", 4, 5, "{{Mod|id=A}}", "now", 10004),
         "{{Mod|id=A|granted_skill=Cold_Wave|granted_effect1_id=Cold_Wave|granted_effect1_level=3}}",
     )
-    assert not bool(dependency_issues(api, [mod, GEM]))
+    assert not dependency_issues(api, [mod, GEM])
     assert len(api.snapshot_calls) == _SNAPSHOT_CALL_COUNT
     assert list(api.snapshot_calls[-1]) == [SKILL.title]
-    assert not bool(api.cargo_calls)
+    assert not api.cargo_calls
     wrong = replace(mod, text=mod.text.replace("level=3", "level=2"))
     issues = dependency_issues(api, [wrong, GEM])
     assert list(issues) == [mod.title]

@@ -30,7 +30,7 @@ def _cargo_rows(api: WikiAPI, offset: int) -> list[object]:
         offset=offset,
     )
     rows = object_list(data.get("cargoquery"))
-    if bool(rows is None or data.get("warnings")):
+    if rows is None or data.get("warnings"):
         msg = "Invalid Cargo response"
         raise ValueError(msg)
     return rows
@@ -49,9 +49,9 @@ def _item_identity(
     if pid <= 0 or (kind is not None and not isinstance(kind, str)):
         msg = "Invalid Cargo item"
         raise ValueError(msg)
-    if not bool(kind):
+    if not kind:
         return pid, True
-    if not bool(topics) and (not isinstance(metadata, str) or not metadata.startswith("Metadata/")):
+    if not topics and (not isinstance(metadata, str) or not metadata.startswith("Metadata/")):
         return pid, True
     if isinstance(metadata, str) and metadata in identities:
         return pid, True
@@ -78,7 +78,7 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) ->
 
     Raises:
         ValueError: Raised for invalid or unsupported input."""
-    identities = {s.key.metadata for s in sources if bool(s.key)}
+    identities = {s.key.metadata for s in sources if s.key}
     pages: dict[int, bool] = {}
     offset = 0
     while True:
@@ -92,7 +92,7 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) ->
         if len(pages) == previous:
             raise ValueError("Cargo pagination did not advance")
         offset += len(rows)
-    if not bool(pages) or (bool(topics) and not any(pages.values())):
+    if not pages or (topics and not any(pages.values())):
         raise ValueError("Empty Cargo item index")
     return {pid for pid, keep in pages.items() if not keep}
 

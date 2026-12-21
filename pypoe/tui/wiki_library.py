@@ -57,7 +57,7 @@ def local_time(field: object) -> datetime | None:
 
 def timestamp(folder: Path, field: object) -> str:
     when = local_time(field)
-    return when.strftime("%Y-%m-%d %H:%M") if bool(when) else folder.name
+    return when.strftime("%Y-%m-%d %H:%M") if when else folder.name
 
 
 CopyChoice = Path | Literal["live"] | None
@@ -99,7 +99,7 @@ def available_copy(path: Path | None, *, root: Path | None = None) -> bool:
         return bool(
             path
             and not _linked(path)
-            and not (bool(root) and path.is_relative_to(root) and _linked(root))
+            and not (root and path.is_relative_to(root) and _linked(root))
             and path.is_file()
         )
     except OSError:
@@ -109,7 +109,7 @@ def available_copy(path: Path | None, *, root: Path | None = None) -> bool:
 def copy_label(path: Path) -> str:
     report = metadata(path.parent)
     date = timestamp(path.parent, report.get("last_read"))
-    return date if bool(report) else path.name
+    return date if report else path.name
 
 
 class _LibraryChoices[Entry](Choices):
@@ -168,7 +168,7 @@ class WikiCopies(_LibraryChoices[Path]):
     def _refresh_help_text(self) -> None:
         guide = self.guide.format(game=self.site.game)
         problem = self.root_problem or self.copy_error
-        self.help_text = f"{problem}\n\n{guide}" if bool(problem) else guide
+        self.help_text = f"{problem}\n\n{guide}" if problem else guide
 
     def show_error(self, summary: str, details: str) -> None:
         self.copy_error = plain_text(details)
@@ -197,7 +197,7 @@ class WikiCopies(_LibraryChoices[Path]):
     def collect_rows(self) -> None:
         self.root_problem = self._root_problem(self.root)
         self._refresh_help_text()
-        if bool(self.root_problem):
+        if self.root_problem:
             return
         for path in sorted(self.root.glob("*/pages.jsonl.gz"), reverse=True):
             if not available_copy(path, root=self.root):
@@ -226,7 +226,7 @@ class WikiCopies(_LibraryChoices[Path]):
         )
         rows = list(self.rows)
         if not offline:
-            if bool(self.for_comparison or app_of(self).session.wiki_copy):
+            if self.for_comparison or app_of(self).session.wiki_copy:
                 rows.append(("live", self.site.live, "use live wiki source online"))
             rows.append(
                 ("download", f"Download English {self.site.label}…", "live refresh snapshot")
@@ -236,21 +236,19 @@ class WikiCopies(_LibraryChoices[Path]):
         if self.current == "live" and not offline:
             current = "live"
         self.initial = current
-        if bool(current):
+        if current:
             rows = [
                 (key, label + (" · Current" if key == current else ""), aliases)
                 for key, label, aliases in rows
             ]
-        if bool(self.root_problem):
+        if self.root_problem:
             self.status.show(self.root_problem, "error")
-        self.render_choices(
-            rows, "" if bool(bool(self.files) or self.root_problem) else "No copies saved yet"
-        )
+        self.render_choices(rows, "" if self.files or self.root_problem else "No copies saved yet")
 
     @override
     def action_back(self) -> None:
         task = app_of(self).write_task
-        if bool(self.actions.disabled and task):
+        if self.actions.disabled and task:
             self.keys.update("Stopping…")
             stop_progress(task)
         else:
@@ -264,7 +262,7 @@ class WikiCopies(_LibraryChoices[Path]):
                     LocalPath(
                         "Wiki audit file",
                         "Use pages.jsonl.gz from a PyPoE wiki audit. No network access.",
-                        str(self.import_path) if bool(self.import_path) else "",
+                        str(self.import_path) if self.import_path else "",
                     ),
                     self.import_file,
                 ),
@@ -290,7 +288,7 @@ class WikiCopies(_LibraryChoices[Path]):
         reader = app_of(self).session.reader
 
         def approved(yes: CallbackFlag | None) -> None:
-            if bool(yes) and self.is_active:
+            if yes and self.is_active:
                 if (
                     reader is not app_of(self).session.reader
                     or self.site != app_of(self).session.source.site
@@ -299,7 +297,7 @@ class WikiCopies(_LibraryChoices[Path]):
                     return
                 self.start(None)
 
-        account = reader.user if bool(reader) else "Anonymous"
+        account = reader.user if reader else "Anonymous"
         require_scheduled(
             app_of(self).push_screen(
                 Confirm(
@@ -319,7 +317,7 @@ class WikiCopies(_LibraryChoices[Path]):
             self.start(path)
 
     def start(self, path: Path | None) -> None:
-        if bool(app_of(self).write_task) or (path is None and app_of(self).session.offline):
+        if app_of(self).write_task or (path is None and app_of(self).session.offline):
             return
         if path is not None:
             self.import_path = path
@@ -338,10 +336,10 @@ class WikiCopies(_LibraryChoices[Path]):
         folder = self.root / new_run_name()
         source = (
             ("--offline", "--wiki-snapshot", str(path))
-            if bool(path)
+            if path
             else (
                 "--live",
-                *(("--login-reader",) if bool(app_of(self).session.reader) else ()),
+                *(("--login-reader",) if app_of(self).session.reader else ()),
                 "--cache-file",
                 str(app_of(self).session.wiki_cache),
             )
@@ -350,11 +348,10 @@ class WikiCopies(_LibraryChoices[Path]):
             await self._capture_work(path, folder, source)
         except asyncio.CancelledError:
             self.status.show(
-                "Import stopped." if bool(path) else "Download stopped. Cached batches kept.",
-                "warning",
+                "Import stopped." if path else "Download stopped. Cached batches kept.", "warning"
             )
         except (ValueError, RuntimeError, OSError) as exc:
-            summary = "Import failed" if bool(path) else "Download failed"
+            summary = "Import failed" if path else "Download failed"
             self.show_error(summary, str(exc) or "Could not save this copy.")
         finally:
             app_of(self).write_task = None
@@ -371,7 +368,7 @@ class WikiCopies(_LibraryChoices[Path]):
             msg = f"Choose a copy directory that is not a link: {self.root}"
             raise ValueError(msg)
         with self.status.activity(
-            "Checking imported pages" if bool(path) else "Downloading English pages", keys=self.keys
+            "Checking imported pages" if path else "Downloading English pages", keys=self.keys
         ):
             result = await app_of(self).run_wiki_task(
                 (
@@ -388,7 +385,7 @@ class WikiCopies(_LibraryChoices[Path]):
         saved = next(
             (key for key, path in self.files.items() if path == folder / "pages.jsonl.gz"), None
         )
-        if bool(result.returncode) or saved is None:
+        if result.returncode or saved is None:
             raise ValueError(
                 literal(result.stderr) or "No pages saved. Check the source and try again."
             )
@@ -461,7 +458,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         self.kinds = {}
         self.labels.clear()
         self.root_problem = self._root_problem(self.root)
-        if bool(self.root_problem):
+        if self.root_problem:
             return
         runs: list[tuple[float, Path, str, str, object]] = []
         available = comparisons(self.site.game)
@@ -475,10 +472,10 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
                 continue
             mode, topics = context
             build = record.get("build")
-            if not isinstance(build, str) or not bool(build):
+            if not isinstance(build, str) or not build:
                 continue
             finished = local_time(record.get("finished"))
-            when = finished.strftime("%Y-%m-%d %H:%M:%S") if bool(finished) else folder.name
+            when = finished.strftime("%Y-%m-%d %H:%M:%S") if finished else folder.name
             source = {"publish": "Publication", "verify": "Verification"}.get(
                 mode, "offline" if "snapshot" in record else "live"
             )
@@ -490,13 +487,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
                 self.kind,
             )
             runs.append(
-                (
-                    finished.timestamp() if bool(finished) else float("-inf"),
-                    folder,
-                    label,
-                    kind,
-                    mode,
-                )
+                (finished.timestamp() if finished else float("-inf"), folder, label, kind, mode)
             )
         duplicates = Counter(label for _, _, label, _, _ in runs)
         for _, folder, run_label, kind, mode in sorted(runs, reverse=True):
@@ -534,14 +525,14 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
 
     @override
     def refresh_choices(self) -> None:
-        if bool(self.root_problem):
+        if self.root_problem:
             self.info.update(self.root_problem)
             self.status.show(self.root_problem, "error")
         else:
             self.info.update("Browse comparisons, saved marks and publication results offline.")
         rows = list(self.rows)
         rows.append(("root", "Choose another reports folder…", "history releases"))
-        self.render_choices(rows, "Reviews" if bool(self.rows) else "No matching reviews yet")
+        self.render_choices(rows, "Reviews" if self.rows else "No matching reviews yet")
 
     @override
     def resumed(self, *, appearance_changed: bool) -> None:
@@ -551,7 +542,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
 
     def set_root(self, path: Path | None) -> None:
         if path is not None:
-            if bool(problem := self._root_problem(path)):
+            if problem := self._root_problem(path):
                 self.problem(problem)
                 return
             self.root = path
@@ -592,7 +583,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
     def open_review(
         folder: Path, path: Path | None
     ) -> tuple[Review, set[Decision], SavedSelection | None]:
-        review = Review.read(folder, mode="preview" if bool(path) else None)
+        review = Review.read(folder, mode="preview" if path else None)
         if path is None:
             return review, set(), None
         marked, digest = review.restore(path)
@@ -601,7 +592,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
     def show_review(
         self, review: Review, marked: set[Decision], saved: SavedSelection | None
     ) -> None:
-        if bool(review.report) and not self.site.owns_report(review.report):
+        if review.report and not self.site.owns_report(review.report):
             self.problem("This review belongs to another wiki.")
             return
         screen = ReviewScreen(

@@ -52,7 +52,7 @@ def _text_cell(value: object) -> str:
 
 def _text(strings: IndexMap, key: str, *args: str) -> str:
     entry = strings.get(key)
-    if not bool(entry):
+    if not entry:
         return ""
     text = _text_cell(entry.only()["Text"])
     for i, value in enumerate(args):
@@ -71,7 +71,7 @@ def section_attack_damage(first: Row, last: Row, strings: IndexMap) -> str:
         _PERCENT + number_field(first, "BaseMultiplier") / _PERCENT,
         _PERCENT + number_field(last, "BaseMultiplier") / _PERCENT,
     )
-    return f"{label}: {amount}%" if bool(label) else ""
+    return f"{label}: {amount}%" if label else ""
 
 
 def section_critical_chance(
@@ -82,13 +82,13 @@ def section_critical_chance(
     Returns:
         The formatted critical chance line, or an empty string when unavailable.
     """
-    if not bool(rows) or rows[0] is None or rows[-1] is None:
+    if not rows or rows[0] is None or rows[-1] is None:
         return ""
     for key in ("SpellCritChance", "AttackCritChance"):
-        if not (bool(bool(number_field(rows[0], key)) or number_field(rows[-1], key))):
+        if not (number_field(rows[0], key) or number_field(rows[-1], key)):
             continue
         label = _text(strings, "ItemDisplaySkillGemCriticalStrikeChance")
-        if not bool(label) or not bool(parents[0]) or not bool(parents[-1]):
+        if not label or not parents[0] or not parents[-1]:
             return ""
         first = number_field(parents[0], key) + number_field(rows[0], key)
         last = number_field(parents[-1], key) + number_field(rows[-1], key)
@@ -109,16 +109,16 @@ def _cost_properties(
 
     def add(key: str, value: str) -> None:
         label = _text(strings, "ItemDisplaySkillGem" + key)
-        if bool(bool(label) and value):
+        if label and value:
             lines.append(f"{label}: {value}")
 
-    if not (bool(bool(low) and high)):
+    if not (low and high):
         return lines
     costs = record_slots_field(effect, "CostTypes")
     for cost, start, end in zip(costs, _cost_amounts(low), _cost_amounts(high), strict=False):
         if cost is None or start is None or end is None:
             continue
-        if bool(divisor := number_field(cost, "Divisor")):
+        if divisor := number_field(cost, "Divisor"):
             amount = _span(round(start / divisor, 2), round(end / divisor, 2))
             add("ManaCost", _text_cell(cost.get("FormatText")).replace("{0}", amount))
     if command:
@@ -127,7 +127,7 @@ def _cost_properties(
     end = number_field(high, "CostMultiplier", _PERCENT)
     if start != _PERCENT or end != _PERCENT:
         add("CostMultiplier", _span(start, end) + "%")
-    if bool(bool(number_field(low, "Cooldown")) or number_field(high, "Cooldown")):
+    if number_field(low, "Cooldown") or number_field(high, "Cooldown"):
         seconds = _span(number_field(low, "Cooldown") / 1000, number_field(high, "Cooldown") / 1000)
         uses = _span(number_field(low, "StoredUses"), number_field(high, "StoredUses"))
         value = (
@@ -151,7 +151,7 @@ class _AttackContext:
 
 def _add_line(lines: list[str], strings: IndexMap, key: str, value: str) -> None:
     label = _text(strings, "ItemDisplaySkillGem" + key)
-    if bool(bool(label) and value):
+    if label and value:
         lines.append(f"{label}: {value}")
 
 
@@ -159,11 +159,7 @@ def _attack_hit_lines(context: _AttackContext, strings: IndexMap) -> list[str]:
     lines: list[str] = []
     first, last = context.rows[0], context.rows[-1]
     low, high = context.low, context.high
-    if bool(
-        bool(low)
-        and bool(high)
-        and (bool(number_field(low, "AttackTime")) or number_field(high, "AttackTime"))
-    ):
+    if low and high and (number_field(low, "AttackTime") or number_field(high, "AttackTime")):
         seconds = _span(
             number_field(low, "AttackTime") / 1000, number_field(high, "AttackTime") / 1000
         )
@@ -173,11 +169,11 @@ def _attack_hit_lines(context: _AttackContext, strings: IndexMap) -> list[str]:
             "AttackTimeOverride",
             _text(strings, "ItemDisplaySkillGemCastTimeValue", seconds),
         )
-    if bool(
-        bool(low)
-        and bool(high)
+    if (
+        low
+        and high
         and (
-            bool(number_field(low, "AttackSpeedMultiplier"))
+            number_field(low, "AttackSpeedMultiplier")
             or number_field(high, "AttackSpeedMultiplier")
         )
     ):
@@ -188,7 +184,7 @@ def _attack_hit_lines(context: _AttackContext, strings: IndexMap) -> list[str]:
         _add_line(
             lines, strings, "AttackSpeedMultiplier", _text(strings, "PercentageOfBase", speed)
         )
-    if bool(bool(number_field(first, "BaseMultiplier")) or number_field(last, "BaseMultiplier")):
+    if number_field(first, "BaseMultiplier") or number_field(last, "BaseMultiplier"):
         damage = _span(
             _PERCENT + number_field(first, "BaseMultiplier") / _PERCENT,
             _PERCENT + number_field(last, "BaseMultiplier") / _PERCENT,
@@ -202,7 +198,7 @@ def _attack_hit_lines(context: _AttackContext, strings: IndexMap) -> list[str]:
 def _crit_lines(first: Row, last: Row, strings: IndexMap) -> list[str]:
     lines: list[str] = []
     for key in ("SpellCritChance", "AttackCritChance"):
-        if bool(bool(number_field(first, key)) or number_field(last, key)):
+        if number_field(first, key) or number_field(last, key):
             _add_line(
                 lines,
                 strings,
@@ -220,12 +216,12 @@ def _attack_properties(context: _AttackContext, strings: IndexMap) -> list[str]:
     if "Attack" in kinds:
         lines.extend(_attack_hit_lines(context, strings))
     timing_kinds = kinds
-    if bool(context.parent_skill) and not bool(kinds.intersection({"Spell", "Warcry"})):
+    if context.parent_skill and not kinds.intersection({"Spell", "Warcry"}):
         timing_kinds = {
             game_id(k) for k in record_list_field(context.parent_skill, "ActiveSkillTypes")
         }
     if (
-        bool(timing_kinds.intersection({"Spell", "Warcry"}))
+        timing_kinds.intersection({"Spell", "Warcry"})
         and number_field(context.effect, "CastTime") >= 0
     ):
         cast_time = number_field(context.effect, "CastTime")
@@ -279,7 +275,7 @@ def effect_properties(
         The ordered tooltip lines produced for the effect.
     """
     opts = _effect_options(options)
-    if not bool(rows):
+    if not rows:
         return []
     first, last = rows[0], rows[-1]
     times = level_axis(timing, "Level")
@@ -300,10 +296,10 @@ def effect_properties(
 def _copied_lines(first: Row, last: Row, strings: IndexMap) -> list[str]:
     lines: list[str] = []
     label = _text(strings, "Level")
-    if bool(label):
+    if label:
         lines.append(
             f"{label}: {_span(number_field(first, 'GemLevel'), number_field(last, 'GemLevel'))}"
         )
-    if bool(hint := _text(strings, "ItemDisplaySkillGemLevelWillCopyGemLevelFromParent")):
+    if hint := _text(strings, "ItemDisplaySkillGemLevelWillCopyGemLevelFromParent"):
         lines.append(hint)
     return lines

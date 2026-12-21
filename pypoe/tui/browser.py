@@ -153,12 +153,12 @@ class Report(Readout):
         with self.status.activity("Reading gem JSON"):
             result = await app_of(self).runner(request.argv)
         messages = literal(result.stderr)
-        if bool(messages):
+        if messages:
             self.diagnostics += "\n" + messages
-        if bool(result.returncode):
+        if result.returncode:
             raise ValueError(messages or f"CLI exit {result.returncode}")
         self.data = plain_text(inspect_report(result.stdout, request, limit=REPORT_LIMIT))
-        self.status.show("See Technical details for warnings." if bool(messages) else "", "warning")
+        self.status.show("See Technical details for warnings." if messages else "", "warning")
 
 
 class ResourceAction(NamedTuple):
@@ -179,7 +179,7 @@ class _BrowserSearchMixin:
 
     def reload(self, *, position: tuple[str, int] | None = None) -> None:
         owner = _owner(self)
-        if bool(owner.generation) and owner.source == app_of(owner).session.source:
+        if owner.generation and owner.source == app_of(owner).session.source:
             for kind in RESOURCES:
                 key = (owner.source, kind)
                 if key in app_of(owner).session.names:
@@ -213,9 +213,7 @@ class _BrowserSearchMixin:
             if owner.kind in {"gem", "item"}
             else "Name"
         )
-        owner.limited = owner.kind == "all" and (
-            not bool(owner.source.root) or owner.source.game == 1
-        )
+        owner.limited = owner.kind == "all" and (not owner.source.root or owner.source.game == 1)
         owner.index_progress = "Loading names…"
         owner.update_scope()
         owner.matches.border_title = "Results"
@@ -236,9 +234,8 @@ class _BrowserSearchMixin:
     ) -> tuple[Result, str | None]:
         owner = _owner(self)
         gems = app_of(owner).gems
-        if bool(
-            gems is not None
-            and (kind in {"unique", "table"} or (source.game == _POE2 and source.build))
+        if gems is not None and (
+            kind in {"unique", "table"} or (source.game == _POE2 and source.build)
         ):
             try:
                 return await gems.read(source, name, kind=kind, flush=flush)
@@ -258,25 +255,21 @@ class _BrowserSearchMixin:
             owner.submitted = False
             if event.value != owner.initial_query:
                 owner.initial = 0
-            if bool(event.value) and not bool(owner.last_query):
+            if event.value and not owner.last_query:
                 owner.before_search = owner.matches.highlighted or 0
-            owner.filter_names(0 if bool(event.value) else owner.before_search)
+            owner.filter_names(0 if event.value else owner.before_search)
 
     def option_for(self, entry: tuple[str, str]) -> SearchOption:
         # Equal labels may occupy separate rows. Textual uses each Option's
         # identity for mouse clicks, so only reuse it for the original row.
         owner = _owner(self)
         row = owner.rows.get(entry)
-        return (
-            row
-            if (bool(row) and row.entry is entry)
-            else SearchOption(entry, mixed=owner.kind == "all")
-        )
+        return row if row and row.entry is entry else SearchOption(entry, mixed=owner.kind == "all")
 
     def update_scope(self) -> None:
         owner = _owner(self)
         label = "PoE 2 · Included snapshot" if owner.kind == "unique" else owner.source.summary
-        if bool(bool(owner.failures) and owner.entries):
+        if owner.failures and owner.entries:
             missing = ", ".join(error.partition(":")[0] for error in owner.failures)
             label = f"Unavailable: {missing} · {label}"
         elif owner.limited:
@@ -302,7 +295,7 @@ class _BrowserSearchMixin:
         title = Content("")
         owner.subject.display = False
         option = owner.matches.highlighted_option
-        if bool(owner.current) and isinstance(option, SearchOption):
+        if owner.current and isinstance(option, SearchOption):
             kind, _ = owner.current
             row = option.prompt
             if isinstance(row, SearchRow) and (
@@ -343,7 +336,7 @@ class _BrowserSearchMixin:
     def action_browse(self) -> None:
         owner = _owner(self)
         choices = owner.actions if owner.actions.display else owner.matches
-        if bool(choices.option_count) and not owner.details.has_focus:
+        if choices.option_count and not owner.details.has_focus:
             owner.submitted = False
             choices = choices.focus()
 
@@ -353,15 +346,15 @@ class _BrowserSearchMixin:
         if not owner.is_active or not event.input.display or event.value != event.input.value:
             return
         if event.input is owner.action_filter:
-            if bool(owner.actions.option_count):
+            if owner.actions.option_count:
                 owner.actions = owner.actions.focus()
                 owner.actions.action_select()
         elif not owner.loaded:
             owner.submitted = True
             owner.show_loading()
-        elif bool(owner.filtered):
+        elif owner.filtered:
             owner.open_preview()
-        elif bool(owner.failures):
+        elif owner.failures:
             owner.retry()
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
@@ -390,7 +383,7 @@ class _BrowserSearchMixin:
         owner = _owner(self)
         owner.submitted = False
         owner.select_preview(immediate=True)
-        if not bool(owner.current):
+        if not owner.current:
             return
         owner.matches.display = owner.search.display = False
         owner.actions.display = owner.action_filter.display = True
@@ -405,7 +398,7 @@ class _BrowserSearchMixin:
             owner.show_loading()
         elif owner.details.has_focus:
             owner.focus_list()
-        elif bool(owner.actions.display and owner.action_filter.value):
+        elif owner.actions.display and owner.action_filter.value:
             owner.action_filter.value = ""
             owner.actions = owner.actions.focus()
         elif owner.actions.display:
@@ -416,7 +409,7 @@ class _BrowserSearchMixin:
                 "refresh callback",
             )
             require_scheduled(owner.call_after_refresh(owner.update_title), "refresh callback")
-        elif bool(owner.search.value):
+        elif owner.search.value:
             owner.search.value = ""
             owner.search = owner.search.focus()
         else:
@@ -442,10 +435,10 @@ class _BrowserActionMixin:
                     for c in commands
                 ]
                 owner.actions.populate(options, "Actions")
-            if not bool(commands):
+            if not commands:
                 owner.actions.border_title = (
                     "No matches"
-                    if (bool(owner.action_filter.value) and owner.preview_complete)
+                    if owner.action_filter.value and owner.preview_complete
                     else "Actions"
                 )
         owner.preview_keys()
@@ -455,13 +448,13 @@ class _BrowserActionMixin:
         command = next((command for command in owner.commands if command.key == key), None)
         if (
             command is None
-            or bool(app_of(owner).write_task)
+            or app_of(owner).write_task
             or owner.search.value != owner.last_query
             or not matches_query(owner.action_filter.value, command.label, command.aliases)
             or command not in owner.available_actions()
         ):
             return
-        if bool(owner.action_filter.value):
+        if owner.action_filter.value:
             owner.action_filter.value = ""
             owner.actions.before_search = None
             owner.refresh_actions()
@@ -492,7 +485,7 @@ class _BrowserActionMixin:
 
     def wiki_title(self) -> str | None:
         owner = _owner(self)
-        if app_of(owner).session.offline or not bool(owner.current) or not bool(owner.draft):
+        if app_of(owner).session.offline or not owner.current or not owner.draft:
             return None
         # Never pass a search string, game ID, path or wikitext to a remote service.
         from pypoe.wiki.poe2.article import article_fields
@@ -505,14 +498,14 @@ class _BrowserActionMixin:
 
     def action_wiki(self) -> None:
         owner = _owner(self)
-        if bool(title := owner.wiki_title()):
+        if title := owner.wiki_title():
             app_of(owner).confirm_browser(wiki_card.wiki_url(title))
 
     def auto_card(self) -> None:
         owner = _owner(self)
         if owner.picture is None or owner.picture.display:
             return
-        if bool(title := owner.wiki_title()):
+        if title := owner.wiki_title():
             # Cards load automatically. Manual loading still asks for approval.
             owner.request_card(title, ask=False, approved=True)
 
@@ -535,7 +528,7 @@ class _BrowserActionMixin:
 
         def load(approved: CallbackFlag | None) -> None:
             if (
-                bool(approved)
+                approved
                 and owner.is_active
                 and sequence == owner.sequence
                 and title == owner.wiki_title()
@@ -564,13 +557,13 @@ class _BrowserActionMixin:
     def render_row(self) -> None:
         owner = _owner(self)
         table = owner.table
-        if not bool(table) or not bool(owner.current):
+        if not table or not owner.current:
             return
-        if not bool(table.rows):
+        if not table.rows:
             owner.show_status("No rows", "warning")
             owner.body.update("\n".join(table.columns))
             return
-        if bool(table.sample_total):
+        if table.sample_total:
             label = f"Sample {owner.row + 1}/{len(table.rows)} · {table.sample_total:,} total"
         else:
             label = f"Row {owner.row + 1} of {len(table.rows)}"
@@ -583,13 +576,13 @@ class _BrowserActionMixin:
 
     def action_edge(self, last: CallbackFlag) -> None:
         owner = _owner(self)
-        if bool(bool(owner.table) and owner.table.rows):
+        if owner.table and owner.table.rows:
             owner.row = len(owner.table.rows) - 1 if last else 0
             owner.render_row()
 
     def action_row(self, delta: int) -> None:
         owner = _owner(self)
-        if bool(bool(owner.table) and owner.table.rows):
+        if owner.table and owner.table.rows:
             owner.row = max(0, min(owner.row + delta, len(owner.table.rows) - 1))
             owner.render_row()
 
@@ -597,7 +590,7 @@ class _BrowserActionMixin:
         owner = _owner(self)
         info = (
             "Included PoE 2 unique item database"
-            if (bool(owner.current) and owner.current[0] == "unique")
+            if owner.current and owner.current[0] == "unique"
             else owner.source.label
         )
         commands = [info, *owner.failures]
@@ -608,7 +601,7 @@ class _BrowserActionMixin:
                 except (ValueError, RuntimeError, OSError) as exc:
                     commands.append(str(exc))
         commands.append(owner.diagnostics)
-        if bool(owner.report_details):
+        if owner.report_details:
             commands.append(owner.report_details)
         require_scheduled(
             app_of(owner).push_screen(
@@ -623,7 +616,7 @@ class _BrowserViewMixin:
 
     def action_report(self) -> None:
         owner = _owner(self)
-        if bool(bool(owner.current) and owner.current[0] == "gem" and owner.source.build):
+        if owner.current and owner.current[0] == "gem" and owner.source.build:
             report = Report(owner.source, owner.current[1])
             sequence = owner.sequence
 
@@ -635,7 +628,7 @@ class _BrowserViewMixin:
 
     def action_draft(self) -> None:
         owner = _owner(self)
-        if bool(owner.draft):
+        if owner.draft:
             require_scheduled(
                 app_of(owner).push_screen(Readout("Wiki draft", owner.draft, kind="draft")),
                 "screen change",
@@ -643,7 +636,7 @@ class _BrowserViewMixin:
 
     def action_save_new(self) -> None:
         owner = _owner(self)
-        if not bool(owner.current) or not owner.ready or not owner.is_active or owner.submitted:
+        if not owner.current or not owner.ready or not owner.is_active or owner.submitted:
             return
         index = owner.matches.highlighted
         if (
@@ -655,7 +648,7 @@ class _BrowserViewMixin:
         kind, name = owner.current
         source = owner.source
         info = "Included unique item database" if kind == "unique" else source.label
-        if bool(owner.review_warning):
+        if owner.review_warning:
             info = f"Needs review: {owner.review_warning}\n{info}"
         spec = SaveSpec(
             RESOURCES[kind],
@@ -673,7 +666,7 @@ class _BrowserViewMixin:
 
         def start(target: Path) -> None:
             if (
-                not bool(selected)
+                not selected
                 or owner.matches.highlighted_option is not selected
                 or owner.current != (kind, name)
                 or app_of(owner).session.source != source
@@ -714,7 +707,7 @@ class _BrowserViewMixin:
         owner = _owner(self)
         choices = owner.actions if owner.actions.display else owner.matches
         field = owner.action_filter if owner.actions.display else owner.search
-        focus_widget(choices if bool(choices.option_count) else field)
+        focus_widget(choices if choices.option_count else field)
 
     def remember(self) -> None:
         owner = _owner(self)
@@ -855,7 +848,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
 
     @override
     def resumed(self, *, appearance_changed: bool) -> None:
-        if not bool(self.generation):
+        if not self.generation:
             return
         if self.source != app_of(self).session.source:
             self.remember()
@@ -896,7 +889,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
         result, _ = await self.read_resource(source, kind, "", source.find(kind))
         if generation != self.generation:
             return None
-        if bool(result.returncode):
+        if result.returncode:
             raise ValueError(literal(result.stderr))
         names = parse_names(result.stdout, 4096, valid=is_local_label)
         gems = app_of(self).gems
@@ -939,7 +932,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
             self.filter_names(position, keep=self.current)
             if self.loaded and self.submitted:
                 self.submitted = False
-                if bool(self.filtered):
+                if self.filtered:
                     self.open_preview()
                 else:
                     self.preview_keys()
@@ -947,7 +940,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
         await gather_tasks(*(index(kind) for kind in kinds))
 
     def _matching_names(self, raw: str) -> list[tuple[str, str]]:
-        if not bool(raw.strip()):
+        if not raw.strip():
             return self.entries.copy()
         if raw.startswith("Metadata/") and self.kind in {"gem", "item"}:
             return [(self.kind, raw)]
@@ -981,11 +974,11 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
         matches = self._matching_names(raw)
         if matches != self.filtered:
             self.filtered = matches
-            if bool(matches):
+            if matches:
                 self.matches = self.matches.set_options(map(self.option_for, matches))
             else:
                 self.matches = self.matches.clear_options()
-        if bool(keep) and keep in self.filtered:
+        if keep and keep in self.filtered:
             index = self.filtered.index(keep)
         else:
             keep = None
@@ -995,16 +988,16 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
             "1 match"
             if count == 1
             else f"{count:,} matches"
-            if bool(count)
+            if count
             else "No matches"
             if self.loaded
             else "Results"
         )
         self.update_scope()
-        if bool(count):
+        if count:
             index = min(index, count - 1)
             self.matches.highlighted = index
-            if bool((bool(raw.strip()) and self.loaded) or keep):
+            if (raw.strip() and self.loaded) or keep:
                 self.select_preview()
                 self.preview_keys()
                 return
@@ -1012,21 +1005,21 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
         if not self.loaded:
             self.show_loading()
             return
-        if bool(count):
+        if count:
             self.show_status("Select a result to preview it.")
         else:
             self._show_empty_status(raw)
         self.preview_keys()
 
     def _show_empty_status(self, raw: str) -> None:
-        if bool(self.failures):
+        if self.failures:
             self.show_status("Could not load names", "error")
             self.body.update(plain_text("\n".join(self.failures)))
         elif self.limited:
             self.show_status("Choose PoE 2 in Game data for gems and base items.")
         elif self.kind == "all" and raw.startswith("Metadata/"):
             self.show_status("Open Gems or Base items to search by ID.")
-        elif not bool(self.entries):
+        elif not self.entries:
             self.show_status("Empty index · Check Game data", "warning")
         else:
             self.show_status("Try another name.")
@@ -1046,7 +1039,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
         self.flush = asyncio.Event()
         # A partial name often changes again before the reader can start.
         typing = self.search.has_focus and self.search.value
-        if immediate or (not bool(typing) and now - self.last_selection > _SELECTION_DELAY):
+        if immediate or (not typing and now - self.last_selection > _SELECTION_DELAY):
             self.flush.set()
         self.last_selection = now
         kind, name = entry
@@ -1054,7 +1047,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
             argv = self.source.export(kind, name)
             self.diagnostics = shlex.join(("pypoe", *argv))
             gems = app_of(self).gems
-            if bool(gems is not None and (cached := gems.cached(self.source, kind, name))):
+            if gems is not None and (cached := gems.cached(self.source, kind, name)):
                 self._display_preview(entry, *cached)
                 return
         except (ValueError, RuntimeError, OSError) as exc:
@@ -1073,7 +1066,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
         )
 
     def _card_status(self, label: str = "Local draft") -> None:
-        if bool(self.review_warning):
+        if self.review_warning:
             self.show_status(
                 "Needs review · " + " · ".join(self.review_warning.splitlines()), "warning"
             )
@@ -1097,9 +1090,9 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
         self.icon_id = icon
         diagnostics = literal(result.stderr)
         self.diagnostics += "\n\n" + diagnostics
-        if bool(result.returncode):
+        if result.returncode:
             raise ValueError(diagnostics or f"CLI exit {result.returncode}")
-        if not bool(result.stdout.strip()):
+        if not result.stdout.strip():
             raise ValueError("Empty preview.")
         if kind == "table":
             self.details = self.details.remove_class("wiki-card")
@@ -1148,9 +1141,9 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
         primary = ""
         if opened:
             primary, move = self.actions.shortcuts()
-            if bool(move):
+            if move:
                 movement.append(move)
-        elif bool(self.filtered):
+        elif self.filtered:
             if self.loaded:
                 primary = "Enter Actions"
             if self.matches.has_focus:
@@ -1159,7 +1152,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
                 movement.append("/ Search")
             else:
                 movement.append("↓ Results")
-        elif bool(self.loaded and self.failures):
+        elif self.loaded and self.failures:
             primary = "Enter Retry loading names"
         return primary, movement
 
@@ -1168,7 +1161,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
         self.details.can_focus = scrollable
         movement: list[str] = []
         primary = ""
-        back = "Esc Clear" if bool(field.value) else "Esc Back"
+        back = "Esc Clear" if field.value else "Esc Back"
         if self.details.has_focus:
             if scrollable:
                 movement.append("↑↓ Scroll")
@@ -1181,7 +1174,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
             movement.extend(hints)
         if scrollable and not self.details.has_focus:
             movement.append("Tab Preview")
-        if bool(self.table) and len(self.table.rows) > 1 and not field.has_focus:
+        if self.table and len(self.table.rows) > 1 and not field.has_focus:
             movement.extend(("←→ Row", "Ctrl+←→ First/last"))
         return primary, movement, back
 
@@ -1208,7 +1201,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
             yield ResourceAction("preview", "Retry preview", self.retry_preview, "refresh")
         if self.ready:
             yield ResourceAction("save", "Save as…", self.action_save_new, "export")
-        if bool(self.draft):
+        if self.draft:
             yield ResourceAction("draft", "View wikitext", self.action_draft, "draft")
             if self._can_check_artwork():
                 yield ResourceAction(
@@ -1217,14 +1210,14 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
                     self.action_artwork,
                     "assets images icons",
                 )
-        if bool(bool(self.current) and self.current[0] == "gem" and self.source.build):
+        if self.current and self.current[0] == "gem" and self.source.build:
             yield ResourceAction("report", "View gem JSON", self.action_report, "source")
-        if bool(self.wiki_title()):
+        if self.wiki_title():
             yield ResourceAction("wiki", "Open wiki in browser…", self.action_wiki)
             if self.picture is not None:
                 label = "Show local text" if self.picture.display else "Load online card…"
                 yield ResourceAction("switch", label, self.action_toggle_card, "preview")
-        if bool(self.failures):
+        if self.failures:
             yield ResourceAction("retry", "Retry loading names", self.retry, "reload refresh")
         yield ResourceAction(
             "info", "Technical details", self.action_diagnostics, "diagnostics source commands"
@@ -1232,7 +1225,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
 
     def action_toggle_card(self) -> None:
         title = self.wiki_title()
-        if self.picture is None or not bool(self.current) or not bool(title):
+        if self.picture is None or not self.current or not title:
             return
         if self.picture.display:
             self.show_local()
@@ -1255,7 +1248,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
         self, sequence: int, title: str, *, ask: bool = False, approved: bool = False
     ) -> None:
         if (
-            not bool(self.current)
+            not self.current
             or self.picture is None
             or sequence != self.sequence
             or app_of(self).session.offline
@@ -1291,7 +1284,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
         key = request.key
         if key not in cache:
             saved = await asyncio.to_thread(preview_cache.get, key, days=1)
-            if bool(saved) and saved.startswith(b"\x89PNG"):
+            if saved and saved.startswith(b"\x89PNG"):
                 if len(cache) >= _MAX_IMAGE_CACHE:
                     del cache[next(iter(cache))]
                 cache[key] = saved
@@ -1326,9 +1319,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
                     request = self.source.gem_report(fields["metadata_id"])
                     result = await app_of(self).runner(request.argv)
                     icon_id = (
-                        gem_card.icon_path(fields, result.stdout)
-                        if not bool(result.returncode)
-                        else ""
+                        gem_card.icon_path(fields, result.stdout) if not result.returncode else ""
                     )
                 return await gem_card.capture(fields, icon_id, app_of(self).renderer)
             return await wiki_card.capture(title)
@@ -1342,7 +1333,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
 
         with Image.open(io.BytesIO(pixels)) as image:
             cols = max(1, round(image.width / (2 if illustrated else 1) / app_of(self).cell_pixels))
-        if bool(illustrated and app_of(self).sixel_height):
+        if illustrated and app_of(self).sixel_height:
             from pypoe.tui.gem_card import sixel_image
 
             width = (
@@ -1373,7 +1364,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
         return (
             self.ready
             and bool(self.draft)
-            and not bool(self.review_warning)
+            and not self.review_warning
             and self.source.game == _POE2
             and bool(self.source.root and self.source.build)
             and not app_of(self).session.offline

@@ -87,7 +87,7 @@ def _row_id(value: object) -> int:
     if isinstance(value, IndexResult):
         return int(value.only().rowid)
     if isinstance(value, _HasRowId):
-        return value.rowid
+        return int(value.rowid)
     raise TypeError("Expected a record for rowid lookup")
 
 
@@ -123,7 +123,7 @@ def _lookup(table: str, label: str | None = None, **options: Unpack[_LookupOptio
     """
     validate_options("_lookup", options, _LookupOptions)
     table_name = f"{table}.dat64"
-    placeholder = f"&lt;{label}&gt;" if bool(label) else None
+    placeholder = f"&lt;{label}&gt;" if label else None
 
     def factory(
         name: str,
@@ -164,7 +164,7 @@ def _keystone(name: str, reader: RelationalReader) -> TranslationQuantifier:
         ]
         if len(matches) > 1:
             raise ValueError(f"{name}: ambiguous keystone {(stat, version, revision)}")
-        if not bool(matches):
+        if not matches:
             return "&lt;random Historical Figure&gt;"
         return matches[0]
 
@@ -232,7 +232,7 @@ def _item_class_names(reader: RelationalReader) -> dict[str, str]:
     classes: dict[str, str] = {}
     for row in reader["ItemClasses.dat64"]:
         name = row["Name"]
-        if not isinstance(name, str) or not bool(name):
+        if not isinstance(name, str) or not name:
             continue
         for label in (row["Id"], name):
             if isinstance(label, str):
@@ -247,13 +247,10 @@ def _drop_class_entry(
     if not isinstance(mod_id, str):
         return None
     match = re.fullmatch(r"DarkshrineDrop\d+Rare([A-Za-z]+)_*", mod_id)
-    if not bool(match) or mod["Stat2Min"] != mod["Stat2Max"]:
+    if not match or mod["Stat2Min"] != mod["Stat2Max"]:
         return None
     stat = mod["Stat2"]
-    if (
-        not bool(stat)
-        or _row_text(stat, "Id", "Stat2") != "unique_map_boss_class_of_rare_items_to_drop"
-    ):
+    if not stat or _row_text(stat, "Id", "Stat2") != "unique_map_boss_class_of_rare_items_to_drop":
         return None
     key = mod["Stat2Min"]
     if not isinstance(key, int):
@@ -313,7 +310,7 @@ class _IndexedChoice(TranslationQuantifier):
     def names(self) -> dict[int, str]:
         names: dict[int, str] = {}
         for index, name in self.rows():
-            if not bool(name) or index in names:
+            if not name or index in names:
                 raise ValueError(f"{self.id}: missing or duplicate choice {index}")
             names[index] = name
         if sorted(names) != list(range(1, len(names) + 1)):
@@ -452,7 +449,7 @@ class _RoundedRate(TQNumberFormat):
 
     @override
     def _format_number(self, v: QuantifiedScalar) -> str:
-        if not bool(self.dp):
+        if not self.dp:
             return super()._format_number(v)
         rounded = Decimal(str(v)).quantize(Decimal(1).scaleb(-self.dp), rounding=ROUND_HALF_UP)
         text = format(rounded, "f")

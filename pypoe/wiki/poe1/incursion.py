@@ -93,7 +93,7 @@ class IncursionRoomParser(TableSelection, parser.BaseParser):
     ) -> ExporterResult:
         r = ExporterResult()
 
-        if not bool(incursion_rooms):
+        if not incursion_rooms:
             console(
                 "No incursion rooms  found for the specified parameters. Quitting.",
                 msg=Msg.warning,
@@ -112,7 +112,7 @@ class IncursionRoomParser(TableSelection, parser.BaseParser):
                 console(f'Skipping template room "{key}"', msg=Msg.warning)
                 continue
             name = row_text(incursion_room, "Name")
-            if not bool(name):
+            if not name:
                 console(
                     f'Skipping incursion room "{key}" without a name',
                     msg=Msg.warning,
@@ -128,7 +128,7 @@ class IncursionRoomParser(TableSelection, parser.BaseParser):
                     data["architect_name"] = row_field(mv, "Name")
 
             icon_path = row_text(incursion_room, "UIIcon")
-            if bool(parsed_args.store_images and icon_path):
+            if parsed_args.store_images and icon_path:
                 record = self.data_context.ui_images[icon_path]
                 if record.source not in atlases:
                     raw = self.file_system.get_file(record.source)

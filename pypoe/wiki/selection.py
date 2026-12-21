@@ -26,10 +26,10 @@ def filter_ids(rows: Iterable[Row], expression: str | None) -> Iterable[Row]:
 
     Returns:
         The computed value."""
-    if not bool(expression):
+    if not expression:
         return rows
     match = re.compile(expression).match
-    return (row for row in rows if bool(match(game_id(row))))
+    return (row for row in rows if match(game_id(row)))
 
 
 def _single_index_row(match: Row) -> Row:
@@ -53,16 +53,16 @@ def select_indexed_rows(table: Table, column: str, terms: Iterable[str]) -> list
     missing: list[str] = []
     for term in terms:
         match = index.get(term)
-        if not bool(match):
-            missing.append(term)
+        if not match:
+            missing.append(str(term))
         elif unique:
             rows.append(_single_index_row(match))
         else:
             rows.extend(match)
-    if bool(missing):
+    if missing:
         # Builders already report empty selections. A partial match, however,
         # would overwrite a complete draft and report success, even in quiet mode.
-        if bool(rows):
+        if rows:
             unmatched = ", ".join(map(repr, missing))
             raise ValueError(f"No match for {unmatched}. Refusing a partial export.")
         console(f"No match for {', '.join(missing)}.", msg=Msg.warning)
@@ -135,7 +135,7 @@ def _connection_row(
         return result
     if len(result) == 1:
         return result[0]
-    if not bool(result):
+    if not result:
         raise KeyError("Empty passive connection index")
     return min(result, key=lambda row: (not bool(row["Id"]), row.rowid))
 
@@ -160,16 +160,16 @@ def add_tree_links(
         targets: list[str] = []
         for connection in connections:
             result = by_id.get(normalize(connection))
-            if not bool(result):
+            if not result:
                 console(f"Missing passive row for connection {connection} from {graph_id}")
                 continue
             targets.append(game_id(_connection_row(result)))
-        if not bool(targets):
+        if not targets:
             continue
         number += 1
         fields[f"tree{number}_id"] = tree
         fields[f"tree{number}_connections"] = ",".join(targets)
-    if bool(fields.get("tree1_connections")):
+    if fields.get("tree1_connections"):
         fields["connections"] = fields["tree1_connections"]
     return found
 

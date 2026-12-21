@@ -17,9 +17,9 @@ def _list2cmdline(seq: Iterable[str]) -> str:
     result: list[str] = []
     for arg in (os.fsdecode(item) for item in seq):
         backslashes: list[str] = []
-        if bool(result):
+        if result:
             result.append(" ")
-        needquote = " " in arg or "\t" in arg or not bool(arg)
+        needquote = " " in arg or "\t" in arg or not arg
         if needquote:
             result.append('"')
         for char in arg:
@@ -30,11 +30,11 @@ def _list2cmdline(seq: Iterable[str]) -> str:
                 backslashes = []
                 result.append('\\"')
             else:
-                if bool(backslashes):
+                if backslashes:
                     result.extend(backslashes)
                     backslashes = []
                 result.append(char)
-        if bool(backslashes):
+        if backslashes:
             result.extend(backslashes)
         if needquote:
             result.extend(backslashes)

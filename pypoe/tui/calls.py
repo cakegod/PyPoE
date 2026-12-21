@@ -46,7 +46,7 @@ def require_scheduled(handle: object, action: str) -> None:
     Raises:
         RuntimeError: Textual returned no handle for the operation.
     """
-    if not bool(handle):
+    if not handle:
         raise RuntimeError(f"Textual did not schedule {action}.")
 
 
@@ -57,7 +57,7 @@ def stop_event(event: Message) -> None:
         RuntimeError: Textual did not return a message for the event.
     """
     message = event.stop()
-    if not bool(message):
+    if not message:
         raise RuntimeError("Textual did not stop event propagation.")
 
 
@@ -68,7 +68,7 @@ def prevent_event(event: Message) -> None:
         RuntimeError: Textual did not return a message for the event.
     """
     message = event.prevent_default()
-    if not bool(message):
+    if not message:
         raise RuntimeError("Textual did not prevent the default event action.")
 
 

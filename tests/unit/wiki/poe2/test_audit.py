@@ -80,7 +80,7 @@ def test_reports_real_legacy_gem_shape_and_maintenance_markers() -> None:
     assert (
         audit.review(replace(GEM, text="{{Historical content}}\n" + GEM.text)).topic == "historical"
     )
-    assert bool(audit.review(replace(GEM, text="{{MonsterBox|name=Bear}}")).reason)
+    assert audit.review(replace(GEM, text="{{MonsterBox|name=Bear}}")).reason
     assert audit.review(replace(GEM, namespace=10004, text="{{Mod|id=abc}}")).missing == ()
 
 
@@ -147,8 +147,8 @@ def test_interrupted_audit_cannot_leave_a_replayable_prefix(
     args = ("wiki", "audit", "--wiki-snapshot", source, "--output-dir", output)
     failed = exporter_cli(*args)
     assert failed.returncode == 1
-    assert not bool(failed.stdout)
-    assert not bool(list(output.iterdir()))
+    assert not failed.stdout
+    assert not list(output.iterdir())
     assert source.name in failed.stderr
     assert source.read_bytes() == broken
 
@@ -471,7 +471,7 @@ def test_empty_allpages_namespace_is_not_an_incomplete_item_index(
     api = WikiAPI()
     empty: dict[str, object] = {"batchcomplete": True, "curtimestamp": "now"}
     monkeypatch.setattr(api, "_request", Spy[dict[str, object]](return_value=empty))
-    assert not bool(list(import_wiki(api, tmp_path / "db", [0])))
+    assert not list(import_wiki(api, tmp_path / "db", [0]))
     with pytest.raises(ValueError, match="Incomplete wiki"):
         expect_result(list(import_wiki(api, tmp_path / "db", [0], items_only=True)))
 

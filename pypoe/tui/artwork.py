@@ -188,7 +188,7 @@ class Artwork(AppearanceScreen[None]):
         if (
             self.proposed
             and not self.busy
-            and not bool(self.controls.option_count)
+            and not self.controls.option_count
             and not self.status.has_class("error")
             and not self.status.has_class("success")
         ):
@@ -243,7 +243,7 @@ class Artwork(AppearanceScreen[None]):
         session = app_of(self).session
         if self.proposed:
             self.policy.update(f"{self.site.label} · {session.artwork_bundle_label} · No uploads")
-            if bool(self.controls.option_count):
+            if self.controls.option_count:
                 self.controls = self.controls.set_options([self._retry_option()])
                 self.controls.restore("check")
         elif not session.offline:
@@ -254,7 +254,7 @@ class Artwork(AppearanceScreen[None]):
                     command_option("open", "Open saved artwork…", "folder"),
                 ]
             )
-            self.controls.restore(current.id if bool(current) else "check")
+            self.controls.restore(current.id if current else "check")
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if self.busy or not self.controls.accepts(event):
@@ -328,10 +328,10 @@ class Artwork(AppearanceScreen[None]):
                 if self.proposed
                 else "Offline · Open a saved artwork folder instead."
             )
-        if source.site != self.site or not bool(build) or not bool(source.root):
+        if source.site != self.site or not build or not source.root:
             msg = f"Select a local PoE {self.site.game} build in Game data first."
             raise ValueError(msg)
-        if bool(self.build) and build != self.build:
+        if self.build and build != self.build:
             msg = f"Select the matching PoE {self.site.game} build {self.build} first."
             raise ValueError(msg)
         if any(field.rejected is not None for field in self.query(SingleInput)):
@@ -342,19 +342,19 @@ class Artwork(AppearanceScreen[None]):
         maps: list[Path] = []
         if not self.proposed:
             titles = list(
-                dict.fromkeys(t.strip() for t in self.titles.value.split("|") if bool(t.strip()))
+                dict.fromkeys(t.strip() for t in self.titles.value.split("|") if t.strip())
             )
             drafts = (
                 [local_path(single_value(self.files.value), "draft path")]
-                if bool(self.files.value.strip())
+                if self.files.value.strip()
                 else []
             )
             maps = (
                 [local_path(single_value(self.mappings.value), "mapping file")]
-                if bool(self.mappings.value.strip())
+                if self.mappings.value.strip()
                 else []
             )
-            if not (bool(bool(titles) or bool(drafts) or maps)):
+            if not (titles or drafts or maps):
                 msg = "Enter a wiki title, draft path or mapping file."
                 raise ValueError(msg)
         return _ArtworkCheck(source.directory(), build, titles, drafts, maps)
@@ -363,7 +363,7 @@ class Artwork(AppearanceScreen[None]):
         if (
             self.busy
             or not self.is_active
-            or bool(app_of(self).write_task)
+            or app_of(self).write_task
             or not usable(app_of(self).size)
         ):
             return
@@ -384,7 +384,7 @@ class Artwork(AppearanceScreen[None]):
     def write_drafts(self, path: Path, build: str) -> None:
         proposals = (
             _proposal_text(self.decisions)
-            if bool(self.decisions)
+            if self.decisions
             else [(self.initial_title or "Local draft", self.draft)]
         )
         with path.open("x", encoding="utf-8") as file:
@@ -449,6 +449,6 @@ class Artwork(AppearanceScreen[None]):
             require_scheduled(self.dismiss(), "screen dismissal")
         else:
             task = app_of(self).write_task
-            if bool(task):
+            if task:
                 self.keys.update("Stopping…")
                 stop_progress(task)

@@ -40,7 +40,7 @@ def _is_mapping(value: object) -> TypeGuard[Mapping[object, object]]:
 def _index_id(
     ids: dict[str, int], unindexed: dict[str, list[int]], raw: object, number: int
 ) -> None:
-    if type(raw) is not int and not (bool(isinstance(raw, str) and raw)):
+    if type(raw) is not int and not (isinstance(raw, str) and raw):
         unindexed.setdefault("", []).append(number - 1)
         return
     key = str(raw)
@@ -68,7 +68,7 @@ def literal(value: object) -> str:
         if isinstance(value, bool):
             return "true" if value else "false"
         # Lua 5.1 numbers are doubles. Preserve large identifiers exactly.
-        number = str(value)
+        number = str(int(value))
         return number if abs(value) < 2**53 else f'"{number}"'
     if isinstance(value, str):
         return '"' + value.translate(_ESCAPE) + '"'
@@ -99,15 +99,13 @@ class Dataset:
 
     def __post_init__(self) -> None:
         version = PatchVersion(self.build)
-        if not bool(version.value):
+        if not version.value:
             raise ValueError("Missing catalog build")
-        if not bool(re.fullmatch(r"[a-zA-Z0-9_]+", self.name)) or not bool(
-            re.fullmatch(r"\w*", self.key)
-        ):
+        if not re.fullmatch(r"[a-zA-Z0-9_]+", self.name) or not re.fullmatch(r"\w*", self.key):
             raise ValueError(f"Invalid catalog table or key: {self.name!r}, {self.key!r}")
         if type(self.count) is not int or self.count < 0:
             raise ValueError(f"Invalid row count for {self.name}")
-        if not bool(re.fullmatch(r"[a-f0-9]{64}", self.digest)):
+        if not re.fullmatch(r"[a-f0-9]{64}", self.digest):
             raise ValueError(f"Invalid table digest for {self.name}")
 
 
@@ -198,7 +196,7 @@ class Catalog:
         Raises:
             ValueError: If the input is invalid.
         """
-        if bool(table.table_rows) and table.cast_size != table.table_record_length:
+        if table.table_rows and table.cast_size != table.table_record_length:
             raise ValueError(
                 f"Row layout mismatch: schema {table.cast_size}, client {table.table_record_length}"
             )
@@ -228,7 +226,7 @@ class Catalog:
 
         # Keep small tables inline. Once that is impossible, flush complete
         # blocks at the same boundaries regardless of the encoded cell sizes.
-        column = fields.index(key) if bool(key) else None
+        column = fields.index(key) if key else None
         for count, values in enumerate(records, 1):
             if len(values) != len(fields):
                 raise ValueError(f"Unexpected field count in row {count - 1}")
@@ -249,15 +247,15 @@ class Catalog:
             "links": {
                 k: [f.key.removesuffix(".dat"), f.key_offset, f.key_id or ""]
                 for k, f in spec.fields.items()
-                if bool(f.key)
+                if f.key
             },
         }
         # Keep singular lookup fail-closed, but expose every ambiguous row to
         # callers that explicitly request matches (including the blank group).
-        if bool(unindexed):
+        if unindexed:
             directory["unindexed"] = unindexed
         inline = _inline_table(directory, rows, ids) if size < self.page_bytes else b""
-        if bool(inline) and len(_RETURN) + len(inline) <= self.page_bytes:
+        if inline and len(_RETURN) + len(inline) <= self.page_bytes:
             digest = self._store(inline)
         else:
             flush(count)
@@ -268,7 +266,7 @@ class Catalog:
             digest = self.store(literal(directory))
         dataset = Dataset(name, digest, count, key, self.build)
         self.record(name, dataset)
-        if bool(unindexed):
+        if unindexed:
             self.unindexed[name] = unindexed
         return dataset
 
@@ -338,23 +336,21 @@ _AUDITED = {
 def _check_release_identity(draft: Catalog, build: str, index_digest: str) -> None:
     if build != draft.build:
         raise ValueError("Catalog and release builds differ")
-    if not bool(re.fullmatch(r"[a-f0-9]{64}", index_digest)):
+    if not re.fullmatch(r"[a-f0-9]{64}", index_digest):
         raise ValueError("Missing or invalid bundle index digest")
 
 
 def _check_release_accounting(draft: Catalog, previous: Mapping[str, Dataset]) -> None:
     outcomes = draft.outcomes
-    if not bool(draft.expected) or draft.expected != frozenset(outcomes):
+    if not draft.expected or draft.expected != frozenset(outcomes):
         raise ValueError("Catalog does not account for every discovered table")
     if len({name.casefold() for name in outcomes}) != len(outcomes):
         raise ValueError("Duplicate table names in catalog")
     covered = {name.casefold() for name in draft.retained(previous)}
     missing = sorted(name for name in draft.failures if name.casefold() not in covered)
-    if bool(missing):
+    if missing:
         raise ValueError("Unreadable tables without a prior version: " + ", ".join(missing))
-    if not bool(draft.tables) or any(
-        table.digest not in draft.shards for table in draft.tables.values()
-    ):
+    if not draft.tables or any(table.digest not in draft.shards for table in draft.tables.values()):
         raise ValueError("Missing catalog table directories")
 
 
@@ -454,8 +450,8 @@ def read_manifest(text: str) -> dict[str, Dataset]:
     lines = body.splitlines()
     if (
         marker != "-- PyPoE " + content_digest(body)
-        or not bool(lines)
-        or not bool(_HEADER.fullmatch(lines[0]))
+        or not lines
+        or not _HEADER.fullmatch(lines[0])
         or lines[-1] != "}}"
     ):
         raise ValueError("Existing catalog is edited or uses a different reader format")
@@ -463,7 +459,7 @@ def read_manifest(text: str) -> dict[str, Dataset]:
     seen: set[str] = set()
     for line in lines[1:-1]:
         match = _ENTRY.fullmatch(line)
-        if not bool(match):
+        if not match:
             raise ValueError("Unrecognized table entry in existing catalog")
         name, digest, count, key, build = match.groups()
         if name.casefold() in seen:
@@ -485,7 +481,7 @@ def _shard_entries(entries: str, *, count: int | None = None) -> set[str]:
     result: set[str] = set()
     while cursor < len(entries):
         match = _PART.match(entries, cursor)
-        if not bool(match):
+        if not match:
             raise ValueError("Malformed retained shard reference")
         bound, digest = match.groups()
         if count is not None:
@@ -520,6 +516,6 @@ def referenced_shards(text: str, count: int) -> set[str]:
     if '},["rows"]={' in tail and '},["ids"]={' in tail:
         return set()  # Inline IDs can themselves be named "parts" or "keyParts".
     rows, split, keys = tail.partition('},["keyParts"]={')
-    if not bool(split) or not keys.endswith("}}") or not prefix.startswith("return {"):
+    if not split or not keys.endswith("}}") or not prefix.startswith("return {"):
         raise ValueError("Malformed retained table directory")
     return _shard_entries(rows, count=count) | _shard_entries(keys[:-2])

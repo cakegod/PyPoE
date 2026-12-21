@@ -412,7 +412,7 @@ def test_passive_stat_slots_reject_bad_rows_without_losing_valid_passives(
     result = parser.export(BuilderOptions(game=2), _rows(rows))
     assert [key for key, _ in result.skipped] == [row["Id"] for row in rows[:-1]]
     [page] = result
-    assert not bool(page.hold)
+    assert not page.hold
     assert "Second -7<br>Aura 11" in page.text
     assert "First" not in page.text
 
@@ -436,7 +436,7 @@ def test_alternate_passive_requires_both_integer_bounds() -> None:
     result = parser.export(BuilderOptions(game=2), _rows(rows))
     assert [key for key, _ in result.skipped] == ["Missing", "Boolean"]
     [page] = result
-    assert not bool(page.hold)
+    assert not page.hold
     assert "Bonus (0-7)" in page.text
 
 
@@ -504,11 +504,11 @@ def test_modifier_schema_and_export_agree_across_gaps_and_last_two_slots(
     assert row["Stats"] == [[stat, *bounds] for _, _, stat, bounds in mod_slots(row)]
     assert isinstance(row.parent, Table)
     matches = IndexResult(row.parent, "Id")
-    assert not bool(list(mod_slots(matches)))
+    assert not list(mod_slots(matches))
     matches.append(row)
     assert list(mod_slots(matches, linked_only=True)) == [
         (7, key + "7", "cold", (-4, 0)),
         (8, key + "8", "fire", (0, 9)),
     ]
     matches.append(row)
-    assert not bool(list(mod_slots(matches)))
+    assert not list(mod_slots(matches))

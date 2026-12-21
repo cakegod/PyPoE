@@ -122,7 +122,7 @@ def validate(key: str, raw: object) -> str:
     if setting.kind == "text":
         return value
     if setting.kind == "path":
-        if not bool(value):
+        if not value:
             return ""
         folder = Path(value).expanduser().absolute()
         if not folder.is_dir():
@@ -163,7 +163,7 @@ def _migrate_legacy(document: ConfigObj) -> None:
         if _nonempty(raw) and not _nonempty(config.get(canonical_key)):
             config[canonical_key] = raw
 
-    if not bool(legacy):
+    if not legacy:
         del document["Terminal"]
 
 
@@ -211,7 +211,7 @@ class Settings:
         return config
 
     def load(self, path: Path | None = None) -> None:
-        filename = path.expanduser().absolute() if bool(path) else default_path()
+        filename = path.expanduser().absolute() if path else default_path()
         try:
             document = _read_document(filename)
         except (OSError, ValueError, ConfigObjError) as exc:
@@ -229,7 +229,7 @@ class Settings:
         if key in {"poe2_data_dir", "ggpk_path"}:
             previous = self.option.get(key)
             same = False
-            if bool(isinstance(previous, str) and normalized):
+            if isinstance(previous, str) and normalized:
                 try:
                     same = validate(key, previous) == normalized
                 except ValueError:

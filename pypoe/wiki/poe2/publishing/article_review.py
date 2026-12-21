@@ -69,9 +69,9 @@ class ArticleReview:
 
 
 def require_editable_article(article: str) -> None:
-    if bool(_BOT_RESTRICTIONS.search(article)):
+    if _BOT_RESTRICTIONS.search(article):
         raise ValueError("Article has bot restrictions")
-    if bool(HISTORICAL.search(article)):
+    if HISTORICAL.search(article):
         raise UnavailableItemError("Article is marked as historical or unreleased")
 
 
@@ -83,14 +83,14 @@ def require_guided_item(fields: Mapping[str, str], article: str = "") -> None:
         ValueError: If the input is invalid.
     """
     require_editable_article(article)
-    if bool(
+    if (
         fields.get("class_id") in GEM_ITEM_CLASSES
-        or bool({"gem_format", "skill_id", "gem_effect_id"}.intersection(fields))
+        or {"gem_format", "skill_id", "gem_effect_id"}.intersection(fields)
         or GEM_TABLES.intersection(fields)
     ):
         raise ValueError("Gem infobox: regenerate with 'pypoe gem export' and merge manually")
-    if bool(
-        not bool(fields.get("class_id"))
+    if (
+        not fields.get("class_id")
         or fields.get("rarity_id", "normal") != "normal"
         or fields.get("base_item")
     ):
@@ -108,7 +108,7 @@ UnavailableItem = UnavailableItemError
 
 def require_current(fields: Mapping[str, str]) -> None:
     if (
-        bool(fields.get("removal_version"))
+        fields.get("removal_version")
         or fields.get("release_version", "").casefold() == "unreleased"
         or fields.get("is_in_game", "true").casefold() not in {"true", "yes", "1"}
     ):
@@ -131,7 +131,7 @@ def _check_guided_fields(
         {key: before[key] for key in scope & before.keys()},
         {key: after[key] for key in scope & after.keys()},
     )
-    if not bool(updates):
+    if not updates:
         return
 
 
@@ -141,18 +141,18 @@ def _validate_gem_compatibility(
     if (
         before["class_id"] != cls
         or key.skill != gem.key.skill
-        or (bool(key.variant) and key.variant != gem.key.variant)
+        or (key.variant and key.variant != gem.key.variant)
         or before.get("rarity_id", "normal") != "normal"
     ):
         raise ValueError("Existing and generated Item identify different skill variants")
 
 
 def _validate_gem_tables(before: Mapping[str, str], after: Mapping[str, str], cls: str) -> None:
-    if bool("gem_format" not in before and GEM_TABLES.intersection(before)):
+    if "gem_format" not in before and GEM_TABLES.intersection(before):
         raise ValueError("Missing gem_format for gem tables")
     if (
         cls in GEM_CLASSES
-        and not bool(after.get("gem_level_count"))
+        and not after.get("gem_level_count")
         and ("gem_level_count" in before or "gem_levels" in before or "level1" in before)
     ):
         raise ValueError("Generated gem would erase the entire existing progression")
@@ -170,7 +170,7 @@ def _owned_gem_fields(before: Mapping[str, str], after: Mapping[str, str], cls: 
     for key in ("projectile_speed", "reservation_multiplier", "support_item_level"):
         if key in after:
             owned.add(key)
-        elif bool(before.get(key)):
+        elif before.get(key):
             raise ValueError(f"Check {key} against the client. No value was exported.")
     owned.update(
         {"required_level", "drop_level"}
@@ -223,9 +223,9 @@ def merge_gem(article: str | None, generated: str, *, expected_key: ItemKey | No
 def _check_identity(fields: Mapping[str, str], item_id: str, *, gem_only: bool) -> ItemKey:
     cls = fields.get("class_id")
     key = ItemKey.from_fields(fields)
-    if key.metadata != item_id or not bool(cls) or (gem_only and cls not in GEM_ITEM_CLASSES):
+    if key.metadata != item_id or not cls or (gem_only and cls not in GEM_ITEM_CLASSES):
         raise ValueError("Item identity or class does not match the requested source record")
-    if cls in GEM_CLASSES and not bool(key.skill):
+    if cls in GEM_CLASSES and not key.skill:
         raise ValueError("Gem Item must have an explicit skill_id")
     return key
 
@@ -265,9 +265,9 @@ def article_diff(before: str, after: str) -> str:
 def _field_dependencies(
     key: str, existing: Mapping[str, str], after: Mapping[str, str]
 ) -> list[str]:
-    if bool(group := re.match(r"quality_type\d+_", key)):
+    if group := re.match(r"quality_type\d+_", key):
         return [other for other in existing.keys() | after.keys() if other.startswith(group[0])]
-    if bool(match := re.fullmatch(r"(.+stat\d+_)(id|value)", key)):
+    if match := re.fullmatch(r"(.+stat\d+_)(id|value)", key):
         return [match[1] + ("value" if match[2] == "id" else "id")]
     if key.endswith("_cost_amounts"):
         return ["static_cost_types"]
@@ -284,14 +284,12 @@ def _default_selection(
     return {
         key
         for key in existing
-        if (
-            editable_field(key, gem=gem)
-            and bool(after.get(key))
-            and after[key] != existing[key]
-            and "<!--" not in existing[key]
-            and not bool(re.fullmatch(r"level\d+", key))
-            and not key.startswith("quality_type")
-        )
+        if editable_field(key, gem=gem)
+        and after.get(key)
+        and after[key] != existing[key]
+        and "<!--" not in existing[key]
+        and not re.fullmatch(r"level\d+", key)
+        and not key.startswith("quality_type")
     }
 
 
@@ -299,7 +297,7 @@ def _requested_selection(
     requested: Sequence[str], after: Mapping[str, str], *, gem: bool
 ) -> set[str]:
     for key in requested:
-        if not editable_field(key, gem=gem) or not bool(after.get(key)):
+        if not editable_field(key, gem=gem) or not after.get(key):
             raise ValueError(f"{key} is not a supported field with a generated value")
     return set(requested)
 
@@ -326,11 +324,11 @@ def selected_fields(
         raise ValueError("Select a field at most once")
     selected = (
         _requested_selection(requested, after, gem=gem)
-        if bool(requested)
+        if requested
         else _default_selection(existing, after, gem=gem)
     )
-    while bool(blocked := _blocked_selection(selected, existing, after)):
-        if bool(requested):
+    while blocked := _blocked_selection(selected, existing, after):
+        if requested:
             raise ValueError(
                 f"{', '.join(sorted(blocked))} and related fields must be reviewed together"
             )
@@ -350,7 +348,7 @@ def _validate_review_inputs(
         require_guided_item(before, article)
         require_guided_item(after)
         _check_guided_fields(before, after, fields)
-    if bool(fields) and ("gem_format" in before or "gem_format" in after):
+    if fields and ("gem_format" in before or "gem_format" in after):
         raise ValueError(
             "Compact gem infobox: regenerate with 'pypoe gem export' and merge manually"
         )
@@ -361,7 +359,7 @@ def _validate_review_identity(
 ) -> None:
     before_id = _check_identity(before, item_id, gem_only=gem_only)
     after_id = _check_identity(after, item_id, gem_only=gem_only)
-    if not bool(before_id.metadata) or not bool(after_id.metadata):
+    if not before_id.metadata or not after_id.metadata:
         raise ValueError("Existing and generated Item need an identity")
     if any(before.get(key) != after.get(key) for key in ("class_id", "skill_id")):
         raise ValueError("Existing and generated Item identify different skill variants")
@@ -375,7 +373,7 @@ def _apply_review_field(block: ArticleTemplate, key: str, value: str) -> None:
     target = block.fields
     if target[key] != value:
         param = params[key]
-        if bool(cast("_CommentFilter", param.value).filter_comments()):
+        if cast("_CommentFilter", param.value).filter_comments():
             raise ValueError(f"Selected field {key} contains an editor comment")
         replace_value(param, value)
 
@@ -390,7 +388,7 @@ def _apply_review_fields(
     for key in fields:
         if not editable_field(key, gem=gem):
             raise ValueError(f"Not a selectable mechanical Item field: {key}")
-        if key not in after or not bool(after[key]):
+        if key not in after or not after[key]:
             raise ValueError(f"No nonempty generated value for {key}; review removals manually")
         value = _value(key, after[key])
         _apply_review_field(block, key, value)
@@ -407,7 +405,7 @@ def _validate_round_trip(
 
 def _validate_review_tables(before: Mapping[str, str], after: Mapping[str, str]) -> None:
     for source in (before, after):
-        if bool("gem_format" not in source and GEM_TABLES.intersection(source)):
+        if "gem_format" not in source and GEM_TABLES.intersection(source):
             raise ValueError("Missing gem_format for gem tables")
 
 

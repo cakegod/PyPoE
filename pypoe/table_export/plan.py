@@ -94,7 +94,7 @@ class ExportPlan:
                 elif "/" in name:
                     # Both formats identify output by schema key, not client path.
                     previous = selections.get(key)
-                    if bool(previous) and "/" in previous.requested and previous.requested != name:
+                    if previous and "/" in previous.requested and previous.requested != name:
                         msg = (
                             f"Conflicting paths for {key}: {previous.requested!r} and {name!r}. "
                             "Export them separately to different files or directories."
@@ -104,7 +104,7 @@ class ExportPlan:
                 elif key not in selections:
                     requested = key.removesuffix(".dat") + Path(name).suffix
                     selections[key] = TableRequest(key, requested)
-            if bool(unknown):
+            if unknown:
                 hint = suggestion(table_key(unknown[0]), specification)
                 flag = " --game 1" if specification.sequel == 1 else ""
                 msg = (
@@ -113,7 +113,7 @@ class ExportPlan:
                 )
                 raise DatExportError(msg)
             tables = tuple(selections[key] for key in sorted(selections))
-        if not bool(tables):
+        if not tables:
             raise DatExportError("No tables selected.")
         return cls(specification, tables, language, require_all_tables=names is not None)
 
@@ -150,7 +150,9 @@ def iter_dat_files(
         file_system = FileSystem(root_path=str(data_root), sparse_lookup=plan.require_all_tables)
     found = False
     skipped = 0
-    for table in tqdm(plan.tables, desc="Tables", unit="table", disable=diagnostics.quiet or None):
+    for table in tqdm(
+        plan.tables, desc="Tables", unit="table", disable=bool(diagnostics.quiet) or None
+    ):
         try:
             file_path, data = find_table(
                 table.requested,
@@ -179,7 +181,7 @@ def iter_dat_files(
         raise DatExportError(
             f"No tables found in {file_system.root_path}. Check the selected game and data directory."
         )
-    if bool(skipped):
+    if skipped:
         console(
             f"Skipped {skipped} schema table(s) not present in the selected data.",
             msg=Msg.warning,
@@ -204,6 +206,6 @@ def _raise_missing_bundle(
     if plan.language == "English" and file_system.ggpk is None:
         from pypoe.game.source.fetch import FetchGame, cache_check_command
 
-        if bool(check := cache_check_command(FetchGame(plan.specification.sequel), data_root)):
+        if check := cache_check_command(FetchGame(plan.specification.sequel), data_root):
             hint += f"\nCheck this cache offline:\n  {check}"
     raise DatExportError(f"{exc}. {hint}") from exc

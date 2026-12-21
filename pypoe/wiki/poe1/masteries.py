@@ -38,7 +38,7 @@ class MasteryParser(TableSelection, parser.BaseParser):
     def _handle_icon(self, infobox: dict[str, object], mastery: Row) -> None:
         art = as_row(row_field(mastery, "Art"))
         file_path = row_text(art, "InactiveIcon") if art is not None else ""
-        if not bool(art) or not bool(file_path):
+        if not art or not file_path:
             warnings.warn(
                 f"Missing mastery icon for {infobox['id']} ({infobox['name']})", stacklevel=2
             )
@@ -66,10 +66,10 @@ class MasteryParser(TableSelection, parser.BaseParser):
     @override
     def export(self, parsed_args: BuilderOptions, masteries: Sequence[Row], /) -> ExporterResult:
         r = ExporterResult()
-        if bool(parsed_args.re_id):
+        if parsed_args.re_id:
             masteries = list(filter_ids(masteries, parsed_args.re_id))
 
-        if not bool(masteries):
+        if not masteries:
             console(
                 "No masteries found for the specified parameters. Quitting.",
                 msg=Msg.warning,
@@ -85,7 +85,7 @@ class MasteryParser(TableSelection, parser.BaseParser):
         for mastery in masteries:
             key = game_id(mastery)
             passives = index_rows(by_group, mastery)
-            if not bool(passives):
+            if not passives:
                 r.skipped.append((key, "No linked passive skill"))
                 continue
             infobox: dict[str, object] = {"id": key, "name": row_text(passives[0], "Name")}

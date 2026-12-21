@@ -52,16 +52,16 @@ class _ReaderAccountMixin:
 
     async def load_account(self) -> None:
         owner = _owner(self)
-        if not bool(app_of(owner).session.reader):
+        if not app_of(owner).session.reader:
             try:
                 with owner.status.activity("Checking OS keyring"):
                     pair = await asyncio.to_thread(owner.keyring.load)
-                    owner.saved_user = pair[0] if bool(pair) else ""
+                    owner.saved_user = pair[0] if pair else ""
             except ValueError:
                 # Session sign-in also works without a native keyring.
                 pass
         owner.show_account()
-        if bool(owner.error):
+        if owner.error:
             owner.status.show(owner.error, "error")
 
     def on_descendant_focus(self) -> None:
@@ -124,10 +124,10 @@ class _ReaderAccountMixin:
         owner = _owner(self)
         if owner.writing:
             return
-        if bool(
+        if (
             owner.user.display
             and not owner.busy
-            and (bool(app_of(owner).session.reader) or owner.saved_user)
+            and (app_of(owner).session.reader or owner.saved_user)
         ):
             owner.password.value = ""
             owner.show_account()
@@ -194,7 +194,7 @@ class ReaderSetup(_ReaderAccountMixin, ModalScreen[bool]):
         self.keyring = BotLogin.READER.for_game(self.site.game)
         yield HeaderLine(f"{self.site.label} account", "reader")
         current = app_of(self).session.reader
-        user = current.user if bool(current) else ""
+        user = current.user if current else ""
         self.user = Input(user, placeholder="Account@Preview", id="reader-user")
         self.user.border_title = "Bot username · Account@Bot"
         yield self.user
@@ -229,7 +229,7 @@ class ReaderSetup(_ReaderAccountMixin, ModalScreen[bool]):
     def show_account(self) -> None:
         self.user.display = self.password.display = False
         current = app_of(self).session.reader
-        if bool(current):
+        if current:
             rights = ["Read"]
             if "edit" in current.rights:
                 rights.append("Edit")
@@ -243,7 +243,7 @@ class ReaderSetup(_ReaderAccountMixin, ModalScreen[bool]):
                 command_option("switch", "Switch account…"),
                 command_option("anonymous", "Sign out", "back"),
             ]
-        elif bool(self.saved_user):
+        elif self.saved_user:
             self.status.show(plain_text(f"Saved account: {self.saved_user}"))
             options = [
                 command_option("reuse", "Sign in…", "live"),
@@ -269,7 +269,7 @@ class ReaderSetup(_ReaderAccountMixin, ModalScreen[bool]):
         for role in ("BOT", "READ"):
             prefix = f"{self.site.env}_{role}"
             user = os.getenv(f"{prefix}_USER")
-            if bool(bool(user) and os.getenv(f"{prefix}_PASSWORD")):
+            if user and os.getenv(f"{prefix}_PASSWORD"):
                 options.append(
                     command_option(role, plain_text(f"Use {user} · {prefix}…"), "reader")
                 )
@@ -297,7 +297,7 @@ class ReaderSetup(_ReaderAccountMixin, ModalScreen[bool]):
             hint = "Enter Password"
         elif self.password.has_focus:
             hint = "Enter Review"
-        elif bool(option) and option.id == "remember":
+        elif option and option.id == "remember":
             hint = "Enter Toggle"
         else:
             hint = "Enter Choose"
@@ -311,7 +311,7 @@ class ReaderSetup(_ReaderAccountMixin, ModalScreen[bool]):
     def _handle_env_login(self, role: str) -> None:
         user = os.getenv(f"{self.site.env}_{role}_USER")
         password = os.getenv(f"{self.site.env}_{role}_PASSWORD")
-        if bool(bool(user) and password):
+        if user and password:
             self.confirm_login(user, password)
         else:
             self.status.show("Environment login no longer available.", "error")
@@ -341,7 +341,7 @@ class ReaderSetup(_ReaderAccountMixin, ModalScreen[bool]):
         self.busy = True
         try:
             pair = await asyncio.to_thread(self.keyring.load)
-            if not bool(pair):
+            if not pair:
                 self.status.show("No login saved in the OS keyring.")
                 return
             self._confirm_forget(pair)
@@ -352,7 +352,7 @@ class ReaderSetup(_ReaderAccountMixin, ModalScreen[bool]):
 
     def _confirm_forget(self, pair: tuple[str, str]) -> None:
         def answer(confirmed: CallbackFlag | None) -> None:
-            if bool(confirmed) and self.is_active and not self.busy:
+            if confirmed and self.is_active and not self.busy:
                 self.writing = self.busy = True
                 require_scheduled(
                     self.run_worker(self.forget(pair), description="Forget saved reader login"),
@@ -404,7 +404,7 @@ class ReaderSetup(_ReaderAccountMixin, ModalScreen[bool]):
             self.user = self.user.focus()
         elif focus_password:
             self.password = self.password.focus()
-        elif not (bool(password := self.password.value.strip())):
+        elif not (password := self.password.value.strip()):
             self.status.show("Enter the generated Bot Password.", "error")
             self.password = self.password.focus()
         else:
@@ -412,12 +412,7 @@ class ReaderSetup(_ReaderAccountMixin, ModalScreen[bool]):
 
     def confirm_login(self, user: str, password: str | None = None, *, save: bool = False) -> None:
         def answer(approved: CallbackFlag | None) -> None:
-            if (
-                bool(approved)
-                and self.is_active
-                and not app_of(self).session.offline
-                and not self.busy
-            ):
+            if approved and self.is_active and not app_of(self).session.offline and not self.busy:
                 self.busy = True
                 require_scheduled(self.verify(user, password, save=save), "login verification")
 
@@ -490,7 +485,7 @@ class ReaderSetup(_ReaderAccountMixin, ModalScreen[bool]):
         if password is None:
             with self.status.activity("Reading OS keyring", keys=self.keys):
                 login = await asyncio.to_thread(self.keyring.load)
-            if not bool(login) or login[0] != user:
+            if not login or login[0] != user:
                 self.status.show("Saved login unavailable. Use another account.", "error")
                 return None
             password = login[1]

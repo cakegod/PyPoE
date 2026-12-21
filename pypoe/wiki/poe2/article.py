@@ -69,7 +69,7 @@ class ArticleTemplate:
         params: dict[str, Parameter] = {}
         for param in nodes[0].params:
             key = str(param.name).strip()
-            if not param.showkey or not bool(key) or (key in params and key not in repeatable):
+            if not param.showkey or not key or (key in params and key not in repeatable):
                 raise ValueError(f"Ambiguous {name} parameter {key!r}")
             params[key] = param
         return cls(code, nodes[0], params)
@@ -103,7 +103,7 @@ class ArticleTemplate:
         """
         before, after = self.fields, source.fields
         changed = {key for key in owned if before.get(key) != after.get(key)}
-        if not bool(changed):
+        if not changed:
             return str(self.code)
         changed = _uncommented_fields(self.params, changed, before, after, regroup=regroup)
         if not regroup:
@@ -120,7 +120,7 @@ class ArticleTemplate:
         for key, param in self.params.items():
             if key not in owned:
                 kept.append(param)
-            elif bool(group):
+            elif group:
                 kept.extend(group)
                 group = []
         self.template.params[:] = kept + group
@@ -142,13 +142,13 @@ def _uncommented_fields(
             continue
         value = params[key].value
         comments = cast("_CommentFilter", value).filter_comments()
-        if not bool(comments):
+        if not comments:
             kept.add(key)
             continue
         # A commented-out parameter on the following line belongs to the
         # preceding value in the syntax tree. Leave the entire node intact
         # only if the generated value already matches exactly.
-        if bool(not regroup and after.get(key)):
+        if not regroup and after.get(key):
             content = before[key]
             for comment in reversed(cast("_CommentFilter", value).filter_comments(recursive=False)):
                 content = content.removesuffix(str(comment)).rstrip()
@@ -161,7 +161,7 @@ def _uncommented_fields(
 def replace_value(param: Parameter, value: str) -> None:
     original = str(param.value)
     leading = original[: len(original) - len(original.lstrip())]
-    trailing = original[len(original.rstrip()) :] if bool(original.strip()) else ""
+    trailing = original[len(original.rstrip()) :] if original.strip() else ""
     param.value = leading + value + trailing
 
 
@@ -191,7 +191,7 @@ def _param_key(
     ):
         return None
     key = str(stream[i + 1]["text"]).strip()
-    if not bool(key) or (key in values and key not in _REPEATABLE_PARAMS.get(name, ())):
+    if not key or (key in values and key not in _REPEATABLE_PARAMS.get(name, ())):
         return None
     return key
 
@@ -227,13 +227,13 @@ class _NamedFieldScanner:
             if _template_title(self.stream, i, self.name) is None:
                 return False
             self.depth += 1
-        elif not bool(self.end) and kind in {_TEMPLATE_PARAM_SEPARATOR, _TEMPLATE_CLOSE}:
+        elif not self.end and kind in {_TEMPLATE_PARAM_SEPARATOR, _TEMPLATE_CLOSE}:
             return self._argument_boundary(i, kind)
         return True
 
     def _argument_boundary(self, i: int, kind: type[object]) -> bool:
         if self.depth == 1:
-            if bool(self.key):
+            if self.key:
                 self.values[self.key] = _param_value(self.stream[self.start : i])
             if kind is _TEMPLATE_CLOSE:
                 self.end = i + 1
@@ -296,6 +296,6 @@ def comparison_fields(text: str, name: str = "Item", *, generated: bool = False)
         The computed value.
     """
     items = prepared_drafts.get() if generated else prepared_items.get()
-    if name == "Item" and bool(items) and text in items:
+    if name == "Item" and items and text in items:
         return items[text].copy()
     return _comparison_fields(text, name, generated=generated).copy()

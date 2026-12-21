@@ -61,7 +61,7 @@ class SingleInput(Input):
 
     def paste_value(self, text: str) -> None:
         lines = text.splitlines()
-        if len(lines) != 1 or not bool(lines[0].strip()):
+        if len(lines) != 1 or not lines[0].strip():
             self.rejected = self.value
             self.screen.query_one("#status", StatusLine).show("Paste one value at a time.", "error")
             return
@@ -185,7 +185,7 @@ class Matches(OptionList):
         label = base + Style(bold=False)
         segments: list[Segment] = []
         for group in text.split("  "):
-            if bool(segments):
+            if segments:
                 segments.append(Segment("  ", label))
             key, space, verb = group.partition(" ")
             segments.extend([Segment(key, accent), Segment(space + verb, label)])
@@ -197,7 +197,7 @@ class Matches(OptionList):
         # Textual maps wrapped option lines to (index, offset). Replace just
         # the leading padding cell, keeping the prompt and mouse metadata intact.
         row = y + self.scroll_offset.y
-        if bool(
+        if (
             self.highlighted is not None
             and row < len(self._lines)
             and self._lines[row] == (self.highlighted, 0)
@@ -223,8 +223,9 @@ class Matches(OptionList):
 
     def reveal_highlight(self) -> bool:
         # The mouse wheel can scroll away from the highlight. Reveal it first.
-        if not usable(app_of(self).size, app_of(self).minimum_size) or not bool(
-            self.scrollable_content_region
+        if (
+            not usable(app_of(self).size, app_of(self).minimum_size)
+            or not self.scrollable_content_region
         ):
             return False
         previous = self.scroll_offset
@@ -256,7 +257,7 @@ class Matches(OptionList):
     def restore(self, key: str | None) -> None:
         self.highlighted = next(
             (i for i, option in enumerate(self.options) if option.id == key),
-            0 if bool(self.option_count) else None,
+            0 if self.option_count else None,
         )
         require_scheduled(self.call_after_refresh(self.scroll_to_highlight), "refresh callback")
 
@@ -275,7 +276,7 @@ class ReviewActions(Matches):
         self.display = bool(slots)
         self.visible = self.can_focus = bool(commands)
         require_scheduled(self.set_options(commands), "option update")
-        self.restore(selected.id if bool(selected) else None)
+        self.restore(selected.id if selected else None)
 
 
 @final
@@ -302,7 +303,7 @@ class MarkableMatches(Matches):
         if count <= 1:
             return None
         label = f"{verb} all"
-        if bool(bool(self.search_field) and self.search_field.value.strip()):
+        if self.search_field and self.search_field.value.strip():
             label += " matches"
         if skip_duplicates:
             label += " except duplicates"
@@ -330,7 +331,7 @@ class MarkableMatches(Matches):
             if has_row:
                 movement.append("↓ Results")
         elif has_row:
-            if bool(mark):
+            if mark:
                 primary = f"  Space {mark}"
             if self.option_count > 1:
                 movement.append("↑↓ Move")
@@ -362,7 +363,7 @@ class MarkableMatches(Matches):
                 paged=paged,
             )
             primary += extra
-        if bool(not search.display and (has_row or self.option_count)):
+        if not search.display and (has_row or self.option_count):
             movement.append("Type to filter")
         return primary, movement
 
@@ -381,14 +382,14 @@ class MarkableMatches(Matches):
 
     def navigate(self, event: events.Key, actions: Matches) -> None:
         """Use the same routes between the filter, results and actions in both reviews."""
-        if not bool(actions.option_count):
+        if not actions.option_count:
             return
-        if event.key == "tab" and bool(self.search_field) and self.search_field.has_focus:
+        if event.key == "tab" and self.search_field and self.search_field.has_focus:
             actions = actions.focus()
         elif (
             event.key == "down"
             and self.has_focus
-            and (not bool(self.option_count) or self.highlighted == self.option_count - 1)
+            and (not self.option_count or self.highlighted == self.option_count - 1)
         ):
             actions.action_first()
             actions = actions.focus()
@@ -398,9 +399,9 @@ class MarkableMatches(Matches):
             and actions.highlighted is not None
             and all(option.disabled for option in actions.options[: actions.highlighted])
         ):
-            if bool(self.option_count):
+            if self.option_count:
                 focus_widget(self)
-            elif bool(self.search_field) and self.search_field.display:
+            elif self.search_field and self.search_field.display:
                 self.search_field = self.search_field.focus()
         else:
             return
@@ -410,7 +411,7 @@ class MarkableMatches(Matches):
     @override
     async def _on_click(self, event: events.Click) -> None:
         toggle = event.style.meta.get("toggle_mark")
-        if not bool(toggle):
+        if not toggle:
             return
         stop_event(event)
         prevent_event(event)
@@ -441,19 +442,19 @@ class TerminalApp(App[None]):
             return
         if screen is not self.screen or not usable(self.size, self.minimum_size):
             self._keys.clear()
-        if not bool(self._keys):
+        if not self._keys:
             self._editing = None
             return
-        while bool(self._keys):
+        while self._keys:
             next_event = self._keys.popleft()
             await self._route(next_event)
             if not isinstance(next_event, events.Key) or not next_event.is_printable:
                 break
-            if bool(self._keys) and not (
+            if self._keys and not (
                 isinstance(self._keys[0], events.Key) and self._keys[0].is_printable
             ):
                 break
-        if bool(self._keys):
+        if self._keys:
             require_scheduled(self.call_after_refresh(self._flush_keys, screen), "refresh callback")
         else:
             self._editing = None
@@ -466,7 +467,7 @@ class TerminalApp(App[None]):
                 refresh_widget(bar)
             if small:
                 for choices in screen.query(Confirmation):
-                    if bool(choices.option_count):
+                    if choices.option_count:
                         choices.highlighted = 0
 
     @override
@@ -488,7 +489,7 @@ class TerminalApp(App[None]):
             self._editing = None
             if isinstance(self.focused, Input) or (
                 isinstance(self.focused, Matches)
-                and bool(self.focused.search_field)
+                and self.focused.search_field
                 and (isinstance(event, events.Paste) or event.is_printable)
             ):
                 self._editing = self.screen
@@ -505,7 +506,7 @@ class TerminalApp(App[None]):
         if (typing or isinstance(event, events.Paste)) and not event.is_forwarded:
             row = self.focused
             field = row.search_field if isinstance(row, Matches) and not row.disabled else None
-            if bool(field) and not field.disabled:
+            if field and not field.disabled:
                 field.display = True
                 self.screen.set_focus(field, scroll_visible=False)
                 if isinstance(event, events.Key) and event.key == "slash":
@@ -553,12 +554,12 @@ class Confirmation(Matches):
     # must never arm the confirmation, even when everything fits on screen.
     @override
     def action_page_up(self) -> None:
-        if bool(self.details):
+        if self.details:
             self.details.scroll_page_up()
 
     @override
     def action_page_down(self) -> None:
-        if bool(self.details):
+        if self.details:
             self.details.scroll_page_down()
 
     def offer(self, action: str, kind: str = "live", *, cancel: str = "Cancel") -> None:
@@ -615,7 +616,7 @@ class DiscardMarks(Confirm):
     @classmethod
     def leave(cls, review: Screen[None], message: str) -> None:
         def finish(discard: CallbackFlag | None) -> None:
-            if bool(discard):
+            if discard:
                 require_scheduled(review.dismiss(), "screen dismissal")
 
         require_scheduled(app_of(review).push_screen(cls(message), finish), "screen change")

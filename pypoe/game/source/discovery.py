@@ -30,7 +30,7 @@ def _cached_roots(cache: Path, patch: PatchVersion | None) -> Iterator[Path]:
             candidates: list[tuple[tuple[int, ...], Path]] = [
                 (PatchVersion(path.name).sort_key, path)
                 for path in root.iterdir()
-                if bool(path.is_dir() and re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", path.name))
+                if path.is_dir() and re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", path.name)
             ]
             yield from (path for _, path in sorted(candidates, reverse=True))
 
@@ -71,7 +71,7 @@ def _is_poe2_root(value: object) -> bool:
     from pypoe.game.storage.bundle import Index
     from pypoe.game.storage.filesystem import FileSystem
 
-    if not isinstance(value, str) or not bool(value) or "://" in value:
+    if not isinstance(value, str) or not value or "://" in value:
         return False
     path = Path(value).expanduser()
     if (path / "Data" / "Balance").is_dir():
@@ -90,14 +90,14 @@ def _is_poe2_root(value: object) -> bool:
 
 def _configured_root(*, poe2: bool, base_path: str | None, settings: Settings) -> Path | None:
     if poe2:
-        if bool(env_path := os.environ.get("PYPOE2_DATA_DIR")):
+        if env_path := os.environ.get("PYPOE2_DATA_DIR"):
             return _local_path(env_path)
-        if bool(configured := settings.get("poe2_data_dir")):
+        if configured := settings.get("poe2_data_dir"):
             return _local_path(configured)
-        if bool(base_path) and _is_poe2_root(base_path):
+        if base_path and _is_poe2_root(base_path):
             return _local_path(base_path)
         return None
-    if (bool(ggpk_path := settings.get("ggpk_path"))) and not _is_poe2_root(ggpk_path):
+    if (ggpk_path := settings.get("ggpk_path")) and not _is_poe2_root(ggpk_path):
         return _local_path(ggpk_path)
     return None
 
@@ -137,7 +137,7 @@ def resolve_data_root(
     settings: Settings = config,
 ) -> Path:
     if data_dir is not None:
-        if bool(not poe2 and patch):
+        if not poe2 and patch:
             raise ValueError(
                 "For PoE 1, use --patch for a cached build or --data-dir for local files."
             )
@@ -147,7 +147,7 @@ def resolve_data_root(
     game_flag = "" if poe2 else " --game 1"
     cached_patch = patch
     if patch is None:
-        if bool(configured := _configured_root(poe2=poe2, base_path=base_path, settings=settings)):
+        if configured := _configured_root(poe2=poe2, base_path=base_path, settings=settings):
             return configured
         cached_patch = DEFAULT_BUILD if poe2 else None
 
@@ -160,7 +160,7 @@ def resolve_data_root(
             " (or use --data-dir DIR for a custom cache)."
         )
         raise FileNotFoundError(msg)
-    if bool(fallback := _fallback_root(poe2=poe2, settings=settings)):
+    if fallback := _fallback_root(poe2=poe2, settings=settings):
         return fallback
     game = "PoE 2" if poe2 else "PoE 1"
     build = DEFAULT_BUILD.value if poe2 else DEFAULT_BUILD_POE1.value

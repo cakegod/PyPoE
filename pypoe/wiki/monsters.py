@@ -34,7 +34,7 @@ class MonsterPages(TableSelection, WikiParser):
     @override
     def export(self, parsed_args: BuilderOptions, monsters: Sequence[Row]) -> ExporterResult:
         pages = ExporterResult()
-        if not bool(monsters):
+        if not monsters:
             console("No monsters found for the specified parameters. Quitting.", msg=Msg.warning)
             return pages
         console(f"Found {len(monsters)} monsters, parsing...")
@@ -45,6 +45,6 @@ class MonsterPages(TableSelection, WikiParser):
             )
             if self.omit_converted_zero:
                 # PoE 1 omits zero after conversion. PoE 2 tests individual raw columns.
-                fields = {k: v for k, v in fields.items() if bool(v)}
+                fields = {k: v for k, v in fields.items() if v}
             Record("monster", key, fields).emit(pages, self.schema, parsed_args)
         return pages

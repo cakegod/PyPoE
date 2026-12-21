@@ -157,11 +157,11 @@ class _VariantAudit:
         description = (
             "<br>".join(row_text(active, "Description").splitlines()) if active is not None else ""
         )
-        if not bool(description) and self.support:
+        if not description and self.support:
             description = row_text(self.variant, "SupportText")
         with use_data_context(self.source.data_context):
             findings.extend(check_description(self.arguments, description))
-        if bool(re.search(r"\{\d+\}", self.arguments["name"])):
+        if re.search(r"\{\d+\}", self.arguments["name"]):
             add_finding(findings, "review", "unresolved_name_placeholder")
         if any(
             "[DNT" in value or "[UNUSED" in value or "<<" in value
@@ -176,7 +176,7 @@ class _VariantAudit:
             "GrantedEffectQualityStats.dat64", "GrantedEffectsKey"
         ).get(self.effect)
         self.quality = list(quality_match) if isinstance(quality_match, IndexResult) else []
-        if not bool(self.arguments.get("quality_type1_stat_text")) and any(
+        if not self.arguments.get("quality_type1_stat_text") and any(
             any(row_numbers(row, "StatsValuesPermille"))
             or any(row_numbers(row, "AltStatValuesPermille"))
             for row in self.quality
@@ -211,7 +211,7 @@ class _VariantAudit:
         findings: list[dict[str, object]] = []
         for message in self.evidence.warnings:
             add_finding(findings, "review", "renderer_warning", message=message)
-        if bool(self.evidence.partial_inputs):
+        if self.evidence.partial_inputs:
             inputs = sorted(self.evidence.partial_inputs)
             add_finding(
                 findings,
@@ -220,7 +220,7 @@ class _VariantAudit:
                 stats=inputs,
                 message="Translation assumed zero for missing inputs: " + ", ".join(inputs),
             )
-        if bool(self.evidence.untranslated):
+        if self.evidence.untranslated:
             # Missing CSD text for a private flag does not imply a missing
             # tooltip. Require positive evidence before excluding a stat.
             index = self.source.index_for("Stats.dat64", "Id")
@@ -229,7 +229,7 @@ class _VariantAudit:
                 rows = index.get(key, ())
                 if len(rows) != 1 or rows[0]["IsPublic"] is not False:
                     unresolved.append(key)
-            if bool(unresolved):
+            if unresolved:
                 add_finding(
                     findings,
                     "review",

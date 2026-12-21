@@ -58,7 +58,7 @@ with (root/'headers.bin').open('wb') as blob, (root/'tables.tsv').open('w') as c
             for key, entry in spec.items():
                 fields = [entry.fields, entry.virtual_fields]
                 headers = [_header(group, by_name=objects) for objects in (False, True) for group in fields]
-                raw = json.dumps(headers, ensure_ascii=False, separators=(',', ':')).encode()
+                raw = b'\0'.join(json.dumps(h, ensure_ascii=False, indent=indent, separators=(',', ': ' if indent else ':')).replace('\n', '\n        ').encode() for indent in [None, 4] for h in headers)
                 if raw not in seen:
                     seen[raw] = blob.tell()
                     packed = brotli.compress(raw, quality=3)

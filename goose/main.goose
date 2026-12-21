@@ -1,3 +1,4 @@
+import table_json;
 import game from "./game";
 import storage from "./storage";
 import discovery;
@@ -131,7 +132,7 @@ fn main() {
     let source = Selection { folder_opt, language_opt, patch_opt, profile };
     if starts_with(route, "table ") {
         if operands.len < 2 || (operands[1] != "find" && operands[1] != "export") { usage(route, "Expected find or export"); }
-        if exporting { fail("Table export not yet available."); }
+        if exporting { export_tables(source, opts, operands[2..], every, local_path(raw_target), folder, quiet); }
         else { find_tables(opts, patch_opt, operands[2..]); }
         return;
     }

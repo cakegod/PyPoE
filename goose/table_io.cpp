@@ -1,0 +1,79 @@
+// POSIX staging for the one export transaction owned by this CLI process.
+#include <charconv>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <unistd.h>
+#include <fcntl.h>
+
+namespace fs = std::filesystem;
+struct Bytes { char *data; int64_t len; };
+static fs::path stage, destination;
+static FILE *stream;
+static bool printing;
+
+extern "C" int32_t shadow(Bytes target, Bytes source, int32_t directory) {
+    std::error_code ec;
+    auto t = fs::weakly_canonical(fs::absolute(target.data, ec), ec);
+    if (ec) return 1;
+    auto s = fs::weakly_canonical(fs::absolute(source.data, ec), ec);
+    if (ec) return 1;
+    auto [a, b] = std::mismatch(t.begin(), t.end(), s.begin(), s.end());
+    return b == s.end() || (!directory && a == t.end());
+}
+
+static void cleanup() {
+    if (stream) std::fclose(stream);
+    std::error_code ec;
+    if (!stage.empty()) fs::remove_all(stage, ec);
+}
+
+extern "C" int32_t begin_tables(Bytes target, int32_t directory) {
+    std::error_code ec;
+    destination = target.data;
+    printing = !directory && destination == "-";
+    // Stay on the working disk rather than using the system temp directory.
+    auto parent = printing ? fs::path(".") : destination.parent_path();
+    if (!parent.empty()) fs::create_directories(parent, ec);
+    if (ec) return 0;
+    auto name = (parent / ".pypoe-XXXXXX").string();
+    if (!mkdtemp(name.data())) return 0;
+    stage = name;
+    std::atexit(cleanup);
+    if (!directory) stream = std::fopen((stage/"tables.json").c_str(), "w+b");
+    return directory || stream;
+}
+
+extern "C" int32_t emit(Bytes part) {
+    return std::fwrite(part.data, 1, part.len, stream) == size_t(part.len);
+}
+
+extern "C" int32_t finish_tables() {
+    if (printing) {
+        if (std::fflush(stream) || std::fseek(stream, 0, SEEK_SET)) return 0;
+        char buffer[65536];
+        while (size_t n = std::fread(buffer, 1, sizeof buffer, stream)) {
+            if (std::fwrite(buffer, 1, n, stdout) != n) return 0;
+        }
+        return !std::ferror(stream) && !std::fflush(stdout);
+    }
+    auto from = stage;
+    if (stream) {
+        int status = std::fclose(stream);
+        stream = nullptr;
+        if (status) return 0;
+        from /= "tables.json";
+    }
+    if (renameat2(AT_FDCWD, from.c_str(), AT_FDCWD, destination.c_str(), RENAME_NOREPLACE)) return 0;
+    if (from == stage) stage.clear();
+    return 1;
+}
+
+// Python serializes DAT floats as doubles with the shortest round-trip digits.
+extern "C" int64_t decimal(double value, Bytes out) {
+    double magnitude = std::abs(value);
+    auto style = (magnitude >= 1e16 || (magnitude > 0 && magnitude < 1e-4))
+        ? std::chars_format::scientific : std::chars_format::fixed;
+    auto result = std::to_chars(out.data, out.data + out.len, value, style);
+    return result.ec == std::errc{} ? result.ptr - out.data : 0;
+}

@@ -1,0 +1,97 @@
+import std;
+import json;
+import math;
+import binary;
+
+extern fn emit(data: const u8[:]) -> i32;
+extern fn decimal(value: f64, buffer: u8[:]) -> i64;
+
+fn output(data: u8[:]) {
+    if emit(data) == 0 { fail("Could not write JSON output."); }
+}
+
+fn escaped(text: u8[:], ascii_only: bool) {
+    if !ascii_only { output(text); return; }
+    var result: u8[>..] = [];
+    fn unit(code: i64) {
+        result.append("\\u");
+        for i in 4 { result.push("0123456789abcdef"[(code >> (12 - 4 * i)) & 15]); }
+    }
+    each_utf8(text) { c =>
+        if c < 127 { result.push(c as u8); }
+        else if c < 65536 { unit(c); }
+        else { unit(0xd800 + ((c - 65536) >> 10)); unit(0xdc00 + ((c - 65536) & 1023)); }
+    };
+    output(result);
+}
+
+fn indent_row(out: u8[>..]&, depth: i64, compact: bool) {
+    if !compact { out.push('\n'); for i in depth { out.append("    "); } }
+}
+
+fn json_value(out: u8[>..]&, t: game::Table&, cells: game::Cells, pos: i64, label: u8[:], row: i64, name: u8[:]) {
+    if cells.kind == "ref|string" {
+        let text, ok = t.string_at(cells.integer(pos));
+        if !ok { fail(str(label, ": invalid string at row ", row, ", column ", name)); }
+        json::format_string(out, text);
+    } else if cells.missing(pos) { out.append("null"); }
+    else if cells.kind == "float" {
+        let number, ok = cells.number(pos);
+        if !ok || !is_finite(number) { fail(str(label, ": row ", row, ", column ", name, " contains a non-finite number. JSON cannot represent NaN or infinity. Use --format parquet -o DIR to preserve these values.")); }
+        var buffer: u8[64] = [0; 64];
+        let n = decimal(number, buffer);
+        if n == 0 { fail("Cannot format DAT number."); }
+        out.append(buffer[..n]);
+        if !contains(buffer[..n], '.') && !contains(buffer[..n], 'e') { out.append(".0"); }
+    } else if cells.kind == "bool" { json::format_bool(out, cells.integer(pos) != 0); }
+    else if starts_with(cells.kind, "ref|") { format(out, cells.integer(pos) as! u64); }
+    else { format(out, cells.integer(pos)); }
+}
+
+fn write_json(t: game::Table&, spec: TableSpec&, opts: TableOptions&, first: bool) {
+    let blob = embed_file("../.cache/goose/headers.bin");
+    let size = binary::u32le(blob, spec.header);
+    let packed = binary::u32le(blob, spec.header + 4);
+    let start = spec.header + 8;
+    var raw: u8[>..] = [];
+    if !storage::brotli(blob[start..start + packed], size, raw) { fail("Cannot read column metadata."); }
+    let headers = split(raw, 0);
+    let offset = (if opts.compact { 0 } else { 4 }) + (if opts.objects { 2 } else { 0 });
+    let line = if opts.compact { "" } else { "\n    " };
+    let indent = if opts.compact { "" } else { "\n        " };
+    let colon = if opts.compact { ":" } else { ": " };
+    output(str(if first { "[" } else { "," }, line, "{", indent, "\"filename\"", colon, "\"", spec.name, "\",", indent, "\"header\"", colon));
+    escaped(headers[offset], opts.ascii_only);
+    output(str(",", indent, "\"data\"", colon, "["));
+    for row in t.count {
+        var out: u8[>..] = [];
+        if row > 0 { out.push(','); }
+        indent_row(out, 3, opts.compact);
+        out.push(if opts.objects { '{' } else { '[' });
+        for c, i in t.columns {
+            if i > 0 { out.push(','); }
+            indent_row(out, 4, opts.compact);
+            if opts.objects { json::format_string(out, c.name); out.append(colon); }
+            if starts_with(c.kind, "ref|list|") {
+                let xs, ok = t.list(row, c);
+                if !ok { fail(str(spec.name, ": invalid list at row ", row, ", column ", c.name)); }
+                out.push('[');
+                for j in xs.count {
+                    if j > 0 { out.push(','); }
+                    indent_row(out, 5, opts.compact);
+                    json_value(out, t, xs, j, spec.name, row, c.name);
+                }
+                if xs.count > 0 { indent_row(out, 4, opts.compact); }
+                out.push(']');
+            } else { json_value(out, t, t.cells(row, c), 0, spec.name, row, c.name); }
+        }
+        indent_row(out, 3, opts.compact);
+        out.push(if opts.objects { '}' } else { ']' });
+        escaped(out, opts.ascii_only);
+    }
+    if t.count > 0 { output(indent); }
+    output("]");
+    if opts.virtual { output(str(",", indent, "\"virtual_header\"", colon)); escaped(headers[offset + 1], opts.ascii_only); }
+    if opts.lengths { output(str(",", indent, "\"record_length\"", colon, t.width)); }
+    output(str(line, "}"));
+}

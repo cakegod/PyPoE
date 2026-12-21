@@ -163,6 +163,57 @@ def test_shards_flush_at_fixed_boundaries_without_losing_duplicate_ids(tmp_path:
     assert catalog.unindexed["Lookup"]["duplicate"] == [0, block, 2 * block]
 
 
+def test_utf8_rows_flush_as_soon_as_a_block_exceeds_the_byte_budget(tmp_path: Path) -> None:
+    catalog = Catalog(tmp_path, "1.0", page_bytes=16384)
+    spec = TableSpec([Field(name="Text", type="ref|string")])
+    block = 2048
+
+    def rows() -> Iterator[list[str]]:
+        for _ in range(block):
+            yield ["火"]
+        # This block fits as characters but exceeds the budget in UTF-8.
+        assert catalog.shards
+        yield ["end"]
+
+    dataset = catalog.add_rows("Text", spec, rows())
+    assert dataset.count == block + 1
+    directory = catalog.shards[dataset.digest].read_text()
+    assert referenced_shards(directory, dataset.count) == catalog.shards.keys() - {dataset.digest}
+
+
+def test_shards_split_only_above_the_exact_encoded_limit(tmp_path: Path) -> None:
+    text = "é" * 250
+    line = literal([text])
+    pair = f"return {{{line},\n{line}}}"
+    catalog = Catalog(tmp_path, "1.0", page_bytes=len(pair.encode()))
+    spec = TableSpec([Field(name="Text", type="ref|string")])
+    dataset = catalog.add_rows("Text", spec, [[text], [text], [text], [text + "!"]])
+    directory = catalog.shards[dataset.digest].read_text()
+    expected = [
+        (2, content_digest(pair)),
+        (3, content_digest("return " + literal([[text]]))),
+        (4, content_digest("return " + literal([[text + "!"]]))),
+    ]
+    assert '["parts"]=' + literal(expected) in directory
+    assert referenced_shards(directory, dataset.count) == {digest for _, digest in expected}
+
+
+def test_sorted_key_shards_retain_the_original_row_numbers_across_blocks(tmp_path: Path) -> None:
+    block = 2048
+    catalog = Catalog(tmp_path, "1.0", page_bytes=65536)
+    spec = TableSpec([Field(name="Id", type="ref|string"), Field(name="Text", type="ref|string")])
+    rows = ([f"Key{i:04}", "x" * 24] for i in range(block, -1, -1))
+    dataset = catalog.add_rows("Lookup", spec, rows)
+    directory = catalog.shards[dataset.digest].read_text()
+    first = ",\n".join(f'["Key{i:04}"]={block + 1 - i}' for i in range(block))
+    expected = [
+        ("Key2047", content_digest("return {" + first + "}")),
+        ("Key2048", content_digest('return {["Key2048"]=1}')),
+    ]
+    assert '["keyParts"]=' + literal(expected) in directory
+    assert all(digest in catalog.shards for _, digest in expected)
+
+
 def test_late_decode_failure_discards_only_the_incomplete_table(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

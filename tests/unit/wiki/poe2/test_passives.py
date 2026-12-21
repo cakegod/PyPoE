@@ -3,9 +3,10 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
+from pypoe.game.formats.identity import GameId
 from pypoe.wiki import selection
 from pypoe.wiki.poe2.passives import PassiveSkillParser
-from pypoe.wiki.selection import PassiveNodeId, add_tree_links, normalize
+from pypoe.wiki.selection import add_tree_links, normalize
 
 from ._access import get_attribute, set_attribute
 from ._checks import expect_result
@@ -14,9 +15,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from pypoe.game.formats.dat import IndexMap
-    from pypoe.game.formats.identity import GameId
-    from pypoe.game.formats.passive_graph import GraphGroupNode
     from pypoe.game.storage.filesystem import FileSystem
+    from pypoe.wiki.selection import PassiveNodeId
 
 
 MAX_PASSIVE_ID = 65535
@@ -99,8 +99,8 @@ def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(
         source,
         "_skill_trees",
         {
-            "Default": {1: SimpleNamespace(connections=[]), 2: SimpleNamespace(connections=[3])},
-            "Atlas": {2: SimpleNamespace(connections=[4])},
+            "Default": {1: [], 2: [3]},
+            "Atlas": {2: [4]},
         },
     )
     set_attribute(source, "_hidden_nodes", {"Hidden"})
@@ -138,19 +138,24 @@ def test_tree_links_handle_duplicate_rows_and_missing_connections() -> None:
             assert key == "Id"
             return self.id
 
-    trees = cast(
-        "dict[GameId, dict[PassiveNodeId, GraphGroupNode[int]]]",
-        {"Default": {1: SimpleNamespace(connections=[2, 3, 4])}},
-    )
+    trees: dict[GameId, dict[PassiveNodeId, list[int]]] = {
+        GameId("Empty"): {normalize(1): []},
+        GameId("Missing"): {normalize(1): [4]},
+        GameId("Default"): {normalize(1): [2, 3, 4]},
+        GameId("Atlas"): {normalize(1): [3, 2]},
+    }
     by_id = cast(
         "IndexMap",
-        {2: [Row("Hidden", 5), Row("Visible", 3)], 3: [Row("Only", 4)]},
+        {2: [Row("Hidden", 5), Row("Visible", 3), Row("", 1)], 3: [Row("Only", 4)]},
     )
     fields: dict[str, object] = {}
-    add_tree_links(fields, normalize(1), trees, by_id)
+    assert add_tree_links(fields, normalize(1), trees, by_id)
+    assert not add_tree_links({}, normalize(99), trees, by_id)
     assert fields == {
         "tree1_id": "Default",
         "tree1_connections": "Visible,Only",
+        "tree2_id": "Atlas",
+        "tree2_connections": "Only,Visible",
         "connections": "Visible,Only",
     }
     with pytest.raises(ValueError, match="out of range"):
@@ -171,10 +176,11 @@ def test_passive_graph_merges_duplicates_and_drops_unknown_edges(
             self.groups: list[SimpleNamespace] = []
 
         def read(self, _data: object) -> None:
-            duplicate = SimpleNamespace(passive_skill=2, connections=[1, 99])
-            first = SimpleNamespace(passive_skill=2, connections=[3])
-            other = SimpleNamespace(passive_skill=3, connections=[])
-            self.groups = [SimpleNamespace(nodes=[first, duplicate, other])]
+            duplicate = SimpleNamespace(passive_skill=2, connections=[5, 3, 99, 5])
+            first = SimpleNamespace(passive_skill=2, connections=[3, 3])
+            isolated = SimpleNamespace(passive_skill=4, connections=[])
+            others = [SimpleNamespace(passive_skill=i, connections=[]) for i in (3, 5)]
+            self.groups = [SimpleNamespace(nodes=[first, *others, isolated, duplicate])]
 
     monkeypatch.setattr(selection, "PSGFile", Graph)
 
@@ -183,13 +189,12 @@ def test_passive_graph_merges_duplicates_and_drops_unknown_edges(
 
     file_system = cast("FileSystem", cast("object", SimpleNamespace(get_file=get_file)))
     nodes = selection.index_passive_graph(file_system, "tree.psg")
-    assert nodes[normalize(2)].connections == [3]
-    assert nodes[normalize(3)].connections == [2]
+    assert list(nodes.items()) == [(2, [3, 3, 5]), (3, [2]), (5, [2]), (4, [])]
 
 
 def test_replacements_require_a_graph_anchor_and_an_owner(monkeypatch: pytest.MonkeyPatch) -> None:
     source = object.__new__(PassiveSkillParser)
-    set_attribute(source, "_skill_trees", {"Default": {12: SimpleNamespace(connections=[])}})
+    set_attribute(source, "_skill_trees", {"Default": {12: []}})
     base, absent = (
         {"Id": key, "Name": key, "PassiveSkillGraphId": number, "VariantType": {"Id": key}}
         for key, number in (("base", 12), ("orphan", 13))

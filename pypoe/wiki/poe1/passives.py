@@ -73,7 +73,7 @@ class PassiveSkillParser(PassiveBuilder, parser.BaseParser):
         self._write_stats(passive, fields)
         if self._skill_trees:
             by_id = self._index_for(self.table_name, "PassiveSkillGraphId")
-            add_tree_links(
+            _ = add_tree_links(
                 fields,
                 normalize(_int_value(row_field(passive, "PassiveSkillGraphId"))),
                 self._skill_trees,

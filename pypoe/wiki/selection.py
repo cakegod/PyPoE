@@ -14,7 +14,6 @@ if TYPE_CHECKING:
     from pypoe.export.options import BuilderOptions
     from pypoe.export.render import ExporterResult
     from pypoe.game.formats.identity import GameId
-    from pypoe.game.formats.passive_graph import GraphGroupNode
     from pypoe.game.storage.filesystem import FileSystem
 
 Row = DatRecord | IndexResult
@@ -103,33 +102,29 @@ def normalize(node_id: int) -> PassiveNodeId:
     return PassiveNodeId(node_id)
 
 
-def index_passive_graph(
-    file_system: FileSystem, psg_filename: str
-) -> dict[PassiveNodeId, GraphGroupNode[int]]:
+def index_passive_graph(file_system: FileSystem, filename: str) -> dict[PassiveNodeId, list[int]]:
     graph = PSGFile[int]()
-    graph.read(file_system.get_file(psg_filename))
-    nodes: dict[PassiveNodeId, GraphGroupNode[int]] = {}
+    graph.read(file_system.get_file(filename))
+    nodes: dict[PassiveNodeId, list[int]] = {}
     for group in graph.groups:
         for node in group.nodes:
             node_id = normalize(node.passive_skill)
             existing = nodes.get(node_id)
             if existing is not None:
                 console(f"Duplicate passive graph node {node_id}; merging connections")
-                existing.connections.extend(
-                    edge for edge in node.connections if edge not in existing.connections
-                )
+                existing.extend(edge for edge in node.connections if edge not in existing)
             else:
-                nodes[node_id] = node
-    for node_id, node in nodes.items():
+                nodes[node_id] = node.connections
+    for node_id, connections in nodes.items():
         kept: list[int] = []
-        for connection in node.connections:
+        for connection in connections:
             if (target := nodes.get(normalize(connection))) is not None:
-                if node_id not in target.connections:
-                    target.connections.append(node_id)
+                if node_id not in target:
+                    target.append(node_id)
                 kept.append(connection)
             else:
                 console(f"Missing connection {connection} for {node_id}")
-        node.connections[:] = kept
+        connections[:] = kept
     return nodes
 
 
@@ -138,26 +133,32 @@ def _connection_row(
 ) -> DatRecord | Mapping[str, object]:
     if isinstance(result, Mapping):
         return result
-    rows = list(result)
-    if not rows:
+    if len(result) == 1:
+        return result[0]
+    if not result:
         raise KeyError("Empty passive connection index")
-    return min(rows, key=lambda row: (not bool(row["Id"]), row.rowid))
+    return min(result, key=lambda row: (not bool(row["Id"]), row.rowid))
 
 
 def add_tree_links(
     fields: dict[str, object],
     graph_id: PassiveNodeId,
-    trees: Mapping[GameId, Mapping[PassiveNodeId, GraphGroupNode[int]]],
+    trees: Mapping[GameId, Mapping[PassiveNodeId, Sequence[int]]],
     by_id: IndexMap,
-) -> None:
-    """Number connected trees in order. The first also supplies the unnumbered links."""
+) -> bool:
+    """Number connected trees in order.
+
+    Returns:
+        Whether any tree contains the node, including an isolated node.
+    """
     number = 0
+    found = False
     for tree, nodes in trees.items():
-        node = nodes.get(graph_id)
-        if not node or not node.connections:
+        if (connections := nodes.get(graph_id)) is None:
             continue
+        found = True
         targets: list[str] = []
-        for connection in node.connections:
+        for connection in connections:
             result = by_id.get(normalize(connection))
             if not result:
                 console(f"Missing passive row for connection {connection} from {graph_id}")
@@ -170,6 +171,7 @@ def add_tree_links(
         fields[f"tree{number}_connections"] = ",".join(targets)
     if fields.get("tree1_connections"):
         fields["connections"] = fields["tree1_connections"]
+    return found
 
 
 @dataclass(frozen=True, slots=True)

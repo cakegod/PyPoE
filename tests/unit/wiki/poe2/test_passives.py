@@ -26,6 +26,22 @@ def _private(obj: object, name: str) -> object:
     return get_attribute(obj, name)
 
 
+@pytest.mark.parametrize("name", ["", "[DNT] Hidden", "[UNUSED] Disabled"])
+def test_passive_holds_unusable_granted_skill_links(
+    name: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    parser = object.__new__(PassiveSkillParser)
+    parser.page_issues = []
+
+    def no_stats(*_args: object, **_kwargs: object) -> list[str]:
+        return []
+
+    monkeypatch.setattr(parser, "_get_stats", no_stats)
+    stats = cast("Callable[[object, dict[str, object]], str]", _private(parser, "_stats"))
+    assert not stats({"GrantedSkill": {"BaseItemType": {"Name": name}}}, {})
+    assert parser.page_issues == ["Granted skill has no visible client name"]
+
+
 def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -4,7 +4,7 @@ import re
 import warnings
 from collections.abc import Iterable, Mapping, Sequence
 from functools import cached_property
-from typing import TYPE_CHECKING, ClassVar, cast, override
+from typing import TYPE_CHECKING, ClassVar, TypeGuard, override
 
 from pypoe.export.render import ExporterResult
 from pypoe.game.formats.dat import DatRecord, IndexResult
@@ -23,18 +23,32 @@ if TYPE_CHECKING:
     from pypoe.game.formats.passive_graph import GraphGroupNode
 
 
+type RowLike = DatRecord | Mapping[str, object]
+
+
+def _is_row(value: object) -> TypeGuard[RowLike]:
+    return isinstance(value, (DatRecord, Mapping))
+
+
+def single_row(value: object) -> RowLike | None:
+    if isinstance(value, IndexResult):
+        return value.only() if len(value) == 1 else None
+    return value if _is_row(value) else None
+
+
 def _row_value(row: object, key: str) -> object:
-    if isinstance(row, Mapping):
-        return cast("Mapping[str, object]", row).get(key)
-    if isinstance(row, DatRecord):
-        return row[key]
-    if isinstance(row, IndexResult) and len(row) == 1:
-        return _row_value(row.only(), key)
-    return None
+    record = single_row(row)
+    if isinstance(record, DatRecord):
+        return record[key]
+    return record.get(key) if record is not None else None
 
 
-def _rows(value: object) -> Sequence[object]:
-    return cast("Sequence[object]", value) if isinstance(value, (list, IndexResult)) else ()
+def _is_sequence(value: object) -> TypeGuard[Sequence[object]]:
+    return isinstance(value, (list, IndexResult))
+
+
+def column_values(value: object) -> Sequence[object]:
+    return value if _is_sequence(value) else ()
 
 
 # Structural nodes can legitimately have no effect text.
@@ -56,7 +70,7 @@ def _format_flavour(value: object) -> object:
 
 
 def _format_reminders(value: object) -> object:
-    return "<br>".join(str(_row_value(row, "Text")) for row in _rows(value))
+    return "<br>".join(str(_row_value(row, "Text")) for row in column_values(value))
 
 
 FLAVOUR = Column("FlavourText", "flavour_text", _format_flavour, when=bool)
@@ -74,7 +88,9 @@ def _linked_id(link: object) -> str:
 
 def buff_ids(schema: GameAdapter) -> Column:
     def format_buffs(value: object) -> object:
-        return ",".join(_linked_id(_row_value(row, schema.buff_definition)) for row in _rows(value))
+        return ",".join(
+            _linked_id(_row_value(row, schema.buff_definition)) for row in column_values(value)
+        )
 
     return Column("PassiveSkillBuffs", "buff_id", format_buffs, when=bool)
 
@@ -88,7 +104,7 @@ def get_translation_file(passive_id: str) -> str:
 
 
 def _stat_ids(row: object, key: str, limit: int | None) -> list[str]:
-    links = _rows(_row_value(row, key))
+    links = column_values(_row_value(row, key))
     return [_linked_id(link) for link in (links if limit is None else links[:limit])]
 
 
@@ -251,7 +267,7 @@ class PassiveBuilder(TableSelection, WikiParser):
         text: str = "",
     ) -> str:
         key = "BuffsHardmode" if prefix else "PassiveSkillBuffs"
-        for buff in _rows(_row_value(passive, key)):
+        for buff in column_values(_row_value(passive, key)):
             definition = _row_value(buff, self.schema.buff_definition)
             binary = (
                 _row_value(definition, self.schema.binary_stats)
@@ -259,8 +275,8 @@ class PassiveBuilder(TableSelection, WikiParser):
                 else None
             )
             raw_stats = binary or _row_value(definition, self.schema.buff_stats)
-            stats = [_linked_id(stat) for stat in _rows(raw_stats)]
-            raw_values = _rows(_row_value(buff, "Buff_StatValues"))
+            stats = [_linked_id(stat) for stat in column_values(raw_stats)]
+            raw_values = column_values(_row_value(buff, "Buff_StatValues"))
             values = (
                 [1] * len(stats) if binary else [_amount(v, "Buff_StatValues") for v in raw_values]
             )
@@ -298,7 +314,7 @@ class AlternatePassives(PassiveBuilder):
                 del stats_range
             except ValueError as exc:
                 self.page_issues.append(str(exc))
-        for size in _rows(_row_value(passive, "PassiveType")):
+        for size in column_values(_row_value(passive, "PassiveType")):
             if size == self._constants.PassiveSkillSizes.KEYSTONE:
                 fields["is_keystone"] = True
             elif size == self._constants.PassiveSkillSizes.NOTABLE:

@@ -67,19 +67,21 @@ class DescriptionTags:
         items = self.rr["BaseItemTypes.dat64"].index["Name"].get(name)
         if unique:
             words = self.rr["Words.dat64"].index["Text"].get(name)
-            first = next(iter(words), None) if words else None
+            first = next(iter(words), None) if bool(words) else None
             if isinstance(first, (Mapping, DatRecord)):
                 word = first.get(self._WORDLIST_COLUMN)
             else:
                 word = None
             if word == WORDLISTS.UNIQUE_ITEM:
                 # A unique sharing a base item's name needs a plain wiki link.
-                return ("[[%s]]" if items else self.UNIQ_FORMATS.get(name, self._ITEM_LINK)) % name
+                return (
+                    "[[%s]]" if bool(items) else self.UNIQ_FORMATS.get(name, self._ITEM_LINK)
+                ) % name
         if name in self.CUSTOM_LINKS:
             return self.CUSTOM_LINKS[name]
-        if name in self._categories or (items and len(items) > 1):
+        if name in self._categories or (bool(items) and len(items) > 1):
             return f"[[{name}]]"
-        return self._ITEM_LINK % name if items else name
+        return self._ITEM_LINK % name if bool(items) else name
 
     def _colour(self, name: str, *, hstr: str, **_: object) -> str:
         colour = self.colours.get(name, name)

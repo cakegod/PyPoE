@@ -47,7 +47,7 @@ def test_falling_thunder_legacy_round_trip_and_selective_update() -> None:
     generated: dict[str, object] = dict(candidate(original))
     unchanged = review_article(original, generated, FALLING_THUNDER)
     assert unchanged.proposed == original
-    assert not unchanged.diff
+    assert not bool(unchanged.diff)
     assert unchanged.changes == []
 
     expect_result(generated.pop("release_version"))

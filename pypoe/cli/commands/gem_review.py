@@ -96,9 +96,9 @@ def review(args: GemReviewArgs) -> int:
     from pypoe.wiki.wikitext import content_digest
 
     args.output = file_or_stdout(args.output)
-    if args.article:
+    if bool(args.article):
         args.article = args.article.expanduser()
-        if args.output and args.article.resolve() == args.output.resolve():
+        if bool(args.output) and args.article.resolve() == args.output.resolve():
             raise ValueError("The report output must be separate from the article")
     Destination(args.output).check()
     article = args.article.read_bytes().decode("utf-8") if args.article is not None else None
@@ -125,7 +125,7 @@ def review(args: GemReviewArgs) -> int:
     if type(reference) is not dict:
         raise ValueError("Missing base item reference")
     raw_id = cast("dict[str, object]", reference).get("Id")
-    if not isinstance(raw_id, str) or not raw_id:
+    if not isinstance(raw_id, str) or not bool(raw_id):
         raise ValueError("Missing base item reference ID")
     item_id = raw_id
     from pypoe.export.options import BuilderOptions

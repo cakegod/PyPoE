@@ -38,7 +38,7 @@ def test_passive_holds_unusable_granted_skill_links(
 
     monkeypatch.setattr(parser, "_get_stats", no_stats)
     stats = cast("Callable[[object, dict[str, object]], str]", _private(parser, "_stats"))
-    assert not stats({"GrantedSkill": {"BaseItemType": {"Name": name}}}, {})
+    assert not bool(stats({"GrantedSkill": {"BaseItemType": {"Name": name}}}, {}))
     assert parser.page_issues == ["Granted skill has no visible client name"]
 
 
@@ -50,7 +50,7 @@ def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(
     set_attribute(parser, "specification", SimpleNamespace(poe2_patch=None))
 
     def fake_stats(stats: Sequence[str], values: Sequence[object], **_kwargs: object) -> list[str]:
-        return [stat for stat, value in zip(stats, values, strict=True) if value]
+        return [stat for stat, value in zip(stats, values, strict=True) if bool(value)]
 
     monkeypatch.setattr(parser, "_get_stats", fake_stats)
     passive = {
@@ -120,10 +120,10 @@ def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(
     for number, expected in ((1, ""), (2, "hidden passive Hidden"), (5, "absent from all")):
         source.page_issues = []
         connections({"Id": "example", "PassiveSkillGraphId": number, "SkillType": 0}, {})
-        if expected:
+        if bool(expected):
             assert expected in source.page_issues[0]
         else:
-            assert not source.page_issues
+            assert not bool(source.page_issues)
 
 
 def test_tree_links_handle_duplicate_rows_and_missing_connections() -> None:

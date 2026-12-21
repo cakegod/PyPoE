@@ -93,14 +93,16 @@ def test_new_scope_uses_the_same_catalogue_for_both_games(monkeypatch: pytest.Mo
         [job] = release_jobs({"named"}, game=game)
         assert job.command == RESOURCES["mod"].command(game, "by_name")
         assert all(j.command != job.command for j in release_jobs(game=game))
-    assert not list(release_jobs({"implicit"}, game=1))
+    assert not bool(list(release_jobs({"implicit"}, game=1)))
 
 
 def test_poe1_wiki_jobs_select_only_the_requested_builders() -> None:
     jobs = list(release_jobs(game=1))
     assert len(jobs) == _POE1_JOB_COUNT
     assert not any(j.chunk for j in jobs)
-    assert {j.name for j in release_jobs(set(comparisons(1).values()), game=1) if j.chunk} == {
+    assert {
+        j.name for j in release_jobs(set(comparisons(1).values()), game=1) if bool(j.chunk)
+    } == {
         "items",
         "skills",
         "mods",
@@ -115,7 +117,7 @@ def test_poe1_wiki_jobs_select_only_the_requested_builders() -> None:
         "lua-" + k for k in MODULES[1]
     ]
     assert len(MODULES[1]) == _POE1_MODULE_COUNT
-    assert not list(release_jobs({"implicit", "ascendancies", "data"}, game=1))
+    assert not bool(list(release_jobs({"implicit", "ascendancies", "data"}, game=1)))
 
 
 def test_independent_defence_bounds_need_evidence_for_both_sides() -> None:
@@ -152,7 +154,7 @@ def test_two_candidate_titles_share_frozen_content_and_a_stable_variant() -> Non
     assert first.titles == second.titles == ("Fire", "Fire (gem)")
     assert first.identity == ("gems", "Metadata/Items/Fire#Fire1")
     assert first.identity != second.identity
-    assert first.fields
+    assert bool(first.fields)
     assert first.fields["skill_id"] == "Fire1"
     assert "Fire2" not in first.text
     assert "Fire1" in first.text
@@ -164,7 +166,7 @@ def test_two_candidate_titles_share_frozen_content_and_a_stable_variant() -> Non
 def test_ambiguous_item_identity_cannot_become_a_draft(fields: dict[str, object]) -> None:
     pages = ExporterResult()
     Record("item", "A", fields, title="Fire").emit(pages, POE1, BuilderOptions(game=1))
-    assert not pages
+    assert not bool(pages)
     assert pages.failures == [("Fire", "ValueError: Item fields do not identify 'A'")]
 
 
@@ -270,7 +272,7 @@ def test_incomplete_or_invalid_numbers_hold_the_local_item_before_review(
     record.emit(pages, POE1, BuilderOptions(game=1))
     [draft] = pages
     assert cause in draft.hold
-    assert not record.issues
+    assert not bool(record.issues)
 
 
 @pytest.mark.parametrize(
@@ -278,4 +280,4 @@ def test_incomplete_or_invalid_numbers_hold_the_local_item_before_review(
 )
 def test_malformed_marked_identity_never_selects_an_entire_item_family(bad: str) -> None:
     with pytest.raises(ValueError, match="reviewed item identity"):
-        pytest.fail(str(ItemKey.target_metadata(bad)))
+        pytest.fail(ItemKey.target_metadata(bad))

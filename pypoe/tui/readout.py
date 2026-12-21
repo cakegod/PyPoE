@@ -87,12 +87,12 @@ class Readout(ModalScreen[None]):
         self.heading_bar = HeaderLine(plain_text(self.heading), self.outcome or self.kind)
         self.content_text = Static(markup=False)
         children: list[Widget] = []
-        if self.pictures:
+        if bool(self.pictures):
             from pypoe.tui.picture import Picture
 
             for folder, row in self.pictures:
                 picture = Picture(folder, row)
-                if row.get("original") and children:
+                if bool(bool(row.get("original")) and children):
                     client = children.pop()
                     client.styles.width = picture.styles.width = "1fr"
                     pair = Horizontal(client, picture)
@@ -110,7 +110,7 @@ class Readout(ModalScreen[None]):
         yield self.keys
 
     def on_mount(self) -> None:
-        if self.outcome:
+        if bool(self.outcome):
             self.heading_bar.query_one(".view", Static).styles.color = semantic_color(self.outcome)
         self.watch(self.panel, "virtual_size", self.update_keys, init=False)
         self.action_page(0)
@@ -120,9 +120,9 @@ class Readout(ModalScreen[None]):
 
     def update_keys(self) -> None:
         keys = self.detail_keys()
-        if self.report:
+        if bool(self.report):
             keys.append("Enter View report")
-        if self.panel.max_scroll_y:
+        if bool(self.panel.max_scroll_y):
             keys.extend(("↑↓ Scroll", "Home/End"))
         if len(self.offsets) > 1:
             keys.append("←→ Page")
@@ -134,7 +134,7 @@ class Readout(ModalScreen[None]):
         return []
 
     def action_report(self) -> None:
-        if self.report and not self.report.is_symlink():
+        if bool(self.report) and not self.report.is_symlink():
             require_scheduled(
                 app_of(self).push_screen(Readout(self.report.name, self.report)), "screen change"
             )
@@ -164,7 +164,7 @@ class Readout(ModalScreen[None]):
         if more and len(self.offsets) == index + 1:
             self.offsets.append(end)
         page = ""
-        if self.index or more:
+        if bool(self.index) or more:
             page = f"Page {index + 1}"
             if isinstance(self.data, str):
                 total = (len(self.data) + self.SIZE - 1) // self.SIZE

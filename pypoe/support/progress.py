@@ -55,10 +55,10 @@ def report_progress(phase: str, *positional: int | str, **options: object) -> No
     detail = cast("str", values.get("detail", ""))
     rate = cast("float", values.get("rate", 0))
     global _last, _phase
-    if not _tag:
+    if not bool(_tag):
         return
     now = time.monotonic()
-    if phase == _phase and now - _last < _MIN_INTERVAL and not (total and done == total):
+    if phase == _phase and now - _last < _MIN_INTERVAL and not (bool(total) and done == total):
         return
     _last, _phase = now, phase
     event = Progress(phase, done, total, unit, detail[:128], rate)

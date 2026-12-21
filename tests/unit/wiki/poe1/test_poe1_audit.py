@@ -133,7 +133,7 @@ def test_audit_identifies_masteries_and_rejects_relabelled_imports(
     source = folder / "pages.jsonl.gz"
     absent = "Mastery:Missing"
     page = SnapshotWiki.open(source, POE1).snapshots([absent])[absent]
-    assert page
+    assert bool(page)
     assert page.missing
     with pytest.raises(ValueError, match=POE2.domain):
         pytest.fail(str(SnapshotWiki.open(source, POE2)))

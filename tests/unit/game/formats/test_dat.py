@@ -693,7 +693,7 @@ def test_lazy_sequence_reads_match_eager_rows(
 def test_sparse_reads_share_rows_with_slices_scans_and_reload(rr_temp_dir: str) -> None:
     rr = _reader(rr_temp_dir, defer_cells=True, auto_index="lazy", defer_relations=True)
     table = rr["Other.dat"]
-    assert not table.index
+    assert not bool(table.index)
     assert vars(table)["_rows"] is None
     index = table.index["Value"]
     assert list(index) == [10, 20, 30]
@@ -735,7 +735,7 @@ def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(
     table = rr["Main.dat"]
     if policy == "lazy":
         assert table[0]["Target"] is rr["Other.dat"][0]
-        assert not table.index
+        assert not bool(table.index)
     if readonly:
         table.ensure_readonly_relation_index("ForeignKey")
         assert table.index["ForeignKey"][1].only() is table[1]
@@ -1064,12 +1064,12 @@ def test_bad_reread_cannot_mix_previous_rows_with_new_file_metadata(
     deferred: bool,
 ) -> None:
     table = _reader(rr_temp_dir, defer_cells=deferred, auto_index=True)["Other.dat"]
-    assert table.table_data
-    assert table.index
+    assert bool(table.table_data)
+    assert bool(table.index)
     with pytest.raises(ValueError, match="magic number"):
         assert table.read(struct.pack("<I", 9)) is not None
     assert table.table_data == []
-    assert not table.index
+    assert not bool(table.index)
     assert table.table_rows == table.file_length == table.table_record_length == 0
     assert cast("object", vars(table)["_file_raw"]) == b""
 

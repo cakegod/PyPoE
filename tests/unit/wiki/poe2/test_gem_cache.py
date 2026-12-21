@@ -54,7 +54,7 @@ def test_fingerprint_tracks_client_and_exporter(
         encoding="utf-8",
     )
     initial = fingerprint()
-    assert initial
+    assert bool(initial)
     assert initial != gem_cache.fingerprint(tmp_path, version, "French")
     for relative in (
         "unrelated.py",
@@ -71,17 +71,17 @@ def test_fingerprint_tracks_client_and_exporter(
     critical.parent.mkdir(parents=True, exist_ok=True)
     _write_text(critical, "first", encoding="utf-8")
     changed = fingerprint()
-    assert changed
+    assert bool(changed)
     assert changed != initial
     _write_text(critical, "second", encoding="utf-8")
     edited = fingerprint()
-    assert edited
+    assert bool(edited)
     assert edited != changed
     dependency = source / "resources/poe2/poe2db_uniques.json"
     dependency.parent.mkdir(parents=True)
     _write_text(dependency, "{}", encoding="utf-8")
     with_dependency = fingerprint()
-    assert with_dependency
+    assert bool(with_dependency)
     assert with_dependency != edited
     critical.unlink()
     assert fingerprint() != with_dependency
@@ -150,7 +150,7 @@ def test_package_stamp_tracks_bundled_dependencies_only(tmp_path: Path) -> None:
 
 def _resolve_module(name: str, modules: dict[str, Path]) -> str | None:
     parts = name.split(".")
-    if not parts or parts[0] != "pypoe" or len(parts) == 1:
+    if not bool(parts) or parts[0] != "pypoe" or len(parts) == 1:
         return None
     relative = parts[1:]
     for size in range(len(relative), 0, -1):
@@ -163,12 +163,12 @@ def _resolve_module(name: str, modules: dict[str, Path]) -> str | None:
 
 
 def _import_module(node: ast.ImportFrom, package: str) -> str:
-    if not node.level:
+    if not bool(node.level):
         return node.module or ""
     parts = package.split(".")
     if node.level > 1:
         parts = parts[: len(parts) - (node.level - 1)]
-    if node.module:
+    if bool(node.module):
         parts += node.module.split(".")
     return ".".join(parts)
 
@@ -179,7 +179,7 @@ def _imported_names(node: ast.AST, package: str) -> list[str]:
     if not isinstance(node, ast.ImportFrom):
         return []
     module = _import_module(node, package)
-    if not module:
+    if not bool(module):
         return []
     return [module, *(module + "." + alias.name for alias in node.names)]
 
@@ -188,7 +188,7 @@ def _imported_modules(root: Path, entries: tuple[str, ...]) -> set[str]:
     modules = {str(path.relative_to(root)): path for path in root.rglob("*.py")}
     seen: set[str] = set()
     pending = list(entries)
-    while pending:
+    while bool(pending):
         relative = pending.pop()
         if relative in seen or relative not in modules:
             continue
@@ -215,7 +215,7 @@ def test_gem_dependency_manifests_cover_exporter_imports() -> None:
     )
     gem = gem_cache.gem_dependencies()
     bundled = gem_cache.bundled_dependencies()
-    assert imported
+    assert bool(imported)
     assert imported <= set(gem)
     assert set(bundled) < set(gem)
     assert len(bundled) == _EXPECTED_BUNDLED_DEPENDENCY_COUNT
@@ -246,7 +246,7 @@ def test_offline_text_export_matches_printed_gem(
     assert printed == "{{Item|name=Ice Nova}}\n"
     assert main_cli(["gem", "export", "Ice Nova", "-o", str(destination)]) == 0
     result = capsys.readouterr()
-    assert not result.out
+    assert not bool(result.out)
     assert str(destination) in result.err
     assert destination.read_text(encoding="utf-8") == printed
 

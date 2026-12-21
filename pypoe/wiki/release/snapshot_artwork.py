@@ -58,7 +58,7 @@ def _valid_revision(row: Mapping[str, object]) -> bool:
 
 def _page_matches(wiki: SnapshotWiki, name: str, revision: object, remote: str) -> bool:
     page = wiki.pages.get("File:" + name)
-    if not page or page.redirect or page.missing or page.namespace != _FILE_NAMESPACE:
+    if not bool(page) or page.redirect or page.missing or page.namespace != _FILE_NAMESPACE:
         return False
     return getattr(page, "revision", None) == revision and bool(
         re.fullmatch(r"[a-f0-9]{40}", remote)
@@ -91,7 +91,7 @@ def _target_owners(
 ) -> set[str]:
     owners_value = _text_list(row.get("owners"))
     targets = _text_list(row.get("targets", owners_value))
-    if not owners_value or targets is None or not set(targets).issubset(owners_value):
+    if not bool(owners_value) or targets is None or not set(targets).issubset(owners_value):
         return set()
     return {
         owner
@@ -127,7 +127,7 @@ def _evidence_row(
     if status is None:
         return None
     owners = _target_owners(row, articles, revisions)
-    if not owners:
+    if not bool(owners):
         return None
     state.seen.add(name)
     return {**row, "status": status}, owners
@@ -161,7 +161,7 @@ class _OwnerMatcher:
         value: set[tuple[str, tuple[str, ...]]]
         try:
             text = self.articles[owner].base.text
-            assets = self.client.artwork(text) if self.client else None
+            assets = self.client.artwork(text) if bool(self.client) else None
             if assets is None:
                 assets = artwork.article_art(self.context, text)
             value = {(file_name(art.name), tuple(art.source)) for art in assets}
@@ -190,7 +190,7 @@ def _compute_saved_pixel_row(
     )
     wiki_sha256 = row.get("wiki_sha256")
     updated_row: dict[str, object] = dict(row)
-    if isinstance(wiki_sha256, str) and wiki_sha256:
+    if bool(isinstance(wiki_sha256, str) and wiki_sha256):
         original = pixels.read(
             folder / "wiki",
             {"name": name, "sha1": row.get("remote_sha1"), "sha256": wiki_sha256},
@@ -200,7 +200,7 @@ def _compute_saved_pixel_row(
         change = client_image.difference(original)
         updated_row = {
             **updated_row,
-            "status": "pixel_mismatch" if change else "pixel_match",
+            "status": "pixel_mismatch" if bool(change) else "pixel_match",
             "pixel_change": change,
         }
     return updated_row
@@ -271,7 +271,7 @@ def check_saved_artwork(
         if not isinstance(raw_name, str):
             continue
         matching = matcher.matching(raw_name, row, owners)
-        if not matching:
+        if not bool(matching):
             continue
         updated_row = _saved_pixel_row(log, folder, raw_name, row, pixels)
         if updated_row is None:
@@ -286,7 +286,7 @@ def check_saved_artwork(
         files.append(updated_row)
         revisions.update({title: articles[title].base.revision for title in matching})
     pixels.save()
-    if not files:
+    if not bool(files):
         return candidates
     _write_saved_plan(log, files, revisions, stats)
     return candidates

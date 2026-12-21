@@ -45,7 +45,7 @@ class Site:
         object.__setattr__(
             self,
             "prefixes",
-            MappingProxyType({name.casefold(): ns for ns, name in names.items() if name}),
+            MappingProxyType({name.casefold(): ns for ns, name in names.items() if bool(name)}),
         )
 
     @property
@@ -99,11 +99,11 @@ class Site:
             The computed value."""
         name = " ".join(name.replace("_", " ").strip().lstrip(":").split())
         prefix, sep, rest = name.partition(":")
-        ns = self.prefixes.get(prefix.casefold(), 0) if sep else 0
-        if ns:
+        ns = self.prefixes.get(prefix.casefold(), 0) if bool(sep) else 0
+        if bool(ns):
             name = rest.strip()
         name = name[:1].upper() + name[1:]
-        return (f"{self.namespaces[ns]}:{name}" if ns else name), ns
+        return (f"{self.namespaces[ns]}:{name}" if bool(ns) else name), ns
 
 
 POE1 = Site(1, "poewiki.net", "Path of Exile Wiki", "Mastery")

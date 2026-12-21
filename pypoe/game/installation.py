@@ -21,12 +21,12 @@ def _registry(key: str, name: str, *, machine: bool = False) -> Path | None:
             value = cast("object", winreg.QueryValueEx(handle, name)[0])
     except OSError:
         return None
-    return Path(value) if isinstance(value, str) and value else None
+    return Path(value) if bool(isinstance(value, str) and value) else None
 
 
 def _steam_roots() -> Iterator[Path]:
     if sys.platform == "win32":
-        if path := _registry(r"Software\Valve\Steam", "SteamPath"):
+        if bool(path := _registry(r"Software\Valve\Steam", "SteamPath")):
             yield path
     elif sys.platform == "darwin":
         yield Path.home() / "Library/Application Support/Steam"
@@ -48,16 +48,18 @@ def _steam_libraries(root: Path) -> Iterator[Path]:
 
 
 def _candidates(distributor: DISTRIBUTOR) -> Iterator[Path]:
-    if distributor & DISTRIBUTOR.GGG and (
-        path := _registry(r"Software\GrindingGearGames\Path of Exile", "InstallLocation")
+    if bool(
+        bool(distributor & DISTRIBUTOR.GGG)
+        and (path := _registry(r"Software\GrindingGearGames\Path of Exile", "InstallLocation"))
     ):
         yield path
-    if distributor & DISTRIBUTOR.STEAM:
+    if bool(distributor & DISTRIBUTOR.STEAM):
         for root in _steam_roots():
             for library in _steam_libraries(root):
                 yield library / "steamapps/common/Path of Exile"
-    if distributor & DISTRIBUTOR.GARENA and (
-        path := _registry(r"SOFTWARE\Wow6432Node\Garena\PoE", "Path", machine=True)
+    if bool(
+        bool(distributor & DISTRIBUTOR.GARENA)
+        and (path := _registry(r"SOFTWARE\Wow6432Node\Garena\PoE", "Path", machine=True))
     ):
         yield path
 

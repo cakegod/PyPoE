@@ -80,7 +80,7 @@ def test_invalid_views_never_probe_the_extra(
     monkeypatch.setattr(terminal, "find_spec", fail_spec)
     result = exporter_cli("tui", *words)
     assert result.returncode == _USAGE_ERROR
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert hint in result.stderr
     assert "\x1b" not in result.stderr
 
@@ -109,7 +109,7 @@ def test_unavailable_browser_offers_a_direct_command(
     monkeypatch.setattr(terminal, "find_spec", spec)
     result = exporter_cli("tui", *words)
     assert result.returncode == 1
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert example in result.stderr
     assert "\x1b" not in result.stderr
     if installed:
@@ -159,8 +159,8 @@ def test_default_opens_home_and_propagates_textual_failure(
     apps.return_value.return_code = 7
     result = exporter_cli("--offline", "tui", "--config", ".")
     assert result.returncode == _CONFIG_ERROR
-    assert not result.stdout
-    assert not result.stderr
+    assert not bool(result.stdout)
+    assert not bool(result.stderr)
     apps.assert_called_once_with(config_path=Path(), offline=True, session=None, initial=None)
     apps.return_value.run.assert_called_once_with()
 
@@ -191,8 +191,8 @@ def test_table_launch_uses_explicit_directory_and_resolves_language(
         write_text(profile, f"[Terminal]\nlanguage = {saved}\nfolder{game} = saved-folder\n")
     result = exporter_cli("--config", profile, "tui", "table", "--data-dir", root.name, *flags)
     assert result.returncode == 0
-    assert not result.stdout
-    assert not result.stderr
+    assert not bool(result.stdout)
+    assert not bool(result.stderr)
     kwargs = apps.call_args.kwargs
     assert kwargs["initial"] == "table"
     source = cast("Session", kwargs["session"]).source
@@ -210,7 +210,7 @@ def test_a_missing_root_never_opens_a_different_source(
     result = exporter_cli("tui", "table", "--data-dir", "missing")
     assert result.returncode == 1
     assert "missing" in result.stderr
-    assert not result.stdout
+    assert not bool(result.stdout)
     apps.assert_not_called()
 
 
@@ -261,7 +261,7 @@ def test_linux_tty_interactive_preview_and_restore(*, tables: bool, tmp_path: Pa
         while marker not in data and marker not in re.sub(rb"\x1b\[[0-?]*[ -/]*[@-~]", b"", data):
             if time.monotonic() > deadline:
                 pytest.fail(f"Timed out waiting for {marker!r}: {data[-500:]!r}")
-            if select.select([host], [], [], 0.1)[0]:
+            if bool(select.select([host], [], [], 0.1)[0]):
                 data.extend(os.read(host, 65536))
             elif process.poll() is not None:
                 pytest.fail(f"Browser exited before {marker!r}: {data[-500:]!r}")

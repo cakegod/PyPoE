@@ -106,7 +106,7 @@ def test_edge_run_ends_exactly_at_next_node(count: int, kept: int) -> None:
     assert first.connections == list(range(34, 34 + kept))
     assert first.splines == [-i for i in range(kept)]
     assert (second.passive_skill, second.connections, second.splines) == (11, [12], [-2147483648])
-    if count:
+    if bool(count):
         with pytest.raises(struct.error, match="Truncated connections for passive 12"):
             graph.read(header + node + edges[:-1])
         assert graph.groups[0].nodes[0] is first

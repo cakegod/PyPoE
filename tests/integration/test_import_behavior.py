@@ -127,4 +127,4 @@ def test_legacy_package_module_entrypoint() -> None:
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.startswith("PyPoE ")
-    assert not result.stderr
+    assert not bool(result.stderr)

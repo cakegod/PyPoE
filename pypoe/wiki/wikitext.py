@@ -45,7 +45,7 @@ def find_template(wikitext: str, template_name: str) -> TemplateMatch:
                     value = str(parameter.value).strip(" \n\t")
                     if parameter.showkey:
                         named[str(parameter.name).strip(" \n\t")] = value
-                    elif value:
+                    elif bool(value):
                         positional.append([value])
                 body.nodes[index] = Text(placeholder)
             elif (

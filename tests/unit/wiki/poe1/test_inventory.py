@@ -156,7 +156,7 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
     ordinary, vaal = _add_gem_base_items(rows)
     _add_gem_variants(rows, vaal)
     inventory = build_inventory(data, {"items", "gems"}, tmp_path, "", debug=True)
-    assert not inventory.failures
+    assert not bool(inventory.failures)
     assert [page.title for page in inventory.pages["items"]] == ["Other"]
     gems = inventory.pages["gems"]
     assert [(page.title, page.identity[1]) for page in gems] == [
@@ -170,7 +170,7 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
     selected = build_inventory(
         data, {"gems"}, tmp_path, "", targets={"gems": {ordinary + "#Split"}}
     )
-    assert not selected.failures
+    assert not bool(selected.failures)
     assert selected.pages == {"gems": [gems[1]]}
     missing = ordinary + "#Gone"
     partial = build_inventory(
@@ -252,7 +252,7 @@ def test_passive_drafts_match_both_wiki_trees_including_ruthless_and_zero(
         is not None
     )
     inventory = build_inventory(data, {"passives"}, tmp_path, "", debug=True)
-    assert not inventory.failures
+    assert not bool(inventory.failures)
     main, alternate = inventory.pages["passives"]
     assert ArticleTemplate.read(main.text, "Passive skill").fields["ruthless_stat1_value"] == "0"
     assert (
@@ -431,7 +431,7 @@ def test_partial_skill_is_held_even_if_an_id_was_already_rendered(
     monkeypatch.setattr(SkillParser, "_skill", incomplete)
     inventory = build_inventory(data, {"skills"}, tmp_path, "", debug=True)
     [page] = inventory.pages["skills"]
-    assert page.hold
+    assert bool(page.hold)
     assert "Unresolved stats" in page.hold
     assert inventory.skipped == [("skills", "Next", "Incomplete skill Next: Unresolved stats")]
 
@@ -446,7 +446,7 @@ def test_named_lua_job_ignores_tables_required_only_by_other_groups(
     monkeypatch.setattr(data, "rr", rows)
     assert rows.add("MinimapIcons.dat64", {"Id": "Cave"}) is not None
     inventory = build_inventory(data, {"modules"}, tmp_path, "", modules=("minimap",), debug=True)
-    assert not inventory.failures
+    assert not bool(inventory.failures)
     first, lookup = inventory.pages["modules"]
     assert first.title == "Module:Minimap/minimap_icons"
     assert lookup.title == "Module:Minimap/minimap_icons_lookup"

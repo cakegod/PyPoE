@@ -118,7 +118,7 @@ def test_patch_adds_reworks_and_preserves_history_then_only_reads_index(
     assert changed["base_item"] == "Test Base"
     assert changed["flavour_text"] == original[0]["flavour_text"]
     assert new["base_item"] == "Test Base"
-    assert not new["flavour_text"]
+    assert not bool(new["flavour_text"])
     assert new["explicit_mods"] == ["+(10—20) to maximum Mana"]
     assert new["fetched_at"] == changed["fetched_at"] == STAMP
     report = capsys.readouterr().out
@@ -142,7 +142,7 @@ def test_reviewed_rename_and_spelling_alias_resolve_to_one_draft(
     result = _json(out.read_bytes())
     assert result["count"] == TWO
     assert result["unlisted"] == ["Atziri's Rule"]
-    assert not _uniques(result)[-1]["flavour_text"]  # Don't transfer old prose across titles.
+    assert not bool(_uniques(result)[-1]["flavour_text"])  # Don't transfer old prose across titles.
     assert calls == [snapshot.LIST_URL, "https://poe2db.tw/us/Test_Unique"]
     _refresh(out)
     assert calls[-1] == snapshot.LIST_URL
@@ -306,14 +306,14 @@ def test_blank_later_row_is_rejected_before_refresh_or_split_export(
         "unique", "export", "--all", "--unique-snapshot", out, "--output-dir", drafts
     )
     assert result.returncode == 1
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert "unique item 2" in result.stderr
     assert field in result.stderr
     assert list(drafts.iterdir()) == [existing]
     assert existing.read_text() == "manual edits"
     with pytest.raises(SystemExit, match="version 1"):
         _refresh(out)
-    assert not calls
+    assert not bool(calls)
     assert out.read_bytes() == before
 
 
@@ -354,7 +354,7 @@ def test_bad_aliases_fail_before_fetch_or_export(
     _write_text(out, json.dumps(before))
     with pytest.raises(SystemExit, match="aliases"):
         _refresh(out)
-    assert not calls
+    assert not bool(calls)
     assert exporter_cli("unique", "find", "--unique-snapshot", out).returncode == 1
 
 
@@ -464,8 +464,10 @@ def test_reviewed_same_url_rename_keeps_drop_evidence_not_flavour(
     renamed = _uniques(result)[-1]
     assert renamed["source_url"] == original["source_url"]
     assert renamed["drop_info"] == expected
-    assert not renamed["flavour_text"]
-    assert ("Review retained drop info: Test Unique" in capsys.readouterr().out) is (not detail)
+    assert not bool(renamed["flavour_text"])
+    assert ("Review retained drop info: Test Unique" in capsys.readouterr().out) is (
+        not bool(detail)
+    )
     draft = exporter_cli("unique", "export", "Widowhail", "--unique-snapshot", out)
     assert draft.returncode == 0
     assert "|name = Test Unique" in draft.stdout
@@ -544,7 +546,7 @@ def test_bad_provenance_never_replaces_a_candidate(
     _write_bytes(out, before)
     with pytest.raises(SystemExit):
         _refresh(out)
-    assert not calls
+    assert not bool(calls)
     assert out.read_bytes() == before
 
 
@@ -561,7 +563,7 @@ def test_refresh_rejects_bad_row_dates_and_duplicate_keys_before_fetch(
         _write_text(out, text)
         with pytest.raises(SystemExit, match=reason):
             _refresh(out)
-        assert not calls
+        assert not bool(calls)
         assert out.read_text() == text
 
 
@@ -635,7 +637,7 @@ def test_raw_rebuild_never_overwrites_a_reviewed_candidate(
     _write_bytes(out, saved)
     with pytest.raises(SystemExit):
         snapshot.main(["--out", str(out)])
-    assert not calls
+    assert not bool(calls)
     assert out.read_bytes() == saved
 
 

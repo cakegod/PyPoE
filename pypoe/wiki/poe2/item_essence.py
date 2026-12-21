@@ -61,12 +61,12 @@ class ItemEssenceMixin(ItemParserBase):
                 target_row = as_record(self.rr["EssenceTargetItemCategories.dat64"][raw_target])
             except KeyError, FileNotFoundError:
                 target_row = None
-        return parser.process_keywords(text(target_row, "Text")) if target_row else ""
+        return parser.process_keywords(text(target_row, "Text")) if bool(target_row) else ""
 
     def _essence_mod_text(self, mod: RowLike) -> str:
         desc = text(mod, "Text")
         # Extract from Mod or DisplayMod if no explicit text
-        if desc:
+        if bool(desc):
             return desc
         for mod_key in ("Mod", "DisplayMod"):
             effect = as_record(lookup(mod, mod_key))
@@ -103,7 +103,7 @@ class ItemEssenceMixin(ItemParserBase):
             raise TypeError(f"Expected essence record, got {type(essence).__name__}")
         lines: list[str] = []
         intro = text(infobox, "description")
-        if intro:
+        if bool(intro):
             lines.append(intro)
         essence_index = self._index_for("EssenceMods.dat64", "Essence")
         lines.extend(
@@ -111,7 +111,7 @@ class ItemEssenceMixin(ItemParserBase):
             for mod in row_values(index_get(essence_index, essence_row))
             if (line := self._essence_line(mod)) is not None
         )
-        if lines:
+        if bool(lines):
             infobox["description"] = "<br>".join(lines)
         return True
 

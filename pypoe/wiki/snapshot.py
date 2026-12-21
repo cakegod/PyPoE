@@ -92,7 +92,7 @@ def snapshot_report(path: Path, site: Site) -> dict[str, object]:
     if info.get("wiki") != site.api:
         raise ValueError(f"Expected a snapshot from {site.domain}.")
     snapshot_sha = info.get("snapshot_sha256")
-    if snapshot_sha and snapshot_sha != sha256(path):
+    if bool(snapshot_sha) and snapshot_sha != sha256(path):
         raise ValueError("Snapshot changed since the audit. Capture it again.")
     return info
 
@@ -100,15 +100,15 @@ def snapshot_report(path: Path, site: Site) -> dict[str, object]:
 def _validate_page_identity(
     page: Snapshot, title: str, site: Site, path: Path, number: int
 ) -> None:
-    if not title or page.page_id < 0 or page.revision < 0:
+    if not bool(title) or page.page_id < 0 or page.revision < 0:
         raise ValueError(f"Invalid page identity in {path} at line {number}.")
     if bool(page.page_id) != bool(page.revision):
         raise ValueError(f"Invalid page identity in {path} at line {number}.")
-    if page.missing and (page.text or page.redirect):
+    if page.missing and (bool(page.text) or page.redirect):
         raise ValueError(f"Invalid page identity in {path} at line {number}.")
     if site.normalize(title)[1] != page.namespace:
         raise ValueError(f"Invalid page identity in {path} at line {number}.")
-    if not page.model:
+    if not bool(page.model):
         raise ValueError(f"Invalid page identity in {path} at line {number}.")
 
 
@@ -149,7 +149,7 @@ def read_snapshot(path: Path, site: Site = POE2) -> Iterator[Snapshot]:
             yield from _read_snapshot_lines(source, path, site, titles, page_ids)
     except (gzip.BadGzipFile, EOFError, zlib.error, UnicodeDecodeError) as exc:
         raise ValueError(f"Damaged wiki snapshot {path}. Retry with a complete copy.") from exc
-    if not titles:
+    if not bool(titles):
         raise ValueError(f"Empty wiki snapshot {path}. Retry with a complete copy.")
 
 
@@ -177,7 +177,7 @@ def _index_queries(
     # Only complete game namespaces are eligible. Item transclusion membership
     # can change without an edit to the article itself.
     cache = api.preview_cache if preview and ns in {10002, 10004, 10012} else None
-    if cache and (cached := cache.load(api, ns)):
+    if bool(bool(cache) and (cached := cache.load(api, ns))):
         cached_rows, timestamp = cached
         if _is_list(cached_rows):
             entries = [_object(row, "Invalid wiki page index. Run again.") for row in cached_rows]
@@ -187,7 +187,7 @@ def _index_queries(
     start = None
     for query, timestamp in page_queries(api, prop="info", **listing):
         yield query, timestamp
-        if cache:
+        if bool(cache):
             start = start or timestamp
             rows.extend(
                 {
@@ -198,7 +198,7 @@ def _index_queries(
                 }
                 for row in query.get("pages", ())
             )
-    if cache and start and len(rows) > api.list_limit:
+    if bool(cache) and bool(start) and len(rows) > api.list_limit:
         cache.store(ns, start, rows)
 
 
@@ -235,11 +235,13 @@ def _index_entry(row: dict[str, object], ns: int, *, items_only: bool) -> tuple[
         raise ValueError("Incomplete wiki page index. Run again.")
     if type(revision) is not int or revision <= 0:
         raise ValueError("Incomplete wiki page index. Run again.")
-    if not isinstance(title, str) or not title.strip():
+    if not isinstance(title, str) or not bool(title.strip()):
         raise ValueError("Incomplete wiki page index. Run again.")
     if type(row.get("ns")) is not int or row["ns"] != ns:
         raise ValueError("Incomplete wiki page index. Run again.")
-    if row.get("missing") or row.get("invalid") or (items_only and row.get("redirect")):
+    if bool(
+        bool(row.get("missing")) or bool(row.get("invalid")) or (items_only and row.get("redirect"))
+    ):
         raise ValueError("Incomplete wiki page index. Run again.")
     return key, title, revision
 
@@ -286,13 +288,13 @@ class _WikiImporter:
                 key, title, revision = _index_entry(row, ns, items_only=self.settings.items_only)
                 if key in current or titles.setdefault(self.site.normalize(title)[0], key) != key:
                     raise ValueError(f"Duplicate wiki page in index: {title!r}. Run again.")
-                if exclude and key in exclude:
+                if bool(exclude) and key in exclude:
                     continue
                 if title.startswith("Module:PyPoE/data/"):
                     continue
                 current[key] = revision, title, timestamp
             report_progress("Indexing " + label, len(current), unit="pages")
-        if self.settings.items_only and not titles:
+        if self.settings.items_only and not bool(titles):
             raise ValueError("Empty wiki item index. Run again.")
         return current
 
@@ -314,7 +316,7 @@ class _WikiImporter:
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='seed'"
             ).fetchone(),
         )
-        if not (self.settings.preview and pending and has_seed):
+        if not (bool(self.settings.preview and bool(pending) and has_seed)):
             return pending, seeded
         for key in pending:
             revision, title, _ = current[key]
@@ -325,7 +327,7 @@ class _WikiImporter:
                     (key, revision, title, ns),
                 ).fetchone(),
             )
-            if result:
+            if bool(result):
                 seeded[key] = _cached_page(
                     result[0], key, current[key], ns, items_only=self.settings.items_only
                 )
@@ -346,9 +348,9 @@ class _WikiImporter:
             raise ValueError(f"{title} changed during the import. Run again.")
         if row.get("lastrevid", revision) != revision:
             raise ValueError(f"{title} changed during the import. Run again.")
-        if self.settings.items_only and row.get("redirect"):
+        if bool(self.settings.items_only and row.get("redirect")):
             raise ValueError(f"{title} changed during the import. Run again.")
-        if not row.get("revisions"):
+        if not bool(row.get("revisions")):
             return
         page = Snapshot.from_page(row, timestamp)
         if page.revision != revision or not seen.setdefault(key, page).same_revision(page):
@@ -375,10 +377,10 @@ class _WikiImporter:
             ):
                 for row in query.get("pages", ()):
                     key = row.get("pageid")
-                    if type(key) is not int or key not in group or row.get("missing"):
+                    if bool(type(key) is not int or key not in group or row.get("missing")):
                         raise ValueError("Unexpected page in wiki import. Run again.")
                     self._fetched_page(row, ns, current, seen, timestamp)
-            if missing := set(group) - seen.keys():
+            if bool(missing := set(group) - seen.keys()):
                 raise ValueError(
                     f"Incomplete wiki import for page IDs {sorted(missing)}. Run again."
                 )
@@ -400,7 +402,7 @@ class _WikiImporter:
 
     def run_namespace(self, ns: int) -> Iterator[Snapshot]:
         current = self._index(ns)
-        if not current:
+        if not bool(current):
             if self.settings.stats is not None:
                 self.settings.stats.update(candidates=0, cached=0, downloads=0)
             return
@@ -494,7 +496,7 @@ class SnapshotWiki(WikiAPI):
         cls, pages: Iterable[Snapshot], site: Site, info: Mapping[str, object]
     ) -> SnapshotWiki:
         complete: list[int] = []
-        if info.get("snapshot_sha256") and info.get("source") == "live":
+        if bool(info.get("snapshot_sha256")) and info.get("source") == "live":
             raw_complete = info.get("complete_namespaces")
             if _is_list(raw_complete) and all(
                 type(ns) is int and ns in site.namespaces for ns in raw_complete
@@ -504,7 +506,7 @@ class SnapshotWiki(WikiAPI):
                 msg = "Invalid snapshot namespace coverage."
                 raise ValueError(msg)
         wiki = cls(pages, site=site, complete=complete)
-        if complete and len(wiki.pages) != info.get("pages"):
+        if bool(complete) and len(wiki.pages) != info.get("pages"):
             msg = "Incomplete audit snapshot. Capture it again."
             raise ValueError(msg)
         return wiki
@@ -529,11 +531,11 @@ class SnapshotWiki(WikiAPI):
             msg = f"Cannot query {kind} in a saved wiki snapshot"
             raise ValueError(msg)
         for page in self.pages.values():
-            if (
+            if bool(
                 not page.missing
                 and page.namespace == ns
                 and not page.redirect
-                and (not template or template.search(page.text))
+                and (not bool(template) or template.search(page.text))
             ):
                 yield {"title": page.title}
 
@@ -554,15 +556,15 @@ class SnapshotWiki(WikiAPI):
             name, ns = self.site.normalize(raw)
             seen: set[str] = set()
             page = self.pages.get(name)
-            while page and page.redirect:
-                if page.title in seen or not (target := _REDIRECT.match(page.text)):
+            while bool(page) and page.redirect:
+                if page.title in seen or not (bool(target := _REDIRECT.match(page.text))):
                     page = None
                     break
                 seen.add(page.title)
                 page = self.pages.get(self.site.normalize(target[1])[0])
-            if seen and page and page.missing:
+            if bool(seen) and bool(page) and page.missing:
                 page = None
-            if not page and not seen and ns in self.complete:
+            if not bool(page) and not bool(seen) and ns in self.complete:
                 page = Snapshot(name, 0, 0, "", self.timestamp, ns)
             found[raw] = page
         return found
@@ -602,16 +604,16 @@ class NamespacePreview(SnapshotWiki):
                 direct.append(raw)
             else:
                 found[raw] = page or Snapshot(name, 0, 0, "", self.timestamp, ns)
-        if direct:
+        if bool(direct):
             found.update(self.api.snapshots(direct))
         return found
 
     def _needs_direct_lookup(self, raw: str, name: str, ns: int, page: Snapshot | None) -> bool:
         identifier = raw.partition(":")[2]
-        if not self.timestamp or ns != self.namespace:
+        if not bool(self.timestamp) or ns != self.namespace:
             return True
-        if not re.fullmatch(r"[A-Za-z0-9_~-]{1,255}", identifier):
+        if not bool(re.fullmatch(r"[A-Za-z0-9_~-]{1,255}", identifier)):
             return True
-        if "~~~" in identifier or not name.partition(":")[2]:
+        if "~~~" in identifier or not bool(name.partition(":")[2]):
             return True
         return bool(page and page.redirect)

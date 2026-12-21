@@ -270,7 +270,7 @@ def test_directory_lookup_reads_only_its_nested_chunks(
     index = Index(sparse_lookup=True)
     if local:
         source = tmp_path / "embedded"
-        assert source.write_bytes(b"prefix" + packed + b"suffix")
+        assert bool(source.write_bytes(b"prefix" + packed + b"suffix"))
         index.read_local(LocalSpan(str(source), 6, len(packed)))
     else:
         index.read(packed)
@@ -280,7 +280,7 @@ def test_directory_lookup_reads_only_its_nested_chunks(
     assert len(decoded) == (3 if local else 1)
     decoded.clear()
     assert index.get_dir_record(folders[-1]).path == folders[-1]
-    assert not decoded
+    assert not bool(decoded)
     assert index.get_dir_record(folders[1]).files == ["File1.txt"]
     assert index.get_dir_record(folders[32]).files == ["File32.txt"]
 
@@ -327,7 +327,7 @@ def test_local_chunk_cache_can_reread_old_ranges_without_losing_the_payload(
 ) -> None:
     chunks = [bytes([i]) * 256 for i in range(24)]
     path = tmp_path / "cache.bundle.bin"
-    assert path.write_bytes(make_bundle(chunks))
+    assert bool(path.write_bytes(make_bundle(chunks)))
     monkeypatch.setattr("pypoe.game.storage.bundle.ooz.decompress", _identity_decompress)
     bundle = Bundle()
     bundle.open_local(path)
@@ -348,7 +348,7 @@ def test_bundle_verification_decodes_every_chunk_without_caching(
     bundle = Bundle()
     monkeypatch.setattr(bundle, "_unpack", _identity_unpack)
     assert bundle.verify_file(str(path)) == _VERIFIED_SIZE
-    assert not bundle.data
+    assert not bool(bundle.data)
     monkeypatch.setattr(bundle, "_unpack", _truncating_unpack)
     with pytest.raises(ValueError, match="Expected 273 decoded bytes"):
         assert bundle.verify_file(str(path)) is not None

@@ -385,8 +385,8 @@ def test_read_login_checks_actual_rights_without_an_edit_token(
     expect_result(api.login_reader("Name@Preview", "password"))
     assert api.title_limit == limit
     assert api.list_limit == 10 * limit
-    assert not api.account
-    assert not api.csrf
+    assert not bool(api.account)
+    assert not bool(api.csrf)
     assert request.call_args.kwargs["uiprop"] == "rights"
 
 
@@ -407,9 +407,9 @@ def test_large_content_response_follows_revision_continuation(
     monkeypatch.setattr(api, "_request", request)
     pages = api.snapshots(["A", "B"])
     assert request.call_args.kwargs["rvcontinue"] == "next"
-    assert pages["A"]
+    assert bool(pages["A"])
     assert pages["A"].text == "Text A"
-    assert pages["B"]
+    assert bool(pages["B"])
     assert pages["B"].text == "Text B"
 
 
@@ -434,9 +434,9 @@ def test_reviewed_read_and_edit_share_one_verified_account(
 
     monkeypatch.setattr(time, "sleep", no_sleep)
     expect_result(api.login_reader("Wiki Bot@Exporter", "password"))
-    assert not api.csrf
+    assert not bool(api.csrf)
     assert api.title_limit == PAGE_LIMIT
-    assert api.snapshots(["A"])["A"]
+    assert bool(api.snapshots(["A"])["A"])
     if account == "Wiki Bot":
         api.enable_edits()
         assert api.account == account
@@ -444,8 +444,8 @@ def test_reviewed_read_and_edit_share_one_verified_account(
     else:
         with pytest.raises(ValueError, match="authenticated"):
             api.enable_edits()
-        assert not api.account
-        assert not api.csrf
+        assert not bool(api.account)
+        assert not bool(api.csrf)
     assert request.call_count == FIVE
     for sent in request.call_args_list[3:]:
         assert sent.kwargs["params"]["assertuser"] == "Wiki Bot"
@@ -746,7 +746,7 @@ def test_combined_artwork_lookup_carries_images_across_revision_continuations(
     monkeypatch.setattr(api, "_request", request)
     links: set[tuple[str, str]] = set()
     first = api.snapshots(["A"], images=links)["A"]
-    assert first
+    assert bool(first)
     assert first.revision == ELEVEN
     assert links == {("A", "First.png"), ("A", "Second.png")}
     assert request.call_args.kwargs["prop"] == "revisions|images"
@@ -784,7 +784,7 @@ def test_verification_uses_compact_ids_and_checks_titles(monkeypatch: pytest.Mon
     monkeypatch.setattr(api, "_request", request)
     pages = update_api.recheck_pages(api, bases)
     first = pages[bases[0].title]
-    assert first
+    assert bool(first)
     assert first.revision == ELEVEN
     assert request.call_count == 1
     assert request.call_args.kwargs["pageids"] == "|".join(str(i) for i in range(1, 21))

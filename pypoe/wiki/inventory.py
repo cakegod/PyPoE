@@ -132,9 +132,14 @@ def _open_job(
 
 
 def _page_error(page: Draft, game: int, outputs: set[str]) -> str | None:
-    if page.game != game or page.topic not in outputs or not page.title or not page.text.strip():
+    if (
+        page.game != game
+        or page.topic not in outputs
+        or not bool(page.title)
+        or not bool(page.text.strip())
+    ):
         return "Invalid or empty draft"
-    if page.topic in {"items", "gems"} and not page.key:
+    if page.topic in {"items", "gems"} and not bool(page.key):
         return "Missing item identity"
     return None
 
@@ -192,7 +197,7 @@ class _JobBuilder:
         ids = {key for name in self.outputs for key in targets.get(name, ())}
         if self.job.topic == "items":
             ids = {ItemKey.target_metadata(key) for key in ids}
-        if self.job.table:
+        if bool(self.job.table):
             table = self.source.rr[self.job.table]
             table.ensure_index("Id")
             self.selected = sorted(
@@ -268,10 +273,10 @@ class _JobBuilder:
     def _record_mod_metadata(self) -> None:
         inactive_ranges = getattr(self.source, "inactive_ranges", None)
         placeholder_names = getattr(self.source, "placeholder_names", None)
-        if (
+        if bool(
             self.context.game == _POE2
             and self.topic == "mods"
-            and (inactive_ranges or placeholder_names)
+            and (bool(inactive_ranges) or placeholder_names)
         ):
             self.inventory.sources[self.topic] = {
                 "inactive_ranges": inactive_ranges,
@@ -325,7 +330,7 @@ def _collect_gems(run: _InventoryRun, inventory: Inventory) -> None:
     if (
         run.context.game != _POE2
         or "gems" not in run.topics
-        or (selected is not None and not selected)
+        or (selected is not None and not bool(selected))
     ):
         return
     if not run.quiet:

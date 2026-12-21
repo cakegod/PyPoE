@@ -47,7 +47,7 @@ def load_for_poe2_patch(patch: object = None) -> Specification:
     value: object = cast("_Versioned", patch).value if hasattr(patch, "value") else patch
     if value is None:
         return for_patch(None)
-    if isinstance(value, str) and re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", value):
+    if bool(isinstance(value, str) and re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", value)):
         version: tuple[int, ...] = tuple(int(part) for part in value.split("."))
     elif _is_version(value):
         version = value

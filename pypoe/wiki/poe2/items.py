@@ -108,7 +108,7 @@ class ItemsParser(ItemSkillMixin, ItemEssenceMixin, ItemSoulcoreMixin):
             raise TypeError("Expected ItemsParser")
         skills = self._inherent_base_skills(item)
         class_id = game_id(lookup(item, "ItemClass"))
-        if self._character_skills:
+        if bool(self._character_skills):
             self._add_character_skills(item, skills)
         elif class_id == "Spear" and "SpearThrowPlayer" not in skills:
             skills["SpearThrowPlayer"] = None
@@ -248,7 +248,7 @@ class ItemsParser(ItemSkillMixin, ItemEssenceMixin, ItemSoulcoreMixin):
         }:
             return False
         art, twin = record(quest, "ItemVisualIdentity"), record(other, "ItemVisualIdentity")
-        if not art or not twin or game_id(art) != game_id(twin):
+        if not bool(art) or not bool(twin) or game_id(art) != game_id(twin):
             return False
         try:
             links = self._index_for("QuestItems.dat64", "BaseItemType").get(rowid(quest))
@@ -267,7 +267,7 @@ class ItemsParser(ItemSkillMixin, ItemEssenceMixin, ItemSoulcoreMixin):
             return name
         if kind == "QuestItem":
             path = game_id(item).removeprefix("Metadata/Items/QuestItems/Gallows/")
-            if part := re.fullmatch(r"Act4/MapFragment([1-4])", path):
+            if bool(part := re.fullmatch(r"Act4/MapFragment([1-4])", path)):
                 return f"{name} ({part[1]} of 4)"
         if self._quest_pair(reader, name):
             return name + (" (quest item)" if self._quest_variant(item) else "")
@@ -295,7 +295,7 @@ class ItemsParser(ItemSkillMixin, ItemEssenceMixin, ItemSoulcoreMixin):
         if fields["class_id"] == "Belt" and not any(
             game_id(mod).startswith("BeltImplicitCharmSlots") for mod in implicit_mods
         ):
-            for key in [key for key in fields if re.fullmatch(r"implicit\d+", key)]:
+            for key in [key for key in fields if bool(re.fullmatch(r"implicit\d+", key))]:
                 del fields[key]
             fields["implicit1"] = "BeltImplicitCharmSlots2"
             for index, mod in enumerate(implicit_mods, 2):
@@ -337,16 +337,16 @@ class ItemsParser(ItemSkillMixin, ItemEssenceMixin, ItemSoulcoreMixin):
             )
         alternative = OPTIONAL_CURRENCY_SECTIONS.get(kind)
         if (
-            alternative
+            bool(alternative)
             and definition is not None
             and alternative in definition
             and "Stack" not in definition
-            and not self.page_issues
+            and not bool(self.page_issues)
         ):
             components = tuple(
                 cls.optional_currency if fn is cls.currency_component else fn for fn in components
             )
-        if getattr(self.specification, "poe2_patch", None) and kind in {
+        if bool(getattr(self.specification, "poe2_patch", None)) and kind in {
             "Sceptre",
             "Wand",
             "Staff",

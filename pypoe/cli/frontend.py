@@ -62,10 +62,10 @@ class _FrontendArgs(Protocol):
 
 def _validate_gem_export(task: CommandParser, args: _FrontendArgs) -> None:
     if args.all:
-        if not args.output_dir or args.effect:
+        if bool(not bool(args.output_dir) or args.effect):
             task.error("Use --all with --output-dir DIR and no --effect.")
         return
-    if args.output_dir:
+    if bool(args.output_dir):
         task.error("--output-dir requires --all. For one gem, use -o FILE.")
 
 
@@ -101,8 +101,8 @@ def _validate_gem(task: CommandParser, args: _FrontendArgs) -> None:
 
 def _run_default() -> int:
     words = sys.argv[1:]
-    if not words and all(
-        stream and stream.isatty() for stream in (sys.stdin, sys.stdout, sys.stderr)
+    if not bool(words) and all(
+        bool(stream) and stream.isatty() for stream in (sys.stdin, sys.stdout, sys.stderr)
     ):
         words = ["start"]
     result = _execute(words)
@@ -141,10 +141,10 @@ def _validate_task(task: CommandParser, args: _FrontendArgs) -> None:
     )
     if args.offline and needs_network:
         task.error("This operation needs network access and cannot run with --offline.")
-    if (
+    if bool(
         args.task != "wiki"
         and getattr(args, "game", None) == 1
-        and getattr(args, "data_dir", None)
+        and bool(getattr(args, "data_dir", None))
         and getattr(args, "patch", None)
     ):
         task.error("For PoE 1, use --patch or --data-dir, not both.")
@@ -160,7 +160,7 @@ def _validate_task(task: CommandParser, args: _FrontendArgs) -> None:
 
 def _execute(argv: Sequence[str]) -> int:
     parser = _parser()
-    if argv and argv[0] == "help":
+    if bool(argv) and argv[0] == "help":
         parser.show_help(argv[1:])
         return 0
     args, unknown = parser.parse_known_args(
@@ -173,10 +173,10 @@ def _execute(argv: Sequence[str]) -> int:
     task = typed.command_parser
     attributes = cast("dict[str, object]", vars(args))
     del attributes["command_parser"]
-    if unknown:
+    if bool(unknown):
         # Never echo the value of an unsupported flag (it may be a secret).
         flag = next((token for token in unknown if token.startswith("-")), None)
-        detail = flag.split("=", 1)[0] if flag else " ".join(unknown)
+        detail = flag.split("=", 1)[0] if bool(flag) else " ".join(unknown)
         task.error(f"unrecognized arguments: {detail}")
     if not hasattr(args, "func"):
         task.print_help()
@@ -192,7 +192,7 @@ def _execute(argv: Sequence[str]) -> int:
             and getattr(typed, "data_dir", None)
             and getattr(typed, "language", None)
         )
-        if getattr(typed, "needs_config", False) and not explicit_source:
+        if getattr(typed, "needs_config", False) and not bool(explicit_source):
             from pypoe.support.settings import config
 
             config.load(typed.config)

@@ -396,7 +396,7 @@ def test_artwork_does_not_bypass_batch_export_review_metadata(tmp_path: Path) ->
             Draft("item", "Held", "{{Item}}", hold="check"),
             Draft("item", "Local", "{{Item}}", match_only=True),
         ):
-            pages.write(draft.title if draft.titles else None, draft.text.encode(), draft)
+            pages.write(draft.title if bool(draft.titles) else None, draft.text.encode(), draft)
     for path in (tmp_path, folder, *folder.iterdir()):
         with pytest.raises(ValueError, match=r"batch export.*--output-dir"):
             pytest.fail(str(list(assets.drafts([path], DEFAULT_BUILD))))
@@ -654,7 +654,7 @@ def test_image_rate_limit_pauses_further_transfers(
     assert api.next_query == RATE_LIMIT_NEXT_QUERY
     assert api.request_stats["images"] == 1
     assert api.session.get.call_count == 1
-    assert not api.session.get.call_args.kwargs["allow_redirects"]
+    assert not bool(api.session.get.call_args.kwargs["allow_redirects"])
 
 
 def _prepare_high_limit_plan(
@@ -799,7 +799,7 @@ def test_poe1_mapped_art_uses_its_own_client_cdn_and_review(
     saved = Review(folder, report={"game": 1})
     saved.load_artwork(folder, saved=True)
     assert saved.report["site"] == POE1.api
-    assert not saved.changes
+    assert not bool(saved.changes)
     with pytest.raises(ValueError, match=r"poe2wiki\.net"):
         pytest.fail(str(assets.load_plan(folder, POE2)))
     api.site = POE2

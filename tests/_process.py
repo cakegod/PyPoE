@@ -51,7 +51,7 @@ class ProcessResult:
         Raises:
             ProcessError: The child process failed.
         """
-        if self.returncode:
+        if bool(self.returncode):
             raise ProcessError(self)
 
 
@@ -140,7 +140,7 @@ def run_process(
         timeout=options.get("timeout"),
     )
     result = asyncio.run(_run_async(_arguments(args), spec))
-    if options.get("check"):
+    if bool(options.get("check")):
         result.check_returncode()
     return result
 

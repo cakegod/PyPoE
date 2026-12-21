@@ -195,7 +195,7 @@ class _EnableSpy:
         self.calls = 0
 
     def assert_not_called(self) -> None:
-        if self.calls:
+        if bool(self.calls):
             raise AssertionError(f"Expected no edit enablement, got {self.calls} calls")
 
 
@@ -252,7 +252,7 @@ class _UploadSpy:
             raise AssertionError(f"Expected one upload, got {len(self.calls)}")
 
     def assert_not_called(self) -> None:
-        if self.calls:
+        if bool(self.calls):
             raise AssertionError(f"Expected no uploads, got {len(self.calls)}")
 
 
@@ -341,7 +341,7 @@ class Wiki:
         result = Inventory()
         targets = options.get("targets")
         for d in self.drafts:
-            if d.topic in topics and (not targets or d.identity[1] in targets[d.topic]):
+            if d.topic in topics and (not bool(targets) or d.identity[1] in targets[d.topic]):
                 result.pages[d.topic].append(d)
         return result
 
@@ -358,7 +358,7 @@ class Wiki:
             marks=options.get("marks", self.request.marks),
             marks_digest=options.get("marks_digest", self.request.marks_digest),
         )
-        assert request.run_id
+        assert bool(request.run_id)
         assert workflow.compare(request) == 0
         return Review.read(self.directory / request.run_id)
 
@@ -456,7 +456,7 @@ class Wiki:
                 if not isinstance(title, str) or not isinstance(text, str):
                     raise TypeError("Expected title and text for preview parse")
                 self.previews.append(title)
-                assert not self.enable_edits.called or self.saved
+                assert bool(not self.enable_edits.called or self.saved)
                 template = text.removeprefix("{{").split("|")[0].strip()
                 result.update(
                     title=title,
@@ -527,7 +527,7 @@ def test_explicit_wiki_cache_path_is_not_relocated(wiki: Wiki, tmp_path: Path) -
 def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki: Wiki) -> None:
     review = wiki.compare()
     assert len(review.changes) == _TWO_CHANGES
-    assert not wiki.login_reader.calls
+    assert not bool(wiki.login_reader.calls)
     approval = approve(review, [d for d in review.changes if d.title == A.title])
     wiki.drafts.append(modifier("New"))
     assert wiki.publish(approval) == 0
@@ -576,7 +576,7 @@ def test_verify_rejects_mismatched_publication_before_connecting(
     monkeypatch.setattr(workflow, "_connect", connect)
     with pytest.raises(ValueError, match="does not match"):
         pytest.fail(str(workflow.verify(run)))
-    assert not connect_calls
+    assert not bool(connect_calls)
 
 
 @pytest.mark.parametrize("failure", ["before", "after"])
@@ -611,10 +611,10 @@ def test_failed_preflight_or_verification_stops_the_next_batch(wiki: Wiki, failu
         pytest.fail(str(wiki.publish(approval, batch_size=1)))
     if failure in {"missing", "namespace", "warning"}:
         assert not wiki.enable_edits.called
-        assert not wiki.started
+        assert not bool(wiki.started)
     elif failure == "conflict":
         assert wiki.started == [A.title]
-        assert not wiki.saved
+        assert not bool(wiki.saved)
     else:
         assert wiki.saved == [A.title]
     if failure == "cargo":
@@ -622,11 +622,11 @@ def test_failed_preflight_or_verification_stops_the_next_batch(wiki: Wiki, failu
         counts = cast("dict[str, object]", history.report["counts"])
         mods = cast("dict[str, object]", counts["mods"])
         assert mods["pending"] == 1
-        assert not history.references
+        assert not bool(history.references)
         # Even without the separate to-do list, a saved revision can be pending.
         write_bytes(history.directory / "todos.jsonl", b"")
         partial = Review.read(history.directory, mode="publish")
-        assert not partial.references
+        assert not bool(partial.references)
         assert partial.publication_results(review.changes)[0].status == "Verification pending"
         wiki.pending.clear()
         assert workflow.verify(wiki.directory / "publish", run_id="verified") == 0
@@ -651,11 +651,11 @@ def test_stale_approval_blocks_every_write(wiki: Wiki, stale: str) -> None:
     if stale in {"build", "site", "digest"}:
         with pytest.raises(ValueError, match=r"build changed|different wiki|SHA-256"):
             pytest.fail(str(wiki.publish(approval)))
-        assert not wiki.login_reader.calls
+        assert not bool(wiki.login_reader.calls)
     else:
         assert wiki.publish(approval) == 1
     assert not wiki.enable_edits.called
-    assert not wiki.started
+    assert not bool(wiki.started)
 
 
 def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_modules(
@@ -694,14 +694,14 @@ def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_module
     assert wiki.build.kwarg_calls[-1]["series_id"] == "Necropolis"
     assert wiki.saved == [POE1.normalize(title)[0] for title in titles]
     assert all(wiki.pages[t].model == "Scribunto" for t in wiki.saved)
-    assert not wiki.rendered
-    assert not wiki.previews
+    assert not bool(wiki.rendered)
+    assert not bool(wiki.previews)
     original = wiki.drafts
     wiki.drafts = [Draft("modules", "Module:Other/data", "return {}", game=1)]
     other = wiki.compare(topics=("module",), modules=("monster",), run_id="other")
     other_counts = cast("dict[str, object]", other.report["counts"])
     other_modules = cast("dict[str, object]", other_counts["modules"])
-    assert not other_modules.get("unmatched")
+    assert not bool(other_modules.get("unmatched"))
     wiki.drafts = original
     module = wiki.saved[-1]
     wiki.pages[module] = replace(wiki.pages[module], text="return require('manual')", revision=100)
@@ -849,8 +849,8 @@ def test_artwork_preview_reads_the_local_mastery_export(
     review = Review.read(preview.directory)
     [proposal] = review.changes
     assert proposal.title == "File:Snow mastery icon.png"
-    assert not review.problems
-    assert not images
+    assert not bool(review.problems)
+    assert not bool(images)
     wiki.enable_edits.assert_not_called()
 
 
@@ -871,14 +871,14 @@ def test_review_and_recover_missing_atlas_png_without_rewriting_current_lua(
         wiki.pages[title] = Snapshot(title, 2, 12, "return {}\n", "now", 828, "Scribunto")
     review = wiki.compare(topics=("atlas",))
     [entry] = review.changes
-    assert not review.errors
+    assert not bool(review.errors)
     assert entry.uploads[0].name == "Beach.png"
     approval = approve(review, [entry])
     assert approval.limit == (1 if existing else 2)
     wiki.failure = "upload"
     with pytest.raises(ValueError, match="lost response"):
         pytest.fail(str(wiki.publish(approval)))
-    assert not wiki.saved
+    assert not bool(wiki.saved)
     assert images == {"Beach.png": entry.uploads[0].sha1}
     png = wiki.upload_png.calls[0][1]
     assert Image.open(BytesIO(png)).size == (78, 78)
@@ -887,7 +887,7 @@ def test_review_and_recover_missing_atlas_png_without_rewriting_current_lua(
     assert wiki.saved == ([] if existing else [title])
     assert workflow.verify(wiki.directory / "retry", run_id="verify") == 0
     wiki.upload_png.assert_called_once()
-    assert not wiki.compare(topics=("atlas",), run_id="current").changes
+    assert not bool(wiki.compare(topics=("atlas",), run_id="current").changes)
 
 
 @pytest.mark.parametrize("failure", ["texture", "collision", "removed"])
@@ -913,7 +913,7 @@ def test_changed_module_artwork_holds_the_entire_selection(
         wiki.failure = failure
     assert wiki.publish(approval) == 1
     assert not wiki.enable_edits.called
-    assert not wiki.started
+    assert not bool(wiki.started)
     wiki.upload_png.assert_not_called()
 
 
@@ -1003,23 +1003,23 @@ async def _verify_lua_publish_flow(
     confirm = app.screen
     assert isinstance(confirm, Confirm)
     assert "1 selected page" in confirm.message
-    assert not setup.calls
+    assert not bool(setup.calls)
     await pilot.press("down", "enter")
-    if app.write_task:
+    if bool(app.write_task):
         await app.write_task
     await pilot.pause()
     screen = app.screen
     assert isinstance(screen, ReviewScreen)
     assert screen.can_publish
     assert len(screen.chosen) == 1
-    assert not wiki.started
+    assert not bool(wiki.started)
     assert wiki.build.kwarg_calls[-1].items() >= case.options.items()
     await pilot.press("tab", "enter")
     batch = app.screen
     assert isinstance(batch, PublishBatch)
-    assert not wiki.started
+    assert not bool(wiki.started)
     await pilot.press("down", "enter")
-    if app.write_task:
+    if bool(app.write_task):
         await app.write_task
     await pilot.pause()
     assert [argv[1] for argv in setup.calls] == ["compare", "publish"]
@@ -1096,7 +1096,7 @@ def _configure_history_tui(wiki: Wiki, tmp_path: Path, *, offline: bool) -> _His
 def _pending_history_actions(screen: object, api: _HistoryAPI) -> list[str]:
     entries = cast("list[_ReviewEntry]", _attr(screen, "entries"))
     assert [e.status for e in entries if e.title == A.title] == ["pending"]
-    assert not api.request_calls
+    assert not bool(api.request_calls)
     batch_actions = _attr(screen, "batch_actions")
     options = cast("list[_ReviewOption]", _attr(batch_actions, "options"))
     return [o.id for o in options]
@@ -1140,9 +1140,9 @@ async def _exercise_history_tui(setup: _HistoryTuiSetup, *, offline: bool) -> bo
         assert isinstance(confirm, Confirm)
         assert "Alice@Reader" in confirm.message
         assert POE1.domain in confirm.message
-        assert not api.request_calls
+        assert not bool(api.request_calls)
         await pilot.press("down", "enter")
-        if app.write_task:
+        if bool(app.write_task):
             await app.write_task
         await pilot.pause()
         verified = app.screen
@@ -1202,8 +1202,8 @@ def test_cli_runs_the_poe1_workflow_and_never_uses_poe2_credentials(
         == 0
     )
     run = wiki.directory / "preview"
-    assert not wiki.login_reader.calls
-    assert not wiki.saved
+    assert not bool(wiki.login_reader.calls)
+    assert not bool(wiki.saved)
     assert main_cli(["wiki", "review", str(run), "--approve", A.title]) == 0
     output = capsys.readouterr().out
     assert POE1.api in output
@@ -1238,4 +1238,4 @@ def test_cli_rejects_a_mislabeled_directory_before_any_wiki_connection(
         main_cli([*args, "--data-dir", str(client), "--patch", "1.2", "--state-dir", str(tmp_path)])
         == 1
     )
-    assert not calls
+    assert not bool(calls)

@@ -70,8 +70,8 @@ def test_module_version_is_read_only(
     result = module_cli("--version")
     assert result.returncode == 0, result.stderr
     assert result.stdout == f"PyPoE {__version__}\n"
-    assert not result.stderr
-    assert not list((tmp_path / "home").iterdir())
+    assert not bool(result.stderr)
+    assert not bool(list((tmp_path / "home").iterdir()))
 
 
 @pytest.mark.parametrize(
@@ -93,7 +93,7 @@ def test_module_propagates_error_status_and_stderr(
 ) -> None:
     result = module_cli(*arguments)
     assert result.returncode == code
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert reason in result.stderr
     assert "Traceback" not in result.stderr
 
@@ -129,7 +129,7 @@ def test_conflicting_options_are_usage_errors_even_with_an_unreadable_profile(
 ) -> None:
     rejected = exporter_cli("--config", ".", *words)
     assert rejected.returncode == _USAGE_ERROR
-    assert not rejected.stdout
+    assert not bool(rejected.stdout)
     assert hint in rejected.stderr
     assert "Could not read config" not in rejected.stderr
 
@@ -149,14 +149,14 @@ def test_local_read_language_does_not_supply_a_source(
 ) -> None:
     result = exporter_cli(*route, "--offline", "--language", "English")
     assert result.returncode == 1
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert "No local PoE 2 data found" in result.stderr
     assert not (tmp_path / ".cache").exists()
 
     for language in ("", "Frnech"):
         invalid = exporter_cli(*route, "--config", ".", "--language", language)
         assert invalid.returncode == _USAGE_ERROR
-        assert not invalid.stdout
+        assert not bool(invalid.stdout)
         assert "--language" in invalid.stderr
         assert "Could not read config" not in invalid.stderr
 
@@ -169,10 +169,10 @@ def test_help_ignores_corrupt_profile_but_settings_reports_it(
     result = exporter_cli("--config", corrupt, "table", "export", "--help")
     assert result.returncode == 0, result.stderr
     assert result.stdout.startswith("Usage: pypoe table export")
-    assert not result.stderr
+    assert not bool(result.stderr)
     result = exporter_cli("--config", corrupt, "config", "show")
     assert result.returncode == 1
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert "Could not read config" in result.stderr
     assert str(corrupt) in result.stderr
     assert "--config PATH" in result.stderr
@@ -198,9 +198,9 @@ def test_module_settings_persist_between_processes(
     assert result.returncode == 0, result.stderr
     restored = module_cli("--config", path, "config", "get", "language")
     assert restored.returncode == 0
-    assert not restored.stderr
+    assert not bool(restored.stderr)
     assert restored.stdout == "English\n"
-    assert not list((tmp_path / "home").iterdir())
+    assert not bool(list((tmp_path / "home").iterdir()))
 
 
 def test_settings_reset_hint_only_changes_the_selected_profile(
@@ -241,7 +241,7 @@ def test_dat_discovery_and_explicit_source_overrides(
     result = exporter_cli("--config", cfg, "table", "find", "itemclasses.dat")
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines().count("ItemClasses.dat") == 1
-    assert not result.stderr
+    assert not bool(result.stderr)
     target = tmp_path / "new" / "outputs" / "items.json"
     result = exporter_cli(
         "--config",
@@ -256,19 +256,19 @@ def test_dat_discovery_and_explicit_source_overrides(
     )
     assert result.returncode == 0, result.stderr
     assert str(root) in result.stderr
-    assert not result.stdout
+    assert not bool(result.stdout)
     before = target.read_bytes()
     [table] = decode_objects(before)
     assert table["filename"] == "ItemClasses.dat"
     assert table["data"] == []
     result = exporter_cli("table", "export", "ItemClasess", "-o", target, "--data-dir", root)
     assert result.returncode == 1
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert "Did you mean ItemClasses.dat?" in result.stderr
     assert target.read_bytes() == before
     result = exporter_cli("table", "export")
     assert result.returncode == _USAGE_ERROR
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert "Give one or more table names" in result.stderr
 
 
@@ -316,7 +316,7 @@ def test_wiki_export_requires_the_exact_pinned_build(
     target = tmp_path / "release"
     result = exporter_cli(*args, "batch", "export", "--patch", "99.0.1", "--output-dir", target)
     assert result.returncode == 1
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert "Patch 99.0.1 not found" in result.stderr
     assert "pypoe build download --patch 99.0.1" in result.stderr
     assert not target.exists()
@@ -360,12 +360,12 @@ def test_quick_unique_is_offline_and_has_clean_output(
     target = tmp_path / "export" / "widowhail.wiki"
     saved = exporter_cli("unique", "export", "Widowhail", "-o", target)
     assert saved.returncode == 0, saved.stderr
-    assert not saved.stdout
+    assert not bool(saved.stdout)
     assert str(target) in saved.stderr
     quiet = exporter_cli("unique", "export", "Widowhail", "-o", tmp_path / "quiet.wiki", "--quiet")
     assert quiet.returncode == 0
-    assert not quiet.stdout
-    assert not quiet.stderr
+    assert not bool(quiet.stdout)
+    assert not bool(quiet.stderr)
     assert target.read_text() == result.stdout
     missing = exporter_cli("unique", "export", "No Such Unique", "-o", target, "--quiet")
     assert missing.returncode == 1
@@ -417,7 +417,7 @@ def test_incomplete_selection_cannot_replace_a_complete_draft(
 
     repeat = exporter_cli("ascendancy", "export", *incomplete, *options)
     assert repeat.returncode == 1
-    assert not repeat.stdout
+    assert not bool(repeat.stdout)
     assert all(term in repeat.stderr for term in missing)
     assert target.read_bytes() == draft
 
@@ -477,7 +477,7 @@ def test_unknown_class_cannot_broaden_or_truncate_export(
     for args in [(), (flag, valid)]:
         result = exporter_cli(*fragment_export, *args, flag, "MissingClass", "-o", target)
         assert result.returncode == 1
-        assert not result.stdout
+        assert not bool(result.stdout)
         assert "MissingClass" in result.stderr
         assert "--debug" not in result.stderr
         assert target.read_bytes() == b"reviewed draft"
@@ -501,9 +501,9 @@ def test_module_without_args_shows_task_help_when_not_a_tty(
 ) -> None:
     result = module_cli()
     assert result.returncode == 0, result.stderr
-    assert not result.stderr
+    assert not bool(result.stderr)
     _, heading, rest = result.stdout.partition("\nCommands:\n")
-    assert heading, result.stdout
+    assert bool(heading), result.stdout
     commands = rest.partition("\nOptions:\n")[0]
     assert {line.split()[0] for line in commands.splitlines() if line.startswith("    ")} == {
         "start",
@@ -529,7 +529,7 @@ def test_module_without_args_shows_task_help_when_not_a_tty(
         "wiki",
         "site",
     }
-    assert not list((tmp_path / "home").iterdir())
+    assert not bool(list((tmp_path / "home").iterdir()))
 
 
 def test_general_flags_work_after_the_task(exporter_cli: ExporterCli, tmp_path: Path) -> None:
@@ -539,9 +539,9 @@ def test_general_flags_work_after_the_task(exporter_cli: ExporterCli, tmp_path: 
     assert path.is_file()
     result = exporter_cli("config", "get", "language", "--config", path)
     assert result.returncode == 0
-    assert not result.stderr
+    assert not bool(result.stderr)
     assert result.stdout == "French\n"
-    assert not list((tmp_path / "home").iterdir())
+    assert not bool(list((tmp_path / "home").iterdir()))
 
 
 def test_update_without_a_subcommand_explains_preview_and_publish(
@@ -549,7 +549,7 @@ def test_update_without_a_subcommand_explains_preview_and_publish(
 ) -> None:
     result = exporter_cli("wiki")
     assert result.returncode == 0
-    assert not result.stderr
+    assert not bool(result.stderr)
     assert all(action in result.stdout for action in ("compare", "review", "publish", "verify"))
 
 
@@ -572,7 +572,7 @@ def test_update_rejects_incomplete_or_unreviewed_arguments(
 ) -> None:
     result = exporter_cli("wiki", *arguments)
     assert result.returncode == _USAGE_ERROR
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert reason in result.stderr
 
 
@@ -583,7 +583,7 @@ def test_lua_export_keeps_records_in_separate_modules(
     result = exporter_cli(*args)
     assert result.returncode == 1, result.stderr
     assert "--output-dir DIR" in result.stderr
-    assert not result.stdout
+    assert not bool(result.stdout)
 
     out = tmp_path / "modules"
     result = exporter_cli(*args, "--output-dir", out)
@@ -603,7 +603,7 @@ def test_lua_export_keeps_the_lookup_separate_from_the_data(
     for destination in (("-o", prior), ()):
         result = exporter_cli(*args, *destination)
         assert result.returncode == 1
-        assert not result.stdout
+        assert not bool(result.stdout)
         assert "--output-dir DIR" in result.stderr
         assert prior.read_bytes() == b"-- reviewed module"
 
@@ -646,7 +646,7 @@ def test_poe2_gem_skill_selector_points_to_the_canonical_export(
     result = exporter_cli("skill", "export", "--gem", "Falling Thunder")
     assert result.returncode == _USAGE_ERROR, result.stderr
     assert "use 'pypoe gem export NAME'" in result.stderr
-    assert not result.stdout
+    assert not bool(result.stdout)
 
 
 @pytest.mark.parametrize(
@@ -656,7 +656,7 @@ def test_retired_gem_routes_are_not_aliases(exporter_cli: ExporterCli, old: str,
     result = exporter_cli("export", old)
     assert result.returncode == _USAGE_ERROR
     assert "invalid choice" in result.stderr
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert exporter_cli("gem", task, "--help").returncode == 0
 
 
@@ -677,7 +677,7 @@ def test_typo_suggestions_are_local_to_the_task(
     result = exporter_cli(*words)
     assert result.returncode == _USAGE_ERROR
     assert f"Did you mean '{hint}'?" in result.stderr
-    assert not result.stdout
+    assert not bool(result.stdout)
 
 
 def test_gem_help_needs_no_client_or_config(exporter_cli: ExporterCli, tmp_path: Path) -> None:
@@ -685,7 +685,7 @@ def test_gem_help_needs_no_client_or_config(exporter_cli: ExporterCli, tmp_path:
     assert result.returncode == 0
     assert DEFAULT_BUILD.value in result.stdout
     assert all(f"pypoe gem {task}" in result.stdout for task in ("export", "inspect", "check"))
-    assert not list((tmp_path / "home").iterdir())
+    assert not bool(list((tmp_path / "home").iterdir()))
 
 
 def test_find_and_export_snapshot_names_without_config(
@@ -695,14 +695,14 @@ def test_find_and_export_snapshot_names_without_config(
     write_text(bad_config, "[Config", encoding="utf-8")
     result = exporter_cli("unique", "find", "WiDoWh", "--config", bad_config)
     assert result.returncode == 0
-    assert not result.stderr
+    assert not bool(result.stderr)
     assert "Widowhail" in result.stdout.splitlines()
 
     target = tmp_path / "old.wiki"
     write_text(target, "unchanged", encoding="utf-8")
     typo = exporter_cli("unique", "export", "Andvarius", "widwhail", "-o", target, "--quiet")
     assert typo.returncode == 1
-    assert not typo.stdout
+    assert not bool(typo.stdout)
     assert "Did you mean Widowhail?" in typo.stderr
     assert "pypoe unique find" in typo.stderr
     assert target.read_text() == "unchanged"
@@ -743,13 +743,13 @@ def test_custom_snapshot_uses_the_same_names_for_search_and_export(
     assert "Custom Bow" in export.stdout
     unquoted = exporter_cli("unique", "export", "custom", "BOW", *options)
     assert unquoted.returncode == 1
-    assert not unquoted.stdout
+    assert not bool(unquoted.stdout)
     assert exporter_cli("unique", "find", "Custom", "b", *options).returncode == _USAGE_ERROR
     assert exporter_cli("unique", "find", "Custom b", *options).stdout == result.stdout
     write_text(snapshot, "[]", encoding="utf-8")
     invalid = exporter_cli("unique", "find", *options)
     assert invalid.returncode == 1
-    assert not invalid.stdout
+    assert not bool(invalid.stdout)
     assert "no uniques list" in invalid.stderr
 
 
@@ -791,8 +791,8 @@ def test_split_export_checks_all_final_paths_before_replacing_any_drafts(
         destination,
     )
     assert snapshot.read_bytes() == original
-    assert not result.stdout
-    assert not list(tmp_path.glob("*.part"))
+    assert not bool(result.stdout)
+    assert not bool(list(tmp_path.glob("*.part")))
     if conflict == "none":
         assert result.returncode == 0, result.stderr
         assert "First" in first.read_text()
@@ -809,8 +809,8 @@ def test_split_export_checks_all_final_paths_before_replacing_any_drafts(
 def test_table_search_suggests_a_real_name(exporter_cli: ExporterCli) -> None:
     result = exporter_cli("table", "find", "itemclases")
     assert result.returncode == 0
-    assert not result.stdout
-    assert not result.stderr
+    assert not bool(result.stdout)
+    assert not bool(result.stderr)
     export = exporter_cli("table", "export", "ItemClases", "--data-dir", "missing")
     assert export.returncode == 1
     assert "Did you mean ItemClasses.dat?" in export.stderr
@@ -865,7 +865,7 @@ def test_output_paths_checked_before_loading_or_fetching_data(
 
     result = exporter_cli(*args, target)
     assert result.returncode == code
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert reason in result.stderr
     assert "Traceback" not in result.stderr
     assert existing.read_text(encoding="utf-8") == "unchanged"
@@ -887,11 +887,11 @@ def test_schema_stdout_and_nested_file_match_and_protect_source(
     output = tmp_path / "nested" / "schema.py"
     written = exporter_cli(*args, output)
     assert written.returncode == 0
-    assert not written.stdout
+    assert not bool(written.stdout)
     assert output.read_text(encoding="utf-8") == piped.stdout
     conflict = exporter_cli(*args, source)
     assert conflict.returncode == 1
-    assert not conflict.stdout
+    assert not bool(conflict.stdout)
     assert "separate from the schema source" in conflict.stderr
     assert source.read_text(encoding="utf-8") == original
 
@@ -917,7 +917,7 @@ def test_table_discovery_and_export_use_the_same_build(
     old = "0.5.5.10"
     no_match = exporter_cli("table", "find", name, "--patch", old)
     assert no_match.returncode == 0
-    assert not no_match.stdout
+    assert not bool(no_match.stdout)
     args = ("table", "export", name, "--data-dir", root)
     result = exporter_cli(*args, "--patch", old)
     assert result.returncode == 1
@@ -969,7 +969,7 @@ def test_offline_check_suggests_repairs_for_the_selected_build_and_tables(
     options = ["--cache-dir", str(cache), "--table", "Stats", "--table", "ItemClasses"]
     check = exporter_cli("build", "verify", *selection, *options)
     assert check.returncode == 1
-    assert not check.stdout
+    assert not bool(check.stdout)
     assert shlex.split(check.stderr.splitlines()[-1]) == [
         "pypoe",
         "build",
@@ -1036,5 +1036,5 @@ def test_local_commands_do_not_hide_an_explicit_missing_game_root(
     result = exporter_cli(*route)
     assert result.returncode == 1
     assert str(missing) in result.stderr
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert not (tmp_path / "package").exists()

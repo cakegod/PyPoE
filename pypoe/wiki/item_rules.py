@@ -24,7 +24,7 @@ class ItemRule:
 
     @property
     def suffix(self) -> str | None:
-        return f" ({self.qualifier})" if self.qualifier else self.qualifier
+        return f" ({self.qualifier})" if bool(self.qualifier) else self.qualifier
 
 
 DEFAULT = ItemRule()

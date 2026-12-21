@@ -67,7 +67,7 @@ def project_table(
 
 
 def unique_key(key: str, lookup: Mapping[str, object], label: str) -> str:
-    if not key.strip() or key in lookup:
+    if not bool(key.strip()) or key in lookup:
         raise ValueError(f"Empty or duplicate {label}: {key!r}")
     return key
 
@@ -149,7 +149,7 @@ class LuaTables(WikiParser):
                 self.rr, _MAP_DIFFICULTY, level="MapLevel", required=True
             ),
         }
-        if self._LIFE_SCALING:
+        if bool(self._LIFE_SCALING):
             tables["monster_life_scaling"] = merge_rows(
                 self.rr, self._LIFE_SCALING, level="Level", required=True
             )

@@ -185,7 +185,7 @@ def test_mod_preflight_renders_one_selected_example_per_shape_and_stops_on_stale
     sample = Change("mods", base, text + "\nHistory")
     untouched = Change("mods", base, "{{Mod|id=One|domain=1}}")
     preview(api, [untouched])
-    assert not fake.calls
+    assert not bool(fake.calls)
     html = '<div class="modbox"><td>Tablet (36)</td><td>1 (client maximum 68)</td></div>'
     fake.response = {"parse": {"text": html}}
     preview(api, [sample, sample])

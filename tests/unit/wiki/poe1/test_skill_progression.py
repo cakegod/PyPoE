@@ -183,10 +183,10 @@ def test_skill_export_refuses_ambiguous_source_levels(
     result = exporter_cli(
         "skill", "export", "--game", 1, "--data-dir", tmp_path, "--id", "SparseSkill"
     )
-    if duplicate:
+    if bool(duplicate):
         assert result.returncode == 1, result.stdout
         assert f"duplicate {duplicate} 1" in result.stderr
-        assert not result.stdout
+        assert not bool(result.stdout)
     else:
         assert result.returncode == 0, result.stderr
         fields = ArticleTemplate.read(result.stdout, "Skill").fields

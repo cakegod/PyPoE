@@ -56,7 +56,7 @@ def test_late_render_failure_never_publishes_partial_text(
             write_output(pages(), path)
     assert target.read_text(encoding="utf-8") == "Old export"
     assert list(tmp_path.iterdir()) == [target]
-    assert not capsys.readouterr().out
+    assert not bool(capsys.readouterr().out)
 
 
 def test_staged_drafts_leave_no_partial_folder_and_keep_a_racing_destination(
@@ -65,7 +65,7 @@ def test_staged_drafts_leave_no_partial_folder_and_keep_a_racing_destination(
     destination = tmp_path / "drafts"
     with pytest.raises(ValueError, match="incomplete"), new_directory(destination) as folder:
         _interrupted_write(folder / "first.wiki")
-    assert not list(tmp_path.iterdir())
+    assert not bool(list(tmp_path.iterdir()))
 
     def competing_save(folder: Path) -> None:
         write_text(folder / "first.wiki", "new draft")

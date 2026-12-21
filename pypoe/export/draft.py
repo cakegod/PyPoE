@@ -31,7 +31,9 @@ class ItemKey:
             ValueError: Raised when the operation cannot complete.
         """
         base, sep, variant = identity.partition("#")
-        if not _METADATA.fullmatch(base) or (sep and not _EFFECT.fullmatch(variant)):
+        if not bool(_METADATA.fullmatch(base)) or (
+            bool(sep) and not bool(_EFFECT.fullmatch(variant))
+        ):
             raise ValueError(f"Invalid reviewed item identity {identity!r}")
         return base
 
@@ -50,7 +52,7 @@ class ItemKey:
         if (
             ("base_item_id" in fields and "metadata_id" in fields)
             or not isinstance(metadata, str)
-            or not _METADATA.fullmatch(metadata)
+            or not bool(_METADATA.fullmatch(metadata))
         ):
             raise ValueError("Item identity requires exactly one explicit game metadata ID")
 
@@ -58,7 +60,7 @@ class ItemKey:
             if name not in fields:
                 return ""
             value = fields[name]
-            if not isinstance(value, str) or not _EFFECT.fullmatch(value):
+            if not isinstance(value, str) or not bool(_EFFECT.fullmatch(value)):
                 raise ValueError(f"Invalid Item identity field {name}")
             return value
 
@@ -80,7 +82,7 @@ class ItemKey:
             raise ValueError(f"Item fields do not identify {metadata!r}") from exc
         if key.metadata != metadata:
             raise ValueError(f"Item fields do not identify {metadata!r}")
-        if key.variant and not key.skill:
+        if bool(key.variant) and not bool(key.skill):
             raise ValueError("A gem variant requires an explicit skill_id")
         return key
 
@@ -92,7 +94,7 @@ class ItemKey:
     def lookup(self) -> tuple[str, str, str]:
         # A patch can replace a variant's skill. Find the existing article so
         # merge_gem can flag that change before anyone proposes a second page.
-        return (self.metadata, "", self.variant) if self.variant else self.legacy
+        return (self.metadata, "", self.variant) if bool(self.variant) else self.legacy
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,16 +131,16 @@ class Draft:
     def titles(self) -> tuple[str, ...]:
         return (
             ()
-            if self.match_only or self.local_only or not self.title
+            if (self.match_only or bool(self.local_only) or not bool(self.title))
             else (self.title, *self.alternatives)
         )
 
     @property
     def identity(self) -> tuple[str, str]:
         """Stable across display-name changes and DAT row reordering."""
-        if self.key:
+        if bool(self.key):
             variant = self.key.variant or (
                 self.key.skill if self.game == 1 and self.topic == "gems" else ""
             )
-            return self.topic, self.key.metadata + ("#" + variant if variant else "")
+            return self.topic, self.key.metadata + ("#" + variant if bool(variant) else "")
         return self.topic, self.internal_name or self.title

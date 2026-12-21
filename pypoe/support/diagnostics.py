@@ -43,7 +43,7 @@ def console(message: object, msg: Msg = Msg.default) -> None:
         return
     if msg != Msg.default:
         label = "Warning:" if msg == Msg.warning else "Error:"
-        if sys.stderr.isatty() and not os.getenv("NO_COLOR") and os.getenv("TERM") != "dumb":
+        if sys.stderr.isatty() and not bool(os.getenv("NO_COLOR")) and os.getenv("TERM") != "dumb":
             label = f"{msg.value}{label}{Style.RESET_ALL}"
         message = f"{label} {message}"
     _write(sys.stderr, str(message))

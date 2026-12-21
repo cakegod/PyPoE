@@ -144,7 +144,7 @@ class ItemAudit:
 
     @property
     def clean(self) -> bool:
-        return not self.issues
+        return not bool(self.issues)
 
     def as_dict(self) -> dict[str, object]:
         return {
@@ -250,13 +250,13 @@ def _definitions(context: _AuditContext, row: object) -> Iterator[object]:
     metadata = _row_id(row)
     parent = _row_parent(row)
     it = context.it
-    while metadata or parent:
-        if metadata:
+    while bool(bool(metadata) or parent):
+        if bool(metadata):
             path = metadata
         else:
             path = parent
             parent = None
-        if not path or path in seen:
+        if not bool(path) or path in seen:
             parent = None
             metadata = ""
             continue
@@ -339,7 +339,7 @@ def _soulcore_optional(context: _AuditContext, row: object, metadata: str) -> bo
     except AttributeError, KeyError, TypeError, ValueError:
         matches = None
     rows = _match_rows(matches)
-    if not rows:
+    if not bool(rows):
         try:
             rows = [soulcore for soulcore in table if _soulcore_matches(soulcore, rowid, metadata)]
         except TypeError, AttributeError, KeyError, ValueError:
@@ -348,7 +348,7 @@ def _soulcore_optional(context: _AuditContext, row: object, metadata: str) -> bo
 
 
 def _currency_join_optional(context: _AuditContext, row: object, kind: str) -> bool:
-    if section := OPTIONAL_CURRENCY_SECTIONS.get(kind):
+    if bool(section := OPTIONAL_CURRENCY_SECTIONS.get(kind)):
         definitions = list(_definitions(context, row))
         return _definition_section(definitions, section) and not _definition_section(
             definitions, "Stack"
@@ -362,7 +362,7 @@ def _currency_join_optional(context: _AuditContext, row: object, kind: str) -> b
 
 
 def _issue_code(reason: str) -> tuple[str, str]:
-    if match := _MISSING_JOIN.search(reason):
+    if bool(match := _MISSING_JOIN.search(reason)):
         table = match[1]
         if not table.endswith(".dat64"):
             table += ".dat64"
@@ -482,8 +482,8 @@ def _check_source_duplicates(by_metadata: dict[str, list[object]], issues: _Issu
 
 
 def _draft_identity(draft: Draft, state: _DraftAuditState) -> str:
-    metadata = draft.key.metadata if draft.key else ""
-    if not metadata:
+    metadata = draft.key.metadata if bool(draft.key) else ""
+    if not bool(metadata):
         state.issues.add("unknown_draft_identity", "", draft.title, "Draft has no game metadata ID")
         return ""
     if metadata in state.drafted:
@@ -538,11 +538,11 @@ def _check_draft_fields(
     issues = state.issues
     name = str(fields.get("name") or "").strip()
     class_id = str(fields.get("class_id") or "").strip()
-    if not name:
+    if not bool(name):
         issues.add("blank_name", metadata, draft.title, "Generated item has no name")
-    if not class_id:
+    if not bool(class_id):
         issues.add("blank_class", metadata, draft.title, "Generated item has no class_id")
-    if source is None or not class_id:
+    if source is None or not bool(class_id):
         return
     source_class, expected_class = _expected_class(state.context, source)
     if class_id != expected_class:
@@ -555,7 +555,7 @@ def _check_draft_fields(
 
 
 def _check_page_title(draft: Draft, metadata: str, state: _DraftAuditState) -> None:
-    if draft.match_only or draft.local_only or not draft.title:
+    if draft.match_only or bool(draft.local_only) or not bool(draft.title):
         return
     if draft.title in state.titles:
         state.issues.add(
@@ -570,24 +570,24 @@ def _check_page_title(draft: Draft, metadata: str, state: _DraftAuditState) -> N
 
 def _audit_draft(draft: Draft, state: _DraftAuditState) -> None:
     metadata = _draft_identity(draft, state)
-    if not metadata:
+    if not bool(metadata):
         return
     fields = _draft_fields(draft, metadata, state.issues)
     source = state.visible_by_metadata.get(metadata)
     _check_draft_fields(state, draft, fields, source, metadata)
     _check_page_title(draft, metadata, state)
-    if draft.hold:
+    if bool(draft.hold):
         code, detail = _issue_code(draft.hold)
         state.issues.add(code, metadata, draft.title, detail)
 
 
 def _skipped_metadata(title: str, reason: str, visible: list[object], skipped_ids: set[str]) -> str:
     matches = _METADATA.findall(title + " " + reason)
-    metadata = matches[0] if matches else ""
+    metadata = matches[0] if bool(matches) else ""
     # A skipped row may name several IDs through repeated text; attach all
     # IDs so none can be reported as silently missing.
     skipped_ids.update(matches)
-    if not metadata:
+    if not bool(metadata):
         # Older skip entries name the item; resolve only an unambiguous name.
         named = [row for row in visible if _row_name(row) == title]
         if len(named) == 1:
@@ -688,7 +688,7 @@ def audit_base_items(
     """
     draft_list = [draft for draft in drafts if draft.game == _POE2_GAME and draft.topic == "items"]
     normalized_skipped = _normalize_skipped(skipped)
-    held = sum(1 for draft in draft_list if draft.hold)
+    held = sum(1 for draft in draft_list if bool(draft.hold))
     rr = getattr(context, "rr", {})
     table = _table(rr, "BaseItemTypes.dat64")
     if table is None:

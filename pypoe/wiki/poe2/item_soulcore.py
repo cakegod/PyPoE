@@ -44,7 +44,7 @@ class ItemSoulcoreMixin(ItemCurrencyMixin):
         except (TypeError, ValueError) as exc:
             self._item_issue(str(exc))
             return []
-        if not stats:
+        if not bool(stats):
             return []
         ids = list(stats)
         values: list[int | StatValues] = list(stats.values())
@@ -66,7 +66,7 @@ class ItemSoulcoreMixin(ItemCurrencyMixin):
             and not dictionary.describes(ids[1])
         ):
             lines = self._get_stats(ids[:1], values[:1], translation_file="stat_descriptions.csd")
-            if lines:
+            if bool(lines):
                 return lines
         # This private Buckler effect has no client prose. Distinguish an
         # editorial description from a visible, localized tooltip.
@@ -94,11 +94,11 @@ class ItemSoulcoreMixin(ItemCurrencyMixin):
 
     def _soulcore_ancient_help(self, infobox: dict[str, object], soulcore_row: RowLike) -> None:
         limit = lookup(soulcore_row, "Limit")
-        if not (limit and game_id(limit) == "AncientAugment"):
+        if not (bool(limit) and game_id(limit) == "AncientAugment"):
             return
         directions = record(soulcore_row, "Description")
         direction_text = text(directions, "Text")
-        if directions is not None and direction_text:
+        if bool(directions is not None and direction_text):
             self._item_help = ItemHelp(inherited=text(infobox, "help_text"))
             infobox["help_text"] = parser.process_keywords(direction_text)
 
@@ -111,9 +111,11 @@ class ItemSoulcoreMixin(ItemCurrencyMixin):
         for row in targets:
             category = required_record(row, "StatCategory")
             classes = records(category, "TargetItemClasses")
-            target = text(category, "Display") or (text(classes[0], "Name") if classes else "")
+            target = text(category, "Display") or (
+                text(classes[0], "Name") if bool(classes) else ""
+            )
             for field, lines in (("Stats", ordinary), ("BondedStats", bonded)):
-                if rendered := self._augment_lines(row, field):
+                if bool(rendered := self._augment_lines(row, field)):
                     lines.append(f"{target}: {'<br>'.join(rendered)}")
         return ordinary, bonded, targets
 
@@ -125,7 +127,7 @@ class ItemSoulcoreMixin(ItemCurrencyMixin):
             return
         # The editor may have named the sole permitted equipment class.
         name = base_item_id(class_rows[0])
-        if not name:
+        if not bool(name):
             return
         lower = name.casefold()
         phrase = (
@@ -151,17 +153,17 @@ class ItemSoulcoreMixin(ItemCurrencyMixin):
         handled = self._soulcore_currency(infobox, base_item_type, soulcore_row)
         self._soulcore_ancient_help(infobox, soulcore_row)
         # Some have extra desc that is not in game
-        if text(infobox, "description"):
+        if bool(text(infobox, "description")):
             del infobox["description"]
         ordinary, bonded, targets = self._soulcore_lines(soulcore_row)
         directions = record(soulcore_row, "Description")
-        if self.lang == "English" and len(targets) == 1 and not directions:
+        if self.lang == "English" and len(targets) == 1 and not bool(directions):
             self._soulcore_help(infobox, targets[0])
-        if ordinary:
+        if bool(ordinary):
             infobox["augment_stat_text"] = parser.process_keywords("<br>".join(ordinary))
-        if bonded:
+        if bool(bonded):
             infobox["augment_stat_text_bonded"] = parser.process_keywords("<br>".join(bonded))
-        return bool(handled)
+        return handled
 
     _type_soulcore: Component = poe2_component(
         "SoulCores",

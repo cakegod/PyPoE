@@ -34,7 +34,7 @@ class ReprMixin:
                 or name in self._REPR_ARGUMENTS_IGNORE
             ):
                 continue
-            if names and self._REPR_ARGUMENTS_IGNORE_MISSING and name not in names:
+            if bool(names) and self._REPR_ARGUMENTS_IGNORE_MISSING and name not in names:
                 continue
             value = getattr(self, names.get(name, name), missing)
             if value is missing and self._REPR_PRIVATE_ATTRIBUTES and name not in names:

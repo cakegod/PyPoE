@@ -159,7 +159,7 @@ class AbstractFileSystemNode:
 
     def iter_tree(self) -> Iterator[tuple[AbstractFileSystemNode, int]]:
         pending: list[tuple[AbstractFileSystemNode, int]] = [(self, 0)]
-        while pending:
+        while bool(pending):
             node, depth = pending.pop()
             yield node, depth
             pending.extend((child, depth + 1) for child in node.children.values())
@@ -175,7 +175,9 @@ class AbstractFileSystemNode:
         return [
             node
             for node, _ in self.iter_tree()
-            if (search_files if node.is_file else search_directories) and pattern.search(node.name)
+            if bool(
+                (search_files if node.is_file else search_directories) and pattern.search(node.name)
+            )
         ]
 
     def get_path(self) -> str:
@@ -213,7 +215,7 @@ class AbstractFileSystemNode:
         """
         nodes: list[AbstractFileSystemNode] = []
         node = self
-        while n and node.parent is not None and node is not stop_at:
+        while bool(n) and node.parent is not None and node is not stop_at:
             if make_list:
                 nodes.append(node)
             node = node.parent
@@ -228,7 +230,7 @@ class AbstractFileSystemNode:
         name = self.name
         windows_path = PureWindowsPath(name)
         if (
-            not name
+            not bool(name)
             or name in {".", ".."}
             or "/" in name
             or "\\" in name

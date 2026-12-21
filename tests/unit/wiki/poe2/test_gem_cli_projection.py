@@ -83,7 +83,7 @@ def _client_options(options: Mapping[str, object]) -> _PrismClientOptions:
         "sparse_quality",
         "sparse_secondary_cost",
     }
-    if unknown := sorted(options.keys() - allowed):
+    if bool(unknown := sorted(options.keys() - allowed)):
         raise TypeError(f"Unexpected build option {unknown[0]!r}")
     defaults = _PrismClientOptions()
     return _PrismClientOptions(
@@ -304,7 +304,7 @@ def _add_progression(rr: _MemoryTables, rows: _PrismRows, config: _PrismClientOp
         if config.sparse_secondary_cost
         else ()
     )
-    if pulse_costs:
+    if bool(pulse_costs):
         expect_result(
             rr.add("ClientStrings.dat64", {"Id": "ItemDisplaySkillGemManaCost", "Text": "Cost"})
         )
@@ -511,7 +511,7 @@ def test_bulk_drafts_keep_both_variants_and_the_audit(
     )
     assert _pages("\n".join(p.read_text(encoding="utf-8") for p in drafts)) == _pages(one.stdout)
     _write_text(drafts[0], "Editor changes", encoding="utf-8")
-    assert exporter_cli(*request.argv).returncode
+    assert bool(exporter_cli(*request.argv).returncode)
     assert drafts[0].read_text(encoding="utf-8") == "Editor changes"
 
 
@@ -569,7 +569,7 @@ def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zer
         drafts = list(out.glob("*review*.wiki"))
         assert len(drafts) == int(label == "missing")
         assert ("Review " in result.stderr) == bool(drafts)
-        if drafts:
+        if bool(drafts):
             assert list(_pages(drafts[0].read_text(encoding="utf-8"))) == ["PrismHot"]
             _check_artwork_drafts(out / "gems.json", drafts[0])
         return hot
@@ -671,7 +671,7 @@ def test_export_routes_variants_by_identity_and_progression_by_level(
 
     wrong = exporter_cli(*export("Prism", effect="PrismHot").argv)
     assert wrong.returncode == 1
-    assert not wrong.stdout
+    assert not bool(wrong.stdout)
     assert "PrismHot" in wrong.stderr
 
 
@@ -736,7 +736,7 @@ def test_quiet_selected_drafts_preserve_review_after_audit_and_repeated_exports(
     assert cached(BASE_ID, "HotPrismPlayer") is None
     clean = exporter_cli("gem", "export", "--quiet", "Cold Prism")
     assert clean.returncode == 0
-    assert not clean.stderr
+    assert not bool(clean.stderr)
     assert list(_pages(clean.stdout)) == ["PrismCold"]
     assert cached("Cold Prism") == clean.stdout.rstrip()
 
@@ -766,7 +766,7 @@ def test_empty_effect_does_not_expand_to_every_variant(
         target,
     )
     assert result.returncode == TWO
-    assert not result.stdout
+    assert not bool(result.stdout)
     assert "--effect" in result.stderr
     assert "non-blank" in result.stderr
     assert not target.exists()
@@ -847,7 +847,7 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
     assert "Review Prism (PrismHot)" in result.stderr
     assert "Unprojected primary levels: 5" in result.stderr
     assert "PrismCold" not in result.stderr
-    assert not result.stdout
+    assert not bool(result.stdout)
     _check_package_manifest(out)
     _check_package_artwork(out, client)
 
@@ -878,10 +878,10 @@ def test_discovery_only_offers_renderable_gems(
     client = build_prism_client(**styles)
     args = ("--data-dir", client, "--patch", DEFAULT_BUILD.value)
     result = exporter_cli("gem", "find", *args)
-    if not expected:
+    if not bool(expected):
         assert result.returncode == 1
         assert "No gem names available" in result.stderr
-        assert not result.stdout
+        assert not bool(result.stdout)
         return
 
     names = ["Cold Prism", "Prism"] if "PrismCold" in expected else ["Prism"]
@@ -899,7 +899,7 @@ def test_discovery_only_offers_renderable_gems(
             assert rejected.returncode == 1
             assert "No matching PoE 2 gem" in rejected.stderr
             assert query[-1] in rejected.stderr
-            assert not rejected.stdout
+            assert not bool(rejected.stdout)
             assert target.read_text() == "manual edits"
 
 
@@ -955,8 +955,8 @@ def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant
     diff = _mapping(_json(saved)["comparison"])
     removed = cast("list[dict[str, object]]", _seq(diff["removed"]))
     assert [row["variant"] for row in removed] == ["PrismCold"]
-    assert not diff["added"]
-    assert not diff["changed"]
+    assert not bool(diff["added"])
+    assert not bool(diff["changed"])
 
     # A review-only extract still claims it contains the checked variant.
     records = cast("list[dict[str, object]]", _seq(report["records"]))
@@ -1019,13 +1019,13 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
     args = ("gem", "export", "--data-dir", prism_client, "--patch", DEFAULT_BUILD.value, "--quiet")
     rejected = exporter_cli(*args, "Prism", "--effect", "HotPrismPlayer")
     assert rejected.returncode == 1
-    assert not rejected.stdout
+    assert not bool(rejected.stdout)
     assert "Wrong progression value" in rejected.stderr
     assert "PrismHot" in rejected.stderr
     accepted = exporter_cli(*args, "Prism", "--effect", "ColdPrismPlayer")
     assert accepted.returncode == 0
     assert list(_pages(accepted.stdout)) == ["PrismCold"]
-    assert not accepted.stderr
+    assert not bool(accepted.stderr)
 
 
 def test_gem_inspect_pipe_preserves_the_hashed_source(

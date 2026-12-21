@@ -80,7 +80,7 @@ REMINDERS = Column("ReminderStrings", "reminder_text", _format_reminders, when=b
 
 def _linked_id(link: object) -> str:
     key = _row_value(link, "Id")
-    if not isinstance(key, str) or not key:
+    if not isinstance(key, str) or not bool(key):
         raise InvalidStatError("Unresolved passive stat or buff ID")
     return key
 
@@ -156,18 +156,23 @@ class PassiveBuilder(TableSelection, WikiParser):
                 continue
             row_id = _row_value(row, "Id")
             name = _row_value(row, "Name")
-            if not isinstance(row_id, str) or not row_id or not isinstance(name, str) or not name:
-                label = row_id if isinstance(row_id, str) and row_id else "?"
+            if (
+                not isinstance(row_id, str)
+                or not bool(row_id)
+                or not isinstance(name, str)
+                or not bool(name)
+            ):
+                label = row_id if bool(isinstance(row_id, str) and row_id) else "?"
                 pages.skipped.append((label, "Missing passive ID or name"))
                 continue
-            if (
+            if bool(
                 name.startswith(("[DNT", "[UNUSED"))
                 or row_id.startswith(self._exclude_prefixes)
-                or (self._proxy_column and _row_value(row, self._proxy_column))
+                or (bool(self._proxy_column) and _row_value(row, self._proxy_column))
             ):
                 continue
             rows.append(row)
-        if not rows:
+        if not bool(rows):
             console("No passives found for the specified parameters. Quitting.", msg=Msg.warning)
             return pages
 
@@ -201,7 +206,7 @@ class PassiveBuilder(TableSelection, WikiParser):
             if any(marker in str(fields.get(key, "")) for marker in ("[DNT", "[UNUSED")):
                 issues.append(f"Client marks passive {key} as unfinished or unused")
                 del fields[key]
-        if not fields.get("stat_text") and _STRUCTURAL.isdisjoint(fields):
+        if not bool(fields.get("stat_text")) and _STRUCTURAL.isdisjoint(fields):
             issues.append("No passive description in the client")
 
     def _check_stat_slots(self, passive: Row, count: int) -> None:
@@ -211,9 +216,9 @@ class PassiveBuilder(TableSelection, WikiParser):
             return
         for key in passive.keys():  # ruff: ignore[in-dict-keys] - DatRecord iterates values, not columns.
             slot = re.fullmatch(r"Stat(\d+)(?:Value|Min|Max)", key)
-            if slot and int(slot[1]) > count:
+            if bool(slot) and int(slot[1]) > count:
                 value = _row_value(passive, key)
-                if value:
+                if bool(value):
                     self.page_issues.append(f"{key} is {value} but has no stat ID")
 
     def _stat_text(
@@ -223,7 +228,7 @@ class PassiveBuilder(TableSelection, WikiParser):
 
     def _handle_icon(self, infobox: dict[str, object], passive: Row) -> None:
         file_path = _row_value(passive, "Icon_DDSFile")
-        if not isinstance(file_path, str) or not file_path:
+        if not isinstance(file_path, str) or not bool(file_path):
             if self.page_issues is not None:
                 self.page_issues.append("No passive icon in the client")
             else:
@@ -265,19 +270,21 @@ class PassiveBuilder(TableSelection, WikiParser):
         prefix: str = "",
         text: str = "",
     ) -> str:
-        key = "BuffsHardmode" if prefix else "PassiveSkillBuffs"
+        key = "BuffsHardmode" if bool(prefix) else "PassiveSkillBuffs"
         for buff in column_values(_row_value(passive, key)):
             definition = _row_value(buff, self.schema.buff_definition)
             binary = (
                 _row_value(definition, self.schema.binary_stats)
-                if self.schema.binary_stats
+                if bool(self.schema.binary_stats)
                 else None
             )
             raw_stats = binary or _row_value(definition, self.schema.buff_stats)
             stats = [_linked_id(stat) for stat in column_values(raw_stats)]
             raw_values = column_values(_row_value(buff, "Buff_StatValues"))
             values = (
-                [1] * len(stats) if binary else [_amount(v, "Buff_StatValues") for v in raw_values]
+                [1] * len(stats)
+                if bool(binary)
+                else [_amount(v, "Buff_StatValues") for v in raw_values]
             )
             if len(stats) != len(values):
                 raise InvalidStatError("Passive buff stats and values have different lengths")
@@ -287,10 +294,10 @@ class PassiveBuilder(TableSelection, WikiParser):
                 slot += 1
             line = self._stat_text(stats, values, "passive_skill_aura_stat_descriptions.csd")
             radius_value = _row_value(buff, "AuraRadius")
-            if isinstance(radius_value, (int, float)) and radius_value:
+            if bool(isinstance(radius_value, (int, float)) and radius_value):
                 radius = radius_value / 10
                 line = re.sub(r"\[\[Nearby\|?([^]]*)]]", rf"{{{{Radius|\1|{radius}m}}}}", line)
-            text = f"{text}<br>{line}" if text else line
+            text = f"{text}<br>{line}" if bool(text) else line
         return text
 
 
@@ -331,6 +338,6 @@ class AlternatePassives(PassiveBuilder):
         ]
         add_stat_ranges(fields, stats, values)
         text = self._stat_text(stats, values, self._translation_file(game_id(passive)))
-        if text:
+        if bool(text):
             fields["stat_text"] = text
         return fields

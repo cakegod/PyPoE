@@ -157,7 +157,7 @@ class Bundle(AbstractFileReadOnly[None]):
             sizes = self.chunks
             chunks = (self._chunk(stream, size) for size in sizes)
             size = sum(map(len, self._decode(range(len(sizes)), chunks)))
-        if not size or size != self.size_decompressed:
+        if not bool(size) or size != self.size_decompressed:
             raise ValueError(f"Expected {self.size_decompressed} decoded bytes, got {size}")
         return size
 
@@ -202,7 +202,7 @@ class Bundle(AbstractFileReadOnly[None]):
         size = min(chunk, (self.size_decompressed or 0) - index * chunk)
         if size <= 0:
             raise ValueError(f"Invalid decoded size for bundle chunk {index}")
-        return bytes(ooz.decompress(raw, size))
+        return ooz.decompress(raw, size)
 
     def _decode(self, indices: Sequence[int], blocks: Iterator[bytes]) -> Iterator[bytes]:
         # Only the caller reads the stream and updates the cache. Older pyooz holds the GIL.
@@ -228,11 +228,11 @@ class Bundle(AbstractFileReadOnly[None]):
         """
         if isinstance(self.data, bytes):
             return span.extract(self.data)
-        if not self.chunk_size or self.size_decompressed is None:
+        if not bool(self.chunk_size) or self.size_decompressed is None:
             raise ValueError("Bundle does not contain a loaded chunk table")
         if span.end > self.size_decompressed:
             raise ValueError("Indexed file extends past the unpacked bundle")
-        if not span.size:
+        if not bool(span.size):
             return b""
         first, offset = divmod(span.offset, self.chunk_size)
         last = (span.end - 1) // self.chunk_size
@@ -264,7 +264,7 @@ class Bundle(AbstractFileReadOnly[None]):
             ValueError: Raised when the operation cannot complete.
         """
         sizes = self.chunks
-        if not sizes or not self.chunk_size:
+        if not bool(sizes) or not bool(self.chunk_size):
             raise ValueError("Bundle does not contain a loaded chunk table")
         if end is None:
             end = len(sizes)
@@ -276,7 +276,7 @@ class Bundle(AbstractFileReadOnly[None]):
 
         requested = range(start, end)
         missing = [i for i in requested if i not in self._decoded_chunks]
-        if missing:
+        if bool(missing):
             with closing(self._blocks(chunks, sizes, missing)) as blocks:
                 for i, block in zip(missing, self._decode(missing, blocks), strict=True):
                     chunks[i] = block
@@ -286,7 +286,7 @@ class Bundle(AbstractFileReadOnly[None]):
             self.data = payload
             self._decoded_chunks.clear()
         # Nearby files share boundary chunks. Only discard blocks we can reread.
-        elif self._source and len(chunks) > _CACHED_CHUNKS:
+        elif bool(self._source) and len(chunks) > _CACHED_CHUNKS:
             for i in list(chunks)[:-_CACHED_CHUNKS]:
                 del chunks[i]
                 self._decoded_chunks.remove(i)
@@ -450,7 +450,7 @@ class DirectoryRecord(IndexRecord):
         """A directory scan needs only its first full path, even for huge folders."""
         if self._path is None:
             paths = self._path_bytes(first_only=True)
-            self._path = paths[0].decode().rsplit("/", 1)[0] if paths else ""
+            self._path = paths[0].decode().rsplit("/", 1)[0] if bool(paths) else ""
         return self._path
 
     @property
@@ -501,7 +501,7 @@ _NP_FLATNONZERO = cast("Callable[[NDArray[np.bool_]], NDArray[np.intp]]", vars(n
 
 
 def _last_match(matches: NDArray[np.intp]) -> int | None:
-    return int(cast("int", matches[-1])) if matches.size else None
+    return cast("int", matches[-1]) if bool(matches.size) else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -561,7 +561,7 @@ class Index(Bundle):
     @cached_property
     def directories(self) -> dict[int, DirectoryRecord]:
         """Only directory walks need the directory records and the packed paths."""
-        if not self._raw:
+        if not bool(self._raw):
             return {}
         records: dict[int, DirectoryRecord] = {}
         for offset in range(self._directory_offset, self._paths_offset, DirectoryRecord.SIZE):
@@ -606,7 +606,7 @@ class Index(Bundle):
         mask = cast("NDArray[np.bool_]", self.file_hashes[rows] == file_hash)
         matches = _NP_FLATNONZERO(mask)
         index = _last_match(matches)
-        return int(cast("int", rows[index])) if index is not None else None
+        return cast("int", rows[index]) if index is not None else None
 
     def file_record(self, row: int) -> FileRecord:
         return FileRecord(self._raw, self, self._file_offset + row * FileRecord.SIZE)
@@ -640,7 +640,7 @@ class Index(Bundle):
         Raises:
             ValueError: Raised when the operation cannot complete.
         """
-        if self._raw:
+        if bool(self._raw):
             raise ValueError("Index bundle has been read already.")
         self._source: LocalSpan | Callable[[int, int], bytes] | None = LocalSpan.from_path(path)
         with self._source.open() as stream:
@@ -676,7 +676,7 @@ class Index(Bundle):
         directory_count: int,
         header_end: int,
     ) -> None:
-        size = (self.size_decompressed or 0) if self._source else len(raw)
+        size = (self.size_decompressed or 0) if bool(self._source) else len(raw)
         header = BytesIO(raw[self._paths_offset : header_end])
         self.directory_bundle.read_header(header, size - self._paths_offset)
         # Retain one contiguous column for scans. Unpack a row's other fields
@@ -690,7 +690,7 @@ class Index(Bundle):
         )
         self.file_hashes = hashes.astype(np.uint64)
         self.__dict__.pop("directories", None)
-        if directory_count:
+        if bool(directory_count):
             self._detect_hash_algorithm(raw)
         self._sparse_rows.clear()
         if not self._sparse_lookup:
@@ -698,11 +698,11 @@ class Index(Bundle):
 
     @override
     def _read(self, buffer: ReadBuffer, *args: object, **kwargs: object) -> None:
-        length_value = args[0] if args else kwargs.get("length")
+        length_value = args[0] if bool(args) else kwargs.get("length")
         if length_value is not None and not isinstance(length_value, int):
             raise TypeError("Bundle length must be an integer")
         length: int | None = length_value
-        if self._raw:
+        if bool(self._raw):
             raise ValueError("Index bundle has been read already.")
         raw = self._raw
         self.read_header(buffer, length)
@@ -720,7 +720,7 @@ class Index(Bundle):
         def require(end: int) -> None:
             # Never prefetch the optional path dictionary from a local index.
             while len(raw) < end:
-                if consumed == len(sizes) or not self.chunk_size:
+                if consumed == len(sizes) or not bool(self.chunk_size):
                     raise struct.error("Truncated bundle index")
                 count = (end - len(raw) + self.chunk_size - 1) // self.chunk_size
                 append(min(len(sizes), consumed + count))

@@ -113,7 +113,7 @@ def test_ball_lightning_secondary_crit_uses_parent_offset() -> None:
     parent = record(SpellCritChance=900)
     child = record(SpellCritChance=-200)
     assert section_critical_chance([child], [parent], strings) == "Critical Hit Chance: 7%"
-    assert not section_critical_chance([child], [None], strings)
+    assert not bool(section_critical_chance([child], [None], strings))
 
 
 def test_socketed_support_has_its_own_cooldown_and_cost_multiplier() -> None:

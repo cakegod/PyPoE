@@ -42,8 +42,9 @@ def run_name(name: str) -> str:
 
     Raises:
         ValueError: Raised for invalid or unsupported input."""
-    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}", name) or re.fullmatch(
-        r"CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", name, re.IGNORECASE
+    if bool(
+        not bool(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}", name))
+        or re.fullmatch(r"CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", name, re.IGNORECASE)
     ):
         raise ValueError("Choose a run name with letters, digits, hyphens or underscores.")
     return name
@@ -54,7 +55,7 @@ def new_run_name() -> str:
 
 
 def review_digest(digest: str) -> str:
-    if not re.fullmatch(r"[a-f0-9]{64}", digest):
+    if not bool(re.fullmatch(r"[a-f0-9]{64}", digest)):
         raise ValueError("Choose a verified selection of reviewed changes.")
     return digest
 
@@ -98,20 +99,20 @@ class Comparison:
     def _select_topics(self) -> tuple[set[str], set[str]]:
         available = comparisons(self.game)
         keys = set(self.topics) or (available.keys() - SCOPES.keys() - {"artwork"})
-        if not keys or not keys <= available.keys():
+        if not bool(keys) or not keys <= available.keys():
             raise ValueError(f"Choose a supported PoE {self.game} wiki topic.")
         scopes = keys & SCOPES.keys()
-        if (scopes or "artwork" in keys) and len(keys) > 1:
+        if (bool(scopes) or "artwork" in keys) and len(keys) > 1:
             raise ValueError("Use a comparison scope or artwork on its own.")
         return {available[k] for k in keys}, scopes
 
     def _validate_topic_options(self) -> None:
-        if self.modules and (
+        if bool(self.modules) and (
             "module" not in self.topics or not set(self.modules).issubset(MODULES[self.game])
         ):
             raise ValueError(f"Choose a PoE {self.game} Lua group with --topic module.")
         if self.series_id is not None and (
-            not SERIES_TOPICS.intersection(self.topics) or not self.series_id.strip()
+            not bool(SERIES_TOPICS.intersection(self.topics)) or not bool(self.series_id.strip())
         ):
             raise ValueError("Choose a map series ID with --topic map or --topic atlas.")
 
@@ -120,14 +121,14 @@ class Comparison:
         if self.login_reader and not live:
             raise ValueError("--login-reader requires --live")
         artwork = topics & (ARTWORK_TOPICS[self.game] | {"artwork"})
-        if self.allow_download and not (live and artwork):
+        if self.allow_download and not (bool(live and artwork)):
             raise ValueError("--allow-download requires a live comparison with artwork.")
         live_items = live and "todos" not in topics and bool(topics & {"items", "gems"})
         if self.discovery is not None and (not live_items or self.discovery not in DISCOVERY):
             raise ValueError("--discovery requires a live gem or item comparison without todos.")
-        if self.check_existing and not (live and artwork):
+        if self.check_existing and not (bool(live and artwork)):
             raise ValueError("--check-existing requires a live comparison with artwork.")
-        if self.seed_dump:
+        if bool(self.seed_dump):
             if self.game != _POE2_GAME or not live or self.discovery == "quick":
                 raise ValueError("--seed-dump requires live PoE 2 item, gem or todo discovery.")
             if not (live_items or "todos" in topics):
@@ -135,19 +136,21 @@ class Comparison:
         return live, live_items
 
     def _validate_fields(self, topics: set[str]) -> None:
-        if self.fields and (not self.titles or not topics <= {"items", "gems"} or self.create):
+        if bool(self.fields) and (
+            not bool(self.titles) or not topics <= {"items", "gems"} or self.create
+        ):
             raise ValueError("Select fields on existing item or gem pages with --page.")
         for label, values in (("title", self.titles), ("field", self.fields)):
-            if any(not t.strip() or "\0" in t for t in values):
+            if any(not bool(t.strip()) or "\0" in t for t in values):
                 raise ValueError(f"Choose a non-blank wiki {label}.")
-        if self.titles and topics & {"data", "todos"}:
+        if bool(bool(self.titles) and topics & {"data", "todos"}):
             raise ValueError("Choose an article topic with --page.")
 
     def _validate_artwork_selection(self, topics: set[str], *, live: bool) -> None:
-        if (self.drafts or self.mappings) and topics != {"artwork"}:
+        if (bool(bool(self.drafts) or self.mappings)) and topics != {"artwork"}:
             raise ValueError("Choose --topic artwork for draft or mapped images.")
         if topics == {"artwork"} and (
-            not live or not (self.titles or self.drafts or self.mappings)
+            not live or not (bool(bool(self.titles) or bool(self.drafts) or self.mappings))
         ):
             raise ValueError(
                 "Compare artwork with --live and at least one --page, --draft or --mapping."
@@ -155,7 +158,7 @@ class Comparison:
 
     def _validate_marks(self, topics: set[str]) -> None:
         if (self.marks is None) != (self.marks_digest is None) or (
-            self.marks and not topics <= RECHECK_TOPICS
+            bool(self.marks) and not topics <= RECHECK_TOPICS
         ):
             raise ValueError("Choose saved page marks and their SHA-256 together.")
         if self.marks_digest is not None:

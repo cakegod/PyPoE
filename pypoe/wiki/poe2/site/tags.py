@@ -19,7 +19,7 @@ def tag_rows(text: str) -> dict[str, str]:
     pos = len(_HEADER)
     while pos < len(text) - len(_FOOTER):
         entry = _ENTRY.match(text, pos)
-        if not entry:
+        if not bool(entry):
             raise ValueError(f"{TITLE} needs a manual merge. Unrecognised tag definition.")
         key = entry[1] or entry[2]
         if key in rows:
@@ -38,7 +38,7 @@ def merge_tags(existing: str, generated: str) -> str:
     """
     known = tag_rows(existing)
     added = "".join(row for key, row in tag_rows(generated).items() if key not in known)
-    if not added:
+    if not bool(added):
         return existing
     end = existing.rindex("}")
     if "\r\n" in existing:

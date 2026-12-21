@@ -124,20 +124,21 @@ def topic_tasks(game: int, query: str = "", section: str = "") -> list[tuple[str
             rows.append(
                 (
                     f"compare:{key}",
-                    title if section else f"Compare {label}",
+                    title if bool(section) else f"Compare {label}",
                     f"{key} wiki compare preview diff update outdated",
                 )
             )
-        if section != "compare" and (formats := contract.bulk_formats(key, game)):
+        if bool(section != "compare" and (formats := contract.bulk_formats(key, game))):
             rows.append(
                 (
                     f"draft:{key}",
-                    title if section else f"Save {label}",
+                    title if bool(section) else f"Save {label}",
                     f"{key} wiki draft save export generate {' '.join(formats)}",
                 )
             )
-    if section != "compare" and {"module", "lua", "draft", "save", "export"}.intersection(
-        query.lower().split()
+    if bool(
+        section != "compare"
+        and {"module", "lua", "draft", "save", "export"}.intersection(query.lower().split())
     ):
         rows.extend(
             (
@@ -168,7 +169,7 @@ def _open_wiki_copies(app: TuiApp, menu: WikiUpdates | None) -> None:
             if choice == "live"
             else "Offline copy selected."
         )
-        if menu:
+        if bool(menu):
             menu.status.show(message, "success")
         else:
             app.update_home(message)
@@ -179,7 +180,7 @@ def _open_wiki_copies(app: TuiApp, menu: WikiUpdates | None) -> None:
 def _open_wiki_task(app: TuiApp, key: str, menu: WikiUpdates | None) -> None:
     source = app.session.source
     task = task_screen(source, key)
-    if menu:
+    if bool(menu):
         require_scheduled(app.push_screen(task), "screen change")
         return
     group = key.partition(":")[0]
@@ -258,10 +259,12 @@ class WikiUpdates(Choices):
                 if app_of(self).session.offline
                 else "Download or import",
             }.get(key, "")
-        return navigation_label(destination_kind(key), label.ljust(19) if hint else label, hint)
+        return navigation_label(
+            destination_kind(key), label.ljust(19) if bool(hint) else label, hint
+        )
 
     def on_resize(self) -> None:
-        if not self.section and not self.search.value:
+        if not bool(self.section) and not bool(self.search.value):
             self.refresh_choices()
 
     @override
@@ -277,7 +280,7 @@ class WikiUpdates(Choices):
                 (f"module:{name}", module_label(name), f"{name} save export lua module")
                 for name in contract.module_names(game)
             ]
-        elif not self.section and self.search.value.strip():
+        elif bool(not bool(self.section) and self.search.value.strip()):
             rows = ranked_choices(
                 [
                     ("export", "Export", "draft save generate"),
@@ -285,7 +288,7 @@ class WikiUpdates(Choices):
                 ],
                 self.search.value,
             )
-        elif section:
+        elif bool(section):
             rows = topic_tasks(game, self.search.value, section)
         else:
             rows = menu
@@ -294,15 +297,15 @@ class WikiUpdates(Choices):
         if section == "compare":
             context = (
                 "Offline copy"
-                if session.wiki_copy
+                if bool(session.wiki_copy)
                 else "Offline"
                 if session.offline
                 else source.site.live
             )
-            if not session.wiki_copy and not session.offline:
+            if not bool(session.wiki_copy) and not session.offline:
                 context += " · " + (
                     session.reader.user
-                    if session.reader
+                    if bool(session.reader)
                     else "Signing in…"
                     if app_of(self).restoring_reader
                     else "Anonymous"
@@ -312,7 +315,9 @@ class WikiUpdates(Choices):
             context = "No wiki access needed"
         self.info.display = bool(context)
         self.info.update(plain_text(context))
-        self.render_choices(rows, "Choose a topic" if section and section != "modules" else "")
+        self.render_choices(
+            rows, "Choose a topic" if (bool(section) and section != "modules") else ""
+        )
 
     @override
     def resumed(self, *, appearance_changed: bool) -> None:
@@ -369,12 +374,12 @@ class _WikiTaskModeMixin:
 
     def scope_label(self) -> str:
         owner = _owner(self)
-        if owner.reviewed:
+        if bool(owner.reviewed):
             noun = review_noun([owner.reviewed.rows[0].topic])
             return count_text(len(owner.reviewed.rows), f"selected {noun}")
         if owner.topic in SERIES_TOPICS:
             return f"Map series · {owner.series_id or 'Latest'}"
-        return module_label(owner.module) if owner.module else "Whole topic"
+        return module_label(owner.module) if bool(owner.module) else "Whole topic"
 
     def action_source_details(self) -> None:
         owner = _owner(self)
@@ -420,7 +425,7 @@ class _WikiTaskModeMixin:
             note = "Matches wiki pages by title."
         elif not owner.live:
             note = "Checks item articles in the saved copy."
-        elif owner.reviewed:
+        elif bool(owner.reviewed):
             note = "Rechecks use the full item index to detect renamed or duplicate articles."
         elif owner.matching_mode == "smart":
             note = "Smart skips unrelated item articles using the wiki index."
@@ -434,9 +439,9 @@ class _WikiTaskModeMixin:
         owner = _owner(self)
         if owner.bundled:
             return True
-        if not owner.source.build and (not owner.export or owner.source.game == _POE2):
+        if not bool(owner.source.build) and (not owner.export or owner.source.game == _POE2):
             return False
-        if owner.required_build and owner.required_build != owner.source.build:
+        if bool(owner.required_build) and owner.required_build != owner.source.build:
             return False
         try:
             folder = owner.source.directory()
@@ -454,15 +459,19 @@ class _WikiTaskModeMixin:
         if source != owner.source:
             owner.series_id = None
         owner.source = source
-        if owner.export and not owner.custom_folder:
+        if owner.export and not bool(owner.custom_folder):
             owner.output = owner.new_folder()
         owner.refresh_mode()
 
     def update_keys(self) -> None:
         owner = _owner(self)
         option = owner.actions.highlighted_option
-        hint = owner.enter_hints.get(option.id) if option and option.id and not owner.busy else None
-        owner.row_actions.update(f"Enter {hint}" if hint else "")
+        hint = (
+            owner.enter_hints.get(option.id)
+            if (bool(option) and bool(option.id) and not owner.busy)
+            else None
+        )
+        owner.row_actions.update(f"Enter {hint}" if bool(hint) else "")
 
     def on_option_list_option_highlighted(self) -> None:
         owner = _owner(self)
@@ -470,7 +479,7 @@ class _WikiTaskModeMixin:
 
     def set_series(self, key: object) -> None:
         owner = _owner(self)
-        if isinstance(key, str) and key:
+        if bool(isinstance(key, str) and key):
             owner.series_id = None if key == "latest" else key
             owner.refresh_mode("series")
         elif owner.is_active:
@@ -478,19 +487,19 @@ class _WikiTaskModeMixin:
 
     def set_module(self, name: object) -> None:
         owner = _owner(self)
-        if isinstance(name, str) and name:
+        if bool(isinstance(name, str) and name):
             owner.module = None if name == "all" else name
             owner.refresh_mode("module")
 
     def set_dump(self, path: Path | None) -> None:
         owner = _owner(self)
-        if path:
+        if bool(path):
             owner.seed_dump = path
             owner.refresh_mode("seed")
 
     def set_copy(self, choice: object) -> None:
         owner = _owner(self)
-        if owner.reviewed or not isinstance(choice, (Path, str)):
+        if bool(owner.reviewed) or not isinstance(choice, (Path, str)):
             return
         if choice == "live" and not app_of(owner).session.offline:
             owner.snapshot = None
@@ -504,7 +513,7 @@ class _WikiTaskModeMixin:
 
     def set_folder(self, path: Path | None) -> None:
         owner = _owner(self)
-        if path:
+        if bool(path):
             owner.output = path
             owner.custom_folder = path
             owner.refresh_mode()
@@ -513,7 +522,7 @@ class _WikiTaskModeMixin:
         owner = _owner(self)
         if owner.busy:
             task = app_of(owner).write_task
-            if task:
+            if bool(task):
                 owner.keys.update("Stopping…")
                 stop_progress(task)
             elif owner.series_worker is not None:
@@ -584,7 +593,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
                 "Where two formats are available, press Enter on Format to switch.\n\n"
                 "Check files marked for review before using them on the wiki."
             )
-        self.topic_label = module_label(self.module) if self.module else TOPICS[topic]
+        self.topic_label = module_label(self.module) if bool(self.module) else TOPICS[topic]
         self.bundled = export and topic == "unique"
         self.formats: tuple[str, ...] = contract.bulk_formats(topic, source.game) if export else ()
         self.use_profile = (
@@ -616,9 +625,11 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
     @override
     def compose(self) -> ComposeResult:
         session = app_of(self).session
-        self.snapshot = None if self.export or self.reviewed else session.wiki_copy
+        self.snapshot = None if bool(self.export or self.reviewed) else session.wiki_copy
         self.live = (
-            not self.export and not session.offline and (not self.snapshot or bool(self.reviewed))
+            not self.export
+            and not session.offline
+            and (not bool(self.snapshot) or bool(self.reviewed))
         )
         self.title_text = ("Save " if self.export else "Compare ") + self.topic_label
         self.header = HeaderLine(self.title_text, topic_kind(self.topic))
@@ -641,7 +652,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
         self.refresh_mode()
         if (
             self.direct
-            and self.actions.highlighted_option
+            and bool(self.actions.highlighted_option)
             and self.actions.highlighted_option.id == "run"
         ):
             self.action_start()
@@ -654,7 +665,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
         if appearance_changed or self.source.language != source.language:
             self.source = source
             current = self.actions.highlighted_option
-            self.refresh_mode(current.id if current and current.id else "run")
+            self.refresh_mode(current.id if bool(bool(current) and current.id) else "run")
 
     @property
     def language(self) -> str:
@@ -670,7 +681,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
     def matching_mode(self) -> str | None:
         return (
             self.discovery[0]
-            if self.live_items and self.source.game == _POE2 and not self.reviewed
+            if self.live_items and self.source.game == _POE2 and not bool(self.reviewed)
             else None
         )
 
@@ -691,13 +702,13 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
         missing_copy = False
         if self.live:
             source = f"{self.source.site.live} · Requires approval"
-        elif self.snapshot and self.has_copy():
+        elif bool(self.snapshot) and self.has_copy():
             source = f"Offline copy · {copy_label(self.snapshot)}"
             info += "\nPartial copies may show missing pages."
         else:
             source = "Choose an offline copy"
             missing_copy = True
-        if self.reviewed:
+        if bool(self.reviewed):
             info = f"{source} · {info}"
         else:
             field(
@@ -709,7 +720,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
             )
         if not missing_copy:
             info += "\n" + self.matching_note()
-        if self.matching_mode:
+        if bool(self.matching_mode):
             field(
                 "discovery",
                 "switch",
@@ -722,15 +733,15 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
                 "seed",
                 "edit",
                 "Wiki XML dump",
-                self.seed_dump.name if self.seed_dump else "Optional",
-                "Clear dump" if self.seed_dump else "Choose dump",
+                self.seed_dump.name if bool(self.seed_dump) else "Optional",
+                "Clear dump" if bool(self.seed_dump) else "Choose dump",
             )
-        if self.topic == "module" and not self.reviewed:
+        if self.topic == "module" and not bool(self.reviewed):
             field(
                 "module",
                 "module",
                 "Lua group",
-                module_label(self.module) if self.module else "All groups",
+                module_label(self.module) if bool(self.module) else "All groups",
                 "Choose group",
             )
         field(
@@ -760,7 +771,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
             info = self._mode_export(field)
         else:
             info, missing_copy = self._mode_live(field)
-        if self.topic in SERIES_TOPICS and not self.reviewed and ready:
+        if self.topic in SERIES_TOPICS and not bool(self.reviewed) and ready:
             field("series", "area", "Map series", self.series_id or "Latest", "Choose series")
         self.info.update(plain_text(info))
         cwd = Path.cwd()
@@ -784,12 +795,12 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
             verb = "Game data"
             message = (
                 f"Build {self.required_build} required."
-                if self.required_build
+                if bool(self.required_build)
                 else "A local build is required."
             )
         elif missing_copy:
             action = "copies"
-            if self.snapshot:
+            if bool(self.snapshot):
                 message = "Saved copy unavailable. Choose a different source."
         link = action != "run"
         if action != "copies":
@@ -840,7 +851,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
                 "screen change",
             )
         elif key == "series":
-            if not self.busy and not app_of(self).write_task:
+            if not self.busy and not bool(app_of(self).write_task):
                 self.series_worker = self.run_worker(self.choose_series(), exclusive=True)
         elif key == "module":
             groups = [("all", "All groups", "")]
@@ -866,7 +877,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
             self.discovery = self.discovery[1:] + self.discovery[:1]
             self.refresh_mode("discovery")
         elif key == "seed":
-            if self.seed_dump:
+            if bool(self.seed_dump):
                 self.seed_dump = None
                 self.refresh_mode("seed")
             else:
@@ -924,7 +935,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
         Raises:
             CancelledError: Raised for invalid or unsupported input.
         """
-        if self.busy or app_of(self).write_task:
+        if bool(self.busy or app_of(self).write_task):
             return
         self.busy = self.actions.disabled = True
         self.row_actions.update("")
@@ -957,7 +968,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
         source = self.source
         if not self.has_data():
             self.actions.restore("data")
-            if self.required_build and self.required_build != source.build:
+            if bool(self.required_build) and self.required_build != source.build:
                 raise ValueError(f"This review needs game version {self.required_build}.")
             raise ValueError("Choose a game folder and version in Game data.")
         if self.export:
@@ -988,9 +999,9 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
         if not self.live and not self.has_copy():
             self.refresh_mode("copies")
             raise ValueError("Saved copy unavailable. Choose a different source.")
-        if self.reviewed and (not reviewed or not reviewed[0].is_file()):
+        if bool(self.reviewed) and (not bool(reviewed) or not reviewed[0].is_file()):
             raise ValueError("Saved review not found. Reopen Wiki → Review history.")
-        report = self.reviewed.review.report if self.reviewed else {}
+        report = self.reviewed.review.report if bool(self.reviewed) else {}
         raw_fields = report.get("fields")
         fields = (
             tuple(item for item in raw_fields if isinstance(item, str))
@@ -1021,14 +1032,14 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
             seed_dump=self.seed_dump if self.live_items else None,
             discovery=self.matching_mode,
             titles=tuple(row.title for row in self.reviewed.rows)
-            if fields and self.reviewed
+            if bool(bool(fields) and self.reviewed)
             else (),
             fields=fields,
-            modules=(self.module,) if self.module else modules,
+            modules=(self.module,) if bool(self.module) else modules,
             series_id=series_id,
             create=self.create,
-            reviewed=reviewed[0] if reviewed else None,
-            reviewed_sha256=reviewed[1] if reviewed else None,
+            reviewed=reviewed[0] if bool(reviewed) else None,
+            reviewed_sha256=reviewed[1] if bool(reviewed) else None,
         )
 
     def _live_message(self, reader: ReaderLogin | None) -> str:
@@ -1043,7 +1054,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
             message += " Checks the item index for renamed or duplicate articles."
         elif self.topic == "data":
             message += "\nBuilding the catalog and checking existing data modules can take several minutes."
-        if self.reviewed:
+        if bool(self.reviewed):
             message += "\n\n" + "\n".join(row.title for row in self.reviewed.rows)
         return message
 
@@ -1054,7 +1065,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
         def answer(approved: CallbackFlag | None) -> None:
             if not self.is_active:
                 return
-            if not approved:
+            if not bool(approved):
                 if self.direct:
                     require_scheduled(self.dismiss(), "screen dismissal")
                 return
@@ -1079,7 +1090,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
         )
 
     def action_start(self) -> None:
-        if self.busy or app_of(self).write_task:
+        if bool(self.busy or app_of(self).write_task):
             return
         if not self.export and not self.live and not self.has_copy():
             self.refresh_mode("copies")
@@ -1090,7 +1101,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
         self.start_request()
 
     def start_request(self) -> None:
-        if self.busy or app_of(self).write_task or not self.is_active:
+        if self.busy or bool(app_of(self).write_task) or not self.is_active:
             return
         self.busy = self.actions.disabled = True
         # Progress occupies the command slot; keep the settings above it visible.
@@ -1107,7 +1118,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
         failed = bool(result.returncode) or not request.directory.is_dir()
         message = ("Save incomplete" if failed else "Drafts saved") + f"\n{request.directory}"
         report = request.report
-        if report and (not report.is_file() or report.is_symlink()):
+        if bool(report) and (not report.is_file() or report.is_symlink()):
             report = None
         elapsed = int(monotonic() - started)
         outcome = "error" if failed else "success"
@@ -1124,7 +1135,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
 
     async def _prepare_request(self) -> contract.BulkExport | contract.ReleasePreview:
         reviewed = None
-        if self.reviewed:
+        if bool(self.reviewed):
             with self.status.activity("Checking selected changes", keys=self.keys):
                 reviewed = await asyncio.to_thread(self.reviewed.prepare)
         return self.request(reviewed)
@@ -1138,7 +1149,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
         ):
             if isinstance(request, contract.BulkExport):
                 return await self.save_drafts(request)
-            rows = self.reviewed.rows if self.reviewed else None
+            rows = self.reviewed.rows if bool(self.reviewed) else None
             screen = await ReviewScreen.compare(app_of(self), request, rows)
             failed = bool(screen.exit_code) or not screen.review.completed
             message = (
@@ -1173,7 +1184,7 @@ class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
             self.busy = False
             app_of(self).write_task = None
             selected = self.actions.highlighted_option
-            focus = selected.id if selected and selected.id else "run"
+            focus = selected.id if bool(bool(selected) and selected.id) else "run"
             if isinstance(request, contract.BulkExport) and self.output.is_dir():
                 self.output = self.new_folder()
                 focus = "folder"

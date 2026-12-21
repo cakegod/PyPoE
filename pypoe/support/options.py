@@ -26,7 +26,7 @@ def validate_options(
     for key in options:
         if key not in schema.__optional_keys__ and key not in required:
             raise TypeError(f"{function}() got an unexpected keyword argument {key!r}")
-    if required and (missing := required.difference(options)):
+    if bool(bool(required) and (missing := required.difference(options))):
         # Only errors need declaration order. Type-only imports can be unavailable.
         ordered = get_annotations(schema, format=Format.STRING)
         plural = "" if len(missing) == 1 else "s"

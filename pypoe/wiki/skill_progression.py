@@ -119,7 +119,7 @@ class _Descriptions:
 
     def translate(self, stats: StatValues) -> _Groups:
         groups: _Groups = {}
-        if not stats.tags:
+        if not bool(stats.tags):
             return groups
         result = self.tf.get_translation(stats.tags, stats.values, lang=self.language)
         for match in result.matches:
@@ -145,10 +145,12 @@ class _Descriptions:
             self.options["warn_missing_range"]("__".join(ids))
             return ""
         zero = (0,) * len(ids)
-        pairs = zip(first.values if first else zero, last.values if last else zero, strict=True)
+        pairs = zip(
+            first.values if bool(first) else zero, last.values if bool(last) else zero, strict=True
+        )
         ranges: list[StatInput] = list(starmap(StatProgression, pairs))
         lines = self.tf.get_translation(ids, ranges, lang=self.language).lines
-        return lines[0] if lines else ""
+        return lines[0] if bool(lines) else ""
 
 
 def level_axis(
@@ -177,7 +179,7 @@ def _level_fields(
     fields = {key: level.stats[key] for key in options["stat_fields"]}
     if level.effect is not None:
         fields = {key: level.effect[key] for key in options["effect_fields"]} | fields
-    if duration := stats.values.get("base_skill_effect_duration"):
+    if bool(duration := stats.values.get("base_skill_effect_duration")):
         fields["BaseDuration"] = duration
     return fields
 
@@ -220,13 +222,15 @@ class _Progression:
         lines: list[str] = []
         values: dict[str, StatNumber] = {}
         for ids in self.keys:
-            if group := self.static.get(ids):
+            if bool(group := self.static.get(ids)):
                 values.update(zip(ids, group.values, strict=True))
-                if group.text and self.varying_ids.isdisjoint(ids):
+                if bool(group.text) and self.varying_ids.isdisjoint(ids):
                     lines.append(group.text)
-            elif line := self.text.range_line(ids, self.rows):
+            elif bool(line := self.text.range_line(ids, self.rows)):
                 lines.append(line)
-        return StatBlock(common, tuple(lines), tuple((key, v) for key, v in values.items() if v))
+        return StatBlock(
+            common, tuple(lines), tuple((key, v) for key, v in values.items() if bool(v))
+        )
 
     def changes(
         self, row: _Groups, fields: dict[str, object], common: dict[str, object]
@@ -237,11 +241,13 @@ class _Progression:
         for ids in self.dynamic:
             if (group := row.get(ids)) is None:
                 continue
-            if group.text:
+            if bool(group.text):
                 lines.append(group.text)
             values.update(zip(ids, group.values, strict=True))
         pairs = tuple(
-            (key, value) for key, value in values.items() if value and key not in self.fixed_ids
+            (key, value)
+            for key, value in values.items()
+            if (bool(value) and key not in self.fixed_ids)
         )
         return StatBlock(varying, tuple(lines), pairs)
 
@@ -279,7 +285,7 @@ def skill_progression(
         ValueError: No levels were supplied.
     """
     validate_options("skill_progression", options, _SkillProgressionOptions)
-    if not levels:
+    if not bool(levels):
         raise ValueError("Skill progression requires at least one level")
     text = _Descriptions(tf, language, options)
     progression = _Progression(levels, StatValues.from_set(stat_set), text)

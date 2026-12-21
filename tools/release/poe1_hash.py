@@ -51,10 +51,10 @@ def _selected_jobs(
     parser: argparse.ArgumentParser, options: _Options
 ) -> list[tuple[str, BuilderCommand]]:
     jobs = _builders()
-    if options.only:
+    if bool(options.only):
         selected = {name.strip() for name in options.only.split(",")}
         jobs = [job for job in jobs if job[0] in selected]
-        if not jobs:
+        if not bool(jobs):
             parser.error(f"no job matches {options.only!r}")
     return jobs
 
@@ -77,9 +77,9 @@ def _register_draft(
 def main(argv: Sequence[str] | None = None) -> int:
     parser, options = _parse_options(argv)
     config.load(None)
-    patch = None if options.data_dir else options.patch or latest_build(FetchGame.POE1)
+    patch = None if bool(options.data_dir) else options.patch or latest_build(FetchGame.POE1)
     root = resolve_data_root(
-        poe2=False, data_dir=str(options.data_dir) if options.data_dir else None, patch=patch
+        poe2=False, data_dir=str(options.data_dir) if bool(options.data_dir) else None, patch=patch
     )
     jobs = _selected_jobs(parser, options)
     digest = PageDigest()
@@ -107,11 +107,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"PAGE_HASH {digest.sha256} BYTES {digest.byte_count} PAGES {digest.pages} FAILURES {failed}",
         flush=True,
     )
-    if not failed and patch and root.is_dir():
+    if not bool(failed) and bool(patch) and root.is_dir():
         summary = write_page_list(root, rows)
-        if summary:
+        if bool(summary):
             print(summary, flush=True)
-    return 1 if failed else 0
+    return 1 if bool(failed) else 0
 
 
 if __name__ == "__main__":

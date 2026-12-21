@@ -44,10 +44,10 @@ def select_pages(
     if (
         args.game != _POE2
         or kind not in {"item", "area", "ascendancy", "passive"}
-        or not (args.id or args.name)
+        or not (bool(bool(args.id) or args.name))
     ):
         return command.build(source, args)
-    selector = "id" if args.id else "name"
+    selector = "id" if bool(args.id) else "name"
     pages = ExporterResult()
     missing: list[str] = []
     for term in args.id or args.name:
@@ -58,14 +58,14 @@ def select_pages(
             missing.append(f"{term!r}: {exc}")
             continue
         problems = result.failures or result.skipped
-        if not result or problems:
-            reason = problems[0][1] if problems else "No matching exportable record"
+        if bool(not bool(result) or problems):
+            reason = problems[0][1] if bool(problems) else "No matching exportable record"
             if kind == "item":
                 reason += ". For PoE 2 gems use 'pypoe gem export NAME'."
             missing.append(f"{term!r}: {reason}")
             continue
         pages.extend(result)
-    if missing:
+    if bool(missing):
         raise ValueError("Cannot export " + "; ".join(map(single_line, missing)))
     return pages
 
@@ -73,7 +73,7 @@ def select_pages(
 def _report_records(
     records: Sequence[tuple[str, str]], label: str, level: Msg, *, debug: bool
 ) -> None:
-    if not records:
+    if not bool(records):
         return
     console(label.format(len(records)), msg=level)
     shown = records if debug else records[:_PREVIEW_LIMIT]
@@ -95,7 +95,7 @@ def _builder_jobs(
     resource: Resource, key: str, game: int, topic: str, topics: set[str] | None
 ) -> Iterator[BatchJob]:
     # PoE 1 local batches keep the entire job together, as in the original digest.
-    chunk = resource.chunk[game - 1] if topics or game == _POE2 else 0
+    chunk = resource.chunk[game - 1] if (bool(topics) or game == _POE2) else 0
     for alternate in (False, True) if key == "passive" else (False,):
         cmd = resource.command(game, "by_rowid", alternate=alternate)
         raw_table = getattr(cmd.parser_class, "table_name", None)
@@ -127,7 +127,7 @@ def check_pages(pages: ExporterResult, options: BuilderOptions) -> int:
     _report_records(
         pages.skipped, "Skipped {:,} unsupported records.", Msg.default, debug=options.debug
     )
-    if not pages:
+    if not bool(pages):
         if options.item_scope == "items" and options.game == _POE2:
             raise ValueError("No matching base item. For PoE 2 gems use 'pypoe gem export NAME'.")
         raise ValueError(
@@ -135,7 +135,7 @@ def check_pages(pages: ExporterResult, options: BuilderOptions) -> int:
         )
     held = 0
     for page in pages:
-        if page.hold:
+        if bool(page.hold):
             held += 1
             if held <= _PREVIEW_LIMIT or options.debug:
                 review(f"{page.out_file} · {page.hold}")
@@ -159,7 +159,7 @@ class BatchJob:
     topic: str = ""
 
     def __post_init__(self) -> None:
-        if self.chunk and not self.table:
+        if bool(self.chunk) and not bool(self.table):
             raise ValueError(f"Chunked builder {self.name!r} requires a table name")
 
     def open(
@@ -191,7 +191,7 @@ class BatchJob:
         Raises:
             ValueError: Raised when the operation cannot complete.
         """
-        if not self.chunk:
+        if not bool(self.chunk):
             return ((0, None),)
         if self.table is None:
             raise ValueError(f"Chunked builder {self.name!r} requires a table name")
@@ -202,7 +202,7 @@ class BatchJob:
 def _module_jobs(game: int, names: tuple[str, ...]) -> Iterator[BatchJob]:
     prefix = "lua-" if game == 1 else "lua "
     for name in MODULES[game]:
-        if not names or name in names:
+        if not bool(names) or name in names:
             yield BatchJob(prefix + name, module_command(game, name), topic="modules")
 
 
@@ -232,12 +232,12 @@ def release_jobs(
     Yields:
         The computed value.
     """
-    if topics and len(topics) == 1 and (scope := SCOPES.get(next(iter(topics)))):
+    if bool(bool(topics) and len(topics) == 1 and (scope := SCOPES.get(next(iter(topics))))):
         if game in scope.games:
             command = RESOURCES[scope.resource].command(game, scope.action)
             yield BatchJob(scope.topic, command, topic=scope.topic)
         return
-    if game == 1 and topics and "gems" in topics:
+    if game == 1 and bool(topics) and "gems" in topics:
         topics |= {"items"}  # One pass over BaseItemTypes includes all gem variants.
     available = comparisons(game)
     for key in dict.fromkeys((*_ORDER[game], *RESOURCES)):
@@ -251,5 +251,5 @@ def release_jobs(
             yield BatchJob(topic, map_command(MAP_KINDS[key]), topic=topic)
         elif key == "unique":
             yield _unique_job(resource, game, topic)
-        elif resource.builder:
+        elif bool(resource.builder):
             yield from _builder_jobs(resource, key, game, topic, topics)

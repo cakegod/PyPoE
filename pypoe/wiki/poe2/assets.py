@@ -62,7 +62,7 @@ def inventory_icons(rr: RelationalReader) -> defaultdict[str, list[DatRecord]]:
         rule = RULES.get(key, DEFAULT)
         for row in rows:
             name = rule.name or rule.page or _text(row, "Name")
-            if not name:
+            if not bool(name):
                 continue
             stem = rule.icon or name + (rule.suffix or "")
             try:
@@ -98,7 +98,7 @@ def _check_inventory_icon(
     source = (_lookup(visual, "DDSFile"), _lookup(visual, "Composition"))
     for row in owners:
         other = _record(_lookup(row, "ItemVisualIdentity"))
-        if other is None or not _lookup(other, "DDSFile"):
+        if other is None or not bool(_lookup(other, "DDSFile")):
             continue
         if (_lookup(other, "DDSFile"), _lookup(other, "Composition")) != source:
             raise ValueError(f"Ambiguous inventory artwork for {filename}")
@@ -128,10 +128,10 @@ def _resolve_art_source(context: DataContext, fields: Mapping[str, object]) -> _
     matches = [
         variant
         for variant in variants
-        if (not gem_id or game_id(variant) == gem_id)
-        and (not skill_id or game_id(_lookup(variant, "GrantedEffect")) == skill_id)
+        if (not bool(gem_id) or game_id(variant) == gem_id)
+        and (not bool(skill_id) or game_id(_lookup(variant, "GrantedEffect")) == skill_id)
     ]
-    if (gem_id or skill_id or variants) and len(matches) != 1:
+    if (bool(bool(gem_id) or bool(skill_id) or variants)) and len(matches) != 1:
         raise ValueError("Missing or ambiguous gem variant; specify both effect IDs in the draft")
     raw_name = fields.get("name")
     field_name = raw_name if isinstance(raw_name, str) else ""
@@ -145,15 +145,18 @@ def _inventory_art(source: _ArtSource) -> Iterator[Artwork]:
     # Never populate an editor's shared alias (e.g. "Item") with an individual icon.
     if (
         visual is None
-        or not _lookup(visual, "DDSFile")
-        or (source.fields.get("inventory_icon") and source.fields["inventory_icon"] != source.name)
+        or not bool(_lookup(visual, "DDSFile"))
+        or (
+            bool(source.fields.get("inventory_icon"))
+            and source.fields["inventory_icon"] != source.name
+        )
     ):
         return
     composition = _lookup(visual, "Composition")
     if composition not in {0, 1}:
         raise ValueError(f"Unsupported inventory composition: {composition}")
     filename = source.name + " inventory icon.png"
-    if not source.matches:
+    if not bool(source.matches):
         _check_inventory_icon(source.context, source.base, filename, visual)
     path = _lookup(visual, "DDSFile")
     if isinstance(path, str):
@@ -173,14 +176,14 @@ def _skill_card_icon(source: _ArtSource, active: RowLike, art: CardImage) -> Art
         (
             value
             for value in (active_name, displayed, source.name)
-            if isinstance(value, str) and value
+            if bool(isinstance(value, str) and value)
         ),
         source.name,
     )
-    if not fields.get("skill_icon") or fields["skill_icon"] == stem:
+    if not bool(fields.get("skill_icon")) or fields["skill_icon"] == stem:
         return Artwork(asset_stem(stem) + " skill icon.png", art.asset, art.field)
     gem_id, skill_id = source.key.variant, source.key.skill
-    if not (gem_id and skill_id and fields["skill_icon"] == source.name):
+    if not (bool(gem_id) and bool(skill_id) and fields["skill_icon"] == source.name):
         return None
     # A gem package names its icon after the gem, not its granted skill.
     owners = [
@@ -199,7 +202,7 @@ def _skill_card_art(source: _ArtSource, active: RowLike, art: CardImage) -> Artw
     if art.field == "skill_card_icon":
         return _skill_card_icon(source, active, art)
     if (
-        not source.fields.get("skill_card_cover")
+        not bool(source.fields.get("skill_card_cover"))
         or source.fields["skill_card_cover"] == art.filename
     ):
         return Artwork(art.filename, art.asset, art.field)
@@ -207,7 +210,7 @@ def _skill_card_art(source: _ArtSource, active: RowLike, art: CardImage) -> Artw
 
 
 def _skill_art(source: _ArtSource) -> Iterator[Artwork]:
-    if not source.matches:
+    if not bool(source.matches):
         return
     effect = _record(_lookup(source.matches[0], "GrantedEffect"))
     active = _record(_lookup(effect, "ActiveSkill")) if effect is not None else None
@@ -224,7 +227,7 @@ def _skill_art(source: _ArtSource) -> Iterator[Artwork]:
         icon_path,
         cover_ids=(game_id(active), game_id(effect)),
     ):
-        if rendered := _skill_card_art(source, active, art):
+        if bool(rendered := _skill_card_art(source, active, art)):
             yield rendered
 
 

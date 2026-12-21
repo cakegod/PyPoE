@@ -39,7 +39,8 @@ def _schema(command: BuilderCommand) -> object:
 
 
 @pytest.mark.parametrize(
-    "resource", [name for name, spec in RESOURCES.items() if spec.builder and spec.games == BOTH]
+    "resource",
+    [name for name, spec in RESOURCES.items() if (bool(spec.builder) and spec.games == BOTH)],
 )
 def test_shared_export(resource: str) -> None:
     spec = RESOURCES[resource]

@@ -46,7 +46,7 @@ _INLINE: dict[str, tuple[str, TableSpec, Callable[[bytes], Iterable[Sequence[obj
 def _add_table(
     context: DataContext, catalog: Catalog, entry: TableFile, name: str, row: dict[str, object]
 ) -> None:
-    if not (path := entry.path):
+    if not (bool(path := entry.path)):
         catalog.record(name, TableIssue.ABSENT)
         row["status"] = TableIssue.ABSENT
         return
@@ -58,7 +58,7 @@ def _add_table(
         )
         row["fields"] = list(table.specification.fields)
         dataset = catalog.add(name, table)
-    elif inline := _INLINE.get(path.casefold()):
+    elif bool(inline := _INLINE.get(path.casefold())):
         layout, schema, decode = inline
         row.update(layout=layout, fields=list(schema.fields))
         dataset = catalog.add_rows(name, schema, decode(raw))

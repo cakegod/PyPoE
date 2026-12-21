@@ -234,7 +234,7 @@ def test_setting_the_same_folder_keeps_the_saved_build(tmp_path: Path) -> None:
     assert settings.get("build1") == "1.0.0"
     assert settings.set("poe2_data_dir", str(other)) == str(other)
     assert "build2" not in settings.option
-    assert not settings.set("ggpk_path", "")
+    assert not bool(settings.set("ggpk_path", ""))
     assert "build1" not in settings.option
 
 
@@ -251,7 +251,7 @@ def test_persist_saves_a_supported_custom_language(tmp_path: Path) -> None:
     saved.load(profile)
     assert saved.option["language"] == "CustomLang"
     with pytest.raises(ValueError, match="Invalid language"):
-        pytest.fail(str(saved.set("language", "CustomLang")))
+        pytest.fail(saved.set("language", "CustomLang"))
 
     session.persist()
     saved.load(profile)

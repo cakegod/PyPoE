@@ -83,13 +83,13 @@ class ReviewStatusMixin:
             "Offline copy"
             if "snapshot" in report
             else owner.app.session.source.site.live
-            if report
+            if bool(report)
             else "Comparison"
         )
         if owner.history and "snapshot" not in report:
             mode = "Not refreshed"
         if owner.cached_age is not None:
-            mode = "Cached wiki" if owner.preview and owner.preview.live else "Cached copy"
+            mode = "Cached wiki" if (bool(owner.preview) and owner.preview.live) else "Cached copy"
         title = (
             "Verification results"
             if owner.run_mode == "verify"
@@ -108,11 +108,11 @@ class ReviewStatusMixin:
     def publication_status(self) -> tuple[str, str]:
         owner = review_host(self)
         count = len(owner.review.references)
-        if not owner.review.completed or owner.exit_code:
+        if bool(not owner.review.completed or owner.exit_code):
             return "Incomplete · Check the recorded results", "error"
-        if owner.problems or any(r.status == "deferred" for r in owner.review.references):
+        if bool(owner.problems) or any(r.status == "deferred" for r in owner.review.references):
             return "Some results need review", "warning"
-        if not count:
+        if not bool(count):
             return "No saved revisions or files were recorded.", "info"
         if owner.run_mode == "verify":
             return f"Verified {count_text(count, 'write')}", "success"
@@ -139,7 +139,7 @@ class ReviewStatusMixin:
                 ("conflict", "Blocked by a change to the article or its target"),
                 ("review", "Check the article or game data"),
             )
-            if counts[kind]
+            if bool(counts[kind])
         )
         return info, "warning"
 
@@ -152,7 +152,7 @@ class ReviewStatusMixin:
             current = sum(int_value(c.get("current")) for c in counts.values() if is_object_dict(c))
         if current == 1:
             info = f"1 {owner.noun} is up to date."
-        elif current:
+        elif bool(current):
             info = f"All {current:,} {owner.noun}s are up to date."
         else:
             info = "No changes needed."
@@ -168,13 +168,16 @@ class ReviewStatusMixin:
             result = ("Comparison incomplete · Check the errors", "error")
         elif any(r.status in {"conflict", "review"} for r in owner.problems) and not owner.artwork:
             result = owner.conflict_status()
-        elif owner.artwork and owner.problems:
+        elif bool(owner.artwork and owner.problems):
             result = (
                 f"{count_text(len(owner.problems), owner.noun)} · Check the artwork",
                 "warning",
             )
         elif (
-            owner.artwork and owner.review.references and not owner.remaining and not owner.problems
+            owner.artwork
+            and bool(owner.review.references)
+            and not bool(owner.remaining)
+            and not bool(owner.problems)
         ):
             info = (
                 "Local files · Enter to view a PNG."
@@ -182,7 +185,7 @@ class ReviewStatusMixin:
                 else "All files are present. Enter to inspect a PNG."
             )
             result = (info, "info")
-        elif not owner.remaining and not owner.problems:
+        elif not bool(owner.remaining) and not bool(owner.problems):
             result = owner.current_status()
         else:
             result = ("", "info")
@@ -194,7 +197,7 @@ class ReviewStatusMixin:
         retired = 0
         if is_object_dict(counts_value) and is_object_dict(items := counts_value.get("items")):
             retired = int_value(items.get("historical"))
-        if retired and not info:
+        if bool(retired) and not bool(info):
             return info + (
                 f"\n{retired:,} historical base items matched the client and their removal history."
             )
@@ -205,7 +208,7 @@ class ReviewStatusMixin:
         art = report.get("artwork")
         if owner.publication or not is_object_dict(art):
             return info
-        if owner.art_changes:
+        if bool(owner.art_changes):
             details = " · ".join(
                 f"{owner.art_counts[kind]:,} {label}"
                 for kind, label in (
@@ -216,7 +219,7 @@ class ReviewStatusMixin:
                     ("color", "color only"),
                     ("pixels", "pixels"),
                 )
-                if owner.art_counts[kind]
+                if bool(owner.art_counts[kind])
             )
             return f"Artwork · {details}" + (f"\n{info}" if info else "")
         if not owner.artwork and "checked" in art:
@@ -224,13 +227,13 @@ class ReviewStatusMixin:
             if art.get("source") == "saved":
                 info += "\n" + (
                     count_text(checked, "saved artwork check")
-                    if checked
+                    if bool(checked)
                     else "Artwork unchecked · No matching saved images in this copy"
                 )
             else:
                 info += f"\n{checked:,} existing images checked"
         if not owner.artwork:
-            if unavailable := int_value(art.get("unavailable")):
+            if bool(unavailable := int_value(art.get("unavailable"))):
                 info += f" · {unavailable:,} unavailable"
             if owner.cached_age is None and "image_requests" in art and "cached" in art:
                 cached = int_value(art.get("cached"))
@@ -242,7 +245,7 @@ class ReviewStatusMixin:
         owner = review_host(self)
         if report.get("discovery") == "quick":
             info += "\nQuick: renamed or duplicate pages may be missed."
-        elif (
+        elif bool(
             owner.cached_age is None and is_object_dict(index := report.get("item_index")) and index
         ):
             info += "\n" + plain_text(
@@ -258,12 +261,12 @@ class ReviewStatusMixin:
 
     def issue_text(self) -> str:
         owner = review_host(self)
-        if owner.outcomes and owner.error and owner.review.errors:
+        if bool(bool(owner.outcomes) and bool(owner.error) and owner.review.errors):
             return owner.error
-        if owner.review.errors:
+        if bool(owner.review.errors):
             return owner.review.errors[0]
-        if owner.error and owner.exit_code and not owner.problems:
+        if bool(owner.error) and bool(owner.exit_code) and not bool(owner.problems):
             return owner.error
-        if owner.outcomes and owner.outcomes[0].status not in VERIFIED_STATUSES:
+        if bool(owner.outcomes) and owner.outcomes[0].status not in VERIFIED_STATUSES:
             return owner.outcomes[0].outcome.split("\n", 1)[0]
         return ""

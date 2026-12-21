@@ -200,7 +200,7 @@ def test_gem_variants_are_selected_by_class_instead_of_a_second_list_of_ids() ->
         for suffix in ("Spear", "SpearThrow", "Flail", "MaceMace", "AxeAxe", "SwordShield")
     ]
     assert list(builder.visible(_rows(gems), BuilderOptions(item_scope="gems"))) == gems
-    assert not list(builder.visible(_rows(gems), BuilderOptions()))
+    assert not bool(list(builder.visible(_rows(gems), BuilderOptions())))
 
 
 def test_specialisation_books_and_case_sensitive_item_exceptions() -> None:

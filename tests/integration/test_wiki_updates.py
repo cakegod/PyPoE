@@ -166,7 +166,7 @@ def _check_gem_audit_records(
     public = {
         _text(_field(row, "Id"))
         for row in _table_rows(context.rr["Stats.dat"])
-        if _field(row, "IsPublic")
+        if bool(_field(row, "IsPublic"))
     }
     for row in records:
         if row["status"] == "checked":
@@ -242,7 +242,7 @@ def test_pinned_gem_release(
     context, digest = client
     assert game_build is not None
     inventory = build_inventory(context, {"gems"}, tmp_path, digest)
-    assert not inventory.failures
+    assert not bool(inventory.failures)
     _check_gem_audit(context, tmp_path, game_build)
 
     gems = inventory.pages["gems"]
@@ -258,7 +258,7 @@ def test_pinned_gem_release(
     assert "assumed zero" in arrow.hold
     previous = arrow.text.replace("projectile_speed = 54", "projectile_speed = 47")
     with pytest.raises(ValueError, match="assumed zero"):
-        pytest.fail(str(merge(arrow, Snapshot("Lightning Arrow (skill)", 1, 200, previous, "now"))))
+        pytest.fail(merge(arrow, Snapshot("Lightning Arrow (skill)", 1, 200, previous, "now")))
 
     _check_gem_comparison(tmp_path, game_build, gems)
 
@@ -267,7 +267,7 @@ def _item_inventory(
     context: DataContext, tmp_path: Path, digest: str
 ) -> tuple[list[Draft], dict[str, Draft]]:
     inventory = build_inventory(context, {"items"}, tmp_path, digest)
-    assert not inventory.failures
+    assert not bool(inventory.failures)
     pages = inventory.pages["items"]
     items = {p.title: p for p in pages}
     assert len(items) == len(pages) == _EXPECTED_ITEMS
@@ -311,7 +311,7 @@ def _item_base_rows(context: DataContext, pages: list[Draft]) -> tuple[set[str],
         row = bases[page.key.metadata]
         fields = article_fields(page.text)
         if "mushrune" in _text(fields.get("tags", "")).split(", "):
-            assert not page.hold
+            assert not bool(page.hold)
             emotions[page.title] = _text(fields["description"])
         assert fields["name"] == _field(row, "Name"), page.title
         item_class = _record(_field(row, "ItemClass"))
@@ -343,8 +343,8 @@ def _item_dependencies(
     context: DataContext, tmp_path: Path, digest: str, used_mods: set[str]
 ) -> None:
     dependencies = build_inventory(context, {"implicit"}, tmp_path, digest)
-    assert not dependencies.failures
-    assert not dependencies.skipped
+    assert not bool(dependencies.failures)
+    assert not bool(dependencies.skipped)
     assert {p.internal_name for p in dependencies.pages["mods"]} == used_mods
     assert len(dependencies.pages["mods"]) == len(used_mods) == _EXPECTED_USED_MODS
 
@@ -362,26 +362,26 @@ def _item_equipment(items: dict[str, Draft]) -> tuple[Draft, Draft]:
         assert fields["inherent_skill1_min_level"] == fields["inherent_skill1_max_level"] == "0"
         assert "inherent_skill2_id" not in fields
     rawhide = article_fields(items["Rawhide Belt"].text)
-    assert not items["Rawhide Belt"].hold
+    assert not bool(items["Rawhide Belt"].hold)
     assert rawhide["implicit1"] == "BeltImplicitCharmSlots2"
     assert rawhide["implicit2"] == "BeltImplicitFlaskLifeRecovery1"
     assert article_fields(items["Stalking Belt"].text)["implicit1"] == "BeltImplicitCharmSlots1"
     for name in ("Stellar Amulet", "Voltaic Staff", "Shrine Sceptre (Cold)"):
         fields = article_fields(items[name].text)
         assert fields["required_level"] == fields["drop_level"]
-        assert not items[name].hold
+        assert not bool(items[name].hold)
     assert article_fields(items["Call of the Shadows"].text)["stack_size"] == "5"
 
     for name in ("Small Soul Core", "Revelatory Wombgift", "Coalesced Essence"):
-        assert not items[name].hold
+        assert not bool(items[name].hold)
         assert "stack_size" not in article_fields(items[name].text)
     assert article_fields(items["Rotten Satchel Charge"].text)["stack_size"] == "1"
-    assert not items["Omen of Recombination"].hold
+    assert not bool(items["Omen of Recombination"].hold)
 
     idol = items["Idol of Silk"]
-    assert not idol.hold
+    assert not bool(idol.hold)
     assert "Bucklers: [[Companion]]s gain [[Onslaught]] when you [[Parry]] (Hidden)" in idol.text
-    assert not items["Kalguuran Forgehammer"].hold
+    assert not bool(items["Kalguuran Forgehammer"].hold)
     bow = items["Crude Bow"]
     fields = article_fields(bow.text)
     assert (fields["physical_damage_min"], fields["physical_damage_max"]) == ("6", "9")
@@ -400,7 +400,7 @@ def _item_emotions_and_rings(
     assert len(emotions) == _EXPECTED_EMOTIONS
     for title, description in emotions.items():
         intro, _, outcomes = description.partition("<br><br>")
-        assert intro, title
+        assert bool(intro), title
         assert outcomes.startswith(
             ("Ruby Prefix: ", "Ruby Suffix: ", "Any Jewel Prefix: ", "Any Jewel Suffix: ")
         ), title
@@ -501,10 +501,10 @@ def _mod_inventory(
     context: DataContext, tmp_path: Path, digest: str
 ) -> tuple[Inventory, dict[str | None, Draft]]:
     inventory = build_inventory(context, {"mods"}, tmp_path, digest)
-    assert not inventory.failures
+    assert not bool(inventory.failures)
     mods = {p.internal_name: p for p in inventory.pages["mods"]}
     assert len(mods) == _EXPECTED_MODS
-    assert not {p.title: p.hold for p in mods.values() if p.hold}
+    assert not bool({p.title: p.hold for p in mods.values() if bool(p.hold)})
     assert sum(bool(p.local_only) for p in mods.values()) == _EXPECTED_LOCAL_ONLY_MODS
     assert (
         len(object_list(inventory.sources["mods"]["placeholder_names"]))
@@ -516,27 +516,27 @@ def _mod_inventory(
         ("SpearImplicitDisplaySpearThrow1", "SpearThrowPlayer"),
     ):
         page = mods[implicit]
-        assert not page.hold
+        assert not bool(page.hold)
         assert ArticleTemplate.read(page.text, "Mod").fields["granted_skill"] == effect
-    assert not mods["UniqueFragileRegrowth1"].hold
-    assert not mods["CorruptedSideAreaLife"].hold
+    assert not bool(mods["UniqueFragileRegrowth1"].hold)
+    assert not bool(mods["CorruptedSideAreaLife"].hold)
     inactive = object_dict(inventory.sources["mods"]["inactive_ranges"])
     assert len(inactive) == _EXPECTED_INACTIVE
     physical = mods["LocalIncreasedPhysicalDamagePercent1"]
-    assert not physical.hold
+    assert not bool(physical.hold)
     assert "(40-49)% increased [[Physical]] Damage" in physical.text
     for name in ("TrapTriggerRadius1", "JewelRadiusImplicit", "MonsterAttackersTakeColdDamage1"):
         page = mods[name]
         fields = ArticleTemplate.read(page.text, "Mod").fields
-        assert not page.hold
-        assert fields["stat1_id"]
-        assert not fields.get("stat_text")
+        assert not bool(page.hold)
+        assert bool(fields["stat1_id"])
+        assert not bool(fields.get("stat_text"))
     implicits = {
         _text(_field(mod, "Id"))
         for base in _table_rows(context.rr["BaseItemTypes.dat"])
         for mod in _items(_field(base, "Implicit_Mods"))
     }
-    assert all(not mods[key].local_only for key in implicits)
+    assert all(not bool(mods[key].local_only) for key in implicits)
     return inventory, mods
 
 
@@ -561,7 +561,7 @@ def _check_mod_row(
         low, high = _field(row, f"Stat{i}Min"), _field(row, f"Stat{i}Max")
         if stat is None:
             assert f"stat{i}_id" not in fields
-            if low or high:
+            if bool(bool(low) or high):
                 assert i > len(declared)
                 inactive_row = object_dict(inactive[row_id])
                 assert inactive_row[f"Stat{i}"] == (low, high)
@@ -606,8 +606,10 @@ def _check_mod_specials(
     wager_mods = [
         row
         for row in _table_rows(context.rr["Mods.dat"])
-        if _field(row, "Stat1")
-        and _text(_field(_record(_field(row, "Stat1")), "Id")) == "ultimatum_wager_type_hash"
+        if (
+            bool(_field(row, "Stat1"))
+            and _text(_field(_record(_field(row, "Stat1")), "Id")) == "ultimatum_wager_type_hash"
+        )
     ]
     assert len(wager_mods) == _EXPECTED_WAGER_MODS
     for row in wager_mods:
@@ -632,22 +634,22 @@ def _check_mod_specials(
     assert f["stat_text"] == "+(5-8) to [[Strength]]"
     assert "25% more [[Waystone]]s" in mods["MapAbyssalOverrun"].text
     abyss = mods["MapAbyssPackUnionofSouls"]
-    assert not abyss.hold
+    assert not bool(abyss.hold)
     assert "22% more Pack size" in abyss.text
     assert "20% more [[Waystone]]s" in abyss.text
     assert "Merging Radius" in mods["EndgameCorruptionMergingRadius"].text
     arcane = mods["ExpeditionMonsterModRuneArcane"]
-    assert not arcane.hold
+    assert not bool(arcane.hold)
     buff = ArticleTemplate.read(arcane.text, "Mod").fields
     assert buff["granted_buff_id"] == "archnemesis_arcane_enchanted"
     assert buff["granted_buff_value"] == "0"
     assert "Hidden" in mods["ExpeditionMonsterModRuneFire"].text
     for tier in ("Lesser", "Moderate", "Greater"):
         jewel = mods[f"UniqueConquerorJewel{tier}Affinity1"]
-        assert not jewel.hold
+        assert not bool(jewel.hold)
         assert f"Grants a {tier} Affinity" in jewel.text
     steal = mods["HeadhunterCorruptionRandomAzmerianSpirit"]
-    assert not steal.hold
+    assert not bool(steal.hold)
     assert "When stealing a specific Monster Modifier" in steal.text
     assert not any("<rgb(" in page.text or "<<ExpedRune" in page.text for page in mods.values())
 
@@ -700,7 +702,7 @@ def test_missing_item_modifiers_are_create_only(
         context, {"implicit"}, tmp_path, digest, targets={"mods": {missing.identity[1]}}
     )
     assert chosen.pages["mods"] == [missing]
-    assert not chosen.failures
+    assert not bool(chosen.failures)
     snapshot = _write_modifier_snapshot(tmp_path, present, missing, rest)
     preview = release_preview(
         "implicit",
@@ -719,7 +721,7 @@ def test_missing_item_modifiers_are_create_only(
     rows = [
         decode_object(line) for line in (preview.directory / "plan.jsonl").read_bytes().splitlines()
     ]
-    assert all(r["page_id"] == 0 and not r["before"] for r in rows)
+    assert all(r["page_id"] == 0 and not bool(r["before"]) for r in rows)
     assert {r["title"] for r in rows} == {p.title for p in [missing, *rest]}
     assert exporter_cli(*preview.argv, "--topic", "mod").returncode != 0
     update = tmp_path / "update.jsonl"
@@ -741,18 +743,18 @@ def test_missing_item_modifiers_are_create_only(
         reviewed_sha256=sha256(update.read_bytes()).hexdigest(),
     )
     assert exporter_cli(*retry.argv).returncode != 0
-    assert not (retry.directory / "plan.jsonl").read_bytes()
+    assert not bool((retry.directory / "plan.jsonl").read_bytes())
 
 
 def test_pinned_passive_release(client: tuple[DataContext, str], tmp_path: Path) -> None:
     context, digest = client
     inventory = build_inventory(context, {"passives"}, tmp_path, digest)
-    assert not inventory.failures
+    assert not bool(inventory.failures)
     nodes = {p.internal_name: p for p in inventory.pages["passives"]}
     assert len(nodes) == _EXPECTED_NODES
     assert ("passives", "aftershock4", "Missing passive ID or name") in inventory.skipped
     for row in _table_rows(context.rr["PassiveSkills.dat"]):
-        if not (page := nodes.get(_text(_field(row, "Id")))):
+        if not (bool(page := nodes.get(_text(_field(row, "Id"))))):
             continue
         fields = ArticleTemplate.read(page.text, "Passive skill").fields
         stats = _items(_field(row, "Stats"))
@@ -762,7 +764,7 @@ def test_pinned_passive_release(client: tuple[DataContext, str], tmp_path: Path)
                 page.title
             )
         for i in range(len(stats) + 1, 8):
-            if _field(row, f"Stat{i}Value"):
+            if bool(_field(row, f"Stat{i}Value")):
                 assert f"Stat{i}Value" in page.hold, page.title
     assert "no stat ID" in nodes["buckler1"].hold
     divine = nodes["RedDivinityNotable"]
@@ -787,7 +789,7 @@ def test_pinned_passive_release(client: tuple[DataContext, str], tmp_path: Path)
         "spell_and_minion_damage1",
         "AscendancyAltWitch1Notable1",
     ):
-        assert not nodes[replacement].hold
+        assert not bool(nodes[replacement].hold)
     unfinished = nodes["RedCityMultichoiceC"]
     assert "unfinished" in unfinished.hold
     assert "[DNT" not in unfinished.text
@@ -808,13 +810,13 @@ def test_pinned_passive_release(client: tuple[DataContext, str], tmp_path: Path)
 def test_pinned_area_release(client: tuple[DataContext, str], tmp_path: Path) -> None:
     context, digest = client
     inventory = build_inventory(context, {"areas"}, tmp_path, digest)
-    assert not inventory.failures
+    assert not bool(inventory.failures)
     areas = {p.internal_name: p for p in inventory.pages["areas"]}
     assert len(areas) == _EXPECTED_AREAS
     assert "GallowsLoginFilming" not in areas
     assert ("areas", "G2_11", "Unverified or disabled area") in inventory.skipped
     for row in _table_rows(context.rr["WorldAreas.dat"]):
-        if not (page := areas.get(_text(_field(row, "Id")))):
+        if not (bool(page := areas.get(_text(_field(row, "Id"))))):
             continue
         fields = ArticleTemplate.read(page.text, "Area").fields
         assert fields["name"] == _field(row, "Name")
@@ -855,14 +857,14 @@ def test_pinned_area_release(client: tuple[DataContext, str], tmp_path: Path) ->
 def test_pinned_ascendancy_release(client: tuple[DataContext, str], tmp_path: Path) -> None:
     context, digest = client
     inventory = build_inventory(context, {"ascendancies"}, tmp_path, digest)
-    assert not inventory.failures
+    assert not bool(inventory.failures)
     classes = {p.internal_name: p for p in inventory.pages["ascendancies"]}
     assert len(classes) == _EXPECTED_CLASSES
     assert "Ranger2" not in classes
     for row in _table_rows(context.rr["Ascendancy.dat"]):
         row_id = _text(_field(row, "Id"))
         name = _text(_field(row, "Name"))
-        if _field(row, "Disabled") or name.startswith("[DNT"):
+        if bool(_field(row, "Disabled")) or name.startswith("[DNT"):
             assert row_id not in classes
             continue
         fields = ArticleTemplate.read(classes[row_id].text, "Ascendancy class").fields
@@ -892,7 +894,7 @@ def modules(
 ) -> dict[str, Draft]:
     context, digest = client
     inventory = build_inventory(context, {"modules"}, tmp_path_factory.mktemp("modules"), digest)
-    assert not inventory.failures
+    assert not bool(inventory.failures)
     assert len(inventory.skipped) == _EXPECTED_MODULE_SKIPPED
     assert (
         "modules",
@@ -924,7 +926,7 @@ def test_pinned_module_release(
     with ReleaseLog(tmp_path, game_build, publish=False) as log:
         assert compare_wiki(wiki, log, [packs, tags, icons], {"modules"}, create=True) is not None
         assert log.counts["modules"] == {"review": 2, "current": 1}
-    assert not (log.directory / "plan.jsonl").read_bytes()
+    assert not bool((log.directory / "plan.jsonl").read_bytes())
     [draft] = (log.directory / "modules").glob("*.lua")
     assert draft.read_text(encoding="utf-8") == packs.text
     changed, blocked = (
@@ -997,7 +999,7 @@ def test_map_pin_passive_choices(client: tuple[DataContext, str], game_build: st
         pin = pins[f"G3_4_DenOfSnakesDoneReward{i}"]
         required = _items(_field(pin, "RequiredPassiveSkills"))
         assert [_text(_field(_record(s), "Id")) for s in required] == [choice]
-        assert not _items(_field(pin, "ExcludedPassiveSkills"))
+        assert not bool(_items(_field(pin, "ExcludedPassiveSkills")))
 
 
 def test_pinned_table_inventory(
@@ -1012,8 +1014,8 @@ def test_pinned_table_inventory(
     report = decode_object((directory / "tables.json").read_bytes())
     entries = [object_dict(row) for row in report.values()]
     assert Counter(row["status"] for row in entries) == {"ready": 1107, "absent": 302}
-    assert {name for _, name, reason in inventory.failures if reason} == data.failures
-    assert not data.failures
+    assert {name for _, name, reason in inventory.failures if bool(reason)} == data.failures
+    assert not bool(data.failures)
     materials = 476100 if game_build == "1.0.0.5.2" else 475872
     assert object_dict(report["mat_table"])["count"] == materials
     assert object_dict(report["languages"])["count"] == _EXPECTED_LANGUAGES
@@ -1044,7 +1046,7 @@ def _wire_value(value: object) -> str:
         return "T" if value else "F"
     if isinstance(value, int) and abs(value) >= 2**53:
         # The reader returns these as decimal strings to avoid Lua double rounding.
-        value = str(int(value))
+        value = str(value)
     if isinstance(value, str):
         return f"{len(value.encode('utf-8'))}:{value}"
     if isinstance(value, (int, float)):
@@ -1059,7 +1061,7 @@ def _check_mat_table(raw: bytes) -> list[MatRecord]:
     pairs, spans, words = bytearray(), bytearray(), bytearray()
     for section, key, value, offset, values in records:
         if section == 1:
-            assert not spans
+            assert not bool(spans)
             assert offset is None
             assert values is None
             pairs.extend(struct.pack("<QQ", key, value))
@@ -1169,9 +1171,9 @@ def test_pinned_table_preview_keeps_reports_and_proposes_no_rewrites(
     result = exporter_cli(*request.argv)
     assert result.returncode == 0
     report = decode_object(request.report.read_bytes())
-    assert report["completed"]
+    assert bool(report["completed"])
     counts = object_dict(report["counts"])
     assert counts["data"] == {"current": 2131, "review": 18}
-    assert not (request.directory / "plan.jsonl").read_bytes()
+    assert not bool((request.directory / "plan.jsonl").read_bytes())
     for filename in ("tables.json", "catalog.lua"):
         assert (request.directory / filename).read_bytes() == (directory / filename).read_bytes()

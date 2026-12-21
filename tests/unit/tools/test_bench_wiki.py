@@ -19,7 +19,7 @@ class _Run:
 
 def result(body: bytes = b"text", *, cpu: float = 1, rc: int = 0, failures: int = 0) -> _Run:
     digest = batch.PageDigest()
-    if body:
+    if bool(body):
         digest.update(batch.encode_page("Page", body))
     digest.failures = failures
     return _Run(wall=2, cpu=cpu, rss_mb=5, digest=digest, rc=rc)

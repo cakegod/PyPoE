@@ -67,7 +67,7 @@ def add_config(commands: CommandGroup) -> None:
 
 def _show(args: ShowArgs) -> None:
     saved = config.filename and config.filename.exists()
-    print(f"Config file: {config.filename}" + ("" if saved else " (using defaults)"))
+    print(f"Config file: {config.filename}" + ("" if bool(saved) else " (using defaults)"))
     print()
     command = "pypoe"
     if args.config is not None:

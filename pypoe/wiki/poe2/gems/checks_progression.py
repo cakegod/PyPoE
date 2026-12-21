@@ -66,9 +66,9 @@ class _ProgressionAuditor:
         return self.static.get(field, self.args.get("static_" + field))
 
     def _check_fixed_level(self) -> None:
-        if self.fixed is not None and not self.available:
+        if self.fixed is not None and not bool(self.available):
             add_finding(self.findings, "error", "missing_fixed_level", level=self.fixed)
-        marker = self.fixed if self.fixed and self.fixed > 1 else None
+        marker = self.fixed if (bool(self.fixed) and self.fixed > 1) else None
         if not numeric(self.args.get("gem_fixed_level"), marker):
             add_finding(
                 self.findings,
@@ -87,15 +87,17 @@ class _ProgressionAuditor:
                 expected=self.expected,
                 actual=sorted(self.levels),
             )
-        if gaps := sorted(
-            level for level in self.primary.keys() - self.available if level <= MAX_LEVEL
+        if bool(
+            gaps := sorted(
+                level for level in self.primary.keys() - self.available if level <= MAX_LEVEL
+            )
         ):
             add_finding(self.findings, "review", "unprojected_primary_levels", levels=gaps)
-        if not self.expected and not gaps:
+        if not bool(self.expected) and not bool(gaps):
             add_finding(self.findings, "review", "no_primary_progression")
 
     def _check_display_start(self) -> None:
-        floor = self.floor if self.floor > 1 and self.playable else None
+        floor = self.floor if bool(self.floor > 1 and self.playable) else None
         if not numeric(self.args.get("gem_min_level"), floor):
             add_finding(
                 self.findings,
@@ -122,18 +124,18 @@ class _ProgressionAuditor:
                 )
 
     def _check_playable_levels(self) -> None:
-        if self.floor > 1 and not self.playable:
+        if self.floor > 1 and not bool(self.playable):
             add_finding(
                 self.findings, "review", "engraving_tier_outside_projection", tier=self.floor
             )
-        if not self.support and (missing := sorted(self.playable - self.experience.keys())):
+        if bool(not self.support and (missing := sorted(self.playable - self.experience.keys()))):
             add_finding(self.findings, "review", "missing_playable_requirements", levels=missing)
-        if missing := sorted(self.playable - self.timing.keys()):
+        if bool(missing := sorted(self.playable - self.timing.keys())):
             add_finding(self.findings, "review", "missing_playable_effect_rows", levels=missing)
 
         if self.fixed is None and not self.support:
             window = range(self.floor, MAX_LEVEL + 1)
-            if extra := [n for n in window if n in self.timing and n not in self.primary]:
+            if bool(extra := [n for n in window if n in self.timing and n not in self.primary]):
                 add_finding(self.findings, "review", "effect_only_playable_rows", levels=extra)
 
     def _check_structure(self) -> None:
@@ -171,7 +173,7 @@ class _ProgressionAuditor:
             self._check_value(
                 attribute + "_requirement",
                 level,
-                gem_stat_requirement(xp_level, coefficient) if coefficient else None,
+                gem_stat_requirement(xp_level, coefficient) if bool(coefficient) else None,
             )
 
     def _check_primary_row(self, level: int) -> None:
@@ -186,7 +188,7 @@ class _ProgressionAuditor:
         if "SpellCritChance" in columns:
             spell = row_number(row, "SpellCritChance")
             attack = row_number(row, "AttackCritChance")
-            if spell and attack and spell != attack:
+            if bool(spell) and bool(attack) and spell != attack:
                 add_finding(
                     self.findings,
                     "review",
@@ -230,7 +232,7 @@ class _ProgressionAuditor:
                 self.mismatched_cost_shape.append(level)
             return
         price = self.levels[level].get("cost_amounts") or self._static_value("cost_amounts") or ""
-        actual = price.split(",") if price else []
+        actual = price.split(",") if bool(price) else []
         if len(actual) != len(amounts) or not all(map(numeric, actual, amounts, strict=True)):
             self.mismatches.setdefault("cost_amounts", []).append(
                 {"level": level, "expected": amounts, "actual": price}
@@ -256,7 +258,7 @@ class _ProgressionAuditor:
     def _emit_mismatches(self) -> None:
         for field, rows in self.mismatches.items():
             add_finding(self.findings, "error", "wrong_progression_value", field=field, rows=rows)
-        if self.mismatched_cost_shape:
+        if bool(self.mismatched_cost_shape):
             add_finding(
                 self.findings,
                 "review",

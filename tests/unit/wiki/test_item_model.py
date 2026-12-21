@@ -165,7 +165,7 @@ def test_only_read_zero_can_remove_a_suppressed_field(parser: Poe1 | Poe2) -> No
         accept=parser.accept_item_value,
     )
     assert row.reads == _READ_COUNT
-    assert not fields
+    assert not bool(fields)
     assert parser.cleared(fields) == {"required_strength"}
     assert parser.page_issues == [
         "Missing client value for required_dexterity",
@@ -222,6 +222,6 @@ def test_localized_gem_variant_uses_its_english_effect_for_art(
 def test_invalid_client_zero_does_not_authorize_an_edit(parser: Poe1 | Poe2, value: object) -> None:
     parser.begin_item()
     assert not parser.accept_item_value("required_strength", value)
-    assert parser.page_issues
+    assert bool(parser.page_issues)
     assert "required_strength" in parser.page_issues[0]
-    assert not parser.cleared({})
+    assert not bool(parser.cleared({}))

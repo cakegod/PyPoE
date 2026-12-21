@@ -100,7 +100,7 @@ def test_excluded_classes_never_enter_item_builders(
         item = _record(
             tables, "BaseItemTypes.dat64", Id="Metadata/Items/Test", ItemClassesKey={"Id": kind}
         )
-        assert not parser_obj.visible([item], options)
+        assert not bool(parser_obj.visible([item], options))
     assert parser_obj.exclusions_classes().isdisjoint(parser_obj.class_map())
 
 
@@ -132,8 +132,8 @@ def test_opening_an_item_export_does_not_preload_game_files(
     monkeypatch.setattr(parser, "get_language", lambda: language)
     args = BuilderOptions(game=1, data_dir=str(tmp_path))
     source = ItemsParser(tmp_path, args)
-    assert not source.rr.open_files
-    assert not source.tc.open_files
+    assert not bool(source.rr.open_files)
+    assert not bool(source.tc.open_files)
     assert source.tc.language == language
     assert (source.english_reader is source.rr) == (language == "English")
     assert source.english_reader.specification is source.specification
@@ -200,14 +200,14 @@ def test_local_item_templates(name: str, item_parser: ItemsParser) -> None:
         name=(name,), store_images=False, format="template", english_file_link=True
     )
     pages = item_parser.by_name(args)
-    assert pages
+    assert bool(pages)
     for page in pages:
         fields = find_template(page.text, "Item")["kwargs"]
-        assert fields["name"]
-        assert fields["class_id"]
+        assert bool(fields["name"])
+        assert bool(fields["class_id"])
         # Transfigured gems identify the shared base separately from their skill.
         if "base_item_id" in fields:
-            assert fields["skill_id"]
+            assert bool(fields["skill_id"])
             assert fields["base_item_id"].startswith("Metadata/Items/")
         else:
             assert fields["metadata_id"].startswith("Metadata/Items/")
@@ -322,5 +322,5 @@ def test_tattoo_does_not_shadow_builtin_set(
 
     monkeypatch.setattr(source, "_index_for", index_for)
     fields: dict[str, object] = {}
-    assert source.tattoo(fields, item)
+    assert bool(source.tattoo(fields, item))
     assert fields == {"tattoo_target": "Tattoo", "tattoo_tribe": 3, "description": ""}

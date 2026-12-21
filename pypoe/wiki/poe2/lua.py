@@ -131,7 +131,7 @@ class Lua(LuaTables, BaseParser):
             else:
                 members.append({**_monster(row), "weight": _field(entry, "Weight")})
         data["monsters"] = members
-        if unresolved:
+        if bool(unresolved):
             data["unresolved_monsters"] = unresolved
         data["boss_monsters"] = [_monster(boss) for boss in _rows(_field(pack, "BossMonsters"))]
         additional = [_monster(row) for row in _rows(_field(pack, "AdditionalMonsters"))]
@@ -177,7 +177,7 @@ class Lua(LuaTables, BaseParser):
         tags: dict[str, dict[str, object]] = {}
         for row in self.rr["Tags.dat64"]:
             name = row["DisplayString"]
-            tags[_unique(game_id(row), tags, "tag ID")] = {"name": name} if name else {}
+            tags[_unique(game_id(row), tags, "tag ID")] = {"name": name} if bool(name) else {}
         return LuaFormatter.modules({"tags": tags}, "Game")
 
     def gemtags(self, parsed_args: BuilderOptions) -> ExporterResult:
@@ -188,7 +188,7 @@ class Lua(LuaTables, BaseParser):
             tag_id = _unique(game_id(row), tags, "gem tag ID")
             name = strip_keywords(str(row["Name"]))
             tags[tag_id] = {"id": row.rowid + 1, "tag": name}
-            if row["Name"]:
+            if bool(row["Name"]):
                 lookup[_unique(name, lookup, "gem tag label")] = tag_id
         data = {"tags": tags, "lookup": lookup}
         return ExporterResult(

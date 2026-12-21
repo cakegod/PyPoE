@@ -246,13 +246,13 @@ async def test_one_step_live_check_and_reviewed_confirmation(
         form = screen_of(app.screen, Artwork)
         form.titles.value = "Key | Key"
         await pilot.press("enter")
-        if app.write_task:
+        if bool(app.write_task):
             await app.write_task
         await pilot.pause()
         screen = screen_of(app.screen, ReviewScreen)
         assert screen.selectable
         [(argv, drafts)] = calls
-        assert not drafts
+        assert not bool(drafts)
         assert "--allow-download" not in argv
         assert argv.count("--page") == 1
         assert len(screen.entries) == _EXPECTED_PAIR
@@ -266,7 +266,7 @@ async def test_one_step_live_check_and_reviewed_confirmation(
         assert len(calls) == 1
         assert batch.actions.highlighted == 0
         await pilot.press("down", "enter")
-        if app.write_task:
+        if bool(app.write_task):
             await app.write_task
         await pilot.pause()
         assert calls[1][1] == (["Key.png", "Orb.png"] if both else ["Key.png"])
@@ -299,7 +299,7 @@ async def test_duplicate_names_and_current_files_never_bulk_uploaded(
         await app.push_screen(screen)
         await pilot.pause()
         screen.action_mark_filtered()
-        assert not screen.chosen
+        assert not bool(screen.chosen)
         await pilot.press("space", "down", "space")
         assert [row.title for row in screen.chosen] == ["File:Orb.png"]
         screen.switch("all")
@@ -380,7 +380,7 @@ async def test_offline_png_and_notes_are_read_only_and_checked(
         await pilot.press("down", "space", "enter")
         await wait_workers(app)
         await pilot.pause()
-        assert not screen.chosen
+        assert not bool(screen.chosen)
         assert isinstance(app.screen, Readout)
         readout = app.screen
         assert isinstance(readout.data, str)
@@ -408,7 +408,7 @@ async def test_new_draft_check_needs_no_live_article(
     async with app.run_test(size=(102, 30)) as pilot:
         await app.push_screen(Artwork(title="New item", draft="{{Item}}"))
         await pilot.pause()
-        if app.write_task:
+        if bool(app.write_task):
             await app.write_task
         [(argv, drafts)] = calls
         assert "--page" not in argv
@@ -476,7 +476,7 @@ async def test_review_artwork_only_for_checked_proposals(
             review.changes.append(
                 Decision(name, "update", path, file.tell(), "gems", hashlib.sha256(line).digest())
             )
-            assert file.write(line)
+            assert bool(file.write(line))
     screen = ReviewScreen(review, 0, history=True, marked={review.changes[1]})
     async with app.run_test(size=(102, 30)) as pilot:
         await app.push_screen(screen)
@@ -492,7 +492,7 @@ async def _exercise_review_marks(screen: ReviewScreen, pilot: Pilot[None], revie
     assert len(screen.chosen) == _EXPECTED_PAIR
     assert action_label(actions) == "Unmark all"
     await pilot.press("enter")
-    assert not screen.chosen
+    assert not bool(screen.chosen)
     assert action_label(actions) == "Mark all"
     await pilot.press("up", *"unmatched")
     assert "artwork" not in {o.id for o in actions.options}
@@ -528,7 +528,7 @@ async def _exercise_review_download(
     assert actions.highlighted_option is actions.get_option("artwork")
     assert "Download missing bundles" in str(actions.get_option("artwork").prompt)
     await pilot.press("enter")
-    if app.write_task:
+    if bool(app.write_task):
         await app.write_task
     await pilot.pause()
     assert isinstance(app.screen, ReviewScreen)
@@ -558,7 +558,7 @@ async def _exercise_changed_plan(
     original = await asyncio.to_thread(path.read_bytes)
     write_text(path, "changed")
     await pilot.press("enter")
-    if app.write_task:
+    if bool(app.write_task):
         await app.write_task
     await pilot.pause()
     assert isinstance(app.screen, artwork.Artwork)
@@ -568,7 +568,7 @@ async def _exercise_changed_plan(
     assert app.screen.controls.highlighted_option.prompt.label == "Retry artwork check online"
     write_bytes(path, original)
     await pilot.press("enter")
-    if app.write_task:
+    if bool(app.write_task):
         await app.write_task
     await pilot.pause()
     assert isinstance(app.screen, ReviewScreen)
@@ -875,7 +875,7 @@ async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(
         ids = [
             row.id
             for row in settings.actions.options
-            if row.id and row.id not in {"cancel", "save"}
+            if (bool(row.id) and row.id not in {"cancel", "save"})
         ]
         indexed = [key for key, _, _ in destinations(app.session) if key.startswith("setting:")]
         assert indexed == [f"setting:{key}" for key in ids]
@@ -926,13 +926,13 @@ async def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(
         await pilot.press("enter")
         assert app.screen is art
         assert [d.title for d in art.chosen] == ["File:Key.png"]
-        assert articles.chosen
+        assert bool(articles.chosen)
         await pilot.press("escape")
         current = screen_of(app.screen, Confirm)
         assert "article marks" not in current.message
         await pilot.press("down", "enter")
         assert app.screen is articles
-        assert articles.chosen
+        assert bool(articles.chosen)
         api.upload_png.assert_not_called()
 
 
@@ -955,7 +955,7 @@ async def test_open_saved_artwork_is_separate_from_online_check(
         if offline:
             assert list(form.query(SingleInput)) == [form.output]
             assert form.output.has_focus
-            assert not form.output.value
+            assert not bool(form.output.value)
             assert "Enter Open saved" in str(form.hint.content)
             await pilot.press("enter")
             assert form.status.has_class("error")
@@ -1017,8 +1017,8 @@ async def test_browser_hides_artwork_action_without_local_build(
         await wait_workers(app)
         await pilot.pause()
         assert screen.ready
-        assert screen.draft
-        ids = {option.id for option in screen.actions.options if option.id}
+        assert bool(screen.draft)
+        ids = {option.id for option in screen.actions.options if bool(option.id)}
         assert "draft" in ids
         assert "artwork" not in ids
 

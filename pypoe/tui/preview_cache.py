@@ -39,7 +39,7 @@ def get(key: str, *, days: int = 7) -> bytes | None:
                 ).fetchone(),
             )
             if (
-                row
+                bool(row)
                 and len(row) >= _CACHE_FIELDS
                 and isinstance(row[0], bytes)
                 and isinstance(row[1], bytes)
@@ -68,7 +68,7 @@ def _write(path: Path, key: str, value: bytes) -> None:
 
 
 def put(key: str, value: bytes) -> None:
-    if not value or len(value) > _MAX_CACHE_BYTES:
+    if not bool(value) or len(value) > _MAX_CACHE_BYTES:
         return
     with suppress(OSError, sqlite3.Error):
         _write(_path(), key, value)
@@ -83,20 +83,20 @@ class Writer:
         self.task: asyncio.Task[None] | None = None
 
     def submit(self, key: str, data: bytes) -> None:
-        if not data or len(data) > _MAX_CACHE_BYTES:
+        if not bool(data) or len(data) > _MAX_CACHE_BYTES:
             return
         self.queue[key] = data
         self.queue.move_to_end(key)
         if len(self.queue) > _MAX_ENTRIES:
             del self.queue[next(iter(self.queue))]
-        if not self.task or self.task.done():
+        if not bool(self.task) or self.task.done():
             self.task = asyncio.create_task(self._flush())
 
     async def _flush(self) -> None:
-        while self.queue:
+        while bool(self.queue):
             key, data = self.queue.popitem(last=False)
             await asyncio.to_thread(put, key, data)
 
     async def close(self) -> None:
-        if self.task:
+        if bool(self.task):
             await self.task

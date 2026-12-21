@@ -80,6 +80,22 @@ def test_selects_distinct_gem_ids_and_named_variants() -> None:
         expect_result(gem_names(rr))
 
 
+def test_mapping_rows_keep_distinct_base_ids_when_case_aliases_collide() -> None:
+    gem_class = {"Id": "Active Skill Gem"}
+    first = Record(1, Id="Metadata/Gem1", Name="Gem", ItemClass=gem_class)
+    second = Record(2, Id="Metadata/Gem2", Name="gem", ItemClass=gem_class)
+    variants = [
+        {"IsVaalVariant": False, "GemEffects": [{"Name": "gEM", "GrantedEffect": {"Id": "Skill"}}]}
+    ]
+    assert gem_names(_reader([first], {1: variants})) == {"Gem"}
+    rr = _reader([first, second], {1: variants, 2: variants})
+    assert gem_names(rr) == {"Gem (Gem 1)", "gem (Gem 2)"}
+    assert select_gem(rr, "Gem (Gem 1)", None)[0] is first
+    assert select_gem(rr, "gem (Gem 2)", None)[0] is second
+    assert select_gem(rr, "Metadata/Gem1", None)[0] is first
+    assert select_gem(rr, "Metadata/Gem2", None)[0] is second
+
+
 def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch: pytest.MonkeyPatch) -> None:
     from pypoe.game.schemas.fields import Field, TableSpec
     from pypoe.wiki.poe2.items import ItemsParser

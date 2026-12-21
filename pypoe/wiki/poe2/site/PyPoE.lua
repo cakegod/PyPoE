@@ -35,60 +35,60 @@ local function find(inline, parts, key)
     return load(parts[lo][2])[key]
 end
 
-local function lookup(name, id, row)
-    local data, build = dataset(name)
-    if not data then return end
-    local index
-    if row ~= nil then
-        local n = tonumber(row)
-        if n then index = n + 1 end
-    elseif id ~= nil then
-        index = find(data.ids, data.keyParts, tostring(id))
-    end
-    if not index or index < 1 or index > data.count or index % 1 ~= 0 then return end
-    local values = find(data.rows, data.parts, index)
-    if not values then return end
-    local record = {}
-    for i, key in ipairs(data.fields) do record[key] = values[i] end
-    return record, data, build
-end
-
 -- DAT lists can contain nil slots. ipairs stops at the first one, and neither
 -- the length operator nor the iteration order of mw.loadData is reliable here.
-local function listPositions(list)
+local function sortedKeys(list)
     local keys = {}
     for i in pairs(list) do keys[#keys+1] = i end
     table.sort(keys)
     return ipairs(keys)
 end
 
--- Resolve only schema-declared relations. Do not join row offsets across different builds.
-local function value(record, data, build, path)
+local function mapList(list, transform)
+    local result = {}
+    for _, i in sortedKeys(list) do result[#result+1] = transform(list[i]) end
+    return result
+end
+
+local columns = {}
+local function lookup(name, id, row)
+    local data, build = dataset(name)
+    if not data then return end
+    local index = tonumber(row)
+    if index then
+        index = index + 1
+    elseif row == nil and id ~= nil then
+        index = find(data.ids, data.keyParts, tostring(id))
+    end
+    if not index or index < 1 or index > data.count or index % 1 ~= 0 then return end
+    return find(data.rows, data.parts, index), data, build
+end
+
+local function value(name, values, data, build, path)
+    -- The manifest pins one schema per table for the lifetime of this reader.
+    local offsets = columns[name]
+    if not offsets then
+        offsets = {}
+        for i, key in ipairs(data.fields) do offsets[key] = i end
+        columns[name] = offsets
+    end
     local field, rest = path:match('^([^.]+)%.(.+)$')
-    if not field then return record[path] end
-    local link, source = data.links[field], record[field]
-    if not link or source == nil then return end
+    local index = offsets[field or path]
+    local source = index and values[index]
+    if not rest or source == nil then return source end
+    local link = data.links[field]
+    if not link then return end
+    local target = catalog().tables[link[1]]
     local function read(ref)
-        local entry = catalog().tables[link[1]]
-        if not entry or entry[4] ~= build then return end
-        local id, row
+        if not target or target[4] ~= build then return end
         if link[3] ~= '' then
-            if entry[3] ~= link[3] then return end
-            id = ref
-        else
-            if type(ref) ~= 'number' then return end
-            row = ref - link[2]
+            if target[3] == link[3] then return p.get(link[1], ref, rest) end
+        elseif type(ref) == 'number' then
+            return p.get(link[1], nil, rest, ref - link[2])
         end
-        local child, childData = lookup(link[1], id, row)
-        if child then return value(child, childData, build, rest) end
     end
     if type(source) ~= 'table' then return read(source) end
-    local list = {}
-    for _, i in listPositions(source) do
-        local child = read(source[i])
-        if child ~= nil then list[#list+1] = child end
-    end
-    return list
+    return mapList(source, read)
 end
 
 -- Return zero-based DAT row numbers, never choose between duplicate IDs.
@@ -109,17 +109,17 @@ end
 
 -- Lua callers receive typed fields, including false and zero.
 function p.get(name, id, field, row)
-    local record, data, build = lookup(name, id, row)
-    if not record then return end
-    if field then return value(record, data, build, field) end
+    local values, data, build = lookup(name, id, row)
+    if not values then return end
+    if field then return value(name, values, data, build, field) end
+    local record = {}
+    for i, key in ipairs(data.fields) do record[key] = values[i] end
     return record
 end
 
 local function display(v)
     if type(v) == 'table' then
-        local parts = {}
-        for _, i in listPositions(v) do parts[#parts+1] = display(v[i]) end
-        return table.concat(parts, ', ')
+        return table.concat(mapList(v, display), ', ')
     end
     if v == nil then return '' end
     return mw.text.nowiki(tostring(v))
@@ -133,13 +133,11 @@ local function grid(frame, headers)
 end
 
 local function listTables(frame)
-    local names = {}
-    for name in pairs(catalog().tables) do names[#names+1] = name end
-    table.sort(names)
+    local tables = catalog().tables
     local sheet, styles = grid(frame, {'Client table', 'Rows', 'Lookup key', 'Build'})
     sheet:addClass('sortable')
-    for _, name in ipairs(names) do
-        local info = catalog().tables[name]
+    for _, name in sortedKeys(tables) do
+        local info = tables[name]
         local tr = sheet:tag('tr')
         tr:tag('th'):attr('scope','row'):wikitext(display(name))
         tr:tag('td'):wikitext(tostring(info[2]))
@@ -161,11 +159,11 @@ function p.main(frame)
     if args.view == 'count' then return tostring(info[2]) end
     if args.view == 'rows' then return display(p.rowsForKey(name, args.id or args[2])) end
     if args.view == 'fields' then return display(load(info[1]).fields) end
-    local record, data, build = lookup(name, args.id or args[2], args.row)
-    if not record then return args.default or '' end
+    local values, data, build = lookup(name, args.id or args[2], args.row)
+    if not values then return args.default or '' end
     local field = args.field or args[3]
     if field then
-        local v = value(record, data, build, field)
+        local v = value(name, values, data, build, field)
         if v == nil then return args.default or '' end
         return display(v)
     end
@@ -175,7 +173,7 @@ function p.main(frame)
     if args.fields then keys = mw.text.split(args.fields, ',', true) end
     for _, key in ipairs(keys) do
         key = mw.text.trim(key)
-        local v = value(record, data, build, key)
+        local v = value(name, values, data, build, key)
         if v ~= nil then
             local tr = sheet:tag('tr')
             tr:tag('th'):attr('scope','row'):wikitext(display(key))

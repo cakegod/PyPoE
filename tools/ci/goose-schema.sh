@@ -37,3 +37,31 @@ for key, suffix in sorted((DRAFT_SUFFIXES | {key: rule.suffix for key, rule in R
 for key, pattern in EXCLUSIONS.patterns.items():
     print('pattern', key, pattern.pattern.lower(), sep='\t')
 PY
+
+# Catalogue order and column metadata are part of the public JSON contract.
+.venv/bin/python - <<'PY'
+import json, struct
+from pathlib import Path
+import brotli
+from pypoe.game.schemas import load, load_for_poe2_patch
+from pypoe.game.schemas.poe2 import _LAYOUTS
+from pypoe.game.source.builds import DEFAULT_BUILD
+from pypoe.table_export.json import _header
+
+root = Path('.cache/goose')
+(root/'default-build').write_text(DEFAULT_BUILD.value)
+seen = {}
+with (root/'headers.bin').open('wb') as blob, (root/'tables.tsv').open('w') as catalog:
+    for game, versions in [(1, [None]), (2, [None, *reversed(_LAYOUTS)])]:
+        for version in versions:
+            spec = load() if game == 1 else load_for_poe2_patch(version)
+            for key, entry in spec.items():
+                fields = [entry.fields, entry.virtual_fields]
+                headers = [_header(group, by_name=objects) for objects in (False, True) for group in fields]
+                raw = json.dumps(headers, ensure_ascii=False, separators=(',', ':')).encode()
+                if raw not in seen:
+                    seen[raw] = blob.tell()
+                    packed = brotli.compress(raw, quality=3)
+                    blob.write(struct.pack('<II', len(raw), len(packed)) + packed)
+                print(game, '.'.join(map(str, version or ())), key, seen[raw], sep='\t', file=catalog)
+PY

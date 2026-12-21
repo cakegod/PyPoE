@@ -10,6 +10,7 @@ import names;
 import drafts;
 import snapshot;
 import guide;
+import tables;
 
 fn fail(message: u8[:]) {
     write_stderr(str("Error: ", message, "\n"));
@@ -23,6 +24,7 @@ fn usage(route: u8[:], message: u8[:]) {
 
 fn main() {
     let argv = args();
+    var opts = TableOptions { 2, false, false, false, false, false, false };
     var profile:      const u8[:]      = "";
     var folder_opt:   const u8[:]      = "";
     var patch_opt:    const u8[:]      = "";
@@ -45,7 +47,11 @@ fn main() {
         i++;
         if flags && arg == "--" { flags = false; continue; }
         if !flags || !starts_with(arg, "-") || arg == "-" {
-            if operands.len == 1 && arg == "export" { exporting = true; route = "unique export"; }
+            if operands.len == 0 && arg == "table" { route = "table find"; }
+            if operands.len == 1 && arg == "export" {
+                exporting = true;
+                route = if route == "table find" { "table export" } else { "unique export" };
+            }
             if operands.len == 0 && (arg == "item" || arg == "gem" || arg == "start") { route = arg; }
             operands.push(arg);
             continue;
@@ -54,6 +60,8 @@ fn main() {
             if operands.len > 0 && operands[0] == "start" { write_stdout(embed_file("help/start.txt")); }
             else if route == "item" { write_stdout(embed_file("help/item_find.txt")); }
             else if route == "gem" { write_stdout(embed_file("help/gem_find.txt")); }
+            else if route == "table find" { write_stdout(embed_file("help/table_find.txt")); }
+            else if route == "table export" { write_stdout(embed_file("help/table_export.txt")); }
             else if exporting { write_stdout(embed_file("help/unique_export.txt")); }
             else if operands.len > 1 && operands[1] == "find" { write_stdout(embed_file("help/unique_find.txt")); }
             else { write_stdout(embed_file("help/unique.txt")); }
@@ -62,11 +70,19 @@ fn main() {
         if arg == "--offline" { continue; }
         if arg == "--quiet" { quiet = true; continue; }
         if exporting && arg == "--all" { every = true; continue; }
+        if route == "table export" {
+            if arg == "--compact" { opts.compact = true; continue; }
+            if arg == "--objects" { opts.objects = true; continue; }
+            if arg == "--ascii" { opts.ascii_only = true; continue; }
+            if arg == "--virtual-fields" { opts.virtual = true; continue; }
+            if arg == "--record-length" { opts.lengths = true; continue; }
+        }
         let option, inline_value, eq = split_once(arg, '=');
         let short = starts_with(arg, "-o");
         let dest = short || option == "--output" || option == "--output-dir";
-        let local = (route == "start" || route == "item" || route == "gem") && (option == "--data-dir" || option == "--language" || option == "--patch");
-        if !local && option != "--unique-snapshot" && option != "--config" && !(exporting && (dest || option == "--format")) {
+        let table_option = starts_with(route, "table ") && (option == "--game" || option == "--patch");
+        let local = (route == "table export" || route == "start" || route == "item" || route == "gem") && (option == "--data-dir" || option == "--language" || option == "--patch");
+        if !local && !table_option && option != "--unique-snapshot" && option != "--config" && !(exporting && (dest || option == "--format")) {
             usage(route, str("unrecognized arguments: ", arg));
         }
         var value: const u8[:] = inline_value;
@@ -80,7 +96,12 @@ fn main() {
         }
         // Offline unique commands intentionally don't load game configuration.
         if option == "--config" { profile = value; continue; }
-        if local {
+        if table_option && option == "--game" {
+            if value != "1" && value != "2" { usage(route, "Expected --game 1 or 2"); }
+            opts.game_id = if value == "1" { 1 } else { 2 };
+            continue;
+        }
+        if local || table_option {
             if option == "--data-dir" { folder_opt = value; }
             else if option == "--language" { language_opt = value; }
             else { patch_opt = value; }
@@ -90,6 +111,11 @@ fn main() {
             if custom { usage(route, "argument --unique-snapshot: can only be supplied once"); }
             custom = true; raw_path = value;
         } else if option == "--format" {
+            if route == "table export" {
+                if value != "json" && value != "parquet" { usage(route, "Expected --format json or parquet"); }
+                opts.parquet = value == "parquet";
+                continue;
+            }
             if value != "wikitext" && value != "lua" { usage(route, str("argument --format: invalid choice: '", value, "' (choose from 'wikitext', 'lua')")); }
             lua = value == "lua";
         } else {
@@ -103,6 +129,12 @@ fn main() {
         }
     }
     let source = Selection { folder_opt, language_opt, patch_opt, profile };
+    if starts_with(route, "table ") {
+        if operands.len < 2 || (operands[1] != "find" && operands[1] != "export") { usage(route, "Expected find or export"); }
+        if exporting { fail("Table export not yet available."); }
+        else { find_tables(opts, patch_opt, operands[2..]); }
+        return;
+    }
     if route == "item" || route == "gem" {
         if operands.len < 2 || operands[1] != "find" || operands.len > 3 { usage(route, "Expected find [TEXT]"); }
         let query = if operands.len == 3 { operands[2] } else { "" };

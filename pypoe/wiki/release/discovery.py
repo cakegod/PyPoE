@@ -79,25 +79,22 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) ->
     Raises:
         ValueError: Raised for invalid or unsupported input."""
     identities = {s.key.metadata for s in sources if s.key}
-    keep: set[int] = set()
-    skip: set[int] = set()
+    pages: dict[int, bool] = {}
     offset = 0
     while True:
         rows = _cargo_rows(api, offset)
-        previous = len(keep | skip)
+        previous = len(pages)
         for row in rows:
-            pid, keep_item = _classify_page(row, topics, identities)
-            (keep if keep_item else skip).add(pid)
+            pid, keep = _classify_page(row, topics, identities)
+            pages[pid] = keep or pages.get(pid, False)
         if len(rows) < api.list_limit:
             break
-        if len(keep | skip) == previous:
-            msg = "Cargo pagination did not advance"
-            raise ValueError(msg)
+        if len(pages) == previous:
+            raise ValueError("Cargo pagination did not advance")
         offset += len(rows)
-    if not keep and (topics or not skip):
-        msg = "Empty Cargo item index"
-        raise ValueError(msg)
-    return skip - keep
+    if not pages or (topics and not any(pages.values())):
+        raise ValueError("Empty Cargo item index")
+    return {pid for pid, keep in pages.items() if not keep}
 
 
 def item_exclusions(

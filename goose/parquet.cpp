@@ -96,12 +96,39 @@ struct Writer {
     std::string filename;
     int64_t column;
 };
+Writer writer;
+}
+
+extern "C" int32_t write_integers(int64_t col, const int64_t *values, const char *valid, int64_t count) {
+    try {
+        auto b = writer.arrays.at(col + 1).get();
+        if (!b->Reserve(count).ok()) return 0;
+        auto fill = [&]<class Builder>() {
+            auto *dest = static_cast<Builder*>(b);
+            for (int64_t i = 0; i < count; ++i) {
+                if (!valid[i]) dest->UnsafeAppendNull();
+                else if constexpr (std::is_same_v<Builder, BooleanBuilder>) dest->UnsafeAppend(bool(values[i]));
+                else dest->UnsafeAppend(values[i]);
+            }
+            return 1;
+        };
+        switch (b->type()->id()) {
+            case Type::BOOL: return fill.operator()<BooleanBuilder>();
+            case Type::INT8: return fill.operator()<Int8Builder>();
+            case Type::UINT8: return fill.operator()<UInt8Builder>();
+            case Type::INT16: return fill.operator()<Int16Builder>();
+            case Type::UINT16: return fill.operator()<UInt16Builder>();
+            case Type::INT32: return fill.operator()<Int32Builder>();
+            case Type::UINT32: return fill.operator()<UInt32Builder>();
+            case Type::UINT64: return fill.operator()<UInt64Builder>();
+            default: return 0;
+        }
+    } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 0; }
 }
 
 extern "C" int32_t write_arrow(const char* path, const char* op, int64_t column,
                                const char* data, int64_t size, int64_t value, double number) {
     try {
-        static Writer writer;
         if (path) writer.filename = path;
         writer.column = column;
         auto status = writer.event(op, {data, size_t(size)}, value, number);

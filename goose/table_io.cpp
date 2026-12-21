@@ -86,9 +86,19 @@ extern "C" int64_t decimal(double value, Bytes out) {
 }
 
 #include <dlfcn.h>
+static void *parquet_plugin() {
+    static auto plugin = dlopen("$ORIGIN/pypoe-parquet.so", RTLD_NOW | RTLD_LOCAL);
+    return plugin;
+}
+struct Integers { const int64_t *data; int64_t len; };
+extern "C" int32_t arrow_integers(int64_t column, Integers values, Bytes valid) {
+    using Write = int32_t(*)(int64_t, const int64_t*, const char*, int64_t);
+    static auto write = reinterpret_cast<Write>(dlsym(parquet_plugin(), "write_integers"));
+    return write && values.len == valid.len && write(column, values.data, valid.data, valid.len);
+}
 extern "C" int32_t arrow_event(Bytes op, int64_t column, Bytes text, int64_t value, double number) {
     using Write = int32_t(*)(const char*, const char*, int64_t, const char*, int64_t, int64_t, double);
-    static auto plugin = dlopen("$ORIGIN/pypoe-parquet.so", RTLD_NOW | RTLD_LOCAL);
+    static auto plugin = parquet_plugin();
     static auto write = plugin ? reinterpret_cast<Write>(dlsym(plugin, "write_arrow")) : nullptr;
     if (!write) return -1;
     if (column == -1) {

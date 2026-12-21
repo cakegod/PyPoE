@@ -1082,6 +1082,17 @@ class TranslationFile(AbstractFileReadOnly[None]):
         """
         return bool(self.lookup(TranslationId(stat)))
 
+    def independent_stat(self, key: str) -> bool:
+        """Check if a constant can be translated once for a whole progression.
+
+        Returns:
+            False for aliases or descriptions that consume companion stats.
+        """
+        aliases = self._VIRTUAL_STAT_LOOKUP
+        if key in aliases or key in aliases.values():
+            return False
+        return all(len(entry.ids) == 1 for entry in self.lookup(TranslationId(key)) or ())
+
     def lookup(self, key: TranslationId) -> list[Translation] | None:
         if key in self._pending:
             header, end, index = self._pending[key]

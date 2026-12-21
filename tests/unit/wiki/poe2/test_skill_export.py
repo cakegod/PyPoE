@@ -248,3 +248,120 @@ def test_missing_secondary_level_is_not_a_zero_even_with_identical_wikitext(
     assert not zero.stderr
     assert "Review skill_EchoPlayer.txt" in missing.stderr
     assert "Missing secondary levels (PulseStats): 2" in missing.stderr
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        (7, 7, "Echo power 10", {"static_stat1_value": 10}),
+        (-3, -3, "", {}),
+        (None, 7, "Echo power (3-10)", {"level1_stat1_value": 3, "level2_stat1_value": 10}),
+    ],
+)
+def test_overlapping_constant_and_level_stats_use_the_combined_value(
+    exporter_cli: Callable[..., CliResult],
+    skill_client: tuple[str | Path, ...],
+    skill_tables: _Tables,
+    case: tuple[int | None, int, str, dict[str, int]],
+) -> None:
+    first, second, line, expected = case
+    owner = skill_tables["GrantedEffectStatSets.dat64"][0]
+    stats, values = owner["ConstantStats"], owner["ConstantStatsValues"]
+    assert isinstance(stats, list)
+    assert isinstance(values, list)
+    stats.append(skill_tables.add("Stats.dat64", {"Id": "echo_power"})[0])
+    values.append(3)
+    level_one = _level(owner, 1, first)
+    if first is None:
+        level_one.update(FloatStats=[], BaseResolvedValues=[])
+    expect_result(
+        skill_tables.add("GrantedEffectStatSetsPerLevel.dat64", level_one, _level(owner, 2, second))
+    )
+    result = exporter_cli(*skill_client, "--id", "EchoPlayer", "--quiet")
+    assert result.returncode == 0, result.stderr
+    if line:
+        assert f"|stat_text = {line}\n" in result.stdout
+        for key, amount in expected.items():
+            assert f"|{key} = {amount}\n" in result.stdout
+    else:
+        assert "Echo power" not in result.stdout
+        assert "echo_power" not in result.stdout
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        ((7, 7), "10"),
+        ((-3, -3), "0"),
+        ((-3, 7), "(0-10)"),
+        ((7, -3), "(10-0)"),
+        ((None, None), "3"),
+    ],
+)
+def test_compound_description_keeps_its_companion_at_every_level(
+    exporter_cli: Callable[..., CliResult],
+    skill_client: tuple[str | Path, ...],
+    skill_tables: _Tables,
+    tmp_path: Path,
+    case: tuple[tuple[int | None, int | None], str],
+) -> None:
+    deltas, lower = case
+    owner = skill_tables["GrantedEffectStatSets.dat64"][0]
+    stats, values = owner["ConstantStats"], owner["ConstantStatsValues"]
+    assert isinstance(stats, list)
+    assert isinstance(values, list)
+    stats.extend(skill_tables.add("Stats.dat64", {"Id": "low"}, {"Id": "high"}))
+    values.extend([3, 19])
+    _write_text(
+        tmp_path / "client/Data/StatDescriptions/echo.csd",
+        'description\n 2 low high\n 1\n # # "Damage {0} to {1}"\n',
+        encoding="utf-16",
+    )
+    levels: list[Mapping[str, object]] = []
+    for n, delta in enumerate(deltas, 1):
+        row = _level(owner, n, delta, "low")
+        if delta is None:
+            row.update(FloatStats=[], BaseResolvedValues=[])
+        levels.append(row)
+    expect_result(skill_tables.add("GrantedEffectStatSetsPerLevel.dat64", *levels))
+    result = exporter_cli(*skill_client, "--id", "EchoPlayer", "--quiet")
+    assert result.returncode == 0, result.stderr
+    assert f"|stat_text = Damage {lower} to 19\n" in result.stdout
+    assert not result.stderr
+
+
+@pytest.mark.parametrize(
+    "case",
+    [(1000, {"static_duration": 1}), (2000, {"level1_duration": 1, "level2_duration": 2})],
+)
+def test_duration_field_is_independent_of_translation_group(
+    exporter_cli: Callable[..., CliResult],
+    skill_client: tuple[str | Path, ...],
+    skill_tables: _Tables,
+    tmp_path: Path,
+    case: tuple[int, dict[str, int]],
+) -> None:
+    second, expected = case
+    owner = skill_tables["GrantedEffectStatSets.dat64"][0]
+    stats, values = owner["ConstantStats"], owner["ConstantStatsValues"]
+    assert isinstance(stats, list)
+    assert isinstance(values, list)
+    stats.append(skill_tables.add("Stats.dat64", {"Id": "extra"})[0])
+    values.append(0)
+    _write_text(
+        tmp_path / "client/Data/StatDescriptions/echo.csd",
+        'description\n 2 base_skill_effect_duration extra\n 1\n # # "Duration {0}, extra {1}"\n',
+        encoding="utf-16",
+    )
+    expect_result(
+        skill_tables.add(
+            "GrantedEffectStatSetsPerLevel.dat64",
+            _level(owner, 1, 1000, "base_skill_effect_duration"),
+            _level(owner, 2, second, "base_skill_effect_duration"),
+        )
+    )
+    result = exporter_cli(*skill_client, "--id", "EchoPlayer", "--quiet")
+    assert result.returncode == 0, result.stderr
+    for key, amount in expected.items():
+        assert f"|{key} = {amount}\n" in result.stdout
+    assert not result.stderr

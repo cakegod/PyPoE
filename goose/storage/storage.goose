@@ -59,6 +59,79 @@ fn key(path: u8[:], root: u64) -> u64 {
     return h ^ (h >> 47);
 }
 
+// Read at most one compressed and one decoded chunk at a time. A negative
+// length is used only for the top-level index, which is shared by all reads.
+fn span(path: u8[:], start: i64, length: i64, out: u8[>..]&) -> bool {
+    var header: u8[>..] = [];
+    if read_file(path, 0, 60, header) != 60 { return false; }
+    let total = binary::u64le(header, 20);
+    let count: i64 = binary::u32le(header, 36);
+    let size:  i64 = binary::u32le(header, 40);
+    if total > 0x7fffffff || count <= 0 || count > 1048576 || size <= 0 || size > 4194304 { return false; }
+    let decoded = total as i64;
+    let bytes = if length < 0 { decoded } else { length };
+    if count != (decoded + size - 1) / size || start < 0 || bytes > 268435456 || start > decoded - bytes { return false; }
+    if read_file(path, 60, count * 4, header) != count * 4 { return false; }
+    var offset = header.len;
+    let end = start + bytes;
+    for i in count {
+        let packed: i64 = binary::u32le(header, 60 + 4 * i);
+        if packed < 2 || packed > 8388608 { return false; }
+        let pos = i * size;
+        if pos >= end { break; }
+        if pos + size > start {
+            var raw: u8[>..] = [];
+            if read_file(path, offset, packed, raw) != packed { return false; }
+            var chunk: u8[>..] = [];
+            if !unpack(raw, min(size, decoded - pos), chunk) { return false; }
+            out.append(chunk[max(0, start - pos)..min(chunk.len, end - pos)]);
+        }
+        offset += packed;
+    }
+    return true;
+}
+
+fn index_data(root: u8[:], out: u8[>..]&) -> bool {
+    let file = str(root, "/Bundles2/_.index.bin");
+    return !file_exists(file) || span(file, 0, -1, out);
+}
+
+fn load(root: u8[:], path: u8[:], index: u8[:], out: u8[>..]&) -> bool {
+    if !safe(path) { return false; }
+    if index.len != 0 {
+        let n, ok = binary::read_u32le(index, 0);
+        if !ok || n > (index.len - 4) / 8 { return false; }
+        var names: const u8[:][>..] = [];
+        var pos = 4;
+        for i in n {
+            let length, got = binary::read_u32le(index, pos);
+            if !got || length > index.len - pos - 8 { return false; }
+            names.push(index[pos + 4..pos + 4 + length]);
+            pos += 8 + length;
+        }
+        let files, valid = binary::read_u32le(index, pos);
+        pos += 4;
+        if !valid || files > (index.len - pos - 12) / 20 { return false; }
+        let end = pos + 20 * (files as i64);
+        let dirs = binary::u32le(index, end);
+        if dirs == 0 || dirs > (index.len - end - 4) / 20 { return false; }
+        let hash = key(path, binary::u64le(index, end + 4));
+        var cursor = end;
+        while cursor > pos {
+            cursor -= 20;
+            if binary::u64le(index, cursor) != hash { continue; }
+            let id = binary::u32le(index, cursor + 8);
+            if id >= names.len || !safe(names[id]) { return false; }
+            let bundle = str(root, "/Bundles2/", names[id], ".bundle.bin");
+            return span(bundle, binary::u32le(index, cursor + 12), binary::u32le(index, cursor + 16), out);
+        }
+    }
+    let file = str(root, "/", path);
+    let bytes = read_file(file, 0, 268435457, out);
+    return bytes >= 0 && bytes <= 268435456;
+}
+
 fn extract(root: u8[:], path: u8[:], out: u8[>..]&) -> bool {
-    return safe(path) && read_file(str(root, "/", path), out);
+    var index: u8[>..] = [];
+    return index_data(root, index) && load(root, path, index, out);
 }

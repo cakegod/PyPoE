@@ -4,7 +4,8 @@ The two sorted sections have different layouts. Preserve their order and
 numeric keys without assuming what the keys or their payloads represent.
 """
 
-from struct import Struct
+from struct import Struct, unpack_from
+lazy from collections.abc import Iterator
 
 from pypoe.game.schemas.fields import Field, TableSpec
 
@@ -27,14 +28,10 @@ _SECTION_COUNT = 2
 
 
 def read_mat_table(raw: bytes) -> list[MatRecord]:
-    """Require exact section boundaries, increasing keys and full word coverage.
+    return list(iter_mat_table(raw))
 
-    Returns:
-        The parsed pair and span records in source order.
 
-    Raises:
-        ValueError: The table layout, ordering, or coverage is invalid.
-    """
+def _sections(raw: bytes) -> tuple[memoryview, memoryview, memoryview]:
     offset = 0
 
     def number() -> int:
@@ -60,44 +57,30 @@ def read_mat_table(raw: bytes) -> list[MatRecord]:
     pairs, spans, words = section(_PAIR), section(_SPAN), section(_WORD)
     if offset != len(raw):
         raise ValueError("Trailing mat_table bytes")
-
-    records = _read_pairs(pairs)
-    records.extend(_read_spans(spans, words))
-    return records
+    return pairs, spans, words
 
 
-def _read_pairs(pairs: memoryview) -> list[MatRecord]:
-    records: list[MatRecord] = []
+def iter_mat_table(raw: bytes) -> Iterator[MatRecord]:
+    pairs, spans, words = _sections(raw)
     previous = -1
-    for position in range(0, len(pairs), _PAIR.size):
-        key = int.from_bytes(pairs[position : position + 8], "little")
-        value = int.from_bytes(pairs[position + 8 : position + 16], "little")
+    pairs_iter: Iterator[tuple[int, int]] = _PAIR.iter_unpack(pairs)
+    for key, value in pairs_iter:
         if key <= previous:
             raise ValueError("Unordered mat_table pair keys")
-        records.append((1, key, value, None, None))
+        yield (1, key, value, None, None)
         previous = key
-    return records
 
-
-def _read_spans(spans: memoryview, words: memoryview) -> list[MatRecord]:
-    records: list[MatRecord] = []
     previous = -1
     cursor = 0
-    for position in range(0, len(spans), _SPAN.size):
-        key = int.from_bytes(spans[position : position + 8], "little")
-        start = int.from_bytes(spans[position + 8 : position + 12], "little")
-        size = int.from_bytes(spans[position + 12 : position + 14], "little")
+    spans_iter: Iterator[tuple[int, int, int]] = _SPAN.iter_unpack(spans)
+    for key, start, size in spans_iter:
         if key <= previous:
             raise ValueError("Unordered mat_table span keys")
         if start != cursor or (start + size) * _WORD.size > len(words):
             raise ValueError("Invalid mat_table span")
-        values = tuple(
-            int.from_bytes(words[offset : offset + _WORD.size], "little")
-            for offset in range(start * _WORD.size, (start + size) * _WORD.size, _WORD.size)
-        )
-        records.append((2, key, None, start, values))
+        values: tuple[int, ...] = unpack_from(f"<{size}H", words, start * _WORD.size)
+        yield (2, key, None, start, values)
         previous = key
         cursor += size
     if cursor * _WORD.size != len(words):
         raise ValueError("Unreferenced mat_table words")
-    return records

@@ -40,6 +40,12 @@ def test_parquet_matches_all_json_columns_on_real_table(
     import pyarrow as pa
     from pyarrow import parquet
 
+    from pypoe.game.formats.dat import Table
+
+    def eager_rows(_: Table) -> None:
+        pytest.fail("A streaming export must not materialize the random-access row cache")
+
+    monkeypatch.setattr(Table, "table_data", property(eager_rows))
     # Exercise multiple full batches and one short tail with just 105 real rows.
     monkeypatch.setattr(writer, "_BATCH_ROWS", 32)
     assert exporter_cli("config", "set", "ggpk_path", ROOT).returncode == 0

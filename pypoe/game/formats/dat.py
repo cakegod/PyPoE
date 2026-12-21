@@ -1201,7 +1201,20 @@ class Table(ReprMixin):
             return _scalar(_unpack_values(slot.cast.layout, self._file_raw, offset)[0])
         return self._cast_from_spec(slot.field, slot.cast, offset)
 
-    def _process_row(self, rowid: int, strings: dict[int, str]) -> DatRecord:
+    def iter_values(self) -> Iterator[list[DatCell]]:
+        """Scan physical rows without populating the random-access row cache.
+
+        Yields:
+            One list per row, retaining edits and any configured relations.
+        """
+        if self.deferred_relations or self.use_dat_value:
+            yield from map(list, self)
+            return
+        strings: dict[int, str] = {}
+        for i, row in enumerate(self._rows):
+            yield self._decode_row(i, strings) if row is None else list(row)
+
+    def _decode_row(self, rowid: int, strings: dict[int, str]) -> list[DatCell]:
         offset = self._table_offset + rowid * self.table_record_length
         row: list[DatCell] = []
         values = _unpack_values(self._plan.row, self._file_raw, offset)
@@ -1220,7 +1233,7 @@ class Table(ReprMixin):
                     stacklevel=2,
                 )
                 raise
-        return self._row_type(self, rowid, row)
+        return row
 
     def _assign_cell(
         self,
@@ -1314,7 +1327,10 @@ class Table(ReprMixin):
             self._rows = [None] * self.table_rows
         else:
             strings: dict[int, str] = {}
-            self._rows = [self._process_row(i, strings) for i in range(self.table_rows)]
+            self._rows = [
+                self._row_type(self, i, self._decode_row(i, strings))
+                for i in range(self.table_rows)
+            ]
             self._file_raw = b""
         if self.auto_build_index is True:
             self.build_index()

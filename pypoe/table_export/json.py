@@ -1,19 +1,18 @@
 """Stream indented or compact JSON in batches of rows."""
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from json import JSONEncoder
 from math import isfinite
 from typing import TYPE_CHECKING, cast
 
-from pypoe.table_export.plan import DatExportError, ExportPlan, LoadedTable
+from pypoe.table_export.plan import DatExportError, ExportPlan, LoadedTable, row_batches
 
 if TYPE_CHECKING:
-    from pypoe.game.formats.dat import DatRecord, Table
+    from pypoe.game.formats.dat import Table
     from pypoe.game.schemas.fields import Field, VirtualField
 
-_BATCH_ROWS = 512
-BATCH_ROWS = _BATCH_ROWS
+BATCH_ROWS = 512
 Write = Callable[[str], int | None]
 
 
@@ -41,7 +40,7 @@ def _header(fields: Mapping[str, Field | VirtualField], *, by_name: bool) -> obj
 
 
 def can_stream_directly(plan: ExportPlan) -> bool:
-    """A later table or a non-finite float could invalidate the entire document.
+    """Only a single fixed-width table without floats is safe before the last row.
 
     Returns:
         The computed value.
@@ -49,7 +48,7 @@ def can_stream_directly(plan: ExportPlan) -> bool:
     if len(plan.tables) != 1:
         return False
     fields = plan.specification[plan.tables[0].key].fields
-    return not any(field.type.endswith(("float", "double")) for field in fields.values())
+    return all("|" not in f.type and f.type not in {"float", "double"} for f in fields.values())
 
 
 def _finite(value: object) -> bool:
@@ -58,13 +57,13 @@ def _finite(value: object) -> bool:
     return not isinstance(value, float) or isfinite(value)
 
 
-def _check_numbers(reader: Table, batch: list[DatRecord]) -> None:
+def _check_numbers(reader: Table, batch: Sequence[Sequence[object]], start: int) -> None:
     # Only scan the batch that failed strict encoding, not every valid cell.
-    for row in batch:
+    for rowid, row in enumerate(batch, start):
         for name, value in zip(reader.specification.columns_data, row, strict=True):
             if not _finite(value):
                 msg = (
-                    f"{reader.file_name}: row {row.rowid}, column {name} contains a non-finite "
+                    f"{reader.file_name}: row {rowid}, column {name} contains a non-finite "
                     "number. JSON cannot represent NaN or infinity. Use --format parquet -o DIR "
                     "to preserve these values."
                 )
@@ -72,27 +71,24 @@ def _check_numbers(reader: Table, batch: list[DatRecord]) -> None:
 
 
 def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, *, by_name: bool) -> None:
-    rows = reader.table_data
+    names = reader.specification.columns_data
+    wrote = False
     _write(write, "[")
-    for start in range(0, len(rows), _BATCH_ROWS):
-        batch = rows[start : start + _BATCH_ROWS]
-        if by_name:
-            names = reader.specification.columns_data
-            data = [dict(zip(names, row, strict=True)) for row in batch]
-        else:
-            data = [list(row) for row in batch]
-        if start:
+    for start, batch in row_batches(reader, BATCH_ROWS):
+        data = [dict(zip(names, row, strict=True)) for row in batch] if by_name else batch
+        if wrote:
             _write(write, ",")
+        wrote = True
         # Strip the outer brackets so batches form a single array.
         try:
             body = encoder.encode(data)[1:-1]
         except ValueError:
-            _check_numbers(reader, batch)
+            _check_numbers(reader, batch, start)
             raise
         if encoder.indent:
             body = body.removesuffix("\n").replace("\n", "\n        ")
         _write(write, body)
-    _write(write, "\n        ]" if rows and encoder.indent else "]")
+    _write(write, "\n        ]" if wrote and encoder.indent else "]")
 
 
 def preview_table(table: LoadedTable, *, limit: int) -> str:
@@ -115,8 +111,7 @@ def preview_table(table: LoadedTable, *, limit: int) -> str:
     remaining = limit - len(encode([document]).encode())
     reserve = len(f',"preview_total":{reader.table_rows}')
     sampled = 0
-    for row in reader:
-        values = list(row)
+    for values in reader.iter_values():
         remaining -= len(encode(values).encode()) + bool(rows)
         if remaining < 0:
             break
@@ -163,7 +158,6 @@ def write_tables(write: Write, tables: Iterable[LoadedTable], options: JsonOptio
             field("record_length", reader.table_record_length)
         _write(write, line + "}")
         count += 1
-        # Drop the row -> table -> rows cycle before reading the next table.
         reader.release_rows()
     end = "]" if options.compact else "\n]"
     _write(write, end if count else "[]")

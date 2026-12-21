@@ -244,6 +244,47 @@ def test_local_index_defers_paths_and_handles_split_records(
     assert len(decoded) == size
 
 
+@pytest.mark.parametrize("local", [False, True])
+def test_directory_lookup_reads_only_its_nested_chunks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, local: bool
+) -> None:
+    folders = ["", *(f"Data/Dir{i}" for i in range(63))]
+    names = [
+        struct.pack("<I", 1) + f"{name}/File{i}.txt\0".encode() for i, name in enumerate(folders)
+    ]
+    records = b"".join(
+        struct.pack("<QIII", fnv1a_64((folder + "++").encode()), i * 256, len(names[i]), 0)
+        for i, folder in enumerate(folders)
+    )
+    paths = make_bundle([name.ljust(256, b".") for name in names])
+    raw = struct.pack("<III", 0, 0, len(folders)) + records + paths
+    packed = make_bundle([raw[i : i + 256] for i in range(0, len(raw), 256)])
+    decoded: list[bytes] = []
+
+    def decode(chunk: bytes, size: int) -> bytes:
+        assert len(chunk) == size
+        decoded.append(chunk)
+        return chunk
+
+    monkeypatch.setattr("pypoe.game.storage.bundle.ooz.decompress", decode)
+    index = Index(sparse_lookup=True)
+    if local:
+        source = tmp_path / "embedded"
+        assert source.write_bytes(b"prefix" + packed + b"suffix")
+        index.read_local(LocalSpan(str(source), 6, len(packed)))
+    else:
+        index.read(packed)
+    decoded.clear()
+    assert index.get_dir_record(folders[-1]).files == ["File63.txt"]
+    # One inner chunk can straddle two chunks in the enclosing index.
+    assert len(decoded) == (3 if local else 1)
+    decoded.clear()
+    assert index.get_dir_record(folders[-1]).path == folders[-1]
+    assert not decoded
+    assert index.get_dir_record(folders[1]).files == ["File1.txt"]
+    assert index.get_dir_record(folders[32]).files == ["File32.txt"]
+
+
 def test_malformed_path_terminates() -> None:
     with pytest.raises(ValueError, match="Unterminated path"):
         assert Index.make_paths(struct.pack("<I", 1) + b"bad") is not None
@@ -279,6 +320,24 @@ def test_local_bundle_retains_only_requested_chunks(
     assert path.write_bytes(make_bundle(chunks)[:-1]) is not None
     with pytest.raises(struct.error):
         Bundle().open_local(str(path))
+
+
+def test_local_chunk_cache_can_reread_old_ranges_without_losing_the_payload(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    chunks = [bytes([i]) * 256 for i in range(24)]
+    path = tmp_path / "cache.bundle.bin"
+    assert path.write_bytes(make_bundle(chunks))
+    monkeypatch.setattr("pypoe.game.storage.bundle.ooz.decompress", _identity_decompress)
+    bundle = Bundle()
+    bundle.open_local(path)
+    for i, block in enumerate(chunks):
+        assert bundle.extract(BundleSpan(i * 256, 256)) == block
+    assert isinstance(bundle.data, dict)
+    assert 0 < len(bundle.data) < len(chunks)
+    assert bundle.extract(BundleSpan(0, 256)) == chunks[0]
+    assert bundle.decompress() == b"".join(chunks)
+    assert bundle.payload == b"".join(chunks)
 
 
 def test_bundle_verification_decodes_every_chunk_without_caching(

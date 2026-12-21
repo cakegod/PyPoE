@@ -1,10 +1,16 @@
+import struct
 from pathlib import Path
-from types import SimpleNamespace
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 import pytest
 
-from pypoe.game.schemas.fields import Field, TableSpec
+from pypoe.export.context import DataContext
+from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatRecord, Table
+from pypoe.game.formats.identity import Language
+from pypoe.game.formats.table_paths import TableFile
+from pypoe.game.schemas.fields import Field, Specification, TableSpec
+from pypoe.game.storage.bundle import HashAlgorithm, Index
+from pypoe.wiki.poe2 import catalog_builder
 from pypoe.wiki.poe2.catalog import (
     Catalog,
     CatalogRelease,
@@ -21,7 +27,9 @@ from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
 
 if TYPE_CHECKING:
-    from pypoe.game.formats.dat import Table
+    from collections.abc import Iterator
+
+    from pypoe.game.formats.dat import DatCell
 
 
 SIX = 6
@@ -30,20 +38,13 @@ PAGE_BYTES = 1600
 ROW_COUNT = 120
 
 
-def table(fields: list[Field], rows: list[list[object]]) -> Table:
-    return cast(
-        "Table",
-        cast(
-            "object",
-            SimpleNamespace(
-                specification=TableSpec(fields),
-                table_rows=len(rows),
-                cast_size=1,
-                table_record_length=1,
-                table_data=rows,
-            ),
-        ),
-    )
+def table(fields: list[Field], rows: list[list[DatCell]]) -> Table:
+    schema = Specification(2, {"Test.dat": TableSpec(fields), "Lookup.dat": TableSpec()})
+    result = Table("Test.dat", specification=schema, use_dat_value=False)
+    result.table_record_length = result.cast_size
+    result.table_rows = len(rows)
+    result.table_data.extend(DatRecord(result, i, row) for i, row in enumerate(rows))
+    return result
 
 
 def records(override: int = 0) -> Table:
@@ -57,8 +58,13 @@ def records(override: int = 0) -> Table:
         Field(name="Tags", type="ref|list|ref|out", key="Lookup.dat"),
     ]
     examples = {111: 'a\nb\t"x"\\y ç 😀', 112: '"; error("x"); --'}
-    tags = {11: [None, 1, None, 0, 1], 12: [], 13: [None, None], 14: [0, 99, 1]}
-    rows: list[list[object]] = [
+    tags: dict[int, list[DatCell]] = {
+        11: [None, 1, None, 0, 1],
+        12: [],
+        13: [None, None],
+        14: [0, 99, 1],
+    }
+    rows: list[list[DatCell]] = [
         [
             f"Row{n:03}",
             n - 2 + (override if n == 0 else 0),
@@ -139,6 +145,52 @@ def test_missing_and_duplicate_ids_report_exact_rows_without_changing_lua_keys(
     entry = catalog.add("Lookup", data)
     assert catalog.unindexed == {"Lookup": {"dup": [0, 2, 4], "": [1, 3]}}
     assert '["ids"]={["dup"]=0}' in catalog.shards[entry.digest].read_text()
+
+
+def test_shards_flush_at_fixed_boundaries_without_losing_duplicate_ids(tmp_path: Path) -> None:
+    catalog = Catalog(tmp_path, "1.0", page_bytes=16384)
+    spec = TableSpec([Field(name="Id", type="ref|string")])
+    block = 2048
+
+    def rows() -> Iterator[list[str]]:
+        for i in range(2 * block + 1):
+            if i == block:
+                assert catalog.shards
+            yield ["duplicate" if i % block == 0 else f"Entry{i:04}"]
+
+    dataset = catalog.add_rows("Lookup", spec, rows())
+    assert dataset.count == 2 * block + 1
+    assert catalog.unindexed["Lookup"]["duplicate"] == [0, block, 2 * block]
+
+
+def test_late_decode_failure_discards_only_the_incomplete_table(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    context = DataContext(str(tmp_path), Language("English"), "1.0.0.4.3")
+    index = context.file_system.index = Index()
+    index.hash_algorithm = HashAlgorithm.FNV1A64
+    entries = [
+        TableFile("Empty.dat", "Empty.dat", known=False),
+        TableFile("mat_table.dat", "Data/mat_table.dat", known=False),
+    ]
+
+    def discovered(*_: object) -> Iterator[TableFile]:
+        return iter(entries)
+
+    monkeypatch.setattr(catalog_builder, "poe2_tables", discovered)
+    _write_bytes(tmp_path / "Empty.dat", bytes(4) + DAT_FILE_MAGIC_NUMBER)
+    (tmp_path / "Data").mkdir()
+    count = 16384
+    pairs = b"".join(struct.pack("<QQ", i, i) for i in range(count))
+    # The repeated final key is invalid after multiple shards have been written.
+    raw = struct.pack("<II", 2, count + 1) + pairs + pairs[-16:] + bytes(8)
+    _write_bytes(tmp_path / "Data/mat_table.dat", raw)
+
+    catalog, report = catalog_builder.build_catalog(context, tmp_path)
+    assert catalog.failures == {"mat_table"}
+    assert "Unordered mat_table pair keys" in str(report["mat_table"]["reason"])
+    assert set(catalog.shards) == {catalog.tables["Empty"].digest}
+    assert set(catalog.directory.iterdir()) == set(catalog.shards.values())
 
 
 def test_manifest_rejects_rehashed_ambiguous_or_foreign_content(tmp_path: Path) -> None:

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from pypoe.game.formats.dat import Cast, CastType, Table
 from pypoe.support.atomic import atomic_output
-from pypoe.table_export.plan import DatExportError
+from pypoe.table_export.plan import DatExportError, row_batches
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -45,8 +45,7 @@ def write_table(target: Path, reader: Table) -> None:
         atomic_output(target) as temporary,
         parquet.ParquetWriter(temporary, schema, compression="zstd") as writer,
     ):
-        for start in range(0, len(reader.table_data), _BATCH_ROWS):
-            rows = reader.table_data[start : start + _BATCH_ROWS]
+        for start, rows in row_batches(reader, _BATCH_ROWS):
             columns = [pa.array(range(start, start + len(rows)), type=pa.int64())]
             columns.extend(
                 pa.array(values, type=field.type)

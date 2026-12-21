@@ -6,10 +6,15 @@ extern fn fold_point(cp: i32, mode: i32, out: i32[:]) -> i64;
 fn folded(s: u8[:], mode: i32 = 0) -> u8[>..] {
     var out: u8[>..] = [];
     each_utf8(s) { cp =>
-        var points: i32[64] = [0; 64];
-        let count = fold_point(cp as i32, mode, points);
-        if count < 0 { fail("Unicode normalization failed."); }
-        for i in count { push_utf8(out, points[i]); }
+        if cp < 128 {
+            let c = (if cp >= 'A' && cp <= 'Z' { cp + 32 } else { cp }) as u8;
+            if mode != 2 || digit(c) || (c >= 'a' && c <= 'z') { out.push(c); }
+        } else {
+            var points: i32[64] = [0; 64];
+            let count = fold_point(cp as i32, mode, points);
+            if count < 0 { fail("Unicode normalization failed."); }
+            for i in count { push_utf8(out, points[i]); }
+        }
     };
     return out;
 }
@@ -57,10 +62,11 @@ fn search(choices: Choice[:], count: i64, query: u8[:]) -> Hit[>..] {
         var candidates: Hit[>..] = [];
         var best = 4;
         for choice, i in pool {
+            if needle.len == 0 { ranks[choice.target] = 0; continue; }
             let text = folded(choice.name, 1);
             let key = folded(choice.name, 2);
             var kind = 4;
-            if needle.len == 0 || text == needle { kind = 0; }
+            if text == needle { kind = 0; }
             else if find(text, needle) >= 0 { kind = 1; }
             else if plain.len > 0 && find(key, plain) >= 0 { kind = 2; }
             else if terms.len > 1 && (all(terms) { word => find(text, word) >= 0 }) { kind = 3; }

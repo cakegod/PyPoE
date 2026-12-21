@@ -24,14 +24,14 @@ fn opened(data: u8[:], columns: game::Column[:], name: u8[:]) -> game::Table {
     return t;
 }
 
-fn field_text(t: game::Table&, i: i64, col: u8[:]) -> u8[>..] {
-    let text, ok = t.text(i, t.column(col));
-    if !ok { fail(str("Invalid ", col, " reference in row ", i, ".")); }
+fn field_text(t: game::Table&, i: i64, col: game::Column) -> u8[>..] {
+    let text, ok = t.text(i, col);
+    if !ok { fail(str("Invalid ", col.name, " reference in row ", i, ".")); }
     return text;
 }
 
-fn linked(t: game::Table&, i: i64, col: u8[:]) -> i64 {
-    let link = t.cells(i, t.column(col));
+fn linked(t: game::Table&, i: i64, col: game::Column) -> i64 {
+    let link = t.cells(i, col);
     if link.missing(0) { return -1; }
     return link.integer(0);
 }
@@ -45,9 +45,12 @@ fn selectable(src: Source&, count: i64, gem: bool) -> bool[>..] {
     let columns = game::schema(2, src.patch, table);
     let rows = opened(raw, columns, table);
     if rows.count == 0 { return available; }
+    let base_type = rows.column("BaseItemType");
+    let variants_col = rows.column("GemEffects");
+    let vaal = rows.column("IsVaalVariant");
     if !gem {
         for i in rows.count {
-            let item = linked(rows, i, "BaseItemType");
+            let item = linked(rows, i, base_type);
             if item >= 0 && item < count { available[item] = true; }
         }
         return available;
@@ -55,16 +58,19 @@ fn selectable(src: Source&, count: i64, gem: bool) -> bool[>..] {
     let effects_raw = table_bytes(src, "GemEffects");
     let fields = game::schema(2, src.patch, "GemEffects");
     let effects = opened(effects_raw, fields, "GemEffects");
+    let granted = effects.column("GrantedEffect");
+    let color = effects.column("ItemColor");
+    let effect_name = effects.column("Name");
     for i in rows.count {
-        let item = linked(rows, i, "BaseItemType");
+        let item = linked(rows, i, base_type);
         if item < 0 || item >= count { continue; }
-        let variants, ok = rows.list(i, rows.column("GemEffects"));
+        let variants, ok = rows.list(i, variants_col);
         if !ok { fail("Invalid gem effects list."); }
         for j in variants.count {
             let v = variants.integer(j);
-            if v < 0 || v >= effects.count || linked(effects, v, "GrantedEffect") < 0 { continue; }
-            if linked(rows, i, "IsVaalVariant") == 1 && linked(effects, v, "ItemColor") != 3 { continue; }
-            if find(field_text(effects, v, "Name"), "[DNT") < 0 { available[item] = true; break; }
+            if v < 0 || v >= effects.count || linked(effects, v, granted) < 0 { continue; }
+            if linked(rows, i, vaal) == 1 && linked(effects, v, color) != 3 { continue; }
+            if find(field_text(effects, v, effect_name), "[DNT") < 0 { available[item] = true; break; }
         }
     }
     return available;
@@ -86,7 +92,8 @@ fn hidden_tag(src: Source&) -> i64 {
     if raw.len == 0 { return -1; }
     let cols = game::schema(2, src.patch, "Tags");
     let tags = opened(raw, cols, "Tags");
-    for i in tags.count { if field_text(tags, i, "Id") == "demigods" { return i; } }
+    let tag_id = tags.column("Id");
+    for i in tags.count { if field_text(tags, i, tag_id) == "demigods" { return i; } }
     return -1;
 }
 
@@ -116,21 +123,37 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
     }
     var counts = dictionary<const u8[:], i64> {};
     var items: Found[>..] = [];
+    let item_class = base.column("ItemClass");
+    let base_id = base.column("Id");
+    let domain = base.column("ModDomain");
+    let base_tags = base.column("Tags");
+    let base_name = base.column("Name");
+    let drop_level = base.column("DropLevel");
+    let class_key = classes.column("Id");
+    // Resolve only referenced classes: unused malformed rows must not fail the catalogue.
+    var class_names: const u8[:][>..] = [];
+    class_names.resize(classes.count, "");
     for i in base.count {
-        let class_id = linked(base, i, "ItemClass");
+        let class_id = linked(base, i, item_class);
         if class_id < 0 || class_id >= classes.count { continue; }
-        let kind = field_text(classes, class_id, "Id");
+        if class_names[class_id].len == 0 {
+            let start = names.len;
+            names.append(field_text(classes, class_id, class_key));
+            class_names[class_id] = names[start..];
+        }
+        let kind = class_names[class_id];
         if gem {
             let uncut = gems.get(kind);
             guard uncut else { continue; }
             if !uncut && !available[i] { continue; }
         } else {
             if excluded.contains(kind) || ends_with(kind, "_OLD") || (kind == "QuestItem" && !available[i]) { continue; }
-            let id = field_text(base, i, "Id");
+            let id = field_text(base, i, base_id);
             if excluded.contains(id) { continue; }
-            if linked(base, i, "ModDomain") == 1 && find(id, "Verisium") >= 0 && id != "Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt3Verisium9" { continue; }
-            if hidden >= 0 && linked(base, i, "ModDomain") == 1 {
-                let tags, ok = base.list(i, base.column("Tags"));
+            let equipment = linked(base, i, domain) == 1;
+            if equipment && find(id, "Verisium") >= 0 && id != "Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt3Verisium9" { continue; }
+            if hidden >= 0 && equipment {
+                let tags, ok = base.list(i, base_tags);
                 if !ok { fail("Invalid item tag list."); }
                 var hide = false;
                 for j in tags.count { if tags.integer(j) == hidden { hide = true; break; } }
@@ -139,7 +162,7 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
             let pattern = patterns.get(kind);
             if pattern && regex::matches(pattern, folded(id)) { continue; }
         }
-        let text = field_text(base, i, "Name");
+        let text = field_text(base, i, base_name);
         var name = trim(text);
         if name.len == 0 || find(name, "[DNT") >= 0 || find(name, "[UNUSED") >= 0 { continue; }
         if gem && ends_with(name, ": {0}") { name = name[..name.len - 5]; }
@@ -156,26 +179,26 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
         let from = names.len;
         names.append(item.name);
         if count > 1 && !gem {
-            let id = field_text(base, item.row, "Id");
+            let id = field_text(base, item.row, base_id);
             let title = titles.get(id);
-            let cls = linked(base, item.row, "ItemClass");
-            let level = linked(base, item.row, "DropLevel");
+            let cls = linked(base, item.row, item_class);
+            let level = linked(base, item.row, drop_level);
             if title { names.append(title); }
             else {
-                let kind = field_text(classes, cls, "Id");
+                let kind = class_names[cls];
                 var unique_class = true;
                 var unique_level = true;
                 for other in items {
                     if other.row == item.row || other.name != item.name { continue; }
-                    if linked(base, other.row, "ItemClass") == cls { unique_class = false; }
-                    if linked(base, other.row, "DropLevel") == level { unique_level = false; }
+                    if linked(base, other.row, item_class) == cls { unique_class = false; }
+                    if linked(base, other.row, drop_level) == level { unique_level = false; }
                 }
                 if unique_class && kind == "QuestItem" { names.append(" (Quest Item)"); }
                 else if unique_level { format(names, " (drop level ", level, ")"); }
                 else { format(names, " (", id_label(if unique_class { kind } else { id }), ")"); }
             }
         } else if count > 1 {
-            let label = id_label(field_text(base, item.row, "Id"));
+            let label = id_label(field_text(base, item.row, base_id));
             var suffix = label[..];
             if label.len > item.name.len && ends_with(folded(label), str(" ", folded(item.name))) { suffix = suffix[..suffix.len - item.name.len - 1]; }
             if starts_with(suffix, "Skill Gem ") { suffix = suffix[10..]; }

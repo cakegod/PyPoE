@@ -982,9 +982,7 @@ class Table(ReprMixin):
             )
         return (_unwrap(self.raw_cell(i, slot.column)) for i in range(self.table_rows))
 
-    def _index_rows(self, name: str, slot: _ColumnCast, lookup: _Index) -> None:
-        # Unique keys are original IDs, even after following a relation.
-        raw = self.auto_build_index == "lazy" and name in self.specification.columns_unique
+    def _index_rows(self, name: str, slot: _ColumnCast, lookup: _Index, *, raw: bool) -> None:
         matches = enumerate(self._raw_column(slot)) if raw else ((row, row[name]) for row in self)
         multiple = is_list_field_type(slot.field.type)
         for row, value in matches:
@@ -1014,27 +1012,26 @@ class Table(ReprMixin):
     ) -> None:
         """Rebuild the specified indexes or all unique indexes, including aliases."""
         columns = {self.resolve_alias(name) for name in self._index_columns(column)}
-        scan_ids = readonly and self._defer_cells and not self.use_dat_value
+        scan = readonly and self.file_length > 0 and self._defer_cells and not self.use_dat_value
         for name in columns:
             lookup: _Index = defaultdict(partial(IndexResult, self, name))
             slot = self.column_plan(name)
-            by_row = slot.cast.kind is CastType.VALUE and slot.field.key and not slot.field.key_id
-            if (
-                scan_ids
-                and by_row
-                and slot.column in self.deferred_relations
-                and name not in self.specification.columns_unique
-            ):
+            unique = name in self.specification.columns_unique
+            scalar = scan and slot.cast.kind is CastType.VALUE and not unique
+            related = slot.column in self.deferred_relations
+            if scalar and related and slot.field.key and not slot.field.key_id:
                 self._index_relation(slot, lookup)
             else:
-                self._index_rows(name, slot, lookup)
+                # A lazy unique key is always the original ID, even after resolution.
+                raw = (unique and self.auto_build_index == "lazy") or (scalar and not related)
+                self._index_rows(name, slot, lookup, raw=raw)
             self.index[name] = lookup
         for alias, target in self._aliases.items():
             if target in columns:
                 self.index[alias] = self.index[target]
 
     def ensure_readonly_relation_index(self, name: str) -> None:
-        """For unedited tables, resolve each distinct scalar foreign key just once."""
+        """Scan scalar indexes on unedited tables without opening unrelated rows."""
         if name not in self.index:
             self.build_index(name, readonly=True)
 

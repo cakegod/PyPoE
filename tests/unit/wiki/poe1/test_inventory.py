@@ -1,25 +1,28 @@
 """PoE 1 wiki comparisons must use the same local builders as offline exports."""
 
-from typing import TYPE_CHECKING, Protocol
+from struct import pack
+from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
 
 from pypoe.cli.frontend import main_cli
 from pypoe.export.context import DataContext
 from pypoe.game.constants.poe1 import GemStyles
+from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from pypoe.game.formats.identity import Language
+from pypoe.game.schemas.fields import UNIQUE_ID, Specification
+from pypoe.game.schemas.fields import table as schema_table
 from pypoe.wiki.contract import bulk_export
 from pypoe.wiki.inventory import build_inventory
 from pypoe.wiki.poe1.skills import SkillParser
 from pypoe.wiki.poe2.article import ArticleTemplate, article_fields
-from tests.conftest import write_text
+from tests.conftest import write_bytes, write_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from pathlib import Path
 
     from pypoe.game.formats.dat import DatRecord, Table
-    from pypoe.game.schemas.fields import Specification
 
 
 class _TestTables(Protocol):
@@ -270,6 +273,84 @@ def test_passive_drafts_match_both_wiki_trees_including_ruthless_and_zero(
         assert main_cli(job.argv) == 0
         [draft] = job.directory.iterdir()
         assert draft.read_bytes() == page.text.encode()
+
+
+def test_single_passive_only_opens_requested_and_connected_dat_rows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = DataContext(str(tmp_path), Language("English"), game=1)
+    data.quantifiers = {}
+    folder = tmp_path / "Data"
+    folder.mkdir()
+    scripts = tmp_path / "Metadata" / "StatDescriptions"
+    scripts.mkdir(parents=True)
+    write_text(scripts / "passive_skill_stat_descriptions.csd", "", encoding="utf-16")
+    paths = schema_table(("ref|string", "Id", "PassiveSkillGraph"))
+    stats = schema_table(
+        UNIQUE_ID,
+        ("ref|string", "Name", "Icon_DDSFile"),
+        ("ushort", "PassiveSkillGraphId"),
+        ("bool", "IsNotable"),
+        (
+            "int",
+            "IsProxyPassive",
+            "SkillType",
+            "Stats",
+            "StatsHardmode",
+            "PassiveSkillBuffs",
+            "BuffsHardmode",
+        ),
+    )
+    schema = Specification(1, {"PassiveSkillTrees.dat": paths, "PassiveSkills.dat": stats})
+    monkeypatch.setattr(data, "specification", schema)
+    monkeypatch.setattr("pypoe.export.context.DataContext", _context_factory(data))
+
+    def store(name: str, fmt: str, rows: list[tuple[str | int, ...]]) -> None:
+        payload = bytearray(DAT_FILE_MAGIC_NUMBER)
+
+        def field(value: str | int) -> int:
+            if isinstance(value, int):
+                return value
+            offset = len(payload)
+            payload.extend(value.encode("utf-16-le") + bytes(4))
+            return offset
+
+        packed = b"".join(pack(fmt, *map(field, row)) for row in rows)
+        write_bytes(folder / name, pack("<I", len(rows)) + packed + payload)
+
+    store("PassiveSkillTrees.dat64", "<QQ", [("Default", "Data/Tree")])
+    store(
+        "PassiveSkills.datc64",
+        "<QQQH?6i",
+        [
+            (identity, f"Passive {node}", "Art/Snow.dds", node, 1, *([0] * 6))
+            for identity, node in (("Main", 1), ("", 2), ("Connected", 2), ("Unrelated", 3))
+        ],
+    )
+    write_bytes(
+        folder / "Tree.psg",
+        bytes((7, 8, 0))
+        + pack("<IIffI5xI", 0, 1, 0, 0, 0, 2)
+        + pack("<IIIIIi", 1, 0, 0, 1, 2, 0)
+        + pack("<IIII", 2, 0, 0, 0),
+    )
+    output = tmp_path / "draft"
+    args = ["passive", "export", "--offline", "--game", "1", "--id", "Main"]
+    assert main_cli([*args, "--data-dir", str(tmp_path), "--output-dir", str(output)]) == 0
+    (draft,) = output.iterdir()
+    assert (
+        ArticleTemplate.read(draft.read_text(), "Passive skill").fields.items()
+        >= {
+            "tree1_id": "Default",
+            "tree1_connections": "Connected",
+            "connections": "Connected",
+        }.items()
+    )
+    passives = data.rr["PassiveSkills.datc64"]
+    assert cast("list[object]", vars(passives)["_rows"])[-1] is None
+    passives[-1][passives.table_columns["PassiveSkillGraphId"]] = 2
+    passives.build_index("PassiveSkillGraphId")
+    assert [int(row.rowid) for row in passives.index["PassiveSkillGraphId"][2]] == [1, 2, 3]
 
 
 def test_mastery_export_keeps_named_drafts_without_icons_and_skips_orphans(

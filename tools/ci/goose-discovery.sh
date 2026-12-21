@@ -43,6 +43,8 @@ check() {
     .cache/goose/pypoe --offline "$@" >"$work/out"
     diff -u "$work/ref" "$work/out"
 }
+check item find --help
+check gem find --help
 check --config "$work/game.conf" item find urne
 check --config "$work/game.conf" gem find --language English
 check gem find --data-dir "$root" --language french
@@ -64,6 +66,11 @@ PY
 for version in 2 4; do
     test "$(.cache/goose/storage "$work/$version" Data/ItemClasses.datc64)" = 'from GGPK'
 done
+mkdir -p "$HOME/.local/share/Steam/steamapps" "$work/other drive/steamapps/common"
+printf '"path" "%s"\n' "$work/other drive" > "$HOME/.local/share/Steam/steamapps/libraryfolders.vdf"
+ln -s "$root" "$work/other drive/steamapps/common/Path of Exile 2"
+.cache/goose/pypoe --offline item find urn >"$work/out"
+grep -Fxq "Urn Relic" "$work/out"
 truncate -s 11 "$root/Data/Balance/BaseItemTypes.datc64"
 if .cache/goose/pypoe --offline item find --data-dir "$root" >"$work/out" 2>"$work/err"; then exit 1; fi
 test ! -s "$work/out"

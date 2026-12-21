@@ -152,6 +152,10 @@ strict-generic-narrowing = true
 missing-type-argument = "error"
 non-exhaustive-match = "error"
 unsound-return = "error"
+# Project convention: implicit truthiness tests are allowed.
+truthiness-test-of-callable = "ignore"
+truthiness-test-of-iterable = "ignore"
+truthiness-test-of-none-union = "ignore"
 
 [tool.ty.terminal]
 error-on-warning = true

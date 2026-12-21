@@ -143,6 +143,7 @@ class SkillSectionMixin(SkillRenderBase):
     @staticmethod
     def _stat_section_tags(ctx: SectionContext, request: StatSectionRequest) -> None:
         tags, values = section_values(request.stat_set, request.rows, request.inherited)
+        inherited_only_duration = DURATION in values and DURATION not in tags
         attack = bool_field(request.stat_set, "UseSetAttackMulti", default=False)
         if attack:
             # Unlike companion stats, inherited weapon damage and projectile
@@ -174,11 +175,8 @@ class SkillSectionMixin(SkillRenderBase):
             and request.tf is not ctx.translation
             and not ctx.translation.describes(DURATION)
             and request.tf.describes(DURATION)
-            and DURATION in values
-            and DURATION
-            not in {game_id(k) for k in record_list_field(request.stat_set, "IgnoredStats")}
+            and inherited_only_duration
             and all(row.get(DURATION) == values[DURATION] for row in request.inherited)
-            and not any(row.get(DURATION) for row in level_values(request.stat_set, request.rows))
         )
         if inherited_duration and DURATION not in tags:
             tags.append(DURATION)

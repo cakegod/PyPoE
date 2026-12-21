@@ -210,6 +210,15 @@ def test_section_values_keep_middle_only_progression_endpoints() -> None:
     assert values == {"buff": (5, 7)}
 
 
+def test_single_zero_endpoint_is_not_replaced_by_a_middle_value() -> None:
+    base = stat_set("variant", "Variant", [("drain", -3), ("gain", 2)])
+    tags, values = section_values(
+        base, [None] * 3, [{"drain": 3, "gain": -2}, {"drain": 9, "gain": -2}, {"gain": -2}]
+    )
+    assert tags == ["drain"]
+    assert values == {"drain": (0, -3)}
+
+
 def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static_sets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

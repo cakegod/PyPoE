@@ -37,6 +37,11 @@ case ${1:-all} in
     fi
     pytest -q tests/unit/test_type_boundaries.py tests/unit/test_cli_contract.py tests/unit/game/test_schemas.py tests/integration/test_schema_import_cli.py tests/integration/test_parquet_export.py ;;
   workflows) zizmor --offline .github/workflows ;;
+  pre-push)
+    deptry pypoe
+    MYPYPATH=typings stubtest --ignore-missing-stub --allowlist typings/stubtest.allowlist configobj brotli ooz pyarrow
+    zizmor --offline .github/workflows
+    pytest -q ;;
   tests) pytest -q ;;
   *) echo "Unknown quality group: $1" >&2; exit 2 ;;
 esac

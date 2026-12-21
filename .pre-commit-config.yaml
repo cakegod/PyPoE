@@ -55,3 +55,10 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: pre-push
+        name: Run local pre-push gate
+        entry: uv run --locked --all-extras bash tools/ci/quality.sh pre-push
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+        always_run: true

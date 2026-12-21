@@ -2,13 +2,14 @@
 
 import posixpath
 import warnings
-from typing import TYPE_CHECKING, ClassVar, TypeGuard, cast, override
+from typing import TYPE_CHECKING, ClassVar, override
 
 from pypoe.export.render import ExporterResult
 from pypoe.game.formats.dat import DatRecord, IndexResult
 from pypoe.support.diagnostics import Msg, console
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.model import Record
+from pypoe.wiki.parser_base import InvalidStatError
 from pypoe.wiki.passives import add_stat_slots
 from pypoe.wiki.poe1 import parser
 from pypoe.wiki.poe1.parser import (
@@ -27,20 +28,6 @@ if TYPE_CHECKING:
     from pypoe.wiki.selection import Row
 
 __all__ = []
-
-
-_STAT_PAIR_SIZE = 2
-
-
-def _stat_value(value: object) -> TypeGuard[int | tuple[int, int]]:
-    if isinstance(value, bool):
-        return False
-    if isinstance(value, int):
-        return True
-    if not isinstance(value, tuple):
-        return False
-    items = cast("tuple[object, ...]", value)
-    return len(items) == _STAT_PAIR_SIZE and isinstance(items[0], int) and isinstance(items[1], int)
 
 
 class MasteryParser(TableSelection, parser.BaseParser):
@@ -107,18 +94,16 @@ class MasteryParser(TableSelection, parser.BaseParser):
             for index, effect in enumerate(row_records(mastery, "MasteryEffects"), 1):
                 prefix = f"effect{index}_"
                 infobox[prefix + "id"] = game_id(effect)
-                stats, raw_values = add_stat_slots(
-                    effect, infobox, row_records(effect, "Stats"), prefix
-                )
-                values: list[int | tuple[int, int]] = [
-                    value for value in raw_values if _stat_value(value)
-                ]
-                infobox[prefix + "stat_text"] = "<br>".join(
-                    self._get_stats(
+                try:
+                    stats, values = add_stat_slots(effect, infobox, prefix)
+                    lines = self._get_stats(
                         stats, values, translation_file="passive_skill_stat_descriptions.csd"
                     )
-                )
-
-            Record("mastery", key, infobox).emit(r, self.schema, parsed_args)
+                except InvalidStatError as exc:
+                    r.skipped.append((key, str(exc)))
+                    break
+                infobox[prefix + "stat_text"] = "<br>".join(lines)
+            else:
+                Record("mastery", key, infobox).emit(r, self.schema, parsed_args)
 
         return r

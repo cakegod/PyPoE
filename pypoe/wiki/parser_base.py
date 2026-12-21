@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from functools import cached_property
 from hashlib import md5
+from itertools import zip_longest
 from pathlib import Path
 from typing import ClassVar, Protocol, TypedDict, Unpack
 lazy import os
@@ -29,6 +30,7 @@ from pypoe.game.formats.translations import (
     TranslationFileCache,
     TranslationResult,
 )
+from pypoe.game.simulation.mods import ModConstants, get_mod_translation_file
 from pypoe.support.diagnostics import console
 from pypoe.support.options import validate_options
 from pypoe.wiki.game_id import game_id
@@ -46,6 +48,10 @@ lazy from pypoe.wiki.selection import Row, readonly_index
 StatValues = tuple[int, int]
 
 
+class InvalidStatError(ValueError):
+    """A client stat cannot be paired with an unambiguous amount."""
+
+
 class _StatsOptions(TypedDict, total=False):
     retained_private: frozenset[str] | None
     standalone: bool
@@ -59,9 +65,8 @@ class _StatsVisibility:
 
 @dataclass(frozen=True, slots=True)
 class _PreparedStats:
-    stats: Iterable[str]
-    values: Iterable[int | StatValues]
-    mod: Row | Mapping[str, object] | None
+    inputs: Mapping[str, StatInput]
+    mod: DatRecord | Mapping[str, object] | None
     translation_file: str
     mod_id: str
 
@@ -80,8 +85,7 @@ class _PassiveSkillSizes(Protocol):
     NOTABLE: object
 
 
-class ParserConstants(Protocol):
-    MOD_TRANSLATION_MAP: Mapping[str, str]
+class ParserConstants(ModConstants, Protocol):
     PassiveSkillSizes: _PassiveSkillSizes
 
 
@@ -104,17 +108,6 @@ def mod_slots(
             stat = mod[key]
             if stat is not None or not linked_only:
                 yield i, key, stat, (mod[low], mod[high])
-
-
-def _mod_translation_file(mod: DatRecord | Mapping[str, object], constants: ParserConstants) -> str:
-    domain = getattr(mod["Domain"], "name", None)
-    if domain == "DEEPWATER_CHART" and getattr(mod["GenerationType"], "name", None) == (
-        "DEEPWATER_VOYAGE_PLANNER"
-    ):
-        return "deepwater_implicit_stat_descriptions.csd"
-    if isinstance(domain, str):
-        return constants.MOD_TRANSLATION_MAP.get(domain, "stat_descriptions.csd")
-    return "stat_descriptions.csd"
 
 
 class WikiParser:
@@ -356,46 +349,47 @@ class WikiParser:
         mod: Row | Mapping[str, object] | None,
         translation_file: str | None,
     ) -> _PreparedStats:
+        if isinstance(mod, IndexResult):
+            mod = mod.only()
         if translation_file is None:
             if mod is None:
                 raise ValueError("A mod or translation file is required")
-            if isinstance(mod, IndexResult) and len(mod) == 1:
-                mod = mod.only()
-            if not isinstance(mod, (DatRecord, Mapping)):
-                raise TypeError("Modifier rows must be records or mappings")
-            translation_file = _mod_translation_file(mod, self._constants)
-        if stats is None or values is None:
-            if mod is None:
-                raise ValueError("A mod or explicit stats and values are required")
+            translation_file = get_mod_translation_file(mod, self._constants)
+        if stats is None and values is None and mod is not None:
             stats, values = self._read_mod_stats(mod)
+        if stats is None or values is None:
+            raise InvalidStatError("A mod or explicit stats and values are required")
         mod_id = game_id(mod) if mod is not None else "??"
-        return _PreparedStats(stats, values, mod, translation_file, mod_id)
+        inputs = self._stat_inputs(stats, values, mod_id)
+        return _PreparedStats(inputs, mod, translation_file, mod_id)
 
     def _stat_inputs(
-        self,
-        stats: Iterable[str],
-        values: Iterable[int | StatValues],
-        mod_id: str,
-    ) -> tuple[list[str], dict[str, StatInput]]:
-        ids = list(stats)
+        self, stats: Iterable[str], values: Iterable[int | StatValues], mod_id: str
+    ) -> dict[str, StatInput]:
         inputs: dict[str, StatInput] = {}
-        for name, value in zip(ids, values, strict=False):
+        for name, value in zip_longest(stats, values, fillvalue=None):
+            if not isinstance(name, str) or not name or value is None:
+                raise InvalidStatError(f"Unpaired stat ID or amount in {mod_id}")
             if isinstance(value, tuple):
                 low, high = value
+                if type(low) is not int or type(high) is not int:
+                    raise InvalidStatError(f"Expected integer bounds for {name} in {mod_id}")
                 if "Inverted" in mod_id and name in self._INVERTED_STAT_SIGNS:
                     sign = self._INVERTED_STAT_SIGNS[name]
                     low, high = sign * abs(low), sign * abs(high)
-                inputs[name] = StatRange(low, high)
+                amount = StatRange(low, high)
+            elif type(value) is int:
+                amount = value
             else:
-                inputs[name] = value
-        return ids, inputs
+                raise InvalidStatError(f"Expected an integer for {name} in {mod_id}")
+            if inputs.setdefault(name, amount) != amount:
+                raise InvalidStatError(f"Conflicting amounts for {name} in {mod_id}")
+        return inputs
 
     def _effect_line(
-        self, mod: Row | Mapping[str, object] | None, result: TranslationResult
+        self, mod: DatRecord | Mapping[str, object] | None, result: TranslationResult
     ) -> str | None:
-        if mod is None or not isinstance(mod, (DatRecord, IndexResult)):
-            return None
-        return self._granted_effect(mod, result)
+        return self._granted_effect(mod, result) if isinstance(mod, DatRecord) else None
 
     def _match_lines(self, result: TranslationResult) -> list[str]:
         lines: list[str] = []
@@ -415,10 +409,9 @@ class WikiParser:
     def _translate_stats(
         self, prepared: _PreparedStats, visibility: _StatsVisibility
     ) -> _StatTranslation:
-        ids, inputs = self._stat_inputs(prepared.stats, prepared.values, prepared.mod_id)
         dictionary = self.tc[prepared.translation_file]
         result = dictionary.get_translation(
-            ids, inputs, lang=self.lang, standalone=visibility.standalone
+            list(prepared.inputs), prepared.inputs, lang=self.lang, standalone=visibility.standalone
         )
         suppressed: set[TranslationId] = {
             key for key, _ in result.missing if dictionary.suppresses(key)

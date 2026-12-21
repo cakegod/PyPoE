@@ -11,12 +11,14 @@ from pypoe.game.formats.dat import DatRecord, RelationalReader
 from pypoe.game.formats.translations import TranslationFile
 from pypoe.game.schemas import load, load_for_poe2_patch
 from pypoe.game.text import parse_description_tags
-from pypoe.wiki.parser_base import WikiParser, mod_slots
+from pypoe.wiki.parser_base import InvalidStatError, WikiParser, mod_slots
 from pypoe.wiki.poe1 import parser as poe1
 from pypoe.wiki.poe1.lua import HarvestTagHandler
 from pypoe.wiki.poe1.masteries import MasteryParser
 from pypoe.wiki.poe1.passives import PassiveSkillParser
 from pypoe.wiki.poe2 import parser as poe2
+from pypoe.wiki.poe2.passives import AlternatePassiveSkillParser
+from pypoe.wiki.poe2.passives import PassiveSkillParser as Poe2PassiveSkillParser
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -83,6 +85,31 @@ def _mod_parser(module: _ParserModule) -> WikiParser:
 
 def _set_tc(parser: WikiParser, translations: dict[str, TranslationFile]) -> None:
     parser.__dict__["tc"] = translations
+
+
+@pytest.mark.parametrize("module", [poe1, poe2])
+def test_translation_requires_one_unambiguous_amount_per_stat(module: _ParserModule) -> None:
+    parser = _mod_parser(module)
+    parser.lang = "English"
+    _set_tc(parser, {"example.csd": _translations(x="Bonus {0}", y="Extra {0}")})
+    for stats, amounts in (
+        (["x"], [1, 2]),
+        (["x", "y"], [1]),
+        (["x", "x"], [1, 2]),
+        (["x"], [True]),
+        (["x"], [(False, 1)]),
+        ([""], [7]),
+    ):
+        with pytest.raises(InvalidStatError):
+            _ = parser.get_stats(iter(stats), iter(amounts), translation_file="example.csd")
+    mod = {"Id": "Explicit"}
+    with pytest.raises(InvalidStatError):
+        _ = parser.get_stats(["x"], mod=mod, translation_file="example.csd")
+    with pytest.raises(InvalidStatError):
+        _ = parser.get_stats(values=[1], mod=mod, translation_file="example.csd")
+    assert parser.get_stats(
+        iter(["y", "x", "y"]), iter([2, 1, 2]), translation_file="example.csd"
+    ) == ["Extra 2", "Bonus 1"]
 
 
 @pytest.mark.parametrize(
@@ -284,9 +311,17 @@ def test_mastery_effects_only_render_linked_slots(monkeypatch: pytest.MonkeyPatc
         "Stat3Value": 0,
     }
     mastery = Group(Id="Test", Art={"InactiveIcon": "Icon.dds"}, MasteryEffects=[effect])
+    broken = Group(
+        Id="Broken",
+        Art={"InactiveIcon": "Icon.dds"},
+        MasteryEffects=[effect, effect | {"Stats": [None, {"Id": "x"}]}],
+    )
     parser = object.__new__(MasteryParser)
     parser.lang = "English"
-    rows: dict[object, list[dict[str, object]]] = {mastery: [{"Name": "Test"}]}
+    rows: dict[object, list[dict[str, object]]] = {
+        mastery: [{"Name": "Test"}],
+        broken: [{"Name": "Broken"}],
+    }
 
     def index_for(*args: object) -> dict[object, list[dict[str, object]]]:
         del args
@@ -298,7 +333,9 @@ def test_mastery_effects_only_render_linked_slots(monkeypatch: pytest.MonkeyPatc
     }
     _set_tc(parser, translations)
 
-    (page,) = parser.export(BuilderOptions(game=1), _rows([mastery]))
+    result = parser.export(BuilderOptions(game=1), _rows([broken, mastery]))
+    assert [key for key, _ in result.skipped] == ["Broken"]
+    [page] = result
     assert "effect1_stat1_value" in page.text
     assert "Bonus 7" in page.text
     assert "effect1_stat2" not in page.text
@@ -334,6 +371,73 @@ def test_passive_buffs_follow_zero_stats_and_restart_in_ruthless() -> None:
     assert fields["stat2_id"] == fields["ruthless_stat1_id"] == "y"
     assert fields["stat2_value"] == fields["ruthless_stat1_value"] == 1
     assert fields["ruthless_stat_text"] == "{{Radius|close|2.5m}} 1"
+
+
+def test_passive_stat_slots_reject_bad_rows_without_losing_valid_passives(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parser = object.__new__(Poe2PassiveSkillParser)
+    parser.lang = "English"
+    parser.specification = load_for_poe2_patch()
+
+    def no_connections(*_: object) -> None:
+        pass
+
+    monkeypatch.setattr(parser, "_connections", no_connections)
+    _set_tc(
+        parser,
+        {
+            "passive_skill_stat_descriptions.csd": _translations(x="First {0}", y="Second {0}"),
+            "passive_skill_aura_stat_descriptions.csd": _translations(z="Aura {0}"),
+        },
+    )
+    buff = {"BuffDefinition": {"Id": "aura", "Stats": [{"Id": "z"}]}}
+    row: dict[str, object] = {
+        "Name": "Test",
+        "Stats": [{"Id": "x"}, {"Id": "y"}],
+        "Stat1Value": 0,
+        "Stat2Value": -7,
+        "Icon_DDSFile": "Art/Test.dds",
+    }
+    rows: list[dict[str, object]] = [
+        row | {"Id": "Missing", "Stat1Value": None},
+        row | {"Id": "Boolean", "Stat1Value": True},
+        row | {"Id": "Range", "Stat1Value": (3, 5)},
+        row | {"Id": "Unlinked", "Stats": [None, {"Id": "y"}]},
+        row | {"Id": "MissingBuff", "PassiveSkillBuffs": [None]},
+        row | {"Id": "Short", "PassiveSkillBuffs": [buff | {"Buff_StatValues": []}]},
+        row | {"Id": "Shifted", "PassiveSkillBuffs": [buff | {"Buff_StatValues": [None, 42]}]},
+        row | {"Id": "Valid", "PassiveSkillBuffs": [buff | {"Buff_StatValues": [11]}]},
+    ]
+    result = parser.export(BuilderOptions(game=2), _rows(rows))
+    assert [key for key, _ in result.skipped] == [row["Id"] for row in rows[:-1]]
+    [page] = result
+    assert not page.hold
+    assert "Second -7<br>Aura 11" in page.text
+    assert "First" not in page.text
+
+
+def test_alternate_passive_requires_both_integer_bounds() -> None:
+    parser = object.__new__(AlternatePassiveSkillParser)
+    parser.lang = "English"
+    _set_tc(parser, {"passive_skill_stat_descriptions.csd": _translations(x="Bonus {0}")})
+    row: dict[str, object] = {
+        "Name": "Test",
+        "StatsKeys": [{"Id": "x"}],
+        "Stat1Min": 0,
+        "Stat1Max": 7,
+        "Icon_DDSFile": "Art/Test.dds",
+    }
+    rows: list[dict[str, object]] = [
+        row | {"Id": "Missing", "Stat1Max": None},
+        row | {"Id": "Boolean", "Stat1Min": False},
+        row | {"Id": "Valid"},
+    ]
+    result = parser.export(BuilderOptions(game=2), _rows(rows))
+    assert [key for key, _ in result.skipped] == ["Missing", "Boolean"]
+    [page] = result
+    assert not page.hold
+    assert "Bonus (0-7)" in page.text
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])

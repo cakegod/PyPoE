@@ -14,7 +14,7 @@ from pypoe.wiki.game_id import game_id
 from pypoe.wiki.images import passive_icon
 from pypoe.wiki.model import POE2, GameAdapter, Record
 from pypoe.wiki.numeric import random_stats
-from pypoe.wiki.parser_base import WikiParser
+from pypoe.wiki.parser_base import InvalidStatError, WikiParser
 from pypoe.wiki.selection import PassiveNodeId, Row, TableSelection, filter_ids, index_passive_graph
 
 if TYPE_CHECKING:
@@ -33,10 +33,8 @@ def _row_value(row: object, key: str) -> object:
     return None
 
 
-def _rows(value: object) -> list[object]:
-    if isinstance(value, (list, IndexResult)):
-        return list(cast("Iterable[object]", value))
-    return []
+def _rows(value: object) -> Sequence[object]:
+    return cast("Sequence[object]", value) if isinstance(value, (list, IndexResult)) else ()
 
 
 # Structural nodes can legitimately have no effect text.
@@ -67,17 +65,18 @@ IDENTITY = (Column("Id", "id"), Column("Name", "name", when=bool), FLAVOUR)
 REMINDERS = Column("ReminderStrings", "reminder_text", _format_reminders, when=bool)
 
 
+def _linked_id(link: object) -> str:
+    key = _row_value(link, "Id")
+    if not isinstance(key, str) or not key:
+        raise InvalidStatError("Unresolved passive stat or buff ID")
+    return key
+
+
 def buff_ids(schema: GameAdapter) -> Column:
     def format_buffs(value: object) -> object:
-        buffs = [game_id(_row_value(row, schema.buff_definition)) for row in _rows(value)]
-        return ",".join(buffs)
+        return ",".join(_linked_id(_row_value(row, schema.buff_definition)) for row in _rows(value))
 
-    return Column(
-        "PassiveSkillBuffs",
-        "buff_id",
-        format_buffs,
-        when=bool,
-    )
+    return Column("PassiveSkillBuffs", "buff_id", format_buffs, when=bool)
 
 
 def get_translation_file(passive_id: str) -> str:
@@ -88,24 +87,35 @@ def get_translation_file(passive_id: str) -> str:
     )
 
 
+def _stat_ids(row: object, key: str, limit: int | None) -> list[str]:
+    links = _rows(_row_value(row, key))
+    return [_linked_id(link) for link in (links if limit is None else links[:limit])]
+
+
+def _amount(value: object, column: str) -> int:
+    if type(value) is not int:
+        raise InvalidStatError(f"Expected an integer in {column}, got {value!r}")
+    return value
+
+
 def add_stat_slots(
     row: object,
     fields: dict[str, object],
-    links: Iterable[object],
     prefix: str = "",
     suffix: str = "",
-) -> tuple[list[str], list[object]]:
+    limit: int | None = None,
+) -> tuple[list[str], list[int]]:
     """Match fixed value columns to their stat links, including linked zeroes.
 
     Returns:
-        The computed value."""
-    stats: list[str] = []
-    values: list[object] = []
-    for slot, link in enumerate(links, 1):
-        value = _row_value(row, f"Stat{slot}Value{suffix}")
-        fields[f"{prefix}stat{slot}_id"] = stat = game_id(link)
+        Stat IDs and integer amounts in the same order as the numeric fields."""
+    stats = _stat_ids(row, "Stats" + suffix, limit)
+    values: list[int] = []
+    for slot, stat in enumerate(stats, 1):
+        column = f"Stat{slot}Value{suffix}"
+        value = _amount(_row_value(row, column), column)
+        fields[f"{prefix}stat{slot}_id"] = stat
         fields[f"{prefix}stat{slot}_value"] = value
-        stats.append(stat)
         values.append(value)
     return stats, values
 
@@ -135,11 +145,11 @@ class PassiveBuilder(TableSelection, WikiParser):
                 label = row_id if isinstance(row_id, str) and row_id else "?"
                 pages.skipped.append((label, "Missing passive ID or name"))
                 continue
-            if name.startswith(("[DNT", "[UNUSED")) or game_id(row).startswith(
-                self._exclude_prefixes
+            if (
+                name.startswith(("[DNT", "[UNUSED"))
+                or row_id.startswith(self._exclude_prefixes)
+                or (self._proxy_column and _row_value(row, self._proxy_column))
             ):
-                continue
-            if self._proxy_column and _row_value(row, self._proxy_column):
                 continue
             rows.append(row)
         if not rows:
@@ -154,7 +164,11 @@ class PassiveBuilder(TableSelection, WikiParser):
             if number % increment == 0:
                 console(f"Processing passive {passive_id} at {number}")
             self.page_issues = [] if self._review else None
-            fields = self._infobox(row)
+            try:
+                fields = self._infobox(row)
+            except InvalidStatError as exc:
+                pages.skipped.append((passive_id, str(exc)))
+                continue
             if self.page_issues is not None:
                 self._validate(row, fields, self.page_issues)
             Record("passive", passive_id, fields, self.page_issues or []).emit(
@@ -228,20 +242,6 @@ class PassiveBuilder(TableSelection, WikiParser):
                 trees[game_id(row)] = self._build_psg(graph + ".psg")
         return trees
 
-    def _stat_slots(
-        self,
-        passive: Row,
-        fields: dict[str, object],
-        prefix: str = "",
-        suffix: str = "",
-    ) -> tuple[list[str], list[object]]:
-        # Linked zeroes consume a slot too; aura stats follow the last link.
-        links = _rows(_row_value(passive, "Stats" + suffix))
-        if self._stat_limit is not None:
-            links = links[: self._stat_limit]
-        self._check_stat_slots(passive, len(links))
-        return add_stat_slots(passive, fields, links, prefix, suffix)
-
     def _buffs(
         self,
         passive: Row,
@@ -259,14 +259,14 @@ class PassiveBuilder(TableSelection, WikiParser):
                 else None
             )
             raw_stats = binary or _row_value(definition, self.schema.buff_stats)
-            stats = [game_id(stat) for stat in _rows(raw_stats)]
+            stats = [_linked_id(stat) for stat in _rows(raw_stats)]
             raw_values = _rows(_row_value(buff, "Buff_StatValues"))
-            values: list[int | tuple[int, int]] = (
-                [1] * len(stats)
-                if binary
-                else [value for value in raw_values if isinstance(value, int)]
+            values = (
+                [1] * len(stats) if binary else [_amount(v, "Buff_StatValues") for v in raw_values]
             )
-            for stat, value in zip(stats, values, strict=self._review):
+            if len(stats) != len(values):
+                raise InvalidStatError("Passive buff stats and values have different lengths")
+            for stat, value in zip(stats, values, strict=True):
                 fields[f"{prefix}stat{slot}_id"] = stat
                 fields[f"{prefix}stat{slot}_value"] = value
                 slot += 1
@@ -305,18 +305,15 @@ class AlternatePassives(PassiveBuilder):
                 fields["is_notable"] = True
         self._handle_icon(fields, passive)
 
-        links = _rows(_row_value(passive, "StatsKeys"))
-        if self._stat_limit is not None:
-            links = links[: self._stat_limit]
-        stats = [game_id(stat) for stat in links]
+        stats = _stat_ids(passive, "StatsKeys", self._stat_limit)
         self._check_stat_slots(passive, len(stats))
-        values: list[tuple[int, int]] = []
-        for i in range(1, len(stats) + 1):
-            low = _row_value(passive, f"Stat{i}Min")
-            high = _row_value(passive, f"Stat{i}Max")
-            if not isinstance(low, int) or not isinstance(high, int):
-                continue
-            values.append((low, high))
+        values = [
+            (
+                _amount(_row_value(passive, f"Stat{i}Min"), f"Stat{i}Min"),
+                _amount(_row_value(passive, f"Stat{i}Max"), f"Stat{i}Max"),
+            )
+            for i in range(1, len(stats) + 1)
+        ]
         add_stat_ranges(fields, stats, values)
         text = self._stat_text(stats, values, self._translation_file(game_id(passive)))
         if text:

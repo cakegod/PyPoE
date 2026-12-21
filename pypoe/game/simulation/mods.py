@@ -4,15 +4,17 @@ from typing import Protocol
 lazy from collections.abc import Mapping
 lazy from enum import Enum
 
-__all__ = ["get_mod_translation_file"]
+lazy from pypoe.game.formats.dat import DatRecord
+
+__all__ = ["ModConstants", "get_mod_translation_file"]
 
 
-class _ModConstants(Protocol):
+class ModConstants(Protocol):
     ModGenerationType: type[Enum]
     MOD_TRANSLATION_MAP: Mapping[str, str]
 
 
-def get_mod_translation_file(mod: Mapping[str, object], constants: _ModConstants) -> str:
+def get_mod_translation_file(mod: DatRecord | Mapping[str, object], constants: ModConstants) -> str:
     """Match names because client builds assign different numbers to the same domain.
 
     Returns:

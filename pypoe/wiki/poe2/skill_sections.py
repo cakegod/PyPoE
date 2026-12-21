@@ -389,34 +389,27 @@ class SkillSectionMixin(SkillRenderBase):
         )
         extra_sets = record_slots_field(granted, "AdditionalStatSets")
         group: list[tuple[str, str, bool]] = []
+        inherited: list[dict[str, StatNumber]] = []
         for index_number, stat_set in enumerate((rule.parent, *extra_sets)):
             if stat_set is None or hidden_stat_set(stat_set) or game_id(stat_set) in ctx.seen:
                 continue
             ctx.seen.add(game_id(stat_set))
-            group_base: list[dict[str, StatNumber]] = (
-                [{} for _ in axis]
-                if stat_set == rule.parent
-                else level_values(rule.parent, parent_rows)
-            )
+            primary = index_number == 0
+            if not primary and not inherited:
+                inherited = level_values(rule.parent, parent_rows)
             path = (
                 text_field(rule.active, "StatDescription")
                 if rule.active and not rule.is_support
                 else None
             )
-            local_tf = self._section_translation(path, index_number, rule.tf)
-            rows = (
-                parent_rows
-                if stat_set == rule.parent
-                else self._stat_local_rows(ctx, stat_set, axis)
-            )
             request = StatSectionRequest(
                 stat_set,
-                rows,
-                group_base,
-                local_tf,
+                parent_rows if primary else self._stat_local_rows(ctx, stat_set, axis),
+                [{} for _ in axis] if primary else inherited,
+                self._section_translation(path, index_number, rule.tf),
                 rule.default_label,
-                lead if stat_set == rule.parent else (),
-                parent_rows if stat_set != rule.parent else (),
+                lead if primary else (),
+                () if primary else parent_rows,
             )
             result = self._stat_section(ctx, request)
             if result:

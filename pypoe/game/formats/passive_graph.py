@@ -44,14 +44,6 @@ class GraphGroupNode[Ref]:
     splines: list[int]
 
 
-@dataclass(frozen=True, slots=True)
-class _GraphData[Ref]:
-    unk: tuple[int, int]
-    skills_per_orbit: tuple[int, ...]
-    root_passives: list[Ref | int]
-    groups: list[GraphGroup[Ref | int]]
-
-
 class _GraphReader[Ref]:
     """Decode a passive graph buffer while keeping parsing state local."""
 
@@ -74,17 +66,12 @@ class _GraphReader[Ref]:
             return key
         return cast("Ref", self.index[key])
 
-    def read(self) -> _GraphData[Ref]:
+    def read(
+        self,
+    ) -> tuple[tuple[int, int], tuple[int, ...], list[Ref | int], list[GraphGroup[Ref | int]]]:
         major, minor, orbits = self.integers(_HEADER)
         orbit_sizes = self.integers(Struct(f"<{orbits}B"))
-        roots = self._read_roots()
-        groups = self._read_groups()
-        return _GraphData(
-            unk=(major, minor),
-            skills_per_orbit=orbit_sizes,
-            root_passives=roots,
-            groups=groups,
-        )
+        return (major, minor), orbit_sizes, self._read_roots(), self._read_groups()
 
     def _read_roots(self) -> list[Ref | int]:
         (root_count,) = self.integers(_COUNT)
@@ -109,8 +96,7 @@ class _GraphReader[Ref]:
         self.offset += _GROUP.size
         x, y, flag, size = header
         group: GraphGroup[Ref | int] = GraphGroup(x, y, group_id, flag)
-        for _ in range(size):
-            group.nodes.append(self._read_node(group))
+        group.nodes = [self._read_node(group) for _ in range(size)]
         return group
 
     def _read_node(self, group: GraphGroup[Ref | int]) -> GraphGroupNode[Ref | int]:
@@ -157,8 +143,6 @@ class PSGFile[Ref](AbstractFileReadOnly[None]):
         if self.table is not None:
             self.table.ensure_index(PSG_COL)
             index = self.table.index[PSG_COL]
-        parsed = _GraphReader[Ref](data, index).read()
-        self.unk = parsed.unk
-        self.skills_per_orbit = parsed.skills_per_orbit
-        self.root_passives = parsed.root_passives
-        self.groups = parsed.groups
+        self.unk, self.skills_per_orbit, self.root_passives, self.groups = _GraphReader[Ref](
+            data, index
+        ).read()

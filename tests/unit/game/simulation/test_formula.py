@@ -34,6 +34,7 @@ def test_stat_requirement_invalid_gtype() -> None:
     assert type(caught.value) is ValueError
 
 
+@pytest.mark.ported("language.goose")
 def test_stat_requirement_invalid_multi() -> None:
     with pytest.raises(ValueError, match="Unsupported multi"):
         assert poe1formula.gem_stat_requirement(1, poe1formula.GemTypes.active, -1) is not None

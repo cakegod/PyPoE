@@ -52,6 +52,7 @@ def _object_tables(text: str) -> list[_ObjectTableJson]:
     return msgspec.json.decode(text, type=list[_ObjectTableJson])
 
 
+@pytest.mark.ported("dat.goose")
 def test_item_classes_fixture_decodes_and_indexes_every_row() -> None:
     data = FileSystem(str(ROOT)).get_file(FILE_PATH)
     specification = load(version=constants.VERSION.GENERATED)

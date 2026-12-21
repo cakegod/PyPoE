@@ -13,6 +13,7 @@ def _record(index: int, *strings: str) -> bytes:
     )
 
 
+@pytest.mark.ported("language.goose")
 def test_inline_languages_preserve_native_text_empty_codes_and_unidentified_words() -> None:
     raw = (
         struct.pack("<I", 2)

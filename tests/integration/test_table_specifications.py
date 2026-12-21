@@ -29,6 +29,7 @@ def schema_table(request: pytest.FixtureRequest, read_table: ReadTable) -> Table
 
 
 @pytest.mark.slow
+@pytest.mark.ported("client.goose")
 def test_definitions(schema_table: Table, game_build: str | None) -> None:
     assert schema_table.table_rows == len(schema_table.table_data)
     assert schema_table.table_columns
@@ -88,6 +89,7 @@ def test_missing(file_system: FileSystem, game_specification: Specification) -> 
 
 
 @pytest.mark.slow
+@pytest.mark.ported("client.goose")
 def test_uniqueness(schema_table: Table, unique_field: str) -> None:
     schema_table.build_index(unique_field)
     index = schema_table.index[unique_field]

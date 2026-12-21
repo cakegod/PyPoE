@@ -1,5 +1,7 @@
 namespace game;
 import .stats;
+import .catalog;
+import .index;
 import math;
 import binary;
 import std;
@@ -50,18 +52,6 @@ fn at_least(patch: u8[:], version: u8[:]) -> bool {
         if a > b { return true; }
     }
     return true;
-}
-
-fn schema(game_id: i64, patch: u8[:], name: u8[:], word: i64 = 8) -> Column[>..] {
-    let catalog = embed_file("../../.cache/goose/schema.tsv");
-    var selected: const u8[:] = "";
-    for line in split(catalog, '\n') {
-        if line.len < 3 || line[0] != '0' + game_id { continue; }
-        let version, entry, ok = split_once(line[2..], '\t');
-        let table, description, found = split_once(entry, '\t');
-        if found && table == name && at_least(patch, version) { selected = description; }
-    }
-    return layout(selected, word);
 }
 
 // A zero width denotes a failed open, not an empty but well-formed table.
@@ -134,7 +124,7 @@ fn missing(xs: Cells&, i: i64) -> bool {
     if i < 0 || i >= xs.count { return true; }
     if xs.size < 4 || xs.kind == Kind.Float { return false; }
     let n = integer(xs, i);
-    return n == -16843010 || n == 0xfefefefe || n == -0x101010101010102 || n == 0xffffffff;
+    return (xs.kind == Kind.Signed && n == -16843010) || n == 0xfefefefe || n == -0x101010101010102 || n == 0xffffffff;
 }
 
 fn number(xs: Cells&, i: i64) -> f32, bool {

@@ -48,13 +48,8 @@ fn json_value(out: u8[>..]&, t: game::Table&, cells: game::Cells, pos: i64, labe
     else { format(out, cells.integer(pos)); }
 }
 
-fn write_json(t: game::Table&, spec: TableSpec&, opts: TableOptions&, first: bool) {
-    let blob = embed_file("../.cache/goose/headers.bin");
-    let size = binary::u32le(blob, spec.header);
-    let packed = binary::u32le(blob, spec.header + 4);
-    let start = spec.header + 8;
-    var raw: u8[>..] = [];
-    if !storage::brotli(blob[start..start + packed], size, raw) { fail("Cannot read column metadata."); }
+fn write_json(t: game::Table&, spec: game::TableSpec&, opts: TableOptions&, first: bool) {
+    let raw = storage::headers(spec.header);
     let headers = split(raw, 0);
     let offset = (if opts.compact { 0 } else { 4 }) + (if opts.objects { 2 } else { 0 });
     let line = if opts.compact { "" } else { "\n    " };

@@ -280,3 +280,13 @@ fn extract(root: u8[:], path: const u8[:], out: u8[>..]&) -> bool {
     var index = Index {};
     return index_data(root, [path], index) && load(root, path, index, out);
 }
+
+fn headers(header: i64) -> u8[>..] {
+    let blob = embed_file("../../.cache/goose/headers.bin");
+    let size = binary::u32le(blob, header);
+    let packed = binary::u32le(blob, header + 4);
+    let start = header + 8;
+    var raw: u8[>..] = [];
+    if !brotli(blob[start..start + packed], size, raw) { abort("Cannot read column metadata."); }
+    return raw;
+}

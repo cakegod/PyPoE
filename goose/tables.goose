@@ -6,36 +6,12 @@ struct TableOptions {
     game_id: i64, compact: bool, objects: bool, ascii_only: bool, virtual: bool, lengths: bool, parquet: bool,
 }
 
-struct TableSpec { name: const u8[:], header: i64 }
-
-fn catalog(game_id: i64, patch: u8[:]) -> TableSpec[>..] {
-    let source = embed_file("../.cache/goose/tables.tsv");
-    var result: TableSpec[>..] = [];
-    var latest: const u8[:]    = "";
-    let lines = split(source, '\n');
-    for line in lines {
-        if line.len < 3 || line[0] != '0' + game_id { continue; }
-        let version, entry, ok = split_once(line[2..], '\t');
-        if game::at_least(patch, version) { latest = version; }
-    }
-    for line in lines {
-        if line.len < 3 || line[0] != '0' + game_id { continue; }
-        let version, entry, ok = split_once(line[2..], '\t');
-        if version != latest { continue; }
-        let name, index, present = split_once(entry, '\t');
-        let offset, valid = parse_int(index);
-        if !valid { fail("Invalid schema catalogue."); }
-        result.push(TableSpec { name, offset });
-    }
-    return result;
-}
-
 fn find_tables(opts: TableOptions&, patch: u8[:], args: const u8[:][:]) {
     if patch.len > 0 && !build_number(patch) { fail("Invalid patch version."); }
     if args.len > 1 { usage("table find", "Quote a name or search phrase as one argument."); }
     if patch.len > 0 && opts.game_id == 1 { usage("table find", "Table names vary by patch only for PoE 2."); }
     let build = if patch.len > 0 { patch } else { embed_file("../.cache/goose/default-build") };
-    let tables = catalog(opts.game_id, build);
+    let tables = game::catalog(opts.game_id, build);
     var choices: Choice[>..] = [];
     var keys:    u8[>..]     = [];
     for table, i in tables {
@@ -84,9 +60,9 @@ fn table_build(root: u8[:], patch: u8[:]) -> u8[>..] {
     return str("");
 }
 
-struct Request { spec: TableSpec, path: const u8[:] }
+struct Request { spec: game::TableSpec, path: const u8[:] }
 
-fn selection(specs: TableSpec[:], args: const u8[:][:], every: bool, names: u8[>..]&) -> Request[>..] {
+fn selection(specs: game::TableSpec[:], args: const u8[:][:], every: bool, names: u8[>..]&) -> Request[>..] {
     var result: Request[>..] = [];
     if every {
         for spec in specs { result.push(Request { spec, spec.name }); }
@@ -128,24 +104,6 @@ fn selection(specs: TableSpec[:], args: const u8[:][:], every: bool, names: u8[>
     return result;
 }
 
-fn candidates(request: Request&, id: i64, language: u8[:]) -> u8[][>..] {
-    var paths: u8[][>..] = [];
-    if contains(request.path, '/') { paths.push(str(request.path)); return paths; }
-    let stem = request.spec.name[..request.spec.name.len - 4];
-    for local in [true, false] {
-        if local && language == "English" { continue; }
-        for prefix in ["Data/Balance/", "Data/"] {
-            if id == 1 && prefix != "Data/" { continue; }
-            for suffix in [".datc64", ".dat64", ".dat"] {
-                if suffix == ".dat" && ends_with(request.path, "64") { continue; }
-                let file = str(prefix, if local { language } else { "" }, if local { "/" } else { "" }, stem, suffix);
-                paths.push(copy(file));
-            }
-        }
-    }
-    return paths;
-}
-
 fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:], every: bool, target: u8[:], folder: bool, quiet: bool) {
     if every == (args.len > 0) { usage("table export", "Give one or more table names, or use --all"); }
     if opts.parquet && (opts.compact || opts.lengths || opts.objects || opts.ascii_only || opts.virtual) { usage("table export", "JSON output options cannot be used with Parquet"); }
@@ -162,7 +120,7 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
     let requested = if options.language.len > 0 { options.language } else { setting(config, "language") };
     let custom = storage::safe(requested) && !contains(requested, '/') && (is_dir(str(root, "/Data/", requested)) || (opts.game_id == 2 && is_dir(str(root, "/Data/Balance/", requested))));
     let language = if custom { requested } else { language_name(trim(requested)) };
-    let specs = catalog(opts.game_id, build);
+    let specs = game::catalog(opts.game_id, build);
     var names: u8[>..] = [];
     let selected = selection(specs, args, every, names);
     if !printing { check_output(target); }
@@ -172,7 +130,7 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
             if shadow(terminated(target), terminated(str(root, "/", path)), directory) != 0 { fail(str("Output would shadow game data at ", path, ". Choose a separate destination.")); }
         }
         for path in ["Content.ggpk", "manifest.json", "Bundles2/_.index.bin"] { protect(path); }
-        for &req in selected { for path in candidates(req, opts.game_id, language) { protect(path); } }
+        for &req in selected { for path in game::candidates(req.spec.name, req.path, opts.game_id, language) { protect(path); } }
     }
     if !quiet {
         let version = if build.len > 0 { build } else { "base layout, use --patch BUILD to specify a version" };
@@ -182,7 +140,7 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
     var paths:        u8[][>..] = [];
     var alternatives: u8[][>..] = [];
     for &req in selected {
-        for path, i in candidates(req, opts.game_id, language) {
+        for path, i in game::candidates(req.spec.name, req.path, opts.game_id, language) {
             if i == 0 { paths.push(copy(path)); }
             else { alternatives.push(copy(path)); }
         }
@@ -194,7 +152,7 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
     var count = 0;
     for &req in selected {
         var found = false;
-        for path in candidates(req, opts.game_id, language) {
+        for path in game::candidates(req.spec.name, req.path, opts.game_id, language) {
             var data: u8[>..] = [];
             var present = false;
             if !storage::load_checked(root, path, index, data, present) {
@@ -203,7 +161,7 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
             }
             let word = if ends_with(path, ".dat") { 4 } else { 8 };
             let name = req.spec.name;
-            let columns = game::schema(opts.game_id, build, name[..name.len - 4], word);
+            let columns = game::layout(req.spec.description, word);
             let table = game::open_dat(data, columns, word);
             if table.width == 0 { fail(str("Cannot decode ", path, ": unexpected DAT layout.")); }
             if folder { write_parquet(table, name); }

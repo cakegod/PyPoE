@@ -131,7 +131,21 @@ bash tools/ci/goose-game.sh /path/to/poe1 /path/to/poe2  # optional, both caches
 
 Real caches tested: PoE 1 `3.30.0.9.2` and PoE 2 `1.0.0.5.2`. The optional
 comparison checks the bytes of ItemClasses and BaseItemTypes in each game
-and the full PoE 2 item and gem name lists. It is not proof of all-table parity.
+and the full PoE 2 item and gem name lists. After building, run the native
+schema and unique-key tests with an explicit client root and patch:
+
+```sh
+.cache/goose/client 2 .cache/pypoe2/1.0.0.5.2 1.0.0.5.2
+.cache/goose/client 1 .cache/pypoe/3.30.0.9.2 3.30.0.9.2
+```
+
+The default CI run uses the checked-in ItemClasses fixture. With the local
+PoE 2 client, 1,096 tables and 497 unique fields passed. For PoE 1, 962 tables
+and 430 unique fields passed. The checker reports six layout errors and exits
+nonzero, matching the Python reference for AtlasThreadTiers, AtlasThreadTypes,
+CustomAddModCurrency, EndgamePlayerHideoutRewards, HideoutDoodads and MapDevices.
+Absent tables are counted separately. The test only probes schema names, so it
+does not detect new client files missing from the schema.
 PoE 1 data is exposed through the reader, not the PoE 2 name-search commands.
 Keep Python for full wiki rendering, CSD include resolution and
 data-dependent quantifiers, other specialist formats, sparse clients, non-Linux
@@ -267,6 +281,11 @@ production scans backwards in bounded windows, stops on preferred hits and
 preserves last-record priority. Keep workers experimental until ordered merging
 beats early stopping end to end. Don't persist a second index without reliable
 invalidation for both GGPK and loose updates; stale offsets can select wrong data.
+
+The catalogue now selects the patch layouts once per batch. For the full PoE 2
+`table export --all --compact` on 1.0.0.5.2, six alternating warm runs against
+`837d7d11` took 1,747 → 1,457 ms median at 40.42 → 40.51 MiB peak RSS.
+All 86,985,796 bytes matched both the baseline and Python.
 
 Resolve field types once per layout and columns once per catalogue. Cache only
 referenced classes; keep ICU for non-ASCII. Full chunks decode into the destination

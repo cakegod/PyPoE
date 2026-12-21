@@ -26,9 +26,11 @@ fn main() {
     let id = table.column("Id");
     let name = table.column("Name");
     let achievements = table.column("IdentifyAchievements");
+    var ids = game::RowIndex {};
+    if !ids.build(table, id) || ids.count() != table.count { abort("ItemClasses Id index"); }
     for i in table.count {
         let text, ok = table.text(i, id);
-        if !ok || text.len == 0 { abort("missing Id"); }
+        if !ok || text.len == 0 || ids.lookup(text) != i { abort("missing Id"); }
         if i == 0 && text != "LifeFlask" { abort("first Id"); }
         if i == 104 && text != "VisualBowArrow" { abort("last Id"); }
         let label, valid = table.text(i, name);

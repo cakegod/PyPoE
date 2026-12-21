@@ -107,7 +107,7 @@ def _build(context: DataContext) -> str:
 @pytest.fixture(scope="module")
 def client(poe_path: str, game_build: str | None) -> tuple[DataContext, str]:
     root = Path(poe_path)
-    if game_build not in PINNED_ROWS or download_needed(root):
+    if game_build is None or game_build not in PINNED_ROWS or download_needed(root):
         pytest.skip(f"Requires a scoped English PoE 2 cache: {list(PINNED_ROWS)}")
     patch = PatchVersion(game_build)
     return DataContext(poe_path, Language("English"), patch), pinned_index_sha256(root, patch)

@@ -1,6 +1,7 @@
 """Ordered projections from client tables to wiki fields and Lua rows."""
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from operator import itemgetter
 from typing import TYPE_CHECKING, TypeGuard
@@ -8,7 +9,7 @@ from typing import TYPE_CHECKING, TypeGuard
 from pypoe.wiki.game_id import GameIdSource, game_id
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping
+    from collections.abc import Callable, Iterable
 
     from pypoe.game.formats.dat import DatRecord, IndexResult, RelationalReader
 
@@ -43,6 +44,14 @@ def present(value: object) -> bool:
 
 def positive(value: float) -> bool:
     return value > 0
+
+
+def is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, Mapping)
+
+
+def is_object_tuple(value: object) -> TypeGuard[tuple[object, ...]]:
+    return isinstance(value, tuple)
 
 
 MAX_AREA_LEVEL = 100

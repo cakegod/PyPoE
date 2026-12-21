@@ -19,7 +19,7 @@ def murmur2_64a(data: bytes | bytearray | memoryview, seed: int = 0x1337B33F) ->
     h = (seed ^ (m * len(raw))) & mask
     end = len(raw) - len(raw) % 8
     for (raw_word,) in iter_unpack("<Q", raw[:end]):
-        word = (raw_word * m) & mask
+        word: int = (raw_word * m) & mask
         word ^= word >> 47
         word = (word * m) & mask
         h = ((h ^ word) * m) & mask

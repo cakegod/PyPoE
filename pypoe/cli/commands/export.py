@@ -644,7 +644,7 @@ def _convert_images(image_format: str | None, image_dir: Path | None) -> str | N
 
 
 def _data_directory(args: ExportArgs) -> str | None:
-    data_dir = getattr(args, "data_dir", None)
+    data_dir = value if isinstance(value := getattr(args, "data_dir", None), str) else None
     if args.kind != "unique":
         root = resolve_data_root(poe2=args.game == _POE2, data_dir=data_dir, patch=args.patch)
         return str(root)

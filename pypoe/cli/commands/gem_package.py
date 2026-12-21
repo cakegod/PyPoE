@@ -265,7 +265,7 @@ class _PackageWriter:
         visual = self.base_record["ItemVisualIdentity"]
         if not isinstance(visual, (DatRecord, Mapping)):
             return []
-        path = visual["DDSFile"]
+        path = cast("DatRecord | Mapping[str, object]", visual)["DDSFile"]
         if not isinstance(path, str) or not path:
             return []
         try:

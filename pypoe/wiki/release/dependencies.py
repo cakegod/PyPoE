@@ -2,13 +2,13 @@
 
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
-from typing import TypeGuard
+from typing import TYPE_CHECKING
 from urllib.parse import quote_plus
 
 from pypoe.export.catalog import ARTICLE_TOPICS
 from pypoe.wiki.api import MAX_TITLES, Snapshot, WikiAPI
+from pypoe.wiki.columns import is_mapping
 from pypoe.wiki.game_id import data_title
 from pypoe.wiki.poe2.article import comparison_fields
 from pypoe.wiki.poe2.site.tags import TITLE as TAGS
@@ -19,15 +19,14 @@ from pypoe.wiki.release.diagnostics import object_list, object_row
 from pypoe.wiki.request_api import send_request
 lazy from pypoe.wiki.release.log import Change
 
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
+
 _MAX_BATCH_URL = 6000
 _CARGO_LIMIT = 500
 _POE2_GAME = 2
 _MODULE_NAMESPACE = 828
 _MODULE_TALK_NAMESPACE = 10010
-
-
-def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:
-    return isinstance(value, Mapping)
 
 
 def _batches(names: list[str], limit: int = MAX_TITLES) -> Iterator[str]:
@@ -78,7 +77,7 @@ def _item_class_block(
         "false",
     }:
         raise ValueError(invalid)
-    return heading[1], values
+    return str(heading[1]), values
 
 
 def item_classes(text: str) -> set[str]:
@@ -145,11 +144,11 @@ def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
         ):
             raise ValueError("Incomplete Cargo modifier lookup. Compare again.")
         for raw_row in rows_value:
-            if not _mapping_str(raw_row):
+            if not is_mapping(raw_row):
                 raise ValueError("Unexpected Cargo modifier result. Compare again.")
             row = object_row(dict(raw_row))
             raw_fields = row.get("title")
-            if not _mapping_str(raw_fields):
+            if not is_mapping(raw_fields):
                 raise ValueError("Unexpected Cargo modifier result. Compare again.")
             fields = object_row(dict(raw_fields))
             mid = fields.get("mid")

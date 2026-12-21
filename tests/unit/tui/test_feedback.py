@@ -1,6 +1,7 @@
 """User-visible feedback, including layout at the terminal's smallest supported size."""
 
 import asyncio
+import math
 from typing import TYPE_CHECKING, NoReturn, cast
 
 import pytest
@@ -421,7 +422,7 @@ async def test_semantic_colors_contrast_and_navigation_without_private_fonts(the
             return (
                 value / 12.92
                 if value <= _SRGB_LINEAR_THRESHOLD
-                else ((value + 0.055) / 1.055) ** 2.4
+                else math.pow((value + 0.055) / 1.055, 2.4)
             )
 
         return sum(linear(v) * w for v, w in zip(rgb, (0.2126, 0.7152, 0.0722), strict=True))

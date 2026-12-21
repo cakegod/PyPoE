@@ -582,7 +582,7 @@ def _audit_draft(draft: Draft, state: _DraftAuditState) -> None:
 
 
 def _skipped_metadata(title: str, reason: str, visible: list[object], skipped_ids: set[str]) -> str:
-    matches = _METADATA.findall(title + " " + reason)
+    matches: list[str] = _METADATA.findall(title + " " + reason)
     metadata = matches[0] if matches else ""
     # A skipped row may name several IDs through repeated text; attach all
     # IDs so none can be reported as silently missing.

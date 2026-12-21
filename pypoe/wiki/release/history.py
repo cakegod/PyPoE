@@ -37,7 +37,7 @@ def _version_key(version: str) -> _VersionKey:
     numbers = tuple(int(part) for part in match[1].split("."))
     if len(numbers) > _MAX_VERSION_PARTS:
         raise ValueError(f"Invalid version {version!r}")
-    return (numbers + (0,) * (_MAX_VERSION_PARTS - len(numbers))), match[2]
+    return (numbers + (0,) * (_MAX_VERSION_PARTS - len(numbers))), str(match[2])
 
 
 _HISTORICAL_TEMPLATE = re.compile(

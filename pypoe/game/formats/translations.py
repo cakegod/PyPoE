@@ -10,6 +10,7 @@ import io
 import math
 import pathlib
 import re
+import typing
 import warnings
 from collections.abc import Callable, Generator, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -116,6 +117,10 @@ class StatProgression(NamedTuple):
 StatInput = StatNumber | StatRange | StatProgression
 QuantifiedScalar = StatNumber | str | None
 QuantifiedValue = QuantifiedScalar | tuple[QuantifiedScalar, QuantifiedScalar]
+
+
+def _is_stat_list(value: object) -> typing.TypeIs[list[StatInput]]:
+    return isinstance(value, list)
 
 
 def enum_member_value(namespace: ModuleType, enum_name: str, member_name: str) -> int:
@@ -1237,16 +1242,16 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def _normalize_translations(
         self, tags: Sequence[str], values: Mapping[str, StatInput] | list[StatInput]
     ) -> tuple[list[TranslationId], Mapping[str, StatInput]]:
-        if isinstance(tags, str):
-            tags = [tags]
-        normalized: Mapping[str, StatInput] = (
-            dict(zip(tags, values, strict=False)) if isinstance(values, list) else values
-        )
-        aliases = self._VIRTUAL_STAT_LOOKUP
-        tag_ids = [TranslationId(aliases.get(tag, tag)) for tag in tags]
-        for key, alias in aliases.items():
+        tags = [tags] if isinstance(tags, str) else tags
+        normalized: dict[str, StatInput]
+        if _is_stat_list(values):
+            normalized = {tag: values[i] for i, tag in enumerate(tags) if i < len(values)}
+        else:
+            normalized = dict(values)
+        tag_ids = [TranslationId(self._VIRTUAL_STAT_LOOKUP.get(tag, tag)) for tag in tags]
+        for key, alias in self._VIRTUAL_STAT_LOOKUP.items():
             if key in normalized:
-                normalized = {**normalized, alias: normalized[key]}
+                normalized[alias] = normalized[key]
         return tag_ids, normalized
 
     @staticmethod

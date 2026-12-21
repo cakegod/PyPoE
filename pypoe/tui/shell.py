@@ -263,7 +263,7 @@ class _ShellHomeMixin:
             if term.casefold() in {"all", "resources", ALL_RESOURCES.casefold(), "search all"}:
                 term = ""
             owner.session.positions[owner.session.source, "all"] = (term, 0)
-        if key in HOME:
+        if key is not None and key in HOME:
             owner.home.section = key
         elif key and key.startswith(("draft:", "module:")):
             owner.home.section = "export"

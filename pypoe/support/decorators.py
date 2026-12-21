@@ -6,7 +6,7 @@ lazy from collections.abc import Callable
 def _text(source: object) -> str:
     if isinstance(source, str):
         return source
-    return getattr(source, "__doc__", "") or ""
+    return text if isinstance(text := getattr(source, "__doc__", None), str) else ""
 
 
 def doc[T](*, prepend: object = "", append: object = "", doc: object = None) -> Callable[[T], T]:
@@ -17,8 +17,7 @@ def doc[T](*, prepend: object = "", append: object = "", doc: object = None) -> 
     """
 
     def decorate(target: T) -> T:
-        source = target if doc is None else doc
-        text = _text(prepend) + _text(source) + _text(append)
+        text = _text(prepend) + _text(target if doc is None else doc) + _text(append)
         if text:
             obj = getattr(target, "__func__", target)
             obj.__doc__ = text

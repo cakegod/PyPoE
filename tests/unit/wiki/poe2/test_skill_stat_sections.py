@@ -557,7 +557,7 @@ def test_hidden_set_keeps_its_number_and_next_set_uses_own_translation(
     hidden = stat_set("Frostbolt", "Hidden", [("radius", 1)])
     label = hidden["Label"]
     assert isinstance(label, dict)
-    label["Text"] = "Masqué"
+    hidden["Label"] = {**label, "Text": "Masqué"}
     infused = stat_set("Cold", "Cold-Infused", [("radius", 2)])
     source = object.__new__(skills.SkillParser)
     source.lang = "English"

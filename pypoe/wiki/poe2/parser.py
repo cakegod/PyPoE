@@ -2,12 +2,13 @@
 
 import os
 from functools import cached_property
-from typing import TYPE_CHECKING, ClassVar, cast, override
+from typing import ClassVar, cast, override
 lazy import re
 
 from pypoe.export import context as export_context
 from pypoe.export.context import DataContext, get_language
 from pypoe.game.constants import poe2 as constants
+from pypoe.game.formats.dat import IndexKey, IndexMap, IndexResult, RelationalReader, Table
 from pypoe.game.formats.identity import Language
 from pypoe.game.source.discovery import resolve_data_root
 from pypoe.game.text import parse_description_tags
@@ -19,9 +20,6 @@ from pypoe.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from pypoe.wiki.poe2.keyword_links import KeywordLink
 from pypoe.wiki.selection import readonly_index
 lazy from pypoe.export.options import BuilderOptions
-
-if TYPE_CHECKING:
-    from pypoe.game.formats.dat import IndexMap, RelationalReader, Table
 
 __all__ = [
     "BaseParser",
@@ -72,7 +70,7 @@ class BaseParser(WikiParser):
         try:
             links = self.rr[table]
         except FileNotFoundError, KeyError:
-            return {}
+            return dict[IndexKey, IndexResult]()
         return readonly_index(links, "Mod")
 
     @cached_property
@@ -136,8 +134,8 @@ def _keyword_target(key: str, display: str) -> str | None:
 
 
 def _keyword_markup(match: re.Match[str]) -> str:
-    key, label = match[2], match[3]
-    display = key if label is None else label
+    key, label = str(match[2]), match[3]
+    display = key if label is None else str(label)
     target = _keyword_target(key, display)
     if not target:
         return display

@@ -56,7 +56,7 @@ _POE2_SEQUEL = 2
 def test_cache_parses_real_tables(name: str, read_table: ReadTable, game_build: str | None) -> None:
     reader = read_table(name)
     assert reader.table_rows == len(reader.table_data) > 0
-    if game_build in ROW_COUNTS[name]:
+    if game_build is not None and game_build in ROW_COUNTS[name]:
         assert reader.table_rows == ROW_COUNTS[name][game_build], game_build
 
 

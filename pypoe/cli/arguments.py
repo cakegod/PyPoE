@@ -712,7 +712,7 @@ class CommandParser(argparse.ArgumentParser):
     @property
     def children(self) -> Mapping[str, CommandParser]:
         self._load()
-        return self._commands.choices if self._commands else {}
+        return self._commands.choices if self._commands else dict[str, CommandParser]()
 
     def has_route(self) -> bool:
         """Return whether a route marker exists, including reference-only None handlers.

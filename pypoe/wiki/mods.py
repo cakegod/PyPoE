@@ -6,7 +6,7 @@ from typing import ClassVar, TypeGuard, cast, override
 from pypoe.export.render import ExporterResult
 from pypoe.game.formats.dat import DatRecord, IndexResult
 from pypoe.support.diagnostics import Msg, console
-from pypoe.wiki.columns import ColumnMap, add_weights, project
+from pypoe.wiki.columns import ColumnMap, add_weights, is_mapping, project
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.model import Record
 from pypoe.wiki.parser_base import WikiParser
@@ -21,12 +21,12 @@ def _is_object_list(value: object) -> TypeGuard[list[object]]:
 def _records(value: object) -> list[DatRecord | Mapping[str, object]]:
     if isinstance(value, DatRecord):
         return [value]
-    if isinstance(value, Mapping):
-        return [cast("Mapping[str, object]", value)]
+    if is_mapping(value):
+        return [value]
     if isinstance(value, IndexResult):
         return list(value)
     if _is_object_list(value):
-        return [item for item in value if isinstance(item, (DatRecord, Mapping))]
+        return [item for item in value if isinstance(item, DatRecord) or is_mapping(item)]
     return []
 
 

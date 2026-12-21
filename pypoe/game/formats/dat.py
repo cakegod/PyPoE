@@ -275,7 +275,7 @@ class DatValue:
         if isinstance(target, list):
             if not target or not isinstance(self.value, tuple):
                 return 0
-            return (target[0].size or 0) * self.value[0]
+            return (target[0].size or 0) * _int_value(self.value[0])
         if target is None:
             raise TypeError("Only lists and pointers have data")
         if target.size is None:
@@ -285,7 +285,7 @@ class DatValue:
     @property
     def data_start_offset(self) -> int:
         if self.is_list and isinstance(self.value, tuple):
-            return self.value[1]
+            return _int_value(self.value[1])
         if self.is_pointer and isinstance(self.value, int):
             return self.value
         raise TypeError("Expected a list or pointer with a data offset")
@@ -325,6 +325,10 @@ def _unwrap(value: object) -> object:
 
 def _is_sequence(value: object) -> TypeGuard[Sequence[object]]:
     return isinstance(value, (list, tuple))
+
+
+def _is_cell_list(value: object) -> TypeGuard[list[DatCell]]:
+    return isinstance(value, list)
 
 
 def _index_key(value: object) -> IndexKey:
@@ -481,7 +485,7 @@ class DatRecord(Sequence[DatCell]):
         lengths: set[int] = set()
         for key in field.fields:
             column = self[key]
-            if not isinstance(column, list):
+            if not _is_cell_list(column):
                 raise TypeError(f"{item}: expected a list or scalar group in {key}")
             columns.append(column)
             if not self.parent.specification.is_scalar_group(key):
@@ -489,13 +493,10 @@ class DatRecord(Sequence[DatCell]):
         lengths = lengths or set(map(len, columns))
         size = min(lengths, default=0)
         if len(lengths) > 1 or any(len(col) < size for col in columns):
-            sizes = ", ".join(
-                f"{key}={len(v)}" for key, v in zip(field.fields, columns, strict=True)
-            )
-            raise ValueError(
-                f"{self.parent.file_name} row {self.rowid}: {item} has unequal lengths: {sizes}"
-            )
-        return zip(*(col if len(col) == size else col[:size] for col in columns), strict=True)
+            sizes = ", ".join(f"{k}={len(v)}" for k, v in zip(field.fields, columns, strict=True))
+            msg = f"{self.parent.file_name} row {self.rowid}: {item} has unequal lengths: {sizes}"
+            raise ValueError(msg)
+        return (tuple(col[i] for col in columns) for i in range(size))
 
     def _read_cell(self, table: Table, column: int) -> CastResult:
         if not table.owns_row(self):
@@ -960,7 +961,8 @@ class Table(ReprMixin):
         if offset or padding:
             layout = struct.Struct(f"<{offset}x{layout.format[1:]}{padding}x")
         data = memoryview(self._file_raw)[self._table_offset : self.data_offset]
-        return layout.iter_unpack(data)
+        rows: Iterator[tuple[int | float, ...]] = layout.iter_unpack(data)
+        return rows
 
     def _raw_column(self, slot: _ColumnCast) -> Iterable[object]:
         if slot.cast.kind is CastType.VALUE:
@@ -1480,7 +1482,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
             return None
         if isinstance(value, DatValue):
             return self._resolve_value(value, spec, target)
-        if isinstance(value, list):
+        if _is_cell_list(value):
             return [self._resolve(item, spec, target) for item in value]
         if isinstance(target, Table):
             return self._resolve_table(value, spec, target)

@@ -4,11 +4,10 @@ import hashlib
 import os
 import re
 import time
-from collections.abc import Iterable, Iterator, Mapping
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import TypedDict, TypeGuard, cast
+from typing import TYPE_CHECKING, TypedDict, TypeGuard, cast
 from urllib.parse import quote_plus
 lazy from threading import Event
 
@@ -17,8 +16,12 @@ import requests
 from pypoe import __version__
 from pypoe.support.invalid import invalid
 from pypoe.support.progress import report_progress
+from pypoe.wiki.columns import is_mapping
 from pypoe.wiki.sites import POE2, SITES, Site
 lazy from pypoe.wiki.preview_cache import PreviewCache
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Mapping
 
 API_URL = POE2.api
 MAX_TITLES = 50
@@ -1002,11 +1005,8 @@ class WikiAPI:
             The computed value."""
         if preview and self.preview_cache and (cached := self.preview_cache.load(self, 6)):
             cached_data, _ = cached
-            if isinstance(cached_data, Mapping):
-                cached_images: dict[str, str] = {
-                    key: value for key, value in cached_data.items() if isinstance(value, str)
-                }
-                return cached_images
+            if is_mapping(cached_data):
+                return {key: value for key, value in cached_data.items() if isinstance(value, str)}
         images: dict[str, str] = {}
         timestamp: str | None = None
         more: dict[str, str | int] = {}

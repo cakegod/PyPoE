@@ -212,7 +212,7 @@ class ComparisonReport(Mapping[str, object]):
         effective = mode
         if effective is None:
             raw_mode = self._row.get("mode")
-            effective = raw_mode if isinstance(raw_mode, str) else None
+            effective = raw_mode if isinstance(raw_mode, str) else ""
         if effective not in _MODES or self._row.get("mode") != effective:
             invalid_value(f"Expected a release {effective} report.")
         if not valid_counts(self._row.get("counts")):

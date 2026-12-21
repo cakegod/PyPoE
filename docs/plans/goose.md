@@ -279,7 +279,11 @@ missing versus unreadable entries: only missing entries allow a fallback.
 ## Phase 4: local wiki drafts (partial)
 
 `goose/wiki.goose` renders PoE 2 ascendancy pages (wikitext and Lua) and
-`tags` / `gemtags` Lua modules. `goose/equipment.goose` joins PoE 1 and 2
+`tags` / `gemtags` Lua modules. `goose/modules.goose` exports `monster` and
+`minimap` for both games, `bestiary` for PoE 1 and `ot` for PoE 2. Use
+`--output-dir DIR` for these multi-file modules. PoE 1 `ot` is partial:
+its supplemental translations and wiki links differ from Python.
+`goose/equipment.goose` joins PoE 1 and 2
 base rows to equipment and recovery flask components for wikitext and Lua. It
 resolves inherited `.it` tags, client help, rarity rules and implicit IDs. Drafts share the existing no-clobber publisher.
 
@@ -294,7 +298,8 @@ bash tools/ci/goose-wiki.sh "$root" .cache/pypoe/3.30.0.9.2
 The offline comparison needs complete caches; the PoE 1 argument is optional.
 On those builds 26 bows, 27 ascendancies, 19 PoE 2 recovery flasks and 30 PoE 1
 recovery flasks (including hybrids) matched Python byte for byte in both formats,
-as did both Lua modules. Shared pytest contracts also exercise both games' equipment
+as did tags, gemtags and 18 files from the six verified multi-file exports
+(16 directory comparisons total). Shared pytest contracts also exercise both games' equipment
 fixtures, localized tags, Lua escaping and selection errors. The discovery script
 checks guide cancellation, stdout and no-clobber behavior.
 

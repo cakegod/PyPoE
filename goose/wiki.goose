@@ -119,7 +119,7 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     let language = language_name(if options.language.len > 0 { options.language } else { setting(config, "language") });
     var out = Drafts { [], [] };
     if module && r.names[0] == "ot" { object_stats(root, r.game_id == 1, language, out); }
-    else if module && (r.names[0] == "monster" || (r.names[0] == "bestiary" && r.game_id == 1)) { joined_module(root, build, language, r.game_id, r.names[0] == "monster", out); }
+    else if module && (r.names[0] == "minimap" || r.names[0] == "monster" || (r.names[0] == "bestiary" && r.game_id == 1)) { joined_module(root, build, language, r.game_id, r.names[0], out); }
     else if module && (r.game_id != 2 || (r.names[0] != "tags" && r.names[0] != "gemtags")) { fail("Unsupported Lua module."); }
     else if r.topic == "item" { equipment(root, build, language, r, lua, out); } else {
         let table = if !module { "Ascendancy" } else if r.names[0] == "tags" { "Tags" } else { "GemTags" };
@@ -135,7 +135,7 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
         if module { tag_module(t, table == "GemTags", out); } else { ascendancies(t, r, build, lua, out); }
     }
     if out.pages.len == 0 { fail("No matching drafts."); }
-    if lua && !folder && out.pages.len > 1 { fail("This export produces multiple Lua modules. Use --output-dir DIR."); }
+    if (module || lua) && !folder && out.pages.len > 1 { fail("This export produces multiple Lua modules. Use --output-dir DIR."); }
     if folder || target != "-" { check_output(target); }
     publish(out.pages[..], target, folder, quiet) { p, label, draft => label.append(p.label); draft.append(p.body); };
 }

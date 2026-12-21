@@ -74,7 +74,7 @@ fn main() {
             if operands.len > 0 && operands[0] == "start" { write_stdout(embed_file("help/start.txt")); }
             else if wiki.len > 0 {
                 if wiki == "gem" { write_stdout("For full gem drafts use python -m pypoe --offline gem export --help\n"); return; }
-                let selection = if wiki == "module" { "(tags | gemtags | ot | monster | bestiary) [--game {1,2}]" } else if wiki == "item" { "(NAME ... | --id ID | --all | --class NAME | --class-id ID) [--filter-name REGEX] [--game {1,2}] [--format {wikitext,lua}]" } else { "(NAME ... | --id ID | --all) [--format {wikitext,lua}]" };
+                let selection = if wiki == "module" { "(tags | gemtags | ot | monster | minimap | bestiary) [--game {1,2}]" } else if wiki == "item" { "(NAME ... | --id ID | --all | --class NAME | --class-id ID) [--filter-name REGEX] [--game {1,2}] [--format {wikitext,lua}]" } else { "(NAME ... | --id ID | --all) [--format {wikitext,lua}]" };
                 write_stdout(str("Usage: pypoe ", route, " ", selection, "\n  [--data-dir DIR] [--patch BUILD] [--language NAME] [-o FILE | --output-dir DIR] [--quiet]\n"));
             }
             else if route == "item" { write_stdout(embed_file("help/item_find.txt")); }

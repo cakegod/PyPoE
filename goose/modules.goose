@@ -218,9 +218,12 @@ fn monster_module(t: game::Table[:], first: bool, out: Drafts&) {
     }
     finish_rows(classes, out, "monster_types");
 }
-fn joined_module(root: u8[:], build: u8[:], lang: u8[:], id: i64, monster: bool, out: Drafts&) {
+fn joined_module(root: u8[:], build: u8[:], lang: u8[:], id: i64, topic: u8[:], out: Drafts&) {
     var data: u8[>..] = []; var fields: game::Column[>..] = []; var loaded: game::Table[>..] = [];
-    if monster {
+    if topic == "minimap" {
+        let names = ["MinimapIcons"];
+        wiki_tables(root, build, lang, id, names[..], 1, data, fields, loaded); minimap(loaded[0], id == 1, out);
+    } else if topic == "monster" {
         let names = ["DefaultMonsterStats", "MonsterTypes", "MonsterResistances", "MonsterMapDifficulty", "MonsterMapBossDifficulty", "MagicMonsterLifeScalingPerLevel", "RareMonsterLifeScalingPerLevel"];
         let n = if id == 1 { 7 } else { 5 };
         wiki_tables(root, build, lang, id, names[..n], n, data, fields, loaded);
@@ -229,4 +232,19 @@ fn joined_module(root: u8[:], build: u8[:], lang: u8[:], id: i64, monster: bool,
         let names = ["BestiaryRecipes", "BestiaryRecipeComponent", "BestiaryRecipeCategories", "BestiaryFamilies", "BestiaryGroups", "BestiaryGenus", "Mods", "BestiaryCapturableMonsters", "Rarity", "MonsterVarieties"];
         wiki_tables(root, build, lang, id, names[..], 3, data, fields, loaded); bestiary(loaded[..], out);
     }
+}
+
+fn minimap(t: game::Table&, first: bool, out: Drafts&) {
+    var icons = rows(first); var lookup = str("local data = {\n");
+    let id_col = t.column("Id");
+    var seen = dictionary<const u8[:], bool> {}; var keys: u8[>..] = [];
+    for i in t.count {
+        let id = retain(keys, field_text(t, i, id_col));
+        if seen.contains(id) { fail(str("Duplicate lookup ID: ", id)); }
+        seen.insert(id, true);
+        begin_row(icons); string_field(icons, "id", id); end_row(icons);
+        format(lookup, "\t", lua_key(id), " = ", i + 1, if first { ", \n" } else { ",\n" });
+    }
+    finish_rows(icons, out, "minimap_icons"); lookup.append("}\nreturn data");
+    page(out, if first { "minimap_icons_lookup.lua" } else { "lua_module_minimap_icons_lookup.lua" }, lookup);
 }

@@ -19,7 +19,7 @@ from dataclasses import dataclass, field, replace
 from enum import IntEnum
 from functools import cached_property
 from string import ascii_letters
-from typing import TYPE_CHECKING, ClassVar, NamedTuple, NewType, TypedDict, cast, override
+from typing import TYPE_CHECKING, ClassVar, NamedTuple, NewType, TypedDict, Unpack, cast, override
 lazy from types import ModuleType
 
 from pypoe import DATA_DIR
@@ -45,8 +45,8 @@ __all__ = [
 
 CUSTOM_TRANSLATION_FILE = str(pathlib.Path(DATA_DIR) / "custom_descriptions.txt")
 _POE2_SEQUEL = 2
-type _BoolFlag = bool
-_DEFAULT_USE_PLACEHOLDER: _BoolFlag | Callable[[int], str] | None = False
+type _Placeholder = bool | Callable[[int], str] | None
+_DEFAULT_USE_PLACEHOLDER: _Placeholder = False
 
 
 MarkerKind = NewType("MarkerKind", str)
@@ -321,7 +321,7 @@ class TranslationString:
         self,
         values: Sequence[StatInput],
         is_range: Sequence[bool] | None = None,
-        use_placeholder: _BoolFlag | Callable[[int], str] | None = _DEFAULT_USE_PLACEHOLDER,
+        use_placeholder: _Placeholder = _DEFAULT_USE_PLACEHOLDER,
         custom_formatter: Callable[[QuantifiedScalar], str] | None = None,
         *,
         standalone: bool = False,
@@ -885,45 +885,15 @@ class TranslationResult:
         return [match.translation.tf_index for match in self.matches]
 
 
-# Keep the original order, with constant-time removal by object identity.
-@dataclass(frozen=True, slots=True)
-class _FormatContext:
-    lang: str | None
-    restriction: str | None
-    use_placeholder: _BoolFlag | Callable[[int], str] | None
-    standalone: bool
-
-
-_TRANSLATION_ARG_NAMES = ("lang", "restriction", "use_placeholder")
-
-
 class _TranslationOptions(TypedDict, total=False):
-    lang: str | None
-    restriction: str | None
-    use_placeholder: _BoolFlag | Callable[[int], str] | None
     standalone: bool
 
 
-def _translation_context(args: tuple[object, ...], options: Mapping[str, object]) -> _FormatContext:
-    if len(args) > len(_TRANSLATION_ARG_NAMES):
-        raise TypeError(
-            f"get_translation() takes at most {2 + len(_TRANSLATION_ARG_NAMES)} positional arguments"
-        )
-    validate_options("get_translation", options, _TranslationOptions)
-    values = dict(options)
-    for name, value in zip(_TRANSLATION_ARG_NAMES, args, strict=False):
-        if name in values:
-            raise TypeError(f"get_translation() got multiple values for argument {name!r}")
-        values[name] = value
-    return _FormatContext(
-        cast("str | None", values.get("lang", "English")),
-        cast("str | None", values.get("restriction")),
-        cast(
-            "_BoolFlag | Callable[[int], str] | None",
-            values.get("use_placeholder", _DEFAULT_USE_PLACEHOLDER),
-        ),
-        cast("bool", values.get("standalone", False)),
-    )
+class _FormatContext(NamedTuple):
+    lang: str | None
+    restriction: str | None
+    use_placeholder: _Placeholder
+    standalone: bool = False
 
 
 class TranslationFile(AbstractFileReadOnly[None]):
@@ -1263,8 +1233,10 @@ class TranslationFile(AbstractFileReadOnly[None]):
         self,
         tags: Sequence[str],
         values: Mapping[str, StatInput] | list[StatInput],
-        *args: object,
-        **options: object,
+        lang: str | None = "English",
+        restriction: str | None = None,
+        use_placeholder: _Placeholder = _DEFAULT_USE_PLACEHOLDER,
+        **options: Unpack[_TranslationOptions],
     ) -> TranslationResult:
         """Format nonzero stats in the requested language.
 
@@ -1277,9 +1249,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
         Returns:
             The matched translations, formatted output, and missing inputs.
         """
-        context = _translation_context(args, options)
+        context = _FormatContext(lang, restriction, use_placeholder, **options)
         tag_ids, normalized = self._normalize_translations(tags, values)
-        found, missing = self._collect_translations(tag_ids, normalized, context.restriction)
+        found, missing = self._collect_translations(tag_ids, normalized, restriction)
         partial: list[str] = []
         results = [self._format_match(tr, normalized, context, partial) for tr in found]
         if partial:

@@ -1,36 +1,34 @@
 """Validation helpers for keyword-only option dictionaries."""
 
 from annotationlib import Format, get_annotations
-from typing import TYPE_CHECKING, cast
+from typing import Protocol
+lazy from collections.abc import Mapping
 
-if TYPE_CHECKING:
-    from collections.abc import Mapping
+
+class _KeywordSchema(Protocol):
+    __required_keys__: frozenset[str]
+    __optional_keys__: frozenset[str]
 
 
 def validate_options(
     function: str,
     options: Mapping[str, object],
-    schema: object,
+    schema: _KeywordSchema,
     *,
     argument_label: str = "required keyword-only argument",
 ) -> None:
-    """Reject unknown and missing keys using a TypedDict schema.
+    """Check keyword names against a TypedDict schema.
 
     Raises:
         TypeError: A key is unknown or a required key is missing.
     """
-    empty_keys: frozenset[str] = frozenset()
-    required = cast("frozenset[str]", getattr(schema, "__required_keys__", empty_keys))
-    optional = cast("frozenset[str]", getattr(schema, "__optional_keys__", empty_keys))
-    # Only the declaration order matters; type-only names may be unavailable at runtime.
-    annotations = get_annotations(schema, format=Format.STRING)
-    allowed = required | optional
-    if extra := [key for key in options if key not in allowed]:
-        msg = f"{function}() got an unexpected keyword argument {extra[0]!r}"
-        raise TypeError(msg)
-    missing = [key for key in annotations if key in required and key not in options]
-    if missing:
+    required = schema.__required_keys__
+    for key in options:
+        if key not in schema.__optional_keys__ and key not in required:
+            raise TypeError(f"{function}() got an unexpected keyword argument {key!r}")
+    if required and (missing := required.difference(options)):
+        # Only errors need declaration order. Type-only imports can be unavailable.
+        ordered = get_annotations(schema, format=Format.STRING)
         plural = "" if len(missing) == 1 else "s"
-        names = ", ".join(repr(key) for key in missing)
-        msg = f"{function}() missing {len(missing)} {argument_label}{plural}: {names}"
-        raise TypeError(msg)
+        names = ", ".join(repr(key) for key in ordered if key in missing)
+        raise TypeError(f"{function}() missing {len(missing)} {argument_label}{plural}: {names}")

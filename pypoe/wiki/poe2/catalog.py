@@ -10,6 +10,7 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from hashlib import sha256
+from itertools import batched
 from types import MappingProxyType
 from typing import TypeGuard
 lazy from pathlib import Path
@@ -24,6 +25,7 @@ DATA_ROOT = "Module:PyPoE/data/"
 FORMAT = 1
 PAGE_BYTES = 192 * 1024
 _BLOCK_ROWS = 2048
+_RETURN = b"return "
 _ESCAPE = {n: f"\\{n:03}" for n in range(32)} | {34: '\\"', 92: "\\\\", 127: "\\127"}
 
 
@@ -36,15 +38,8 @@ def _is_mapping(value: object) -> TypeGuard[Mapping[object, object]]:
 
 
 def _index_id(
-    ids: dict[str, int],
-    unindexed: dict[str, list[int]],
-    values: Sequence[object],
-    column: int | None,
-    number: int,
+    ids: dict[str, int], unindexed: dict[str, list[int]], raw: object, number: int
 ) -> None:
-    if column is None:
-        return
-    raw = values[column]
     if type(raw) is not int and not (isinstance(raw, str) and raw):
         unindexed.setdefault("", []).append(number - 1)
         return
@@ -86,6 +81,12 @@ def literal(value: object) -> str:
     else:
         raise ValueError(f"Unrepresentable field value: {value!r}")
     return "{" + ",".join(items) + "}"
+
+
+def _inline_table(directory: dict[str, object], rows: list[bytes], ids: dict[str, int]) -> bytes:
+    header = (literal(directory)[:-1] + ',["rows"]={').encode()
+    footer = ('},["ids"]=' + literal(ids) + "}").encode()
+    return header + b",\n".join(rows) + footer
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,41 +153,38 @@ class Catalog:
         return {k for k, v in self._outcomes.items() if v in {TableIssue.ERROR, TableIssue.UNKNOWN}}
 
     def store(self, body: str) -> str:
-        text = "return " + body
-        data = text.encode()
+        return self._store(body.encode())
+
+    def _store(self, body: bytes) -> str:
+        data = _RETURN + body
         if len(data) > self.page_bytes:
             raise ValueError("A single row or table directory exceeds the module size budget")
-        digest = content_digest(text)
+        digest = sha256(data).hexdigest()
         if digest not in self.shards:
             self.directory.mkdir(exist_ok=True, parents=True)
             path = self.directory / f"{digest}.lua"
-            written = path.write_bytes(data)
-            if written != len(data):
+            if path.write_bytes(data) != len(data):
                 raise OSError(f"Incomplete catalog shard write: {path}")
             self.shards[digest] = path
         return digest
 
-    def _parts(
-        self, entries: Sequence[str], ends: Sequence[str | int]
-    ) -> Iterator[tuple[str | int, str]]:
-        """
-        Split fixed row ranges so one changed cell cannot move every later shard.
+    def _parts(self, entries: Iterable[tuple[str | int, bytes]]) -> Iterator[tuple[str | int, str]]:
+        """Split fixed row ranges so one changed cell cannot move every later shard.
 
         Yields:
-            The computed values.
+            Each shard's inclusive upper bound and content digest.
         """
-
-        def emit(start: int, end: int) -> Iterator[tuple[str | int, str]]:
-            body = "{" + ",\n".join(entries[start:end]) + "}"
-            if len(body.encode()) + 7 > self.page_bytes and end - start > 1:
-                mid = (start + end) // 2
-                yield from emit(start, mid)
-                yield from emit(mid, end)
+        for block in batched(entries, _BLOCK_ROWS, strict=False):
+            end, _ = block[-1]
+            # The two braces replace the final comma and newline.
+            size = len(_RETURN) + sum(len(line) + 2 for _, line in block)
+            if size > self.page_bytes and len(block) > 1:
+                mid = len(block) // 2
+                yield from self._parts(block[:mid])
+                yield from self._parts(block[mid:])
             else:
-                yield ends[end - 1], self.store(body)
-
-        for start in range(0, len(entries), _BLOCK_ROWS):
-            yield from emit(start, min(start + _BLOCK_ROWS, len(entries)))
+                body = b"{" + b",\n".join(line for _, line in block) + b"}"
+                yield end, self._store(body)
 
     def add(self, name: str, table: Table) -> Dataset:
         """
@@ -219,11 +217,11 @@ class Catalog:
         ids: dict[str, int] = {}
         unindexed: dict[str, list[int]] = {}
         parts: list[tuple[str | int, str]] = []
-        rows: list[str] = []
+        rows: list[bytes] = []
         size = count = 0
 
         def flush(end: int) -> None:
-            parts.extend(self._parts(rows, range(end - len(rows) + 1, end + 1)))
+            parts.extend(self._parts(enumerate(rows, end - len(rows) + 1)))
             rows.clear()
 
         # Keep small tables inline. Once that is impossible, flush complete
@@ -232,10 +230,11 @@ class Catalog:
         for count, values in enumerate(records, 1):
             if len(values) != len(fields):
                 raise ValueError(f"Unexpected field count in row {count - 1}")
-            _index_id(ids, unindexed, values, column, count)
-            line = "{" + ",".join(map(literal, values)) + "}"
+            if column is not None:
+                _index_id(ids, unindexed, values[column], count)
+            line = ("{" + ",".join(map(literal, values)) + "}").encode()
             rows.append(line)
-            size += len(line)
+            size += len(line) + 2
             if count % _BLOCK_ROWS == 0 and size >= self.page_bytes:
                 flush(count)
         if expected is not None and count != expected:
@@ -255,18 +254,14 @@ class Catalog:
         # callers that explicitly request matches (including the blank group).
         if unindexed:
             directory["unindexed"] = unindexed
-        inline = ""
-        if size < self.page_bytes:
-            header = literal(directory)[:-1]
-            inline = header + ',["rows"]={' + ",\n".join(rows) + '},["ids"]=' + literal(ids) + "}"
-        if inline and len(inline.encode()) + 7 <= self.page_bytes:
-            digest = self.store(inline)
+        inline = _inline_table(directory, rows, ids) if size < self.page_bytes else b""
+        if inline and len(_RETURN) + len(inline) <= self.page_bytes:
+            digest = self._store(inline)
         else:
             flush(count)
             directory["parts"] = parts
-            keys = sorted(ids)
             directory["keyParts"] = list(
-                self._parts([f"[{literal(k)}]={ids[k]}" for k in keys], keys)
+                self._parts((k, f"[{literal(k)}]={ids[k]}".encode()) for k in sorted(ids))
             )
             digest = self.store(literal(directory))
         dataset = Dataset(name, digest, count, key, self.build)

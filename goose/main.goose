@@ -198,6 +198,10 @@ fn main() {
     }
     if starting { guide(choices, records, operands[1..], source); return; }
     if exporting {
+        let saving = folder || target != "-";
+        if saving && destination_state(terminated(target), terminated(path)) == 2 {
+            fail("Choose an output file separate from the unique snapshot.");
+        }
         var selected: bool[>..] = [];
         for i in records.len { selected.push(every); }
         for name in operands[2..] {
@@ -214,7 +218,7 @@ fn main() {
             write_stderr(str("Warning: No unique items found in ", path, "\n"));
             fail("No matching export. Check the in-game or snapshot spelling and your filters.");
         }
-        if folder || target != "-" { check_output(target, path); }
+        if saving { check_output(target); }
         save(chosen, target, folder, lua, quiet);
         return;
     }

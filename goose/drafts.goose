@@ -29,9 +29,8 @@ fn local_path(value: u8[:]) -> u8[>..] {
     return clean;
 }
 
-fn check_output(path: u8[:], source: u8[:]) {
-    let state = destination_state(terminated(path), terminated(source));
-    if state == 2 { fail("Choose an output file separate from the unique snapshot."); }
+fn check_output(path: u8[:]) {
+    let state = destination_state(terminated(path), terminated(""));
     if state == 1 { fail(str(path, " already exists. Choose a new destination.")); }
     if state < 0 { fail("A parent is not a folder. Choose a different path."); }
 }

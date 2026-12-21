@@ -165,7 +165,7 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
     let specs = catalog(opts.game_id, build);
     var names: u8[>..] = [];
     let selected = selection(specs, args, every, names);
-    if !printing { check_output(target, ""); }
+    if !printing { check_output(target); }
     let directory: i32 = if folder { 1 } else { 0 };
     if !printing {
         fn protect(path: u8[:]) {

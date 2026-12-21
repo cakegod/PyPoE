@@ -625,7 +625,9 @@ def test_untranslated_quality_scales_raw_units_without_touching_numeric_stats(
     )
     monkeypatch.setattr(source, "_index_for", _fixed_indexes({skill: [quality]}))
     fields: dict[str, object] = {}
-    source.write_quality(fields, skill, translations(""), None)
+    source.write_quality(fields, {"Id": effect}, translations(""), None)
+    assert not fields
+    source.write_quality(fields, dict(skill), translations(""), None)
     assert fields["quality_type1_stat_text"] == expected
     assert fields["quality_type1_stat1_value"] == amount
     assert fields["quality_type1_stat1_id"] == stat

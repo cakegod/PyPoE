@@ -22,6 +22,16 @@ fn main() {
     data.push(0);
     let trailing, valid = game::languages(data, decoded);
     if valid { abort("accepted trailing byte"); }
+    let cases = split(trim(embed_file("../../tests/fixtures/gem_requirements.tsv")), '\n');
+    if cases.len != 124 { abort("incomplete gem requirements"); }
+    for row in cases[1..] {
+        let fields = split(row, '\t');
+        if fields.len != 6 { abort("invalid requirement row"); }
+        let level, a = parse_int(fields[3]);
+        let weight, b = parse_int(fields[4]);
+        let expected, c = parse_int(fields[5]);
+        if !a || !b || !c || game::requirement(1, level, weight, fields[1] == "support") != expected { abort(row); }
+    }
     for level, i in [2, 3, 8, 18] {
         let expected = [0, 9, 18, 35];
         if game::requirement(2, level, 100, false) != expected[i] { abort("PoE 2 threshold"); }

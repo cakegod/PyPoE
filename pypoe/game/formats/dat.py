@@ -98,7 +98,6 @@ class Cast(NamedTuple):
     kind: CastType
     layout: struct.Struct
     target: Cast | None = None
-    array_code: str | None = None
 
 
 _SCALARS = {
@@ -143,10 +142,7 @@ def _column_cast(kind: str, pointer: str) -> Cast:
         target = _column_cast(kind.removeprefix("ref|list|"), pointer)
         if not target.layout.size:
             raise ValueError("A list of strings requires ref|list|ref|string")
-        # A foreign row ID has padding, so it cannot use a packed array.
-        fmt = target.layout.format[1:]
-        code = fmt if target.kind is CastType.VALUE and len(fmt) == 1 else None
-        return Cast(CastType.LIST, struct.Struct("<" + pointer * 2), target, code)
+        return Cast(CastType.LIST, struct.Struct("<" + pointer * 2), target)
     if kind.startswith("ref|"):
         target = _column_cast(kind.removeprefix("ref|"), pointer)
         return Cast(CastType.POINTER, struct.Struct("<" + pointer), target)
@@ -1104,7 +1100,7 @@ class Table(ReprMixin):
         )
         node = self._dat_node(spec, cell, offset, parent, data)
         if cell.kind is CastType.LIST:
-            return self._cast_list(spec, cell, start, count, node)
+            return self._cast_list(spec, target, start, count, node)
         child = self._cast_from_spec(spec, target, start, node)
         if node is None:
             return child
@@ -1132,41 +1128,35 @@ class Table(ReprMixin):
         )
         return DatValue(pointer, offset, cell.layout.size, parent, spec)
 
-    def _cast_list_values(self, cell: Cast, target: Cast, start: int, count: int) -> list[DatCell]:
-        if code := cell.array_code:
+    def _cast_list(
+        self,
+        spec: SpecField,
+        target: Cast,
+        start: int,
+        count: int,
+        node: DatValue | None,
+    ) -> CastResult:
+        layout = target.layout
+        end = start + count * layout.size
+        if count and end > len(self._file_raw):
+            raise struct.error(f"Truncated list {spec.name} in {self.file_name}")
+        if node is None and target.kind is CastType.VALUE:
+            if count == 1:
+                return [_scalar(_unpack_values(layout, self._file_raw, start)[0])]
+            code = layout.format[1:]
+            if code.endswith("x"):
+                # The foreign key layout skips one padding word per row ID.
+                data = memoryview(self._file_raw)[start:end]
+                rows: Iterator[tuple[int]] = layout.iter_unpack(data)
+                return [None if key in _NULL_VALUES else key for (key,) in rows]
             values: tuple[int | float, ...] = struct.unpack_from(
                 f"<{count}{code}", self._file_raw, start
             )
             if code not in _NULL_CODES:
                 return list(values)
             return [None if value in _NULL_VALUES else value for value in values]
-        unpacked: list[DatCell] = []
-        for position in range(count):
-            value = _unpack_values(
-                target.layout, self._file_raw, start + position * target.layout.size
-            )[0]
-            unpacked.append(None if value in _NULL_VALUES else value)
-        return unpacked
-
-    def _cast_list(
-        self,
-        spec: SpecField,
-        cell: Cast,
-        start: int,
-        count: int,
-        node: DatValue | None,
-    ) -> CastResult:
-        target = cell.target
-        if target is None:
-            raise ValueError(f"Missing pointer target for {spec.name}")
-        end = start + count * target.layout.size
-        if count and end > len(self._file_raw):
-            raise struct.error(f"Truncated list {spec.name} in {self.file_name}")
-        if node is None and target.kind is CastType.VALUE:
-            return self._cast_list_values(cell, target, start, count)
         children: list[DatCell] = [
-            self._cast_from_spec(spec, target, start + i * target.layout.size, node)
-            for i in range(count)
+            self._cast_from_spec(spec, target, start + i * layout.size, node) for i in range(count)
         ]
         if node is None:
             return children

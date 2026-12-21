@@ -37,6 +37,13 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: pyrefly
+        name: Strict type check with pyrefly
+        entry: uv run --locked --extra parquet --extra tui pyrefly check
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+        always_run: true
       - id: vulture
         name: Dead-code scan with vulture
         entry: uv run --locked vulture

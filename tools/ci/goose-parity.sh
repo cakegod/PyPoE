@@ -29,6 +29,10 @@ compare 0 unique find --help
 compare 0 unique export --help
 compare 0 start --help
 compare 0 unique find hail
+compare 1 unique find --unique-snapshot "~/missing.json"
+compare 2 unique find --unique-snapshot ""
+compare 2 unique export -o "" Widowhail
+compare 2 unique export --output-dir "" Widowhail
 compare 0 unique find vowofnoama
 compare 0 unique find ''
 compare 0 unique find no-such-item-999
@@ -87,11 +91,11 @@ compare 2 unique export '  '
 compare 2 unique export Widowhail -o file --output-dir dir
 for format in wikitext lua; do
     folder="$work/modules $format"
-    .venv/bin/python -m pypoe --offline unique export --output-dir "$folder" --format "$format" Agnar Widowhail
+    .venv/bin/python -m pypoe --offline unique export --output-dir "$folder/" --format "$format" Agnar Widowhail
     mv "$folder" "$folder.expected"
-    "$candidate" --offline unique export --output-dir "$folder" --format "$format" Agnar Widowhail
+    "$candidate" --offline unique export --output-dir "$folder/" --format "$format" Agnar Widowhail
     diff -ru "$folder.expected" "$folder"
-    compare 1 unique export --output-dir "$folder" --format "$format" Agnar Widowhail
+    compare 1 unique export --output-dir "$folder/" --format "$format" Agnar Widowhail
 done
 compare 0 start </dev/null
 compare 0 start <<< $'bad\n1\nwidwhail\nWidowhail\n-'
@@ -99,6 +103,7 @@ compare 0 start unique 'Vow of Noama' <<< '-'
 compare 0 start unique Widowhail <<< $'back\nAgnar\n-'
 compare 0 start unique the <<< $'\nback\n1\n-'
 compare 0 start unique Widowhail <<< "$target"$'\n-'
+compare 0 start unique Widowhail <<< $'https://example.invalid/draft\n-'
 
 # Launch outside the checkout; defaults must not replace an editor's file.
 candidate=$(realpath "$candidate")

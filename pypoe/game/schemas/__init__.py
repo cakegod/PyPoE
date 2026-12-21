@@ -42,7 +42,7 @@ def load_for_poe2_patch(patch: object = None) -> Specification:
     Raises:
         ValueError: Raised when the operation cannot complete.
     """
-    from .poe2 import for_patch, specification
+    from .poe2 import for_patch
 
     value: object = cast("_Versioned", patch).value if hasattr(patch, "value") else patch
     if value is None:
@@ -54,13 +54,7 @@ def load_for_poe2_patch(patch: object = None) -> Specification:
     else:
         msg = f"Invalid patch version {patch!r}; expected dotted numbers"
         raise ValueError(msg)
-    if version >= (1, 0, 0, 5, 2):
-        return specification
-    if version >= (1, 0, 0, 2, 6):
-        return for_patch((1, 0, 0, 2, 6))
-    if version >= (1, 0, 0, 1):
-        return for_patch((1, 0, 0, 1))
-    return for_patch(None)
+    return for_patch(version)
 
 
 class _LocalSchemaLoader(SourceFileLoader):

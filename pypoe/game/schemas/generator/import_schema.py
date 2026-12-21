@@ -462,17 +462,15 @@ def _poe2(
     return _module(f"""from functools import cache
 from pypoe.game.schemas.shared import shared_tables
 
-@cache
+_LAYOUTS = ((1, 0, 0, 5, 2), (1, 0, 0, 2, 6), (1, 0, 0, 1))
+
+
 def for_patch(patch: tuple[int, ...] | None) -> Specification:
-    if patch is not None:
-        if patch >= (1, 0, 0, 5, 2):
-            patch = (1, 0, 0, 5, 2)
-        elif patch >= (1, 0, 0, 2, 6):
-            patch = (1, 0, 0, 2, 6)
-        elif patch >= (1, 0, 0, 1):
-            patch = (1, 0, 0, 1)
-        else:
-            patch = None
+    return _schema_at(next((layout for layout in _LAYOUTS if layout <= (patch or ())), None))
+
+
+@cache
+def _schema_at(patch: tuple[int, ...] | None) -> Specification:
     tables = shared_tables() | {_literal(local)}
 
     def edit(name: str, start: int, expected: tuple[ColumnLayout, ...], replacement: tuple[ColumnLayout, ...] = ()) -> None:
@@ -495,7 +493,7 @@ def for_patch(patch: tuple[int, ...] | None) -> Specification:
     schema.poe2_patch = patch
     return schema
 
-specification = for_patch((1, 0, 0, 5, 2))""")
+specification = for_patch(_LAYOUTS[0])""")
 
 
 def bundled_modules(source: str | None = None) -> dict[str, str]:

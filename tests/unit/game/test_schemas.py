@@ -138,12 +138,13 @@ def test_direct_for_patch_normalizes_intermediate_builds_like_the_loader() -> No
     assert old.poe2_patch == (1, 0, 0, 2, 6)
     assert Table("MapPins.dat", specification=old, x64=True).cast_size == _OLD_MAP_PINS_SIZE
     later = for_patch((1, 0, 0, 2, 8))
-    assert later.poe2_patch == (1, 0, 0, 2, 6)
+    assert later is old is load_for_poe2_patch("1.0.0.2.6")
     assert Table("MapPins.dat", specification=later, x64=True).cast_size == _OLD_MAP_PINS_SIZE
     current = for_patch((1, 0, 0, 5, 2))
     assert current.poe2_patch == (1, 0, 0, 5, 2)
     assert Table("MapPins.dat", specification=current, x64=True).cast_size == _NEW_MAP_PINS_SIZE
-    assert for_patch((0, 0, 0, 1)).poe2_patch is None
+    assert for_patch((0, 0, 0, 1)) is for_patch(None)
+    assert for_patch((99, 0)) is current
 
 
 def test_latest_schema_is_canonical_and_patch_field_maps_are_independent() -> None:

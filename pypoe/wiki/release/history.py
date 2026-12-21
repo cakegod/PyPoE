@@ -4,7 +4,7 @@ import re
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Protocol, cast, runtime_checkable
-lazy from collections.abc import Sequence
+lazy from collections.abc import Callable, Iterator, Sequence
 
 from mwparserfromhell.nodes import Tag, Text, Wikilink
 
@@ -27,7 +27,10 @@ _VERSION = re.compile(r"[0-9]{1,4}(?:\.[0-9]{1,4}){2}[a-z]?")
 _ROMAN = re.compile(r"(?:I|II|III|IV|V|VI|VII|VIII|IX|X)")
 
 
-def _version_key(version: str) -> tuple[tuple[int, ...], str]:
+type _VersionKey = tuple[tuple[int, ...], str]
+
+
+def _version_key(version: str) -> _VersionKey:
     match = re.fullmatch(r"([0-9]+(?:\.[0-9]+){1,})([a-z]?)", version)
     if not match:
         raise ValueError(f"Invalid version {version!r}")
@@ -90,11 +93,6 @@ class _Nodes(Protocol):
 
 
 @runtime_checkable
-class _TagLike(Protocol):
-    wiki_markup: object
-
-
-@runtime_checkable
 class _Attribute(Protocol):
     name: object
     value: object
@@ -118,14 +116,13 @@ class _Section(Protocol):
         raise NotImplementedError
 
 
-def _rows(article: ArticleTemplate) -> list[_Row]:
+def _rows(article: ArticleTemplate) -> Iterator[_Row]:
     code = cast(
         "_ArticleCode", cast("object", article.code)
     )  # cast: narrow the parser recursive section API.
     sections = code.get_sections(
         matches=r"(?i)^\s*(?:version history|legacy variants)\s*$", levels=[2]
     )
-    rows: list[_Row] = []
     for section in sections:
         section_code = cast("_Section", section)
         for row in section_code.filter_templates(recursive=False):
@@ -135,8 +132,7 @@ def _rows(article: ArticleTemplate) -> list[_Row]:
                 and template.has(1)
                 and template.has(2)
             ):
-                rows.append(template)
-    return rows
+                yield template
 
 
 def _hidden_tag(tag: _TagNode) -> bool:
@@ -188,19 +184,18 @@ def _node_text(value: object) -> str:
 
 
 def _is_bullet(node: object) -> bool:
-    return isinstance(node, _TagLike) and node.wiki_markup == "*"
+    return isinstance(node, Tag) and node.wiki_markup == "*"
 
 
-def _lines(row: _Row) -> list[str]:
+def _lines(row: _Row) -> Iterator[str]:
     """Plain top-level bullet lines in an active history row.
 
-    Returns:
-        The computed value."""
+    Yields:
+        Normalized visible bullets in document order."""
     value = row.get(2).value
     if not isinstance(value, _Nodes):
-        return []
+        return
     nodes = value.nodes
-    lines: list[str] = []
     index = 0
     while index < len(nodes):
         marker = nodes[index]
@@ -212,13 +207,8 @@ def _lines(row: _Row) -> list[str]:
             end += 1
         segment = _node_text(nodes[index + 1 : end]).strip()
         if segment:
-            lines.append(segment.splitlines()[0].strip())
+            yield " ".join(segment.splitlines()[0].split())
         index = end
-    return lines
-
-
-def _clean_line(line: str) -> str:
-    return " ".join(line.split())
 
 
 def _reintroduced(line: str) -> bool:
@@ -269,58 +259,44 @@ def _removal_line(line: str, name: str) -> str:
     return ""
 
 
+def _find_removal(
+    article: ArticleTemplate, name: str, eligible: Callable[[str], bool]
+) -> tuple[str, str] | None:
+    evidence: tuple[str, str] | None = None
+    for row in _rows(article):
+        version = str(row.get(1).value).strip()
+        selected = evidence is None and eligible(version)
+        for line in _lines(row):
+            # A later reintroduction invalidates even a matching removal date.
+            if _reintroduced(line):
+                return None
+            if selected and (note := _removal_line(line, name)):
+                evidence = version, note
+                selected = False
+    return evidence
+
+
 def removal_note(article: ArticleTemplate, version: str, name: str = "") -> str:
     """Require a dated, active statement. A disabled flag alone is insufficient.
 
     Returns:
-        The computed value."""
-    rows = _rows(article)
-    if not rows:
-        return ""
-    if any(_reintroduced(_clean_line(line)) for row in rows for line in _lines(row)):
-        return ""
-    for row in rows:
-        if str(row.get(1).value).strip() != version:
-            continue
-        for line in _lines(row):
-            cleaned = _clean_line(line)
-            if matched := _removal_line(cleaned, name):
-                return matched
-    return ""
+        The removal text, or an empty string when unconfirmed."""
+    evidence = _find_removal(article, name, lambda candidate: candidate == version)
+    return evidence[1] if evidence else ""
 
 
 def _historical_removal(
-    article: ArticleTemplate, released: str, build: str, name: str = ""
+    article: ArticleTemplate, release: _VersionKey, build: _VersionKey, name: str
 ) -> tuple[str, str] | None:
     """Find dated removal evidence for a historical-template page without removal_version.
 
     Returns:
-        The computed value."""
-    try:
-        release_key = _version_key(released)
-        build_key = _version_key(build)
-    except ValueError:
-        return None
-    rows = _rows(article)
-    if not rows:
-        return None
-    if any(_reintroduced(_clean_line(line)) for row in rows for line in _lines(row)):
-        return None
-    for row in rows:
-        version = str(row.get(1).value).strip()
-        if not _VERSION.fullmatch(version):
-            continue
-        try:
-            version_key = _version_key(version)
-        except ValueError:
-            continue
-        if not (release_key < version_key <= build_key):
-            continue
-        for line in _lines(row):
-            cleaned = _clean_line(line)
-            if matched := _removal_line(cleaned, name):
-                return version, matched
-    return None
+        The matching version and text, or None when unconfirmed."""
+
+    def in_window(version: str) -> bool:
+        return bool(_VERSION.fullmatch(version)) and release < _version_key(version) <= build
+
+    return _find_removal(article, name, in_window)
 
 
 def _retirement_fields(before: dict[str, str], after: dict[str, str]) -> list[str]:
@@ -431,8 +407,7 @@ def _retirement_identity_matches(document: _RetirementDocument, name: str) -> bo
 def _removal_evidence(
     document: _RetirementDocument,
     page: Snapshot,
-    history: ArticleTemplate,
-    build_key: tuple[tuple[int, ...], str],
+    build_key: _VersionKey,
 ) -> tuple[str, str] | None:
     try:
         release_key = _version_key(document.released)
@@ -445,16 +420,14 @@ def _removal_evidence(
     note = (
         notes[page.text]
         if notes and page.text in notes
-        else removal_note(history, document.removed, document.before.get("name", ""))
+        else removal_note(document.history, document.removed, document.before.get("name", ""))
     )
     return (document.removed, note) if note else None
 
 
 def _release_evidence(
     document: _RetirementDocument,
-    history: ArticleTemplate,
-    build: str,
-    build_key: tuple[tuple[int, ...], str],
+    build_key: _VersionKey,
 ) -> tuple[str, str] | None:
     try:
         release_key = _version_key(document.released)
@@ -464,21 +437,21 @@ def _release_evidence(
         return None
     if not document.historical:
         return "", ""
-    return _historical_removal(history, document.released, build, document.before.get("name", ""))
+    return _historical_removal(
+        document.history, release_key, build_key, document.before.get("name", "")
+    )
 
 
 def _retirement_evidence(
     document: _RetirementDocument,
     page: Snapshot,
-    history: ArticleTemplate,
-    build: str,
-    build_key: tuple[tuple[int, ...], str],
+    build_key: _VersionKey,
 ) -> tuple[str, str] | None:
     released, removed = document.released, document.removed
     if released and removed:
-        return _removal_evidence(document, page, history, build_key)
+        return _removal_evidence(document, page, build_key)
     if released:
-        return _release_evidence(document, history, build, build_key)
+        return _release_evidence(document, build_key)
     return None if removed else ("", "")
 
 
@@ -502,7 +475,7 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
         build_key = _version_key(build)
     except ValueError:
         return None
-    evidence = _retirement_evidence(document, page, document.history, build, build_key)
+    evidence = _retirement_evidence(document, page, build_key)
     if evidence is None:
         return None
     reason_version, note = evidence

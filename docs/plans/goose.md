@@ -371,7 +371,11 @@ export rejects an existing directory as its output file. Native compact Item
 tables now preserve sparse and fixed levels, quality stats and literal pipes.
 The debug and compiled `gem_format` tests decoded, re-encoded and compared
 all 1,383 generated English .wiki files for 1.0.0.5.2 byte for byte. This
-checks the compact format independently of DAT projection. The new PoE 1
+checks the compact format independently of DAT projection. The real-client test
+`.cache/goose/skills .cache/pypoe2/1.0.0.5.2` checks the native row joins
+for all 1,398 skill variants, 13,592 visible levels and eight fixed levels
+above one. It verifies level counts, field validity and Ice Nova's starting
+requirements. The new PoE 1
 modifier regression covers five equal stat slots with a single description.
 All 60,039 modifier bodies match the reference after the fix. Measured on the local caches: 2,000 PoE 2 mod rows
 take about 560 ms CPU and 130 MiB RSS (same CPU as baseline, byte-identical

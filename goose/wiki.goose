@@ -226,10 +226,21 @@ fn gem_export(options: Selection&, query: u8[:], effect: u8[:], target: u8[:], q
     let root = table_root(2, options, config);
     let build = table_build(root, options.patch);
     let language = language_name(if options.language.len > 0 { options.language } else { setting(config, "language") });
-    var out = GemExport {};
-    if !gem_export_uncut(root, build, language, query, effect, out) { fail(out.error); }
+    var d = GemData { root, build, language };
+    var err:     u8[>..]        = [];
+    var choices: GemChoice[>..] = [];
+    var skipped = 0;
+    if !gem_catalogue(d, err) || !select_gems(d, query, effect, choices, skipped, err) { fail(err); }
+    var paths: u8[][>..] = [];
+    let base = gem_table(d, "BaseItemTypes");
+    gem_paths(paths, base, choices[0].base);
+    gem_parents(paths);
+    var index = storage::Index {};
+    if !storage::index_data(root, paths[..], index) { fail("Cannot read gem index."); }
+    var body: u8[>..] = [];
+    if !gem_render_uncut(d, index, choices[0].base, body, err) { fail(err); }
     var drafts = Drafts { [], [] };
-    page(drafts, "gem", out.text);
+    page(drafts, "gem", body);
     publish(drafts.pages[..], target, false, quiet) { p, label, draft => label.append("gem"); draft.append(p.body); };
 }
 

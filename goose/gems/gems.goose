@@ -2,6 +2,7 @@
 // native yet; this module matches Python for selection errors and uncut pages.
 import std;
 import .progression;
+import .levels;
 import dictionary;
 import game from "../game";
 import storage from "../storage";
@@ -225,7 +226,7 @@ fn gem_load_tables(d: GemData&, names: const u8[:][:], required: i64, err: u8[>.
         let raw .= d.bytes.push(gem_table_file(d.root, candidates[ni..], index, names.len, found, bad));
         if !found {
             if bad || ni < required { format(err, "Cannot read ", name); return false; }
-            d.tables.insert(name, game::Table { "", cols, 8, 0, 0, 0 });
+            d.tables.insert(d.bytes.push(str(name))[..], game::Table { "", cols, 8, 0, 0, 0 });
             continue;
         }
         let t = game::open_dat(raw, cols, 8);
@@ -233,7 +234,7 @@ fn gem_load_tables(d: GemData&, names: const u8[:][:], required: i64, err: u8[>.
             format(err, "Unexpected DAT layout for ", name, ". Check --patch and the local game files.");
             return false;
         }
-        d.tables.insert(name, t);
+        d.tables.insert(d.bytes.push(str(name))[..], t);
     }
     return true;
 }
@@ -544,117 +545,96 @@ fn gem_render_uncut(d: GemData&, index: storage::Index&, row: i64, body: u8[>..]
     return true;
 }
 
-struct GemMatch { base_row: i64, primary: bool }
-root struct GemExport {
-    text:  u8[>..] = [],
-    error: u8[>..] = [],
+struct GemChoice { base: i64, gem: i64, variant: i64, effect: i64 }
+
+fn gem_catalogue(d: GemData&, err: u8[>..]&) -> bool {
+    let tables = ["BaseItemTypes", "ItemClasses", "ClientStrings", "SkillGems", "GemEffects", "GrantedEffects", "Tags", "FlavourText"];
+    return gem_load_tables(d, tables[..], 4, err);
 }
 
-fn gem_export_uncut(root: u8[:], build: u8[:], lang: u8[:], query: u8[:], effect: u8[:], out: GemExport&) -> bool {
-    out.text.clear();
-    out.error.clear();
-    var d = GemData { root, build, lang, [], [], dictionary<const u8[:], game::Table> {} };
-    var err: u8[>..] = [];
-    let tables = ["BaseItemTypes", "ItemClasses", "ClientStrings", "SkillGems", "GemEffects", "GrantedEffects", "Tags", "FlavourText"];
-    if !gem_load_tables(d, tables[..], 4, err) { out.error.append(err); return false; }
-    let base_tbl = gem_table(d, "BaseItemTypes");
+fn select_gems(d: GemData&, query: u8[:], effect: u8[:], choices: GemChoice[>..]&, skipped: i64&, err: u8[>..]&) -> bool {
+    let base = gem_table(d, "BaseItemTypes");
     let classes = gem_table(d, "ItemClasses");
-    let skillgems = gem_table(d, "SkillGems");
+    let skills = gem_table(d, "SkillGems");
     let effects = gem_table(d, "GemEffects");
     let granted = gem_table(d, "GrantedEffects");
-    let query_folded = gem_fold(query, 0);
-    let by_id = starts_with(query_folded, "metadata/");
-    var head: i64[>..] = [];
-    for i in base_tbl.count { head.push(-1); }
-    var node_row:  i64[>..] = [];
-    var node_next: i64[>..] = [];
-    for kk in skillgems.count {
-        let k = skillgems.count - 1 - kk;
-        let b = gem_ref(skillgems, k, "BaseItemType");
-        if b < 0 || b >= base_tbl.count { continue; }
-        node_row.push(k);
-        node_next.push(head[b]);
-        head[b] = node_row.len - 1;
+    let folded = gem_fold(query);
+    let by_id = starts_with(folded, "metadata/");
+    let every = query.len == 0;
+    var links = game::RowLinks {};
+    links.build(base.count, skills, "BaseItemType");
+    var kinds: i64[>..] = [];
+    for row in classes.count {
+        let id = gem_text(classes, row, "Id");
+        let uncut = id == "UncutSkillGemStackable" || id == "UncutSupportGemStackable" || id == "UncutReservationGemStackable";
+        let skill = id == "Active Skill Gem" || id == "Meta Skill Gem" || id == "Support Skill Gem";
+        kinds.push(if uncut { 1 } else if skill { 2 } else { 0 });
     }
     var store:   u8[>..]          = [];
     var names:   const u8[:][>..] = [];
-    var matches: GemMatch[>..]    = [];
-    for i in base_tbl.count {
-        let cls_row = gem_ref(base_tbl, i, "ItemClass");
-        if cls_row < 0 || cls_row >= classes.count { continue; }
-        let cls_id = gem_text(classes, cls_row, "Id");
-        let is_uncut = cls_id == "UncutSkillGemStackable" || cls_id == "UncutSupportGemStackable" || cls_id == "UncutReservationGemStackable";
-        let is_gem = is_uncut || cls_id == "Active Skill Gem" || cls_id == "Meta Skill Gem" || cls_id == "Support Skill Gem";
-        if !is_gem { continue; }
-        let base_id = gem_text(base_tbl, i, "Id");
-        if by_id && gem_fold(base_id, 0) != query_folded { continue; }
-        let raw_name = gem_text(base_tbl, i, "Name");
-        if raw_name.len == 0 || find(raw_name, "[DNT") >= 0 || find(raw_name, "[UNUSED") >= 0 { continue; }
-        var var_effects: i64[>..] = [];
-        var node = head[i];
-        while node >= 0 {
-            let g = node_row[node];
-            let vaal = gem_int(skillgems, g, "IsVaalVariant") != 0;
-            let xs, is_list = gem_list(skillgems, g, "GemEffects");
-            if is_list {
-                for j in xs.count {
-                    let ev = xs.integer(j);
-                    if ev < 0 || ev >= effects.count { continue; }
-                    let gr = gem_ref(effects, ev, "GrantedEffect");
-                    if gr < 0 || gr >= granted.count { continue; }
-                    let ename = gem_text(effects, ev, "Name");
-                    if find(ename, "[DNT") >= 0 { continue; }
-                    if vaal && gem_int(effects, ev, "ItemColor") != 3 { continue; }
-                    if effect.len > 0 && gem_text(granted, gr, "Id") != effect { continue; }
-                    var_effects.push(ev);
+    var matches: i64[>..]         = [];
+    let item_class = base.column("ItemClass");
+    for i in base.count {
+        let cell = base.cells(i, item_class); let cls = cell.integer(0);
+        if cls < 0 || cls >= classes.count || kinds[cls] == 0 { continue; }
+        let base_id = gem_text(base, i, "Id");
+        if by_id && gem_fold(base_id) != folded { continue; }
+        let raw = gem_text(base, i, "Name");
+        if raw.len == 0 || find(raw, "[DNT") >= 0 || find(raw, "[UNUSED") >= 0 { skipped++; continue; }
+        let display = gem_name(raw);
+        let primary = every || by_id || folded == gem_fold(raw) || gem_name_matches(folded, display, base_id);
+        let start = choices.len;
+        var available = false;
+        links.rows(i) { g =>
+            let vaal = gem_int(skills, g, "IsVaalVariant") != 0;
+            let ids, ok = gem_list(skills, g, "GemEffects");
+            if !ok { err.append("Invalid gem effects list."); return false; }
+            for j in ids.count {
+                let v = ids.integer(j);
+                if v < 0 || v >= effects.count { continue; }
+                let gr = gem_ref(effects, v, "GrantedEffect");
+                if gr < 0 || gr >= granted.count || (vaal && gem_int(effects, v, "ItemColor") != 3) { continue; }
+                let name = gem_text(effects, v, "Name");
+                if find(name, "[DNT") >= 0 || (effect.len > 0 && gem_text(granted, gr, "Id") != effect) { continue; }
+                available = true;
+                let alias = gem_name(name);
+                if !every && !by_id && alias.len > 0 { names.push(gem_keep(store, alias)); }
+                if primary || (alias.len > 0 && gem_name_matches(folded, alias, base_id)) {
+                    choices.push(GemChoice { i, g, v, gr });
                 }
             }
-            node = node_next[node];
+        };
+        if !available {
+            if effect.len > 0 || kinds[cls] != 1 { continue; }
+            if primary { choices.push(GemChoice { i, -1, -1, -1 }); }
         }
-        if effect.len > 0 && var_effects.len == 0 { continue; }
-        if var_effects.len == 0 && !is_uncut { continue; }
-        let display = gem_name(raw_name);
-        names.push(gem_keep(store, display));
-        let primary = by_id || query_folded == gem_fold(raw_name, 0) || gem_name_matches(query_folded, display, base_id);
-        var any_match = primary;
-        for ev in var_effects {
-            let ename = gem_text(effects, ev, "Name");
-            if ename.len == 0 { continue; }
-            let alias = gem_name(ename);
-            names.push(gem_keep(store, alias));
-            if !any_match && gem_name_matches(query_folded, alias, base_id) { any_match = true; }
-        }
-        if any_match { matches.push(GemMatch { i, primary }); }
+        if every { continue; }
+        if !by_id { names.push(gem_keep(store, display)); }
+        if choices.len > start { matches.push(i); }
     }
+    if every { return true; }
     if matches.len == 0 {
         if effect.len > 0 {
-            out.error.append(str("No matching PoE 2 gem: ", gem_repr(query), " with granted effect ", gem_repr(effect), ".\nCheck the granted effects with pypoe gem inspect NAME or pypoe gem inspect --id ID."));
+            format(err, "No matching PoE 2 gem: ", gem_repr(query), " with granted effect ", gem_repr(effect), ".\nCheck the granted effects with pypoe gem inspect NAME or pypoe gem inspect --id ID.");
         } else {
-            let hint = gem_suggestion(names[..], query);
-            out.error.append(str("No matching PoE 2 gem: ", gem_repr(query), ".", hint, "\nFind names with pypoe gem find TEXT."));
+            format(err, "No matching PoE 2 gem: ", gem_repr(query), ".", gem_suggestion(names[..], query), "\nFind names with pypoe gem find TEXT.");
         }
         return false;
     }
     if matches.len > 6 {
-        out.error.append(str(matches.len, " gems match ", gem_repr(query), ". Choose a full name from pypoe gem find."));
+        format(err, matches.len, " gems match ", gem_repr(query), ". Choose a full name from pypoe gem find.");
         return false;
     }
     if matches.len > 1 {
-        var choices: u8[>..] = [];
-        var ids:     u8[>..] = [];
-        for m in matches {
-            let bid = gem_text(base_tbl, m.base_row, "Id");
-            if choices.len > 0 { choices.append(", "); ids.append(", "); }
-            choices.append(gem_qualified(query, bid));
-            ids.append(bid);
+        var labels: u8[>..] = [];
+        var ids:    u8[>..] = [];
+        for row in matches {
+            let id = gem_text(base, row, "Id");
+            gem_comma(labels, gem_qualified(query, id));
+            gem_comma(ids, id);
         }
-        out.error.append(str("Ambiguous gem name ", gem_repr(query), ". Choose ", choices, " or use --id with an exact metadata ID: ", ids));
+        format(err, "Ambiguous gem name ", gem_repr(query), ". Choose ", labels, " or use --id with an exact metadata ID: ", ids);
         return false;
     }
-    var paths: u8[][>..] = [];
-    gem_paths(paths, base_tbl, matches[0].base_row);
-    gem_parents(paths);
-    var index = storage::Index {};
-    if !storage::index_data(root, paths[..], index) { out.error.append("Cannot read gem index."); return false; }
-    return gem_render_uncut(d, index, matches[0].base_row, out.text, out.error);
+    return true;
 }

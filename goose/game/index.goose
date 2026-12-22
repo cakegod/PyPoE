@@ -46,3 +46,38 @@ fn lookup(idx: RowIndex&, key: i64) -> i64 {
 }
 
 fn count(idx: RowIndex&) -> i64 { idx.names.count + idx.numbers.count }
+
+// A head and tail per owner plus one link per row. Non-contiguous DAT rows
+// retain client order without a separate allocation per owner.
+struct RowLinks { owners: i64 = 0, links: i32[>..] = [] }
+
+fn init(idx: RowLinks&, owners: i64, rows: i64) {
+    idx.owners = owners;
+    for i in 2 * owners + rows { idx.links.push(-1); }
+}
+
+fn add(idx: RowLinks&, owner: i64, row: i64) {
+    if owner < 0 || owner >= idx.owners { return; }
+    let tail = idx.links[idx.owners + owner];
+    if tail < 0 { idx.links[owner] = row as i32; }
+    else { idx.links[2 * idx.owners + tail] = row as i32; }
+    idx.links[idx.owners + owner] = row as i32;
+}
+
+fn build(idx: RowLinks&, owners: i64, t: Table&, column: u8[:]) {
+    idx.init(owners, t.count);
+    let col = t.column(column);
+    for row in t.count {
+        let ref = t.cells(row, col);
+        if !ref.missing(0) { idx.add(ref.integer(0), row); }
+    }
+}
+
+fn rows<F>(idx: RowLinks&, owner: i64) {
+    if owner < 0 || owner >= idx.owners { return; }
+    var row: i64 = idx.links[owner];
+    while row >= 0 {
+        F(row);
+        row = idx.links[2 * idx.owners + row];
+    }
+}

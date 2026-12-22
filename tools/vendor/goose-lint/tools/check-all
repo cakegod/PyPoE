@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+compiler="$PWD/tools/goose"
+cd "${1:-.}"
+shopt -s globstar nullglob dotglob
+failed=0
+for file in **/*.goose; do
+    case $file in .git/*|.cache/*) continue ;; esac
+    [[ -f $file ]] || continue
+    echo "Checking $file"
+    "$compiler" check "./$file" --offline || failed=1
+done
+exit "$failed"

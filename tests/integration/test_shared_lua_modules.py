@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 _POE2 = 2
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 @pytest.mark.parametrize("game", [1, 2])
 def test_ot_export_skips_zero_and_preserves_stat_order(
     game: int,

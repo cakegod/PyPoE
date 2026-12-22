@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from ._typing import ExporterCli, PoeTables
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 @pytest.mark.parametrize("game", [1, 2])
 def test_ordered_equipment_batch(
     game: int,

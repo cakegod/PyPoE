@@ -505,7 +505,7 @@ def test_wiki_inventory_uses_the_same_series_destinations_and_lua(
         ),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_invalid_map_series_points_to_the_selector(
     map_patch: str,
     exporter_cli: ExporterCli,
@@ -550,7 +550,7 @@ def test_series_id_disambiguates_maps_with_the_same_series_name(
     ],
     ids=["missing-target", "self-link", "two-link-cycle", "broken-compression"],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_missing_or_unreadable_icon_preserves_previous_dds(
     map_patch: str,
     poe1_tables: PoeTables,

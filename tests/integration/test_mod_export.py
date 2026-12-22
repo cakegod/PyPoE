@@ -291,7 +291,7 @@ def test_unresolved_stat_cannot_replace_a_mod_draft(
     assert output.read_text(encoding="utf-8") == "complete draft"
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_misencoded_include_is_not_a_missing_stat_description(
     tablet_patch: Path, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -367,7 +367,7 @@ def test_repeated_client_string_ranges_match_localized_descriptions(
     )
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_client_choices_fail_closed_and_keep_tier_and_range_labels(
     poe2_tables: PoeTables, exporter_cli: ExporterCli
 ) -> None:
@@ -564,7 +564,7 @@ def test_mod_review_reports_missing_and_assumed_translations(
     assert ArticleTemplate.read(partial.stdout, "Mod").fields["stat_text"] == "Tablets (4-8)"
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_mod_review_reports_conflicts_unfinished_and_unused_files(
     poe2_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:

@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from ._typing import ExporterCli, PoeTables
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 @pytest.mark.parametrize("case", [(1, "wikitext"), (1, "lua"), (2, "wikitext"), (2, "lua")])
 def test_equipment_numeric_review(
     case: tuple[int, str],
@@ -76,7 +76,7 @@ def test_equipment_numeric_review(
         assert (missing / f"item_Test Shield - review.{extension}").is_file()
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 @pytest.mark.parametrize("game", [1, 2])
 def test_unrelated_component_rows_do_not_hold_draft(
     game: int,

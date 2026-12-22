@@ -60,14 +60,32 @@ fn main() {
             } else {
                 remaining--;
                 if id == "-" { remaining += entry_count(entries(target)); }
+                else if id == "*" { if !file_exists(target) { abort(target); } }
                 else { compare(path, id, load(target)); }
             }
         }
         if remaining != 0 { abort(str(name, ": unexpected output files")); }
         let out, err = s.run(expand(fields[6], dir), integer(fields[3]));
         if !s.emit {
-            compare("stdout", fields[4], out);
-            if fields[5] != "-" { compare("stderr", fields[5], err); }
+            if starts_with(fields[4], "ids:") {
+                var ids: u8[>..] = [];
+                for line in split(out, '\n') {
+                    let key, value, found = split_once(line, '=');
+                    if found && trim(key) == "|metadata_id" { format(ids, trim(value), "\n"); }
+                }
+                compare("metadata IDs", fields[4][4..], ids);
+            } else { compare("stdout", fields[4], out); }
+            let check = fields[5];
+            if check == "!" { if err.len == 0 { abort(name); } }
+            else if check == "-" { continue; }
+            else if starts_with(check, "+") {
+                for fragment in split(check, ';') {
+                    let part = trim(fragment);
+                    if part[0] == '+' { has(err, part[1..]); }
+                    else if part[0] == '-' { lacks(err, part[1..]); }
+                    else { abort(check); }
+                }
+            } else { compare("stderr", check, err); }
         }
     }
     if s.index == 0 { abort(str("no replay cases match: ", filter)); }

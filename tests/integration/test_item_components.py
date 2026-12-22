@@ -233,7 +233,7 @@ def test_recovery_flask(
     assert "flask_life" not in result.stdout
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 @pytest.mark.parametrize("game", [1, 2])
 def test_equipment_dds(
     game: int,

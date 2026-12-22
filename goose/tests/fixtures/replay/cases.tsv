@@ -130,3 +130,71 @@ repeated_client_string_ranges_match_localized_descriptions[German-Count (4-8), a
 repeated_client_string_ranges_match_localized_descriptions[German-Count (4-8), again (4-8)]	316	316	0	303	-	mod|export|--id|Sparse|--patch|1.0.0.2.8
 unresolved_stat_cannot_replace_a_mod_draft[out-of-range]	317	317	1	9	318	mod|export|--domain|tablet|--patch|1.0.0.2.8|--quiet|-o|{cwd}/tablets.wiki
 unresolved_stat_cannot_replace_a_mod_draft[missing-table]	319	319	1	9	320	mod|export|--domain|tablet|--patch|1.0.0.2.8|--quiet|-o|{cwd}/tablets.wiki
+gem_export_resolves_each_table_per_locale_without_masking_damage	324	324	0	321	9	--offline|--quiet|gem|export|--language|French|--data-dir|{cwd}/1.0.0.5.3|--id|Metadata/Items/Gems/SkillGemPrism|--effect|Cold
+gem_export_resolves_each_table_per_locale_without_masking_damage	326	326	1	9	!	--offline|--quiet|gem|export|--language|French|--data-dir|{cwd}/1.0.0.5.3|--id|Metadata/Items/Gems/SkillGemPrism|--effect|Cold
+ordered_equipment_batch[1]	338	338	0	ids:329	327	item|export|--game|1|--patch|3.30.0.6|--quiet|Test Shield|Test Bow|Test Shield
+ordered_equipment_batch[1]	338	338	0	ids:329	327	item|export|--game|1|--patch|3.30.0.6|--quiet|--id|Metadata/Items/FixtureShield|--id|Metadata/Items/FixtureBow|--id|Metadata/Items/FixtureShield
+ordered_equipment_batch[1]	338	338	1	9	+Missing	item|export|--game|1|--patch|3.30.0.6|--quiet|Test Bow|Missing|--output-dir|{cwd}/drafts
+ordered_equipment_batch[2]	348	348	0	ids:329	339	item|export|--game|2|--patch|1.0.0.2.8|--quiet|Test Shield|Test Bow|Test Shield
+ordered_equipment_batch[2]	348	348	0	ids:329	339	item|export|--game|2|--patch|1.0.0.2.8|--quiet|--id|Metadata/Items/FixtureShield|--id|Metadata/Items/FixtureBow|--id|Metadata/Items/FixtureShield
+ordered_equipment_batch[2]	348	348	1	9	+Missing	item|export|--game|2|--patch|1.0.0.2.8|--quiet|Test Bow|Missing|--output-dir|{cwd}/drafts
+equipment_dds[1]	350	350	1	9	+bow.dds	item|export|Test Bow|--game|1|--patch|3.30.0.6|--images-dir|{cwd}/art|-o|{cwd}/bow.txt
+equipment_dds[1]	352	353	0	9	-	item|export|Test Bow|--game|1|--patch|3.30.0.6|--images-dir|{cwd}/art|-o|{cwd}/bow.txt
+equipment_dds[2]	355	355	1	9	+bow.dds	item|export|Test Bow|--game|2|--patch|1.0.0.2.8|--images-dir|{cwd}/art|-o|{cwd}/bow.txt
+equipment_dds[2]	356	357	0	9	-	item|export|Test Bow|--game|2|--patch|1.0.0.2.8|--images-dir|{cwd}/art|-o|{cwd}/bow.txt
+equipment_numeric_review[case0]	338	359	0	9	358	item|export|--game|1|--patch|3.30.0.6|--format|wikitext|--quiet|Test Bow|Test Shield|--output-dir|{cwd}/drafts
+equipment_numeric_review[case0]	365	366	0	9	360	item|export|--game|1|--patch|3.30.0.6|--format|wikitext|--quiet|Test Shield|--output-dir|{cwd}/missing
+equipment_numeric_review[case0]	370	371	0	9	9	item|export|--game|1|--patch|3.30.0.6|--format|wikitext|--quiet|Test Shield|--output-dir|{cwd}/clean
+equipment_numeric_review[case1]	338	372	0	9	358	item|export|--game|1|--patch|3.30.0.6|--format|lua|--quiet|Test Bow|Test Shield|--output-dir|{cwd}/drafts
+equipment_numeric_review[case1]	375	376	0	9	360	item|export|--game|1|--patch|3.30.0.6|--format|lua|--quiet|Test Shield|--output-dir|{cwd}/missing
+equipment_numeric_review[case1]	378	379	0	9	9	item|export|--game|1|--patch|3.30.0.6|--format|lua|--quiet|Test Shield|--output-dir|{cwd}/clean
+equipment_numeric_review[case2]	348	381	0	9	380	item|export|--game|2|--patch|1.0.0.2.8|--format|wikitext|--quiet|Test Bow|Test Shield|--output-dir|{cwd}/drafts
+equipment_numeric_review[case2]	386	387	0	9	382	item|export|--game|2|--patch|1.0.0.2.8|--format|wikitext|--quiet|Test Shield|--output-dir|{cwd}/missing
+equipment_numeric_review[case2]	390	391	0	9	9	item|export|--game|2|--patch|1.0.0.2.8|--format|wikitext|--quiet|Test Shield|--output-dir|{cwd}/clean
+equipment_numeric_review[case2]	393	394	0	9	392	item|export|--game|2|--patch|1.0.0.2.8|--format|wikitext|--quiet|Test Shield|--output-dir|{cwd}/missing_requirements
+equipment_numeric_review[case3]	348	395	0	9	380	item|export|--game|2|--patch|1.0.0.2.8|--format|lua|--quiet|Test Bow|Test Shield|--output-dir|{cwd}/drafts
+equipment_numeric_review[case3]	398	399	0	9	382	item|export|--game|2|--patch|1.0.0.2.8|--format|lua|--quiet|Test Shield|--output-dir|{cwd}/missing
+equipment_numeric_review[case3]	401	402	0	9	9	item|export|--game|2|--patch|1.0.0.2.8|--format|lua|--quiet|Test Shield|--output-dir|{cwd}/clean
+equipment_numeric_review[case3]	403	404	0	9	392	item|export|--game|2|--patch|1.0.0.2.8|--format|lua|--quiet|Test Shield|--output-dir|{cwd}/missing_requirements
+unrelated_component_rows_do_not_hold_draft[1]	408	409	0	9	9	item|export|--game|1|--patch|3.30.0.6|--quiet|Test Bow|--output-dir|{cwd}/amulet
+unrelated_component_rows_do_not_hold_draft[2]	413	414	0	9	9	item|export|--game|2|--patch|1.0.0.2.8|--quiet|Test Bow|--output-dir|{cwd}/amulet
+invalid_map_series_points_to_the_selector[selection0-1---kind series]	219	219	1	9	+--kind series; +Missing; -KeyError	map|export|--all|--series-id|Missing|--patch|3.30.0.6|--quiet
+invalid_map_series_points_to_the_selector[selection1-1---kind series]	219	219	1	9	+--kind series; +Missing; -KeyError	map|export|--kind|atlas|--series|Missing|--patch|3.30.0.6|--quiet
+invalid_map_series_points_to_the_selector[selection2-2---series]	219	219	2	9	+--series; -KeyError	map|export|--all|--series|Mirage|--series|Necropolis|--patch|3.30.0.6|--quiet
+invalid_map_series_points_to_the_selector[selection3-2---series-id]	219	219	2	9	+--series-id; -KeyError	map|export|--kind|atlas|--series-id|Faridun|--series-id|Necropolis|--patch|3.30.0.6|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[missing-target]	418	419	0	232	-	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images
+missing_or_unreadable_icon_preserves_previous_dds[missing-target]	421	421	1	9	+missing.dds; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[missing-target]	421	421	1	9	+missing.dds; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/new artwork|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[self-link]	418	419	0	232	-	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images
+missing_or_unreadable_icon_preserves_previous_dds[self-link]	422	422	1	9	+Cyclic DDS alias:; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[self-link]	422	422	1	9	+Cyclic DDS alias:; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/new artwork|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[two-link-cycle]	418	419	0	232	-	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images
+missing_or_unreadable_icon_preserves_previous_dds[two-link-cycle]	424	424	1	9	+Cyclic DDS alias:; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[two-link-cycle]	424	424	1	9	+Cyclic DDS alias:; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/new artwork|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[broken-compression]	418	419	0	232	-	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images
+missing_or_unreadable_icon_preserves_previous_dds[broken-compression]	426	426	1	9	+brotli; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[broken-compression]	426	426	1	9	+brotli; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/new artwork|--quiet
+client_choices_fail_closed_and_keep_tier_and_range_labels	434	434	0	427	-	mod|export|--id|Affinity|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	434	434	0	435	-	mod|export|--id|RandomAffinity|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	434	434	0	436	-	mod|export|--id|Monster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	434	434	0	437	-	mod|export|--id|MonsterRowZero|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	434	434	0	438	-	mod|export|--id|RandomMonster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	434	434	1	9	+unknown choice 3	mod|export|--id|UnknownMonster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	434	434	1	9	+unknown choice 3	mod|export|--id|UnknownRangeEndpoint|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	440	440	1	9	+incomplete choice index	mod|export|--id|Monster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	442	442	1	9	+missing or duplicate choice 2	mod|export|--id|Monster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	444	444	1	9	+Unknown monster modifier row 20	mod|export|--id|Monster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	446	446	1	9	+ModsRow value is not an integer	mod|export|--id|Monster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	448	448	1	9	+Index value is not an integer	mod|export|--id|Monster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	450	450	1	9	+missing or duplicate choice 2	mod|export|--id|Monster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	452	452	0	427	-	mod|export|--id|Affinity|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	454	454	1	9	+incomplete choice index	mod|export|--id|Affinity|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	455	455	1	9	+unknown choice 1	mod|export|--id|Affinity|--patch|1.0.0.2.8
+misencoded_include_is_not_a_missing_stat_description	459	460	0	9	456	mod|export|--id|Sparse|--patch|1.0.0.2.8|--quiet|-o|{cwd}/draft.wiki
+misencoded_include_is_not_a_missing_stat_description	462	462	1	9	+extra.csd; +UTF-16	mod|export|--id|Sparse|--patch|1.0.0.2.8|--quiet|-o|{cwd}/draft.wiki
+misencoded_include_is_not_a_missing_stat_description	465	467	0	9	463	mod|export|--id|Sparse|--patch|1.0.0.2.8|--quiet|-o|{cwd}/next.wiki
+mod_review_reports_conflicts_unfinished_and_unused_files	472	472	0	469	468	mod|export|--rows|0|3|--patch|1.0.0.2.8|--quiet
+mod_review_reports_conflicts_unfinished_and_unused_files	472	476	0	9	+Check the 3 files marked 'review' for incomplete data.	mod|export|--rows|0|3|--patch|1.0.0.2.8|--output-dir|{cwd}/out
+mod_review_reports_conflicts_unfinished_and_unused_files	476	480	0	9	+Check the 3 files marked 'review' for incomplete data.	mod|export|--rows|0|3|--patch|1.0.0.2.8|--format|lua|--output-dir|{cwd}/lua
+ot_export_skips_zero_and_preserves_stat_order[1]	483	486	0	9	-	module|export|ot|--game|1|--patch|3.30.0.6|--output-dir|{cwd}/ot
+ot_export_skips_zero_and_preserves_stat_order[2]	487	490	0	9	-	module|export|ot|--game|2|--patch|1.0.0.2.8|--output-dir|{cwd}/ot

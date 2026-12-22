@@ -100,7 +100,7 @@ def test_active_skill_does_not_read_an_unrelated_support_family(
     assert "|gem_effect_id = PrismCold\n" in result.stdout
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_export_resolves_each_table_per_locale_without_masking_damage(
     gems: Path, exporter_cli: ExporterCli
 ) -> None:

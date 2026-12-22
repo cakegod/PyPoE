@@ -21,3 +21,11 @@ These snapshots came from synthetic Python reference cases at `cae18aa2`,
 not from the CLI under test. Each row restores its own starting state, even
 when it includes the result of an earlier call. Preserve reviewed expectations;
 do not regenerate them from native output to silence a mismatch.
+
+For cases that only specify part of a result, `*` in the expected tree
+means a regular file must exist but its contents were not specified.
+`ids:N` compares the ordered `metadata_id` values (including duplicates)
+with blob N. For stderr, `!` requires a nonempty diagnostic; `+text; -text`
+requires the first fragment and rejects the second. Unprefixed numeric IDs
+always compare every byte. Additional cases use the same reference inputs
+captured before the initial replay port.

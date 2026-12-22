@@ -60,9 +60,8 @@ fn baseline_identity(row: json::Node&, fields: json::Node&) {
     if !(skill || uncut) || (json::member(fields, "rarity_id") && field(fields, "rarity_id") != "normal") {
         invalid("Generated gem class or rarity mismatch");
     }
-    let identity = item_identity_error(fields);
+    let id, identity = item_identity(fields);
     if identity.len > 0 { invalid(identity); }
-    let id = field(fields, if json::member(fields, "base_item_id") { "base_item_id" } else { "metadata_id" });
     let effect = field(fields, "skill_id");
     let variant = field(fields, "gem_effect_id");
     if skill && (effect.len == 0 || variant.len == 0) { invalid("A skill gem requires both skill_id and gem_effect_id"); }

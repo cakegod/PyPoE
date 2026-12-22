@@ -2,19 +2,22 @@ import std;
 import json;
 
 // A lookup can name a variant alone. An exported variant also needs a skill.
-fn item_identity_error(fields: json::Node&, expected: u8[:] = "") -> u8[>..] {
+fn item_identity(fields: json::Node&, expected: u8[:] = "") -> const u8[:], const u8[:] {
     let base = json::member(fields, "base_item_id");
-    let id, ok = json::as_string(json::member(fields, if base { "base_item_id" } else { "metadata_id" }));
-    if !ok || (base && json::member(fields, "metadata_id")) || !valid_metadata(id) || (expected.len > 0 && expected != id) { return str("Item identity requires exactly one explicit game metadata ID"); }
+    let direct = json::member(fields, "metadata_id");
+    var selected: json::Node? = direct;
+    if base { selected .= base; }
+    let id, ok = json::as_string(selected);
+    if !ok || (base && direct) || !valid_metadata(id) || (expected.len > 0 && expected != id) { return "", "Item identity requires exactly one explicit game metadata ID"; }
     for key in ["skill_id", "gem_effect_id"] {
         let attr = json::member(fields, key);
         if attr {
             let text, valid = json::as_string(attr);
-            if !valid || !baseline_id(text) { return str("Invalid Item identity field ", key); }
+            if !valid || !baseline_id(text) { return "", if key == "skill_id" { "Invalid Item identity field skill_id" } else { "Invalid Item identity field gem_effect_id" }; }
         }
     }
-    if expected.len > 0 && json::member(fields, "gem_effect_id") && !json::member(fields, "skill_id") { return str("A gem variant requires an explicit skill_id"); }
-    return str("");
+    if expected.len > 0 && json::member(fields, "gem_effect_id") && !json::member(fields, "skill_id") { return "", "A gem variant requires an explicit skill_id"; }
+    return id, "";
 }
 fn guided_error(article: u8[:], fields: GemField[:]) -> const u8[:] {
     var historical = false;

@@ -15,7 +15,8 @@ fn main() {
         let id = json::member(root, "identity");
         let key, has = json::as_string(json::member(root, "key"));
         if id {
-            if item_identity_error(id).len == 0 { abort(line); }
+            let value, error = item_identity(id);
+            if value.len > 0 || find(error, "identity") < 0 { abort(line); }
         } else if has {
             let caps, ok = json::as_i64(json::member(root, "caps"));
             let flags = gem_capabilities(key);
@@ -42,7 +43,10 @@ fn main() {
         var decoded: u8[>..]         = [];
         let fields, err = json::parse(raw, doc, decoded);
         guard fields else { abort(err); }
-        if item_identity_error(fields).len != 0 || (item_identity_error(fields, "Metadata/A").len == 0) != (i == 1) || item_identity_error(fields, "Metadata/B").len == 0 { abort(raw); }
+        let lookup, issue = item_identity(fields);
+        let exported, error = item_identity(fields, "Metadata/A");
+        let other, mismatch = item_identity(fields, "Metadata/B");
+        if lookup != "Metadata/A" || issue.len > 0 || (error.len == 0) != (i == 1) || (i == 0 && find(error, "skill_id") < 0) || mismatch.len == 0 { abort(raw); }
     }
     for game_id in [1, 2] {
         for raw in ["false", "0.0", "NaN", "-1", "\"0\"", "null", "0", "1"] {

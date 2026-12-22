@@ -377,6 +377,13 @@ Six alternating runs of the native skill test on 1.0.0.5.3 measured a median
 Both reported 1,398 skills, 13,592 visible levels and eight fixed levels above
 one. These timings exclude index hashing and file publication.
 
+Primary stat samples share a grow-only store. Each level merges into its own
+suffix, leaving previous slices intact. Pair DAT slots before skipping null
+references and report incomplete vectors, repeated implicit flags, conflicting
+crit chances and malformed playable costs per variant. Quality vectors are
+validated before writing any bonuses. Ambiguous or missing quality slots
+fail the whole base with the original field names and slot numbers.
+
 `gem export --all --output-dir DIR` stages the public drafts and a version 2
 `gems.json` audit together. Every rendered Item is decoded before publication.
 The audit identifies cells by level and stat ID and includes internal records

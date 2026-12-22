@@ -228,3 +228,98 @@ def test_gem_check_parse_errors_do_not_open_a_client(exporter_cli: ExporterCli) 
     assert (
         exporter_cli("--offline", "gem", "check", "--language", "French").returncode == _USAGE_ERROR
     )
+
+
+@pytest.mark.shared_cli
+def test_gem_check_keeps_resolved_slots_and_holds_inconsistent_source_rows(
+    tmp_path: Path, exporter_cli: ExporterCli
+) -> None:
+    root = gem_client(
+        tmp_path / _BUILD,
+        overrides={
+            ("GrantedEffectStatSets", 1): {
+                "ImplicitStats": [1, 1],
+                "ConstantStats": [0],
+                "ConstantStatsValues": [],
+            },
+            ("GrantedEffectStatSetsPerLevel", 1): {
+                "SpellCritChance": 300,
+                "AttackCritChance": 500,
+                "BaseResolvedValues": [],
+            },
+            ("GrantedEffectsPerLevel", 2): {"CostAmounts": [3, 4]},
+        },
+    )
+    args = ("--offline", "--quiet", "gem")
+    result = exporter_cli(*args, "check", "--data-dir", root, "--format", "json")
+    assert result.returncode == 0, result.stderr
+    cold = object_dict(object_list(decode_object(result.stdout)["records"])[0])
+    assert cold["status"] == "review"
+    assert cold["findings"] == [
+        {
+            "severity": "review",
+            "check": "multiple_critical_chances",
+            "level": 2,
+            "spell": 300,
+            "attack": 500,
+        },
+        {"severity": "review", "check": "unresolved_cost_vector", "levels": [2]},
+        {"severity": "review", "check": "repeated_implicit_flags", "stats": ["prism_quality"]},
+        {
+            "severity": "review",
+            "check": "unresolved_stat_vector",
+            "field": "ConstantStats",
+            "stats": 1,
+            "values": 0,
+        },
+        {
+            "severity": "review",
+            "check": "unresolved_stat_vector",
+            "field": "FloatStats",
+            "stats": 1,
+            "values": 0,
+        },
+    ]
+    fields = object_dict(cold["fields"])
+    assert fields["gem_levels[2].critical_strike_chance"] == "5"
+    assert fields["gem_stats[0].prism_quality"] == "1"
+    assert fields["gem_stats[1].prism_power"] == "4"
+    assert "gem_stats[2].prism_power" not in fields
+    assert fields["gem_levels[2].cost_amounts"] == "3,4"
+    draft = exporter_cli(*args, "export", "--data-dir", root, "Cold: Prism")
+    assert draft.returncode == 0
+    assert draft.stderr == (
+        "Review Cold: Prism (PrismCold) · Multiple critical chances; Unresolved cost vector: 2; "
+        "Repeated implicit flags; Unresolved stat vector; Unresolved stat vector\n"
+    )
+
+
+@pytest.mark.shared_cli
+@pytest.mark.parametrize(
+    ("stats", "values", "message"),
+    [
+        ([1], [], "IDs and values have different lengths: 1, 0"),
+        ([1, 1], [100, 100], "missing or duplicate stat ID at slot 1: 'prism_quality'"),
+    ],
+)
+def test_gem_check_malformed_quality_fails_the_base_with_original_slot_numbers(
+    tmp_path: Path, exporter_cli: ExporterCli, stats: list[int], values: list[int], message: str
+) -> None:
+    root = gem_client(
+        tmp_path / _BUILD,
+        overrides={
+            ("GrantedEffectQualityStats", 0): {"Stats": stats, "StatsValuesPermille": values}
+        },
+    )
+    result = exporter_cli("--offline", "gem", "check", "--data-dir", root, "--format", "json")
+    assert result.returncode == 1
+    failed = object_dict(object_list(decode_object(result.stdout)["records"])[0])
+    assert failed["id"] == _PRISM
+    assert failed["status"] == "error"
+    assert failed["findings"] == [
+        {
+            "severity": "error",
+            "check": "projection_failed",
+            "message": f"ValueError: Cold: Stats/StatsValuesPermille {message}",
+        }
+    ]

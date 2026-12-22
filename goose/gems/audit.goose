@@ -187,12 +187,47 @@ fn check_tooltip(a: GemAudit&, page: SkillPage&, s: SkillData&, pick: GemChoice)
     }
 }
 
+// Keep the raw spell and attack values even though they share a wiki key.
+// Cost shape is only actionable on levels the player can actually engrave.
+fn check_mechanics(a: GemAudit&, s: SkillData&, pick: GemChoice, levels: GemLevels&, tier: i64) {
+    let floor = if levels.support || levels.fixed > 0 { 1 } else { max(1, tier) };
+    let spells = s.rows.column("SpellCritChance");
+    let attacks = s.rows.column("AttackCritChance");
+    let types, defined = gem_list(s.effects, pick.effect, "CostTypes");
+    let costs = s.timing.column("CostAmounts");
+    var unresolved: i64[>..] = [];
+    for i in levels.visible {
+        let n = levels.gem_level(i);
+        let row = levels.primary.get(n);
+        let spell = s.rows.cells(row, spells);
+        let attack = s.rows.cells(row, attacks);
+        if !spell.missing(0) && !attack.missing(0) {
+            let x = spell.integer(0);
+            let y = attack.integer(0);
+            if x != 0 && y != 0 && x != y {
+                a.finding("multiple_critical_chances");
+                a.detail("level", n);
+                a.detail("spell", x);
+                a.detail("attack", y);
+            }
+        }
+        let timing = levels.timing.get(n);
+        if n < floor || timing < 0 { continue; }
+        let amounts, ok = s.timing.list(timing, costs);
+        if !ok || !defined || amounts.count != types.count { unresolved.push(n); continue; }
+        for j in amounts.count { if amounts.missing(j) { unresolved.push(n); break; } }
+    }
+    a.level_finding("unresolved_cost_vector", unresolved);
+}
+
 fn check_skill(a: GemAudit&, s: SkillData&, pick: GemChoice, levels: GemLevels&, page: SkillPage&) {
     let active = gem_ref(s.effects, pick.effect, "ActiveSkill");
     let description = if active >= 0 { gem_text(s.active, active, "Description") } else { gem_text(s.variants, pick.variant, "SupportText") };
     a.internal = internal_gem(gem_value(page.fields, "skill_id"), description);
     a.reasons.append(a.internal);
-    a.check_axes(levels, gem_int(s.skills, pick.gem, "CraftingLevel"));
+    let tier = gem_int(s.skills, pick.gem, "CraftingLevel");
+    a.check_axes(levels, tier);
+    a.check_mechanics(s, pick, levels, tier);
     for gap, i in page.gaps {
         if (any(page.gaps[..i]) { it.owner == gap.owner }) { continue; }
         var missing: i64[>..] = [];
@@ -203,4 +238,18 @@ fn check_skill(a: GemAudit&, s: SkillData&, pick: GemChoice, levels: GemLevels&,
     a.check_tooltip(page, s, pick);
     a.check_sections(s, pick, page, levels.stat_set);
     a.check_evidence(page, s);
+}
+
+fn check_vectors(a: GemAudit&, evidence: StatEvidence&) {
+    if evidence.repeated.len > 0 {
+        sort_names(evidence.repeated);
+        a.finding("repeated_implicit_flags");
+        a.detail("stats", evidence.repeated[..]);
+    }
+    for gap in evidence.gaps {
+        a.finding("unresolved_stat_vector");
+        a.detail("field", gap.field);
+        a.detail("stats", gap.stats);
+        a.detail("values", gap.amounts);
+    }
 }

@@ -37,7 +37,13 @@ def _cell(kind: str, value: Cell | None, payload: bytearray) -> bytes:
     return struct.pack({"bool": "<?", "int": "<i", "uint": "<I", "float": "<f"}[kind], value or 0)
 
 
-def gem_client(root: Path, *, fire_name: str = "", variants: tuple[int, ...] = (1, 0)) -> Path:
+def gem_client(
+    root: Path,
+    *,
+    fire_name: str = "",
+    variants: tuple[int, ...] = (1, 0),
+    overrides: Mapping[tuple[str, int], Row] | None = None,
+) -> Path:
     """Two sibling variants, one internal skill, one uncut and one unnamed base.
 
     Returns:
@@ -51,7 +57,10 @@ def gem_client(root: Path, *, fire_name: str = "", variants: tuple[int, ...] = (
         columns = schema[name + ".dat"].fields
         payload = bytearray(DAT_FILE_MAGIC_NUMBER)
         records = bytearray(struct.pack("<I", len(rows)))
-        for row in rows:
+        for number, original in enumerate(rows):
+            row = dict(original)
+            if overrides is not None:
+                row.update(overrides.get((name, number), {}))
             assert not row.keys() - columns.keys()
             for column, field in columns.items():
                 records.extend(_cell(field.type, row.get(column), payload))
@@ -108,6 +117,7 @@ description
         gem | {"BaseItemType": 0, "GemEffects": list(variants)},
         gem | {"BaseItemType": 1, "GemEffects": [2]},
     )
+    table("SupportGems")
     table("GemTags", {"Id": "Spell", "Name": "Spell"})
     table("Stats", {"Id": "prism_power", "IsPublic": 1}, {"Id": "prism_quality"})
     table("ItemExperienceTypes", {"Id": "Progression"})

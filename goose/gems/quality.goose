@@ -14,19 +14,27 @@ fn joined(lines: SkillLines&) -> u8[>..] {
 }
 
 // Validate the complete DAT vector before filtering zeroes or writing slots.
-fn quality_pairs(ids: game::Cells, values: game::Cells, names: const u8[:][:], out: game::Stat[>..]&) -> bool {
-    if ids.count != values.count || (values.kind != game::Kind.Signed && values.kind != game::Kind.Unsigned) { return false; }
+fn quality_pairs(ids: game::Cells, values: game::Cells, names: const u8[:][:], out: game::Stat[>..]&) -> u8[>..] {
+    if ids.count != values.count { return str("IDs and values have different lengths: ", ids.count, ", ", values.count); }
     for i in ids.count {
         let n = ids.integer(i);
-        if ids.missing(i) || n < 0 || n >= names.len || names[n].len == 0 || values.missing(i) { return false; }
-        for j in i { if names[ids.integer(j)] == names[n] { return false; } }
-        if values.integer(i) != 0 && (any(out) { it.id == names[n] }) { return false; }
+        if ids.missing(i) || n < 0 || n >= names.len { return str("missing or duplicate stat ID at slot ", i, ": None"); }
+        let id = names[n];
+        var duplicate = false;
+        for j in i { if names[ids.integer(j)] == id { duplicate = true; break; } }
+        if id.len == 0 || duplicate {
+            return str("missing or duplicate stat ID at slot ", i, ": ", gem_repr(id));
+        }
+        if values.missing(i) || (values.kind != game::Kind.Signed && values.kind != game::Kind.Unsigned) {
+            return str("expected integer amount for ", id, " at slot ", i);
+        }
+        if values.integer(i) != 0 && (any(out) { it.id == id }) { return str("ambiguous quality stat ", gem_repr(id)); }
     }
     for i in ids.count {
         let v = values.integer(i);
         if v != 0 { out.push(game::Stat { names[ids.integer(i)], 0, v }); }
     }
-    return true;
+    return [];
 }
 
 fn append_quality(page: SkillPage&, values: game::Stat[:]) {
@@ -145,19 +153,24 @@ fn effect_quality(page: SkillPage&, s: SkillData&, effect: i64, book: game::Desc
                 section_ranges(rows, rows[..0], [], companions);
             }
         }
-        let start = values.len;
-        for standard in [true, false] {
+        fn read_quality(standard: bool, target: game::Stat[>..]&) {
+            let start = target.len;
             let key = if standard { "Stats" } else { "AltStats" };
             let ids, ok = gem_list(s.quality, row, key);
-            let amounts, good = gem_list(s.quality, row, if standard { "StatsValuesPermille" } else { "AltStatValuesPermille" });
-            var alternate: game::Stat[>..] = [];
-            if !ok || !good || !(if standard { quality_pairs(ids, amounts, s.index.stats, values) } else { quality_pairs(ids, amounts, s.index.stats, alternate) }) {
-                format(page.error, gem_text(s.effects, effect, "Id"), ": invalid or ambiguous quality ", key); return;
+            let source = if standard { "StatsValuesPermille" } else { "AltStatValuesPermille" };
+            let amounts, good = gem_list(s.quality, row, source);
+            if !ok || !good { format(page.error, gem_text(s.effects, effect, "Id"), ": invalid quality ", key); return; }
+            let problem = quality_pairs(ids, amounts, s.index.stats, target);
+            if problem.len > 0 {
+                format(page.error, gem_text(s.effects, effect, "Id"), ": ", key, "/", source, " ", problem); return;
             }
-            let bonus = if standard { values[start..] } else { alternate[..] };
-            bonus_lines(page, s, effect, file, book, bonus, companions, standard, out);
-            if page.error.len > 0 { return; }
+            bonus_lines(page, s, effect, file, book, target[start..], companions, standard, out);
         }
+        read_quality(true, values);
+        if page.error.len > 0 { return; }
+        var alternate: game::Stat[>..] = [];
+        read_quality(false, alternate);
+        if page.error.len > 0 { return; }
     };
     if primary { append_quality(page, values); }
 }

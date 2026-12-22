@@ -198,8 +198,8 @@ fn scaled_gem_number(n: i64, divisor: i64) -> u8[>..] {
     return out;
 }
 
-fn gem_property(p: GemProgression&, store: u8[>..]&, level: i64, name: u8[:], value: u8[:]) {
-    p.rows.push(GemRow { if level == 0 { "gem_static" } else { "gem_levels" }, level, 0, name, gem_keep(store, value) });
+fn gem_property(p: GemProgression&, store: u8[>..]&, level: i64, name: u8[:], value: u8[:]) -> GemRow& {
+    return p.rows.push(GemRow { if level == 0 { "gem_static" } else { "gem_levels" }, level, 0, name, gem_keep(store, value) });
 }
 
 struct SkillColumn { source: const u8[:], name: const u8[:], scale: i64 = 1, bonus: i64 = 0, stats: bool = false }
@@ -244,6 +244,9 @@ fn gem_mechanics(s: SkillData&, pick: GemChoice, levels: GemLevels&, p: GemProgr
         SkillColumn { "Reservation", "spirit_reservation_flat" }, SkillColumn { "AttackTime", "attack_time", 1000 },
         SkillColumn { "CostAmounts", "cost_amounts" },
     ];
+    // Both crit columns map to one wiki field. Remember the actual row
+    // (static or level 1..20) so the second value can replace it in place.
+    var critical: GemRow?[21] = [null; 21];
     // Classify over all client levels, including levels above the visible cap.
     for field in columns {
         if field.source == "CostMultiplier" && !levels.support { continue; }
@@ -275,7 +278,12 @@ fn gem_mechanics(s: SkillData&, pick: GemChoice, levels: GemLevels&, p: GemProgr
             } else {
                 let v = cells.integer(0);
                 if v == 0 && field.bonus == 0 && field.source != "CostMultiplier" { continue; }
-                p.gem_property(store, n, field.name, scaled_gem_number(v + field.bonus, field.scale));
+                let text = scaled_gem_number(v + field.bonus, field.scale);
+                if field.name == "critical_strike_chance" {
+                    let prior .= critical[n];
+                    if prior { prior.value = gem_keep(store, text); }
+                    else { critical[n] .= p.gem_property(store, n, field.name, text); }
+                } else { p.gem_property(store, n, field.name, text); }
             }
         }
     }

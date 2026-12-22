@@ -35,7 +35,8 @@ fn project_gem(s: SkillData&, pick: GemChoice, resources: GemResources&, page: S
     if file < 0 { format(page.error, "Missing description file for ", gem_text(s.effects, pick.effect, "Id")); return false; }
     if !skill_header(page, s, pick, levels, resources.files, links) { return false; }
     var samples = SkillSamples {};
-    if !sample_stats(s, levels.stat_set, levels.primary, levels, samples, page.error) { return false; }
+    var evidence = StatEvidence {};
+    if !sample_stats(s, levels, samples, evidence, page.error) { return false; }
     let visible = samples.rows[levels.first - 1..levels.visible];
     if !gem_mechanics(s, pick, levels, page.progression, page.bytes, page.error)
         || !primary_stats(page, book, file, links, samples.rows[..], levels)
@@ -44,5 +45,6 @@ fn project_gem(s: SkillData&, pick: GemChoice, resources: GemResources&, page: S
     else if !skill_sections(page, s, pick, levels, book, links, visible) { return false; }
     if !page.pack() { return false; }
     audit.check_skill(s, pick, levels, page);
+    audit.check_vectors(evidence);
     return true;
 }

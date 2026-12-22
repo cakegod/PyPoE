@@ -61,8 +61,14 @@ fn main() {
     var out: game::Stat[>..] = [];
     let single = game::Cells { refs, game::Kind.Ref, 1, 1, 1 };
     let null_amount = game::Cells { missing, game::Kind.Signed, 1, 4, 4 };
-    if quality_pairs(single, numbers, names, out) || quality_pairs(single, null_amount, names, out) { abort("missing quality amount"); }
-    if quality_pairs(ids, one, names, out) || quality_pairs(absent, one, names, out) || quality_pairs(both, numbers, names, out) || out.len != 0 { abort("malformed quality slots"); }
-    if !quality_pairs(ids, numbers, names, out) || out.len != 1 || out[0].high != 10 { abort("zero quality"); }
-    if quality_pairs(ids, numbers, names, out) || out.len != 1 { abort("ambiguous quality"); }
+    expect(quality_pairs(single, numbers, names, out), "IDs and values have different lengths: 1, 2");
+    expect(quality_pairs(single, null_amount, names, out), "expected integer amount for bonus at slot 0");
+    expect(quality_pairs(ids, one, names, out), "IDs and values have different lengths: 2, 1");
+    expect(quality_pairs(absent, one, names, out), "missing or duplicate stat ID at slot 0: None");
+    expect(quality_pairs(both, numbers, names, out), "missing or duplicate stat ID at slot 1: 'bonus'");
+    if out.len != 0 { abort("malformed quality slots"); }
+    expect(quality_pairs(ids, numbers, names, out), "");
+    if out.len != 1 || out[0].high != 10 { abort("zero quality"); }
+    expect(quality_pairs(ids, numbers, names, out), "ambiguous quality stat 'bonus'");
+    if out.len != 1 { abort("ambiguous quality"); }
 }

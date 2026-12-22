@@ -6,23 +6,37 @@ fn skill_value(stats: game::Stat[:], key: u8[:]) -> i64 {
     return 0;
 }
 
-fn add_skill_stat(stats: game::Stat[>..]&, key: u8[:], value: i64, flag: bool = false) {
-    for &s in stats {
-        if s.id != key { continue; }
-        if !flag { s.low += value; s.high = s.low; }
-        return;
-    }
-    stats.push(game::Stat { key, value, value });
+// A window appends one level directly to the shared store. Merge only with
+// this level's prefix, since earlier slices already belong to other levels.
+struct StatWindow { values: game::Stat[>..]&, first: i64 }
+struct StatGap { field: const u8[:], stats: i64, amounts: i64 }
+root struct StatEvidence {
+    repeated: const u8[:][>..] = [],
+    gaps:     StatGap[>..]     = [],
 }
 
-fn skill_pairs(ids: game::Cells, values: game::Cells, names: const u8[:][:], stats: game::Stat[>..]&) -> bool {
-    if ids.count != values.count { return false; }
-    for i in ids.count {
-        if ids.missing(i) { continue; }
+fn add_skill_stat(row: StatWindow, key: const u8[:], value: i64, flag: bool = false) -> bool {
+    for &s in row.values[row.first..] {
+        if s.id != key { continue; }
+        if !flag { s.low += value; s.high = s.low; }
+        return false;
+    }
+    row.values.push(game::Stat { key, value, value });
+    return true;
+}
+
+// DAT references and amounts are positional. Zip first, then skip null IDs.
+// Only the primary projection has a review channel for incomplete vectors.
+fn skill_pairs(row: StatWindow, field: const u8[:], ids: game::Cells, values: game::Cells, names: const u8[:][:], evidence: StatEvidence? = null) -> bool {
+    var gap = ids.count != values.count;
+    if gap && evidence == null { return false; }
+    for i in min(ids.count, values.count) {
+        if ids.missing(i) { gap = true; continue; }
         let k = ids.integer(i);
         if k < 0 || k >= names.len || values.missing(i) { return false; }
-        stats.add_skill_stat(names[k], values.integer(i));
+        row.add_skill_stat(names[k], values.integer(i));
     }
+    if gap && evidence { evidence.gaps.push(StatGap { field, ids.count, values.count }); }
     return true;
 }
 
@@ -32,8 +46,9 @@ root struct SkillSamples {
     ignored: const u8[:][>..]   = [],
 }
 
-fn base_stats(s: SkillData&, stat_set: i64, base: game::Stat[>..]&, ignored: const u8[:][>..]&, err: u8[>..]&) -> bool {
+fn base_stats(s: SkillData&, stat_set: i64, base: game::Stat[>..]&, ignored: const u8[:][>..]&, err: u8[>..]&, evidence: StatEvidence? = null) -> bool {
     let names = s.index.stats[..];
+    let row = StatWindow { base, 0 };
     for key in ["ImplicitStats", "IgnoredStats"] {
         let ids, ok = gem_list(s.sets, stat_set, key);
         if !ok { format(err, "Invalid ", key); return false; }
@@ -41,51 +56,47 @@ fn base_stats(s: SkillData&, stat_set: i64, base: game::Stat[>..]&, ignored: con
             if ids.missing(i) { continue; }
             let n = ids.integer(i);
             if n < 0 || n >= names.len { format(err, "Invalid ", key, " stat ", n); return false; }
-            if key == "ImplicitStats" { base.add_skill_stat(names[n], 1, true); }
-            else { ignored.push(names[n]); }
+            if key == "IgnoredStats" { ignored.push(names[n]); continue; }
+            if !row.add_skill_stat(names[n], 1, true) && evidence {
+                if !(any(evidence.repeated) { it == names[n] }) { evidence.repeated.push(names[n]); }
+            }
         }
     }
     let ids, good = gem_list(s.sets, stat_set, "ConstantStats");
     let values, ok = gem_list(s.sets, stat_set, "ConstantStatsValues");
-    if !good || !ok || !skill_pairs(ids, values, names, base) { err.append("Invalid constant stat slots."); return false; }
+    if !good || !ok || !row.skill_pairs("ConstantStats", ids, values, names, evidence) { err.append("Invalid constant stat slots."); return false; }
     return true;
 }
 
-fn sample_stats(s: SkillData&, stat_set: i64, axis: GemAxis&, levels: GemLevels&, samples: SkillSamples&, err: u8[>..]&) -> bool {
+fn sample_stats(s: SkillData&, levels: GemLevels&, samples: SkillSamples&, evidence: StatEvidence&, err: u8[>..]&) -> bool {
     var rows: i64[>..] = [];
-    for i in levels.count { rows.push(axis.get(levels.gem_level(i))); }
-    return sample_rows(s, stat_set, rows, samples, err);
+    for i in levels.count { rows.push(levels.primary.get(levels.gem_level(i))); }
+    return sample_rows(s, levels.stat_set, rows, samples, err, evidence, levels.visible);
 }
 
-fn sample_rows(s: SkillData&, stat_set: i64, rows: i64[:], samples: SkillSamples&, err: u8[>..]&) -> bool {
+fn sample_rows(s: SkillData&, stat_set: i64, rows: i64[:], samples: SkillSamples&, err: u8[>..]&, evidence: StatEvidence? = null, visible: i64 = 0) -> bool {
     let names = s.index.stats[..];
     var base: game::Stat[>..] = [];
-    if !base_stats(s, stat_set, base, samples.ignored, err) { return false; }
+    if !base_stats(s, stat_set, base, samples.ignored, err, evidence) { return false; }
     let floating = s.rows.column("FloatStats");
     let resolved = s.rows.column("BaseResolvedValues");
     let extra = s.rows.column("AdditionalStats");
     let amounts = s.rows.column("AdditionalStatsValues");
-    for row in rows {
-        let at = samples.values.len;
+    for row, i in rows {
+        let target = StatWindow { samples.values, samples.values.len };
         samples.values.append(base);
         if row >= 0 {
-            var added: game::Stat[>..] = [];
             let a, a_ok = s.rows.list(row, floating);
             let b, b_ok = s.rows.list(row, resolved);
             let c, c_ok = s.rows.list(row, extra);
             let d, d_ok = s.rows.list(row, amounts);
-            if !a_ok || !b_ok || !c_ok || !d_ok || !skill_pairs(a, b, names, added) || !skill_pairs(c, d, names, added) {
+            var review: StatEvidence? = null;
+            if i < visible { review .= evidence; }
+            if !a_ok || !b_ok || !c_ok || !d_ok || !target.skill_pairs("FloatStats", a, b, names, review) || !target.skill_pairs("AdditionalStats", c, d, names, review) {
                 format(err, "Invalid stat slots in stat-set row ", row); return false;
             }
-            for stat in added {
-                var merged = false;
-                for &v in samples.values[at..] {
-                    if v.id == stat.id { v.low += stat.low; v.high = v.low; merged = true; break; }
-                }
-                if !merged { samples.values.push(stat); }
-            }
         }
-        samples.rows.push(samples.values[at..]);
+        samples.rows.push(samples.values[target.first..]);
     }
     return true;
 }

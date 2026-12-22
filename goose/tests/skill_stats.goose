@@ -15,12 +15,21 @@ fn main() {
     let flat = ["flat"];
     let penalty = ["penalty"];
     var pairs: game::Stat[>..] = [];
-    if !skill_pairs(refs, game::Cells { amounts, game::Kind.Signed, 2, 1, 4 }, flat, pairs) ||
-       !skill_pairs(refs, game::Cells { reverse, game::Kind.Signed, 2, 1, 4 }, penalty, pairs) ||
+    let row = StatWindow { pairs, 0 };
+    if !row.skill_pairs("FloatStats", refs, game::Cells { amounts, game::Kind.Signed, 2, 1, 4 }, flat) ||
+       !row.skill_pairs("AdditionalStats", refs, game::Cells { reverse, game::Kind.Signed, 2, 1, 4 }, penalty) ||
        pairs.len != 2 { abort("null stat slots"); }
     expect(pairs[0], "flat", 3, 3);
     expect(pairs[1], "penalty", -15, -15);
-    if skill_pairs(refs, game::Cells { amounts, game::Kind.Signed, 1, 1, 4 }, flat, pairs) { abort("uneven slot counts"); }
+    let partial = game::Cells { amounts, game::Kind.Signed, 1, 1, 4 };
+    if row.skill_pairs("FloatStats", refs, partial, flat) { abort("uneven slot counts"); }
+    var evidence = StatEvidence {};
+    let next = StatWindow { pairs, pairs.len };
+    if !next.skill_pairs("FloatStats", refs, game::Cells { amounts, game::Kind.Signed, 2, 1, 4 }, flat, evidence) ||
+       !next.skill_pairs("AdditionalStats", refs, partial, flat, evidence) ||
+       evidence.gaps.len != 2 || evidence.gaps[1].amounts != 1 || pairs.len != 3 { abort("sparse stat evidence"); }
+    expect(pairs[0], "flat", 3, 3);
+    expect(pairs[2], "flat", 3, 3);
     let none: game::Stat[:][0] = [];
     var a = [game::Stat { "min", 7, 7 }];
     let local = [a[..], a[..]];

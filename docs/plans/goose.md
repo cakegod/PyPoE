@@ -200,6 +200,12 @@ skips absent schema tables but fails if an indexed bundle cannot be read.
   working disk space for the complete JSON document; run from the HDD checkout.
   A decode failure must not print a partial document. File and directory
   destinations must be new and are published via a no-replace rename.
+- For object rows the writer escapes each column key once per table. In a
+  warm seven-pair native comparison using the 105 shipped ItemClasses rows
+  repeated 200 times (21,000 rows, 31 columns), compact objects took 63.83
+  → 59.79 ms and pretty objects 64.50 → 62.52 ms median wall time. The
+  outputs were byte-identical; peak RSS was about 9 MiB in both builds.
+  This measures a scaled fixture, not an installed-client export.
 - JSON and search do not require Arrow. To enable Parquet, use the HDD setup
   above with `uv sync --locked --extra parquet`, then `bash tools/ci/goose.sh`.
   `tools/ci/goose-parquet.sh` compiles the optional C++20 adapter beside the

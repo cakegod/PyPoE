@@ -58,6 +58,17 @@ fn write_json(t: game::Table&, spec: game::TableSpec&, opts: TableOptions&, firs
     output(str(if first { "[" } else { "," }, line, "{", indent, "\"filename\"", colon, "\"", spec.name, "\",", indent, "\"header\"", colon));
     escaped(headers[offset], opts.ascii_only);
     output(str(",", indent, "\"data\"", colon, "["));
+    // Escape each schema key once, not once per record.
+    var keys:     u8[>..]    = [];
+    var prefixes: u8[:][>..] = [];
+    if opts.objects && t.count > 0 {
+        for c in t.columns {
+            let start = keys.len;
+            json::format_string(keys, c.name);
+            keys.append(colon);
+            prefixes.push(keys[start..]);
+        }
+    }
     for row in t.count {
         var out: u8[>..] = [];
         if row > 0 { out.push(','); }
@@ -66,7 +77,7 @@ fn write_json(t: game::Table&, spec: game::TableSpec&, opts: TableOptions&, firs
         for c, i in t.columns {
             if i > 0 { out.push(','); }
             indent_row(out, 4, opts.compact);
-            if opts.objects { json::format_string(out, c.name); out.append(colon); }
+            if opts.objects { out.append(prefixes[i]); }
             if c.many {
                 let xs, ok = t.list(row, c);
                 if !ok { fail(str(spec.name, ": invalid list at row ", row, ", column ", c.name)); }

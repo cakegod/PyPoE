@@ -44,12 +44,14 @@ root = Path(sys.argv[1]) / 'Data/Balance'
 table = _table_writer(root)
 (root/'French').mkdir()
 table('ClientStrings', 'QQ36x', ('key', 'text'))
-table('French/ClientStrings', 'QQ36x', ('test', 'Épée "\\🌹\n'))
+table('French/ClientStrings', 'QQ36x', ('test', 'Épée "\\🌹\n\x7f\x80\u2028\\u1234'))
 for name in ['SurgeEffects', 'AttackSkillDamageScalingValues']:
     (root/(name+'.datc64')).write_bytes(_float_table(name, -2.5))
 PY
 two=(--data-dir "$root" --language French)
 compare export "${two[@]}" ClientStrings --ascii --objects
+compare export "${two[@]}" ClientStrings SurgeEffects --ascii --objects --compact
+compare export "${two[@]}" ClientStrings SurgeEffects
 compare export "${two[@]}" SurgeEffects ClientStrings AttackSkillDamageScalingValues --compact --virtual-fields
 reject export "${two[@]}" ClientStrings -o "$root/manifest.json"
 test ! -e "$root/manifest.json"

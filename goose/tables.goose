@@ -37,9 +37,7 @@ fn table_root(id: i64, options: Selection&, config: Profile&) -> u8[>..] {
     if options.patch.len > 0 { return str(".cache/pypoe/", options.patch); }
     let configured = setting(config, "ggpk_path");
     if configured.len > 0 { return local_path(configured); }
-    let steam = steam_install(1);
-    if steam.len == 0 { fail("Provide --data-dir DIR to read local game files."); }
-    return steam;
+    return steam_install(1);
 }
 
 fn table_build(root: u8[:], patch: u8[:]) -> u8[>..] {

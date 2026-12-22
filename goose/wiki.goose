@@ -37,8 +37,8 @@ fn review_text(text: u8[:]) -> u8[>..] {
 }
 
 fn count_text(n: i64) -> u8[>..] {
+    if n > -100 && n < 1000 { return str(n); }
     let raw = str(n);
-    if raw.len <= 3 { return raw; }
     var out: u8[>..] = [];
     var lead = raw.len % 3;
     if lead == 0 { lead = 3; }

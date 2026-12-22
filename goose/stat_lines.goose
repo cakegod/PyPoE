@@ -83,9 +83,9 @@ fn stat_line(ctx: StatContext&, group: i64, stats: game::Stat[:], standalone: bo
     let text, ok = game::render_stat(template, if labels.len > 0 { numeric[..] } else { rule.modifiers }, low, high, standalone, missing, false, labels);
     if !ok { fail(str("Invalid translation for ", ctx.book.groups[group].ids[0], " (", rule.modifiers, ")")); }
     if raw || text.len == 0 { return text; }
-    var line = str(visible_stat(text));
-    if hidden { line.append(" (Hidden)"); }
-    if !ctx.first { return line; }
+    let suffix = if hidden { " (Hidden)" } else { "" };
+    if !ctx.first { return str(visible_stat(text), suffix); }
+    let line = str(visible_stat(text), suffix);
     if veiled.len == 0 { return ctx.links.english(ctx.links.keywords(line, true)); }
     let markup = str("{{Veiled|", veiled, "|", line, "}}");
     return ctx.links.english(ctx.links.keywords(markup, true));
@@ -181,49 +181,52 @@ fn stats_text(ctx: StatContext&, file: i64, stats: game::Stat[:], standalone: bo
         for id, i in report { if i > 0 { reason.append(", "); } reason.append(id); }
         add_issue(issues, reason);
     }
-    var out: u8[>..] = [];
-    if monster < 0 {
-        for hit in hits { append_stat(out, ctx.stat_line(hit, stats, standalone, false, quality)); }
-    } else {
-        var entries: StatLine[>..] = [];
-        var bytes:   u8[>..]       = [];
-        fn hidden(text: u8[:]) -> u8[>..] {
-            if text.len == 0 { return str(""); }
-            if ctx.first { return str(ctx.links.english(text), " (Hidden)"); }
-            return str(text, " (Hidden)");
-        }
-        for normal in defaults {
-            let group = ctx.book.groups[normal];
-            var skip = false;
-            for id in group.ids { if ctx.book.suppresses(file, id) { skip = true; } }
-            if skip { continue; }
-            let expected = ctx.stat_line(normal, stats, standalone, true);
-            var found = false;
-            for hit in hits {
-                if !game::same_ids(ctx.book.groups[hit], group) { continue; }
-                let actual = ctx.stat_line(hit, stats, standalone, true);
-                let label = if expected.len > 0 && actual.len > 0 && expected != actual { str("<span class=\"tooltip\" title=\"", expected, "\">", actual, "</span>") } else { hidden(actual) };
-                entries.push(StatLine { hit, retain(bytes, label) });
-                found = true;
+    fn join_stats() -> u8[>..] {
+        var out: u8[>..] = [];
+        if monster < 0 {
+            for hit in hits { append_stat(out, ctx.stat_line(hit, stats, standalone, false, quality)); }
+        } else {
+            var entries: StatLine[>..] = [];
+            var bytes:   u8[>..]       = [];
+            fn hidden(text: u8[:]) -> u8[>..] {
+                if text.len == 0 { return str(""); }
+                if ctx.first { return str(ctx.links.english(text), " (Hidden)"); }
+                return str(text, " (Hidden)");
             }
-            if !found && expected.len > 0 { entries.push(StatLine { -1, retain(bytes, hidden(expected)) }); }
+            for normal in defaults {
+                let group = ctx.book.groups[normal];
+                var skip = false;
+                for id in group.ids { if ctx.book.suppresses(file, id) { skip = true; } }
+                if skip { continue; }
+                let expected = ctx.stat_line(normal, stats, standalone, true);
+                var found = false;
+                for hit in hits {
+                    if !game::same_ids(ctx.book.groups[hit], group) { continue; }
+                    let actual = ctx.stat_line(hit, stats, standalone, true);
+                    let label = if expected.len > 0 && actual.len > 0 && expected != actual { str("<span class=\"tooltip\" title=\"", expected, "\">", actual, "</span>") } else { hidden(actual) };
+                    entries.push(StatLine { hit, retain(bytes, label) });
+                    found = true;
+                }
+                if !found && expected.len > 0 { entries.push(StatLine { -1, retain(bytes, hidden(expected)) }); }
+            }
+            var position = 0;
+            for hit in hits {
+                var found = false;
+                for entry, i in entries { if entry.id == hit { position = i + 1; found = true; break; } }
+                if found { continue; }
+                let actual = ctx.stat_line(hit, stats, standalone, true);
+                let line = if ctx.first { ctx.links.english(ctx.links.keywords(actual, true)) } else { str(actual) };
+                entries.push(StatLine { hit, retain(bytes, line) });
+                var j = entries.len - 1;
+                let move = entries[j];
+                while j > position { entries[j] = entries[j - 1]; j--; }
+                entries[position] = move;
+                position++;
+            }
+            for entry in entries { append_stat(out, entry.text); }
         }
-        var position = 0;
-        for hit in hits {
-            var found = false;
-            for entry, i in entries { if entry.id == hit { position = i + 1; found = true; break; } }
-            if found { continue; }
-            let actual = ctx.stat_line(hit, stats, standalone, true);
-            let line = if ctx.first { ctx.links.english(ctx.links.keywords(actual, true)) } else { str(actual) };
-            entries.push(StatLine { hit, retain(bytes, line) });
-            var j = entries.len - 1;
-            let move = entries[j];
-            while j > position { entries[j] = entries[j - 1]; j--; }
-            entries[position] = move;
-            position++;
-        }
-        for entry in entries { append_stat(out, entry.text); }
+        return out;
     }
-    if ctx.first { return out; }
-    return ctx.links.keywords(clean_runes(out), false);
+    if ctx.first { return join_stats(); }
+    return ctx.links.keywords(clean_runes(join_stats()), false);
 }

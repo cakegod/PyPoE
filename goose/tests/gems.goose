@@ -201,10 +201,11 @@ fn main() {
     d.tables.insert("FlavourText", flav_tbl);
     var body: u8[>..] = [];
     var err:  u8[>..] = [];
-    if !gem_render_uncut(d, 0, body, err) { print(err); abort("render uncut"); }
+    var idx = storage::Index {};
+    if !gem_render_uncut(d, idx, 0, body, err) { print(err); abort("render uncut"); }
     expect_text(body, "{{Item\n|gem_format = 1\n|name = Uncut Skill Gem (Level 1)\n|class_id = UncutSkillGemStackable\n|rarity_id = normal\n|metadata_id = Metadata/Items/Gems/SkillGemUncut1\n|size_x = 1\n|size_y = 1\n|tags = default\n|drop_level = 1\n|description = Creates a Skill Gem or Level an existing gem to level #\n|help_text = Right Click to engrave a Skill Gem.\n}}");
     body.clear(); err.clear();
-    if !gem_render_uncut(d, 1, body, err) { print(err); abort("render quest"); }
+    if !gem_render_uncut(d, idx, 1, body, err) { print(err); abort("render quest"); }
     expect_text(body, "{{Item\n|gem_format = 1\n|name = Uncut Skill Gem (Level 1)\n|class_id = UncutSkillGemStackable\n|rarity_id = normal\n|metadata_id = Metadata/Items/Gems/SkillGemUncutQuest1\n|size_x = 1\n|size_y = 1\n|tags = quest_item, default\n|drop_level = 1\n|description = Creates a Skill Gem\n|help_text = Right Click to engrave a Skill Gem.\n}}");
     delete_file(base_it); delete_file(uncut_it); delete_file(quest_base_it); delete_file(quest_it);
     print("Validated native gem selection helpers and uncut infoboxes");

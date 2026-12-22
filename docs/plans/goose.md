@@ -353,7 +353,11 @@ progress byline and Python warning lines are still omitted, and regex error
 text uses Goose diagnostics.
 
 `goose/gems/gems.goose` implements uncut gem export for PoE 2, wired into
-`gem export` for one name or `--id`. Skill gem progression and `gem export
+`gem export` for one name or `--id`. Uncut exports work with an empty SkillGems table and no
+GemEffects or GrantedEffects. Batching the item definitions and selecting
+table layouts once reduced the median for `--id Metadata/Items/Gems/SkillGemUncut1`
+from 599 ms / 36.83 MiB to 340 ms / 34.55 MiB on 1.0.0.5.2 (six alternating
+runs against a2097895, identical output). Skill gem progression and `gem export
 --all` still return explicit errors; `gem inspect`, `gem check` and `gem
 package` remain Python-only. `goose/formats/` ports keyvalues, IDL, MAT and
 table path parsing with native tests.

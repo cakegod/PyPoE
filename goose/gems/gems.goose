@@ -185,55 +185,55 @@ root struct GemData {
     root:   const u8[:],
     build:  const u8[:],
     lang:   const u8[:],
-    bytes:  u8[>..]                              = [],
+    bytes:  u8[][>..]                            = [],
     fields: game::Column[>..]                    = [],
     tables: dictionary<const u8[:], game::Table> = dictionary<const u8[:], game::Table> {},
 }
 
-fn gem_load_tables(d: GemData&, index: storage::Index&, names: const u8[:][:], required: i64, err: u8[>..]&) -> bool {
-    var paths: u8[][>..] = [];
+fn gem_table_file(root: u8[:], candidates: const u8[:][:], index: storage::Index&, step: i64, found: bool&, bad: bool&) -> u8[>..] {
+    var raw: u8[>..] = [];
+    var i = 0;
+    while i < candidates.len {
+        var present = false;
+        if storage::load_checked(root, candidates[i], index, raw, present) { found = true; break; }
+        if present { bad = true; break; }
+        i += step;
+    }
+    return raw;
+}
+
+fn gem_load_tables(d: GemData&, names: const u8[:][:], required: i64, err: u8[>..]&) -> bool {
+    var paths:      u8[][>..]        = [];
+    var candidates: const u8[:][>..] = [];
     let roots = gem_root_count(d.lang);
-    let suffixes = [".datc64", ".dat64", ".dat"];
-    for name in names {
-        for r in roots {
-            for suffix in suffixes { paths.push(gem_candidate(d.lang, name, r, suffix)); }
+    for r in roots {
+        for suffix in [".datc64", ".dat64", ".dat"] {
+            for name in names { candidates.push(paths.push(gem_candidate(d.lang, name, r, suffix))[..]); }
         }
     }
-    if !storage::index_data(d.root, paths[..], index) { err.append(str("Cannot read gem index.")); return false; }
+    var index = storage::Index {};
+    if !storage::index_data(d.root, candidates, index, names.len) { err.append("Cannot read gem index."); return false; }
+    var layouts = dictionary<const u8[:], const u8[:]> {};
+    game::each_layout(2, d.build) { name, description => layouts.insert(name, description); };
     for name, ni in names {
-        var loaded = false;
+        let cstart = d.fields.len;
+        let layout = layouts.get(name);
+        if layout { d.fields.append(game::layout(layout, 8)); }
+        let cols = d.fields[cstart..];
+        var found = false;
         var bad = false;
-        for r in roots {
-            if loaded { break; }
-            for suffix in suffixes {
-                if loaded { break; }
-                let path = gem_candidate(d.lang, name, r, suffix);
-                var raw: u8[>..] = [];
-                var present = false;
-                let ok = storage::load_checked(d.root, path, index, raw, present);
-                if ok {
-                    let bstart = d.bytes.len;
-                    d.bytes.append(raw);
-                    let cstart = d.fields.len;
-                    d.fields.append(game::schema(2, d.build, name));
-                    let cols = d.fields[cstart..];
-                    let t = game::open_dat(d.bytes[bstart..], cols, 8);
-                    if t.width == 0 {
-                        err.append(str("Unexpected DAT layout for ", name, ". Check --patch and the local game files."));
-                        return false;
-                    }
-                    d.tables.insert(name, t);
-                    loaded = true;
-                } else if present { bad = true; }
-            }
-        }
-        if !loaded {
-            if bad || ni < required { err.append(str("Cannot read ", name)); return false; }
-            let cstart = d.fields.len;
-            d.fields.append(game::schema(2, d.build, name));
-            let cols = d.fields[cstart..];
+        let raw .= d.bytes.push(gem_table_file(d.root, candidates[ni..], index, names.len, found, bad));
+        if !found {
+            if bad || ni < required { format(err, "Cannot read ", name); return false; }
             d.tables.insert(name, game::Table { "", cols, 8, 0, 0, 0 });
+            continue;
         }
+        let t = game::open_dat(raw, cols, 8);
+        if t.width == 0 {
+            format(err, "Unexpected DAT layout for ", name, ". Check --patch and the local game files.");
+            return false;
+        }
+        d.tables.insert(name, t);
     }
     return true;
 }
@@ -284,49 +284,68 @@ fn gem_client_string(d: GemData&, key: u8[:], out: u8[>..]&) -> bool {
     return false;
 }
 
-// Parse one .it file; found is false when the client does not have that file.
-fn gem_it_parse(root: u8[:], name: u8[:], tags: u8[>..]&, parent: u8[>..]&, found: bool&, err: u8[>..]&) -> bool {
-    parent.clear();
-    let path = str(name, ".it");
-    var raw: u8[>..] = [];
-    found = storage::extract(root, path, raw);
-    if !found { return true; }
-    let text, ok = game::stat_text(raw);
-    if !ok { err.append(str("Invalid item definition: ", path)); return false; }
-    for line in split(text, '\n') {
-        if trim(line) == "client" { break; }
-        let parts = split(line, '"');
-        if parts.len < 3 { continue; }
-        let key = trim(parts[0]);
-        if key == "extends" { parent.append(parts[1]); }
-        if key == "tag =" { gem_comma_unique(tags, parts[1]); }
+// Index the selected definitions with their common parents. Custom parents
+// outside the request set still resolve through the client index.
+fn gem_paths(paths: u8[][>..]&, base: game::Table&, row: i64) {
+    for key in ["Id", "InheritsFrom"] {
+        let path = gem_text(base, row, key);
+        if path.len > 0 { paths.push(str(path, ".it")); }
     }
-    return true;
 }
 
-fn gem_it_chain(root: u8[:], start: u8[:], tags: u8[>..]&, required: bool, err: u8[>..]&) -> bool {
+fn gem_parents(paths: u8[][>..]&) {
+    paths.push(str("Metadata/Items/Item.it"));
+    paths.push(str("Metadata/Items/Gems/AbstractSkillGem.it"));
+}
+
+fn gem_it_chain(root: u8[:], index: storage::Index&, start: u8[:], tags: u8[>..]&, help: u8[>..]&, required: bool, err: u8[>..]&) -> bool {
     var current = str(start);
-    var depth = 0;
-    while current.len > 0 && current != "nothing" {
-        depth++;
-        if depth > 32 { err.append(str("Item definition inheritance cycle or too many parents.")); return false; }
+    for depth in 32 {
+        if current.len == 0 || current == "nothing" { return true; }
         if !storage::safe(current) { err.append(str("Invalid item definition path: ", current)); return false; }
-        var parent: u8[>..] = [];
-        var found = false;
-        if !gem_it_parse(root, current, tags, parent, found, err) { return false; }
-        if !found {
-            if depth == 1 && required { err.append(str("Cannot read ", current, ".it")); return false; }
-            break;
+        let path = str(current, ".it");
+        var raw: u8[>..] = [];
+        var present = false;
+        var found = storage::load_checked(root, path, index, raw, present);
+        if !found && !present && index.seed != 0 && !index.entries.contains(storage::key(path, index.seed)) {
+            var extra = storage::Index {};
+            if !storage::index_data(root, [path[..]], extra) { err.append("Cannot read gem index."); return false; }
+            found = storage::load_checked(root, path, extra, raw, present);
         }
+        if !found {
+            if present || (depth == 0 && required) { format(err, "Cannot read ", path); return false; }
+            return true;
+        }
+        let text, ok = game::stat_text(raw);
+        if !ok { format(err, "Invalid item definition: ", path); return false; }
         current.clear();
-        current.append(parent);
+        for line in split(text, '\n') {
+            if trim(line) == "client" { break; }
+            let key, tail, has_value = split_once(line, '"');
+            if !has_value { continue; }
+            let value, rest, closed = split_once(tail, '"');
+            if !closed { continue; }
+            if trim(key) == "extends" { current.append(value); }
+            if trim(key) == "tag =" { gem_comma_unique(tags, value); }
+            if trim(key) == "description_text =" && help.len == 0 { help.append(value); }
+        }
     }
-    return true;
+    err.append("Item definition inheritance cycle or too many parents.");
+    return false;
 }
 
-fn gem_it_tags(root: u8[:], own_id: u8[:], inherit_id: u8[:], tags: u8[>..]&, err: u8[>..]&) -> bool {
-    if own_id.len > 0 && !gem_it_chain(root, own_id, tags, false, err) { return false; }
-    return gem_it_chain(root, inherit_id, tags, true, err);
+fn gem_tags(d: GemData&, index: storage::Index&, row: i64, tags: u8[>..]&, help: u8[>..]&, err: u8[>..]&) -> bool {
+    let base = gem_table(d, "BaseItemTypes");
+    let tags_table = gem_table(d, "Tags");
+    let item_tags, has_tags = gem_list(base, row, "Tags");
+    if has_tags {
+        for j in item_tags.count {
+            let tr = item_tags.integer(j);
+            if tr >= 0 && tr < tags_table.count { gem_comma(tags, gem_text(tags_table, tr, "Id")); }
+        }
+    }
+    return gem_it_chain(d.root, index, gem_text(base, row, "Id"), tags, help, false, err)
+        && gem_it_chain(d.root, index, gem_text(base, row, "InheritsFrom"), tags, help, true, err);
 }
 
 struct GemField { key: const u8[:], value: const u8[:] }
@@ -465,7 +484,7 @@ fn gem_format_fields(fields: GemField[:]) -> u8[>..] {
     return out;
 }
 
-fn gem_render_uncut(d: GemData&, row: i64, body: u8[>..]&, err: u8[>..]&) -> bool {
+fn gem_render_uncut(d: GemData&, index: storage::Index&, row: i64, body: u8[>..]&, err: u8[>..]&) -> bool {
     let base = gem_table(d, "BaseItemTypes");
     let classes = gem_table(d, "ItemClasses");
     let cls_row = gem_ref(base, row, "ItemClass");
@@ -495,15 +514,8 @@ fn gem_render_uncut(d: GemData&, row: i64, body: u8[>..]&, err: u8[>..]&) -> boo
     var desc: u8[>..] = [];
     format_replaced(desc, desc_raw, "{0}", "#");
     var tags: u8[>..] = [];
-    let tags_table = gem_table(d, "Tags");
-    let item_tags, has_tags = gem_list(base, row, "Tags");
-    if has_tags {
-        for j in item_tags.count {
-            let tr = item_tags.integer(j);
-            if tr >= 0 && tr < tags_table.count { gem_comma(tags, gem_text(tags_table, tr, "Id")); }
-        }
-    }
-    if !gem_it_tags(d.root, base_id, gem_text(base, row, "InheritsFrom"), tags, err) { return false; }
+    var hint: u8[>..] = [];
+    if !gem_tags(d, index, row, tags, hint, err) { return false; }
     var store:  u8[>..]       = [];
     var fields: GemField[>..] = [];
     var progress = GemProgression {};
@@ -542,10 +554,9 @@ fn gem_export_uncut(root: u8[:], build: u8[:], lang: u8[:], query: u8[:], effect
     out.text.clear();
     out.error.clear();
     var d = GemData { root, build, lang, [], [], dictionary<const u8[:], game::Table> {} };
-    var index = storage::Index {};
     var err: u8[>..] = [];
     let tables = ["BaseItemTypes", "ItemClasses", "ClientStrings", "SkillGems", "GemEffects", "GrantedEffects", "Tags", "FlavourText"];
-    if !gem_load_tables(d, index, tables[..], 6, err) { out.error.append(err); return false; }
+    if !gem_load_tables(d, tables[..], 4, err) { out.error.append(err); return false; }
     let base_tbl = gem_table(d, "BaseItemTypes");
     let classes = gem_table(d, "ItemClasses");
     let skillgems = gem_table(d, "SkillGems");
@@ -640,5 +651,10 @@ fn gem_export_uncut(root: u8[:], build: u8[:], lang: u8[:], query: u8[:], effect
         out.error.append(str("Ambiguous gem name ", gem_repr(query), ". Choose ", choices, " or use --id with an exact metadata ID: ", ids));
         return false;
     }
-    return gem_render_uncut(d, matches[0].base_row, out.text, out.error);
+    var paths: u8[][>..] = [];
+    gem_paths(paths, base_tbl, matches[0].base_row);
+    gem_parents(paths);
+    var index = storage::Index {};
+    if !storage::index_data(root, paths[..], index) { out.error.append("Cannot read gem index."); return false; }
+    return gem_render_uncut(d, index, matches[0].base_row, out.text, out.error);
 }

@@ -74,6 +74,7 @@ fn prepare_skill_files(s: SkillData&, choices: GemChoice[:], files: storage::Ind
         used.insert(saved, true);
         if optional { numbered.push(saved); } else { descriptions.push(saved); }
     }
+    var cleric = false;
     var commands: i64[>..] = [];
     fn skill(effect: i64) {
         if is_command(s, effect) && !contains(commands, effect) { commands.push(effect); }
@@ -87,11 +88,13 @@ fn prepare_skill_files(s: SkillData&, choices: GemChoice[:], files: storage::Ind
     for pick in choices {
         gem_paths(paths, base, pick.base);
         if pick.effect < 0 { continue; }
+        if gem_text(s.effects, pick.effect, "Id") == "SummonSkeletalClericsPlayer" { cleric = true; }
         skill(pick.effect);
         let more, ok = gem_list(s.variants, pick.variant, "AdditionalGrantedEffects");
         for j in more.count { if !more.missing(j) { skill(more.integer(j)); } }
     }
-    if !resolve_commands(s, commands[..], err) { return false; }
+    if !resolve_commands(s, commands[..], cleric, err) { return false; }
+    for action in s.index.cleric { skill(action); }
     for effect in commands {
         let target = command_target(s, effect);
         if target >= 0 { skill(target); }

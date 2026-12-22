@@ -52,6 +52,12 @@ fn base_stats(s: SkillData&, stat_set: i64, base: game::Stat[>..]&, ignored: con
 }
 
 fn sample_stats(s: SkillData&, stat_set: i64, axis: GemAxis&, levels: GemLevels&, samples: SkillSamples&, err: u8[>..]&) -> bool {
+    var rows: i64[>..] = [];
+    for i in levels.count { rows.push(axis.get(levels.gem_level(i))); }
+    return sample_rows(s, stat_set, rows, samples, err);
+}
+
+fn sample_rows(s: SkillData&, stat_set: i64, rows: i64[:], samples: SkillSamples&, err: u8[>..]&) -> bool {
     let names = s.index.stats[..];
     var base: game::Stat[>..] = [];
     if !base_stats(s, stat_set, base, samples.ignored, err) { return false; }
@@ -59,9 +65,7 @@ fn sample_stats(s: SkillData&, stat_set: i64, axis: GemAxis&, levels: GemLevels&
     let resolved = s.rows.column("BaseResolvedValues");
     let extra = s.rows.column("AdditionalStats");
     let amounts = s.rows.column("AdditionalStatsValues");
-    for i in levels.count {
-        let n = levels.gem_level(i);
-        let row = axis.get(n);
+    for row in rows {
         let at = samples.values.len;
         samples.values.append(base);
         if row >= 0 {
@@ -71,7 +75,7 @@ fn sample_stats(s: SkillData&, stat_set: i64, axis: GemAxis&, levels: GemLevels&
             let c, c_ok = s.rows.list(row, extra);
             let d, d_ok = s.rows.list(row, amounts);
             if !a_ok || !b_ok || !c_ok || !d_ok || !skill_pairs(a, b, names, added) || !skill_pairs(c, d, names, added) {
-                format(err, "Invalid stat slots at level ", n); return false;
+                format(err, "Invalid stat slots in stat-set row ", row); return false;
             }
             for stat in added {
                 var merged = false;
@@ -133,6 +137,16 @@ recursive fn skill_layers(book: game::Descriptions&, file: i64, chain: i64[>..]&
     chain.push(file);
 }
 
+fn skill_order(book: game::Descriptions&, layers: i64[:], hit: i64) -> i64 {
+    var order = 0;
+    for layer in layers {
+        let source = book.files[layer];
+        if hit >= source.first && hit < source.stop { return order + hit - source.first; }
+        order += source.stop - source.first;
+    }
+    return order;
+}
+
 fn skill_groups(book: game::Descriptions&, file: i64, rows: game::Stat[:][:], groups: SkillGroups&) {
     var layers: i64[>..] = [];
     skill_layers(book, file, layers);
@@ -154,12 +168,7 @@ fn skill_groups(book: game::Descriptions&, file: i64, rows: game::Stat[:][:], gr
             for hit in hits {
                 if (any(groups.items) { it.entry == hit }) { continue; }
                 let ids = book.groups[hit].ids;
-                var order = 0;
-                for layer in layers {
-                    let source = book.files[layer];
-                    if hit >= source.first && hit < source.stop { order += hit - source.first; break; }
-                    order += source.stop - source.first;
-                }
+                let order = skill_order(book, layers, hit);
                 let start = groups.names.len;
                 for name, j in ids {
                     if j > 0 { groups.names.append("__"); }
@@ -194,14 +203,16 @@ fn gem_stat_line(book: game::Descriptions&, entry: i64, stats: game::Stat[:], er
 }
 
 root struct SkillPage {
-    fields:      GemField[>..]    = [],
-    bytes:       u8[>..]          = [],
-    progression: GemProgression   = GemProgression {},
-    summary:     u8[>..]          = [],
-    missing:     const u8[:][>..] = [],
-    partial:     const u8[:][>..] = [],
-    warnings:    const u8[:][>..] = [],
-    error:       u8[>..]          = [],
+    fields:      GemField[>..]      = [],
+    bytes:       u8[>..]            = [],
+    progression: GemProgression     = GemProgression {},
+    summary:     u8[>..]            = [],
+    missing:     const u8[:][>..]   = [],
+    partial:     const u8[:][>..]   = [],
+    warnings:    const u8[:][>..]   = [],
+    gaps:        SectionGap[>..]    = [],
+    sources:     SectionSource[>..] = [],
+    error:       u8[>..]            = [],
 }
 
 fn field(page: SkillPage&, key: u8[:], value: u8[:]) {

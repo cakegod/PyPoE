@@ -30,7 +30,7 @@ fn put_u64(data: u8[:], at: i64, value: i64) {
 }
 
 fn put_u32(data: u8[:], at: i64, value: i64) {
-    var v = value as u64;
+    var v = value as! u64;
     for j in 4 { data[at + j] = (v & 0xff) as u8; v >>= 8; }
 }
 
@@ -74,6 +74,76 @@ fn write_it(path: u8[:], text: u8[:]) {
     if !write_file(path, data) { abort(str("write ", path)); }
 }
 
+fn hit_properties() {
+    var rows = Fake {};
+    fake_init(rows, 12);
+    for n, i in [1, 20, 8, 1] {
+        fake_row(rows);
+        fake_int(rows, i, 0, n);
+        fake_int(rows, i, 4, [900, 0, 0, -200][i]);
+        fake_int(rows, i, 8, [-6000, 4500, 0, 0][i]);
+    }
+    fake_finish(rows);
+    let columns = [col_int("GemLevel", 0), col_int("SpellCritChance", 4), col_int("BaseMultiplier", 8)];
+    var timing = Fake {};
+    fake_init(timing, 16);
+    for n, i in [20, 1, 8] {
+        fake_row(timing);
+        fake_int(timing, i, 0, n);
+        fake_int(timing, i, 4, [150, 150, 200][i]);
+        fake_int(timing, i, 8, [4, 3, 1][i]);
+        fake_int(timing, i, 12, [100, 100, 200][i]);
+    }
+    fake_finish(timing);
+    let fields = [col_int("Level", 0), col_int("Cooldown", 4), col_int("StoredUses", 8), col_int("CostMultiplier", 12)];
+    var client = GemData { "", "", "English" };
+    client.tables.insert("GrantedEffectsPerLevel", game::open_dat(timing.data, fields, 8));
+    client.tables.insert("GrantedEffectStatSetsPerLevel", game::open_dat(rows.data, columns, 8));
+    var index = SkillIndex {};
+    index.timings.init(1, 3);
+    for i in 3 { index.timings.add(0, i); }
+    index.strings.insert("Level", "Level");
+    index.strings.insert("ItemDisplaySkillGemLevelWillCopyGemLevelFromParent", "Scales with socketed gem");
+    index.strings.insert("ItemDisplaySkillGemCriticalStrikeChance", "Critical Hit Chance");
+    index.strings.insert("ItemDisplaySkillGemCooldownTime", "Cooldown Time");
+    index.strings.insert("ItemDisplaySkillGemCooldownValueCount", "{0}s ({1} uses)");
+    index.strings.insert("ItemDisplaySkillGemCooldownValue", "{0}s");
+    index.strings.insert("ItemDisplaySkillGemCostMultiplier", "Cost Multiplier");
+    index.strings.insert("ItemDisplaySkillGemCastTime", "Cast Time");
+    index.strings.insert("ItemDisplaySkillGemUseTime", "Use Time");
+    index.strings.insert("ItemDisplaySkillGemCastTimeValue", "{0}s");
+    index.strings.insert("ItemDisplaySkillGemAttackDamageEffectiveness", "Attack Damage");
+    index.strings.insert("PercentageOfBase", "{0}% of base");
+    index.strings.insert("SkillIsInstant", "Instant");
+    let s = skill_data(client, index);
+    var out: u8[>..] = [];
+    var err: u8[>..] = [];
+    effect_properties(s, 0, [0, 1], out, err);
+    expect_text(out, "Cooldown Time: 0.15s ((3-4) uses)");
+    var mult: u8[>..] = [];
+    effect_properties(s, 0, [2], mult, err);
+    expect_text(mult, "Cost Multiplier: 200%<br>Cooldown Time: 0.2s");
+    var copied: u8[>..] = [];
+    effect_properties(s, 0, [0, 1], copied, err, false, true);
+    expect_text(copied, "Level: (1-20)<br>Scales with socketed gem<br>Cooldown Time: 0.15s ((3-4) uses)");
+    var crit: u8[>..] = [];
+    section_hit(s, [3], [0], false, crit);
+    expect_text(crit, "Critical Hit Chance: 7%");
+    var absent: u8[>..] = [];
+    section_hit(s, [3], [-1], false, absent);
+    expect_text(absent, "");
+    var timing_text: u8[>..] = [];
+    skill_property_time(s, 750, SkillKinds { spell: true }, timing_text);
+    skill_property_time(s, 0, SkillKinds { warcry: true }, timing_text);
+    skill_property_time(s, 750, SkillKinds { attack: true }, timing_text);
+    expect_text(timing_text, "Cast Time: 0.75s<br>Use Time: Instant");
+    skill_attack(s, -1, -1, 0, 1, copied);
+    expect_text(copied, "Level: (1-20)<br>Scales with socketed gem<br>Cooldown Time: 0.15s ((3-4) uses)<br>Attack Damage: (40-145)% of base");
+    expect_text(cost_span(300, 600, 60), "(5-10)");
+    expect_text(cost_span(1, 2, 60), "(0.02-0.03)");
+    if err.len > 0 { abort(err); }
+}
+
 fn support_tiers() {
     var base = Fake {}; fake_init(base, 4);
     var classes = Fake {}; fake_init(classes, 8);
@@ -101,6 +171,7 @@ fn support_tiers() {
 
 fn main() {
     support_tiers();
+    hit_properties();
     expect_text(gem_fold("ÉPÉE Straße", 0), "épée strasse");
     expect_text(gem_name("Bound Gem: {0}  "), "Bound Gem");
     expect_text(gem_name("Plain Name"), "Plain Name");

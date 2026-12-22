@@ -7,6 +7,8 @@ import .sources;
 import .header;
 import .commands;
 import .quality;
+import .sections;
+import .properties;
 import dictionary;
 import game from "../game";
 import storage from "../storage";

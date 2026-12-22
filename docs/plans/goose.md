@@ -357,9 +357,18 @@ text uses Goose diagnostics.
 GemEffects or GrantedEffects. Batching the item definitions and selecting
 table layouts once reduced the median for `--id Metadata/Items/Gems/SkillGemUncut1`
 from 599 ms / 36.83 MiB to 340 ms / 34.55 MiB on 1.0.0.5.2 (six alternating
-runs against a2097895, identical output). Skill gem progression and `gem export
---all` still return explicit errors; `gem inspect`, `gem check` and `gem
-package` remain Python-only. `goose/formats/` ports keyvalues, IDL, MAT and
+runs against a2097895, identical output). The Goose renderer now builds skill
+headers, progression, quality, secondary effects and minion actions. A local
+debug comparison using the projection in `goose/tests/skills.goose` matched
+all 1,340 public English skill-gem wiki files for 1.0.0.5.2 byte for byte
+including the output newline. It used Python's public selection and filenames.
+
+**Incomplete.** Wire this projection into `goose/wiki.goose` after implementing
+internal filtering, review findings, output names and the `gems.json` manifest.
+Single skill-gem export and `gem export --all` still return explicit errors.
+Verify full directory parity, other builds, localization and release time and
+peak RSS before cutover. `gem inspect`, `gem check` and `gem package` remain
+Python-only. `goose/formats/` ports keyvalues, IDL, MAT and
 table path parsing with native tests.
 
 Selection errors now match Python argparse messages for `--id`, `--rows`

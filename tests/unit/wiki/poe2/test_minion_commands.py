@@ -92,6 +92,7 @@ def test_triggered_attack_uses_supported_levels_and_client_hint() -> None:
     ]
 
 
+@pytest.mark.ported("gems.goose")
 def test_variable_cooldown_charges_use_both_level_endpoints() -> None:
     strings = cast(
         "IndexMap",
@@ -106,6 +107,7 @@ def test_variable_cooldown_charges_use_both_level_endpoints() -> None:
     assert result == ["Cooldown Time: 0.15s ((3-4) uses)"]
 
 
+@pytest.mark.ported("gems.goose")
 def test_ball_lightning_secondary_crit_uses_parent_offset() -> None:
     from pypoe.wiki.poe2.skill_properties import section_critical_chance
 
@@ -119,6 +121,7 @@ def test_ball_lightning_secondary_crit_uses_parent_offset() -> None:
     assert not section_critical_chance([child], [None], strings)
 
 
+@pytest.mark.ported("gems.goose")
 def test_socketed_support_has_its_own_cooldown_and_cost_multiplier() -> None:
     strings = cast(
         "IndexMap",

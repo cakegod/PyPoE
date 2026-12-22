@@ -312,6 +312,7 @@ def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static
     assert evidence.missing == {"Trigger": {2}}
 
 
+@pytest.mark.ported("sections.goose")
 def test_minion_action_checks_only_gaps_between_its_own_visible_endpoints(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -542,6 +543,7 @@ def test_companion_stat_is_stored_once_per_level_and_conflicting_values_fail() -
         source.write_stats({}, [("shared", -5), ("shared", 5)], "static_")
 
 
+@pytest.mark.ported("sections.goose")
 def test_support_context_labels_use_localized_tags_and_keep_unknown_tokens(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -757,6 +759,7 @@ def test_quality_uses_base_duration_without_scaling_or_displaying_it_separately(
     ) == ["Recovers (0-30)% over 4 seconds"]
 
 
+@pytest.mark.ported("sections.goose")
 def test_client_display_order_moves_whole_effects_and_skips_duplicate_summon() -> None:
     groups = [["Ammunition"], ["Projectile", "Explosion"], [], ["Charge"]]
     assert skills.display_sections(groups, [1, 2, 3, 0]) == [

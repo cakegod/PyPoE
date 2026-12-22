@@ -27,6 +27,8 @@ fn gem_limit(count: i64, support: bool) -> i64 {
 }
 
 root struct SkillIndex {
+    attack:      i64                                  = -1, spell: i64 = -1, warcry: i64 = -1,
+    cleric:      i64[>..]                             = [],
     commands:    dictionary<i64, i64>                 = dictionary<i64, i64> {},
     strings:     dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
     projectiles: dictionary<const u8[:], i64>         = dictionary<const u8[:], i64> {},
@@ -61,8 +63,15 @@ fn load_skills(d: GemData&, idx: SkillIndex&, err: u8[>..]&) -> bool {
         "GrantedEffectsPerLevel", "Stats", "GemTags", "ItemExperienceTypes", "ItemExperiencePerLevel",
         "CostTypes", "KeywordPopups", "GrantedEffectQualityStats", "GrantedEffectLabels", "SupportGems",
         "SupportGemFamily", "UncutGemTiers", "ActiveSkillWeaponRequirement", "WieldableClasses",
-        "ItemClassCategories", "Projectiles"];
+        "ItemClassCategories", "Projectiles", "ActiveSkillType"];
     if !gem_load_tables(d, names, 6, err) { return false; }
+    let types = gem_table(d, "ActiveSkillType");
+    for i in types.count {
+        let id = gem_text(types, i, "Id");
+        if id == "Attack" { idx.attack = i; }
+        if id == "Spell" { idx.spell = i; }
+        if id == "Warcry" { idx.warcry = i; }
+    }
     let effects = gem_table(d, "GrantedEffects");
     let skills = gem_table(d, "SkillGems");
     let sets = gem_table(d, "GrantedEffectStatSets");

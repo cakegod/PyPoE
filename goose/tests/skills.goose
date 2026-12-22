@@ -44,6 +44,7 @@ fn local_client(root: u8[:]) {
         if !gem_mechanics(data, choice, levels, page.progression, page.bytes, err) { abort(err); }
         if !primary_stats(page, book, file, links, samples.rows[..], levels)
             || !skill_quality(page, data, choice, book, links, samples.rows[levels.first - 1..levels.visible])
+            || !skill_sections(page, data, choice, levels, book, links, samples.rows[levels.first - 1..levels.visible])
             || !page.pack() {
             print(gem_text(effects, choice.effect, "Id")); abort(page.error);
         }
@@ -56,8 +57,12 @@ fn local_client(root: u8[:]) {
         if variant == "Barrage" && (gem_value(fields, "item_class_id_restriction") != "Spear, Bow" || gem_value(fields, "equipment_requirement") != "[[Bow]]s, [[Spear]]s") { abort("equipment order"); }
         if variant == "AscendancyCommandWaterDjinnESRecharge" && gem_value(fields, "active_skill_name") != "Navira's Well" { abort("Djinn command"); }
         if variant == "CommandSquireShieldWall" && gem_value(fields, "active_skill_name") != "Bulwark" { abort("Squire command"); }
+        if variant == "ArmourPiercingRounds" && !starts_with(gem_value(fields, "skill_section1_text"), "Cost: (2-17) Mana\nAttack Speed: 425% of base") { abort("triggered attack"); }
+        if variant == "CommandSquireShieldWall" && !starts_with(gem_value(fields, "skill_section1_text"), "Attack Damage: (50-204)% of base") { abort("Squire hit"); }
+        if variant == "SkeletalCleric" && (gem_value(fields, "skill_section1_name") != "Revive Skeleton" || gem_value(fields, "skill_section2_name") != "Heal") { abort("autonomous actions"); }
         if variant == "IceNova" {
             if gem_value(fields, "cast_time") != "1.0" || gem_value(fields, "active_skill_name") != "Ice Nova" || gem_value(fields, "gem_tags") != "Spell, AoE, Cold, Duration, Nova, Repeatable" { abort("skill header"); }
+            if gem_value(fields, "skill_section1_name") != "Ice Nova" || gem_value(fields, "skill_section2_name") != "Cold-Infused" || !starts_with(gem_value(fields, "skill_section2_text"), "Deals (15-448) to (22-672) [[Cold]] Damage") { abort("Ice Nova sections"); }
             if !starts_with(gem_value(fields, "quality_type1_stat_text"), "(0-20)% more Damage with [[Hit Damage|Hits]]") { abort("Ice Nova quality"); }
             if !starts_with(page.summary, "Deals (6-131) to (8-196) [Cold] Damage") { abort(page.summary); }
             if levels.visible != 20 || levels.first != 1 || levels.stat_set != 33 { abort("Ice Nova levels"); }

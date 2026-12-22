@@ -31,10 +31,19 @@ def _require(root: str | Path, build: str) -> None:
         pytest.skip(f"Requires the English {build} cache")
 
 
+@pytest.mark.shared_cli
+def test_poe1_modifier_file(poe1_data: str, exporter_cli: ExporterCli, tmp_path: Path) -> None:
+    _poe1_file(
+        poe1_data,
+        exporter_cli,
+        tmp_path,
+        ("mod", "Strength1", "30a03a8ce6f63e0fbeba6a83e013e5332bbac82054c48369ee7e8f0106c2877f"),
+    )
+
+
 @pytest.mark.parametrize(
     "case",
     [
-        ("mod", "Strength1", "30a03a8ce6f63e0fbeba6a83e013e5332bbac82054c48369ee7e8f0106c2877f"),
         ("area", "1_1_1", "2e8be15e883d253e8786bdc18e21b46315ff1dd4634305d2235b3c54b698f69f"),
         (
             "item",
@@ -45,6 +54,15 @@ def _require(root: str | Path, build: str) -> None:
     ],
 )
 def test_poe1_files(
+    poe1_data: str,
+    exporter_cli: ExporterCli,
+    tmp_path: Path,
+    case: tuple[str, str, str],
+) -> None:
+    _poe1_file(poe1_data, exporter_cli, tmp_path, case)
+
+
+def _poe1_file(
     poe1_data: str,
     exporter_cli: ExporterCli,
     tmp_path: Path,
@@ -96,6 +114,7 @@ def test_poe2_gem_files(poe_path: str, exporter_cli: ExporterCli, tmp_path: Path
     assert digest.sha256 == "f76f5bc1b9a4362c89f8e22efe0ab71aab884cc65054988b55af2d551da15fd1"
 
 
+@pytest.mark.shared_cli
 def test_poe1_alternate_tree_modifiers(poe1_data: str, exporter_cli: ExporterCli) -> None:
     _require(poe1_data, "3.30.0.9.2")
     result = exporter_cli(

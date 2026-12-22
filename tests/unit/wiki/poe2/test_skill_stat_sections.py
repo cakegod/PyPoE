@@ -591,6 +591,7 @@ def test_hidden_set_keeps_its_number_and_next_set_uses_own_translation(
     assert result == [("", "Nova radius 3", False), ("Cold-Infused", "Ground radius 5", False)]
 
 
+@pytest.mark.ported("translation_cases.goose")
 def test_blade_orbit_interval() -> None:
     tf = translations(
         'description\n 1 speed\n 1\n # "Every {0} seconds" degrees_per_second_to_degrees_2dp_if_required 1\n'

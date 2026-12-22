@@ -748,6 +748,7 @@ def test_translation_rank_keeps_first_exact_and_prefers_quality() -> None:
     ]
 
 
+@pytest.mark.ported("translation_cases.goose")
 def test_matcher_deduplicates_compounds_in_first_seen_order() -> None:
     source = _csd_bytes(
         'description\n 2 a b\n 1\n # # "Both {0}/{1}"\n',
@@ -812,6 +813,7 @@ def test_merged_stat_order_accounts_for_removed_entries(
     assert [entry.ids for entry in child.translations] == [["life"], ["mana"]]
 
 
+@pytest.mark.ported("translation_cases.goose")
 def test_custom_hidden_is_a_marker_not_text(tmp_path: Path) -> None:
     source = tmp_path / "custom.csd"
     _write_csd(
@@ -1296,6 +1298,7 @@ def test_client_crlf_suppresses_inherited_stat_with_punctuation(
     assert cache["base.csd"].get_translation(["action_speed_-%"], [1]).lines == ["Speed 1"]
 
 
+@pytest.mark.ported("translation_cases.goose")
 def test_no_matching_branch_keeps_input_and_does_not_shift_markers() -> None:
     tf = translations.TranslationFile()
     source = (

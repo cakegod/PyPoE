@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from pypoe.game.formats.translations import StatInput
     from pypoe.game.schemas.fields import Specification
     from pypoe.wiki.selection import Row
+    from tests.integration._typing import ExporterCli
 
 
 class _TestTables(Protocol):
@@ -480,9 +481,26 @@ This item can be obtained by using a {{il|Divine Vessel}} with a {{il|Beach Map}
 
 
 @pytest.mark.parametrize(("mod_id", "result"), mdata)
-def test_get_stats(parserobj: _TestBaseParser, mod_id: str, result: list[str]) -> None:
+@pytest.mark.shared_cli
+def test_get_stats(
+    parserobj: _TestBaseParser,
+    mod_id: str,
+    result: list[str],
+    poe1_data: str,
+    exporter_cli: ExporterCli,
+) -> None:
     mod = parserobj.rr["Mods.dat64"].index["Id"][mod_id]
     assert parserobj.get_stats(mod=mod) == result
+    page = exporter_cli(
+        "mod", "export", "--game", "1", "--id", mod_id, "--data-dir", poe1_data, "--offline"
+    )
+    assert page.returncode == 0, page.stderr
+    fields = [
+        line.partition("=")[2].strip()
+        for line in page.stdout.splitlines()
+        if line.partition("=")[0].strip() == "|stat_text"
+    ]
+    assert fields == ["<br>".join(result)]
 
 
 def test_divination_card_tags(parserobj: _TestBaseParser) -> None:

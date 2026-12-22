@@ -82,6 +82,7 @@ def test_support_tooltip_rules_share_fallbacks_and_prefer_exported_level() -> No
     assert (ATTRIBUTE_FLOOR, SUPPORT_ATTRIBUTE_BONUS) == (4, 5)
 
 
+@pytest.mark.ported("gems.goose")
 def test_support_unlock_level_comes_from_uncut_gem_tier_rows(
     dat_tables: Callable[..., _GemTables],
 ) -> None:

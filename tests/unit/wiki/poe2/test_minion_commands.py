@@ -2,6 +2,8 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock, Mock
 
+import pytest
+
 from pypoe.wiki.poe2.minion_commands import command_target, is_command
 from pypoe.wiki.poe2.skill_properties import effect_properties
 
@@ -27,6 +29,7 @@ def stats(*flags: str, **values: object) -> dict[str, object]:
     }
 
 
+@pytest.mark.ported("skills.goose")
 def test_command_uses_zero_based_offset_among_commandable_actions_only() -> None:
     def command(**values: object) -> DatRecord:
         return record(

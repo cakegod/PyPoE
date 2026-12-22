@@ -58,23 +58,6 @@ fn inherit_item(root: u8[:], base: u8[:], defs: Definitions&, tags: u8[>..]&, ra
     fail("Item definition inheritance cycle or too many parents.");
 }
 
-fn flavour_text(raw: u8[:]) -> u8[>..] {
-    var text: u8[>..] = [];
-    var depth = 0;
-    var at = 0;
-    while at < raw.len {
-        if raw[at] == '<' {
-            let end = find(raw[at..], ">{");
-            if end > 0 && !contains(raw[at + 1..at + end], '<') { depth++; at += end + 2; continue; }
-        }
-        if raw[at] == '}' && depth > 0 { depth--; }
-        else if raw[at] == '\n' { text.append("<br>"); }
-        else if raw[at] != '\r' { text.push(raw[at]); }
-        at++;
-    }
-    return text;
-}
-
 struct Parts { req: i64 = -1, weapon: i64 = -1, shield: i64 = -1, armour: i64 = -1, flask: i64 = -1 }
 fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool, out: Drafts&, maps: MapItem[:], images: bool, art: Drafts&) {
     let first = r.game_id == 1;
@@ -241,7 +224,7 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
             }
             fn flavour() {
                 let f = linked(base, i, base.column(if first { "FlavourTextKey" } else { "FlavourText" }));
-                if f >= 0 { put("flavour_text", flavour_text(field_text(flavours, f, flavours.column("Text")))); }
+                if f >= 0 { put("flavour_text", game::flavour_text(field_text(flavours, f, flavours.column("Text")))); }
             }
             fn implicit_fields() {
                 let mods, valid = base.list(i, implicit_col);

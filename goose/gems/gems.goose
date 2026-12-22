@@ -1,10 +1,11 @@
-// PoE 2 gem selection and uncut gem export. Skill gem projections are not
-// native yet; this module matches Python for selection errors and uncut pages.
+// PoE 2 gem selection, client data and wiki drafts.
 import std;
 import .progression;
 import .levels;
 import .stats;
 import .sources;
+import .header;
+import .commands;
 import dictionary;
 import game from "../game";
 import storage from "../storage";

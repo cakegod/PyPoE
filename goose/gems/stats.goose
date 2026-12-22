@@ -32,9 +32,8 @@ root struct SkillSamples {
     ignored: const u8[:][>..]   = [],
 }
 
-fn sample_stats(s: SkillData&, stat_set: i64, axis: GemAxis&, levels: GemLevels&, samples: SkillSamples&, err: u8[>..]&) -> bool {
+fn base_stats(s: SkillData&, stat_set: i64, base: game::Stat[>..]&, ignored: const u8[:][>..]&, err: u8[>..]&) -> bool {
     let names = s.index.stats[..];
-    var base: game::Stat[>..] = [];
     for key in ["ImplicitStats", "IgnoredStats"] {
         let ids, ok = gem_list(s.sets, stat_set, key);
         if !ok { format(err, "Invalid ", key); return false; }
@@ -43,12 +42,19 @@ fn sample_stats(s: SkillData&, stat_set: i64, axis: GemAxis&, levels: GemLevels&
             let n = ids.integer(i);
             if n < 0 || n >= names.len { format(err, "Invalid ", key, " stat ", n); return false; }
             if key == "ImplicitStats" { base.add_skill_stat(names[n], 1, true); }
-            else { samples.ignored.push(names[n]); }
+            else { ignored.push(names[n]); }
         }
     }
     let ids, good = gem_list(s.sets, stat_set, "ConstantStats");
     let values, ok = gem_list(s.sets, stat_set, "ConstantStatsValues");
     if !good || !ok || !skill_pairs(ids, values, names, base) { err.append("Invalid constant stat slots."); return false; }
+    return true;
+}
+
+fn sample_stats(s: SkillData&, stat_set: i64, axis: GemAxis&, levels: GemLevels&, samples: SkillSamples&, err: u8[>..]&) -> bool {
+    let names = s.index.stats[..];
+    var base: game::Stat[>..] = [];
+    if !base_stats(s, stat_set, base, samples.ignored, err) { return false; }
     let floating = s.rows.column("FloatStats");
     let resolved = s.rows.column("BaseResolvedValues");
     let extra = s.rows.column("AdditionalStats");

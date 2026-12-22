@@ -40,12 +40,22 @@ fn local_client(root: u8[:]) {
         var page = SkillPage {};
         let file = skill_file(data, choice.effect, book);
         if file < 0 { abort(gem_text(effects, choice.effect, "Id")); }
+        if !skill_header(page, data, choice, levels, files, links) { print(gem_text(effects, choice.effect, "Id")); abort(page.error); }
         if !gem_mechanics(data, choice, levels, page.progression, page.bytes, err) { abort(err); }
         if !primary_stats(page, book, file, links, samples.rows[..], levels) || !page.pack() {
             print(gem_text(effects, choice.effect, "Id")); abort(page.error);
         }
         let fields = page.fields[..];
-        if gem_text(variants, choice.variant, "Id") == "IceNova" {
+        let variant = gem_text(variants, choice.variant, "Id");
+        if variant == "AbidingHexSupport" {
+            if gem_value(fields, "gem_tier") != "2" || gem_value(fields, "support_item_level") != "16" || gem_value(fields, "support_gem_category") != "Abiding Hex" { abort("support header"); }
+        }
+        if variant == "LightningArrow" && gem_value(fields, "projectile_speed") != "54" { abort("projectile speed"); }
+        if variant == "Barrage" && (gem_value(fields, "item_class_id_restriction") != "Spear, Bow" || gem_value(fields, "equipment_requirement") != "[[Bow]]s, [[Spear]]s") { abort("equipment order"); }
+        if variant == "AscendancyCommandWaterDjinnESRecharge" && gem_value(fields, "active_skill_name") != "Navira's Well" { abort("Djinn command"); }
+        if variant == "CommandSquireShieldWall" && gem_value(fields, "active_skill_name") != "Bulwark" { abort("Squire command"); }
+        if variant == "IceNova" {
+            if gem_value(fields, "cast_time") != "1.0" || gem_value(fields, "active_skill_name") != "Ice Nova" || gem_value(fields, "gem_tags") != "Spell, AoE, Cold, Duration, Nova, Repeatable" { abort("skill header"); }
             if !starts_with(page.summary, "Deals (6-131) to (8-196) [Cold] Damage") { abort(page.summary); }
             if levels.visible != 20 || levels.first != 1 || levels.stat_set != 33 { abort("Ice Nova levels"); }
             if gem_int(data.xp, levels.requirements.get(2), "Level") != 3 { abort("experience join"); }
@@ -68,6 +78,12 @@ fn local_client(root: u8[:]) {
 }
 
 fn main() {
+    let actions = [5, -1, 8, 2];
+    let commandable = [false, false, true, false, false, true, false, false, false];
+    for expected, j in [-1, 5, 2, -1] {
+        let actual = command_action(actions, j - 1) { id => commandable[id] };
+        if actual != expected { abort("zero-based command index"); }
+    }
     var idx = game::RowLinks {};
     idx.init(3, 5);
     for owner, i in [2, 0, 2, 1, 0] { idx.add(owner, i); }

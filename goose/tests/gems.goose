@@ -74,7 +74,33 @@ fn write_it(path: u8[:], text: u8[:]) {
     if !write_file(path, data) { abort(str("write ", path)); }
 }
 
+fn support_tiers() {
+    var base = Fake {}; fake_init(base, 4);
+    var classes = Fake {}; fake_init(classes, 8);
+    var tiers = Fake {}; fake_init(tiers, 20);
+    for name, i in ["UncutSkillGemStackable", "UncutSupportGemStackable"] { fake_row(classes); fake_text(classes, i, 0, name); }
+    for level, i in [1, 9, 33, 45] {
+        fake_row(base); fake_int(base, i, 0, level);
+        fake_row(tiers); fake_int(tiers, i, 0, [1, 3, 3, 4][i]);
+        fake_ref(tiers, i, 4, if level == 9 { 0 } else { 1 });
+        fake_ref(tiers, i, 12, i);
+    }
+    fake_finish(base); fake_finish(classes); fake_finish(tiers);
+    let b = [col_int("DropLevel", 0)];
+    let c = [col_text("Id", 0)];
+    let t = [col_int("Tier", 0), col_ref("ItemClass", 4), col_ref("BaseItemTypes", 12)];
+    var data = GemData { "", "", "English" };
+    data.tables.insert("BaseItemTypes", game::open_dat(base.data, b, 8));
+    data.tables.insert("ItemClasses", game::open_dat(classes.data, c, 8));
+    if support_item_level(data, 3) != 0 { abort("missing tier ladder"); }
+    data.tables.insert("UncutGemTiers", game::open_dat(tiers.data, t, 8));
+    for level, tier in [0, 0, 0, 33, 45, 0] {
+        if support_item_level(data, tier) != level { abort("support unlock"); }
+    }
+}
+
 fn main() {
+    support_tiers();
     expect_text(gem_fold("ÉPÉE Straße", 0), "épée strasse");
     expect_text(gem_name("Bound Gem: {0}  "), "Bound Gem");
     expect_text(gem_name("Plain Name"), "Plain Name");

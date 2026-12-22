@@ -1,4 +1,5 @@
 import std;
+import dictionary;
 import game from "../game";
 
 struct GemAxis { rows: i32[201] = [-1; 201], count: i64 = 0, first: i64 = 0 }
@@ -26,13 +27,16 @@ fn gem_limit(count: i64, support: bool) -> i64 {
 }
 
 root struct SkillIndex {
-    timings:    game::RowLinks   = game::RowLinks {},
-    levels:     game::RowLinks   = game::RowLinks {},
-    experience: game::RowLinks   = game::RowLinks {},
-    qualities:  game::RowLinks   = game::RowLinks {},
-    supports:   game::RowLinks   = game::RowLinks {},
-    text:       u8[>..]          = [],
-    stats:      const u8[:][>..] = [],
+    commands:    dictionary<i64, i64>                 = dictionary<i64, i64> {},
+    strings:     dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
+    projectiles: dictionary<const u8[:], i64>         = dictionary<const u8[:], i64> {},
+    timings:     game::RowLinks                       = game::RowLinks {},
+    levels:      game::RowLinks                       = game::RowLinks {},
+    experience:  game::RowLinks                       = game::RowLinks {},
+    qualities:   game::RowLinks                       = game::RowLinks {},
+    supports:    game::RowLinks                       = game::RowLinks {},
+    text:        u8[>..]                              = [],
+    stats:       const u8[:][>..]                     = [],
 }
 
 struct SkillData {
@@ -72,6 +76,17 @@ fn load_skills(d: GemData&, idx: SkillIndex&, err: u8[>..]&) -> bool {
     link(idx.experience, xp_types.count, "ItemExperiencePerLevel", "ItemExperienceType");
     link(idx.qualities, effects.count, "GrantedEffectQualityStats", "GrantedEffect");
     link(idx.supports, skills.count, "SupportGems", "SkillGem");
+    let projectiles = gem_table(d, "Projectiles");
+    var shots = game::RowIndex {};
+    if projectiles.count > 0 && !shots.build(projectiles, projectiles.column("Id")) {
+        err.append("Invalid projectile identifiers."); return false;
+    }
+    for line in split(embed_file("projectiles.tsv"), '\n') {
+        let skill, path, ok = split_once(line, '\t');
+        if !ok { continue; }
+        let row = shots.lookup(path);
+        if row >= 0 { idx.projectiles.insert(skill, gem_int(projectiles, row, "ProjectileSpeed")); }
+    }
     let stats = gem_table(d, "Stats");
     let id = stats.column("Id");
     for i in stats.count {

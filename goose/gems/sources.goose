@@ -74,7 +74,9 @@ fn prepare_skill_files(s: SkillData&, choices: GemChoice[:], files: storage::Ind
         used.insert(saved, true);
         if optional { numbered.push(saved); } else { descriptions.push(saved); }
     }
+    var commands: i64[>..] = [];
     fn skill(effect: i64) {
+        if is_command(s, effect) && !contains(commands, effect) { commands.push(effect); }
         let path = skill_path(s, effect);
         need(path, false);
         if ends_with(path, "/statset_0.csd") {
@@ -88,6 +90,11 @@ fn prepare_skill_files(s: SkillData&, choices: GemChoice[:], files: storage::Ind
         skill(pick.effect);
         let more, ok = gem_list(s.variants, pick.variant, "AdditionalGrantedEffects");
         for j in more.count { if !more.missing(j) { skill(more.integer(j)); } }
+    }
+    if !resolve_commands(s, commands[..], err) { return false; }
+    for effect in commands {
+        let target = command_target(s, effect);
+        if target >= 0 { skill(target); }
     }
     gem_parents(paths);
     need("Data/StatDescriptions/gem_stat_descriptions.csd", true);

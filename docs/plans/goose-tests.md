@@ -102,7 +102,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_gem_cache.py | 0 | 0 | 0 | 7 |
 | tests/unit/wiki/poe2/test_gem_cli_projection.py | 0 | 0 | 0 | 28 |
 | tests/unit/wiki/poe2/test_gem_comparison.py | 0 | 0 | 0 | 22 |
-| tests/unit/wiki/poe2/test_gem_infobox.py | 0 | 46 | 0 | 13 |
+| tests/unit/wiki/poe2/test_gem_infobox.py | 0 | 47 | 0 | 12 |
 | tests/unit/wiki/poe2/test_gem_package.py | 0 | 0 | 0 | 9 |
 | tests/unit/wiki/poe2/test_gem_review.py | 0 | 0 | 0 | 38 |
 | tests/unit/wiki/poe2/test_guided_update.py | 0 | 0 | 0 | 32 |
@@ -112,7 +112,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_item_spirit.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/poe2/test_local_release.py | 0 | 0 | 0 | 7 |
 | tests/unit/wiki/poe2/test_lua.py | 0 | 0 | 0 | 6 |
-| tests/unit/wiki/poe2/test_minion_commands.py | 0 | 0 | 0 | 7 |
+| tests/unit/wiki/poe2/test_minion_commands.py | 0 | 1 | 0 | 6 |
 | tests/unit/wiki/poe2/test_passives.py | 0 | 0 | 0 | 8 |
 | tests/unit/wiki/poe2/test_poe2_batch.py | 0 | 0 | 0 | 15 |
 | tests/unit/wiki/poe2/test_poe2_builder_workflow.py | 0 | 0 | 0 | 105 |
@@ -144,4 +144,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 0 | 0 | 28 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 168 | 1721 | 0 | 3174 |
+| Total | 168 | 1723 | 0 | 3172 |

@@ -234,3 +234,20 @@ fn wiki_argument(out: u8[>..]&, value: u8[:]) {
     }
     format_replaced(out, value[start..], "|", "{{!}}");
 }
+
+fn flavour_text(raw: u8[:]) -> u8[>..] {
+    var text: u8[>..] = [];
+    var depth = 0;
+    var at = 0;
+    while at < raw.len {
+        if raw[at] == '<' {
+            let end = find(raw[at..], ">{");
+            if end > 0 && !contains(raw[at + 1..at + end], '<') { depth++; at += end + 2; continue; }
+        }
+        if raw[at] == '}' && depth > 0 { depth--; }
+        else if raw[at] == '\n' { text.append("<br>"); }
+        else if raw[at] != '\r' { text.push(raw[at]); }
+        at++;
+    }
+    return text;
+}

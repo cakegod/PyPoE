@@ -1,3 +1,4 @@
+import binary;
 import game from "../game";
 import storage from "../storage";
 import gems from "../gems";
@@ -59,6 +60,10 @@ fn catalogue() {
 }
 
 fn main() {
+    let routes = args();
+    // Run unsupported selectors explicitly while their CLI implementations are pending.
+    if routes.len > 1 { for topic in routes[1..] { indexed_selection(topic); } return; }
+    indexed_selection("mastery");
     catalogue();
     examples();
     for i in 2 {
@@ -92,4 +97,27 @@ fn main() {
         if !env("HOME", home) || local_path(r.gem.article) != str(home, "/article.txt") || local_path(r.output) != str(home, "/report.json") { abort("home expansion"); }
         false
     };
+}
+
+fn indexed_selection(topic: const u8[:]) {
+    let fields = game::layout("Id:ref|string", 8);
+    var data: u8[>..] = [];
+    binary::write_u32le(data, 2);
+    binary::write_i64le(data, 8);
+    binary::write_i64le(data, 14);
+    data.resize(data.len + 8, 0xbb);
+    for id in "AB" { data.push(id); data.resize(data.len + 5, 0); }
+    let table = game::open_dat(data, fields, 8);
+    var visited = false;
+    run_cli(["pypoe", topic, "export", "--id", "B", "--id", "A"]) { r =>
+        if r.program != str("pypoe ", topic, " export") || r.ids.len != 2 { abort(topic); }
+        let empty: const u8[:][] = [];
+        let request = WikiRequest { topic, 1, empty, r.ids, empty, empty, "", false };
+        let options = RowOptions {};
+        let rows = select_rows(table, request, options, "");
+        if rows.len != 2 || rows[0] != 1 || rows[1] != 0 { abort(topic); }
+        visited = true;
+        false
+    };
+    if !visited { abort(topic); }
 }

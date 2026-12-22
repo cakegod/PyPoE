@@ -180,8 +180,8 @@ def test_compact_gem_rejects_nonconsecutive_presence_flags() -> None:
         expect_result(compact_gem({"level1": True, "level3": True}))
 
 
-def test_flush_left_export_keeps_item_arguments_and_wiki_markup() -> None:
-    data = compact_gem(
+def flush_fields() -> dict[str, object]:
+    return compact_gem(
         {
             "name": "Gem",
             "skill_section1_name": "Melee",
@@ -192,6 +192,11 @@ def test_flush_left_export_keeps_item_arguments_and_wiki_markup() -> None:
             "level1_stat1_value": -1,
         }
     )
+
+
+@pytest.mark.ported("gem_format.goose")
+def test_flush_left_export_keeps_item_arguments_and_wiki_markup() -> None:
+    data = flush_fields()
     text = format_item_infobox(data)
     assert text.startswith("{{Item\n|gem_format = 1\n|name = Gem\n")
     for block, first, second in (
@@ -212,8 +217,8 @@ def test_flush_left_export_keeps_item_arguments_and_wiki_markup() -> None:
     assert set(result["kwargs"]) == data.keys()
 
 
-def test_other_tables_preserve_order_and_leave_quality_wikitext_named() -> None:
-    fields = compact_gem(
+def quality_fields() -> dict[str, object]:
+    return compact_gem(
         {
             "level1": True,
             "level2": True,
@@ -228,6 +233,11 @@ def test_other_tables_preserve_order_and_leave_quality_wikitext_named() -> None:
             "quality_type1_stat1_value": 0,
         }
     )
+
+
+@pytest.mark.ported("gem_format.goose")
+def test_other_tables_preserve_order_and_leave_quality_wikitext_named() -> None:
+    fields = quality_fields()
     found = find_template(format_item_infobox(fields), "Item")["kwargs"]
     assert found["gem_level_count"] == "2"
     assert "gem_levels" not in found
@@ -249,11 +259,16 @@ def test_other_tables_preserve_order_and_leave_quality_wikitext_named() -> None:
     ]
 
 
-def test_stat_breaks_and_numeric_alignment_preserve_projection() -> None:
-    data = {
+def align_fields() -> dict[str, str]:
+    return {
         "quality_type1_stat_text": "First<br>[[Second|2]]",
         "gem_levels": "level; level_requirement; cost_amounts\n1; ; 0\n10; 36; 15",
     }
+
+
+@pytest.mark.ported("gem_format.goose")
+def test_stat_breaks_and_numeric_alignment_preserve_projection() -> None:
+    data = align_fields()
     text = format_item_infobox(data)
     assert "\nFirst<br>\n[[Second|2]]" in text
     assert (
@@ -273,8 +288,8 @@ def test_item_fields_are_contiguous_without_collapsing_authored_paragraphs() -> 
     )
 
 
-def test_group_order_and_explicit_fields() -> None:
-    fields = {
+def order_fields() -> dict[str, str]:
+    return {
         "quality_type1_stat_text": "Bonus",
         "skill_section10_text": "Ten",
         "skill_section2_text": "Two",
@@ -291,6 +306,11 @@ def test_group_order_and_explicit_fields() -> None:
         "gem_levels": "level\n1",
         "editor_note": "Keep",
     }
+
+
+@pytest.mark.ported("gem_format.goose")
+def test_group_order_and_explicit_fields() -> None:
+    fields = order_fields()
     text = format_item_infobox(fields)
     assert text == format_item_infobox(dict(reversed(fields.items())))
     assert "|active_skill_name = Example" in text
@@ -311,26 +331,36 @@ def test_group_order_and_explicit_fields() -> None:
     assert "|active_skill_name = Another" in overrides
 
 
-def test_level_text_is_explicit_even_when_all_numbers_match_stats() -> None:
-    fields = {
+def literal_fields() -> dict[str, str]:
+    return {
         "gem_format": "2",
         "gem_levels": "level\n1\n2\n3",
         "gem_stats": "level; slot; stat; value\n1; 1; cold_+%; 0\n2; 1; cold_+%; 5\n3; 1; cold_+%; 7",
         "gem_level_text": "level; text\n1; Deals 0% Cold\n2; Deals 5% Cold\n3; Deals 7% Cold",
     }
+
+
+@pytest.mark.ported("gem_format.goose")
+def test_level_text_is_explicit_even_when_all_numbers_match_stats() -> None:
+    fields = literal_fields()
     text = format_item_infobox(fields)
     assert "|gem_level_text =" in text
     assert projection_fields(find_template(text, "Item")["kwargs"]) == projection_fields(fields)
 
 
-def test_sparse_levels_reordered_stats_and_literal_text() -> None:
-    data = {
+def sparse_fields() -> dict[str, str]:
+    return {
         "gem_format": "3",
         "gem_level_count": "20",
         "gem_stats": "level;slot;value;stat_id\n2;2;4;cold\nstatic;1;0;flag\n2;1;-3;fire",
         "gem_level_text": "level;text\n1; A<br> sentence; literal<br>",
         "gem_levels": "level;field;value\n1;level_requirement;0",
     }
+
+
+@pytest.mark.ported("gem_format.goose")
+def test_sparse_levels_reordered_stats_and_literal_text() -> None:
+    data = sparse_fields()
     args = find_template(format_item_infobox(data), "Item")["kwargs"]
     assert projection_fields(args) == projection_fields(data)
     assert projection_fields(args)["gem_levels[20]"] == "True"
@@ -382,6 +412,7 @@ def test_invalid_flat_table(key: str, value: object, version: str) -> None:
         expect_result(decode_gem({"gem_format": version, "gem_level_count": "1"} | {key: value}))
 
 
+@pytest.mark.ported("gem_format.goose")
 def test_multiline_level_text_is_not_silently_normalized() -> None:
     with pytest.raises(ValueError, match="single-line"):
         expect_result(compact_gem({"level1": True, "level1_stat_text": "a\nb"}))
@@ -396,14 +427,21 @@ def test_invalid_stat_group(bad: str) -> None:
         expect_result(gem_table_rows("gem_stats", "stat_id\nlevel; slot; value\n" + bad))
 
 
+def pipe_fields() -> dict[str, object]:
+    text = "[[Cold|Ice]] |name=Fake {{Bonus|1}}"
+    return compact_gem({"name": "Real", "level1": True, "level1_stat_text": text})
+
+
+@pytest.mark.ported("gem_format.goose")
 def test_literal_pipe_cannot_inject_an_item_argument_next_to_wiki_markup() -> None:
     text = "[[Cold|Ice]] |name=Fake {{Bonus|1}}"
-    data = compact_gem({"name": "Real", "level1": True, "level1_stat_text": text})
+    data = pipe_fields()
     args = find_template(format_item_infobox(data), "Item")["kwargs"]
     assert args["name"] == "Real"
     assert projection_fields(args)["gem_level_text[1]"] == text
 
 
+@pytest.mark.ported("gem_format.goose")
 def test_missing_version_cannot_drop_sparse_level_count() -> None:
     with pytest.raises(ValueError, match="requires gem_format"):
         expect_result(decode_gem({"gem_level_count": 1}))

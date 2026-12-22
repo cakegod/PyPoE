@@ -123,7 +123,15 @@ def test_common_selections(kind: str) -> None:
         assert _parser_type(builder).__module__.startswith(f"pypoe.wiki.poe{game}.")
 
 
-@pytest.mark.parametrize("kind", ["monster", "skill", "incursion", "mastery"])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "monster",
+        "skill",
+        "incursion",
+        pytest.param("mastery", marks=pytest.mark.ported("arguments.goose")),
+    ],
+)
 def test_indexed_selection_uses_the_cli_ids_in_order(kind: str) -> None:
     args = _root_parser().parse_args([kind, "export", "--id", "B", "--id", "A"])
     builder = _command_for(args)

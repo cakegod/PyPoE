@@ -122,6 +122,7 @@ def test_translation_requires_one_unambiguous_amount_per_stat(module: _ParserMod
         (poe1, "LEGION_MONOLITH", "legion"),
     ],
 )
+@pytest.mark.ported("stat_render.goose")
 def test_mod_uses_its_own_stat_wording(module: _ParserModule, domain: str, wording: str) -> None:
     parser = _mod_parser(module)
     parser.lang = "English"
@@ -135,6 +136,7 @@ def test_mod_uses_its_own_stat_wording(module: _ParserModule, domain: str, wordi
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
+@pytest.mark.ported("stat_render.goose")
 def test_coloured_stats_keep_numbers_without_turning_into_wiki_templates(
     module: _ParserModule,
 ) -> None:
@@ -158,6 +160,7 @@ def test_coloured_stats_keep_numbers_without_turning_into_wiki_templates(
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
+@pytest.mark.ported("stat_render.goose")
 def test_monster_comparison_keeps_default_order_and_extra_hidden_lines(
     module: _ParserModule,
 ) -> None:
@@ -185,6 +188,7 @@ def test_monster_comparison_keeps_default_order_and_extra_hidden_lines(
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
+@pytest.mark.ported("stat_render.goose")
 def test_monster_comparison_keeps_multiple_game_only_lines_in_order(
     module: _ParserModule,
 ) -> None:
@@ -441,6 +445,7 @@ def test_alternate_passive_requires_both_integer_bounds() -> None:
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
+@pytest.mark.ported("stat_render.goose")
 def test_no_description_blocks_monster_fallback_but_not_unrelated_effects(
     module: _ParserModule,
 ) -> None:

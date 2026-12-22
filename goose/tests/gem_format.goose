@@ -1,3 +1,4 @@
+import json;
 import std;
 import os;
 import game from "../game";
@@ -65,6 +66,7 @@ fn roundtrip(path: u8[:]) {
 }
 
 fn main() {
+    markup();
     packing();
     for path in args()[1..] { roundtrip(path); }
     let bad = [
@@ -147,4 +149,44 @@ fn main() {
     decode([fixed[0], fixed[1], fixed[2], GemField { "gem_min_level", "2" }], "gem_fixed_level");
     fixed[1].value = "2";
     decode(fixed, "gem_fixed_level");
+}
+
+fn markup() {
+    var count = 0;
+    for line in split(embed_file("../../.cache/goose/gem-fields.jsonl"), '\n') {
+        if line.len == 0 { continue; }
+        var doc:   json::Node[>..] = [];
+        var bytes: u8[>..]         = [];
+        let root, error = json::parse(line, doc, bytes);
+        guard root else { abort(error); }
+        let source = json::member(root, "fields");
+        guard source else { abort(line); }
+        let expected, valid = json::as_string(json::member(root, "expected"));
+        var input: GemField[>..] = [];
+        json::each(source) { entry =>
+            let value, ok = json::as_string(entry);
+            if !ok { abort(line); }
+            input.push(GemField { entry.key, value });
+        };
+        let article = gem_format_fields(input);
+        if !valid || article != expected { abort(str(line, " saw ", article)); }
+        var reversed: GemField[>..] = [];
+        for i in input.len { reversed.push(input[input.len - 1 - i]); }
+        if gem_format_fields(reversed) != expected { abort(line); }
+        if gem_value(input, "gem_format") == "3" {
+            var p = GemProgression {};
+            if decode_gem(input, p).len != 0 || p.count != 20 { abort(line); }
+            var slot = 0;
+            for row in p.rows {
+                if row.table == "gem_level_text" && (row.group != 1 || row.value != "A<br> sentence; literal<br>") { abort(line); }
+                if row.table != "gem_stats" { continue; }
+                if row.key != ["flag", "fire", "cold"][slot] || row.value != ["0", "-3", "4"][slot] || row.group != [0, 2, 2][slot] { abort(line); }
+                slot++;
+            }
+            if slot != 3 || p.rows.len != 5 { abort(line); }
+        }
+        count++;
+    }
+    if count != 8 { abort("missing gem markup"); }
+    decode([GemField { "gem_level_count", "1" }], "gem_format");
 }

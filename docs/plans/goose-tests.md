@@ -107,7 +107,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_gem_cache.py | 0 | 0 | 0 | 7 |
 | tests/unit/wiki/poe2/test_gem_cli_projection.py | 24 | 0 | 0 | 4 |
 | tests/unit/wiki/poe2/test_gem_comparison.py | 14 | 0 | 0 | 8 |
-| tests/unit/wiki/poe2/test_gem_infobox.py | 0 | 47 | 0 | 12 |
+| tests/unit/wiki/poe2/test_gem_infobox.py | 0 | 56 | 0 | 3 |
 | tests/unit/wiki/poe2/test_gem_package.py | 0 | 0 | 0 | 9 |
 | tests/unit/wiki/poe2/test_gem_review.py | 0 | 12 | 0 | 26 |
 | tests/unit/wiki/poe2/test_guided_update.py | 0 | 15 | 0 | 17 |
@@ -139,7 +139,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_columns.py | 0 | 0 | 0 | 3 |
 | tests/unit/wiki/test_domain_model.py | 0 | 0 | 0 | 16 |
 | tests/unit/wiki/test_export_context.py | 0 | 10 | 0 | 23 |
-| tests/unit/wiki/test_export_routing.py | 0 | 6 | 0 | 35 |
+| tests/unit/wiki/test_export_routing.py | 0 | 7 | 0 | 34 |
 | tests/unit/wiki/test_game_id.py | 0 | 0 | 0 | 5 |
 | tests/unit/wiki/test_image_export.py | 0 | 0 | 0 | 16 |
 | tests/unit/wiki/test_item_arguments.py | 0 | 0 | 0 | 2 |
@@ -147,6 +147,6 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_item_model.py | 0 | 12 | 0 | 11 |
 | tests/unit/wiki/test_shared_renderers.py | 0 | 3 | 0 | 12 |
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
-| tests/unit/wiki/test_stat_lines.py | 0 | 0 | 0 | 28 |
+| tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 708 | 2291 | 0 | 2122 |
+| Total | 708 | 2314 | 0 | 2099 |

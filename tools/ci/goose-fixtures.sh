@@ -21,6 +21,15 @@ root = Path('.cache/goose')
 def cases(test, parameter):
     return next(m.args[1] for m in test.pytestmark if m.name == 'parametrize' and m.args[0] == parameter)
 
+from tests.unit.wiki.poe2 import test_gem_infobox as gems
+
+with (root/'gem-fields.jsonl').open('w', encoding='utf-8') as out:
+    for fields in (gems.flush_fields(), gems.quality_fields(), gems.align_fields(),
+                   gems.order_fields(), gems.literal_fields(), gems.sparse_fields(),
+                   gems.pipe_fields(), gems.order_fields() | {'rarity_id':'unique','active_skill_name':'Another'}):
+        print(json.dumps({'fields':{k:str(v) for k,v in fields.items()},
+                          'expected':gems.format_item_infobox(fields)}), file=out)
+
 with (root/'translations.tsv').open('w', encoding='utf-8') as out:
     def vector(tags, values, lines, options):
         slots = []

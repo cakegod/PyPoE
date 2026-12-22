@@ -9,15 +9,19 @@ fn number(s:u8[:])->i64 {
     let n,ok=parse_int(s);
     if !ok {abort("bad runner argument");} return n;
 }
+fn key(id:i64)->const u8[:] {
+    let full=name(id);
+    return full[..find(full," (")];
+}
 fn main(){
     let a=args();
-    if a.len!=10 {abort("use goose-test");}
+    if a.len!=11 {abort("use goose-test");}
     var previous:u8[>..]=[];
-    if a[9]=="1" && !read_file(a[8],previous) {abort("no previous test run");}
+    if a[9]=="1" && !read_file(a[10],previous) {abort("no previous test run");}
     var ids:i64[>..]=[];
     for i in total_tests {
-        if a[2].len>0 && find(name(i),a[2])<0 {continue;}
-        if a[9]=="1" && find(previous,str("\n",name(i),"\n"))<0 {continue;}
+        if a[2].len>0 && find(key(i),a[2])<0 {continue;}
+        if a[9]=="1" && find(previous,str("\n",key(i),"\n"))<0 {continue;}
         ids.push(i);
         if a[1]=="list" {print(name(i));}
     }
@@ -34,7 +38,7 @@ fn main(){
         assert(r);
         cases_count+=r.cases;
         report(r,jsonl,junit,a[6].len>0,a[7].len>0);
-        if r.failed {format(failures,name(id),"\n");}
+        if r.failed {format(failures,key(id),"\n");}
         if r.failed {failed++; print("FAIL ",name(id),": ",r.message);}
         else if r.skipped {skipped++;print("SKIP ",name(id),": ",r.message);}
         else {print("PASS ",name(id));}

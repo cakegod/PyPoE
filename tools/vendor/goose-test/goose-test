@@ -31,12 +31,23 @@ done
 cache=.cache/goose
 mkdir -p "$cache"
 scratch=$(mktemp -d "$cache/test.XXXXXXXX")
-trap 'rm -rf -- "$scratch"' EXIT
-export GOOSE_TEST_TMP="$PWD/$scratch"
+cleanup() {
+    if [[ -f $scratch/current ]]; then mv -f "$scratch/current" "$history"; fi
+    rm -rf -- "$scratch"
+}
+trap cleanup EXIT
+history="$cache/history/$source_file.failed"
+mkdir -p "$(dirname "$history")"
+if ((failed)); then
+    [[ -f $history ]] || { echo "No previous run of $source_file" >&2; exit 2; }
+    cp "$history" "$scratch/previous"
+fi
 run() {
     local backend=$1
+    export GOOSE_TEST_TMP="$PWD/$scratch/$backend"
+    mkdir "$GOOSE_TEST_TMP"
     "$compiler" run "$here/discover.goose" --offline -- "$source_file" "$module" "../../../$(dirname "$source_file")" "$backend" "$scratch/main.goose"
-    local args=("$action" "$filter" "$seed" "$selected" "$jobs" "$json" "$junit" "$cache/${source_file//\//_}.failed" "$failed")
+    local args=("$action" "$filter" "$seed" "$selected" "$jobs" "$json" "$junit" "$scratch/current" "$failed" "$scratch/previous")
     if [[ $action == check ]]; then
         "$compiler" check "$scratch/main.goose" --offline
     elif [[ $backend == serial ]]; then

@@ -173,6 +173,98 @@ def test_wiki_export_help_matches_route_usage(
 
 
 @pytest.mark.shared_cli
+@pytest.mark.parametrize("route", ["area", "mastery", "gem"])
+def test_wiki_group_help_matches_navigation(
+    exporter_cli: ExporterCli, route: str
+) -> None:
+    for words in ((route, "--help"), (route,)):
+        result = exporter_cli(*words)
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.startswith(f"Usage: pypoe {route} COMMAND ...")
+        assert not result.stderr
+
+
+@pytest.mark.shared_cli
+@pytest.mark.parametrize(
+    ("words", "reason"),
+    [
+        (
+            ("area", "export", "--rows", "0", "1", "--data-dir", "a", "--data-dir", "b"),
+            "argument --data-dir: can only be supplied once",
+        ),
+        (
+            ("mastery", "export", "--filter-id", "A", "--filter-id", "B", "--rows", "0", "1"),
+            "argument --filter-id: can only be supplied once",
+        ),
+        (
+            ("gem", "export", "--id", "bad", "--id", "worse"),
+            "argument --id: can only be supplied once",
+        ),
+        (
+            ("gem", "export", "Foo", "-o", "a", "-o", "b"),
+            "argument -o/--output: can only be supplied once",
+        ),
+        (
+            ("area", "export", "--filter-id", "", "--rows", "0", "1"),
+            "argument --filter-id: give a pattern, or use --all to select every row",
+        ),
+        (
+            ("area", "export", "--patch", "1", "--rows", "0", "1"),
+            "argument --patch: Invalid patch version '1'; expected dotted numbers",
+        ),
+        (
+            ("gem", "export", "--language", "Klingon"),
+            "argument --language: Invalid language 'Klingon'. Choose from English, French, German, Portuguese, Russian, Spanish, Thai, Simplified Chinese, Traditional Chinese, Korean, Japanese.",
+        ),
+        (
+            ("mastery", "export", "--rows", "0", "1", "--patch", "3.30.0.9.2", "--data-dir", "x"),
+            "argument --data-dir: not allowed with argument --patch",
+        ),
+    ],
+)
+def test_wiki_export_rejects_repeated_and_invalid_options(
+    exporter_cli: ExporterCli, words: tuple[str, ...], reason: str
+) -> None:
+    result = exporter_cli(*words)
+    assert result.returncode == _USAGE_ERROR
+    assert reason in result.stderr
+    assert not result.stdout
+
+
+@pytest.mark.shared_cli
+def test_gem_export_rejects_existing_directory_output(
+    exporter_cli: ExporterCli, tmp_path: Path
+) -> None:
+    target = tmp_path / "gemdir"
+    target.mkdir()
+    result = exporter_cli(
+        "gem", "export", "Uncut Skill Gem (Level 5)", "-o", target, "--offline"
+    )
+    assert result.returncode == 1
+    assert result.stderr == f"Error: Expected an output file, found a directory: {target}\n"
+
+
+@pytest.mark.shared_cli
+def test_item_export_accepts_images_dir(exporter_cli: ExporterCli) -> None:
+    result = exporter_cli("item", "export", "--images-dir", "images")
+    assert result.returncode == _USAGE_ERROR
+    assert "Give a name or choose a selection" in result.stderr
+    assert "unrecognized arguments" not in result.stderr
+
+
+@pytest.mark.shared_cli
+def test_mastery_export_accepts_images_dir(
+    exporter_cli: ExporterCli, tmp_path: Path
+) -> None:
+    result = exporter_cli(
+        "mastery", "export", "--rows", "0", "1", "--images-dir", "images",
+        "--data-dir", tmp_path / "absent",
+    )
+    assert result.returncode == 1
+    assert "unrecognized arguments" not in result.stderr
+
+
+@pytest.mark.shared_cli
 @pytest.mark.parametrize(
     ("words", "reason"),
     [

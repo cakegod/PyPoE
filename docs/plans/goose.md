@@ -348,9 +348,9 @@ PoE 2 1.0.0.5.2 produced all 525 area files byte-identical to Python,
 including the four `- review` names and summary. PoE 1 mastery produced all
 61 files byte-identical in both formats. The local PoE 1 area cache cannot
 run either implementation because its WorldAreas row size does not match the
-pinned schema. Non-quiet progress bylines (`PoE 2 data:`, mastery count) and
-Python warning lines are still omitted, and regex error text uses Goose
-diagnostics.
+pinned schema. The mastery count progress line matches Python; the `PoE 2 data:`
+progress byline and Python warning lines are still omitted, and regex error
+text uses Goose diagnostics.
 
 `goose/gems/gems.goose` implements uncut gem export for PoE 2, wired into
 `gem export` for one name or `--id`. Skill gem progression and `gem export
@@ -359,7 +359,11 @@ package` remain Python-only. `goose/formats/` ports keyvalues, IDL, MAT and
 table path parsing with native tests.
 
 Selection errors now match Python argparse messages for `--id`, `--rows`
-and `--all` conflicts. Measured on the local caches: 2,000 PoE 2 mod rows
+and `--all` conflicts, blank `--filter-id`, repeated single-use options,
+invalid `--patch` and `--language` values, and the `--data-dir`/`--patch`
+exclusions on mastery and map. Group help matches Python for `area`, `mastery`
+and `gem`, image options are accepted on item and mastery exports, and gem
+export rejects an existing directory as its output file. Measured on the local caches: 2,000 PoE 2 mod rows
 take about 560 ms CPU and 130 MiB RSS (same CPU as baseline, byte-identical
 output); full PoE 2 area export takes about 830 ms wall and 53 MiB; full
 PoE 1 mastery export takes about 480 ms wall and 84 MiB. Wall times vary

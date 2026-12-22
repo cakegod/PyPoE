@@ -1,11 +1,18 @@
 import std;
 import os;
 
+fn valid_language(name: u8[:]) -> bool {
+    if name.len == 0 { return true; }
+    let key = folded(trim(name));
+    for option in split(preferences()[0].choices, ", ") { if folded(option) == key { return true; } }
+    return false;
+}
+
 fn language_name(name: u8[:]) -> const u8[:] {
     if name.len == 0 { return "English"; }
     let key = folded(trim(name));
     for option in split(preferences()[0].choices, ", ") { if folded(option) == key { return option; } }
-    fail(str("Invalid language '", name, "'."));
+    fail(str("Invalid language '", name, "'. Choose from ", preferences()[0].choices, "."));
     return "";
 }
 

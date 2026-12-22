@@ -241,6 +241,7 @@ fn mastery_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
         for g in candidates { selected.push(g); }
     }
 
+    if !quiet { write_stderr(str("Found ", selected.len, " masteries, processing...\n")); }
     if selected.len == 0 {
         fail("No matching export. Check the in-game or snapshot spelling and your filters.");
     }

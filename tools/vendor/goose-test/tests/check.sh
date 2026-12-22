@@ -39,3 +39,5 @@ if ./goose-test run tests/commands_negative.goose --jobs 3 >"$out/commands"; the
 grep -q 'expected a relative fixture path' "$out/commands"
 grep -q 'output exceeded 1024 bytes' "$out/commands"
 grep -q 'timed out after 30 ms' "$out/commands"
+grep -q 'cannot write fixture: parent/escape' "$out/commands"
+grep -q 'unexpected file: extra' "$out/commands"

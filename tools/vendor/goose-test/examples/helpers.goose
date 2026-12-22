@@ -23,3 +23,21 @@ fn test_table(t: Test&) {
     t.expect_cases(3);
     t.each_case([2, 4, 6]) { x => t.equal(x % 2, 0); };
 }
+fn test_sandbox(t: Test&) {
+    t.in_sandbox() { dir =>
+        dir.put("file", "original");
+        t.preserve(str(dir.root, "/file")) {
+            let result = dir.invoke_in(["/bin/cat", "file"]);
+            t.equal(result.code, 0); t.empty(result.stderr); t.equal(result.stdout, "original");
+        };
+    };
+}
+fn test_command_only(t: Test&) { let _, _ = t.expect(["/bin/true"], Command {}); }
+fn test_links(t: Test&) {
+    t.in_sandbox() { dir =>
+        dir.put("a", "old"); dir.hardlink("a", "b"); dir.symlink("a", "c");
+        dir.put("a", "new");
+        t.file_equal(str(dir.root, "/b"), "old"); t.file_equal(str(dir.root, "/c"), "new");
+        dir.expect_files(["a", "b", "c"]);
+    };
+}

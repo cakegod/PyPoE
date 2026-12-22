@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-out=$(mktemp -d .cache/goose/hostile.XXXXXXXX)
+out=$(mktemp -d .cache/goose/hostile-XXXXXXXX)
 trap 'rm -rf "$out"' EXIT
 reject() {
     local rc=0
@@ -44,3 +44,34 @@ grep -q 'expected 2 assertions, got 1' "$out/log"
 grep -q 'expected 2 cases, got 1' "$out/log"
 reject run tests/hostile.goose --filter json
 grep -q '0 passed, 2 failed' "$out/log"
+reject run tests/hostile.goose --filter context
+grep -q 'shrunk to 1 bytes: !' "$out/log"
+grep -q 'input = 42' "$out/log"
+cat >"$out/duplicates.goose" <<'SUITE'
+import testing from "../../../testing";
+fn test_duplicate(t: Test&) {}
+fn test_duplicate(t: Test&) {}
+SUITE
+reject list "$out/duplicates.goose"
+grep -q 'duplicate test: test_duplicate' "$out/log"
+for jobs in 1 3; do
+    reject run tests/review.goose --jobs "$jobs" --json "$out/events" --junit "$out/suite"
+    grep -q '4 passed, 5 failed, 1 skipped' "$out/log"
+    grep -q 'tests="10" failures="5" skipped="1"' "$out/suite"
+    grep -q 'duplicate case' "$out/log"
+    grep -q 'PASS review::test_later' "$out/log"
+    test "$(wc -l <"$out/events")" = 10
+    if command -v jq >/dev/null; then jq -es 'length==10' "$out/events" >/dev/null; fi
+    if command -v xmllint >/dev/null; then xmllint --noout "$out/suite"; fi
+done
+./goose-test run tests/review.goose --filter double --case 0
+grep -qx 'review::test_double' .cache/goose/history/tests/review.goose.failed
+reject run tests/review.goose --filter 'double[same]' --case 0
+grep -q 'Choose either' "$out/log"
+reject run tests/review.goose --json "$out/same" --junit "$out/same"
+grep -q 'distinct report' "$out/log"
+export GT_MARKER=$PWD/$out/late
+reject run tests/deadline.goose --timeout 1
+grep -q 'timed out' "$out/log"
+sleep 0.6
+test ! -e "$GT_MARKER"

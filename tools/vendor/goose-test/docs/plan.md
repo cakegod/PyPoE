@@ -88,3 +88,28 @@ as explicit skips, unresolved parity as failures outside the green gate, never
 as passing coverage. Keep the migration inventory accurate. Update the standalone
 repository first, then sync via `git subtree pull --prefix=tools/vendor/goose-test
 <repository> main --squash`. Do not publish without approval.
+
+## Adversarial review and measurement notes
+
+The regression gate now exercises fresh per-backend completion records, zero
+exit and deadline failures, invalid byte sequences, mixed skips and failures,
+row replay, nested assertion lines, repeated contained aborts, generated-name
+collisions, duplicate names, strict counts, linked fixture paths, trailing
+child writes and transitive embedded input changes. See `tests/hostile.sh`,
+`tests/check.sh` and `tests/cache.sh`. Install jq and xmllint for independent
+report parsing. A failed gate must block subtree promotion.
+
+On the PyPoE-C CLI suite, seven alternating optimized runs per variant with
+two workers produced identical summaries. Returning resized capture buffers
+instead of copying populated prefixes measured 0.8323 s versus 0.8168 s median,
+both 15,636 KiB peak RSS. Do not retain that change. These measurements exclude
+compilation, describe one machine and are not an assertion of significance.
+
+Remaining experiments: measure reusable bounded buffers and streaming output
+against this baseline before changing the FFI. Consider dynamic work stealing
+only if timed stripes underutilize workers. Track the cost of retaining row
+records and duplicate checks for large named tables. Prefer explicit output
+manifests to guessing which files or snapshots were intended. Evaluate whole
+executable reuse only with a complete link-input manifest; don't skip the
+frontend on a guess about dependencies. Test process isolation separately from
+contained worker recovery, particularly detached processes and abrupt exits.

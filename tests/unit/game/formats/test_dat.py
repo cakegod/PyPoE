@@ -141,6 +141,7 @@ def test_repeated_table_reads_skip_unavailable_localized_paths(
 
 @pytest.mark.parametrize("wrapped", [False, True])
 @pytest.mark.parametrize("deferred", [False, True])
+@pytest.mark.ported("packed.goose")
 def test_lists_keep_later_fields_aligned_and_empty_values_independent(
     *,
     wrapped: bool,
@@ -1191,6 +1192,7 @@ def test_fixed_width_scalar_group_zips_only_the_present_stats() -> None:
 
 @pytest.mark.parametrize("wrapped", [False, True])
 @pytest.mark.parametrize("deferred", [False, True])
+@pytest.mark.ported("packed.goose")
 def test_numeric_equality_with_an_integer_null_marker_does_not_erase_floats(
     *,
     wrapped: bool,
@@ -1276,6 +1278,7 @@ def test_row_plan_is_shared_only_for_the_same_layout_and_pointer_width() -> None
 
 
 @pytest.mark.parametrize("x64", [False, True])
+@pytest.mark.ported("packed.goose")
 def test_row_plan_maps_null_positions_before_collapsing_list_pointers(*, x64: bool) -> None:
     fields = [
         Field("ref|list|int", name="Values"),
@@ -1322,6 +1325,7 @@ def test_row_plan_maps_null_positions_before_collapsing_list_pointers(*, x64: bo
     ("kind", "code", "value"),
     [*test_data, ("float", "f", -16843010.0), ("double", "d", 4294967295.0)],
 )
+@pytest.mark.ported("packed.goose")
 def test_packed_array_matches_wrapped_decoder(
     *, x64: bool, kind: str, code: str, value: float
 ) -> None:

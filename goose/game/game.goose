@@ -25,6 +25,9 @@ fn scalar(kind: u8[:], word: i64) -> Kind, i64 {
     if kind == "int" { return Kind.Signed, 4; }
     if kind == "uint" { return Kind.Unsigned, 4; }
     if kind == "float" { return Kind.Float, 4; }
+    if kind == "double" { return Kind.Float, 8; }
+    if kind == "long" { return Kind.Signed, 8; }
+    if kind == "ulong" { return Kind.Unsigned, 8; }
     if kind == "ref|int" { return Kind.IntPointer, word; }
     if kind == "ref|string" { return Kind.Text, word; }
     if kind == "ref|generic" || kind == "ref|self" { return Kind.Ref, word; }
@@ -127,6 +130,7 @@ fn integer(xs: Cells&, i: i64) -> i64 {
         if xs.kind == Kind.Signed { return n as! i16; }
         return n;
     }
+    if xs.size == 8 && (xs.kind == Kind.Signed || xs.kind == Kind.Unsigned) { return pointer(xs.data, pos, 8); }
     if xs.kind == Kind.Signed { let n, ok = binary::read_i32le(xs.data, pos); return n; }
     if xs.kind == Kind.Unsigned { let n, ok = binary::read_u32le(xs.data, pos); return n; }
     return pointer(xs.data, pos, xs.word);
@@ -139,9 +143,11 @@ fn missing(xs: Cells&, i: i64) -> bool {
     return (xs.kind == Kind.Signed && n == -16843010) || n == 0xfefefefe || n == -0x101010101010102 || n == 0xffffffff;
 }
 
-fn number(xs: Cells&, i: i64) -> f32, bool {
+fn number(xs: Cells&, i: i64) -> f64, bool {
     if xs.kind != Kind.Float || i < 0 || i >= xs.count { return 0.0, false; }
-    return binary::read_f32le(xs.data, i * xs.size);
+    if xs.size == 8 { return binary::read_f64le(xs.data, i * xs.size); }
+    let value, ok = binary::read_f32le(xs.data, i * xs.size);
+    return value, ok;
 }
 
 fn utf16(tail: u8[:], pos: i64&, double_zero: bool, terminated: bool = true) -> u8[>..], bool {

@@ -57,7 +57,7 @@ fn json_value(out: u8[>..]&, t: game::Table&, cells: game::Cells, pos: i64, labe
         out.append(buffer[..n]);
         if !contains(buffer[..n], '.') && !contains(buffer[..n], 'e') { out.append(".0"); }
     } else if cells.kind == game::Kind.Flag { json::format_bool(out, cells.integer(pos) != 0); }
-    else if cells.kind == game::Kind.Ref { format(out, cells.integer(pos) as! u64); }
+    else if cells.kind == game::Kind.Ref || cells.kind == game::Kind.Unsigned { format(out, cells.integer(pos) as! u64); }
     else { format(out, cells.integer(pos)); }
 }
 

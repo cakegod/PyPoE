@@ -164,7 +164,7 @@ def test_export_equipment_components(
         assert not {"ward_min", "evasion_max"} & armour.keys()
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 @pytest.mark.parametrize("game", [1, 2])
 @pytest.mark.parametrize("output", ["wikitext", "lua"])
 def test_recovery_flask(

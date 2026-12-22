@@ -45,6 +45,7 @@ while IFS= read -r vector; do
     (
         cd "$cwd" || exit 1
         export HOME="$cwd" USERPROFILE="$cwd" APPDATA="$cwd"
+        if [[ -d $cwd/home ]]; then export HOME="$cwd/home" USERPROFILE="$cwd/home" APPDATA="$cwd/home"; fi
         if [[ -f $cwd/.encoding ]]; then export PYTHONIOENCODING="ascii:$(<"$cwd/.encoding")"; fi
         if [[ -f $cwd/.narrow ]]; then export COLUMNS=50; fi
         if [[ -f $cwd/.missing-client ]]; then export PYPOE2_DATA_DIR="$cwd/configured-missing"; fi

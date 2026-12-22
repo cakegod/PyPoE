@@ -1,0 +1,23 @@
+# Offline CLI replay
+
+Run `make test` from the repository root. To repeat a subset after that build:
+
+```sh
+PYPOE_REPLAY=map_export bash tools/ci/goose-cli-tests.sh .cache/goose/replay
+.cache/goose/replay --blob 4   # inspect the first case's input tree
+```
+
+Each `cases.tsv` row is one invocation in an independent temporary directory:
+case name, input tree, expected tree, exit status, stdout, stderr, pipe-separated
+arguments. `{cwd}` expands to that directory. A `-` for stderr means the original
+contract permits different progress chatter; stdout and files are still exact.
+
+The trees and byte streams are zero-based line numbers in `files.b64`. A tree
+is a sorted list of `blob-id<TAB>relative-path` lines (`-` for directories).
+A blank base64 line is an empty file. Reuse an existing ID or append a new
+line with `base64 -w0 < file; echo`. Keep parents before children.
+
+These snapshots came from synthetic Python reference cases at `cae18aa2`,
+not from the CLI under test. Each row restores its own starting state, even
+when it includes the result of an earlier call. Preserve reviewed expectations;
+do not regenerate them from native output to silence a mismatch.

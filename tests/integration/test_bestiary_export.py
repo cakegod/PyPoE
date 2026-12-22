@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from ._typing import ExporterCli, PoeTables
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_bestiary_export_counts_each_component_per_recipe(
     poe1_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:

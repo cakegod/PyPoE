@@ -26,7 +26,7 @@ def gems(tmp_path: Path) -> Path:
     return gem_client(tmp_path / "1.0.0.5.3")
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_variants_keep_source_order_and_review_only_the_missing_level(
     gems: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -58,7 +58,7 @@ def test_gem_variants_keep_source_order_and_review_only_the_missing_level(
     assert "with granted effect 'Fire'" in mismatch.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_internal_gem_can_be_inspected_without_clobbering_files(
     gems: Path, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -77,7 +77,7 @@ def test_internal_gem_can_be_inspected_without_clobbering_files(
     assert target.read_text(encoding="utf-8") == "Edited"
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_export_rejects_a_name_lost_during_rendering(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -90,7 +90,7 @@ def test_gem_export_rejects_a_name_lost_during_rendering(
     assert not target.exists()
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_active_skill_does_not_read_an_unrelated_support_family(
     gems: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -147,7 +147,7 @@ def _index_digest(gems: Path) -> str:
     return hashlib.sha256((gems / "Bundles2/_.index.bin").read_bytes()).hexdigest()
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_export_pins_the_index_and_build_before_writing(
     gems: Path, tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -185,7 +185,7 @@ def test_gem_export_pins_the_index_and_build_before_writing(
     rejected("contains both Content.ggpk and Bundles2/_.index.bin")
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_export_requires_a_known_build(gems: Path, exporter_cli: ExporterCli) -> None:
     root = gems.rename(gems.with_name("my client"))
     args = ("--offline", "gem", "export", "--data-dir", root, "Cold: Prism")
@@ -200,7 +200,7 @@ def _records(report: dict[str, object]) -> list[dict[str, object]]:
     return [object_dict(row) for row in object_list(report["records"])]
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_export_all_writes_one_audit_and_only_public_variants(
     gems: Path, tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -263,7 +263,7 @@ def test_gem_export_all_writes_one_audit_and_only_public_variants(
     assert (target / "gems.json").read_bytes() == raw
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_export_all_omits_siblings_of_failed_variants_and_publishes_the_failure(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -298,7 +298,7 @@ def test_gem_export_all_omits_siblings_of_failed_variants_and_publishes_the_fail
     assert uncut["status"] == "checked"
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_export_all_counts_characters_in_portable_filenames(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -313,7 +313,7 @@ def test_gem_export_all_counts_characters_in_portable_filenames(
     assert _records(decode_object((target / "gems.json").read_bytes()))[1]["name"] == name
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 @pytest.mark.parametrize(
     ("variants", "reason"),
     [

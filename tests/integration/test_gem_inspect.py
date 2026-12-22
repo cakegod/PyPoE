@@ -144,7 +144,7 @@ def test_gem_inspect_keeps_unresolved_slots_and_reports_shape_in_source_order(
     ]
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_inspect_uncut_uses_one_new_file_and_no_skill_tables(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -211,7 +211,7 @@ def _uncut_article(root: Path, cli: ExporterCli) -> str:
     return draft.stdout.removesuffix("\n")
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 @pytest.mark.parametrize("revision", [None, 847])
 def test_article_review_preserves_input_bytes_and_compares_named_parameters(
     tmp_path: Path, exporter_cli: ExporterCli, revision: int | None
@@ -250,7 +250,7 @@ def test_article_review_preserves_input_bytes_and_compares_named_parameters(
     assert article.read_bytes() == original
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 @pytest.mark.parametrize(
     ("change", "reason"),
     [

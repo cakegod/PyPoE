@@ -33,7 +33,7 @@ def _baseline(client: Path, target: Path, exporter_cli: ExporterCli) -> Path:
     return target / "gems.json"
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_check_summary_matches_the_complete_bulk_audit(
     client: Path, tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -66,7 +66,7 @@ def test_gem_check_summary_matches_the_complete_bulk_audit(
     assert target.read_bytes() == baseline.read_bytes()
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_check_baseline_reports_sparse_field_changes_and_variant_identity(
     client: Path, tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -126,7 +126,7 @@ def test_gem_check_baseline_reports_sparse_field_changes_and_variant_identity(
     ]
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_check_does_not_report_failed_siblings_as_removed(
     client: Path, tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -146,7 +146,7 @@ def test_gem_check_does_not_report_failed_siblings_as_removed(
     )
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_check_baseline_must_be_complete_and_consistent(
     client: Path, tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -183,7 +183,7 @@ def test_gem_check_baseline_must_be_complete_and_consistent(
         assert not destination.exists()
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_check_compares_findings_and_translation_evidence(
     client: Path, tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -216,7 +216,7 @@ def test_gem_check_compares_findings_and_translation_evidence(
     assert previous[2]["previous_status"] == "internal"
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_check_parse_errors_do_not_open_a_client(exporter_cli: ExporterCli) -> None:
     missing = exporter_cli("--offline", "gem", "check", "--fail-on-change")
     assert missing == (
@@ -230,7 +230,7 @@ def test_gem_check_parse_errors_do_not_open_a_client(exporter_cli: ExporterCli) 
     )
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_check_keeps_resolved_slots_and_holds_inconsistent_source_rows(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -294,7 +294,7 @@ def test_gem_check_keeps_resolved_slots_and_holds_inconsistent_source_rows(
     )
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 @pytest.mark.parametrize(
     ("stats", "values", "message"),
     [

@@ -5,20 +5,20 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 
 | Module | Shared | Ported | Obsolete | Pending |
 |---|---:|---:|---:|---:|
-| tests/integration/test_bestiary_export.py | 1 | 0 | 0 | 0 |
+| tests/integration/test_bestiary_export.py | 0 | 1 | 0 | 0 |
 | tests/integration/test_cached_tables.py | 0 | 5 | 0 | 1 |
 | tests/integration/test_dat_export.py | 7 | 48 | 0 | 2 |
 | tests/integration/test_export_parity.py | 3 | 0 | 0 | 3 |
 | tests/integration/test_fetch_cli.py | 18 | 25 | 0 | 45 |
-| tests/integration/test_gem_check.py | 9 | 0 | 0 | 0 |
-| tests/integration/test_gem_export.py | 13 | 0 | 0 | 0 |
-| tests/integration/test_gem_inspect.py | 13 | 8 | 0 | 0 |
+| tests/integration/test_gem_check.py | 0 | 9 | 0 | 0 |
+| tests/integration/test_gem_export.py | 1 | 12 | 0 | 0 |
+| tests/integration/test_gem_inspect.py | 3 | 18 | 0 | 0 |
 | tests/integration/test_import_behavior.py | 0 | 0 | 0 | 5 |
 | tests/integration/test_item_batch_selection.py | 2 | 0 | 0 | 0 |
-| tests/integration/test_item_components.py | 10 | 0 | 0 | 0 |
+| tests/integration/test_item_components.py | 6 | 4 | 0 | 0 |
 | tests/integration/test_item_numeric_review.py | 6 | 0 | 0 | 0 |
-| tests/integration/test_map_export.py | 21 | 6 | 0 | 5 |
-| tests/integration/test_mod_export.py | 21 | 0 | 0 | 2 |
+| tests/integration/test_map_export.py | 8 | 19 | 0 | 5 |
+| tests/integration/test_mod_export.py | 8 | 13 | 0 | 2 |
 | tests/integration/test_parquet_export.py | 9 | 0 | 0 | 5 |
 | tests/integration/test_pypoe_cli.py | 27 | 91 | 0 | 1 |
 | tests/integration/test_schema_import_cli.py | 6 | 16 | 0 | 2 |
@@ -149,4 +149,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 196 | 2842 | 0 | 2083 |
+| Total | 134 | 2904 | 0 | 2083 |

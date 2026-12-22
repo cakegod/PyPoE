@@ -55,6 +55,7 @@ check() {
 check item find --help
 check gem find --help
 check gem export --help
+check gem inspect --help
 check gem check --help
 check --config "$work/game.conf" item find urne
 check --config "$work/game.conf" gem find --language English

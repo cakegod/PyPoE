@@ -566,6 +566,7 @@ def test_selected_verification_does_not_certify_an_incomplete_build(
     assert not calls
 
 
+@pytest.mark.shared_cli
 def test_full_verification_counts_only_the_files_checked(
     fetch_fixture: FetchFixture, exporter_cli: ExporterCli
 ) -> None:
@@ -597,6 +598,7 @@ def test_blank_table_scope_rejected_before_fetch(
     assert not result.stdout
 
 
+@pytest.mark.shared_cli
 def test_repair_hint_preserves_literal_flag_like_table_names(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -782,6 +784,7 @@ async def test_french_labels_and_paths_round_trip_exactly(
 @pytest.mark.parametrize(
     "control", ["\nnext", "\r\nnext", "\r", "\n", "\r\n", "\x1b", "\u202e", "\u200b"]
 )
+@pytest.mark.shared_cli
 def test_malformed_local_label_never_becomes_a_result_line(
     local_discovery_source: Path,
     poe2_tables: PoeTables,
@@ -802,6 +805,7 @@ def test_malformed_local_label_never_becomes_a_result_line(
 
 
 @pytest.mark.parametrize("blank", [" ", "\u00a0", "\u202f", "\u034f", "\u0301\u202f\u034f"])
+@pytest.mark.shared_cli
 def test_disambiguating_suffixes_cannot_hide_blank_local_names(
     local_discovery_source: Path,
     poe2_tables: PoeTables,
@@ -819,6 +823,7 @@ def test_disambiguating_suffixes_cannot_hide_blank_local_names(
         assert "drop level" not in result.stderr
 
 
+@pytest.mark.shared_cli
 def test_local_lookups_and_inspection_ignore_only_the_ambient_profile(
     local_discovery_source: Path,
     exporter_cli: ExporterCli,
@@ -941,6 +946,7 @@ async def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
     assert snapshot() == before
 
 
+@pytest.mark.shared_cli
 def test_language_override_does_not_replace_a_selected_profile(
     local_discovery_source: Path, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -954,6 +960,7 @@ def test_language_override_does_not_replace_a_selected_profile(
     assert profile.read_text(encoding="utf-8") == saved
 
 
+@pytest.mark.shared_cli
 def test_unversioned_names_are_searchable_but_inspection_needs_a_build_and_index(
     local_discovery_source: Path, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -977,6 +984,7 @@ def test_unversioned_names_are_searchable_but_inspection_needs_a_build_and_index
     assert "_.index.bin" in missing.stderr
 
 
+@pytest.mark.shared_cli
 def test_missing_item_component_bundle_cannot_replace_a_complete_draft(
     poe2_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -1011,6 +1019,7 @@ def test_missing_item_component_bundle_cannot_replace_a_complete_draft(
 
 
 @pytest.mark.parametrize("destination", ["stdout", "json", "parquet"])
+@pytest.mark.shared_cli
 def test_bulk_export_stops_before_publishing_a_partial_table_set(
     partial_table_cache: tuple[Path, list[str]],
     exporter_cli: ExporterCli,
@@ -1048,6 +1057,7 @@ def test_bulk_export_stops_before_publishing_a_partial_table_set(
 
 
 @pytest.mark.parametrize("case", ["relocated", "localized"])
+@pytest.mark.shared_cli
 def test_bulk_export_does_not_suggest_an_unrelated_cache_check(
     partial_table_cache: tuple[Path, list[str]], exporter_cli: ExporterCli, case: str
 ) -> None:
@@ -1628,3 +1638,56 @@ def test_catalogue_exclusions_are_class_specific(
     result = exporter_cli("--offline", "item", "find", "--data-dir", root)
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines() == ["Currency Scarab", "Shard", "Stone"]
+
+
+@pytest.mark.shared_cli
+@pytest.mark.parametrize(
+    "selection", [("ItemClasses",), ("itemclasses",), (TABLE,), ("ItemClasses", "ItemClasses")]
+)
+def test_verify_selected_indexed_tables_without_certifying_the_whole_cache(
+    partial_table_cache: tuple[Path, list[str]],
+    exporter_cli: ExporterCli,
+    selection: tuple[str, ...],
+) -> None:
+    root, calls = partial_table_cache
+
+    def verify(*names: str) -> ProcessResult:
+        return exporter_cli(
+            *build_verify(game=2, patch=root.name, cache_dir=root.parent, tables=names).argv
+        )
+
+    before = (root / "manifest.json").read_bytes()
+    result = verify(*selection)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == f"selected tables verified: {root} ({selection[0]!r})\n"
+    assert not result.stderr
+    assert verify().returncode == 1
+    assert verify("ItemClasses", "Stats").returncode == 1
+    bundle = root / "Bundles2" / BUNDLE
+    original = bundle.read_bytes()
+    write_bytes(bundle, original[:-1] + bytes([original[-1] ^ 1]))
+    assert verify(*selection).returncode == 1
+    assert (root / "manifest.json").read_bytes() == before
+    assert not calls
+
+
+@pytest.mark.shared_cli
+def test_verify_nested_descriptions_rejects_corruption_even_with_loose_files(
+    nested_cache: FetchFixture, exporter_cli: ExporterCli
+) -> None:
+    prepare, root, calls, _ = nested_cache
+    assert prepare() == 0
+    calls.clear()
+    check = build_verify(game=2, patch=root.name, cache_dir=root.parent)
+    result = exporter_cli(*check.argv)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == f"cache complete: {root} (3 files)\n"
+    loose = root / STAT_FILE
+    loose.parent.mkdir(parents=True)
+    write_bytes(loose, b"translation")
+    write_bytes(root / "Bundles2" / STAT_BUNDLE, b"broken")
+    failure = exporter_cli(*check.argv)
+    assert failure.returncode == 1
+    assert not failure.stdout
+    assert "cache incomplete" in failure.stderr
+    assert not calls

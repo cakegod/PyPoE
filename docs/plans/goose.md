@@ -228,6 +228,26 @@ skips absent schema tables but fails if an indexed bundle cannot be read.
   covered ItemClasses and BaseItemTypes in both Phase 2 real caches, not every
   table or every error message.
 
+### Offline verification and schema generation
+
+The native `build verify` checks the pinned manifest, index and required
+bundles. A table selection verifies only its own dependencies. A full check
+also walks nested stat descriptions, item definitions and other indexed
+assets. It leaves the cache unchanged. On the English 1.0.0.5.3 cache,
+both engines reported 202 files. Three release runs had a median of 1.18 s
+and 236 MiB peak RSS, compared with 4.30 s and 340 MiB for one Python run.
+
+`schema generate SOURCE --game 1|2` accepts local upstream JSON. It validates
+the selected layouts, preserves supported virtual fields, and emits a Python
+schema module to stdout or a new file. Both games matched the reference
+byte for byte on an upstream file with 1,687 table definitions. Remote
+schema acquisition and build downloads still require Python.
+
+The schema build step also generates the command tree, help text and shell
+completions. This lets the two CLIs share terminology while native command
+implementations are still in progress. A command in help can still require
+Python. Rebuild the generated resources after changing the command tree.
+
 ## Phase 3.5: test migration
 
 Run from the checkout root with `uv sync --locked --all-extras`. Collecting the full inventory also imports the optional Textual interface.
@@ -249,11 +269,12 @@ These are migration assignments, **not** pass counts or line coverage. Python-on
 pytest remains the default. Differential scripts remain useful, but a matching
 Python result alone does not count as a port.
 
-- **Shared**: `@pytest.mark.shared_cli` on offline contracts using `exporter_cli`.
-  With `--with-goose`, pytest repeats the same assertions with the in-process
-  Python runner and the compiled CLI subprocess. Both use the test's isolated
-  working directory and environment. Do not mark tests requiring Python
-  monkeypatches inside the application or interactive stdin.
+- **Shared** tests use `@pytest.mark.shared_cli` with `exporter_cli` or
+  `module_cli`. With `--with-goose`, pytest runs each assertion against Python
+  and the compiled Goose CLI. The module fixture launches a fresh process for
+  both engines. The exporter fixture runs the Python reference in process.
+  Both use the test's isolated working directory and environment. Keep tests
+  that require patching the running application or interactive stdin separate.
 - **Ported**: `@pytest.mark.ported("language.goose")` names a program in
   `goose/tests/` covering the same assertions, including every parameter. Add a
   new `.goose` file there with `fn main()`; abort with a specific message on
@@ -473,9 +494,16 @@ all 1,441 records. The native run took 2.08 seconds and 181 MiB peak RSS.
 The French summary, warning count and nonzero exit also matched. Goose
 does not populate the Python CLI's persistent single-page lookup cache.
 
-**Incomplete.** `gem inspect` and `gem package` remain Python-only.
-Keep checking other builds, sparse clients and independent source validation
-before cutover. `goose/formats/` ports keyvalues, IDL, MAT and
+Native `gem inspect` emits the raw source archive, links, diagnostics and
+digests. The 1.0.0.5.3 reports matched Python on 16 examples in English and
+French. An optional `--article FILE` compares a saved UTF-8 Item template
+against a single generated variant and preserves the original article bytes.
+Use `--base-revision N` to record the revision. The native reader handles
+nested templates, links, comments and literal spans in the Item parameters.
+General MediaWiki parsing and article editing remain outside this reader.
+
+**Incomplete.** `gem package` still requires Python. Keep checking other
+builds, sparse clients and independent source validation before cutover. `goose/formats/` ports keyvalues, IDL, MAT and
 table path parsing with native tests.
 
 Selection errors now match Python argparse messages for `--id`, `--rows`

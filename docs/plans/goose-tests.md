@@ -7,11 +7,12 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 |---|---:|---:|---:|---:|
 | tests/integration/test_bestiary_export.py | 1 | 0 | 0 | 0 |
 | tests/integration/test_cached_tables.py | 0 | 5 | 0 | 1 |
-| tests/integration/test_dat_export.py | 39 | 1 | 0 | 17 |
-| tests/integration/test_export_parity.py | 0 | 0 | 0 | 6 |
-| tests/integration/test_fetch_cli.py | 8 | 0 | 0 | 75 |
+| tests/integration/test_dat_export.py | 41 | 1 | 0 | 15 |
+| tests/integration/test_export_parity.py | 1 | 0 | 0 | 5 |
+| tests/integration/test_fetch_cli.py | 37 | 0 | 0 | 51 |
 | tests/integration/test_gem_check.py | 9 | 0 | 0 | 0 |
 | tests/integration/test_gem_export.py | 13 | 0 | 0 | 0 |
+| tests/integration/test_gem_inspect.py | 21 | 0 | 0 | 0 |
 | tests/integration/test_import_behavior.py | 0 | 0 | 0 | 5 |
 | tests/integration/test_item_batch_selection.py | 2 | 0 | 0 | 0 |
 | tests/integration/test_item_components.py | 10 | 0 | 0 | 0 |
@@ -19,8 +20,8 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/integration/test_map_export.py | 27 | 0 | 0 | 5 |
 | tests/integration/test_mod_export.py | 21 | 0 | 0 | 2 |
 | tests/integration/test_parquet_export.py | 8 | 0 | 0 | 6 |
-| tests/integration/test_pypoe_cli.py | 44 | 0 | 0 | 75 |
-| tests/integration/test_schema_import_cli.py | 0 | 0 | 0 | 24 |
+| tests/integration/test_pypoe_cli.py | 118 | 0 | 0 | 1 |
+| tests/integration/test_schema_import_cli.py | 22 | 0 | 0 | 2 |
 | tests/integration/test_shared_lua_modules.py | 4 | 0 | 0 | 0 |
 | tests/integration/test_table_specifications.py | 0 | 1448 | 0 | 2 |
 | tests/integration/test_tui_cli.py | 0 | 0 | 0 | 29 |
@@ -54,8 +55,8 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/table_export/test_json.py | 0 | 0 | 0 | 8 |
 | tests/unit/table_export/test_table_lookup.py | 0 | 0 | 0 | 9 |
 | tests/unit/test_atomic_output.py | 0 | 0 | 0 | 6 |
-| tests/unit/test_cli_contract.py | 0 | 0 | 0 | 155 |
-| tests/unit/test_cli_help.py | 0 | 0 | 0 | 183 |
+| tests/unit/test_cli_contract.py | 2 | 0 | 0 | 153 |
+| tests/unit/test_cli_help.py | 72 | 0 | 0 | 111 |
 | tests/unit/test_console.py | 0 | 0 | 0 | 6 |
 | tests/unit/test_data_paths.py | 0 | 0 | 0 | 8 |
 | tests/unit/test_guide.py | 0 | 0 | 0 | 26 |
@@ -119,7 +120,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_minion_commands.py | 0 | 4 | 0 | 3 |
 | tests/unit/wiki/poe2/test_passives.py | 0 | 0 | 0 | 8 |
 | tests/unit/wiki/poe2/test_poe2_batch.py | 0 | 0 | 0 | 15 |
-| tests/unit/wiki/poe2/test_poe2_builder_workflow.py | 0 | 0 | 0 | 105 |
+| tests/unit/wiki/poe2/test_poe2_builder_workflow.py | 1 | 0 | 0 | 104 |
 | tests/unit/wiki/poe2/test_poe2_mods_custom_hidden.py | 0 | 0 | 0 | 16 |
 | tests/unit/wiki/poe2/test_poe2_tag_cache.py | 0 | 0 | 0 | 2 |
 | tests/unit/wiki/poe2/test_poe2_uniques.py | 0 | 0 | 0 | 11 |
@@ -148,4 +149,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 0 | 0 | 28 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 200 | 1751 | 0 | 3144 |
+| Total | 424 | 1751 | 0 | 2946 |

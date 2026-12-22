@@ -17,6 +17,7 @@ from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.support.settings import default_path
 from tests.conftest import write_bytes, write_text
 lazy from pypoe.cli.arguments import CommandParser
+lazy from tests.integration._typing import ExporterCli
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -79,54 +80,54 @@ def _command_id(path: tuple[str, ...]) -> str:
     "path", [(), ("config",), ("wiki", "publish"), ("table", "export")], ids=_command_id
 )
 @pytest.mark.parametrize("profile", [None, b"[Config\nbroken"], ids=["absent", "corrupt"])
+@pytest.mark.shared_cli
 def test_help_paths_match_flags_without_loading_settings(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
+    exporter_cli: ExporterCli,
     path: tuple[str, ...],
     profile: bytes | None,
 ) -> None:
-    for variable in ("HOME", "APPDATA", "USERPROFILE"):
-        monkeypatch.setenv(variable, str(tmp_path))
+    home = tmp_path / "home"
     config = default_path()
     if profile is not None:
         config.parent.mkdir()
         write_bytes(config, profile)
 
-    assert main_cli(["help", *path]) == 0
-    help_output = capsys.readouterr()
-    assert help_output.out.startswith(f"Usage: {' '.join(('pypoe', *path))}")
-    assert not help_output.err
-    with pytest.raises(SystemExit) as exit_info:
-        pytest.fail(str(main_cli([*path, "--help"])))
-    assert exit_info.value.code == 0
-    assert capsys.readouterr() == help_output
+    help_output = exporter_cli("help", *path)
+    assert help_output.returncode == 0
+    assert help_output.stdout.startswith(f"Usage: {' '.join(('pypoe', *path))}")
+    assert not help_output.stderr
+    assert exporter_cli(*path, "--help") == help_output
     if profile is None:
-        assert not list(tmp_path.iterdir())
+        assert not list(home.iterdir())
     else:
         assert config.read_bytes() == profile
         assert list(config.parent.iterdir()) == [config]
 
 
 @pytest.mark.parametrize("extra", ["edits.json", "--publish", "--"])
-def test_help_cannot_execute_an_action(extra: str, capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit) as exit_info:
-        pytest.fail(str(main_cli(["help", "wiki", "publish", extra])))
-    assert exit_info.value.code == _USAGE_ERROR
-    assert "pypoe wiki publish --help" in capsys.readouterr().err
+@pytest.mark.shared_cli
+def test_help_cannot_execute_an_action(extra: str, exporter_cli: ExporterCli) -> None:
+    output = exporter_cli("help", "wiki", "publish", extra)
+    assert output.returncode == _USAGE_ERROR
+    assert "pypoe wiki publish --help" in output.stderr
 
 
-def test_usage_includes_required_flags_and_names(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main_cli(["help", "schema", "generate"]) == 0
-    usage = capsys.readouterr().out.splitlines()[0]
+@pytest.mark.shared_cli
+def test_usage_includes_required_flags_and_names(exporter_cli: ExporterCli) -> None:
+    output = exporter_cli("help", "schema", "generate")
+    assert output.returncode == 0
+    usage = output.stdout.splitlines()[0]
     assert "(--upstream | SOURCE)" in usage
     assert "-o FILE" not in usage
-    assert main_cli(["help", "wiki", "compare"]) == 0
-    usage = capsys.readouterr().out.splitlines()[0]
+    output = exporter_cli("help", "wiki", "compare")
+    assert output.returncode == 0
+    usage = output.stdout.splitlines()[0]
     assert "--wiki-snapshot FILE" in usage
     assert "--live" in usage
-    assert main_cli(["help", "wiki", "publish"]) == 0
-    usage = capsys.readouterr().out.splitlines()[0]
+    output = exporter_cli("help", "wiki", "publish")
+    assert output.returncode == 0
+    usage = output.stdout.splitlines()[0]
     assert "APPROVAL" in usage
     assert "--sha256 HASH" in usage
 
@@ -145,14 +146,15 @@ def test_usage_includes_required_flags_and_names(capsys: pytest.CaptureFixture[s
     ],
     ids=_command_id,
 )
+@pytest.mark.shared_cli
 def test_narrow_help_keeps_commands_copyable_and_defaults_in_sync(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], path: tuple[str, ...]
+    monkeypatch: pytest.MonkeyPatch, exporter_cli: ExporterCli, path: tuple[str, ...]
 ) -> None:
     monkeypatch.setenv("COLUMNS", "50")
-    assert main_cli(["help", *path]) == 0
-    output = capsys.readouterr()
-    assert not output.err
-    examples = [line.strip() for line in output.out.splitlines() if line.startswith("  pypoe ")]
+    output = exporter_cli("help", *path)
+    assert output.returncode == 0
+    assert not output.stderr
+    examples = [line.strip() for line in output.stdout.splitlines() if line.startswith("  pypoe ")]
     assert examples
     parser = _parser()
     for line in examples:
@@ -231,15 +233,14 @@ def test_discovery_does_not_import_game_or_wiki_backends(tmp_path: Path) -> None
         (["wiki", "publish"], "pypoe wiki publish --help"),
     ],
 )
+@pytest.mark.shared_cli
 def test_input_errors_offer_a_local_fix(
-    words: list[str], hint: str, capsys: pytest.CaptureFixture[str]
+    words: list[str], hint: str, exporter_cli: ExporterCli
 ) -> None:
-    with pytest.raises(SystemExit) as exit_info:
-        pytest.fail(str(main_cli(words)))
-    assert exit_info.value.code == _USAGE_ERROR
-    output = capsys.readouterr()
-    assert hint in output.err
-    assert not output.out
+    output = exporter_cli(*words)
+    assert output.returncode == _USAGE_ERROR
+    assert hint in output.stderr
+    assert not output.stdout
 
 
 @pytest.mark.parametrize(
@@ -257,16 +258,15 @@ def test_input_errors_offer_a_local_fix(
     ],
 )
 @pytest.mark.parametrize("args", [["--wiki-password", "private"], ["--wiki-password=private"]])
+@pytest.mark.shared_cli
 def test_unknown_flag_values_are_not_repeated(
-    prefix: tuple[str, ...], args: list[str], capsys: pytest.CaptureFixture[str]
+    prefix: tuple[str, ...], args: list[str], exporter_cli: ExporterCli
 ) -> None:
-    with pytest.raises(SystemExit) as exc:
-        pytest.fail(str(main_cli([*prefix, *args])))
-    assert exc.value.code == _USAGE_ERROR
-    output = capsys.readouterr()
-    assert not output.out
-    assert "--wiki-password" in output.err
-    assert "private" not in output.err
+    output = exporter_cli(*prefix, *args)
+    assert output.returncode == _USAGE_ERROR
+    assert not output.stdout
+    assert "--wiki-password" in output.stderr
+    assert "private" not in output.stderr
 
 
 @pytest.mark.parametrize(
@@ -312,16 +312,15 @@ def test_repeated_selectors_still_accumulate_and_parser_state_resets() -> None:
 
 
 @pytest.mark.parametrize("shell", ["bash", "zsh", "fish", "powershell"])
+@pytest.mark.shared_cli
 def test_completion_covers_lazy_commands_without_reading_config(
-    shell: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    shell: str, tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
     config = tmp_path / "bad.conf"
     write_text(config, "[Config", encoding="utf-8")
-    with pytest.raises(SystemExit) as result:
-        pytest.fail(str(main_cli(["--config", str(config), "--completion", shell])))
-    assert result.value.code == 0
-    script = capsys.readouterr()
-    assert not script.err
+    output = exporter_cli("--config", str(config), "--completion", shell)
+    assert output.returncode == 0
+    assert not output.stderr
     for word in (
         "pypoe",
         "ascendancy",
@@ -334,8 +333,8 @@ def test_completion_covers_lazy_commands_without_reading_config(
         "poe2_data_dir",
         "--patch",
     ):
-        assert word in script.out
-    assert str(config) not in script.out
+        assert word in output.stdout
+    assert str(config) not in output.stdout
 
 
 @pytest.mark.parametrize("command", ["export", "inspect"])
@@ -347,41 +346,37 @@ def test_gem_names_are_one_operand(command: str) -> None:
     assert exc.value.code == _USAGE_ERROR
 
 
-def test_gem_text_and_art_are_separate_destinations(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit) as exc:
-        pytest.fail(
-            str(main_cli(["gem", "export", "Ice Nova", "--text", "ice.wiki", "-o", "package"]))
-        )
-    assert exc.value.code == _USAGE_ERROR
-    assert "--text" in capsys.readouterr().err
+@pytest.mark.shared_cli
+def test_gem_text_and_art_are_separate_destinations(exporter_cli: ExporterCli) -> None:
+    output = exporter_cli("gem", "export", "Ice Nova", "--text", "ice.wiki", "-o", "package")
+    assert output.returncode == _USAGE_ERROR
+    assert "--text" in output.stderr
 
 
 @pytest.mark.parametrize("prefix", [(), ("gem",), ("help", "gem"), ("module", "export")])
 @pytest.mark.parametrize("option", [("-w", "private"), ("-wprivate",), ("-w=private",)])
+@pytest.mark.shared_cli
 def test_unknown_short_flags_do_not_disclose_their_values(
-    prefix: tuple[str, ...], option: tuple[str, ...], capsys: pytest.CaptureFixture[str]
+    prefix: tuple[str, ...], option: tuple[str, ...], exporter_cli: ExporterCli
 ) -> None:
-    with pytest.raises(SystemExit) as exc:
-        pytest.fail(str(main_cli([*prefix, *option])))
-    assert exc.value.code == _USAGE_ERROR
-    output = capsys.readouterr()
-    assert not output.out
-    assert "-w" in output.err
-    assert "private" not in output.err
+    output = exporter_cli(*prefix, *option)
+    assert output.returncode == _USAGE_ERROR
+    assert not output.stdout
+    assert "-w" in output.stderr
+    assert "private" not in output.stderr
 
 
 @pytest.mark.parametrize("prefix", [(), ("unique",), ("unique", "export", "Widowhail")])
 @pytest.mark.parametrize("option", [("-qw", "private"), ("-qwprivate",), ("-qw=private",)])
+@pytest.mark.shared_cli
 def test_unknown_short_flag_in_cluster_cannot_disclose_value(
-    prefix: tuple[str, ...], option: tuple[str, ...], capsys: pytest.CaptureFixture[str]
+    prefix: tuple[str, ...], option: tuple[str, ...], exporter_cli: ExporterCli
 ) -> None:
-    with pytest.raises(SystemExit) as exc:
-        pytest.fail(str(main_cli([*prefix, *option])))
-    output = capsys.readouterr()
-    assert exc.value.code == _USAGE_ERROR
-    assert not output.out
-    assert "-w" in output.err
-    assert "private" not in output.err
+    output = exporter_cli(*prefix, *option)
+    assert output.returncode == _USAGE_ERROR
+    assert not output.stdout
+    assert "-w" in output.stderr
+    assert "private" not in output.stderr
 
 
 def test_clusters_stop_at_a_value_or_literal_operand() -> None:
@@ -540,13 +535,13 @@ def test_command_index_is_complete_and_matches_the_cli() -> None:
 
 
 @pytest.mark.parametrize("route", [["gem", "export"], ["table", "find"], ["start", "item"]])
+@pytest.mark.shared_cli
 def test_unquoted_search_or_name_explains_how_to_fix_it(
-    capsys: pytest.CaptureFixture[str], route: list[str]
+    exporter_cli: ExporterCli, route: list[str]
 ) -> None:
-    with pytest.raises(SystemExit) as exc:
-        pytest.fail(str(main_cli([*route, "Ice", "Nova"])))
-    assert exc.value.code == _USAGE_ERROR
-    assert "Quote a name or search phrase" in capsys.readouterr().err
+    output = exporter_cli(*route, "Ice", "Nova")
+    assert output.returncode == _USAGE_ERROR
+    assert "Quote a name or search phrase" in output.stderr
 
 
 @pytest.mark.parametrize("quiet", [True, False])

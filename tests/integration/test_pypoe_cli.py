@@ -31,7 +31,7 @@ _EXPECTED_ITEM_PAGES = 2
 
 
 @pytest.fixture
-def module_cli(tmp_path: Path) -> Callable[..., ProcessResult]:
+def module_cli(tmp_path: Path, native_cli: Path | None) -> Callable[..., ProcessResult]:
     home = tmp_path / "home"
     home.mkdir()
     env = dict(
@@ -49,9 +49,11 @@ def module_cli(tmp_path: Path) -> Callable[..., ProcessResult]:
         if key not in {"PYPOE2_DATA_DIR", "PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"}
     }
 
+    command = [str(native_cli)] if native_cli else [sys.executable, "-m", "pypoe"]
+
     def run(*args: object) -> ProcessResult:
         return run_process(
-            [sys.executable, "-m", "pypoe", *map(str, args)],
+            [*command, *map(str, args)],
             env=env,
             cwd=tmp_path,
             capture_output=True,
@@ -64,6 +66,7 @@ def module_cli(tmp_path: Path) -> Callable[..., ProcessResult]:
     return run
 
 
+@pytest.mark.shared_cli
 def test_module_version_is_read_only(
     module_cli: Callable[..., ProcessResult], tmp_path: Path
 ) -> None:
@@ -85,6 +88,7 @@ def test_module_version_is_read_only(
         ),
     ],
 )
+@pytest.mark.shared_cli
 def test_module_propagates_error_status_and_stderr(
     module_cli: Callable[..., ProcessResult],
     arguments: tuple[str, ...],
@@ -124,6 +128,7 @@ def test_module_propagates_error_status_and_stderr(
         ),
     ],
 )
+@pytest.mark.shared_cli
 def test_conflicting_options_are_usage_errors_even_with_an_unreadable_profile(
     exporter_cli: ExporterCli, words: tuple[str, ...], hint: str
 ) -> None:
@@ -144,6 +149,7 @@ def test_conflicting_options_are_usage_errors_even_with_an_unreadable_profile(
         ("gem", "export", "Spark"),
     ],
 )
+@pytest.mark.shared_cli
 def test_local_read_language_does_not_supply_a_source(
     route: tuple[str, ...], exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -315,6 +321,7 @@ def test_help_ignores_corrupt_profile_but_settings_reports_it(
     assert corrupt.read_text(encoding="utf-8") == "[Config\nbroken"
 
 
+@pytest.mark.shared_cli
 def test_module_settings_persist_between_processes(
     module_cli: Callable[..., ProcessResult], tmp_path: Path
 ) -> None:
@@ -410,6 +417,7 @@ def test_dat_discovery_and_explicit_source_overrides(
     assert "Give one or more table names" in result.stderr
 
 
+@pytest.mark.shared_cli
 def test_fetch_check_is_config_free_and_offline(exporter_cli: ExporterCli, tmp_path: Path) -> None:
     config = tmp_path / "broken.conf"
     write_text(config, "invalid config file", encoding="utf-8")
@@ -433,6 +441,7 @@ def test_fetch_check_is_config_free_and_offline(exporter_cli: ExporterCli, tmp_p
 
 
 @pytest.mark.parametrize("source", ["profile", "environment", "different-cache"])
+@pytest.mark.shared_cli
 def test_wiki_export_requires_the_exact_pinned_build(
     exporter_cli: ExporterCli,
     tmp_path: Path,
@@ -475,6 +484,7 @@ def test_wiki_export_requires_the_exact_pinned_build(
         "update",
     ],
 )
+@pytest.mark.shared_cli
 def test_old_commands_are_not_routes(exporter_cli: ExporterCli, command: str) -> None:
     result = exporter_cli(command, "--help")
     assert result.returncode == _USAGE_ERROR
@@ -482,6 +492,7 @@ def test_old_commands_are_not_routes(exporter_cli: ExporterCli, command: str) ->
 
 
 @pytest.mark.parametrize("flag", ["--wiki", "--wiki-password", "--wiki-purge-cache", "--publish"])
+@pytest.mark.shared_cli
 def test_export_rejects_wiki_write_flags(exporter_cli: ExporterCli, flag: str) -> None:
     result = exporter_cli("ascendancy", "export", "Deadeye", flag)
     assert result.returncode == _USAGE_ERROR
@@ -625,6 +636,7 @@ def test_unknown_class_cannot_broaden_or_truncate_export(
         assert target.read_bytes() == b"reviewed draft"
 
 
+@pytest.mark.shared_cli
 def test_quick_table_prints_json_without_progress(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -638,6 +650,7 @@ def test_quick_table_prints_json_without_progress(
     assert "Reading DAT tables" in result.stderr
 
 
+@pytest.mark.shared_cli
 def test_module_without_args_shows_task_help_when_not_a_tty(
     module_cli: Callable[..., ProcessResult], tmp_path: Path
 ) -> None:
@@ -687,6 +700,7 @@ def test_general_flags_work_after_the_task(exporter_cli: ExporterCli, tmp_path: 
     assert not list((tmp_path / "home").iterdir())
 
 
+@pytest.mark.shared_cli
 def test_update_without_a_subcommand_explains_preview_and_publish(
     exporter_cli: ExporterCli,
 ) -> None:
@@ -710,6 +724,7 @@ def test_update_without_a_subcommand_explains_preview_and_publish(
         ),
     ],
 )
+@pytest.mark.shared_cli
 def test_update_rejects_incomplete_or_unreviewed_arguments(
     exporter_cli: ExporterCli, arguments: tuple[str, ...], reason: str
 ) -> None:
@@ -719,6 +734,7 @@ def test_update_rejects_incomplete_or_unreviewed_arguments(
     assert reason in result.stderr
 
 
+@pytest.mark.shared_cli
 def test_lua_export_keeps_records_in_separate_modules(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -785,6 +801,7 @@ def test_gem_tags_export_quotes_localized_lookup_keys(
     assert "Hidden" not in lookup
 
 
+@pytest.mark.shared_cli
 def test_poe2_gem_skill_selector_points_to_the_canonical_export(
     exporter_cli: ExporterCli,
 ) -> None:
@@ -797,6 +814,7 @@ def test_poe2_gem_skill_selector_points_to_the_canonical_export(
 @pytest.mark.parametrize(
     ("old", "task"), [("gem", "export"), ("gem-audit", "check"), ("source", "inspect")]
 )
+@pytest.mark.shared_cli
 def test_retired_gem_routes_are_not_aliases(exporter_cli: ExporterCli, old: str, task: str) -> None:
     result = exporter_cli("export", old)
     assert result.returncode == _USAGE_ERROR
@@ -816,6 +834,7 @@ def test_retired_gem_routes_are_not_aliases(exporter_cli: ExporterCli, old: str,
         (("gem", "check", "--ptach"), "--patch"),
     ],
 )
+@pytest.mark.shared_cli
 def test_typo_suggestions_are_local_to_the_task(
     exporter_cli: ExporterCli, words: tuple[str, ...], hint: str
 ) -> None:
@@ -825,6 +844,7 @@ def test_typo_suggestions_are_local_to_the_task(
     assert not result.stdout
 
 
+@pytest.mark.shared_cli
 def test_gem_help_needs_no_client_or_config(exporter_cli: ExporterCli, tmp_path: Path) -> None:
     result = exporter_cli("gem")
     assert result.returncode == 0
@@ -903,6 +923,7 @@ def test_custom_snapshot_uses_the_same_names_for_search_and_export(
 
 @pytest.mark.parametrize(("fmt", "suffix"), [("wikitext", "txt"), ("lua", "lua")])
 @pytest.mark.parametrize("conflict", ["snapshot", "directory", "none"])
+@pytest.mark.shared_cli
 def test_split_export_checks_all_final_paths_before_replacing_any_drafts(
     exporter_cli: ExporterCli,
     tmp_path: Path,
@@ -1001,6 +1022,7 @@ def test_table_search_suggests_a_real_name(exporter_cli: ExporterCli) -> None:
         ),
     ],
 )
+@pytest.mark.shared_cli
 def test_output_paths_checked_before_loading_or_fetching_data(
     exporter_cli: ExporterCli,
     tmp_path: Path,
@@ -1021,6 +1043,7 @@ def test_output_paths_checked_before_loading_or_fetching_data(
     assert not (tmp_path / "-").exists()
 
 
+@pytest.mark.shared_cli
 def test_schema_stdout_and_nested_file_match_and_protect_source(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -1045,6 +1068,7 @@ def test_schema_stdout_and_nested_file_match_and_protect_source(
     assert source.read_text(encoding="utf-8") == original
 
 
+@pytest.mark.shared_cli
 def test_table_discovery_and_export_use_the_same_build(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -1073,6 +1097,7 @@ def test_table_discovery_and_export_use_the_same_build(
     assert f"Requested build {old}, folder identifies {DEFAULT_BUILD.value}" in result.stderr
 
 
+@pytest.mark.shared_cli
 def test_table_export_checks_a_renamed_cache_manifest_before_writing(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -1108,6 +1133,7 @@ def test_table_export_checks_a_renamed_cache_manifest_before_writing(
         ),
     ],
 )
+@pytest.mark.shared_cli
 def test_offline_check_suggests_repairs_for_the_selected_build_and_tables(
     exporter_cli: ExporterCli,
     tmp_path: Path,
@@ -1174,6 +1200,7 @@ def test_image_workspace_is_never_an_input_source(
         ("gem", "package", "--output-dir", "package", "Ice Nova"),
     ],
 )
+@pytest.mark.shared_cli
 def test_local_commands_do_not_hide_an_explicit_missing_game_root(
     exporter_cli: ExporterCli,
     tmp_path: Path,

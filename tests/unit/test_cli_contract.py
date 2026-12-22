@@ -791,6 +791,7 @@ def test_destination_policies_keep_semantic_errors_ahead_of_conflicts(tmp_path: 
         Destination(blocker / "child.json", kind="file").check()
 
 
+@pytest.mark.shared_cli
 def test_existing_images_dir_does_not_mask_missing_export_data(
     tmp_path: Path, exporter_cli: Callable[..., CliResult]
 ) -> None:
@@ -815,6 +816,7 @@ def test_existing_images_dir_does_not_mask_missing_export_data(
     assert "already exists" not in result.stderr
 
 
+@pytest.mark.shared_cli
 def test_blocked_images_parent_does_not_mask_missing_export_data(
     tmp_path: Path, exporter_cli: Callable[..., CliResult]
 ) -> None:

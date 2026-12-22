@@ -22,6 +22,11 @@ compare module gemtags
 gem=(--offline --quiet gem export --data-dir "$root")
 .venv/bin/python -m pypoe "${gem[@]}" --id Metadata/Items/Gems/SkillGemUncut1 >"$work/uncut.wiki"
 .cache/goose/pypoe "${gem[@]}" --id Metadata/Items/Gems/SkillGemUncut1 | cmp "$work/uncut.wiki" -
+inspect=(--offline --quiet gem inspect --data-dir "$root" --id Metadata/Items/Gems/SkillGemUncut1
+         --article "$work/uncut.wiki" --base-revision 42)
+.venv/bin/python -m pypoe "${inspect[@]}" >"$work/inspect.json"
+.cache/goose/pypoe "${inspect[@]}" | cmp "$work/inspect.json" -
+echo "gem inspect: article, source and hashes identical"
 .venv/bin/python -m pypoe "${gem[@]}" --all --output-dir "$work/gems" 2>"$work/py.err"
 .cache/goose/pypoe "${gem[@]}" --all --output-dir "$work/native" 2>"$work/native.err"
 diff -qr "$work/gems" "$work/native"

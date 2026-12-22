@@ -13,7 +13,6 @@ import pytest
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, RelationalReader
 from pypoe.game.schemas import load, load_for_poe2_patch
 from pypoe.game.schemas.generator.import_schema import generate
-from tests._process import run_process
 from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli, attr
@@ -48,8 +47,9 @@ def _column(name: str | None, type_: str, **changes: object) -> dict[str, object
 
 
 @pytest.mark.parametrize(("sequel", "suffix", "width"), [(1, ".dat", "I"), (2, ".datc64", "Q")])
+@pytest.mark.shared_cli
 def test_schema_import_filters_and_generates_working_alias_and_relation(
-    tmp_path: Path, sequel: int, suffix: str, width: str
+    exporter_cli: ExporterCli, tmp_path: Path, sequel: int, suffix: str, width: str
 ) -> None:
     source = tmp_path / "schema.json"
     write_text(
@@ -73,23 +73,7 @@ def test_schema_import_filters_and_generates_working_alias_and_relation(
         ),
     )
     output = tmp_path / "generated.py"
-    result = run_process(
-        [
-            sys.executable,
-            "-m",
-            "pypoe",
-            "schema",
-            "generate",
-            str(source),
-            "--output",
-            str(output),
-            "--game",
-            str(sequel),
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = exporter_cli("schema", "generate", source, "--output", output, "--game", sequel)
     assert result.returncode == 0, result.stdout + result.stderr
     spec = load(path=output)
     assert spec.sequel == sequel
@@ -116,8 +100,10 @@ def test_schema_import_filters_and_generates_working_alias_and_relation(
     assert row["WeightMax"] == _EXPECTED_WEIGHT_MAX
 
 
+@pytest.mark.shared_cli
 def test_schema_generation_preserves_literals_and_numbers_unnamed_columns_per_table(
     tmp_path: Path,
+    exporter_cli: ExporterCli,
 ) -> None:
     source, output = tmp_path / "schema.json", tmp_path / "schema.py"
     description = 'A "quoted" path\nData\\New'
@@ -130,9 +116,11 @@ def test_schema_generation_preserves_literals_and_numbers_unnamed_columns_per_ta
     ]
     tables = [{"name": name, "validFor": 3, "columns": columns} for name in ("Z", "A")]
     write_text(source, json.dumps({"tables": tables}), encoding="utf-8")
-    generate(Namespace(source=str(source), output=output, game=1))
+    result = exporter_cli("schema", "generate", source, "--game", 1, "-o", output)
+    assert result.returncode == 0, result.stderr
     again = tmp_path / "second.py"
-    generate(Namespace(source=str(source), output=again, game=1))
+    result = exporter_cli("schema", "generate", source, "--game", 1, "-o", again)
+    assert result.returncode == 0, result.stderr
     assert output.read_bytes() == again.read_bytes()
 
     spec = load(path=output)
@@ -149,6 +137,7 @@ def test_schema_generation_preserves_literals_and_numbers_unnamed_columns_per_ta
         assert table.fields['Display"Name'].description == description
 
 
+@pytest.mark.shared_cli
 def test_regenerated_schema_ignores_stale_timestamp_bytecode(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -182,6 +171,7 @@ def test_regenerated_schema_ignores_stale_timestamp_bytecode(
         assert (row["Hash"], row["Offset"]) == (0xF0000001, -7)
 
 
+@pytest.mark.shared_cli
 def test_schema_reserves_authored_names_without_moving_anonymous_fields(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -232,6 +222,7 @@ def test_schema_reserves_authored_names_without_moving_anonymous_fields(
         ([[_column("Old", "i32")], [_column("New", "u32")]], "duplicate table"),
     ],
 )
+@pytest.mark.shared_cli
 def test_schema_rejects_ambiguous_names_before_output(
     tmp_path: Path,
     exporter_cli: ExporterCli,
@@ -301,6 +292,7 @@ def test_bundled_schemas_share_only_matching_ordered_layouts(
         ({"name": 9}, "name"),
     ],
 )
+@pytest.mark.shared_cli
 def test_invalid_column_never_writes_a_candidate(
     tmp_path: Path,
     exporter_cli: ExporterCli,
@@ -320,17 +312,25 @@ def test_invalid_column_never_writes_a_candidate(
     assert not output.exists()
 
 
-def test_duplicate_json_keys_cannot_silently_change_a_table_mask(tmp_path: Path) -> None:
+@pytest.mark.shared_cli
+def test_duplicate_json_keys_cannot_silently_change_a_table_mask(
+    tmp_path: Path, exporter_cli: ExporterCli
+) -> None:
     source = tmp_path / "schema.json"
     write_text(
         source,
         '{"tables":[{"name":"Sample","columns":[],"validFor":1,"validFor":2}]}',
         encoding="utf-8",
     )
+    result = exporter_cli("schema", "generate", source, "--game", 1)
+    assert result.returncode == 1
+    assert not result.stdout
+    assert "validFor" in result.stderr
     with pytest.raises(ValueError, match="validFor"):
         generate(Namespace(source=str(source), output="-", game=1))
 
 
+@pytest.mark.shared_cli
 def test_foreign_key_must_exist_in_the_selected_game_before_output(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -364,6 +364,7 @@ def test_ambiguous_suffixes_cannot_choose_an_arbitrary_alias() -> None:
 
 
 @pytest.mark.parametrize("mask", [True, 1.0, "2", 0, 4])
+@pytest.mark.shared_cli
 def test_invalid_game_mask_cannot_select_or_hide_a_layout(
     tmp_path: Path, exporter_cli: ExporterCli, mask: object
 ) -> None:

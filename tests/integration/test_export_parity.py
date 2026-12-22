@@ -70,6 +70,7 @@ def test_poe1_files(
     assert sha256(output.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == digest
 
 
+@pytest.mark.shared_cli
 def test_poe2_gem_files(poe_path: str, exporter_cli: ExporterCli, tmp_path: Path) -> None:
     _require(poe_path, "1.0.0.4.3")
     output = tmp_path / "gems"

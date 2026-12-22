@@ -18,9 +18,12 @@ def _status(item: pytest.Item) -> tuple[str, str]:
         raise pytest.UsageError(f"Conflicting migration markers: {item.nodeid}")
     mark = marks[0]
     if mark.name == "shared_cli":
-        if "exporter_cli" not in getattr(item, "fixturenames", ()):
-            raise pytest.UsageError(f"Missing exporter_cli: {item.nodeid}")
-        return "shared", "exporter_cli"
+        fixtures = getattr(item, "fixturenames", ())
+        if "native_cli" not in fixtures or not {"exporter_cli", "module_cli"}.intersection(
+            fixtures
+        ):
+            raise pytest.UsageError(f"Missing shared CLI runner: {item.nodeid}")
+        return "shared", "module_cli" if "module_cli" in fixtures else "exporter_cli"
     if len(mark.args) != 1 or not isinstance(mark.args[0], str) or not mark.args[0].strip():
         raise pytest.UsageError(f"Expected a native test or reason: {item.nodeid}")
     detail = mark.args[0]

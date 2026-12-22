@@ -180,7 +180,7 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
     if metafunc.definition.get_closest_marker(
         "shared_cli"
     ) is not None and metafunc.config.getoption("--with-goose"):
-        metafunc.parametrize("exporter_cli", ["python", "goose"], indirect=True)
+        metafunc.parametrize("native_cli", ["python", "goose"], indirect=True)
     if "schema_table" not in metafunc.fixturenames:
         return
 
@@ -299,8 +299,23 @@ class CliResult(NamedTuple):
 
 
 @pytest.fixture
+def native_cli(request: pytest.FixtureRequest) -> Path | None:
+    """Select the executable for a shared CLI test.
+
+    Returns:
+        The native binary path or None for the Python reference.
+    """
+    if getattr(request, "param", None) != "goose":
+        return None
+    binary = request.config.rootpath / ".cache/goose/pypoe"
+    if not binary.is_file():
+        pytest.fail("Build the native CLI with bash tools/ci/goose.sh before --with-goose")
+    return binary
+
+
+@pytest.fixture
 def exporter_cli(
-    request: pytest.FixtureRequest,
+    native_cli: Path | None,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -319,10 +334,8 @@ def exporter_cli(
     # Keep normal lookup order without seeing a developer's checkout-local cache.
     monkeypatch.setattr(discovery, "DIR", str(tmp_path / "checkout" / "PyPoE"))
 
-    if getattr(request, "param", None) == "goose":
-        binary = request.config.rootpath / ".cache/goose/pypoe"
-        if not binary.is_file():
-            pytest.fail("Build the native CLI with bash tools/ci/goose.sh before --with-goose")
+    if native_cli is not None:
+        binary = native_cli
 
         def native(*args: object) -> CliResult:
             result = run_process(
@@ -358,7 +371,7 @@ def exporter_cli(
 
 @pytest.fixture
 def ascii_pipe_cli(
-    exporter_cli: Callable[..., CliResult], monkeypatch: pytest.MonkeyPatch
+    native_cli: Path | None, exporter_cli: Callable[..., CliResult], monkeypatch: pytest.MonkeyPatch
 ) -> Callable[..., tuple[CliResult, bytes]]:
     """Use a real legacy stdout codec without altering the test runner's streams.
 
@@ -367,6 +380,11 @@ def ascii_pipe_cli(
     """
 
     def run(*args: object, errors: str = "strict") -> tuple[CliResult, bytes]:
+        if native_cli is not None:
+            with monkeypatch.context() as patch:
+                patch.setenv("PYTHONIOENCODING", f"ascii:{errors}")
+                result = exporter_cli(*args)
+            return CliResult(result.returncode, "", result.stderr), result.stdout.encode("ascii")
         buffer = BytesIO()
         with (
             TextIOWrapper(buffer, encoding="ascii", errors=errors) as pipe,

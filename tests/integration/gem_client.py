@@ -14,7 +14,7 @@ from .fixtures import pin_loose_tables
 if TYPE_CHECKING:
     from pathlib import Path
 
-type Cell = int | str | list[int]
+type Cell = int | float | str | list[int]
 type Row = Mapping[str, Cell]
 
 _ID = "Metadata/Items/Gems/SkillGemPrism"

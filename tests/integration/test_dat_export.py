@@ -283,6 +283,7 @@ def test_json_pipe_does_not_flush_partial_chunks(
 @pytest.mark.parametrize(
     ("extra", "errors"), [((), "replace"), (("Stats",), "strict")], ids=["direct", "spooled"]
 )
+@pytest.mark.shared_cli
 def test_json_pipe_preserves_unicode_across_legacy_encodings(
     poe2_tables: PoeTables,
     ascii_pipe_cli: Callable[..., tuple[CliResult, bytes]],

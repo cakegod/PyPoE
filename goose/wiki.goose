@@ -224,7 +224,8 @@ fn gem_export(options: Selection&, query: u8[:], effect: u8[:], target: u8[:], q
     var config = Profile {};
     if options.config.len > 0 || options.language.len == 0 || options.root.len == 0 { config = load_profile(options.config, document); }
     let root = table_root(2, options, config);
-    let build = table_build(root, options.patch);
+    var digest: u8[>..] = [];
+    let build = pinned_build(root, options.patch, digest);
     let language = language_name(if options.language.len > 0 { options.language } else { setting(config, "language") });
     var d = GemData { root, build, language };
     var err:     u8[>..]        = [];

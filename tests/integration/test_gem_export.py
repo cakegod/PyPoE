@@ -1,10 +1,12 @@
 """Public PoE 2 gem export contracts, including held and internal variants."""
 
+import hashlib
+import json
 from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.conftest import write_bytes
+from tests.conftest import write_bytes, write_text
 
 from .gem_client import gem_client
 
@@ -93,3 +95,56 @@ def test_active_skill_does_not_read_an_unrelated_support_family(
     result = exporter_cli("--offline", "gem", "export", "--data-dir", gems, "Cold: Prism")
     assert result.returncode == 0, result.stderr
     assert "|gem_effect_id = PrismCold\n" in result.stdout
+
+
+def _index_digest(gems: Path) -> str:
+    return hashlib.sha256((gems / "Bundles2/_.index.bin").read_bytes()).hexdigest()
+
+
+@pytest.mark.shared_cli
+def test_gem_export_pins_the_index_and_build_before_writing(
+    gems: Path, tmp_path: Path, exporter_cli: ExporterCli
+) -> None:
+    target = tmp_path / "pinned.wiki"
+    args = ("--offline", "gem", "export", "--data-dir", gems, "Cold: Prism")
+    manifest = gems / "manifest.json"
+    index = "Bundles2/_.index.bin"
+    entry: dict[str, object] = {
+        "size": (gems / index).stat().st_size,
+        "sha256": _index_digest(gems),
+    }
+    data: dict[str, object] = {"patch": gems.name, "tables": {}, "files": {index: entry}}
+    write_text(manifest, json.dumps(data))
+    good = exporter_cli(*args)
+    assert good.returncode == 0, good.stderr
+    assert "|gem_effect_id = PrismCold\n" in good.stdout
+
+    def rejected(reason: str, *extra: str) -> None:
+        result = exporter_cli(*args, "-o", target, *extra)
+        assert result.returncode == 1
+        assert reason in result.stderr
+        assert not result.stdout
+        assert not target.exists()
+
+    rejected("cache contains " + gems.name, "--patch", "1.0.0.5.2")
+    for key, value in (("size", -1), ("size", True), ("sha256", "0" * 64)):
+        data["files"] = {index: entry | {key: value}}
+        write_text(manifest, json.dumps(data))
+        rejected("Bundle index does not match the manifest")
+    write_text(manifest, json.dumps({"patch": gems.name}))
+    rejected("Invalid patch manifest")
+    manifest.unlink()
+    rejected("folder identifies " + gems.name, "--patch", "1.0.0.5.2")
+    write_bytes(gems / "Content.ggpk", b"")
+    rejected("contains both Content.ggpk and Bundles2/_.index.bin")
+
+
+@pytest.mark.shared_cli
+def test_gem_export_requires_a_known_build(gems: Path, exporter_cli: ExporterCli) -> None:
+    root = gems.rename(gems.with_name("my client"))
+    args = ("--offline", "gem", "export", "--data-dir", root, "Cold: Prism")
+    unknown = exporter_cli(*args)
+    assert unknown.returncode == 1
+    assert "Unknown PoE 2 build" in unknown.stderr
+    assert not unknown.stdout
+    assert exporter_cli(*args, "--patch", gems.name).returncode == 0

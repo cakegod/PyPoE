@@ -12,8 +12,9 @@ The [community Goose skill](https://github.com/immutex/goose-language/tree/063e5
 ## Local setup (Linux x86-64)
 
 Run from the HDD checkout root. Requires Bash, curl, GNU coreutils, tar, gzip and
-C and C++ compilers, glibc with `renameat2`, and ICU and Brotli development
-headers and libraries (`pkg-config --modversion icu-uc libbrotlidec`). Provision
+C and C++ compilers, glibc with `renameat2`, and ICU, Brotli and OpenSSL 3
+development headers and libraries
+(`pkg-config --modversion icu-uc libbrotlidec libcrypto`). Provision
 `.venv` as described below before the first build. The wrapper
 does not install system dependencies or change PATH.
 
@@ -23,6 +24,16 @@ tools/goose version
 tools/goose toolchain
 bash tools/ci/goose.sh
 ```
+
+Gem exports pin the bundle index with the system OpenSSL 3 libcrypto
+(Apache-2.0, Linux x86-64). A standalone EVP proof on the 142,300,195-byte
+1.0.0.5.3 index matched `sha256sum` in 167 ms with about 3 MiB peak RSS.
+The caller owns the terminated path and 32-byte destination. The adapter streams
+blocks, closes its file, frees its digest context and returns failure on any
+read or EVP error. A failed hash or manifest mismatch stops the export before
+any output is published. With the check enabled, six alternating native
+Ice Nova exports on 1.0.0.5.3 went from a median 800 ms / 124 MiB to
+1,053 ms / 127 MiB. All drafts matched the Python output.
 
 The wrapper verifies the [v2026.6 release](https://github.com/aardappel/goose/releases/tag/v2026.6)
 archive against a pinned SHA-256 before extraction. It keeps the compiler, local
@@ -361,8 +372,12 @@ cover Ice Nova, Shield Charge, Falling Thunder, Blood Hunt, Dark Tempest,
 Shock and Awe, Hydra and Detonate Minion. Output, diagnostics and exit status
 matched Python. The real-client native test also checks 368 held and 58 internal
 variants in English, with fixed levels above one and sparse secondary rows.
+Six alternating runs of the native skill test on 1.0.0.5.3 measured a median
+1,660 ms / 146 MiB at 7db4f40a and 1,583 ms / 133 MiB with per-page checks.
+Both reported 1,398 skills, 13,592 visible levels and eight fixed levels above
+one. These timings exclude index hashing and file publication.
 
-**Incomplete.** Add bundle index verification, bulk filenames and `gems.json`
+**Incomplete.** Add bulk filenames and `gems.json`
 before enabling `gem export --all`. Verify full directory parity, localization
 and performance before cutover. `gem inspect`, `gem check` and `gem package`
 remain Python-only. `goose/formats/` ports keyvalues, IDL, MAT and

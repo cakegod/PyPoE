@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
+#include <openssl/evp.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -42,4 +43,24 @@ int64_t profile_target(Bytes path, Bytes out) {
     if (n <= out.len) memcpy(out.data, resolved, n);
     free(resolved);
     return n <= out.len ? n : -1;
+}
+
+// Digest the actual loose bundle index without holding a second copy in memory.
+int32_t file_sha256(Bytes path, Bytes out) {
+    if (out.len != 32) return 0;
+    FILE *file = fopen(path.data, "rb");
+    if (!file) return 0;
+    EVP_MD_CTX *ctx = EVP_MD_CTX_new();
+    int ok = ctx && EVP_DigestInit_ex(ctx, EVP_sha256(), NULL);
+    unsigned char buffer[64 * 1024];
+    size_t count;
+    while (ok && (count = fread(buffer, 1, sizeof buffer, file)) != 0) {
+        ok = EVP_DigestUpdate(ctx, buffer, count);
+    }
+    if (ferror(file)) ok = 0;
+    if (fclose(file)) ok = 0;
+    unsigned int length = 0;
+    ok = ok && EVP_DigestFinal_ex(ctx, (unsigned char *)out.data, &length) && length == 32;
+    EVP_MD_CTX_free(ctx);
+    return ok;
 }

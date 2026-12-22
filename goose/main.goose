@@ -21,6 +21,7 @@ import drafts;
 import snapshot;
 import guide;
 import tables;
+import pinned;
 import wiki;
 import areas;
 import masteries;

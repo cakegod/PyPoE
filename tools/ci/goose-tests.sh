@@ -3,12 +3,23 @@ set -euo pipefail
 # Share test inputs with pytest. Only the native parser reads the example
 # commands here, so no guide command can run as part of generating the cases.
 .venv/bin/python - <<'PYTHON'
-import shlex
+import shlex, struct
+from tests.unit.game.formats.test_dat_layouts import layout_cases
+from pypoe.game.schemas import load, load_for_poe2_patch
 from pathlib import Path
 from pypoe.game.source.builds import DEFAULT_BUILD
 from tests.unit.test_cli_contract import _ROUTES
 
 root = Path('.cache/goose')
+with (root/'layout-cases.bin').open('wb') as out:
+    for build in ('poe1', None, '1.0.0.1', '1.0.0.4.3', '1.0.0.5.2'):
+        schema = load() if build == 'poe1' else load_for_poe2_patch(build)
+        for wide in (False, True):
+            for name, raw, rows in layout_cases(schema, x64=wide):
+                expected = ''.join(f'{v!r}\t' for row in rows for _, v in row).encode()
+                out.write(struct.pack('<II', len(raw), len(expected)))
+                out.write(raw)
+                out.write(expected)
 with (root/'guide-cases.tsv').open('w', encoding='utf-8') as out:
     for guide in sorted(Path('docs/guides').glob('*.md')):
         lines = iter(guide.read_text(encoding='utf-8').splitlines())

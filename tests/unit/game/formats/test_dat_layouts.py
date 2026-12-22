@@ -2,18 +2,18 @@
 
 import struct
 from itertools import product
+lazy from collections.abc import Iterator
 
 import pytest
 
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, Table
 from pypoe.game.schemas import load, load_for_poe2_patch
+lazy from pypoe.game.schemas.fields import Specification
 
 
-@pytest.mark.slow
-@pytest.mark.parametrize("build", ["poe1", None, "1.0.0.1", "1.0.0.4.3", "1.0.0.5.2"])
-@pytest.mark.parametrize("x64", [False, True])
-def test_every_physical_column_in_all_reader_modes(build: str | None, *, x64: bool) -> None:
-    schema = load() if build == "poe1" else load_for_poe2_patch(build)
+def layout_cases(
+    schema: Specification, *, x64: bool
+) -> Iterator[tuple[str, bytes, list[list[tuple[bytes, object]]]]]:
     word = "Q" if x64 else "I"
     foreign = "Q8x" if x64 else "I4x"
     null = int.from_bytes(b"\xfe" * (8 if x64 else 4), "little")
@@ -58,6 +58,17 @@ def test_every_physical_column_in_all_reader_modes(build: str | None, *, x64: bo
         ]
         data = b"".join(raw for row in rows for raw, _ in row)
         raw = struct.pack("<I", len(rows)) + data + payload
+        yield name, raw, rows
+
+
+@pytest.mark.ported("layouts.goose")
+@pytest.mark.slow
+@pytest.mark.parametrize("build", ["poe1", None, "1.0.0.1", "1.0.0.4.3", "1.0.0.5.2"])
+@pytest.mark.parametrize("x64", [False, True])
+def test_every_physical_column_in_all_reader_modes(build: str | None, *, x64: bool) -> None:
+    schema = load() if build == "poe1" else load_for_poe2_patch(build)
+    for name, raw, rows in layout_cases(schema, x64=x64):
+        layout = schema[name]
         for wrapped, deferred in product((False, True), repeat=2):
             table = Table(
                 name, specification=schema, x64=x64, use_dat_value=wrapped, defer_cells=deferred

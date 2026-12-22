@@ -301,7 +301,7 @@ def test_json_pipe_preserves_unicode_across_legacy_encodings(
     assert json.loads(output)[0]["data"][0]["Text"] == text
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_json_export_poe2_resolves_name_and_explicit_path(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -337,7 +337,7 @@ def test_json_export_poe2_resolves_name_and_explicit_path(
     ("build", "folder_name", "has_second_passive"),
     [("1.0.0.2.5", "1.0.0.2.6", False), ("1.0.0.2.6", "1.0.0.2.5", True)],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_reward_export_follows_manifest_not_folder_name(
     tmp_path: Path,
     exporter_cli: ExporterCli,
@@ -588,7 +588,7 @@ def test_new_output_cannot_shadow_fallback_input_or_metadata(
     assert exporter_cli(*args).stdout == before.stdout
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_adjacent_json_is_still_allowed_and_table_selection_is_unchanged(
     poe1_cache: Path, exporter_cli: ExporterCli
 ) -> None:

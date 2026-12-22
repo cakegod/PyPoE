@@ -233,7 +233,7 @@ def test_wiki_export_rejects_repeated_and_invalid_options(
     assert not result.stdout
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_export_rejects_existing_directory_output(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -244,7 +244,7 @@ def test_gem_export_rejects_existing_directory_output(
     assert result.stderr == f"Error: Expected an output file, found a directory: {target}\n"
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_item_export_accepts_images_dir(exporter_cli: ExporterCli) -> None:
     result = exporter_cli("item", "export", "--images-dir", "images")
     assert result.returncode == _USAGE_ERROR
@@ -417,7 +417,7 @@ def test_dat_discovery_and_explicit_source_overrides(
     assert "Give one or more table names" in result.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_fetch_check_is_config_free_and_offline(exporter_cli: ExporterCli, tmp_path: Path) -> None:
     config = tmp_path / "broken.conf"
     write_text(config, "invalid config file", encoding="utf-8")
@@ -441,7 +441,7 @@ def test_fetch_check_is_config_free_and_offline(exporter_cli: ExporterCli, tmp_p
 
 
 @pytest.mark.parametrize("source", ["profile", "environment", "different-cache"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_wiki_export_requires_the_exact_pinned_build(
     exporter_cli: ExporterCli,
     tmp_path: Path,
@@ -543,7 +543,7 @@ def test_quick_unique_is_offline_and_has_clean_output(
     ],
     ids=["names", "ids"],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_incomplete_selection_cannot_replace_a_complete_draft(
     poe2_tables: PoeTables,
     exporter_cli: ExporterCli,
@@ -617,7 +617,7 @@ def test_class_name_matches_every_id_once_in_item_order(
 
 
 @pytest.mark.parametrize(("flag", "valid"), [("--class", "Relics"), ("--class-id", "Relic")])
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_unknown_class_cannot_broaden_or_truncate_export(
     fragment_export: tuple[str, ...],
     exporter_cli: ExporterCli,
@@ -636,7 +636,7 @@ def test_unknown_class_cannot_broaden_or_truncate_export(
         assert target.read_bytes() == b"reviewed draft"
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_quick_table_prints_json_without_progress(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -751,7 +751,7 @@ def test_lua_export_keeps_records_in_separate_modules(
     assert (out / "unique_Widowhail.lua").read_text().startswith('return {\n    ["rarity_id"]')
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_lua_export_keeps_the_lookup_separate_from_the_data(
     poe2_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -780,7 +780,7 @@ def test_lua_export_keeps_the_lookup_separate_from_the_data(
     assert all(text.count("return data") == 1 for text in files.values())
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_tags_export_quotes_localized_lookup_keys(
     poe2_tables: PoeTables, exporter_cli: ExporterCli
 ) -> None:
@@ -853,7 +853,7 @@ def test_gem_help_needs_no_client_or_config(exporter_cli: ExporterCli, tmp_path:
     assert not list((tmp_path / "home").iterdir())
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_find_and_export_snapshot_names_without_config(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -1068,7 +1068,7 @@ def test_schema_stdout_and_nested_file_match_and_protect_source(
     assert source.read_text(encoding="utf-8") == original
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_table_discovery_and_export_use_the_same_build(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -1097,7 +1097,7 @@ def test_table_discovery_and_export_use_the_same_build(
     assert f"Requested build {old}, folder identifies {DEFAULT_BUILD.value}" in result.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_table_export_checks_a_renamed_cache_manifest_before_writing(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -1133,7 +1133,7 @@ def test_table_export_checks_a_renamed_cache_manifest_before_writing(
         ),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_offline_check_suggests_repairs_for_the_selected_build_and_tables(
     exporter_cli: ExporterCli,
     tmp_path: Path,
@@ -1230,7 +1230,7 @@ def test_tag_module_escapes_keys_and_omits_empty_labels(
     )
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_ascendancy_lua_lines(poe2_tables: PoeTables, exporter_cli: ExporterCli) -> None:
     root, table = poe2_tables
     table("Ascendancy", "Q36xQQ105x", ("Ranger1", "Deadeye", 'Aim "true".\n  Always.'))

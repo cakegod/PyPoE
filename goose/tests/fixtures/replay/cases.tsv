@@ -198,3 +198,72 @@ mod_review_reports_conflicts_unfinished_and_unused_files	472	476	0	9	+Check the 
 mod_review_reports_conflicts_unfinished_and_unused_files	476	480	0	9	+Check the 3 files marked 'review' for incomplete data.	mod|export|--rows|0|3|--patch|1.0.0.2.8|--format|lua|--output-dir|{cwd}/lua
 ot_export_skips_zero_and_preserves_stat_order[1]	483	486	0	9	-	module|export|ot|--game|1|--patch|3.30.0.6|--output-dir|{cwd}/ot
 ot_export_skips_zero_and_preserves_stat_order[2]	487	490	0	9	-	module|export|ot|--game|2|--patch|1.0.0.2.8|--output-dir|{cwd}/ot
+json_export_poe2_resolves_name_and_explicit_path	491	493	0	494	9	config|set|poe2_data_dir|{cwd}/poe2
+json_export_poe2_resolves_name_and_explicit_path	493	496	0	9	497	table|export|ItemClasses.dat|--record-length|-o|{cwd}/items-0.json
+json_export_poe2_resolves_name_and_explicit_path	496	498	0	9	499	table|export|Data/Balance/ItemClasses.datc64|--record-length|-o|{cwd}/items-1.json
+json_export_poe2_resolves_name_and_explicit_path	498	498	1	9	+Data/ItemClasses.datc64	table|export|Data/ItemClasses.datc64|-o|{cwd}/missing.json
+json_export_poe2_resolves_name_and_explicit_path	498	498	1	9	+not in the specification	table|export|NotATable.dat|-o|{cwd}/missing.json
+reward_export_follows_manifest_not_folder_name[1.0.0.2.5-1.0.0.2.6-False]	502	502	0	503	504	table|export|PassiveSkillQuestStaticRewards|--data-dir|{cwd}/1.0.0.2.6|--objects|--record-length
+reward_export_follows_manifest_not_folder_name[1.0.0.2.5-1.0.0.2.6-False]	502	502	1	9	505	table|export|PassiveSkillQuestStaticRewards|--data-dir|{cwd}/1.0.0.2.6|--objects|--record-length|--patch|1.0.0.2.6
+reward_export_follows_manifest_not_folder_name[1.0.0.2.6-1.0.0.2.5-True]	508	508	0	509	510	table|export|PassiveSkillQuestStaticRewards|--data-dir|{cwd}/1.0.0.2.5|--objects|--record-length
+reward_export_follows_manifest_not_folder_name[1.0.0.2.6-1.0.0.2.5-True]	508	508	1	9	511	table|export|PassiveSkillQuestStaticRewards|--data-dir|{cwd}/1.0.0.2.5|--objects|--record-length|--patch|1.0.0.2.5
+adjacent_json_is_still_allowed_and_table_selection_is_unchanged	513	515	0	9	516	table|export|--game|1|--format|json|--data-dir|{cwd}/.cache/pypoe/3.30.0.6|--language|French|ItemClasses|-o|{cwd}/.cache/pypoe/3.30.0.6/Data/French/ItemClasses.json
+adjacent_json_is_still_allowed_and_table_selection_is_unchanged	515	515	0	514	517	table|export|--game|1|--format|json|--data-dir|{cwd}/.cache/pypoe/3.30.0.6|--language|French|ItemClasses
+full_verification_counts_only_the_files_checked	521	521	0	522	9	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}
+repair_hint_preserves_literal_flag_like_table_names	97	97	1	9	523	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}|--table=--force
+missing_item_component_bundle_cannot_replace_a_complete_draft	527	527	0	528	-	item|export|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8|--quiet|Urn Relic
+missing_item_component_bundle_cannot_replace_a_complete_draft	530	530	1	9	+ItemInherentSkills.datc64; +Painted Tower Shield; +test.bundle.bin	item|export|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8|--quiet|Urn Relic|Painted Tower Shield|-o|{cwd}/items.wiki
+bulk_export_does_not_suggest_an_unrelated_cache_check[relocated]	533	533	1	9	+by name; -pypoe build download --patch	table|export|--all|--data-dir|{cwd}/custom cache/relocated
+bulk_export_does_not_suggest_an_unrelated_cache_check[localized]	534	534	1	9	+by name; -pypoe build download --patch	table|export|--all|--data-dir|{cwd}/custom cache/0.0.0|--language|French
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection0]	534	534	0	535	9	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection0]	534	534	1	9	536	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection0]	534	534	1	9	537	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses|--table|Stats
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection0]	539	539	1	9	540	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection1]	534	534	0	541	9	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|itemclasses
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection1]	534	534	1	9	536	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection1]	534	534	1	9	537	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses|--table|Stats
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection1]	539	539	1	9	542	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|itemclasses
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection2]	534	534	0	543	9	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|Data/ItemClasses.datc64
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection2]	534	534	1	9	536	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection2]	534	534	1	9	537	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses|--table|Stats
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection2]	539	539	1	9	544	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|Data/ItemClasses.datc64
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection3]	534	534	0	535	9	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses|--table|ItemClasses
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection3]	534	534	1	9	536	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection3]	534	534	1	9	537	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses|--table|Stats
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection3]	539	539	1	9	545	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses|--table|ItemClasses
+verify_nested_descriptions_rejects_corruption_even_with_loose_files	549	549	0	550	9	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}
+verify_nested_descriptions_rejects_corruption_even_with_loose_files	553	553	1	9	554	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}
+gem_export_rejects_existing_directory_output	555	555	1	9	556	gem|export|Uncut Skill Gem (Level 5)|-o|{cwd}/gemdir|--offline
+item_export_accepts_images_dir	97	97	2	9	557	item|export|--images-dir|images
+fetch_check_is_config_free_and_offline	559	559	1	9	560	--config|{cwd}/broken.conf|build|verify|--patch|0.5.5.10|--cache-dir|{cwd}/custom cache
+wiki_export_requires_the_exact_pinned_build[environment]	561	561	1	9	562	batch|export|--patch|99.0.1|--output-dir|{cwd}/release
+wiki_export_requires_the_exact_pinned_build[different-cache]	563	563	1	9	562	batch|export|--patch|99.0.1|--output-dir|{cwd}/release
+incomplete_selection_cannot_replace_a_complete_draft[names]	565	567	0	9	9	ascendancy|export|Invoker|Deadeye|--patch|1.0.0.2.8|--quiet|-o|{cwd}/classes.wiki
+incomplete_selection_cannot_replace_a_complete_draft[names]	567	567	1	9	+DeadeyeX; +Wrong Name	ascendancy|export|DeadeyeX|Invoker|Wrong Name|--patch|1.0.0.2.8|--quiet|-o|{cwd}/classes.wiki
+incomplete_selection_cannot_replace_a_complete_draft[ids]	565	567	0	9	9	ascendancy|export|--id|Monk1|--id|Ranger1|--patch|1.0.0.2.8|--quiet|-o|{cwd}/classes.wiki
+incomplete_selection_cannot_replace_a_complete_draft[ids]	567	567	1	9	+Ranger9	ascendancy|export|--id|Monk1|--id|Ranger9|--patch|1.0.0.2.8|--quiet|-o|{cwd}/classes.wiki
+unknown_class_cannot_broaden_or_truncate_export[--class-Relics]	571	571	1	9	+MissingClass; ---debug	item|export|--patch|1.0.0.2.8|--quiet|--class|MissingClass|-o|{cwd}/items.wiki
+unknown_class_cannot_broaden_or_truncate_export[--class-Relics]	571	571	1	9	+MissingClass; ---debug	item|export|--patch|1.0.0.2.8|--quiet|--class|Relics|--class|MissingClass|-o|{cwd}/items.wiki
+unknown_class_cannot_broaden_or_truncate_export[--class-id-Relic]	571	571	1	9	+MissingClass; ---debug	item|export|--patch|1.0.0.2.8|--quiet|--class-id|MissingClass|-o|{cwd}/items.wiki
+unknown_class_cannot_broaden_or_truncate_export[--class-id-Relic]	571	571	1	9	+MissingClass; ---debug	item|export|--patch|1.0.0.2.8|--quiet|--class-id|Relic|--class-id|MissingClass|-o|{cwd}/items.wiki
+quick_table_prints_json_without_progress	572	572	0	573	574	table|export|ItemClasses|--data-dir|{cwd}/game
+lua_export_keeps_the_lookup_separate_from_the_data	577	577	1	9	+--output-dir DIR	module|export|minimap|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8|-o|{cwd}/minimap.lua
+lua_export_keeps_the_lookup_separate_from_the_data	577	577	1	9	+--output-dir DIR	module|export|minimap|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8
+lua_export_keeps_the_lookup_separate_from_the_data	577	580	0	9	-	module|export|minimap|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8|--output-dir|{cwd}/modules
+gem_tags_export_quotes_localized_lookup_keys	582	582	0	583	-	module|export|gemtags|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8
+find_and_export_snapshot_names_without_config	585	585	0	586	9	unique|find|WiDoWh|--config|{cwd}/bad.conf
+find_and_export_snapshot_names_without_config	588	588	1	9	589	unique|export|Andvarius|widwhail|-o|{cwd}/old.wiki|--quiet
+table_discovery_and_export_use_the_same_build	591	591	0	592	9	table|find|IndexableMonsterMods
+table_discovery_and_export_use_the_same_build	591	591	0	593	-	table|export|IndexableMonsterMods|--objects
+table_discovery_and_export_use_the_same_build	591	591	0	593	-	table|export|IndexableMonsterMods|--objects|--patch|1.0.0.5.2
+table_discovery_and_export_use_the_same_build	591	591	0	593	-	table|export|IndexableMonsterMods|--objects|--data-dir|{cwd}/.cache/pypoe2/1.0.0.5.2
+table_discovery_and_export_use_the_same_build	591	591	0	9	9	table|find|IndexableMonsterMods|--patch|0.5.5.10
+table_discovery_and_export_use_the_same_build	591	591	1	9	+Requested build 0.5.5.10, folder identifies 1.0.0.5.2	table|export|IndexableMonsterMods|--data-dir|{cwd}/.cache/pypoe2/1.0.0.5.2|--patch|0.5.5.10
+table_export_checks_a_renamed_cache_manifest_before_writing	595	595	0	596	-	table|export|GrantedEffects|--data-dir|{cwd}/local-client|--objects
+table_export_checks_a_renamed_cache_manifest_before_writing	598	598	1	9	+cache contains 0.5.5.10	table|export|GrantedEffects|--data-dir|{cwd}/local-client|--objects|--patch|1.0.0.1|-o|{cwd}/keep.json
+table_export_checks_a_renamed_cache_manifest_before_writing	600	600	1	9	+Invalid patch manifest	table|export|GrantedEffects|--data-dir|{cwd}/local-client|--objects
+offline_check_suggests_repairs_for_the_selected_build_and_tables[default-poe2]	97	97	1	9	601	build|verify|--cache-dir|{cwd}/custom root|--table|Stats|--table|ItemClasses
+offline_check_suggests_repairs_for_the_selected_build_and_tables[explicit-poe1]	97	97	1	9	602	build|verify|--patch|3.2.1|--game|1|--cache-dir|{cwd}/custom root|--table|Stats|--table|ItemClasses
+ascendancy_lua_lines	604	604	0	605	9	ascendancy|export|Deadeye|--format|lua|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8|--quiet
+foreign_key_must_exist_in_the_selected_game_before_output	607	607	1	9	+Both.dat; +OnlyTwo.dat	schema|generate|{cwd}/input.json|--game|1|-o|{cwd}/candidate.py
+foreign_key_must_exist_in_the_selected_game_before_output	607	609	0	9	9	schema|generate|{cwd}/input.json|--game|2|-o|{cwd}/candidate.py

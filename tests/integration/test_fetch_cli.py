@@ -566,7 +566,7 @@ def test_selected_verification_does_not_certify_an_incomplete_build(
     assert not calls
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_full_verification_counts_only_the_files_checked(
     fetch_fixture: FetchFixture, exporter_cli: ExporterCli
 ) -> None:
@@ -599,7 +599,7 @@ def test_blank_table_scope_rejected_before_fetch(
     assert not result.stdout
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_repair_hint_preserves_literal_flag_like_table_names(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -987,7 +987,7 @@ def test_unversioned_names_are_searchable_but_inspection_needs_a_build_and_index
     assert "_.index.bin" in missing.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_missing_item_component_bundle_cannot_replace_a_complete_draft(
     poe2_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -1060,7 +1060,7 @@ def test_bulk_export_stops_before_publishing_a_partial_table_set(
 
 
 @pytest.mark.parametrize("case", ["relocated", "localized"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_bulk_export_does_not_suggest_an_unrelated_cache_check(
     partial_table_cache: tuple[Path, list[str]], exporter_cli: ExporterCli, case: str
 ) -> None:
@@ -1643,7 +1643,7 @@ def test_catalogue_exclusions_are_class_specific(
     assert result.stdout.splitlines() == ["Currency Scarab", "Shard", "Stone"]
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 @pytest.mark.parametrize(
     "selection", [("ItemClasses",), ("itemclasses",), (TABLE,), ("ItemClasses", "ItemClasses")]
 )
@@ -1674,7 +1674,7 @@ def test_verify_selected_indexed_tables_without_certifying_the_whole_cache(
     assert not calls
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_verify_nested_descriptions_rejects_corruption_even_with_loose_files(
     nested_cache: FetchFixture, exporter_cli: ExporterCli
 ) -> None:

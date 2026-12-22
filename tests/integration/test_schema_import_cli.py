@@ -330,7 +330,7 @@ def test_duplicate_json_keys_cannot_silently_change_a_table_mask(
         generate(Namespace(source=str(source), output="-", game=1))
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_foreign_key_must_exist_in_the_selected_game_before_output(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:

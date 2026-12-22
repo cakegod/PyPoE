@@ -14,6 +14,7 @@ from pypoe.wiki.render import render
 from pypoe.wiki.wikitext import format_template
 from tests._process import run_process
 from tests.conftest import write_text
+lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -42,7 +43,10 @@ class _LuaModule(Protocol):
 
 
 @pytest.mark.parametrize("game", [1, 2])
-def test_template_formatting_preserves_field_order_and_escapes_plain_pipes(game: int) -> None:
+@pytest.mark.shared_native
+def test_template_formatting_preserves_field_order_and_escapes_plain_pipes(
+    native: Native | None, game: int
+) -> None:
     fields = {"name": "A|B", "skip": None, "wiki": "[[A|B]]", "count": 0}
     assert render(game, "area", fields, "template") == format_template(fields, "Area", 33)
     assert (
@@ -50,9 +54,17 @@ def test_template_formatting_preserves_field_order_and_escapes_plain_pipes(game:
         == "{{Item\n|name  = A{{!}}B\n|wiki  = [[A|B]]\n|count = 0\n}}"
     )
     assert list(fields) == ["name", "skip", "wiki", "count"]
+    if native is not None:
+        assert native("render.template", game, "area", fields, 33) == format_template(
+            fields, "Area", 33
+        )
+        assert native("render.template", game, "item", fields, 6) == format_template(
+            fields, "Item", 6
+        )
 
 
-def test_compact_item_keeps_every_parsed_value() -> None:
+@pytest.mark.shared_native
+def test_compact_item_keeps_every_parsed_value(native: Native | None) -> None:
     fields = {"name": "A|B", "skip": None, "quality": 0, "stat_text": "[[A|B]]<br>\n{{x|v=1}}"}
     aligned = format_template(fields, "Item", 32)
     compact = render(2, "item", fields, "template")
@@ -64,10 +76,15 @@ def test_compact_item_keeps_every_parsed_value() -> None:
         return [(str(p.name).strip(), str(p.value).strip()) for p in item.params]
 
     assert parsed(compact) == parsed(aligned)
+    if native is not None:
+        assert native("render.template", 2, "item", fields, 0) == compact
 
 
 @pytest.mark.parametrize("game", [1, 2])
-def test_template_lua_escapes_values_without_adding_fields(game: int) -> None:
+@pytest.mark.shared_native
+def test_template_lua_escapes_values_without_adding_fields(
+    native: Native | None, game: int
+) -> None:
     fields = {"end": '"É\\\n\x001', "skip": None, "level1": False, "zero": 0, "empty": ""}
     assert render(game, "item", fields, "module") == (
         "return {\n"
@@ -78,9 +95,14 @@ def test_template_lua_escapes_values_without_adding_fields(game: int) -> None:
         "}"
     )
     assert list(fields) == ["end", "skip", "level1", "zero", "empty"]
+    if native is not None:
+        assert native("render.lua", game, "item", fields) == render(game, "item", fields, "module")
 
 
-def test_template_lua_executes_and_returns_literal_fields(tmp_path: Path, lua: str) -> None:
+@pytest.mark.shared_native
+def test_template_lua_executes_and_returns_literal_fields(
+    native: Native | None, tmp_path: Path, lua: str
+) -> None:
     fields = {"name": 'a"b\\c\né', "missing": None, "a-b": "x\x00y"}
     module = render(2, "item", fields, "module")
     write_text(tmp_path / "item.lua", module, encoding="utf-8")
@@ -92,11 +114,14 @@ def test_template_lua_executes_and_returns_literal_fields(tmp_path: Path, lua: s
     """
     write_text(tmp_path / "check.lua", verify, encoding="utf-8")
     assert run_process([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10).returncode == 0
+    if native is not None:
+        assert native("render.lua", 2, "item", fields) == module
 
 
 @pytest.mark.parametrize("module", [poe1_lua, poe2_lua])
+@pytest.mark.shared_native
 def test_lua_data_module_round_trips_lookup_keys_and_values(
-    module: _LuaModule, tmp_path: Path, lua: str
+    native: Native | None, module: _LuaModule, tmp_path: Path, lua: str
 ) -> None:
     labels = ("end", "Dextérité", "l'arc", 'a"b', r"Path\new\tag")
     fields: dict[str, str] = {key: key for key in labels}
@@ -109,6 +134,8 @@ def test_lua_data_module_round_trips_lookup_keys_and_values(
         checks.append(f"assert(rows[ {literal} ] == {literal})")
     write_text(tmp_path / "check.lua", "\n".join(checks), encoding="utf-8")
     assert run_process([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10).returncode == 0
+    if native is not None:
+        assert native("render.lua", 1 if module is poe1_lua else 2, "data", fields) == text
 
 
 @pytest.fixture
@@ -123,8 +150,9 @@ def _shade_sigil(parser_class: type[object]) -> Callable[..., Image.Image]:
 
 
 @pytest.mark.parametrize("shade", [_shade_sigil(MapsParser), _shade_sigil(poe2_item.ItemsParser)])
+@pytest.mark.shared_native
 def test_sigil_shader_preserves_channels_and_input(
-    shade: Callable[..., Image.Image], texture: Image.Image
+    native: Native | None, shade: Callable[..., Image.Image], texture: Image.Image
 ) -> None:
     original = texture.tobytes()
     result = shade(None, texture, (32, 96, 208))
@@ -132,11 +160,21 @@ def test_sigil_shader_preserves_channels_and_input(
     assert result.size == (2, 1)
     assert result.tobytes() == bytes((12, 80, 233, 42, 88, 8, 99, 255))
     assert texture.tobytes() == original
+    if native is not None:
+        assert native("image.sigil", original, [32, 96, 208]) == result.tobytes().hex()
 
 
 @pytest.mark.parametrize("module", [poe1_lua, poe2_lua])
-def test_shared_lua_tokens_leave_independent_module_formatters_intact(module: _LuaModule) -> None:
+@pytest.mark.shared_native
+def test_shared_lua_tokens_leave_independent_module_formatters_intact(
+    native: Native | None, module: _LuaModule
+) -> None:
     assert module.markup_to_wiki("x<RED>{A\nB}y") == "x{{c|red|A}}\n{{c|red|B}}y"
+    if native is not None:
+        assert (
+            native("render.markup", 1 if module is poe1_lua else 2, "x<RED>{A\nB}y")
+            == "x{{c|red|A}}\n{{c|red|B}}y"
+        )
 
 
 @pytest.mark.parametrize("game", [1, 2])

@@ -12,6 +12,7 @@ from pypoe.game.formats.identity import Language
 from pypoe.wiki.images import GemShadeConstants, crop_icon, decode_dds, shade_gem
 from pypoe.wiki.poe1.parser import BaseParser
 from tests.conftest import write_bytes
+lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -39,21 +40,37 @@ def _dx10_dds(format_id: int, pixels: bytes) -> bytes:
 @pytest.mark.parametrize(
     ("pixel_format", "alpha"), [(None, 136), ("DXT1", 255), ("DXT3", 136), ("DXT5", 136)]
 )
-def test_dds_preserves_pixels(pixel_format: str | None, alpha: int) -> None:
+@pytest.mark.shared_native
+def test_dds_preserves_pixels(native: Native | None, pixel_format: str | None, alpha: int) -> None:
     source = Image.new("RGBA", (4, 4), (255, 0, 0, 136))
     result = decode_dds(_dds(source, pixel_format))
     assert result.mode == "RGBA"
     assert result.size == (4, 4)
     assert result.tobytes() == bytes((255, 0, 0, alpha)) * 16
+    if native is not None:
+        assert native("image.decode", _dds(source, pixel_format)) == [
+            result.mode,
+            4,
+            4,
+            result.tobytes().hex(),
+        ]
 
 
-def test_dx10_dds_bc7() -> None:
+@pytest.mark.shared_native
+def test_dx10_dds_bc7(native: Native | None) -> None:
     # Mode 6 BC7 block with identical endpoints (254, 24, 40, 128).
     block = bytes.fromhex("c0ff9fc1a05080400000000000000000")
     image = decode_dds(_dx10_dds(98, block))
     assert image.mode == "RGBA"
     assert image.size == (4, 4)
     assert image.tobytes() == bytes((254, 24, 40, 128)) * 16
+    if native is not None:
+        assert native("image.decode", _dx10_dds(98, block)) == [
+            image.mode,
+            4,
+            4,
+            image.tobytes().hex(),
+        ]
 
 
 @pytest.mark.parametrize(
@@ -64,21 +81,34 @@ def test_dx10_dds_bc7() -> None:
         (88, (9, 6, 3, 0), (3, 6, 9)),
     ],
 )
+@pytest.mark.shared_native
 def test_dx10_dds_legacy_raw_formats(
-    format_id: int, pixel: tuple[int, ...], output: tuple[int, ...]
+    native: Native | None, format_id: int, pixel: tuple[int, ...], output: tuple[int, ...]
 ) -> None:
     image = decode_dds(_dx10_dds(format_id, bytes(pixel) * 16))
     assert image.tobytes() == bytes(output) * 16
+    if native is not None:
+        assert native("image.decode", _dx10_dds(format_id, bytes(pixel) * 16)) == [
+            image.mode,
+            4,
+            4,
+            image.tobytes().hex(),
+        ]
 
 
-def test_dds_srgb_blocks_and_dxt4_atlas_compatibility() -> None:
+@pytest.mark.shared_native
+def test_dds_srgb_blocks_and_dxt4_atlas_compatibility(native: Native | None) -> None:
     source = _dds(Image.new("RGBA", (4, 4), (255, 0, 0, 136)), "DXT5")
     expected = bytes((255, 0, 0, 136)) * 16
     assert decode_dds(_dx10_dds(78, source[128:])).tobytes() == expected
     assert decode_dds(source[:84] + b"DXT4" + source[88:]).tobytes() == expected
+    if native is not None:
+        for raw in (_dx10_dds(78, source[128:]), source[:84] + b"DXT4" + source[88:]):
+            assert native("image.decode", raw) == ["RGBA", 4, 4, expected.hex()]
 
 
-def test_dds_atlas_crop_uses_origin_and_size() -> None:
+@pytest.mark.shared_native
+def test_dds_atlas_crop_uses_origin_and_size(native: Native | None) -> None:
     source = Image.new("RGBA", (4, 4))
     source.putpixel((1, 2), (10, 20, 30, 40))
     atlas = decode_dds(_dds(source))
@@ -86,10 +116,16 @@ def test_dds_atlas_crop_uses_origin_and_size() -> None:
     assert icon.tobytes() == bytes((10, 20, 30, 40, 0, 0, 0, 0))
     with pytest.raises(ValueError, match="outside"):
         pytest.fail(str(crop_icon(atlas, 3, 1, 2, 2)))
+    if native is not None:
+        assert native("image.crop", _dds(source), 1, 2, 2, 1) == icon.tobytes().hex()
+        assert "outside" in native.reject("image.crop", _dds(source), 3, 1, 2, 2)
 
 
 @pytest.mark.parametrize("storage", ["raw", "brotli", "reference"])
-def test_image_export_converts_each_storage_type(storage: str, tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_image_export_converts_each_storage_type(
+    native: Native | None, storage: str, tmp_path: Path
+) -> None:
     original = Image.new("RGBA", (4, 4), (20, 40, 60, 80))
     contents = _dds(original)
     if storage != "raw":
@@ -103,9 +139,20 @@ def test_image_export_converts_each_storage_type(storage: str, tmp_path: Path) -
     parser.write_dds(contents, str(tmp_path / "icon.dds"), BuilderOptions(convert_images=".png"))
     with Image.open(tmp_path / "icon.png") as exported:
         assert exported.tobytes() == original.tobytes()
+    if native is not None:
+        expected = tmp_path / "converted.png"
+        assert native(
+            "image.convert", str(tmp_path), contents, str(expected.with_suffix(".dds")), ".png"
+        ) == str(expected)
+        with Image.open(expected) as converted:
+            assert converted.tobytes() == original.tobytes()
+        assert not (tmp_path / "texture.png.dir").exists()
 
 
-def test_image_export_replaces_only_the_output_suffix(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_image_export_replaces_only_the_output_suffix(
+    native: Native | None, tmp_path: Path
+) -> None:
     original = Image.new("RGBA", (4, 4), (20, 40, 60, 80))
     contents = _dds(original)
     folder = tmp_path / "texture.dds.dir"
@@ -116,6 +163,14 @@ def test_image_export_replaces_only_the_output_suffix(tmp_path: Path) -> None:
     with Image.open(folder / "icon.png") as exported:
         assert exported.tobytes() == original.tobytes()
     assert not (tmp_path / "texture.png.dir").exists()
+    if native is not None:
+        expected = folder / "converted.png"
+        assert native(
+            "image.convert", str(tmp_path), contents, str(expected.with_suffix(".dds")), ".png"
+        ) == str(expected)
+        with Image.open(expected) as converted:
+            assert converted.tobytes() == original.tobytes()
+        assert not (tmp_path / "texture.png.dir").exists()
 
 
 @pytest.mark.parametrize(
@@ -131,8 +186,9 @@ def test_image_export_replaces_only_the_output_suffix(tmp_path: Path) -> None:
         ),
     ],
 )
+@pytest.mark.shared_native
 def test_gem_shader_matches_previous_output(
-    shifts: tuple[float, float, float, float], pixels: str
+    native: Native | None, shifts: tuple[float, float, float, float], pixels: str
 ) -> None:
     # Reference pixels captured from the former Matplotlib-based shader.
     raw = bytes.fromhex("00000000ff0000ff00ff00800000ff01fffffffeffff004000ffff17105096de")
@@ -144,3 +200,10 @@ def test_gem_shader_matches_previous_output(
     assert result.tobytes() == bytes.fromhex(pixels)
     assert shade_gem(image.convert("RGB"), constants).tobytes() == result.convert("RGB").tobytes()
     assert image.tobytes() == raw
+    if native is not None:
+        for mode in ("RGB", "RGBA"):
+            source = image.convert(mode)
+            assert (
+                native("image.gem", source.tobytes(), mode, shifts)
+                == result.convert(mode).tobytes().hex()
+            )

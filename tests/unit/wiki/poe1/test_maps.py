@@ -11,6 +11,7 @@ from PIL import Image
 
 from pypoe.export.options import BuilderOptions
 from pypoe.wiki.poe1.maps import MapsParser
+lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -56,17 +57,23 @@ def parser() -> _TestMapsParser:
     return object.__new__(_TestMapsParser)
 
 
-def test_harbinger_map_name_falls_back_to_english_labels(parser: _TestMapsParser) -> None:
+@pytest.mark.shared_native
+def test_harbinger_map_name_falls_back_to_english_labels(
+    native: Native | None, parser: _TestMapsParser
+) -> None:
     parser.lang = "French"
     item: dict[str, object] = {
         "Id": "Metadata/Items/Maps/MapWorldsHarbingerLow",
         "Name": "Carte Harbinger",
     }
     assert parser.format_map_name(item) == "Carte Harbinger (Low Tier)"
+    if native is not None:
+        assert native("maps.name", parser.lang, item) == "Carte Harbinger (Low Tier)"
 
 
+@pytest.mark.shared_native
 def test_map_tablet_images_decode_dds_for_non_png_conversion(
-    parser: _TestMapsParser, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, parser: _TestMapsParser, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     parser.parsed_args = BuilderOptions(game=1, store_images=True, convert_images="md5sum")
     parser.lang = "English"
@@ -98,10 +105,19 @@ def test_map_tablet_images_decode_dds_for_non_png_conversion(
     assert base_image.getpixel((1, 2)) == (1, 2, 3, 4)
     assert images["Shaper"] is None
     assert (tmp_path / "Base.md5sum").is_file()
+    if native is not None:
+        out = tmp_path / "native"
+        out.mkdir()
+        assert native("maps.tablets", row, {"base.dds": data}, "md5sum", str(out)) == [
+            ["base.dds"],
+            {key: (image.tobytes().hex() if image else None) for key, image in images.items()},
+        ]
+        assert (out / "Base.md5sum").read_bytes() == (tmp_path / "Base.md5sum").read_bytes()
 
 
+@pytest.mark.shared_native
 def test_map_tablet_images_decode_once_for_png_conversion(
-    parser: _TestMapsParser, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, parser: _TestMapsParser, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     parser.parsed_args = BuilderOptions(game=1, store_images=True, convert_images=".png")
     parser.lang = "English"
@@ -136,6 +152,15 @@ def test_map_tablet_images_decode_once_for_png_conversion(
     assert base_image.getpixel((1, 2)) == (1, 2, 3, 4)
     with Image.open(tmp_path / "Base.png") as exported:
         assert exported.tobytes() == base_image.tobytes()
+    if native is not None:
+        out = tmp_path / "native"
+        out.mkdir()
+        assert native("maps.tablets", row, {"base.dds": data}, "png", str(out)) == [
+            ["base.dds"],
+            {key: (image.tobytes().hex() if image else None) for key, image in images.items()},
+        ]
+        with Image.open(out / "Base.png") as converted:
+            assert converted.tobytes() == base_image.tobytes()
 
 
 @dataclass(frozen=True, slots=True)
@@ -389,7 +414,9 @@ class _MapExportHarness:
     ],
 )
 @pytest.mark.parametrize("store_images", [True, False])
+@pytest.mark.shared_native
 def test_map_export(
+    native: Native | None,
     parser: _TestMapsParser,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -402,10 +429,44 @@ def test_map_export(
     result = harness.export()
     harness.assert_pages(result)
     harness.assert_events()
+    if native is not None:
+        from tests._native import _transport
+
+        actual = native(
+            "maps.export",
+            case.mode,
+            case.tier,
+            harness.series,
+            [harness.item, harness.missing_icon],
+            store_images,
+            str(tmp_path),
+        )
+        page = result[0]
+        assert page.fields
+        keys = [
+            "map_series",
+            "map_tier",
+            "map_area_level",
+            "drop_level",
+            "unique_map_area_level",
+            "inventory_icon",
+            "map_series_icon",
+        ]
+        assert actual == _transport(
+            [
+                [r.out_file for r in result],
+                page.game,
+                page.identity,
+                page.titles,
+                {k: page.fields[k] for k in keys if k in page.fields},
+                harness.events,
+            ]
+        )
 
 
+@pytest.mark.shared_native
 def test_map_series_tier_uses_metadata_columns_and_carries_forward_off_atlas(
-    parser: _TestMapsParser, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, parser: _TestMapsParser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     class Row(UserDict[str, object]):
         rowid: int = 42
@@ -446,3 +507,17 @@ def test_map_series_tier_uses_metadata_columns_and_carries_forward_off_atlas(
     index.clear()
     assert parser.map_series_tier(Row(BaseItemTypesKey=sanctuary), {"Id": "Selected"}) == 0
     assert lookups == [("MapSeriesTiers.dat64", "MapsKey")] * 5
+    if native is not None:
+        assert native(
+            "maps.tiers",
+            list(Spec.fields),
+            "Selected",
+            42,
+            [
+                [None, [16, 0]],
+                [sanctuary, [16, 0]],
+                [beach, [16, 0]],
+                [beach, [16, 12]],
+                [sanctuary, None],
+            ],
+        ) == [[0, 16, 0, 12, 0], [list(pair) for pair in lookups]]

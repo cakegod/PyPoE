@@ -50,8 +50,31 @@ fn usage(route: u8[:], message: u8[:]) {
     exit(2);
 }
 
-fn main() {
-    let argv = args();
+struct ParsedCommand {
+    program:       const u8[:],
+    operands:      const u8[:][:],
+    ids:           const u8[:][:],
+    quiet:         bool,
+    publish:       bool,
+    english_links: bool,
+    data_dir:      const u8[:],
+    output:        const u8[:],
+    state:         const u8[:],
+    cache:         const u8[:],
+    gem:           GemArguments,
+}
+
+fn main() { run_cli(args()) { request => true }; }
+
+// Parse and validate before touching the selected data source or starting
+// any command. Callers may inspect the request without dispatching it.
+fn run_cli<Dispatch>(input) {
+    var argv: const u8[:][>..] = [];
+    for token in input { argv.push(token); }
+    var english_links = true;
+    var state: const u8[:] = argv[0][..0];
+    var latest = false;
+    var topic_gem = false;
     var command = command_info("pypoe");
     var help = false;
     var offline = false;
@@ -59,19 +82,19 @@ fn main() {
     var live = false;
     var upstream = false;
     var allow_download = false;
-    var approved:      const u8[:] = "";
-    var wiki_snapshot: const u8[:] = "";
+    var approved:      const u8[:] = argv[0][..0];
+    var wiki_snapshot: const u8[:] = argv[0][..0];
     var map_opts = MapOptions {};
     var rows = RowOptions {};
-    var id_filter: const u8[:] = "";
+    var id_filter: const u8[:] = argv[0][..0];
     var opts = TableOptions { 2, false, false, false, false, false, false };
-    var profile:      const u8[:]      = "";
-    var folder_opt:   const u8[:]      = "";
-    var patch_opt:    const u8[:]      = "";
-    var language_opt: const u8[:]      = "";
-    var raw_path:     const u8[:]      = "pypoe/resources/poe2/poe2db_uniques.json";
-    var operands:     const u8[:][>..] = [];
-    var raw_target:   const u8[:]      = "-";
+    var profile:         const u8[:]      = argv[0][..0];
+    var folder_opt:      const u8[:]      = argv[0][..0];
+    var patch_opt:       const u8[:]      = argv[0][..0];
+    var language_opt:    const u8[:]      = argv[0][..0];
+    var raw_path:        const u8[:]      = argv[0][..0];
+    var operands:        const u8[:][>..] = [];
+    var destination_arg: const u8[:]      = argv[0][..0];
     var folder = false;
     var lua = false;
     var quiet = false;
@@ -79,7 +102,7 @@ fn main() {
     var audit = GemCheckOptions {};
     var gem = GemArguments {};
     var select_flag:   const u8[:] = "";
-    var source_option: const u8[:] = "";
+    var source_option: const u8[:] = argv[0][..0];
     var used = dictionary<const u8[:], bool> {};
     fn single(label: const u8[:], route: u8[:]) {
         if used.contains(label) { usage(route, str("argument ", label, ": can only be supplied once")); }
@@ -92,7 +115,7 @@ fn main() {
     var ids:       const u8[:][>..] = [];
     var classes:   const u8[:][>..] = [];
     var class_ids: const u8[:][>..] = [];
-    var filter:    const u8[:]      = "";
+    var filter:    const u8[:]      = argv[0][..0];
     var route:     const u8[:]      = "unique find";
     var flags = true;
     var debug = false;
@@ -112,7 +135,7 @@ fn main() {
                 write_stdout(str("PyPoE ", embed_file("../.cache/goose/pypoe-version"), "\n")); return;
             }
             if arg == "--completion" || starts_with(arg, "--completion=") {
-                var shell: const u8[:] = "";
+                var shell: const u8[:] = arg[..0];
                 if arg != "--completion" { shell = arg["--completion=".len..]; }
                 else if i < argv.len { shell = argv[i]; i++; }
                 if !command_word("bash zsh fish powershell", shell) { command_error(command, "Choose bash, zsh, fish or powershell."); }
@@ -132,24 +155,25 @@ fn main() {
                 if operands[0] == "map" { opts.game_id = 1; wiki = "map"; }
                 if operands[0] == "area" { opts.game_id = 2; wiki = "area"; }
                 if operands[0] == "mastery" { opts.game_id = 1; wiki = "mastery"; }
-                if operands[0] == "mod" || operands[0] == "ascendancy" || operands[0] == "module" || operands[0] == "item" || operands[0] == "gem" { wiki = operands[0]; }
+                if operands[0] == "mod" || operands[0] == "ascendancy" || operands[0] == "module" || operands[0] == "item" || operands[0] == "gem" { wiki = command.program[6..command.program.len - 7]; }
                 route = if wiki == "mod" { "mod export" } else if wiki == "map" { "map export" } else if wiki == "area" { "area export" } else if wiki == "mastery" { "mastery export" } else if wiki == "module" { "module export" } else if wiki == "item" { "item export" } else if wiki == "ascendancy" { "ascendancy export" } else if wiki == "gem" { "gem export" } else if route == "table find" { "table export" } else { "unique export" };
             }
-            if operands.len == 1 && (operands[0] == "build" || operands[0] == "schema" || operands[0] == "wiki" || operands[0] == "batch" || operands[0] == "site" || operands[0] == "skill" || command.program == "pypoe gem package") {
+            if command.program == "pypoe tui" { route = "tui"; }
+            if operands.len == 1 && (operands[0] == "tui" || operands[0] == "build" || operands[0] == "schema" || operands[0] == "wiki" || operands[0] == "batch" || operands[0] == "site" || operands[0] == "skill" || command.program == "pypoe gem package") {
                 route = command.program[6..];
             }
             if (wiki == "gem" || route == "gem inspect" || route == "gem package") && operands.len >= 2 {
                 gem.choose_gem(route, GemSelector.Name { arg });
             }
-            if operands.len == 0 && (arg == "item" || arg == "gem" || arg == "start" || arg == "area" || arg == "mastery") { route = arg; }
+            if operands.len == 0 && (arg == "item" || arg == "gem" || arg == "start" || arg == "area" || arg == "mastery") { route = command.program[6..]; }
             operands.push(arg);
             continue;
         }
-        if arg == "--offline" { offline = true; continue; }
-        if arg == "--debug" { debug = true; continue; }
-        if arg == "--quiet" || arg == "-q" { quiet = true; continue; }
+        if arg == "--offline" { single("--offline", route); offline = true; continue; }
+        if arg == "--debug" { single("--debug", route); debug = true; continue; }
+        if arg == "--quiet" || arg == "-q" { single("-q/--quiet", route); quiet = true; continue; }
         if starts_with(arg, "-q") {
-            quiet = true;
+            single("-q/--quiet", route); quiet = true;
             if arg[2] != 'o' { unknown_option(command, str("-", arg[2..])); }
         }
         if route == "gem check" && arg == "--fail-on-change" { audit.fail_change = true; continue; }
@@ -177,7 +201,17 @@ fn main() {
         if wiki == "map" && option == "--all-series" { usage(route, "Use --kind series to list map series"); }
         let guide_option = route == "start" && (option == "--language" || option == "--unique-snapshot");
         if !short && !guide_option && !command_word(command.options, option) { unknown_option(command, arg); }
-        if option == "--live" { live = true; continue; }
+        if option == "--no-english-file-links" { single(option, route); english_links = false; continue; }
+        if option == "--latest" { single(option, route); latest = true; continue; }
+        if option == "--live" { single(option, route); live = true; continue; }
+        let remote = starts_with(route, "wiki ") || route == "site export";
+        let rule = if remote { command.option_rule(option) } else { OptionRule { false, "", "", "" } };
+        if remote && rule.kind == "flag" && option != "--allow-download" {
+            single(option, route);
+            if eq { usage(route, str("argument ", option, ": ignored explicit argument")); }
+            if option == "--all" { every = true; }
+            continue;
+        }
         if option == "--upstream" { upstream = true; continue; }
         if option == "--allow-download" { allow_download = true; continue; }
         let dest = short || option == "--output" || option == "--output-dir";
@@ -212,12 +246,12 @@ fn main() {
         let audit_option = ((inspect || route == "gem check") && (short || option == "--output"))
             || (route == "gem check" && (option == "--format" || option == "--baseline"));
         let table_option = (wiki.len > 0 || starts_with(route, "table ")) && option == "--patch";
-        let game_option = (build_action || schema || batch || wiki == "item" || wiki == "mod" || wiki == "area" || wiki == "module" || starts_with(route, "table ")) && option == "--game";
-        let local = (batch || package || wiki.len > 0 || inspect || route == "gem check" || route == "table export" || route == "start" || route == "item" || route == "gem")
+        let game_option = (route == "tui table" || build_action || schema || batch || wiki == "item" || wiki == "mod" || wiki == "area" || wiki == "module" || starts_with(route, "table ")) && option == "--game";
+        let local = (route == "tui table" || batch || package || wiki.len > 0 || inspect || route == "gem check" || route == "table export" || route == "start" || route == "item" || route == "gem")
             && (option == "--data-dir" || option == "--language" || option == "--patch")
             && !((wiki == "map" || wiki == "mastery" || route == "gem check") && option == "--language");
         if (starts_with(route, "table ") || inspect || route == "gem check") && option == "--unique-snapshot" { usage(route, str("unrecognized arguments: ", arg)); }
-        let extra = (build_action && (option == "--cache-dir" || option == "--table" || option == "--patch"))
+        let extra = (remote && rule.found) || (build_action && (option == "--cache-dir" || option == "--table" || option == "--patch"))
             || (schema && (short || option == "--output"))
             || (package && option == "--output-dir")
             || (route == "wiki publish" && option == "--sha256")
@@ -236,12 +270,18 @@ fn main() {
         }
         if command_word(command.directories, option) { check_directory(command, option, value); }
         if extra {
-            if option != "--table" && option != "--page" { single(option, route); }
+            if option != "--table" && rule.kind != "many" { single(option, route); }
             if option == "--filter-id" {
                 if trim(value).len == 0 { usage(route, "argument --filter-id: give a pattern, or use --all to select every row"); }
                 id_filter = value; continue;
             }
             if trim(value).len == 0 { usage(route, str("argument ", option, ": expected a non-blank value")); }
+            if option == "--limit" || option == "--batch-size" {
+                let count, ok = parse_int(value);
+                if !ok || count < 1 || (option == "--batch-size" && count > 50) { usage(route, str("argument ", option, ": invalid count")); }
+            }
+            if option == "--topic" && value == "gem" { topic_gem = true; }
+            if option == "--state-dir" { state = value; }
             if option == "--cache-dir" { cache.directory = value; }
             else if option == "--table" { cache.tables.push(value); }
             else if option == "--patch" {
@@ -251,7 +291,7 @@ fn main() {
             else if option == "--sha256" { approved = value; }
             else if option == "--wiki-snapshot" { wiki_snapshot = value; }
             else if option == "--gem" { usage(route, "For a PoE 2 gem, use 'pypoe gem export NAME'"); }
-            else if option == "--output-dir" || option == "--output" || short { raw_target = value; folder = option == "--output-dir"; }
+            else if option == "--output-dir" || option == "--output" || short { destination_arg = value; folder = option == "--output-dir"; }
             continue;
         }
         if image_option && wiki != "map" {
@@ -269,7 +309,11 @@ fn main() {
             } else if option == "--images-dir" { map_opts.images = value; }
             else if option == "--image-format" { if value != "dds" { usage(route, "Only DDS output is supported."); } }
             else {
-                if map_opts.series.len > 0 { usage(route, "Select once with --series or --series-id"); }
+                if map_opts.series.len > 0 {
+                    let previous = if map_opts.by_id { "--series-id" } else { "--series" };
+                    if option != previous { usage(route, str("argument ", option, ": not allowed with argument ", previous)); }
+                    usage(route, "Select once with --series or --series-id");
+                }
                 map_opts.series = value; map_opts.by_id = option == "--series-id";
             }
             continue;
@@ -282,7 +326,7 @@ fn main() {
             usage(route, str("argument ", if short || option == "--output" { "-o/--output" } else { option }, ": expected a non-blank value"));
         }
         // Offline unique commands intentionally don't load game configuration.
-        if option == "--config" { profile = value; continue; }
+        if option == "--config" { single(option, route); profile = value; continue; }
         if audit_option && (option == "--baseline" || option == "--format") {
             single(option, route);
             if option == "--baseline" { audit.baseline = value; }
@@ -311,19 +355,23 @@ fn main() {
             else if option == "--domain" { single(option, route); rows.domain = value; }
             else if option == "--generation-type" { single(option, route); rows.generation = value; }
             else if option == "--game-mode" { single(option, route); rows.mode = value; }
-            else if option == "--class" { classes.push(value); }
-            else if option == "--class-id" { class_ids.push(value); }
+            else if option == "--class" { if class_ids.len > 0 { usage(route, "argument --class: not allowed with argument --class-id"); } classes.push(value); }
+            else if option == "--class-id" { if classes.len > 0 { usage(route, "argument --class-id: not allowed with argument --class"); } class_ids.push(value); }
             else { single(option, route); filter = value; }
             continue;
         }
         if game_option {
+            single(option, route);
             if value != "1" && value != "2" { usage(route, "Expected --game 1 or 2"); }
             opts.game_id = if value == "1" { 1 } else { 2 };
             continue;
         }
         if local || table_option {
             single(option, route);
-            if option == "--data-dir" { folder_opt = value; }
+            if option == "--data-dir" {
+                if (any(value) { it < 32 || it == 127 }) { usage(route, "argument --data-dir: invalid control character"); }
+                folder_opt = value;
+            }
             else if option == "--language" {
                 if (inspect || wiki.len > 0 || route == "item" || route == "gem") && wiki != "map" && wiki != "mastery" && !valid_language(value) {
                     usage(route, str("argument --language: Invalid language '", value, "'. Choose from ", preferences()[0].choices, "."));
@@ -362,9 +410,10 @@ fn main() {
                 if folder == directory { usage(route, str("argument ", label, ": can only be supplied once")); }
                 usage(route, str("argument ", label, ": not allowed with argument ", if folder { "--output-dir" } else { "-o/--output" }));
             }
-            output = true; folder = directory; raw_target = value;
+            output = true; folder = directory; destination_arg = value;
         }
     }
+    let raw_target = if destination_arg.len == 0 { "-" } else { destination_arg };
     if help || (command.children.len > 0 && command.program != "pypoe tui") { write_stdout(command.text); return; }
     if operands.len == 2 && command.required.len > 0 && operands[0] == "wiki" {
         command_error(command, str("missing ", command.required));
@@ -373,16 +422,25 @@ fn main() {
     if route == "build verify" {
         if operands.len > 2 { command_error(command, "Unexpected build operand."); }
         cache.game_id = opts.game_id;
-        verify_cache(cache); return;
     }
     if offline && (route == "build download" || live || upstream || allow_download || route == "wiki publish" || route == "wiki verify" || route == "wiki login") {
         command_error(command, "This action requires network access and cannot be used with --offline.");
     }
     if route == "wiki publish" && approved.len == 0 { command_error(command, "missing --sha256"); }
-    if route == "wiki compare" && live == (wiki_snapshot.len > 0) { command_error(command, "Choose --live or --wiki-snapshot FILE."); }
+    if (route == "wiki compare" || route == "wiki audit") && live == (wiki_snapshot.len > 0) { command_error(command, "Choose --live or --wiki-snapshot FILE."); }
+    if every && topic_gem { command_error(command, "Choose individual gem pages instead of --all."); }
+    if latest && cache.patch.len > 0 { command_error(command, "Choose --latest or --patch."); }
+    if route == "tui table" && folder_opt.len == 0 { command_error(command, "missing --data-dir"); }
+    if (route == "batch export" || route == "gem package") && !folder { command_error(command, "missing --output-dir"); }
+    if wiki == "gem" || route == "gem inspect" || route == "gem package" { let query = gem.gem_query(route); }
+    if !Dispatch(ParsedCommand { command.program, operands[..], ids[..], quiet, route == "wiki publish", english_links, folder_opt, raw_target, state, cache.directory, gem }) { return; }
+    if route == "build verify" { verify_cache(cache); return; }
+    if route == "tui" || route == "tui table" {
+        if folder_opt.len > 0 && !is_dir(local_path(folder_opt)) { fail(str("Cannot read data directory: ", folder_opt)); }
+        let example = if route == "tui" { str("pypoe unique find hail") } else { str("pypoe table find Item --game ", opts.game_id) };
+        fail(str("The browser requires an interactive terminal. Try: ", example));
+    }
     if route == "batch export" || route == "gem package" {
-        if !folder { command_error(command, "missing --output-dir"); }
-        if route == "gem package" { let query = gem.gem_query(route); }
         var document: u8[>..] = [];
         let config = load_profile(profile, document);
         let selection = Selection { folder_opt, language_opt, patch_opt, profile, debug };
@@ -416,7 +474,7 @@ fn main() {
         return;
     }
     if wiki.len > 0 {
-        let request = WikiRequest { wiki, opts.game_id, operands[2..], ids[..], classes[..], class_ids[..], filter, every, id_filter };
+        let request = WikiRequest { wiki, opts.game_id, operands[2..], ids[..], classes[..], class_ids[..], filter, every, id_filter, english_links };
         wiki_export(source, request, local_path(raw_target), folder, quiet, lua, map_opts, rows);
         return;
     }
@@ -432,7 +490,7 @@ fn main() {
         discover(source, route, query, false);
         return;
     }
-    let path = local_path(raw_path);
+    let path = local_path(if custom { raw_path } else { "pypoe/resources/poe2/poe2db_uniques.json" });
     let target = local_path(raw_target);
     let starting = operands.len > 0 && operands[0] == "start";
     if starting && operands.len > 3 { usage("start", "Quote a name or search phrase as one argument. "); }
@@ -481,7 +539,7 @@ fn main() {
             add(alias.key, target);
         };
     }
-    if starting { guide(choices, records, operands[1..], source); return; }
+    if starting { guide(choices, records, operands[1..], source, offline); return; }
     if exporting {
         let saving = folder || target != "-";
         if saving && destination_state(terminated(target), terminated(path)) == 2 {

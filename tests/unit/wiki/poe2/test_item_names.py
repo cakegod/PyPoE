@@ -9,6 +9,7 @@ from pypoe.wiki.items import ItemBuilder
 from pypoe.wiki.poe2.item_constants import EXCLUSIONS
 from pypoe.wiki.poe2.items import ItemsParser
 lazy from pypoe.wiki.selection import Row
+lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -45,11 +46,24 @@ def _in_skip_list(parser: ItemsParser, item: object) -> bool:
     return method(parser, item)
 
 
-def test_base_items_exclude_all_gem_classes_without_excluding_similarly_named_items() -> None:
+@pytest.mark.shared_native
+def test_base_items_exclude_all_gem_classes_without_excluding_similarly_named_items(
+    native: Native | None,
+) -> None:
     assert EXCLUSIONS.matches("Example", "Active Skill Gem")
     assert EXCLUSIONS.matches("SkillGemUncut1", "UncutSkillGemStackable")
     assert EXCLUSIONS.matches("SkillGemUncut2", "UncutSkillGemStackable")
     assert not EXCLUSIONS.matches("SkillGemUnknown2", "Bow")
+    if native is not None:
+        assert native(
+            "item.excluded",
+            [
+                ["Example", "Active Skill Gem"],
+                ["SkillGemUncut1", "UncutSkillGemStackable"],
+                ["SkillGemUncut2", "UncutSkillGemStackable"],
+                ["SkillGemUnknown2", "Bow"],
+            ],
+        ) == [True, True, True, False]
 
 
 class NameTable:
@@ -68,7 +82,9 @@ class NameTable:
             self.builds += 1
 
 
+@pytest.mark.shared_native
 def test_name_lookup_reuses_each_readers_index_and_skips_unrelated_rows(
+    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     parser = object.__new__(ItemsParser)
@@ -88,9 +104,16 @@ def test_name_lookup_reuses_each_readers_index_and_skips_unrelated_rows(
     monkeypatch.setattr(parser, "rr", reader, raising=False)
     assert _items_named(parser, reader, "Alpha") == [_row(second)]
     assert french.builds == 1
+    if native is not None:
+        assert native(
+            "item.names",
+            [{"Alpha": [first, hidden], "Unrelated": [{}]}, {"Alpha": [second]}],
+            [[0, "Alpha"], [0, "Missing"], [1, "Alpha"]],
+        ) == [[[first], [], [second]], [1, 1]]
 
 
-def test_gem_visibility_belongs_to_the_current_export() -> None:
+@pytest.mark.shared_native
+def test_gem_visibility_belongs_to_the_current_export(native: Native | None) -> None:
     builder = object.__new__(ItemsParser)
     gem = {"Id": "Example", "Name": "Gem", "ItemClass": {"Id": "Active Skill Gem"}}
     item = {"Id": "Ordinary", "Name": "Bow", "ItemClass": {"Id": "Bow"}}
@@ -100,9 +123,16 @@ def test_gem_visibility_belongs_to_the_current_export() -> None:
         assert _visible(builder, [gem, item, hidden], options) == [
             _row(gem) if gems else _row(item)
         ]
+    if native is not None:
+        assert native("item.scope", [gem, item, hidden], ["items", "gems", "items"]) == [
+            [item],
+            [gem],
+            [item],
+        ]
 
 
-def test_base_families_use_client_ids_and_tags_in_every_language() -> None:
+@pytest.mark.shared_native
+def test_base_families_use_client_ids_and_tags_in_every_language(native: Native | None) -> None:
     from pypoe.game.constants.poe2 import ModDomain
 
     def equipment(key: str, name: str, *tags: str) -> dict[str, object]:
@@ -141,3 +171,5 @@ def test_base_families_use_client_ids_and_tags_in_every_language() -> None:
         currency,
         unrelated,
     ]
+    if native is not None:
+        assert native("item.scope", items, ["items", "skip"]) == [[mail, currency, unrelated]] * 2

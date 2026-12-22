@@ -12,6 +12,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.parametrize("invalid_config", [False, True])
+@pytest.mark.obsolete(
+    "Python package imports and legacy Python module aliases remain covered by the Python distribution tests."
+)
 def test_library_and_config_import_do_not_touch_config_or_warning_policy(
     tmp_path: Path, *, invalid_config: bool
 ) -> None:
@@ -61,6 +64,9 @@ def test_library_and_config_import_do_not_touch_config_or_warning_policy(
         assert files == []
 
 
+@pytest.mark.obsolete(
+    "Python package imports and legacy Python module aliases remain covered by the Python distribution tests."
+)
 def test_game_and_gem_libraries_do_not_load_cli_or_publisher() -> None:
     result = run_process(
         [
@@ -86,6 +92,9 @@ def test_game_and_gem_libraries_do_not_load_cli_or_publisher() -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+@pytest.mark.obsolete(
+    "Python package imports and legacy Python module aliases remain covered by the Python distribution tests."
+)
 def test_legacy_package_alias_maps_to_pypoe() -> None:
     result = run_process(
         [
@@ -117,6 +126,9 @@ def test_legacy_package_alias_maps_to_pypoe() -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+@pytest.mark.obsolete(
+    "The python -m PyPoE launcher is a compatibility entry point in the Python distribution."
+)
 def test_legacy_package_module_entrypoint() -> None:
     result = run_process(
         [sys.executable, "-m", "PyPoE", "--version"],

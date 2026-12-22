@@ -1,3 +1,7 @@
+import pytest
+
+lazy from tests._native import Native
+
 """Focused tests for the PoE 2 wiki performance changes."""
 
 from collections import UserDict
@@ -33,7 +37,8 @@ def _tag_handler_for(reader: _Reader) -> object:
     return handler(cast("RelationalReader", cast("object", reader)))
 
 
-def test_tag_handler_reuses_reader_indexes() -> None:
+@pytest.mark.shared_native
+def test_tag_handler_reuses_reader_indexes(native: Native | None) -> None:
     reader = _Reader()
     base_items = _Table()
     words = _Table()
@@ -46,9 +51,12 @@ def test_tag_handler_reuses_reader_indexes() -> None:
     assert first is second
     assert base_items.built == ["Name"]
     assert words.built == ["Text"]
+    if native is not None:
+        assert native("item.tag_indexes", [[], []], [0, 0]) == [1, [base_items.built, words.built]]
 
 
-def test_tag_handler_keeps_existing_indexes() -> None:
+@pytest.mark.shared_native
+def test_tag_handler_keeps_existing_indexes(native: Native | None) -> None:
     reader = _Reader()
     base_items = _Table()
     words = _Table()
@@ -61,3 +69,5 @@ def test_tag_handler_keeps_existing_indexes() -> None:
 
     assert base_items.built == []
     assert words.built == []
+    if native is not None:
+        assert native("item.tag_indexes", [["Name"], ["Text"]], [0]) == [1, [[], []]]

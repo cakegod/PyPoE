@@ -1,3 +1,7 @@
+import pytest
+
+lazy from tests._native import Native
+
 """Local preview reuse and worker request isolation."""
 
 import asyncio
@@ -16,14 +20,15 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
     from pathlib import Path
 
-    import pytest
-
 
 _EXPECTED_READS = 6
 _EXPECTED_WRITES = 16
 
 
-def test_cache_expiry_and_corruption(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.shared_native
+def test_cache_expiry_and_corruption(
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     preview_cache.put("key", b"png")
     assert preview_cache.get("key") == b"png"
@@ -32,10 +37,19 @@ def test_cache_expiry_and_corruption(tmp_path: Path, monkeypatch: pytest.MonkeyP
     with closing(sqlite3.connect(cache_path())) as db, db:
         assert db.execute("UPDATE previews SET value=X'00'")
     assert preview_cache.get("key") is None
+    if native is not None:
+        assert native(
+            "preview.cache",
+            str(tmp_path / "native.db"),
+            "key",
+            b"png",
+            [["read", 7], ["read", 0], ["corrupt", b"\0"], ["read", 7]],
+        ) == ["png", None, None]
 
 
+@pytest.mark.shared_native
 async def test_new_reader_reuses_only_drafts_with_matching_inputs(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     source = Source(root=tmp_path, build="1.2.3")
@@ -70,10 +84,22 @@ async def test_new_reader_reuses_only_drafts_with_matching_inputs(
     await reader.close()
     assert c != a
     assert calls == ["Gem", "Gem"]
+    if native is not None:
+        assert native(
+            "preview.reads",
+            [
+                ["read", "Gem", "first"],
+                ["restart"],
+                ["read", "Gem", "first"],
+                ["restart"],
+                ["read", "Gem", "second"],
+            ],
+        ) == [calls, [a[0].stdout.decode(), b[0].stdout.decode(), c[0].stdout.decode()]]
 
 
+@pytest.mark.shared_native
 async def test_cancelled_selection_does_not_leak_into_next_reply(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     reader = gem_reader.GemReader()
 
@@ -103,10 +129,22 @@ async def test_cancelled_selection_does_not_leak_into_next_reply(
     assert result.stdout == b"second"
     assert icon == "second"
     await reader.close()
+    if native is not None:
+        assert native(
+            "preview.reads",
+            [
+                ["start", "first"],
+                ["cancel", "first"],
+                ["start", "second"],
+                ["reply", "first", "first"],
+                ["reply", "second", "second"],
+            ],
+        ) == [["first", "second"], ["second"]]
 
 
+@pytest.mark.shared_native
 async def test_shared_reader_keeps_kind_and_selector_separate(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     reader = gem_reader.GemReader()
     source = Source(root=tmp_path, build="1.2.3")
@@ -130,10 +168,20 @@ async def test_shared_reader_keeps_kind_and_selector_separate(
     assert len(calls) == _EXPECTED_READS
     assert [r.operation for r in calls] == ["names", "name", "id"] * 2
     await reader.close()
+    if native is not None:
+        assert native(
+            "preview.requests",
+            [
+                [kind, name]
+                for kind in ("gem", "item", "gem")
+                for name in ("", "Shared", "Metadata/Items/X")
+            ],
+        ) == [[r.kind, r.operation, r.selector] for r in calls]
 
 
+@pytest.mark.shared_native
 async def test_memory_hits_bypass_inflight_read_and_invalidation(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source = Source(root=tmp_path, build="1.2.3")
     reader = gem_reader.GemReader()
@@ -174,9 +222,27 @@ async def test_memory_hits_bypass_inflight_read_and_invalidation(
     assert await reader.read(source, "A") == a
     assert calls == ["A", "B", "A"]
     await reader.close()
+    if native is not None:
+        assert native(
+            "preview.reads",
+            [
+                ["read", "A"],
+                ["start", "B"],
+                ["cancel", "B"],
+                ["start", "C"],
+                ["cancel", "C"],
+                ["read", "A"],
+                ["invalidate"],
+                ["reply", "B", "B"],
+                ["read", "A"],
+            ],
+        ) == [calls, ["A", "A", "A"]]
 
 
-async def test_async_writer_bounds_and_coalesces(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.shared_native
+async def test_async_writer_bounds_and_coalesces(
+    native: Native | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     writes: dict[str, bytes] = {}
     monkeypatch.setattr(preview_cache, "put", writes.__setitem__)
 
@@ -188,10 +254,17 @@ async def test_async_writer_bounds_and_coalesces(monkeypatch: pytest.MonkeyPatch
     assert len(writes) == _EXPECTED_WRITES
     assert writes["31"] == b"new"
     assert "0" not in writes
+    if native is not None:
+        from tests._native import _transport
+
+        assert native(
+            "preview.writes", [[str(i), b"old"] for i in range(32)] + [["31", b"new"]]
+        ) == _transport(writes)
 
 
+@pytest.mark.shared_native
 async def test_bundled_preview_key_tracks_package_and_rejects_links(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source_dir = tmp_path / "pkg"
     source_dir.mkdir()
@@ -206,7 +279,10 @@ async def test_bundled_preview_key_tracks_package_and_rejects_links(
                 "Callable[[Source, gem_reader.Request], Awaitable[str | None]]",
                 attr(reader, "_key"),
             )
-            return await key(source, request)
+            result = await key(source, request)
+            if native is not None:
+                assert native("preview.key", str(source_dir), request) == result
+            return result
         finally:
             await reader.close()
 
@@ -233,8 +309,9 @@ async def test_bundled_preview_key_tracks_package_and_rejects_links(
     assert await key() is None
 
 
+@pytest.mark.shared_native
 async def test_bundled_names_and_aliases_survive_restart_without_game_data(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     source = Source()
@@ -266,10 +343,18 @@ async def test_bundled_names_and_aliases_survive_restart_without_game_data(
     assert second.process is not child
     await second.close()
     assert second.process is None
+    if native is not None:
+        assert native("preview.unique", str(tmp_path / "native.db"), alias, target) == [
+            names.stdout.decode(),
+            first.aliases,
+            draft.stdout.decode(),
+            draft.stdout.decode(),
+        ]
 
 
+@pytest.mark.shared_native
 async def test_cache_rejects_bad_payload_and_separates_language(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
 
@@ -300,10 +385,15 @@ async def test_cache_rejects_bad_payload_and_separates_language(
     assert (await reader.read(other, "Ice"))[0].returncode == 0
     await reader.close()
     assert calls == ["English", "French"]
+    if native is not None:
+        assert native(
+            "preview.localized", "1.0.0.1", "same", "Ice", ["English", "French"], [42, "", ""]
+        ) == [calls, [0, 0]]
 
 
+@pytest.mark.shared_native
 async def test_backtrack_to_pending_read_consumes_one_reply(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source = Source(root=tmp_path, build="1.2.3")
     reader = gem_reader.GemReader()
@@ -336,3 +426,8 @@ async def test_backtrack_to_pending_read_consumes_one_reply(
     assert (await returning)[0].stdout == b"draft"
     assert calls == ["A"]
     await reader.close()
+    if native is not None:
+        assert native(
+            "preview.reads",
+            [["start", "A"], ["cancel", "A"], ["start", "A"], ["reply", "A", "draft"]],
+        ) == [calls, ["draft"]]

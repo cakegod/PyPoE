@@ -11,6 +11,8 @@ from unittest.mock import Mock
 
 import pytest
 
+lazy from tests._native import Native
+
 pytest.importorskip("textual")
 
 from pypoe.cli.frontend import main_cli
@@ -121,6 +123,8 @@ def infobox(index: int) -> str:
     )
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_settings_theme_change_refreshes_wiki_task_source_row(
     editor: EDITOR,
 ) -> None:
@@ -249,6 +253,8 @@ async def _drive_gem_review_navigation(
 
 
 @pytest.mark.parametrize("size", [(102, 30), (144, 40)])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
     editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, size: tuple[int, int]
 ) -> None:
@@ -290,6 +296,8 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
 
 
 @pytest.mark.parametrize("fail", [False, True])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
     editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, fail: bool
 ) -> None:
@@ -338,6 +346,8 @@ async def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
 
 
 @pytest.mark.parametrize("topic", ["item", "mod", "passive", "area", "ascendancy"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_topic_actions_keep_the_build_when_switching_format(
     editor: EDITOR, tmp_path: Path, topic: str
 ) -> None:
@@ -407,7 +417,8 @@ async def test_topic_actions_keep_the_build_when_switching_format(
         assert not (tmp_path / "drafts").exists()
 
 
-def test_incomplete_report_keeps_earlier_decisions(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_incomplete_report_keeps_earlier_decisions(native: Native | None, tmp_path: Path) -> None:
     write_text(tmp_path / "todos.jsonl", '{"title":"Test","status":"missing"}\n{"title":')
     write_text(tmp_path / "plan.jsonl", '{"title":"A","page_id":1,"before":"old","after":"new"}\n')
     report = Review.read(tmp_path)
@@ -418,6 +429,13 @@ def test_incomplete_report_keeps_earlier_decisions(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="completed preview"):
         assert report.save_selection(report.changes)
     assert report.changes[0].detail().endswith("-old\n+new\n")
+    if native is not None:
+        assert native("review.read", str(tmp_path)) == [
+            False,
+            report.errors,
+            [[r.title, r.selectable, r.detail()] for r in report.changes],
+            ["Test"],
+        ]
 
 
 @final
@@ -651,6 +669,8 @@ async def _finish_live_publish(
 
 
 @pytest.mark.parametrize(("live", "swapped"), [(True, False), (False, False), (True, True)])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_review_selection_requires_separate_live_confirmation(
     editor: EDITOR,
     tmp_path: Path,
@@ -696,6 +716,8 @@ _LOCAL_ACTION_CASES = (
 
 
 @pytest.mark.parametrize("case", _LOCAL_ACTION_CASES)
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_local_wiki_actions_are_scoped_to_the_selected_game(
     editor: EDITOR,
     tmp_path: Path,
@@ -758,6 +780,8 @@ async def test_local_wiki_actions_are_scoped_to_the_selected_game(
         assert "Drafts saved" in readout.data
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_poe1_menu_and_confirmation_use_the_selected_wiki(
     editor: EDITOR, tmp_path: Path
 ) -> None:
@@ -807,6 +831,8 @@ async def test_poe1_menu_and_confirmation_use_the_selected_wiki(
         assert not calls
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_table_preview_can_include_a_new_catalog(editor: EDITOR, tmp_path: Path) -> None:
     app, _ = editor
 
@@ -825,6 +851,8 @@ async def test_table_preview_can_include_a_new_catalog(editor: EDITOR, tmp_path:
         assert "--create" in form.request().argv
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_module_draft_suggestions_reuse_the_portable_name(
     editor: EDITOR, tmp_path: Path
 ) -> None:
@@ -837,6 +865,8 @@ async def test_module_draft_suggestions_reuse_the_portable_name(
         assert screen_of(app.screen, WikiTask).output == tmp_path / "minimap drafts (2)"
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_live_read_requires_explicit_choice_and_shows_early_failure(editor: EDITOR) -> None:
     app, calls = editor
     app.session.offline = False
@@ -869,6 +899,8 @@ async def test_live_read_requires_explicit_choice_and_shows_early_failure(editor
         assert len(calls) == 1
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_wiki_search_help_and_validation(editor: EDITOR, tmp_path: Path) -> None:
     from pypoe.tui.manage import Manage
     from pypoe.tui.readout import Readout
@@ -912,6 +944,8 @@ async def test_wiki_search_help_and_validation(editor: EDITOR, tmp_path: Path) -
         assert not calls
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_import_poe1_copy_preserves_masteries_and_uses_its_own_folder(
     editor: EDITOR, tmp_path: Path
 ) -> None:
@@ -943,6 +977,8 @@ async def test_import_poe1_copy_preserves_masteries_and_uses_its_own_folder(
         assert app.session.wiki_copy is None
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_import_copy_and_compare_without_pasting_internal_paths(
     editor: EDITOR, tmp_path: Path
 ) -> None:
@@ -981,6 +1017,8 @@ async def test_import_copy_and_compare_without_pasting_internal_paths(
 
 
 @pytest.mark.parametrize("signed_in", [False, True])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_download_requires_explicit_confirmation_without_a_game(
     editor: EDITOR, *, signed_in: bool
 ) -> None:
@@ -1026,6 +1064,8 @@ async def test_download_requires_explicit_confirmation_without_a_game(
         assert wiki_copy.is_file()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_browsing_history_does_not_redirect_future_reports(
     editor: EDITOR, tmp_path: Path
 ) -> None:
@@ -1126,6 +1166,8 @@ class _HistoryRecheck:
         return Result(0, b"", b"")
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_history_restores_exact_selection_and_requires_new_comparison(
     editor: EDITOR, tmp_path: Path
 ) -> None:
@@ -1178,6 +1220,8 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
             assert Review.read(job.directory).restore(saved)[1]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_live_discovery_and_reader_settings_do_not_leak_offline(
     editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1293,6 +1337,8 @@ def _assert_stopped_panel(app: Shell, form: WikiTask | WikiCopies) -> None:
 
 
 @pytest.mark.parametrize("operation", ["live", "offline", "draft", "download", "import"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_escape_stops_wiki_progress_and_restores_controls(
     editor: EDITOR, tmp_path: Path, operation: str
 ) -> None:
@@ -1349,6 +1395,8 @@ def _install_reader_login(
 
 
 @pytest.mark.parametrize("size", [(102, 30), (120, 34)])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_reader_login_validates_before_comparison_and_supports_sign_out(
     editor: EDITOR, monkeypatch: pytest.MonkeyPatch, size: tuple[int, int]
 ) -> None:
@@ -1405,6 +1453,8 @@ async def test_reader_login_validates_before_comparison_and_supports_sign_out(
         assert not calls
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_failed_reader_session_reports_settings_without_opening_login(editor: EDITOR) -> None:
 
     app, calls = editor
@@ -1481,6 +1531,8 @@ def _install_keyring(monkeypatch: pytest.MonkeyPatch, keyring: _KeyringBackend) 
     monkeypatch.setattr(ReaderLogin, "connect", staticmethod(keyring.connect))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_reader_login_keyring_controls(
     editor: EDITOR, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1723,6 +1775,8 @@ async def _run_interrupted_publish_flow(
 
 
 @pytest.mark.parametrize("size", [(102, 30), (128, 36)])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_two_zones_in_seven_keys_and_partial_success(
     editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, size: tuple[int, int]
 ) -> None:
@@ -1732,7 +1786,9 @@ async def test_two_zones_in_seven_keys_and_partial_success(
         await _run_interrupted_publish_flow(app, pilot, screen, calls, titles)
 
 
+@pytest.mark.shared_native
 def test_uncertain_publication_uses_exact_selection_and_never_treats_the_plan_as_success(
+    native: Native | None,
     tmp_path: Path,
 ) -> None:
     from pypoe.wiki.release.review import Decision
@@ -1755,9 +1811,16 @@ def test_uncertain_publication_uses_exact_selection_and_never_treats_the_plan_as
     outcomes = report.publication_results(selected)
     assert [row.status for row in outcomes] == ["Published", "Current"]
     assert "No edit" in outcomes[1].detail()
+    if native is not None:
+        for current, rows in (([], result), (list(report.current), outcomes)):
+            assert native("review.outcomes", report.verified, current, [], selected) == [
+                [r.title, r.status, r.selectable, r.detail()] for r in rows
+            ]
 
 
+@pytest.mark.shared_native
 def test_missing_pending_note_preserves_status_and_other_publication_results(
+    native: Native | None,
     tmp_path: Path,
 ) -> None:
     from pypoe.wiki.release.review import Decision, PublicationStatus
@@ -1774,8 +1837,14 @@ def test_missing_pending_note_preserves_status_and_other_publication_results(
     assert verified.status == PublicationStatus.PUBLISHED
     assert not pending.selectable
     assert not verified.selectable
+    if native is not None:
+        assert native("review.outcomes", review.verified, [], review.problems, [first, other]) == [
+            [r.title, r.status, r.selectable, r.detail()] for r in (pending, verified)
+        ]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_saved_with_errors_publication_shows_summary_and_stays_uncertain(
     editor: EDITOR, tmp_path: Path
 ) -> None:
@@ -1799,6 +1868,8 @@ async def test_saved_with_errors_publication_shows_summary_and_stays_uncertain(
         assert screen.remaining == [row]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_up_to_date_is_a_success_not_an_empty_list(editor: EDITOR, tmp_path: Path) -> None:
     from pypoe.tui.review import ReviewScreen
 
@@ -1819,6 +1890,8 @@ async def test_up_to_date_is_a_success_not_an_empty_list(editor: EDITOR, tmp_pat
         assert app.screen is not screen
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_export_bundled_snapshot_offline_without_a_build(
     editor: EDITOR, tmp_path: Path
 ) -> None:
@@ -1848,6 +1921,8 @@ async def test_export_bundled_snapshot_offline_without_a_build(
         assert "{{Item" in (folder / "unique_Widowhail.txt").read_text(encoding="utf-8")
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor: EDITOR) -> None:
     from pypoe.tui.wiki_updates import TOPICS, WikiTask
 
@@ -1875,6 +1950,8 @@ async def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor:
         assert not calls
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_export_setup_keeps_options_and_never_uses_an_offline_copy(
     editor: EDITOR, tmp_path: Path
 ) -> None:
@@ -1916,6 +1993,8 @@ async def test_export_setup_keeps_options_and_never_uses_an_offline_copy(
         assert all(label in visible for label in ("French", "Lua", "new drafts", "Save drafts"))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_missing_copy_can_be_chosen_without_reentering_the_comparison(
     editor: EDITOR, tmp_path: Path
 ) -> None:
@@ -1941,6 +2020,8 @@ async def test_missing_copy_can_be_chosen_without_reentering_the_comparison(
         assert not calls
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_matching_choices_reflect_the_actual_comparison(editor: EDITOR) -> None:
     from pypoe.tui.wiki_updates import Recheck, WikiTask
 
@@ -1970,6 +2051,8 @@ async def test_matching_choices_reflect_the_actual_comparison(editor: EDITOR) ->
         assert not calls
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_import_from_source_returns_to_ready_comparison_only(
     editor: EDITOR, tmp_path: Path
 ) -> None:
@@ -2004,13 +2087,18 @@ async def test_import_from_source_returns_to_ready_comparison_only(
         assert "--live" not in form.request().argv
 
 
-def test_wiki_help_points_export_to_home() -> None:
+@pytest.mark.shared_native
+def test_wiki_help_points_export_to_home(native: Native | None) -> None:
     from pypoe.tui.wiki_updates import WikiUpdates
 
     assert "Export saves local drafts" not in WikiUpdates.help_text
     assert "Export on Home" in WikiUpdates.help_text
+    if native is not None:
+        assert native("terminal.help", "wiki") == WikiUpdates.help_text
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_poe1_export_uses_resolved_language(editor: EDITOR, tmp_path: Path) -> None:
     from pypoe.tui.wiki_updates import WikiTask
 
@@ -2025,6 +2113,8 @@ async def test_poe1_export_uses_resolved_language(editor: EDITOR, tmp_path: Path
         assert "Profile language" not in str(form.info.content)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_map_series_lookup_blocks_export_until_menu_opens(
     editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -2073,6 +2163,8 @@ async def test_map_series_lookup_blocks_export_until_menu_opens(
             await worker.wait()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_map_series_lookup_can_be_cancelled(
     editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -32,6 +32,8 @@ def response(now: datetime, **values: object) -> dict[str, object]:
         {"query": {}},
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("snapshot_backend")
 def test_preview_index_rejects_changes_or_incomplete_feed(
     tmp_path: Path, extra: dict[str, object]
 ) -> None:
@@ -51,6 +53,8 @@ def test_preview_index_rejects_changes_or_incomplete_feed(
     assert not cache.reused
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("snapshot_backend")
 def test_preview_file_cache_is_short_lived_account_bound_and_not_used_for_publish(
     tmp_path: Path,
 ) -> None:
@@ -90,6 +94,8 @@ def test_preview_file_cache_is_short_lived_account_bound_and_not_used_for_publis
     assert len(calls) == THREE
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("snapshot_backend")
 def test_quiet_namespace_preview_uses_one_feed_check_and_cached_revisions(tmp_path: Path) -> None:
     now = datetime.now(UTC)
     path = tmp_path / "pages.db"

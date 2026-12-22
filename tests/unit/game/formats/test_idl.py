@@ -76,6 +76,7 @@ class TestIDLRecord:
         assert record != "other", "Record should not be equal to other data types"
 
     @staticmethod
+    @pytest.mark.ported("idl.goose")
     def test_ne() -> None:
         record = IDLRecord(*data[0])
         other = IDLRecord(*data[0])
@@ -88,6 +89,9 @@ class TestIDLRecord:
         )
 
     @staticmethod
+    @pytest.mark.obsolete(
+        "Python repr and attribute slot names are not part of the binary IDL format"
+    )
     def test_repr(idl_record: tuple[IDLRecord, Row]) -> None:
         record, values = idl_record
         arguments = ", ".join(
@@ -98,10 +102,12 @@ class TestIDLRecord:
 
 class TestIDLFile:
     @staticmethod
+    @pytest.mark.ported("idl.goose")
     def test_init(idl_file: IDLFile) -> None:
         assert isinstance(idl_file, IDLFile)
 
     @staticmethod
+    @pytest.mark.ported("idl.goose")
     def test_append(idl_file: IDLFile, idl_records: list[IDLRecord]) -> None:
         # Should work and not raise any errors
         for record in idl_records:
@@ -112,6 +118,7 @@ class TestIDLFile:
                 idl_file.append(invalid)
 
     @staticmethod
+    @pytest.mark.ported("idl.goose")
     def test_extend_iterator(
         idl_file: IDLFile, idl_records: list[IDLRecord], idl_record_extra: IDLRecord
     ) -> None:
@@ -120,6 +127,7 @@ class TestIDLFile:
         assert idl_file == [idl_record_extra, *idl_records]
 
     @staticmethod
+    @pytest.mark.ported("idl.goose")
     def test_extend_failure_is_atomic(idl_file: IDLFile, idl_records: list[IDLRecord]) -> None:
         first, second, third = idl_records
         idl_file.append(first)
@@ -160,6 +168,7 @@ class TestIDLFile:
             )
 
 
+@pytest.mark.ported("idl.goose")
 def test_local_binary_stream_lifetime_and_invalid_mutation(
     tmp_path: Path, idl_records: list[IDLRecord]
 ) -> None:
@@ -192,6 +201,9 @@ def test_malformed_lines_warn_and_keep_valid_records() -> None:
     assert file == [IDLRecord("Art/A", "Tex/B.dds", 1, 2, 3, 4)]
 
 
+@pytest.mark.obsolete(
+    "The IDL container is a concrete typed value with no Python subclass mutation hook"
+)
 def test_read_retains_subclass_slice_validation() -> None:
     class CheckedIDLFile(IDLFile):
         @override

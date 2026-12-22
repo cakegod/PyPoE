@@ -10,6 +10,7 @@ from pypoe.game.formats.identity import Language
 from pypoe.wiki.assets import article_art as resolve_art
 from pypoe.wiki.images import Artwork, file_name
 from pypoe.wiki.poe2 import assets
+lazy from tests._native import Native
 
 from ._access import set_attribute
 from ._checks import expect_result
@@ -26,6 +27,8 @@ def table(**values: object) -> SimpleNamespace:
     return SimpleNamespace(index={"Id": {k: [v] for k, v in values.items()}}, ensure_index=Mock())
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("art_backend")
 def test_areas_and_passives_use_article_identity_and_client_filenames() -> None:
     rr = {
         "WorldAreas.dat64": table(a={"LoadingScreens": ["Art/Forest.dds", "Art/Other.dds"]}),
@@ -44,6 +47,8 @@ def test_areas_and_passives_use_article_identity_and_client_filenames() -> None:
         expect_result(list(article_art(rr, Mock(), "{{Area|id=a|loading_screen=Atlas}}")))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("art_backend")
 def test_item_art_respects_overrides_and_gem_identity(monkeypatch: pytest.MonkeyPatch) -> None:
     rr = {
         "BaseItemTypes.dat64": table(
@@ -108,6 +113,8 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch: pytest.Monkey
 
 
 @pytest.mark.parametrize("alias", ["snow_orb", "Sno:w orb"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("art_backend")
 def test_item_icon_checks_canonical_names_and_composition_without_blocking_shared_art(
     monkeypatch: pytest.MonkeyPatch, alias: str
 ) -> None:
@@ -144,10 +151,16 @@ def test_item_icon_checks_canonical_names_and_composition_without_blocking_share
     assert not list(article_art(rr, None, item + "|inventory_icon=Shared}}"))
 
 
-def test_normalize_wiki_names_and_reject_non_client_paths() -> None:
+@pytest.mark.shared_native
+def test_normalize_wiki_names_and_reject_non_client_paths(native: Native | None) -> None:
     assert file_name("a_key.png") == "A key.png"
     for path in ("Art/../A.dds", "/Art/A.dds", "Art/A.svg"):
         with pytest.raises(ValueError, match="indexed Art"):
             expect_result(Artwork("A.png", path, "manual"))
     with pytest.raises(ValueError, match="Invalid asset filename"):
         expect_result(file_name("../A.png"))
+    if native is not None:
+        assert native("art.filename", "a_key.png") == "A key.png"
+        for path in ("Art/../A.dds", "/Art/A.dds", "Art/A.svg"):
+            assert "indexed Art" in native.reject("art.source", "A.png", path, "manual")
+        assert "Invalid asset filename" in native.reject("art.filename", "../A.png")

@@ -7,6 +7,7 @@ import pytest
 from pypoe.game.formats.dat import DatCell, DatRecord, DatRecordParent, RelationalReader
 from pypoe.wiki.poe2.gems.source import gem_names, select_gem
 from pypoe.wiki.poe2.item_infobox import format_item_infobox
+lazy from tests._native import Native
 
 from ._access import get_attribute, set_attribute
 from ._checks import expect_result
@@ -46,6 +47,8 @@ def _reader(bases: Sequence[object], variant_index: Mapping[int, object]) -> Rel
     )
 
 
+@pytest.mark.shared_native("skills.gem_names", "skills.select_gem")
+@pytest.mark.usefixtures("check_native_calls")
 def test_selects_distinct_gem_ids_and_named_variants() -> None:
     item_class = {"Id": "Active Skill Gem"}
     first = Record(1, Id="Metadata/Gem1", Name="Gem", ItemClass=item_class)
@@ -80,6 +83,8 @@ def test_selects_distinct_gem_ids_and_named_variants() -> None:
         expect_result(gem_names(rr))
 
 
+@pytest.mark.shared_native("skills.gem_names", "skills.select_gem")
+@pytest.mark.usefixtures("check_native_calls")
 def test_mapping_rows_keep_distinct_base_ids_when_case_aliases_collide() -> None:
     gem_class = {"Id": "Active Skill Gem"}
     first = Record(1, Id="Metadata/Gem1", Name="Gem", ItemClass=gem_class)
@@ -96,7 +101,10 @@ def test_mapping_rows_keep_distinct_base_ids_when_case_aliases_collide() -> None
     assert select_gem(rr, "Metadata/Gem2", None)[0] is second
 
 
-def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.shared_native
+def test_soulcore_type_columns_handle_dat_record_relations(
+    native: Native | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from pypoe.game.schemas.fields import Field, TableSpec
     from pypoe.wiki.poe2.items import ItemsParser
 
@@ -157,9 +165,24 @@ def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch: pytest.M
     assert soulcore(fields, base)
     assert "No matching CurrencyItems.dat64 record" in source.page_issues
     assert fields == {"augment_type_id": "SoulCoreStrength", "augment_type": "Strength"}
+    if native is not None:
+        assert native(
+            "item.soulcore",
+            7,
+            {
+                7: {
+                    "RequiredLevel": 0,
+                    "Limit": None,
+                    "Type": {"Id": "SoulCoreStrength", "Name": "Strength"},
+                    "Description": "Extra description",
+                }
+            },
+            {},
+        ) == [True, fields, source.page_issues]
 
 
-def test_uncut_gem_rejects_unknown_class_with_clear_error() -> None:
+@pytest.mark.shared_native
+def test_uncut_gem_rejects_unknown_class_with_clear_error(native: Native | None) -> None:
     from pypoe.wiki.poe2.items import ItemsParser
 
     source = object.__new__(ItemsParser)
@@ -169,8 +192,12 @@ def test_uncut_gem_rejects_unknown_class_with_clear_error() -> None:
     )
     with pytest.raises(ValueError, match="Unknown uncut gem class: Other"):
         assert uncutgem({}, item)
+    if native is not None:
+        assert "Unknown uncut gem class: Other" in native.reject("item.uncut", item)
 
 
+@pytest.mark.shared_native("gem.format_item_infobox")
+@pytest.mark.usefixtures("check_native_calls")
 def test_gem_item_condition_renders_compact_wikitext() -> None:
     fields = {"name": "Gem", "gem_format": 1, "gem_levels": "\nlevel; cost_amounts\n1; 0"}
     card = format_item_infobox(fields)
@@ -178,6 +205,8 @@ def test_gem_item_condition_renders_compact_wikitext() -> None:
     assert "1     ; 0" in card
 
 
+@pytest.mark.shared_native("gem.format_item_infobox")
+@pytest.mark.usefixtures("check_native_calls")
 def test_item_layout_is_shared_across_base_items_uniques_and_gems() -> None:
     fields = {"name": "Example", "rarity_id": "normal", "class_id": "Bow", "required_level": 0}
     for extra in (
@@ -195,7 +224,8 @@ def test_item_layout_is_shared_across_base_items_uniques_and_gems() -> None:
             assert result.index("explicit2_text") < result.index("explicit10_text")
 
 
-def test_only_uncut_gems_can_have_no_skill_row() -> None:
+@pytest.mark.shared_native
+def test_only_uncut_gems_can_have_no_skill_row(native: Native | None) -> None:
     from pypoe.game.schemas.fields import Field, TableSpec
     from pypoe.wiki.poe2.gems.source import gem_source
 
@@ -234,8 +264,18 @@ def test_only_uncut_gems_can_have_no_skill_row() -> None:
     item[1] = cast("DatCell", cast("object", {"Id": "Support Skill Gem"}))
     with pytest.raises(ValueError, match="No SkillGems row"):
         expect_result(gem_source(reader, item))
+    if native is not None:
+        assert native("skills.source", "Metadata/Gem", "UncutSupportGemStackable", []) == [
+            [],
+            ["BaseItemTypes.dat"],
+        ]
+        assert "No SkillGems row" in native.reject(
+            "skills.source", "Metadata/Gem", "Support Skill Gem", []
+        )
 
 
+@pytest.mark.shared_native("skills.select_gem")
+@pytest.mark.usefixtures("check_native_calls")
 def test_unbound_monster_has_a_readable_name_and_both_lookup_forms() -> None:
     from pypoe.wiki.poe2.gems.infobox import gem_name
 
@@ -252,6 +292,8 @@ def test_unbound_monster_has_a_readable_name_and_both_lookup_forms() -> None:
     assert gem_name("Gem {0} Power") == "Gem {0} Power"
 
 
+@pytest.mark.shared_native("skills.gem_names", "skills.select_gem")
+@pytest.mark.usefixtures("check_native_calls")
 def test_unrendered_bases_and_aliases_do_not_shadow_an_uncut_gem() -> None:
     bases = [
         Record(1, Id="Metadata/Cut", Name="Prism", ItemClass={"Id": "Active Skill Gem"}),

@@ -6,6 +6,7 @@ import pytest
 
 from pypoe.game.simulation import poe1_formulas as poe1formula
 from pypoe.game.simulation import poe2_formulas
+lazy from tests._native import Native
 
 _CASES = Path(__file__).parents[3] / "fixtures/gem_requirements.tsv"
 
@@ -27,11 +28,14 @@ def test_stat_requirement(
     assert result == expected
 
 
-def test_stat_requirement_invalid_gtype() -> None:
+@pytest.mark.shared_native
+def test_stat_requirement_invalid_gtype(native: Native | None) -> None:
     invalid_gtype: object = 5
     with pytest.raises(ValueError, match="Invalid gtype") as caught:
         assert poe1formula.gem_stat_requirement(1, invalid_gtype, 100) is not None
     assert type(caught.value) is ValueError
+    if native is not None:
+        assert "Invalid gtype" in native.reject("gem.requirement", 1, 5, 100)
 
 
 @pytest.mark.ported("language.goose")

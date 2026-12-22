@@ -73,6 +73,8 @@ def wiki(*pages: Snapshot, cargo: Iterable[str] = ()) -> _Wiki:
     return _Wiki(pages, cargo=cargo)
 
 
+@pytest.mark.shared_native("wiki.dependency_issues")
+@pytest.mark.usefixtures("check_native_calls")
 def test_gem_variants_and_granted_levels_need_verified_skill_articles() -> None:
     api = wiki(GAME_PAGE, TAG_PAGE, SKILL)
     mod = Change(
@@ -100,6 +102,8 @@ def test_gem_variants_and_granted_levels_need_verified_skill_articles() -> None:
         "graft_skill_id",
     ],
 )
+@pytest.mark.shared_native("wiki.dependency_issues")
+@pytest.mark.usefixtures("check_native_calls")
 def test_secondary_grants_are_never_inferred_from_the_primary_skill(name: str) -> None:
     api = wiki(GAME_PAGE, TAG_PAGE, SKILL)
     draft = replace(GEM, text=GEM.text[:-2] + f"|{name}=Other" + "}}")
@@ -116,11 +120,15 @@ def test_secondary_grants_are_never_inferred_from_the_primary_skill(name: str) -
         {"namespace": 0},
     ],
 )
+@pytest.mark.shared_native("wiki.dependency_issues")
+@pytest.mark.usefixtures("check_native_calls")
 def test_a_mismatched_skill_page_cannot_satisfy_a_grant(damage: dict[str, object]) -> None:
     api = wiki(GAME_PAGE, TAG_PAGE, replace(SKILL, **damage))
     assert "Cold_Wave" in dependency_issues(api, [GEM])[GEM.title]
 
 
+@pytest.mark.shared_native("wiki.dependency_issues")
+@pytest.mark.usefixtures("check_native_calls")
 def test_unknown_game_readers_and_missing_or_duplicate_modifiers_are_held() -> None:
     api = wiki(
         replace(GAME_PAGE, text="return load()"), TAG_PAGE, SKILL, cargo=["Dup", "Dup", "Found"]

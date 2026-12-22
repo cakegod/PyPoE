@@ -16,6 +16,7 @@ from pypoe.wiki.poe1.incursion import IncursionRoomParser
 from pypoe.wiki.poe1.mods import ModParser
 from pypoe.wiki.poe1.skills import SkillParser
 from pypoe.wiki.wikitext import find_template
+lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -54,7 +55,8 @@ class _Row(Mapping[str, object]):
         return id(self)
 
 
-def test_lookup_does_not_materialize_unrelated_index_entries() -> None:
+@pytest.mark.shared_native
+def test_lookup_does_not_materialize_unrelated_index_entries(native: Native | None) -> None:
     class LazyIndex(Mapping[str, object]):
         @override
         def __getitem__(self, key: str) -> object:
@@ -72,6 +74,11 @@ def test_lookup_does_not_materialize_unrelated_index_entries() -> None:
 
     assert parser.index_rows(LazyIndex(), "match") == [{"Id": "match"}]
     assert parser.index_rows(LazyIndex(), "absent") == []
+    if native is not None:
+        assert native("client.lookup", {"match": [{"Id": "match"}]}, ["match", "absent"]) == [
+            [[{"Id": "match"}], []],
+            ["match", "absent"],
+        ]
 
 
 def _record(tables: _TestTables, name: str, **fields: object) -> DatRecord:
@@ -113,6 +120,8 @@ class _TestBaseParser(parser.BaseParser):
         return self._get_stats(stats, values, mod, translation_file, **options)
 
 
+@pytest.mark.shared_native("IncursionRoomParser.export")
+@pytest.mark.usefixtures("compare_builders")
 def test_incursion_template_keeps_ordered_titles_and_one_renderer(
     dat_tables: Callable[[Specification], _TestTables],
 ) -> None:
@@ -141,6 +150,8 @@ def test_incursion_template_keeps_ordered_titles_and_one_renderer(
     assert "QueensChambersII" in page.text
 
 
+@pytest.mark.shared_native("IncursionRoomParser.export")
+@pytest.mark.usefixtures("compare_builders")
 def test_non_english_incursion_export_uses_localized_name_without_english_labels(
     monkeypatch: pytest.MonkeyPatch,
     dat_tables: Callable[[Specification], _TestTables],
@@ -171,6 +182,8 @@ def test_non_english_incursion_export_uses_localized_name_without_english_labels
     ]
 
 
+@pytest.mark.shared_native("_TestSkillParser.write_quality")
+@pytest.mark.usefixtures("compare_builders")
 def test_poe1_quality_combines_rows_and_rejects_malformed_stats(
     monkeypatch: pytest.MonkeyPatch,
     dat_tables: Callable[[Specification], _TestTables],
@@ -223,6 +236,8 @@ def test_poe1_quality_combines_rows_and_rejects_malformed_stats(
         source.write_quality({}, effect, Translations())
 
 
+@pytest.mark.shared_native("ModParser.export")
+@pytest.mark.usefixtures("compare_builders")
 def test_mod_export_only_looks_up_known_prices_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -269,6 +284,8 @@ def test_mod_export_only_looks_up_known_prices_once(
         assert fields["spawn_weight1_value"] == "0"
 
 
+@pytest.mark.shared_native("ModParser.export")
+@pytest.mark.usefixtures("compare_builders")
 def test_poe1_mod_export_holds_multiple_granted_buffs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -480,12 +497,18 @@ This item can be obtained by using a {{il|Divine Vessel}} with a {{il|Beach Map}
 
 
 @pytest.mark.parametrize(("mod_id", "result"), mdata)
-def test_get_stats(parserobj: _TestBaseParser, mod_id: str, result: list[str]) -> None:
+@pytest.mark.shared_native
+def test_get_stats(
+    native: Native | None, parserobj: _TestBaseParser, mod_id: str, result: list[str]
+) -> None:
     mod = parserobj.rr["Mods.dat64"].index["Id"][mod_id]
     assert parserobj.get_stats(mod=mod) == result
+    if native is not None:
+        assert native("client.mod", 1, str(parserobj.data_context.base_path), mod_id) == result
 
 
-def test_divination_card_tags(parserobj: _TestBaseParser) -> None:
+@pytest.mark.shared_native
+def test_divination_card_tags(native: Native | None, parserobj: _TestBaseParser) -> None:
     rr = parserobj.rr
     handler = parser.TagHandler(rr)
     texts = [
@@ -497,6 +520,10 @@ def test_divination_card_tags(parserobj: _TestBaseParser) -> None:
     assert texts
     for text in texts:
         assert parse_description_tags(text).handle_tags(handler.tag_handlers) is not None
+    if native is not None:
+        assert native("client.cards", 1, str(parserobj.data_context.base_path)) == [
+            parse_description_tags(text).handle_tags(handler.tag_handlers) for text in texts
+        ]
 
 
 @pytest.mark.parametrize(("string", "result"), iwdata)
@@ -505,7 +532,8 @@ def test_interwiki_linker(string: str, result: str) -> None:
     assert parser.make_inter_wiki_links(string) == result
 
 
-def test_link_rules_keep_priority_and_treat_plain_names_literally() -> None:
+@pytest.mark.shared_native
+def test_link_rules_keep_priority_and_treat_plain_names_literally(native: Native | None) -> None:
     compile_rules = cast("Callable[..., Callable[[str], str]]", vars(inter_wiki)["_compile"])
     link = compile_rules((("Fire(?:ball)?", "Skill"), "Fireball", "A.B"))
     assert link("Fireball, A.B, AxB") == "[[Skill|Fireball]], [[A.B]], AxB"
@@ -515,9 +543,25 @@ def test_link_rules_keep_priority_and_treat_plain_names_literally() -> None:
     assert punctuation(r"x?Fire y\Cold z+Life") == r"x[[?Fire]] y[[\Cold]] z[[+Life]]"
     with pytest.raises(ValueError, match="non-capturing"):
         pytest.fail(str(compile_rules((("Fire(ball)", "Skill"),))))
+    if native is not None:
+        assert native(
+            "links.rules", [["Fire(?:ball)?", "Skill"], "Fireball", "A.B"], "Fireball, A.B, AxB"
+        ) == link("Fireball, A.B, AxB")
+        assert native(
+            "links.rules", [["Fire|Cold", "Element"], ["Burn(?:|ing)", "Burn"]], "Cold Burning"
+        ) == alternatives("Cold Burning")
+        assert native(
+            "links.rules", ["?Fire", r"\Cold", "+Life"], r"x?Fire y\Cold z+Life"
+        ) == punctuation(r"x?Fire y\Cold z+Life")
+        assert "non-capturing" in native.reject(
+            "links.rules", [["Fire(ball)", "Skill"]], "Fireball"
+        )
 
 
-def test_cached_links_are_english_only(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.shared_native
+def test_cached_links_are_english_only(
+    native: Native | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     assert parser.make_inter_wiki_links("Life") == "[[Life]]"
 
     def french() -> str:
@@ -525,10 +569,14 @@ def test_cached_links_are_english_only(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(parser, "get_language", french)
     assert parser.make_inter_wiki_links("Life") == "Life"
+    if native is not None:
+        assert native("links.languages", "Life", ["English", "French"]) == ["[[Life]]", "Life"]
 
 
 @pytest.mark.parametrize(("string", "template", "texts", "args", "kwargs"), ftdata)
+@pytest.mark.shared_native
 def test_find_template(
+    native: Native | None,
     string: str,
     template: str,
     texts: list[str],
@@ -539,3 +587,9 @@ def test_find_template(
     assert result["texts"] == texts
     assert result["args"] == args
     assert result["kwargs"] == kwargs
+    if native is not None:
+        assert native("links.template", string, template) == [
+            texts,
+            args,
+            list(map(list, kwargs.items())),
+        ]

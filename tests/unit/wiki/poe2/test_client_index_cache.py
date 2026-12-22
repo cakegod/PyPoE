@@ -13,6 +13,8 @@ from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
 
 
+@pytest.mark.shared_native("cache.client_index.client_key")
+@pytest.mark.usefixtures("check_native_calls")
 def test_client_index_key_tracks_support_and_release_code(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

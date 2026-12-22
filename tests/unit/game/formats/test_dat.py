@@ -18,6 +18,7 @@ from pypoe.game.formats.identity import Language
 from pypoe.game.schemas import load, load_for_poe2_patch
 from pypoe.game.schemas.errors import SpecificationError, SpecificationWarning
 from pypoe.game.schemas.fields import Alias, Field, Specification, TableSpec, VirtualField, Zip
+lazy from tests._native import Native
 
 test_data: list[tuple[str, str, int]] = [
     ("bool", "?", 1),
@@ -126,8 +127,9 @@ def rr_instance(rr_temp_dir: str) -> dat.RelationalReader:
     return _reader(rr_temp_dir)
 
 
+@pytest.mark.shared_native
 def test_repeated_table_reads_skip_unavailable_localized_paths(
-    rr_temp_dir: str, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, rr_temp_dir: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     reader = _reader(rr_temp_dir, language=Language("French"))
     other = reader["Other.dat"]
@@ -137,11 +139,18 @@ def test_repeated_table_reads_skip_unavailable_localized_paths(
 
     monkeypatch.setattr(reader.file_system, "get_file", unexpected)
     assert reader["Other.dat"] is other
+    if native is not None:
+        assert native("dat.cache", str(rr_temp_dir), "French", ["Other.dat", "Other.dat"]) == [
+            1,
+            True,
+        ]
 
 
 @pytest.mark.parametrize("wrapped", [False, True])
 @pytest.mark.parametrize("deferred", [False, True])
+@pytest.mark.shared_native
 def test_lists_keep_later_fields_aligned_and_empty_values_independent(
+    native: Native | None,
     *,
     wrapped: bool,
     deferred: bool,
@@ -168,10 +177,22 @@ def test_lists_keep_later_fields_aligned_and_empty_values_independent(
     assert isinstance(empty, list)
     cast("list[object]", empty).append(1)
     assert second["Empty"] == []
+    if native is not None:
+        assert (
+            native(
+                "dat.read",
+                "Empty:ref|list|int Number:uint Values:ref|list|uint Missing:uint Label:ref|string",
+                False,
+                raw,
+            )
+            == [[[], 17, [37, None], None, "Test"]] * 2
+        )
 
 
 @pytest.mark.parametrize("x64", [False, True])
+@pytest.mark.shared_native
 def test_shared_strings_are_decoded_once_per_read(
+    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
     *,
     x64: bool,
@@ -194,6 +215,14 @@ def test_shared_strings_are_decoded_once_per_read(
         raw = pointers + dat.DAT_FILE_MAGIC_NUMBER + label.encode("utf-16-le") + bytes(4)
         assert [row["Label"] for row in table.read(raw)] == [label, label]
     assert len(reads) == len(labels)
+    if native is not None:
+        inputs = [
+            pointers + dat.DAT_FILE_MAGIC_NUMBER + label.encode("utf-16-le") + bytes(4)
+            for label in labels
+        ]
+        assert native("dat.shared_text", "Label:ref|string", x64, inputs) == [
+            [[label, label], 1] for label in labels
+        ]
 
 
 def _pointer(value: dat.DatCell, size: int = 4) -> dat.DatValue:
@@ -219,6 +248,18 @@ def _private_attribute(obj: object, name: str) -> object:
     return cast("object", getattr(obj, name))
 
 
+def _cell_input(value: object) -> object:
+    """Preserve the wrapper and target structure for the native comparison."""
+    if not isinstance(value, dat.DatValue):
+        return value
+    if value.is_list:
+        assert value.children is not None
+        return {"list": [_cell_input(child) for child in value.children]}
+    if value.is_pointer:
+        return {"pointer": _cell_input(value.child)}
+    return {"scalar": value.value}
+
+
 def _assert_scalar(cell: dat.DatValue) -> None:
     for attribute in ("data_size", "data_start_offset", "data_end_offset"):
         with pytest.raises(TypeError):
@@ -229,10 +270,20 @@ def _assert_scalar(cell: dat.DatValue) -> None:
 
 
 @pytest.mark.parametrize("value", [5, b"\x00\x00"])
-def test_scalar(value: int | bytes) -> None:
+@pytest.mark.shared_native
+def test_scalar(native: Native | None, value: int | bytes) -> None:
     cell = dat.DatValue(value)
     assert cell.get_value() == value
     _assert_scalar(cell)
+    if native is not None:
+        assert native("dat.metadata", _cell_input(cell), isinstance(value, bytes), 0, 0) == [
+            value if isinstance(value, int) else "AAA=",
+            False,
+            False,
+            isinstance(value, int),
+            None,
+            [],
+        ]
 
 
 @pytest.mark.parametrize(
@@ -243,7 +294,10 @@ def test_scalar(value: int | bytes) -> None:
         (_list(), [], 0),
     ],
 )
-def test_pointer_metadata(cell: dat.DatValue, value: object, size: int) -> None:
+@pytest.mark.shared_native
+def test_pointer_metadata(
+    native: Native | None, cell: dat.DatValue, value: object, size: int
+) -> None:
     assert cell.get_value() == value
     assert cell.data_size == size
     assert cell.data_start_offset == _POINTER_OFFSET
@@ -257,6 +311,17 @@ def test_pointer_metadata(cell: dat.DatValue, value: object, size: int) -> None:
         assert child is not None
         assert child.parent is cell
         _assert_scalar(child)
+    if native is not None:
+        assert native(
+            "dat.metadata", _cell_input(cell), False, 8, size if isinstance(value, str) else 4
+        ) == [
+            value,
+            not isinstance(value, list),
+            isinstance(value, list),
+            True,
+            [8, 8 + size, size],
+            [[8 + i * 4, True] for i in range(len(children))],
+        ]
 
 
 @pytest.mark.parametrize(
@@ -284,7 +349,9 @@ def test_pointer_metadata(cell: dat.DatValue, value: object, size: int) -> None:
         (_list(1, 2, 3), [8]),
     ],
 )
+@pytest.mark.shared_native
 def test_comparison_dereferences_values(
+    native: Native | None,
     left: object,
     right: object,
     compare: Callable[[object, object], bool],
@@ -292,6 +359,11 @@ def test_comparison_dereferences_values(
     expected: bool,
 ) -> None:
     assert compare(left, right) is expected
+    if native is not None:
+        assert (
+            native("dat.compare", _cell_input(left), _cell_input(right), compare.__name__)
+            == expected
+        )
 
 
 def _assert_comparison(first: object, second: object, *, equal: bool) -> None:
@@ -301,6 +373,7 @@ def _assert_comparison(first: object, second: object, *, equal: bool) -> None:
 
 
 @pytest.mark.parametrize("deferred", [False, True])
+@pytest.mark.ported("readers.goose")
 def test_record_identity_is_independent_of_loaded_cells(
     rr_temp_dir: str, *, deferred: bool
 ) -> None:
@@ -333,6 +406,7 @@ def test_record_identity_is_independent_of_loaded_cells(
         _assert_comparison(lookup, unrelated, equal=False)
 
 
+@pytest.mark.ported("readers.goose")
 def test_non_singleton_index_results_compare_as_lists_but_not_as_records() -> None:
     spec = TableSpec([Field("int", name="Value")])
     raw = struct.pack("<Iii", 2, 7, 7) + dat.DAT_FILE_MAGIC_NUMBER
@@ -350,6 +424,7 @@ def test_non_singleton_index_results_compare_as_lists_but_not_as_records() -> No
                     compare(left, right)
 
 
+@pytest.mark.ported("readers.goose")
 def test_ensure_index_does_not_rebuild_an_existing_index(rr_instance: dat.RelationalReader) -> None:
     table = rr_instance["Other.dat"]
     table.ensure_index("Value")
@@ -360,6 +435,7 @@ def test_ensure_index_does_not_rebuild_an_existing_index(rr_instance: dat.Relati
     assert table.index["Value"] is first
 
 
+@pytest.mark.ported("readers.goose")
 def test_build_index_can_still_rebuild(rr_instance: dat.RelationalReader) -> None:
     table = rr_instance["Other.dat"]
     table.build_index("Value")
@@ -371,7 +447,8 @@ def test_build_index_can_still_rebuild(rr_instance: dat.RelationalReader) -> Non
 
 
 @pytest.mark.parametrize("use_dat_value", [False, True])
-def test_dat_file(testspec_dat_file: bytes, *, use_dat_value: bool) -> None:
+@pytest.mark.shared_native
+def test_dat_file(native: Native | None, testspec_dat_file: bytes, *, use_dat_value: bool) -> None:
     types = [name for name, _, _ in test_data] + ["ref|string", "ref|list|int", "ref|ref|ref|int"]
     table = TableSpec([Field(kind, name=kind) for kind in types])
     df = dat.DatFile("TestSpec.dat", Specification(1, {"TestSpec.dat": table}))
@@ -384,6 +461,12 @@ def test_dat_file(testspec_dat_file: bytes, *, use_dat_value: bool) -> None:
     assert row["ref|string"] == test_str
     assert row["ref|list|int"] == [*test_list[:2], None]
     assert row["ref|ref|ref|int"] == _CHAIN_VALUE
+    if native is not None:
+        assert native(
+            "dat.read", " ".join(f"{kind}:{kind}" for kind in types), False, testspec_dat_file
+        ) == [
+            [*[value for _, _, value in test_data], test_str, [*test_list[:2], None], _CHAIN_VALUE]
+        ]
 
 
 Errors = SpecificationError.ERRORS
@@ -407,11 +490,16 @@ Errors = SpecificationError.ERRORS
         (Field("int", enum="MOD_MAX_STATS"), Errors.INVALID_ENUM_NAME),
     ],
 )
-def test_invalid_field(field: Field, error: str) -> None:
+@pytest.mark.shared_native
+def test_invalid_field(native: Native | None, field: Field, error: str) -> None:
     field = replace(field, name="Key")
     with pytest.raises(SpecificationError) as exc:
         Specification(1, {"Main.dat": TableSpec([field])}).validate()
     assert exc.value.code == error
+    if native is not None:
+        assert str(error) in native.reject(
+            "schema.field", field.type, field.key, field.key_id, field.key_offset, field.enum
+        )
 
 
 @pytest.mark.parametrize(
@@ -423,14 +511,22 @@ def test_invalid_field(field: Field, error: str) -> None:
         (Zip("Pairs", ["Id"]), Errors.VIRTUAL_KEY_INVALID_DATA_TYPE),
     ],
 )
-def test_invalid_virtual_field(virtual: VirtualField, error: str) -> None:
+@pytest.mark.shared_native
+def test_invalid_virtual_field(native: Native | None, virtual: VirtualField, error: str) -> None:
     table = TableSpec([Field("int", name="Id")], [virtual])
     with pytest.raises(SpecificationError) as exc:
         Specification(1, {"Main.dat": table}).validate()
     assert exc.value.code == error
+    if native is not None:
+        assert str(error) in native.reject(
+            "schema.virtual",
+            [["Id", "int"]],
+            [[type(virtual).__name__, virtual.name, virtual.fields]],
+        )
 
 
-def test_local_schema_validates_by_default(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_local_schema_validates_by_default(native: Native | None, tmp_path: Path) -> None:
     module = tmp_path / "schema.py"
     assert (
         module.write_text(
@@ -443,23 +539,41 @@ def test_local_schema_validates_by_default(tmp_path: Path) -> None:
         assert load(module) is not None
     assert exc.value.code == Errors.INVALID_FOREIGN_KEY_FILE
     assert "Main.dat" in load(module, validate=False)
+    if native is not None:
+        inputs = {"Main.dat": [["int", "Missing", "Absent.dat"]]}
+        assert "Absent.dat" in native.reject("dat.validate", inputs, True)
+        assert native("dat.validate", inputs, False) == ["Main.dat"]
 
 
-def test_runtime_missing_specification(testspec_dat_file: bytes) -> None:
+@pytest.mark.shared_native
+def test_runtime_missing_specification(native: Native | None, testspec_dat_file: bytes) -> None:
     with pytest.raises(SpecificationError) as exc:
         assert dat.DatFile("TestSpec.dat", specification=None).read(testspec_dat_file) is not None
     assert exc.value.code == Errors.RUNTIME_MISSING_SPECIFICATION
+    if native is not None:
+        assert "specification" in native.reject("dat.read", None, False, b"", "TestSpec.dat")
 
 
-def test_runtime_rowsize_mismatch(rr_temp_dir: str) -> None:
+@pytest.mark.shared_native
+def test_runtime_rowsize_mismatch(native: Native | None, rr_temp_dir: str) -> None:
     table = TableSpec([Field("int", name=str(index)) for index in range(7)])
     df = dat.DatFile("Main.dat", Specification(1, {"Main.dat": table}))
     with pytest.raises(SpecificationError) as exc:
         assert df.read(str(Path(rr_temp_dir) / "Data/Main.dat")) is not None
     assert exc.value.code == Errors.RUNTIME_ROWSIZE_MISMATCH
+    if native is not None:
+        assert "row size" in native.reject(
+            "dat.read",
+            " ".join(f"{i}:int" for i in range(7)),
+            False,
+            (Path(rr_temp_dir) / "Data/Main.dat").read_bytes(),
+        )
 
 
-def test_reading_only_a_prefix_requires_explicit_opt_in(rr_temp_dir: str) -> None:
+@pytest.mark.shared_native
+def test_reading_only_a_prefix_requires_explicit_opt_in(
+    native: Native | None, rr_temp_dir: str
+) -> None:
     table = TableSpec([Field("int", name="One")])
     df = dat.DatFile("Main.dat", Specification(1, {"Main.dat": table}))
     path = str(Path(rr_temp_dir) / "Data/Main.dat")
@@ -467,6 +581,9 @@ def test_reading_only_a_prefix_requires_explicit_opt_in(rr_temp_dir: str) -> Non
         assert df.read(path) is not None
     assert exc.value.code == Errors.RUNTIME_ROWSIZE_MISMATCH
     assert [row["One"] for row in df.read(path, allow_trailing_columns=True)] == [0, 1, 2]
+    if native is not None:
+        assert "row size" in native.reject("dat.read", "One:int", False, path.read_bytes())
+        assert native("dat.prefix", "One:int", False, path.read_bytes()) == [[0], [1], [2]]
 
 
 @pytest.mark.parametrize(
@@ -478,6 +595,7 @@ def test_reading_only_a_prefix_requires_explicit_opt_in(rr_temp_dir: str) -> Non
     ],
 )
 @pytest.mark.parametrize("deferred", [False, True])
+@pytest.mark.ported("readers.goose")
 def test_missing_foreign_key(
     rr_temp_dir: str,
     case: tuple[int, str, str | None, int],
@@ -498,7 +616,8 @@ def test_missing_foreign_key(
             assert rr["Main.dat"][row].get(column) is not None
 
 
-def test_failed_cycle_does_not_cache_back_references(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_failed_cycle_does_not_cache_back_references(native: Native | None, tmp_path: Path) -> None:
     data = tmp_path / "Data"
     data.mkdir()
     assert (data / "A.dat").write_bytes(
@@ -536,10 +655,18 @@ def test_failed_cycle_does_not_cache_back_references(tmp_path: Path) -> None:
     a, b = rr["A.dat"][0], rr["B.dat"][0]
     assert a["First"] is a["Late"] is b
     assert b["Back"] is a
+    if native is not None:
+        assert native(
+            "dat.load",
+            str(tmp_path),
+            {"Stable": [], "A": [["B", 0], ["B", 0]], "B": [["A", 0]]},
+            [["Stable"], ["A"], ["B"], ["offset", "A", 1, 1], ["A"], ["B"]],
+        ) == [["Stable"], ["Stable"], ["Stable"], ["Stable", "A", "B"], True]
 
 
+@pytest.mark.shared_native
 def test_failed_load_restores_a_missing_alias_filled_by_a_nested_read(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     data = tmp_path / "Data"
     data.mkdir()
@@ -581,14 +708,31 @@ def test_failed_load_restores_a_missing_alias_filled_by_a_nested_read(
     assert a[0]["Later"] is rr["Tail.dat"][0]
     assert b[0]["Back"] is a[0]
     assert rr.get_file("Data/B.dat").reader is b
+    if native is not None:
+        assert native(
+            "dat.load",
+            str(tmp_path),
+            {"Warm": [["B", 0]], "A": [["Tail", 0]], "B": [["A", 0]], "Tail": []},
+            [
+                ["hide", "B"],
+                ["Warm"],
+                ["restore", "B"],
+                ["nested", "Tail", "B"],
+                ["A", 1],
+                ["A", 0],
+                ["B"],
+            ],
+        ) == [["Warm"], ["Warm"], ["Warm", "A", "Tail", "B"], True]
 
 
+@pytest.mark.ported("readers.goose")
 def test_non_unique_key_index_is_built_when_needed(rr_temp_dir: str) -> None:
     rr = _reader(rr_temp_dir, auto_index=True)
     rr.specification["Other.dat"] = TableSpec([Field("int", name="Value")])
     assert _only(rr["Main.dat"][0]["ForeignKeyCellValue"]) is rr["Other.dat"][0]
 
 
+@pytest.mark.ported("readers.goose")
 def test_missing_foreign_key_warns_without_adding_empty_index_entries(rr_temp_dir: str) -> None:
     rr = _reader(rr_temp_dir)
     fields = dict(rr.specification["Main.dat"].fields)
@@ -602,6 +746,7 @@ def test_missing_foreign_key_warns_without_adding_empty_index_entries(rr_temp_di
 @pytest.mark.parametrize("wrapped", [True, False])
 @pytest.mark.parametrize("deferred", [False, True])
 @pytest.mark.parametrize("defer_cells", [False, True])
+@pytest.mark.ported("readers.goose")
 def test_relations_and_enums(
     rr_temp_dir: str,
     *,
@@ -623,6 +768,7 @@ def test_relations_and_enums(
 
 @pytest.mark.parametrize("deferred", [False, True])
 @pytest.mark.parametrize("wrapped", [False, True])
+@pytest.mark.ported("readers.goose")
 def test_named_enum_relations(rr_temp_dir: str, *, wrapped: bool, deferred: bool) -> None:
     rr = _reader(rr_temp_dir, wrapped=wrapped, defer_relations=deferred)
     fields = dict(rr.specification["Main.dat"].fields)
@@ -634,6 +780,7 @@ def test_named_enum_relations(rr_temp_dir: str, *, wrapped: bool, deferred: bool
     assert constants.RARITY(2).colour == "yellow"
 
 
+@pytest.mark.ported("readers.goose")
 def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir: str) -> None:
     raw = _reader(rr_temp_dir, relation_columns={})
     assert raw["Main.dat"][1]["ForeignKey"] == 1
@@ -645,6 +792,7 @@ def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir: str) -> Non
     assert row["ForeignKeyOffset"] == _RAW_OFFSET_VALUE
 
 
+@pytest.mark.ported("readers.goose")
 def test_partial_scan_keeps_unvisited_rows_sparse(rr_temp_dir: str) -> None:
     table = _reader(rr_temp_dir, defer_cells=True)["Other.dat"]
     rows = iter(table)
@@ -679,6 +827,7 @@ def _index_ten(row: dat.DatRecord) -> int:
     [_copy_row, _reversed_row, _contains_ten, _count_ten, _index_ten],
 )
 @pytest.mark.parametrize("wrapped", [False, True])
+@pytest.mark.ported("readers.goose")
 def test_lazy_sequence_reads_match_eager_rows(
     rr_temp_dir: str,
     read: Callable[[dat.DatRecord], object],
@@ -690,6 +839,7 @@ def test_lazy_sequence_reads_match_eager_rows(
     assert read(lazy) == read(eager)
 
 
+@pytest.mark.ported("readers.goose")
 def test_sparse_reads_share_rows_with_slices_scans_and_reload(rr_temp_dir: str) -> None:
     rr = _reader(rr_temp_dir, defer_cells=True, auto_index="lazy", defer_relations=True)
     table = rr["Other.dat"]
@@ -717,6 +867,7 @@ def test_sparse_reads_share_rows_with_slices_scans_and_reload(rr_temp_dir: str) 
 
 @pytest.mark.parametrize("policy", [True, "lazy"])
 @pytest.mark.parametrize("readonly", [True, False])
+@pytest.mark.ported("readers.goose")
 def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(
     rr_temp_dir: str,
     *,
@@ -757,7 +908,8 @@ def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(
 
 
 @pytest.mark.parametrize("deferred", [False, True])
-def test_hand_built_table_adds_only_supplied_rows(*, deferred: bool) -> None:
+@pytest.mark.shared_native
+def test_hand_built_table_adds_only_supplied_rows(native: Native | None, *, deferred: bool) -> None:
     spec = Specification(1, {"Test.dat": TableSpec([Field("int", name="Value")])})
     table = dat.Table("Test.dat", specification=spec, use_dat_value=False, defer_cells=deferred)
     for _ in range(2):
@@ -768,8 +920,14 @@ def test_hand_built_table_adds_only_supplied_rows(*, deferred: bool) -> None:
         assert list(table.iter_values()) == [[value] for value in _ROW_VALUES]
         assert list(table) == table.table_data
         table.release_rows()
+    if native is not None:
+        assert (
+            native("dat.append", _ROW_VALUES, deferred, 2)
+            == [[[value] for value in _ROW_VALUES]] * 2
+        )
 
 
+@pytest.mark.ported("readers.goose")
 def test_streaming_values_preserve_edits_without_filling_unread_rows() -> None:
     spec = TableSpec([Field("int", name="Value")])
     raw = struct.pack("<4i", len(_ROW_VALUES), *_ROW_VALUES) + dat.DAT_FILE_MAGIC_NUMBER
@@ -793,6 +951,7 @@ def test_streaming_values_preserve_edits_without_filling_unread_rows() -> None:
     assert list(table.iter_values()) == [[_ROW_VALUES[0]], [_UPDATED_VALUE]]
 
 
+@pytest.mark.ported("readers.goose")
 def test_streaming_relations_match_record_iteration(rr_temp_dir: str) -> None:
     table = _reader(rr_temp_dir, defer_cells=True, defer_relations=True)["Main.dat"]
     assert list(table.iter_values()) == list(map(list, table))
@@ -801,6 +960,7 @@ def test_streaming_relations_match_record_iteration(rr_temp_dir: str) -> None:
 @pytest.mark.parametrize("deferred", [False, True])
 @pytest.mark.parametrize("wrapped", [False, True])
 @pytest.mark.parametrize("release", [False, True])
+@pytest.mark.ported("readers.goose")
 def test_scans_cannot_mix_table_generations(
     rr_temp_dir: str, *, deferred: bool, wrapped: bool, release: bool
 ) -> None:
@@ -817,7 +977,8 @@ def test_scans_cannot_mix_table_generations(
             _ = next(scan)
 
 
-def test_deferred_cells_do_not_decode_unused_columns() -> None:
+@pytest.mark.shared_native
+def test_deferred_cells_do_not_decode_unused_columns(native: Native | None) -> None:
     spec = TableSpec([Field("int", name="Level"), Field("ref|string", name="Unused")])
     raw = struct.pack("<III", 1, _DEFERRED_LEVEL, 8) + dat.DAT_FILE_MAGIC_NUMBER
     (row,) = dat.DatFile("Test.dat", Specification(1, {"Test.dat": spec})).read(
@@ -826,9 +987,17 @@ def test_deferred_cells_do_not_decode_unused_columns() -> None:
     assert row["Level"] == _DEFERRED_LEVEL
     with pytest.raises(ValueError, match="Unterminated string"):
         assert bool(row["Unused"])
+    if native is not None:
+        assert native("dat.column", "Level:int Unused:ref|string", False, raw, "Level") == [
+            _DEFERRED_LEVEL
+        ]
+        assert "Unterminated string" in native.reject(
+            "dat.column", "Level:int Unused:ref|string", False, raw, "Unused"
+        )
 
 
 @pytest.mark.parametrize("use_dat_value", [True, False])
+@pytest.mark.ported("readers.goose")
 def test_relational_reader_defers_foreign_keys_and_enums(
     rr_temp_dir: str,
     *,
@@ -855,7 +1024,10 @@ def test_relational_reader_defers_foreign_keys_and_enums(
 
 
 @pytest.mark.parametrize("build", ["1.0.0.1", "1.0.0.2.8"])
-def test_affinity_stat_slots_keep_their_keys_and_adjacent_values(build: str) -> None:
+@pytest.mark.shared_native
+def test_affinity_stat_slots_keep_their_keys_and_adjacent_values(
+    native: Native | None, build: str
+) -> None:
     schema = load_for_poe2_patch(build)
     table = dat.Table("Affinities.dat", specification=schema, x64=True)
     # Seven padded foreign keys, then seven signed values, both numbered from one.
@@ -872,17 +1044,29 @@ def test_affinity_stat_slots_keep_their_keys_and_adjacent_values(build: str) -> 
         assert table.specification.fields[name].key == "Stats.dat"
         assert record[name] == 2**32 + i
         assert record[f"Unknown{i}"] == -i
+    if native is not None:
+        assert native("dat.schema", 2, build, "Affinities", True, raw) == [
+            len(row),
+            [[record[key] for key in table.specification.fields]],
+            [v.key for v in table.specification.fields.values()],
+        ]
 
 
-def test_poe2_visual_identity_tail_keeps_its_physical_column_numbers() -> None:
+@pytest.mark.shared_native
+def test_poe2_visual_identity_tail_keeps_its_physical_column_numbers(native: Native | None) -> None:
     fields = load_for_poe2_patch("1.0.0.2.8")["ItemVisualIdentity.dat"].fields
     assert list(fields)[-7:] == ["Key0", *(f"Unknown{i}" for i in range(29, 35))]
     assert all(fields[f"Unknown{i}"].type == "ref|string" for i in range(29, 35))
+    if native is not None:
+        assert native("schema.columns", 2, "1.0.0.2.8", "ItemVisualIdentity") == [
+            [key, value.type] for key, value in fields.items()
+        ]
 
 
 @pytest.mark.parametrize(
     "name", ["ForeignKey", "ForeignKeyOffset", "ForeignKeyNone", "ForeignKeyCellValue", "ConstTest"]
 )
+@pytest.mark.ported("readers.goose")
 def test_readonly_grouped_relation_index_matches_resolved_rows(rr_temp_dir: str, name: str) -> None:
     rr = _reader(rr_temp_dir, defer_cells=True, defer_relations=True)
     table = rr["Main.dat"]
@@ -892,6 +1076,7 @@ def test_readonly_grouped_relation_index_matches_resolved_rows(rr_temp_dir: str,
     assert fast == table.index[name]
 
 
+@pytest.mark.ported("readers.goose")
 def test_readonly_index_loads_only_requested_rows_across_aliases(rr_temp_dir: str) -> None:
     rr = _reader(rr_temp_dir, defer_cells=True, defer_relations=True)
     spec = rr.specification["Main.dat"]
@@ -916,6 +1101,7 @@ def test_readonly_index_loads_only_requested_rows_across_aliases(rr_temp_dir: st
     assert index[target[1]] is match
 
 
+@pytest.mark.ported("readers.goose")
 def test_lazy_duplicate_keys_do_not_force_rows_or_cross_reloads(rr_temp_dir: str) -> None:
     table = _reader(rr_temp_dir, defer_cells=True, auto_index="lazy")["Other.dat"]
     table.load(struct.pack("<I3i", 3, 10, 20, 10) + dat.DAT_FILE_MAGIC_NUMBER)
@@ -933,6 +1119,7 @@ def test_lazy_duplicate_keys_do_not_force_rows_or_cross_reloads(rr_temp_dir: str
     assert table.index["Value"][_TEN].only() is table[0]
 
 
+@pytest.mark.ported("readers.goose")
 def test_duplicate_index_decodes_only_the_requested_matches(rr_temp_dir: str) -> None:
     table = _reader(rr_temp_dir, defer_cells=True, auto_index="lazy")["Other.dat"]
     table.load(struct.pack("<I5i", 5, 10, 10, 20, 10, 10) + dat.DAT_FILE_MAGIC_NUMBER)
@@ -951,6 +1138,7 @@ def test_duplicate_index_decodes_only_the_requested_matches(rr_temp_dir: str) ->
 
 @pytest.mark.parametrize("policy", [True, "lazy"])
 @pytest.mark.parametrize("release", [True, False])
+@pytest.mark.ported("readers.goose")
 def test_read_index_results_expire_with_their_table(
     rr_temp_dir: str, *, policy: bool | Literal["lazy"], release: bool
 ) -> None:
@@ -965,6 +1153,7 @@ def test_read_index_results_expire_with_their_table(
         _ = match["Value"]
 
 
+@pytest.mark.ported("readers.goose")
 def test_reload_during_index_iteration_cannot_mix_tables(rr_temp_dir: str) -> None:
     table = _reader(rr_temp_dir, defer_cells=True, auto_index="lazy")["Other.dat"]
     table.load(struct.pack("<I3i", 3, 10, 20, 10) + dat.DAT_FILE_MAGIC_NUMBER)
@@ -977,7 +1166,10 @@ def test_reload_during_index_iteration_cannot_mix_tables(rr_temp_dir: str) -> No
 
 
 @pytest.mark.parametrize("x64", [False, True])
-def test_lazy_string_index_respects_trailing_bytes_and_shared_offsets(*, x64: bool) -> None:
+@pytest.mark.shared_native
+def test_lazy_string_index_respects_trailing_bytes_and_shared_offsets(
+    native: Native | None, *, x64: bool
+) -> None:
     spec = TableSpec([Field("ubyte", name="Kind"), Field("ref|string", name="Id", unique=True)])
     layout = struct.Struct("<BQ3x" if x64 else "<BI3x")
     first = "Café".encode("utf-16-le") + bytes(4)
@@ -991,9 +1183,17 @@ def test_lazy_string_index_respects_trailing_bytes_and_shared_offsets(*, x64: bo
     assert list(index) == ["Café", ""]
     assert index["Café"] == [table[0], table[2]]
     assert index[""].only() is table[1]
+    if native is not None:
+        assert native("dat.index", "Kind:ubyte Id:ref|string", x64, raw, "Id", True) == [
+            ["Café", [0, 2]],
+            ["", [1]],
+        ]
 
 
-def test_readonly_index_keeps_order_across_distinct_null_markers(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_readonly_index_keeps_order_across_distinct_null_markers(
+    native: Native | None, tmp_path: Path
+) -> None:
     data = tmp_path / "Data"
     data.mkdir()
     raw = struct.pack("<4I", 3, 0xFEFEFEFE, 0xFFFFFFFF, 0xFEFEFEFE)
@@ -1003,9 +1203,14 @@ def test_readonly_index_keeps_order_across_distinct_null_markers(tmp_path: Path)
     table = rr["Main.dat"]
     table.ensure_readonly_relation_index("Key")
     assert [row.rowid for row in table.index["Key"][None]] == [0, 1, 2]
+    if native is not None:
+        assert native("dat.index", "Key:uint", False, raw + dat.DAT_FILE_MAGIC_NUMBER, "Key") == [
+            [None, [0, 1, 2]]
+        ]
 
 
 @pytest.mark.parametrize("deferred", [False, True])
+@pytest.mark.ported("readers.goose")
 def test_selecting_a_renamed_key_resolves_only_its_physical_source(
     rr_temp_dir: str,
     *,
@@ -1032,6 +1237,7 @@ def test_selecting_a_renamed_key_resolves_only_its_physical_source(
 
 
 @pytest.mark.parametrize("lazy", [False, True])
+@pytest.mark.ported("readers.goose")
 def test_index_follows_a_chain_of_renamed_unique_fields(rr_temp_dir: str, *, lazy: bool) -> None:
     rr = _reader(rr_temp_dir, auto_index="lazy" if lazy else True, defer_cells=lazy)
     spec = rr.specification["Other.dat"]
@@ -1045,19 +1251,36 @@ def test_index_follows_a_chain_of_renamed_unique_fields(rr_temp_dir: str, *, laz
 
 
 @pytest.mark.parametrize("derived", [Alias("A", "B"), VirtualField("A", ("Id", "B"))])
-def test_reject_virtual_cycles_before_row_access(derived: VirtualField) -> None:
+@pytest.mark.shared_native
+def test_reject_virtual_cycles_before_row_access(
+    native: Native | None, derived: VirtualField
+) -> None:
     spec = TableSpec([Field("int", name="Id")], [derived, Alias("B", "A")])
     with pytest.raises(SpecificationError, match=r"Main.dat.*cycle"):
         Specification(1, {"Main.dat": spec}).validate()
+    if native is not None:
+        assert "cycle" in native.reject(
+            "schema.virtual",
+            [["Id", "int"]],
+            [[type(derived).__name__, derived.name, derived.fields], ["Alias", "B", ["A"]]],
+        )
 
 
-def test_zip_cannot_treat_an_alias_of_a_scalar_as_a_list() -> None:
+@pytest.mark.shared_native
+def test_zip_cannot_treat_an_alias_of_a_scalar_as_a_list(native: Native | None) -> None:
     spec = TableSpec([Field("int", name="Id")], [Zip("Pairs", ["Copy"]), Alias("Copy", "Id")])
     with pytest.raises(SpecificationError, match="must be a list"):
         Specification(1, {"Main.dat": spec}).validate()
+    if native is not None:
+        assert "must be a list" in native.reject(
+            "schema.virtual",
+            [["Id", "int"]],
+            [["Zip", "Pairs", ["Copy"]], ["Alias", "Copy", ["Id"]]],
+        )
 
 
 @pytest.mark.parametrize("deferred", [False, True])
+@pytest.mark.ported("readers.goose")
 def test_bad_reread_cannot_mix_previous_rows_with_new_file_metadata(
     rr_temp_dir: str,
     *,
@@ -1077,7 +1300,9 @@ def test_bad_reread_cannot_mix_previous_rows_with_new_file_metadata(
 @pytest.mark.parametrize("kind", ["ref|string", "ref|int", "ref|list|int"])
 @pytest.mark.parametrize("wrapped", [True, False])
 @pytest.mark.parametrize("deferred", [False, True])
+@pytest.mark.shared_native
 def test_pointer_cannot_decode_separator_bytes_as_data(
+    native: Native | None,
     kind: str,
     *,
     wrapped: bool,
@@ -1092,8 +1317,11 @@ def test_pointer_cannot_decode_separator_bytes_as_data(
         pytest.raises(ValueError, match="overlaps the DAT separator"),
     ):
         df.read(raw, use_dat_value=wrapped, defer_cells=deferred)[0]["Test"]
+    if native is not None:
+        assert "overlaps the DAT separator" in native.reject("dat.read", "Test:" + kind, False, raw)
 
 
+@pytest.mark.ported("readers.goose")
 def test_deferred_row_cannot_read_cells_from_a_later_file(rr_temp_dir: str) -> None:
     table = _reader(rr_temp_dir, defer_cells=True)["Other.dat"]
     old = table[0]
@@ -1105,14 +1333,21 @@ def test_deferred_row_cannot_read_cells_from_a_later_file(rr_temp_dir: str) -> N
         old["Value"]
 
 
-def test_nonempty_table_requires_a_positive_row_width() -> None:
+@pytest.mark.shared_native
+def test_nonempty_table_requires_a_positive_row_width(native: Native | None) -> None:
     df = dat.DatFile("Test.dat", Specification(1, {"Test.dat": TableSpec()}))
     with pytest.raises(SpecificationError, match="row size"):
         assert df.read(struct.pack("<I", 1) + dat.DAT_FILE_MAGIC_NUMBER) is not None
+    if native is not None:
+        assert "row size" in native.reject(
+            "dat.read", "", False, struct.pack("<I", 1) + dat.DAT_FILE_MAGIC_NUMBER
+        )
 
 
 @pytest.mark.parametrize("sizes", [(1, 2), (2, 1), (0, 1)])
+@pytest.mark.shared_native
 def test_zip_rejects_misaligned_inputs_before_yielding_a_partial_result(
+    native: Native | None,
     sizes: tuple[int, int],
 ) -> None:
     fields = [Field("ref|list|int", name=name) for name in ("Keys", "Values")]
@@ -1123,9 +1358,13 @@ def test_zip_rejects_misaligned_inputs_before_yielding_a_partial_result(
     row.extend(values)
     with pytest.raises(ValueError, match=r"Main.dat.*row 0.*Pairs.*Keys.*Values"):
         row["Pairs"]
+    if native is not None:
+        error = native.reject("dat.zip", ["Keys", "Values"], values, False)
+        assert all(word in error for word in ("Main.dat", "row 0", "Pairs", "Keys", "Values"))
 
 
-def test_fixed_width_scalar_group_zips_only_the_present_stats() -> None:
+@pytest.mark.shared_native
+def test_fixed_width_scalar_group_zips_only_the_present_stats(native: Native | None) -> None:
     fields = [
         Field("ref|list|int", name="Stats"),
         Field("int", name="Stat1Value"),
@@ -1156,11 +1395,25 @@ def test_fixed_width_scalar_group_zips_only_the_present_stats() -> None:
     overflow.extend(overflow_values)
     with pytest.raises(ValueError, match=r"Main.dat.*row 2.*StatsZip.*unequal lengths"):
         overflow["StatsZip"]
+    if native is not None:
+        assert native("dat.zip", ["Stats", "StatValues"], [values[0], values[1:]], True) == [
+            [11, 5],
+            [22, 7],
+        ]
+        assert (
+            native("dat.zip", ["Stats", "StatValues"], [empty_values[0], empty_values[1:]], True)
+            == []
+        )
+        assert "unequal lengths" in native.reject(
+            "dat.zip", ["Stats", "StatValues"], [overflow_values[0], overflow_values[1:]], True
+        )
 
 
 @pytest.mark.parametrize("wrapped", [False, True])
 @pytest.mark.parametrize("deferred", [False, True])
+@pytest.mark.shared_native
 def test_numeric_equality_with_an_integer_null_marker_does_not_erase_floats(
+    native: Native | None,
     *,
     wrapped: bool,
     deferred: bool,
@@ -1185,6 +1438,10 @@ def test_numeric_equality_with_an_integer_null_marker_does_not_erase_floats(
     assert row["Amount"] == pytest.approx(float(number))
     assert row["Missing"] is None
     assert row["Amounts"] == [float(number), 4294967295.0]
+    if native is not None:
+        assert native(
+            "dat.read", "Amount:float Missing:int Amounts:ref|list|double", False, raw
+        ) == [[float(number), None, [float(number), 4294967295.0]]]
 
 
 @pytest.mark.parametrize(
@@ -1198,8 +1455,9 @@ def test_numeric_equality_with_an_integer_null_marker_does_not_erase_floats(
         ("ref|list|int", "ref|string", "Id"),
     ],
 )
+@pytest.mark.shared_native
 def test_foreign_keys_cannot_coerce_unrelated_value_types(
-    tmp_path: Path, kind: str, target: str, column: str | None
+    native: Native | None, tmp_path: Path, kind: str, target: str, column: str | None
 ) -> None:
     source = Field(kind, name="Lookup", key="Target.dat", key_id=column)
     spec = Specification(
@@ -1219,8 +1477,13 @@ def test_foreign_keys_cannot_coerce_unrelated_value_types(
     )
     with pytest.raises(SpecificationError, match=r"Source.dat.*Lookup"):
         reader["Source.dat"]
+    if native is not None:
+        reason = native.reject("schema.relation", kind, target, column)
+        assert "Source.dat" in reason
+        assert "Lookup" in reason
 
 
+@pytest.mark.ported("readers.goose")
 def test_row_plan_is_shared_only_for_the_same_layout_and_pointer_width() -> None:
     def reader(schema: Specification, **options: bool) -> dat.Table:
         return dat.Table("Main.dat", specification=schema, **options)
@@ -1244,7 +1507,10 @@ def test_row_plan_is_shared_only_for_the_same_layout_and_pointer_width() -> None
 
 
 @pytest.mark.parametrize("x64", [False, True])
-def test_row_plan_maps_null_positions_before_collapsing_list_pointers(*, x64: bool) -> None:
+@pytest.mark.shared_native
+def test_row_plan_maps_null_positions_before_collapsing_list_pointers(
+    native: Native | None, *, x64: bool
+) -> None:
     fields = [
         Field("ref|list|int", name="Values"),
         Field("int", name="Missing"),
@@ -1283,6 +1549,10 @@ def test_row_plan_maps_null_positions_before_collapsing_list_pointers(*, x64: bo
                 [],
                 None,
             ]
+    if native is not None:
+        assert native("dat.read", " ".join(f"{f.name}:{f.type}" for f in fields), x64, raw) == [
+            [[-3, 0], None, -16843010.0, None, [], None]
+        ]
 
 
 @pytest.mark.parametrize("x64", [False, True])
@@ -1290,8 +1560,9 @@ def test_row_plan_maps_null_positions_before_collapsing_list_pointers(*, x64: bo
     ("kind", "code", "value"),
     [*test_data, ("float", "f", -16843010.0), ("double", "d", 4294967295.0)],
 )
+@pytest.mark.shared_native
 def test_packed_array_matches_wrapped_decoder(
-    *, x64: bool, kind: str, code: str, value: float
+    native: Native | None, *, x64: bool, kind: str, code: str, value: float
 ) -> None:
     table = TableSpec([Field("ref|list|" + kind, name="Numbers")])
     spec = Specification(2, {"Main.dat": table})
@@ -1312,8 +1583,18 @@ def test_packed_array_matches_wrapped_decoder(
                 pytest.raises(struct.error, match="Truncated list Numbers in Main"),
             ):
                 reader.read(raw[:-1])[0]["Numbers"]
+    if native is not None:
+        actual = native("dat.read", "Numbers:ref|list|" + kind, x64, raw)
+        sample = (
+            [bool(value), False, bool(value)] if kind == "bool" else [value, type(value)(0), value]
+        )
+        assert repr(actual) == repr([[sample]])
+        assert "Truncated list Numbers" in native.reject(
+            "dat.read", "Numbers:ref|list|" + kind, x64, raw[:-1]
+        )
 
 
+@pytest.mark.ported("readers.goose")
 def test_row_plans_survive_a_catalogue_scan_without_retaining_discarded_schemas() -> None:
     def scan() -> weakref.ref[TableSpec]:
         spec = Specification(

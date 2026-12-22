@@ -93,6 +93,10 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
     var fields: game::Column[>..] = [];
     var loaded: game::Table[>..]  = [];
     wiki_tables(root, build, lang, r.game_id, tables[..if images { tables.len } else { tables.len - 1 }], 2, data, fields, loaded);
+    let english = loaded.len;
+    if r.english_links && lang != "English" && lang.len != 0 {
+        wiki_tables(root, build, "English", r.game_id, tables[..1], 0, data, fields, loaded);
+    }
     let base = loaded[0]; let classes = loaded[1]; let req = loaded[2]; let weapon = loaded[3]; let shield = loaded[4]; let armour = loaded[5]; let flasks = loaded[6]; let charges = loaded[7]; let flavours = loaded[8]; let tags = loaded[9];
     let class_col = base.column(if first { "ItemClassesKey" } else { "ItemClass" });
     let id_col = base.column("Id"); let name_col = base.column("Name");
@@ -315,7 +319,14 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
                 }
             }
             if ordered { flavour(); }
-            else if labels.len > 0 { put("tags", labels); }
+            else { put("tags", labels); }
+            if english < loaded.len && i < loaded[english].count {
+                let source = loaded[english];
+                if field_text(source, i, id_col) == id {
+                    let icon = field_text(source, i, name_col);
+                    if icon.len > 0 && icon != name { put("inventory_icon", icon); }
+                }
+            }
             var level = linked(base, i, base.column("DropLevel"));
             if mapping && kind != "MapKey" { level = if maps[pos].tier == 1 { 58 } else { 66 + maps[pos].tier }; }
             number("drop_level", level);

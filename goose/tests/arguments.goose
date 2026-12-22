@@ -1,0 +1,95 @@
+import game from "../game";
+import storage from "../storage";
+import gems from "../gems";
+import main from "..";
+import std;
+import os;
+import dictionary;
+
+// Use the actual parser and stop at its dispatch boundary, including for
+// commands that would require a network connection or could write files.
+fn examples() {
+    var count = 0;
+    for line in split(embed_file("../../.cache/goose/guide-cases.tsv"), '\n') {
+        if line.len == 0 { continue; }
+        let argv = split(line, '\t');
+        var visited = false;
+        run_cli(argv) { request =>
+            if request.program != "pypoe tui" && command_info(request.program).children.len > 0 { abort(line); }
+            if request.program == "pypoe wiki publish" || request.publish { abort(line); }
+            visited = true;
+            false
+        };
+        if !visited { abort(line); }
+        count++;
+    }
+    if count == 0 { abort("missing guide examples"); }
+}
+
+fn catalogue() {
+    var routes = dictionary<const u8[:], bool> {};
+    for line in split(embed_file("../../.cache/goose/route-cases.tsv"), '\n') {
+        if line.len == 0 { continue; }
+        let path, expected, ok = split_once(line, '\t');
+        let task = command_info(path);
+        if !ok || !routes.insert(path, true) || !starts_with(task.text, str("Usage: ", path)) { abort(line); }
+        if task.local_options != expected { print(task.local_options); abort(line); }
+    }
+    if routes.count != 41 { abort("public command count"); }
+    for line in split(embed_file("../../.cache/goose/commands.tsv"), '\n') {
+        let path, rest, ok = split_once(line, '\t');
+        if !starts_with(path, "pypoe") { continue; }
+        let command = command_info(path);
+        if (command.children.len == 0 || path == "pypoe tui" || path == "pypoe") != routes.contains(path) { abort(path); }
+        if command.children.len == 0 && command.summary.len == 0 { abort(path); }
+    }
+    fn check(route: u8[:], flag: u8[:], options: u8[:], fallback: u8[:]) {
+        let rule = command_info(str("pypoe ", route)).option_rule(flag);
+        if !rule.found || rule.values != options || rule.fallback != fallback { abort(str(route, " ", flag)); }
+    }
+    check("unique export", "--format", "wikitext lua", "wikitext");
+    check("table export", "--format", "json parquet", "json");
+    check("gem check", "--format", "summary json", "summary");
+    check("map export", "--kind", "item series atlas", "item");
+    for route in ["build verify", "table find", "tui table"] { check(route, "--game", "1 2", "2"); }
+    for route in ["table export", "tui table"] { check(route, "--language", "", ""); }
+    var choices: u8[>..] = [];
+    for i in 50 { if i > 0 { choices.push(' '); } format(choices, i + 1); }
+    check("wiki publish", "--batch-size", choices, "25");
+}
+
+fn main() {
+    catalogue();
+    examples();
+    for i in 2 {
+        run_cli(["pypoe", "-q", "item", "export", "--id", "A", "--id=B"]) { r =>
+            if !r.quiet || r.ids.len != 2 || r.ids[0] != "A" || r.ids[1] != "B" { abort("selector order"); }
+            false
+        };
+    }
+    run_cli(["pypoe", "unique", "export", "-qodraft.wiki", "--", "-qwLITERAL"]) { r =>
+        if !r.quiet || r.output != "draft.wiki" || r.operands.len != 3 || r.operands[2] != "-qwLITERAL" { abort("cluster"); }
+        false
+    };
+    for action in ["inspect", "export"] {
+        run_cli(["pypoe", "gem", action, "Ice Nova"]) { r =>
+            if r.gem.gem_query(r.program) != "Ice Nova" { abort("quoted operand"); }
+            false
+        };
+    }
+    for topic in ["map", "item"] {
+        run_cli(["pypoe", topic, "export"]) { r => if !r.english_links { abort(topic); } false };
+        run_cli(["pypoe", topic, "export", "--no-english-file-links"]) { r => if r.english_links { abort(topic); } false };
+    }
+    run_cli(["pypoe", "item", "find", "", "--data-dir", "."]) { r =>
+        if r.operands[2].len != 0 || r.data_dir != "." { abort("explicit current directory"); }
+        false
+    };
+    run_cli(["pypoe", "build", "verify", "--cache-dir", "."]) { r => if r.cache != "." { abort("cache directory"); } false };
+    run_cli(["pypoe", "wiki", "compare", "--live", "--state-dir", "."]) { r => if r.state != "." { abort("state directory"); } false };
+    run_cli(["pypoe", "gem", "inspect", "Ice Nova", "--article", "~/article.txt", "-o", "~/report.json"]) { r =>
+        var home: u8[>..] = [];
+        if !env("HOME", home) || local_path(r.gem.article) != str(home, "/article.txt") || local_path(r.output) != str(home, "/report.json") { abort("home expansion"); }
+        false
+    };
+}

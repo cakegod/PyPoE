@@ -120,7 +120,7 @@ fn destination<F>(name: const u8[:], topic: const u8[:]) -> bool {
     }
 }
 
-fn guide(choices: Choice[:], records: json::Node&[:], args: const u8[:][:], source: Selection&) {
+fn guide(choices: Choice[:], records: json::Node&[:], args: const u8[:][:], source: Selection&, offline: bool) {
     write_stderr("PoE 2 wiki drafts\nCreate a local infobox. Nothing is published.\nType back to go back or q to quit.\n\n");
     var show_menu = args.len == 0;
     var first = true;
@@ -130,7 +130,7 @@ fn guide(choices: Choice[:], records: json::Node&[:], args: const u8[:][:], sour
         first = false;
         show_menu = true;
         if route == "item" || route == "gem" {
-            if discover(source, route, initial, true) { return; }
+            if discover(source, route, initial, true, offline) { return; }
             continue;
         }
         if route != "unique" { usage("start", "Expected unique, item or gem."); }

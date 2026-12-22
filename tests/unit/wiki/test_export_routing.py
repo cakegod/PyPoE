@@ -30,6 +30,7 @@ from pypoe.wiki.parser_base import WikiParser
 from pypoe.wiki.poe2.skills import UntranslatedSkillStatWarning
 from pypoe.wiki.release import Comparison
 from pypoe.wiki.selection import TableSelection
+lazy from tests._native import Native
 
 if TYPE_CHECKING:
     import argparse
@@ -108,7 +109,8 @@ def _mod_constants(value: object) -> _ModConstants:
 
 
 @pytest.mark.parametrize("kind", SELECTORS)
-def test_common_selections(kind: str) -> None:
+@pytest.mark.shared_native
+def test_common_selections(native: Native | None, kind: str) -> None:
     parser = _root_parser()
     for selection, action in (
         (["Exact Name"], "by_name"),
@@ -120,11 +122,14 @@ def test_common_selections(kind: str) -> None:
         builder = _command_for(args)
         assert builder.action is getattr(builder.parser_class, action)
         game = _arg_value(args, "game")
+        if native is not None:
+            assert native("route.select", [kind, "export", *selection]) == [kind, game, action]
         assert _parser_type(builder).__module__.startswith(f"pypoe.wiki.poe{game}.")
 
 
 @pytest.mark.parametrize("kind", ["monster", "skill", "incursion", "mastery"])
-def test_indexed_selection_uses_the_cli_ids_in_order(kind: str) -> None:
+@pytest.mark.shared_native
+def test_indexed_selection_uses_the_cli_ids_in_order(native: Native | None, kind: str) -> None:
     args = _root_parser().parse_args([kind, "export", "--id", "B", "--id", "A"])
     builder = _command_for(args)
     table = SimpleNamespace(
@@ -137,6 +142,10 @@ def test_indexed_selection_uses_the_cli_ids_in_order(kind: str) -> None:
     name = parser_type.table_name
     source = SimpleNamespace(rr={name: table}, table_name=name, export=_echo_rows)
     assert builder.action(source, args) == [[2], [1]]
+    if native is not None:
+        assert native(
+            "route.index", [kind, "export", "--id", "B", "--id", "A"], {"A": [1], "B": [2]}
+        ) == [[2], [1]]
 
 
 def _filter_mods(rows: Sequence[Mapping[str, object]], *options: str) -> object:
@@ -221,14 +230,26 @@ def test_chart_translation_depends_on_generation() -> None:
         (["unique", "Widowhail"], "UniquesParser", "all"),
     ],
 )
-def test_special_selections(selection: list[str], builder_name: str, action: str) -> None:
+@pytest.mark.shared_native
+def test_special_selections(
+    native: Native | None, selection: list[str], builder_name: str, action: str
+) -> None:
     builder = _command_for(_root_parser().parse_args([selection[0], "export", *selection[1:]]))
     parser_type = _parser_type(builder)
     assert parser_type.__name__ == builder_name
     assert builder.action is getattr(parser_type, action)
+    if native is not None:
+        assert native("route.special", [selection[0], "export", *selection[1:]]) == [
+            selection[0],
+            "alternate" if "--alternate" in selection else "",
+            action,
+        ]
 
 
-def test_gem_selector_maps_to_names_without_mutating_the_cli(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_gem_selector_maps_to_names_without_mutating_the_cli(
+    native: Native | None, tmp_path: Path
+) -> None:
     args = _root_parser().parse_args(
         ["skill", "export", "--game", "1", "--gem", "Fireball", "--data-dir", str(tmp_path)]
     )
@@ -238,10 +259,18 @@ def test_gem_selector_maps_to_names_without_mutating_the_cli(tmp_path: Path) -> 
     assert options.name == ("Fireball",)
     assert not options.gem
     assert vars(args) == before
+    if native is not None:
+        assert native(
+            "route.names",
+            ["skill", "export", "--game", "1", "--gem", "Fireball", "--data-dir", str(tmp_path)],
+        ) == [["Fireball"], "", "Fireball"]
 
 
 @pytest.mark.parametrize("names", [("alias",), ("valid", "alias")])
-def test_exact_preview_and_export_reject_skipped_aliases(names: tuple[str, ...]) -> None:
+@pytest.mark.shared_native
+def test_exact_preview_and_export_reject_skipped_aliases(
+    native: Native | None, names: tuple[str, ...]
+) -> None:
     def build(source: object, options: BuilderOptions) -> ExporterResult:
         del source
         pages = ExporterResult([Draft("items", "Valid", "text")])
@@ -258,11 +287,20 @@ def test_exact_preview_and_export_reject_skipped_aliases(names: tuple[str, ...])
                 )
             )
         )
+    if native is not None:
+        assert "'alias': missing base" in native.reject(
+            "route.skipped", names, [["alias", "missing base"]]
+        )
 
 
 @pytest.mark.parametrize("debug", [False, True])
+@pytest.mark.shared_native
 def test_export_only_shows_routine_data_warnings_in_debug(
-    *, debug: bool, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    native: Native | None,
+    *,
+    debug: bool,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     def export(_args: object) -> int:
         warnings.warn("duplicate", DuplicateIdentifierWarning, stacklevel=2)
@@ -284,16 +322,28 @@ def test_export_only_shows_routine_data_warnings_in_debug(
         if debug
         else ["broken relation"]
     )
+    if native is not None:
+        assert native(
+            "route.warnings", debug, ["duplicate", "partial", "untranslated", "broken relation"]
+        ) == [str(warning.message) for warning in seen]
 
 
 @pytest.mark.parametrize("selection", [["--gem", "Falling Thunder"]])
-def test_poe2_gems_use_the_compact_item_export(selection: list[str]) -> None:
+@pytest.mark.shared_native
+def test_poe2_gems_use_the_compact_item_export(native: Native | None, selection: list[str]) -> None:
     with pytest.raises(ValueError, match="pypoe gem export NAME"):
         pytest.fail(str(_command_for(_root_parser().parse_args(["skill", "export", *selection]))))
+    if native is not None:
+        assert "pypoe gem export NAME" in native.reject(
+            "route.select", ["skill", "export", *selection]
+        )
 
 
 @pytest.mark.parametrize("words", [["check"], ["inspect", "Ice Nova"], ["export", "Ice Nova"]])
-def test_gem_tasks_do_not_mask_configured_sources_with_a_default_patch(words: list[str]) -> None:
+@pytest.mark.shared_native
+def test_gem_tasks_do_not_mask_configured_sources_with_a_default_patch(
+    native: Native | None, words: list[str]
+) -> None:
     parser = _root_parser()
     args = parser.parse_args(["gem", *words])
     assert _arg_value(args, "patch") is None  # Resolve configured data before pinning the build.
@@ -305,8 +355,15 @@ def test_gem_tasks_do_not_mask_configured_sources_with_a_default_patch(words: li
     assert isinstance(output, Path)
     assert patch.value == "2.0.0.1"
     assert output.name == "target"
+    if native is not None:
+        assert native("route.paths", ["gem", *words]) == [None, None]
+        assert native("route.paths", ["gem", *words, "--patch", "2.0.0.1", "-o", "target"]) == [
+            "2.0.0.1",
+            "target",
+        ]
 
 
+@pytest.mark.ported("arguments.goose")
 def test_every_leaf_has_a_parseable_example() -> None:
     root = _root_parser()
 
@@ -336,15 +393,23 @@ def test_every_leaf_has_a_parseable_example() -> None:
 
 
 @pytest.mark.parametrize("kind", ["unique", "map"])
-def test_bulk_page_exports_require_explicit_selection(kind: str) -> None:
+@pytest.mark.shared_native
+def test_bulk_page_exports_require_explicit_selection(native: Native | None, kind: str) -> None:
     parser = _root_parser()
     for selection in ([], ["Name", "--all"]):
         with pytest.raises(ValueError, match="--all"):
             pytest.fail(str(_command_for(parser.parse_args([kind, "export", *selection]))))
     assert _command_for(parser.parse_args([kind, "export", "--all"]))
+    if native is not None:
+        for invalid in ([], ["Name", "--all"]):
+            assert "--all" in native.reject("route.select", [kind, "export", *invalid])
+        assert native("route.select", [kind, "export", "--all"])
 
 
-def test_default_download_matches_preview(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.shared_native
+def test_default_download_matches_preview(
+    native: Native | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     requests: list[FetchRequest] = []
     monkeypatch.setattr(fetch, "fetch", requests.append)
     previews: list[Comparison] = []
@@ -358,13 +423,21 @@ def test_default_download_matches_preview(monkeypatch: pytest.MonkeyPatch) -> No
         assert requests[-1].patch == previews[-1].build == expected
         assert Comparison(game=previews[-1].game).build == expected
         assert requests[-1].game.value == previews[-1].game
+    if native is not None:
+        for flags, build in (([], DEFAULT_BUILD), (["--game", "1"], DEFAULT_BUILD_POE1)):
+            assert native("route.build", ["build", "download", *flags]) == build.value
+            assert (
+                native("route.build", ["wiki", "compare", "--live", "--page", "Short Bow", *flags])
+                == build.value
+            )
 
 
 _POE2 = 2
 
 
 @pytest.mark.parametrize("game", [1, _POE2])
-def test_monster_export_preserves_each_games_zero_policy(game: int) -> None:
+@pytest.mark.shared_native
+def test_monster_export_preserves_each_games_zero_policy(native: Native | None, game: int) -> None:
     row: dict[str, object] = {
         "Id": "Metadata/Monsters/Test",
         "Name": "Test",
@@ -401,3 +474,5 @@ def test_monster_export_preserves_each_games_zero_policy(game: int) -> None:
     assert ("experience_multiplier" in draft.text) == (game == _POE2)
     assert "1.5" in draft.text
     assert "1.2" in draft.text
+    if native is not None:
+        assert native("client.monster", game, row) == [draft.out_file, draft.text]

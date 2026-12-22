@@ -13,6 +13,7 @@ from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusalError
 from pypoe.wiki.audit_text import tasks
 from pypoe.wiki.sites import POE2, Site
 from pypoe.wiki.snapshot import SnapshotWiki, import_wiki, read_snapshot
+lazy from tests._native import Native
 lazy from tests.conftest import CliResult
 
 from ._checks import expect_result
@@ -66,7 +67,8 @@ class _FakeAuditAPI:
         self.session = _ClosingSession()
 
 
-def test_reports_real_legacy_gem_shape_and_maintenance_markers() -> None:
+@pytest.mark.shared_native
+def test_reports_real_legacy_gem_shape_and_maintenance_markers(native: Native | None) -> None:
     result = audit.review(GEM)
     assert result.topic == "gems"
     assert "gem_effect_id" in result.missing
@@ -82,8 +84,24 @@ def test_reports_real_legacy_gem_shape_and_maintenance_markers() -> None:
     )
     assert audit.review(replace(GEM, text="{{MonsterBox|name=Bear}}")).reason
     assert audit.review(replace(GEM, namespace=10004, text="{{Mod|id=abc}}")).missing == ()
+    if native is not None:
+        assert native("audit.tasks", text) == [list(v) for v in tasks(text)]
+        for page in (
+            GEM,
+            replace(GEM, text="{{Historical content}}\n" + GEM.text),
+            replace(GEM, text="{{MonsterBox|name=Bear}}"),
+            replace(GEM, namespace=10004, text="{{Mod|id=abc}}"),
+        ):
+            review = audit.review(page)
+            assert native("audit.review", 2, page) == [
+                review.topic,
+                list(review.missing),
+                review.reason,
+            ]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("audit_cli")
 def test_audit_captures_wanted_reports_and_round_trips_offline(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -126,6 +144,7 @@ def test_audit_captures_wanted_reports_and_round_trips_offline(
 
 
 @pytest.mark.parametrize("suffix", [".jsonl", ".jsonl.gz"])
+@pytest.mark.shared_cli
 def test_interrupted_audit_cannot_leave_a_replayable_prefix(
     tmp_path: Path,
     exporter_cli: Callable[..., CliResult],
@@ -159,7 +178,8 @@ def test_interrupted_audit_cannot_leave_a_replayable_prefix(
     assert json.loads((output / "issues.jsonl").read_text())["line"] == TWO
 
 
-def test_snapshot_resolves_redirects_loops_and_namespace_titles() -> None:
+@pytest.mark.shared_native
+def test_snapshot_resolves_redirects_loops_and_namespace_titles(native: Native | None) -> None:
     bad = replace(ALIAS, title="Bad", text="#redirect [[Bad]]")
     pages = SnapshotWiki(
         [GEM, ALIAS, bad, replace(ALIAS, title="Gone", text="#REDIRECT [[Missing]]")]
@@ -173,8 +193,26 @@ def test_snapshot_resolves_redirects_loops_and_namespace_titles() -> None:
     assert list(pages.listings("allpages", apnamespace=0)) == [{"title": "Falling Thunder"}]
     with pytest.raises(ValueError, match="read-only"):
         pages.login("unknown", "unused")
+    if native is not None:
+        from tests._native import _transport
+
+        queries = ["Thunder", "falling_Thunder", "Bad", "Gone", "modifier:fire"]
+        assert native(
+            "snapshot.resolve",
+            2,
+            [GEM, ALIAS, bad, replace(ALIAS, title="Gone", text="#REDIRECT [[Missing]]")],
+            [],
+            queries,
+            0,
+        ) == _transport([pages.snapshots(queries), [{"title": "Falling Thunder"}]])
+        assert native("snapshot.resolve", 2, [GEM], [10004], ["modifier:fire"], 0) == _transport(
+            [result, [{"title": "Falling Thunder"}]]
+        )
+        assert "read-only" in native.reject("snapshot.login", 2, [GEM])
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("snapshot_backend")
 def test_revision_cache_resumes_without_reusing_deleted_rows(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -222,6 +260,8 @@ def test_revision_cache_resumes_without_reusing_deleted_rows(
     assert reads == ["10|11", "10"]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("audit_cli")
 def test_no_publish_from_an_archive(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = tmp_path / "saved.jsonl"
     _write_text(path, json.dumps(asdict(GEM)))
@@ -263,6 +303,8 @@ def test_no_publish_from_an_archive(tmp_path: Path, capsys: pytest.CaptureFixtur
     assert "--publish" not in failed.out
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("snapshot_backend")
 def test_item_discovery_rechecks_revisions_and_only_downloads_changes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -323,6 +365,8 @@ def test_item_discovery_rechecks_revisions_and_only_downloads_changes(
     assert pages[501].text == "version 502"
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("snapshot_backend")
 def test_dump_seed_validates_live_revisions_and_never_feeds_publish(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -374,6 +418,8 @@ def test_dump_seed_validates_live_revisions_and_never_feeds_publish(
     assert downloads == ["2", "1"]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("audit_cli")
 def test_authenticated_audit_reuses_read_limits_without_an_edit_token(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -418,6 +464,8 @@ def test_authenticated_audit_reuses_read_limits_without_an_edit_token(
         "different text",
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("snapshot_backend")
 def test_incomplete_or_contradictory_item_index_stops_the_import(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, problem: str
 ) -> None:
@@ -465,6 +513,8 @@ def test_incomplete_or_contradictory_item_index_stops_the_import(
     assert request.call_args.kwargs["pageids"] == "1"
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("snapshot_backend")
 def test_empty_allpages_namespace_is_not_an_incomplete_item_index(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -476,6 +526,8 @@ def test_empty_allpages_namespace_is_not_an_incomplete_item_index(
         expect_result(list(import_wiki(api, tmp_path / "db", [0], items_only=True)))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("snapshot_backend")
 def test_cached_body_must_still_match_the_indexed_identity(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -13,6 +13,7 @@ from pypoe.wiki.poe2.skill_stats import (
     quality_lines,
     section_values,
 )
+lazy from tests._native import Native
 
 from ._checks import expect_result
 
@@ -98,6 +99,8 @@ def _only(field: str, value: str) -> SimpleNamespace:
     return SimpleNamespace(only=only)
 
 
+@pytest.mark.shared_native("skills.SkillParser.stat_sections")
+@pytest.mark.usefixtures("compare_builders")
 def test_falling_thunder_renders_secondary_sections_and_inherited_values(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -146,6 +149,8 @@ def test_falling_thunder_renders_secondary_sections_and_inherited_values(
     ]
 
 
+@pytest.mark.shared_native("skills.SkillParser.stat_sections")
+@pytest.mark.usefixtures("compare_builders")
 def test_command_action_without_active_skill_is_skipped(monkeypatch: pytest.MonkeyPatch) -> None:
     owner = stat_set("Owner", "Owner", [("radius", 1)])
     effect = Row(
@@ -232,6 +237,8 @@ def test_single_zero_endpoint_is_not_replaced_by_a_middle_value() -> None:
 
 
 @pytest.mark.parametrize("siblings", [0, 3])
+@pytest.mark.shared_native("skills.SkillParser.stat_sections")
+@pytest.mark.usefixtures("compare_builders")
 def test_granted_siblings_decode_parent_once_and_skip_hidden_sets(
     monkeypatch: pytest.MonkeyPatch, siblings: int
 ) -> None:
@@ -267,6 +274,8 @@ def test_granted_siblings_decode_parent_once_and_skip_hidden_sets(
     assert calls == (["Primary", "Parent"] if siblings else ["Primary"])
 
 
+@pytest.mark.shared_native("skills.SkillParser.stat_sections")
+@pytest.mark.usefixtures("compare_builders")
 def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static_sets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -363,6 +372,8 @@ def test_quality_renders_restricted_and_unrestricted_text_from_zero() -> None:
     ]
 
 
+@pytest.mark.shared_native("skills.SkillParser.skill")
+@pytest.mark.usefixtures("compare_builders")
 def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -433,6 +444,8 @@ def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(
         source.skill(effect, OrderedDict(), BuilderOptions(store_images=False), skill_gem=gem)
 
 
+@pytest.mark.shared_native("skills.SkillParser.skill")
+@pytest.mark.usefixtures("compare_builders")
 def test_support_gem_does_not_write_levels_past_its_visible_cap(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -485,6 +498,8 @@ def test_support_gem_does_not_write_levels_past_its_visible_cap(
     assert not any(key == "level2" or key.startswith("level2_") for key in generated)
 
 
+@pytest.mark.shared_native("skills.SkillParser.stat_sections")
+@pytest.mark.usefixtures("compare_builders")
 def test_meta_tooltip_uses_the_support_effects_own_translations(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -529,6 +544,8 @@ def test_meta_tooltip_uses_the_support_effects_own_translations(
     ]
 
 
+@pytest.mark.shared_native("skills.SkillParser.write_stats")
+@pytest.mark.usefixtures("compare_builders")
 def test_companion_stat_is_stored_once_per_level_and_conflicting_values_fail() -> None:
     source = object.__new__(skills.SkillParser)
     fields: dict[str, object] = {}
@@ -557,6 +574,8 @@ def test_support_context_labels_use_localized_tags_and_keep_unknown_tokens(
     assert source.section_label("<<new_context>>") == "<<new_context>>"
 
 
+@pytest.mark.shared_native("skills.SkillParser.stat_sections")
+@pytest.mark.usefixtures("compare_builders")
 def test_hidden_set_keeps_its_number_and_next_set_uses_own_translation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -591,11 +610,19 @@ def test_hidden_set_keeps_its_number_and_next_set_uses_own_translation(
     assert result == [("", "Nova radius 3", False), ("Cold-Infused", "Ground radius 5", False)]
 
 
-def test_blade_orbit_interval() -> None:
+@pytest.mark.shared_native
+def test_blade_orbit_interval(native: Native | None) -> None:
     tf = translations(
         'description\n 1 speed\n 1\n # "Every {0} seconds" degrees_per_second_to_degrees_2dp_if_required 1\n'
     )
     assert tf.get_translation(["speed"], [540]).lines == ["Every 0.67 seconds"]
+    if native is not None:
+        assert native(
+            "csd.lines",
+            'description\n 1 speed\n 1\n # "Every {0} seconds" degrees_per_second_to_degrees_2dp_if_required 1\n',
+            ["speed"],
+            [540],
+        ) == ["Every 0.67 seconds"]
 
 
 @pytest.mark.parametrize(
@@ -645,6 +672,8 @@ def test_untranslated_quality_scales_raw_units_without_touching_numeric_stats(
     assert fields["quality_type1_stat_text"] == "Official bonus"
 
 
+@pytest.mark.shared_native("skills.SkillParser.stat_sections")
+@pytest.mark.usefixtures("compare_builders")
 def test_secondary_attack_inherits_weapon_stats_but_not_ignored_stats(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -687,6 +716,8 @@ def test_secondary_attack_inherits_weapon_stats_but_not_ignored_stats(
     assert result[2][1] == "Attack Damage: (180-735)%<br>Fires 1 [Projectile]"
 
 
+@pytest.mark.shared_native("skills.SkillParser.stat_sections")
+@pytest.mark.usefixtures("compare_builders")
 def test_spell_explosion_inherits_damage_unless_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
     damage = "spell_minimum_base_fire_damage"
     primary = stat_set("Fireball", "Projectile", [(damage, 16)])
@@ -721,6 +752,8 @@ def test_spell_explosion_inherits_damage_unless_ignored(monkeypatch: pytest.Monk
     assert result[2][1] == "Radius 20"
 
 
+@pytest.mark.shared_native("skills.SkillParser.write_quality")
+@pytest.mark.usefixtures("compare_builders")
 def test_alt_quality_uses_shared_gem_dictionary_without_adding_primary_slots(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -848,6 +881,8 @@ def test_standard_quality_cannot_be_overwritten_by_a_second_row(
 
 
 @pytest.mark.parametrize("case", ["inherited", "ignored", "local", "hidden", "no_value"])
+@pytest.mark.shared_native("skills.SkillParser.stat_sections")
+@pytest.mark.usefixtures("compare_builders")
 def test_child_duration_must_render_the_inherited_value(
     monkeypatch: pytest.MonkeyPatch, case: str
 ) -> None:

@@ -1,11 +1,15 @@
 """Real, bilingual loose DAT files. No manifest, index or client is needed to search."""
 
 import json
+from typing import cast
 lazy from pathlib import Path
+
+import pytest
 
 from pypoe.tui.runner import run_cli
 from pypoe.tui.session import Source
 from tests.conftest import write_text
+lazy from tests._native import Native
 
 lazy from ._typing import PoeTables
 
@@ -38,6 +42,8 @@ def _loose_build(poe2_tables: PoeTables) -> tuple[Path, str]:
     return root.rename(root.with_name("L'atelier\u00a0de\u202fCafé")), root.name
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("runner_backend")
 async def test_bilingual_source_preserves_selectors_and_rejects_build_changes(
     poe2_tables: PoeTables,
 ) -> None:
@@ -71,3 +77,19 @@ async def test_bilingual_source_preserves_selectors_and_rejects_build_changes(
     assert b"cache contains 0.0.0" in result.stderr
     assert not result.stdout
     assert snapshot() == conflict
+
+
+@pytest.fixture
+def runner_backend(native: Native | None, monkeypatch: pytest.MonkeyPatch) -> None:
+    if native is None:
+        return
+    import sys
+
+    from pypoe.tui.runner import Result
+
+    async def run(argv: tuple[str, ...]) -> Result:
+        status, out, err, events = cast("tuple[int,str,str,object]", native("runner.cli", argv))
+        del events
+        return Result(status, out.encode(), err.encode())
+
+    monkeypatch.setattr(sys.modules[__name__], "run_cli", run)

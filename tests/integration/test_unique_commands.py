@@ -11,6 +11,8 @@ from pypoe import resources
 from pypoe.wiki.contract import unique_export, unique_find
 from pypoe.wiki.poe2 import uniques
 from tests.conftest import write_bytes, write_text
+lazy from tests._exchange import Command
+lazy from tests._native import Native
 
 lazy from ._typing import ExporterCli
 
@@ -108,6 +110,7 @@ def test_dash_prefixed_operands_are_data_not_flags(exporter_cli: ExporterCli) ->
         ("export", "Widowhail", "--split"),
     ],
 )
+@pytest.mark.shared_cli
 def test_invalid_arguments_never_open_a_snapshot(
     exporter_cli: ExporterCli, arguments: tuple[str, ...], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -124,6 +127,7 @@ def test_invalid_arguments_never_open_a_snapshot(
 
 @pytest.mark.parametrize("custom", [False, True])
 @pytest.mark.parametrize("alias", ["same", "symlink", "hardlink"])
+@pytest.mark.shared_cli
 def test_public_export_protects_the_snapshot_even_through_aliases(
     exporter_cli: ExporterCli,
     tmp_path: Path,
@@ -132,7 +136,8 @@ def test_public_export_protects_the_snapshot_even_through_aliases(
     custom: bool,
     alias: str,
 ) -> None:
-    source = tmp_path / "source.json"
+    source = tmp_path / ("source.json" if custom else "pypoe/resources/poe2/poe2db_uniques.json")
+    source.parent.mkdir(parents=True, exist_ok=True)
     original = resources.UNIQUE_SNAPSHOT.read_bytes()
     write_bytes(source, original)
     options = ["--unique-snapshot", source] if custom else []
@@ -152,6 +157,8 @@ def test_public_export_protects_the_snapshot_even_through_aliases(
     assert target.read_bytes() == original
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("filesystem_fault")
 def test_save_refuses_new_and_existing_collisions(
     exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -190,6 +197,8 @@ def test_multiple_lua_modules_need_a_fresh_directory(
     assert exporter_cli(*args, "--output-dir", folder).returncode == 1
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("filesystem_fault")
 def test_disk_full_does_not_leave_partial_drafts(
     exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -215,6 +224,9 @@ def test_disk_full_does_not_leave_partial_drafts(
     assert not list(tmp_path.glob(".pypoe-*"))
 
 
+@pytest.mark.obsolete(
+    "Goose uses renameat2 with RENAME_NOREPLACE instead of Python hard links. Unsupported atomic publication is covered by native faults"
+)
 def test_save_refuses_unsafe_fallback_on_filesystems_without_links(
     exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -285,3 +297,18 @@ def test_source_protection_precedes_name_lookup(exporter_cli: ExporterCli, tmp_p
     assert result.returncode == 1
     assert "separate from the unique snapshot" in result.stderr
     assert source.read_bytes() == original
+
+
+@pytest.fixture
+def filesystem_fault(
+    native: Native | None, command_io: Command, request: pytest.FixtureRequest
+) -> None:
+    if native is None:
+        return
+
+    def fault(name: str, args: list[object], kwargs: dict[str, object]) -> object:
+        del args, kwargs
+        raise AssertionError(f"Unexpected I/O request: {name}")
+
+    command_io.options["fault"] = "collision" if "collision" in request.node.name else "disk-full"
+    command_io.service = fault

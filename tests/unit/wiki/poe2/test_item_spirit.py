@@ -55,6 +55,8 @@ def _base_item(cls_id: str = "Sceptre", rowid: int = 1) -> _Record:
     )
 
 
+@pytest.mark.shared_native("ItemsParser._type_spirit")
+@pytest.mark.usefixtures("compare_builders")
 def test_zero_spirit_is_kept(monkeypatch: pytest.MonkeyPatch) -> None:
     parent = cast("object", _SpiritParent())
     record = DatRecord(cast("DatRecordParent", parent), 1)

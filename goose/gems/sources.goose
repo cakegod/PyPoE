@@ -36,7 +36,7 @@ fn skill_path(s: SkillData&, effect: i64) -> u8[>..] {
     if active < 0 { return str("Data/StatDescriptions/gem_stat_descriptions.csd"); }
     let path = gem_text(s.active, active, "StatDescription");
     var full: u8[>..] = [];
-    if !contains(path, '/') { full.append("Data/StatDescriptions/"); }
+    if !starts_with(path, "Data/") && !starts_with(path, "data/") { full.append("Data/StatDescriptions/"); }
     full.append(path);
     return full;
 }

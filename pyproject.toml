@@ -136,6 +136,7 @@ asyncio_default_fixture_loop_scope = "function"
 markers = [
     "ported(program): equivalent native test under goose/tests",
     "obsolete(reason): Python implementation detail not needed in Goose",
+    "shared_native: library contract shared with the compiled Goose test driver",
     "shared_cli: offline contract run against Python and optionally Goose",
     "slow: full-table specification checks; run with -m slow",
 ]

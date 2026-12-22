@@ -39,14 +39,14 @@ fn write_parquet(t: game::Table&, name: u8[:]) {
                 var cells = t.cells(row, c);
                 if c.many {
                     let xs, ok = t.list(row, c);
-                    if !ok { fail(str(name, ": invalid list at row ", row, ", column ", c.name)); }
+                    if !ok { fail(str("Cannot decode ", name, ": invalid list at row ", row, ", column ", c.name)); }
                     cells = xs;
                     arrow("list", i);
                 }
                 for j in cells.count {
                     if cells.kind == game::Kind.Text {
                         let text, ok = t.string_at(cells.integer(j));
-                        if !ok { fail(str(name, ": invalid string at row ", row, ", column ", c.name)); }
+                        if !ok { fail(str("Cannot decode ", name, ": invalid string at row ", row, ", column ", c.name)); }
                         arrow("value", i, text);
                     } else if cells.missing(j) { arrow("null", i); }
                     else if cells.kind == game::Kind.Float {

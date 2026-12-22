@@ -45,7 +45,7 @@ fn indent_row(out: u8[>..]&, depth: i64, compact: bool) {
 fn json_value(out: u8[>..]&, t: game::Table&, cells: game::Cells, pos: i64, label: u8[:], row: i64, name: u8[:]) {
     if cells.kind == game::Kind.Text {
         let text, ok = t.string_at(cells.integer(pos));
-        if !ok { fail(str(label, ": invalid string at row ", row, ", column ", name)); }
+        if !ok { fail(str("Cannot decode ", label, ": invalid string at row ", row, ", column ", name)); }
         json::format_string(out, text);
     } else if cells.missing(pos) { out.append("null"); }
     else if cells.kind == game::Kind.Float {
@@ -97,7 +97,7 @@ fn write_json(t: game::Table&, spec: game::TableSpec&, opts: TableOptions&, firs
             if opts.objects { out.append(prefixes[i]); }
             if c.many {
                 let xs, ok = t.list(row, c);
-                if !ok { fail(str(spec.name, ": invalid list at row ", row, ", column ", c.name)); }
+                if !ok { fail(str("Cannot decode ", spec.name, ": invalid list at row ", row, ", column ", c.name)); }
                 out.push('[');
                 for j in xs.count {
                     if j > 0 { out.push(','); }

@@ -2,13 +2,25 @@
 
 import asyncio
 import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, TypedDict, Unpack, final
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Coroutine, Mapping, Sequence
 
 
+def blocking[T](coroutine: Coroutine[object, object, T]) -> T:
+    """Run a separate process loop when a Textual test already owns this thread."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coroutine)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(asyncio.run, coroutine).result()
+
+
+_spawn = asyncio.create_subprocess_exec
 DEVNULL = asyncio.subprocess.DEVNULL
 PIPE = asyncio.subprocess.PIPE
 
@@ -58,6 +70,8 @@ class ProcessResult:
 class RunOptions(TypedDict, total=False):
     """Keyword options for run_process."""
 
+    input_data: bytes
+
     cwd: str | os.PathLike[str] | None
     env: Mapping[str, str] | None
     stdin: int | None
@@ -80,6 +94,7 @@ class ProcessOptions(TypedDict, total=False):
 
 @dataclass(frozen=True, slots=True)
 class _RunSpec:
+    input_data: bytes | None
     cwd: str | None
     env: Mapping[str, str] | None
     stdin: int | None
@@ -99,16 +114,16 @@ def _decode(stream: bytes | None, encoding: str | None) -> str:
 
 
 async def _run_async(argv: list[str], spec: _RunSpec) -> ProcessResult:
-    process = await asyncio.create_subprocess_exec(
+    process = await _spawn(
         *argv,
         cwd=spec.cwd,
         env=None if spec.env is None else dict(spec.env),
-        stdin=spec.stdin,
+        stdin=PIPE if spec.input_data is not None else spec.stdin,
         stdout=PIPE if spec.capture_output else None,
         stderr=PIPE if spec.capture_output else None,
     )
     try:
-        stdout, stderr = await asyncio.wait_for(process.communicate(), spec.timeout)
+        stdout, stderr = await asyncio.wait_for(process.communicate(spec.input_data), spec.timeout)
     except TimeoutError:
         process.kill()
         returncode = await process.wait()
@@ -132,6 +147,7 @@ def run_process(
     """
     cwd = options.get("cwd")
     spec = _RunSpec(
+        input_data=options.get("input_data"),
         cwd=None if cwd is None else os.fspath(cwd),
         env=options.get("env"),
         stdin=options.get("stdin"),
@@ -139,7 +155,7 @@ def run_process(
         encoding=options.get("encoding"),
         timeout=options.get("timeout"),
     )
-    result = asyncio.run(_run_async(_arguments(args), spec))
+    result = blocking(_run_async(_arguments(args), spec))
     if options.get("check"):
         result.check_returncode()
     return result

@@ -17,6 +17,7 @@ from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.support.settings import default_path
 from tests.conftest import write_bytes, write_text
 lazy from pypoe.cli.arguments import CommandParser
+lazy from tests._native import Native
 lazy from tests.integration._typing import ExporterCli
 
 if TYPE_CHECKING:
@@ -64,6 +65,7 @@ def _guide_commands() -> list[object]:
 
 
 @pytest.mark.parametrize("line", _guide_commands())
+@pytest.mark.ported("arguments.goose")
 def test_guide_commands_parse_without_enabling_publication(line: str) -> None:
     command = [DEFAULT_BUILD.value if word == "BUILD" else word for word in shlex.split(line)]
     args = _parser().parse_args(command[1:])
@@ -165,6 +167,7 @@ def test_narrow_help_keeps_commands_copyable_and_defaults_in_sync(
             assert cast("object", args.patch) == DEFAULT_BUILD, line
 
 
+@pytest.mark.obsolete("The standalone binary has no CPython import machinery or sys.modules.")
 def test_discovery_does_not_import_game_or_wiki_backends(tmp_path: Path) -> None:
     home = tmp_path / "home"
     home.mkdir()
@@ -279,22 +282,22 @@ def test_unknown_flag_values_are_not_repeated(
         ["wiki", "compare", "--live", "--state-dir", "a", "--state-dir", "b"],
     ],
 )
+@pytest.mark.shared_cli
 def test_duplicate_options_stop_before_dispatch(
-    words: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    words: list[str], monkeypatch: pytest.MonkeyPatch, exporter_cli: ExporterCli
 ) -> None:
     def unexpected(*args: object) -> NoReturn:
         del args
         pytest.fail("A duplicate option reached command dispatch")
 
     monkeypatch.setattr("pypoe.cli.frontend.run", unexpected)
-    with pytest.raises(SystemExit) as exc:
-        pytest.fail(str(main_cli(words)))
-    assert exc.value.code == _USAGE_ERROR
-    output = capsys.readouterr()
-    assert not output.out
-    assert "only be supplied once" in output.err
+    output = exporter_cli(*words)
+    assert output.returncode == _USAGE_ERROR
+    assert not output.stdout
+    assert "only be supplied once" in output.stderr
 
 
+@pytest.mark.obsolete("The native argument parser has no private argparse hooks to guard.")
 def test_argparse_compatibility_guard_fails_clearly(monkeypatch: pytest.MonkeyPatch) -> None:
     from pypoe.cli.arguments import CommandParser
 
@@ -303,6 +306,7 @@ def test_argparse_compatibility_guard_fails_clearly(monkeypatch: pytest.MonkeyPa
         pytest.fail(str(CommandParser()))
 
 
+@pytest.mark.ported("arguments.goose")
 def test_repeated_selectors_still_accumulate_and_parser_state_resets() -> None:
     parser = _parser()
     for _ in range(2):
@@ -338,12 +342,15 @@ def test_completion_covers_lazy_commands_without_reading_config(
 
 
 @pytest.mark.parametrize("command", ["export", "inspect"])
-def test_gem_names_are_one_operand(command: str) -> None:
+@pytest.mark.shared_cli
+def test_gem_names_are_one_operand(command: str, exporter_cli: ExporterCli) -> None:
     parser = _parser()
     assert cast("object", parser.parse_args(["gem", command, "Ice Nova"]).gem) == "Ice Nova"
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli(["gem", command, "Ice", "Nova"])))
     assert exc.value.code == _USAGE_ERROR
+    assert exporter_cli("gem", command, "Ice", "Nova").returncode == _USAGE_ERROR
+    assert exporter_cli("gem", command, "Ice Nova").returncode != _USAGE_ERROR
 
 
 @pytest.mark.shared_cli
@@ -379,6 +386,7 @@ def test_unknown_short_flag_in_cluster_cannot_disclose_value(
     assert "private" not in output.stderr
 
 
+@pytest.mark.ported("arguments.goose")
 def test_clusters_stop_at_a_value_or_literal_operand() -> None:
     args = _parser().parse_args(["unique", "export", "-qodraft.wiki", "--", "-qwLITERAL"])
     assert cast("object", args.quiet)
@@ -407,12 +415,13 @@ def test_clusters_stop_at_a_value_or_literal_operand() -> None:
         ),
     ],
 )
+@pytest.mark.shared_cli
 def test_blank_path_rejected_before_any_effect(
     words: list[str],
     option: str,
     blank: str,
     monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
+    exporter_cli: ExporterCli,
 ) -> None:
     effect = Mock(side_effect=AssertionError("unexpected side effect"))
     for name in (
@@ -422,16 +431,15 @@ def test_blank_path_rejected_before_any_effect(
         "pypoe.game.source.fetch.fetch",
     ):
         monkeypatch.setattr(name, effect)
-    with pytest.raises(SystemExit) as exc:
-        pytest.fail(str(main_cli([*words, option, blank])))
+    output = exporter_cli(*words, option, blank)
     effect.assert_not_called()
-    output = capsys.readouterr()
-    assert exc.value.code == _USAGE_ERROR
-    assert not output.out
-    assert option in output.err
-    assert "non-blank" in output.err
+    assert output.returncode == _USAGE_ERROR
+    assert not output.stdout
+    assert option in output.stderr
+    assert "non-blank" in output.stderr
 
 
+@pytest.mark.ported("arguments.goose")
 def test_explicit_current_directory_and_empty_search_are_valid() -> None:
     parser = _parser()
     search = parser.parse_args(["item", "find", "", "--data-dir", "."])
@@ -462,19 +470,18 @@ def test_explicit_current_directory_and_empty_search_are_valid() -> None:
         ["gem", "package", "--allow-download", "--output-dir", "art", "Ice Nova"],
     ],
 )
+@pytest.mark.shared_cli
 def test_offline_rejects_all_network_modes_before_dispatch(
-    args: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    args: list[str], monkeypatch: pytest.MonkeyPatch, exporter_cli: ExporterCli
 ) -> None:
     def unexpected(*_: object) -> NoReturn:
         pytest.fail("unexpected dispatch")
 
     monkeypatch.setattr("pypoe.cli.frontend.run", unexpected)
-    with pytest.raises(SystemExit) as exc:
-        pytest.fail(str(main_cli([*args, "--offline"])))
-    output = capsys.readouterr()
-    assert exc.value.code == _USAGE_ERROR
-    assert "--offline" in output.err
-    assert not output.out
+    output = exporter_cli(*args, "--offline")
+    assert output.returncode == _USAGE_ERROR
+    assert "--offline" in output.stderr
+    assert not output.stdout
 
 
 @pytest.mark.parametrize(
@@ -501,21 +508,21 @@ def test_offline_rejects_all_network_modes_before_dispatch(
         ["gem", "inspect", "--id", "Metadata/Items/Test", "Ice Nova"],
     ],
 )
+@pytest.mark.shared_cli
 def test_missing_or_conflicting_intent_cannot_dispatch(
-    args: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    args: list[str], monkeypatch: pytest.MonkeyPatch, exporter_cli: ExporterCli
 ) -> None:
     def unexpected(*_: object) -> NoReturn:
         pytest.fail("unexpected dispatch")
 
     monkeypatch.setattr("pypoe.cli.frontend.run", unexpected)
-    with pytest.raises(SystemExit) as exc:
-        pytest.fail(str(main_cli(args)))
-    output = capsys.readouterr()
-    assert exc.value.code == _USAGE_ERROR
-    assert output.err
-    assert not output.out
+    output = exporter_cli(*args)
+    assert output.returncode == _USAGE_ERROR
+    assert output.stderr
+    assert not output.stdout
 
 
+@pytest.mark.ported("arguments.goose")
 def test_command_index_is_complete_and_matches_the_cli() -> None:
     parser = _parser()
 
@@ -545,7 +552,9 @@ def test_unquoted_search_or_name_explains_how_to_fix_it(
 
 
 @pytest.mark.parametrize("quiet", [True, False])
+@pytest.mark.shared_native
 def test_no_matches_hint_is_only_for_an_interactive_terminal(
+    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     *,
@@ -560,3 +569,5 @@ def test_no_matches_hint_is_only_for_an_interactive_terminal(
     captured = capsys.readouterr()
     assert not captured.out
     assert ("Did you mean Widowhail?" in captured.err) is not quiet
+    if native is not None:
+        assert native("terminal.run", args, True, "") == [0, captured.out, captured.err]

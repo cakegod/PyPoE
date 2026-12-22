@@ -12,6 +12,7 @@ import pytest
 from pypoe.tui.calls import write_bytes, write_text
 from pypoe.wiki.release.review import Decision, PublicationStatus, Review, SavedSelection
 from pypoe.wiki.sites import POE1, POE2
+lazy from tests._native import Native
 
 from . import (
     action_label,
@@ -189,6 +190,8 @@ def _prepare_artwork_review(folder: Path, name: str, state: str, *, confirmed: b
 
 
 @pytest.mark.parametrize("confirmed", [True, False])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warning(
     shell: ShellT, tmp_path: Path, *, confirmed: bool
 ) -> None:
@@ -246,6 +249,8 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
 
 
 @pytest.mark.parametrize("icons", ["unicode", "minimal"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_conflict_details_share_theme_icons_and_keep_wiki_markup_literal(
     shell: ShellT, tmp_path: Path, icons: str
 ) -> None:
@@ -291,6 +296,8 @@ async def test_conflict_details_share_theme_icons_and_keep_wiki_markup_literal(
             assert rendered_color(shell.screen, value, label) == semantic_color(kind)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_compare_options_are_on_the_task_form(shell: ShellT) -> None:
     from pypoe.tui.wiki_updates import WikiTask
 
@@ -320,8 +327,9 @@ async def test_compare_options_are_on_the_task_form(shell: ShellT) -> None:
 
 
 @pytest.mark.parametrize("bad_count", [True, -1, 0.3, "1", None, []])
+@pytest.mark.shared_native
 def test_bad_counts_keep_readable_diffs_but_disable_selection(
-    tmp_path: Path, bad_count: object
+    native: Native | None, tmp_path: Path, bad_count: object
 ) -> None:
     folder = comparison(tmp_path, counts={"mods": {"current": bad_count}})
     review = Review.read(folder)
@@ -330,6 +338,13 @@ def test_bad_counts_keep_readable_diffs_but_disable_selection(
     assert "+new 1" in review.changes[1].detail()
     with pytest.raises(ValueError, match="completed preview"):
         assert review.save_selection(review.changes)
+    if native is not None:
+        assert native("review.read", str(review.directory)) == [
+            review.completed,
+            review.errors,
+            [[r.title, r.selectable, r.detail()] for r in review.changes],
+            [r.title for r in review.problems],
+        ]
 
 
 _BAD_FILTERS: list[_BadFilters] = [
@@ -341,12 +356,24 @@ _BAD_FILTERS: list[_BadFilters] = [
 
 
 @pytest.mark.parametrize("bad", _BAD_FILTERS)
-def test_bad_history_filters_cannot_expand_a_recheck(tmp_path: Path, bad: _BadFilters) -> None:
+@pytest.mark.shared_native
+def test_bad_history_filters_cannot_expand_a_recheck(
+    native: Native | None, tmp_path: Path, bad: _BadFilters
+) -> None:
     review = Review.read(comparison(tmp_path, **bad))
     assert review.errors
     assert not review.completed
+    if native is not None:
+        assert native("review.read", str(review.directory)) == [
+            review.completed,
+            review.errors,
+            [[r.title, r.selectable, r.detail()] for r in review.changes],
+            [r.title for r in review.problems],
+        ]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_damaged_history_is_not_a_clean_comparison(shell: ShellT) -> None:
     from pypoe.tui.review import ReviewScreen
     from pypoe.tui.wiki_library import History
@@ -399,8 +426,9 @@ async def test_damaged_history_is_not_a_clean_comparison(shell: ShellT) -> None:
         ),
     ],
 )
+@pytest.mark.shared_native
 def test_publication_summary_names_saved_with_errors(
-    statuses: list[str], expected: str, level: str
+    native: Native | None, statuses: list[str], expected: str, level: str
 ) -> None:
     from pypoe.tui.review import publication_summary
 
@@ -409,9 +437,12 @@ def test_publication_summary_names_saved_with_errors(
         for i, status in enumerate(statuses)
     ]
     assert publication_summary(results) == (expected, level)
+    if native is not None:
+        assert native("review.summary", statuses) == [expected, level]
 
 
-def test_every_publication_status_has_an_explicit_glyph() -> None:
+@pytest.mark.shared_native
+def test_every_publication_status_has_an_explicit_glyph(native: Native | None) -> None:
     from pypoe.tui import review as review_module
     from pypoe.tui.review import row_glyph
 
@@ -435,12 +466,24 @@ def test_every_publication_status_has_an_explicit_glyph() -> None:
     assert row_glyph("Needs art") == "warning"
     assert row_glyph("Present") == "warning"
     assert row_glyph("Unknown") == "error"
+    if native is not None:
+        for label in [
+            *PublicationStatus,
+            "published",
+            "saved with errors",
+            "Update",
+            "Needs art",
+            "Present",
+            "Unknown",
+        ]:
+            assert native("review.glyph", label) == row_glyph(label)
 
 
 @pytest.mark.parametrize("icons", ["nerd", "minimal"])
 @pytest.mark.parametrize("status", list(PublicationStatus))
+@pytest.mark.shared_native
 async def test_outcome_row_renders_status_glyph_and_color(
-    shell: ShellT, tmp_path: Path, icons: str, status: PublicationStatus
+    native: Native | None, shell: ShellT, tmp_path: Path, icons: str, status: PublicationStatus
 ) -> None:
     from pypoe.tui.chrome import semantic_color
     from pypoe.tui.icons import ICONS, icon_slot
@@ -454,6 +497,12 @@ async def test_outcome_row_renders_status_glyph_and_color(
         glyph = row_glyph(status)
         slot = icon_slot(glyph)
         assert slot == ICONS[glyph][icons != "nerd"] + " "
+        if native is not None:
+            assert native("review.row", status, icons, shell.session.theme) == [
+                slot,
+                semantic_color(glyph),
+                screen.display_status(screen.entries[0]),
+            ]
         line = screen.results.render_line(0)
         assert slot in line.text
         for text in (slot, " " + screen.display_status(screen.entries[0])):
@@ -467,6 +516,8 @@ async def test_outcome_row_renders_status_glyph_and_color(
     await review_view(shell, tmp_path, check, status=status)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_icon_change_refreshes_outcome_row_glyph(shell: ShellT, tmp_path: Path) -> None:
     from pypoe.tui.icons import icon_slot
     from pypoe.tui.review import row_glyph
@@ -493,6 +544,8 @@ async def test_icon_change_refreshes_outcome_row_glyph(shell: ShellT, tmp_path: 
     await review_view(shell, tmp_path, check, status=PublicationStatus.PUBLISHED)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_theme_change_refreshes_outcome_row_and_action_colors(
     shell: ShellT, tmp_path: Path
 ) -> None:
@@ -541,7 +594,8 @@ async def test_theme_change_refreshes_outcome_row_and_action_colors(
     await review_view(shell, tmp_path, check, status=status)
 
 
-def test_bad_plan_does_not_hide_earlier_diffs(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_bad_plan_does_not_hide_earlier_diffs(native: Native | None, tmp_path: Path) -> None:
     folder = comparison(tmp_path)
     plan = folder / "plan.jsonl"
     first, second = plan.read_text().splitlines()
@@ -551,8 +605,17 @@ def test_bad_plan_does_not_hide_earlier_diffs(tmp_path: Path) -> None:
     assert "plan.jsonl" in review.errors[0]
     assert len(review.changes) == 1
     assert "+new 0" in review.changes[0].detail()
+    if native is not None:
+        assert native("review.read", str(review.directory)) == [
+            review.completed,
+            review.errors,
+            [[r.title, r.selectable, r.detail()] for r in review.changes],
+            [r.title for r in review.problems],
+        ]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_history_orders_instants_and_numbers_and_preserves_selection(shell: ShellT) -> None:
     from pypoe.tui.wiki_library import History
 
@@ -590,6 +653,8 @@ async def test_history_orders_instants_and_numbers_and_preserves_selection(shell
         assert history.files[current][1] == path
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_history_rejects_symlinked_reports_root(shell: ShellT, tmp_path: Path) -> None:
     from textual.widgets import Input
 
@@ -630,6 +695,8 @@ async def test_history_rejects_symlinked_reports_root(shell: ShellT, tmp_path: P
         assert "not a link" in str(history.status.content)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_history_rejects_symlinked_reports_parent(shell: ShellT, tmp_path: Path) -> None:
     from pypoe.tui.wiki_library import History
 
@@ -651,6 +718,8 @@ async def test_history_rejects_symlinked_reports_parent(shell: ShellT, tmp_path:
         assert [Path(folder).name for folder, _ in history.files.values()] == ["original"]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_history_rejects_file_as_reports_root(shell: ShellT, tmp_path: Path) -> None:
     from pypoe.tui.wiki_library import History
 
@@ -669,6 +738,8 @@ async def test_history_rejects_file_as_reports_root(shell: ShellT, tmp_path: Pat
         assert [Path(folder).name for folder, _ in history.files.values()] == ["original"]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_theme_change_refreshes_history_cached_labels(shell: ShellT) -> None:
     from pypoe.tui.chrome import semantic_color
     from pypoe.tui.icons import icon_slot
@@ -707,7 +778,10 @@ async def test_theme_change_refreshes_history_cached_labels(shell: ShellT) -> No
         assert all(new != old for new, old in zip(after, before, strict=True))
 
 
-def test_foreign_plan_cannot_be_marked_even_when_report_matches(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_foreign_plan_cannot_be_marked_even_when_report_matches(
+    native: Native | None, tmp_path: Path
+) -> None:
     folder = comparison(tmp_path, game=1, site=POE1.api)
     plan = folder / "plan.jsonl"
     write_text(plan, plan.read_text().replace(POE1.api, POE2.api))
@@ -715,8 +789,17 @@ def test_foreign_plan_cannot_be_marked_even_when_report_matches(tmp_path: Path) 
     assert not review.completed
     assert not review.changes
     assert "different wiki" in review.errors[0]
+    if native is not None:
+        assert native("review.read", str(review.directory)) == [
+            review.completed,
+            review.errors,
+            [[r.title, r.selectable, r.detail()] for r in review.changes],
+            [r.title for r in review.problems],
+        ]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_history_only_opens_reviews_from_the_selected_site(shell: ShellT) -> None:
     from pypoe.tui.review import ReviewScreen
     from pypoe.tui.wiki_library import History
@@ -742,6 +825,8 @@ async def test_history_only_opens_reviews_from_the_selected_site(shell: ShellT) 
 
 
 @pytest.mark.parametrize("site", [POE1, POE2])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_publish_scope_and_titles_stay_visible_and_resize_disarms(
     shell: ShellT, site: Site
 ) -> None:
@@ -791,6 +876,8 @@ async def test_publish_scope_and_titles_stay_visible_and_resize_disarms(
         assert not list(folder.glob("reviewed*"))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_mark_only_visible_rows_restore_search_and_warning_positions(shell: ShellT) -> None:
     from pypoe.tui.review import ReviewScreen
 
@@ -832,6 +919,8 @@ async def test_mark_only_visible_rows_restore_search_and_warning_positions(shell
 
 
 @pytest.mark.parametrize("route", ["save", "resume", "publish"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_hidden_marks_must_be_revealed_before_batch_actions(
     shell: ShellT, route: str
 ) -> None:
@@ -876,6 +965,8 @@ async def test_hidden_marks_must_be_revealed_before_batch_actions(
         assert not screen.search.display
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_review_offers_each_scope_once_and_filters_missing_as_a_warning(
     shell: ShellT,
 ) -> None:
@@ -914,6 +1005,8 @@ async def test_review_offers_each_scope_once_and_filters_missing_as_a_warning(
 
 
 @pytest.mark.parametrize("size", [(102, 30), (120, 35)])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_completed_comparison_explains_blocked_fields_without_allowing_marks(
     shell: ShellT, size: tuple[int, int]
 ) -> None:
@@ -979,6 +1072,8 @@ async def test_completed_comparison_explains_blocked_fields_without_allowing_mar
         assert not screen.selectable
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_long_document_follows_end_on_resize_but_resets_for_next_page(shell: ShellT) -> None:
     from pypoe.tui.readout import Readout
 
@@ -1028,6 +1123,8 @@ async def _retry_replaced_saved_file(
     assert json.loads(saved_now.path.read_bytes())["title"] == "Mod 001"
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_save_restores_article_and_rejects_replaced_file(shell: ShellT) -> None:
     from pypoe.tui.controls import Confirm
     from pypoe.tui.publish import SavedReview
@@ -1071,6 +1168,8 @@ async def test_save_restores_article_and_rejects_replaced_file(shell: ShellT) ->
         assert not isinstance(shell.screen, (ReviewScreen, Confirm))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_slow_diff_cannot_open_after_navigation(
     shell: ShellT, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1108,8 +1207,9 @@ async def test_slow_diff_cannot_open_after_navigation(
         assert not screen.status.display
 
 
+@pytest.mark.shared_native
 def test_wiki_cache_follows_selected_game_and_preserves_explicit_override(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from pypoe.tui.session import Session, Source
 
@@ -1123,6 +1223,12 @@ def test_wiki_cache_follows_selected_game_and_preserves_explicit_override(
     session.wiki_cache = explicit
     assert session.wiki_cache == explicit
     assert session.copies_root == tmp_path
+    if native is not None:
+        assert native("review.cache", str(tmp_path), 2, None) == str(tmp_path / "wiki-copies")
+        assert native("review.cache", str(tmp_path), 1, None) == str(
+            tmp_path / "wiki-copies" / "poewiki.net"
+        )
+        assert native("review.cache", str(tmp_path), 1, str(explicit)) == str(tmp_path)
 
 
 def wiki_copy(session: Session, name: str = "saved") -> Path:
@@ -1135,6 +1241,8 @@ def wiki_copy(session: Session, name: str = "saved") -> Path:
 
 
 @pytest.mark.parametrize("damage", ["deleted", "symlink", "symlinked-parent", "symlinked-root"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_compare_recovers_from_a_copy_that_changed_after_selection(
     shell: ShellT, damage: str
 ) -> None:
@@ -1192,6 +1300,8 @@ async def test_compare_recovers_from_a_copy_that_changed_after_selection(
         assert form.live
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_copies_reports_symlinked_copies_root(shell: ShellT, tmp_path: Path) -> None:
     from pypoe.tui.wiki_library import WikiCopies
 
@@ -1213,6 +1323,8 @@ async def test_copies_reports_symlinked_copies_root(shell: ShellT, tmp_path: Pat
         assert not copies.files
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_chooser_does_not_select_stale_row(shell: ShellT) -> None:
     from pypoe.tui.wiki_library import WikiCopies
 
@@ -1231,6 +1343,8 @@ async def test_chooser_does_not_select_stale_row(shell: ShellT) -> None:
         assert "Copy unavailable" in str(copies.status.content)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_import_retry_keeps_path_and_full_error_in_help(
     shell: ShellT, tmp_path: Path
 ) -> None:
@@ -1294,6 +1408,8 @@ async def test_import_retry_keeps_path_and_full_error_in_help(
 
 
 @pytest.mark.parametrize("kind", ["comparison", "saved-review"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_slow_review_read_cannot_open_over_the_next_screen(
     shell: ShellT, monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
@@ -1357,6 +1473,8 @@ async def test_slow_review_read_cannot_open_over_the_next_screen(
         assert shell.screen is screen
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_replacement_copy_only_applies_to_the_current_comparison(shell: ShellT) -> None:
     from pypoe.tui.wiki_updates import WikiTask
 
@@ -1377,6 +1495,8 @@ async def test_replacement_copy_only_applies_to_the_current_comparison(shell: Sh
         assert "--offline" in form.request().argv
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_filtered_results_stay_visible_and_paging_cannot_change_commands(
     shell: ShellT,
 ) -> None:
@@ -1411,6 +1531,8 @@ async def test_filtered_results_stay_visible_and_paging_cannot_change_commands(
         assert isinstance(shell.screen, Readout)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(shell: ShellT) -> None:
     from pypoe.tui.review import ReviewScreen
 
@@ -1441,6 +1563,8 @@ async def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(she
 
 @pytest.mark.parametrize("size", [(102, 30), (144, 40)])
 @pytest.mark.parametrize("offline", [True, False])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_marking_keeps_review_borders_and_selected_title_stationary(
     shell: ShellT, size: tuple[int, int], *, offline: bool
 ) -> None:
@@ -1466,6 +1590,8 @@ async def test_marking_keeps_review_borders_and_selected_title_stationary(
 
 
 @pytest.mark.parametrize("icons", ["nerd", "minimal"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(
     shell: ShellT, icons: str
 ) -> None:
@@ -1503,6 +1629,8 @@ async def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(
         assert "+new 1" in detail.data
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_comparison_source_picker_preserves_other_choices_and_session_default(
     shell: ShellT, tmp_path: Path
 ) -> None:
@@ -1550,6 +1678,8 @@ async def test_comparison_source_picker_preserves_other_choices_and_session_defa
         assert not shell.write_task
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels_both(
     shell: ShellT,
 ) -> None:
@@ -1604,7 +1734,10 @@ async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels
         assert not list(folder.glob("reviewed*"))
 
 
-def test_marked_icon_groups_only_include_selected_inventory_icons(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_marked_icon_groups_only_include_selected_inventory_icons(
+    native: Native | None, tmp_path: Path
+) -> None:
     from pypoe.tui.review import ReviewScreen
     from pypoe.wiki.release.shared_icons import Upload
 
@@ -1637,8 +1770,15 @@ def test_marked_icon_groups_only_include_selected_inventory_icons(tmp_path: Path
     assert shared_icons(screen.remaining) == {
         digest: ("A inventory icon.png", "B inventory icon.png", "E inventory icon.png")
     }
+    if native is not None:
+        for rows in (screen.chosen, screen.remaining):
+            assert native("icon.groups", list(rows)) == {
+                k: list(v) for k, v in shared_icons(rows).items()
+            }
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_partial_publication_refreshes_shared_icon_group(
     shell: ShellT, tmp_path: Path
 ) -> None:
@@ -1737,6 +1877,8 @@ async def review_view(
 
 
 @pytest.mark.parametrize("status", ["Saved with errors", "Failed"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_outcome_detail_keeps_error_glyph_and_color(
     shell: ShellT, tmp_path: Path, status: str
 ) -> None:
@@ -1761,8 +1903,9 @@ async def test_outcome_detail_keeps_error_glyph_and_color(
 
 
 @pytest.mark.parametrize("status", ["Failed", "Saved with errors"])
+@pytest.mark.shared_native
 async def test_outcome_detail_shows_when_stderr_is_empty(
-    shell: ShellT, tmp_path: Path, status: str
+    native: Native | None, shell: ShellT, tmp_path: Path, status: str
 ) -> None:
     from textual.widgets import Static
 
@@ -1779,10 +1922,16 @@ async def test_outcome_detail_shows_when_stderr_is_empty(
         outcome="Saved revision 102.\nMore detail.",
         exit_code=1,
     )
+    if native is not None:
+        assert (
+            native("review.warning", status, 1, "", [], False, "Saved revision 102.\nMore detail.")
+            == "Saved revision 102."
+        )
 
 
+@pytest.mark.shared_native
 async def test_empty_stderr_without_outcome_issue_has_no_warning(
-    shell: ShellT, tmp_path: Path
+    native: Native | None, shell: ShellT, tmp_path: Path
 ) -> None:
     async def check(pilot: Pilot[None], screen: ReviewScreen) -> None:
         await asyncio.sleep(0)
@@ -1790,6 +1939,8 @@ async def test_empty_stderr_without_outcome_issue_has_no_warning(
         assert not list(screen.query("#warning"))
 
     await review_view(shell, tmp_path, check, status="Published", outcome="Saved.", exit_code=1)
+    if native is not None:
+        assert native("review.warning", "Published", 1, "", [], False, "Saved.") == None
 
 
 @pytest.mark.parametrize(
@@ -1806,7 +1957,9 @@ async def test_empty_stderr_without_outcome_issue_has_no_warning(
         (None, 1, "CLI failed.", (), True, None),
     ],
 )
+@pytest.mark.shared_native
 async def test_warning_priority(
+    native: Native | None,
     shell: ShellT,
     tmp_path: Path,
     case: tuple[str | None, int, str, tuple[str, ...], bool, str | None],
@@ -1833,6 +1986,19 @@ async def test_warning_priority(
         errors=errors,
         with_problems=with_problems,
     )
+    if native is not None:
+        assert (
+            native(
+                "review.warning",
+                status,
+                exit_code,
+                error,
+                errors,
+                with_problems,
+                "Saved revision 102.",
+            )
+            == expected
+        )
 
 
 def _write_shared_icon_plan(folder: Path) -> None:
@@ -1855,6 +2021,8 @@ def _write_shared_icon_plan(folder: Path) -> None:
     write_text(folder / "plan.jsonl", "".join(json.dumps(row) + "\n" for row in rows))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel(
     shell: ShellT,
 ) -> None:
@@ -1928,6 +2096,8 @@ async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel
 
 
 @pytest.mark.parametrize("pair", [False, True])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_native_image_leaves_a_clear_row_before_review_text(
     shell: ShellT, tmp_path: Path, *, pair: bool
 ) -> None:
@@ -1970,6 +2140,8 @@ async def test_native_image_leaves_a_clear_row_before_review_text(
 
 
 @pytest.mark.parametrize("live", [False, True])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
     shell: ShellT, tmp_path: Path, *, live: bool
 ) -> None:
@@ -2038,8 +2210,9 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
         assert len(sent) == _EXPECTED_SENT_FOUR
 
 
+@pytest.mark.shared_native
 def test_recent_preview_expires_is_account_scoped_and_never_reuses_marked_rechecks(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from pypoe.tui.comparison_cache import ComparisonCache
     from pypoe.tui.session import ReaderLogin
@@ -2066,18 +2239,32 @@ def test_recent_preview_expires_is_account_scoped_and_never_reuses_marked_rechec
     assert cache.find(key) is None
     cache.remember(key, request, review, 2)
     assert cache.find(key) is None
+    if native is not None:
+        assert native("review.reuse", request.argv, "Me", "Other", [100, 399, 400], [0, 2]) == [
+            False,
+            False,
+            True,
+            False,
+            False,
+        ]
 
 
-def test_paged_review_text_keeps_section_formatting() -> None:
+@pytest.mark.shared_native
+def test_paged_review_text_keeps_section_formatting(native: Native | None) -> None:
     from pypoe.tui.icons import icon_slot
     from pypoe.tui.review_detail import review_text
 
     text = review_text("How to resolve\nCheck the page.", "warning", first=False)
     assert icon_slot("help") in text.plain
     assert "How to resolve" in text.plain
+    if native is not None:
+        assert (
+            native("review.text", "How to resolve\nCheck the page.", "warning", False) == text.plain
+        )
 
 
-def test_review_text_keeps_diff_positions_and_colours() -> None:
+@pytest.mark.shared_native
+def test_review_text_keeps_diff_positions_and_colours(native: Native | None) -> None:
     from pypoe.tui.chrome import semantic_color
     from pypoe.tui.review_detail import review_text
 
@@ -2090,9 +2277,15 @@ def test_review_text_keeps_diff_positions_and_colours() -> None:
         ("-befóre", semantic_color("error")),
         ("+after雪", semantic_color("success")),
     ]
+    if native is not None:
+        assert native("review.diff", diff) == [
+            text.plain,
+            [[text.plain[span.start : span.end], span.style] for span in text.spans],
+        ]
 
 
-def test_warning_summary_and_search_include_field_differences() -> None:
+@pytest.mark.shared_native
+def test_warning_summary_and_search_include_field_differences(native: Native | None) -> None:
     from pypoe.wiki.release.diagnostics import warning_search, warning_summary
 
     record = {
@@ -2103,8 +2296,15 @@ def test_warning_summary_and_search_include_field_differences() -> None:
     assert "damage_min" in warning_summary(record)
     assert "damage_min" in warning_search(record)
     assert "12" in warning_search(record)
+    if native is not None:
+        assert native("review.diagnostic", record) == [
+            warning_summary(record),
+            warning_search(record),
+        ]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_review_search_matches_field_differences(shell: ShellT, tmp_path: Path) -> None:
     from pypoe.tui.review import ReviewScreen
 
@@ -2136,6 +2336,8 @@ async def test_review_search_matches_field_differences(shell: ShellT, tmp_path: 
         assert [entry.title for entry in screen.entries] == ["Check 0"]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_review_search_keeps_current_rows_only_while_querying_changes(shell: ShellT) -> None:
     from pypoe.tui.review import ReviewScreen
 
@@ -2162,6 +2364,8 @@ async def test_review_search_keeps_current_rows_only_while_querying_changes(shel
         assert screen.total == len(review.problems)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_standalone_artwork_warning_has_status_summary(shell: ShellT, tmp_path: Path) -> None:
     from pypoe.tui.review import ReviewScreen
     from pypoe.wiki.artwork import write_plan
@@ -2221,8 +2425,9 @@ async def test_standalone_artwork_warning_has_status_summary(shell: ShellT, tmp_
         assert "Artwork ·" in str(screen.status.content)
 
 
+@pytest.mark.shared_native
 def test_comparison_cache_inputs_include_saved_run_artwork(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from pypoe.support.file_version import file_version
     from pypoe.tui import comparison_cache as comparison_module
@@ -2269,28 +2474,49 @@ def test_comparison_cache_inputs_include_saved_run_artwork(
     assert key
     review = Review(request.directory, {"completed": True})
     cache.remember(key, request, review, 0)
+    if native is not None:
+        versions = native("review.versions", str(request.directory))
     assert seen.count(origin) == seen.count(origin / "plan.json") == 1
     assert seen.count(origin / "images" / "Key.png") == seen.count(saved) == 1
     assert seen.count(other) == 1
     hit = cache.find(key)
     assert hit
     assert hit.review is review
+    if native is not None:
+        assert versions == native("review.versions", str(request.directory))
     write_bytes(saved, b"changed")
     assert cache.find(key) is None
+    if native is not None:
+        assert versions != native("review.versions", str(request.directory))
     cache.remember(key, request, review, 0)
+    if native is not None:
+        versions = native("review.versions", str(request.directory))
     other.unlink()
     assert cache.find(key) is None
+    if native is not None:
+        assert versions != native("review.versions", str(request.directory))
     cache.remember(key, request, review, 0)
+    if native is not None:
+        versions = native("review.versions", str(request.directory))
     write_bytes(other, b"two")
     assert cache.find(key) is None
+    if native is not None:
+        assert versions != native("review.versions", str(request.directory))
     cache.remember(key, request, review, 0)
+    if native is not None:
+        versions = native("review.versions", str(request.directory))
     previous = origin.rename(origin.with_name("previous"))
     origin.mkdir()
     _ = (previous / "images").rename(origin / "images")
     assert cache.find(key) is None
+    if native is not None:
+        assert versions != native("review.versions", str(request.directory))
 
 
-def test_preview_rejects_missing_or_extra_current_coverage(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_preview_rejects_missing_or_extra_current_coverage(
+    native: Native | None, tmp_path: Path
+) -> None:
     def read(
         name: str, counts: dict[str, dict[str, object]], coverage: list[dict[str, object]] | None
     ) -> Review:
@@ -2327,6 +2553,9 @@ def test_preview_rejects_missing_or_extra_current_coverage(tmp_path: Path) -> No
     )
     assert not extra.completed
     assert any("coverage" in error for error in extra.errors)
+    if native is not None:
+        for report in (missing, extra):
+            assert native("review.read", str(report.directory)) == [False, report.errors, [], []]
 
 
 def _create_audit_report(argv: tuple[str, ...]) -> None:

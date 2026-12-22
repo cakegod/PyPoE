@@ -20,6 +20,7 @@ from pypoe.wiki.images import Artwork
 from pypoe.wiki.poe1.incursion import IncursionRoomParser
 from pypoe.wiki.poe1.items import GEM_OVERLAYS, ItemsParser
 from pypoe.wiki.poe1.maps import MapsParser
+lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -221,6 +222,8 @@ class _TestMapsParser(MapsParser):
         ),
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("art_backend")
 def test_direct_art_uses_the_matching_template_and_client_filename(
     client: DataContext,
     case: _ArtCase,
@@ -236,6 +239,8 @@ def test_direct_art_uses_the_matching_template_and_client_filename(
         pytest.fail(str(list(article_art(client, text.replace(case.stem, "Other")))))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("art_backend")
 def test_transfigured_skill_reuses_the_base_icon_only_for_the_same_texture(
     client: DataContext,
 ) -> None:
@@ -277,6 +282,8 @@ def add_item(client: DataContext, kind: str, comp: int) -> DatRecord:
 
 
 @pytest.mark.parametrize(("comp", "dimensions"), [(0, (312, 156)), (1, (78, 156))])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("art_backend")
 def test_client_inventory_layers_match_the_local_png_and_ignore_editor_aliases(
     client: DataContext, comp: int, dimensions: tuple[int, int]
 ) -> None:
@@ -299,6 +306,8 @@ def test_client_inventory_layers_match_the_local_png_and_ignore_editor_aliases(
 
 
 @pytest.mark.parametrize("style", list(GemStyles))
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("art_backend")
 def test_gem_art_rebuilds_the_exact_style_from_the_reviewed_variant(
     client: DataContext, style: GemStyles, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -338,6 +347,8 @@ def test_gem_art_rebuilds_the_exact_style_from_the_reviewed_variant(
         pytest.fail(str(list(article_art(client, text.replace("IceA", "IceB")))))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("art_backend")
 def test_unknown_inventory_and_gem_codes_do_not_fall_back_to_default_art(
     client: DataContext,
 ) -> None:
@@ -360,6 +371,8 @@ def test_unknown_inventory_and_gem_codes_do_not_fall_back_to_default_art(
         pytest.fail(str(_render_artwork(client, art)))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("art_backend")
 def test_card_art_is_separate_from_inventory_and_never_uses_an_editor_alias(
     client: DataContext,
 ) -> None:
@@ -379,6 +392,8 @@ def test_card_art_is_separate_from_inventory_and_never_uses_an_editor_alias(
     assert list(article_art(client, text[:-2] + "|card_art=Other}}")) == [icon]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("art_backend")
 def test_incursion_review_crops_the_same_rectangle_as_local_export(
     client: DataContext, tmp_path: Path
 ) -> None:
@@ -412,8 +427,9 @@ def test_incursion_review_crops_the_same_rectangle_as_local_export(
         pytest.fail(str(_render_artwork(client, art)))
 
 
+@pytest.mark.shared_native
 def test_incursion_cli_exports_distinct_rectangles_from_one_atlas(
-    client: DataContext, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, client: DataContext, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     base = "Art/2DArt/UIImages/InGame/Incursion/Rooms/"
     filename = "Art/Atlas.dds"
@@ -460,6 +476,20 @@ def test_incursion_cli_exports_distinct_rectangles_from_one_atlas(
     for name, colour in (("Palace", "red"), ("Garden", "green")):
         with Image.open(image_dir / f"{name} incursion room icon.png") as icon:
             assert icon.tobytes() == Image.new("RGBA", (7, 9), colour).tobytes()
+    if native is not None:
+        from tests._native import _transport
+        from tests.unit.wiki._projection import client as describe
+
+        out = tmp_path / "native"
+        assert fs.get_file_call.side_effect
+        files = {key: fs.get_file_call.side_effect(key) for key in ["Art/UIImages1.txt", filename]}
+        assert (
+            native("art.incursion", _transport(describe(client)), files, str(out))
+            == fs.get_file_call.calls
+        )
+        for path in image_dir.iterdir():
+            with Image.open(out / path.name) as actual, Image.open(path) as expected:
+                assert actual.tobytes() == expected.tobytes()
 
 
 @pytest.mark.parametrize(
@@ -471,6 +501,8 @@ def test_incursion_cli_exports_distinct_rectangles_from_one_atlas(
         ("MapKey", None, "Faridun", "Base"),
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("art_backend")
 def test_map_review_uses_the_client_generation_tier_and_plate(
     client: DataContext, kind: str, generation: int | None, series: str, plate: str
 ) -> None:
@@ -556,7 +588,9 @@ def test_map_review_uses_the_client_generation_tier_and_plate(
             pytest.fail(str(list(article_art(client, text))))
 
 
+@pytest.mark.shared_native
 def test_current_atlas_carries_node_files_without_reading_textures(
+    native: Native | None,
     client: DataContext,
 ) -> None:
     assert _add(client, "MapSeries.datc64", {"Id": "Faridun", "Name": "Mirage"}) is not None
@@ -576,3 +610,12 @@ def test_current_atlas_carries_node_files_without_reading_textures(
     assert module.files == (("Ice.png", "Art/Cold.dds"),)
     _fs(client).dds_call.assert_not_called()
     _fs(client).get_file_call.assert_not_called()
+    if native is not None:
+        from tests._native import _transport
+        from tests.unit.wiki._projection import client as describe
+
+        assert native("art.nodes", _transport(describe(client))) == [
+            module.title,
+            [list(row) for row in module.files],
+            [],
+        ]

@@ -20,9 +20,10 @@ from pypoe.wiki.api import Snapshot, WikiAPI
 from pypoe.wiki.release.shared_icons import Upload
 from pypoe.wiki.sites import POE1, POE2
 from tests.conftest import write_bytes, write_text
+lazy from tests._native import Native
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection
+    from collections.abc import Callable, Collection, Iterator
 
 ALPHA_OUTLINE_THRESHOLD = 2
 DEFERRED_PIXEL_COUNT = 2
@@ -107,10 +108,14 @@ class _ApiMock(Mock):
         super().reset_mock(visited, return_value=return_value, side_effect=side_effect)
 
 
-def test_only_publish_accepts_approved_writes() -> None:
+@pytest.mark.shared_native
+def test_only_publish_accepts_approved_writes(native: Native | None) -> None:
     for command in ("upload-assets", "apply", "publish"):
         with pytest.raises(SystemExit):
             pytest.fail(str(main_cli(["wiki", command, "review"])))
+    if native is not None:
+        for word in ("upload-assets", "apply", "publish"):
+            assert native("route.status", ["wiki", word, "review"]) == 2
 
 
 def publish_files(
@@ -253,6 +258,8 @@ def plan(
     return api, folder, rows
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("upload_backend")
 def test_review_and_upload_only_missing_and_verify(
     plan: tuple[_ApiMock, Path, dict[str, dict[str, object]]],
 ) -> None:
@@ -290,6 +297,8 @@ def test_review_and_upload_only_missing_and_verify(
         ("symlink", "Refusing image symlink"),
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("upload_backend")
 def test_block_before_login(
     plan: tuple[_ApiMock, Path, dict[str, dict[str, object]]], reason: str, error: str
 ) -> None:
@@ -318,6 +327,8 @@ def test_block_before_login(
     api.upload_png.assert_not_called()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("upload_backend")
 def test_upload_verification_failure_never_retries(
     plan: tuple[_ApiMock, Path, dict[str, dict[str, object]]],
 ) -> None:
@@ -328,6 +339,8 @@ def test_upload_verification_failure_never_retries(
     api.upload_png.assert_called_once()
 
 
+@pytest.mark.shared_native("art.assets.drafts")
+@pytest.mark.usefixtures("check_native_calls")
 def test_read_nested_wiki_and_same_build_jsonl(tmp_path: Path) -> None:
     draft = tmp_path / "drafts" / "gem.wiki"
     draft.parent.mkdir()
@@ -352,6 +365,8 @@ def test_read_nested_wiki_and_same_build_jsonl(tmp_path: Path) -> None:
             pytest.fail(str(list(assets.drafts([batch], DEFAULT_BUILD))))
 
 
+@pytest.mark.shared_native("art.assets.drafts")
+@pytest.mark.usefixtures("check_native_calls")
 def test_folder_includes_split_articles_but_not_held_drafts_notes_or_lua(tmp_path: Path) -> None:
     nested = tmp_path / "sub"
     nested.mkdir()
@@ -369,6 +384,8 @@ def test_folder_includes_split_articles_but_not_held_drafts_notes_or_lua(tmp_pat
         pytest.fail(str(list(assets.drafts([nested / "area_Home - review.txt"], DEFAULT_BUILD))))
 
 
+@pytest.mark.shared_native("art.assets.drafts")
+@pytest.mark.usefixtures("check_native_calls")
 def test_artwork_rejects_malformed_gem_export_manifests(tmp_path: Path) -> None:
     write_text(tmp_path / "gem.wiki", "{{Item}}", encoding="utf-8")
     manifest = tmp_path / "manifest.json"
@@ -384,6 +401,8 @@ def test_artwork_rejects_malformed_gem_export_manifests(tmp_path: Path) -> None:
         pytest.fail(str(list(assets.drafts([tmp_path], DEFAULT_BUILD))))
 
 
+@pytest.mark.shared_native("art.assets.drafts")
+@pytest.mark.usefixtures("check_native_calls")
 def test_artwork_does_not_bypass_batch_export_review_metadata(tmp_path: Path) -> None:
     from pypoe.export.batch import PageFiles
     from pypoe.export.draft import Draft
@@ -406,6 +425,8 @@ def test_artwork_does_not_bypass_batch_export_review_metadata(tmp_path: Path) ->
             pytest.fail(str(list(assets.drafts([path], DEFAULT_BUILD))))
 
 
+@pytest.mark.shared_native("art.assets.drafts")
+@pytest.mark.usefixtures("check_native_calls")
 def test_explicit_symlink_does_not_bypass_review_suffix(tmp_path: Path) -> None:
     held = tmp_path / "Ice - review.wiki"
     write_text(held, "{{Item}}")
@@ -418,6 +439,8 @@ def test_explicit_symlink_does_not_bypass_review_suffix(tmp_path: Path) -> None:
         pytest.fail(str(list(assets.drafts([link], DEFAULT_BUILD))))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("upload_backend")
 def test_bound_selection_cannot_follow_a_changed_plan(
     plan: tuple[_ApiMock, Path, dict[str, dict[str, object]]],
 ) -> None:
@@ -431,6 +454,8 @@ def test_bound_selection_cannot_follow_a_changed_plan(
     api.upload_png.assert_not_called()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("upload_backend")
 def test_shared_filename_groups_references_and_uploads_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -475,6 +500,8 @@ def test_shared_filename_groups_references_and_uploads_once(
     api.upload_png.assert_called_once()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("upload_backend")
 def test_existing_remote_duplicate_blocks_before_login(
     plan: tuple[_ApiMock, Path, dict[str, dict[str, object]]],
 ) -> None:
@@ -488,6 +515,8 @@ def test_existing_remote_duplicate_blocks_before_login(
     api.upload_png.assert_not_called()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("upload_backend")
 def test_duplicate_batch_blocks_before_first_upload(
     plan: tuple[_ApiMock, Path, dict[str, dict[str, object]]],
 ) -> None:
@@ -510,6 +539,8 @@ def test_duplicate_batch_blocks_before_first_upload(
     ("color", "expected"),
     [("red", "pixel_match"), ("blue", "pixel_mismatch"), ((255, 0, 0, 100), "pixel_mismatch")],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("upload_backend")
 def test_compare_pixel_values_instead_of_png_encoding(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -553,8 +584,9 @@ def test_compare_pixel_values_instead_of_png_encoding(
         ((0, 0, 0, 254), "opacity"),
     ],
 )
+@pytest.mark.shared_native
 def test_image_comparison_explains_every_visible_change(
-    pixel: tuple[int, int, int, int], change: str
+    native: Native | None, pixel: tuple[int, int, int, int], change: str
 ) -> None:
     a = Image.new("RGBA", (3, 3), "black")
     a.putpixel((0, 0), (0, 0, 0, 0))
@@ -568,9 +600,13 @@ def test_image_comparison_explains_every_visible_change(
 
     assert assets.pixel_change(png(a), png(b)) == change
     assert assets.pixel_change(png(b), png(a.resize((2, 2)))) == "size"
+    if native is not None:
+        assert native("art.difference", png(a), png(b)) == change
+        assert native("art.difference", png(b), png(a.resize((2, 2)))) == "size"
 
 
-def test_reject_untrusted_or_changed_images() -> None:
+@pytest.mark.shared_native
+def test_reject_untrusted_or_changed_images(native: Native | None) -> None:
     api = WikiAPI()
     api.session = _SessionMock()
     with pytest.raises(ValueError, match="trusted"):
@@ -581,8 +617,17 @@ def test_reject_untrusted_or_changed_images() -> None:
     api.session.get.return_value = nullcontext(_ImageResponse())
     with pytest.raises(ValueError, match="changed"):
         pytest.fail(str(api.image_bytes("https://www.poe2wiki.net/images/x.png", "0" * 40)))
+    if native is not None:
+        assert "trusted" in native.reject(
+            "art.download", "https://elsewhere.test/images/x.png", "0" * 40, None
+        )
+        assert "changed" in native.reject(
+            "art.download", "https://www.poe2wiki.net/images/x.png", "0" * 40, b"another file"
+        )
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("upload_backend")
 def test_bulk_pixels_use_the_index_and_defer_uncached_originals(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -623,8 +668,9 @@ def test_bulk_pixels_use_the_index_and_defer_uncached_originals(
     api.image_bytes.assert_not_called()
 
 
+@pytest.mark.shared_native
 def test_image_rate_limit_pauses_further_transfers(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from contextlib import nullcontext
 
@@ -655,6 +701,10 @@ def test_image_rate_limit_pauses_further_transfers(
     assert api.request_stats["images"] == 1
     assert api.session.get.call_count == 1
     assert not api.session.get.call_args.kwargs["allow_redirects"]
+    if native is not None:
+        assert native(
+            "art.rate", 10, 11, [["Icon.png", url, 429, 120], ["Orb.png", url, 200, None]]
+        ) == [["ratelimited", "rate limit"], [1], RATE_LIMIT_NEXT_QUERY, 1, False]
 
 
 def _prepare_high_limit_plan(
@@ -737,6 +787,8 @@ def _check_high_limit_outcome(
 
 
 @pytest.mark.parametrize("issue", [None, "duplicate", "interrupted", "mismatch"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("upload_backend")
 def test_high_limit_upload_batches_check_each_hash_and_stop_on_failure(
     plan: tuple[_ApiMock, Path, dict[str, dict[str, object]]], issue: str | None
 ) -> None:
@@ -763,8 +815,9 @@ def test_high_limit_upload_batches_check_each_hash_and_stop_on_failure(
     api.image_for_sha1.assert_not_called()
 
 
+@pytest.mark.shared_native
 def test_poe1_mapped_art_uses_its_own_client_cdn_and_review(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from pypoe.game.source.builds import DEFAULT_BUILD_POE1
     from pypoe.game.source.fetch import FetchGame
@@ -810,3 +863,25 @@ def test_poe1_mapped_art_uses_its_own_client_cdn_and_review(
             )
         )
     api.upload_png.assert_not_called()
+    if native is not None:
+        assert native("art.plan", str(folder), 1, str(mapping), DEFAULT_BUILD_POE1.value, True) == [
+            1,
+            FetchGame.POE1.cdn_url(DEFAULT_BUILD_POE1),
+            POE1.api,
+            ["missing"],
+        ]
+        assert "poe2wiki.net" in native.reject(
+            "art.plan", str(folder), 2, str(mapping), DEFAULT_BUILD_POE1.value, True
+        )
+
+
+@pytest.fixture
+def upload_backend(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, native: Native | None
+) -> Iterator[None]:
+    if native is None:
+        yield
+    else:
+        from tests.unit.wiki._uploads import install
+
+        yield from install(native, monkeypatch, request.module)

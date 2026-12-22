@@ -8,6 +8,7 @@ import pytest
 from pypoe.export.options import BuilderOptions
 from pypoe.game.constants.poe1 import LifeforceTypes
 from pypoe.wiki.poe1.lua import Lua, LuaFormatter
+lazy from tests._native import Native
 
 _TWO_NPCS = 2
 _THIRD_READ = 3
@@ -88,6 +89,8 @@ class PackRow(UserDict[str, object]):
         return id(self)
 
 
+@pytest.mark.shared_native("Lua.minimap")
+@pytest.mark.usefixtures("compare_builders")
 def test_minimap_modules_keep_file_and_result_order(monkeypatch: pytest.MonkeyPatch) -> None:
     parser = object.__new__(Lua)
     monkeypatch.setattr(
@@ -107,6 +110,8 @@ def test_minimap_modules_keep_file_and_result_order(monkeypatch: pytest.MonkeyPa
     assert not lookup.related
 
 
+@pytest.mark.shared_native("Lua.delve")
+@pytest.mark.usefixtures("compare_builders")
 def test_delve_radius_has_one_stat_for_two_amounts(monkeypatch: pytest.MonkeyPatch) -> None:
     row = Row(
         DelveUpgradeTypeKey=SimpleNamespace(name="DYNAMITE_RADIUS"),
@@ -135,6 +140,8 @@ def test_delve_radius_has_one_stat_for_two_amounts(monkeypatch: pytest.MonkeyPat
         pytest.fail(str(parser.delve(BuilderOptions())))
 
 
+@pytest.mark.shared_native("Lua.delve")
+@pytest.mark.usefixtures("compare_builders")
 def test_fossil_restrictions_follow_the_crafting_tag_link(monkeypatch: pytest.MonkeyPatch) -> None:
     fossil = Row(
         BaseItemTypesKey=Row(Id="Fossil"),
@@ -159,6 +166,8 @@ def test_fossil_restrictions_follow_the_crafting_tag_link(monkeypatch: pytest.Mo
     assert 'tag = "attack"' in modules["fossil_weights.lua"]
 
 
+@pytest.mark.shared_native("Lua.harvest")
+@pytest.mark.usefixtures("compare_builders")
 def test_harvest_extra_page_is_nested_under_module_target(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -197,6 +206,8 @@ def test_harvest_extra_page_is_nested_under_module_target(
 @pytest.mark.parametrize(
     ("weights", "expected"), [([], []), ([1, 2, 3], []), ([0], [0, 0]), ([100, 50], [100, 50])]
 )
+@pytest.mark.shared_native("Lua.packs")
+@pytest.mark.usefixtures("compare_builders")
 def test_monster_pack_area_weights(
     monkeypatch: pytest.MonkeyPatch, weights: list[int], expected: list[int]
 ) -> None:
@@ -241,6 +252,8 @@ def test_monster_pack_area_weights(
     assert weights == before
 
 
+@pytest.mark.shared_native("Lua.packs")
+@pytest.mark.usefixtures("compare_builders")
 def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -281,6 +294,8 @@ def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(
 
 
 @pytest.mark.parametrize("costs", [[], [3, 5]])
+@pytest.mark.shared_native("Lua.crafting_bench")
+@pytest.mark.usefixtures("compare_builders")
 def test_bench_recipe_rejects_unpaired_costs(
     monkeypatch: pytest.MonkeyPatch, costs: list[int]
 ) -> None:
@@ -291,7 +306,9 @@ def test_bench_recipe_rejects_unpaired_costs(
         pytest.fail(str(parser.crafting_bench(BuilderOptions())))
 
 
+@pytest.mark.shared_native
 def test_heist_preserves_raw_stat_values_but_translates_every_integer(
+    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def translate(stats: list[str], values: list[int | float]) -> SimpleNamespace:
@@ -353,6 +370,13 @@ def test_heist_preserves_raw_stat_values_but_translates_every_integer(
     npc["StatValues"] = [1]
     with pytest.raises(IndexError):
         pytest.fail(str(parser.heist(BuilderOptions())))
+    if native is not None:
+        assert native("render.heist", "Npc", ["a", "b"], [2.5, -3.25, 5], "example") == [
+            [2, -3, 5],
+            modules["heist_npcs.lua"],
+            modules["heist_npc_stats.lua"],
+        ]
+        assert native.reject("render.heist", "Npc", ["a", "b"], [1], "example")
 
 
 @pytest.mark.parametrize(
@@ -360,7 +384,9 @@ def test_heist_preserves_raw_stat_values_but_translates_every_integer(
     [("Skills", "HouseIcon", "skill"), ("Supports", "GemIcon", "support")],
 )
 @pytest.mark.parametrize("failure", ["lookup", "conversion", None])
+@pytest.mark.shared_native
 def test_mercenary_icon_read_conversion_and_write_order(
+    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
     table: str,
     column: str,
@@ -405,10 +431,30 @@ def test_mercenary_icon_read_conversion_and_write_order(
         [owner] = [page for page in modules if page.files]
         assert owner.title == "Module:Mercenaries/" + table.lower()
         assert owner.files == ((f"Icon mercenary {role} icon.png", "Art/Fresh.dds"),)
+    if native is not None:
+        assert native(
+            "maps.mercenary",
+            table,
+            column,
+            ["Art/Icon.dds", "Art/Fresh.dds", "Art/Fresh.dds"],
+            failure,
+        ) == [
+            failure,
+            events,
+            []
+            if failure
+            else [
+                "Module:Mercenaries/" + table.lower(),
+                [[f"Icon mercenary {role} icon.png", "Art/Fresh.dds"]],
+            ],
+        ]
 
 
-def test_compact_lua_preserves_legacy_separators_and_escaping() -> None:
+@pytest.mark.shared_native
+def test_compact_lua_preserves_legacy_separators_and_escaping(native: Native | None) -> None:
     data = {"tags": [False, 'a"\r\nb'], 2: True}
     assert LuaFormatter.format_value(data, newline=False) == (
         '{tags = {false, "a\\"<br>b"}["2"] = true}'
     )
+    if native is not None:
+        assert native("render.compact", 1, data) == LuaFormatter.format_value(data, newline=False)

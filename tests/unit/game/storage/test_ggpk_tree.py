@@ -15,6 +15,7 @@ from pypoe.game.storage.ggpk import (
     GGPKFile,
     GGPKRecord,
 )
+lazy from tests._native import Native
 
 from .examples import Tree, make_archive, make_bundle, make_raw_index
 
@@ -29,7 +30,10 @@ def _read(tree: Mapping[str, Tree], version: int = 2) -> GGPKFile:
 
 
 @pytest.mark.parametrize("version", [2, 4])
-def test_archive_lookup_and_walk_preserve_case_collisions_and_order(version: int) -> None:
+@pytest.mark.shared_native
+def test_archive_lookup_and_walk_preserve_case_collisions_and_order(
+    native: Native | None, version: int
+) -> None:
     archive = _read({"Data": {"Épée": b"first", "épée": b"second"}, "top": b"file"}, version)
     root = archive["ROOT"]
     seen = []
@@ -58,9 +62,20 @@ def test_archive_lookup_and_walk_preserve_case_collisions_and_order(version: int
     assert item.get_parent(make_list=True) == [root["Data"], item]
     with pytest.raises(FileNotFoundError, match="Data/missing not found"):
         root["Data"]["missing"]
+    if native is not None:
+        raw = make_archive({"Data": {"Épée": b"first", "épée": b"second"}, "top": b"file"}, version)
+        assert native("archive.walk", raw) == [list(entry) for entry in seen]
+        for query in ("/DATA//ÉPÉE/", r"DATA\ÉPÉE"):
+            assert native("archive.get", raw, query) == ["second", ["Data", "Data/épée"]]
+        assert native("archive.search", raw, "pée", True) == ["Épée", "épée"]
+        assert native("archive.search", raw, "Data", False) == []
+        assert "Data/missing not found" in native.reject("archive.get", raw, "Data/missing")
 
 
-def test_directory_ignores_absent_offsets_but_rejects_non_content_records() -> None:
+@pytest.mark.shared_native
+def test_directory_ignores_absent_offsets_but_rejects_non_content_records(
+    native: Native | None,
+) -> None:
     archive = _read({"missing": b"", "good": b"payload"})
     directory = archive["ROOT"].record
     assert isinstance(directory, DirectoryRecord)
@@ -72,25 +87,52 @@ def test_directory_ignores_absent_offsets_but_rejects_non_content_records() -> N
     entry.offset = root.offsets[1]
     with pytest.raises(ParserError, match="Directory entry does not point to a file or directory"):
         assert archive.build_directory() is not None
+    if native is not None:
+        raw = make_archive({"missing": b"", "good": b"payload"})
+        assert native("archive.replace", raw, 0, -1) == ["good"]
+        assert "does not point to a file or directory" in native.reject(
+            "archive.replace", raw, 0, root.offsets[1]
+        )
 
 
-def test_archive_diff_reports_only_shared_paths_with_changed_hashes(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_archive_diff_reports_only_shared_paths_with_changed_hashes(
+    native: Native | None, tmp_path: Path
+) -> None:
     new = _read({"data": {"z": b"1", "same": b"ok", "a": b"2"}, "added": b""})
     old = _read({"data": {"a": b"3", "same": b"ok", "z": b"4", "gone": b""}})
     report = tmp_path / "diff.txt"
     assert new.diff(old, str(report)) == (["added"], ["data/gone"], ["data/a", "data/z"])
     assert report.read_text().endswith("Changed files\n\ndata/a\ndata/z\n")
+    if native is not None:
+        assert (
+            native(
+                "archive.diff",
+                make_archive({"data": {"z": b"1", "same": b"ok", "a": b"2"}, "added": b""}),
+                make_archive({"data": {"a": b"3", "same": b"ok", "z": b"4", "gone": b""}}),
+            )
+            == report.read_text()
+        )
 
 
-def test_archive_diff_writes_utf8_report(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_archive_diff_writes_utf8_report(native: Native | None, tmp_path: Path) -> None:
     new = _read({"é": b"1"})
     old = _read({"a": b"1"})
     report = tmp_path / "diff.txt"
     assert new.diff(old, str(report)) is not None
     assert "é\n" in report.read_bytes().decode("utf-8")
+    if native is not None:
+        assert (
+            native("archive.diff", make_archive({"é": b"1"}), make_archive({"a": b"1"}))
+            == report.read_text()
+        )
 
 
-def test_filesystem_reads_mixed_case_directories_and_files_exactly(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_filesystem_reads_mixed_case_directories_and_files_exactly(
+    native: Native | None, tmp_path: Path
+) -> None:
     archive = make_archive(
         {
             "Data": {"a": b"data-a", "Épée": b"first", "épée": b"second"},
@@ -104,9 +146,17 @@ def test_filesystem_reads_mixed_case_directories_and_files_exactly(tmp_path: Pat
     assert root["data/b"].data == b"data-b"
     assert root["Data/Épée"].data == b"first"
     assert root["Data/épée"].data == b"second"
+    if native is not None:
+        assert native("archive.read", archive, ["Data/a", "data/b", "Data/Épée", "Data/épée"]) == [
+            "data-a",
+            "data-b",
+            "first",
+            "second",
+        ]
 
 
-def test_exact_duplicate_names_resolve_to_the_last_disk_entry() -> None:
+@pytest.mark.shared_native
+def test_exact_duplicate_names_resolve_to_the_last_disk_entry(native: Native | None) -> None:
     raw = bytearray(make_archive({"a": b"first", "b": b"second"}))
     position = raw.find(b"b\x00\x00\x00")
     assert position >= 0
@@ -116,9 +166,14 @@ def test_exact_duplicate_names_resolve_to_the_last_disk_entry() -> None:
     assert archive.file("a").extract().read() == b"second"
     assert archive.build_directory() is not None
     assert archive["a"].data == b"second"
+    if native is not None:
+        assert native("archive.get", bytes(raw), "a") == ["second", ["a"]]
 
 
-def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_archive_diff_compares_only_shared_hashes_in_path_order(
+    native: Native | None, tmp_path: Path
+) -> None:
     compared: list[int] = []
 
     class CheckedDigest(int):
@@ -138,9 +193,17 @@ def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path: Path) 
         assert new.diff(old, str(report)) is not None
     assert compared == [1, 2]
     assert not report.exists()
+    if native is not None:
+        assert native(
+            "archive.compare",
+            make_archive({"z": b"", "added": b"", "b": b"", "a": b""}),
+            make_archive({"a": b"", "gone": b"", "z": b"", "b": b""}),
+            "b",
+        ) == [["a", "b"], "unreadable hash", False]
 
 
-def test_joint_directory_keeps_case_distinct_parents(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_joint_directory_keeps_case_distinct_parents(native: Native | None, tmp_path: Path) -> None:
     for name in ("Data", "data"):
         directory = tmp_path / name
         if directory.exists():
@@ -155,10 +218,16 @@ def test_joint_directory_keeps_case_distinct_parents(tmp_path: Path) -> None:
         assert file.data == name.encode()
     assert root["Data/Data.txt"].data == b"Data"
     assert root["data/data.txt"].data == b"data"
+    if native is not None:
+        assert native("archive.loose", str(tmp_path), ["Data/Data.txt", "data/data.txt"]) == [
+            ["Data/Data.txt", "Data"],
+            ["data/data.txt", "data"],
+        ]
 
 
+@pytest.mark.shared_native
 def test_joint_directory_merges_lowercase_bundle_dirs_into_loose_tree(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (tmp_path / "Data").mkdir()
     assert (tmp_path / "Data" / "local.txt").write_bytes(b"disk") is not None
@@ -169,10 +238,18 @@ def test_joint_directory_merges_lowercase_bundle_dirs_into_loose_tree(
     assert root["Data/local.txt"].file_system_type is FileSystemTypes.DISK
     assert root["Data/remote.txt"].file_system_type is FileSystemTypes.BUNDLE
     assert "data" not in root.children
+    if native is not None:
+        assert native(
+            "archive.sources",
+            str(tmp_path),
+            ["data/remote.txt"],
+            ["Data/local.txt", "Data/remote.txt"],
+        ) == [["Data"], ["disk", "bundle"]]
 
 
+@pytest.mark.shared_native
 def test_joint_directory_preserves_source_precedence(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert (tmp_path / "Content.ggpk").write_bytes(
         make_archive({"Data": {"a": b"ggpk", "b": b""}})
@@ -194,10 +271,20 @@ def test_joint_directory_preserves_source_precedence(
     assert root["Data/b"].file_system_type is FileSystemTypes.BUNDLE
     assert root["Data/Other"].is_directory
     assert root["Data/Other/c"].get_path() == "Data/Other/c"
+    if native is not None:
+        assert native(
+            "archive.sources",
+            str(tmp_path),
+            ["data/a", "data/b", "data/Other/c"],
+            ["loose", "Data/local", "data/a", "Data/b", "Data/Other", "Data/Other/c"],
+        ) == [["Data"], ["disk", "disk", "ggpk", "bundle", "directory", "bundle"]]
 
 
 @pytest.mark.parametrize("version", [2, 4, 8])
-def test_archive_record_headers_round_trip_without_writing_file_data(version: int) -> None:
+@pytest.mark.shared_native
+def test_archive_record_headers_round_trip_without_writing_file_data(
+    native: Native | None, version: int
+) -> None:
     raw = make_archive({"Épée": {"☃🌙": b"\x00payload", "empty": b""}}, version)
     archive = GGPKFile()
     archive.read(raw)
@@ -217,9 +304,12 @@ def test_archive_record_headers_round_trip_without_writing_file_data(version: in
             assert source.getvalue() == raw
             assert record.extract().read() == raw[record.data_start : source.tell()]
     assert output.getvalue() == raw
+    if native is not None:
+        assert native("archive.rewrite", raw) == raw.hex()
 
 
-def test_archive_invalid_header_does_not_write_a_partial_record() -> None:
+@pytest.mark.shared_native
+def test_archive_invalid_header_does_not_write_a_partial_record(native: Native | None) -> None:
     archive = _read({"file": b"data"})
     directory = archive["ROOT"].record
     file = archive["file"].record
@@ -234,9 +324,18 @@ def test_archive_invalid_header_does_not_write_a_partial_record() -> None:
         with pytest.raises(ValueError, match="Hash must be 32 bytes, was 33 bytes"):
             record.write(output)
     assert output.getvalue() == b""
+    if native is not None:
+        raw = make_archive({"file": b"data"})
+        for change, reason in (
+            ("count", "Numbers of entries"),
+            ("file_hash", "Hash must be 32 bytes"),
+            ("directory_hash", "Hash must be 32 bytes"),
+        ):
+            assert reason in native.reject("archive.rewrite", raw, change)
 
 
-def test_archive_failed_read_is_not_an_empty_file() -> None:
+@pytest.mark.shared_native
+def test_archive_failed_read_is_not_an_empty_file(native: Native | None) -> None:
     class FailedRead(BytesIO):
         @override
         def read(self, size: int | None = -1, /) -> bytes:
@@ -247,8 +346,15 @@ def test_archive_failed_read_is_not_an_empty_file() -> None:
     assert isinstance(failed_record, FileRecord)
     with pytest.raises(TypeError, match="bytes-like object"):
         assert failed_record.extract(FailedRead()) is not None
+    if native is not None:
+        assert "read" in native.reject(
+            "archive.read", make_archive({"file": b"data"}), ["file"], True
+        )
 
 
+@pytest.mark.obsolete(
+    "Python buffer exports retained by exception tracebacks have no native counterpart"
+)
 def test_archive_rejected_view_does_not_pin_source_in_traceback() -> None:
     source = bytearray(b"abcdefghij")
 
@@ -268,7 +374,9 @@ def test_archive_rejected_view_does_not_pin_source_in_traceback() -> None:
 
 
 @pytest.mark.parametrize("sparse", [True, False])
+@pytest.mark.shared_native
 def test_archive_bundle_lookup_reads_only_necessary_headers_and_chunks(
+    native: Native | None,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     *,
@@ -312,9 +420,14 @@ def test_archive_bundle_lookup_reads_only_necessary_headers_and_chunks(
     assert "do-not-scan" not in {getattr(record, "name", "") for record in fs.ggpk.records.values()}
     assert fs.get_file("Data/other") == b"plain"
     assert fs.ggpk.file("Data/test").extract().read() == b"unpacked"
+    if native is not None:
+        assert native(
+            "archive.bundle", str(path), sparse, ["Data/Test", "Data/other", "Data/test"]
+        ) == [["bbccc", "plain", "unpacked"], [1, 2], False]
 
 
-def test_invalid_ggpk_spans_and_cycles_fail_before_extraction() -> None:
+@pytest.mark.shared_native
+def test_invalid_ggpk_spans_and_cycles_fail_before_extraction(native: Native | None) -> None:
     raw = bytearray(make_archive({"file": b"payload"}))
     for length in (0, 7, len(raw) + 1):
         raw[28:32] = pack("<I", length)
@@ -326,3 +439,9 @@ def test_invalid_ggpk_spans_and_cycles_fail_before_extraction() -> None:
     graph.read(bytes(raw), lazy=True)
     with pytest.raises(ParserError, match="Repeated"):
         assert graph.build_directory() is not None
+    if native is not None:
+        assert "Repeated" in native.reject("archive.walk", bytes(raw))
+        invalid = bytearray(make_archive({"file": b"payload"}))
+        for length in (0, 7, len(invalid) + 1):
+            invalid[28:32] = pack("<I", length)
+            assert "length" in native.reject("archive.walk", bytes(invalid))

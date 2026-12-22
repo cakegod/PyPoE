@@ -15,6 +15,7 @@ from pypoe import __version__
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.support.paths import DEFAULT_CACHE_POE2
+from tests._exchange import Command, service
 from tests._process import DEVNULL, ProcessResult, run_process
 from tests.conftest import write_bytes, write_text
 
@@ -1156,8 +1157,10 @@ def test_offline_check_suggests_repairs_for_the_selected_build_and_tables(
     assert not cache.exists()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("native")
 def test_image_workspace_is_never_an_input_source(
-    exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    command_io: Command, exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from pypoe.export.catalog import BuilderCommand
     from pypoe.wiki.poe2 import parser as poe2_parser
@@ -1181,6 +1184,14 @@ def test_image_workspace_is_never_an_input_source(
         raise ValueError("probe complete")
 
     monkeypatch.setattr(BuilderCommand, "open", spy)
+
+    def source(workspace: str, path: str) -> None:
+        assert workspace != path
+        captured.append(Path(path))
+        raise ValueError("probe complete")
+
+    command_io.options["hooks"] = ["source"]
+    command_io.service = service({"source": source})
     result = exporter_cli("item", "export", "Crude Bow", "--images-dir", images)
     assert result.returncode == 1
     assert "probe complete" in result.stderr

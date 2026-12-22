@@ -138,6 +138,8 @@ async def _check_editor_results(
 
 
 @pytest.mark.parametrize("topic", ["module", "data"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_pinned_editor_retains_drafts_diffs_and_reports(
     editor: Callable[[], Shell], tmp_path: Path, topic: str
 ) -> None:

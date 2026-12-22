@@ -14,6 +14,7 @@ from PIL import Image
 from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.tui.calls import write_bytes, write_text
 from pypoe.wiki.api import API_URL, WikiAPI
+lazy from tests._native import Native
 
 from . import (
     MockObject,
@@ -231,6 +232,8 @@ def live_screen(app: Shell, folder: Path) -> ReviewScreen:
 
 
 @pytest.mark.parametrize("both", [False, True])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_one_step_live_check_and_reviewed_confirmation(
     editor: tuple[Shell, MockObject], folder: Path, *, both: bool
 ) -> None:
@@ -281,6 +284,8 @@ async def test_one_step_live_check_and_reviewed_confirmation(
         api.upload_png.assert_not_called()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_duplicate_names_and_current_files_never_bulk_uploaded(
     editor: tuple[Shell, MockObject], folder: Path
 ) -> None:
@@ -308,6 +313,8 @@ async def test_duplicate_names_and_current_files_never_bulk_uploaded(
         assert "Same pixels" in screen.entries[-1].detail()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_mark_all_label_reports_skipped_duplicate_artwork(
     editor: tuple[Shell, MockObject], folder: Path
 ) -> None:
@@ -332,7 +339,10 @@ async def test_mark_all_label_reports_skipped_duplicate_artwork(
         assert {row.title for row in screen.chosen} == {"File:Extra1.png", "File:Extra2.png"}
 
 
-def test_saved_hash_mismatch_recovers_old_pixel_check_failure(folder: Path) -> None:
+@pytest.mark.shared_native
+def test_saved_hash_mismatch_recovers_old_pixel_check_failure(
+    native: Native | None, folder: Path
+) -> None:
     from pypoe.wiki.artwork import read_image
     from pypoe.wiki.release.review import Review
 
@@ -351,8 +361,17 @@ def test_saved_hash_mismatch_recovers_old_pixel_check_failure(folder: Path) -> N
     assert "File hashes differ" in issue.detail()
     assert "Pixels not compared" in issue.detail()
     assert read_image(*review.pictures(issue)[0]) == (folder / "images/Gem.png").read_bytes()
+    if native is not None:
+        assert native("review.artwork", str(folder), True) == [
+            issue.title,
+            issue.selectable,
+            issue.detail(),
+            str(folder / "images/Gem.png"),
+        ]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_offline_png_and_notes_are_read_only_and_checked(
     editor: tuple[Shell, MockObject], folder: Path
 ) -> None:
@@ -397,6 +416,8 @@ async def test_offline_png_and_notes_are_read_only_and_checked(
         api.file_states.assert_not_called()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_new_draft_check_needs_no_live_article(
     editor: tuple[Shell, MockObject], folder: Path
 ) -> None:
@@ -418,6 +439,8 @@ async def test_new_draft_check_needs_no_live_article(
         assert not _draft_exists(argv)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_wiki_artwork_saved_offline(editor: tuple[Shell, MockObject], folder: Path) -> None:
     from pypoe.tui.artwork import Artwork
     from pypoe.tui.review import ReviewScreen
@@ -450,6 +473,8 @@ async def test_wiki_artwork_saved_offline(editor: tuple[Shell, MockObject], fold
         api.file_states.assert_not_called()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_review_artwork_only_for_checked_proposals(
     editor: tuple[Shell, MockObject], tmp_path: Path, folder: Path
 ) -> None:
@@ -580,6 +605,8 @@ async def _exercise_changed_plan(
     api.snapshots.assert_not_called()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_bundle_switch_persists_without_saving_unrelated_changes(
     editor: tuple[Shell, MockObject],
 ) -> None:
@@ -659,6 +686,8 @@ async def _check_theme_panel_state(pilot: Pilot[None], screen: Browser, selected
     assert screen.matches.highlighted == selected
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_settings_theme_change_refreshes_browser_header_and_actions(
     editor: tuple[Shell, MockObject],
 ) -> None:
@@ -717,6 +746,8 @@ async def test_settings_theme_change_refreshes_browser_header_and_actions(
     api.snapshots.assert_not_called()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_settings_theme_change_refreshes_artwork_and_asset_review(
     editor: tuple[Shell, MockObject],
 ) -> None:
@@ -743,6 +774,8 @@ async def test_settings_theme_change_refreshes_artwork_and_asset_review(
         assert app.screen is not artwork
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_theme_and_icon_change_refresh_proposed_artwork_retry(
     editor: tuple[Shell, MockObject],
 ) -> None:
@@ -777,6 +810,8 @@ async def test_theme_and_icon_change_refresh_proposed_artwork_retry(
         assert old_icon not in line.text
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_proposed_artwork_check_runs_after_returning_from_settings(
     editor: tuple[Shell, MockObject],
 ) -> None:
@@ -798,6 +833,8 @@ async def test_proposed_artwork_check_runs_after_returning_from_settings(
         assert "matching PoE 2 build" in str(artwork.status.content)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_held_preview_cannot_be_forwarded_as_unheld_artwork(
     editor: tuple[Shell, MockObject],
 ) -> None:
@@ -846,6 +883,8 @@ async def test_held_preview_cannot_be_forwarded_as_unheld_artwork(
         api.file_states.assert_not_called()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(
     editor: tuple[Shell, MockObject],
 ) -> None:
@@ -901,6 +940,8 @@ async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(
         api.snapshots.assert_not_called()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(
     editor: tuple[Shell, MockObject], folder: Path
 ) -> None:
@@ -937,6 +978,8 @@ async def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(
 
 
 @pytest.mark.parametrize("offline", [True, False])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_open_saved_artwork_is_separate_from_online_check(
     editor: tuple[Shell, MockObject], folder: Path, *, offline: bool
 ) -> None:
@@ -983,6 +1026,8 @@ async def test_open_saved_artwork_is_separate_from_online_check(
         api.file_states.assert_not_called()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_browser_hides_artwork_action_without_local_build(
     editor: tuple[Shell, MockObject],
 ) -> None:

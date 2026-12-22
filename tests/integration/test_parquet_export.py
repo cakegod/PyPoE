@@ -6,7 +6,9 @@ import pytest
 
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from pypoe.table_export import parquet as writer
+from tests._exchange import Command, service
 from tests.conftest import write_bytes, write_text
+lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from io import BytesIO
@@ -32,6 +34,7 @@ def test_parquet_cli_help_explains_the_required_output_directory(
     assert not result.stderr
 
 
+@pytest.mark.shared_cli
 def test_parquet_matches_all_json_columns_on_real_table(
     tmp_path: Path, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -96,8 +99,10 @@ def test_parquet_writes_typed_empty_tables(tmp_path: Path, exporter_cli: Exporte
     assert table.schema.field("Id").type == pa.string()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("native")
 def test_parquet_preserves_a_directory_created_during_export(
-    tmp_path: Path, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
+    command_io: Command, tmp_path: Path, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pytest.importorskip("pyarrow.parquet")
     from pyarrow import RecordBatch, parquet
@@ -110,6 +115,12 @@ def test_parquet_preserves_a_directory_created_during_export(
         target.mkdir(exist_ok=True)
 
     monkeypatch.setattr(parquet.ParquetWriter, "write_batch", write_then_create_destination)
+
+    def after_batch() -> None:
+        target.mkdir(exist_ok=True)
+
+    command_io.options["hooks"] = ["after_batch"]
+    command_io.service = service({"after_batch": after_batch})
     result = exporter_cli(
         "table",
         "export",
@@ -130,8 +141,10 @@ def test_parquet_preserves_a_directory_created_during_export(
     assert not list(tmp_path.glob(".pypoe-*"))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("native")
 def test_interrupted_parquet_export_preserves_previous_file(
-    tmp_path: Path, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
+    command_io: Command, tmp_path: Path, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pytest.importorskip("pyarrow.parquet")
     from pyarrow import RecordBatch, parquet
@@ -148,6 +161,12 @@ def test_interrupted_parquet_export_preserves_previous_file(
     target.mkdir()
     existing = target / "ItemClasses.parquet"
     write_bytes(existing, b"previous export")
+
+    def after_batch() -> None:
+        raise OSError("no space left after writing a row group")
+
+    command_io.options["hooks"] = ["after_batch"]
+    command_io.service = service({"after_batch": after_batch})
     result = exporter_cli(
         "table",
         "export",
@@ -271,7 +290,10 @@ def test_completed_parquet_batch_publishes_only_selected_tables(
     assert parquet.read_table(last).num_rows == 0
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("native")
 def test_parquet_releases_finished_rows_before_loading_next_table(
+    command_io: Command,
     tmp_path: Path,
     exporter_cli: ExporterCli,
     parquet_batch: tuple[str | Path, ...],
@@ -292,14 +314,21 @@ def test_parquet_releases_finished_rows_before_loading_next_table(
         load(reader, raw)
 
     monkeypatch.setattr(Table, "load", track)
+
+    def on_load(name: str, live_rows: int) -> None:
+        retained.append((name, live_rows))
+
+    command_io.options["trace"] = ["load"]
+    command_io.service = service({"load": on_load})
     result = exporter_cli(*parquet_batch, "--output-dir", tmp_path / "tables")
     assert result.returncode == 0, result.stderr
     assert retained == [("ItemClasses.dat", 0), ("Stats.dat", 0)]
 
 
 @pytest.mark.parametrize("x64", [False, True])
+@pytest.mark.shared_native
 def test_parquet_follows_the_binary_plan_through_nested_pointers(
-    tmp_path: Path, *, x64: bool
+    native: Native | None, tmp_path: Path, *, x64: bool
 ) -> None:
     pytest.importorskip("pyarrow")
     import pyarrow as pa
@@ -328,3 +357,16 @@ def test_parquet_follows_the_binary_plan_through_nested_pointers(
         pa.list_(pa.list_(pa.int16())),
         pa.float32(),
     ]
+    if native is not None:
+        other = tmp_path / "native.parquet"
+        assert (
+            native(
+                "parquet.write",
+                str(other),
+                x64,
+                [[f.name, f.type] for f in fields],
+                bytes(4) + DAT_FILE_MAGIC_NUMBER,
+            )
+            == 0
+        )
+        assert parquet.read_schema(other) == schema

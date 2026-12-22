@@ -42,6 +42,7 @@ from pypoe.wiki.release.contracts import FAMILIES, merge
 from pypoe.wiki.release.review import Decision, Review
 from pypoe.wiki.sites import POE2, Site
 from pypoe.wiki.snapshot import SnapshotWiki, import_wiki
+lazy from tests._native import Native
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
@@ -88,6 +89,8 @@ REVISION = 31
         replace(GEM, text=GEM.text + "\nExtra"),
     ],
 )
+@pytest.mark.shared_native("article.merge")
+@pytest.mark.usefixtures("check_native_calls")
 def test_existing_gem_requires_the_exported_identity_and_one_infobox(projection: Draft) -> None:
     with pytest.raises(ValueError, match=r"identity|single infobox"):
         expect_result(merge(projection, Snapshot("Old Spark", 1, 10, OLD, "now")))
@@ -105,6 +108,8 @@ def test_existing_gem_requires_the_exported_identity_and_one_infobox(projection:
         ("rarity_id=normal", "rarity_id=unique", "rarity"),
     ],
 )
+@pytest.mark.shared_native("article.merge")
+@pytest.mark.usefixtures("check_native_calls")
 def test_create_and_update_parse_the_same_complete_gem(
     *, existing: bool, old: str, new: str, reason: str
 ) -> None:
@@ -114,6 +119,8 @@ def test_create_and_update_parse_the_same_complete_gem(
         expect_result(merge(replace(GEM, text=text.replace(old, new)), base))
 
 
+@pytest.mark.shared_native("article.merge")
+@pytest.mark.usefixtures("check_native_calls")
 def test_uncut_gem_cannot_acquire_a_skill_or_an_implicit_progression() -> None:
     target = Snapshot("Uncut", 0, 0, "", "now")
     text = "{{Item|class_id=UncutSkillGemStackable|metadata_id=Metadata/Uncut|gem_format=1}}"
@@ -129,6 +136,8 @@ def test_uncut_gem_cannot_acquire_a_skill_or_an_implicit_progression() -> None:
 @pytest.mark.parametrize(
     "marker", ["release_version=Unreleased", "removal_version=0.1", "is_in_game=unknown"]
 )
+@pytest.mark.shared_native("article.merge")
+@pytest.mark.usefixtures("check_native_calls")
 def test_gem_update_respects_article_availability(marker: str) -> None:
     old = OLD.replace("release_version=Early", marker)
     with pytest.raises(ValueError, match=r"historical|unreleased"):
@@ -621,6 +630,8 @@ def reports(root: Path) -> list[Report]:
     return [load_report(p.read_text()) for p in sorted(root.glob("*/*/report.json"))]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_preview_proposes_an_id_match_and_collects_todos_without_login(
     wiki: Wiki, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -650,6 +661,8 @@ def test_preview_proposes_an_id_match_and_collects_todos_without_login(
     assert not list(tmp_path.glob("*/edits.jsonl"))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_renamed_gem_with_a_changed_skill_is_held_even_if_creation_is_allowed(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -668,6 +681,8 @@ def test_renamed_gem_with_a_changed_skill_is_held_even_if_creation_is_allowed(
 
 
 @pytest.mark.parametrize("marker", ["removal_version=0.1.0", "is_in_game=false", "is_in_game=0"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_removed_gems_are_reported_separately_from_variant_conflicts(
     wiki: Wiki, tmp_path: Path, marker: str
 ) -> None:
@@ -681,6 +696,8 @@ def test_removed_gems_are_reported_separately_from_variant_conflicts(
     assert problem["game_id"] == GEM.identity[1]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_snapshot_preview_reads_gzip_and_publish_refuses_it_before_opening_wiki(
     wiki: Wiki, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -711,6 +728,8 @@ def _capture(page: Snapshot) -> bytes:
     return gzip.compress((json.dumps(asdict(page)) + "\n").encode())
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_two_previews_find_their_own_decisions_after_a_late_failure(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -757,6 +776,8 @@ def test_two_previews_find_their_own_decisions_after_a_late_failure(
 
 
 @pytest.mark.parametrize("name", ["", "..", "../stale", "a/b", r"a\b", "NUL", "a" * 81])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("isolated_cli")
 def test_run_name_cannot_escape_the_build_or_replace_a_report(tmp_path: Path, name: str) -> None:
     with pytest.raises(SystemExit) as exc:
         expect_result(run(tmp_path, "preview", "--run-id", name))
@@ -764,6 +785,8 @@ def test_run_name_cannot_escape_the_build_or_replace_a_report(tmp_path: Path, na
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("isolated_cli")
 def test_bad_client_does_not_open_live_wiki_or_try_another_source(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -779,6 +802,8 @@ def test_bad_client_does_not_open_live_wiki_or_try_another_source(
     api.assert_not_called()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_snapshot_matches_underscore_titles_without_proposing_a_new_article(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -805,6 +830,8 @@ def test_snapshot_matches_underscore_titles_without_proposing_a_new_article(
     [(None, None), ("Silver Bow", 1), ("Silver_Bow", 2), ("Moved Bow", 1)],
     ids=["empty", "another-revision", "same-title", "same-id"],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_empty_or_overlapping_captures_fail_before_planning(
     wiki: Wiki,
     tmp_path: Path,
@@ -835,6 +862,8 @@ def test_empty_or_overlapping_captures_fail_before_planning(
     assert saved.read_bytes() == data
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_missing_reader_requires_manual_install_before_any_approved_writes(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -867,6 +896,8 @@ def test_missing_reader_requires_manual_install_before_any_approved_writes(
         pytest.param(GEM_CARD + '<span class="scribunto-error"></span>', id="lua-error-with-card"),
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_bad_render_holds_the_entire_approved_selection(
     wiki: Wiki, tmp_path: Path, rendered: str
 ) -> None:
@@ -881,6 +912,8 @@ def test_bad_render_holds_the_entire_approved_selection(
     assert "did not render" in _text(block["reason"])
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_site_fork_is_not_overwritten(wiki: Wiki, tmp_path: Path) -> None:
     wiki.pages["Module:Skill"] = replace(wiki.pages["Module:Skill"], text="-- Custom reader")
     assert run(tmp_path, "rollout", "--topic", "gem") == 1
@@ -890,6 +923,8 @@ def test_site_fork_is_not_overwritten(wiki: Wiki, tmp_path: Path) -> None:
     assert wiki.pages["Module:Skill"].text == "-- Custom reader"
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_limit_is_global_and_rerun_finishes_remaining_edits(wiki: Wiki, tmp_path: Path) -> None:
     assert run(tmp_path, "rollout", "--limit", "1", "--create") == 0
     assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value)]
@@ -928,6 +963,8 @@ def reviewed_articles(root: Path, topic: str | None = None) -> tuple[Path, tuple
         ),
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_article_topics_share_the_review_and_verified_save_path(
     wiki: Wiki, tmp_path: Path, topic: str, projection: Draft, namespace: int
 ) -> None:
@@ -971,6 +1008,8 @@ def test_article_topics_share_the_review_and_verified_save_path(
         expect_result(published.save_selection(published.changes))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_selected_rows_and_file_are_pinned_through_confirmation(wiki: Wiki, tmp_path: Path) -> None:
     job = release_preview(
         "gem", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, live=True
@@ -1009,6 +1048,8 @@ def test_selected_rows_and_file_are_pinned_through_confirmation(wiki: Wiki, tmp_
     assert not wiki.login_reader.called
 
 
+@pytest.mark.shared_native("contract.release_preview", "contract.release_publish")
+@pytest.mark.usefixtures("check_native_calls")
 def test_publication_requires_a_live_article_preview_and_an_explicit_limit(tmp_path: Path) -> None:
     def request(topic: str, **options: Unpack[PreviewOptions]) -> ReleasePreview:
         return release_preview(
@@ -1038,6 +1079,8 @@ def test_publication_requires_a_live_article_preview_and_an_explicit_limit(tmp_p
         expect_result(publish(preview, digest=""))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_reviewed_subset_uses_the_real_article_title_and_excludes_other_edits(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -1055,6 +1098,8 @@ def test_reviewed_subset_uses_the_real_article_title_and_excludes_other_edits(
     assert "Bow" not in wiki.pages
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_reviewed_pilot_can_resume_without_repeating_writes(wiki: Wiki, tmp_path: Path) -> None:
     _, flags = reviewed_articles(tmp_path)
     assert run(tmp_path, "publish", *flags, "--limit", "1") == 0
@@ -1087,6 +1132,8 @@ def test_reviewed_pilot_can_resume_without_repeating_writes(wiki: Wiki, tmp_path
         "client_duplicate",
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_stale_reviewed_row_blocks_the_whole_batch_before_edit_token(
     wiki: Wiki, tmp_path: Path, change: str
 ) -> None:
@@ -1129,6 +1176,8 @@ def test_stale_reviewed_row_blocks_the_whole_batch_before_edit_token(
     "invalid",
     ["blank", "partial", "duplicate", "alias", "wrong_topic", "creation", "site", "all", "bool"],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_invalid_reviewed_selection_stops_before_wiki_access(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, invalid: str
 ) -> None:
@@ -1165,6 +1214,8 @@ def test_invalid_reviewed_selection_stops_before_wiki_access(
     assert not wiki.writes
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_prior_client_text_can_be_refreshed_but_manual_text_gets_a_review_diff(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -1205,6 +1256,8 @@ def test_prior_client_text_can_be_refreshed_but_manual_text_gets_a_review_diff(
     assert reports(tmp_path)[-1]["counts"]["items"] == {"review": 1}
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_truncated_or_edited_tooltip_is_review_only(wiki: Wiki, tmp_path: Path) -> None:
     source = replace(BOW, text=BOW.text[:-2] + "|description=Intro<br>Effect|help_text=Use}}")
     wiki.inventory.pages = {"items": [source]}
@@ -1224,6 +1277,8 @@ def test_truncated_or_edited_tooltip_is_review_only(wiki: Wiki, tmp_path: Path) 
 
 
 @pytest.mark.parametrize("reason", ["Client drop level 24 conflicts with manual value 20", ""])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_review_shows_the_actual_inputs_and_a_recovery_step(
     wiki: Wiki, tmp_path: Path, reason: str
 ) -> None:
@@ -1257,6 +1312,8 @@ def test_review_shows_the_actual_inputs_and_a_recovery_step(
 
 
 @pytest.mark.parametrize("reverse", [True, False])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_compare_chooses_id_over_title_when_both_routes_collide(
     wiki: Wiki, tmp_path: Path, *, reverse: bool
 ) -> None:
@@ -1281,6 +1338,8 @@ def test_compare_chooses_id_over_title_when_both_routes_collide(
     assert not wiki.writes
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_ambiguous_articles_are_named_but_neither_is_an_edit_target(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -1296,6 +1355,8 @@ def test_ambiguous_articles_are_named_but_neither_is_an_edit_target(
     assert "Other bow" in entry.detail()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_next_build_keeps_prose_and_holds_an_editor_override(wiki: Wiki, tmp_path: Path) -> None:
     assert run(tmp_path, "rollout", "--create") == 0
     gem = wiki.pages["Old Spark"]
@@ -1336,6 +1397,8 @@ def test_next_build_keeps_prose_and_holds_an_editor_override(wiki: Wiki, tmp_pat
     assert reports(tmp_path)[-1]["client_delta"] == {"gems": {"same": 1}, "items": {"changed": 1}}
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_previews_never_promote_the_candidate_or_erase_removed_pages(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -1366,6 +1429,8 @@ def test_previews_never_promote_the_candidate_or_erase_removed_pages(
 
 
 @pytest.mark.parametrize("reason", ["empty", "held", "invalid title"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_empty_client_topic_does_not_infer_removal_or_current_state(
     wiki: Wiki, tmp_path: Path, reason: str
 ) -> None:
@@ -1394,6 +1459,8 @@ def test_empty_client_topic_does_not_infer_removal_or_current_state(
     assert wiki.writes == before
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_foreign_page_cannot_be_recreated_through_an_old_title(wiki: Wiki, tmp_path: Path) -> None:
     assert run(tmp_path, "rollout", "--create") == 0
     del wiki.pages["Bow"]
@@ -1438,6 +1505,8 @@ def make_catalog(
     return catalog
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_catalog_requires_explicit_first_creation_and_uses_no_login_in_preview(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -1451,6 +1520,8 @@ def test_catalog_requires_explicit_first_creation_and_uses_no_login_in_preview(
 
 
 @pytest.mark.parametrize("damage", ["same-size", "bad-utf8", "line-endings"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_catalog_preview_rejects_a_changed_local_shard(
     wiki: Wiki, tmp_path: Path, capsys: pytest.CaptureFixture[str], damage: str
 ) -> None:
@@ -1488,6 +1559,8 @@ def test_catalog_preview_rejects_a_changed_local_shard(
 
 @pytest.mark.parametrize("first", [True, False])
 @pytest.mark.parametrize("issue", [TableIssue.ERROR, TableIssue.UNKNOWN])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_catalog_cannot_omit_an_unreadable_table(
     wiki: Wiki, tmp_path: Path, *, first: bool, issue: TableIssue
 ) -> None:
@@ -1516,6 +1589,8 @@ def test_catalog_cannot_omit_an_unreadable_table(
     assert read_manifest(wiki.pages[CATALOG].text) == catalog.tables
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_stage_limit_and_resume_before_single_activation(wiki: Wiki, tmp_path: Path) -> None:
     catalog = make_catalog(wiki, tmp_path)
     flags = ("rollout", "--topic", "data", "--create")
@@ -1544,6 +1619,8 @@ def test_stage_limit_and_resume_before_single_activation(wiki: Wiki, tmp_path: P
     assert wiki.writes[-1][0] == CATALOG
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_catalog_blocks_foreign_or_unverifiable_modules(wiki: Wiki, tmp_path: Path) -> None:
     catalog = make_catalog(wiki, tmp_path)
     flags = ("rollout", "--topic", "data", "--create")
@@ -1564,6 +1641,8 @@ def test_catalog_blocks_foreign_or_unverifiable_modules(wiki: Wiki, tmp_path: Pa
     assert not wiki.writes
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_catalog_does_not_activate_a_shard_whose_saved_revision_cannot_be_verified(
     wiki: Wiki, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -1588,6 +1667,8 @@ def test_catalog_does_not_activate_a_shard_whose_saved_revision_cannot_be_verifi
     assert report["counts"]["run"]["error"] == 1
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_concurrent_article_creation_is_left_untouched(
     wiki: Wiki, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -1613,6 +1694,8 @@ def test_concurrent_article_creation_is_left_untouched(
 
 
 @pytest.mark.parametrize("bad", ["duplicate", "disabled", "dynamic", "truncated", "missing"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_unrecognized_reader_blocks_writes(wiki: Wiki, tmp_path: Path, bad: str) -> None:
     module = wiki.pages["Module:Game"]
     text = module.text
@@ -1633,6 +1716,8 @@ def test_unrecognized_reader_blocks_writes(wiki: Wiki, tmp_path: Path, bad: str)
     assert "Module:Game" in next(tmp_path.glob("*/*/todos.jsonl")).read_text()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_base_item_review_reports_installed_classes_tags_and_cargo(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -1674,6 +1759,8 @@ def test_base_item_review_reports_installed_classes_tags_and_cargo(
     assert not wiki.login_reader.called
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_aldur_rune_needs_the_installed_tag_and_a_clean_full_page_render(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -1703,6 +1790,8 @@ def test_aldur_rune_needs_the_installed_tag_and_a_clean_full_page_render(
 
 
 @pytest.mark.parametrize("failure", ["class", "tag", "missing", "ambiguous", "invalid"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_changed_item_dependencies_block_the_whole_marked_batch(
     wiki: Wiki, tmp_path: Path, failure: str
 ) -> None:
@@ -1752,6 +1841,8 @@ def test_changed_item_dependencies_block_the_whole_marked_batch(
         )
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_live_item_preview_only_queries_titles_outside_the_index(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -1768,6 +1859,8 @@ def test_live_item_preview_only_queries_titles_outside_the_index(
     assert report["counts"]["gems"] == {"update": 1}
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_quick_skips_discovery_but_exhaustive_finds_renamed_gem(wiki: Wiki, tmp_path: Path) -> None:
     wiki.request = Spy[dict[str, object]](side_effect=AssertionError("Unexpected Cargo lookup"))
     assert run(tmp_path, "preview", "--topic", "gem", "--discovery", "quick") == 0
@@ -1779,6 +1872,8 @@ def test_quick_skips_discovery_but_exhaustive_finds_renamed_gem(wiki: Wiki, tmp_
     assert not wiki.login.called
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_smart_falls_back_on_unavailable_cargo(wiki: Wiki, tmp_path: Path) -> None:
     wiki.request = Spy[dict[str, object]](
         side_effect=WikiRefusalError("unknown_action", "no Cargo")
@@ -1789,6 +1884,8 @@ def test_smart_falls_back_on_unavailable_cargo(wiki: Wiki, tmp_path: Path) -> No
     assert report["counts"]["gems"] == {"update": 1}
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_smart_filters_unrelated_pages_but_keeps_duplicates_and_unclassified(wiki: Wiki) -> None:
     from pypoe.wiki.release.discovery import unrelated_items
 
@@ -1813,6 +1910,8 @@ def test_smart_filters_unrelated_pages_but_keeps_duplicates_and_unclassified(wik
     assert [call.kwargs["offset"] for call in wiki.request.call_args_list] == [0, THREE, 2 * THREE]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_smart_falls_back_when_cargo_repeats_a_full_page(wiki: Wiki, tmp_path: Path) -> None:
     fake = {"title": {"pid": "99", "kind": "Bow", "metadata": "Metadata/Unknown"}}
     wiki.list_limit = 1
@@ -1825,7 +1924,10 @@ def test_smart_falls_back_when_cargo_repeats_a_full_page(wiki: Wiki, tmp_path: P
     assert not wiki.writes
 
 
-def test_reader_login_failure_is_blocked_not_an_uncertain_edit(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_reader_login_failure_is_blocked_not_an_uncertain_edit(
+    native: Native | None, tmp_path: Path
+) -> None:
     from pypoe.wiki.release.review import Decision, PublicationStatus, Review
 
     change = Decision("Area:Town", "Update", tmp_path / "plan.jsonl", 0, "areas", b"")
@@ -1834,8 +1936,12 @@ def test_reader_login_failure_is_blocked_not_an_uncertain_edit(tmp_path: Path) -
     assert outcome.status == PublicationStatus.BLOCKED
     assert "Sign-in failed" in outcome.outcome
     assert "may have reached" not in outcome.outcome
+    if native is not None:
+        assert native("review.outcome", review.report, change) == [outcome.status, outcome.outcome]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_reader_failure_signals_setup_without_logging_credentials(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1852,6 +1958,8 @@ def test_reader_failure_signals_setup_without_logging_credentials(
     assert not wiki.login.called
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_reviewed_areas_only_fetch_and_report_marked_zones(wiki: Wiki, tmp_path: Path) -> None:
     zones = ["MapSwarm", "MapMezzanine", "Other"]
     wiki.inventory.pages["areas"] = [
@@ -1874,6 +1982,8 @@ def test_reviewed_areas_only_fetch_and_report_marked_zones(wiki: Wiki, tmp_path:
     assert reports(tmp_path)[-1]["counts"] == {"areas": {"create": 2, "saved": 2}}
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_publication_login_failure_never_falls_back_to_anonymous_reads(
     wiki: Wiki, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -1968,6 +2078,8 @@ def _seed_unmarked_rows(wiki: Wiki, source: Draft, rows: dict[int, Snapshot]) ->
 
 
 @pytest.mark.parametrize("topic", ["gem", "item"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_marked_item_checks_only_read_the_real_selected_title(
     wiki: Wiki, tmp_path: Path, topic: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -2032,6 +2144,8 @@ def test_marked_item_checks_only_read_the_real_selected_title(
 
 
 @pytest.mark.parametrize("topic", ["items", "gems"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_stale_cargo_cannot_hide_a_competing_identity_in_reviewed_batch(
     wiki: Wiki, tmp_path: Path, topic: str
 ) -> None:
@@ -2051,6 +2165,8 @@ def test_stale_cargo_cannot_hide_a_competing_identity_in_reviewed_batch(
 
 
 @pytest.mark.parametrize("mismatch", ["missing", "unindexed", "content", "revision", "id", "moved"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_reviewed_direct_lookup_must_agree_with_the_index(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mismatch: str
 ) -> None:
@@ -2084,6 +2200,8 @@ def test_reviewed_direct_lookup_must_agree_with_the_index(
 
 @pytest.mark.parametrize("part", ["root", "rows", "keys"])
 @pytest.mark.parametrize("damage", ["missing", "changed"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_failed_table_can_only_be_retained_with_intact_dependencies(
     wiki: Wiki, tmp_path: Path, part: str, damage: str
 ) -> None:
@@ -2107,6 +2225,8 @@ def test_failed_table_can_only_be_retained_with_intact_dependencies(
     assert read_manifest(wiki.pages[CATALOG].text)["Two"] == old.tables["Two"]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_catalog_preview_reports_cumulative_module_progress(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -2135,6 +2255,8 @@ def test_catalog_preview_reports_cumulative_module_progress(
         {"query": {"allpages": [{"title": DATA_ROOT + "existing"}]}},
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_first_catalog_fast_path_requires_explicit_empty_prefix(
     wiki: Wiki, tmp_path: Path, extra: dict[str, object]
 ) -> None:
@@ -2175,6 +2297,8 @@ def test_first_catalog_fast_path_requires_explicit_empty_prefix(
     assert not wiki.writes
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_catalog_publication_never_assumes_empty_prefix(wiki: Wiki, tmp_path: Path) -> None:
     catalog = make_catalog(wiki, tmp_path, options=CatalogOptions(extra=21))
     title = DATA_ROOT + next(iter(catalog.shards))
@@ -2199,6 +2323,8 @@ def bow_with_art(
 
 
 @pytest.mark.parametrize("current", [False, True])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_one_review_verifies_missing_png_before_any_article_edit(
     wiki: Wiki, tmp_path: Path, *, current: bool
 ) -> None:
@@ -2250,6 +2376,8 @@ def test_one_review_verifies_missing_png_before_any_article_edit(
 @pytest.mark.parametrize(
     "failure", ["changed_pixels", "appeared", "unverified", "limit", "wrong_name", "duplicate"]
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_failed_artwork_preflight_or_upload_never_commits_the_article(
     wiki: Wiki, tmp_path: Path, failure: str
 ) -> None:
@@ -2288,6 +2416,8 @@ def test_failed_artwork_preflight_or_upload_never_commits_the_article(
         assert wiki.upload_png.call_count == 1
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_missing_artwork_without_local_texture_is_never_counted_current(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -2304,6 +2434,8 @@ def test_missing_artwork_without_local_texture_is_never_counted_current(
 
 
 @pytest.mark.parametrize("current", [False, True])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_reserved_file_needs_review_without_suggesting_an_upload(
     wiki: Wiki, tmp_path: Path, *, current: bool
 ) -> None:
@@ -2323,6 +2455,8 @@ def test_reserved_file_needs_review_without_suggesting_an_upload(
 
 
 @pytest.mark.parametrize("current", [False, True])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_client_artwork_error_is_visible_even_without_a_file(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, current: bool
 ) -> None:
@@ -2342,6 +2476,8 @@ def test_client_artwork_error_is_visible_even_without_a_file(
     assert not wiki.upload_png.called
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_no_default_art_is_only_a_note_in_an_explicit_artwork_check(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -2364,6 +2500,8 @@ def test_no_default_art_is_only_a_note_in_an_explicit_artwork_check(
     assert "No automatic client artwork" in problem.detail()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_shared_missing_filename_is_uploaded_only_once_for_the_selected_articles(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -2418,6 +2556,8 @@ def shared_keys(
 
 
 @pytest.mark.parametrize("stem", ["Morukoa", "Vault Key"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_reviewed_shared_icon_has_one_verified_upload_and_exact_article_links(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stem: str
 ) -> None:
@@ -2463,6 +2603,8 @@ def test_reviewed_shared_icon_has_one_verified_upload_and_exact_article_links(
 
 
 @pytest.mark.parametrize("failure", ["changed", "different", "occupied", "unapproved", "limit"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_shared_icon_rechecks_every_article_and_pixel_before_writing(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str
 ) -> None:
@@ -2500,7 +2642,8 @@ def test_shared_icon_rechecks_every_article_and_pixel_before_writing(
     assert not wiki.upload_png.called
 
 
-def test_shared_icon_eligibility_checks_topic_and_filename() -> None:
+@pytest.mark.shared_native
+def test_shared_icon_eligibility_checks_topic_and_filename(native: Native | None) -> None:
     from pypoe.wiki.release.shared_icons import is_shared_icon
 
     assert is_shared_icon("items", "A inventory icon.png")
@@ -2509,11 +2652,16 @@ def test_shared_icon_eligibility_checks_topic_and_filename() -> None:
     assert not is_shared_icon("areas", "A inventory icon.png")
     assert not is_shared_icon("items", "A.png")
     assert not is_shared_icon("items", None)
+    if native is not None:
+        for topic in ("gems", "items", "mods", "areas"):
+            for filename in ("A inventory icon.png", "A.png", None):
+                assert native("icon.shared", topic, filename) == is_shared_icon(topic, filename)
 
 
 @pytest.mark.parametrize("shared_icon", [None, 3, "", "Bad.png"])
+@pytest.mark.shared_native
 def test_selection_rejects_invalid_shared_icon_values_as_reviewed_row(
-    tmp_path: Path, shared_icon: object
+    native: Native | None, tmp_path: Path, shared_icon: object
 ) -> None:
     from pypoe.wiki.release.selection import Selection
 
@@ -2530,9 +2678,14 @@ def test_selection_rejects_invalid_shared_icon_values_as_reviewed_row(
     _write_text(path, json.dumps(row) + "\n")
     with pytest.raises(ValueError, match="Invalid review row 1"):
         expect_result(Selection.read(path, {"items"}, create=False))
+    if native is not None:
+        assert "Invalid review row 1" in native.reject(
+            "selection.read", str(path), ["items"], False
+        )
 
 
-def test_shared_name_only_changes_the_approved_inventory_field() -> None:
+@pytest.mark.shared_native
+def test_shared_name_only_changes_the_approved_inventory_field(native: Native | None) -> None:
     from pypoe.wiki.release.shared_icons import icon_filename, link_icon
 
     target = "Vault Key inventory icon.png"
@@ -2547,9 +2700,19 @@ def test_shared_name_only_changes_the_approved_inventory_field() -> None:
     assert link_icon(linked, target) == linked
     with pytest.raises(ValueError, match="manual review"):
         expect_result(link_icon(linked, "Another inventory icon.png"))
+    if native is not None:
+        for alias in ("vault Key", "Vault_Key.png", target, "Vault Key.PNG"):
+            assert native("icon.filename", alias) == target
+        for invalid in ("", "___", "Foo|size_x=3", "File:Foo.png", "X\nY", "../foo", "a" * 250):
+            assert "name" in native.reject("icon.filename", invalid)
+        for old in (original, linked):
+            assert native("icon.link", old, target) == linked
+        assert "manual review" in native.reject("icon.link", linked, "Another inventory icon.png")
 
 
 @pytest.mark.parametrize("stale", [False, True])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_previously_current_item_reuses_already_uploaded_icon_as_a_link_edit(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, stale: bool
 ) -> None:
@@ -2595,6 +2758,8 @@ def test_previously_current_item_reuses_already_uploaded_icon_as_a_link_edit(
         assert article_fields(wiki.pages["Morukoa"].text)["inventory_icon"] == "Strawberry"
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_high_limit_artwork_preview_checks_only_unlisted_names(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -2618,6 +2783,8 @@ def test_high_limit_artwork_preview_checks_only_unlisted_names(
     assert report["counts"]["items"] == {"missing": 2, "update": 1}
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_large_mod_preview_refreshes_only_changed_revisions(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -2677,6 +2844,8 @@ def test_large_mod_preview_refreshes_only_changed_revisions(
     assert report["counts"]["mods"] == {"current": 501, "missing": 1}
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_namespace_preview_leaves_redirects_and_unusual_titles_to_wiki(wiki: Wiki) -> None:
     alias = Snapshot("Modifier:Old", 1, 2, "#REDIRECT [[History]]", "now", 10004, redirect=True)
     wiki.pages[alias.title] = alias
@@ -2691,7 +2860,10 @@ def test_namespace_preview_leaves_redirects_and_unusual_titles_to_wiki(wiki: Wik
     assert new.missing
 
 
-def test_catalog_shard_groups_bound_expected_bytes_and_title_count(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_catalog_shard_groups_bound_expected_bytes_and_title_count(
+    native: Native | None, tmp_path: Path
+) -> None:
     from pypoe.wiki.poe2.catalog import PAGE_BYTES
     from pypoe.wiki.release.publish_catalog import shard_groups
 
@@ -2701,9 +2873,17 @@ def test_catalog_shard_groups_bound_expected_bytes_and_title_count(tmp_path: Pat
     for i in range(51):
         expect_result(catalog.store(str(i)))
     assert [len(group) for group in shard_groups(catalog)] == [20, 50, 1]
+    if native is not None:
+        assert native("catalog.groups", [p.stat().st_size for p in catalog.shards.values()]) == [
+            20,
+            50,
+            1,
+        ]
 
 
 @pytest.mark.parametrize("failure", ["delayed", "parser"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_verify_rechecks_exact_revision_and_blocks_next_batch(
     wiki: Wiki, tmp_path: Path, failure: str
 ) -> None:
@@ -2739,6 +2919,8 @@ def test_verify_rechecks_exact_revision_and_blocks_next_batch(
     [("pageid", "error"), ("revid", "error"), ("pid", "pending"), ("duplicate", "error")],
     ids=["boolean-render-id", "float-revision", "boolean-cargo-id", "duplicate-cargo-id"],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_verify_rejects_malformed_or_ambiguous_revision_evidence(
     wiki: Wiki, tmp_path: Path, bad_field: str, status: str
 ) -> None:
@@ -2774,6 +2956,8 @@ def test_verify_rejects_malformed_or_ambiguous_revision_evidence(
 
 
 @pytest.mark.parametrize("committed", [True, False])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_uncertain_write_checks_live_state_before_retry(
     wiki: Wiki, tmp_path: Path, *, committed: bool
 ) -> None:
@@ -2806,6 +2990,8 @@ def test_uncertain_write_checks_live_state_before_retry(
     assert not wiki.pending
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_identical_but_unjournaled_revision_is_stale(wiki: Wiki, tmp_path: Path) -> None:
     plan, (approval,) = reviewed_articles(tmp_path)
     row = next(
@@ -2820,6 +3006,8 @@ def test_identical_but_unjournaled_revision_is_stale(wiki: Wiki, tmp_path: Path)
     assert not wiki.enable_edits.called
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_catalog_requires_approved_dependencies_and_pins_activation(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -2842,6 +3030,8 @@ def test_catalog_requires_approved_dependencies_and_pins_activation(
     assert len(wiki.writes) == THREE
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_catalog_stale_manifest_prevents_even_staging(wiki: Wiki, tmp_path: Path) -> None:
     catalog = make_catalog(wiki, tmp_path)
     assert run(tmp_path, "preview", "--topic", "data", "--create") == 0
@@ -2853,6 +3043,8 @@ def test_catalog_stale_manifest_prevents_even_staging(wiki: Wiki, tmp_path: Path
     assert not wiki.enable_edits.called
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_module_creations_are_reviewed_and_editor_code_is_never_replaced(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -2874,6 +3066,8 @@ def test_module_creations_are_reviewed_and_editor_code_is_never_replaced(
     assert len(wiki.writes) == 1
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_publish_selection_is_bound_to_source_before_credentials(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -2888,6 +3082,8 @@ def test_publish_selection_is_bound_to_source_before_credentials(
     assert not wiki.writes
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_review_single_page_from_cli_then_verify_only_approved_target(
     wiki: Wiki, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -2909,6 +3105,8 @@ def test_review_single_page_from_cli_then_verify_only_approved_target(
     assert len(wiki.writes) == 1
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_individual_fields_use_same_review_and_preserve_unselected_values(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -2981,6 +3179,8 @@ def _assert_repeated_icon_preview(tmp_path: Path, review: Review, currency: Deci
 
 
 @pytest.mark.parametrize("outcome", ["different", "pixel_mismatch", "pixel_match"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_compare_pages_checks_existing_icon_even_when_text_is_current(
     wiki: Wiki, tmp_path: Path, outcome: str
 ) -> None:
@@ -3193,6 +3393,8 @@ def _assert_artwork_problems(review: Review, case: str) -> None:
         "other version",
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_snapshot_comparison_reuses_only_verified_existing_artwork(
     wiki: Wiki, tmp_path: Path, case: str
 ) -> None:
@@ -3221,6 +3423,8 @@ def test_snapshot_comparison_reuses_only_verified_existing_artwork(
 
 
 @pytest.mark.parametrize("case", ["conflict", "unavailable"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_existing_artwork_failure_is_reported_on_changed_article(
     wiki: Wiki, tmp_path: Path, case: str
 ) -> None:
@@ -3243,6 +3447,8 @@ def test_existing_artwork_failure_is_reported_on_changed_article(
     assert _get(review.report, "artwork", "unavailable") == 1
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_hash_mismatch_with_unverified_pixels_is_not_current_or_an_upload(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -3262,6 +3468,8 @@ def test_hash_mismatch_with_unverified_pixels_is_not_current_or_an_upload(
     assert not wiki.upload_png.called
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_standalone_artwork_rebuilds_png_and_records_attempt_and_verification(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -3296,6 +3504,8 @@ def test_standalone_artwork_rebuilds_png_and_records_attempt_and_verification(
         assert report.publication_results([row])[0].status == "Unverified"
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_current_catalog_cannot_stage_a_different_index_under_the_same_patch(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -3307,6 +3517,8 @@ def test_current_catalog_cannot_stage_a_different_index_under_the_same_patch(
 
 
 @pytest.mark.parametrize("damage", ["symlink", "plan"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_approval_refuses_redirected_file_or_appended_plan(
     wiki: Wiki, tmp_path: Path, damage: str
 ) -> None:
@@ -3329,6 +3541,8 @@ def test_approval_refuses_redirected_file_or_appended_plan(
     assert not wiki.writes
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_approval_matches_only_its_site_build_and_review(wiki: Wiki, tmp_path: Path) -> None:
     del wiki
     _, (approval,) = reviewed_articles(tmp_path)
@@ -3345,6 +3559,8 @@ def test_approval_matches_only_its_site_build_and_review(wiki: Wiki, tmp_path: P
 
 
 @pytest.mark.parametrize("damage", ["format", "game", "page_id", "duplicate", "offset", "title"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_approval_rejects_ambiguous_types_even_with_matching_file_hash(
     wiki: Wiki, tmp_path: Path, damage: str
 ) -> None:
@@ -3373,6 +3589,8 @@ def test_approval_rejects_ambiguous_types_even_with_matching_file_hash(
     assert not wiki.writes
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_approval_preserves_canonical_json_and_rejects_changed_report_types(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -3410,6 +3628,8 @@ def test_approval_preserves_canonical_json_and_rejects_changed_report_types(
         ("==Version history==", "<!-- ==Version history=="),
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_retired_base_rejects_invalid_markers_and_dated_removal(
     wiki: Wiki, tmp_path: Path, old: str, new: str
 ) -> None:
@@ -3456,6 +3676,8 @@ def test_retired_base_rejects_invalid_markers_and_dated_removal(
         ('<span class="hidden">Reintroduced.</span>', "historical"),
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_retired_base_checks_later_rows_before_accepting_removal(
     wiki: Wiki, tmp_path: Path, later_line: str, expected: str, *, explicit_removal: bool
 ) -> None:
@@ -3486,6 +3708,8 @@ def test_retired_base_checks_later_rows_before_accepting_removal(
         assert "Version 0.3.0 records “Drop disabled.”" in _text(row["reason"])
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("wiki_backend")
 def test_retired_base_allows_historical_mechanics_drift(wiki: Wiki, tmp_path: Path) -> None:
     draft = replace(BOW, text=BOW.text.replace("|class_id", "|name=Bow|class_id"))
     wiki.inventory.pages["items"] = [draft]

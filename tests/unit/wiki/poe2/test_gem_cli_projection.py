@@ -28,8 +28,10 @@ from pypoe.wiki.poe2 import items
 from pypoe.wiki.poe2.article import article_fields
 from pypoe.wiki.poe2.gems import cache as gem_cache
 from pypoe.wiki.poe2.gems.infobox import compact_gem, gem_table_rows
+from tests._exchange import Command, service
 lazy from tests.conftest import CliResult
 
+from .._binary import write_client
 from ._access import get_attribute, set_attribute
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
@@ -367,6 +369,7 @@ def _add_progression(rr: _MemoryTables, rows: _PrismRows, config: _PrismClientOp
 
 @pytest.fixture
 def build_prism_client(
+    native_cli: Path | None,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     dat_tables: Callable[[object], _MemoryTables],
@@ -419,6 +422,8 @@ def build_prism_client(
         rr = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
         rows = _add_prism_variants(rr, config)
         _add_progression(rr, rows, config)
+        if native_cli is not None:
+            write_client(rr, client)
 
         def relational_reader(*_args: object, **_kwargs: object) -> _MemoryTables:
             return rr
@@ -450,6 +455,7 @@ def _row_values(page: Mapping[str, str], field: str) -> list[tuple[int, str]]:
     ]
 
 
+@pytest.mark.shared_cli
 def test_gem_export_preserves_sparse_numbered_quality_slots(
     exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path]
 ) -> None:
@@ -469,6 +475,7 @@ def test_gem_export_preserves_sparse_numbered_quality_slots(
     assert "wrong quality bonus" not in quality
 
 
+@pytest.mark.shared_cli
 def test_gem_export_preserves_sparse_secondary_cost_slots(
     exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path]
 ) -> None:
@@ -488,6 +495,7 @@ def test_gem_export_preserves_sparse_secondary_cost_slots(
     assert "99 Life" not in pulse
 
 
+@pytest.mark.shared_cli
 def test_bulk_drafts_keep_both_variants_and_the_audit(
     exporter_cli: Callable[..., CliResult], prism_client: Path, tmp_path: Path
 ) -> None:
@@ -544,6 +552,7 @@ def _check_artwork_drafts(report: Path, held: Path) -> None:
         expect_result(list(_drafts([folder], DEFAULT_BUILD)))
 
 
+@pytest.mark.shared_cli
 def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zero(
     exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path], tmp_path: Path
 ) -> None:
@@ -600,12 +609,14 @@ def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zer
         ("--all", "--output-dir", "folder", "Prism"),
     ],
 )
+@pytest.mark.shared_cli
 def test_bulk_drafts_require_a_new_directory_and_no_other_selectors(
     exporter_cli: Callable[..., CliResult], options: Sequence[str]
 ) -> None:
     assert exporter_cli("gem", "export", *options).returncode == TWO
 
 
+@pytest.mark.shared_cli
 def test_export_routes_variants_by_identity_and_progression_by_level(
     exporter_cli: Callable[..., CliResult], prism_client: Path
 ) -> None:
@@ -675,8 +686,9 @@ def test_export_routes_variants_by_identity_and_progression_by_level(
     assert "PrismHot" in wrong.stderr
 
 
+@pytest.mark.shared_cli
 def test_fixed_gem_with_engraving_tier_can_be_checked_and_exported(
-    exporter_cli: Callable[..., CliResult], prism_client: Path
+    native_cli: Path | None, exporter_cli: Callable[..., CliResult], prism_client: Path
 ) -> None:
     context = DataContext(str(prism_client), Language("English"), DEFAULT_BUILD)
     tables = cast("_MemoryTables", cast("object", context.relational_reader()))
@@ -689,6 +701,8 @@ def test_fixed_gem_with_engraving_tier_can_be_checked_and_exported(
     ):
         rows = [dict(zip(r.keys(), r, strict=True)) for r in tables[table] if r[field] == TWO]
         expect_result(tables.add(table, *rows))
+    if native_cli is not None:
+        write_client(tables, prism_client)
     source = ("--data-dir", prism_client, "--patch", DEFAULT_BUILD.value)
     audit = exporter_cli("gem", "check", *source, "--format", "json")
     assert audit.returncode == 0, audit.stderr
@@ -702,12 +716,18 @@ def test_fixed_gem_with_engraving_tier_can_be_checked_and_exported(
         assert "gem_min_level" not in page
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("native")
 def test_quiet_selected_drafts_preserve_review_after_audit_and_repeated_exports(
+    command_io: Command,
     exporter_cli: Callable[..., CliResult],
     build_prism_client: Callable[..., Path],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     root = build_prism_client(hot_levels=((1, 9), (2, 12), (3, 16)), pulse_levels=[(2, 30)])
+
+    command_io.options.update(root=str(root), fingerprint="build")
+    command_io.service = service({})
 
     def gem_source(_args: object) -> tuple[Path, PatchVersion]:
         return root, DEFAULT_BUILD
@@ -743,6 +763,7 @@ def test_quiet_selected_drafts_preserve_review_after_audit_and_repeated_exports(
 
 @pytest.mark.parametrize("effect", ["", " \t"])
 @pytest.mark.parametrize("action", ["export", "package"])
+@pytest.mark.shared_cli
 def test_empty_effect_does_not_expand_to_every_variant(
     exporter_cli: Callable[..., CliResult],
     prism_client: Path,
@@ -809,7 +830,9 @@ def _check_package_artwork(out: Path, client: Path) -> None:
         expect_result(list(_drafts([out], DEFAULT_BUILD)))
 
 
+@pytest.mark.shared_cli
 def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normalized(
+    command_io: Command,
     exporter_cli: Callable[..., CliResult],
     build_prism_client: Callable[..., Path],
     tmp_path: Path,
@@ -831,6 +854,10 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
 
     monkeypatch.setattr(Index, "read_local", _no_local)
     monkeypatch.setattr(Index, "get_file_record", lookup)
+    for name in ("HotPrism", "ColdPrism", "Pulse"):
+        path = client / "Art" / f"{name}.dds"
+        path.parent.mkdir(exist_ok=True)
+        _write_bytes(path, texture.getvalue())
     result = exporter_cli(
         "gem",
         "package",
@@ -869,6 +896,7 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
         ),
     ],
 )
+@pytest.mark.shared_cli
 def test_discovery_only_offers_renderable_gems(
     exporter_cli: Callable[..., CliResult],
     build_prism_client: Callable[..., Path],
@@ -904,6 +932,7 @@ def test_discovery_only_offers_renderable_gems(
 
 
 @pytest.mark.parametrize("twin", [False, True])
+@pytest.mark.shared_cli
 def test_gem_find_only_counts_case_aliases_once_per_base(
     exporter_cli: Callable[..., CliResult],
     build_prism_client: Callable[..., Path],
@@ -928,6 +957,7 @@ def test_gem_find_only_counts_case_aliases_once_per_base(
         assert pages["PrismHot"]["metadata_id"] == metadata
 
 
+@pytest.mark.shared_cli
 def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant(
     exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path], tmp_path: Path
 ) -> None:
@@ -968,8 +998,13 @@ def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant
     assert candidate.read_bytes() == saved
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("native")
 def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
-    exporter_cli: Callable[..., CliResult], prism_client: Path, monkeypatch: pytest.MonkeyPatch
+    command_io: Command,
+    exporter_cli: Callable[..., CliResult],
+    prism_client: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def audit(status: int, counts: Mapping[str, int]) -> dict[str, _ArtifactRow]:
         result = exporter_cli(
@@ -989,6 +1024,7 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
         assert report["counts"] == counts
         return _artifact_rows(result.stdout)
 
+    command_io.service = service({})
     records = audit(0, {"review": 1, "checked": 1})
     assert records["PrismHot"]["findings"] == [
         {"severity": "review", "check": "unprojected_primary_levels", "levels": [5]}
@@ -1005,6 +1041,7 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
         return compact_gem(fields)
 
     monkeypatch.setattr(items.ItemsParser, "_compact_gem", staticmethod(crosswire))
+    command_io.options["overrides"] = {"PrismHot": {"level2_cost_amounts": "9,2"}}
     records = audit(1, {"error": 1, "checked": 1})
     assert records["PrismCold"] == cold
     assert records["PrismHot"]["fields"][cost] == "9,2"
@@ -1028,7 +1065,10 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
     assert not accepted.stderr
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("native")
 def test_gem_inspect_pipe_preserves_the_hashed_source(
+    command_io: Command,
     tmp_path: Path,
     ascii_pipe_cli: Callable[..., tuple[CliResult, bytes]],
     monkeypatch: pytest.MonkeyPatch,
@@ -1041,6 +1081,8 @@ def test_gem_inspect_pipe_preserves_the_hashed_source(
         return source
 
     monkeypatch.setattr("pypoe.wiki.poe2.gems.source.read_gem_source", read_source)
+    command_io.options["source"] = source
+    command_io.service = service({})
     result, output = ascii_pipe_cli(
         "gem",
         "inspect",
@@ -1060,6 +1102,7 @@ def test_gem_inspect_pipe_preserves_the_hashed_source(
 
 
 @pytest.mark.parametrize("destination", ["-", "report.json"])
+@pytest.mark.shared_cli
 def test_gem_audit_preserves_unicode_when_stdout_is_ascii(
     ascii_pipe_cli: Callable[..., tuple[CliResult, bytes]],
     build_prism_client: Callable[..., Path],

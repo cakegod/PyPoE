@@ -40,6 +40,22 @@ fn main() {
     if !read_file("tests/unit/game/formats/fixtures/test_write.idl", expected) { abort("missing write fixture"); }
     if out != expected { abort("idl write bytes"); }
 
+    let combined = formats::IdlFile {};
+    if combined.records.len != 0 { abort("new IDL"); }
+    combined.records.push(extra);
+    combined.records.append(file.records);
+    if combined.records.len != 4 || combined.records[0] != extra || combined.records[1..] != file.records { abort("extend order"); }
+    let streamed = formats::IdlFile {};
+    if !formats::parse_idl(out, streamed) || out != expected { abort("borrowed stream"); }
+    if streamed.records.len != file.records.len { abort("record count"); }
+    for r, i in streamed.records { if !formats::same_record(r, file.records[i]) { abort("record values"); } }
+    for stop in [0, 1, 2] {
+        let records = formats::IdlFile {};
+        records.records.push(extra);
+        let ok = formats::extend_idl(records, file.records) { record, i => i != stop };
+        if ok || records.records.len != 1 || records.records[0] != extra { abort("partial IDL extension"); }
+    }
+    if !(formats::extend_idl(combined, file.records) { record, i => true }) || combined.records.len != 7 { abort("IDL commit"); }
     let source = "// comment\n\"Art/A\" \"Tex/B.dds\" 1 2 3 4\ngarbage\n";
     var encoded: u8[>..] = [];
     formats::encode_utf16le(source, encoded, true);

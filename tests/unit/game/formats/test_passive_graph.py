@@ -7,12 +7,14 @@ import pytest
 
 from pypoe.game.formats import passive_graph as psg
 lazy from pypoe.game.storage.filesystem import FileSystem
+lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from pypoe.game.formats.dat import RelationalReader, Table
 
 
-def test_psg(file_system: FileSystem, rr: RelationalReader) -> None:
+@pytest.mark.shared_native
+def test_psg(native: Native | None, file_system: FileSystem, rr: RelationalReader) -> None:
     path = "Metadata/PassiveSkillGraph.psg"
     try:
         raw = file_system.get_file(path)
@@ -20,6 +22,8 @@ def test_psg(file_system: FileSystem, rr: RelationalReader) -> None:
         pytest.skip(f"{path} is not in this data-only cache (data root: {file_system.root_path})")
     f = cast("psg.PSGFile[object]", psg.PSGFile(rr["PassiveSkills.dat"]))
     f.read(raw)
+    if native is not None:
+        assert native("graph.read", raw) == True
 
 
 def passive_graph(root_curvature: int = 0) -> bytes:
@@ -56,7 +60,8 @@ def test_psg_decodes_local_graph() -> None:
     assert graph.root_passives == [12]  # Bad input leaves the last complete graph intact.
 
 
-def test_optional_table_preserves_record_identity() -> None:
+@pytest.mark.shared_native
+def test_optional_table_preserves_record_identity(native: Native | None) -> None:
     root, connection = object(), object()
 
     class _Table:
@@ -77,6 +82,13 @@ def test_optional_table_preserves_record_identity() -> None:
     assert graph.root_passives[0] is root
     assert graph.groups[0].nodes[0].passive_skill is root
     assert graph.groups[0].nodes[0].connections[0] is connection
+    if native is not None:
+        assert native("graph.resolve", passive_graph(), [12, 34]) == [
+            ["PassiveSkillGraphId"],
+            [0],
+            0,
+            [1],
+        ]
 
 
 @pytest.mark.ported("passive_graph.goose")

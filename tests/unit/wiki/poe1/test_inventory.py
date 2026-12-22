@@ -17,6 +17,7 @@ from pypoe.wiki.inventory import build_inventory
 from pypoe.wiki.poe1.skills import SkillParser
 from pypoe.wiki.poe2.article import ArticleTemplate, article_fields
 from tests.conftest import write_bytes, write_text
+lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -139,6 +140,8 @@ def _add_gem_variants(rows: _TestTables, vaal: str) -> None:
     )
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("inventory_backend")
 def test_gems_share_the_item_pass_but_keep_their_own_ids(
     tmp_path: Path,
     dat_tables: Callable[[Specification], _TestTables],
@@ -194,6 +197,8 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
         )
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("inventory_backend")
 def test_passive_drafts_match_both_wiki_trees_including_ruthless_and_zero(
     tmp_path: Path,
     dat_tables: Callable[[Specification], _TestTables],
@@ -275,8 +280,9 @@ def test_passive_drafts_match_both_wiki_trees_including_ruthless_and_zero(
         assert draft.read_bytes() == page.text.encode()
 
 
+@pytest.mark.shared_native
 def test_single_passive_only_opens_requested_and_connected_dat_rows(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     data = DataContext(str(tmp_path), Language("English"), game=1)
     data.quantifiers = {}
@@ -351,9 +357,17 @@ def test_single_passive_only_opens_requested_and_connected_dat_rows(
     passives[-1][passives.table_columns["PassiveSkillGraphId"]] = 2
     passives.build_index("PassiveSkillGraphId")
     assert [int(row.rowid) for row in passives.index["PassiveSkillGraphId"][2]] == [1, 2, 3]
+    if native is not None:
+        assert native("client.passive", str(tmp_path), schema.as_dict(), "Main", 3, 2) == [
+            draft.read_text(),
+            [0, 1, 2],
+            [1, 2, 3],
+        ]
 
 
+@pytest.mark.shared_native
 def test_mastery_export_keeps_named_drafts_without_icons_and_skips_orphans(
+    native: Native | None,
     tmp_path: Path,
     dat_tables: Callable[[Specification], _TestTables],
     monkeypatch: pytest.MonkeyPatch,
@@ -406,9 +420,20 @@ def test_mastery_export_keeps_named_drafts_without_icons_and_skips_orphans(
         "mastery_Empty.txt": {"id": "Empty", "name": "Winter"},
         "mastery_Valid.txt": {"id": "Valid", "name": "Winter", "icon": "Snow"},
     }
+    if native is not None:
+        from tests._native import _transport
+        from tests.unit.wiki._projection import client
+
+        assert native("client.masteries", _transport(client(data))) == [
+            fields,
+            sorted(str(w.message) for w in warnings),
+            ["Orphan · No linked passive skill"],
+        ]
 
 
+@pytest.mark.shared_native
 def test_partial_skill_is_held_even_if_an_id_was_already_rendered(
+    native: Native | None,
     tmp_path: Path,
     dat_tables: Callable[[Specification], _TestTables],
     monkeypatch: pytest.MonkeyPatch,
@@ -434,8 +459,17 @@ def test_partial_skill_is_held_even_if_an_id_was_already_rendered(
     assert page.hold
     assert "Unresolved stats" in page.hold
     assert inventory.skipped == [("skills", "Next", "Incomplete skill Next: Unresolved stats")]
+    if native is not None:
+        assert native(
+            "client.partial",
+            ["First", "Next"],
+            {"First": {"skill_id": "First"}},
+            "Unresolved stats",
+        ) == [page.hold, [list(row) for row in inventory.skipped]]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("inventory_backend")
 def test_named_lua_job_ignores_tables_required_only_by_other_groups(
     tmp_path: Path,
     dat_tables: Callable[[Specification], _TestTables],

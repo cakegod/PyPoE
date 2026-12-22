@@ -16,6 +16,7 @@ from pypoe.tui.calls import write_bytes, write_text
 from pypoe.tui.session import ReaderLogin
 from pypoe.wiki.job_api import CHANNEL
 from pypoe.wiki.sites import POE2
+lazy from tests._native import Native
 
 from .helpers import attr, set_attr
 
@@ -39,8 +40,9 @@ class _SpawnKwargs(TypedDict, total=False):
     stderr: int
 
 
+@pytest.mark.shared_native
 async def test_runner_uses_this_package_even_in_another_checkout(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     spoof = tmp_path / "pypoe"
     spoof.mkdir()
@@ -50,9 +52,13 @@ async def test_runner_uses_this_package_even_in_another_checkout(
     result = await runner.run_cli(("--version",))
     assert result.returncode == 0
     assert result.stdout.startswith(b"PyPoE ")
+    if native is not None:
+        assert native("runner.cli", ["--version"]) == [0, result.stdout.decode(), "", []]
 
 
+@pytest.mark.shared_native
 async def test_process_gets_literal_argv_and_bounded_separate_streams(
+    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     spawn = asyncio.create_subprocess_exec
@@ -78,9 +84,23 @@ sys.exit(2)
     assert result.returncode == _USAGE_ERROR
     assert result.stdout == operand.encode().ljust(runner.LIMIT + 1, b"O")
     assert result.stderr == b"E" * (runner.LIMIT + 1)
+    if native is not None:
+        from tests._native import _transport
+
+        assert native(
+            "runner.child",
+            [sys.executable, "-B", "-c", program, operand],
+            runner.LIMIT,
+            False,
+            "",
+            None,
+        ) == _transport([_USAGE_ERROR, result.stdout, result.stderr])
 
 
-async def test_cancel_reaps_the_child(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.shared_native
+async def test_cancel_reaps_the_child(
+    native: Native | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     spawn = asyncio.create_subprocess_exec
     children: list[asyncio.subprocess.Process] = []
 
@@ -100,10 +120,20 @@ async def test_cancel_reaps_the_child(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(asyncio.CancelledError):
         assert (await asyncio.wait_for(job, timeout=5)).returncode >= 0
     assert children[0].returncode is not None
+    if native is not None:
+        assert native(
+            "runner.cancel",
+            [sys.executable, "-c", "import time; time.sleep(20)"],
+            False,
+            False,
+            None,
+            None,
+        ) == [True, True]
 
 
+@pytest.mark.shared_native
 async def test_bundled_child_has_no_credentials_or_profile_and_data_overrides(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    native: Native | None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     blocked = (
         "PYPOE_BOT_USER",
@@ -135,10 +165,20 @@ assert not any(key in os.environ for key in sys.argv[2:])
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
     assert (await runner.run_cli(("find-test",))) == runner.Result(0, b"", b"")
+    if native is not None:
+        assert native(
+            "runner.child",
+            [sys.executable, "-B", "-E", "-c", program, str(tmp_path), *blocked],
+            runner.LIMIT,
+            False,
+            "",
+            None,
+        ) == [0, "", ""]
 
 
+@pytest.mark.shared_native
 async def test_cancel_waits_for_a_durable_child_to_finish(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    native: Native | None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     target = tmp_path / "completed"
     spawn = asyncio.create_subprocess_exec
@@ -174,9 +214,21 @@ Path(sys.argv[1]).write_bytes(b"complete")
         assert (await asyncio.wait_for(job, timeout=5)).returncode >= 0
     assert process.returncode == 0
     assert target.read_bytes() == b"complete"
+    if native is not None:
+        out = tmp_path / "native"
+        assert native(
+            "runner.cancel",
+            [sys.executable, "-B", "-c", program, str(out)],
+            True,
+            False,
+            "finish",
+            None,
+        ) == [False, True]
+        assert out.read_bytes() == b"complete"
 
 
-async def test_progress_survives_fragmentation_and_full_diagnostics() -> None:
+@pytest.mark.shared_native
+async def test_progress_survives_fragmentation_and_full_diagnostics(native: Native | None) -> None:
     stream = asyncio.StreamReader()
     events: list[Progress] = []
     token = runner.progress_listener.set(events.append)
@@ -191,9 +243,19 @@ async def test_progress_survives_fragmentation_and_full_diagnostics() -> None:
         assert events == [Progress("Checking", 4, 5)]
     finally:
         runner.progress_listener.reset(token)
+    if native is not None:
+        assert native(
+            "runner.progress",
+            8,
+            "test",
+            list(b'warning!!\x1etest:{"phase":"Checking","done":4,"total":5}\r\n'),
+        ) == ["warning!!", [["Checking", 4, 5]]]
 
 
-async def test_real_build_child_reports_progress_without_polluting_stderr(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+async def test_real_build_child_reports_progress_without_polluting_stderr(
+    native: Native | None, tmp_path: Path
+) -> None:
     events: list[Progress] = []
     token = runner.progress_listener.set(events.append)
     try:
@@ -206,9 +268,21 @@ async def test_real_build_child_reports_progress_without_polluting_stderr(tmp_pa
         assert Progress("Reading manifest") in events
     finally:
         runner.progress_listener.reset(token)
+    if native is not None:
+        status = native(
+            "runner.cli",
+            ["build", "verify", "--offline", "--patch", "1.2.3", "--cache-dir", str(tmp_path)],
+        )
+        assert isinstance(status, list)
+        assert status[0]
+        assert "incomplete" in str(status[2])
+        assert "\x1e" not in str(status[2])
+        assert "Reading manifest" in str(status[3])
 
 
+@pytest.mark.shared_native
 async def test_reader_login_only_passes_separate_credentials_to_live_preview(
+    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     async def record(
@@ -226,10 +300,15 @@ async def test_reader_login_only_passes_separate_credentials_to_live_preview(
     with pytest.raises(ValueError, match="Wiki account"):
         assert (await runner.run_cli((*args, "--login-reader"))).returncode >= 0
     assert (await runner.run_cli(("find-test", "--login-reader"))).returncode == 0
+    if native is not None:
+        assert native("runner.reader", args, False) == [False, []]
+        assert "Wiki account" in native.reject("runner.reader", [*args, "--login-reader"], False)
+        assert native("runner.reader", ["find-test", "--login-reader"], False) == [False, []]
 
 
+@pytest.mark.shared_native
 async def test_explicit_stop_reaps_unresponsive_durable_preview(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    native: Native | None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     spawn = asyncio.create_subprocess_exec
     ready = tmp_path / "ready"
@@ -257,9 +336,22 @@ time.sleep(30)
     with pytest.raises(asyncio.CancelledError):
         assert (await asyncio.wait_for(job, timeout=5)).returncode >= 0
     assert children[0].returncode is not None
+    if native is not None:
+        marker = tmp_path / "native"
+        assert native(
+            "runner.cancel",
+            [sys.executable, "-c", program, str(marker)],
+            True,
+            True,
+            None,
+            str(marker),
+        ) == [True, True]
+        assert marker.exists()
 
 
+@pytest.mark.shared_native
 async def test_session_reader_is_only_given_to_live_reader_child(
+    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     spawn = asyncio.create_subprocess_exec
@@ -292,10 +384,27 @@ async def test_session_reader_is_only_given_to_live_reader_child(
     assert (await runner.run_cli(verify, reader=reader)).returncode == 0
     assert (await runner.run_cli((*verify, "--offline"), reader=reader)).returncode == 0
     assert seen == [True, False, False, True, False, False, True, False]
+    if native is not None:
+        for args, enabled in zip(
+            [
+                (*live, "--login-reader"),
+                live,
+                ("wiki", "publish"),
+                audit,
+                (*audit, "--wiki-snapshot", "local"),
+                (*audit, "--offline"),
+                verify,
+                (*verify, "--offline"),
+            ],
+            seen,
+            strict=True,
+        ):
+            assert native("runner.reader", args, True) == [enabled, []]
 
 
+@pytest.mark.shared_native
 async def test_confirmed_publication_uses_displayed_bot_only(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    native: Native | None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
 
     from pypoe.tui.session import PublisherLogin, ReaderLogin
@@ -388,7 +497,23 @@ else:
     assert result.returncode == 0, result.stderr
     assert api_request.call_count == _EXPECTED_REQUEST_COUNT
     assert api_request.call_args.kwargs.get("token") == "local-only"
+    if native is not None:
+        assert "cannot create" in native.reject("runner.publisher", "Test", ["edit"], True)
+        assert "Wiki account" in native.reject("runner.publisher", None, [], False)
+        assert native("runner.publisher", "Test", ["edit"], False) == ["Test", []]
+        attempts = [
+            ["Town", 42, 7, "other"],
+            ["New", 0, 0, "b"],
+            ["Town", 42, 8, "b"],
+            ["Town", 42, 7, "b"],
+            ["Town", 42, 7, "b"],
+        ]
+        assert native(
+            "runner.edits", str(approved), request.digest, attempts, ["editconflict"]
+        ) == [False, False, False, "editconflict", False]
     write_bytes(approved, b" " + approved.read_bytes())
+    if native is not None:
+        assert "SHA-256" in native.reject("runner.edits", str(approved), request.digest, [], [])
     with pytest.raises(ValueError, match="SHA-256"):
         assert (await runner.run_publication(request, publisher)).returncode >= 0
 

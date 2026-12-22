@@ -4,12 +4,38 @@ import os;
 // Help and command words share read-only storage. Only the chosen path is
 // decoded, so normal exports never parse the help text or shell scripts.
 struct Command {
-    program:     const u8[:],
-    children:    const u8[:],
-    options:     const u8[:],
-    directories: const u8[:],
-    required:    const u8[:],
-    text:        const u8[:],
+    program:       const u8[:],
+    children:      const u8[:],
+    options:       const u8[:],
+    directories:   const u8[:],
+    required:      const u8[:],
+    text:          const u8[:],
+    local_options: const u8[:],
+    summary:       const u8[:],
+    rules:         const u8[:],
+}
+
+struct OptionRule {
+    found:    bool,
+    values:   const u8[:],
+    fallback: const u8[:],
+    kind:     const u8[:],
+}
+
+fn option_rule(command: Command, flag: u8[:]) -> OptionRule {
+    var rest = command.rules;
+    while rest.len > 0 {
+        let rule, tail, more = split_once(rest, ';');
+        let name, spec, ok = split_once(rule, '|');
+        if ok && name == flag {
+            let choices, options, ok = split_once(spec, '|');
+            let fallback, kind, found = split_once(options, '|');
+            return OptionRule { ok && found, choices, fallback, kind };
+        }
+        if !more { break; }
+        rest = tail;
+    }
+    return OptionRule { false, "", "", "" };
 }
 
 fn command_info(program: u8[:]) -> Command {
@@ -22,7 +48,7 @@ fn command_info(program: u8[:]) -> Command {
             let first, a = parse_int(parts[4]);
             let last, b = parse_int(parts[5]);
             if a && b {
-                return Command { name, parts[0], parts[1], parts[2], parts[3], embed_file("../.cache/goose/commands.bin")[first..last] };
+                return Command { name, parts[0], parts[1], parts[2], parts[3], embed_file("../.cache/goose/commands.bin")[first..last], parts[6], parts[7], parts[8] };
             }
             break;
         }

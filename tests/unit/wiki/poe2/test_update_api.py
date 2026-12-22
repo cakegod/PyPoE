@@ -12,11 +12,12 @@ import requests
 from pypoe import __version__
 from pypoe.wiki import api as update_api
 from pypoe.wiki.api import API_URL, Snapshot, WikiAPI, WikiRefusalError
+lazy from tests._native import Native
 
 from ._checks import expect_result
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Iterator, Mapping
 
 TWO = 2
 PAGE_LIMIT = 500
@@ -37,6 +38,8 @@ def page(title: str, number: int) -> dict[str, object]:
     }
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_batch_resolves_normalizations_redirects_and_missing_targets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -77,6 +80,8 @@ def test_batch_resolves_normalizations_redirects_and_missing_targets(
     ]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_api_respects_anonymous_query_limit(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
 
@@ -103,6 +108,8 @@ def test_api_respects_anonymous_query_limit(monkeypatch: pytest.MonkeyPatch) -> 
     ]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_snapshot_batches_bound_percent_encoded_url_size(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
     names = ["冰" * 60 + str(i) for i in range(25)]
@@ -124,6 +131,8 @@ def test_snapshot_batches_bound_percent_encoded_url_size(monkeypatch: pytest.Mon
     assert max(map(len, encoded)) <= SIX_THOUSAND
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_snapshot_does_not_infer_missing_from_an_incomplete_response(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -134,6 +143,8 @@ def test_snapshot_does_not_infer_missing_from_an_incomplete_response(
         expect_result(api.snapshots(["Present", "Not returned"]))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_wanted_reports_follow_querypage_continuation(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
     rows = [{"title": "Equipped", "value": "370"}, {"title": "Item Armour", "value": "264"}]
@@ -148,6 +159,8 @@ def test_wanted_reports_follow_querypage_continuation(monkeypatch: pytest.Monkey
     assert request.call_args.kwargs["qpoffset"] == 1
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_list_continuation_includes_empty_responses(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
     token = {"continue": "-||", "eicontinue": "top"}
@@ -176,6 +189,8 @@ def test_list_continuation_includes_empty_responses(monkeypatch: pytest.MonkeyPa
         {"query": {"embeddedin": []}, "continue": {"eicontinue": True}},
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_listing_rejects_warnings_and_malformed_responses(
     monkeypatch: pytest.MonkeyPatch, response: dict[str, object]
 ) -> None:
@@ -185,6 +200,8 @@ def test_listing_rejects_warnings_and_malformed_responses(
         expect_result(list(api.listings("embeddedin", eititle="Template:Item")))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_listing_rejects_a_repeated_continuation_token(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
     token = {"continue": "-||", "eicontinue": "top"}
@@ -235,6 +252,8 @@ def response(
         ),
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_save_only_targets_the_reviewed_page_identity(
     monkeypatch: pytest.MonkeyPatch, base: Snapshot, *, bot: bool, target: dict[str, object]
 ) -> None:
@@ -268,6 +287,8 @@ def test_save_only_targets_the_reviewed_page_identity(
     )
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_login_uses_canonical_account_and_authenticated_csrf(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -303,6 +324,8 @@ def test_login_uses_canonical_account_and_authenticated_csrf(
     ]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_only_explicit_write_refusal_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
     wait = Mock()
@@ -330,6 +353,8 @@ def test_only_explicit_write_refusal_is_retried(monkeypatch: pytest.MonkeyPatch)
         pytest.param(503, "HTTP 503", id="server-error"),
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_uncertain_edit_is_never_replayed(
     monkeypatch: pytest.MonkeyPatch, outcome: str, error: str
 ) -> None:
@@ -345,6 +370,8 @@ def test_uncertain_edit_is_never_replayed(
     wait.assert_not_called()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_read_backoff_can_retry_a_server_error(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
     wait = Mock()
@@ -357,6 +384,8 @@ def test_read_backoff_can_retry_a_server_error(monkeypatch: pytest.MonkeyPatch) 
     wait.assert_called_once_with(5)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_conflict_is_a_single_explicit_refusal(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
     request = Mock(
@@ -370,6 +399,8 @@ def test_conflict_is_a_single_explicit_refusal(monkeypatch: pytest.MonkeyPatch) 
 
 
 @pytest.mark.parametrize(("rights", "limit"), [([], 50), (["apihighlimits"], 500)])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_read_login_checks_actual_rights_without_an_edit_token(
     monkeypatch: pytest.MonkeyPatch, rights: list[str], limit: int
 ) -> None:
@@ -390,6 +421,8 @@ def test_read_login_checks_actual_rights_without_an_edit_token(
     assert request.call_args.kwargs["uiprop"] == "rights"
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_large_content_response_follows_revision_continuation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -414,6 +447,8 @@ def test_large_content_response_follows_revision_continuation(
 
 
 @pytest.mark.parametrize("account", ["Wiki Bot", "Different bot"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_reviewed_read_and_edit_share_one_verified_account(
     monkeypatch: pytest.MonkeyPatch, account: str
 ) -> None:
@@ -466,6 +501,8 @@ def test_reviewed_read_and_edit_share_one_verified_account(
         },
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_continuation_cannot_replace_a_current_revision(
     monkeypatch: pytest.MonkeyPatch, other: object
 ) -> None:
@@ -494,6 +531,8 @@ def test_continuation_cannot_replace_a_current_revision(
         {"pages": [page("B", 2)], "redirects": [{"from": "A", "to": "B"}]},
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_direct_lookup_rejects_unexpected_or_conflicting_continuation_metadata(
     monkeypatch: pytest.MonkeyPatch, extra: object
 ) -> None:
@@ -511,6 +550,8 @@ def test_direct_lookup_rejects_unexpected_or_conflicting_continuation_metadata(
         expect_result(api.snapshots(["A"]))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_single_group_preserves_outer_progress_and_multiple_batches_finish(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -534,6 +575,8 @@ def test_single_group_preserves_outer_progress_and_multiple_batches_finish(
     assert progress.call_args_list == [call("Reading revisions", n, 3, "pages") for n in (0, 2, 3)]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_image_lookup_only_returns_absent_for_confirmed_missing_files(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -561,6 +604,8 @@ def test_image_lookup_only_returns_absent_for_confirmed_missing_files(
         expect_result(api.file_states(["A.png", "B.png", "C.png", "D.png"]))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_single_file_uses_current_image_not_older_uploads(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
     name = "Desert Rune inventory icon.png"
@@ -585,6 +630,8 @@ def test_single_file_uses_current_image_not_older_uploads(monkeypatch: pytest.Mo
         expect_result(api.file_states([name]))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_upload_sends_multipart_and_never_ignores_warnings(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
     api.account, api.csrf = "Editor", "token"
@@ -606,6 +653,8 @@ def test_upload_sends_multipart_and_never_ignores_warnings(monkeypatch: pytest.M
     assert "Copyright Grinding Gear Games" in sent["data"]["text"]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_wiki_wide_image_match_must_return_requested_digest(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -627,6 +676,8 @@ def test_wiki_wide_image_match_must_return_requested_digest(
         expect_result(api.image_for_sha1(digest))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_image_index_follows_continuation_and_uses_display_names(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -658,6 +709,8 @@ def test_image_index_follows_continuation_and_uses_display_names(
         {"query": {"allimages": [{"ns": 6, "title": "File:Incomplete.png"}]}},
     ],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_image_index_rejects_incomplete_results(
     monkeypatch: pytest.MonkeyPatch, bad: Mapping[str, object]
 ) -> None:
@@ -685,16 +738,21 @@ def test_image_index_rejects_incomplete_results(
         ),
     ],
 )
+@pytest.mark.shared_native
 def test_write_interval_uses_actual_limits_not_high_read_rights(
-    user: dict[str, object], interval: float
+    native: Native | None, user: dict[str, object], interval: float
 ) -> None:
     write_interval = cast(
         "Callable[[dict[str, object], str], float]",
         vars(update_api)["_write_interval"],
     )
     assert write_interval(user, "edit") == interval
+    if native is not None:
+        assert native("wiki.interval", user, "edit") == interval
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_write_pacing_is_shared_across_actions_and_backs_off_on_refusal(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -731,6 +789,8 @@ def test_write_pacing_is_shared_across_actions_and_backs_off_on_refusal(
     assert request.call_count == FIVE
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_combined_artwork_lookup_carries_images_across_revision_continuations(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -755,6 +815,8 @@ def test_combined_artwork_lookup_carries_images_across_revision_continuations(
 
 
 @pytest.mark.parametrize("long", [True, False])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_saved_script_categories_are_checked_in_the_revision_request(
     monkeypatch: pytest.MonkeyPatch, *, long: bool
 ) -> None:
@@ -776,6 +838,8 @@ def test_saved_script_categories_are_checked_in_the_revision_request(
         expect_result(update_api.recheck_pages(api, bases, script_errors=set()))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_verification_uses_compact_ids_and_checks_titles(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
     bases = [Snapshot("長" * 45 + str(i), i, 1, "old", "now") for i in range(1, 21)]
@@ -793,6 +857,8 @@ def test_verification_uses_compact_ids_and_checks_titles(monkeypatch: pytest.Mon
         expect_result(update_api.recheck_pages(api, bases))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_request_stats_count_calls_including_failures_without_payloads(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -813,6 +879,8 @@ def test_request_stats_count_calls_including_failures_without_payloads(
     }
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_replace_png_acknowledges_only_the_stashed_target_file(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -849,6 +917,8 @@ def test_replace_png_acknowledges_only_the_stashed_target_file(
 
 
 @pytest.mark.parametrize("final", [None, "b" * 40])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_replace_png_rejects_a_final_file_hash_mismatch(
     monkeypatch: pytest.MonkeyPatch, final: str | None
 ) -> None:
@@ -878,6 +948,8 @@ def test_replace_png_rejects_a_final_file_hash_mismatch(
     "reason",
     ["missing", "changed", "different target", "duplicate", "warning", "missing key", "no warning"],
 )
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_replace_png_does_not_confirm_changed_or_unexpected_stashes(
     monkeypatch: pytest.MonkeyPatch, reason: str
 ) -> None:
@@ -910,6 +982,8 @@ def test_replace_png_does_not_confirm_changed_or_unexpected_stashes(
     assert send.call_args.kwargs["stash"] == 1
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("api_backend")
 def test_replacement_is_never_replayed_after_a_rate_limit(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
     request = Mock(return_value=response({"error": {"code": "ratelimited", "info": "Later"}}))
@@ -918,3 +992,13 @@ def test_replacement_is_never_replayed_after_a_rate_limit(monkeypatch: pytest.Mo
     with pytest.raises(WikiRefusalError, match="ratelimited"):
         expect_result(api.request("POST", action="upload", filekey="key.1.png", ignorewarnings=1))
     assert request.call_count == 1
+
+
+@pytest.fixture
+def api_backend(native: Native | None, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    from .._requests import install
+
+    if native is None:
+        yield
+    else:
+        yield from install(native, monkeypatch)

@@ -5,10 +5,11 @@ lazy from pathlib import Path
 import pytest
 from configobj import Section
 
-from pypoe.cli.frontend import main_cli
 from pypoe.support.settings import Settings
 from pypoe.tui.session import Session
 from tests.conftest import write_text
+lazy from tests._native import Native
+lazy from tests.integration._typing import ExporterCli
 
 
 @pytest.mark.parametrize(
@@ -20,22 +21,31 @@ from tests.conftest import write_text
         ("language", "japanese", "Japanese"),
     ],
 )
-def test_read_existing_values(tmp_path: Path, key: str, value: str, expected: str) -> None:
+@pytest.mark.shared_cli
+def test_read_existing_values(
+    tmp_path: Path, exporter_cli: ExporterCli, key: str, value: str, expected: str
+) -> None:
     profile = tmp_path / "profile.conf"
     write_text(profile, f"[Config]\n{key} = {value}\n", encoding="utf-8")
     settings = Settings()
     settings.load(profile)
     assert settings.get(key) == expected
+    result = exporter_cli("--config", profile, "config", "get", key)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == expected
 
 
-def test_save_preserves_comments_unknown_settings_and_other_sections(tmp_path: Path) -> None:
+@pytest.mark.shared_cli
+def test_save_preserves_comments_unknown_settings_and_other_sections(
+    tmp_path: Path, exporter_cli: ExporterCli
+) -> None:
     profile = tmp_path / "profile.conf"
     old = "# local profile\n[Config]\nother = keep me\n[Another]\nuser = editor\n"
     write_text(profile, old, encoding="utf-8")
     folder = tmp_path / "Path of Exile, 100% #2"
     folder.mkdir()
     command = ["--config", str(profile), "config"]
-    assert main_cli([*command, "set", "poe2_data_dir", str(folder)]) == 0
+    assert exporter_cli(*command, "set", "poe2_data_dir", folder).returncode == 0
     settings = Settings()
     settings.load(profile)
     assert settings.get("poe2_data_dir") == str(folder)
@@ -44,7 +54,7 @@ def test_save_preserves_comments_unknown_settings_and_other_sections(tmp_path: P
     assert isinstance(section, Section)
     assert section["user"] == "editor"
     assert "# local profile" in profile.read_text(encoding="utf-8")
-    assert main_cli([*command, "unset", "poe2_data_dir"]) == 0
+    assert exporter_cli(*command, "unset", "poe2_data_dir").returncode == 0
     assert profile.read_text(encoding="utf-8") == old
 
 
@@ -59,12 +69,14 @@ def test_save_preserves_comments_unknown_settings_and_other_sections(tmp_path: P
         ("poe2_data_dir", "https://example.org", "Folder not found"),
     ],
 )
+@pytest.mark.shared_cli
 def test_invalid_setting_suggests_a_fix_without_saving(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], key: str, value: str, hint: str
+    tmp_path: Path, exporter_cli: ExporterCli, key: str, value: str, hint: str
 ) -> None:
     path = tmp_path / "profile.conf"
-    assert main_cli(["config", "set", key, value, "--config", str(path)]) == 1
-    assert hint in capsys.readouterr().err
+    result = exporter_cli("config", "set", key, value, "--config", path)
+    assert result.returncode == 1
+    assert hint in result.stderr
     assert not path.exists()
 
 
@@ -77,16 +89,21 @@ def test_invalid_setting_suggests_a_fix_without_saving(
         ("game", "3", "1, 2"),
     ],
 )
+@pytest.mark.shared_cli
 def test_invalid_tui_preference_is_rejected_by_shared_schema(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], key: str, value: str, hint: str
+    tmp_path: Path, exporter_cli: ExporterCli, key: str, value: str, hint: str
 ) -> None:
     path = tmp_path / "profile.conf"
-    assert main_cli(["config", "set", key, value, "--config", str(path)]) == 1
-    assert hint in capsys.readouterr().err
+    result = exporter_cli("config", "set", key, value, "--config", path)
+    assert result.returncode == 1
+    assert hint in result.stderr
     assert not path.exists()
 
 
-def test_legacy_terminal_preferences_migrate_without_overwriting_canonical(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_legacy_terminal_preferences_migrate_without_overwriting_canonical(
+    native: Native | None, tmp_path: Path
+) -> None:
     folder = tmp_path / "data"
     folder.mkdir()
     profile = tmp_path / "profile.conf"
@@ -113,6 +130,9 @@ def test_legacy_terminal_preferences_migrate_without_overwriting_canonical(tmp_p
     )
     settings = Settings()
     settings.load(profile)
+    if native is not None:
+        changes = []
+        assert native("settings.read", str(profile), changes) == dict(settings.option)
     assert settings.get("language") == "German"
     assert settings.get("theme") == "contrast"
     assert settings.get("icons") == "unicode"
@@ -124,26 +144,33 @@ def test_legacy_terminal_preferences_migrate_without_overwriting_canonical(tmp_p
     assert settings.document["Terminal"] == {"load_cards": "off"}
 
 
+@pytest.mark.shared_cli
 def test_cli_and_tui_share_migrated_language_and_unset_clears_it(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
     profile = tmp_path / "profile.conf"
     write_text(profile, "[Terminal]\nlanguage = French\n", encoding="utf-8")
     session = Session(profile, offline=True)
     session.discover()
     assert session.source.language == "French"
-    assert main_cli(["--config", str(profile), "config", "get", "language"]) == 0
-    assert capsys.readouterr().out.strip() == "French"
-    assert main_cli(["--config", str(profile), "config", "unset", "language"]) == 0
-    assert "Restored language to English." in capsys.readouterr().out
+    read = exporter_cli("--config", profile, "config", "get", "language")
+    assert read.returncode == 0
+    assert read.stdout.strip() == "French"
+    unset = exporter_cli("--config", profile, "config", "unset", "language")
+    assert unset.returncode == 0
+    assert "Restored language to English." in unset.stdout
     session.discover()
     assert session.source.language == "English"
-    assert main_cli(["--config", str(profile), "config", "get", "language"]) == 0
-    assert capsys.readouterr().out.strip() == "English"
+    read = exporter_cli("--config", profile, "config", "get", "language")
+    assert read.returncode == 0
+    assert read.stdout.strip() == "English"
     assert "language = French" not in profile.read_text(encoding="utf-8")
 
 
-def test_folder_settings_clear_only_their_own_saved_build(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_folder_settings_clear_only_their_own_saved_build(
+    native: Native | None, tmp_path: Path
+) -> None:
     first = tmp_path / "first"
     second = tmp_path / "second"
     first.mkdir()
@@ -156,14 +183,26 @@ def test_folder_settings_clear_only_their_own_saved_build(tmp_path: Path) -> Non
     )
     settings = Settings()
     settings.load(profile)
+    if native is not None:
+        changes = []
+        assert native("settings.read", str(profile), changes) == dict(settings.option)
     assert settings.set("poe2_data_dir", str(second)) == str(second)
+    if native is not None:
+        changes.append(["poe2_data_dir", str(second)])
+        assert native("settings.read", str(profile), changes) == dict(settings.option)
     assert "build2" not in settings.option
     assert settings.get("build1") == "1.0.0"
     assert settings.set("ggpk_path", str(second)) == str(second)
+    if native is not None:
+        changes.append(["ggpk_path", str(second)])
+        assert native("settings.read", str(profile), changes) == dict(settings.option)
     assert "build1" not in settings.option
 
 
-def test_legacy_build_requires_the_same_canonical_folder(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_legacy_build_requires_the_same_canonical_folder(
+    native: Native | None, tmp_path: Path
+) -> None:
     canonical = tmp_path / "canonical"
     legacy = tmp_path / "legacy"
     canonical.mkdir()
@@ -177,6 +216,9 @@ def test_legacy_build_requires_the_same_canonical_folder(tmp_path: Path) -> None
     )
     settings = Settings()
     settings.load(profile)
+    if native is not None:
+        changes = []
+        assert native("settings.read", str(profile), changes) == dict(settings.option)
     assert settings.get("poe2_data_dir") == str(canonical)
     assert "build2" not in settings.option
 
@@ -186,6 +228,9 @@ def test_legacy_build_requires_the_same_canonical_folder(tmp_path: Path) -> None
         encoding="utf-8",
     )
     settings.load(profile)
+    if native is not None:
+        changes = []
+        assert native("settings.read", str(profile), changes) == dict(settings.option)
     assert "build2" not in settings.option
 
     write_text(
@@ -203,10 +248,16 @@ def test_legacy_build_requires_the_same_canonical_folder(tmp_path: Path) -> None
         encoding="utf-8",
     )
     settings.load(profile)
+    if native is not None:
+        changes = []
+        assert native("settings.read", str(profile), changes) == dict(settings.option)
     assert settings.get("build2") == "2.0.0"
 
 
-def test_setting_the_same_folder_keeps_the_saved_build(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_setting_the_same_folder_keeps_the_saved_build(
+    native: Native | None, tmp_path: Path
+) -> None:
     folder = tmp_path / "data"
     other = tmp_path / "other"
     folder.mkdir()
@@ -228,17 +279,33 @@ def test_setting_the_same_folder_keeps_the_saved_build(tmp_path: Path) -> None:
     )
     settings = Settings()
     settings.load(profile)
+    if native is not None:
+        changes = []
+        assert native("settings.read", str(profile), changes) == dict(settings.option)
     assert settings.set("poe2_data_dir", str(folder) + "/") == str(folder)
+    if native is not None:
+        changes.append(["poe2_data_dir", str(folder) + "/"])
+        assert native("settings.read", str(profile), changes) == dict(settings.option)
     assert settings.get("build2") == "2.0.0"
     assert settings.set("ggpk_path", str(folder)) == str(folder)
+    if native is not None:
+        changes.append(["ggpk_path", str(folder)])
+        assert native("settings.read", str(profile), changes) == dict(settings.option)
     assert settings.get("build1") == "1.0.0"
     assert settings.set("poe2_data_dir", str(other)) == str(other)
+    if native is not None:
+        changes.append(["poe2_data_dir", str(other)])
+        assert native("settings.read", str(profile), changes) == dict(settings.option)
     assert "build2" not in settings.option
     assert not settings.set("ggpk_path", "")
+    if native is not None:
+        changes.append(["ggpk_path", ""])
+        assert native("settings.read", str(profile), changes) == dict(settings.option)
     assert "build1" not in settings.option
 
 
-def test_persist_saves_a_supported_custom_language(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_persist_saves_a_supported_custom_language(native: Native | None, tmp_path: Path) -> None:
     folder = tmp_path / "data"
     (folder / "Data" / "Balance" / "CustomLang").mkdir(parents=True)
     profile = tmp_path / "profile.conf"
@@ -262,3 +329,11 @@ def test_persist_saves_a_supported_custom_language(tmp_path: Path) -> None:
     restored.discover()
     assert restored.source.language == "CustomLang"
     assert "language" not in restored.setting_warnings
+    if native is not None:
+        assert native("settings.custom", str(folder), "CustomLang") == [
+            "CustomLang",
+            False,
+            "CustomLang",
+            str(folder),
+            [],
+        ]

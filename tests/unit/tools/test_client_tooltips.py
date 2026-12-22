@@ -72,6 +72,8 @@ def example() -> tuple[_Audit, _Snapshot]:
     return audit, snapshot
 
 
+@pytest.mark.shared_native("tooltip.compare_captures")
+@pytest.mark.usefixtures("check_native_calls")
 def test_capture_checks_order_and_precision_at_selected_level(
     example: tuple[_Audit, _Snapshot],
 ) -> None:
@@ -89,6 +91,8 @@ def test_capture_checks_order_and_precision_at_selected_level(
     assert issues[1]["local"] == ["Level: 2", "Cost: 7 Mana"]
 
 
+@pytest.mark.shared_native("tooltip.compare_captures")
+@pytest.mark.usefixtures("check_native_calls")
 def test_reject_incomparable_captures(example: tuple[_Audit, _Snapshot]) -> None:
     audit, snapshot = example
     cases: list[_Snapshot] = [

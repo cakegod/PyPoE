@@ -32,6 +32,7 @@ from pypoe.wiki.contract import (
 )
 from tests.conftest import CliResult, write_text
 lazy from pypoe.cli.arguments import CommandParser
+lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from pypoe.game.source.builds import PatchVersion
@@ -162,6 +163,7 @@ def _inventory(parser: CommandParser, path: str = "") -> dict[str, list[str]]:
     return inventory
 
 
+@pytest.mark.ported("arguments.goose")
 def test_cutover_accounts_for_every_runnable_route_and_local_argument() -> None:
     expected = {key: sorted(row.split()) for key, row in _ROUTES.items()}
     expected["pypoe"] = sorted(
@@ -199,6 +201,7 @@ def test_cutover_accounts_for_every_runnable_route_and_local_argument() -> None:
         ("wiki publish", "--batch-size", range(1, 51), 25),
     ],
 )
+@pytest.mark.ported("arguments.goose")
 def test_choice_and_default_contract(
     route: str, flag: str, choices: object, default: object
 ) -> None:
@@ -212,8 +215,12 @@ def test_choice_and_default_contract(
 
 
 @pytest.mark.parametrize(("resource", "flag"), [("item", "--class"), ("map", "--series")])
+@pytest.mark.shared_cli
 def test_localized_export_links_and_exclusive_name_or_id(
-    resource: str, flag: str, capsys: pytest.CaptureFixture[str]
+    resource: str,
+    flag: str,
+    capsys: pytest.CaptureFixture[str],
+    exporter_cli: Callable[..., CliResult],
 ) -> None:
     parser = _parser()
     route = [resource, "export"]
@@ -225,23 +232,26 @@ def test_localized_export_links_and_exclusive_name_or_id(
         pytest.fail(str(parser.parse_args([*route, flag, "A", f"{flag}-id=B"])))
     assert exc.value.code == _USAGE_ERROR
     assert f"argument {flag}-id: not allowed with argument {flag}" in capsys.readouterr().err
+    result = exporter_cli(*route, flag, "A", f"{flag}-id=B")
+    assert result.returncode == _USAGE_ERROR
+    assert f"argument {flag}-id: not allowed with argument {flag}" in result.stderr
 
 
 @pytest.mark.parametrize("route", _ROUTES)
+@pytest.mark.shared_cli
 def test_both_help_entry_points_show_the_same_command(
-    route: str, capsys: pytest.CaptureFixture[str]
+    route: str, exporter_cli: Callable[..., CliResult]
 ) -> None:
-    assert main_cli(["help", *route.split()]) == 0
-    direct = capsys.readouterr()
-    assert direct.out.startswith(f"Usage: pypoe {route}")
-    assert not direct.err
-    with pytest.raises(SystemExit) as exc:
-        pytest.fail(str(main_cli([*route.split(), "--help"])))
-    assert exc.value.code == 0
-    assert capsys.readouterr() == direct
+    direct = exporter_cli("help", *route.split())
+    assert direct.returncode == 0
+    assert direct.stdout.startswith(f"Usage: pypoe {route}")
+    assert not direct.stderr
+    assert exporter_cli(*route.split(), "--help") == direct
 
 
 @pytest.mark.parametrize("game", [1, 2])
+@pytest.mark.shared_native("contract.bulk_export", "contract.bulk_formats")
+@pytest.mark.usefixtures("check_native_calls")
 def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path: Path, game: int) -> None:
     parser = _parser()
     for topic, resource in RESOURCES.items():
@@ -284,6 +294,8 @@ def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path: Path, 
                     assert cast("object", args.module) == module
 
 
+@pytest.mark.shared_native("contract.bulk_export")
+@pytest.mark.usefixtures("check_native_calls")
 def test_bulk_export_uses_exact_local_files(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -362,6 +374,8 @@ def test_bulk_export_uses_exact_local_files(
         ),
     ],
 )
+@pytest.mark.shared_native("contract.bulk_export")
+@pytest.mark.usefixtures("check_native_calls")
 def test_bulk_export_refuses_invalid_sources_or_destinations(
     invoke: Callable[[], object],
 ) -> None:
@@ -369,6 +383,8 @@ def test_bulk_export_refuses_invalid_sources_or_destinations(
         pytest.fail(str(invoke()))
 
 
+@pytest.mark.shared_native("contract.release_preview", "contract.release_publish")
+@pytest.mark.usefixtures("check_native_calls")
 def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -586,6 +602,8 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(
         ),
     ],
 )
+@pytest.mark.shared_native("contract.release_preview")
+@pytest.mark.usefixtures("check_native_calls")
 def test_release_preview_rejects_an_unsafe_or_incomplete_request(
     invoke: Callable[[], object],
 ) -> None:
@@ -593,6 +611,8 @@ def test_release_preview_rejects_an_unsafe_or_incomplete_request(
         pytest.fail(str(invoke()))
 
 
+@pytest.mark.shared_native("contract.release_preview")
+@pytest.mark.usefixtures("check_native_calls")
 def test_artwork_requests_preserve_literal_titles_and_resolve_local_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -623,12 +643,16 @@ def test_artwork_requests_preserve_literal_titles_and_resolve_local_paths(
     assert cast("object", args.mapping) == [tmp_path / "image sources"]
 
 
+@pytest.mark.shared_native("contract.unique_find")
+@pytest.mark.usefixtures("check_native_calls")
 def test_search_uses_one_literal_operand_and_no_shell_quoting() -> None:
     assert unique_find("").argv == ("unique", "find")
     assert unique_find("The Dancing Mirage").argv == ("unique", "find", "The Dancing Mirage")
     assert unique_find("--help").argv == ("unique", "find", "--", "--help")
 
 
+@pytest.mark.shared_native("contract.unique_export")
+@pytest.mark.usefixtures("check_native_calls")
 def test_export_distinguishes_snapshot_output_and_literal_name() -> None:
     source = Path("my snapshot.json")
     target = Path("Adonia's Ego.wiki")
@@ -655,11 +679,15 @@ def test_export_distinguishes_snapshot_output_and_literal_name() -> None:
 
 
 @pytest.mark.parametrize("name", ["", " ", "\t"])
+@pytest.mark.shared_native("contract.unique_export")
+@pytest.mark.usefixtures("check_native_calls")
 def test_empty_exact_name_cannot_widen_to_all(name: str) -> None:
     with pytest.raises(ValueError, match="one unique name"):
         pytest.fail(str(unique_export(name)))
 
 
+@pytest.mark.shared_native("contract.unique_export", "contract.unique_find")
+@pytest.mark.usefixtures("check_native_calls")
 def test_invalid_arguments_fail_before_launch() -> None:
     with pytest.raises(ValueError, match="NUL"):
         pytest.fail(str(unique_find("bad\x00query")))
@@ -669,12 +697,17 @@ def test_invalid_arguments_fail_before_launch() -> None:
 
 @pytest.mark.parametrize("flag", ["--domain", "--generation-type", "--game-mode"])
 @pytest.mark.parametrize("value", ["", "   "])
-def test_blank_mod_filters_are_rejected(flag: str, value: str) -> None:
-    with pytest.raises(SystemExit) as exc:
-        pytest.fail(str(_parser().parse_args(["mod", "export", "--all", flag, value])))
-    assert exc.value.code == _USAGE_ERROR
+@pytest.mark.shared_cli
+def test_blank_mod_filters_are_rejected(
+    flag: str, value: str, exporter_cli: Callable[..., CliResult]
+) -> None:
+    result = exporter_cli("mod", "export", "--all", flag, value)
+    assert result.returncode == _USAGE_ERROR
+    assert flag in result.stderr
+    assert not result.stdout
 
 
+@pytest.mark.ported("arguments.goose")
 def test_local_file_options_expand_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
     args = _parser().parse_args(["gem", "inspect", "Ice Nova", "--article", "~/article.txt"])
@@ -683,8 +716,12 @@ def test_local_file_options_expand_home(tmp_path: Path, monkeypatch: pytest.Monk
     assert cast("object", output.output) == tmp_path / "report.json"
 
 
+@pytest.mark.shared_native
 def test_existing_destinations_fail_before_export_work(
-    tmp_path: Path, exporter_cli: Callable[..., CliResult], monkeypatch: pytest.MonkeyPatch
+    native: Native | None,
+    tmp_path: Path,
+    exporter_cli: Callable[..., CliResult],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from argparse import Namespace
 
@@ -760,9 +797,32 @@ def test_existing_destinations_fail_before_export_work(
     assert "No matching export" in semantic.stderr
     assert "already exists" not in semantic.stderr
     assert existing.read_text() == "old"
+    if native is not None:
+        for command in (
+            ["gem", "audit", "-o", str(existing)],
+            ["gem", "inspect", "Ice Nova", "-o", str(existing)],
+            ["gem", "export", "Ice Nova", "--package", str(existing_package)],
+            [
+                "table",
+                "export",
+                "ItemClasses",
+                "--game",
+                "1",
+                "--data-dir",
+                str(fixture),
+                "-o",
+                str(existing),
+            ],
+        ):
+            rejected = exporter_cli(*command)
+            assert rejected.returncode == 1
+            assert "already exists" in rejected.stderr
 
 
-def test_destination_policies_keep_semantic_errors_ahead_of_conflicts(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_destination_policies_keep_semantic_errors_ahead_of_conflicts(
+    native: Native | None, tmp_path: Path
+) -> None:
     from pypoe.cli.destinations import Destination
     from pypoe.table_export.plan import DatExportError
 
@@ -789,6 +849,15 @@ def test_destination_policies_keep_semantic_errors_ahead_of_conflicts(tmp_path: 
     write_text(blocker, "not a folder", encoding="utf-8")
     with pytest.raises(ValueError, match="A parent is not a folder"):
         Destination(blocker / "child.json", kind="file").check()
+    if native is not None:
+        assert "semantic" in native.reject("destination", str(existing), "semantic")
+        assert "already exists" in native.reject("destination", str(existing), "")
+        assert native("destination", str(fresh), "") is True
+        assert native("destination", None, "") is True
+        assert "A parent is not a folder" in native.reject(
+            "destination", str(blocker / "child.json"), ""
+        )
+        assert existing.read_text() == "old"
 
 
 @pytest.mark.shared_cli
@@ -844,6 +913,8 @@ def test_blocked_images_parent_does_not_mask_missing_export_data(
     assert not images.exists()
 
 
+@pytest.mark.shared_native("contract.build_verify")
+@pytest.mark.usefixtures("check_native_calls")
 def test_build_verification_freezes_the_callers_parent_and_filters(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -900,6 +971,8 @@ def test_build_verification_freezes_the_callers_parent_and_filters(
         (2, "1.2", ".", ("a\0b",), "table"),
     ],
 )
+@pytest.mark.shared_native("contract.build_verify")
+@pytest.mark.usefixtures("check_native_calls")
 def test_build_verification_never_defaults_missing_or_invalid_fields(
     game: int, patch: str, cache_dir: str, tables: tuple[str, ...], message: str
 ) -> None:
@@ -907,16 +980,23 @@ def test_build_verification_never_defaults_missing_or_invalid_fields(
         pytest.fail(str(build_verify(game=game, patch=patch, cache_dir=cache_dir, tables=tables)))
 
 
-def test_unresolvable_cache_parent_is_a_form_error(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.shared_native
+def test_unresolvable_cache_parent_is_a_form_error(
+    native: Native | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     def no_home(_: str) -> str:
         raise RuntimeError("could not find home directory")
 
     monkeypatch.setattr(Path, "expanduser", no_home)
     with pytest.raises(ValueError, match="absolute path"):
         pytest.fail(str(build_verify(game=2, patch="1.2", cache_dir="~/cache")))
+    if native is not None:
+        assert "absolute path" in native.reject("contract.cache", "~/cache", None)
 
 
 @pytest.mark.parametrize("char", ["\r", "\n", "\x1b", "\u202e", "\u200b", "\u2009"])
+@pytest.mark.shared_native("contract.gem_find", "contract.item_find")
+@pytest.mark.usefixtures("check_native_calls")
 def test_local_literals_still_reject_controls_and_other_hidden_spaces(char: str) -> None:
     with pytest.raises(ValueError, match="control"):
         pytest.fail(str(gem_find(f"Gemme\u00a0{char}brute", data_dir=".", language="French")))
@@ -924,6 +1004,10 @@ def test_local_literals_still_reject_controls_and_other_hidden_spaces(char: str)
         pytest.fail(str(item_find("", data_dir=f"Jeu\u202f{char}local", language="French")))
 
 
+@pytest.mark.shared_native(
+    "contract.is_local_label", "contract.is_local_literal", "contract.item_find"
+)
+@pytest.mark.usefixtures("check_native_calls")
 def test_only_selectable_labels_need_a_base_character(tmp_path: Path) -> None:
     mark = "\u034f"
     root = tmp_path / f"Jeu{mark}"
@@ -936,6 +1020,8 @@ def test_only_selectable_labels_need_a_base_character(tmp_path: Path) -> None:
     assert query.argv[-1] == mark
 
 
+@pytest.mark.shared_native("contract.gem_find", "contract.gem_inspect", "contract.item_find")
+@pytest.mark.usefixtures("check_native_calls")
 def test_local_reads_pin_the_callers_root_and_keep_dash_prefixed_operands(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -991,6 +1077,8 @@ def test_local_reads_pin_the_callers_root_and_keep_dash_prefixed_operands(
         (".", "English", None, "A\x00B", "control"),
     ],
 )
+@pytest.mark.shared_native("contract.item_find")
+@pytest.mark.usefixtures("check_native_calls")
 def test_invalid_local_reads_never_choose_defaults(
     data_dir: str, language: str, patch: str | None, query: str, message: str
 ) -> None:
@@ -1009,6 +1097,8 @@ def test_invalid_local_reads_never_choose_defaults(
         (None, "Metadata/"),
     ],
 )
+@pytest.mark.shared_native("contract.gem_export", "contract.gem_inspect", "contract.item_export")
+@pytest.mark.usefixtures("check_native_calls")
 def test_local_drafts_and_inspection_require_one_typed_selector(
     name: str | None, gem_id: str | None
 ) -> None:
@@ -1020,6 +1110,8 @@ def test_local_drafts_and_inspection_require_one_typed_selector(
         pytest.fail(str(item_export(name, item_id=gem_id, data_dir=".", language="English")))
 
 
+@pytest.mark.shared_native("contract.gem_export", "contract.item_export")
+@pytest.mark.usefixtures("check_native_calls")
 def test_local_drafts_keep_option_like_names_and_filters_literal(tmp_path: Path) -> None:
     item = item_export("--all", data_dir=tmp_path, language="French")
     assert item.argv[:3] == ("item", "export", "--offline")
@@ -1044,11 +1136,15 @@ def test_local_drafts_keep_option_like_names_and_filters_literal(tmp_path: Path)
 
 
 @pytest.mark.parametrize("effect", ["", "  ", "Effect\nID"])
+@pytest.mark.shared_native("contract.gem_export")
+@pytest.mark.usefixtures("check_native_calls")
 def test_invalid_effect_cannot_expand_a_gem_draft(effect: str) -> None:
     with pytest.raises(ValueError, match="granted-effect"):
         pytest.fail(str(gem_export("Spark", effect=effect, data_dir=".", language="English")))
 
 
+@pytest.mark.shared_native("contract.table_export", "contract.table_find")
+@pytest.mark.usefixtures("check_native_calls")
 def test_table_requests_keep_names_and_sources_literal() -> None:
     assert table_find("-foo", game=1).argv == ("table", "find", "--game", "1", "--", "-foo")
     assert table_find("", game=2, patch="1.0.0.2.8").argv == (
@@ -1103,6 +1199,8 @@ def test_table_requests_keep_names_and_sources_literal() -> None:
         ("mastery", None, ()),
     ],
 )
+@pytest.mark.shared_native("contract.release_preview", "contract.release_publish")
+@pytest.mark.usefixtures("check_native_calls")
 def test_poe1_preview_and_publish_share_the_site_directory(
     tmp_path: Path, topic: str, series_id: str | None, modules: tuple[str, ...]
 ) -> None:
@@ -1145,8 +1243,9 @@ def test_poe1_preview_and_publish_share_the_site_directory(
     assert "--game" not in publication.argv
 
 
+@pytest.mark.shared_native
 def test_preview_dispatch_preserves_the_validated_comparison(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    native: Native | None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     from pypoe.game.source.builds import PatchVersion
     from pypoe.wiki import workflow
@@ -1190,3 +1289,5 @@ def test_preview_dispatch_preserves_the_validated_comparison(
             marks_digest="a" * 64,
         )
     ]
+    if native is not None:
+        assert native("contract.dispatch", preview.argv) == received

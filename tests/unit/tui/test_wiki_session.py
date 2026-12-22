@@ -8,6 +8,7 @@ import pytest
 from pypoe.tui.session import ReaderLogin, Session, Source
 from pypoe.wiki.api import WikiAPI, WikiRefusalError
 from pypoe.wiki.sites import POE1, POE2
+lazy from tests._native import Native
 
 from . import MockObject, attr, set_attr, typed_mock
 
@@ -48,7 +49,10 @@ def reader(monkeypatch: pytest.MonkeyPatch) -> ReaderLogin:
     return ReaderLogin.connect("Alice@Wiki", "fake-test-password")
 
 
-def test_session_reused_and_closed_on_switch_and_sign_out(reader: ReaderLogin) -> None:
+@pytest.mark.shared_native
+def test_session_reused_and_closed_on_switch_and_sign_out(
+    native: Native | None, reader: ReaderLogin
+) -> None:
     app = Session()
     app.reader = reader
     api = _api(reader)
@@ -65,10 +69,18 @@ def test_session_reused_and_closed_on_switch_and_sign_out(reader: ReaderLogin) -
     assert other is not None
     assert other.closed
     assert not other.password
+    if native is not None:
+        assert native(
+            "session.accounts",
+            [["open", 2, "Alice"], ["get"], ["get"], ["open", 2, "Bob"], ["logout"], ["get"]],
+        ) == [2, 2, 2, True, True]
 
 
 @pytest.mark.parametrize("outcome", ["ok", "rejected", "changed", "failed", "twice"])
-def test_renew_only_rejected_read_once(reader: ReaderLogin, outcome: str) -> None:
+@pytest.mark.shared_native
+def test_renew_only_rejected_read_once(
+    native: Native | None, reader: ReaderLogin, outcome: str
+) -> None:
     api = _api(reader)
     expired = WikiRefusalError("assertuserfailed", "expired")
     _request(api).side_effect = [expired, expired if outcome == "twice" else {"ok": True}]
@@ -93,6 +105,18 @@ def test_renew_only_rejected_read_once(reader: ReaderLogin, outcome: str) -> Non
         api.session.close.assert_called_once()
     assert api.login_reader.call_count == _EXPECTED_LOGIN_ATTEMPTS
     assert _request(api).call_count == (2 if outcome in {"ok", "twice"} else 1)
+    if native is not None:
+        account = "Bob" if outcome == "rejected" else "Alice"
+        renewal = (
+            None if outcome == "failed" else [account, [] if outcome == "changed" else ["edit"]]
+        )
+        responses = ["assertuserfailed", "assertuserfailed" if outcome == "twice" else {"ok": True}]
+        assert native("session.request", "Alice", ["edit"], "GET", False, responses, renewal) == [
+            api.login_reader.call_count,
+            _request(api).call_count,
+            reader.closed,
+            {"ok": True} if outcome == "ok" else "expired",
+        ]
 
 
 @pytest.mark.parametrize(
@@ -103,8 +127,9 @@ def test_renew_only_rejected_read_once(reader: ReaderLogin, outcome: str) -> Non
         ("GET", False, "permissiondenied"),
     ],
 )
+@pytest.mark.shared_native
 def test_no_replay_of_publication_or_unrelated_refusal(
-    reader: ReaderLogin, method: str, *, publishing: bool, code: str
+    native: Native | None, reader: ReaderLogin, method: str, *, publishing: bool, code: str
 ) -> None:
     api = _api(reader)
     _request(api).side_effect = WikiRefusalError(code, "stopped")
@@ -112,10 +137,18 @@ def test_no_replay_of_publication_or_unrelated_refusal(
         assert reader.request(method, {}, publishing=publishing)
     _request(api).assert_called_once()
     api.login_reader.assert_called_once()
+    if native is not None:
+        assert native("session.request", "Alice", ["edit"], method, publishing, [code], None) == [
+            1,
+            1,
+            False,
+            code,
+        ]
 
 
+@pytest.mark.shared_native
 async def test_two_comparisons_and_download_reuse_one_session(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    native: Native | None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     import json
 
@@ -202,6 +235,13 @@ async def test_two_comparisons_and_download_reuse_one_session(
     assert events
     assert not any("Signing in" in event.phase for event in events)
     progress_listener.reset(token)
+    if native is not None:
+        assert native("session.jobs", "Alice@Wiki", ["compare", "compare", "audit"], 500) == [
+            logins,
+            [1, 1, 1],
+            report["read_batch_limit"],
+            False,
+        ]
 
 
 def _wiki_response(method: str, **params: object) -> dict[str, object]:
@@ -243,17 +283,22 @@ def _wiki_response(method: str, **params: object) -> dict[str, object]:
         ("GET", {"action": "logout"}),
     ],
 )
+@pytest.mark.shared_native
 def test_read_only_channel_cannot_arm_or_change_the_session(
-    reader: ReaderLogin, method: str, values: dict[str, object]
+    native: Native | None, reader: ReaderLogin, method: str, values: dict[str, object]
 ) -> None:
     from pypoe.tui.wiki_channel import WikiChannel
 
     with pytest.raises(ValueError, match="not approved"):
         assert WikiChannel(reader).exchange(method, values)
     _request(_api(reader)).assert_not_called()
+    if native is not None:
+        assert "not approved" in native.reject("session.channel", method, values)
 
 
+@pytest.mark.shared_native
 def test_reader_can_render_an_exact_saved_revision_without_an_edit_token(
+    native: Native | None,
     reader: ReaderLogin,
 ) -> None:
     from pypoe.tui.wiki_channel import WikiChannel
@@ -264,10 +309,13 @@ def test_reader_can_render_an_exact_saved_revision_without_an_edit_token(
     api = _api(reader)
     _request(api).assert_called_once_with("POST", **values)
     api.enable_edits.assert_not_called()
+    if native is not None:
+        assert native("session.channel", "POST", values) == ["POST", values, False]
 
 
+@pytest.mark.shared_native
 async def test_stop_interrupts_backoff_without_poisoning_shared_session(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    native: Native | None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     import asyncio
     from threading import Event
@@ -321,10 +369,15 @@ async def test_stop_interrupts_backoff_without_poisoning_shared_session(
     )
     assert answer == {"query": {}}
     reader.close()
+    if native is not None:
+        assert native(
+            "session.backoff", [["query", 429], ["stop"], ["query", 200, {"query": {}}]]
+        ) == [1, True, answer]
 
 
+@pytest.mark.shared_native
 def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(
-    reader: ReaderLogin, tmp_path: Path
+    native: Native | None, reader: ReaderLogin, tmp_path: Path
 ) -> None:
     import base64
     import hashlib
@@ -377,12 +430,25 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(
     query = cast("dict[str, object]", response["query"])
     tokens = cast("dict[str, object]", query["tokens"])
     assert tokens["csrftoken"] == "job"
+    if native is not None:
+        assert "upload rights" in native.reject("session.upload", file, build, ["edit"], [packet])
+        assert native(
+            "session.upload", file, build, ["edit", "upload"], [packet, "enable", packet, packet]
+        ) == [False, "job", True, False]
     for wrong in (
         {"filename": "Other.png"},
         {"build": "1.0.0.0"},
         {"png": "YWJj"},
         {"token": "bad"},
     ):
+        if native is not None:
+            assert native(
+                "session.upload",
+                file,
+                build,
+                ["edit", "upload"],
+                ["enable", packet | wrong, packet],
+            ) == ["job", False, True]
         with pytest.raises(ValueError, match=r"not approved|confirmed review"):
             assert channel.exchange("upload", packet | wrong)
     api.upload_png.assert_not_called()
@@ -399,8 +465,9 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(
     )
 
 
+@pytest.mark.shared_native
 def test_switching_games_isolates_active_accounts_and_copies(
-    reader: ReaderLogin, tmp_path: Path
+    native: Native | None, reader: ReaderLogin, tmp_path: Path
 ) -> None:
     session = Session()
     session.reader = reader
@@ -428,9 +495,22 @@ def test_switching_games_isolates_active_accounts_and_copies(
     api.session.close.assert_called_once()
     assert one.closed
     assert not one.password
+    if native is not None:
+        assert native(
+            "session.switch",
+            [
+                [2, "Alice", "two"],
+                [1, None, None],
+                [1, "Bob", "one"],
+                [2, None, None],
+                [1, None, None],
+            ],
+        ) == [["Alice", "two"], [None, None], ["Bob", "one"], ["Alice", "two"], ["Bob", "one"]]
 
 
+@pytest.mark.shared_native
 def test_mismatched_http_session_cannot_receive_a_login_or_open_a_job(
+    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from pypoe.tui.wiki_channel import WikiChannel
@@ -451,3 +531,6 @@ def test_mismatched_http_session_cannot_receive_a_login_or_open_a_job(
                 "Test@Read", "test-only", 50, api=cast("WikiAPI", cast("object", api)), game=1
             )
         ).account
+    if native is not None:
+        assert "another wiki" in native.reject("session.connect", 1, 2)
+        assert "different wiki" in native.reject("session.open", 2, 1)

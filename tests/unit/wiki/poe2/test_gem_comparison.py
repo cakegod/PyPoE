@@ -11,6 +11,7 @@ from pypoe.wiki.poe2.gems.comparison import (
     compare_audits,
     projection_fields,
 )
+lazy from tests._native import Native
 
 from ._checks import expect_result
 
@@ -67,6 +68,8 @@ def baseline(*records: Mapping[str, object]) -> dict[str, object]:
     }
 
 
+@pytest.mark.shared_native("gem.projection_fields")
+@pytest.mark.usefixtures("check_native_calls")
 def test_snapshot_matches_by_stat_and_level_without_treating_blank_as_zero() -> None:
     fields = projection_fields(
         {
@@ -90,7 +93,10 @@ def test_snapshot_matches_by_stat_and_level_without_treating_blank_as_zero() -> 
     }
 
 
-def test_compare_matches_stable_ids_not_display_names_or_shared_effects() -> None:
+@pytest.mark.shared_native
+def test_compare_matches_stable_ids_not_display_names_or_shared_effects(
+    native: Native | None,
+) -> None:
     original = baseline(record(), record(variant="Lost"), record("Metadata/Other"))
     previous = Baseline.parse(original, "English")
     renamed = record(name="Renamed")
@@ -105,9 +111,14 @@ def test_compare_matches_stable_ids_not_display_names_or_shared_effects() -> Non
             "gem_levels[2].cost_amounts": {"before": "0", "after": None},
         }
     ]
+    if native is not None:
+        assert native("gem.compare", original, [renamed, added, record("Metadata/Other")]) == result
 
 
-def test_failed_export_is_not_evidence_of_removal_and_new_findings_are_changes() -> None:
+@pytest.mark.shared_native
+def test_failed_export_is_not_evidence_of_removal_and_new_findings_are_changes(
+    native: Native | None,
+) -> None:
     old = baseline(record(), record("Metadata/Other"))
     failed = record()
     del failed["fields"]
@@ -118,14 +129,22 @@ def test_failed_export_is_not_evidence_of_removal_and_new_findings_are_changes()
     assert result["unavailable"] == ["Metadata/Example"]
     assert result["removed"] == []
     assert [r["id"] for r in _rows(result, "changed")] == ["Metadata/Other"]
+    if native is not None:
+        assert native("gem.compare", old, [flagged, failed]) == result
 
 
-def test_explicit_zero_counts_are_equivalent_to_omitting_unused_statuses() -> None:
+@pytest.mark.shared_native
+def test_explicit_zero_counts_are_equivalent_to_omitting_unused_statuses(
+    native: Native | None,
+) -> None:
     report = baseline(record()) | {"counts": {"checked": 1, "review": 0, "internal": 0, "error": 0}}
     expect_result(Baseline.parse(report, "English"))
+    if native is not None:
+        assert native("gem.baseline", report, "English") == True
 
 
-def test_bad_or_incompatible_baselines_fail_closed() -> None:
+@pytest.mark.shared_native
+def test_bad_or_incompatible_baselines_fail_closed(native: Native | None) -> None:
     bad = record()
     bad["status"] = "error"
     for report in (
@@ -138,11 +157,17 @@ def test_bad_or_incompatible_baselines_fail_closed() -> None:
         baseline(record()) | {"language": "French"},
         {"audit_version": 1},
     ):
+        if native is not None:
+            message = native.reject("gem.baseline", report, "English").lower()
+            assert "baseline" in message or "duplicate" in message
         with pytest.raises(ValueError, match=r"(?i)baseline|duplicate"):
             expect_result(Baseline.parse(report, "English"))
 
 
-def test_internal_variants_stay_in_baselines_but_are_not_release_targets() -> None:
+@pytest.mark.shared_native
+def test_internal_variants_stay_in_baselines_but_are_not_release_targets(
+    native: Native | None,
+) -> None:
     from pypoe.wiki.inventory import Inventory
     from pypoe.wiki.poe2.gem_projection import GemBuild
 
@@ -159,14 +184,23 @@ def test_internal_variants_stay_in_baselines_but_are_not_release_targets() -> No
     inventory.add_gems(GemBuild([internal], {}, Counter(internal=1), 0))
     assert not inventory.pages
     assert not inventory.failures
+    if native is not None:
+        assert native("gem.baseline", baseline(internal), "English") is True
+        assert native("gem.compare", baseline(prior), [internal]) == result
+        assert native("gem.targets", [internal]) == []
 
 
-def test_parsed_baseline_cannot_be_changed_by_mutating_the_input() -> None:
+@pytest.mark.shared_native
+def test_parsed_baseline_cannot_be_changed_by_mutating_the_input(native: Native | None) -> None:
     raw = baseline(record())
     saved = Baseline.parse(raw, "English")
     rows = cast("list[Record]", raw["records"])
     _fields(rows[0])["name"] = "Broken"
     assert not compare_audits(saved, [record()])["changed"]
+    if native is not None:
+        assert native("gem.compare", baseline(record()), [record()]) == compare_audits(
+            saved, [record()]
+        )
 
 
 @pytest.mark.parametrize(
@@ -185,12 +219,23 @@ def test_parsed_baseline_cannot_be_changed_by_mutating_the_input() -> None:
         {"status": "review", "findings": ["unknown"]},
     ],
 )
-def test_baseline_requires_consistent_identity_and_findings(change: dict[str, object]) -> None:
+@pytest.mark.shared_native
+def test_baseline_requires_consistent_identity_and_findings(
+    native: Native | None, change: dict[str, object]
+) -> None:
     with pytest.raises(ValueError, match=r"(?i)baseline"):
         expect_result(Baseline.parse(baseline(record() | change), "English"))
+    if native is not None:
+        assert (
+            "baseline"
+            in native.reject("gem.baseline", baseline(record() | change), "English").lower()
+        )
 
 
-def test_a_filtered_baseline_cannot_hide_omissions_by_deleting_totals() -> None:
+@pytest.mark.shared_native
+def test_a_filtered_baseline_cannot_hide_omissions_by_deleting_totals(
+    native: Native | None,
+) -> None:
     raw = baseline(record(), record(variant="Lost"))
     rows = cast("list[Record]", raw["records"])
     removed = rows.pop()
@@ -198,9 +243,12 @@ def test_a_filtered_baseline_cannot_hide_omissions_by_deleting_totals() -> None:
     del raw["counts"]
     with pytest.raises(ValueError, match="baseline"):
         expect_result(Baseline.parse(raw, "English"))
+    if native is not None:
+        assert "baseline" in native.reject("gem.baseline", raw, "English")
 
 
-def test_audit_and_artwork_share_the_same_variant_decision() -> None:
+@pytest.mark.shared_native
+def test_audit_and_artwork_share_the_same_variant_decision(native: Native | None) -> None:
     from pypoe.export.draft import ItemKey
 
     held = record(variant="Held")
@@ -210,9 +258,17 @@ def test_audit_and_artwork_share_the_same_variant_decision() -> None:
         ItemKey("Metadata/Example", "SharedEffect", "Example"): True,
         ItemKey("Metadata/Example", "SharedEffect", "Held"): False,
     }
+    if native is not None:
+        assert native("gem.artwork", baseline(record(), held)) == [
+            ["Metadata/Example", "SharedEffect", "Example", True],
+            ["Metadata/Example", "SharedEffect", "Held", False],
+        ]
 
 
-def test_targeted_release_is_not_a_full_baseline_even_when_its_counts_match() -> None:
+@pytest.mark.shared_native
+def test_targeted_release_is_not_a_full_baseline_even_when_its_counts_match(
+    native: Native | None,
+) -> None:
     from pypoe.wiki.poe2.gem_projection import GemBuild
 
     selected = frozenset({"Metadata/Example"})
@@ -221,9 +277,14 @@ def test_targeted_release_is_not_a_full_baseline_even_when_its_counts_match() ->
     assert report["selected_metadata_ids"] == sorted(selected)
     with pytest.raises(ValueError, match="targeted gem export"):
         expect_result(Baseline.parse(report, "English"))
+    if native is not None:
+        assert "targeted gem export" in native.reject("gem.baseline", report, "English")
 
 
-def test_failed_projection_with_diagnostic_fields_is_not_evidence_of_a_removal() -> None:
+@pytest.mark.shared_native
+def test_failed_projection_with_diagnostic_fields_is_not_evidence_of_a_removal(
+    native: Native | None,
+) -> None:
     old = Baseline.parse(baseline(record(), record(variant="Sibling")), "English")
     failed = record(name="Broken")
     failed["status"] = "error"
@@ -232,3 +293,8 @@ def test_failed_projection_with_diagnostic_fields_is_not_evidence_of_a_removal()
     assert changes["unavailable"] == ["Metadata/Example"]
     assert not changes["changed"]
     assert not changes["removed"]
+    if native is not None:
+        assert (
+            native("gem.compare", baseline(record(), record(variant="Sibling")), [failed])
+            == changes
+        )

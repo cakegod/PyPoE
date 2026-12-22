@@ -3,6 +3,7 @@
 import pytest
 
 from pypoe.wiki.poe2.item_infobox import format_item_infobox
+lazy from tests._native import Native
 
 pytest.importorskip("textual")
 
@@ -15,14 +16,19 @@ if TYPE_CHECKING:
 
 
 @pytest.fixture
-def render() -> Callable[..., str]:
+def render(native: Native | None) -> Callable[..., str]:
     def card(kind: str, *fields: dict[str, object]) -> str:
         draft = "\n\n".join(format_item_infobox(record) for record in fields)
-        return str(render_infobox(kind, draft))
+        result = str(render_infobox(kind, draft))
+        if native is not None:
+            assert native("terminal.infobox", kind, draft) == result
+        return result
 
     return card
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("render")
 def test_minimum_level_and_wiki_section_order(render: Callable[..., str]) -> None:
     card = render(
         "gem",
@@ -71,6 +77,8 @@ def test_minimum_level_and_wiki_section_order(render: Callable[..., str]) -> Non
     )
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("render")
 def test_fixed_and_support_gems(render: Callable[..., str]) -> None:
     card = render(
         "gem",
@@ -97,6 +105,8 @@ def test_fixed_and_support_gems(render: Callable[..., str]) -> None:
     assert "Supported Skills deal Fire Damage" in card
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("render")
 def test_unique_and_base_properties(render: Callable[..., str]) -> None:
     unique = render(
         "unique",
@@ -124,6 +134,8 @@ def test_unique_and_base_properties(render: Callable[..., str]) -> None:
     assert "Attacks per Second: 1.2" in item
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("render")
 def test_ascendancy_gem_zero_cost_and_level_floor(render: Callable[..., str]) -> None:
     card = render(
         "gem",
@@ -143,6 +155,8 @@ def test_ascendancy_gem_zero_cost_and_level_floor(render: Callable[..., str]) ->
     assert "Requires: Level (1-3)\nRequires: Unarmed" in card
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("render")
 def test_support_threshold_lineage_and_reservation(render: Callable[..., str]) -> None:
     support = {"name": "Support", "class_id": "Support Skill Gem"}
     card = render("gem", support | {"gem_tier": 3, "reservation_multiplier": 110})
@@ -154,6 +168,8 @@ def test_support_threshold_lineage_and_reservation(render: Callable[..., str]) -
     assert "Item Level" not in lineage
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("render")
 def test_scaled_attributes_cooldown_and_cost_precision(render: Callable[..., str]) -> None:
     fields = {
         "name": "Test",
@@ -172,6 +188,8 @@ def test_scaled_attributes_cooldown_and_cost_precision(render: Callable[..., str
     assert "Stored Uses" not in render("gem", fields)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("render")
 def test_gem_support_item_level_prefers_exported_client_value(render: Callable[..., str]) -> None:
     fields = {
         "name": "Support",
@@ -196,6 +214,8 @@ def test_gem_support_item_level_prefers_exported_client_value(render: Callable[.
     assert "Support Requirements: +5 Dex" in card
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("render")
 def test_single_level_requirement_floor_and_scaling_support(render: Callable[..., str]) -> None:
     fields = {
         "name": "Detonate Minion",
@@ -219,6 +239,9 @@ def test_single_level_requirement_floor_and_scaling_support(render: Callable[...
     assert "Support Requirements: +5 Dex" in card
 
 
-def test_item_template_without_name_reports_value_error() -> None:
+@pytest.mark.shared_native
+def test_item_template_without_name_reports_value_error(native: Native | None) -> None:
     with pytest.raises(ValueError, match="no name"):
         assert render_infobox("item", "{{Item|class_id=Bow}}")
+    if native is not None:
+        assert "no name" in native.reject("terminal.infobox", "item", "{{Item|class_id=Bow}}")

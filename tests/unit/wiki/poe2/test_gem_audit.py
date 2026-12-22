@@ -17,6 +17,7 @@ from pypoe.wiki.poe2.gems.comparison import projection_fields
 from pypoe.wiki.poe2.item_infobox import format_item_infobox
 lazy from pypoe.export.options import BuilderOptions
 lazy from pypoe.game.formats.dat import DatRecord
+lazy from tests._native import Native
 
 from ._access import get_attribute
 
@@ -55,6 +56,8 @@ _section_findings = cast(
 )
 
 
+@pytest.mark.shared_native("gem._section_findings")
+@pytest.mark.usefixtures("check_native_calls")
 def test_shared_lines_must_belong_to_distinct_named_source_blocks() -> None:
     fields = {
         "skill_section1_name": "Projectile",
@@ -78,6 +81,8 @@ def test_shared_lines_must_belong_to_distinct_named_source_blocks() -> None:
     assert check(fields, {"hit": source["hit"]})[0]["lines"] == ["Deals 10 damage"]
 
 
+@pytest.mark.shared_native("gem._section_findings")
+@pytest.mark.usefixtures("check_native_calls")
 def test_grouped_sections_require_complete_lines_and_evidence_for_silent_owners() -> None:
     class Owner(Mapping[str, object]):
         _values: dict[str, object]
@@ -206,7 +211,9 @@ def shared_gem_audit(monkeypatch: pytest.MonkeyPatch) -> _AuditCase:
     return builder, base_id, rendered_variants, context
 
 
+@pytest.mark.shared_native
 def test_release_and_audit_share_the_rendered_variant_identity(
+    native: Native | None,
     shared_gem_audit: _AuditCase,
 ) -> None:
     builder, base_id, _, context = shared_gem_audit
@@ -244,14 +251,39 @@ def test_release_and_audit_share_the_rendered_variant_identity(
     assert audit_only.text == {}
     assert audit_only.records == build.records
     assert exports == [first_export]
+    if native is not None:
+        from tests._native import _transport
+        from tests.unit.wiki._builders import _copy
+
+        for keep in (False, True):
+            assert native(
+                "audit.project", _copy(builder.rr, {}), ["A", "B"], keep, base_id + "#B"
+            ) == _transport(
+                [
+                    build.records,
+                    build.counts,
+                    build.rendering_warnings,
+                    first_export[:2],
+                    sorted(first_export[2]),
+                    first_export[3],
+                    list(build.text.values()) if keep else [],
+                    [page.identity for page in inventory.pages["gems"]] if keep else [],
+                ]
+            )
 
 
 @pytest.mark.parametrize("retain", [True, False])
 @pytest.mark.parametrize(
     ("keys", "error"), [(["A"], "Missing variants"), (["A", "A"], "Duplicate export")]
 )
+@pytest.mark.shared_native
 def test_failed_gem_keeps_no_partial_sibling_text(
-    shared_gem_audit: _AuditCase, keys: list[str], error: str, *, retain: bool
+    native: Native | None,
+    shared_gem_audit: _AuditCase,
+    keys: list[str],
+    error: str,
+    *,
+    retain: bool,
 ) -> None:
     _, _, rendered_variants, context = shared_gem_audit
     rendered_variants[:] = keys
@@ -263,8 +295,17 @@ def test_failed_gem_keeps_no_partial_sibling_text(
     assert rejected.counts == {"error": 1}
     assert error in str(rejected.records[0]["findings"][0]["message"])
     assert rejected.text == {}
+    if native is not None:
+        from tests._native import _transport
+        from tests.unit.wiki._builders import _copy
+
+        assert native(
+            "audit.project", _copy(shared_gem_audit[0].rr, {}), keys, retain, None
+        ) == _transport([rejected.records, rejected.counts, [], []])
 
 
+@pytest.mark.shared_native("gem.check_progression")
+@pytest.mark.usefixtures("check_native_calls")
 def test_audit_catches_level_floor_and_a_mismatch_not_a_format_difference() -> None:
     fields = {
         "gem_min_level": "1",
@@ -295,6 +336,8 @@ def test_audit_catches_level_floor_and_a_mismatch_not_a_format_difference() -> N
     ]
 
 
+@pytest.mark.shared_native("gem.check_progression")
+@pytest.mark.usefixtures("check_native_calls")
 def test_audit_reports_sparse_source_without_fabricating_levels() -> None:
     assert check_progression(
         {},
@@ -311,6 +354,8 @@ def test_audit_reports_sparse_source_without_fabricating_levels() -> None:
     ]
 
 
+@pytest.mark.shared_native("gem.missing_fields")
+@pytest.mark.usefixtures("check_native_calls")
 def test_audit_round_trips_aligned_rows_and_retains_zero() -> None:
     record = {
         "name": "Gem",
@@ -328,6 +373,8 @@ def test_audit_round_trips_aligned_rows_and_retains_zero() -> None:
     assert "gem_levels[1].cost_amounts" not in projection_fields(fields)
 
 
+@pytest.mark.shared_native("gem.check_stats")
+@pytest.mark.usefixtures("check_native_calls")
 def test_audit_checks_mixed_static_level_and_standard_quality_in_both_directions() -> None:
     owner = row(
         ImplicitStats=[row(Id="flag")], ConstantStats=[row(Id="bonus")], ConstantStatsValues=[-2]
@@ -373,6 +420,8 @@ def test_audit_checks_mixed_static_level_and_standard_quality_in_both_directions
 @pytest.mark.parametrize(
     ("count", "visible"), [(1, 1), (3, 1), (10, 1), (19, 1), (20, 20), (40, 20)]
 )
+@pytest.mark.shared_native("gem.check_progression", "gem.check_stats")
+@pytest.mark.usefixtures("check_native_calls")
 def test_support_audit_checks_only_the_playable_rows(count: int, visible: int) -> None:
     owner = row(ImplicitStats=[], ConstantStats=[], ConstantStatsValues=[])
     primary = {
@@ -422,6 +471,8 @@ def test_support_audit_checks_only_the_playable_rows(count: int, visible: int) -
     ]
 
 
+@pytest.mark.shared_native("gem.check_progression")
+@pytest.mark.usefixtures("check_native_calls")
 def test_support_cap_does_not_conceal_a_gap_in_the_source() -> None:
     assert check_progression(
         {"gem_levels": "level\n1", "gem_static": "field; value\ncost_multiplier; 100"},
@@ -435,6 +486,8 @@ def test_support_cap_does_not_conceal_a_gap_in_the_source() -> None:
     ) == [{"severity": "review", "check": "unprojected_primary_levels", "levels": [4]}]
 
 
+@pytest.mark.shared_native("gem.check_progression")
+@pytest.mark.usefixtures("check_native_calls")
 def test_audit_checks_support_multiplier_and_timing_units() -> None:
     args = {
         "reservation_multiplier": "110",
@@ -483,6 +536,8 @@ def test_audit_checks_support_multiplier_and_timing_units() -> None:
     }
 
 
+@pytest.mark.shared_native("gem.check_stats")
+@pytest.mark.usefixtures("check_native_calls")
 def test_implicit_flag_is_presence_only_even_if_repeated_in_the_source() -> None:
     owner = row(
         ImplicitStats=[row(Id="never_freeze"), row(Id="never_freeze")],
@@ -496,8 +551,12 @@ def test_implicit_flag_is_presence_only_even_if_repeated_in_the_source() -> None
     ]
 
 
+@pytest.mark.shared_native
 def test_audit_can_pipe_json_and_still_signal_errors(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    native: Native | None,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     import json
     from collections import Counter
@@ -526,9 +585,17 @@ def test_audit_can_pipe_json_and_still_signal_errors(
     assert json.loads(out)["counts"] == {"error": 1}
     assert "Checking PoE 2 gems" in err
     assert not (tmp_path / "-").exists()
+    if native is not None:
+        assert native("audit.report", "1.0.0.1", [], {"error": 1}, "-") == [
+            1,
+            json.loads(out),
+            err,
+            False,
+        ]
 
 
-def test_internal_status_uses_client_identity_and_primary_text_only() -> None:
+@pytest.mark.shared_native
+def test_internal_status_uses_client_identity_and_primary_text_only(native: Native | None) -> None:
     def variant(effect: str = "Normal", description: str = "", support_text: str = "") -> DatRecord:
         active = row(Description=description) if description else None
         return row(
@@ -543,9 +610,21 @@ def test_internal_status_uses_client_identity_and_primary_text_only() -> None:
     assert checks.internal_reason(variant(description="[DNT-UNUSED] Internal"))
     assert checks.internal_reason(variant(support_text="[DNT] Description"))
     assert checks.internal_reason(variant(description="Trigger a spell")) is None
+    if native is not None:
+        for item in [
+            variant("DoLiterallyNothingPlayer"),
+            variant("UnusablePlayer"),
+            variant("PlaytestSpell"),
+            variant(description="[DNT-UNUSED] Internal"),
+            variant(support_text="[DNT] Description"),
+            variant(description="Trigger a spell"),
+        ]:
+            assert native("audit.internal", item) == checks.internal_reason(item)
 
 
 @pytest.mark.parametrize("tier", [0, 2, 14, 16])
+@pytest.mark.shared_native("gem.check_progression")
+@pytest.mark.usefixtures("check_native_calls")
 def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values(tier: int) -> None:
     fields = {
         "gem_fixed_level": "14",
@@ -578,7 +657,10 @@ def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values(ti
     assert check()[0] == {"severity": "error", "check": "missing_fixed_level", "level": 14}
 
 
-def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_stats() -> None:
+@pytest.mark.shared_native
+def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_stats(
+    native: Native | None,
+) -> None:
     from pypoe.wiki.poe2.skill_stats import single_gem_level
 
     static = row(
@@ -596,7 +678,24 @@ def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_
     assert (level.number, level.effect, level.stats) == (8, effect, static)
     assert single_gem_level(owner, {8: xp}, {1: effect}, {1: static}) is None
     assert single_gem_level(row(Id="Normal"), {8: xp}, {8: effect}, {8: static}) is None
+    if native is not None:
+        assert native("skills.fixed", owner, {8: xp}, {8: effect}, {1: static}) == [
+            8,
+            effect,
+            static,
+        ]
+        assert native("skills.fixed", owner, {8: xp}, {1: effect}, {1: static}) is None
+        assert native("skills.fixed", row(Id="Normal"), {8: xp}, {8: effect}, {8: static}) is None
     static = row(FloatStats=[row(Id="scaling")])
+    if native is not None:
+        assert native("skills.fixed", owner, {8: xp}, {8: effect}, {1: static}) is None
+        assert native(
+            "skills.fixed",
+            row(Id="GemProgressionSingleLevel"),
+            {1: xp},
+            {1: effect, 2: effect},
+            {1: static, 2: static},
+        ) == [1, effect, static]
     assert single_gem_level(owner, {8: xp}, {8: effect}, {1: static}) is None
     level = single_gem_level(
         row(Id="GemProgressionSingleLevel"), {1: xp}, {1: effect, 2: effect}, {1: static, 2: static}
@@ -605,6 +704,8 @@ def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_
     assert level.number == 1
 
 
+@pytest.mark.shared_native("audit.checks.check_description")
+@pytest.mark.usefixtures("check_native_calls")
 def test_stat_only_gem_needs_text_and_cannot_lose_supplied_prose() -> None:
     fields = {"skill_section1_text": "Supported Skills have 10% chance to Freeze"}
     assert checks.check_description(fields, "") == []

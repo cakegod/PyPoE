@@ -11,6 +11,7 @@ import pytest
 
 from pypoe.wiki.api import Snapshot, WikiAPI
 from pypoe.wiki.poe2.site import GEM_ASSETS, preview_gem, site_command
+lazy from tests._native import Native
 lazy from tests.conftest import CliResult
 
 from ._checks import expect_result
@@ -56,8 +57,9 @@ def load_site(path: Path) -> Manifest:
     return msgspec.json.decode(path.read_bytes(), type=Manifest)
 
 
+@pytest.mark.shared_native
 def test_offline_site_kit_contains_one_source_for_every_target(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Model Windows' default text translation, including on the Linux CI runner.
     write_text = Path.write_text
@@ -99,8 +101,16 @@ def test_offline_site_kit_contains_one_source_for_every_target(
     assert "#invoke:Item|main" in (tmp_path / "Item.wiki").read_text()
     with pytest.raises(ValueError, match="empty output"):
         expect_result(_site_command(Namespace(output=tmp_path, live=False)))
+    if native is not None:
+        out = tmp_path / "native"
+        assert native("site.export", str(out), False) == "complete"
+        assert load_site(out / "site.json") == manifest
+        for entry in manifest["assets"]:
+            assert (out / entry["path"]).read_bytes() == (tmp_path / entry["path"]).read_bytes()
+        assert "empty output" in native.reject("site.export", str(out), False)
 
 
+@pytest.mark.shared_cli
 def test_site_kit_is_complete_when_stdout_cannot_encode_status(
     tmp_path: Path, ascii_pipe_cli: Callable[..., tuple[CliResult, bytes]]
 ) -> None:
@@ -115,15 +125,26 @@ def test_site_kit_is_complete_when_stdout_cannot_encode_status(
         assert (target / asset["path"]).is_file()
 
 
-def test_closed_status_pipe_does_not_leave_a_partial_kit(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_closed_status_pipe_does_not_leave_a_partial_kit(
+    native: Native | None, tmp_path: Path
+) -> None:
     pipe = BrokenPipe()
     with redirect_stdout(pipe), pytest.raises(BrokenPipeError):
         expect_result(_site_command(Namespace(output=tmp_path, live=False)))
     manifest = load_site(tmp_path / "site.json")
     assert all((tmp_path / asset["path"]).is_file() for asset in manifest["assets"])
+    if native is not None:
+        out = tmp_path / "native"
+        assert native("site.export", str(out), True) == "broken pipe"
+        assert load_site(out / "site.json") == manifest
+        for entry in manifest["assets"]:
+            assert (out / entry["path"]).read_bytes() == (tmp_path / entry["path"]).read_bytes()
+        assert "empty output" in native.reject("site.export", str(out), False)
 
 
-def test_automatic_upgrades_require_known_predecessors() -> None:
+@pytest.mark.shared_native
+def test_automatic_upgrades_require_known_predecessors(native: Native | None) -> None:
     css, _, item, wrapper, _ = GEM_ASSETS
     page = Snapshot(item.title, 1, 120, item.text + "\n", "time", 828, "Scribunto")
     assert item.compare(page) == "current"
@@ -132,9 +153,22 @@ def test_automatic_upgrades_require_known_predecessors() -> None:
     assert wrapper.compare(Snapshot(wrapper.title, 2, 1, "custom", "time", 10)) == "keep wrapper"
     assert css.compare(Snapshot(css.title, 0, 0, "", "time", 10)) == "create"
     assert css.compare(Snapshot(css.title, 2, 1, "wrong", "time", 10)) == "wrong content model"
+    if native is not None:
+        for source, target in (
+            (item, page),
+            (item, replace(page, text=page.text + "-- editor")),
+            (item, replace(page, title="Module:Other")),
+            (wrapper, Snapshot(wrapper.title, 2, 1, "custom", "time", 10)),
+            (css, Snapshot(css.title, 0, 0, "", "time", 10)),
+            (css, Snapshot(css.title, 2, 1, "wrong", "time", 10)),
+        ):
+            assert native("site.compare", source.title, target) == source.compare(target)
 
 
-def test_preview_uses_only_infobox_and_requires_correct_rendered_identity() -> None:
+@pytest.mark.shared_native
+def test_preview_uses_only_infobox_and_requires_correct_rendered_identity(
+    native: Native | None,
+) -> None:
     fake = _FakeAPI()
     api = cast("WikiAPI", cast("object", fake))
     article = "{{Item|gem_format=1|gem_effect_id=Spark|gem_level_count=20}}\nArticle prose"
@@ -145,14 +179,21 @@ def test_preview_uses_only_infobox_and_requires_correct_rendered_identity() -> N
     request_text = fake.calls[0][1]["text"]
     assert isinstance(request_text, str)
     assert "Article prose" not in request_text
+    if native is not None:
+        assert native("site.gem", "Spark", article, card) == [request_text, 0]
     for bad in ("", card.replace("Spark", "Other"), card + '<span class="error">Lua error</span>'):
+        if native is not None:
+            assert "live Item preview" in native.reject("site.gem", "Spark", article, bad)
         fake.response = {"parse": {"text": bad}}
         with pytest.raises(ValueError, match="live Item preview"):
             preview_gem(api, "Spark", article)
     assert fake.save_calls == 0
 
 
-def test_mod_reader_preserves_surrounding_code_and_refuses_a_custom_display() -> None:
+@pytest.mark.shared_native
+def test_mod_reader_preserves_surrounding_code_and_refuses_a_custom_display(
+    native: Native | None,
+) -> None:
     from pypoe.wiki.poe2.site.modifier import reader_draft
 
     code = """-- editor
@@ -168,12 +209,20 @@ def test_mod_reader_preserves_surrounding_code_and_refuses_a_custom_display() ->
     assert "tpl_args.domain_name" in new
     assert "tpl_args.max_level" in new
     assert reader_draft(replace(page, text=new)) == new
+    if native is not None:
+        assert native("site.mod", page) == new
+        assert native("site.mod", replace(page, text=new)) == new
     for changed in ("-- custom", code + code, code + "\nlocal max = tpl_args.max_level"):
+        if native is not None:
+            assert "manual" in native.reject("site.mod", replace(page, text=changed))
         with pytest.raises(ValueError, match="manual"):
             expect_result(reader_draft(replace(page, text=changed)))
 
 
-def test_mod_preflight_renders_one_selected_example_per_shape_and_stops_on_stale_labels() -> None:
+@pytest.mark.shared_native
+def test_mod_preflight_renders_one_selected_example_per_shape_and_stops_on_stale_labels(
+    native: Native | None,
+) -> None:
     from pypoe.wiki.poe2.site import preview_modifiers
     from pypoe.wiki.release.log import Change
 
@@ -191,7 +240,12 @@ def test_mod_preflight_renders_one_selected_example_per_shape_and_stops_on_stale
     preview(api, [sample, sample])
     assert len(fake.calls) == 1
     assert fake.calls[0][1]["text"] == text
+    if native is not None:
+        assert native("site.preflight", [untouched], html) == []
+        assert native("site.preflight", [sample, sample], html) == [text]
     for bad in ("", html.replace("Tablet", "Vault key"), html + '<span class="scribunto-error">'):
+        if native is not None:
+            assert "Mod.lua.diff" in native.reject("site.preflight", [sample], bad)
         fake.response = {"parse": {"text": bad}}
         with pytest.raises(ValueError, match=r"Mod\.lua\.diff"):
             preview(api, [sample])

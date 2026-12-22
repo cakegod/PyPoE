@@ -7,12 +7,16 @@ import pytest
 
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, Table
 from pypoe.game.schemas import load, load_for_poe2_patch
+lazy from tests._native import Native
 
 
 @pytest.mark.slow
 @pytest.mark.parametrize("build", ["poe1", None, "1.0.0.1", "1.0.0.4.3", "1.0.0.5.2"])
 @pytest.mark.parametrize("x64", [False, True])
-def test_every_physical_column_in_all_reader_modes(build: str | None, *, x64: bool) -> None:
+@pytest.mark.shared_native
+def test_every_physical_column_in_all_reader_modes(
+    native: Native | None, build: str | None, *, x64: bool
+) -> None:
     schema = load() if build == "poe1" else load_for_poe2_patch(build)
     word = "Q" if x64 else "I"
     foreign = "Q8x" if x64 else "I4x"
@@ -48,6 +52,8 @@ def test_every_physical_column_in_all_reader_modes(build: str | None, *, x64: bo
         missing = type(value) is int and value in {-16843010, null, 0xFFFFFFFF}
         return struct.pack("<" + code, value), None if missing else value
 
+    wires: list[tuple[str, bytes]] = []
+    expected_rows: list[list[list[object]]] = []
     for name, layout in schema.items():
         if not layout.fields:
             continue
@@ -58,6 +64,10 @@ def test_every_physical_column_in_all_reader_modes(build: str | None, *, x64: bo
         ]
         data = b"".join(raw for row in rows for raw, _ in row)
         raw = struct.pack("<I", len(rows)) + data + payload
+        if native is not None:
+            wires.append((name, raw))
+            expected_rows.append([[value for _, value in row] for row in rows])
+            continue
         for wrapped, deferred in product((False, True), repeat=2):
             table = Table(
                 name, specification=schema, x64=x64, use_dat_value=wrapped, defer_cells=deferred
@@ -71,3 +81,9 @@ def test_every_physical_column_in_all_reader_modes(build: str | None, *, x64: bo
                     # Equality alone conflates False, 0 and 0.0, including in lists.
                     assert repr(row[key]) == repr(value), (name, key, wrapped, deferred)
             table.release_rows()
+    if native is not None:
+        decoded = native("dat.layouts", build, x64, wires)
+        assert isinstance(decoded, list)
+        assert len(decoded) == len(wires)
+        for (table_name, _), received, wanted in zip(wires, decoded, expected_rows, strict=True):
+            assert repr(received) == repr(wanted), table_name

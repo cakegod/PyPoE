@@ -8,6 +8,7 @@ import pytest
 
 from pypoe.game.storage.bundle import Index
 from pypoe.wiki.poe2.gems import cache as gem_cache
+lazy from tests._native import Native
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
@@ -16,9 +17,14 @@ from ._io import write_text as _write_text
 _EXPECTED_BUNDLED_DEPENDENCY_COUNT = 69
 
 
-def test_cached_exports_are_scoped_and_disposable(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_cached_exports_are_scoped_and_disposable(native: Native | None, tmp_path: Path) -> None:
     key = gem_cache.query_key("Ice Nova")
     gem_cache.store(tmp_path, "a", {key: "text"})
+    if native is not None:
+        assert native("cache.gem", str(tmp_path), "a", "ICE NOVA", None) == "text"
+        assert native("cache.gem", str(tmp_path), "b", "Ice Nova", None) is None
+        assert native("cache.gem", str(tmp_path), "a", "Ice Nova", "other") is None
     assert gem_cache.read(tmp_path, "a", gem_cache.query_key("ICE NOVA")) == "text"
     assert gem_cache.read(tmp_path, "b", key) is None
     assert gem_cache.read(tmp_path, "a", gem_cache.query_key("Ice Nova", "other")) is None
@@ -26,11 +32,17 @@ def test_cached_exports_are_scoped_and_disposable(tmp_path: Path) -> None:
     with closing(sqlite3.connect(path)) as db, db:
         expect_result(db.execute("UPDATE exports SET text = 'broken'"))
     assert gem_cache.read(tmp_path, "a", key) is None
+    if native is not None:
+        assert native("cache.gem", str(tmp_path), "a", "Ice Nova", None) is None
     _write_bytes(path, b"bad database")
     assert gem_cache.read(tmp_path, "a", key) is None
+    if native is not None:
+        assert native("cache.gem", str(tmp_path), "a", "Ice Nova", None) is None
     gem_cache.store(tmp_path, "a", {key: "text"})
 
 
+@pytest.mark.shared_native("cache.gem_cache.fingerprint")
+@pytest.mark.usefixtures("check_native_calls")
 def test_fingerprint_tracks_client_and_exporter(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -91,6 +103,8 @@ def test_fingerprint_tracks_client_and_exporter(
     assert edited != fingerprint()
 
 
+@pytest.mark.shared_native("cache.gem_cache.exporter_stamp")
+@pytest.mark.usefixtures("check_native_calls")
 def test_exporter_stamp_tracks_preview_dependencies_and_rejects_links(tmp_path: Path) -> None:
     root = tmp_path / "pkg"
     root.mkdir()
@@ -126,6 +140,8 @@ def test_exporter_stamp_tracks_preview_dependencies_and_rejects_links(tmp_path: 
         expect_result(gem_cache.exporter_stamp(root))
 
 
+@pytest.mark.shared_native("cache.gem_cache.package_stamp")
+@pytest.mark.usefixtures("check_native_calls")
 def test_package_stamp_tracks_bundled_dependencies_only(tmp_path: Path) -> None:
     root = tmp_path / "pkg"
     root.mkdir()
@@ -203,6 +219,9 @@ def _imported_modules(root: Path, entries: tuple[str, ...]) -> set[str]:
     return seen
 
 
+@pytest.mark.obsolete(
+    "Walks Python AST import edges and asserts the exact Python .py dependency manifest. Native resource invalidation has separate tests"
+)
 def test_gem_dependency_manifests_cover_exporter_imports() -> None:
     root = Path(gem_cache.__file__).resolve().parents[3]
     imported = _imported_modules(
@@ -222,8 +241,12 @@ def test_gem_dependency_manifests_cover_exporter_imports() -> None:
     assert len(set(gem)) == len(gem)
 
 
+@pytest.mark.shared_native
 def test_offline_text_export_matches_printed_gem(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    native: Native | None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     from pypoe.cli.commands import gem_package
     from pypoe.cli.frontend import main_cli
@@ -249,9 +272,21 @@ def test_offline_text_export_matches_printed_gem(
     assert not result.out
     assert str(destination) in result.err
     assert destination.read_text(encoding="utf-8") == printed
+    if native is not None:
+        out = destination.with_name("native.wiki")
+        assert native("cache.export", str(tmp_path), "test", "Ice Nova", None) == [0, printed, ""]
+        assert native("cache.export", str(tmp_path), "test", "Ice Nova", str(out)) == [
+            0,
+            "",
+            result.err.replace(str(destination), str(out)),
+        ]
+        assert out.read_bytes() == destination.read_bytes()
 
 
-def test_audit_cache_keeps_ids_but_not_ambiguous_names(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_audit_cache_keeps_ids_but_not_ambiguous_names(
+    native: Native | None, tmp_path: Path
+) -> None:
     cache = gem_cache.AuditCache()
     cache.collect("Metadata/A", "Frost", {"frost"}, "base")
     cache.collect("Metadata/B", "Nova", {"nova", "frost"}, "variant")
@@ -269,3 +304,24 @@ def test_audit_cache_keeps_ids_but_not_ambiguous_names(tmp_path: Path) -> None:
     assert get("Metadata/C") == "sun"
     assert get("Moon") is None
     assert get("Metadata/D") is None
+    if native is not None:
+        names = [
+            "Frost",
+            "Metadata/A",
+            "Nova",
+            "Metadata/B",
+            "Sun",
+            "Metadata/C",
+            "Moon",
+            "Metadata/D",
+        ]
+        assert native(
+            "cache.collect",
+            [
+                ["Metadata/A", "Frost", ["frost"], "base"],
+                ["Metadata/B", "Nova", ["nova", "frost"], "variant"],
+                ["Metadata/C", "Sun", ["sun"], "sun"],
+                ["Metadata/D", "Moon", ["moon", "sun"], None],
+            ],
+            names,
+        ) == [get(name) for name in names]

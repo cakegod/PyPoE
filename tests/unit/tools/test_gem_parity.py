@@ -2,6 +2,8 @@
 
 from typing import NotRequired, TypedDict
 
+import pytest
+
 from tools.gem_parity import compare, differences, normalize
 
 
@@ -24,12 +26,16 @@ class _Reference(TypedDict):
     title: NotRequired[str]
 
 
+@pytest.mark.shared_native("tooltip.normalize")
+@pytest.mark.usefixtures("check_native_calls")
 def test_normalize_preserves_sign_and_numeric_changes() -> None:
     assert normalize("Cooldown Time: 4.00 s (2 Times)") == normalize("Cooldown Time: 4s (2 uses)")
     assert normalize("-(0-10)%") == normalize("(-10-0)%") != normalize("(0-10)%")
     assert normalize("0.15 s") != normalize("1.5 s")
 
 
+@pytest.mark.shared_native("tooltip.differences")
+@pytest.mark.usefixtures("check_native_calls")
 def test_tab_match_distinguishes_changed_missing_and_misplaced() -> None:
     fields = {
         "skill_section1_name": "Hit",
@@ -55,6 +61,8 @@ def test_tab_match_distinguishes_changed_missing_and_misplaced() -> None:
     ]
 
 
+@pytest.mark.shared_native("tooltip.compare")
+@pytest.mark.usefixtures("check_native_calls")
 def test_ambiguous_names_are_not_scored() -> None:
     row: _Record = {
         "status": "checked",

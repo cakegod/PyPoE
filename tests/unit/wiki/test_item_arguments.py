@@ -8,6 +8,7 @@ from pypoe.cli.commands import export as export_commands
 from pypoe.wiki.items import ItemBuilder
 lazy from pypoe.cli.arguments import CommandParser
 lazy from pypoe.export.catalog import BuilderCommand
+lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -39,7 +40,10 @@ def _arg_value(args: argparse.Namespace, name: str) -> object:
 
 
 @pytest.mark.parametrize("game", ["1", "2"])
-def test_item_filter_flags_and_help(game: str, capsys: pytest.CaptureFixture[str]) -> None:
+@pytest.mark.shared_native
+def test_item_filter_flags_and_help(
+    native: Native | None, game: str, capsys: pytest.CaptureFixture[str]
+) -> None:
     parser = _root_parser()
     command = ["item", "export", "--game", game]
     defaults = parser.parse_args(command)
@@ -85,3 +89,29 @@ def test_item_filter_flags_and_help(game: str, capsys: pytest.CaptureFixture[str
     help_text = capsys.readouterr().out
     for flag in ("--filter-name", "--filter-id", "--class ", "--class-id"):
         assert flag in help_text
+    if native is not None:
+        assert native("route.filters", command) == [None, None, [], []]
+        assert native(
+            "route.filters",
+            [
+                *command,
+                "--filter-name",
+                "Bow$",
+                "--filter-id",
+                "Metadata/Items",
+                "--class",
+                "Bow",
+                "--class",
+                "Staff",
+            ],
+        ) == ["Bow$", "Metadata/Items", ["Bow", "Staff"], []]
+        assert native("route.filters", [*command, "--class-id", "BowId"]) == [
+            None,
+            None,
+            [],
+            ["BowId"],
+        ]
+        assert "class" in native.reject(
+            "route.filters", [*command, "--class", "Bow", "--class-id", "BowId"]
+        )
+        assert native("terminal.run", [*command, "--help"], False, "") == [0, help_text, ""]

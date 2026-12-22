@@ -1,3 +1,4 @@
+import gems from "./gems";
 import regex;
 import dictionary;
 import os;
@@ -36,7 +37,7 @@ fn linked(t: game::Table&, i: i64, col: game::Column) -> i64 {
     return link.integer(0);
 }
 
-fn selectable(src: Source&, count: i64, gem: bool) -> bool[>..] {
+fn selectable(src: Source&, count: i64, gem: bool, aliases: Found[>..]&, names: u8[>..]&) -> bool[>..] {
     var available: bool[>..] = [];
     for i in count { available.push(false); }
     let table = if gem { "SkillGems" } else { "QuestItems" };
@@ -70,7 +71,14 @@ fn selectable(src: Source&, count: i64, gem: bool) -> bool[>..] {
             let v = variants.integer(j);
             if v < 0 || v >= effects.count || linked(effects, v, granted) < 0 { continue; }
             if linked(rows, i, vaal) == 1 && linked(effects, v, color) != 3 { continue; }
-            if find(field_text(effects, v, effect_name), "[DNT") < 0 { available[item] = true; break; }
+            let raw_name = field_text(effects, v, effect_name);
+            if find(raw_name, "[DNT") >= 0 { continue; }
+            available[item] = true;
+            if raw_name.len > 0 {
+                let start = names.len;
+                names.append(raw_name);
+                aliases.push(Found { item, names[start..] });
+            }
         }
     }
     return available;
@@ -119,22 +127,28 @@ fn excluded_item(kind: u8[:], id: u8[:], equipment: bool, excluded: dictionary<c
 extern fn local_label(text: const u8[:]) -> i32;
 
 fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool, names: u8[>..]&, choices: Choice[>..]&) {
-    let available = selectable(src, base.count, gem);
+    var aliases: Found[>..] = [];
+    let available = selectable(src, base.count, gem, aliases, names);
+    var effects = game::RowLinks {};
+    if gem {
+        effects.init(base.count, aliases.len);
+        for term, i in aliases { effects.add(term.row, i); }
+    }
     let hidden = if gem { -1 } else { hidden_tag(src) };
     var titles = dictionary<const u8[:], const u8[:]> {};
     let language = if src.language.len == 0 || src.language == "English" { "english" } else { "local" };
     var excluded = dictionary<const u8[:], bool> {};
     var compiled: regex::Regex[>..] = [];
     var patterns = dictionary<const u8[:], regex::Regex?> {};
-    var gems = dictionary<const u8[:], bool> {};
+    var gem_classes = dictionary<const u8[:], bool> {};
     exclusions(excluded, compiled, patterns, gem);
     for line in split(embed_file("../.cache/goose/item-rules.tsv"), '\n') {
         let rule, rest, ok = split_once(line, '\t');
         if rule == "english" || rule == "local" {
             let id, suffix, valid = split_once(rest, '\t');
             if rule == language { titles.insert(id, suffix); }
-        } else if rule == "gem" { gems.insert(rest, false); }
-        else if rule == "uncut" { gems.update(rest, true) { it = true; }; }
+        } else if rule == "gem" { gem_classes.insert(rest, false); }
+        else if rule == "uncut" { gem_classes.update(rest, true) { it = true; }; }
     }
     var counts = dictionary<const u8[:], i64> {};
     var items: Found[>..] = [];
@@ -145,6 +159,21 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
     let base_name = base.column("Name");
     let drop_level = base.column("DropLevel");
     let class_key = classes.column("Id");
+    var keys: const u8[:][>..] = [];
+    fn offer(i: i64, text: u8[:], start: i64) {
+        if local_label(text) == 0 { fail("A local item or gem name is blank or contains unsafe characters.\nCheck the selected game files, patch and language."); }
+        let from = names.len;
+        if gem { names.append(gem_name(text)); }
+        else { names.append(trim(text)); }
+        let stored = names[from..];
+        let key_start = names.len;
+        if gem { names.append(folded(stored)); }
+        let key = if gem { names[key_start..] } else { stored };
+        if contains(keys[start..], key) { return; }
+        keys.push(key);
+        counts.update(key, 0) { it += 1; };
+        items.push(Found { i, stored });
+    }
     // Resolve only referenced classes: unused malformed rows must not fail the catalogue.
     var class_names: const u8[:][>..] = [];
     class_names.resize(classes.count, "");
@@ -158,7 +187,7 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
         }
         let kind = class_names[class_id];
         if gem {
-            let uncut = gems.get(kind);
+            let uncut = gem_classes.get(kind);
             guard uncut else { continue; }
             if !uncut && !available[i] { continue; }
         } else {
@@ -176,20 +205,13 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
         }
         let text = field_text(base, i, base_name);
         if text.len == 0 || find(text, "[DNT") >= 0 || find(text, "[UNUSED") >= 0 { continue; }
-        if local_label(text) == 0 {
-            fail("A local item or gem name is blank or contains unsafe characters.\nCheck the selected game files, patch and language.");
-        }
-        var name = trim(text);
-        if gem && ends_with(name, ": {0}") { name = name[..name.len - 5]; }
-        let from = names.len;
-        names.append(name);
-        let stored = names[from..];
-        counts.update(stored, 0) { it += 1; };
-        items.push(Found { i, stored });
+        let start = items.len;
+        offer(i, text, start);
+        if gem { effects.rows(i) { j => offer(i, aliases[j].name, start); }; }
     }
     var seen = dictionary<const u8[:], bool> {};
-    for item in items {
-        let count = counts.get(item.name);
+    for item, j in items {
+        let count = counts.get(keys[j]);
         guard count else { continue; }
         let from = names.len;
         names.append(item.name);
@@ -236,7 +258,7 @@ fn quoted(value: u8[:]) -> u8[>..] {
     return out;
 }
 
-fn discover(options: Selection&, resource: u8[:], query: u8[:], interactive: bool) -> bool {
+fn discover(options: Selection&, resource: u8[:], query: u8[:], interactive: bool, offline: bool = false) -> bool {
     let root = options.root;
     let requested = options.patch;
     let language = options.language;
@@ -246,9 +268,21 @@ fn discover(options: Selection&, resource: u8[:], query: u8[:], interactive: boo
     if options.config.len > 0 || options.language.len == 0 || options.root.len == 0 { config = load_profile(options.config, document); }
     let saved = setting(config, "language");
     let locale = language_name(if language.len == 0 { saved } else { language });
-    let folder = source_folder(root, config, requested);
+    let folder = source_folder(root, config, requested, interactive);
+    if folder.len == 0 {
+        write_stderr("No local PoE 2 data found. ");
+        if offline { write_stderr("Downloading is disabled by --offline.\n"); }
+        else {
+            let build = embed_file("../.cache/goose/default-build");
+            let answer = folded(ask(str("Download game data now for ", build, "? [y/N]")));
+            if answer == "yes" || answer == "y" { write_stderr(str("Use pypoe build download --patch ", build, " to download the data.\n")); }
+            else { write_stderr("Download skipped.\n"); }
+        }
+        return false;
+    }
     let parts = split(folder, '/');
     let hint = if requested.len == 0 { parts[parts.len - 1] } else { requested };
+    if interactive && resource == "gem" && !build_number(hint) { fail("Unknown PoE 2 build. Use --patch BUILD to select the data version."); }
     var paths: u8[][>..] = [];
     for table in ["ItemClasses", "BaseItemTypes", "SkillGems", "GemEffects", "QuestItems", "Tags"] {
         if resource == "gem" && (table == "QuestItems" || table == "Tags") { continue; }

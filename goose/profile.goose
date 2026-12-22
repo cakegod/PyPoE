@@ -22,7 +22,7 @@ fn build_number(s: u8[:]) -> bool {
     return true;
 }
 
-fn source_folder(directory: u8[:], profile: Profile&, patch: u8[:]) -> u8[>..] {
+fn source_folder(directory: u8[:], profile: Profile&, patch: u8[:], optional: bool = false) -> u8[>..] {
     if patch.len > 0 && !build_number(patch) { fail("Invalid patch version; expected dotted numbers."); }
     if directory.len > 0 { return local_path(directory); }
     if patch.len > 0 {
@@ -42,6 +42,7 @@ fn source_folder(directory: u8[:], profile: Profile&, patch: u8[:]) -> u8[>..] {
     if is_dir(str(cached, "/Data/Balance")) || file_exists(str(cached, "/Bundles2/_.index.bin")) { return cached; }
     let steam = steam_install(2);
     if steam.len > 0 { return steam; }
+    if optional { return str(""); }
     fail(str("No local PoE 2 data found. Run: pypoe build download --patch ", embed_file("../.cache/goose/default-build"),
         "\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data."));
     return str("");

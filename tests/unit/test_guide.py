@@ -4,7 +4,7 @@ import io
 import json
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, NoReturn, Protocol, cast
+from typing import TYPE_CHECKING, NamedTuple, NoReturn, Protocol, cast
 lazy import argparse
 
 import pytest
@@ -16,17 +16,16 @@ from pypoe.game.source import fetch
 from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.support.paths import DEFAULT_CACHE_POE2
 from tests.conftest import CliResult, write_bytes, write_text
+lazy from tests._exchange import Command
+lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
 
-class GuideOutput(Protocol):
-    @property
-    def out(self) -> str: ...
-
-    @property
-    def err(self) -> str: ...
+class GuideOutput(NamedTuple):
+    out: str
+    err: str
 
 
 class Catalogue(Protocol):
@@ -35,21 +34,24 @@ class Catalogue(Protocol):
 
 @pytest.fixture
 def start(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    exporter_cli: Callable[..., CliResult],
+    native_cli: Path | None,
 ) -> Callable[..., GuideOutput]:
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("APPDATA", str(tmp_path))
-    monkeypatch.delenv("PYPOE2_DATA_DIR", raising=False)
-
     def run(answers: str, *options: str) -> GuideOutput:
         monkeypatch.setattr(sys, "stdin", io.StringIO(answers))
-        assert main_cli(["start", *options]) == 0
-        return capsys.readouterr()
+        snapshot = tmp_path / "uniques.json"
+        if native_cli is not None and snapshot.exists():
+            options = (*options, "--unique-snapshot", str(snapshot))
+        result = exporter_cli("start", *options)
+        assert result.returncode == 0, result.stderr
+        return GuideOutput(result.stdout, result.stderr)
 
     return run
 
 
+@pytest.mark.shared_cli
 def test_defaults_make_an_offline_draft_without_overwriting(
     start: Callable[..., GuideOutput],
 ) -> None:
@@ -78,6 +80,7 @@ def unique_catalogue(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Catalog
 
 
 @pytest.mark.parametrize("query", ["Old Relic", "old re", "relic"])
+@pytest.mark.shared_cli
 def test_guide_resolves_old_names_to_one_current_draft(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue, query: str
 ) -> None:
@@ -91,6 +94,7 @@ def test_guide_resolves_old_names_to_one_current_draft(
     assert "|name = New Relic" in Path("New Relic.wiki").read_text(encoding="utf-8")
 
 
+@pytest.mark.shared_cli
 def test_guide_lists_each_renamed_match_once_before_a_numbered_choice(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue
 ) -> None:
@@ -105,6 +109,7 @@ def test_guide_lists_each_renamed_match_once_before_a_numbered_choice(
     assert not list(Path.cwd().glob("*.wiki"))
 
 
+@pytest.mark.shared_cli
 def test_select_number_fix_typo_and_choose_another_file(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue
 ) -> None:
@@ -120,6 +125,7 @@ def test_select_number_fix_typo_and_choose_another_file(
 
 
 @pytest.mark.parametrize("answers", ["", "q\n", "1\nq\n", "1\nWidowhail\n", "1\nWidowhail\nq\n"])
+@pytest.mark.shared_cli
 def test_quit_or_end_of_input_cancels_the_draft(
     start: Callable[..., GuideOutput], answers: str
 ) -> None:
@@ -129,6 +135,7 @@ def test_quit_or_end_of_input_cancels_the_draft(
     assert not list(Path.cwd().glob("*.wiki"))
 
 
+@pytest.mark.shared_cli
 def test_decline_download_and_print_offline_instead(
     start: Callable[..., GuideOutput], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -146,6 +153,7 @@ def test_decline_download_and_print_offline_instead(
 
 
 @pytest.mark.parametrize("ambiguous_mode", [0, 1])
+@pytest.mark.shared_cli
 def test_partial_name_prompts_only_when_another_item_matches(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue, ambiguous_mode: int
 ) -> None:
@@ -158,6 +166,8 @@ def test_partial_name_prompts_only_when_another_item_matches(
     assert not list(Path.cwd().glob("*.wiki"))
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("guide_backend")
 def test_guide_asks_before_selecting_a_literal_substring_over_a_full_gem_name(
     start: Callable[..., GuideOutput], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -172,6 +182,8 @@ def test_guide_asks_before_selecting_a_literal_substring_over_a_full_gem_name(
     assert "Selected Bleed I\n" in start("3\nBleedI\n1\nq\n", *options).err
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("guide_backend")
 def test_explicit_download_pins_search_and_gem_export(
     start: Callable[..., GuideOutput], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -213,6 +225,8 @@ def test_explicit_download_pins_search_and_gem_export(
     assert export[-4:] == ["-o", str(Path.cwd() / "Ice Nova.wiki"), "--", "Ice Nova"]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("guide_backend")
 def test_an_interrupted_download_offers_to_resume_before_search(
     start: Callable[..., GuideOutput], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -245,6 +259,8 @@ def test_an_interrupted_download_offers_to_resume_before_search(
     assert calls[1][:2] == ["item", "export"]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("guide_backend")
 def test_checkout_relative_partial_cache_offers_resume(
     start: Callable[..., GuideOutput], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -279,8 +295,12 @@ def test_checkout_relative_partial_cache_offers_resume(
 
 
 @pytest.mark.parametrize("interactive_mode", [0, 1])
+@pytest.mark.shared_native
 def test_bare_command_only_prompts_in_a_terminal(
-    interactive_mode: int, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    native: Native | None,
+    interactive_mode: int,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     interactive = bool(interactive_mode)
     monkeypatch.setattr(sys, "argv", ["pypoe"])
@@ -291,8 +311,11 @@ def test_bare_command_only_prompts_in_a_terminal(
     result = capsys.readouterr()
     assert ("Choose 1-3" in result.err) is interactive
     assert ("Usage: pypoe" in result.out) is not interactive
+    if native is not None:
+        assert native("terminal.run", [], interactive, "q\n") == [0, result.out, result.err]
 
 
+@pytest.mark.shared_cli
 def test_offline_guide_never_offers_or_starts_download(
     start: Callable[..., GuideOutput], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -311,6 +334,7 @@ def test_offline_guide_never_offers_or_starts_download(
     assert "[y/N]" not in result.err
 
 
+@pytest.mark.shared_cli
 def test_guide_does_not_invent_a_gem_build_for_unversioned_files(
     exporter_cli: Callable[..., CliResult], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -325,6 +349,7 @@ def test_guide_does_not_invent_a_gem_build_for_unversioned_files(
         assert "Download game data now" not in result.stderr
 
 
+@pytest.mark.shared_cli
 def test_guide_uses_shared_destination_parent_check(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue
 ) -> None:
@@ -335,6 +360,7 @@ def test_guide_uses_shared_destination_parent_check(
     assert "|name = Widowhail" in result.out
 
 
+@pytest.mark.shared_cli
 def test_start_with_query_and_back_out_of_destination_without_losing_guide(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue
 ) -> None:
@@ -349,6 +375,7 @@ def test_start_with_query_and_back_out_of_destination_without_losing_guide(
     assert not list(Path.cwd().glob("*.wiki"))
 
 
+@pytest.mark.shared_cli
 def test_guide_retries_a_bad_number_and_goes_back_a_page(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue
 ) -> None:
@@ -359,6 +386,7 @@ def test_guide_retries_a_bad_number_and_goes_back_a_page(
     assert "|name = Bow 2" in result.out
 
 
+@pytest.mark.shared_cli
 def test_back_from_lookup_changes_resource_and_folder_uses_fresh_name(
     start: Callable[..., GuideOutput],
 ) -> None:
@@ -370,3 +398,34 @@ def test_back_from_lookup_changes_resource_and_folder_uses_fresh_name(
     assert original.read_text() == "manual edits"
     assert (folder / "Widowhail (2).wiki").is_file()
     assert not result.out
+
+
+@pytest.fixture
+def guide_backend(native: Native | None, command_io: Command) -> None:
+    if native is None:
+        return
+    from argparse import Namespace
+
+    from pypoe.cli import frontend
+    from pypoe.game.source.builds import PatchVersion
+
+    def serve(name: str, args: list[object], kwargs: dict[str, object]) -> object:
+        del kwargs
+        if name == "names":
+            return data.available_names(str(args[0]), Namespace(patch=PatchVersion(str(args[1]))))
+        if name == "download":
+            return fetch.fetch(
+                fetch.FetchRequest(
+                    fetch.FetchGame.POE2,
+                    PatchVersion(str(args[0])),
+                    Path(str(args[1])),
+                    None,
+                    fetch.FetchMode[str(args[2])],
+                )
+            )
+        assert name == "export"
+        return frontend.main_cli(cast("list[str]", args))
+
+    command_io.options["guide"] = True
+    command_io.prepare = lambda: command_io.options.update(checkout=guide.DIR)
+    command_io.service = serve

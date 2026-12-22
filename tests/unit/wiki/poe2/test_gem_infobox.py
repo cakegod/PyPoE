@@ -74,6 +74,8 @@ def test_uncut_gem_does_not_invent_progression() -> None:
     assert compact_gem({"name": "Uncut Skill Gem"}) == {"gem_format": 1, "name": "Uncut Skill Gem"}
 
 
+@pytest.mark.shared_native("gem.support_item_level")
+@pytest.mark.usefixtures("check_native_calls")
 def test_support_tooltip_rules_share_fallbacks_and_prefer_exported_level() -> None:
     assert support_item_level({}, "1") is None
     assert support_item_level({}, "3") == "33"
@@ -123,6 +125,8 @@ def test_support_unlock_level_comes_from_uncut_gem_tier_rows(
     assert support_level(3) is None
 
 
+@pytest.mark.shared_native("ItemsParser._gem_effect")
+@pytest.mark.usefixtures("compare_builders")
 def test_gem_effect_emits_support_item_level_from_client_data(
     dat_tables: Callable[..., _GemTables], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -175,11 +179,15 @@ def test_gem_effect_emits_support_item_level_from_client_data(
     assert infobox["gem_tier"] == THREE
 
 
+@pytest.mark.shared_native("gem.compact_gem")
+@pytest.mark.usefixtures("check_native_calls")
 def test_compact_gem_rejects_nonconsecutive_presence_flags() -> None:
     with pytest.raises(ValueError, match="consecutive levels"):
         expect_result(compact_gem({"level1": True, "level3": True}))
 
 
+@pytest.mark.shared_native("gem.compact_gem", "gem.format_item_infobox")
+@pytest.mark.usefixtures("check_native_calls")
 def test_flush_left_export_keeps_item_arguments_and_wiki_markup() -> None:
     data = compact_gem(
         {
@@ -212,6 +220,8 @@ def test_flush_left_export_keeps_item_arguments_and_wiki_markup() -> None:
     assert set(result["kwargs"]) == data.keys()
 
 
+@pytest.mark.shared_native("gem.compact_gem", "gem.format_item_infobox", "gem.gem_table_rows")
+@pytest.mark.usefixtures("check_native_calls")
 def test_other_tables_preserve_order_and_leave_quality_wikitext_named() -> None:
     fields = compact_gem(
         {
@@ -249,6 +259,8 @@ def test_other_tables_preserve_order_and_leave_quality_wikitext_named() -> None:
     ]
 
 
+@pytest.mark.shared_native("gem.format_item_infobox", "gem.projection_fields")
+@pytest.mark.usefixtures("check_native_calls")
 def test_stat_breaks_and_numeric_alignment_preserve_projection() -> None:
     data = {
         "quality_type1_stat_text": "First<br>[[Second|2]]",
@@ -273,6 +285,8 @@ def test_item_fields_are_contiguous_without_collapsing_authored_paragraphs() -> 
     )
 
 
+@pytest.mark.shared_native("gem.format_item_infobox", "gem.projection_fields")
+@pytest.mark.usefixtures("check_native_calls")
 def test_group_order_and_explicit_fields() -> None:
     fields = {
         "quality_type1_stat_text": "Bonus",
@@ -311,6 +325,8 @@ def test_group_order_and_explicit_fields() -> None:
     assert "|active_skill_name = Another" in overrides
 
 
+@pytest.mark.shared_native("gem.format_item_infobox", "gem.projection_fields")
+@pytest.mark.usefixtures("check_native_calls")
 def test_level_text_is_explicit_even_when_all_numbers_match_stats() -> None:
     fields = {
         "gem_format": "2",
@@ -323,6 +339,10 @@ def test_level_text_is_explicit_even_when_all_numbers_match_stats() -> None:
     assert projection_fields(find_template(text, "Item")["kwargs"]) == projection_fields(fields)
 
 
+@pytest.mark.shared_native(
+    "gem.decode_gem", "gem.format_item_infobox", "gem.gem_table_rows", "gem.projection_fields"
+)
+@pytest.mark.usefixtures("check_native_calls")
 def test_sparse_levels_reordered_stats_and_literal_text() -> None:
     data = {
         "gem_format": "3",
@@ -382,6 +402,8 @@ def test_invalid_flat_table(key: str, value: object, version: str) -> None:
         expect_result(decode_gem({"gem_format": version, "gem_level_count": "1"} | {key: value}))
 
 
+@pytest.mark.shared_native("gem.compact_gem")
+@pytest.mark.usefixtures("check_native_calls")
 def test_multiline_level_text_is_not_silently_normalized() -> None:
     with pytest.raises(ValueError, match="single-line"):
         expect_result(compact_gem({"level1": True, "level1_stat_text": "a\nb"}))
@@ -396,6 +418,8 @@ def test_invalid_stat_group(bad: str) -> None:
         expect_result(gem_table_rows("gem_stats", "stat_id\nlevel; slot; value\n" + bad))
 
 
+@pytest.mark.shared_native("gem.compact_gem", "gem.format_item_infobox", "gem.projection_fields")
+@pytest.mark.usefixtures("check_native_calls")
 def test_literal_pipe_cannot_inject_an_item_argument_next_to_wiki_markup() -> None:
     text = "[[Cold|Ice]] |name=Fake {{Bonus|1}}"
     data = compact_gem({"name": "Real", "level1": True, "level1_stat_text": text})
@@ -404,6 +428,8 @@ def test_literal_pipe_cannot_inject_an_item_argument_next_to_wiki_markup() -> No
     assert projection_fields(args)["gem_level_text[1]"] == text
 
 
+@pytest.mark.shared_native("gem.decode_gem")
+@pytest.mark.usefixtures("check_native_calls")
 def test_missing_version_cannot_drop_sparse_level_count() -> None:
     with pytest.raises(ValueError, match="requires gem_format"):
         expect_result(decode_gem({"gem_level_count": 1}))

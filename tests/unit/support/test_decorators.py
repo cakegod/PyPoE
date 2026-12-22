@@ -36,6 +36,7 @@ def _targets() -> tuple[_DocTarget, _DocTarget, _DocTarget]:
 
 
 @pytest.mark.parametrize("target", _targets())
+@pytest.mark.obsolete("Goose has no runtime Python docstring decorators.")
 def test_doc_preserves_target_and_combines_text(target: _DocTarget) -> None:
     original = target.__doc__
     assert doc(prepend="Before ", append=" after")(target) is target
@@ -43,6 +44,7 @@ def test_doc_preserves_target_and_combines_text(target: _DocTarget) -> None:
 
 
 @pytest.mark.parametrize("target", _targets())
+@pytest.mark.obsolete("Goose has no runtime Python docstring decorators.")
 def test_doc_can_reuse_another_docstring(target: _DocTarget) -> None:
     assert doc(doc=_targets)(target).__doc__ == _targets.__doc__
     assert doc(doc="Explicit")(target).__doc__ == "Explicit"

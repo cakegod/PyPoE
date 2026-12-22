@@ -13,6 +13,7 @@ import pytest
 from pypoe.wiki.api import Snapshot
 from pypoe.wiki.poe2.article import comparison_fields, prepared_items
 from pypoe.wiki.sites import POE2
+lazy from tests._native import Native
 
 from ._access import get_attribute
 from ._checks import expect_result
@@ -38,8 +39,9 @@ def snapshot(tmp_path: Path) -> tuple[Path, Snapshot]:
     return path, page
 
 
+@pytest.mark.shared_native
 def test_prepared_copy_needs_the_original_integrity_and_namespace_checks(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from pypoe.wiki.release import indexes
 
@@ -54,13 +56,22 @@ def test_prepared_copy_needs_the_original_integrity_and_namespace_checks(
         assert prepared_items.get() == {page.text: {"name": "Ring"}}
         assert comparison_fields(page.text)["name"] == "Ring"
     assert prepared_items.get() is None
+    if native is not None:
+        from tests._native import _transport
+
+        assert native("snapshot.index", str(path), str(indexes.CACHE), 2) == _transport(
+            [{"Ring": page}, [0], {page.text: {"name": "Ring"}}]
+        )
     _write_bytes(path, path.read_bytes() + b"changed")
+    if native is not None:
+        assert "changed" in native.reject("snapshot.index", str(path), str(indexes.CACHE), 2)
     with ExitStack() as stack, pytest.raises(ValueError, match="changed"):
         expect_result(indexes.indexed_snapshot(stack, path, POE2))
 
 
+@pytest.mark.shared_native
 def test_tampered_index_never_supplies_a_page_or_a_generated_field(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from pypoe.wiki.release import indexes
 
@@ -72,9 +83,14 @@ def test_tampered_index_never_supplies_a_page_or_a_generated_field(
     with ExitStack() as stack:
         assert indexes.indexed_snapshot(stack, path, POE2) is None
     assert prepared_items.get() is None
+    if native is not None:
+        assert native("snapshot.index", str(path), str(indexes.CACHE), 2) == None
 
 
-def test_client_index_is_discarded_when_a_bundle_or_its_manifest_changes(tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_client_index_is_discarded_when_a_bundle_or_its_manifest_changes(
+    native: Native | None, tmp_path: Path
+) -> None:
     from pypoe.game.source.builds import PatchVersion
     from pypoe.wiki.release.client_index import client_key
 
@@ -90,14 +106,23 @@ def test_client_index_is_discarded_when_a_bundle_or_its_manifest_changes(tmp_pat
     original = client_key(tmp_path, patch)
     assert original
     assert original == client_key(tmp_path, patch)
+    if native is not None:
+        initial = native("cache.client", str(tmp_path), patch.value)
+        assert initial
+        assert initial == native("cache.client", str(tmp_path), patch.value)
     _write_bytes(directory / "Tiny.bundle.bin", b"diff")
     assert original != client_key(tmp_path, patch)
+    if native is not None:
+        assert initial != native("cache.client", str(tmp_path), patch.value)
     (directory / "_.index.bin").unlink()
     assert client_key(tmp_path, patch) is None
+    if native is not None:
+        assert native("cache.client", str(tmp_path), patch.value) is None
 
 
+@pytest.mark.shared_native
 def test_saved_pixel_fingerprints_are_checked_for_each_file_and_never_blindly_reused(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from PIL import Image
 
@@ -130,12 +155,20 @@ def test_saved_pixel_fingerprints_are_checked_for_each_file_and_never_blindly_re
     wrong = row | {"sha1": "a" * 40}
     with pytest.raises(ValueError, match="changed since preview"):
         expect_result(fresh.read(tmp_path, wrong))
+    if native is not None:
+        from tests._native import _transport
+
+        assert native("art.cached", str(tmp_path), row, 2) == _transport([facts, 1])
+        assert "changed since preview" in native.reject("art.cached", str(tmp_path), wrong, 1)
     _write_bytes(path, b"X" + png[1:])
+    if native is not None:
+        assert "changed since preview" in native.reject("art.cached", str(tmp_path), row, 1)
     with pytest.raises(ValueError, match="changed since preview"):
         expect_result(fresh.read(tmp_path, row))
 
 
-def test_pixel_comparison_is_exact_for_all_channels() -> None:
+@pytest.mark.shared_native
+def test_pixel_comparison_is_exact_for_all_channels(native: Native | None) -> None:
     from io import BytesIO
 
     from PIL import Image
@@ -156,10 +189,13 @@ def test_pixel_comparison_is_exact_for_all_channels() -> None:
         left, right = png(before), png(after)
         assert artwork.pixel_hashes(left).difference(artwork.pixel_hashes(right)) == change
         assert artwork.pixel_change(left, right) == change
+        if native is not None:
+            assert native("art.difference", left, right) == change
 
 
+@pytest.mark.shared_native
 def test_saved_file_resolves_only_the_actual_artwork_targets(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    native: Native | None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     from typing import cast
 
@@ -199,16 +235,26 @@ def test_saved_file_resolves_only_the_actual_artwork_targets(
 
     monkeypatch.setattr(snapshot_artwork, "saved_plans", saved_plans)
     assert list(evidence(log, wiki, articles)) == [("now", tmp_path, row, {"Bow"})]
+    if native is not None:
+        assert native("art.evidence", plan, wiki.pages, articles) == ["Bow"]
     row["file_revision"] = 32
     assert not list(evidence(log, wiki, articles))
+    if native is not None:
+        assert native("art.evidence", plan, wiki.pages, articles) == []
     expect_result(row.pop("file_revision"))
     assert not list(evidence(log, wiki, articles))
+    if native is not None:
+        assert native("art.evidence", plan, wiki.pages, articles) == []
     row["file_revision"] = 31
     row["targets"] = ["Not an owner"]
     assert not list(evidence(log, wiki, articles))
+    if native is not None:
+        assert native("art.evidence", plan, wiki.pages, articles) == []
 
 
+@pytest.mark.shared_native
 def test_snapshot_index_key_tracks_snapshot_and_parser_dependencies(
+    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from pypoe.wiki.release import indexes
@@ -233,10 +279,16 @@ def test_snapshot_index_key_tracks_snapshot_and_parser_dependencies(
     assert snapshot_key(POE2, report) != first
     versions["api.py"] = 1
     assert snapshot_key(POE2, report) != first
+    if native is not None:
+        for current in ({}, {"snapshot.py": 1}, {"snapshot.py": 1, "api.py": 1}):
+            versions.clear()
+            versions.update(current)
+            assert native("snapshot.key", 2, report, current) == snapshot_key(POE2, report)
 
 
+@pytest.mark.shared_native
 def test_index_snapshot_skips_recursive_parse_errors(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from pypoe.wiki.release import indexes
 
@@ -250,10 +302,15 @@ def test_index_snapshot_skips_recursive_parse_errors(
     index = indexes.index_snapshot(path, POE2)
     assert index.pages == [page]
     assert index.fields == {}
+    if native is not None:
+        from tests._native import _transport
+
+        assert native("snapshot.fields", [page], 1, [0]) == _transport([[page], [], []])
 
 
+@pytest.mark.shared_native
 def test_parallel_snapshot_fields_keep_page_indices_and_skip_invalid_articles(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from pypoe.wiki.release import indexes
     from pypoe.wiki.snapshot import SnapshotWiki
@@ -274,3 +331,9 @@ def test_parallel_snapshot_fields_keep_page_indices_and_skip_invalid_articles(
     ]
     assert list(result.fields.items()) == expected
     assert not result.removals
+    if native is not None:
+        assert native("snapshot.fields", pages, 2, []) == [
+            json.loads(json.dumps([asdict(p) for p in pages])),
+            [list(r) for r in expected],
+            [],
+        ]

@@ -3,6 +3,7 @@
 import json
 import struct
 import sys
+from contextlib import nullcontext
 from io import StringIO
 from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, TypedDict, assert_type
@@ -17,6 +18,7 @@ from pypoe.game.schemas import load
 from pypoe.game.storage.filesystem import FileSystem
 from pypoe.support.paths import DEFAULT_CACHE_POE1
 from pypoe.wiki.contract import table_export, table_find
+from tests._exchange import Command, service
 from tests.conftest import CliResult, write_bytes, write_text
 
 if TYPE_CHECKING:
@@ -256,7 +258,10 @@ def test_json_only_options_reject_parquet_before_writing(
 
 
 @pytest.mark.parametrize("extra", [(), ("BaseItemTypes",)], ids=["direct", "spooled"])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("native")
 def test_json_pipe_does_not_flush_partial_chunks(
+    command_io: Command,
     poe1_cache: Path,
     exporter_cli: ExporterCli,
     monkeypatch: pytest.MonkeyPatch,
@@ -270,6 +275,8 @@ def test_json_pipe_does_not_flush_partial_chunks(
     flushed: list[int] = []
     monkeypatch.setattr(pipe, "flush", lambda: flushed.append(pipe.tell()))
     monkeypatch.setattr(sys, "stdout", pipe)
+    command_io.options["trace"] = ["write", "flush"]
+    command_io.service = service({"write": pipe.write, "flush": pipe.flush})
     result = exporter_cli(
         "table", "export", TABLE, *extra, "--game", "1", "--patch", poe1_cache.name
     )
@@ -412,6 +419,7 @@ def _float_table(table: str, last: float) -> bytes:
         pytest.param(("AttackSkillDamageScalingValues", "Scaling", -float("inf"))),
     ],
 )
+@pytest.mark.shared_cli
 def test_nonfinite_json_names_the_cell_before_writing(
     tmp_path: Path,
     exporter_cli: ExporterCli,
@@ -453,8 +461,13 @@ def test_nonfinite_json_names_the_cell_before_writing(
 
 
 @pytest.mark.parametrize("output", ["stdout", "json", "parquet"])
+@pytest.mark.shared_cli
 def test_truncated_last_list_never_publishes_a_partial_batch(
-    tmp_path: Path, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch, output: str
+    tmp_path: Path,
+    exporter_cli: ExporterCli,
+    monkeypatch: pytest.MonkeyPatch,
+    output: str,
+    native_cli: Path | None,
 ) -> None:
     from pypoe.table_export import json as writer
     from pypoe.table_export import parquet
@@ -470,7 +483,7 @@ def test_truncated_last_list_never_publishes_a_partial_batch(
     args = ("table", "export", "SurgeEffects", "--data-dir", tmp_path, "--patch", "1.0.0.2.8")
     flag = "--output-dir" if output == "parquet" else "-o"
     options = () if output == "stdout" else ("--format", output, flag, target)
-    with pytest.warns(UserWarning, match="Failed to cast"):
+    with pytest.warns(UserWarning, match="Failed to cast") if native_cli is None else nullcontext():
         result = exporter_cli(*args, *options)
     assert result.returncode == 1
     assert "Cannot decode" in result.stderr
@@ -518,6 +531,7 @@ def test_old_settings_cannot_override_the_current_game(
     assert config.read_text(encoding="utf-8") == original
 
 
+@pytest.mark.shared_cli
 def test_explicit_table_invocation_is_profile_free_and_byte_stable(
     exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -621,6 +635,7 @@ def test_parquet_directory_cannot_take_a_localized_table_path(
 
 @pytest.mark.parametrize("source", [FILE_PATH, "manifest.json"])
 @pytest.mark.parametrize("alias", ["same", "symlink", "hardlink"])
+@pytest.mark.shared_cli
 def test_table_export_refuses_source_aliases_before_staging(
     poe1_cache: Path,
     exporter_cli: ExporterCli,

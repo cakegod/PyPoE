@@ -5,6 +5,7 @@ import re
 import pytest
 
 from pypoe.wiki.poe2 import article
+lazy from tests._native import Native
 
 from ._checks import expect_result
 
@@ -33,23 +34,33 @@ from ._checks import expect_result
         "",
     ],
 )
+@pytest.mark.shared_native
 def test_projection_and_parser_agree_even_for_ambiguous_values(
-    text: str, *, generated: bool
+    native: Native | None, text: str, *, generated: bool
 ) -> None:
     read = article.ArticleTemplate.generated if generated else article.ArticleTemplate.read
     try:
         expected = read(text).fields
     except ValueError as exc:
+        if native is not None:
+            assert native.reject("article.fields", text, generated) == str(exc)
+            return
         with pytest.raises(ValueError, match=re.escape(str(exc))):
             expect_result(article.comparison_fields(text, generated=generated))
     else:
+        if native is not None:
+            for _ in range(2):
+                assert native("article.fields", text, generated) == expected
+            return
         fields = article.comparison_fields(text, generated=generated)
         assert fields == expected
         fields.clear()
         assert article.comparison_fields(text, generated=generated) == expected
 
 
+@pytest.mark.shared_native
 def test_repeated_checks_do_not_build_a_second_editable_tree(
+    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from mwparserfromhell import parser
@@ -64,3 +75,9 @@ def test_repeated_checks_do_not_build_a_second_editable_tree(
     monkeypatch.setattr(article.ArticleTemplate, "read", unexpected)
     assert article.comparison_fields(text)["notes"] == "[[one|two]]<br>ok"
     assert article.comparison_fields(text)["name"] == "Test"
+    if native is not None:
+        assert native("article.fields", text, False) == {
+            "name": "Test",
+            "class_id": "MapFragment",
+            "notes": "[[one|two]]<br>ok",
+        }

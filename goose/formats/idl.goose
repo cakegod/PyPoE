@@ -12,6 +12,9 @@ root struct IdlFile {
 
 fn idl_width(r: IdlRecord) -> i64 { return r.x2 - r.x1; }
 fn idl_height(r: IdlRecord) -> i64 { return r.y2 - r.y1; }
+fn same_record(a: IdlRecord, b: IdlRecord) -> bool {
+    a.destination == b.destination && a.source == b.source && a.x1 == b.x1 && a.y1 == b.y1 && a.x2 == b.x2 && a.y2 == b.y2
+}
 
 fn idl_chars(s: u8[:]) -> bool {
     if s.len == 0 { return false; }
@@ -126,4 +129,24 @@ fn write_idl(file: IdlFile&, out: u8[>..]&) {
         format(text, "\"", r.destination, "\" \"", r.source, "\" ", r.x1, " ", r.y1, " ", r.x2, " ", r.y2, "\n");
     }
     encode_utf16le(text, out, true);
+}
+
+// Validate the whole batch before changing any of the destination's arrays.
+// The source may be released as soon as the append has finished.
+fn extend_idl<Accept>(file: IdlFile&, records: IdlRecord[:]) -> bool {
+    for record, i in records { if !Accept(record, i) { return false; } }
+    for record in records {
+        let start = file.text.len;
+        file.text.append(record.destination);
+        let destination = file.text[start..];
+        let index = find_index(file.sources) { it == record.source };
+        if index < 0 {
+            let from = file.text.len;
+            file.text.append(record.source);
+            file.sources.push(file.text[from..]);
+        }
+        let source = file.sources[if index < 0 { file.sources.len - 1 } else { index }];
+        file.records.push(IdlRecord { destination, source, record.x1, record.y1, record.x2, record.y2 });
+    }
+    return true;
 }

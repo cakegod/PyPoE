@@ -96,6 +96,7 @@ PY
 # Share the CLI vocabulary with the reference build. The native executable
 # uses offsets into a single read-only text block, including shell completions.
 COLUMNS=80 NO_COLOR=1 .venv/bin/python - <<'PY'
+import argparse
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
@@ -105,10 +106,11 @@ root = Path('.cache/goose')
 data = bytearray()
 index = []
 
-def record(path, text, children='', flags='', directories='', required=''):
+def record(path, text, children='', flags='', directories='', required='', local='', summary='', rules=''):
+    assert not any(c in value for c in ('\t', '\n') for value in (summary, rules))
     start = len(data)
     data.extend(text.encode('utf-8'))
-    index.append('\t'.join((path, children, flags, directories, required, str(start), str(len(data)))))
+    index.append('\t'.join((path, children, flags, directories, required, str(start), str(len(data)), local, summary, rules)))
 
 def visit(parser):
     text = parser.format_help()
@@ -116,7 +118,29 @@ def visit(parser):
     flags = [opt for arg in actions for opt in arg.option_strings]
     directories = [opt for arg in actions if getattr(arg.type, '__name__', '') == 'output_directory' for opt in arg.option_strings]
     required = [arg.metavar or arg.dest.upper() for arg in actions if arg.required and not arg.option_strings and arg.nargs is None]
-    record(parser.prog, text, ' '.join(parser.children), ' '.join(flags), ' '.join(directories), ' '.join(required))
+    local, rules = [], []
+    for arg in actions:
+        if isinstance(arg, argparse._SubParsersAction):
+            continue
+        if parser.prog != 'pypoe' and arg.help == argparse.SUPPRESS and arg.dest in {'help', 'config', 'debug', 'quiet', 'mem', 'offline'}:
+            continue
+        repeat = isinstance(arg, argparse._AppendAction)
+        name = '/'.join(arg.option_strings) or arg.dest
+        if repeat:
+            name += '[]'
+        if arg.nargs is not None:
+            name += f':{arg.nargs}' if isinstance(arg.nargs, int) else arg.nargs
+        if arg.required and arg.option_strings:
+            name += '!'
+        local.append(name)
+        if arg.option_strings:
+            choices = ' '.join(map(str, arg.choices or ()))
+            default = '' if arg.default is None or arg.default == argparse.SUPPRESS else str(arg.default)
+            for flag in arg.option_strings:
+                rules.append('|'.join((flag, choices, default, 'many' if repeat else 'flag' if arg.nargs == 0 else 'one')))
+    record(parser.prog, text, ' '.join(parser.children), ' '.join(flags),
+           ' '.join(directories), ' '.join(required), ' '.join(sorted(local)),
+           ' '.join((parser.description or '').split()), ';'.join(rules))
     for child in parser.children.values():
         visit(child)
 
@@ -164,4 +188,21 @@ with Path('.cache/goose/schema-rules.tsv').open('w', encoding='utf-8') as out:
                     candidates = list(_common_aliases(key))
                     if key not in virtual and candidates:
                         emit(game, table, key, '-', *candidates)
+PY
+
+# Numeric DAT constants, including public aliases and display labels.
+.venv/bin/python - >.cache/goose/enums.tsv <<'PY'
+from enum import Enum
+from pypoe.game.constants import poe1, poe2
+for game, constants in enumerate((poe1, poe2), 1):
+    for name, enum in sorted(vars(constants).items()):
+        if not isinstance(enum, type) or not issubclass(enum, Enum):
+            continue
+        for member in enum:
+            if isinstance(member.value, int):
+                label = getattr(member, 'abbr_lower', None)
+                if name == 'RARITY':
+                    label = member.colour
+                print(game, name, member.value, member.name,
+                      label or getattr(member, 'name_lower', member.name.lower()), sep='\t')
 PY

@@ -12,6 +12,7 @@ from pypoe.game.source import discovery
 from pypoe.tui.calls import write_text
 from pypoe.tui.runner import Result
 from pypoe.tui.session import Session
+lazy from tests._native import Native
 
 from .helpers import (
     attr,
@@ -61,8 +62,9 @@ def session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Session:
     return session
 
 
+@pytest.mark.shared_native
 def test_discover_and_persist_without_writing_on_startup(
-    session: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    native: Native | None, session: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert session.source.build == "1.2.3"
     assert session.source.language == "French"
@@ -98,6 +100,25 @@ def test_discover_and_persist_without_writing_on_startup(
         assert restored.source.export("gem", "Ice Nova")
     restored.select(str(tmp_path), "2.1")
     assert "2.1" in restored.source.export("table", "ItemClasses")
+    if native is not None:
+        assert native("settings.session", str(session.path), None) == [
+            str(custom),
+            "1.0.2",
+            "French",
+            session.recent,
+        ]
+        assert "absent" in native.reject(
+            "settings.session", str(session.path), str(tmp_path / "absent")
+        )
+        assert native("settings.session", str(session.path), str(tmp_path)) == [
+            str(tmp_path),
+            None,
+            "French",
+            session.recent,
+        ]
+        assert native("terminal.export", restored.source, "table", "ItemClasses") == list(
+            restored.source.export("table", "ItemClasses")
+        )
 
 
 @pytest.fixture
@@ -148,6 +169,8 @@ async def settle(app: Shell, pilot: Pilot[None]) -> None:
 
 
 @pytest.mark.parametrize("size", [(102, 30), (140, 38)])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_home_search_inspect_export_and_resume(
     ui: UI, size: tuple[int, int], tmp_path: Path
 ) -> None:
@@ -232,6 +255,8 @@ async def _save_home_flow(
     assert sum(argv[1] == "find" for argv, _ in calls) == 1
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_home_global_search_and_language_switch(ui: UI) -> None:
     from pypoe.tui.browser import Browser
 
@@ -262,6 +287,8 @@ async def test_home_global_search_and_language_switch(ui: UI) -> None:
         assert "German" in calls[-1][0]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_verify_is_immediate_download_requires_confirmation(ui: UI) -> None:
     from pypoe.tui.manage import Manage
 
@@ -303,6 +330,8 @@ async def test_verify_is_immediate_download_requires_confirmation(ui: UI) -> Non
         assert not {"latest", "specific"}.intersection(o.id for o in offline_menu.actions.options)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_version_lookup_does_not_authorize_download(
     ui: UI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -338,6 +367,8 @@ async def test_version_lookup_does_not_authorize_download(
         assert data.mode == "menu"
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_first_run_and_source_change_return_to_search(ui: UI, tmp_path: Path) -> None:
     from pypoe.tui.browser import Browser
     from pypoe.tui.manage import Manage
@@ -373,6 +404,8 @@ async def test_first_run_and_source_change_return_to_search(ui: UI, tmp_path: Pa
         assert "1.2.3" in readout.data
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_no_data_bundled_alias_search_works_offline(session: Session) -> None:
     pytest.importorskip("textual")
     from pypoe.tui.browser import Browser
@@ -393,6 +426,8 @@ async def test_no_data_bundled_alias_search_works_offline(session: Session) -> N
         assert browser.ready
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_bottom_search_from_home_and_browser(ui: UI) -> None:
     from pypoe.tui.browser import Browser
     from pypoe.tui.wiki_updates import WikiUpdates
@@ -424,6 +459,8 @@ async def test_bottom_search_from_home_and_browser(ui: UI) -> None:
         assert browser.matches.region.height >= _MIN_MATCHES_HEIGHT
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_gem_names_keep_their_color_in_selected_rows_and_preview(ui: UI) -> None:
     from pypoe.tui.browser import Browser
     from pypoe.tui.chrome import RESOURCE_COLORS
@@ -456,6 +493,8 @@ async def test_gem_names_keep_their_color_in_selected_rows_and_preview(ui: UI) -
         assert calls == before
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_published_card_and_local_export_are_distinct(
     ui: UI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -546,6 +585,8 @@ async def _check_preview_toggle(app: Shell, pilot: Pilot[None], titles: list[str
 
 
 @pytest.mark.parametrize("offline", [False, True])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_unavailable_wiki_does_not_replace_local_preview(
     ui: UI, monkeypatch: pytest.MonkeyPatch, *, offline: bool
 ) -> None:
@@ -576,6 +617,8 @@ async def test_unavailable_wiki_does_not_replace_local_preview(
         assert ("missing card" in view.diagnostics) is not offline
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_search_keeps_literal_rank_alias_deduplication_and_compact_fallback(ui: UI) -> None:
     from pypoe.tui.browser import Browser
 
@@ -598,6 +641,8 @@ async def test_search_keeps_literal_rank_alias_deduplication_and_compact_fallbac
             assert [name for _, name in browser.filtered] == expected
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_all_streams_groups_preserving_selection_and_deferred_enter(ui: UI) -> None:
     from pypoe.tui.browser import Browser
 
@@ -648,6 +693,8 @@ async def test_all_streams_groups_preserving_selection_and_deferred_enter(ui: UI
         assert view.current == selected == view.filtered[view.matches.highlighted]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_large_list_keeps_logical_navigation_and_lazy_labels(ui: UI) -> None:
     from pypoe.tui import browser as browser_module
     from pypoe.tui.browser import Browser
@@ -671,6 +718,8 @@ async def test_large_list_keeps_logical_navigation_and_lazy_labels(ui: UI) -> No
         assert view.current == ("item", "Item 0")
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_login_search_opens_settings_and_operational_shortcuts_are_inert(
     ui: UI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -700,6 +749,8 @@ async def test_login_search_opens_settings_and_operational_shortcuts_are_inert(
         assert app.screen is menu
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_cards_autoload_without_a_setting_and_manual_loading_requires_consent(
     ui: UI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -746,6 +797,8 @@ async def test_cards_autoload_without_a_setting_and_manual_loading_requires_cons
 
 
 @pytest.mark.parametrize("leave", [True, False])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_delayed_preview_autoloads_card(
     ui: UI, monkeypatch: pytest.MonkeyPatch, *, leave: bool
 ) -> None:
@@ -799,6 +852,8 @@ async def test_delayed_preview_autoloads_card(
         assert captured == ["Ice Nova"]
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_quick_input_and_paste_filter_before_selecting(ui: UI) -> None:
     from textual import events
 
@@ -837,6 +892,8 @@ async def test_quick_input_and_paste_filter_before_selecting(ui: UI) -> None:
         assert not calls
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_f2_opens_settings_from_main_screens(ui: UI) -> None:
     from pypoe.tui.browser import Browser
     from pypoe.tui.manage import Manage
@@ -873,6 +930,8 @@ async def test_f2_opens_settings_from_main_screens(ui: UI) -> None:
         assert len(calls) == before
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_language_picker_starts_on_saved_language_and_clear_restores_it(ui: UI) -> None:
     from pypoe.tui.choices import ActionMenu
 
@@ -894,6 +953,8 @@ async def test_language_picker_starts_on_saved_language_and_clear_restores_it(ui
         assert not app.session.changed_preferences()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_home_shortcuts_share_their_menu_context_and_never_toggle(ui: UI) -> None:
     from textual import events
 
@@ -932,7 +993,10 @@ async def test_home_shortcuts_share_their_menu_context_and_never_toggle(ui: UI) 
         assert highlighted_id(app.home) == "settings"
 
 
-def test_home_search_only_offers_available_wiki_tasks(session: Session) -> None:
+@pytest.mark.shared_native
+def test_home_search_only_offers_available_wiki_tasks(
+    native: Native | None, session: Session
+) -> None:
     pytest.importorskip("textual")
     from pypoe.tui.session import Source
     from pypoe.tui.shell import destinations
@@ -958,8 +1022,12 @@ def test_home_search_only_offers_available_wiki_tasks(session: Session) -> None:
         "setting:reference",
     } <= targets
     assert not {"setting:wiki", "setting:cards", "compare:implicit", "compare:data"} & targets
+    if native is not None:
+        assert native("terminal.destinations", 1, True, None) == sorted(targets)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_pending_preview_tracks_count_without_moving_the_list_or_restarting(ui: UI) -> None:
     from pypoe.tui.browser import Browser
 
@@ -998,6 +1066,8 @@ async def test_pending_preview_tracks_count_without_moving_the_list_or_restartin
         assert not view.current
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_identical_names_keep_separate_click_targets(ui: UI) -> None:
     from pypoe.tui.browser import Browser
 
@@ -1020,6 +1090,8 @@ async def test_identical_names_keep_separate_click_targets(ui: UI) -> None:
             await pilot.press("escape")
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(ui: UI) -> None:
     from pypoe.tui.browser import Browser
 
@@ -1074,6 +1146,8 @@ async def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(
         assert view.search.value == "ice"
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_resource_search_matches_cli_ranking_and_preserves_spelling(ui: UI) -> None:
     from pypoe.support.names import matching_names
     from pypoe.tui.browser import Browser
@@ -1091,6 +1165,8 @@ async def test_resource_search_matches_cli_ranking_and_preserves_spelling(ui: UI
             assert [name for _, name in view.filtered] == matching_names(names, query, "gem")
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_save_suggests_unused_file_and_preserves_focus(ui: UI, tmp_path: Path) -> None:
     from pypoe.tui.browser import Browser
     from pypoe.tui.save import SaveNew
@@ -1133,6 +1209,8 @@ async def test_save_suggests_unused_file_and_preserves_focus(ui: UI, tmp_path: P
         assert original.read_text() == "manual edits"
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatch(
     ui: UI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1183,6 +1261,8 @@ async def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatc
         assert not calls
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_settings_change_reloads_the_search_and_replaces_stale_actions(ui: UI) -> None:
     from pypoe.tui.browser import Browser
     from pypoe.tui.save import SaveNew
@@ -1215,6 +1295,8 @@ async def test_settings_change_reloads_the_search_and_replaces_stale_actions(ui:
         assert not any(durable for _, durable in calls)
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_settings_change_updates_wiki_draft_and_preserves_folder(
     ui: UI, tmp_path: Path
 ) -> None:
@@ -1234,6 +1316,8 @@ async def test_settings_change_updates_wiki_draft_and_preserves_folder(
         assert "German" in form.request().argv
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_game_data_prompts_return_to_the_same_action_and_use_the_entered_folder(
     ui: UI, tmp_path: Path
 ) -> None:
@@ -1263,6 +1347,8 @@ async def test_game_data_prompts_return_to_the_same_action_and_use_the_entered_f
         assert "poe2_data_dir" not in app.session.path.read_text()
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_home_and_browse_share_resource_names_aliases_and_search_scope(ui: UI) -> None:
     from pypoe.export.resources import RESOURCES
     from pypoe.tui.browser import Browser
@@ -1289,6 +1375,8 @@ async def test_home_and_browse_share_resource_names_aliases_and_search_scope(ui:
         assert not browser.search.value
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_home_and_wiki_return_the_same_ranked_tasks_even_when_menu_terms_match(
     ui: UI,
 ) -> None:
@@ -1343,6 +1431,8 @@ def _browser_pane_visible(view: Browser) -> str:
 
 
 @pytest.mark.parametrize("size", [(102, 30), (165, 48)])
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_browser_panes_stay_fixed_and_actions_keep_the_preview(
     ui: UI, size: tuple[int, int]
 ) -> None:
@@ -1402,7 +1492,10 @@ async def test_browser_panes_stay_fixed_and_actions_keep_the_preview(
         assert not view.current
 
 
-def test_persist_restores_selected_build_without_manifest(session: Session, tmp_path: Path) -> None:
+@pytest.mark.shared_native
+def test_persist_restores_selected_build_without_manifest(
+    native: Native | None, session: Session, tmp_path: Path
+) -> None:
     custom = tmp_path / "buildonly"
     custom.mkdir()
     session.select(str(custom), "1.2.3.4")
@@ -1411,17 +1504,24 @@ def test_persist_restores_selected_build_without_manifest(session: Session, tmp_
     restored.discover()
     assert restored.source.root == custom
     assert restored.source.build == "1.2.3.4"
+    if native is not None:
+        assert native("settings.selected", str(session.path)) == [str(custom), "1.2.3.4"]
 
 
-def test_search_option_keeps_backslashes() -> None:
+@pytest.mark.shared_native
+def test_search_option_keeps_backslashes(native: Native | None) -> None:
     pytest.importorskip("textual")
     from pypoe.tui.browser import SearchOption, SearchRow
 
     option = SearchOption(("unique", r"Path\Name"), mixed=False)
     assert isinstance(option.prompt, SearchRow)
     assert option.prompt.label == r"Path\Name"
+    if native is not None:
+        assert native("terminal.label", "unique", "Path\\Name", False) == "Path\\Name"
 
 
+@pytest.mark.shared_native
+@pytest.mark.usefixtures("terminal_session")
 async def test_settings_theme_toggle_refreshes_header_icon(ui: UI) -> None:
     from pypoe.tui.chrome import semantic_color
     from pypoe.tui.icons import icon_slot

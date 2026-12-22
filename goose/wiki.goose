@@ -3,7 +3,7 @@ import os;
 import dictionary;
 
 struct WikiRequest {
-    topic: const u8[:], game_id: i64, names: const u8[:][:], ids: const u8[:][:], classes: const u8[:][:], class_ids: const u8[:][:], filter: const u8[:], every: bool, id_filter: const u8[:] = "",
+    topic: const u8[:], game_id: i64, names: const u8[:][:], ids: const u8[:][:], classes: const u8[:][:], class_ids: const u8[:][:], filter: const u8[:], every: bool, id_filter: const u8[:] = "", english_links: bool = true,
 }
 struct Page { label: const u8[:], body: const u8[:], hold: const u8[:], out: const u8[:] }
 root struct Drafts { text: u8[>..], pages: Page[>..] }
@@ -145,7 +145,7 @@ fn ascendancies(t: game::Table&, r: WikiRequest&, patch: u8[:], lua: bool, out: 
             let name = field_text(t, i, name_col);
             if !r.every && terms[n] != (if by_id { id[..] } else { name[..] }) { continue; }
             let raw = field_text(t, i, text_col);
-            if id.len == 0 || name.len == 0 || trim(raw).len == 0 || find(name, "[DNT") >= 0 { continue; }
+            if id.len == 0 || name.len == 0 || trim(raw).len == 0 || find(raw, "[DNT") >= 0 || find(name, "[DNT") >= 0 { continue; }
             let title = if game::at_least(patch, "1.0") { name[..] } else { id[..] };
             var flavour = str("''");
             for line, j in split(trim(raw), '\n') { if j > 0 { flavour.append("<br>"); } flavour.append(trim(line)); }

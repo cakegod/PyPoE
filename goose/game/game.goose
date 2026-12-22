@@ -5,6 +5,7 @@ import .links;
 import .mods;
 import .catalog;
 import .index;
+import .reader;
 import .passive_rows;
 import math;
 import binary;

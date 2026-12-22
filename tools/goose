@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Keep the compiler, packages and C build intermediates on the checkout's disk.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd -P)
+cache="$root/.cache/goose"
+export GOOSE_HOME="$cache/home" TMPDIR="$cache/tmp" XDG_CACHE_HOME="$cache/xdg"
+mkdir -p "$GOOSE_HOME" "$TMPDIR" "$XDG_CACHE_HOME"
+release=goose-v2026.6-linux-x64
+compiler=${GOOSE_BIN:-"$cache/$release/goose"}
+if [[ ${1:-} == install ]]; then
+    if [[ -n ${GOOSE_BIN:-} || -x $compiler ]]; then
+        exec "$compiler" version
+    fi
+    [[ $(uname -sm) == 'Linux x86_64' ]] || { echo 'Installer requires Linux x86_64' >&2; exit 1; }
+    cd "$cache"
+    archive=$(mktemp)
+    trap 'rm -f "$archive"' EXIT
+    curl -qfsSL "https://github.com/aardappel/goose/releases/download/v2026.6/$release.tar.gz" -o "$archive"
+    echo "76a4b32b72f8af6e2dbe117a7bcb39318a95781c1f0292e27bc946a83702640b  $archive" | sha256sum -c -
+    tar -xzf "$archive"
+    "$compiler" version
+    exit
+fi
+[[ -n ${GOOSE_BIN:-} || -x $compiler ]] || { echo 'Run tools/goose install first' >&2; exit 1; }
+if [[ ${1:-} == compiler-path ]]; then
+    command -v "$compiler"
+    exit
+fi
+exec "$compiler" "$@"

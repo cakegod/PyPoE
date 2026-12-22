@@ -1,0 +1,24 @@
+import testing from "../testing";
+import process from "../process";
+import std;
+import os;
+fn test_arguments(t: Test&) {
+    let dir = t.temp_dir();
+    let code, out, err = t.command(["/bin/sh", "-c", "printf '%s|%s|%s' \"$1\" \"$2\" \"$LANG\"; cat; echo bad >&2; touch done; exit 7", "test", "", "$(false) 雪"], "!", dir, 10000, 65536, ["LANG=changed"]);
+    t.equal(code, 7); t.equal(out, "|$(false) 雪|changed!"); t.equal(err, "bad\n");
+    t.truth(file_exists(str(dir, "/done")));
+}
+fn test_limits(t: Test&) {
+    let timeout, _, _ = t.command(["sleep", "2"], "", "", 30);
+    t.equal(timeout, -2);
+    let large, _, _ = t.command(["yes"], "", "", 10000, 256);
+    t.equal(large, -3);
+}
+fn test_streams(t: Test&) {
+    let code, out, err = t.command(["/bin/sh", "-c", "head -c 131072 /dev/zero >&2 & head -c 131072 /dev/zero; wait"], "", "", 5000, 131072);
+    t.equal(code, 0); t.equal(out.len, 131072); t.equal(err.len, 131072);
+    let signal, _, _ = t.command(["/bin/sh", "-c", "kill -TERM $$"]);
+    t.equal(signal, 143);
+    let late, _, _ = t.command(["/bin/sh", "-c", "exec 1>&- 2>&-; sleep 2"], "", "", 30);
+    t.equal(late, -2);
+}

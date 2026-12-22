@@ -1,0 +1,223 @@
+diff --git a/process/process.goose b/process/process.goose
+index 1513521..8f9dd64 100644
+--- a/process/process.goose
++++ b/process/process.goose
+@@ -20,6 +20,10 @@ fn packed_strings(t, strings: const (const u8[:])[:]) -> u8[>..] {
+ }
+ // Returns status, stdout, stderr. -2 means timeout, -3 output limit.
+ fn command(t, argv: const (const u8[:])[:], input: u8[:] = "", cwd: u8[:] = "", timeout_ms: i64 = 10000, limit: i64 = 65536, environment: const (const u8[:])[:] = []) -> i64, u8[>..], u8[>..] {
++    let status, out, err = t.capture(argv, input, cwd, timeout_ms, limit, environment);
++    return if status < -128 { -status } else { status }, out, err;
++}
++fn capture(t, argv: const (const u8[:])[:], input: u8[:] = "", cwd: u8[:] = "", timeout_ms: i64 = 10000, limit: i64 = 65536, environment: const (const u8[:])[:] = []) -> i64, u8[>..], u8[>..] {
+     if argv.len == 0 || argv[0].len == 0 || timeout_ms < 1 || timeout_ms > 86400000 || limit < 1 || find(cwd, "\0") >= 0 { t.fail("invalid command arguments"); }
+     var out: u8[>..] = []; var err: u8[>..] = [];
+     out.resize(limit, 0); err.resize(limit, 0);
+@@ -43,7 +47,8 @@ fn run(t, argv: const (const u8[:])[:], opts: Command) -> i64, u8[>..], u8[>..]
+ }
+ fn expect(t, argv: const (const u8[:])[:], opts: Command, expected: i64 = 0, file: u8[:] = src_file(), line: i64 = src_line()) -> u8[>..], u8[>..] {
+     record(t);
+-    let status, out, err = t.run(argv, opts);
++    let status, out, err = t.capture(argv, opts.input, opts.cwd, opts.timeout_ms, opts.limit, opts.environment);
++    if status < -128 { t.fail(str(argv[0], ": terminated by signal ", -128 - status), file, line); }
+     if status == -2 { t.fail(str(argv[0], ": timed out after ", opts.timeout_ms, " ms"), file, line); }
+     if status == -3 { t.fail(str(argv[0], ": output exceeded ", opts.limit, " bytes per stream"), file, line); }
+     if status != expected { t.fail(str(argv[0], ": expected exit ", expected, ", got ", status, ": ", err), file, line); }
+diff --git a/process/spawn.c b/process/spawn.c
+index 1f817b1..e9fef3e 100644
+--- a/process/spawn.c
++++ b/process/spawn.c
+@@ -99,7 +99,7 @@ stop:
+     // A background descendant may already have closed both streams.
+     kill(-pid,SIGKILL);
+     while (waitpid(pid,&status,0)<0) if (errno!=EINTR) {rc=-1;break;}
+-    if (!rc) rc = WIFEXITED(status) ? WEXITSTATUS(status) : 128+WTERMSIG(status);
++    if (!rc) rc = WIFEXITED(status) ? WEXITSTATUS(status) : -128-WTERMSIG(status);
+ cleanup:
+     posix_spawnattr_destroy(&attr);
+ free_actions:
+diff --git a/runner/common.inc b/runner/common.inc
+index b4a42ab..0f87854 100644
+--- a/runner/common.inc
++++ b/runner/common.inc
+@@ -5,11 +5,17 @@ fn load_prior()->u8[>..] {
+     return prior;
+ }
+ let prior=load_prior();
+-struct Options {seed:i64,selected:i64,fast:bool,strict:bool,label:u8[],history:u8[]}
++struct Options {timed:bool,seed:i64,selected:i64,fast:bool,strict:bool,label:u8[],history:u8[]}
+ struct Result { id:i64, failed:bool, skipped:bool, cases:i64, ns:i64, message:u8[], rows:Row[]=[] }
+ fn run_one(id:i64,opts:Options&) -> Result {
+     let retry=opts.history.len>0 && find(opts.history,str("\n",key(id),"\n"))<0;
+-    var t=Test {retry:if retry {opts.history[..]} else {""},row_filter:opts.label,fail_fast:opts.fast,strict:opts.strict,name:key(id),id:id,seed:opts.seed,selected:opts.selected};
++    var t=Test {timed:opts.timed,retry:if retry {opts.history[..]} else {""},row_filter:opts.label,fail_fast:opts.fast,strict:opts.strict,name:key(id),id:id,seed:opts.seed,selected:opts.selected};
++    if retry {
++        let prefix=str(key(id),"[");
++        for entry in split(opts.history,'\n') {
++            if starts_with(entry,prefix) && ends_with(entry,"]") {t.retries.insert(entry[prefix.len..entry.len-1],true);}
++        }
++    }
+     let start=clock_ns();
+     let message=execute(t) {invoke(id,t);};
+     if t.strict && (t.skipped || (message.len==0 && t.assertions==0 && t.rows.len==0)) {return Result {id,true,false,t.checks,clock_ns()-start,diagnostic(str(if t.skipped {"unexpected skip: "} else {"no assertions"},message)),copy(t.rows)};}
+@@ -55,7 +61,7 @@ fn start_suite(){
+         }
+         sort(pending) {x,y=> durations[x]>durations[y] || (durations[x]==durations[y] && x<y)};
+     }
+-    let opts=Options {number(a[3]),number(a[4]),enabled("--fail-fast"),enabled("--strict"),if bracket<0 {str("")} else {str(a[2][bracket+1..a[2].len-1])},copy(prior)};
++    let opts=Options {enabled("--timings") || enabled("--verbose") || a[6].len>0 || a[7].len>0,number(a[3]),number(a[4]),enabled("--fail-fast"),enabled("--strict"),if bracket<0 {str("")} else {str(a[2][bracket+1..a[2].len-1])},copy(prior)};
+     schedule(pending,opts,jobs,results);
+     if jobs>1 && !enabled("--fail-fast") {
+         for r in results {durations[r.id]=r.ns;}
+@@ -72,7 +78,7 @@ fn start_suite(){
+     fn emit(label:u8[:],bad:bool,skip_row:bool,ns:i64,msg:u8[:],iterations:i64){
+         count++;
+         report(label,bad,skip_row,ns,msg,iterations,jsonl,junit,a[6].len>0,a[7].len>0);
+-        format(failures,if bad {"fail "} else {"done "},label,"\n");
++        if bad || opts.selected<0 || ends_with(label,"]") {format(failures,if bad {"fail "} else {"done "},label,"\n");}
+         if timing {print(label,": ",ns," ns");}
+         if bad {failed++; print("FAIL ",label,": ",msg);}
+         else if skip_row {skipped++;print("SKIP ",label,": ",msg);}
+diff --git a/testing/testing.goose b/testing/testing.goose
+index 40ef753..f8d7567 100644
+--- a/testing/testing.goose
++++ b/testing/testing.goose
+@@ -1,15 +1,20 @@
+ import std;
++import dictionary;
+ import os;
+ import json;
+ 
+ struct Row { label: u8[], message: u8[], skipped: bool, ns: i64 }
+-struct Test {
+-    retry:               const u8[:] = "",
+-    row_filter:          const u8[:] = "",
+-    fail_fast:           bool        = false,
+-    strict:              bool        = false,
+-    seen:                i64         = 0,
+-    failed:              bool        = false,
++root struct Test {
++    labels:              dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
++    retries:             dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
++    timed:               bool                          = true,
++    generated_case:      bool                          = false,
++    retry:               const u8[:]                   = "",
++    row_filter:          const u8[:]                   = "",
++    fail_fast:           bool                          = false,
++    strict:              bool                          = false,
++    seen:                i64                           = 0,
++    failed:              bool                          = false,
+     name:                const u8[:],
+     id:                  i64      = 0,
+     sandbox_id:          i64      = 0,
+@@ -26,6 +31,7 @@ struct Test {
+ fn execute<Body>(t: Test&, finalize: bool = true) -> u8[>..] {
+     Body();
+     if !finalize { return []; }
++    if t.iteration >= 0 { return str("incomplete case ", t.iteration, ": return escaped the callback"); }
+     if t.iteration < 0 && t.selected < 0 && t.row_filter.len == 0 && t.retry.len == 0 && !t.failed {
+         if t.expected_cases >= 0 && t.checks != t.expected_cases { return str("expected ", t.expected_cases, " cases, got ", t.checks); }
+         if t.expected_assertions >= 0 && t.assertions != t.expected_assertions { return str("expected ", t.expected_assertions, " assertions, got ", t.assertions); }
+@@ -86,15 +92,16 @@ fn run_row<Body>(t, label: u8[:], numeric: bool) {
+     for c in label { if c <= 32 || c > 126 { t.fail("use printable ASCII labels without spaces"); } }
+     let i = t.seen; t.seen++;
+     if (t.selected >= 0 && t.selected != i) || (t.row_filter.len > 0 && t.row_filter != label) || (t.failed && t.fail_fast) { return; }
+-    if t.retry.len > 0 && find(t.retry, str("\n", t.name, "[", label, "]\n")) < 0 { return; }
+-    if !numeric { for row in t.rows { if row.label == label { t.fail(str("duplicate case: ", label)); } } }
++    if t.retry.len > 0 && !t.retries.contains(label) { return; }
++    if !numeric && t.labels.contains(label) { t.fail(str("duplicate case: ", label)); }
+     t.iteration = i; t.checks++;
+     let before = t.assertions;
+-    let start = clock_ns();
+-    var message = execute(t) { Body(); };
++    let start = if t.timed { clock_ns() } else { 0 };
++    var message = execute(t, false) { Body(); };
+     if t.strict && t.skipped { message.append(" (unexpected skip)"); t.skipped = false; }
+     if t.strict && message.len == 0 && before == t.assertions { message = str("no assertions"); }
+-    t.rows.push(Row { str(label), copy(message), t.skipped, clock_ns() - start });
++    t.rows.push(Row { str(label), copy(message), t.skipped, if t.timed { clock_ns() - start } else { 0 } });
++    if !numeric { t.labels.insert(t.rows[t.rows.len - 1].label, true); }
+     if message.len > 0 && !t.skipped { t.failed = true; }
+     t.skipped = false; t.iteration = -1;
+ }
+@@ -112,6 +119,7 @@ fn cases<Body>(t, n: i64) {
+ }
+ fn each_case<Body>(t, items) { t.cases(items.len) { i => Body(items[i]); }; }
+ fn generated<Body>(t, n: i64) {
++    t.generated_case = true;
+     if t.row_filter.len > 0 { t.fail("use --case for generated properties"); }
+     if n <= 0 { t.fail("empty parameter range"); }
+     if t.iteration >= 0 { t.fail("nested case ranges are ambiguous"); }
+@@ -191,12 +199,45 @@ recursive fn same_json(a: json::Node&, b: json::Node&, depth: i64) -> bool {
+         _ => { return a.val == b.val; },
+     }
+ }
++// After validation, encode numeric tokens as tagged strings so the JSON
++// parser cannot collapse distinct decimals to the same floating-point value.
++// Prefix every original string (including keys) to prevent tag collisions.
++fn exact_tokens(text: u8[:]) -> u8[>..] {
++    var out: u8[>..] = [];
++    var i = 0;
++    while i < text.len {
++        let c = text[i]; i++;
++        if c == '"' {
++            out.append("\"s");
++            while i < text.len {
++                let ch = text[i]; i++; out.push(ch);
++                if ch == '"' { break; }
++                if ch == '\\' && i < text.len { out.push(text[i]); i++; }
++            }
++        } else if c == '-' || (c >= '0' && c <= '9') {
++            let start = i - 1;
++            while i < text.len && ((text[i] >= '0' && text[i] <= '9') || text[i] == '.' || text[i] == '-' || text[i] == '+' || text[i] == 'e' || text[i] == 'E') { i++; }
++            out.append("\"n"); out.append(text[start..i]); out.push('"');
++        } else { out.push(c); }
++    }
++    return out;
++}
++fn numeric_json(nodes: json::Node[:]) -> bool {
++    for node in nodes { match node.val { Num x => { return true; }, _ => {}, } }
++    return false;
++}
+ fn json_equal(t, actual: u8[:], expected: u8[:], file: u8[:] = src_file(), line: i64 = src_line()) {
+     record(t);
+     var ad: json::Node[>..] = []; var ab: u8[>..] = [];
+     var bd: json::Node[>..] = []; var bb: u8[>..] = [];
+     let a, ae = json::parse(actual, ad, ab); let b, be = json::parse(expected, bd, bb);
+     if !a || !b { t.fail(str("invalid JSON: ", ae, be), file, line); return; }
++    if numeric_json(ad) || numeric_json(bd) {
++        var ld: json::Node[>..] = []; var lb: u8[>..] = []; var rd: json::Node[>..] = []; var rb: u8[>..] = [];
++        let l, le = json::parse(exact_tokens(actual), ld, lb); let r, re = json::parse(exact_tokens(expected), rd, rb);
++        if !l || !r || !same_json(l, r, 0) { t.fail("JSON differs or exceeds depth 256", file, line); }
++        return;
++    }
+     if !same_json(a, b, 0) { t.fail("JSON differs or exceeds depth 256", file, line); }
+ }
+ // Delete chunks, then individual bytes. The budget bounds expensive predicates.
+diff --git a/tests/guards.goose b/tests/guards.goose
+new file mode 100644
+index 0000000..67c2539
+--- /dev/null
++++ b/tests/guards.goose
+@@ -0,0 +1,6 @@
++import testing from "../testing";
++import process from "../process";
++fn test_return(t: Test&) { t.expect_cases(3); t.cases(3) { i => t.truth(true); if i == 1 { return; } }; }
++fn test_property(t: Test&) { t.generated(3) { i => t.truth(i != 1); }; }
++fn test_precision(t: Test&) { t.json_equal("9223372036854775808", "9223372036854775809"); }
++fn test_signal(t: Test&) { let _, _ = t.expect(["/bin/sh", "-c", "kill -TERM $$"], Command {}, 143); }
+diff --git a/tests/hostile.sh b/tests/hostile.sh
+index 922dc5d..f937373 100644
+--- a/tests/hostile.sh
++++ b/tests/hostile.sh
+@@ -75,3 +75,10 @@ reject run tests/deadline.goose --timeout 1
+ grep -q 'timed out' "$out/log"
+ sleep 0.6
+ test ! -e "$GT_MARKER"
++for backend in --debug --native; do
++    reject run tests/guards.goose "$backend" --strict
++    grep -q '4 failed' "$out/log"
++    ./goose-test run tests/guards.goose "$backend" --filter property --case 0
++    reject run tests/guards.goose "$backend" --failed --filter property
++    grep -q -- '--case 1' "$out/log"
++done

@@ -33,3 +33,7 @@ Uncommitted draft **only in sibling `../goose-test`**, not in this subtree or av
 - `:43`: compiler also reported `return from execute: no enclosing call` via generated property. Recheck after first two errors. Check generated dispatch and keep assertion calls inside an `execute` boundary.
 
 From PyPoE-C: `export GOOSE_BIN=$(tools/goose compiler-path); cd ../goose-test`. Run `./goose-test run tests/guards.goose --debug --strict` and `--native --strict`: require four specific behavioral failures, not compiler errors. Verify partial replay and positive controls, then `make test` and expanded `make bench`. Commit tested fixes there before `git subtree pull --prefix=tools/vendor/goose-test ../goose-test main --squash` from PyPoE-C. Recheck vendored integration. Do not mark draft changes as verified.
+
+## Cloud checkout
+
+The complete uncompiled sibling draft is saved as `docs/plans/goose-test-draft.patch`. From the repository root run `git apply --directory=tools/vendor/goose-test docs/plans/goose-test-draft.patch` once, then `export GOOSE_BIN=$(tools/goose compiler-path); cd tools/vendor/goose-test` to resume without the sibling checkout. Install the pinned compiler first with `tools/goose install` if needed.

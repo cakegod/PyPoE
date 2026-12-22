@@ -237,7 +237,7 @@ def test_localized_export_links_and_exclusive_name_or_id(
 
 
 @pytest.mark.parametrize("route", _ROUTES)
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_both_help_entry_points_show_the_same_command(
     route: str, exporter_cli: Callable[..., CliResult]
 ) -> None:

@@ -1,0 +1,79 @@
+# wiki_export_rejects_repeated_and_invalid_options
+argument --data-dir: can only be supplied once	area|export|--rows|0|1|--data-dir|a|--data-dir|b
+argument --filter-id: can only be supplied once	mastery|export|--filter-id|A|--filter-id|B|--rows|0|1
+argument --id: can only be supplied once	gem|export|--id|bad|--id|worse
+argument -o/--output: can only be supplied once	gem|export|Foo|-o|a|-o|b
+argument --filter-id: give a pattern, or use --all to select every row	area|export|--filter-id||--rows|0|1
+argument --patch: Invalid patch version '1'; expected dotted numbers	area|export|--patch|1|--rows|0|1
+argument --language: Invalid language 'Klingon'. Choose from English, French, German, Portuguese, Russian, Spanish, Thai, Simplified Chinese, Traditional Chinese, Korean, Japanese.	gem|export|--language|Klingon
+argument --data-dir: not allowed with argument --patch	mastery|export|--rows|0|1|--patch|3.30.0.9.2|--data-dir|x
+# wiki_export_selectors_reject_conflicts
+argument --id: not allowed with argument --rows	area|export|--rows|0|1|--id|X
+Use names or a selection flag, not both	area|export|Foo|--all
+--language for area export is PoE 2 only. For PoE 1 use --config FILE.	area|export|--game|1|--language|French|--rows|0|1
+unrecognized arguments: --game	mastery|export|--game|1
+unrecognized arguments: --language	mastery|export|--language|French
+Give a name or choose a selection such as --id, --rows or --all	mastery|export
+one of the arguments NAME --id --all is required	gem|export
+--id needs the exact Metadata/... identifier.	gem|export|--id|bad
+argument --id: not allowed with argument --rows	mod|export|--rows|0|1|--id|X
+# duplicate_options_stop_before_dispatch
+only be supplied once	--config|a|config|get|language|--config=b
+only be supplied once	--quiet|unique|-q|find|hail
+only be supplied once	unique|export|-oone|--output=two|Widowhail
+only be supplied once	wiki|publish|--limit|1|--limit=50
+only be supplied once	wiki|compare|--live|--state-dir|a|--state-dir|b
+# offline_rejects_all_network_modes_before_dispatch
+--offline	build|download|--offline
+--offline	build|download|--latest|--offline
+--offline	wiki|compare|--live|--page|Crude Bow|--offline
+--offline	wiki|publish|approved.json|--sha256|ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff|--offline
+--offline	wiki|compare|--topic|artwork|--live|--page|Ice Nova|--offline
+--offline	wiki|verify|run|--offline
+--offline	wiki|login|--offline
+--offline	wiki|audit|--live|--offline
+--offline	site|export|--live|--offline
+--offline	wiki|compare|--live|--offline
+--offline	schema|generate|--upstream|-o|schema.py|--offline
+--offline	schema|generate|https://example.invalid/schema|-o|schema.py|--offline
+--offline	gem|package|--allow-download|--output-dir|art|Ice Nova|--offline
+# missing_or_conflicting_intent_cannot_dispatch
+-	wiki|compare|--page|Crude Bow
+-	wiki|audit
+-	wiki|compare
+-	wiki|publish|approval.json
+-	wiki|publish|--sha256|ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+-	wiki|publish|approval|--sha256|ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff|--limit|0
+-	wiki|publish|approval|--sha256|ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff|--batch-size|51
+-	wiki|publish|approval|--sha256|ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff|--create
+-	wiki|compare|--live|--topic|gem|--all
+-	wiki|compare|--wiki-snapshot|saved.jsonl|--live
+-	schema|generate|-o|schema.py
+-	build|verify|--latest
+-	build|verify|--force
+-	build|download|--latest|--patch|1.0
+-	gem|package|Ice Nova
+-	gem|export|--allow-download|Ice Nova
+-	gem|export|Metadata/Items/Test
+-	gem|export|--id|Ice Nova
+-	gem|inspect|--id|Metadata/Items/Test|Ice Nova
+# invalid_arguments_never_open_a_snapshot
+-	unique|find|two|words
+-	unique|find|--unique-snapshot|absent|--unique-snapshot=other
+-	unique|export
+-	unique|export|  
+-	unique|export|Widowhail|--all
+-	unique|export|Widowhail|-o|draft|--output-dir|folder
+-	unique|export|Widowhail|-odraft|--output=other
+-	unique|export|Widowhail|--format|unknown
+-	unique|export|Widowhail|--snapshot|absent
+-	unique|export|Widowhail|--split
+# gem_inspect_rejects_bad_options_before_reading_data
+pypoe gem inspect: one of the arguments NAME --id is required	--offline|--quiet|gem|inspect
+pypoe gem inspect: --id needs the exact Metadata/... identifier.	--offline|--quiet|gem|inspect|--id|invalid
+pypoe gem inspect: argument --id: not allowed with argument NAME	--offline|--quiet|gem|inspect|Prism|--id|Metadata/Items/Gems/SkillGemPrism
+pypoe gem inspect: argument NAME: not allowed with argument --id	--offline|--quiet|gem|inspect|--id|Metadata/Items/Gems/SkillGemPrism|Prism
+pypoe gem inspect: --base-revision requires --article	--offline|--quiet|gem|inspect|Prism|--base-revision|123
+pypoe gem inspect: --base-revision must be positive	--offline|--quiet|gem|inspect|Prism|--article|missing|--base-revision|0
+pypoe gem inspect: unrecognized arguments: --effect	--offline|--quiet|gem|inspect|Prism|--effect|Cold
+pypoe gem inspect: unrecognized arguments: --all	--offline|--quiet|gem|inspect|--all

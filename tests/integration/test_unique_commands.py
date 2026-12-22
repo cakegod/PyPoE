@@ -108,7 +108,7 @@ def test_dash_prefixed_operands_are_data_not_flags(exporter_cli: ExporterCli) ->
         ("export", "Widowhail", "--split"),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_invalid_arguments_never_open_a_snapshot(
     exporter_cli: ExporterCli, arguments: tuple[str, ...], monkeypatch: pytest.MonkeyPatch
 ) -> None:

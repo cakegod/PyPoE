@@ -107,14 +107,14 @@ def test_help_paths_match_flags_without_loading_settings(
 
 
 @pytest.mark.parametrize("extra", ["edits.json", "--publish", "--"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_help_cannot_execute_an_action(extra: str, exporter_cli: ExporterCli) -> None:
     output = exporter_cli("help", "wiki", "publish", extra)
     assert output.returncode == _USAGE_ERROR
     assert "pypoe wiki publish --help" in output.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_usage_includes_required_flags_and_names(exporter_cli: ExporterCli) -> None:
     output = exporter_cli("help", "schema", "generate")
     assert output.returncode == 0
@@ -234,7 +234,7 @@ def test_discovery_does_not_import_game_or_wiki_backends(tmp_path: Path) -> None
         (["wiki", "publish"], "pypoe wiki publish --help"),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_input_errors_offer_a_local_fix(
     words: list[str], hint: str, exporter_cli: ExporterCli
 ) -> None:
@@ -259,7 +259,7 @@ def test_input_errors_offer_a_local_fix(
     ],
 )
 @pytest.mark.parametrize("args", [["--wiki-password", "private"], ["--wiki-password=private"]])
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_unknown_flag_values_are_not_repeated(
     prefix: tuple[str, ...], args: list[str], exporter_cli: ExporterCli
 ) -> None:
@@ -280,7 +280,7 @@ def test_unknown_flag_values_are_not_repeated(
         ["wiki", "compare", "--live", "--state-dir", "a", "--state-dir", "b"],
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_duplicate_options_stop_before_dispatch(
     words: list[str], monkeypatch: pytest.MonkeyPatch, exporter_cli: ExporterCli
 ) -> None:
@@ -350,7 +350,7 @@ def test_gem_names_are_one_operand(command: str, exporter_cli: ExporterCli) -> N
     assert exporter_cli("gem", command, "Ice Nova").returncode != _USAGE_ERROR
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_gem_text_and_art_are_separate_destinations(exporter_cli: ExporterCli) -> None:
     output = exporter_cli("gem", "export", "Ice Nova", "--text", "ice.wiki", "-o", "package")
     assert output.returncode == _USAGE_ERROR
@@ -359,7 +359,7 @@ def test_gem_text_and_art_are_separate_destinations(exporter_cli: ExporterCli) -
 
 @pytest.mark.parametrize("prefix", [(), ("gem",), ("help", "gem"), ("module", "export")])
 @pytest.mark.parametrize("option", [("-w", "private"), ("-wprivate",), ("-w=private",)])
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_unknown_short_flags_do_not_disclose_their_values(
     prefix: tuple[str, ...], option: tuple[str, ...], exporter_cli: ExporterCli
 ) -> None:
@@ -372,7 +372,7 @@ def test_unknown_short_flags_do_not_disclose_their_values(
 
 @pytest.mark.parametrize("prefix", [(), ("unique",), ("unique", "export", "Widowhail")])
 @pytest.mark.parametrize("option", [("-qw", "private"), ("-qwprivate",), ("-qw=private",)])
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_unknown_short_flag_in_cluster_cannot_disclose_value(
     prefix: tuple[str, ...], option: tuple[str, ...], exporter_cli: ExporterCli
 ) -> None:
@@ -412,7 +412,7 @@ def test_clusters_stop_at_a_value_or_literal_operand() -> None:
         ),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_blank_path_rejected_before_any_effect(
     words: list[str],
     option: str,
@@ -467,7 +467,7 @@ def test_explicit_current_directory_and_empty_search_are_valid() -> None:
         ["gem", "package", "--allow-download", "--output-dir", "art", "Ice Nova"],
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_offline_rejects_all_network_modes_before_dispatch(
     args: list[str], monkeypatch: pytest.MonkeyPatch, exporter_cli: ExporterCli
 ) -> None:
@@ -505,7 +505,7 @@ def test_offline_rejects_all_network_modes_before_dispatch(
         ["gem", "inspect", "--id", "Metadata/Items/Test", "Ice Nova"],
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_missing_or_conflicting_intent_cannot_dispatch(
     args: list[str], monkeypatch: pytest.MonkeyPatch, exporter_cli: ExporterCli
 ) -> None:

@@ -61,6 +61,10 @@ fn catalogue() {
 
 fn main() {
     let routes = args();
+    if routes.len > 1 && routes[1] == "--parse-only" {
+        run_cli(routes[1..]) { request => false };
+        return;
+    }
     // Run unsupported selectors explicitly while their CLI implementations are pending.
     if routes.len > 1 { for topic in routes[1..] { indexed_selection(topic); } return; }
     indexed_selection("mastery");

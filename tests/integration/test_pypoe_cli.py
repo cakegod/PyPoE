@@ -186,7 +186,7 @@ def test_wiki_group_help_matches_navigation(exporter_cli: ExporterCli, route: st
         assert not result.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 @pytest.mark.parametrize(
     ("words", "reason"),
     [
@@ -269,7 +269,7 @@ def test_mastery_export_accepts_images_dir(exporter_cli: ExporterCli, tmp_path: 
     assert "unrecognized arguments" not in result.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 @pytest.mark.parametrize(
     ("words", "reason"),
     [
@@ -484,7 +484,7 @@ def test_wiki_export_requires_the_exact_pinned_build(
         "update",
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_old_commands_are_not_routes(exporter_cli: ExporterCli, command: str) -> None:
     result = exporter_cli(command, "--help")
     assert result.returncode == _USAGE_ERROR
@@ -492,7 +492,7 @@ def test_old_commands_are_not_routes(exporter_cli: ExporterCli, command: str) ->
 
 
 @pytest.mark.parametrize("flag", ["--wiki", "--wiki-password", "--wiki-purge-cache", "--publish"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_export_rejects_wiki_write_flags(exporter_cli: ExporterCli, flag: str) -> None:
     result = exporter_cli("ascendancy", "export", "Deadeye", flag)
     assert result.returncode == _USAGE_ERROR

@@ -179,7 +179,7 @@ def test_gem_inspect_follows_unrendered_variants_and_repeated_slots(
         assert [object_dict(v["ref"])["row"] for v in _rows(source, table)] == [0, 1]
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 @pytest.mark.parametrize(
     ("args", "message"),
     [

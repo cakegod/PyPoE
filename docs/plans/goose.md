@@ -2,7 +2,7 @@
 
 Branch `refactor/goose` starts at `38c7f01b` (`fix/survey`). Target:
 [aardappel Goose](https://aardappel.github.io/goose/), not Go or the Goose AI agent.
-The goal is a standalone Goose application. Python remains the shipped application
+The end state is a standalone Goose application and test suite, with no Python source, tests or build dependencies. Python remains the shipped application
 and executable reference until replacement behavior is demonstrated. The native CLI searches local catalogues and exports tables and selected wiki
 drafts without running Python. The native build embeds versioned data from `goose/data/`. Only the optional
 reference checks use the locked Python environment for
@@ -245,7 +245,7 @@ Python. Update the versioned data after changing the command tree.
 
 ## Phase 3.5: test migration
 
-Run from the checkout root with `uv sync --locked --all-extras`. Collecting the full inventory also imports the optional Textual interface.
+Run `make setup` and `make test` from the checkout root for native validation. Only the temporary Python reference and inventory commands require `make reference` (including Textual).
 
 ```sh
 export TMPDIR="$PWD/.cache/goose/tmp"
@@ -625,3 +625,9 @@ Native tests use fixed expectations in `goose/tests/fixtures/` and construct
 DAT rows, raw Kraken blocks, bundle indexes and GGPK archives in Goose.
 `bash tools/ci/goose-fixtures.sh` independently checks the shared text vectors
 against Python during migration. It is not a prerequisite for `make test`.
+
+`goose/tests/cli.goose` supplies arguments and checks exit codes, stdout and
+stderr. Goose v2026.6 lacks a process API, so `tools/ci/goose-cli-tests.sh`
+launches the programs in a temporary directory. Cases marked `@parse` use the
+compiled `arguments.goose` test to stop before command dispatch. Run these
+through `make test`, which builds that executable first.

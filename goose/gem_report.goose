@@ -2,6 +2,9 @@ import std;
 import json;
 import dictionary;
 
+// Build identity is all that survives after closing the client tables.
+struct GemBuild { root: const u8[:], build: const u8[:], lang: const u8[:], digest: const u8[:] }
+
 // The report owns compact cell addresses, identities and findings. Keep a
 // complete page body only for public drafts which will actually be written.
 struct GemRecord {
@@ -117,11 +120,11 @@ fn report_record(out: u8[>..]&, row: GemRecord&) {
     out.append("\n    }");
 }
 
-fn gem_report(out: u8[>..]&, batch: GemBatch&, client: GemData&, digest: u8[:], comparison: u8[:] = "") {
+fn gem_report(out: u8[>..]&, batch: GemBatch&, client: GemBuild&, comparison: u8[:] = "") {
     out.append("{\n  \"audit_version\": 2,\n  ");
     string_pair(out, "build", client.build);
     out.append(",\n  ");
-    string_pair(out, "bundle_index_sha256", digest);
+    string_pair(out, "bundle_index_sha256", client.digest);
     out.append(",\n  ");
     string_pair(out, "pypoe_version", embed_file("../.cache/goose/pypoe-version"));
     out.append(",\n  ");

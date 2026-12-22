@@ -58,16 +58,10 @@ struct SkillData {
     supports: game::Table,
 }
 
-fn load_skills(d: GemData&, choices: GemChoice[:], idx: SkillIndex&, err: u8[>..]&) -> bool {
-    let names = ["ActiveSkills", "GrantedEffectStatSets", "GrantedEffectStatSetsPerLevel",
-        "GrantedEffectsPerLevel", "Stats", "GemTags", "ItemExperienceTypes", "ItemExperiencePerLevel",
-        "CostTypes", "KeywordPopups", "GrantedEffectQualityStats", "GrantedEffectLabels",
-        "ActiveSkillWeaponRequirement", "WieldableClasses", "ItemClassCategories", "Projectiles",
-        "ActiveSkillType", "SupportGems", "SupportGemFamily", "UncutGemTiers"];
+fn load_skills(plan: GemTablePlan&, d: GemData&, choices: GemChoice[:], idx: SkillIndex&, err: u8[>..]&) -> bool {
     let effects = gem_table(d, "GrantedEffects");
     let support = any(choices) { it.effect >= 0 && gem_int(effects, it.effect, "IsSupport") != 0 };
-    let end = if support { names.len } else { names.len - 3 };
-    if !gem_load_tables(d, names[..end], 6, err) { return false; }
+    if !plan.load_tables(d, GemUse.Skill, err) || (support && !plan.load_tables(d, GemUse.Support, err)) { return false; }
     let types = gem_table(d, "ActiveSkillType");
     for i in types.count {
         let id = gem_text(types, i, "Id");

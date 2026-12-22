@@ -36,10 +36,10 @@ fn command_stat(s: SkillData&, effect: i64, key: u8[:], err: u8[>..]&) -> i64 {
 
 // Only the resolved action rows survive. Release the monster table before
 // loading description files and projecting any levels.
-fn resolve_commands(s: SkillData&, commands: i64[:], cleric: bool, err: u8[>..]&) -> bool {
+fn resolve_commands(plan: GemTablePlan&, s: SkillData&, commands: i64[:], cleric: bool, err: u8[>..]&) -> bool {
     if commands.len == 0 && !cleric { return true; }
     var data = GemData { s.client.root, s.client.build, s.client.lang };
-    if !gem_load_tables(data, ["MinionType", "MonsterVarieties"], 0, err) { return false; }
+    if !plan.load_tables(data, GemUse.Command, err) { return false; }
     let types = gem_table(data, "MinionType");
     let monsters = gem_table(data, "MonsterVarieties");
     var index = game::RowIndex {};

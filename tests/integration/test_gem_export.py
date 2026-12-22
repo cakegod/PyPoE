@@ -100,6 +100,49 @@ def test_active_skill_does_not_read_an_unrelated_support_family(
     assert "|gem_effect_id = PrismCold\n" in result.stdout
 
 
+@pytest.mark.shared_cli
+def test_gem_export_resolves_each_table_per_locale_without_masking_damage(
+    gems: Path, exporter_cli: ExporterCli
+) -> None:
+    data = gems / "Data" / "Balance"
+    french = data / "French"
+    french.mkdir()
+    # Only the gem name is translated. Other tables must resolve independently.
+    name = "GemEffects.datc64"
+    translated = (
+        (data / name)
+        .read_bytes()
+        .replace("Cold: Prism".encode("utf-16-le"), "Gel: Prisme".encode("utf-16-le"))
+    )
+    write_bytes(french / name, translated)
+    write_bytes(french / "MonsterVarieties.datc64", b"unrelated")
+    args = (
+        "--offline",
+        "--quiet",
+        "gem",
+        "export",
+        "--language",
+        "French",
+        "--data-dir",
+        gems,
+        "--id",
+        _ID,
+        "--effect",
+        "Cold",
+    )
+    result = exporter_cli(*args)
+    assert result.returncode == 0, result.stderr
+    assert "|name = Gel: Prisme\n" in result.stdout
+    assert "|active_skill_name = Cold\n" in result.stdout
+
+    # A corrupt preferred file is an error, even with a usable English copy.
+    write_bytes(french / name, b"bad")
+    failed = exporter_cli(*args)
+    assert failed.returncode == 1
+    assert not failed.stdout
+    assert failed.stderr
+
+
 def _index_digest(gems: Path) -> str:
     return hashlib.sha256((gems / "Bundles2/_.index.bin").read_bytes()).hexdigest()
 

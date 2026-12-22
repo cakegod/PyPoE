@@ -51,15 +51,14 @@ fn skill_file(s: SkillData&, effect: i64, book: game::Descriptions&, number: i64
     return book.source(path);
 }
 
-fn prepare_skill_files(s: SkillData&, choices: GemChoice[:], files: storage::Index&, book: game::Descriptions&, links: game::Links&, err: u8[>..]&) -> bool {
+fn prepare_skill_files(plan: GemTablePlan&, s: SkillData&, choices: GemChoice[:], files: storage::Index&, book: game::Descriptions&, links: game::Links&, err: u8[>..]&) -> bool {
     let d .= s.client;
     links.init_links(false);
-    if d.lang == "English" {
-        let terms = gem_table(d, "KeywordPopups");
-        links.keyword_terms(terms);
-    } else {
+    {
+        // Link targets are English in all locales. Only the resolved terms
+        // need to survive after this table is released.
         var english = GemData { d.root, d.build, "English" };
-        if !gem_load_tables(english, ["KeywordPopups"], 0, err) { return false; }
+        if !plan.load_tables(english, GemUse.Keywords, err) { return false; }
         let terms = gem_table(english, "KeywordPopups");
         links.keyword_terms(terms);
     }
@@ -93,7 +92,7 @@ fn prepare_skill_files(s: SkillData&, choices: GemChoice[:], files: storage::Ind
         let more, ok = gem_list(s.variants, pick.variant, "AdditionalGrantedEffects");
         for j in more.count { if !more.missing(j) { skill(more.integer(j)); } }
     }
-    if !resolve_commands(s, commands[..], cleric, err) { return false; }
+    if !plan.resolve_commands(s, commands[..], cleric, err) { return false; }
     for action in s.index.cleric { skill(action); }
     for effect in commands {
         let target = command_target(s, effect);

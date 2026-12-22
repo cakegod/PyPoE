@@ -48,13 +48,13 @@ fn gem_check(options: Selection&, check: GemCheckOptions&, target: u8[:], quiet:
     var digest: u8[>..] = [];
     let build = pinned_build(root, options.patch, digest);
     if !quiet { write_stderr(str("Checking PoE 2 gems · ", build, " · ", language, "\n")); }
-    var client = GemData { root, build, language };
+    let client = GemBuild { root, build, language, digest };
     var batch = GemBatch {};
     batch.project_catalogue(client, false, options.debug && !quiet);
     var comparison: u8[>..] = [];
     let changed = check.baseline.len > 0 && compare_gems(old, batch, comparison, quiet);
     publish([0], target, false, quiet) { row, label, out =>
-        if check.json { gem_report(out, batch, client, digest, comparison); }
+        if check.json { gem_report(out, batch, client, comparison); }
         else { gem_summary(out, batch, build, !options.debug && !quiet); }
     };
     if batch.total("error") > 0 || (check.fail_change && changed) { exit(1); }

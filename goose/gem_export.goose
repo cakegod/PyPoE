@@ -52,10 +52,13 @@ fn projection_failed(batch: GemBatch&, name: u8[:], metadata: u8[:], kind: u8[:]
         retain(batch.bytes, kind), batch.cells[..0], findings, batch.strings[..0], batch.strings[..0], "", "error", message, "" });
 }
 
-fn project_catalogue(batch: GemBatch&, d: GemData&, keep_drafts: bool, debug: bool) {
+fn project_catalogue(batch: GemBatch&, client: GemBuild&, keep_drafts: bool, debug: bool) {
     var err:     u8[>..]        = [];
     var choices: GemChoice[>..] = [];
-    if !gem_catalogue(d, err) || !select_gems(d, "", "", choices, batch.excluded, err) { fail(err); }
+    var tables = storage::Index {};
+    var plan = GemTablePlan { tables };
+    var d = GemData { client.root, client.build, client.lang };
+    if !plan.gem_catalogue(d, err) || !select_gems(d, "", "", choices, batch.excluded, err) { fail(err); }
     let base = gem_table(d, "BaseItemTypes");
     let classes = gem_table(d, "ItemClasses");
     var index = SkillIndex {};
@@ -64,7 +67,7 @@ fn project_catalogue(batch: GemBatch&, d: GemData&, keep_drafts: bool, debug: bo
     var book = game::Descriptions {};
     var links = game::Links {};
     let resources = GemResources { index, files, book, links };
-    if !prepare_gems(d, choices, resources, err) { fail(err); }
+    if !plan.prepare_gems(d, choices, resources, err) { fail(err); }
     let data = skill_data(d, index);
     var committed = dictionary<const u8[:], bool> {};
     var has_skills = false;
@@ -130,10 +133,10 @@ fn gem_filename(name: u8[:], ordinal: i64, review: bool) -> u8[>..] {
 
 struct GemFile { row: i64, ordinal: i64 }
 
-fn export_all_gems(d: GemData&, digest: u8[:], target: u8[:], quiet: bool, debug: bool) {
+fn export_all_gems(client: GemBuild&, target: u8[:], quiet: bool, debug: bool) {
     if !quiet { write_stderr("Building gems and checking client values…\n"); }
     var batch = GemBatch {};
-    batch.project_catalogue(d, true, debug && !quiet);
+    batch.project_catalogue(client, true, debug && !quiet);
     var failed = dictionary<const u8[:], bool> {};
     for row in batch.records { if row.status == "error" { failed.insert(row.metadata, true); } }
     var jobs: GemFile[>..] = [];
@@ -148,7 +151,7 @@ fn export_all_gems(d: GemData&, digest: u8[:], target: u8[:], quiet: bool, debug
     publish(jobs[..], target, true, true) { job, label, draft =>
         if job.row < 0 {
             label.append("gems.json");
-            gem_report(draft, batch, d, digest);
+            gem_report(draft, batch, client);
         } else {
             let item .= batch.records[job.row];
             label.append(gem_filename(item.name, job.ordinal, item.status == "review"));
@@ -176,19 +179,22 @@ fn gem_export(options: Selection&, query: u8[:], effect: u8[:], target: u8[:], q
     var digest: u8[>..] = [];
     let build = pinned_build(root, options.patch, digest);
     let language = language_name(if options.language.len > 0 { options.language } else { setting(config, "language") });
-    var d = GemData { root, build, language };
-    if every { export_all_gems(d, digest, target, quiet, options.debug); return; }
+    let client = GemBuild { root, build, language, digest };
+    if every { export_all_gems(client, target, quiet, options.debug); return; }
     var err:     u8[>..]        = [];
     var choices: GemChoice[>..] = [];
     var skipped = 0;
-    if !gem_catalogue(d, err) || !select_gems(d, query, effect, choices, skipped, err) { fail(err); }
+    var tables = storage::Index {};
+    var plan = GemTablePlan { tables };
+    var d = GemData { client.root, client.build, client.lang };
+    if !plan.gem_catalogue(d, err) || !select_gems(d, query, effect, choices, skipped, err) { fail(err); }
     if target != "-" { check_output(target); }
     var index = SkillIndex {};
     var files = storage::Index {};
     var book = game::Descriptions {};
     var links = game::Links {};
     let resources = GemResources { index, files, book, links };
-    if !prepare_gems(d, choices, resources, err) { fail(err); }
+    if !plan.prepare_gems(d, choices, resources, err) { fail(err); }
     let data = skill_data(d, index);
     var drafts = Drafts { [], [] };
     var seen = dictionary<const u8[:], bool> {};

@@ -396,6 +396,17 @@ before the localized placeholder survives name formatting but disappears
 when reading the Item arguments. Include the French SupportGemFamily and
 Words tables in the cache to reproduce this comparison.
 
+The gem table plan resolves the preferred and fallback paths for all 30
+tables in a single bundle-index pass. Only the chosen groups are decoded.
+Support and minion tables are conditional. English keyword targets and
+temporary minion tables are released after their lookups have been built.
+On the 1.0.0.5.3 English cache, index opens fell from 1,145 to 614 (including
+the build check and a separate pass for paths discovered in DAT rows).
+Six alternating exports against e483f2b7 took a median 2,488 → 2,455 ms
+at 166 → 167 MiB peak RSS. Timing varied considerably. Ice Nova went from
+956 to 870 ms with a peak of 126 → 138 MiB. Check the subsequent memory
+measurements before drawing conclusions about the full pipeline.
+
 Full gem projection uses one export-local cache of eight decoded 256 KiB
 blocks for small files in loose bundles. It also shares ClientStrings lookups
 across uncut and skill gems. On Linux x86-64, 1.0.0.5.3 English bundle opens

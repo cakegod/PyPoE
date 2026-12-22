@@ -6,13 +6,16 @@ import storage from "../storage";
 import gems from "../gems";
 
 fn local_client(root: u8[:]) {
-    var d = GemData { root, "1.0.0.5.3", "English" };
     var err: u8[>..] = [];
-    if !gem_catalogue(d, err) { abort(err); }
+    var tables = storage::Index {};
+    var plan = GemTablePlan { tables };
+    var d = GemData { root, "1.0.0.5.3", "English" };
+    if !plan.gem_catalogue(d, err) { abort(err); }
     var choices: GemChoice[>..] = [];
     var skipped = 0;
     if !select_gems(d, "", "", choices, skipped, err) { abort(err); }
     if choices.len != 1441 || skipped != 94 { print(choices.len, " ", skipped); abort("named gem coverage"); }
+    if d.tables.contains("ActiveSkills") || d.tables.contains("MonsterVarieties") { abort("eager table load"); }
     let base = gem_table(d, "BaseItemTypes");
     let effects = gem_table(d, "GrantedEffects");
     let variants = gem_table(d, "GemEffects");
@@ -22,7 +25,8 @@ fn local_client(root: u8[:]) {
     var book = game::Descriptions {};
     var links = game::Links {};
     let resources = GemResources { index, files, book, links };
-    if !prepare_gems(d, choices, resources, err) { abort(err); }
+    if !plan.prepare_gems(d, choices, resources, err) { abort(err); }
+    if !d.tables.contains("ActiveSkills") || d.tables.contains("MonsterVarieties") { abort("command tables outlive action resolution"); }
     let data = skill_data(d, resources.index);
     var fixed = 0;
     var visible = 0;

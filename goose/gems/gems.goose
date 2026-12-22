@@ -1,5 +1,6 @@
 // PoE 2 gem selection, client data and wiki drafts.
 import std;
+import .tables;
 import .progression;
 import .levels;
 import .stats;
@@ -180,82 +181,6 @@ fn gem_suggestion(names: const u8[:][:], query: u8[:]) -> u8[>..] {
     return str("");
 }
 
-fn gem_candidate(lang: u8[:], name: u8[:], root_index: i64, suffix: u8[:]) -> u8[>..] {
-    if lang == "English" {
-        return str(if root_index == 0 { "Data/Balance/" } else { "Data/" }, name, suffix);
-    }
-    if root_index == 0 { return str("Data/Balance/", lang, "/", name, suffix); }
-    if root_index == 1 { return str("Data/", lang, "/", name, suffix); }
-    if root_index == 2 { return str("Data/Balance/", name, suffix); }
-    return str("Data/", name, suffix);
-}
-
-fn gem_root_count(lang: u8[:]) -> i64 { return if lang == "English" { 2 } else { 4 }; }
-
-root struct GemData {
-    root:    const u8[:],
-    build:   const u8[:],
-    lang:    const u8[:],
-    bytes:   u8[][>..]                            = [],
-    fields:  game::Column[>..]                    = [],
-    tables:  dictionary<const u8[:], game::Table> = dictionary<const u8[:], game::Table> {},
-    strings: dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
-}
-
-fn gem_table_file(root: u8[:], candidates: const u8[:][:], index: storage::Index&, step: i64, found: bool&, bad: bool&) -> u8[>..] {
-    var raw: u8[>..] = [];
-    var i = 0;
-    while i < candidates.len {
-        var present = false;
-        if storage::load_checked(root, candidates[i], index, raw, present) { found = true; break; }
-        if present { bad = true; break; }
-        i += step;
-    }
-    return raw;
-}
-
-fn gem_load_tables(d: GemData&, names: const u8[:][:], required: i64, err: u8[>..]&) -> bool {
-    var paths:      u8[][>..]        = [];
-    var candidates: const u8[:][>..] = [];
-    let roots = gem_root_count(d.lang);
-    for r in roots {
-        for suffix in [".datc64", ".dat64", ".dat"] {
-            for name in names { candidates.push(paths.push(gem_candidate(d.lang, name, r, suffix))[..]); }
-        }
-    }
-    var index = storage::Index {};
-    if !storage::index_data(d.root, candidates, index, names.len) { err.append("Cannot read gem index."); return false; }
-    var layouts = dictionary<const u8[:], const u8[:]> {};
-    game::each_layout(2, d.build) { name, description => layouts.insert(name, description); };
-    for name, ni in names {
-        let cstart = d.fields.len;
-        let layout = layouts.get(name);
-        if layout { d.fields.append(game::layout(layout, 8)); }
-        let cols = d.fields[cstart..];
-        var found = false;
-        var bad = false;
-        let raw .= d.bytes.push(gem_table_file(d.root, candidates[ni..], index, names.len, found, bad));
-        if !found {
-            if bad || ni < required { format(err, "Cannot read ", name); return false; }
-            d.tables.insert(d.bytes.push(str(name))[..], game::Table { "", cols, 8, 0, 0, 0 });
-            continue;
-        }
-        let t = game::open_dat(raw, cols, 8);
-        if t.width == 0 {
-            format(err, "Unexpected DAT layout for ", name, ". Check --patch and the local game files.");
-            return false;
-        }
-        d.tables.insert(d.bytes.push(str(name))[..], t);
-    }
-    return true;
-}
-
-fn gem_table(d: GemData&, name: u8[:]) -> game::Table {
-    let found = d.tables.get(name);
-    if found { return found; }
-    return game::Table { "", d.fields[..0], 8, 0, 0, 0 };
-}
-
 fn gem_text(t: game::Table&, row: i64, name: u8[:]) -> u8[>..] {
     let c = t.column(name);
     let text, ok = t.text(row, c);
@@ -312,6 +237,7 @@ fn gem_paths(paths: u8[][>..]&, base: game::Table&, row: i64) {
 fn gem_parents(paths: u8[][>..]&) {
     paths.push(str("Metadata/Items/Item.it"));
     paths.push(str("Metadata/Items/Gems/AbstractSkillGem.it"));
+    paths.push(str("Metadata/Items/QuestItems/AbstractQuestItem.it"));
 }
 
 fn gem_it_chain(root: u8[:], index: storage::Index&, start: u8[:], tags: u8[>..]&, help: u8[>..]&, required: bool, err: u8[>..]&) -> bool {
@@ -555,11 +481,6 @@ fn uncut_page(d: GemData&, index: storage::Index&, row: i64, page: SkillPage&) -
 }
 
 struct GemChoice { base: i64, gem: i64, variant: i64, effect: i64, issue: const u8[:] = "" }
-
-fn gem_catalogue(d: GemData&, err: u8[>..]&) -> bool {
-    let tables = ["BaseItemTypes", "ItemClasses", "ClientStrings", "SkillGems", "GemEffects", "GrantedEffects", "Tags", "FlavourText"];
-    return gem_load_tables(d, tables[..], 4, err);
-}
 
 fn uncut_gem_class(id: u8[:]) -> bool {
     return id == "UncutSkillGemStackable" || id == "UncutSupportGemStackable" || id == "UncutReservationGemStackable";

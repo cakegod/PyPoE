@@ -11,11 +11,11 @@ struct GemResources {
     links: game::Links&,
 }
 
-fn prepare_gems(d: GemData&, choices: GemChoice[:], resources: GemResources&, err: u8[>..]&) -> bool {
+fn prepare_gems(plan: GemTablePlan&, d: GemData&, choices: GemChoice[:], resources: GemResources&, err: u8[>..]&) -> bool {
     if (any(choices) { it.gem >= 0 }) {
-        if !load_skills(d, choices, resources.index, err) { return false; }
+        if !plan.load_skills(d, choices, resources.index, err) { return false; }
         let s = skill_data(d, resources.index);
-        return prepare_skill_files(s, choices, resources.files, resources.book, resources.links, err);
+        return plan.prepare_skill_files(s, choices, resources.files, resources.book, resources.links, err);
     }
     // A client with only uncut items needs neither skill tables nor CSD files.
     var paths: u8[][>..] = [];

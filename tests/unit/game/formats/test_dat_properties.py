@@ -177,6 +177,31 @@ def test_list_index_returns_each_matching_row_once_without_changing_the_list(
     assert [row["Values"] for row in table] == [[17, 0, 17, 0], [], [17, 42, 42]]
 
 
+def list_sample(
+    numbers: list[int], excess: int, *, x64: bool, padded: bool
+) -> tuple[bytes, list[int | None]]:
+    """Encode one list row.
+
+    Returns:
+        The DAT bytes and logical values without padding or excess count.
+    """
+    word = "Q" if x64 else "I"
+    if not (padded and x64):
+        numbers = [n & 0xFFFFFFFF for n in numbers]
+    count = min(len(numbers) + excess, 0xFFFFFFFF)
+    header = struct.pack("<I" + word * 2, 1, count, 8)
+    # Nonzero padding must never turn into a second row ID.
+    data = (
+        b"".join(struct.pack("<" + word * 2, n, 123) for n in numbers)
+        if padded
+        else struct.pack(f"<{len(numbers)}I", *numbers)
+    )
+    raw = header + DAT_FILE_MAGIC_NUMBER + data
+    expected = [None if n in {0xFEFEFEFE, 0xFFFFFFFF, 0xFEFEFEFEFEFEFEFE} else n for n in numbers]
+    return raw, expected
+
+
+@pytest.mark.ported("reader_properties.goose")
 @pytest.mark.parametrize("padded", [False, True])
 @given(
     x64=st.booleans(),
@@ -196,27 +221,22 @@ def test_list_count_padding_and_nulls_agree_in_every_reader(
     numbers: list[int],
     excess: int,
 ) -> None:
-    word = "Q" if x64 else "I"
+    raw, expected = list_sample(numbers, excess, x64=x64, padded=padded)
+    check_list(raw, expected, x64=x64, padded=padded, truncated=bool(excess))
+
+
+def check_list(
+    raw: bytes, expected: list[int | None], *, x64: bool, padded: bool, truncated: bool
+) -> None:
+    """Check every Python reader mode against the same encoded sample."""
     kind = "ref|list|ref|out" if padded else "ref|list|uint"
     spec = Specification(2, {_TABLE: TableSpec([Field(kind, name="Values")])})
-    if not (padded and x64):
-        numbers = [n & 0xFFFFFFFF for n in numbers]
-    count = min(len(numbers) + excess, 0xFFFFFFFF)
-    header = struct.pack("<I" + word * 2, 1, count, 8)
-    # Nonzero padding must never turn into a second row ID.
-    data = (
-        b"".join(struct.pack("<" + word * 2, n, 123) for n in numbers)
-        if padded
-        else struct.pack(f"<{len(numbers)}I", *numbers)
-    )
-    raw = header + DAT_FILE_MAGIC_NUMBER + data
-    expected = [None if n in {0xFEFEFEFE, 0xFFFFFFFF, 0xFEFEFEFEFEFEFEFE} else n for n in numbers]
     for wrapped in (False, True):
         for deferred in (False, True):
             table = Table(
                 _TABLE, specification=spec, x64=x64, use_dat_value=wrapped, defer_cells=deferred
             )
-            if count == len(numbers):
+            if not truncated:
                 table.load(raw)
                 assert list(table.iter_values()) == [[expected]]
                 assert table.read(raw)[0]["Values"] == expected

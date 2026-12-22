@@ -187,3 +187,5 @@ with (root/'route-cases.tsv').open('w', encoding='utf-8') as out:
     for route, flags in {'':options, **_ROUTES}.items():
         print(('pypoe ' + route).rstrip(), ' '.join(sorted(flags.split())), sep='\t', file=out)
 PYTHON
+
+.venv/bin/python -m tests.unit.game.reader_cases

@@ -106,6 +106,7 @@ def test_filesystem_reads_mixed_case_directories_and_files_exactly(tmp_path: Pat
     assert root["Data/épée"].data == b"second"
 
 
+@pytest.mark.ported("reader_properties.goose")
 def test_exact_duplicate_names_resolve_to_the_last_disk_entry() -> None:
     raw = bytearray(make_archive({"a": b"first", "b": b"second"}))
     position = raw.find(b"b\x00\x00\x00")

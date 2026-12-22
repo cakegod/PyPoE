@@ -78,6 +78,7 @@ def test_index_records_and_duplicate_hashes(entries: list[IndexEntry]) -> None:
         index.files[missing]
 
 
+@pytest.mark.ported("reader_properties.goose")
 @given(_entries.filter(bool), st.data())
 def test_index_rejects_truncated_file_record_sections(
     entries: list[IndexEntry], data: DataObject
@@ -88,6 +89,7 @@ def test_index_rejects_truncated_file_record_sections(
         index.read(make_bundle([make_raw_index(entries)[:cutoff]]))
 
 
+@pytest.mark.ported("reader_properties.goose")
 @given(st.lists(st.binary(min_size=1, max_size=30), min_size=1, max_size=8), st.data())
 def test_bundle_chunk_boundaries_and_truncation(chunks: list[bytes], data: DataObject) -> None:
     raw = make_bundle(chunks)
@@ -151,6 +153,7 @@ def test_decode_returns_only_requested_chunks_and_opens_local_spans_once(
         assert BundleSpan(-1, 1) is not None
 
 
+@pytest.mark.ported("reader_properties.goose")
 def test_full_final_chunk_uses_the_full_chunk_size(monkeypatch: pytest.MonkeyPatch) -> None:
     bundle = Bundle()
     block = b"x" * 256
@@ -322,6 +325,7 @@ def test_local_bundle_retains_only_requested_chunks(
         Bundle().open_local(str(path))
 
 
+@pytest.mark.ported("reader_properties.goose")
 def test_local_chunk_cache_can_reread_old_ranges_without_losing_the_payload(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -357,6 +361,7 @@ def test_bundle_verification_decodes_every_chunk_without_caching(
         assert bundle.verify_file(str(path)) is not None
 
 
+@pytest.mark.ported("reader_properties.goose")
 def test_local_source_cannot_borrow_bytes_from_a_neighbour(tmp_path: Path) -> None:
     chunk = make_bundle([b"abc"])
     path = tmp_path / "container"

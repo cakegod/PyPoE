@@ -676,7 +676,7 @@ def test_invalid_arguments_fail_before_launch() -> None:
 
 @pytest.mark.parametrize("flag", ["--domain", "--generation-type", "--game-mode"])
 @pytest.mark.parametrize("value", ["", "   "])
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_blank_mod_filters_are_rejected(
     flag: str, value: str, exporter_cli: Callable[..., CliResult]
 ) -> None:

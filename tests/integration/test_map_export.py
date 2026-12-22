@@ -221,7 +221,7 @@ def test_missing_map_is_reported_before_any_images_or_split_files(
         pytest.param((("--all",), 2, "map items")),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_series_catalogue_rejects_selectors_before_replacing_a_draft(
     map_patch: str,
     exporter_cli: ExporterCli,

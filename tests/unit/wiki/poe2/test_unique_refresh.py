@@ -262,7 +262,7 @@ def test_refresh_requires_a_separate_output_before_fetch(
         ("jewel_limit", None),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_malformed_custom_snapshot_never_writes_a_draft(
     exporter_cli: Callable[..., CliResult], tmp_path: Path, bad_field: str, bad_value: object
 ) -> None:

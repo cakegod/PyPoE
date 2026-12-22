@@ -81,7 +81,7 @@ def _command_id(path: tuple[str, ...]) -> str:
     "path", [(), ("config",), ("wiki", "publish"), ("table", "export")], ids=_command_id
 )
 @pytest.mark.parametrize("profile", [None, b"[Config\nbroken"], ids=["absent", "corrupt"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_help_paths_match_flags_without_loading_settings(
     tmp_path: Path,
     exporter_cli: ExporterCli,
@@ -147,7 +147,7 @@ def test_usage_includes_required_flags_and_names(exporter_cli: ExporterCli) -> N
     ],
     ids=_command_id,
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_narrow_help_keeps_commands_copyable_and_defaults_in_sync(
     monkeypatch: pytest.MonkeyPatch, exporter_cli: ExporterCli, path: tuple[str, ...]
 ) -> None:

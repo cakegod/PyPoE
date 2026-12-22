@@ -637,3 +637,9 @@ home directories, scripted stdin, and output-file assertions. Set
 `PYPOE_DATA_DIR` to a PoE 1 client directory when running `make test` to include
 45 real item exports. Only the `@poe1` cases receive this path. Without it the
 suite reports those cases as skipped, and all synthetic cases still run.
+
+`goose/tests/validation.goose` uses the shared `runner` module for offline
+input validation and source-file protection. The Bash adapter creates links
+inside temporary homes and verifies that aliases still identify the same file.
+For narrow help, it passes the actual terminal output to `arguments.goose
+--examples`, which parses each displayed command with dispatch disabled.

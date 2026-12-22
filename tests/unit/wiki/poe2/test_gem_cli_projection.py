@@ -608,7 +608,7 @@ def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zer
         ("--all", "--output-dir", "folder", "Prism"),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_bulk_drafts_require_a_new_directory_and_no_other_selectors(
     exporter_cli: Callable[..., CliResult], options: Sequence[str]
 ) -> None:
@@ -756,7 +756,7 @@ def test_quiet_selected_drafts_preserve_review_after_audit_and_repeated_exports(
 
 @pytest.mark.parametrize("effect", ["", " \t"])
 @pytest.mark.parametrize("action", ["export", "package"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_empty_effect_does_not_expand_to_every_variant(
     exporter_cli: Callable[..., CliResult],
     prism_client: Path,

@@ -222,7 +222,7 @@ def test_schema_reserves_authored_names_without_moving_anonymous_fields(
         ([[_column("Old", "i32")], [_column("New", "u32")]], "duplicate table"),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_schema_rejects_ambiguous_names_before_output(
     tmp_path: Path,
     exporter_cli: ExporterCli,
@@ -292,7 +292,7 @@ def test_bundled_schemas_share_only_matching_ordered_layouts(
         ({"name": 9}, "name"),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_invalid_column_never_writes_a_candidate(
     tmp_path: Path,
     exporter_cli: ExporterCli,
@@ -312,7 +312,7 @@ def test_invalid_column_never_writes_a_candidate(
     assert not output.exists()
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_duplicate_json_keys_cannot_silently_change_a_table_mask(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -364,7 +364,7 @@ def test_ambiguous_suffixes_cannot_choose_an_arbitrary_alias() -> None:
 
 
 @pytest.mark.parametrize("mask", [True, 1.0, "2", 0, 4])
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_invalid_game_mask_cannot_select_or_hide_a_layout(
     tmp_path: Path, exporter_cli: ExporterCli, mask: object
 ) -> None:

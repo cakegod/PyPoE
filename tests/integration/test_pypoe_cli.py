@@ -66,7 +66,7 @@ def module_cli(tmp_path: Path, native_cli: Path | None) -> Callable[..., Process
     return run
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_module_version_is_read_only(
     module_cli: Callable[..., ProcessResult], tmp_path: Path
 ) -> None:
@@ -302,7 +302,7 @@ def test_wiki_export_selectors_reject_conflicts(
     assert not result.stdout
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_help_ignores_corrupt_profile_but_settings_reports_it(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -499,7 +499,7 @@ def test_export_rejects_wiki_write_flags(exporter_cli: ExporterCli, flag: str) -
     assert f"unrecognized arguments: {flag}" in result.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_quick_unique_is_offline_and_has_clean_output(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -734,7 +734,7 @@ def test_update_rejects_incomplete_or_unreviewed_arguments(
     assert reason in result.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_lua_export_keeps_records_in_separate_modules(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -874,7 +874,7 @@ def test_find_and_export_snapshot_names_without_config(
     assert target.read_text() == "unchanged"
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_bundled_agnar_is_discoverable_and_exportable_offline(
     exporter_cli: ExporterCli,
 ) -> None:
@@ -891,7 +891,7 @@ def test_bundled_agnar_is_discoverable_and_exportable_offline(
     assert "|explicit6_text =" in text
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_custom_snapshot_uses_the_same_names_for_search_and_export(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -1022,7 +1022,7 @@ def test_table_search_suggests_a_real_name(exporter_cli: ExporterCli) -> None:
         ),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_output_paths_checked_before_loading_or_fetching_data(
     exporter_cli: ExporterCli,
     tmp_path: Path,
@@ -1043,7 +1043,7 @@ def test_output_paths_checked_before_loading_or_fetching_data(
     assert not (tmp_path / "-").exists()
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_schema_stdout_and_nested_file_match_and_protect_source(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -1200,7 +1200,7 @@ def test_image_workspace_is_never_an_input_source(
         ("gem", "package", "--output-dir", "package", "Ice Nova"),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_local_commands_do_not_hide_an_explicit_missing_game_root(
     exporter_cli: ExporterCli,
     tmp_path: Path,

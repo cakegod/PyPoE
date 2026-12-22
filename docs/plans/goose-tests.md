@@ -7,7 +7,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 |---|---:|---:|---:|---:|
 | tests/integration/test_bestiary_export.py | 1 | 0 | 0 | 0 |
 | tests/integration/test_cached_tables.py | 0 | 5 | 0 | 1 |
-| tests/integration/test_dat_export.py | 54 | 1 | 0 | 2 |
+| tests/integration/test_dat_export.py | 26 | 29 | 0 | 2 |
 | tests/integration/test_export_parity.py | 3 | 0 | 0 | 3 |
 | tests/integration/test_fetch_cli.py | 43 | 0 | 0 | 45 |
 | tests/integration/test_gem_check.py | 9 | 0 | 0 | 0 |
@@ -17,16 +17,16 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/integration/test_item_batch_selection.py | 2 | 0 | 0 | 0 |
 | tests/integration/test_item_components.py | 10 | 0 | 0 | 0 |
 | tests/integration/test_item_numeric_review.py | 6 | 0 | 0 | 0 |
-| tests/integration/test_map_export.py | 27 | 0 | 0 | 5 |
+| tests/integration/test_map_export.py | 21 | 6 | 0 | 5 |
 | tests/integration/test_mod_export.py | 21 | 0 | 0 | 2 |
 | tests/integration/test_parquet_export.py | 9 | 0 | 0 | 5 |
-| tests/integration/test_pypoe_cli.py | 47 | 71 | 0 | 1 |
-| tests/integration/test_schema_import_cli.py | 22 | 0 | 0 | 2 |
+| tests/integration/test_pypoe_cli.py | 27 | 91 | 0 | 1 |
+| tests/integration/test_schema_import_cli.py | 6 | 16 | 0 | 2 |
 | tests/integration/test_shared_lua_modules.py | 4 | 0 | 0 | 0 |
 | tests/integration/test_table_specifications.py | 0 | 1448 | 0 | 2 |
 | tests/integration/test_tui_cli.py | 1 | 14 | 0 | 14 |
 | tests/integration/test_tui_discovery.py | 0 | 0 | 0 | 1 |
-| tests/integration/test_unique_commands.py | 14 | 10 | 0 | 3 |
+| tests/integration/test_unique_commands.py | 0 | 24 | 0 | 3 |
 | tests/integration/test_wiki_editor.py | 0 | 0 | 0 | 2 |
 | tests/integration/test_wiki_updates.py | 0 | 0 | 0 | 13 |
 | tests/unit/game/formats/common/test_keyvalues.py | 0 | 18 | 0 | 1 |
@@ -55,8 +55,8 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/table_export/test_json.py | 0 | 0 | 0 | 8 |
 | tests/unit/table_export/test_table_lookup.py | 0 | 0 | 0 | 9 |
 | tests/unit/test_atomic_output.py | 0 | 0 | 0 | 6 |
-| tests/unit/test_cli_contract.py | 10 | 52 | 0 | 93 |
-| tests/unit/test_cli_help.py | 16 | 163 | 0 | 4 |
+| tests/unit/test_cli_contract.py | 4 | 58 | 0 | 93 |
+| tests/unit/test_cli_help.py | 0 | 179 | 0 | 4 |
 | tests/unit/test_console.py | 0 | 0 | 0 | 6 |
 | tests/unit/test_data_paths.py | 0 | 0 | 0 | 8 |
 | tests/unit/test_guide.py | 0 | 20 | 0 | 6 |
@@ -105,7 +105,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_comparison_indexes.py | 0 | 0 | 0 | 9 |
 | tests/unit/wiki/poe2/test_gem_audit.py | 0 | 0 | 0 | 28 |
 | tests/unit/wiki/poe2/test_gem_cache.py | 0 | 0 | 0 | 7 |
-| tests/unit/wiki/poe2/test_gem_cli_projection.py | 24 | 0 | 0 | 4 |
+| tests/unit/wiki/poe2/test_gem_cli_projection.py | 15 | 9 | 0 | 4 |
 | tests/unit/wiki/poe2/test_gem_comparison.py | 0 | 14 | 0 | 8 |
 | tests/unit/wiki/poe2/test_gem_infobox.py | 0 | 56 | 0 | 3 |
 | tests/unit/wiki/poe2/test_gem_package.py | 0 | 0 | 0 | 9 |
@@ -131,7 +131,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_skill_lua.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/poe2/test_skill_stat_sections.py | 0 | 24 | 0 | 18 |
 | tests/unit/wiki/poe2/test_tag_handler.py | 0 | 2 | 0 | 1 |
-| tests/unit/wiki/poe2/test_unique_refresh.py | 9 | 0 | 0 | 58 |
+| tests/unit/wiki/poe2/test_unique_refresh.py | 1 | 8 | 0 | 58 |
 | tests/unit/wiki/poe2/test_update_api.py | 0 | 0 | 0 | 70 |
 | tests/unit/wiki/poe2/test_wiki_preview_indexes.py | 0 | 0 | 0 | 8 |
 | tests/unit/wiki/poe2/test_wiki_release.py | 0 | 0 | 0 | 241 |
@@ -149,4 +149,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 363 | 2675 | 0 | 2083 |
+| Total | 240 | 2798 | 0 | 2083 |

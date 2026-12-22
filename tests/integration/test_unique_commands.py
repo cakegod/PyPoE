@@ -21,7 +21,7 @@ _USAGE_ERROR = 2
 _EXPECTED_ITEM_PAGES = 2
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_find_and_print_share_the_offline_source(exporter_cli: ExporterCli, tmp_path: Path) -> None:
     bad = tmp_path / "bad.conf"
     write_text(bad, "[Config", encoding="utf-8")
@@ -42,7 +42,7 @@ def test_find_and_print_share_the_offline_source(exporter_cli: ExporterCli, tmp_
     assert target.read_text(encoding="utf-8") == exported.stdout
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_aliases_are_searchable_but_never_extra_drafts(exporter_cli: ExporterCli) -> None:
     source = uniques.UniquesParser(None)
     assert set(exporter_cli(*unique_find("").argv).stdout.splitlines()) == source.names
@@ -57,7 +57,7 @@ def test_aliases_are_searchable_but_never_extra_drafts(exporter_cli: ExporterCli
     assert "|name = Vow of Naoma" in result.stdout
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_missing_source_and_failed_exact_selection_are_not_empty_searches(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -78,7 +78,7 @@ def test_missing_source_and_failed_exact_selection_are_not_empty_searches(
     assert not partial.stdout
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_dash_prefixed_operands_are_data_not_flags(exporter_cli: ExporterCli) -> None:
     source = Path("-custom.json")
     rows = [{"name": name, "base_item": "Bow", "class_id": "Bow"} for name in ("--all", "Other")]
@@ -125,7 +125,7 @@ def test_invalid_arguments_never_open_a_snapshot(
 
 @pytest.mark.parametrize("custom", [False, True])
 @pytest.mark.parametrize("alias", ["same", "symlink", "hardlink"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_public_export_protects_the_snapshot_even_through_aliases(
     exporter_cli: ExporterCli,
     tmp_path: Path,
@@ -176,7 +176,7 @@ def test_save_refuses_new_and_existing_collisions(
         assert not list(tmp_path.glob("*.part"))
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_multiple_lua_modules_need_a_fresh_directory(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -234,7 +234,7 @@ def test_save_refuses_unsafe_fallback_on_filesystems_without_links(
     assert not list(tmp_path.glob("*.part"))
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_review_notes_survive_quiet_exports_without_becoming_wikitext(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -261,7 +261,7 @@ def test_review_notes_survive_quiet_exports_without_becoming_wikitext(
     assert "Épreuve" not in draft.read_text()
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_invalid_review_note_is_not_silently_discarded(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -279,7 +279,7 @@ def test_invalid_review_note_is_not_silently_discarded(
     assert not result.stdout
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_source_protection_precedes_name_lookup(exporter_cli: ExporterCli, tmp_path: Path) -> None:
     source = tmp_path / "snapshot.json"
     original = resources.UNIQUE_SNAPSHOT.read_bytes()

@@ -7,6 +7,7 @@ fi
 root=$(mktemp -d .cache/goose/cli.XXXXXXXX)
 trap 'rm -rf "$root"' EXIT
 export PYPOE_TEST_ROOT="$PWD/$root"
+export PYPOE_TEST_REPO="$PWD"
 if [[ -n ${PYPOE_DATA_DIR:-} ]]; then export PYPOE_TEST_CLIENT="$(realpath -- "$PYPOE_DATA_DIR")"; else unset PYPOE_TEST_CLIENT; fi
 export HOME="$PWD/$root" USERPROFILE="$PWD/$root" APPDATA="$PWD/$root"
 unset PYPOE_DATA_DIR PYPOE2_DATA_DIR PYPOE_BOT_USER PYPOE_BOT_PASSWORD
@@ -15,6 +16,7 @@ i=0
 while IFS= read -r vector; do
     # An extra separator preserves the final argument when it is empty.
     IFS='|' read -ra args <<< "$vector|"
+    linked=
     status=0
     cwd=$PYPOE_TEST_ROOT
     input=/dev/null
@@ -23,13 +25,36 @@ while IFS= read -r vector; do
     elif [[ ${args[0]} == @work ]]; then
         cwd="$PYPOE_TEST_ROOT/$i.dir"
         input="$PYPOE_TEST_ROOT/$i.in"
+        # Goose v2026.6 has no symlink, hardlink or same-file API.
+        if [[ -f $cwd/.link ]]; then
+            IFS=: read -r kind source < "$cwd/.link"
+            linked="$cwd/$source"
+            case $kind in
+                soft) ln -s "$linked" "$cwd/alias" ;;
+                hard) ln "$linked" "$cwd/alias" ;;
+                *) exit 2 ;;
+            esac
+        fi
         cmd=("$PWD/.cache/goose/pypoe" "${args[@]:1}")
     elif [[ ${args[0]} == @poe1 ]]; then
         cmd=("$PWD/.cache/goose/pypoe" --offline item export --game 1 --data-dir "$PYPOE_TEST_CLIENT" "${args[1]}")
     else
         cmd=("$PWD/.cache/goose/pypoe" "${args[@]}")
     fi
-    (cd "$cwd" && HOME="$cwd" USERPROFILE="$cwd" APPDATA="$cwd" "${cmd[@]}") <"$input" > "$root/$i.out" 2> "$root/$i.err" || status=$?
+    (
+        cd "$cwd" || exit 1
+        export HOME="$cwd" USERPROFILE="$cwd" APPDATA="$cwd"
+        if [[ -f $cwd/.narrow ]]; then export COLUMNS=50; fi
+        if [[ -f $cwd/.missing-client ]]; then export PYPOE2_DATA_DIR="$cwd/configured-missing"; fi
+        "${cmd[@]}"
+    ) <"$input" > "$root/$i.out" 2> "$root/$i.err" || status=$?
+    if [[ -f $cwd/.narrow && $status == 0 ]]; then
+        .cache/goose/arguments --examples < "$root/$i.out"
+    fi
+    if [[ -n $linked && ! $cwd/alias -ef $linked ]]; then
+        echo "Source alias replaced in case $i: $vector" >&2
+        exit 1
+    fi
     printf %s "$status" > "$root/$i.status"
     ((i+=1))
 done < "$root/vectors"

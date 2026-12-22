@@ -128,7 +128,7 @@ def test_language_override_prefers_the_requested_loose_table(
 
 
 @pytest.mark.parametrize("language", ["Frnech", ""])
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_invalid_language_cannot_replace_a_table_with_english(
     poe1_cache: Path, exporter_cli: ExporterCli, tmp_path: Path, language: str
 ) -> None:
@@ -243,7 +243,7 @@ def test_compact_json_keeps_values(exporter_cli: ExporterCli) -> None:
 @pytest.mark.parametrize(
     "flag", ["--objects", "--compact", "--virtual-fields", "--record-length", "--ascii"]
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_json_only_options_reject_parquet_before_writing(
     flag: str, tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -488,7 +488,7 @@ def test_truncated_last_list_never_publishes_a_partial_batch(
     assert not list(tmp_path.glob(".pypoe-*"))
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_missing_later_table_leaves_no_partial_json(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -510,7 +510,7 @@ def test_missing_later_table_leaves_no_partial_json(
 
 
 @pytest.mark.parametrize("old_version", ["STABLE", "BETA", "ALPHA", "POE2", "1"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_old_settings_cannot_override_the_current_game(
     exporter_cli: ExporterCli, tmp_path: Path, old_version: str
 ) -> None:
@@ -525,7 +525,7 @@ def test_old_settings_cannot_override_the_current_game(
     assert config.read_text(encoding="utf-8") == original
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_explicit_table_invocation_is_profile_free_and_byte_stable(
     exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -567,7 +567,7 @@ def test_explicit_table_invocation_is_profile_free_and_byte_stable(
         "Bundles2/_.index.bin",
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_new_output_cannot_shadow_fallback_input_or_metadata(
     poe1_cache: Path, exporter_cli: ExporterCli, tmp_path: Path, relative: str
 ) -> None:
@@ -629,7 +629,7 @@ def test_parquet_directory_cannot_take_a_localized_table_path(
 
 @pytest.mark.parametrize("source", [FILE_PATH, "manifest.json"])
 @pytest.mark.parametrize("alias", ["same", "symlink", "hardlink"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_table_export_refuses_source_aliases_before_staging(
     poe1_cache: Path,
     exporter_cli: ExporterCli,

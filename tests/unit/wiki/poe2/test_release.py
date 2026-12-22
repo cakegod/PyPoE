@@ -739,6 +739,7 @@ def test_reviewed_metadata_migrations_reject_unknown_art_and_wrong_logbook() -> 
         expect_result(merge(logbook_source, reviewed_art_wrong_name))
 
 
+@pytest.mark.ported("removals.goose")
 def test_retired_item_rejects_wrong_name_and_weak_historical_evidence() -> None:
     metadata = "Metadata/Items/Currency/CurrencyIncursionMutateCorruptionEnchantWeapon"
     current_name = "Yaomac's Orb of Sacrifice"
@@ -881,6 +882,7 @@ def test_retired_item_rejects_wrong_name_and_weak_historical_evidence() -> None:
         ),
     ],
 )
+@pytest.mark.ported("removals.goose")
 def test_removal_note_ignores_markup_comments_templates_and_unrelated_removals(
     line: str, name: str, *, accepted: bool
 ) -> None:

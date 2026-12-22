@@ -124,7 +124,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_poe2_mods_custom_hidden.py | 0 | 0 | 0 | 16 |
 | tests/unit/wiki/poe2/test_poe2_tag_cache.py | 0 | 0 | 0 | 2 |
 | tests/unit/wiki/poe2/test_poe2_uniques.py | 0 | 0 | 0 | 11 |
-| tests/unit/wiki/poe2/test_release.py | 0 | 6 | 0 | 81 |
+| tests/unit/wiki/poe2/test_release.py | 0 | 29 | 0 | 58 |
 | tests/unit/wiki/poe2/test_release_models.py | 0 | 29 | 0 | 4 |
 | tests/unit/wiki/poe2/test_release_writer.py | 0 | 0 | 0 | 21 |
 | tests/unit/wiki/poe2/test_skill_export.py | 0 | 0 | 0 | 17 |
@@ -149,4 +149,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 0 | 0 | 28 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 708 | 2268 | 0 | 2145 |
+| Total | 708 | 2291 | 0 | 2122 |

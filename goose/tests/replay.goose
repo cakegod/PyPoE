@@ -34,7 +34,9 @@ fn main() {
     var s = Suite { root, argv.len == 1 };
     var filter: u8[>..] = [];
     env("PYPOE_REPLAY", filter);
-    for row in split(embed_file("fixtures/replay/cases.tsv"), '\n') {
+    var parity: u8[>..] = [];
+    let rows = if env("PYPOE_PARITY", parity) && parity == "1" { embed_file("fixtures/replay/parity.tsv") } else { embed_file("fixtures/replay/cases.tsv") };
+    for row in split(rows, '\n') {
         if row.len == 0 { continue; }
         let fields = split(row, '\t');
         if fields.len != 7 { abort(row); }
@@ -45,7 +47,11 @@ fn main() {
         if s.emit && !make_dir(dir) { abort(dir); }
         fn compare(label: u8[:], id: u8[:], actual: u8[:]) {
             let expected = expand(blob(id), dir);
-            if expected != actual { abort(str(name, " invocation ", s.index, ": ", label, " differs (expected ", expected.len, " bytes, got ", actual.len, ")")); }
+            if expected != actual {
+                var i = 0;
+                while i < expected.len && i < actual.len && expected[i] == actual[i] { i++; }
+                abort(str(name, " invocation ", s.index, ": ", label, " differs at byte ", i, " (expected ", expected.len, " bytes, got ", actual.len, ")"));
+            }
         }
         // Every expected file must exist. Count children of all expected
         // directories too, so unexpected side effects cannot pass unnoticed.

@@ -34,3 +34,8 @@ Gem projections pair the original Python CLI results with the shared tests'
 on-disk synthetic clients. The expected reports use the SHA-256 of the fixture
 bundle index instead of the in-memory reader's 64-character dummy digest.
 For the ASCII pipe, both destinations must reproduce the Python report file.
+
+`make parity` runs `parity.tsv` separately, returning nonzero on any unresolved
+case while still running each named contract. Its snapshots retain Python's
+`null` for `GemEffects.ItemColor` and the corresponding canonical source digest.
+Move a case into `cases.tsv` and mark its reference ported only once it passes.

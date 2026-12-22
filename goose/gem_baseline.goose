@@ -79,8 +79,9 @@ fn baseline_identity(row: json::Node&, fields: json::Node&) {
             || starts_with(key, "level") && key.len > 5 && digit(key[5]) { progression = true; }
     };
     if uncut && (effect.len > 0 || variant.len > 0 || progression) { invalid("An uncut gem cannot have a skill, variant or progression"); }
+    var scratch: u8[>..] = [];
     if metadata != id || field(row, "effect") != effect || field(row, "variant") != variant
-        || field(row, "game_class") != kind || normalized_gem_value("name", field(row, "name")) != field(fields, "name") {
+        || field(row, "game_class") != kind || normalized_gem_value(scratch, "name", field(row, "name")) != field(fields, "name") {
         fail(str("Gem audit baseline identity differs from exported fields for ", metadata));
     }
 }

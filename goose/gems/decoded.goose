@@ -1,26 +1,31 @@
 // Read back the actual Item text before publishing. Report cells by semantic
 // address so padding and stat-slot changes do not become changes to game data.
 import std;
+import dictionary;
 
-fn normalized_gem_value(key: u8[:], value: u8[:]) -> u8[>..] {
+fn normalized_gem_value(store: u8[>..]&, key: u8[:], value: u8[:]) -> const u8[:] {
+    let source = trim(value);
+    let section = starts_with(key, "skill_section") && ends_with(key, "_text");
+    let stat = key == "stat_text" || ends_with(key, "_stat_text");
+    if find(source, "{{!}}") < 0 && (!(section || stat) || !contains(source, '\n')) { return source; }
     var raw: u8[>..] = [];
-    format_replaced(raw, trim(value), "{{!}}", "|");
-    var out: u8[>..] = [];
-    if starts_with(key, "skill_section") && ends_with(key, "_text") {
+    format_replaced(raw, source, "{{!}}", "|");
+    let start = store.len;
+    if section {
         for line, i in split(raw, '\n') {
-            if i > 0 { out.push('\n'); }
-            out.append(trim(line));
+            if i > 0 { store.push('\n'); }
+            store.append(trim(line));
         }
-    } else if key == "stat_text" || ends_with(key, "_stat_text") {
+    } else if stat {
         let lines = split(raw, '\n');
         for raw_line, i in lines {
             let line = if i + 1 < lines.len && ends_with(raw_line, "<br>\r") { raw_line[..raw_line.len - 1] } else { raw_line };
-            if i == 0 { out.append(line); }
-            else if ends_with(out, "<br>") { out.append(trim_start(line)); }
-            else { out.push('\n'); out.append(line); }
+            if i == 0 { store.append(line); }
+            else if ends_with(store[start..], "<br>") { store.append(trim_start(line)); }
+            else { store.push('\n'); store.append(line); }
         }
-    } else { out.append(raw); }
-    return out;
+    } else { store.append(raw); }
+    return store[start..];
 }
 
 fn cell_field(fields: GemField[>..]&, store: u8[>..]&, key: u8[:], value: u8[:]) {
@@ -54,21 +59,28 @@ fn rendered(a: GemAudit&, page: SkillPage&, text: u8[:], fields: GemField[>..]&,
     var arguments: GemField[>..]    = [];
     var buffer:    u8[>..]          = [];
     var changed:   const u8[:][>..] = [];
+    var positions = dictionary<const u8[:], i64> {};
+    positions.reserve(page.fields.len);
     fn note(key: u8[:]) { if !contains(changed, key) { changed.push(key); } }
     for part in split(text[8..text.len - 3], "\n|") {
         let key, raw, ok = split_once(part, " =");
-        if !ok || key.len == 0 || (any(arguments) { it.key == key }) {
+        if !ok || key.len == 0 || !positions.insert(key, arguments.len) {
             page.error.append("Invalid Item arguments"); return false;
         }
-        let value = gem_keep(buffer, normalized_gem_value(key, raw));
+        let value = normalized_gem_value(buffer, key, raw);
         arguments.push(GemField { key, value });
         if gem_table_field(key) { continue; }
-        let expected = gem_value(page.fields, key);
-        if expected != value && normalized_gem_value(key, expected) != value { note(key); }
         if collect && key != "gem_level_count" { cell_field(fields, bytes, key, value); }
     }
-    if arguments.len != page.fields.len {
-        for f in page.fields { if !(any(arguments) { it.key == f.key }) { note(f.key); } }
+    var matched = 0;
+    for field in page.fields {
+        let at = positions.get(field.key);
+        if !at { note(field.key); continue; }
+        matched++;
+        let value = arguments[at].value;
+        if !gem_table_field(field.key) && value != field.value && value != normalized_gem_value(buffer, field.key, field.value) { note(field.key); }
+    }
+    if matched != arguments.len {
         for f in arguments { if !(any(page.fields) { it.key == f.key }) { note(f.key); } }
     }
     var decoded = GemProgression {};
@@ -79,7 +91,7 @@ fn rendered(a: GemAudit&, page: SkillPage&, text: u8[:], fields: GemField[>..]&,
         if i >= source.len { note(row.table); continue; }
         let before = source[i];
         if row.table != before.table || row.group != before.group || row.key != before.key || row.slot != before.slot
-            || (row.value != before.value && row.value != normalized_gem_value(row.table, before.value)) {
+            || (row.value != before.value && row.value != normalized_gem_value(buffer, row.table, before.value)) {
             note(row.table);
         }
     }

@@ -1,0 +1,14 @@
+# ConfigObj extends inherited dict methods with additional keyword arguments.
+configobj.Section.__setitem__
+configobj.Section.get
+configobj.Section.pop
+configobj.Section.setdefault
+configobj.Section.update
+# Opaque extension bases; PyPoE constructs them only via the typed factories.
+pyarrow.(Array|DataType|Field|Schema)(\.__init__)?
+pyarrow.RecordBatch
+pyarrow.Table
+# Partial Parquet API: test the supported call shapes with test_parquet_export.
+pyarrow.parquet.ParquetWriter.__init__
+pyarrow.parquet.read_schema
+pyarrow.parquet.read_table

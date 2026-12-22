@@ -1,0 +1,20 @@
+{
+  "format": ["python"],
+  "minTokens": 50,
+  "minLines": 5,
+  "mode": "mild",
+  "ignore": [
+    "**/.venv/**",
+    "**/build/**",
+    "**/dist/**",
+    "**/__pycache__/**",
+    "**/.pytest_cache/**",
+    "**/.ruff_cache/**",
+    "**/.hypothesis/**",
+    "**/fixtures/**",
+    "pypoe/game/schemas/poe1.py",
+    "pypoe/game/schemas/poe2.py",
+    "pypoe/game/schemas/shared.py"
+  ],
+  "reporters": ["console"]
+}

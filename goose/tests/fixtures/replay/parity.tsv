@@ -1,0 +1,4 @@
+gem_inspect_follows_unrendered_variants_and_repeated_slots	719	719	0	720	9	--offline|--quiet|gem|inspect|--data-dir|{cwd}/1.0.0.5.3|Prism
+gem_inspect_keeps_unresolved_slots_and_reports_shape_in_source_order	724	724	0	725	9	--offline|--quiet|gem|inspect|--data-dir|{cwd}/1.0.0.5.3|Prism
+gem_inspect_returns_all_variants_and_only_source_relations	729	729	0	730	9	--offline|--quiet|gem|inspect|--data-dir|{cwd}/1.0.0.5.3|Cold: Prism
+gem_inspect_returns_all_variants_and_only_source_relations	729	729	0	730	9	--offline|--quiet|gem|inspect|--data-dir|{cwd}/1.0.0.5.3|--id|Metadata/Items/Gems/SkillGemPrism

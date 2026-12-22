@@ -1,0 +1,279 @@
+name: Quality
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '27 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  goose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: make setup
+      - run: make lint test-lint test-framework
+      - run: bash tools/ci/goose.sh
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.14.0'
+          python-version: '3.15'
+          enable-cache: false
+      - run: make reference
+      - run: bash tools/ci/goose-schema.sh
+      - run: bash tools/ci/goose-fixtures.sh
+      - run: echo "ARROW_DIR=$(.venv/bin/python -c 'import pyarrow; print(pyarrow.get_library_dirs()[0])')" >> "$GITHUB_ENV"
+      - run: bash tools/ci/goose-parquet.sh
+      - run: bash tools/ci/goose-inventory.sh
+      - run: .venv/bin/python -m pytest -q --with-goose -m shared_cli tests
+      - run: bash tools/ci/goose-discovery.sh
+      - run: bash tools/ci/goose-tables.sh
+      - run: bash tools/ci/goose-parity.sh .cache/goose/pypoe
+
+  quality:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [format, lint, ty, basedpyright, architecture, rules, dependencies, contracts, workflows]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.14.0'
+          python-version: '3.15'
+          enable-cache: false
+      - run: uv run --locked --all-extras bash tools/ci/quality.sh "$GROUP"
+        env:
+          GROUP: ${{ matrix.group }}
+          QUALITY_BASE: ${{ github.event.pull_request.base.sha }}
+
+  portability:
+    runs-on: ubuntu-latest
+    # Report platform-only reachability and 3.15 typeshed differences separately.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.14.0'
+          python-version: '3.15'
+          enable-cache: false
+      - name: Check platform-specific reachability
+        run: |
+          status=0
+          for entry in Linux:linux Windows:win32 Darwin:darwin; do
+            platform=${entry%%:*}
+            ty_platform=${entry##*:}
+            echo "== $platform =="
+            uv run --locked --all-extras basedpyright --pythonplatform "$platform" pypoe || status=1
+            uv run --locked --all-extras ty check --python-platform "$ty_platform" pypoe || status=1
+          done
+          exit "$status"
+
+  security:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scan: [workflows, docker, secrets]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: bash tools/ci/security.sh "$SCAN"
+        env:
+          SCAN: ${{ matrix.scan }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+  dependencies:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [runtime, tui, parquet, dev]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.14.0'
+          python-version: '3.15'
+          enable-cache: false
+      - run: bash tools/ci/audit.sh "$SCOPE"
+        env:
+          SCOPE: ${{ matrix.scope }}
+
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: python
+          queries: security-and-quality
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+
+  reports:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.14.0'
+          python-version: '3.15'
+          enable-cache: false
+      - name: Generate reports
+        run: |
+          status=0
+          for report in duplication api dead-code maintenance; do
+            echo "== $report =="
+            uv run --locked bash tools/ci/reports.sh "$report" > "quality-report-$report.txt" 2>&1 || status=1
+          done
+          exit "$status"
+      - if: '!cancelled()'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: quality-reports
+          path: |
+            quality-report-*.txt
+            report/
+
+  runtime-benchmarks:
+    if: github.event_name == 'schedule'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.14.0'
+          enable-cache: false
+      - run: bash tools/ci/runtime.sh
+
+  mutations:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - source: game/formats/table_paths
+            tests: game/formats/test_table_paths.py
+          - source: table_export/plan
+            tests: table_export
+          - source: wiki/release/writer
+            tests: wiki/poe2/test_release_writer.py
+          - source: wiki/release/journal
+            tests: wiki/poe2/test_release_models.py
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.14.0'
+          python-version: '3.15'
+          enable-cache: false
+      - run: uv run --locked --all-extras --group mutation bash tools/ci/mutate.sh "pypoe/$SOURCE.py" "tests/unit/$TESTS"
+        env:
+          SOURCE: ${{ matrix.source }}
+          TESTS: ${{ matrix.tests }}
+
+  tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.14.0'
+          python-version: '3.15'
+          enable-cache: false
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lua5.1
+      - run: uv run --locked pytest -q
+      - run: uv run --locked --all-extras coverage run -m pytest -q
+      - if: runner.os == 'Linux' && !cancelled()
+        run: |
+          uv run --locked --all-extras coverage report
+          uv run --locked --all-extras coverage xml
+      - if: runner.os == 'Linux' && !cancelled()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: branch-coverage
+          path: coverage.xml
+
+  wheel-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.14.0'
+          enable-cache: false
+          python-version: '3.15'
+      - name: Build wheel and source distribution
+        run: |
+          uv build
+          uv run --locked check-wheel-contents dist/*.whl
+          uv run --locked twine check --strict dist/*
+      - name: Run installed CLI outside the checkout
+        run: |
+          uv venv "$RUNNER_TEMP/pypoe-wheel"
+          export VIRTUAL_ENV="$RUNNER_TEMP/pypoe-wheel"
+          export PATH="$VIRTUAL_ENV/bin:$PATH"
+          uv pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          python -I -c "from importlib.util import find_spec; assert find_spec('textual') is None"
+          python -I "$GITHUB_WORKSPACE/tools/ci/smoke_install.py"
+
+  image-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Build container image
+        run: docker build --tag pypoe:smoke .
+      - name: Run installed CLI without network access
+        run: docker run --rm --network none -i pypoe:smoke python -I - < tools/ci/smoke_install.py
+      - name: Confirm non-root execution
+        run: test "$(docker run --rm pypoe:smoke id -u)" != 0
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: pypoe:smoke
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'

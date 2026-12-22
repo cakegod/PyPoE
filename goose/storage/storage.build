@@ -1,0 +1,4 @@
+c_sources = ["codec.cpp", "../../.cache/goose/ooz/ooz/dep/ooz/kraken.cpp", "../../.cache/goose/ooz/ooz/dep/ooz/lzna.cpp", "../../.cache/goose/ooz/ooz/dep/ooz/bitknit.cpp"];
+c_include = ["../../.cache/goose/ooz/ooz/dep/ooz/simde"];
+c_defines = ["OOZ_BUILD_DLL=1"];
+c_libs = ["brotlidec", "stdc++"];

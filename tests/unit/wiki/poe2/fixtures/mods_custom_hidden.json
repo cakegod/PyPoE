@@ -1,0 +1,38 @@
+{
+  "columns": [
+    "Id",
+    "Name",
+    "Domain",
+    "GenerationType",
+    "Level",
+    "Families",
+    "ModType",
+    "ImplicitTags",
+    "BuffTemplate",
+    "GrantedEffectsPerLevel",
+    "Stat1",
+    "StatsKey1",
+    "Stat1Min",
+    "Stat1Max",
+    "SpawnWeight_Tags",
+    "SpawnWeight_Values"
+  ],
+  "row": {
+    "Id": "SwordImplicitFireDamage1",
+    "Name": "",
+    "Domain": "ITEM",
+    "GenerationType": "UNIQUE",
+    "Level": 1,
+    "Families": [],
+    "ModType": {"Name": "Implicit"},
+    "ImplicitTags": [],
+    "BuffTemplate": null,
+    "GrantedEffectsPerLevel": [],
+    "Stat1": {"Id": "local_weapon_implicit_hidden_%_base_damage_is_fire"},
+    "StatsKey1": {"Id": "local_weapon_implicit_hidden_%_base_damage_is_fire"},
+    "Stat1Min": 100,
+    "Stat1Max": 100,
+    "SpawnWeight_Tags": [],
+    "SpawnWeight_Values": []
+  }
+}

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+make test
+tools/goose run goose/main.goose --offline --debug -- --offline unique find hail \
+    | diff -u <(printf 'Spinehail\nWidowhail\n') -

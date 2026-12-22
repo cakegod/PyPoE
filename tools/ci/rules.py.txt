@@ -1,0 +1,54 @@
+# ruleid: silent-failure
+try:
+    work()
+except Exception as exc:
+    return None
+# ok: silent-failure
+try:
+    work()
+except Exception:
+    raise
+# ruleid: unexplained-ignore
+run()  # type: ignore
+# ok: unexplained-ignore
+run()  # ty: ignore[invalid-assignment] - upstream stub
+# ruleid: game-storage-boundary
+Bundle(path)
+# ok: game-storage-boundary
+open('notes.txt')
+# ruleid: table-identity-boundary
+RowId(raw)
+# ok: table-identity-boundary
+table_key(raw)
+# ruleid: wiki-mutation-boundary
+api.enable_edits()
+# ok: wiki-mutation-boundary
+api.snapshots(titles)
+# ruleid: network-adapter
+import requests
+# ok: network-adapter
+import pathlib
+# ruleid: credential-boundary
+import keyring
+# ok: credential-boundary
+import json
+# ruleid: release-json
+json.loads(raw)
+# ok: release-json
+load_row(raw)
+# ruleid: export-destination
+shutil.rmtree(destination)
+# ok: export-destination
+atomic_output(destination)
+# ruleid: http-timeout
+requests.get(url)
+# ok: http-timeout
+requests.get(url, timeout=10)
+# ruleid: credential-output
+print(password)
+# ok: credential-output
+print(user)
+# ruleid: primitive-domain-conversion
+Language(str(raw))
+# ok: primitive-domain-conversion
+Language(checked_name)

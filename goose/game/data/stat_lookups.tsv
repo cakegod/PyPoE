@@ -1,0 +1,27 @@
+mod_value_to_item_class	ItemClasses	Name	row	0	&lt;random item class&gt;
+tempest_mod_text	Mods	Name	row	0	&lt;random Tempest modifier&gt;
+tree_expansion_jewel_passive	PassiveTreeExpansionJewelSizes	Name	row	0
+passive_hash	PassiveSkills	Name	PassiveSkillGraphId	0	&lt;random Passive Skill&gt;
+display_indexable_support	IndexableSupportGems	Name	Index	0	&lt;random Support Gem&gt;
+affliction_reward_type	AfflictionRewardTypeVisuals	Name	AfflictionRewardTypes	0	&lt;Delirium reward&gt;
+display_indexable_skill	IndexableSkillGems	Name1	Index	0	&lt;random Skill&gt;
+alternate_tree_version_name	AlternateTreeVersions	Name	row	0
+alternate_tree_version_keystone	AlternateTreeVersionKeystones	Conqueror	StatValue	0	&lt;random Historical Figure&gt;
+passive_jewel_radius	PassiveJewelRadii	ClientString	row	1
+shaper_apparition_ability	ShaperApparitionAbility	Name	Index	1	&lt;random Shaper Memory Skill&gt;
+minion_doubling_type	MinionDoublingStatTypes	Name	Index	1	&lt;random Minion Type&gt;
+display_indexable_non_active_support	IndexableNonActiveSupportGems	Name	Index	0	&lt;random Support Gem&gt;
+fishing_lure_type	FishingLureTypes	Name	Index	0	&lt;random Fishing Lure&gt;
+fishing_hook_type	FishingHookTypes	Name	Index	0	&lt;random Fishing Hook&gt;
+elder_guardian_index	ElderGuardians	Name	row	1	&lt;random Elder Guardian&gt;
+atlas_exile_citadel_index	AtlasExiles	CitadelName	row	1	&lt;random Conqueror's Citadel&gt;
+ultimatum_wager_type_hash	UltimatumWagerTypes	DisplayText	HASH16	0
+specific_skill	SkillGemsForUniqueStat	SkillGems	Index	0	&lt;Skill Name&gt;
+passive_keystone_index	PassiveKeystoneList	DisplayText	row	1	&lt;Keystone Passive Skill&gt;
+mages_legacy_index	UniqueMagesLegacy	DisplayText	row	1	&lt;Utility Flask&gt;
+soul_entrapment_soul_name	UniqueSoulEntrapment	Id	Unknown0	0
+headhunter_indexable_monster_mod_name	IndexableMonsterMods	ModsRow	Index	0	a specific Monster Modifier
+lesser_affinity	Affinities	Id	Unknown0	0	a Lesser Affinity
+medium_affinity	Affinities	Id	Unknown0	0	a Moderate Affinity
+greater_affinity	Affinities	Id	Unknown0	0	a Greater Affinity
+conquerors_reforge_currency_hash_index	ConquerorsCurrencyTypes	BaseItemType	row	0	&lt;Reforge Currency&gt;

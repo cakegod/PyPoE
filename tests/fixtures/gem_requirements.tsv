@@ -1,0 +1,124 @@
+gem	type	rank	level	weight	expected
+Herald of Ice	active	20	70	60	98
+Herald of Ice	active	20	70	40	68
+Herald of Ice	active	19	68	60	95
+Herald of Ice	active	19	68	40	66
+Herald of Ice	active	18	66	60	92
+Herald of Ice	active	18	66	40	64
+Herald of Ice	active	17	64	60	90
+Herald of Ice	active	17	64	40	62
+Herald of Ice	active	16	62	60	87
+Herald of Ice	active	16	62	40	60
+Herald of Ice	active	15	60	60	84
+Herald of Ice	active	15	60	40	59
+Herald of Ice	active	14	58	60	82
+Herald of Ice	active	14	58	40	57
+Herald of Ice	active	13	55	60	78
+Herald of Ice	active	13	55	40	54
+Herald of Ice	active	12	52	60	74
+Herald of Ice	active	12	52	40	51
+Herald of Ice	active	11	49	60	70
+Herald of Ice	active	11	49	40	48
+Herald of Ice	active	10	46	60	66
+Herald of Ice	active	10	46	40	46
+Herald of Ice	active	9	43	60	62
+Herald of Ice	active	9	43	40	43
+Herald of Ice	active	8	40	60	58
+Herald of Ice	active	8	40	40	40
+Herald of Ice	active	7	37	60	54
+Herald of Ice	active	7	37	40	37
+Herald of Ice	active	6	34	60	50
+Herald of Ice	active	6	34	40	35
+Herald of Ice	active	5	31	60	46
+Herald of Ice	active	5	31	40	32
+Herald of Ice	active	4	28	60	42
+Herald of Ice	active	4	28	40	29
+Herald of Ice	active	3	24	60	37
+Herald of Ice	active	3	24	40	25
+Herald of Ice	active	2	20	60	31
+Herald of Ice	active	2	20	40	22
+Herald of Ice	active	1	16	60	26
+Herald of Ice	active	1	16	40	18
+Freezing Pulse	active	20	70	100	155
+Freezing Pulse	active	19	67	100	148
+Freezing Pulse	active	18	64	100	142
+Freezing Pulse	active	17	60	100	134
+Freezing Pulse	active	16	56	100	125
+Freezing Pulse	active	15	52	100	117
+Freezing Pulse	active	14	48	100	109
+Freezing Pulse	active	13	44	100	100
+Freezing Pulse	active	12	40	100	92
+Freezing Pulse	active	11	36	100	83
+Freezing Pulse	active	10	32	100	75
+Freezing Pulse	active	9	28	100	67
+Freezing Pulse	active	8	24	100	58
+Freezing Pulse	active	7	20	100	50
+Freezing Pulse	active	6	16	100	41
+Freezing Pulse	active	5	11	100	31
+Freezing Pulse	active	4	7	100	22
+Freezing Pulse	active	3	4	100	16
+Freezing Pulse	active	2	2	100	0
+Freezing Pulse	active	1	1	100	0
+Additional Accuracy	support	21	72	40	50
+Additional Accuracy	support	21	72	60	72
+Additional Accuracy	support	20	70	40	48
+Additional Accuracy	support	20	70	60	70
+Additional Accuracy	support	19	67	40	46
+Additional Accuracy	support	19	67	60	67
+Additional Accuracy	support	18	64	40	44
+Additional Accuracy	support	18	64	60	64
+Additional Accuracy	support	17	61	40	43
+Additional Accuracy	support	17	61	60	61
+Additional Accuracy	support	16	58	40	41
+Additional Accuracy	support	16	58	60	58
+Additional Accuracy	support	15	55	40	39
+Additional Accuracy	support	15	55	60	56
+Additional Accuracy	support	14	52	40	37
+Additional Accuracy	support	14	52	60	53
+Additional Accuracy	support	13	49	40	35
+Additional Accuracy	support	13	49	60	50
+Additional Accuracy	support	12	46	40	33
+Additional Accuracy	support	12	46	60	47
+Additional Accuracy	support	11	43	40	31
+Additional Accuracy	support	11	43	60	44
+Additional Accuracy	support	10	40	40	29
+Additional Accuracy	support	10	40	60	41
+Additional Accuracy	support	9	37	40	27
+Additional Accuracy	support	9	37	60	39
+Additional Accuracy	support	8	33	40	24
+Additional Accuracy	support	8	33	60	35
+Additional Accuracy	support	7	29	40	21
+Additional Accuracy	support	7	29	60	31
+Additional Accuracy	support	6	25	40	19
+Additional Accuracy	support	6	25	60	27
+Additional Accuracy	support	5	21	40	16
+Additional Accuracy	support	5	21	60	23
+Additional Accuracy	support	4	17	40	14
+Additional Accuracy	support	4	17	60	20
+Additional Accuracy	support	3	13	40	0
+Additional Accuracy	support	3	13	60	16
+Additional Accuracy	support	2	10	40	0
+Additional Accuracy	support	2	10	60	0
+Additional Accuracy	support	1	8	40	0
+Additional Accuracy	support	1	8	60	0
+Stun	support	21	72	100	114
+Stun	support	20	70	100	111
+Stun	support	19	67	100	106
+Stun	support	18	64	100	102
+Stun	support	17	61	100	97
+Stun	support	16	58	100	93
+Stun	support	15	55	100	88
+Stun	support	14	52	100	84
+Stun	support	13	49	100	79
+Stun	support	12	46	100	75
+Stun	support	11	43	100	70
+Stun	support	10	40	100	66
+Stun	support	9	37	100	61
+Stun	support	8	33	100	55
+Stun	support	7	29	100	49
+Stun	support	6	25	100	43
+Stun	support	5	21	100	37
+Stun	support	4	17	100	31
+Stun	support	3	13	100	25
+Stun	support	2	10	100	21
+Stun	support	1	8	100	18

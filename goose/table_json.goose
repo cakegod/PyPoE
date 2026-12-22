@@ -1,0 +1,120 @@
+import std;
+import os;
+import json;
+import math;
+import binary;
+
+extern fn emit(data: const u8[:]) -> i32;
+extern fn decimal(value: f64, buffer: u8[:]) -> i64;
+
+fn output(data: u8[:]) {
+    if emit(data) == 0 { fail("Could not write JSON output."); }
+}
+
+fn legacy_stdout() -> bool {
+    var encoding: u8[>..] = [];
+    if !env("PYTHONIOENCODING", encoding) { return false; }
+    let codec, errors, more = split_once(encoding, ':');
+    let key = folded(codec, 2);
+    return key.len > 0 && key != "utf8" && key != "utf8sig";
+}
+
+fn ascii_json(result: u8[>..]&, text: u8[:]) {
+    fn unit(code: i64) {
+        result.append("\\u");
+        for i in 4 { result.push("0123456789abcdef"[(code >> (12 - 4 * i)) & 15]); }
+    }
+    each_utf8(text) { c =>
+        if c < 127 { result.push(c as u8); }
+        else if c < 65536 { unit(c); }
+        else { unit(0xd800 + ((c - 65536) >> 10)); unit(0xdc00 + ((c - 65536) & 1023)); }
+    };
+}
+
+fn escaped(text: u8[:], ascii_only: bool) {
+    if !ascii_only { output(text); return; }
+    var result: u8[>..] = [];
+    ascii_json(result, text);
+    output(result);
+}
+
+fn indent_row(out: u8[>..]&, depth: i64, compact: bool) {
+    if !compact { out.push('\n'); for i in depth { out.append("    "); } }
+}
+
+fn json_value(out: u8[>..]&, t: game::Table&, cells: game::Cells, pos: i64, label: u8[:], row: i64, name: u8[:]) {
+    if cells.kind == game::Kind.Text {
+        let text, ok = t.string_at(cells.integer(pos));
+        if !ok { fail(str("Cannot decode ", label, ": invalid string at row ", row, ", column ", name)); }
+        json::format_string(out, text);
+    } else if cells.missing(pos) { out.append("null"); }
+    else if cells.kind == game::Kind.Float {
+        let number, ok = cells.number(pos);
+        if !ok || !is_finite(number) { fail(str(label, ": row ", row, ", column ", name, " contains a non-finite number. JSON cannot represent NaN or infinity. Use --format parquet -o DIR to preserve these values.")); }
+        var buffer: u8[64] = [0; 64];
+        let n = decimal(number, buffer);
+        if n == 0 { fail("Cannot format DAT number."); }
+        out.append(buffer[..n]);
+        if !contains(buffer[..n], '.') && !contains(buffer[..n], 'e') { out.append(".0"); }
+    } else if cells.kind == game::Kind.Flag { json::format_bool(out, cells.integer(pos) != 0); }
+    else if cells.kind == game::Kind.Ref || cells.kind == game::Kind.Unsigned { format(out, cells.integer(pos) as! u64); }
+    else { format(out, cells.integer(pos)); }
+}
+
+fn write_json(t: game::Table&, spec: game::TableSpec&, opts: TableOptions&, first: bool) {
+    let raw = storage::headers(spec.header);
+    let headers = split(raw, 0);
+    let offset = (if opts.compact { 0 } else { 4 }) + (if opts.objects { 2 } else { 0 });
+    let line = if opts.compact { "" } else { "\n    " };
+    let indent = if opts.compact { "" } else { "\n        " };
+    let colon = if opts.compact { ":" } else { ": " };
+    output(str(if first { "[" } else { "," }, line, "{", indent, "\"filename\"", colon, "\"", spec.name, "\",", indent, "\"header\"", colon));
+    escaped(headers[offset], opts.ascii_only);
+    output(str(",", indent, "\"data\"", colon, "["));
+    // Escape each schema key once, not once per record.
+    var keys:     u8[>..]    = [];
+    var prefixes: u8[:][>..] = [];
+    if opts.objects && t.count > 0 {
+        for c in t.columns {
+            let start = keys.len;
+            json::format_string(keys, c.name);
+            keys.append(colon);
+            prefixes.push(keys[start..]);
+        }
+    }
+    // Numbers, booleans, nulls and punctuation are already ASCII.
+    let escape_rows = opts.ascii_only && any(t.columns) { c =>
+        c.kind == game::Kind.Text || (opts.objects && any(c.name) { it >= 0x7f })
+    };
+    for row in t.count {
+        var out: u8[>..] = [];
+        if row > 0 { out.push(','); }
+        indent_row(out, 3, opts.compact);
+        out.push(if opts.objects { '{' } else { '[' });
+        for c, i in t.columns {
+            if i > 0 { out.push(','); }
+            indent_row(out, 4, opts.compact);
+            if opts.objects { out.append(prefixes[i]); }
+            if c.many {
+                let xs, ok = t.list(row, c);
+                if !ok { fail(str("Cannot decode ", spec.name, ": invalid list at row ", row, ", column ", c.name)); }
+                out.push('[');
+                for j in xs.count {
+                    if j > 0 { out.push(','); }
+                    indent_row(out, 5, opts.compact);
+                    json_value(out, t, xs, j, spec.name, row, c.name);
+                }
+                if xs.count > 0 { indent_row(out, 4, opts.compact); }
+                out.push(']');
+            } else { json_value(out, t, t.cells(row, c), 0, spec.name, row, c.name); }
+        }
+        indent_row(out, 3, opts.compact);
+        out.push(if opts.objects { '}' } else { ']' });
+        escaped(out, escape_rows);
+    }
+    if t.count > 0 { output(indent); }
+    output("]");
+    if opts.virtual { output(str(",", indent, "\"virtual_header\"", colon)); escaped(headers[offset + 1], opts.ascii_only); }
+    if opts.lengths { output(str(",", indent, "\"record_length\"", colon, if t.count == 0 { 0 } else { t.width })); }
+    output(str(line, "}"));
+}

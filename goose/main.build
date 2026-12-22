@@ -1,0 +1,2 @@
+c_sources = ["unicode.c", "files.c", "table_io.cpp"];
+c_libs = ["icuuc", "stdc++", "crypto"];

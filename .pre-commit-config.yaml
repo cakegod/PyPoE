@@ -1,0 +1,64 @@
+default_language_version:
+  python: python3
+default_stages:
+  - pre-commit
+  - pre-push
+repos:
+  # Pre-commit and plugins
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: no-commit-to-branch
+        name: Protect main branches
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+  # Formatter and linter
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        name: Lint and sort imports with Ruff
+      - id: ruff-format
+        args: ["--check"]
+        name: Format with Ruff
+  - repo: local
+    hooks:
+      - id: ty
+        name: Type-check the repository
+        entry: uv run --locked --extra parquet --extra tui ty check
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+        always_run: true
+      - id: basedpyright
+        name: Strict type check with basedpyright
+        entry: uv run --locked --extra parquet --extra tui basedpyright
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: vulture
+        name: Dead-code scan with vulture
+        entry: uv run --locked vulture
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: semgrep
+        name: Check static invariants with Semgrep
+        entry: uv run --locked semgrep scan --disable-version-check --config .semgrep.yml --error --metrics=off --quiet
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: import-linter
+        name: Check architecture contracts
+        entry: uv run --locked lint-imports --no-cache
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: pre-push
+        name: Run local pre-push gate
+        entry: uv run --locked --all-extras bash tools/ci/quality.sh pre-push
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+        always_run: true

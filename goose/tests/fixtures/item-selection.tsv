@@ -1,0 +1,54 @@
+1	QuestItems/MapUpgrades/MapUpgradeTier8_2		1
+1	QuestItems/MapUpgrades/MapUpgradeTier7_2		0
+1	ItemisedCorpses/DeathKnightMid		1
+1	ItemisedCorpses/OakMid		0
+1	Gems/SkillGemIcefire		1
+1	Gems/SkillGemIceFireNew		0
+1	Gems/SkillGemIceFire		1
+1	Gems/SkillGemIcefireNew		0
+1	Gem/SkillGemCallMercenary		1
+1	Gems/SkillGemCallMercenary		0
+1	Gems/SupportGemReturn		1
+1	Gems/SupportGemReturn2		0
+1	AtlasUpgrades/AtlasUpgradeCraftable3_8		1
+1	AtlasUpgrades/AtlasUpgradeCraftable4_1		0
+1	AtlasUpgrades/AtlasRegionUpgrade4_8		1
+1	AtlasUpgrades/AtlasRegionUpgrade4_9		0
+1	MapFragments/VaalFragment1_4	MapFragment	1
+1	MapFragments/VaalFragment1_5	MapFragment	0
+1	Heist/HeistEquipmentToolTest		1
+1	Heist/HeistEquipmentTool1		0
+1	Heist/HeistEquipmentWeaponTest		1
+1	Heist/HeistEquipmentWeapon1		0
+1	Heist/HeistEquipmentUtilityTest		1
+1	Heist/HeistEquipmentUtility1		0
+1	Heist/HeistEquipmentRewardTest		1
+1	Heist/HeistEquipmentReward1		0
+2	Currency/CurrencyItemiseCapturedMonster		1
+2	Currency/CurrencyItemizeCapturedMonster		0
+2	Currency/CurrencyItemisedCapturedMonster		1
+2	Currency/CurrencyItemisedCapturedMonsterShard		0
+2	Currency/CurrencyUpgradeToRareShard		1
+2	Currency/CurrencyUpgradeToRare		0
+2	Currency/CurrencyKiwiFeather		1
+2	Currency/CurrencyKiwiFeather1		0
+2	MapFragments/UberUberElderVaultKey		1
+2	MapFragments/UberElderVaultKey		0
+2	MapFragments/340VaultKey		1
+2	MapFragments/341VaultKey		0
+2	MapFragments/VaalFragment1_4	MapFragment	1
+2	MapFragments/VaalFragment1_5	MapFragment	0
+2	Heist/HeistEquipmentToolTest		1
+2	Heist/HeistEquipmentTool1		0
+2	Heist/HeistEquipmentWeaponTest		1
+2	Heist/HeistEquipmentWeapon1		0
+2	Heist/HeistEquipmentUtilityTest		1
+2	Heist/HeistEquipmentUtility1		0
+2	Heist/HeistEquipmentRewardTest		1
+2	Heist/HeistEquipmentReward1		0
+1	Hideout/HideoutLightningCoil	HideoutDoodad	1
+1	Hideout/MTXSnakeOil	InstanceLocalItem	0
+1	MicrotransactionCurrency/HiddenItem3x2Ritual	HiddenItem	1
+1	MicrotransactionCurrency/GiftBox3x2	GiftBox	1
+1	MicrotransactionCurrency/MicrotransactionMysteryBoxWrapper	Microtransaction	1
+1	MicrotransactionCurrency/MicrotransactionTencentEventCoin4	StackableCurrency	1

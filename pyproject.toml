@@ -1,0 +1,306 @@
+[project]
+name = "PyPoE"
+version = "2.0.0"
+description = "Tools to export game data and build wiki drafts for Path of Exile and Path of Exile 2"
+authors = [{ name = "Fábio Rodrigues Sousa", email = "cakegod@users.noreply.github.com" }]
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+readme = "README.md"
+requires-python = ">=3.15.3,<3.16"
+dependencies = [
+    "brotli>=1.2.1",
+    "colorama>=0.4.6",
+    "configobj>=5.0.9",
+    "defusedxml>=0.7.1,<1",
+    "keyring>=25,<27",
+    "msgspec>=0.23,<1",
+    "mwparserfromhell>=0.7.3",
+    "numpy>=2.4.6,<3",
+    "pillow>=13.0.0",
+    "pyooz>=0.0.8,<0.1",
+    "requests>=2.34.2,<3",
+    "shtab>=1.14.2,<2",
+    "tqdm>=4.70.1,<5",
+]
+
+[project.optional-dependencies]
+parquet = ["pyarrow>=26.0.1,<27"]
+tui = [
+    "rich>=14",
+    "playwright>=1.55,<2",
+    "textual>=8.2.8,<9",
+    "textual-image>=0.8,<0.15",
+]
+
+[project.scripts]
+pypoe = "pypoe.cli.frontend:main_cli"
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.40.2",
+    "check-wheel-contents>=0.6.3",
+    "coverage>=7.18.0",
+    "deptry>=0.25.1",
+    "hypothesis>=6.170.40,<7",
+    "import-linter>=2.18",
+    "mypy>=2.5.0",
+    "pre-commit>=4.7.0,<5",
+    "pytest>=9.2.0,<10",
+    "pytest-asyncio>=1,<2",
+    "ruff==0.17.7",
+    "semgrep>=1.190.0",
+    "twine>=7.0.0",
+    "ty==1.5.0",
+    "vulture>=2.16",
+    "zizmor>=1.33.1",
+]
+mutation = [
+    "fest-mutate==0.1.3",
+    "pytest-cov>=7.1,<8",
+]
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+only-include = ["pypoe", "PyPoE.py"]
+
+[tool.check-wheel-contents]
+toplevel = ["pypoe", "PyPoE.py"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py315"
+extend-exclude = ["*.md"]
+src = ["."]
+
+[tool.ruff.lint]
+preview = true
+explicit-preview-rules = true
+select = [
+    "ALL",
+    # Preview rules require explicit full names when explicit-preview-rules is true.
+    "airflow-variable-get-outside-task", "airflow-task-branch-as-short-circuit", "airflow-xcom-pull-in-template-string", "airflow-task-implicit-multiple-outputs", "airflow3-dag-dynamic-value", "airflow31-moved", "yield-in-context-manager-in-async-generator", "pytest-raises-exception-group",
+    "delattr-with-constant", "return-in-generator", "class-as-data-structure", "loop-iterator-mutation", "incorrect-docstring-section-order", "property-docstring-starts-with-verb", "extraneous-docstring-parameter", "missing-docstring-returns-section", "extraneous-docstring-returns-section",
+    "missing-docstring-yields-section", "extraneous-docstring-yields-section", "undocumented-raised-exception", "extraneous-docstring-exception", "indentation-with-invalid-multiple", "no-indented-block", "unexpected-indentation", "indentation-with-invalid-multiple-comment", "no-indented-block-comment",
+    "unexpected-indentation-comment", "over-indented", "whitespace-after-open-bracket", "whitespace-before-close-bracket", "whitespace-before-punctuation", "whitespace-after-decorator", "whitespace-before-open-bracket", "multiple-spaces-before-operator", "multiple-spaces-after-operator", "tab-before-operator",
+    "tab-after-operator", "missing-whitespace-around-operator", "missing-whitespace-around-arithmetic-operator", "missing-whitespace-around-bitwise-or-shift-operator", "missing-whitespace-around-modulo-operator", "missing-whitespace", "multiple-spaces-after-comma", "tab-after-comma", "unexpected-spaces-around-argument-or-parameter-equals", "missing-whitespace-around-parameter-equals",
+    "too-few-spaces-before-inline-comment", "no-space-after-inline-comment", "no-space-after-block-comment", "multiple-leading-hashes-for-block-comment", "multiple-spaces-after-keyword", "multiple-spaces-before-keyword", "tab-after-keyword", "tab-before-keyword", "missing-whitespace-after-keyword", "missing-blank-line-before-method",
+    "missing-blank-lines-before-top-level-definition", "too-many-blank-lines", "blank-line-after-decorator", "missing-blank-lines-after-top-level-definition", "missing-blank-line-before-nested-definition", "redundant-backslash", "manual-path-read", "manual-path-write", "repeated-append",
+    "reimplemented-operator", "delete-full-slice", "reimplemented-starmap", "for-loop-set-mutations", "slice-copy", "unnecessary-enumerate", "hardcoded-math-constant",
+    "consecutive-global-or-nonlocal-statements", "hardcoded-string-charset", "meta-class-abc-meta", "subclass-builtin", "compare-to-empty-string", "import-private-name", "unnecessary-dunder-call",
+    "method-without-parameters", "dict-iter-missing-items", "modified-iterating-set", "non-decorator-classmethod", "non-decorator-staticmethod", "too-many-public-methods", "too-many-locals",
+    "too-many-boolean-expressions", "too-many-nested-blocks", "swap-with-temporary-variable", "non-augmented-assignment", "literal-membership", "unused-self", "redefined-slots-in-subclass",
+    "too-many-statements-in-try-clause", "unspecified-encoding", "bad-dunder-method-name", "pytest-warns-without-warning", "possibly-missing-f-string-prefix", "unused-async", "incorrectly-parenthesized-tuple-in-subscript", "redundant-bool-literal",
+    "unraw-re-pattern", "implicit-class-var-in-dataclass", "needless-else", "unnecessary-if", "used-dummy-variable", "indented-form-feed", "unnecessary-regular-expression", "falsy-dict-get-fallback",
+    "logging-eager-conversion", "property-without-return", "non-empty-init-module", "float-equality-comparison", "unnecessary-assign-before-yield", "useless-finally", "f-string-percent-format", "incorrect-decorator-order",
+    "fallible-context-manager", "method-receiver-default", "noqa-comments", "rule-codes-in-suppression-comments", "rule-codes-in-selectors", "renamed-rule", "suspicious-telnetlib-import", "suspicious-ftplib-import",
+    "suspicious-pickle-import", "suspicious-subprocess-import", "suspicious-xml-etree-import", "suspicious-xml-sax-import", "suspicious-xml-expat-import", "suspicious-xml-minidom-import", "suspicious-xml-pulldom-import", "suspicious-xmlrpc-import", "suspicious-httpoxy-import",
+    "suspicious-pycrypto-import", "suspicious-pyghmi-import", "quoted-type-alias", "while-one", "deprecated-abc-decorator", "context-manager-iterator", "too-many-newlines-at-end-of-file",
+]
+ignore = [
+    "D", "DOC",                    # docstring style and section rules are too noisy for this codebase
+    "missing-trailing-comma", "single-line-implicit-string-concatenation", "line-too-long", "whitespace-before-punctuation",  # formatter decides layout and trailing commas
+    "missing-copyright-notice",     # copyright headers are out of scope per maintainer decision
+    "string-literal-in-exception", "f-string-in-exception", "raise-exception-with-message",  # raise messages may be written inline per maintainer decision
+    "import-outside-top-level",                      # local imports are allowed per maintainer decision
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use assertions and controlled subprocesses.
+"tests/**/*.py" = ["assert", "subprocess-without-shell-equals-true", "start-process-with-partial-path"]
+# Tool scripts are standalone entry points with controlled subprocesses and console output.
+"tools/**/*.py" = ["subprocess-without-shell-equals-true", "start-process-with-partial-path", "suspicious-url-open-usage", "print"]
+# The installed-wheel smoke test is a test suite run outside pytest.
+"tools/ci/smoke_install.py" = ["assert"]
+# Generated DAT schema tables are produced by the schema generator.
+"pypoe/game/schemas/poe2.py" = ["complex-structure", "too-many-statements"]
+# Package initializers export symbols and register optional components.
+"pypoe/**/__init__.py" = ["non-empty-init-module"]
+# CLI modules write user-facing output to stdout/stderr.
+"pypoe/cli/**/*.py" = ["print"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing.Any" = { msg = "Use a concrete type, an overload, or object with validation at an input boundary." }
+"typing_extensions.Any" = { msg = "Use a concrete type, an overload, or object with validation at an input boundary." }
+
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "ported(program): equivalent native test under goose/tests",
+    "obsolete(reason): Python implementation detail not needed in Goose",
+    "shared_cli: offline contract run against Python and optionally Goose",
+    "slow: full-table specification checks; run with -m slow",
+]
+filterwarnings = ["error"]
+addopts = "-m 'not slow' --strict-markers --strict-config -W error"
+
+[tool.ty.environment]
+python-version = "3.15"
+# Hand-written stubs for optional compiled extensions that ship without types.
+extra-paths = ["typings"]
+
+[tool.ty.analysis]
+strict-equality-semantics = true
+strict-generic-narrowing = true
+
+[tool.ty.rules]
+missing-type-argument = "error"
+non-exhaustive-match = "error"
+unsound-return = "error"
+# Project convention: implicit truthiness tests are allowed.
+truthiness-test-of-callable = "ignore"
+truthiness-test-of-iterable = "ignore"
+truthiness-test-of-none-union = "ignore"
+
+[tool.ty.terminal]
+error-on-warning = true
+
+[tool.vulture]
+paths = ["pypoe", "tests", "tools", "typings"]
+min_confidence = 80
+
+[tool.importlinter]
+root_package = "pypoe"
+
+[[tool.importlinter.contracts]]
+name = "formats must not depend on higher layers"
+type = "forbidden"
+source_modules = ["pypoe.game.formats"]
+forbidden_modules = [
+    "pypoe.game.source",
+    "pypoe.export",
+    "pypoe.cli",
+    "pypoe.tui",
+    "pypoe.wiki",
+    "pypoe.table_export",
+]
+
+[[tool.importlinter.contracts]]
+name = "storage must not depend on higher layers"
+type = "forbidden"
+source_modules = ["pypoe.game.storage"]
+forbidden_modules = [
+    "pypoe.game.source",
+    "pypoe.export",
+    "pypoe.cli",
+    "pypoe.tui",
+    "pypoe.wiki",
+    "pypoe.table_export",
+]
+
+[[tool.importlinter.contracts]]
+name = "source must not depend on higher layers"
+type = "forbidden"
+source_modules = ["pypoe.game.source"]
+forbidden_modules = [
+    "pypoe.export",
+    "pypoe.cli",
+    "pypoe.tui",
+    "pypoe.wiki",
+    "pypoe.table_export",
+]
+
+[[tool.importlinter.contracts]]
+name = "export must not depend on CLI, TUI or wiki"
+type = "forbidden"
+source_modules = ["pypoe.export"]
+forbidden_modules = ["pypoe.cli", "pypoe.tui", "pypoe.wiki"]
+
+[[tool.importlinter.contracts]]
+name = "wiki must not depend on CLI or TUI"
+type = "forbidden"
+source_modules = ["pypoe.wiki"]
+forbidden_modules = ["pypoe.cli", "pypoe.tui"]
+
+[[tool.importlinter.contracts]]
+name = "no import cycles"
+type = "acyclic_siblings"
+ancestors = ["pypoe", "pypoe.game", "pypoe.wiki", "pypoe.wiki.release", "pypoe.tui", "pypoe.export"]
+
+[tool.basedpyright]
+include = ["pypoe", "PyPoE.py", "tests", "tools", "typings"]
+exclude = [
+    "**/.venv",
+    "**/__pycache__",
+    "**/.pytest_cache",
+    "**/.ruff_cache",
+    "**/.hypothesis",
+    "**/build",
+    "**/dist",
+]
+pythonVersion = "3.15"
+typeCheckingMode = "all"
+reportAny = "error"
+reportExplicitAny = "error"
+reportUnknownParameterType = "error"
+reportUnknownArgumentType = "error"
+reportUnknownVariableType = "error"
+reportUnknownMemberType = "error"
+reportMissingTypeStubs = "error"
+reportIgnoreCommentWithoutRule = "error"
+reportPrivateUsage = "error"
+reportUnreachable = "error"
+reportImplicitOverride = "error"
+reportImportCycles = "error"
+reportUnsafeMultipleInheritance = "error"
+strictListInference = true
+strictDictionaryInference = true
+strictSetInference = true
+
+[tool.deptry]
+known_first_party = ["pypoe"]
+package_module_name_map = { Pillow = "PIL", pyooz = "ooz" }
+
+[tool.coverage.run]
+branch = true
+source = ["pypoe"]
+omit = ["pypoe/game/schemas/poe1.py", "pypoe/game/schemas/poe2.py", "pypoe/game/schemas/shared.py"]
+
+[tool.coverage.report]
+skip_covered = true
+show_missing = true
+
+[[tool.importlinter.contracts]]
+name = "Table export stays independent of presentation and publication"
+type = "forbidden"
+source_modules = ["pypoe.table_export"]
+forbidden_modules = ["pypoe.cli", "pypoe.tui", "pypoe.wiki"]
+
+[[tool.importlinter.contracts]]
+name = "Support stays below application code"
+type = "forbidden"
+source_modules = ["pypoe.support"]
+forbidden_modules = ["pypoe.cli", "pypoe.tui", "pypoe.wiki", "pypoe.export", "pypoe.table_export"]
+
+[[tool.importlinter.contracts]]
+name = "TUI does not use command-line implementation details"
+type = "forbidden"
+source_modules = ["pypoe.tui"]
+forbidden_modules = ["pypoe.cli"]
+
+[[tool.importlinter.contracts]]
+name = "Only the terminal entry point loads optional screens"
+type = "forbidden"
+source_modules = ["pypoe.cli"]
+forbidden_modules = ["pypoe.tui"]
+ignored_imports = ["pypoe.cli.commands.terminal -> pypoe.tui.*"]
+
+[[tool.importlinter.contracts]]
+name = "Review and verification cannot depend on the publisher"
+type = "forbidden"
+source_modules = ["pypoe.wiki.release.review", "pypoe.wiki.release.report", "pypoe.wiki.release.verify"]
+forbidden_modules = ["pypoe.wiki.release.writer"]
+
+[[tool.importlinter.contracts]]
+name = "Offline article rendering is independent of the live client"
+type = "forbidden"
+source_modules = ["pypoe.wiki.poe2.article", "pypoe.wiki.wikitext"]
+forbidden_modules = ["pypoe.wiki.api"]

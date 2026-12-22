@@ -1,0 +1,9 @@
+*.py ident
+*.ini ident
+*.txt ident
+*.cmd text eol=crlf
+*.command text eol=lf
+# Preserve empty trailing columns and byte offsets in embedded catalogs.
+goose/data/*.tsv -text whitespace=-blank-at-eol
+goose/data/*.bin binary
+goose/tests/fixtures/*.tsv -text whitespace=-blank-at-eol

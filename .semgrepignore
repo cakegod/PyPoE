@@ -1,0 +1,5 @@
+# Include tests in cross-cutting checks. Production policies specify their own paths.
+.venv/
+build/
+dist/
+.git/

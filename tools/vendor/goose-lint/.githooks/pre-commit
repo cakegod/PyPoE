@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Check the index, including partial stages. Never stash or touch local edits.
+mkdir -p .cache/goose
+tree=$(mktemp -d "$PWD/.cache/goose/index.XXXXXXXX")
+trap 'rm -rf "$tree"' EXIT
+git checkout-index --all --prefix="$tree/"
+bash tools/check-all "$tree"

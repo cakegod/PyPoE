@@ -1,0 +1,306 @@
+bestiary_export_counts_each_component_per_recipe	4	8	0	9	10	module|export|bestiary|--game|1|--patch|3.30.0.6|--output-dir|{cwd}/modules
+gem_check_baseline_must_be_complete_and_consistent	31	36	0	9	37	--offline|gem|export|--all|--data-dir|{cwd}/1.0.0.5.3|--output-dir|{cwd}/before
+gem_check_baseline_must_be_complete_and_consistent	36	36	1	9	38	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--baseline|{cwd}/before/gems.json|-o|{cwd}/before/gems.json
+gem_check_baseline_must_be_complete_and_consistent	40	40	1	9	41	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--baseline|{cwd}/before/gems.json|-o|{cwd}/result.json
+gem_check_baseline_must_be_complete_and_consistent	43	43	1	9	44	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--baseline|{cwd}/before/gems.json|-o|{cwd}/result.json
+gem_check_baseline_must_be_complete_and_consistent	46	46	1	9	47	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--baseline|{cwd}/before/gems.json|-o|{cwd}/result.json
+gem_check_baseline_must_be_complete_and_consistent	49	49	1	9	50	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--baseline|{cwd}/before/gems.json|-o|{cwd}/result.json
+gem_check_baseline_must_be_complete_and_consistent	52	52	1	9	53	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--baseline|{cwd}/before/gems.json|-o|{cwd}/result.json
+gem_check_baseline_must_be_complete_and_consistent	55	55	1	9	56	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--baseline|{cwd}/before/gems.json|-o|{cwd}/result.json
+gem_check_baseline_must_be_complete_and_consistent	58	58	1	9	59	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--baseline|{cwd}/before/gems.json|-o|{cwd}/result.json
+gem_check_baseline_must_be_complete_and_consistent	61	61	1	9	62	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--baseline|{cwd}/before/gems.json|-o|{cwd}/result.json
+gem_check_baseline_must_be_complete_and_consistent	64	64	1	9	65	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--baseline|{cwd}/before/gems.json|-o|{cwd}/result.json
+gem_check_baseline_must_be_complete_and_consistent	67	67	1	9	68	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--baseline|{cwd}/before/gems.json|-o|{cwd}/result.json
+gem_check_baseline_reports_sparse_field_changes_and_variant_identity	31	36	0	9	37	--offline|gem|export|--all|--data-dir|{cwd}/1.0.0.5.3|--output-dir|{cwd}/before
+gem_check_baseline_reports_sparse_field_changes_and_variant_identity	36	36	0	69	70	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--format|json|--baseline|{cwd}/before/gems.json|--fail-on-change
+gem_check_baseline_reports_sparse_field_changes_and_variant_identity	72	72	1	73	74	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--format|json|--baseline|{cwd}/before/gems.json|--fail-on-change
+gem_check_baseline_reports_sparse_field_changes_and_variant_identity	72	72	0	73	74	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--format|json|--baseline|{cwd}/before/gems.json
+gem_check_compares_findings_and_translation_evidence	31	36	0	9	37	--offline|gem|export|--all|--data-dir|{cwd}/1.0.0.5.3|--output-dir|{cwd}/before
+gem_check_compares_findings_and_translation_evidence	76	76	1	77	78	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--format|json|--baseline|{cwd}/before/gems.json|--fail-on-change
+gem_check_does_not_report_failed_siblings_as_removed	31	36	0	9	37	--offline|gem|export|--all|--data-dir|{cwd}/1.0.0.5.3|--output-dir|{cwd}/before
+gem_check_does_not_report_failed_siblings_as_removed	80	80	1	81	70	--offline|gem|check|--data-dir|{cwd}/other/1.0.0.5.3|--baseline|{cwd}/before/gems.json|--format|json
+gem_check_does_not_report_failed_siblings_as_removed	80	80	1	82	70	--offline|gem|check|--data-dir|{cwd}/other/1.0.0.5.3|--baseline|{cwd}/before/gems.json
+gem_check_keeps_resolved_slots_and_holds_inconsistent_source_rows	86	86	0	87	9	--offline|--quiet|gem|check|--data-dir|{cwd}/1.0.0.5.3|--format|json
+gem_check_keeps_resolved_slots_and_holds_inconsistent_source_rows	86	86	0	88	89	--offline|--quiet|gem|export|--data-dir|{cwd}/1.0.0.5.3|Cold: Prism
+gem_check_malformed_quality_fails_the_base_with_original_slot_numbers[stats0-values0-IDs and values have different lengths: 1, 0]	91	91	1	92	93	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--format|json
+gem_check_malformed_quality_fails_the_base_with_original_slot_numbers[stats1-values1-missing or duplicate stat ID at slot 1: 'prism_quality']	95	95	1	96	93	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--format|json
+gem_check_parse_errors_do_not_open_a_client	97	97	2	9	98	--offline|gem|check|--fail-on-change
+gem_check_parse_errors_do_not_open_a_client	97	97	2	9	99	--offline|gem|check|--format|lua
+gem_check_parse_errors_do_not_open_a_client	97	97	2	9	100	--offline|gem|check|--language|French
+gem_check_summary_matches_the_complete_bulk_audit	31	31	0	101	93	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3
+gem_check_summary_matches_the_complete_bulk_audit	31	31	0	101	9	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--quiet|--format|summary
+gem_check_summary_matches_the_complete_bulk_audit	31	102	0	9	103	--offline|gem|export|--all|--data-dir|{cwd}/1.0.0.5.3|--output-dir|{cwd}/drafts
+gem_check_summary_matches_the_complete_bulk_audit	102	102	0	35	93	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--format|json
+gem_check_summary_matches_the_complete_bulk_audit	102	104	0	9	105	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|--format|json|-o|{cwd}/audit.json
+gem_check_summary_matches_the_complete_bulk_audit	104	104	1	9	106	--offline|gem|check|--data-dir|{cwd}/1.0.0.5.3|-o|{cwd}/audit.json
+active_skill_does_not_read_an_unrelated_support_family	108	108	0	32	9	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|Cold: Prism
+gem_export_all_counts_characters_in_portable_filenames	110	113	0	9	114	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|--all|--output-dir|{cwd}/accents
+gem_export_all_omits_siblings_of_failed_variants_and_publishes_the_failure	115	117	1	9	118	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|--all|--output-dir|{cwd}/incomplete
+gem_export_all_reports_broken_variant_lists[variants0-Ambiguous source variant PrismCold]	120	122	1	9	123	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|--all|--output-dir|{cwd}/partial
+gem_export_all_reports_broken_variant_lists[variants1-Unresolved gem variant or granted effect]	125	127	1	9	123	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|--all|--output-dir|{cwd}/partial
+gem_export_all_reports_broken_variant_lists[variants2-No generated infobox]	129	131	1	9	123	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|--all|--output-dir|{cwd}/partial
+gem_export_all_writes_one_audit_and_only_public_variants	31	132	0	9	133	--offline|--quiet|gem|export|--data-dir|{cwd}/1.0.0.5.3|--all|--output-dir|{cwd}/gem drafts
+gem_export_all_writes_one_audit_and_only_public_variants	132	132	0	32	9	--offline|--quiet|gem|export|--data-dir|{cwd}/1.0.0.5.3|Cold: Prism
+gem_export_all_writes_one_audit_and_only_public_variants	132	132	0	33	134	--offline|--quiet|gem|export|--data-dir|{cwd}/1.0.0.5.3|Prism|--effect|Fire
+gem_export_all_writes_one_audit_and_only_public_variants	132	132	0	34	9	--offline|--quiet|gem|export|--data-dir|{cwd}/1.0.0.5.3|Uncut Prism
+gem_export_all_writes_one_audit_and_only_public_variants	136	136	1	9	137	--offline|--quiet|gem|export|--data-dir|{cwd}/1.0.0.5.3|--all|--output-dir|{cwd}/gem drafts
+gem_export_pins_the_index_and_build_before_writing	139	139	0	32	9	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|Cold: Prism
+gem_export_pins_the_index_and_build_before_writing	139	139	1	9	140	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|Cold: Prism|-o|{cwd}/pinned.wiki|--patch|1.0.0.5.2
+gem_export_pins_the_index_and_build_before_writing	142	142	1	9	143	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|Cold: Prism|-o|{cwd}/pinned.wiki
+gem_export_pins_the_index_and_build_before_writing	145	145	1	9	143	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|Cold: Prism|-o|{cwd}/pinned.wiki
+gem_export_pins_the_index_and_build_before_writing	147	147	1	9	143	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|Cold: Prism|-o|{cwd}/pinned.wiki
+gem_export_pins_the_index_and_build_before_writing	149	149	1	9	150	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|Cold: Prism|-o|{cwd}/pinned.wiki
+gem_export_pins_the_index_and_build_before_writing	31	31	1	9	151	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|Cold: Prism|-o|{cwd}/pinned.wiki|--patch|1.0.0.5.2
+gem_export_pins_the_index_and_build_before_writing	152	152	1	9	153	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|Cold: Prism|-o|{cwd}/pinned.wiki
+gem_export_rejects_a_name_lost_during_rendering	115	115	1	9	154	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|Prism|-o|{cwd}/prism.wiki
+gem_export_requires_a_known_build	155	155	1	9	156	--offline|gem|export|--data-dir|{cwd}/my client|Cold: Prism
+gem_export_requires_a_known_build	155	155	0	32	9	--offline|gem|export|--data-dir|{cwd}/my client|Cold: Prism|--patch|1.0.0.5.3
+gem_variants_keep_source_order_and_review_only_the_missing_level	31	31	0	157	134	--offline|--quiet|gem|export|--data-dir|{cwd}/1.0.0.5.3|prism
+gem_variants_keep_source_order_and_review_only_the_missing_level	31	31	0	157	134	--offline|--quiet|gem|export|--data-dir|{cwd}/1.0.0.5.3|--id|Metadata/Items/Gems/SkillGemPrism
+gem_variants_keep_source_order_and_review_only_the_missing_level	31	31	0	32	9	--offline|--quiet|gem|export|--data-dir|{cwd}/1.0.0.5.3|cold: PRISM
+gem_variants_keep_source_order_and_review_only_the_missing_level	31	31	0	32	9	--offline|--quiet|gem|export|--data-dir|{cwd}/1.0.0.5.3|--id|Metadata/Items/Gems/SkillGemPrism|--effect|Cold
+gem_variants_keep_source_order_and_review_only_the_missing_level	31	31	0	33	134	--offline|--quiet|gem|export|--data-dir|{cwd}/1.0.0.5.3|Prism|--effect|Fire
+gem_variants_keep_source_order_and_review_only_the_missing_level	31	31	1	9	158	--offline|--quiet|gem|export|--data-dir|{cwd}/1.0.0.5.3|Cold: Prism|--effect|Fire
+internal_gem_can_be_inspected_without_clobbering_files	31	160	0	9	161	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|Test Prism|-o|{cwd}/test draft.wiki
+internal_gem_can_be_inspected_without_clobbering_files	163	163	1	9	164	--offline|gem|export|--data-dir|{cwd}/1.0.0.5.3|Test Prism|-o|{cwd}/test draft.wiki
+article_review_preserves_input_bytes_and_compares_named_parameters[None]	31	31	0	34	9	gem|export|Uncut Prism|--data-dir|{cwd}/1.0.0.5.3|--quiet|--offline
+article_review_preserves_input_bytes_and_compares_named_parameters[None]	166	166	0	167	9	--offline|--quiet|gem|inspect|--article|{cwd}/saved.wiki|--data-dir|{cwd}/1.0.0.5.3|Uncut Prism
+article_review_preserves_input_bytes_and_compares_named_parameters[None]	166	166	0	168	9	--offline|--quiet|gem|inspect|--data-dir|{cwd}/1.0.0.5.3|Uncut Prism
+article_review_preserves_input_bytes_and_compares_named_parameters[847]	31	31	0	34	9	gem|export|Uncut Prism|--data-dir|{cwd}/1.0.0.5.3|--quiet|--offline
+article_review_preserves_input_bytes_and_compares_named_parameters[847]	166	166	0	169	9	--offline|--quiet|gem|inspect|--article|{cwd}/saved.wiki|--data-dir|{cwd}/1.0.0.5.3|Uncut Prism|--base-revision|847
+article_review_preserves_input_bytes_and_compares_named_parameters[847]	166	166	0	168	9	--offline|--quiet|gem|inspect|--data-dir|{cwd}/1.0.0.5.3|Uncut Prism
+article_review_refuses_ambiguous_inputs_before_publishing[other-identity or class]	31	31	0	34	9	gem|export|Uncut Prism|--data-dir|{cwd}/1.0.0.5.3|--quiet|--offline
+article_review_refuses_ambiguous_inputs_before_publishing[other-identity or class]	171	171	1	9	172	--offline|--quiet|gem|inspect|Uncut Prism|--article|{cwd}/saved.wiki|--data-dir|{cwd}/1.0.0.5.3|-o|{cwd}/result.json
+article_review_refuses_ambiguous_inputs_before_publishing[repeat-Ambiguous Item parameter]	31	31	0	34	9	gem|export|Uncut Prism|--data-dir|{cwd}/1.0.0.5.3|--quiet|--offline
+article_review_refuses_ambiguous_inputs_before_publishing[repeat-Ambiguous Item parameter]	174	174	1	9	175	--offline|--quiet|gem|inspect|Uncut Prism|--article|{cwd}/saved.wiki|--data-dir|{cwd}/1.0.0.5.3|-o|{cwd}/result.json
+article_review_refuses_ambiguous_inputs_before_publishing[nested-exactly one top-level Item]	31	31	0	34	9	gem|export|Uncut Prism|--data-dir|{cwd}/1.0.0.5.3|--quiet|--offline
+article_review_refuses_ambiguous_inputs_before_publishing[nested-exactly one top-level Item]	177	177	1	9	178	--offline|--quiet|gem|inspect|Uncut Prism|--article|{cwd}/saved.wiki|--data-dir|{cwd}/1.0.0.5.3|-o|{cwd}/result.json
+article_review_refuses_ambiguous_inputs_before_publishing[duplicate-exactly one top-level Item]	31	31	0	34	9	gem|export|Uncut Prism|--data-dir|{cwd}/1.0.0.5.3|--quiet|--offline
+article_review_refuses_ambiguous_inputs_before_publishing[duplicate-exactly one top-level Item]	180	180	1	9	178	--offline|--quiet|gem|inspect|Uncut Prism|--article|{cwd}/saved.wiki|--data-dir|{cwd}/1.0.0.5.3|-o|{cwd}/result.json
+article_review_refuses_ambiguous_inputs_before_publishing[missing-exactly one top-level Item]	31	31	0	34	9	gem|export|Uncut Prism|--data-dir|{cwd}/1.0.0.5.3|--quiet|--offline
+article_review_refuses_ambiguous_inputs_before_publishing[missing-exactly one top-level Item]	182	182	1	9	178	--offline|--quiet|gem|inspect|Uncut Prism|--article|{cwd}/saved.wiki|--data-dir|{cwd}/1.0.0.5.3|-o|{cwd}/result.json
+article_review_refuses_ambiguous_inputs_before_publishing[source-separate from the article]	31	31	0	34	9	gem|export|Uncut Prism|--data-dir|{cwd}/1.0.0.5.3|--quiet|--offline
+article_review_refuses_ambiguous_inputs_before_publishing[source-separate from the article]	184	184	1	9	185	--offline|--quiet|gem|inspect|Uncut Prism|--article|{cwd}/saved.wiki|--data-dir|{cwd}/1.0.0.5.3|-o|{cwd}/saved.wiki
+article_review_refuses_ambiguous_inputs_before_publishing[multiple-Expected one supported Item export]	31	31	0	34	9	gem|export|Uncut Prism|--data-dir|{cwd}/1.0.0.5.3|--quiet|--offline
+article_review_refuses_ambiguous_inputs_before_publishing[multiple-Expected one supported Item export]	184	184	1	9	186	--offline|--quiet|gem|inspect|Prism|--article|{cwd}/saved.wiki|--data-dir|{cwd}/1.0.0.5.3|-o|{cwd}/result.json
+gem_inspect_uncut_uses_one_new_file_and_no_skill_tables	188	188	0	168	9	--offline|--quiet|gem|inspect|Uncut Prism|--data-dir|{cwd}/1.0.0.5.3
+gem_inspect_uncut_uses_one_new_file_and_no_skill_tables	188	189	0	9	9	--offline|--quiet|gem|inspect|Uncut Prism|--data-dir|{cwd}/1.0.0.5.3|-o|{cwd}/report with spaces.json
+gem_inspect_uncut_uses_one_new_file_and_no_skill_tables	191	191	1	9	192	--offline|--quiet|gem|inspect|Uncut Prism|--data-dir|{cwd}/1.0.0.5.3|-o|{cwd}/report with spaces.json
+recovery_flask[wikitext-1]	200	200	0	201	9	item|export|Test Flask|--game|1|--patch|3.30.0.6|--format|wikitext|--quiet
+recovery_flask[wikitext-2]	206	206	0	207	9	item|export|Test Flask|--game|2|--patch|1.0.0.2.8|--format|wikitext|--quiet
+recovery_flask[lua-1]	200	200	0	208	9	item|export|Test Flask|--game|1|--patch|3.30.0.6|--format|lua|--quiet
+recovery_flask[lua-2]	206	206	0	209	9	item|export|Test Flask|--game|2|--patch|1.0.0.2.8|--format|lua|--quiet
+complete_map_selection_keeps_each_requested_key_once	219	219	0	220	9	map|export|Vaal Temple Map|Beach Map|Vaal Temple Map|--patch|3.30.0.6|--quiet
+incomplete_map_selection_preserves_the_previous_draft[case0]	222	222	1	9	223	map|export|Vaal Temple Map|Beaach Map|--patch|3.30.0.6|--series|Mirage|--quiet|-o|{cwd}/maps.wiki
+incomplete_map_selection_preserves_the_previous_draft[case1]	222	222	1	9	224	map|export|Vaal Temple Map|Beach Map|--patch|3.30.0.6|--series|Necropolis|--quiet|-o|{cwd}/maps.wiki
+incomplete_map_selection_preserves_the_previous_draft[case2]	222	222	1	9	225	map|export|Arcade Map|Vaal Temple Map|--patch|3.30.0.6|--series|Original|--quiet|-o|{cwd}/maps.wiki
+legacy_series_has_no_atlas_export	219	219	1	9	226	map|export|--patch|3.30.0.6|--kind|atlas|--series-id|Map2
+map_catalogue_lists_every_series_and_atlas_honours_the_filter	219	219	0	227	9	map|export|--patch|3.30.0.6|--quiet|--kind|series
+map_catalogue_lists_every_series_and_atlas_honours_the_filter	219	219	0	228	9	map|export|--patch|3.30.0.6|--quiet|--kind|atlas|--series-id|Necropolis
+map_catalogue_lists_every_series_and_atlas_honours_the_filter	219	219	0	228	9	map|export|--patch|3.30.0.6|--quiet|--kind|atlas|--series|Necropolis
+map_export_joins_the_selected_series_and_tier[case0]	219	219	0	229	9	map|export|Vaal Temple Map|--patch|3.30.0.6|--series|Mirage|--quiet
+map_export_joins_the_selected_series_and_tier[case1]	219	219	0	230	9	map|export|Beach Map|--patch|3.30.0.6|--series|Mirage|--quiet
+map_export_joins_the_selected_series_and_tier[case2]	219	219	0	231	9	map|export|Vaal Temple Map|--patch|3.30.0.6|--series|Necropolis|--quiet
+map_export_joins_the_selected_series_and_tier[case3]	219	219	0	232	9	map|export|Arcade Map|--patch|3.30.0.6|--series|Original|--quiet
+missing_map_is_reported_before_any_images_or_split_files	219	219	1	9	233	map|export|Vaal Temple Map|Absent Map|--images-dir|{cwd}/images|--output-dir|{cwd}/drafts|--patch|3.30.0.6|--quiet
+off_atlas_tiers_come_from_series_columns_and_carry_forward	237	237	0	238	-	map|export|--all|--patch|3.30.0.6|--series-id|Necropolis
+off_atlas_tiers_come_from_series_columns_and_carry_forward	237	237	0	239	-	map|export|--all|--patch|3.30.0.6|--series-id|Mercenaries
+series_id_disambiguates_maps_with_the_same_series_name	219	219	1	9	240	map|export|Arcade Map|--patch|3.30.0.6|--quiet|--series|Archive
+series_id_disambiguates_maps_with_the_same_series_name	219	219	0	241	9	map|export|Arcade Map|--patch|3.30.0.6|--quiet|--series-id|Map2
+series_id_disambiguates_maps_with_the_same_series_name	219	219	0	242	9	map|export|Arcade Map|--patch|3.30.0.6|--quiet|--series-id|MapAtlas
+mod_export_applies_compounded_numeric_ranges_before_formatting	246	246	0	247	-	mod|export|--id|Sparse|--patch|1.0.0.2.8
+mod_french_keyword_links_use_english_terms	253	253	0	254	9	mod|export|--id|French|--patch|1.0.0.2.8|--language|French|--quiet
+mod_review_limit_and_debug	257	257	0	258	259	mod|export|--rows|0|6|--patch|1.0.0.2.8|--quiet
+mod_review_limit_and_debug	257	257	0	258	260	mod|export|--rows|0|6|--patch|1.0.0.2.8|--quiet|--debug
+mod_review_monster_defaults_cover_missing_and_heist_supplements	267	267	0	268	9	mod|export|--rows|0|2|--patch|1.0.0.2.8|--quiet
+mod_review_reports_missing_and_assumed_translations	272	272	0	273	274	mod|export|--rows|0|2|--patch|1.0.0.2.8|--quiet
+mod_review_reports_missing_and_assumed_translations	272	272	0	275	9	mod|export|--id|MappedPrivate|--patch|1.0.0.2.8|--quiet
+mod_review_reports_missing_and_assumed_translations	278	278	0	279	280	mod|export|--id|Partial|--patch|1.0.0.2.8|--quiet
+mod_review_reports_storage_modtype_grants_and_bounds	287	287	0	288	289	mod|export|--rows|0|8|--patch|1.0.0.2.8|--quiet
+monster_export_keeps_default_order_with_game_only_and_hidden_stats	292	292	0	293	-	mod|export|--id|Comparator|--patch|1.0.0.2.8
+null_stat_link_does_not_hide_a_later_link_to_row_zero	294	294	0	295	-	mod|export|--id|Sparse|--patch|1.0.0.2.8
+repeated_client_string_ranges_match_localized_descriptions[English-Count (4-8), again (4-8)]	297	299	0	300	-	config|set|language|English
+repeated_client_string_ranges_match_localized_descriptions[English-Count (4-8), again (4-8)]	302	302	0	303	-	mod|export|--id|Sparse|--patch|1.0.0.2.8
+repeated_client_string_ranges_match_localized_descriptions[English-Count (4-8), again (4-8)]	305	305	0	303	-	mod|export|--id|Sparse|--patch|1.0.0.2.8
+repeated_client_string_ranges_match_localized_descriptions[French-Nombre +(4-8), encore (4-8)]	297	307	0	308	-	config|set|language|French
+repeated_client_string_ranges_match_localized_descriptions[French-Nombre +(4-8), encore (4-8)]	309	309	0	310	-	mod|export|--id|Sparse|--patch|1.0.0.2.8
+repeated_client_string_ranges_match_localized_descriptions[French-Nombre +(4-8), encore (4-8)]	311	311	0	310	-	mod|export|--id|Sparse|--patch|1.0.0.2.8
+repeated_client_string_ranges_match_localized_descriptions[German-Count (4-8), again (4-8)]	297	313	0	314	-	config|set|language|German
+repeated_client_string_ranges_match_localized_descriptions[German-Count (4-8), again (4-8)]	315	315	0	303	-	mod|export|--id|Sparse|--patch|1.0.0.2.8
+repeated_client_string_ranges_match_localized_descriptions[German-Count (4-8), again (4-8)]	316	316	0	303	-	mod|export|--id|Sparse|--patch|1.0.0.2.8
+unresolved_stat_cannot_replace_a_mod_draft[out-of-range]	317	317	1	9	318	mod|export|--domain|tablet|--patch|1.0.0.2.8|--quiet|-o|{cwd}/tablets.wiki
+unresolved_stat_cannot_replace_a_mod_draft[missing-table]	319	319	1	9	320	mod|export|--domain|tablet|--patch|1.0.0.2.8|--quiet|-o|{cwd}/tablets.wiki
+gem_export_resolves_each_table_per_locale_without_masking_damage	324	324	0	321	9	--offline|--quiet|gem|export|--language|French|--data-dir|{cwd}/1.0.0.5.3|--id|Metadata/Items/Gems/SkillGemPrism|--effect|Cold
+gem_export_resolves_each_table_per_locale_without_masking_damage	326	326	1	9	!	--offline|--quiet|gem|export|--language|French|--data-dir|{cwd}/1.0.0.5.3|--id|Metadata/Items/Gems/SkillGemPrism|--effect|Cold
+ordered_equipment_batch[1]	338	338	0	ids:329	327	item|export|--game|1|--patch|3.30.0.6|--quiet|Test Shield|Test Bow|Test Shield
+ordered_equipment_batch[1]	338	338	0	ids:329	327	item|export|--game|1|--patch|3.30.0.6|--quiet|--id|Metadata/Items/FixtureShield|--id|Metadata/Items/FixtureBow|--id|Metadata/Items/FixtureShield
+ordered_equipment_batch[1]	338	338	1	9	+Missing	item|export|--game|1|--patch|3.30.0.6|--quiet|Test Bow|Missing|--output-dir|{cwd}/drafts
+ordered_equipment_batch[2]	348	348	0	ids:329	339	item|export|--game|2|--patch|1.0.0.2.8|--quiet|Test Shield|Test Bow|Test Shield
+ordered_equipment_batch[2]	348	348	0	ids:329	339	item|export|--game|2|--patch|1.0.0.2.8|--quiet|--id|Metadata/Items/FixtureShield|--id|Metadata/Items/FixtureBow|--id|Metadata/Items/FixtureShield
+ordered_equipment_batch[2]	348	348	1	9	+Missing	item|export|--game|2|--patch|1.0.0.2.8|--quiet|Test Bow|Missing|--output-dir|{cwd}/drafts
+equipment_dds[1]	350	350	1	9	+bow.dds	item|export|Test Bow|--game|1|--patch|3.30.0.6|--images-dir|{cwd}/art|-o|{cwd}/bow.txt
+equipment_dds[1]	352	353	0	9	-	item|export|Test Bow|--game|1|--patch|3.30.0.6|--images-dir|{cwd}/art|-o|{cwd}/bow.txt
+equipment_dds[2]	355	355	1	9	+bow.dds	item|export|Test Bow|--game|2|--patch|1.0.0.2.8|--images-dir|{cwd}/art|-o|{cwd}/bow.txt
+equipment_dds[2]	356	357	0	9	-	item|export|Test Bow|--game|2|--patch|1.0.0.2.8|--images-dir|{cwd}/art|-o|{cwd}/bow.txt
+equipment_numeric_review[case0]	338	359	0	9	358	item|export|--game|1|--patch|3.30.0.6|--format|wikitext|--quiet|Test Bow|Test Shield|--output-dir|{cwd}/drafts
+equipment_numeric_review[case0]	365	366	0	9	360	item|export|--game|1|--patch|3.30.0.6|--format|wikitext|--quiet|Test Shield|--output-dir|{cwd}/missing
+equipment_numeric_review[case0]	370	371	0	9	9	item|export|--game|1|--patch|3.30.0.6|--format|wikitext|--quiet|Test Shield|--output-dir|{cwd}/clean
+equipment_numeric_review[case1]	338	372	0	9	358	item|export|--game|1|--patch|3.30.0.6|--format|lua|--quiet|Test Bow|Test Shield|--output-dir|{cwd}/drafts
+equipment_numeric_review[case1]	375	376	0	9	360	item|export|--game|1|--patch|3.30.0.6|--format|lua|--quiet|Test Shield|--output-dir|{cwd}/missing
+equipment_numeric_review[case1]	378	379	0	9	9	item|export|--game|1|--patch|3.30.0.6|--format|lua|--quiet|Test Shield|--output-dir|{cwd}/clean
+equipment_numeric_review[case2]	348	381	0	9	380	item|export|--game|2|--patch|1.0.0.2.8|--format|wikitext|--quiet|Test Bow|Test Shield|--output-dir|{cwd}/drafts
+equipment_numeric_review[case2]	386	387	0	9	382	item|export|--game|2|--patch|1.0.0.2.8|--format|wikitext|--quiet|Test Shield|--output-dir|{cwd}/missing
+equipment_numeric_review[case2]	390	391	0	9	9	item|export|--game|2|--patch|1.0.0.2.8|--format|wikitext|--quiet|Test Shield|--output-dir|{cwd}/clean
+equipment_numeric_review[case2]	393	394	0	9	392	item|export|--game|2|--patch|1.0.0.2.8|--format|wikitext|--quiet|Test Shield|--output-dir|{cwd}/missing_requirements
+equipment_numeric_review[case3]	348	395	0	9	380	item|export|--game|2|--patch|1.0.0.2.8|--format|lua|--quiet|Test Bow|Test Shield|--output-dir|{cwd}/drafts
+equipment_numeric_review[case3]	398	399	0	9	382	item|export|--game|2|--patch|1.0.0.2.8|--format|lua|--quiet|Test Shield|--output-dir|{cwd}/missing
+equipment_numeric_review[case3]	401	402	0	9	9	item|export|--game|2|--patch|1.0.0.2.8|--format|lua|--quiet|Test Shield|--output-dir|{cwd}/clean
+equipment_numeric_review[case3]	403	404	0	9	392	item|export|--game|2|--patch|1.0.0.2.8|--format|lua|--quiet|Test Shield|--output-dir|{cwd}/missing_requirements
+unrelated_component_rows_do_not_hold_draft[1]	408	409	0	9	9	item|export|--game|1|--patch|3.30.0.6|--quiet|Test Bow|--output-dir|{cwd}/amulet
+unrelated_component_rows_do_not_hold_draft[2]	413	414	0	9	9	item|export|--game|2|--patch|1.0.0.2.8|--quiet|Test Bow|--output-dir|{cwd}/amulet
+invalid_map_series_points_to_the_selector[selection0-1---kind series]	219	219	1	9	+--kind series; +Missing; -KeyError	map|export|--all|--series-id|Missing|--patch|3.30.0.6|--quiet
+invalid_map_series_points_to_the_selector[selection1-1---kind series]	219	219	1	9	+--kind series; +Missing; -KeyError	map|export|--kind|atlas|--series|Missing|--patch|3.30.0.6|--quiet
+invalid_map_series_points_to_the_selector[selection2-2---series]	219	219	2	9	+--series; -KeyError	map|export|--all|--series|Mirage|--series|Necropolis|--patch|3.30.0.6|--quiet
+invalid_map_series_points_to_the_selector[selection3-2---series-id]	219	219	2	9	+--series-id; -KeyError	map|export|--kind|atlas|--series-id|Faridun|--series-id|Necropolis|--patch|3.30.0.6|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[missing-target]	418	419	0	232	-	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images
+missing_or_unreadable_icon_preserves_previous_dds[missing-target]	421	421	1	9	+missing.dds; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[missing-target]	421	421	1	9	+missing.dds; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/new artwork|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[self-link]	418	419	0	232	-	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images
+missing_or_unreadable_icon_preserves_previous_dds[self-link]	422	422	1	9	+Cyclic DDS alias:; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[self-link]	422	422	1	9	+Cyclic DDS alias:; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/new artwork|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[two-link-cycle]	418	419	0	232	-	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images
+missing_or_unreadable_icon_preserves_previous_dds[two-link-cycle]	424	424	1	9	+Cyclic DDS alias:; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[two-link-cycle]	424	424	1	9	+Cyclic DDS alias:; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/new artwork|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[broken-compression]	418	419	0	232	-	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images
+missing_or_unreadable_icon_preserves_previous_dds[broken-compression]	426	426	1	9	+brotli; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/images|--quiet
+missing_or_unreadable_icon_preserves_previous_dds[broken-compression]	426	426	1	9	+brotli; -already exists; -recursion	map|export|Arcade Map|--series-id|Map|--patch|3.30.0.6|--images-dir|{cwd}/new artwork|--quiet
+client_choices_fail_closed_and_keep_tier_and_range_labels	434	434	0	427	-	mod|export|--id|Affinity|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	434	434	0	435	-	mod|export|--id|RandomAffinity|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	434	434	0	436	-	mod|export|--id|Monster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	434	434	0	437	-	mod|export|--id|MonsterRowZero|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	434	434	0	438	-	mod|export|--id|RandomMonster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	434	434	1	9	+unknown choice 3	mod|export|--id|UnknownMonster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	434	434	1	9	+unknown choice 3	mod|export|--id|UnknownRangeEndpoint|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	440	440	1	9	+incomplete choice index	mod|export|--id|Monster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	442	442	1	9	+missing or duplicate choice 2	mod|export|--id|Monster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	444	444	1	9	+Unknown monster modifier row 20	mod|export|--id|Monster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	446	446	1	9	+ModsRow value is not an integer	mod|export|--id|Monster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	448	448	1	9	+Index value is not an integer	mod|export|--id|Monster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	450	450	1	9	+missing or duplicate choice 2	mod|export|--id|Monster|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	452	452	0	427	-	mod|export|--id|Affinity|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	454	454	1	9	+incomplete choice index	mod|export|--id|Affinity|--patch|1.0.0.2.8
+client_choices_fail_closed_and_keep_tier_and_range_labels	455	455	1	9	+unknown choice 1	mod|export|--id|Affinity|--patch|1.0.0.2.8
+misencoded_include_is_not_a_missing_stat_description	459	460	0	9	456	mod|export|--id|Sparse|--patch|1.0.0.2.8|--quiet|-o|{cwd}/draft.wiki
+misencoded_include_is_not_a_missing_stat_description	462	462	1	9	+extra.csd; +UTF-16	mod|export|--id|Sparse|--patch|1.0.0.2.8|--quiet|-o|{cwd}/draft.wiki
+misencoded_include_is_not_a_missing_stat_description	465	467	0	9	463	mod|export|--id|Sparse|--patch|1.0.0.2.8|--quiet|-o|{cwd}/next.wiki
+mod_review_reports_conflicts_unfinished_and_unused_files	472	472	0	469	468	mod|export|--rows|0|3|--patch|1.0.0.2.8|--quiet
+mod_review_reports_conflicts_unfinished_and_unused_files	472	476	0	9	+Check the 3 files marked 'review' for incomplete data.	mod|export|--rows|0|3|--patch|1.0.0.2.8|--output-dir|{cwd}/out
+mod_review_reports_conflicts_unfinished_and_unused_files	476	480	0	9	+Check the 3 files marked 'review' for incomplete data.	mod|export|--rows|0|3|--patch|1.0.0.2.8|--format|lua|--output-dir|{cwd}/lua
+ot_export_skips_zero_and_preserves_stat_order[1]	483	486	0	9	-	module|export|ot|--game|1|--patch|3.30.0.6|--output-dir|{cwd}/ot
+ot_export_skips_zero_and_preserves_stat_order[2]	487	490	0	9	-	module|export|ot|--game|2|--patch|1.0.0.2.8|--output-dir|{cwd}/ot
+json_export_poe2_resolves_name_and_explicit_path	491	493	0	494	9	config|set|poe2_data_dir|{cwd}/poe2
+json_export_poe2_resolves_name_and_explicit_path	493	496	0	9	497	table|export|ItemClasses.dat|--record-length|-o|{cwd}/items-0.json
+json_export_poe2_resolves_name_and_explicit_path	496	498	0	9	499	table|export|Data/Balance/ItemClasses.datc64|--record-length|-o|{cwd}/items-1.json
+json_export_poe2_resolves_name_and_explicit_path	498	498	1	9	+Data/ItemClasses.datc64	table|export|Data/ItemClasses.datc64|-o|{cwd}/missing.json
+json_export_poe2_resolves_name_and_explicit_path	498	498	1	9	+not in the specification	table|export|NotATable.dat|-o|{cwd}/missing.json
+reward_export_follows_manifest_not_folder_name[1.0.0.2.5-1.0.0.2.6-False]	502	502	0	503	504	table|export|PassiveSkillQuestStaticRewards|--data-dir|{cwd}/1.0.0.2.6|--objects|--record-length
+reward_export_follows_manifest_not_folder_name[1.0.0.2.5-1.0.0.2.6-False]	502	502	1	9	505	table|export|PassiveSkillQuestStaticRewards|--data-dir|{cwd}/1.0.0.2.6|--objects|--record-length|--patch|1.0.0.2.6
+reward_export_follows_manifest_not_folder_name[1.0.0.2.6-1.0.0.2.5-True]	508	508	0	509	510	table|export|PassiveSkillQuestStaticRewards|--data-dir|{cwd}/1.0.0.2.5|--objects|--record-length
+reward_export_follows_manifest_not_folder_name[1.0.0.2.6-1.0.0.2.5-True]	508	508	1	9	511	table|export|PassiveSkillQuestStaticRewards|--data-dir|{cwd}/1.0.0.2.5|--objects|--record-length|--patch|1.0.0.2.5
+adjacent_json_is_still_allowed_and_table_selection_is_unchanged	513	515	0	9	516	table|export|--game|1|--format|json|--data-dir|{cwd}/.cache/pypoe/3.30.0.6|--language|French|ItemClasses|-o|{cwd}/.cache/pypoe/3.30.0.6/Data/French/ItemClasses.json
+adjacent_json_is_still_allowed_and_table_selection_is_unchanged	515	515	0	514	517	table|export|--game|1|--format|json|--data-dir|{cwd}/.cache/pypoe/3.30.0.6|--language|French|ItemClasses
+full_verification_counts_only_the_files_checked	521	521	0	522	9	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}
+repair_hint_preserves_literal_flag_like_table_names	97	97	1	9	523	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}|--table=--force
+missing_item_component_bundle_cannot_replace_a_complete_draft	527	527	0	528	-	item|export|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8|--quiet|Urn Relic
+missing_item_component_bundle_cannot_replace_a_complete_draft	530	530	1	9	+ItemInherentSkills.datc64; +Painted Tower Shield; +test.bundle.bin	item|export|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8|--quiet|Urn Relic|Painted Tower Shield|-o|{cwd}/items.wiki
+bulk_export_does_not_suggest_an_unrelated_cache_check[relocated]	533	533	1	9	+by name; -pypoe build download --patch	table|export|--all|--data-dir|{cwd}/custom cache/relocated
+bulk_export_does_not_suggest_an_unrelated_cache_check[localized]	534	534	1	9	+by name; -pypoe build download --patch	table|export|--all|--data-dir|{cwd}/custom cache/0.0.0|--language|French
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection0]	534	534	0	535	9	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection0]	534	534	1	9	536	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection0]	534	534	1	9	537	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses|--table|Stats
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection0]	539	539	1	9	540	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection1]	534	534	0	541	9	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|itemclasses
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection1]	534	534	1	9	536	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection1]	534	534	1	9	537	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses|--table|Stats
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection1]	539	539	1	9	542	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|itemclasses
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection2]	534	534	0	543	9	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|Data/ItemClasses.datc64
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection2]	534	534	1	9	536	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection2]	534	534	1	9	537	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses|--table|Stats
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection2]	539	539	1	9	544	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|Data/ItemClasses.datc64
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection3]	534	534	0	535	9	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses|--table|ItemClasses
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection3]	534	534	1	9	536	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection3]	534	534	1	9	537	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses|--table|Stats
+verify_selected_indexed_tables_without_certifying_the_whole_cache[selection3]	539	539	1	9	545	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}/custom cache|--table|ItemClasses|--table|ItemClasses
+verify_nested_descriptions_rejects_corruption_even_with_loose_files	549	549	0	550	9	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}
+verify_nested_descriptions_rejects_corruption_even_with_loose_files	553	553	1	9	554	build|verify|--offline|--game|2|--patch|0.0.0|--cache-dir|{cwd}
+gem_export_rejects_existing_directory_output	555	555	1	9	556	gem|export|Uncut Skill Gem (Level 5)|-o|{cwd}/gemdir|--offline
+item_export_accepts_images_dir	97	97	2	9	557	item|export|--images-dir|images
+fetch_check_is_config_free_and_offline	559	559	1	9	560	--config|{cwd}/broken.conf|build|verify|--patch|0.5.5.10|--cache-dir|{cwd}/custom cache
+wiki_export_requires_the_exact_pinned_build[environment]	561	561	1	9	562	batch|export|--patch|99.0.1|--output-dir|{cwd}/release
+wiki_export_requires_the_exact_pinned_build[different-cache]	563	563	1	9	562	batch|export|--patch|99.0.1|--output-dir|{cwd}/release
+incomplete_selection_cannot_replace_a_complete_draft[names]	565	567	0	9	9	ascendancy|export|Invoker|Deadeye|--patch|1.0.0.2.8|--quiet|-o|{cwd}/classes.wiki
+incomplete_selection_cannot_replace_a_complete_draft[names]	567	567	1	9	+DeadeyeX; +Wrong Name	ascendancy|export|DeadeyeX|Invoker|Wrong Name|--patch|1.0.0.2.8|--quiet|-o|{cwd}/classes.wiki
+incomplete_selection_cannot_replace_a_complete_draft[ids]	565	567	0	9	9	ascendancy|export|--id|Monk1|--id|Ranger1|--patch|1.0.0.2.8|--quiet|-o|{cwd}/classes.wiki
+incomplete_selection_cannot_replace_a_complete_draft[ids]	567	567	1	9	+Ranger9	ascendancy|export|--id|Monk1|--id|Ranger9|--patch|1.0.0.2.8|--quiet|-o|{cwd}/classes.wiki
+unknown_class_cannot_broaden_or_truncate_export[--class-Relics]	571	571	1	9	+MissingClass; ---debug	item|export|--patch|1.0.0.2.8|--quiet|--class|MissingClass|-o|{cwd}/items.wiki
+unknown_class_cannot_broaden_or_truncate_export[--class-Relics]	571	571	1	9	+MissingClass; ---debug	item|export|--patch|1.0.0.2.8|--quiet|--class|Relics|--class|MissingClass|-o|{cwd}/items.wiki
+unknown_class_cannot_broaden_or_truncate_export[--class-id-Relic]	571	571	1	9	+MissingClass; ---debug	item|export|--patch|1.0.0.2.8|--quiet|--class-id|MissingClass|-o|{cwd}/items.wiki
+unknown_class_cannot_broaden_or_truncate_export[--class-id-Relic]	571	571	1	9	+MissingClass; ---debug	item|export|--patch|1.0.0.2.8|--quiet|--class-id|Relic|--class-id|MissingClass|-o|{cwd}/items.wiki
+quick_table_prints_json_without_progress	572	572	0	573	574	table|export|ItemClasses|--data-dir|{cwd}/game
+lua_export_keeps_the_lookup_separate_from_the_data	577	577	1	9	+--output-dir DIR	module|export|minimap|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8|-o|{cwd}/minimap.lua
+lua_export_keeps_the_lookup_separate_from_the_data	577	577	1	9	+--output-dir DIR	module|export|minimap|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8
+lua_export_keeps_the_lookup_separate_from_the_data	577	580	0	9	-	module|export|minimap|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8|--output-dir|{cwd}/modules
+gem_tags_export_quotes_localized_lookup_keys	582	582	0	583	-	module|export|gemtags|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8
+find_and_export_snapshot_names_without_config	585	585	0	586	9	unique|find|WiDoWh|--config|{cwd}/bad.conf
+find_and_export_snapshot_names_without_config	588	588	1	9	589	unique|export|Andvarius|widwhail|-o|{cwd}/old.wiki|--quiet
+table_discovery_and_export_use_the_same_build	591	591	0	592	9	table|find|IndexableMonsterMods
+table_discovery_and_export_use_the_same_build	591	591	0	593	-	table|export|IndexableMonsterMods|--objects
+table_discovery_and_export_use_the_same_build	591	591	0	593	-	table|export|IndexableMonsterMods|--objects|--patch|1.0.0.5.2
+table_discovery_and_export_use_the_same_build	591	591	0	593	-	table|export|IndexableMonsterMods|--objects|--data-dir|{cwd}/.cache/pypoe2/1.0.0.5.2
+table_discovery_and_export_use_the_same_build	591	591	0	9	9	table|find|IndexableMonsterMods|--patch|0.5.5.10
+table_discovery_and_export_use_the_same_build	591	591	1	9	+Requested build 0.5.5.10, folder identifies 1.0.0.5.2	table|export|IndexableMonsterMods|--data-dir|{cwd}/.cache/pypoe2/1.0.0.5.2|--patch|0.5.5.10
+table_export_checks_a_renamed_cache_manifest_before_writing	595	595	0	596	-	table|export|GrantedEffects|--data-dir|{cwd}/local-client|--objects
+table_export_checks_a_renamed_cache_manifest_before_writing	598	598	1	9	+cache contains 0.5.5.10	table|export|GrantedEffects|--data-dir|{cwd}/local-client|--objects|--patch|1.0.0.1|-o|{cwd}/keep.json
+table_export_checks_a_renamed_cache_manifest_before_writing	600	600	1	9	+Invalid patch manifest	table|export|GrantedEffects|--data-dir|{cwd}/local-client|--objects
+offline_check_suggests_repairs_for_the_selected_build_and_tables[default-poe2]	97	97	1	9	601	build|verify|--cache-dir|{cwd}/custom root|--table|Stats|--table|ItemClasses
+offline_check_suggests_repairs_for_the_selected_build_and_tables[explicit-poe1]	97	97	1	9	602	build|verify|--patch|3.2.1|--game|1|--cache-dir|{cwd}/custom root|--table|Stats|--table|ItemClasses
+ascendancy_lua_lines	604	604	0	605	9	ascendancy|export|Deadeye|--format|lua|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8|--quiet
+foreign_key_must_exist_in_the_selected_game_before_output	607	607	1	9	+Both.dat; +OnlyTwo.dat	schema|generate|{cwd}/input.json|--game|1|-o|{cwd}/candidate.py
+foreign_key_must_exist_in_the_selected_game_before_output	607	609	0	9	9	schema|generate|{cwd}/input.json|--game|2|-o|{cwd}/candidate.py
+gem_export_preserves_sparse_numbered_quality_slots	631	631	0	632	633	gem|export|Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+gem_export_preserves_sparse_secondary_cost_slots	640	640	0	641	642	gem|export|Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+bulk_drafts_keep_both_variants_and_the_audit	644	648	0	9	649	gem|export|--offline|--all|--patch|1.0.0.5.2|--data-dir|{cwd}/synthetic-client|--language|English|--output-dir|{cwd}/gem drafts
+bulk_drafts_keep_both_variants_and_the_audit	648	648	0	650	642	gem|export|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|Prism
+bulk_drafts_keep_both_variants_and_the_audit	652	652	1	9	137	gem|export|--offline|--all|--patch|1.0.0.5.2|--data-dir|{cwd}/synthetic-client|--language|English|--output-dir|{cwd}/gem drafts
+missing_secondary_row_holds_only_its_variant_even_when_text_matches_zero	656	659	0	9	9	gem|export|--all|--quiet|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--output-dir|{cwd}/zero
+missing_secondary_row_holds_only_its_variant_even_when_text_matches_zero	663	665	0	9	666	gem|export|--all|--quiet|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--output-dir|{cwd}/missing
+export_routes_variants_by_identity_and_progression_by_level	644	644	0	650	642	gem|export|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|Prism
+export_routes_variants_by_identity_and_progression_by_level	644	644	0	650	642	gem|export|--offline|--data-dir|{cwd}/synthetic-client|--language|English|--patch|1.0.0.5.2|Prism
+export_routes_variants_by_identity_and_progression_by_level	644	644	0	645	9	gem|export|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|Cold Prism
+export_routes_variants_by_identity_and_progression_by_level	644	644	0	645	9	gem|export|--offline|--data-dir|{cwd}/synthetic-client|--language|English|--patch|1.0.0.5.2|Cold Prism
+export_routes_variants_by_identity_and_progression_by_level	644	644	0	646	642	gem|export|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--id|Metadata/Items/Gems/SkillGemPrism|--effect|HotPrismPlayer
+export_routes_variants_by_identity_and_progression_by_level	644	644	0	646	642	gem|export|--offline|--data-dir|{cwd}/synthetic-client|--language|English|--patch|1.0.0.5.2|--effect|HotPrismPlayer|--id|Metadata/Items/Gems/SkillGemPrism
+export_routes_variants_by_identity_and_progression_by_level	644	644	1	9	667	gem|export|--offline|--data-dir|{cwd}/synthetic-client|--language|English|--patch|1.0.0.5.2|--effect|PrismHot|Prism
+fixed_gem_with_engraving_tier_can_be_checked_and_exported	674	674	0	675	676	gem|check|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--format|json
+fixed_gem_with_engraving_tier_can_be_checked_and_exported	674	674	0	677	9	gem|export|Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[regular-includes-other-colours]	644	644	0	678	9	gem|find|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[regular-includes-other-colours]	644	644	0	645	9	gem|export|Cold Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[regular-includes-other-colours]	644	644	0	650	642	gem|export|Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[vaal-unnamed-only]	680	680	0	681	9	gem|find|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[vaal-unnamed-only]	680	680	0	682	642	gem|export|Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[vaal-unnamed-only]	684	684	1	9	685	gem|export|Cold Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|-o|{cwd}/synthetic-client/draft.wiki
+discovery_only_offers_renderable_gems[vaal-unnamed-only]	684	684	1	9	686	gem|export|--id|Metadata/Items/Gems/SkillGemPrism|--effect|ColdPrismPlayer|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|-o|{cwd}/synthetic-client/draft.wiki
+discovery_only_offers_renderable_gems[vaal-named-only]	688	688	0	678	9	gem|find|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[vaal-named-only]	688	688	0	689	9	gem|export|Cold Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[vaal-named-only]	688	688	0	689	9	gem|export|Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[vaal-no-draft]	691	691	1	9	692	gem|find|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+gem_find_only_counts_case_aliases_once_per_base[False]	694	694	0	681	9	gem|find|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+gem_find_only_counts_case_aliases_once_per_base[False]	694	694	0	695	642	gem|export|Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+gem_find_only_counts_case_aliases_once_per_base[True]	698	698	0	699	9	gem|find|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+gem_find_only_counts_case_aliases_once_per_base[True]	698	698	0	695	642	gem|export|Prism (Skill Gem)|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+gem_find_only_counts_case_aliases_once_per_base[True]	698	698	0	700	642	gem|export|Prism (Prism Twin)|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant	702	704	0	9	705	gem|check|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--format|json|-o|{cwd}/reviewed.json
+gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant	706	708	1	9	709	gem|check|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--format|json|--baseline|{cwd}/reviewed.json|--fail-on-change|-o|{cwd}/candidate.json
+gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant	711	711	1	9	56	gem|check|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--format|json|--baseline|{cwd}/reviewed.json|--fail-on-change|-o|{cwd}/candidate.json
+gem_audit_preserves_unicode_when_stdout_is_ascii[-]	714	714	0	715	676	gem|check|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--format|json|-o|-
+gem_audit_preserves_unicode_when_stdout_is_ascii[report.json]	714	716	0	9	717	gem|check|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--format|json|-o|report.json

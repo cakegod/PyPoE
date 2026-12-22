@@ -1,0 +1,77 @@
+"""Read missing files from the same official CDN index as a local build."""
+
+import struct
+from pathlib import Path
+from typing import override
+
+from pypoe.game.source.fetch import download
+from pypoe.game.source.manifest import bundle_path
+from pypoe.game.storage.filesystem import FileSystem
+lazy from pypoe.game.storage.bundle import FileRecord
+
+
+def _read_bundle(record: FileRecord, local: Path) -> bool:
+    if not local.is_file() or local.stat().st_size == 0:
+        return False
+    try:
+        record.bundle.read(str(local), decompress=False)
+    except OSError, ValueError, struct.error:
+        return False
+    return record.bundle.contents is not None
+
+
+class CdnFileSystem(FileSystem):
+    """Use local files first; fetch only needed bundles into temporary storage."""
+
+    temp: Path
+    cdn: str | None
+    fallback: Path | None
+
+    def __init__(
+        self, root: Path, temp: Path, cdn: str | None, *, fallback: Path | None = None
+    ) -> None:
+        super().__init__(root_path=str(root), sparse_lookup=True)
+        self.temp = temp
+        self.cdn = cdn
+        self.fallback = fallback
+        if self.index is None:
+            raise ValueError("Gem packages need the pinned build's Bundles2 index")
+
+    def _fetch_bundle(self, record: FileRecord, relative: str) -> None:
+        local = self.temp / relative
+        if _read_bundle(record, local):
+            return
+        if self.cdn is None:
+            raise FileNotFoundError(
+                f"Missing local artwork bundle {relative}. Use --allow-download to fetch it."
+            )
+        local.unlink(missing_ok=True)
+        local.parent.mkdir(parents=True, exist_ok=True)
+        download(self.cdn + "/" + relative, local)
+        try:
+            record.bundle.read(str(local), decompress=False)
+        except OSError, ValueError, struct.error:
+            local.unlink(missing_ok=True)
+            raise
+
+    def _ensure_bundle(self, record: FileRecord) -> None:
+        if record.bundle.contents is not None or self.ggpk:
+            return
+        relative = bundle_path(record.bundle.file_name)
+        local = Path(self.root_path, "Bundles2") / relative
+        if _read_bundle(record, local):
+            return
+        if self.fallback and _read_bundle(record, self.fallback / "Bundles2" / relative):
+            return
+        self._fetch_bundle(record, relative.as_posix())
+
+    @override
+    def get_file(self, path: str) -> bytes:
+        if self.index is not None:
+            try:
+                record = self.index.get_file_record(path)
+            except FileNotFoundError:
+                pass
+            else:
+                self._ensure_bundle(record)
+        return super().get_file(path)

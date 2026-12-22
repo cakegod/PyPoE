@@ -1,0 +1,153 @@
+rules:
+  - id: silent-failure
+    languages: [python]
+    severity: ERROR
+    message: Handle or propagate unexpected errors instead of silently reporting success.
+    patterns:
+      - pattern-either:
+          - pattern: |
+              try:
+                  ...
+              except $ERROR:
+                  $BODY
+          - pattern: |
+              try:
+                  ...
+              except $ERROR as $EXC:
+                  $BODY
+      - metavariable-regex: {metavariable: $ERROR, regex: '^(BaseException|Exception)$'}
+      - metavariable-regex: {metavariable: $BODY, regex: '^(pass|continue|return( (None|False|\[\]|\{\}))?)$'}
+
+  - id: unexplained-ignore
+    languages: [python]
+    severity: ERROR
+    message: Supply a rule and a reason, e.g. pyright ignore followed by [rule] - reason.
+    pattern-regex: '#\s*(?:(?:type|pyright|ty|ruff):\s*ignore(?!\[[^\]\n]+\][ \t]+-[ \t]+\S)|(?:nosemgrep|noqa)\b(?!:[ \t]*[\w.-]+[ \t]+-[ \t]+\S))'
+
+  - id: game-storage-boundary
+    languages: [python]
+    severity: ERROR
+    message: Read game archives and table files through formats, storage or source.
+    paths:
+      include: [pypoe/**]
+      exclude: [pypoe/game/formats/**, pypoe/game/storage/**, pypoe/game/source/**]
+    pattern-either:
+      - pattern: GGPKFile(...)
+      - pattern: Bundle(...)
+      - patterns:
+          - pattern-either:
+              - pattern: open($PATH, ...)
+              - pattern: $PATH.read_bytes()
+              - pattern: $PATH.read_text(...)
+              - pattern: $PATH.open(...)
+          - metavariable-regex: {metavariable: $PATH, regex: '(?i).*(\.dat(c?64)?\b|\.ggpk|Bundles2|index\.bin).*'}
+
+  - id: table-identity-boundary
+    languages: [python]
+    severity: ERROR
+    message: Derive table names and row IDs in the DAT decoder or table resolver.
+    paths:
+      include: [pypoe/**]
+      exclude: [pypoe/game/formats/dat.py, pypoe/game/formats/table_paths.py]
+    pattern-either:
+      - pattern: TableName(...)
+      - pattern: RowId(...)
+
+  - id: wiki-mutation-boundary
+    languages: [python]
+    severity: ERROR
+    message: Publish only through the journaled writer, artwork uploader and approved transport.
+    paths:
+      include: [pypoe/**]
+      exclude: [pypoe/wiki/api.py, pypoe/wiki/release/writer.py, pypoe/wiki/release/artwork.py, pypoe/tui/wiki_channel.py]
+    pattern-either:
+      - pattern: $API.enable_edits(...)
+      - pattern: $API.upload_png(...)
+      - pattern: $OBJ.api.save(...)
+      - pattern: api.save(...)
+
+  - id: network-adapter
+    languages: [python]
+    severity: ERROR
+    message: Keep HTTP and socket clients inside designated adapters.
+    paths:
+      include: [pypoe/**]
+      exclude: [pypoe/wiki/api.py, pypoe/wiki/job_api.py, pypoe/game/source/fetch.py, pypoe/game/schemas/generator/import_schema.py, pypoe/tui/wiki_card.py, pypoe/tui/wiki_channel.py]
+    pattern-either:
+      - pattern: import requests
+      - pattern: import urllib.request
+      - pattern: import http.client
+      - pattern: import socket
+
+  - id: credential-boundary
+    languages: [python]
+    severity: ERROR
+    message: Access saved credentials only through login adapters.
+    paths:
+      include: [pypoe/**]
+      exclude: [pypoe/support/bot_login.py, pypoe/cli/commands/wiki.py, pypoe/tui/reader_login.py, pypoe/tui/shell.py]
+    pattern-either:
+      - pattern: import keyring
+      - pattern: from pypoe.support.bot_login import BotLogin
+
+  - id: release-json
+    languages: [python]
+    severity: ERROR
+    paths:
+      include: [pypoe/wiki/release/**]
+    message: Use strict JSON decoding for durable records.
+    pattern-either:
+      - pattern: json.loads(...)
+      - pattern: json.load(...)
+
+  - id: export-destination
+    languages: [python]
+    severity: ERROR
+    paths:
+      include: [pypoe/cli/commands/**, pypoe/table_export/**]
+    message: Publish through staged outputs, never delete an exposed directory.
+    pattern-either:
+      - pattern: shutil.rmtree(...)
+      - pattern: target.write_text(...)
+      - pattern: target.write_bytes(...)
+      - pattern: destination.write_text(...)
+      - pattern: destination.write_bytes(...)
+
+  - id: http-timeout
+    languages: [python]
+    severity: ERROR
+    paths:
+      include: [pypoe/**]
+    message: Supply an explicit timeout on each HTTP request.
+    patterns:
+      - pattern-either:
+          - pattern: requests.get(...)
+          - pattern: requests.post(...)
+          - pattern: urllib.request.urlopen(...)
+          - pattern: session.get(...)
+          - pattern: $OBJ.session.request(...)
+      - pattern-not: $FUNC(..., timeout=$T, ...)
+
+  - id: credential-output
+    languages: [python]
+    severity: ERROR
+    message: Do not include passwords or session tokens in diagnostics.
+    patterns:
+      - pattern-either:
+          - pattern: print(..., $VALUE, ...)
+          - pattern: $LOG.error(..., $VALUE, ...)
+          - pattern: $LOG.info(..., $VALUE, ...)
+          - pattern: $LOG.debug(..., $VALUE, ...)
+      - metavariable-regex: {metavariable: $VALUE, regex: '(?i).*(\bpassword\b|\bcsrf\b|\baccess_token\b).*'}
+
+  - id: primitive-domain-conversion
+    languages: [python]
+    severity: ERROR
+    message: Validate incoming domain values instead of coercing arbitrary objects.
+    paths:
+      include: [pypoe/**]
+    patterns:
+      - pattern-either:
+          - pattern: $DOMAIN(str(...))
+          - pattern: $DOMAIN(int(...))
+      - metavariable-regex: {metavariable: $DOMAIN, regex: '^(GameId|Language|TranslationId|MarkerKind|PassiveNodeId|WikitextPlaceholder)$'}

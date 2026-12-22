@@ -17,12 +17,8 @@ fn support_item_level(d: GemData&, tier: i64) -> i64 {
 }
 
 fn skill_string(s: SkillData&, key: u8[:]) -> u8[>..] {
-    let old = s.index.strings.get(key);
     var value: u8[>..] = [];
-    if old { value.append(old); return value; }
-    if gem_client_string(s.client, key, value) {
-        s.index.strings.insert(gem_keep(s.index.text, key), gem_keep(s.index.text, value));
-    }
+    let _ = gem_client_string(s.client, key, value);
     return value;
 }
 

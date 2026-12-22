@@ -389,6 +389,14 @@ before the localized placeholder survives name formatting but disappears
 when reading the Item arguments. Include the French SupportGemFamily and
 Words tables in the cache to reproduce this comparison.
 
+Full gem projection uses one export-local cache of eight decoded 256 KiB
+blocks for small files in loose bundles. It also shares ClientStrings lookups
+across uncut and skill gems. On Linux x86-64, 1.0.0.5.3 English bundle opens
+fell from 15,728 to 2,405. Six alternating full exports went from a median
+2,531 ms / 164 MiB at 5048b1a7 to 1,921 ms / 166 MiB. Every file and report
+matched Python. The cache is opt-in and does not change archive, oversized or
+cross-block reads.
+
 **Incomplete.** `gem inspect`, `gem check` and `gem package` remain Python-only.
 Keep checking other builds, sparse clients and independent source validation
 before cutover. `goose/formats/` ports keyvalues, IDL, MAT and

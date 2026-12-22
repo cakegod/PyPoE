@@ -102,19 +102,19 @@ fn hit_properties() {
     var index = SkillIndex {};
     index.timings.init(1, 3);
     for i in 3 { index.timings.add(0, i); }
-    index.strings.insert("Level", "Level");
-    index.strings.insert("ItemDisplaySkillGemLevelWillCopyGemLevelFromParent", "Scales with socketed gem");
-    index.strings.insert("ItemDisplaySkillGemCriticalStrikeChance", "Critical Hit Chance");
-    index.strings.insert("ItemDisplaySkillGemCooldownTime", "Cooldown Time");
-    index.strings.insert("ItemDisplaySkillGemCooldownValueCount", "{0}s ({1} uses)");
-    index.strings.insert("ItemDisplaySkillGemCooldownValue", "{0}s");
-    index.strings.insert("ItemDisplaySkillGemCostMultiplier", "Cost Multiplier");
-    index.strings.insert("ItemDisplaySkillGemCastTime", "Cast Time");
-    index.strings.insert("ItemDisplaySkillGemUseTime", "Use Time");
-    index.strings.insert("ItemDisplaySkillGemCastTimeValue", "{0}s");
-    index.strings.insert("ItemDisplaySkillGemAttackDamageEffectiveness", "Attack Damage");
-    index.strings.insert("PercentageOfBase", "{0}% of base");
-    index.strings.insert("SkillIsInstant", "Instant");
+    client.strings.insert("Level", "Level");
+    client.strings.insert("ItemDisplaySkillGemLevelWillCopyGemLevelFromParent", "Scales with socketed gem");
+    client.strings.insert("ItemDisplaySkillGemCriticalStrikeChance", "Critical Hit Chance");
+    client.strings.insert("ItemDisplaySkillGemCooldownTime", "Cooldown Time");
+    client.strings.insert("ItemDisplaySkillGemCooldownValueCount", "{0}s ({1} uses)");
+    client.strings.insert("ItemDisplaySkillGemCooldownValue", "{0}s");
+    client.strings.insert("ItemDisplaySkillGemCostMultiplier", "Cost Multiplier");
+    client.strings.insert("ItemDisplaySkillGemCastTime", "Cast Time");
+    client.strings.insert("ItemDisplaySkillGemUseTime", "Use Time");
+    client.strings.insert("ItemDisplaySkillGemCastTimeValue", "{0}s");
+    client.strings.insert("ItemDisplaySkillGemAttackDamageEffectiveness", "Attack Damage");
+    client.strings.insert("PercentageOfBase", "{0}% of base");
+    client.strings.insert("SkillIsInstant", "Instant");
     let s = skill_data(client, index);
     var out: u8[>..] = [];
     var err: u8[>..] = [];
@@ -302,6 +302,7 @@ fn main() {
     expect_text(gem_format_fields(uncut.fields), "{{Item\n|gem_format = 1\n|name = Uncut Skill Gem (Level 1)\n|class_id = UncutSkillGemStackable\n|rarity_id = normal\n|metadata_id = Metadata/Items/Gems/SkillGemUncut1\n|size_x = 1\n|size_y = 1\n|tags = default\n|drop_level = 1\n|description = Creates a Skill Gem or Level an existing gem to level #\n|help_text = Right Click to engrave a Skill Gem.\n}}");
     var quest = SkillPage {};
     if !uncut_page(d, idx, 1, quest) { abort(quest.error); }
+    if !d.strings.contains("ItemDescriptionUncutSkillGem") || !d.strings.contains("SkillGemBlueTextNoLevel") { abort("shared client strings"); }
     expect_text(gem_format_fields(quest.fields), "{{Item\n|gem_format = 1\n|name = Uncut Skill Gem (Level 1)\n|class_id = UncutSkillGemStackable\n|rarity_id = normal\n|metadata_id = Metadata/Items/Gems/SkillGemUncutQuest1\n|size_x = 1\n|size_y = 1\n|tags = quest_item, default\n|drop_level = 1\n|description = Creates a Skill Gem\n|help_text = Right Click to engrave a Skill Gem.\n}}");
     delete_file(base_it); delete_file(uncut_it); delete_file(quest_base_it); delete_file(quest_it);
     print("Validated native gem selection helpers and uncut infoboxes");

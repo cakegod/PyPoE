@@ -17,7 +17,8 @@ fn local_client(root: u8[:]) {
     let effects = gem_table(d, "GrantedEffects");
     let variants = gem_table(d, "GemEffects");
     var index = SkillIndex {};
-    var files = storage::Index {};
+    var cache = storage::BlockCache { root: d.root };
+    var files = storage::Index { cache: cache };
     var book = game::Descriptions {};
     var links = game::Links {};
     let resources = GemResources { index, files, book, links };

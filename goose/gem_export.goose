@@ -59,7 +59,8 @@ fn project_catalogue(batch: GemBatch&, d: GemData&, keep_drafts: bool, debug: bo
     let base = gem_table(d, "BaseItemTypes");
     let classes = gem_table(d, "ItemClasses");
     var index = SkillIndex {};
-    var files = storage::Index {};
+    var cache = storage::BlockCache { root: d.root };
+    var files = storage::Index { cache: cache };
     var book = game::Descriptions {};
     var links = game::Links {};
     let resources = GemResources { index, files, book, links };

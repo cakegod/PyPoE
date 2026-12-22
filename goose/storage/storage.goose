@@ -115,10 +115,68 @@ fn archive_file(path: u8[:], entry: u8[:]) -> Region {
     return bad;
 }
 
-fn bundle_span(root: u8[:], file: u8[:], start: i64, length: i64, out: u8[>..]&) -> bool {
+// A single export can request thousands of tiny .it and .csd entries in the
+// same handful of chunks. Keep at most eight decoded 256 KiB blocks. The
+// bytes never escape the index and only validated, complete chunks enter it.
+struct Block { bundle: i64 = -1, start: i64 = 0, size: i64 = 0, age: i64 = 0 }
+struct BlockCache {
+    root:   const u8[:] = "",
+    blocks: Block[8]    = [Block {}; 8],
+    tick:   i64         = 0,
+    bytes:  u8[>..]     = [],
+}
+
+fn copy_span(cache: BlockCache&, bundle: i64, start: i64, length: i64, out: u8[>..]&) -> bool {
+    if bundle < 0 || length <= 0 { return false; }
+    for &line, i in cache.blocks {
+        if line.bundle != bundle || start < line.start || start - line.start > line.size - length { continue; }
+        cache.tick++;
+        line.age = cache.tick;
+        let begin = i * (262144 + 64) + (start - line.start);
+        out.append(cache.bytes[begin..begin + length]);
+        return true;
+    }
+    return false;
+}
+
+fn cache_chunk(cache: BlockCache&, bundle: i64, start: i64, packed: u8[:], size: i64) -> bool {
+    if size > 262144 || size <= 0 || packed.len < 2 { return false; }
+    var slot = 0;
+    for line, i in cache.blocks { if line.age < cache.blocks[slot].age { slot = i; } }
+    // Reserve the decoder's padding inside each slot. Invalidate the previous
+    // entry before decoding so a rejected block can never expose stale bytes.
+    let off = slot * (262144 + 64);
+    let end = off + size + 64;
+    if end > cache.bytes.len { cache.bytes.push_n(0, end - cache.bytes.len); }
+    cache.blocks[slot] = Block {};
+    if decode_block(packed, cache.bytes[off..end], 0) != 1 { return false; }
+    cache.tick++;
+    cache.blocks[slot] = Block { bundle, start, size, cache.tick };
+    return true;
+}
+
+fn bundle_span(root: u8[:], file: u8[:], entry: Entry&, out: u8[>..]&, index: Index&) -> bool {
+    let start = entry.offset;
+    let length = entry.size;
+    let cache = index.cache;
+    if cache && cache.root == root && cache.copy_span(entry.bundle, start, length, out) { return true; }
     var b = Bundle {};
     let loose = str(root, "/Bundles2/", file);
-    if file_exists(loose) { return open_bundle(loose, Region { 0, 0x7fffffffffffffff }, b) && read_span(loose, b, start, length, out); }
+    if file_exists(loose) {
+        if !open_bundle(loose, Region { 0, 0x7fffffffffffffff }, b) { return false; }
+        if cache && cache.root == root && b.size <= 262144 && length > 0 && start >= 0 && start <= b.total - length {
+            let at = (start / b.size) * b.size;
+            let n = min(b.size, b.total - at);
+            if start - at <= n - length {
+                let i = start / b.size;
+                let size = b.offsets[i + 1] - b.offsets[i];
+                var packed: u8[>..] = [];
+                if read_file(loose, b.offsets[i], size, packed) != size { return false; }
+                return cache.cache_chunk(entry.bundle, at, packed, n) && cache.copy_span(entry.bundle, start, length, out);
+            }
+        }
+        return read_span(loose, b, start, length, out);
+    }
     let archive = str(root, "/Content.ggpk");
     let region = archive_file(archive, str("Bundles2/", file));
     return region.size > 0 && open_bundle(archive, region, b) && read_span(archive, b, start, length, out);
@@ -177,6 +235,7 @@ fn read_span(path: u8[:], b: Bundle&, start: i64, bytes: i64, out: u8[>..]&) -> 
 
 struct Entry { bundle: i64, offset: i64, size: i64, primary: bool }
 root struct Index {
+    cache:   BlockCache?            = null,
     seed:    u64                    = 0,
     names:   u8[>..]                = [],
     offsets: i64[>..]               = [],
@@ -268,7 +327,7 @@ fn load_checked(root: u8[:], path: u8[:], index: Index&, out: u8[>..]&, present:
         let at = index.offsets[hit.bundle];
         let name = index.names[at + 4..at + 4 + binary::u32le(index.names, at)];
         if !safe(name) { return false; }
-        return bundle_span(root, str(name, ".bundle.bin"), hit.offset, hit.size, out);
+        return bundle_span(root, str(name, ".bundle.bin"), hit, out, index);
     }
     let file = str(root, "/", path);
     let bytes = read_file(file, 0, 268435457, out);

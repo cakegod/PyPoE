@@ -193,12 +193,13 @@ fn gem_candidate(lang: u8[:], name: u8[:], root_index: i64, suffix: u8[:]) -> u8
 fn gem_root_count(lang: u8[:]) -> i64 { return if lang == "English" { 2 } else { 4 }; }
 
 root struct GemData {
-    root:   const u8[:],
-    build:  const u8[:],
-    lang:   const u8[:],
-    bytes:  u8[][>..]                            = [],
-    fields: game::Column[>..]                    = [],
-    tables: dictionary<const u8[:], game::Table> = dictionary<const u8[:], game::Table> {},
+    root:    const u8[:],
+    build:   const u8[:],
+    lang:    const u8[:],
+    bytes:   u8[][>..]                            = [],
+    fields:  game::Column[>..]                    = [],
+    tables:  dictionary<const u8[:], game::Table> = dictionary<const u8[:], game::Table> {},
+    strings: dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
 }
 
 fn gem_table_file(root: u8[:], candidates: const u8[:][:], index: storage::Index&, step: i64, found: bool&, bad: bool&) -> u8[>..] {
@@ -281,6 +282,8 @@ fn gem_list(t: game::Table&, row: i64, name: u8[:]) -> game::Cells, bool {
 }
 
 fn gem_client_string(d: GemData&, key: u8[:], out: u8[>..]&) -> bool {
+    let cached = d.strings.get(key);
+    if cached { out.append(cached); return true; }
     let cs = gem_table(d, "ClientStrings");
     let id_col = cs.column("Id");
     let text_col = cs.column("Text");
@@ -289,6 +292,8 @@ fn gem_client_string(d: GemData&, key: u8[:], out: u8[>..]&) -> bool {
         if !ok || id != key { continue; }
         let value, good = cs.text(i, text_col);
         if !good { return false; }
+        let name = d.bytes.push(str(key))[..];
+        d.strings.insert(name, d.bytes.push(str(value))[..]);
         out.append(value);
         return true;
     }

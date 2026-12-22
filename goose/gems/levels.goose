@@ -27,19 +27,18 @@ fn gem_limit(count: i64, support: bool) -> i64 {
 }
 
 root struct SkillIndex {
-    attack:        i64                                  = -1, spell: i64 = -1, warcry: i64 = -1,
-    cleric:        i64[>..]                             = [],
-    commands:      dictionary<i64, i64>                 = dictionary<i64, i64> {},
-    strings:       dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
-    projectiles:   dictionary<const u8[:], i64>         = dictionary<const u8[:], i64> {},
-    timings:       game::RowLinks                       = game::RowLinks {},
-    levels:        game::RowLinks                       = game::RowLinks {},
-    experience:    game::RowLinks                       = game::RowLinks {},
-    qualities:     game::RowLinks                       = game::RowLinks {},
-    supports:      game::RowLinks                       = game::RowLinks {},
-    text:          u8[>..]                              = [],
-    stats:         const u8[:][>..]                     = [],
-    private_stats: dictionary<const u8[:], bool>        = dictionary<const u8[:], bool> {},
+    attack:        i64                           = -1, spell: i64 = -1, warcry: i64 = -1,
+    cleric:        i64[>..]                      = [],
+    commands:      dictionary<i64, i64>          = dictionary<i64, i64> {},
+    projectiles:   dictionary<const u8[:], i64>  = dictionary<const u8[:], i64> {},
+    timings:       game::RowLinks                = game::RowLinks {},
+    levels:        game::RowLinks                = game::RowLinks {},
+    experience:    game::RowLinks                = game::RowLinks {},
+    qualities:     game::RowLinks                = game::RowLinks {},
+    supports:      game::RowLinks                = game::RowLinks {},
+    text:          u8[>..]                       = [],
+    stats:         const u8[:][>..]              = [],
+    private_stats: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
 }
 
 struct SkillData {

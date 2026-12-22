@@ -2,7 +2,31 @@ import storage from "../storage";
 import binary;
 import os;
 
+fn cached_slices() {
+    var cache = storage::BlockCache {};
+    var out: u8[>..] = [];
+    fn chunk(bundle: i64, pos: i64, text: u8[:]) {
+        var packed: u8[>..] = [0x4c, 6];
+        packed.append(text);
+        if !cache.cache_chunk(bundle, pos, packed, text.len) { abort("raw block"); }
+    }
+    chunk(3, 10, "abcdef");
+    if !cache.copy_span(3, 12, 3, out) || out != "cde" { abort("cached span"); }
+    if cache.copy_span(4, 12, 3, out) || cache.copy_span(3, 9, 2, out)
+        || cache.copy_span(3, 14, 3, out) || cache.copy_span(3, 11, -1, out)
+        || cache.copy_span(3, 0x7fffffffffffffff, 2, out) || out != "cde" { abort("invalid cached span"); }
+    for i in 1..8 { chunk(3, 10 + i * 6, "uvwxyz"); }
+    if !cache.copy_span(3, 10, 1, out) { abort("first block"); }
+    chunk(4, 0, "last");
+    if cache.copy_span(3, 16, 1, out) || !cache.copy_span(3, 15, 1, out)
+        || !cache.copy_span(4, 0, 4, out) || out != "cdeaflast" { abort("LRU eviction"); }
+    if cache.cache_chunk(5, 0, "x", 262145) || cache.cache_chunk(5, 0, "x", 7) || cache.copy_span(5, 0, 1, out) {
+        abort("invalid block entered the cache");
+    }
+}
+
 fn main() {
+    cached_slices();
     var result: u8[>..] = [];
     if !storage::extract("tests/fixtures/minimal_data", "Data/ItemClasses.datc64", result) || result.len != 22081 { abort("loose table"); }
     let encoded: u8[] = [11, 2, 128, 104, 101, 108, 108, 111, 3];

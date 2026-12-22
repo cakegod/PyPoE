@@ -32,7 +32,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/game/formats/test_dat_layouts.py | 0 | 0 | 0 | 10 |
 | tests/unit/game/formats/test_dat_properties.py | 0 | 0 | 0 | 16 |
 | tests/unit/game/formats/test_idl.py | 0 | 9 | 0 | 10 |
-| tests/unit/game/formats/test_passive_graph.py | 0 | 0 | 0 | 8 |
+| tests/unit/game/formats/test_passive_graph.py | 0 | 6 | 0 | 2 |
 | tests/unit/game/formats/test_stat_filters.py | 0 | 0 | 0 | 12 |
 | tests/unit/game/formats/test_table_paths.py | 0 | 2 | 0 | 0 |
 | tests/unit/game/formats/test_translations.py | 0 | 20 | 0 | 86 |
@@ -146,4 +146,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 0 | 0 | 28 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 191 | 1745 | 0 | 3150 |
+| Total | 191 | 1751 | 0 | 3144 |

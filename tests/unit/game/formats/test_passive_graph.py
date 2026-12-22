@@ -30,6 +30,7 @@ def passive_graph(root_curvature: int = 0) -> bytes:
     return header + roots + group + node
 
 
+@pytest.mark.ported("passive_graph.goose")
 def test_psg_decodes_local_graph() -> None:
     graph: psg.PSGFile[int] = psg.PSGFile()
     assert not graph.is_read
@@ -78,6 +79,7 @@ def test_optional_table_preserves_record_identity() -> None:
     assert graph.groups[0].nodes[0].connections[0] is connection
 
 
+@pytest.mark.ported("passive_graph.goose")
 def test_truncated_records_do_not_replace_the_last_tree() -> None:
     graph: psg.PSGFile[int] = psg.PSGFile()
     data = passive_graph()
@@ -89,6 +91,7 @@ def test_truncated_records_do_not_replace_the_last_tree() -> None:
         assert graph.groups is groups
 
 
+@pytest.mark.ported("passive_graph.goose")
 @pytest.mark.parametrize(("count", "kept"), [(0, 0), (1, 1), (1000, 1000), (1001, 0)])
 def test_edge_run_ends_exactly_at_next_node(count: int, kept: int) -> None:
     header = bytes((7, 8, 0)) + struct.pack("<IIffIIbI", 0, 1, 2.5, -4.0, 1, 27, -3, 2)

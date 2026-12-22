@@ -4,6 +4,7 @@ import binary;
 import .paths;
 import .idl;
 import .mat;
+import .passive_graph;
 import .keyvalues;
 
 fn decode_utf16(raw: u8[:], out: u8[>..]&) -> bool {

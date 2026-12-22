@@ -61,6 +61,37 @@ with (root/'review.jsonl').open('w', encoding='utf-8') as out:
     for after in cases(release.test_invalid_item_ranges_are_not_proposed_even_on_creation, 'after'):
         emit(invalid_range=release._item(after))
 
+from tests.unit.wiki.poe2 import test_catalog as catalog
+
+with (root/'catalog.jsonl').open('w', encoding='utf-8') as out:
+    def directory(rows, keys):
+        return 'return ' + catalog.literal({'parts':rows, 'keyParts':keys})
+    def entry(text, count, reason='', expected=()):
+        print(json.dumps(dict(text=text, count=count, reason=reason, expected=sorted(expected))),file=out)
+    a,b = 'a'*64, 'b'*64
+    for bad in cases(catalog.test_directory_rejects_noncanonical_key_bounds,'bad_bound'):
+        entry(directory([[1,a]],[['key',b]]).replace('"key"',bad),1,'shard')
+    for bounds in cases(catalog.test_directory_rejects_invalid_row_bounds,'bounds'):
+        entry(directory([[bound,a] for bound in bounds],[]),2,'row shards')
+    for sep in cases(catalog.test_directory_requires_exact_shard_separators,'separator'):
+        entry(directory([[1,a],[2,b]],[]).replace('},{','}'+sep+'{'),2,'shard')
+    for bounds in cases(catalog.test_catalog_release_rejects_unsearchable_key_ranges,'bounds'):
+        entry(directory([[2,a]],[[bound,b] for bound in bounds]),2,'key shards')
+    bounds = ['\x00', '\n', '"', '0', 'A', '\\', '\\000', 'a', '},{', '\x7f', 'Ω', '🔥']
+    keys = [(key,catalog.content_digest(key)) for key in bounds]
+    entry(directory([[1,a]],keys),1,expected=[a,*(digest for _,digest in keys)])
+    import tempfile
+    with tempfile.TemporaryDirectory(dir=root) as work:
+        draft = catalog.Catalog(Path(work),'1.0',1600)
+        dataset = draft.add('Records',catalog.records())
+        data = draft.shards[dataset.digest].read_text()
+        entry(data,dataset.count,expected=draft.shards.keys()-{dataset.digest})
+        entry(data,dataset.count+1,'catalog')
+        entry(data.replace('["keyParts"]','["other"]'),dataset.count,'directory')
+        spec = catalog.TableSpec([catalog.Field(name='Id',type='ref|string')])
+        inline = draft.add_rows('Lookup',spec,[['parts'],['keyParts'],['parts']])
+        entry(draft.shards[inline.digest].read_text(),inline.count)
+
 with (root/'articles.jsonl').open('w') as out:
     corpus = cases(comparison.test_projection_and_parser_agree_even_for_ambiguous_values, 'text')
     def article(text, reader):

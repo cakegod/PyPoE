@@ -267,6 +267,7 @@ def test_lua_literals_are_data_and_large_ids_are_exact() -> None:
         expect_result(literal(float("nan")))
 
 
+@pytest.mark.ported("catalog.goose")
 def test_generated_directory_lists_every_physical_dependency(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0", 1600)
     root = catalog.add("Records", records())
@@ -279,6 +280,7 @@ def test_generated_directory_lists_every_physical_dependency(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize("bounds", [["z", "a"], ["a", "a"], [""], ["A", "\n"], ["Ω", "A"]])
+@pytest.mark.ported("catalog.goose")
 def test_catalog_release_rejects_unsearchable_key_ranges(tmp_path: Path, bounds: list[str]) -> None:
     draft = Catalog(tmp_path, "1.0", expected=frozenset({"Lookup"}))
     rows = draft.store('{{"a"},{"z"}}')
@@ -289,6 +291,7 @@ def test_catalog_release_rejects_unsearchable_key_ranges(tmp_path: Path, bounds:
         expect_result(CatalogRelease(draft, {}, draft.build, "a" * 64))
 
 
+@pytest.mark.ported("catalog.goose")
 def test_directory_orders_decoded_keys_including_escaped_characters() -> None:
     bounds = ["\x00", "\n", '"', "0", "A", "\\", "\\000", "a", "},{", "\x7f", "Ω", "🔥"]
     keys = [(key, content_digest(key)) for key in bounds]
@@ -298,6 +301,7 @@ def test_directory_orders_decoded_keys_including_escaped_characters() -> None:
 
 
 @pytest.mark.parametrize("bad_bound", ["0", "1", r'"\n"', r'"\256"', r'"\065"', '"a\nb"'])
+@pytest.mark.ported("catalog.goose")
 def test_directory_rejects_noncanonical_key_bounds(bad_bound: str) -> None:
     text = "return " + literal({"parts": [[1, "a" * 64]], "keyParts": [["key", "b" * 64]]})
     with pytest.raises(ValueError, match="shard"):
@@ -305,12 +309,14 @@ def test_directory_rejects_noncanonical_key_bounds(bad_bound: str) -> None:
 
 
 @pytest.mark.parametrize("bounds", [[1, 1], [2, 1], ["1", "2"]])
+@pytest.mark.ported("catalog.goose")
 def test_directory_rejects_invalid_row_bounds(bounds: list[int | str]) -> None:
     rows = [(bound, "a" * 64) for bound in bounds]
     with pytest.raises(ValueError, match="row shards"):
         expect_result(referenced_shards("return " + literal({"parts": rows, "keyParts": []}), 2))
 
 
+@pytest.mark.ported("catalog.goose")
 def test_inline_ids_can_share_names_with_shard_directories(tmp_path: Path) -> None:
     draft = Catalog(tmp_path, "1.0")
     spec = TableSpec([Field(name="Id", type="ref|string")])
@@ -319,6 +325,7 @@ def test_inline_ids_can_share_names_with_shard_directories(tmp_path: Path) -> No
 
 
 @pytest.mark.parametrize("separator", ["", ",,", ", ", ";"])
+@pytest.mark.ported("catalog.goose")
 def test_directory_requires_exact_shard_separators(separator: str) -> None:
     text = "return " + literal({"parts": [[1, "a" * 64], [2, "b" * 64]], "keyParts": []})
     with pytest.raises(ValueError, match="shard"):

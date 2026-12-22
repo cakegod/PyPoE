@@ -1,4 +1,5 @@
 namespace release;
+import catalog;
 import std;
 import json;
 

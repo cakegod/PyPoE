@@ -150,6 +150,14 @@ schema and unique-key tests with an explicit client root and patch:
 .cache/goose/client 1 .cache/pypoe/3.30.0.9.2 3.30.0.9.2
 ```
 
+For a focused native text-reader benchmark, build `goose/bench/dat_text.goose`
+with `tools/goose build --offline` and run the executable with `project 30000`
+(Id and Name) or `index 30000` (Id index). On the 105-row English ItemClasses
+fixture, the ASCII path and on-demand UTF-16 lookahead reduced median elapsed
+time from 331 to 190 ms and from 228 to 165 ms respectively (eight alternating
+release-build pairs, gcc 14.2, one pinned CPU). Median peak RSS was unchanged at
+1,172 KiB. These are repeated reads of a resident table, not full export times.
+
 The default CI run uses the checked-in ItemClasses fixture. With the local
 PoE 2 client, 1,096 tables and 497 unique fields passed. For PoE 1, 962 tables
 and 430 unique fields passed. The checker reports six layout errors and exits

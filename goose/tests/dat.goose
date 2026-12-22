@@ -2,7 +2,23 @@ import game from "../game";
 import binary;
 import std;
 
+// DAT strings end in two zero units; a single embedded zero is data.
+// Single-zero language records and length-bounded CSD text share the decoder.
+fn check_text(bytes: u8[:], doubled: bool, terminated: bool, s: u8[:], consumed: i64, valid: bool) {
+    var pos = 0;
+    let out, ok = game::utf16(bytes, pos, doubled, terminated);
+    if out != s || pos != consumed || ok != valid { abort("UTF-16 result, cursor or validity changed"); }
+}
+
 fn main() {
+    check_text("A\x00\x00\x00B\x00\x00\x00\x00\x00!", true, true, "A\x00B", 8, true);
+    check_text("A\x00\x00\x00B\x00", false, true, "A", 4, true);
+    check_text("A\x00\x00\x00", true, true, "A\x00", 4, false);
+    check_text("A\x00B", false, false, "A", 2, false);
+    check_text("\x3c\xd8\x39\xdf", false, false, "🌹", 4, true);
+    check_text("\x00\xdc", false, false, "", 0, false);
+    check_text("\x00\xd8", true, true, "", 0, false);
+    check_text("\x00\xd8A\x00", true, true, "", 0, false);
     let scalars = game::layout("A:byte B:ubyte C:short D:ushort E:int F:uint G:float H:bool", 8);
     var sample_bytes: u8[>..] = [];
     binary::write_u32le(sample_bytes, 1);

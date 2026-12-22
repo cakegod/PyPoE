@@ -25,7 +25,7 @@ def _templates(text: str) -> list[Template]:
     return cast("_Parsed", cast("object", parse(text))).filter_templates()
 
 
-def _write_equipment(game: int, root: Path, table: TableWriter) -> str:
+def write_equipment(game: int, root: Path, table: TableWriter) -> str:
     bow, shield = "Metadata/Items/FixtureBow", "Metadata/Items/FixtureShield"
     null = 0xFEFEFEFEFEFEFEFE
     table(
@@ -104,7 +104,7 @@ def test_export_equipment_components(
     exporter_cli: ExporterCli,
 ) -> None:
     root, table = poe1_tables if game == 1 else poe2_tables
-    shield = _write_equipment(game, root, table)
+    shield = write_equipment(game, root, table)
     if lua:
         _assert_equipment_lua(exporter_cli, game, root.name)
         return
@@ -243,7 +243,7 @@ def test_equipment_dds(
     tmp_path: Path,
 ) -> None:
     root, table = poe1_tables if game == 1 else poe2_tables
-    _ = _write_equipment(game, root, table)
+    _ = write_equipment(game, root, table)
     if game != 1:
         table("ItemVisualIdentity", "QQ1017x", ("Icon", "icon.dds"))
     write_bytes(root / "icon.dds", b"*bow.dds")

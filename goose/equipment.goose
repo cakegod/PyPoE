@@ -132,10 +132,39 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
     var defs = Definitions { [], dictionary<const u8[:], Definition> {} };
     let mapping = maps.len > 0;
     let terms = if mapping { r.ids[..0] } else if r.ids.len > 0 { r.ids } else { r.names };
+    var groups = dictionary<const u8[:], i64> {};
+    var matches = game::RowLinks {};
+    var indexed = terms.len > 1;
+    if indexed {
+        for term, n in terms { groups.insert(term, n); }
+        matches.init(terms.len, base.count);
+        for i in base.count {
+            let cls = linked(base, i, class_col);
+            if cls < 0 || cls >= classes.count || !allowed[cls] { continue; }
+            let name, named = base.text(i, name_col);
+            if !named { indexed = false; break; }
+            if name.len == 0 || find(name, "[DNT") >= 0 { continue; }
+            fn match_key(key: u8[:]) {
+                let group = groups.get(key);
+                if group { matches.add(group, i); }
+            }
+            if r.ids.len == 0 { match_key(name); }
+            else {
+                let id, valid = base.text(i, id_col);
+                if !valid { indexed = false; break; }
+                match_key(id);
+            }
+        }
+    }
     for n in max(1, terms.len) {
         let before = out.pages.len;
-        for pos in (if mapping { maps.len } else { base.count }) {
-            let i = if mapping { maps[pos].base } else { pos };
+        var rows: i64[>..] = [];
+        if indexed {
+            let group = groups.get(terms[n]);
+            if group { matches.rows(group) { row => rows.push(row); }; }
+        }
+        for pos in (if indexed { rows.len } else if mapping { maps.len } else { base.count }) {
+            let i = if indexed { rows[pos] } else if mapping { maps[pos].base } else { pos };
             let cls = linked(base, i, class_col);
             if cls < 0 || cls >= classes.count || !allowed[cls] { continue; }
             let name = field_text(base, i, name_col);

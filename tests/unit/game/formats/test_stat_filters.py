@@ -5,6 +5,8 @@ import pytest
 from pypoe.game.formats import stat_filters
 from pypoe.game.storage.common import ParserError
 
+pytestmark = pytest.mark.ported("stat_filters.goose")
+
 
 def test_stat_filter_file() -> None:
     # The parser needs UTF-16 and brace sections. This is the minimal file

@@ -6,6 +6,7 @@ import .idl;
 import .mat;
 import .passive_graph;
 import .keyvalues;
+import .stat_filters;
 
 fn decode_utf16(raw: u8[:], out: u8[>..]&) -> bool {
     if raw.len % 2 != 0 { return false; }

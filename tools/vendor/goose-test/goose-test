@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd -P)
+compiler=${GOOSE_WRAPPER:-"$here/tools/goose"}
+action=${1:-help}; shift || true
+case $action in
+  run|list|check|verify) ;;
+  *) echo 'Usage: goose-test run|list|check|verify suite.goose [--debug|--native] [--filter TEXT] [--jobs N] [--seed N] [--case N] [--failed] [--json FILE] [--junit FILE]' >&2; exit 2;;
+esac
+source_file=${1:?provide a suite path relative to the project root}; shift
+source_file=${source_file#./}
+[[ $source_file =~ ^([a-zA-Z0-9_-]+/)*[a-zA-Z_][a-zA-Z0-9_]*\.goose$ && -f $source_file ]] || { echo "Invalid suite path: $source_file" >&2; exit 2; }
+module=$(basename "$source_file" .goose)
+mode=parallel; jobs=1; filter=; seed=1; selected=-1; json=; junit=; failed=0
+while (($#)); do
+  case $1 in
+    --json) json=${2:?}; shift;;
+    --junit) junit=${2:?}; shift;;
+    --failed) failed=1;;
+    --debug) mode=serial;;
+    --native) mode=parallel;;
+    --filter) filter=${2:?}; shift;;
+    --jobs) jobs=${2:?}; shift;;
+    --seed) seed=${2:?}; shift;;
+    --case) selected=${2:?}; shift;;
+    *) echo "Unknown option $1" >&2; exit 2;;
+  esac
+  shift
+done
+[[ $jobs =~ ^[1-9][0-9]*$ && $seed =~ ^[0-9]+$ && $selected =~ ^(-1|[0-9]+)$ ]] || exit 2
+cache=.cache/goose
+mkdir -p "$cache"
+scratch=$(mktemp -d "$cache/test.XXXXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+export GOOSE_TEST_TMP="$PWD/$scratch"
+run() {
+    local backend=$1
+    "$compiler" run "$here/discover.goose" --offline -- "$source_file" "$module" "../../../$(dirname "$source_file")" "$backend" "$scratch/main.goose"
+    local args=("$action" "$filter" "$seed" "$selected" "$jobs" "$json" "$junit" "$cache/${source_file//\//_}.failed" "$failed")
+    if [[ $action == check ]]; then
+        "$compiler" check "$scratch/main.goose" --offline
+    elif [[ $backend == serial ]]; then
+        "$compiler" run "$scratch/main.goose" --offline --debug -- "${args[@]}"
+    else
+        "$compiler" build "$scratch/main.goose" --offline -o "$scratch/tests" >&2
+        "$scratch/tests" "${args[@]}"
+    fi
+}
+case $action in
+  list) run serial;;
+  verify|check) run serial; run parallel;;
+  run) run "$mode";;
+esac

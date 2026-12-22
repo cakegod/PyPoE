@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -eu
+mkdir -p .cache/goose
+out=$(mktemp -d .cache/goose/regression.XXXXXXXX)
+trap 'rm -rf "$out"' EXIT
+./goose-test list examples/basic.goose >"$out/list"
+test "$(wc -l <"$out/list")" = 2
+./goose-test verify examples/basic.goose --jobs 2 >"$out/basic"
+test "$(grep -c '2 passed, 0 failed, 0 skipped; 1010 iterations' "$out/basic")" = 2
+./goose-test run examples/basic.goose --debug --seed 76 --case 0 --filter bits | grep '1 iterations'
+if ./goose-test run examples/basic.goose --debug --filter nonexistent >"$out/empty" 2>&1; then exit 1; fi
+for jobs in 1 2; do
+    code=0
+    ./goose-test run tests/negative.goose --jobs "$jobs" >"$out/negative$jobs" || code=$?
+    test "$code" = 1
+    grep -q '^teardown$' "$out/negative$jobs"
+    grep -q 'expected 5, got 4' "$out/negative$jobs"
+    grep -q '2 passed, 3 failed, 1 skipped' "$out/negative$jobs"
+done
+cmp "$out/negative1" "$out/negative2"
+./goose-test verify examples/commands.goose --jobs 2
+if ./goose-test run tests/negative.goose --failed --json "$out/report" --junit "$out/suite" >"$out/failed"; then exit 1; fi
+grep -q '0 passed, 3 failed' "$out/failed"
+test "$(wc -l <"$out/report")" = 3
+grep -q 'failures="3"' "$out/suite"
+./goose-test run tests/negative.goose --filter test_skip --debug --junit "$out/skip"
+grep -q 'by design &amp; &lt;optional&gt;' "$out/skip"
+for mode in debug native; do
+    if ./goose-test run tests/shrink.goose --seed 41 --case 0 --"$mode" >"$out/shrink-$mode"; then exit 1; fi
+    grep -q 'shrunk to 17' "$out/shrink-$mode"
+done
+cmp "$out/shrink-debug" "$out/shrink-native"

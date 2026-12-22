@@ -2,7 +2,10 @@
 set -euo pipefail
 # Tests embed their own vectors or construct inputs in Goose.
 run_test() {
-    if grep -q "^import runner from" "$test" || [[ $test == goose/tests/cli.goose ]]; then
+    if [[ $test == goose/tests/arguments.goose ]]; then
+        "$@"
+        if [[ -n ${PYPOE_DATA_DIR:-} ]]; then bash tools/ci/goose-cli-tests.sh "$@" --modifiers; fi
+    elif grep -q "^import runner from" "$test" || [[ $test == goose/tests/cli.goose ]]; then
         bash tools/ci/goose-cli-tests.sh "$@"
     elif [[ $test == goose/tests/tables.goose ]]; then
         local -a table=(.cache/goose/pypoe --offline table export --quiet --game 1

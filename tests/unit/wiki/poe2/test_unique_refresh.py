@@ -318,7 +318,7 @@ def test_blank_later_row_is_rejected_before_refresh_or_split_export(
     assert out.read_bytes() == before
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_empty_modifier_lists_and_absent_modifiers_are_valid(
     exporter_cli: Callable[..., CliResult], tmp_path: Path
 ) -> None:

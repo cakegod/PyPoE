@@ -22,7 +22,7 @@ class _JsonTable(TypedDict):
     data: list[dict[str, object]]
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_parquet_cli_help_explains_the_required_output_directory(
     exporter_cli: ExporterCli,
 ) -> None:

@@ -208,7 +208,7 @@ def test_table_launch_uses_explicit_directory_and_resolves_language(
     apps.return_value.run.assert_called_once_with()
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_a_missing_root_never_opens_a_different_source(
     exporter_cli: ExporterCli,
     apps: _ShellStub,

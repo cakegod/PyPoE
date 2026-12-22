@@ -4,6 +4,7 @@ import storage from "../storage";
 import gems from "../gems";
 import main from "..";
 import std;
+import runner from "./runner";
 import os;
 import dictionary;
 
@@ -61,6 +62,7 @@ fn catalogue() {
 
 fn main() {
     let routes = args();
+    if routes.len > 1 && routes[1] == "--modifiers" { modifiers(routes.len == 2); return; }
     if routes.len == 2 && routes[1] == "--examples" { narrow_examples(); return; }
     if routes.len > 1 && routes[1] == "--parse-only" {
         run_cli(routes[1..]) { request => false };
@@ -69,6 +71,17 @@ fn main() {
     // Run unsupported selectors explicitly while their CLI implementations are pending.
     if routes.len > 1 { for topic in routes[1..] { indexed_selection(topic); } return; }
     indexed_selection("mastery");
+    for topic in ["item", "map"] {
+        let argv = ["pypoe", topic, "export", "--no-english-file-links"];
+        for n in [3, 4] {
+            var visited = false;
+            run_cli(argv[..n]) { request =>
+                if request.english_links != (n == 3) { abort(topic); }
+                visited = true; false
+            };
+            if !visited { abort(topic); }
+        }
+    }
     catalogue();
     examples();
     for i in 2 {
@@ -158,4 +171,36 @@ fn narrow_examples() {
         count++;
     }
     if count == 0 { abort("no copyable help examples"); }
+}
+
+fn modifiers(emit: bool) {
+    var client: u8[>..] = [];
+    var root:   u8[>..] = [];
+    if !env("PYPOE_TEST_ROOT", root) || !env("PYPOE_TEST_CLIENT", client) { return; }
+    var manifest: u8[>..] = [];
+    if !read_file(str(client, "/manifest.json"), manifest) || find(manifest, "3.30.0.9.2") < 0 { return; }
+    var s = Suite { root, emit };
+    let prefix = str("mod|export|--offline|--game|1|--data-dir|", client, "|--id|");
+    let file = str(s.folder(), "/draft.txt");
+    s.run(str(prefix, "Strength1|-o|", file));
+    let alt, _ = s.run(str(prefix, "UniqueJewelAlternateTreeInRadiusVaal|--id|UniqueJewelAlternateTreeAbyssMurderous"));
+    if !emit {
+        var draft: u8[>..] = [];
+        format_replaced(draft, load(file), "\r\n", "\n");
+        if content_digest(draft) != "30a03a8ce6f63e0fbeba6a83e013e5332bbac82054c48369ee7e8f0106c2877f" { abort(file); }
+        has(alt, "sacrificed in the name of &lt;random Historical Figure&gt;");
+        has(alt, "souls in the thrall of &lt;random Historical Figure&gt;");
+    }
+    for id, i in ["Strength1", "MonsterCriticals1"] {
+        let page, _ = s.run(str(prefix, id));
+        if !emit {
+            let expected = if i == 0 { "+(8-12) to [[Strength]]" } else { "300% increased Global [[Critical Strike Chance]] (Hidden)<br>+65% to Global [[Critical Strike Multiplier]] (Hidden)" };
+            var count = 0;
+            for line in split(page, '\n') {
+                let field, text, ok = split_once(line, '=');
+                if ok && trim(field) == "|stat_text" { count++; if trim(text) != expected { abort(line); } }
+            }
+            if count != 1 { abort(id); }
+        }
+    }
 }

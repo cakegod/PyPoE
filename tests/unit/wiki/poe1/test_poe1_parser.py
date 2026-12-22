@@ -481,7 +481,7 @@ This item can be obtained by using a {{il|Divine Vessel}} with a {{il|Beach Map}
 
 
 @pytest.mark.parametrize(("mod_id", "result"), mdata)
-@pytest.mark.shared_cli
+@pytest.mark.ported("arguments.goose")
 def test_get_stats(
     parserobj: _TestBaseParser,
     mod_id: str,

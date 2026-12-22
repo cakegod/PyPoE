@@ -12,6 +12,7 @@ fn main() {
     options(s, repo);
     profiles(s);
     persistence(s, repo);
+    local_paths(s, repo);
     uniques(s);
     unique_files(s);
     protect_files(s, repo);
@@ -458,4 +459,37 @@ fn condensed(text: u8[:]) -> u8[>..] {
         else if c == '"' { quoted = !quoted; }
     }
     return result;
+}
+
+fn local_paths(s: Suite&, repo: u8[:]) {
+    let page, _ = s.run("unique|export|Widowhail");
+    if !s.emit { has(page, "|name"); has(page, "Widowhail"); }
+    s.install("custom.json", "{\"uniques\":[{\"name\":\"Widowhail\",\"base_item\":\"Crude Bow\",\"class_id\":\"Bow\",\"explicit_mods\":[]}]}");
+    let plain, _ = s.run("unique|export|Widowhail|--unique-snapshot|custom.json");
+    if !s.emit { has(plain, "|name = Widowhail"); lacks(plain, "|explicit"); lacks(plain, "|implicit"); }
+    let help, err = s.run("table|export|--help");
+    if !s.emit {
+        var line: u8[>..] = [];
+        join(line, words(help), " ");
+        has(line, "Parquet requires --output-dir DIR");
+        if err.len > 0 { abort(err); }
+    }
+    s.install(".ambient-client", "");
+    s.failure("tui|table|--data-dir|missing", 1, "missing");
+    for sub in ["images", "blocker/images"] {
+        let dir = s.folder();
+        if sub == "images" { s.install("images/.keep", ""); } else { s.install("blocker", "not a folder"); }
+        let _, msg = s.run(str("item|export|Crude Bow|--game|2|--data-dir|", repo, "/tests/fixtures/minimal_data|--offline|--quiet|--images-dir|", sub), 1);
+        if !s.emit {
+            has(msg, "BaseItemTypes.dat64"); lacks(msg, "already exists"); lacks(msg, "A parent is not a folder");
+            if sub != "images" {
+                if load(str(dir, "/blocker")) != "not a folder" { abort(dir); }
+                absent(str(dir, "/", sub));
+            }
+        }
+    }
+    for topic, i in ["item", "map"] {
+        let flag = if i == 0 { "--class" } else { "--series" };
+        s.failure(str(topic, "|export|", flag, "|A|", flag, "-id=B"), 2, str("argument ", flag, "-id: not allowed with argument ", flag));
+    }
 }

@@ -352,7 +352,7 @@ def test_english_art_never_renames_localized_items(
     assert page.fields["inventory_icon"] == expected
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_standalone_uniques_needs_no_game_data(exporter_cli: Callable[..., CliResult]) -> None:
     result = exporter_cli("unique", "export", "Widowhail")
     assert result.returncode == 0, result.stdout + result.stderr

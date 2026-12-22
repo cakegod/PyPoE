@@ -31,7 +31,7 @@ def _require(root: str | Path, build: str) -> None:
         pytest.skip(f"Requires the English {build} cache")
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("arguments.goose")
 def test_poe1_modifier_file(poe1_data: str, exporter_cli: ExporterCli, tmp_path: Path) -> None:
     _poe1_file(
         poe1_data,
@@ -114,7 +114,7 @@ def test_poe2_gem_files(poe_path: str, exporter_cli: ExporterCli, tmp_path: Path
     assert digest.sha256 == "f76f5bc1b9a4362c89f8e22efe0ab71aab884cc65054988b55af2d551da15fd1"
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("arguments.goose")
 def test_poe1_alternate_tree_modifiers(poe1_data: str, exporter_cli: ExporterCli) -> None:
     _require(poe1_data, "3.30.0.9.2")
     result = exporter_cli(

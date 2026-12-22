@@ -454,7 +454,7 @@ def _row_values(page: Mapping[str, str], field: str) -> list[tuple[int, str]]:
     ]
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_export_preserves_sparse_numbered_quality_slots(
     exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path]
 ) -> None:
@@ -474,7 +474,7 @@ def test_gem_export_preserves_sparse_numbered_quality_slots(
     assert "wrong quality bonus" not in quality
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_export_preserves_sparse_secondary_cost_slots(
     exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path]
 ) -> None:
@@ -494,7 +494,7 @@ def test_gem_export_preserves_sparse_secondary_cost_slots(
     assert "99 Life" not in pulse
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_bulk_drafts_keep_both_variants_and_the_audit(
     exporter_cli: Callable[..., CliResult], prism_client: Path, tmp_path: Path
 ) -> None:
@@ -551,7 +551,7 @@ def _check_artwork_drafts(report: Path, held: Path) -> None:
         expect_result(list(_drafts([folder], DEFAULT_BUILD)))
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zero(
     exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path], tmp_path: Path
 ) -> None:
@@ -615,7 +615,7 @@ def test_bulk_drafts_require_a_new_directory_and_no_other_selectors(
     assert exporter_cli("gem", "export", *options).returncode == TWO
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_export_routes_variants_by_identity_and_progression_by_level(
     exporter_cli: Callable[..., CliResult], prism_client: Path
 ) -> None:
@@ -685,7 +685,7 @@ def test_export_routes_variants_by_identity_and_progression_by_level(
     assert "PrismHot" in wrong.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_fixed_gem_with_engraving_tier_can_be_checked_and_exported(
     native_cli: Path | None, exporter_cli: Callable[..., CliResult], prism_client: Path
 ) -> None:
@@ -883,7 +883,7 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
         ),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_discovery_only_offers_renderable_gems(
     exporter_cli: Callable[..., CliResult],
     build_prism_client: Callable[..., Path],
@@ -919,7 +919,7 @@ def test_discovery_only_offers_renderable_gems(
 
 
 @pytest.mark.parametrize("twin", [False, True])
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_find_only_counts_case_aliases_once_per_base(
     exporter_cli: Callable[..., CliResult],
     build_prism_client: Callable[..., Path],
@@ -944,7 +944,7 @@ def test_gem_find_only_counts_case_aliases_once_per_base(
         assert pages["PrismHot"]["metadata_id"] == metadata
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant(
     exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path], tmp_path: Path
 ) -> None:
@@ -1077,7 +1077,7 @@ def test_gem_inspect_pipe_preserves_the_hashed_source(
 
 
 @pytest.mark.parametrize("destination", ["-", "report.json"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("replay.goose")
 def test_gem_audit_preserves_unicode_when_stdout_is_ascii(
     ascii_pipe_cli: Callable[..., tuple[CliResult, bytes]],
     build_prism_client: Callable[..., Path],

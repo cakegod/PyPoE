@@ -267,3 +267,40 @@ offline_check_suggests_repairs_for_the_selected_build_and_tables[explicit-poe1]	
 ascendancy_lua_lines	604	604	0	605	9	ascendancy|export|Deadeye|--format|lua|--data-dir|{cwd}/.cache/pypoe2/1.0.0.2.8|--quiet
 foreign_key_must_exist_in_the_selected_game_before_output	607	607	1	9	+Both.dat; +OnlyTwo.dat	schema|generate|{cwd}/input.json|--game|1|-o|{cwd}/candidate.py
 foreign_key_must_exist_in_the_selected_game_before_output	607	609	0	9	9	schema|generate|{cwd}/input.json|--game|2|-o|{cwd}/candidate.py
+gem_export_preserves_sparse_numbered_quality_slots	631	631	0	632	633	gem|export|Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+gem_export_preserves_sparse_secondary_cost_slots	640	640	0	641	642	gem|export|Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+bulk_drafts_keep_both_variants_and_the_audit	644	648	0	9	649	gem|export|--offline|--all|--patch|1.0.0.5.2|--data-dir|{cwd}/synthetic-client|--language|English|--output-dir|{cwd}/gem drafts
+bulk_drafts_keep_both_variants_and_the_audit	648	648	0	650	642	gem|export|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|Prism
+bulk_drafts_keep_both_variants_and_the_audit	652	652	1	9	137	gem|export|--offline|--all|--patch|1.0.0.5.2|--data-dir|{cwd}/synthetic-client|--language|English|--output-dir|{cwd}/gem drafts
+missing_secondary_row_holds_only_its_variant_even_when_text_matches_zero	656	659	0	9	9	gem|export|--all|--quiet|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--output-dir|{cwd}/zero
+missing_secondary_row_holds_only_its_variant_even_when_text_matches_zero	663	665	0	9	666	gem|export|--all|--quiet|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--output-dir|{cwd}/missing
+export_routes_variants_by_identity_and_progression_by_level	644	644	0	650	642	gem|export|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|Prism
+export_routes_variants_by_identity_and_progression_by_level	644	644	0	650	642	gem|export|--offline|--data-dir|{cwd}/synthetic-client|--language|English|--patch|1.0.0.5.2|Prism
+export_routes_variants_by_identity_and_progression_by_level	644	644	0	645	9	gem|export|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|Cold Prism
+export_routes_variants_by_identity_and_progression_by_level	644	644	0	645	9	gem|export|--offline|--data-dir|{cwd}/synthetic-client|--language|English|--patch|1.0.0.5.2|Cold Prism
+export_routes_variants_by_identity_and_progression_by_level	644	644	0	646	642	gem|export|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--id|Metadata/Items/Gems/SkillGemPrism|--effect|HotPrismPlayer
+export_routes_variants_by_identity_and_progression_by_level	644	644	0	646	642	gem|export|--offline|--data-dir|{cwd}/synthetic-client|--language|English|--patch|1.0.0.5.2|--effect|HotPrismPlayer|--id|Metadata/Items/Gems/SkillGemPrism
+export_routes_variants_by_identity_and_progression_by_level	644	644	1	9	667	gem|export|--offline|--data-dir|{cwd}/synthetic-client|--language|English|--patch|1.0.0.5.2|--effect|PrismHot|Prism
+fixed_gem_with_engraving_tier_can_be_checked_and_exported	674	674	0	675	676	gem|check|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--format|json
+fixed_gem_with_engraving_tier_can_be_checked_and_exported	674	674	0	677	9	gem|export|Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[regular-includes-other-colours]	644	644	0	678	9	gem|find|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[regular-includes-other-colours]	644	644	0	645	9	gem|export|Cold Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[regular-includes-other-colours]	644	644	0	650	642	gem|export|Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[vaal-unnamed-only]	680	680	0	681	9	gem|find|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[vaal-unnamed-only]	680	680	0	682	642	gem|export|Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[vaal-unnamed-only]	684	684	1	9	685	gem|export|Cold Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|-o|{cwd}/synthetic-client/draft.wiki
+discovery_only_offers_renderable_gems[vaal-unnamed-only]	684	684	1	9	686	gem|export|--id|Metadata/Items/Gems/SkillGemPrism|--effect|ColdPrismPlayer|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|-o|{cwd}/synthetic-client/draft.wiki
+discovery_only_offers_renderable_gems[vaal-named-only]	688	688	0	678	9	gem|find|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[vaal-named-only]	688	688	0	689	9	gem|export|Cold Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[vaal-named-only]	688	688	0	689	9	gem|export|Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+discovery_only_offers_renderable_gems[vaal-no-draft]	691	691	1	9	692	gem|find|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+gem_find_only_counts_case_aliases_once_per_base[False]	694	694	0	681	9	gem|find|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+gem_find_only_counts_case_aliases_once_per_base[False]	694	694	0	695	642	gem|export|Prism|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+gem_find_only_counts_case_aliases_once_per_base[True]	698	698	0	699	9	gem|find|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+gem_find_only_counts_case_aliases_once_per_base[True]	698	698	0	695	642	gem|export|Prism (Skill Gem)|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+gem_find_only_counts_case_aliases_once_per_base[True]	698	698	0	700	642	gem|export|Prism (Prism Twin)|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2
+gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant	702	704	0	9	705	gem|check|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--format|json|-o|{cwd}/reviewed.json
+gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant	706	708	1	9	709	gem|check|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--format|json|--baseline|{cwd}/reviewed.json|--fail-on-change|-o|{cwd}/candidate.json
+gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant	711	711	1	9	56	gem|check|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--format|json|--baseline|{cwd}/reviewed.json|--fail-on-change|-o|{cwd}/candidate.json
+gem_audit_preserves_unicode_when_stdout_is_ascii[-]	714	714	0	715	676	gem|check|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--format|json|-o|-
+gem_audit_preserves_unicode_when_stdout_is_ascii[report.json]	714	716	0	9	717	gem|check|--data-dir|{cwd}/synthetic-client|--patch|1.0.0.5.2|--format|json|-o|report.json

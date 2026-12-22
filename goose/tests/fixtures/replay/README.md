@@ -29,3 +29,8 @@ with blob N. For stderr, `!` requires a nonempty diagnostic; `+text; -text`
 requires the first fragment and rejects the second. Unprefixed numeric IDs
 always compare every byte. Additional cases use the same reference inputs
 captured before the initial replay port.
+
+Gem projections pair the original Python CLI results with the shared tests'
+on-disk synthetic clients. The expected reports use the SHA-256 of the fixture
+bundle index instead of the in-memory reader's 64-character dummy digest.
+For the ASCII pipe, both destinations must reproduce the Python report file.

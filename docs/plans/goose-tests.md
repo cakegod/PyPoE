@@ -105,7 +105,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_comparison_indexes.py | 0 | 0 | 0 | 9 |
 | tests/unit/wiki/poe2/test_gem_audit.py | 0 | 0 | 0 | 28 |
 | tests/unit/wiki/poe2/test_gem_cache.py | 0 | 0 | 0 | 7 |
-| tests/unit/wiki/poe2/test_gem_cli_projection.py | 15 | 9 | 0 | 4 |
+| tests/unit/wiki/poe2/test_gem_cli_projection.py | 0 | 24 | 0 | 4 |
 | tests/unit/wiki/poe2/test_gem_comparison.py | 0 | 14 | 0 | 8 |
 | tests/unit/wiki/poe2/test_gem_infobox.py | 0 | 56 | 0 | 3 |
 | tests/unit/wiki/poe2/test_gem_package.py | 0 | 0 | 0 | 9 |
@@ -149,4 +149,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 76 | 2962 | 0 | 2083 |
+| Total | 61 | 2977 | 0 | 2083 |

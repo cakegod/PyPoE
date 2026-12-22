@@ -113,19 +113,39 @@ make build
 
 The example prints `Spinehail` and `Widowhail` without downloading game data.
 Setup and the first build need internet access. Setup verifies and installs
-Goose v2026.6 in `.cache/goose/`. No shell configuration
-is required. To use an existing v2026.6 compiler, set `GOOSE_BIN` to its absolute
+Goose v2026.6 in `.cache/goose/` and builds the included `goose-lint`.
+A normal clone includes the linter sources. No sibling repositories, submodule
+commands or shell configuration are required. To use an existing v2026.6 compiler, set `GOOSE_BIN` to its absolute
 path for setup and subsequent commands, e.g. `make GOOSE_BIN=/opt/goose/goose setup`.
 
 - `make run ARGS="--offline unique find hail"` builds and runs the CLI.
 - `make check` checks formatting and types for the CLI, benchmarks and tests.
   `make format` rewrites Goose files.
+- `make lint` checks application and test sources with warnings treated as errors.
+- `make test-lint` runs the [vendored linter](tools/vendor/goose-lint/README.md)'s
+  compiler-backed regression suite with the same compiler.
+- `make verify` runs linting, the linter suite and `make test`.
 - `make test` checks, builds and runs native tests in debug and compiled modes.
 - `make reference` installs the optional Python parity environment using uv.
 - For optional Parquet export, install the Arrow and Parquet C++ development
   packages with pkg-config metadata before building.
 - `make clean` removes built executables and the Parquet plugin, not the compiler,
   Python environment or downloaded game data.
+
+### Updating vendored tools (maintainers only)
+
+`tools/vendor/goose-lint` is a squashed Git subtree, not a submodule. To update
+it from an independent repository, set `LINT_REPO` to its Git URL or local path,
+then run from the project root with a clean working tree:
+
+```sh
+git subtree pull --prefix=tools/vendor/goose-lint "$LINT_REPO" main --squash
+make lint test-lint
+```
+
+To export changes made here for upstream review, use
+`git subtree split --prefix=tools/vendor/goose-lint -b lint-review` and push
+that branch to the linter repository. Neither operation is needed for normal builds.
 
 ## Go further
 

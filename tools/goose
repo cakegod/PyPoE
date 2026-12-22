@@ -22,4 +22,8 @@ if [[ ${1:-} == install ]]; then
     exit
 fi
 [[ -n ${GOOSE_BIN:-} || -x $compiler ]] || { echo 'Run tools/goose install first' >&2; exit 1; }
+if [[ ${1:-} == compiler-path ]]; then
+    command -v "$compiler"
+    exit
+fi
 exec "$compiler" "$@"

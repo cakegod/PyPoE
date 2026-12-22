@@ -1,5 +1,6 @@
 # Native Linux build. Only the optional reference target needs Python.
 CACHE := $(CURDIR)/.cache/goose
+LINTER := tools/vendor/goose-lint
 export UV_CACHE_DIR := $(CACHE)/uv
 export UV_PYTHON_INSTALL_DIR := $(CACHE)/python
 export TMPDIR := $(CACHE)/tmp
@@ -12,6 +13,19 @@ build: prepare
 
 setup:
 	tools/goose install
+	$(MAKE) build-lint
+
+.PHONY: build-lint lint test-lint verify
+build-lint:
+	tools/goose build $(LINTER)/main.goose --offline -o .cache/goose/goose-lint
+
+lint: build-lint
+	.cache/goose/goose-lint --deny-warnings goose
+
+test-lint:
+	compiler=$$(tools/goose compiler-path) && $(MAKE) -C $(LINTER) GOOSE_BIN="$$compiler" test
+
+verify: lint test-lint test
 
 reference:
 	uv sync --locked --all-extras
@@ -39,7 +53,7 @@ test: check build
 	bash tools/ci/goose-tests.sh
 
 clean:
-	rm -f .cache/goose/pypoe .cache/goose/pypoe-parquet.so $(patsubst goose/tests/%.goose,.cache/goose/%,$(wildcard goose/tests/*.goose))
+	rm -f .cache/goose/goose-lint $(LINTER)/.cache/goose/goose-lint $(LINTER)/.cache/goose/tests .cache/goose/pypoe .cache/goose/pypoe-parquet.so $(patsubst goose/tests/%.goose,.cache/goose/%,$(wildcard goose/tests/*.goose))
 
 # Opt-in red contracts. Fail on differences; never mark these as passing via xfail.
 .PHONY: parity

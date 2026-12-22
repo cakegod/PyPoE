@@ -119,7 +119,8 @@ is required. To use an existing v2026.6 compiler, set `GOOSE_BIN` to its absolut
 path for setup and subsequent commands, e.g. `make GOOSE_BIN=/opt/goose/goose setup`.
 
 - `make run ARGS="--offline unique find hail"` builds and runs the CLI.
-- `make check` checks formatting and types. `make format` rewrites Goose files.
+- `make check` checks formatting and types for the CLI, benchmarks and tests.
+  `make format` rewrites Goose files.
 - `make test` checks, builds and runs native tests in debug and compiled modes.
 - `make clean` removes built executables and the Parquet plugin, not the compiler,
   Python environment or downloaded game data.

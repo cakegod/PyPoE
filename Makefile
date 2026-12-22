@@ -26,8 +26,12 @@ run: build
 	.cache/goose/pypoe $(ARGS)
 
 check: prepare
-	tools/goose format --check goose
-	tools/goose check goose/main.goose --offline
+	bash tools/ci/goose-fixtures.sh
+	@status=0; tools/goose format --check goose || status=1; \
+	for program in goose/main.goose goose/bench/*.goose goose/tests/*.goose; do \
+	    echo "Checking $$program"; \
+	    tools/goose check "$$program" --offline || status=1; \
+	done; exit $$status
 
 format:
 	tools/goose format goose

@@ -250,7 +250,7 @@ Run from the checkout root with `uv sync --locked --all-extras`. Collecting the 
 export TMPDIR="$PWD/.cache/goose/tmp"
 mkdir -p "$TMPDIR"
 bash tools/ci/goose.sh                 # build, then native debug + compiled tests
-bash tools/ci/goose-tests.sh           # rerun native tests using the existing CLI
+make test                             # check and run native tests in both modes
 .venv/bin/python -m pytest -q --with-goose -m shared_cli tests
 bash tools/ci/goose-inventory.sh       # all cases, including slow, without executing them
 ```

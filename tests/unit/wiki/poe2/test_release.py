@@ -395,6 +395,7 @@ def test_release_guard_covers_numeric_fields_without_touching_editor_values() ->
         "energy_shield_min=-1|energy_shield_max=-1",
     ],
 )
+@pytest.mark.ported("review.goose")
 def test_invalid_item_ranges_are_not_proposed_even_on_creation(after: str) -> None:
     source = Draft("items", "Test", _item(after))
     with pytest.raises(ValueError, match=r"range|negative|fractional"):

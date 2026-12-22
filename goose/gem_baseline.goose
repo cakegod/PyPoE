@@ -1,3 +1,4 @@
+import item_review;
 import std;
 import os;
 import json;
@@ -59,14 +60,9 @@ fn baseline_identity(row: json::Node&, fields: json::Node&) {
     if !(skill || uncut) || (json::member(fields, "rarity_id") && field(fields, "rarity_id") != "normal") {
         invalid("Generated gem class or rarity mismatch");
     }
-    let base = json::member(fields, "base_item_id");
-    let id = field(fields, if base { "base_item_id" } else { "metadata_id" });
-    if (base && json::member(fields, "metadata_id")) || !valid_metadata(id) {
-        invalid("Item identity requires exactly one explicit game metadata ID");
-    }
-    for key in ["skill_id", "gem_effect_id"] {
-        if json::member(fields, key) && !baseline_id(field(fields, key)) { invalid(str("Invalid Item identity field ", key)); }
-    }
+    let identity = item_identity_error(fields);
+    if identity.len > 0 { invalid(identity); }
+    let id = field(fields, if json::member(fields, "base_item_id") { "base_item_id" } else { "metadata_id" });
     let effect = field(fields, "skill_id");
     let variant = field(fields, "gem_effect_id");
     if skill && (effect.len == 0 || variant.len == 0) { invalid("A skill gem requires both skill_id and gem_effect_id"); }

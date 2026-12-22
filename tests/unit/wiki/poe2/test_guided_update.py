@@ -165,6 +165,7 @@ def test_quality_requires_explicit_review_of_the_whole_change() -> None:
         ("|class_id = UncutSkillGemStackable", "Gem infobox"),
     ],
 )
+@pytest.mark.ported("review.goose")
 def test_ineligible_article_is_not_proposed(marker: str, reason: str) -> None:
     if marker.startswith("{{"):
         text = marker + ITEM.text

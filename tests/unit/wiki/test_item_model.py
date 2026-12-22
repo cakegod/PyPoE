@@ -219,6 +219,7 @@ def test_localized_gem_variant_uses_its_english_effect_for_art(
 
 
 @pytest.mark.parametrize("value", [False, 0.0, float("nan"), -1, "0", None])
+@pytest.mark.ported("review.goose")
 def test_invalid_client_zero_does_not_authorize_an_edit(parser: Poe1 | Poe2, value: object) -> None:
     parser.begin_item()
     assert not parser.accept_item_value("required_strength", value)

@@ -250,6 +250,7 @@ def test_migration_will_not_delete_an_entire_progression_on_missing_data() -> No
         ("custom", (False, False, False, False)),
     ],
 )
+@pytest.mark.ported("review.goose")
 def test_gem_field_schema_defines_capabilities(
     key: str, capabilities: tuple[bool, bool, bool, bool]
 ) -> None:

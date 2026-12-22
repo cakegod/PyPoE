@@ -182,11 +182,13 @@ def test_ambiguous_item_identity_cannot_become_a_draft(fields: dict[str, object]
         {"skill_id": "Fire", "gem_effect_id": "B#A"},
     ],
 )
+@pytest.mark.ported("review.goose")
 def test_malformed_identity_cannot_be_coerced_or_truncated(change: dict[str, object]) -> None:
     with pytest.raises(ValueError, match=r"identity|skill_id"):
         pytest.fail(str(ItemKey.from_fields({"metadata_id": "Metadata/A", **change})))
 
 
+@pytest.mark.ported("review.goose")
 def test_exported_variant_requires_a_skill_even_if_an_artwork_lookup_does_not() -> None:
     fields = {"metadata_id": "Metadata/A", "gem_effect_id": "Variant"}
     assert ItemKey.from_fields(fields).variant == "Variant"

@@ -36,6 +36,31 @@ with (root/'translations.tsv').open('w', encoding='utf-8') as out:
     for tags, values, expected, _, options, _ in translations.functionality_tests:
         vector(tags, values, expected, options)
 
+from tests.unit.wiki import test_export_context as context
+from tests.unit.wiki.poe2 import test_gem_review as review, test_guided_update as guided, test_release as release
+
+with (root/'review.jsonl').open('w', encoding='utf-8') as out:
+    def emit(**kw):
+        print(json.dumps(kw), file=out)
+    emit(article=guided.ITEM.text, reason='')
+    for marker, reason in cases(guided.test_ineligible_article_is_not_proposed, ('marker', 'reason')):
+        text = guided.ITEM.text
+        if marker.startswith('{{'):
+            text = marker + text
+        elif marker.startswith('|class_id'):
+            text = text.replace('|class_id = Bow', marker)
+        elif marker.startswith('|release_version'):
+            text = text.replace('|release_version = 0.1.0', marker)
+        else:
+            text = text.replace('}}', marker + '\n}}')
+        emit(article=text, reason=reason)
+    for key, caps in cases(review.test_gem_field_schema_defines_capabilities, ('key','capabilities')):
+        emit(key=key, caps=sum(bit << i for i, bit in enumerate(caps)))
+    for change in cases(context.test_malformed_identity_cannot_be_coerced_or_truncated, 'change'):
+        emit(identity={'metadata_id':'Metadata/A', **change})
+    for after in cases(release.test_invalid_item_ranges_are_not_proposed_even_on_creation, 'after'):
+        emit(invalid_range=release._item(after))
+
 with (root/'articles.jsonl').open('w') as out:
     corpus = cases(comparison.test_projection_and_parser_agree_even_for_ambiguous_values, 'text')
     def article(text, reader):

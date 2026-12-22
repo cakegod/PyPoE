@@ -359,10 +359,13 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
         let has_skill = mod_skills(b, row, id, grants, levels, effects, extra, first);
         var values:    game::Stat[>..]  = [];
         var conflicts: const u8[:][>..] = [];
+        // PoE 1 publishes every retained slot, even when equal rolls share a description.
+        var retained: i64[>..] = [];
         for stat, k in rolls {
             let n = linked_ids_order[k];
             if !first { b.stat_fields(stat, k + 1); }
             if contains(excluded, n) || (first && stat.low == 0 && stat.high == 0 && !starts_with(stat.id, "local_display_")) { continue; }
+            if first { retained.push(k); }
             if contains_id(conflicts[..], stat.id) { continue; }
             var existing = -1;
             for old, j in values { if old.id == stat.id { existing = j; break; } }
@@ -445,7 +448,7 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
             }
         }
         if first {
-            for stat, j in values { b.stat_fields(stat, j + 1); }
+            for k, j in retained { b.stat_fields(rolls[k], j + 1); }
             for j in grants.count {
                 let key = grants.integer(j);
                 b.put(str("granted_effect", j + 1, "_id"), text_at(effects, reference(levels, key, "GrantedEffect"), "Id"));

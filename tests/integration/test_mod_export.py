@@ -721,3 +721,23 @@ def test_mod_review_poe1_conflict_preserves_existing_file(
     assert not result.stdout
     assert result.stderr == f"Error: Conflicting amounts for {stat} in {mod_id}\n"
     assert output.read_text(encoding="utf-8") == "complete draft"
+
+
+@pytest.mark.shared_cli
+def test_mod_poe1_keeps_repeated_equal_slots_and_one_description(
+    poe1_data: str, exporter_cli: ExporterCli
+) -> None:
+    data = Path(poe1_data)
+    if not data.is_absolute():
+        data = Path(__file__).resolve().parents[2] / data
+    result = exporter_cli(
+        "mod", "export", "--game", "1", "--id", "MapPinnacleBossBonusRarity",
+        "--data-dir", str(data), "--quiet",
+    )
+    assert result.returncode == 0, result.stderr
+    fields = ArticleTemplate.read(result.stdout, "Mod").fields
+    assert "<br>" not in fields["stat_text"]
+    assert fields["stat_text"].count("30000%") == 2
+    for slot in range(1, 6):
+        assert fields[f"stat{slot}_id"] == "monster_dropped_item_rarity_+%"
+        assert fields[f"stat{slot}_min"] == fields[f"stat{slot}_max"] == "30000"

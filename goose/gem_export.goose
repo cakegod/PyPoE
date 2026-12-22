@@ -78,7 +78,7 @@ fn project_catalogue(batch: GemBatch&, d: GemData&, keep_drafts: bool, debug: bo
         let name = gem_text(base, row, "Name");
         let metadata = gem_text(base, row, "Id");
         let kind = gem_text(classes, gem_ref(base, row, "ItemClass"), "Id");
-        if kind == "Active Skill Gem" || kind == "Meta Skill Gem" || kind == "Support Skill Gem" { has_skills = true; }
+        if skill_gem_class(kind) { has_skills = true; }
         var pending: GemRecord[>..] = [];
         var failure: u8[>..]        = [];
         if debug { write_stderr(str("Processing item with rowid ", row, ": ", name, "\n")); }

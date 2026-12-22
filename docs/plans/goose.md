@@ -397,7 +397,17 @@ fell from 15,728 to 2,405. Six alternating full exports went from a median
 matched Python. The cache is opt-in and does not change archive, oversized or
 cross-block reads.
 
-**Incomplete.** `gem inspect`, `gem check` and `gem package` remain Python-only.
+`gem check` shares the projection and skips storing wiki bodies. It emits
+a summary or a full JSON audit and compares `--baseline REPORT.json` using
+metadata and variant IDs. Invalid, filtered and internally inconsistent
+baselines fail before output. Projection failures are listed as unavailable
+so they cannot appear as removals. The English 1.0.0.5.3 baseline check,
+including comparison JSON and stderr, matched Python with no changes in
+all 1,441 records. The native run took 2.08 seconds and 181 MiB peak RSS.
+The French summary, warning count and nonzero exit also matched. Goose
+does not populate the Python CLI's persistent single-page lookup cache.
+
+**Incomplete.** `gem inspect` and `gem package` remain Python-only.
 Keep checking other builds, sparse clients and independent source validation
 before cutover. `goose/formats/` ports keyvalues, IDL, MAT and
 table path parsing with native tests.
@@ -432,6 +442,7 @@ resolves inherited `.it` tags, client help, rarity rules and implicit IDs. Draft
 ```bash
 root=.cache/pypoe2/1.0.0.5.3
 .cache/goose/pypoe --offline gem export --all --data-dir "$root" --output-dir .cache/goose/gem-drafts
+.cache/goose/pypoe --offline gem check --data-dir "$root" --baseline .cache/goose/gem-drafts/gems.json --fail-on-change
 .cache/goose/pypoe --offline item export 'Crude Bow' --data-dir "$root"
 .cache/goose/pypoe --offline ascendancy export Deadeye --format lua --data-dir "$root"
 .cache/goose/pypoe --offline module export gemtags --data-dir "$root"

@@ -561,6 +561,14 @@ fn gem_catalogue(d: GemData&, err: u8[>..]&) -> bool {
     return gem_load_tables(d, tables[..], 4, err);
 }
 
+fn uncut_gem_class(id: u8[:]) -> bool {
+    return id == "UncutSkillGemStackable" || id == "UncutSupportGemStackable" || id == "UncutReservationGemStackable";
+}
+
+fn skill_gem_class(id: u8[:]) -> bool {
+    return id == "Active Skill Gem" || id == "Meta Skill Gem" || id == "Support Skill Gem";
+}
+
 fn select_gems(d: GemData&, query: u8[:], effect: u8[:], choices: GemChoice[>..]&, skipped: i64&, err: u8[>..]&) -> bool {
     let base = gem_table(d, "BaseItemTypes");
     let classes = gem_table(d, "ItemClasses");
@@ -575,9 +583,7 @@ fn select_gems(d: GemData&, query: u8[:], effect: u8[:], choices: GemChoice[>..]
     var kinds: i64[>..] = [];
     for row in classes.count {
         let id = gem_text(classes, row, "Id");
-        let uncut = id == "UncutSkillGemStackable" || id == "UncutSupportGemStackable" || id == "UncutReservationGemStackable";
-        let skill = id == "Active Skill Gem" || id == "Meta Skill Gem" || id == "Support Skill Gem";
-        kinds.push(if uncut { 1 } else if skill { 2 } else { 0 });
+        kinds.push(if uncut_gem_class(id) { 1 } else if skill_gem_class(id) { 2 } else { 0 });
     }
     var store:   u8[>..]          = [];
     var names:   const u8[:][>..] = [];

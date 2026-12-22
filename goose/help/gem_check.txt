@@ -1,0 +1,18 @@
+Usage: pypoe gem check [OPTIONS]
+
+Check every gem against game data
+
+Options:
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build or specify the layout of local
+                        PoE 2 files
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --format {summary,json}
+                        Output format (default: summary)
+  --baseline REPORT.json
+                        Compare with a previous error-free gem audit
+  --fail-on-change      Exit nonzero on any difference from --baseline
+
+Example:
+  pypoe gem check --format json -o audit.json

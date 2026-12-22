@@ -28,6 +28,14 @@ diff -qr "$work/gems" "$work/native"
 diff -u "$work/py.err" <(sed 's@/native/gems.json@/gems/gems.json@g' "$work/native.err")
 .cache/goose/gem_format "$work"/native/*.wiki
 echo "gem export: uncut, public drafts, review summary and full audit identical"
+audit=(--offline gem check --data-dir "$root" --baseline "$work/gems/gems.json" --fail-on-change)
+for format in summary json; do
+    .venv/bin/python -m pypoe "${audit[@]}" --format "$format" >"$work/py.check" 2>"$work/py.err"
+    .cache/goose/pypoe "${audit[@]}" --format "$format" >"$work/native.check" 2>"$work/native.err"
+    cmp "$work/py.check" "$work/native.check"
+    diff -u "$work/py.err" "$work/native.err"
+    echo "gem check $format: identical"
+done
 compare module ot
 compare mod --rows 0 20
 compare mod --rows 0 20 --format lua

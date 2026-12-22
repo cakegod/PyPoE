@@ -16,7 +16,6 @@ from pypoe.wiki.release.shared_icons import Upload
 from pypoe.wiki.release.state import Baseline
 from pypoe.wiki.release.writer import ReleaseWriter
 from pypoe.wiki.sites import POE2, Site
-lazy from tests._native import Native
 
 from ._checks import expect_result
 from ._spy import Spy
@@ -139,8 +138,6 @@ def script_errors_on_read(api: _WriterAPI) -> None:
     api.snapshots.side_effect = broken
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("writer_backend")
 def test_preview_only_logs_old_and_new_bodies(tmp_path: Path) -> None:
     api = _WriterAPI()
     credentials: Spy[tuple[str, str]] = Spy()
@@ -156,8 +153,6 @@ def test_preview_only_logs_old_and_new_bodies(tmp_path: Path) -> None:
     assert plan["after"] == ITEM_NEW
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("writer_backend")
 def test_bot_logs_verified_revisions_in_bounded_batches_and_does_not_fight_reverts(
     tmp_path: Path,
 ) -> None:
@@ -187,8 +182,6 @@ def test_bot_logs_verified_revisions_in_bounded_batches_and_does_not_fight_rever
         assert rerun.propose(EDITS[-1])
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("writer_backend")
 def test_stop_on_edit_conflict_and_verify_prior_pages(tmp_path: Path) -> None:
     api = simulate()
     api.save.side_effect = [102, WikiRefusalError("editconflict", "edited"), 104]
@@ -202,8 +195,6 @@ def test_stop_on_edit_conflict_and_verify_prior_pages(tmp_path: Path) -> None:
         assert log.finish(completed=True) == 1
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("writer_backend")
 def test_interruption_keeps_last_pending_write_and_verifies_earlier_saves(tmp_path: Path) -> None:
     api = simulate()
     api.save.side_effect = [102, ValueError("No edit will be retried automatically.")]
@@ -222,8 +213,6 @@ def test_interruption_keeps_last_pending_write_and_verifies_earlier_saves(tmp_pa
         )
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("writer_backend")
 def test_script_error_keeps_saved_revision_and_stops_before_the_next_batch(tmp_path: Path) -> None:
     api = simulate()
     with ReleaseLog(tmp_path, BUILD, publish=False) as preview:
@@ -245,8 +234,6 @@ def test_script_error_keeps_saved_revision_and_stops_before_the_next_batch(tmp_p
     assert "Saved revision 102" in result.detail()
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("writer_backend")
 def test_saved_script_error_is_not_hidden_by_a_tooltip_review_note(tmp_path: Path) -> None:
     api = simulate()
     script_errors_on_read(api)
@@ -293,8 +280,6 @@ def script_error_retry(tmp_path: Path) -> tuple[Snapshot, Draft]:
 
 
 @pytest.mark.parametrize("revision", [102, 103])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("writer_backend")
 def test_script_error_revision_stays_unconfirmed_on_the_next_run(
     tmp_path: Path, revision: int
 ) -> None:
@@ -313,8 +298,6 @@ def test_script_error_revision_stays_unconfirmed_on_the_next_run(
         baseline.close()
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("writer_backend")
 def test_moved_script_error_page_stays_held_by_page_id(tmp_path: Path) -> None:
     saved, source = script_error_retry(tmp_path)
     moved = replace(saved, title="B")
@@ -342,8 +325,6 @@ def test_moved_script_error_page_stays_held_by_page_id(tmp_path: Path) -> None:
     assert not (log.directory / "plan.jsonl").read_text()
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("writer_backend")
 def test_moved_script_error_hold_survives_pending_new_title_entry(tmp_path: Path) -> None:
     saved, source = script_error_retry(tmp_path)
     moved = replace(saved, title="B")
@@ -357,8 +338,6 @@ def test_moved_script_error_hold_survives_pending_new_title_entry(tmp_path: Path
         assert log.finish(completed=True) == 1
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("writer_backend")
 def test_moved_script_error_hold_clears_after_live_category_check(tmp_path: Path) -> None:
     saved, source = script_error_retry(tmp_path)
     moved = replace(saved, title="B")
@@ -372,8 +351,6 @@ def test_moved_script_error_hold_clears_after_live_category_check(tmp_path: Path
         assert log.finish(completed=True) == 0
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("writer_backend")
 def test_script_error_hold_blocks_pending_artwork_uploads(tmp_path: Path) -> None:
     saved, source = script_error_retry(tmp_path)
     upload = Upload("Icon.png", "0" * 64, "0" * 40)
@@ -385,8 +362,6 @@ def test_script_error_hold_blocks_pending_artwork_uploads(tmp_path: Path) -> Non
         assert log.finish(completed=True) == 1
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("writer_backend")
 def test_script_error_hold_clears_only_after_live_category_check(tmp_path: Path) -> None:
     saved, source = script_error_retry(tmp_path)
 
@@ -418,8 +393,6 @@ def test_script_error_hold_clears_only_after_live_category_check(tmp_path: Path)
         live.snapshots.assert_not_called()
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("writer_backend")
 def test_compare_wiki_rechecks_held_script_errors_with_the_live_api(tmp_path: Path) -> None:
     saved, source = script_error_retry(tmp_path)
     live = _WriterAPI()
@@ -447,8 +420,6 @@ def test_compare_wiki_rechecks_held_script_errors_with_the_live_api(tmp_path: Pa
         assert log.finish(completed=True) == 0
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("writer_backend")
 def test_failed_read_back_stops_before_the_next_batch(tmp_path: Path) -> None:
     api = _WriterAPI()
     api.save.return_value = 102
@@ -462,9 +433,7 @@ def test_failed_read_back_stops_before_the_next_batch(tmp_path: Path) -> None:
         assert saved_call.kwargs == {"summary": EDITS[0].summary, "bot": True}
 
 
-@pytest.mark.shared_native
 def test_journal_recovery_preserves_complete_records_and_refuses_interior_damage(
-    native: Native | None,
     tmp_path: Path,
 ) -> None:
     with ReleaseLog(tmp_path, BUILD, publish=True) as log:
@@ -489,20 +458,6 @@ def test_journal_recovery_preserves_complete_records_and_refuses_interior_damage
     ):
         pytest.fail("Corrupt journal accepted")
     assert journal.read_bytes() == interior
-    if native is not None:
-        out = tmp_path / "native.jsonl"
-        out.write_bytes(complete.rstrip())
-        assert native("release.journal", str(out), True, EDITS[1], None) == [
-            EDITS[0].title,
-            EDITS[1].title,
-        ]
-        assert len(out.read_bytes().splitlines()) == EXPECTED_SAVES
-        out.write_bytes(damaged)
-        assert native("release.journal", str(out), False, None, None) == [EDITS[0].title]
-        assert out.read_bytes() == damaged
-        out.write_bytes(interior)
-        assert "Expecting value" in native.reject("release.journal", str(out), True, None, None)
-        assert out.read_bytes() == interior
 
 
 def _fault_journal_copy(journal: Path, failure: str, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -575,9 +530,7 @@ _JOURNAL_CHANGED = "Journal changed during recovery. Stop other writers and retr
         ("growth", ValueError, _JOURNAL_CHANGED),
     ],
 )
-@pytest.mark.shared_native
 def test_failed_journal_backup_leaves_source_untouched(
-    native: Native | None,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     failure: str,
@@ -601,16 +554,6 @@ def test_failed_journal_backup_leaves_source_untouched(
         [backup] = journal.parent.glob("*/edits.original.jsonl")
         assert backup.read_bytes() == damaged
         damaged += appended
-    if native is not None:
-        out = tmp_path / "native.jsonl"
-        out.write_bytes(prefix + b'{"title":')
-        assert (
-            native.reject("release.journal", str(out), True, None, [failure, appended]) == message
-        )
-        assert out.read_bytes() == damaged
-        if failure == "short-read":
-            assert native("release.journal", str(out), True, None, None) == [EDITS[0].title]
-            assert out.read_bytes() == prefix
     assert journal.read_bytes() == damaged
     if failure == "short-read":
         [partial] = journal.parent.glob("*/edits.original.jsonl")

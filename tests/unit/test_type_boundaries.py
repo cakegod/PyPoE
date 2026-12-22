@@ -5,8 +5,6 @@ import os
 from collections import Counter
 from pathlib import Path
 
-import pytest
-
 
 def _is_cast(node: ast.AST) -> bool:
     return isinstance(node, ast.Call) and ast.unparse(node.func) in {"cast", "typing.cast"}
@@ -27,7 +25,6 @@ def _unexplained(source: str, *, enforce: bool = True) -> Counter[str]:
     return casts
 
 
-@pytest.mark.obsolete("The guard checks Python typing.cast calls in the Python AST.")
 def test_production_casts() -> None:
     base = os.environ.get("QUALITY_BASE_DIR")
     for path in Path("pypoe").rglob("*.py"):

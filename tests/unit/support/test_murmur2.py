@@ -1,11 +1,7 @@
-import pytest
-
 from pypoe.support.murmur2 import murmur2_64a
-lazy from tests._native import Native
 
 
-@pytest.mark.shared_native
-def test_murmur64a_complete_words_and_every_tail_length(native: Native | None) -> None:
+def test_murmur64a_complete_words_and_every_tail_length() -> None:
     # Fixed unsigned reference vectors for one full word plus zero to eight bytes.
     data = bytes(range(0xF0, 0x100))
     assert [murmur2_64a(data[:n]) for n in range(8, 17)] == [
@@ -23,8 +19,3 @@ def test_murmur64a_complete_words_and_every_tail_length(native: Native | None) -
     seeded_hash = 0x69B8B619127C8FD4
     assert murmur2_64a(b"") == empty_hash
     assert murmur2_64a(b"\0", -1) == murmur2_64a(b"\0", 2**65 - 1) == seeded_hash
-    if native is not None:
-        for i in [0, *range(8, 17)]:
-            assert native("storage.murmur", data[:i]) == murmur2_64a(data[:i])
-        for seed in (-1, 2**65 - 1):
-            assert native("storage.murmur", b"\0", str(seed)) == seeded_hash

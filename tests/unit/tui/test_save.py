@@ -8,8 +8,6 @@ from typing import TypedDict, Unpack, cast
 
 import pytest
 
-lazy from tests._native import Native
-
 pytest.importorskip("textual")
 
 from pypoe.tui.calls import write_bytes, write_text
@@ -64,36 +62,14 @@ def _compete_at_publication(
 
 
 @pytest.mark.parametrize("kind", ["unique", "table"])
-@pytest.mark.shared_native
 async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
-    native: Native | None, kind: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    kind: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     if kind == "unique":
         await _unique_child_scenario(tmp_path, monkeypatch)
     else:
         await _table_child_scenario(tmp_path, monkeypatch)
     assert not _partial_files(tmp_path)
-    if native is not None:
-        from tests._exchange import exchange, service
-
-        other = tmp_path / "native"
-        other.mkdir()
-        occupied = other / ("occupied.wiki" if kind == "unique" else "occupied.json")
-        fresh = next((tmp_path / "drafts").iterdir())
-
-        def compete(path: str) -> None:
-            assert Path(path) == occupied
-            write_bytes(occupied, b"manual edits")
-
-        assert exchange(
-            native,
-            "runner.retry",
-            [kind, str(tmp_path), str(occupied), str(other / fresh.name)],
-            service({"publish": compete}),
-        ) == ["already exists", True]
-        assert occupied.read_bytes() == b"manual edits"
-        assert (other / fresh.name).read_bytes() == fresh.read_bytes()
-        assert not _partial_files(other)
 
 
 async def _unique_child_scenario(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -186,10 +162,7 @@ async def _table_child_scenario(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         assert source.export("table", name, target)
 
 
-@pytest.mark.shared_native
-async def test_interrupted_or_unverified_save_is_an_error(
-    native: Native | None, tmp_path: Path
-) -> None:
+async def test_interrupted_or_unverified_save_is_an_error(tmp_path: Path) -> None:
     target = tmp_path / "example"
     write_bytes(target, b"")
 
@@ -202,9 +175,6 @@ async def test_interrupted_or_unverified_save_is_an_error(
 
     assert "interrupted" in (await save_result(run, target, ("save",)))[0]
     assert "verified" in (await save_result(run, target, ()))[0]
-    if native is not None:
-        assert "interrupted" in native.reject("runner.save", str(target), "cancelled")
-        assert "verified" in native.reject("runner.save", str(target), 0)
 
 
 _MINIMAL_DATA = Path(__file__).resolve().parents[2] / "fixtures" / "minimal_data"

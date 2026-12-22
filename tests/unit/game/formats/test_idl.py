@@ -89,9 +89,6 @@ class TestIDLRecord:
         )
 
     @staticmethod
-    @pytest.mark.obsolete(
-        "Python repr and attribute slot names are not part of the binary IDL format"
-    )
     def test_repr(idl_record: tuple[IDLRecord, Row]) -> None:
         record, values = idl_record
         arguments = ", ".join(
@@ -201,9 +198,6 @@ def test_malformed_lines_warn_and_keep_valid_records() -> None:
     assert file == [IDLRecord("Art/A", "Tex/B.dds", 1, 2, 3, 4)]
 
 
-@pytest.mark.obsolete(
-    "The IDL container is a concrete typed value with no Python subclass mutation hook"
-)
 def test_read_retains_subclass_slice_validation() -> None:
     class CheckedIDLFile(IDLFile):
         @override

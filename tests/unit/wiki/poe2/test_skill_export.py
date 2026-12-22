@@ -11,7 +11,6 @@ from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.wiki.skill_fields import POE2_FIELDS
 lazy from pypoe.game.formats.dat import Table
 lazy from pypoe.game.schemas.fields import Specification
-lazy from tests._exchange import Command
 lazy from tests.conftest import CliResult
 
 from ._checks import expect_result
@@ -147,14 +146,9 @@ def skill_tables(
 
 
 @pytest.fixture
-def skill_client(
-    tmp_path: Path, skill_tables: _Tables, native_cli: Path | None, command_io: Command
-) -> tuple[str | Path, ...]:
+def skill_client(tmp_path: Path, skill_tables: _Tables) -> tuple[str | Path, ...]:
+    del skill_tables
     root = tmp_path / "client"
-    if native_cli is not None:
-        from .._binary import write_client
-
-        command_io.prepare = lambda: write_client(skill_tables, root)
     descriptions = root / "Data" / "StatDescriptions"
     descriptions.mkdir(parents=True)
     _write_text(
@@ -175,7 +169,6 @@ def skill_client(
         (("--id", "EchoPlayer", "--id", "EmbeddedPlayer"), "pypoe gem export"),
     ],
 )
-@pytest.mark.shared_cli
 def test_exact_skill_failure_writes_nothing(
     exporter_cli: Callable[..., CliResult],
     skill_client: tuple[str | Path, ...],
@@ -192,7 +185,6 @@ def test_exact_skill_failure_writes_nothing(
     assert not out.exists()
 
 
-@pytest.mark.shared_cli
 def test_bulk_skills_keep_valid_drafts_and_separate_exclusions_from_failures(
     exporter_cli: Callable[..., CliResult], skill_client: tuple[str | Path, ...], tmp_path: Path
 ) -> None:
@@ -232,7 +224,6 @@ def test_bulk_skills_keep_valid_drafts_and_separate_exclusions_from_failures(
     assert "GapPlayer" not in window.stderr
 
 
-@pytest.mark.shared_cli
 def test_missing_secondary_level_is_not_a_zero_even_with_identical_wikitext(
     exporter_cli: Callable[..., CliResult],
     skill_client: tuple[str | Path, ...],
@@ -272,7 +263,6 @@ def test_missing_secondary_level_is_not_a_zero_even_with_identical_wikitext(
         (None, 7, "Echo power (3-10)", {"level1_stat1_value": 3, "level2_stat1_value": 10}),
     ],
 )
-@pytest.mark.shared_cli
 def test_overlapping_constant_and_level_stats_use_the_combined_value(
     exporter_cli: Callable[..., CliResult],
     skill_client: tuple[str | Path, ...],
@@ -312,7 +302,6 @@ def test_overlapping_constant_and_level_stats_use_the_combined_value(
         ((None, None), "3"),
     ],
 )
-@pytest.mark.shared_cli
 def test_compound_description_keeps_its_companion_at_every_level(
     exporter_cli: Callable[..., CliResult],
     skill_client: tuple[str | Path, ...],
@@ -348,7 +337,6 @@ def test_compound_description_keeps_its_companion_at_every_level(
     "case",
     [(1000, {"static_duration": 1}), (2000, {"level1_duration": 1, "level2_duration": 2})],
 )
-@pytest.mark.shared_cli
 def test_duration_field_is_independent_of_translation_group(
     exporter_cli: Callable[..., CliResult],
     skill_client: tuple[str | Path, ...],

@@ -28,10 +28,9 @@ from pypoe.wiki.poe2 import items
 from pypoe.wiki.poe2.article import article_fields
 from pypoe.wiki.poe2.gems import cache as gem_cache
 from pypoe.wiki.poe2.gems.infobox import compact_gem, gem_table_rows
-from tests._exchange import Command, service
+from tests.unit.wiki._binary import write_client
 lazy from tests.conftest import CliResult
 
-from .._binary import write_client
 from ._access import get_attribute, set_attribute
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
@@ -716,18 +715,12 @@ def test_fixed_gem_with_engraving_tier_can_be_checked_and_exported(
         assert "gem_min_level" not in page
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("native")
 def test_quiet_selected_drafts_preserve_review_after_audit_and_repeated_exports(
-    command_io: Command,
     exporter_cli: Callable[..., CliResult],
     build_prism_client: Callable[..., Path],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     root = build_prism_client(hot_levels=((1, 9), (2, 12), (3, 16)), pulse_levels=[(2, 30)])
-
-    command_io.options.update(root=str(root), fingerprint="build")
-    command_io.service = service({})
 
     def gem_source(_args: object) -> tuple[Path, PatchVersion]:
         return root, DEFAULT_BUILD
@@ -830,9 +823,7 @@ def _check_package_artwork(out: Path, client: Path) -> None:
         expect_result(list(_drafts([out], DEFAULT_BUILD)))
 
 
-@pytest.mark.shared_cli
 def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normalized(
-    command_io: Command,
     exporter_cli: Callable[..., CliResult],
     build_prism_client: Callable[..., Path],
     tmp_path: Path,
@@ -854,10 +845,6 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
 
     monkeypatch.setattr(Index, "read_local", _no_local)
     monkeypatch.setattr(Index, "get_file_record", lookup)
-    for name in ("HotPrism", "ColdPrism", "Pulse"):
-        path = client / "Art" / f"{name}.dds"
-        path.parent.mkdir(exist_ok=True)
-        _write_bytes(path, texture.getvalue())
     result = exporter_cli(
         "gem",
         "package",
@@ -998,13 +985,8 @@ def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant
     assert candidate.read_bytes() == saved
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("native")
 def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
-    command_io: Command,
-    exporter_cli: Callable[..., CliResult],
-    prism_client: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    exporter_cli: Callable[..., CliResult], prism_client: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def audit(status: int, counts: Mapping[str, int]) -> dict[str, _ArtifactRow]:
         result = exporter_cli(
@@ -1024,7 +1006,6 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
         assert report["counts"] == counts
         return _artifact_rows(result.stdout)
 
-    command_io.service = service({})
     records = audit(0, {"review": 1, "checked": 1})
     assert records["PrismHot"]["findings"] == [
         {"severity": "review", "check": "unprojected_primary_levels", "levels": [5]}
@@ -1041,7 +1022,6 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
         return compact_gem(fields)
 
     monkeypatch.setattr(items.ItemsParser, "_compact_gem", staticmethod(crosswire))
-    command_io.options["overrides"] = {"PrismHot": {"level2_cost_amounts": "9,2"}}
     records = audit(1, {"error": 1, "checked": 1})
     assert records["PrismCold"] == cold
     assert records["PrismHot"]["fields"][cost] == "9,2"
@@ -1065,10 +1045,7 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
     assert not accepted.stderr
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("native")
 def test_gem_inspect_pipe_preserves_the_hashed_source(
-    command_io: Command,
     tmp_path: Path,
     ascii_pipe_cli: Callable[..., tuple[CliResult, bytes]],
     monkeypatch: pytest.MonkeyPatch,
@@ -1081,8 +1058,6 @@ def test_gem_inspect_pipe_preserves_the_hashed_source(
         return source
 
     monkeypatch.setattr("pypoe.wiki.poe2.gems.source.read_gem_source", read_source)
-    command_io.options["source"] = source
-    command_io.service = service({})
     result, output = ascii_pipe_cli(
         "gem",
         "inspect",

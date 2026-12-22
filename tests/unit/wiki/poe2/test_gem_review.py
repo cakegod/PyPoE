@@ -9,7 +9,6 @@ from pypoe.wiki.poe2.gems.comparison import projection_fields
 from pypoe.wiki.poe2.gems.infobox import compact_gem
 from pypoe.wiki.poe2.item_infobox import format_item_infobox
 from pypoe.wiki.poe2.publishing.article_review import editable_field, merge_gem, review_article
-lazy from tests._native import Native
 
 from ._access import get_attribute
 from ._checks import expect_result
@@ -43,8 +42,6 @@ def candidate(article: str) -> dict[str, str]:
     }
 
 
-@pytest.mark.shared_native("article.review_article")
-@pytest.mark.usefixtures("check_native_calls")
 def test_falling_thunder_legacy_round_trip_and_selective_update() -> None:
     original = FIXTURE.read_text(encoding="utf-8") + "\n\nManually maintained prose.\n"
     generated: dict[str, object] = dict(candidate(original))
@@ -69,8 +66,7 @@ def test_falling_thunder_legacy_round_trip_and_selective_update() -> None:
     assert "-Manually maintained prose." not in result.diff
 
 
-@pytest.mark.shared_native
-def test_inspect_article_report_has_differences_but_no_edit_proposal(native: Native | None) -> None:
+def test_inspect_article_report_has_differences_but_no_edit_proposal() -> None:
     from pypoe.cli.commands import gem_review
 
     original = FIXTURE.read_text(encoding="utf-8")
@@ -93,11 +89,6 @@ def test_inspect_article_report_has_differences_but_no_edit_proposal(native: Nat
         isinstance(row, dict) and cast("dict[str, object]", row).get("field") == "stat_text"
         for row in differences
     )
-    if native is not None:
-        assert (
-            native("article.compare", original, "generated text", generated, FALLING_THUNDER, 123)
-            == report
-        )
 
 
 def _append_template(text: str) -> str:
@@ -125,8 +116,6 @@ def _replace_skill(text: str) -> str:
         (_replace_skill, "skill variants"),
     ],
 )
-@pytest.mark.shared_native("article.review_article")
-@pytest.mark.usefixtures("check_native_calls")
 def test_ambiguous_or_mismatched_articles_are_not_edited(
     alter: Callable[[str], str], error: str
 ) -> None:
@@ -135,8 +124,6 @@ def test_ambiguous_or_mismatched_articles_are_not_edited(
         expect_result(review_article(alter(original), candidate(original), FALLING_THUNDER))
 
 
-@pytest.mark.shared_native("article.review_article")
-@pytest.mark.usefixtures("check_native_calls")
 def test_target_fields_cannot_delete_editorial_data_or_swallow_unowned_fields() -> None:
     original = FIXTURE.read_text(encoding="utf-8")
     generated = candidate(original)
@@ -151,8 +138,6 @@ def test_target_fields_cannot_delete_editorial_data_or_swallow_unowned_fields() 
         expect_result(review_article(original, generated, FALLING_THUNDER, ["stat_text"]))
 
 
-@pytest.mark.shared_native("article.review_article")
-@pytest.mark.usefixtures("check_native_calls")
 def test_adds_only_selected_field_and_refuses_overwriting_comment() -> None:
     original = FIXTURE.read_text(encoding="utf-8")
     generated = candidate(original) | {"static_example": "0", "stat_text": "Changed"}
@@ -163,8 +148,6 @@ def test_adds_only_selected_field_and_refuses_overwriting_comment() -> None:
         expect_result(review_article(commented, generated, FALLING_THUNDER, ["stat_text"]))
 
 
-@pytest.mark.shared_native("article.review_article")
-@pytest.mark.usefixtures("check_native_calls")
 def test_legacy_proposal_cannot_write_into_a_compact_article() -> None:
     original = FIXTURE.read_text(encoding="utf-8")
     compact = original.replace("{{Item", "{{Item\n|gem_format = 1", 1)
@@ -183,8 +166,6 @@ def export_thunder() -> str:
     return format_item_infobox(compact_gem(fields))
 
 
-@pytest.mark.shared_native("article.merge_gem")
-@pytest.mark.usefixtures("check_native_calls")
 def test_migrate_real_legacy_infobox_preserving_editor_fields_and_prose() -> None:
     article = FIXTURE.read_text(encoding="utf-8").replace(
         "|skill_icon", "|custom = {{Hint|[[A|B]]}} <!-- keep -->\n|skill_icon"
@@ -212,8 +193,6 @@ def test_migrate_real_legacy_infobox_preserving_editor_fields_and_prose() -> Non
 
 
 @pytest.mark.parametrize("version", [1, 2, 3])
-@pytest.mark.shared_native("article.merge_gem")
-@pytest.mark.usefixtures("check_native_calls")
 def test_compact_update_removes_obsolete_effects_as_a_group(version: int) -> None:
     old = (
         "{{Item|gem_format="
@@ -240,16 +219,12 @@ def test_compact_update_removes_obsolete_effects_as_a_group(version: int) -> Non
         ("gem_format=4", "Unsupported gem_format"),
     ],
 )
-@pytest.mark.shared_native("article.merge_gem")
-@pytest.mark.usefixtures("check_native_calls")
 def test_hold_unsafe_migrations(field: str, message: str) -> None:
     article = FIXTURE.read_text(encoding="utf-8").replace("{{Item", "{{Item|" + field)
     with pytest.raises(ValueError, match=message):
         expect_result(merge_gem(article, export_thunder()))
 
 
-@pytest.mark.shared_native("article.merge_gem")
-@pytest.mark.usefixtures("check_native_calls")
 def test_migration_will_not_delete_an_entire_progression_on_missing_data() -> None:
     original = FIXTURE.read_text(encoding="utf-8")
     fields = {k: v for k, v in candidate(original).items() if not k.startswith("level")}
@@ -275,19 +250,14 @@ def test_migration_will_not_delete_an_entire_progression_on_missing_data() -> No
         ("custom", (False, False, False, False)),
     ],
 )
-@pytest.mark.shared_native
 def test_gem_field_schema_defines_capabilities(
-    native: Native | None, key: str, capabilities: tuple[bool, bool, bool, bool]
+    key: str, capabilities: tuple[bool, bool, bool, bool]
 ) -> None:
     field = gem_field(key)
     assert (field.editable, field.owned, field.progression, field.stat_text) == capabilities
     assert editable_field(key, gem=True) is capabilities[0]
-    if native is not None:
-        assert native("gem.field", key) == list(capabilities)
 
 
-@pytest.mark.shared_native("article.editable_field", "article.merge_gem")
-@pytest.mark.usefixtures("check_native_calls")
 def test_gem_min_level_is_reviewable_and_owned_by_merge() -> None:
     assert editable_field("gem_min_level", gem=True)
     article = (
@@ -305,8 +275,6 @@ def test_gem_min_level_is_reviewable_and_owned_by_merge() -> None:
     assert merge_gem(expected, generated) == expected
 
 
-@pytest.mark.shared_native("article.editable_field", "article.merge_gem")
-@pytest.mark.usefixtures("check_native_calls")
 def test_support_item_level_is_reviewable_and_updated() -> None:
     assert editable_field("support_item_level", gem=True)
     assert not editable_field("support_item_level", gem=False)
@@ -347,8 +315,6 @@ def test_support_item_level_is_reviewable_and_updated() -> None:
         ),
     ],
 )
-@pytest.mark.shared_native("article.merge_gem")
-@pytest.mark.usefixtures("check_native_calls")
 def test_update_client_gem_properties_without_guessing_unmapped_values(
     case: tuple[str, str, str, str, str, str],
 ) -> None:
@@ -370,8 +336,6 @@ def test_update_client_gem_properties_without_guessing_unmapped_values(
         "|gem_format=3|gem_level_count=1|gem_levels=level;field;value\n1;cost_amounts;0",
     ],
 )
-@pytest.mark.shared_native("article.merge_gem")
-@pytest.mark.usefixtures("check_native_calls")
 def test_migrate_wide_or_flat_gem_to_current_layout(layout: str) -> None:
     old = f"{{{{Item|metadata_id={FALLING_THUNDER}|class_id=Active Skill Gem|skill_id=FallingThunderPlayer{layout}}}}}"
     source = export_thunder()

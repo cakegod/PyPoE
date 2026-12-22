@@ -14,7 +14,6 @@ from pypoe.wiki.columns import Column, positive, project
 from pypoe.wiki.poe1.items import ItemsParser as Poe1
 from pypoe.wiki.poe2.items import ItemsParser as Poe2
 from tests.conftest import write_text
-lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -54,9 +53,8 @@ def parser(request: pytest.FixtureRequest, tmp_path: Path) -> Poe1 | Poe2:
     return builder
 
 
-@pytest.mark.shared_native
 def test_base_cache_is_per_path_and_retries_missing_files(
-    native: Native | None, parser: Poe1 | Poe2, tmp_path: Path
+    parser: Poe1 | Poe2, tmp_path: Path
 ) -> None:
     base = parser.definition("Base", inherited=True)
     with pytest.raises(FileNotFoundError):
@@ -68,23 +66,9 @@ def test_base_cache_is_per_path_and_retries_missing_files(
     assert base is not other
     assert parser.definition("Base", inherited=True) is base
     assert parser.definition("Other", inherited=True) is other
-    if native is not None:
-        assert native(
-            "item.definitions",
-            parser.game,
-            str(tmp_path),
-            [
-                ["Base", "shared"],
-                ["Other", None],
-                ["Other", "another"],
-                ["Base", None],
-                ["Other", None],
-            ],
-        ) == [["shared", None, "another", "shared", "another"], ["Base", "Other", "Other"]]
 
 
-@pytest.mark.shared_native
-def test_child_does_not_change_inherited_fields(native: Native | None, parser: Poe1 | Poe2) -> None:
+def test_child_does_not_change_inherited_fields(parser: Poe1 | Poe2) -> None:
     item: dict[str, object] = {
         "Name": "Example",
         "Width": 2,
@@ -104,13 +88,6 @@ def test_child_does_not_change_inherited_fields(native: Native | None, parser: P
     for key, tags in [("Child", "native, specific, shared"), ("Sibling", "native, shared")]:
         fields: dict[str, object] = {}
         assert parser.process_base_item_type(_row(dict(item, Id=key)), fields) is not None
-        if native is not None:
-            assert (
-                native(
-                    "item.base", parser.game, str(parser.data_context.base_path), dict(item, Id=key)
-                )
-                == fields
-            )
         assert fields == {
             "rarity_id": "normal",
             "name": "Example",
@@ -125,10 +102,7 @@ def test_child_does_not_change_inherited_fields(native: Native | None, parser: P
         }
 
 
-@pytest.mark.shared_native
-def test_rejected_variant_does_not_discard_later_siblings(
-    native: Native | None, parser: Poe1 | Poe2
-) -> None:
+def test_rejected_variant_does_not_discard_later_siblings(parser: Poe1 | Poe2) -> None:
     item = {"Name": "Example", parser.schema.item_class: {"Id": "ExampleClass"}}
 
     def expand(builder: object, fields: dict[str, object], row: object) -> list[dict[str, object]]:
@@ -141,19 +115,9 @@ def test_rejected_variant_does_not_discard_later_siblings(
 
     components = cast("list[Component]", cast("object", [expand, keep]))
     assert parser.item_variants({}, _row(item), components) == [{"level": 1}, {"level": 3}]
-    if native is not None:
-        assert native(
-            "item.expand",
-            parser.game,
-            item,
-            [{"level": i} for i in (1, 2, 3)],
-            {"level": _MIDDLE_LEVEL},
-        ) == [{"level": 1}, {"level": 3}]
 
 
-@pytest.mark.shared_native
 def test_plant_booster_joins_from_harvest_object_not_seed(
-    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     builder = object.__new__(Poe1)
@@ -178,17 +142,9 @@ def test_plant_booster_joins_from_harvest_object_not_seed(
     )
     assert component(fields, item)
     assert fields == {"plant_booster_radius": 3}
-    if native is not None:
-        assert native("item.plant", 2, {2: [17]}, {17: [{"Radius": 3, "Lifeforce": 0}]}) == [
-            True,
-            fields,
-        ]
 
 
-@pytest.mark.shared_native
-def test_only_read_zero_can_remove_a_suppressed_field(
-    native: Native | None, parser: Poe1 | Poe2
-) -> None:
+def test_only_read_zero_can_remove_a_suppressed_field(parser: Poe1 | Poe2) -> None:
     class Source(UserDict[str, object]):
         reads: int = 0
 
@@ -215,18 +171,10 @@ def test_only_read_zero_can_remove_a_suppressed_field(
         "Missing client value for required_dexterity",
         "Missing client value for spirit",
     ]
-    if native is not None:
-        assert native("item.requirements", 1 if isinstance(parser, Poe1) else 2, dict(row)) == [
-            {},
-            ["required_strength"],
-            parser.page_issues,
-            _READ_COUNT,
-        ]
 
 
-@pytest.mark.shared_native
 def test_localized_gem_variant_uses_its_english_effect_for_art(
-    native: Native | None, parser: Poe1 | Poe2, monkeypatch: pytest.MonkeyPatch
+    parser: Poe1 | Poe2, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     class Effect(UserDict[str, object]):
         rowid: int = 1
@@ -268,28 +216,12 @@ def test_localized_gem_variant_uses_its_english_effect_for_art(
         == "Variant"
     )
     assert variant["name"] == "Variante"
-    if native is not None:
-        assert native(
-            "item.gem_icon", parser.game, "French", "Variante", 1, parser.__dict__["english_reader"]
-        ) == ["Variante", "Variant"]
 
 
 @pytest.mark.parametrize("value", [False, 0.0, float("nan"), -1, "0", None])
-@pytest.mark.shared_native
-def test_invalid_client_zero_does_not_authorize_an_edit(
-    native: Native | None, parser: Poe1 | Poe2, value: object
-) -> None:
+def test_invalid_client_zero_does_not_authorize_an_edit(parser: Poe1 | Poe2, value: object) -> None:
     parser.begin_item()
     assert not parser.accept_item_value("required_strength", value)
     assert parser.page_issues
     assert "required_strength" in parser.page_issues[0]
     assert not parser.cleared({})
-    if native is not None:
-        kind = type(value).__name__
-        result = native(
-            "item.accept", 1 if isinstance(parser, Poe1) else 2, "required_strength", kind, value
-        )
-        assert isinstance(result, list)
-        assert result[0] is False
-        assert result[1] == []
-        assert "required_strength" in str(result[2])

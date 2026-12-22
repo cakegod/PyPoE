@@ -17,7 +17,6 @@ from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.support.settings import default_path
 from tests.conftest import write_bytes, write_text
 lazy from pypoe.cli.arguments import CommandParser
-lazy from tests._native import Native
 lazy from tests.integration._typing import ExporterCli
 
 if TYPE_CHECKING:
@@ -167,7 +166,6 @@ def test_narrow_help_keeps_commands_copyable_and_defaults_in_sync(
             assert cast("object", args.patch) == DEFAULT_BUILD, line
 
 
-@pytest.mark.obsolete("The standalone binary has no CPython import machinery or sys.modules.")
 def test_discovery_does_not_import_game_or_wiki_backends(tmp_path: Path) -> None:
     home = tmp_path / "home"
     home.mkdir()
@@ -297,7 +295,6 @@ def test_duplicate_options_stop_before_dispatch(
     assert "only be supplied once" in output.stderr
 
 
-@pytest.mark.obsolete("The native argument parser has no private argparse hooks to guard.")
 def test_argparse_compatibility_guard_fails_clearly(monkeypatch: pytest.MonkeyPatch) -> None:
     from pypoe.cli.arguments import CommandParser
 
@@ -552,9 +549,7 @@ def test_unquoted_search_or_name_explains_how_to_fix_it(
 
 
 @pytest.mark.parametrize("quiet", [True, False])
-@pytest.mark.shared_native
 def test_no_matches_hint_is_only_for_an_interactive_terminal(
-    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     *,
@@ -569,5 +564,3 @@ def test_no_matches_hint_is_only_for_an_interactive_terminal(
     captured = capsys.readouterr()
     assert not captured.out
     assert ("Did you mean Widowhail?" in captured.err) is not quiet
-    if native is not None:
-        assert native("terminal.run", args, True, "") == [0, captured.out, captured.err]

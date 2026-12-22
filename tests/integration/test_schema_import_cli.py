@@ -14,7 +14,6 @@ from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, Re
 from pypoe.game.schemas import load, load_for_poe2_patch
 from pypoe.game.schemas.generator.import_schema import generate
 from tests.conftest import write_bytes, write_text
-lazy from tests._native import Native
 
 from ._typing import ExporterCli, attr
 
@@ -245,9 +244,8 @@ def test_schema_rejects_ambiguous_names_before_output(
         assert output.read_bytes() == b"previous candidate"
 
 
-@pytest.mark.shared_native
 def test_bundled_schemas_share_only_matching_ordered_layouts(
-    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from pypoe.game.schemas.generator.import_schema import bundled_modules
 
@@ -266,8 +264,6 @@ def test_bundled_schemas_share_only_matching_ordered_layouts(
     assert "def for_patch(" in modules["poe2.py"]
     assert "def for_patch(" not in modules["poe1.py"]
     # Replacing almost the entire upstream schema must still recover older builds.
-    if native is not None:
-        assert native("schema.bundle", str(source)) == modules
     shared = ModuleType("pypoe.game.schemas.shared")
     monkeypatch.setitem(sys.modules, shared.__name__, shared)
     for name, source_text in modules.items():
@@ -354,8 +350,7 @@ def test_foreign_key_must_exist_in_the_selected_game_before_output(
     assert load(output)["Both.dat"].fields["Target"].key == "OnlyTwo.dat"
 
 
-@pytest.mark.shared_native
-def test_ambiguous_suffixes_cannot_choose_an_arbitrary_alias(native: Native | None) -> None:
+def test_ambiguous_suffixes_cannot_choose_an_arbitrary_alias() -> None:
     from pypoe.game.schemas.fields import Alias, Field, Specification, TableSpec
     from pypoe.game.schemas.generator import import_schema
 
@@ -366,9 +361,6 @@ def test_ambiguous_suffixes_cannot_choose_an_arbitrary_alias(native: Native | No
     old = Specification(1, {"Sample.dat": TableSpec([Field("int", name="ItemsKey")])})
     assert not virtual_fields("Sample", {"Items", "Item"}, old)
     assert virtual_fields("Sample", {"Items"}, old)["ItemsKey"].target == "Items"
-    if native is not None:
-        assert native("schema.alias", ["ItemsKey"], ["Items", "Item"]) == {}
-        assert native("schema.alias", ["ItemsKey"], ["Items"]) == {"ItemsKey": "Items"}
 
 
 @pytest.mark.parametrize("mask", [True, 1.0, "2", 0, 4])

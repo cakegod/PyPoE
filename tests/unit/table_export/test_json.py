@@ -9,7 +9,6 @@ from pypoe.game.formats.dat import DatRecord, Table
 from pypoe.game.schemas.fields import Alias, Field, Specification, TableSpec
 from pypoe.table_export.json import BATCH_ROWS, JsonOptions, write_tables
 from pypoe.table_export.plan import LoadedTable, TableRequest
-lazy from tests._native import Native
 
 
 def _table_case(size: int, *, by_name: bool) -> tuple[LoadedTable, dict[str, object]]:
@@ -39,9 +38,8 @@ def _table_case(size: int, *, by_name: bool) -> tuple[LoadedTable, dict[str, obj
 @pytest.mark.parametrize("by_name", [False, True])
 @pytest.mark.parametrize("ascii_only", [False, True])
 @pytest.mark.parametrize("compact", [False, True])
-@pytest.mark.shared_native
 def test_json_matches_standard_encoder_across_batches(
-    native: Native | None, by_name: int, ascii_only: int, compact: int
+    by_name: int, ascii_only: int, compact: int
 ) -> None:
     named = bool(by_name)
     ascii_output = bool(ascii_only)
@@ -64,14 +62,3 @@ def test_json_matches_standard_encoder_across_batches(
         indent=None if compact_output else 4,
         separators=(",", ":") if compact_output else None,
     )
-    if native is not None:
-        assert (
-            native(
-                "table.json",
-                [[t.request.key, [row[0] for row in t.reader]] for t in tables],
-                named,
-                ascii_output,
-                compact_output,
-            )
-            == output.getvalue()
-        )

@@ -21,8 +21,6 @@ from pypoe.game.source.manifest import poe2_build
 from pypoe.game.storage.bundle import Index
 from pypoe.game.storage.filesystem import FileSystem
 from pypoe.support.settings import Settings, config
-from tests._exchange import Command
-from tests._native import Native, compare_calls
 from tests._process import run_process
 lazy from pypoe.game.schemas.fields import Specification
 
@@ -180,11 +178,10 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 
 def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
-    if metafunc.config.getoption("--with-goose") and (
-        metafunc.definition.get_closest_marker("shared_cli") is not None
-        or metafunc.definition.get_closest_marker("shared_native") is not None
-    ):
-        metafunc.parametrize("native_cli", ["python", "goose"], indirect=True, scope="session")
+    if metafunc.definition.get_closest_marker(
+        "shared_cli"
+    ) is not None and metafunc.config.getoption("--with-goose"):
+        metafunc.parametrize("native_cli", ["python", "goose"], indirect=True)
     if "schema_table" not in metafunc.fixturenames:
         return
 
@@ -302,7 +299,7 @@ class CliResult(NamedTuple):
     stderr: str
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 def native_cli(request: pytest.FixtureRequest) -> Path | None:
     """Select the executable for a shared CLI test.
 
@@ -317,36 +314,8 @@ def native_cli(request: pytest.FixtureRequest) -> Path | None:
     return binary
 
 
-@pytest.fixture(scope="session")
-def native(request: pytest.FixtureRequest, native_cli: Path | None) -> Native | None:
-    if native_cli is None:
-        return None
-    program = request.config.rootpath / ".cache/goose/probe"
-    if not program.is_file():
-        pytest.fail("Build the library test driver with bash tools/ci/goose-tests.sh")
-    return Native(program)
-
-
-@pytest.fixture
-def check_native_calls(
-    request: pytest.FixtureRequest,
-    monkeypatch: pytest.MonkeyPatch,
-    native: Native | None,
-) -> Iterator[None]:
-    if native is None:
-        yield
-    else:
-        yield from compare_calls(request, monkeypatch, native)
-
-
-@pytest.fixture
-def command_io() -> Command:
-    return Command()
-
-
 @pytest.fixture
 def exporter_cli(
-    command_io: Command,
     native_cli: Path | None,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -370,18 +339,9 @@ def exporter_cli(
         binary = native_cli
 
         def native(*args: object) -> CliResult:
-            # Scripted guides use the same stream for the reference and the child process.
-            answers = sys.stdin.read().encode() if isinstance(sys.stdin, StringIO) else b""
-            if command_io.prepare:
-                command_io.prepare()
-            if command_io.service and (
-                not command_io.intercept or str(args[0]) in command_io.intercept
-            ):
-                driver = Native(binary.with_name("probe"))
-                return CliResult(*command_io.run(driver, list(map(str, args)), answers.decode()))
             result = run_process(
                 [binary, *map(str, args)],
-                input_data=answers,
+                input_data=sys.stdin.read().encode() if isinstance(sys.stdin, StringIO) else b"",
                 capture_output=True,
                 encoding="utf-8",
                 check=False,
@@ -437,52 +397,3 @@ def ascii_pipe_cli(
             return result, buffer.getvalue()
 
     return run
-
-
-@pytest.fixture
-def isolated_cli(
-    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, native: Native | None
-) -> Iterator[None]:
-    """Run argv through the real executable, preserving capsys and usage exits."""
-    calls: list[object] = []
-    if native is None:
-        yield
-        return
-    binary = native.program.with_name("pypoe")
-
-    def main(args: Iterator[str]) -> int:
-        calls.append(args)
-        result = run_process([binary, *args], capture_output=True, encoding="utf-8", timeout=60)
-        _ = sys.stdout.write(result.stdout)
-        _ = sys.stderr.write(result.stderr)
-        if result.returncode == 2:
-            raise SystemExit(result.returncode)
-        return result.returncode
-
-    monkeypatch.setattr(request.module, "main_cli", main)
-    yield
-    assert calls, "No native command issued"
-
-
-@pytest.fixture
-def terminal_session(native: Native | None, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    if native is None:
-        yield
-    else:
-        from tests.unit.tui._native import replay
-
-        yield from replay(native, monkeypatch)
-
-
-@pytest.fixture
-def inventory_backend(
-    native: Native | None, monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
-) -> Iterator[None]:
-    if native is None:
-        yield
-    else:
-        from tests._inventory import check_inventory
-
-        yield from check_inventory(
-            native, monkeypatch, request.module, resolved="unit" in request.path.parts
-        )

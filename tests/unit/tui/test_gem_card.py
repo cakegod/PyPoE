@@ -4,8 +4,6 @@ import json
 
 import pytest
 
-lazy from tests._native import Native
-
 pytest.importorskip("textual")
 from pypoe.tui import gem_card as card
 
@@ -14,8 +12,7 @@ _EXPECTED_WIDTH = 660
 _MIN_COLORS = 7
 
 
-@pytest.mark.shared_native
-def test_rending_dash_icon_by_granted_effect(native: Native | None) -> None:
+def test_rending_dash_icon_by_granted_effect() -> None:
     fields = {
         "metadata_id": "Metadata/Items/Gems/SkillGemRendingDash",
         "skill_id": "RendingDashPlayer",
@@ -48,14 +45,9 @@ def test_rending_dash_icon_by_granted_effect(native: Native | None) -> None:
     assert len(covers) == 1
     assert not card.icon_path(dict(fields, skill_id="UniqueRendingDashPlayer"), report)
     assert not card.art_paths(fields, "Art/2DArt/SkillIcons/../other.dds")[0]
-    if native is not None:
-        assert native("card.paths", fields, report) == [icons, covers]
-        assert native("card.icon", dict(fields, skill_id="UniqueRendingDashPlayer"), report) is None
-        assert native("card.art", fields, "Art/2DArt/SkillIcons/../other.dds") == []
 
 
-@pytest.mark.shared_native
-def test_missing_cover_keeps_icon_only_in_header(native: Native | None) -> None:
+def test_missing_cover_keeps_icon_only_in_header() -> None:
     fields = {
         "name": "Rending Dash",
         "gem_tags": "Attack, Sword",
@@ -68,12 +60,9 @@ def test_missing_cover_keeps_icon_only_in_header(native: Native | None) -> None:
     assert "target's <u>Blood Loss</u>" in html
     assert "Rending Dash</header>" in html
     assert '<div class="tags"><u>Attack</u>, <u>Sword</u></div>' in html
-    if native is not None:
-        assert native("card.document", fields, "icon-image", "", "frame", "", "") == html
 
 
-@pytest.mark.shared_native
-def test_hover_card_order_and_escaping(native: Native | None) -> None:
+def test_hover_card_order_and_escaping() -> None:
     fields = {
         "name": "Fireball",
         "gem_tags": "Spell, Fire",
@@ -103,14 +92,9 @@ def test_hover_card_order_and_escaping(native: Native | None) -> None:
     assert 'src="wiki-divider"' in html
     assert "nth-child" not in html
     assert "<u>Spell</u>, <u>Fire</u>" in html.split("</header>")[1]
-    if native is not None:
-        assert native("card.document", fields, "icon", "art", "header", "", "wiki-divider") == html
 
 
-@pytest.mark.shared_native
-def test_sixel_palette_retains_near_black_gradient_and_cell_alignment(
-    native: Native | None,
-) -> None:
+def test_sixel_palette_retains_near_black_gradient_and_cell_alignment() -> None:
     import io
 
     from PIL import Image
@@ -130,16 +114,9 @@ def test_sixel_palette_retains_near_black_gradient_and_cell_alignment(
     colors = image.convert("RGB").getcolors()
     assert colors is not None
     assert len(colors) >= _MIN_COLORS
-    if native is not None:
-        pixels = native("card.palette", data.getvalue(), 660, 18, [])
-        assert isinstance(pixels, list)
-        assert pixels[:2] == ["P", _EXPECTED_WIDTH]
-        assert pixels[2] % 18 == 0
-        assert pixels[3] >= _MIN_COLORS
 
 
-@pytest.mark.shared_native
-def test_sixel_keeps_wiki_text_colors_with_competing_artwork(native: Native | None) -> None:
+def test_sixel_keeps_wiki_text_colors_with_competing_artwork() -> None:
     import io
 
     from PIL import Image
@@ -154,14 +131,3 @@ def test_sixel_keeps_wiki_text_colors_with_competing_artwork(native: Native | No
     rgb = card.sixel_image(data.getvalue(), 660, 20).convert("RGB")
     for i, ink in enumerate(inks):
         assert rgb.getpixel((10 * i + 3, 303)) == tuple(bytes.fromhex(ink))
-    if native is not None:
-        assert (
-            native(
-                "card.pixels",
-                data.getvalue(),
-                660,
-                20,
-                [[10 * i + 3, 303] for i in range(len(inks))],
-            )
-            == inks
-        )

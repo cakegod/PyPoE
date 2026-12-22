@@ -512,8 +512,6 @@ def wiki(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Wiki:
     return wiki
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 def test_direct_comparison_resolves_an_explicit_client_before_game_defaults(
     wiki: Wiki, tmp_path: Path
 ) -> None:
@@ -523,16 +521,12 @@ def test_direct_comparison_resolves_an_explicit_client_before_game_defaults(
     assert preview.completed
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 def test_explicit_wiki_cache_path_is_not_relocated(wiki: Wiki, tmp_path: Path) -> None:
     cache = tmp_path / "custom" / "revisions.sqlite3"
     preview = wiki.compare(cache=cache, run_id="cache-path")
     assert preview.report["cache_file"] == str(cache.absolute())
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki: Wiki) -> None:
     review = wiki.compare()
     assert len(review.changes) == _TWO_CHANGES
@@ -561,8 +555,6 @@ def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki: Wiki) ->
 
 
 @pytest.mark.parametrize("key", ["game", "site", "build", "reviewed"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 def test_verify_rejects_mismatched_publication_before_connecting(
     wiki: Wiki, key: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -591,8 +583,6 @@ def test_verify_rejects_mismatched_publication_before_connecting(
 
 
 @pytest.mark.parametrize("failure", ["before", "after"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 def test_restart_checks_the_attempt_before_retrying(wiki: Wiki, failure: str) -> None:
     review = wiki.compare()
     approval = approve(review, review.changes)
@@ -612,8 +602,6 @@ def test_restart_checks_the_attempt_before_retrying(wiki: Wiki, failure: str) ->
 @pytest.mark.parametrize(
     "failure", ["missing", "namespace", "warning", "parser", "revision", "conflict", "cargo"]
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 def test_failed_preflight_or_verification_stops_the_next_batch(wiki: Wiki, failure: str) -> None:
     review = wiki.compare()
     approval = approve(review, review.changes)
@@ -650,8 +638,6 @@ def test_failed_preflight_or_verification_stops_the_next_batch(wiki: Wiki, failu
 
 
 @pytest.mark.parametrize("stale", ["revision", "content", "build", "site", "digest"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 def test_stale_approval_blocks_every_write(wiki: Wiki, stale: str) -> None:
     review = wiki.compare()
     approval = approve(review, review.changes)
@@ -675,8 +661,6 @@ def test_stale_approval_blocks_every_write(wiki: Wiki, stale: str) -> None:
     assert not wiki.started
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_modules(
     wiki: Wiki,
 ) -> None:
@@ -730,8 +714,6 @@ def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_module
     assert any(p.title == module and "maintainer" in p.detail() for p in followup.problems)
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 def test_new_catalogue_scope_replays_without_implying_other_records_were_removed(
     wiki: Wiki, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -760,8 +742,6 @@ def test_new_catalogue_scope_replays_without_implying_other_records_were_removed
     assert wiki.saved == [A.title, B.title, A.title]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 def test_limited_batch_resumes_only_the_remaining_creation(wiki: Wiki) -> None:
     review = wiki.compare()
     approval = approve(review, review.changes)
@@ -824,8 +804,6 @@ def images(wiki: Wiki, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     return files
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 def test_artwork_preview_reads_the_local_mastery_export(
     wiki: Wiki,
     images: dict[str, str],
@@ -880,8 +858,6 @@ def test_artwork_preview_reads_the_local_mastery_export(
 
 
 @pytest.mark.parametrize("existing", [False, True])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 def test_review_and_recover_missing_atlas_png_without_rewriting_current_lua(
     wiki: Wiki, images: dict[str, str], *, existing: bool
 ) -> None:
@@ -918,8 +894,6 @@ def test_review_and_recover_missing_atlas_png_without_rewriting_current_lua(
 
 
 @pytest.mark.parametrize("failure", ["texture", "collision", "removed"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 def test_changed_module_artwork_holds_the_entire_selection(
     wiki: Wiki, images: dict[str, str], failure: str
 ) -> None:
@@ -1069,8 +1043,6 @@ async def _verify_lua_publish_flow(
         ),
     ],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
     wiki: Wiki,
     tmp_path: Path,
@@ -1188,8 +1160,6 @@ async def _exercise_history_tui(setup: _HistoryTuiSetup, *, offline: bool) -> bo
 
 
 @pytest.mark.parametrize("offline", [False, True])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_rights(
     wiki: Wiki, tmp_path: Path, *, offline: bool
 ) -> None:
@@ -1203,8 +1173,6 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
     assert wiki.saved == [A.title]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("wiki_backend")
 def test_cli_runs_the_poe1_workflow_and_never_uses_poe2_credentials(
     wiki: Wiki,
     tmp_path: Path,
@@ -1255,8 +1223,6 @@ def test_cli_runs_the_poe1_workflow_and_never_uses_poe2_credentials(
     assert not any(b"-secret" in p.read_bytes() for p in wiki.directory.rglob("*.json*"))
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("isolated_cli")
 def test_cli_rejects_a_mislabeled_directory_before_any_wiki_connection(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

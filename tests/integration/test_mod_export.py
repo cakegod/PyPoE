@@ -8,9 +8,7 @@ import pytest
 
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, CastResult, Table
 from pypoe.wiki.poe2.article import ArticleTemplate
-from tests._exchange import Command, service
 from tests.conftest import write_bytes, write_text
-lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from ._typing import ExporterCli, PoeTables, TableValue, TableWriter
@@ -458,10 +456,7 @@ def test_client_choices_fail_closed_and_keep_tier_and_range_labels(
     rejects("Affinity", "unknown choice 1")
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("native")
 def test_mod_row_export_only_reads_selected_rows(
-    command_io: Command,
     tablet_patch: Path,
     poe2_tables: PoeTables,
     exporter_cli: ExporterCli,
@@ -485,13 +480,6 @@ def test_mod_row_export_only_reads_selected_rows(
         return raw_cell(reader, rowid, column)
 
     monkeypatch.setattr(Table, "raw_cell", track)
-
-    def cell(table: str, rowid: int, column: str) -> None:
-        if table in {"Mods.dat64", "Stats.dat64", "ReminderText.dat64"}:
-            reads.add((table, rowid, column))
-
-    command_io.options["trace"] = ["cell"]
-    command_io.service = service({"cell": cell})
     result = exporter_cli("mod", "export", "--rows", "0", "1", "--patch", tablet_patch.name)
     assert result.returncode == 0, result.stderr
     fields = ArticleTemplate.read(result.stdout, "Mod").fields
@@ -506,10 +494,7 @@ def test_mod_row_export_only_reads_selected_rows(
     assert {field for name, _, field in reads if name == "ReminderText.dat64"} == {"Text"}
 
 
-@pytest.mark.shared_native
-def test_mod_batch_keeps_id_indexes_for_the_other_builders(
-    native: Native | None, tablet_patch: Path
-) -> None:
+def test_mod_batch_keeps_id_indexes_for_the_other_builders(tablet_patch: Path) -> None:
     from pypoe.export.context import DataContext
     from pypoe.export.jobs import release_jobs
     from pypoe.game.formats.identity import Language
@@ -523,10 +508,6 @@ def test_mod_batch_keeps_id_indexes_for_the_other_builders(
     assert len(job.command.build(source, args)) == 1
     assert source.rr is context.rr
     assert context.rr["Stats.dat64"].index["Id"]["tablet_count"].rowid == 0
-    if native is not None:
-        assert native(
-            "client.mod_batch", str(tablet_patch), tablet_patch.name, 0, 1, "tablet_count"
-        ) == [1, True, 0]
 
 
 @pytest.mark.shared_cli

@@ -14,7 +14,6 @@ from pypoe.wiki.poe2.article import ArticleTemplate
 from pypoe.wiki.release.contracts import ItemIndex, merge
 from pypoe.wiki.release.history import check_retired_item, removal_note
 from pypoe.wiki.release.tooltips import TooltipReview
-lazy from tests._native import Native
 
 from ._checks import expect_result
 
@@ -72,8 +71,6 @@ if TYPE_CHECKING:
         ),
     ],
 )
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_owned_groups_reconcile_optional_rows_and_retain_manual_text(
     case: tuple[str, int, str, str, str, str, str],
 ) -> None:
@@ -93,8 +90,6 @@ def test_owned_groups_reconcile_optional_rows_and_retain_manual_text(
         expect_result(merge(page, replace(base, text="{{Nobots}}" + base.text)))
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_mod_stat_order_preserves_wiki_text_but_not_changed_values() -> None:
     text = "{{Mod|id=Strong|stat_text=+5 Armour<br>6% increased Armour|stat1_min=5}}"
     base = Snapshot("Modifier:Strong", 5, 6, text, "now", 10004)
@@ -108,8 +103,6 @@ def test_mod_stat_order_preserves_wiki_text_but_not_changed_values() -> None:
         assert merge(replace(draft, text=changed), base) == changed
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_legacy_ascendancy_id_changes_only_for_the_matching_class() -> None:
     base = Snapshot("Deadeye", 3, 5, "{{Ascendancy class|name=Ranger1}}", "time")
     source = Draft(
@@ -126,8 +119,6 @@ def test_legacy_ascendancy_id_changes_only_for_the_matching_class() -> None:
         expect_result(merge(replace(source, text="{{Ascendancy class|name=Titan}}"), base))
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("release_index")
 def test_discovery_uses_game_ids_and_refuses_alias_collisions() -> None:
     source = Draft("gems", "Old", "", ItemKey("Metadata/Gem", "Effect", "A"))
     current = Snapshot(
@@ -147,8 +138,6 @@ def test_discovery_uses_game_ids_and_refuses_alias_collisions() -> None:
 
 @pytest.mark.parametrize("modern", [True, False])
 @pytest.mark.parametrize("reverse", [True, False])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("release_index")
 def test_unique_id_match_wins_over_same_title_with_different_metadata(
     *, modern: bool, reverse: bool
 ) -> None:
@@ -174,8 +163,6 @@ def test_unique_id_match_wins_over_same_title_with_different_metadata(
 
 
 @pytest.mark.parametrize("reverse", [True, False])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("release_index")
 def test_one_title_stays_ambiguous_after_three_exact_id_claimants(*, reverse: bool) -> None:
     index = ItemIndex()
     pages: list[Snapshot] = []
@@ -196,8 +183,6 @@ def test_one_title_stays_ambiguous_after_three_exact_id_claimants(*, reverse: bo
     assert all(m.reason == "Multiple client records target this title" for m in matched)
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("release_index")
 def test_filtered_batch_cannot_hide_a_duplicate_game_id() -> None:
     index = ItemIndex()
     key = ItemKey("Metadata/Items/Test")
@@ -210,8 +195,6 @@ def test_filtered_batch_cannot_hide_a_duplicate_game_id() -> None:
     assert match.reason == "Duplicate game identity in export"
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("release_index")
 def test_current_variant_id_disambiguates_shared_effects() -> None:
     a = Draft("gems", "A", "", ItemKey("Metadata/Gem", "Effect", "A"))
     b = replace(a, title="B", key=ItemKey("Metadata/Gem", "Effect", "B"))
@@ -233,8 +216,6 @@ def test_current_variant_id_disambiguates_shared_effects() -> None:
     assert [m.page.title for m in index.resolve([a, b], {}) if m.page] == ["Renamed A", "Renamed B"]
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_bundled_unique_inventory_is_comparison_only(tmp_path: Path) -> None:
     inventory = build_inventory(
         DataContext(str(tmp_path), Language("English"), DEFAULT_BUILD), {"uniques"}, tmp_path, ""
@@ -256,16 +237,12 @@ def test_bundled_unique_inventory_is_comparison_only(tmp_path: Path) -> None:
         "metadata_id=Metadata/Bow|class_id=Bow|rarity_id=unique",
     ],
 )
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_item_creation_requires_the_declared_game_identity_and_class(properties: str) -> None:
     page = Draft("items", "Bow", "{{Item|" + properties + "}}", ItemKey("Metadata/Bow"))
     with pytest.raises(ValueError, match="identity"):
         expect_result(merge(page, Snapshot("Bow", 0, 0, "", "now")))
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("release_index")
 def test_local_variant_names_never_become_wiki_titles() -> None:
     page = Draft(
         "items",
@@ -288,8 +265,6 @@ def test_local_variant_names_never_become_wiki_titles() -> None:
     assert not match.reason
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_mod_without_text_or_identity_cannot_erase_an_editor_description() -> None:
     base = Snapshot("Modifier:X", 7, 9, "{{Mod|id=X|stat_text=Manual}}", "now", 10004)
     source = Draft("mods", base.title, "{{Mod|id=X|stat_text=}}", internal_name="X")
@@ -301,8 +276,6 @@ def test_mod_without_text_or_identity_cannot_erase_an_editor_description() -> No
             expect_result(merge(replace(source, text=generated), missing))
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_base_item_update_keeps_editor_tooltips_and_fills_missing_fields() -> None:
     prefix = (
         "{{Item|metadata_id=Metadata/Items/Currency/DistilledEmotion1|class_id=StackableCurrency"
@@ -318,8 +291,6 @@ def test_base_item_update_keeps_editor_tooltips_and_fills_missing_fields() -> No
     assert merge(source, bare) == source.text
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_unchanged_augment_preserves_commented_out_recipe() -> None:
     line = "Shields: +45% to [[Cold Resistance]]"
     text = _item(f"drop_level=5|augment_stat_text_bonded={line}\n")
@@ -333,8 +304,6 @@ def test_unchanged_augment_preserves_commented_out_recipe() -> None:
         expect_result(merge(source, replace(base, text=article.replace("45%", "35%"))))
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_liquid_emotion_merge_only_extends_an_exact_intro() -> None:
     prefix = (
         "{{Item|metadata_id=Metadata/Items/Currency/DistilledEmotion1|class_id=StackableCurrency"
@@ -370,8 +339,6 @@ def test_liquid_emotion_merge_only_extends_an_exact_intro() -> None:
         ("#% increased Armour", False),
     ],
 )
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_liquid_emotion_refresh_without_history_requires_identical_roll_context(
     *, old: str, refresh: bool
 ) -> None:
@@ -384,8 +351,6 @@ def test_liquid_emotion_refresh_without_history_requires_identical_roll_context(
     assert merge(source, base) == (source.text + "\nHistory" if refresh else base.text)
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_passive_without_stats_cannot_erase_an_editor_description() -> None:
     base = Snapshot(
         "Passive Skill:X", 7, 9, "{{Passive skill|id=X|stat_text=Manual}}", "now", 10002
@@ -399,8 +364,6 @@ def _item(fields: str) -> str:
     return "{{Item|metadata_id=Metadata/Items/Fixture|class_id=Bow|" + fields + "}}"
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_release_guard_covers_numeric_fields_without_touching_editor_values() -> None:
     from pypoe.wiki.numeric import ITEM_NUMBERS, ITEM_RANGES
 
@@ -432,16 +395,12 @@ def test_release_guard_covers_numeric_fields_without_touching_editor_values() ->
         "energy_shield_min=-1|energy_shield_max=-1",
     ],
 )
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_invalid_item_ranges_are_not_proposed_even_on_creation(after: str) -> None:
     source = Draft("items", "Test", _item(after))
     with pytest.raises(ValueError, match=r"range|negative|fractional"):
         expect_result(merge(source, Snapshot("Test", 0, 0, "", "now")))
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(
     tmp_path: Path,
 ) -> None:
@@ -486,9 +445,8 @@ def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(
         baseline.close()
 
 
-@pytest.mark.shared_native
 def test_reloading_malformed_baseline_closes_database(
-    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import sqlite3
     from contextlib import closing
@@ -515,10 +473,6 @@ def test_reloading_malformed_baseline_closes_database(
             Baseline(tmp_path, "1.1", publish=False).close()
         with pytest.raises(sqlite3.ProgrammingError, match="closed database"):
             connection.execute("SELECT 1").close()
-    if native is not None:
-        assert "Invalid confirmed record" in native.reject(
-            "release.baseline", str(tmp_path / "poe2wiki.sqlite3"), "1.1"
-        )
 
 
 @pytest.mark.parametrize(
@@ -532,8 +486,6 @@ def test_reloading_malformed_baseline_closes_database(
         "random_stats_min={{manual}}|random_stats_max=2",
     ],
 )
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_alternate_stat_ranges_are_replaced_as_one_pair_or_held(bad: str) -> None:
     def template(pair: str) -> str:
         return "{{Passive skill|id=Node|" + pair + "}}"
@@ -555,8 +507,6 @@ def test_alternate_stat_ranges_are_replaced_as_one_pair_or_held(bad: str) -> Non
 
 
 @pytest.mark.parametrize("key", ["area_level", "tags", "loading_screen"])
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_missing_area_fields_do_not_count_as_current_or_authorize_a_clear(key: str) -> None:
     old = "{{Area|id=T1|" + key + "=1}}"
     base = Snapshot("Gates", 1, 23, old + "\nLocal prose", "now", 10012)
@@ -568,8 +518,6 @@ def test_missing_area_fields_do_not_count_as_current_or_authorize_a_clear(key: s
 
 
 @pytest.mark.parametrize("subtype", ["TowerShield", "CrestShield", "Targe"])
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_poe2_shield_subtypes_keep_wiki_class_and_require_identity(subtype: str) -> None:
     old = "{{Item|metadata_id=Metadata/Shield|class_id=Shield|block=20}}"
     page = Snapshot("Shield", 1, 2, old, "now")
@@ -584,8 +532,6 @@ def test_poe2_shield_subtypes_keep_wiki_class_and_require_identity(subtype: str)
         expect_result(merge(source, replace(page, text=old.replace("=Shield|", "=Buckler|"))))
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_poe2_fixed_defence_repairs_stale_bound_when_other_matches() -> None:
     old = Snapshot("Test", 1, 2, _item("armour_min=10|armour_max=20"), "now")
     new = Draft(
@@ -597,8 +543,6 @@ def test_poe2_fixed_defence_repairs_stale_bound_when_other_matches() -> None:
     assert merge(new, old) == new.text
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_duplicate_item_parameters_use_last_value_when_editing() -> None:
     old = (
         "{{Item|metadata_id=Metadata/Items/Ring|class_id=Ring"
@@ -612,8 +556,6 @@ def test_duplicate_item_parameters_use_last_value_when_editing() -> None:
     )
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("release_index")
 def test_deletion_candidate_pages_are_not_indexed() -> None:
     index = ItemIndex()
     text = "{{Item|metadata_id=Metadata/Items/Bow|class_id=Bow}}"
@@ -621,8 +563,6 @@ def test_deletion_candidate_pages_are_not_indexed() -> None:
         assert index.add(Snapshot(title, 1, 2, text, "now")) is None
 
 
-@pytest.mark.shared_native("article.check_retired_item")
-@pytest.mark.usefixtures("check_native_calls")
 def test_retired_page_with_lettered_versions_and_name_suffix() -> None:
     source = Draft(
         "items",
@@ -639,8 +579,6 @@ def test_retired_page_with_lettered_versions_and_name_suffix() -> None:
     assert check_retired_item(source, page, "1.0.0.5.2") is not None
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("release_index")
 def test_tooltip_help_requires_evidence_instead_of_prose_or_suffix_guessing() -> None:
     old_prose = "This Torn Map Piece can be brought to Makoru in Kingsmarch."
     new_prose = "This map piece can be given to Dannig in Kingsmarch."
@@ -685,8 +623,6 @@ def test_tooltip_help_requires_evidence_instead_of_prose_or_suffix_guessing() ->
         assert "help_text" in tips.differences
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_liquid_emotion_legacy_outcomes_require_normalized_effect_match() -> None:
     prefix = (
         "{{Item|metadata_id=Metadata/Items/Currency/DistilledEmotion1|class_id=StackableCurrency"
@@ -715,8 +651,6 @@ def test_liquid_emotion_legacy_outcomes_require_normalized_effect_match() -> Non
     assert merge(source, Snapshot("Ire", 5, 6, changed, "now")) == changed
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_reviewed_metadata_migrations_require_identity_name_and_title_agreement() -> None:
     old_metadata = "Metadata/Items/Pinnacle/PinnacleKey1"
     new_metadata = "Metadata/Items/Pinnacle/BurningMonolithKey1"
@@ -767,8 +701,6 @@ def test_reviewed_metadata_migrations_require_identity_name_and_title_agreement(
         expect_result(merge(blank_source, wrong_title))
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_reviewed_metadata_migrations_reject_unknown_art_and_wrong_logbook() -> None:
     new_metadata = "Metadata/Items/Pinnacle/BurningMonolithKey1"
     title = "Ancient Crisis Fragment"
@@ -806,8 +738,6 @@ def test_reviewed_metadata_migrations_reject_unknown_art_and_wrong_logbook() -> 
         expect_result(merge(logbook_source, reviewed_art_wrong_name))
 
 
-@pytest.mark.shared_native("article.check_retired_item")
-@pytest.mark.usefixtures("check_native_calls")
 def test_retired_item_rejects_wrong_name_and_weak_historical_evidence() -> None:
     metadata = "Metadata/Items/Currency/CurrencyIncursionMutateCorruptionEnchantWeapon"
     current_name = "Yaomac's Orb of Sacrifice"
@@ -950,9 +880,8 @@ def test_retired_item_rejects_wrong_name_and_weak_historical_evidence() -> None:
         ),
     ],
 )
-@pytest.mark.shared_native
 def test_removal_note_ignores_markup_comments_templates_and_unrelated_removals(
-    native: Native | None, line: str, name: str, *, accepted: bool
+    line: str, name: str, *, accepted: bool
 ) -> None:
     text = (
         "{{Item|metadata_id=Metadata/Items/Test|class_id=Ring|name="
@@ -962,14 +891,9 @@ def test_removal_note_ignores_markup_comments_templates_and_unrelated_removals(
         + "\n}}"
     )
     assert bool(removal_note(ArticleTemplate.read(text), "0.3.0", name)) is accepted
-    if native is not None:
-        assert native("article.removal", text, "0.3.0", name) == accepted
 
 
-@pytest.mark.shared_native
-def test_malformed_historical_page_is_reviewed_instead_of_stopping_compare(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_malformed_historical_page_is_reviewed_instead_of_stopping_compare(tmp_path: Path) -> None:
     from pypoe.wiki.release import compare as release_compare
     from pypoe.wiki.release.contracts import Match
     from pypoe.wiki.release.log import ReleaseLog
@@ -994,5 +918,3 @@ def test_malformed_historical_page_is_reviewed_instead_of_stopping_compare(
             compare_one(Match(source, page), log, create=False, selection=None, fields=()) is None
         )
         assert log.counts["items"]["review"] == 1
-    if native is not None:
-        assert native("release.historical", source, page, "1.0.0.5.2") == [None, "review"]

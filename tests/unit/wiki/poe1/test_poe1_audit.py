@@ -11,7 +11,6 @@ from pypoe.wiki.api import Snapshot
 from pypoe.wiki.sites import DEFAULT_WIKI_CACHE, POE1, POE2
 from pypoe.wiki.snapshot import SnapshotWiki
 from tests.conftest import write_bytes
-lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -89,23 +88,14 @@ def _read_report(path: Path) -> dict[str, object]:
         ),
     ],
 )
-@pytest.mark.shared_native
 def test_review_checks_the_poe1_identity_without_imposing_a_poe2_gem_layout(
-    native: Native | None, namespace: int, text: str, topic: str, gap: str
+    namespace: int, text: str, topic: str, gap: str
 ) -> None:
     assert audit.review(Snapshot("Page", 1, 2, text, "now", namespace), POE1) == audit.Review(
         topic, (gap,)
     )
-    if native is not None:
-        assert native("audit.review", 1, Snapshot("Page", 1, 2, text, "now", namespace)) == [
-            topic,
-            [gap],
-            "",
-        ]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("audit_cli")
 def test_audit_identifies_masteries_and_rejects_relabelled_imports(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -163,9 +153,8 @@ def test_audit_identifies_masteries_and_rejects_relabelled_imports(
     assert not (tmp_path / "changed" / source.name).exists()
 
 
-@pytest.mark.shared_native
 def test_poe1_cache_path_keeps_explicit_and_namespaces_default(
-    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
     explicit = tmp_path / "explicit.sqlite3"
@@ -176,15 +165,8 @@ def test_poe1_cache_path_keeps_explicit_and_namespaces_default(
         == POE1.state(DEFAULT_WIKI_CACHE.parent) / DEFAULT_WIKI_CACHE.name
     )
     assert POE2.cache_path(DEFAULT_WIKI_CACHE) == DEFAULT_WIKI_CACHE
-    if native is not None:
-        assert native("site.cache", [str(explicit), str(DEFAULT_WIKI_CACHE)]) == [
-            [str(site.cache_path(path)) for path in (explicit, DEFAULT_WIKI_CACHE)]
-            for site in (POE1, POE2)
-        ]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("audit_cli")
 def test_poe1_audit_preserves_explicit_cache_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

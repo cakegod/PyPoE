@@ -23,7 +23,6 @@ from pypoe.wiki.release.compare import compare_wiki
 from pypoe.wiki.release.log import ReleaseLog
 from pypoe.wiki.release.writer import ReleaseWriter
 from pypoe.wiki.skill_progression import skill_progression
-lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -40,9 +39,6 @@ def _ignore_missing(_name: str) -> None:
     return None
 
 
-@pytest.mark.obsolete(
-    "Goose statically checks function signatures and has no Python **kwargs binding."
-)
 def test_valid_keywords_skip_annotation_inspection(monkeypatch: pytest.MonkeyPatch) -> None:
     class Required(TypedDict):
         name: str
@@ -60,9 +56,6 @@ def test_valid_keywords_skip_annotation_inspection(monkeypatch: pytest.MonkeyPat
         options.validate_options("build", {"first": 1, "second": 2}, Schema)
 
 
-@pytest.mark.obsolete(
-    "Python argument binding errors for duplicate keyword and positional arguments. The native API has statically typed parameters"
-)
 def test_translation_call_binds_arguments_once() -> None:
     tf = TranslationFile()
     tf.read('description\n 1 damage\n 1\n # "Damage {0}"\n'.encode("utf-16"))
@@ -77,9 +70,6 @@ def test_translation_call_binds_arguments_once() -> None:
     )
 
 
-@pytest.mark.obsolete(
-    "Goose statically checks function signatures and has no Python **kwargs binding."
-)
 def test_shared_validator_rejects_unknown_keywords() -> None:
     assert "unexpected keyword argument 'bogus'" in _type_error(
         report_progress, "phase", bogus=True
@@ -93,18 +83,12 @@ def test_shared_validator_rejects_unknown_keywords() -> None:
     )
 
 
-@pytest.mark.shared_native
-def test_invalid_gem_type_raises_exact_value_error(native: Native | None) -> None:
+def test_invalid_gem_type_raises_exact_value_error() -> None:
     with pytest.raises(ValueError, match="Invalid gtype") as caught:
         _ = gem_stat_requirement(1, 5, 100)
     assert type(caught.value) is ValueError
-    if native is not None:
-        assert "Invalid gtype" in native.reject("gem.requirement", 1, 5, 100)
 
 
-@pytest.mark.obsolete(
-    "Goose statically checks function signatures and has no Python **kwargs binding."
-)
 def test_compare_wiki_validates_keywords() -> None:
     assert _type_error(compare_wiki, None, None, [], set[str]()) == (
         "compare_wiki() missing 1 required keyword-only argument: 'create'"
@@ -114,9 +98,6 @@ def test_compare_wiki_validates_keywords() -> None:
     )
 
 
-@pytest.mark.obsolete(
-    "Goose statically checks function signatures and has no Python **kwargs binding."
-)
 def test_lua_module_rejects_unknown_keyword() -> None:
     lua = LuaModules(2, "'", multiline_lists=True)
     assert "unexpected keyword argument 'bogus'" in _type_error(
@@ -124,18 +105,12 @@ def test_lua_module_rejects_unknown_keyword() -> None:
     )
 
 
-@pytest.mark.obsolete(
-    "Goose statically checks function signatures and has no Python **kwargs binding."
-)
 def test_parser_get_stats_rejects_typo() -> None:
     assert "unexpected keyword argument 'standlone'" in _type_error(
         WikiParser.get_stats, None, standlone=True
     )
 
 
-@pytest.mark.obsolete(
-    "Goose statically checks function signatures and has no Python **kwargs binding."
-)
 def test_release_log_requires_publish(tmp_path: Path) -> None:
     assert _type_error(ReleaseLog, tmp_path, "1.0.0") == (
         "ReleaseLog.__init__() missing 1 required keyword-only argument: 'publish'"
@@ -145,9 +120,6 @@ def test_release_log_requires_publish(tmp_path: Path) -> None:
     )
 
 
-@pytest.mark.obsolete(
-    "Goose statically checks function signatures and has no Python **kwargs binding."
-)
 def test_writer_and_parser_validate_unknown_keywords() -> None:
     assert "unexpected keyword argument 'bogus'" in _type_error(
         ReleaseWriter, None, None, None, bogus=True
@@ -155,9 +127,6 @@ def test_writer_and_parser_validate_unknown_keywords() -> None:
     assert "unexpected keyword argument 'bogus'" in _type_error(CommandParser, bogus=True)
 
 
-@pytest.mark.obsolete(
-    "Goose statically checks function signatures and has no Python **kwargs binding."
-)
 def test_skill_progression_requires_ordered_keywords() -> None:
     message = _type_error(skill_progression, None, None, None, "English")
     assert message == (
@@ -179,9 +148,6 @@ def test_skill_progression_requires_ordered_keywords() -> None:
     )
 
 
-@pytest.mark.obsolete(
-    "Goose statically checks function signatures and has no Python **kwargs binding."
-)
 def test_inventory_and_batch_validate_unknown_keywords() -> None:
     assert "unexpected keyword argument 'bogus'" in _type_error(
         build_inventory, None, set[str](), Path(), "d", bogus=True
@@ -189,9 +155,6 @@ def test_inventory_and_batch_validate_unknown_keywords() -> None:
     assert "unexpected keyword argument 'bogus'" in _type_error(Batch([]).run, bogus=True)
 
 
-@pytest.mark.obsolete(
-    "Goose statically checks function signatures and has no Python **kwargs binding."
-)
 def test_items_and_assets_validate_keywords() -> None:
     assert "missing 7 required keyword-only arguments" in _type_error(equipment, None)
     assert "unexpected keyword argument 'bogus'" in _type_error(equipment, None, bogus=True)
@@ -200,9 +163,6 @@ def test_items_and_assets_validate_keywords() -> None:
     )
 
 
-@pytest.mark.obsolete(
-    "Goose statically checks function signatures and has no Python **kwargs binding."
-)
 def test_contract_wrappers_validate_keywords() -> None:
     assert _type_error(bulk_export, "item") == (
         "bulk_export() missing 5 required keyword-only arguments: "

@@ -7,7 +7,6 @@ from pypoe.game.formats.identity import GameId
 from pypoe.wiki import selection
 from pypoe.wiki.poe2.passives import PassiveSkillParser
 from pypoe.wiki.selection import add_tree_links, normalize
-lazy from tests._native import Native
 
 from ._access import get_attribute, set_attribute
 from ._checks import expect_result
@@ -28,9 +27,8 @@ def _private(obj: object, name: str) -> object:
 
 
 @pytest.mark.parametrize("name", ["", "[DNT] Hidden", "[UNUSED] Disabled"])
-@pytest.mark.shared_native
 def test_passive_holds_unusable_granted_skill_links(
-    native: Native | None, name: str, monkeypatch: pytest.MonkeyPatch
+    name: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     parser = object.__new__(PassiveSkillParser)
     parser.page_issues = []
@@ -42,17 +40,9 @@ def test_passive_holds_unusable_granted_skill_links(
     stats = cast("Callable[[object, dict[str, object]], str]", _private(parser, "_stats"))
     assert not stats({"GrantedSkill": {"BaseItemType": {"Name": name}}}, {})
     assert parser.page_issues == ["Granted skill has no visible client name"]
-    if native is not None:
-        assert native("passives.stats", {"GrantedSkill": {"BaseItemType": {"Name": name}}}) == [
-            "",
-            {},
-            parser.page_issues,
-        ]
 
 
-@pytest.mark.shared_native
 def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(
-    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     parser = object.__new__(PassiveSkillParser)
@@ -99,13 +89,9 @@ def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(
         "stat4_id": "[[Nearby|nearby]]",
         "stat4_value": 10,
     }
-    if native is not None:
-        assert native("passives.stats", passive) == [text, fields, parser.page_issues]
 
 
-@pytest.mark.shared_native
 def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(
-    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     source = object.__new__(PassiveSkillParser)
@@ -134,21 +120,13 @@ def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(
     for number, expected in ((1, ""), (2, "hidden passive Hidden"), (5, "absent from all")):
         source.page_issues = []
         connections({"Id": "example", "PassiveSkillGraphId": number, "SkillType": 0}, {})
-        if native is not None:
-            assert (
-                native(
-                    "passives.issues", _private(source, "_skill_trees"), ["Hidden"], by_id, number
-                )
-                == source.page_issues
-            )
         if expected:
             assert expected in source.page_issues[0]
         else:
             assert not source.page_issues
 
 
-@pytest.mark.shared_native
-def test_tree_links_handle_duplicate_rows_and_missing_connections(native: Native | None) -> None:
+def test_tree_links_handle_duplicate_rows_and_missing_connections() -> None:
     class Row:
         id: str
         rowid: int
@@ -183,17 +161,9 @@ def test_tree_links_handle_duplicate_rows_and_missing_connections(native: Native
     with pytest.raises(ValueError, match="out of range"):
         expect_result(normalize(65536))
     assert normalize(MAX_PASSIVE_ID) == MAX_PASSIVE_ID
-    if native is not None:
-        rows = {2: [["Hidden", 5], ["Visible", 3], ["", 1]], 3: [["Only", 4]]}
-        assert native("passives.links", trees, rows, 1) == [True, fields]
-        assert native("passives.links", trees, rows, 99) == [False, {}]
-        assert "out of range" in native.reject("passives.links", trees, rows, 65536)
-        assert native("passives.links", trees, rows, MAX_PASSIVE_ID) == [False, {}]
 
 
-@pytest.mark.shared_native
 def test_passive_graph_merges_duplicates_and_drops_unknown_edges(
-    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class Graph:
@@ -220,16 +190,9 @@ def test_passive_graph_merges_duplicates_and_drops_unknown_edges(
     file_system = cast("FileSystem", cast("object", SimpleNamespace(get_file=get_file)))
     nodes = selection.index_passive_graph(file_system, "tree.psg")
     assert list(nodes.items()) == [(2, [3, 3, 5]), (3, [2]), (5, [2]), (4, [])]
-    if native is not None:
-        assert native(
-            "passives.graph", [[2, [3, 3]], [3, []], [5, []], [4, []], [2, [5, 3, 99, 5]]]
-        ) == [list(pair) for pair in nodes.items()]
 
 
-@pytest.mark.shared_native
-def test_replacements_require_a_graph_anchor_and_an_owner(
-    native: Native | None, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_replacements_require_a_graph_anchor_and_an_owner(monkeypatch: pytest.MonkeyPatch) -> None:
     source = object.__new__(PassiveSkillParser)
     set_attribute(source, "_skill_trees", {"Default": {12: []}})
     base, absent = (
@@ -261,8 +224,3 @@ def test_replacements_require_a_graph_anchor_and_an_owner(
     monkeypatch.setattr(source, "rr", tables, raising=False)
     monkeypatch.setattr(source, "specification", tables, raising=False)
     assert cast("set[str]", _private(source, "_graph_replacements")) == {"valid", "base_variant"}
-    if native is not None:
-        assert native("passives.replacements", tables, {"Default": {12: []}}) == [
-            "base_variant",
-            "valid",
-        ]

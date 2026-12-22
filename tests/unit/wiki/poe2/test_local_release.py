@@ -15,8 +15,6 @@ from pypoe.wiki.api import Snapshot
 from pypoe.wiki.contract import bulk_export, release_preview
 from pypoe.wiki.poe2.article import ArticleTemplate
 lazy from pypoe.game.formats.dat import Table
-lazy from tests._exchange import Command
-lazy from tests._native import Native
 lazy from tests.conftest import CliResult
 
 from ._access import set_attribute
@@ -45,8 +43,6 @@ class _TableReader(Protocol):
 
 @pytest.fixture
 def tables(
-    native_cli: Path | None,
-    command_io: Command,
     tmp_path: Path,
     dat_tables: Callable[[object], _TableReader],
     monkeypatch: pytest.MonkeyPatch,
@@ -77,10 +73,6 @@ def tables(
         return client
 
     monkeypatch.setattr(export_context, "DataContext", context)
-    if native_cli is not None:
-        from .._binary import write_client
-
-        command_io.prepare = lambda: write_client(tables_reader, tmp_path)
     return tables_reader
 
 
@@ -129,7 +121,6 @@ def preview(tmp_path: Path, exporter_cli: Callable[..., CliResult]) -> Callable[
     return run
 
 
-@pytest.mark.shared_cli
 def test_module_export_matches_offline_preview(
     tables: _TableReader,
     preview: Callable[..., Path],
@@ -202,7 +193,6 @@ def passive_export_data(
     return PassiveExportData(tables, drafts, preview, tmp_path)
 
 
-@pytest.mark.shared_cli
 def test_passive_export_and_preview_cover_regular_and_alternate_trees(
     passive_export_data: PassiveExportData,
     exporter_cli: Callable[..., CliResult],
@@ -284,7 +274,6 @@ def test_passive_export_and_preview_cover_regular_and_alternate_trees(
     assert "AlternatePassiveSkills" in drafts("passive", success=False)
 
 
-@pytest.mark.shared_cli
 def test_area_exports_keep_the_area_pin_and_ignore_quest_text(
     tables: _TableReader,
     drafts: Callable[..., dict[str, str] | str],
@@ -347,10 +336,7 @@ def test_area_exports_keep_the_area_pin_and_ignore_quest_text(
 
 
 @pytest.mark.parametrize("failure", ["build", "render"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
-    command_io: Command,
     tables: _TableReader,
     tmp_path: Path,
     exporter_cli: Callable[..., CliResult],
@@ -374,7 +360,6 @@ def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
     )
     tables["MapPins.datc64"] = tables["EndgameMaps.datc64"] = []
     if failure == "render":
-        command_io.options["render_error"] = ["West", "IndexError", "Missing rendering data"]
         original = render.render
 
         def fail(game: int, kind: str, fields: dict[str, object], fmt: str) -> str:
@@ -406,7 +391,6 @@ def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
     assert "Traceback" not in result.stderr
 
 
-@pytest.mark.shared_cli
 def test_ascendancy_cli_matches_old_class_id_and_keeps_editor_prose(
     tables: _TableReader,
     drafts: Callable[..., dict[str, str] | str],
@@ -434,9 +418,8 @@ def test_ascendancy_cli_matches_old_class_id_and_keeps_editor_prose(
     assert "Ascendancy" in drafts("ascendancy", success=False)
 
 
-@pytest.mark.shared_native
 def test_large_snapshot_prepares_only_exact_item_text_and_preserves_errors(
-    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from contextlib import ExitStack
 
@@ -466,10 +449,3 @@ def test_large_snapshot_prepares_only_exact_item_text_and_preserves_errors(
             expect_result(comparison_fields(invalid))
         assert comparison_fields(item.replace("Ring", "Other"))["name"] == "Other"
     assert prepared_items.get() is None
-    if native is not None:
-        assert native("snapshot.prepare", str(path), 2) == [
-            ["Ring", "Other", "File:Ring.png"],
-            [],
-            {item: {"name": "Ring"}},
-            ["Ambiguous"],
-        ]

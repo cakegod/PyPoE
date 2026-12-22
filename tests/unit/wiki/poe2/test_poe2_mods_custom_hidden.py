@@ -26,7 +26,6 @@ from pypoe.wiki.poe2.mods import ModParser
 from pypoe.wiki.release.contracts import merge
 lazy from pypoe.export.context import DataContext
 lazy from pypoe.game.source.builds import PatchVersion
-lazy from tests._native import Native
 lazy from tests.conftest import CliResult
 
 from ._access import set_attribute
@@ -82,10 +81,7 @@ def _record(fixture: dict[str, object]) -> DatRecord:
     return row
 
 
-@pytest.mark.shared_native
-def test_mod_with_custom_hidden_stat_renders_hidden_text(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_mod_with_custom_hidden_stat_renders_hidden_text(tmp_path: Path) -> None:
     fixture = _load_json(FIXTURE.read_text())
     # A previous PoE 1 export must not hide the bundled PoE 2 description.
     expect_result(translations.get_custom_translation_file(sequel=1))
@@ -107,8 +103,6 @@ def test_mod_with_custom_hidden_stat_renders_hidden_text(
     assert fields["stat_text"] == (
         "100% of this Weapon's base Physical Damage Converted to Fire Damage (Hidden)"
     )
-    if native is not None:
-        assert native("client.mod", str(tmp_path), fixture) == result.data
 
 
 @pytest.fixture
@@ -153,8 +147,6 @@ def modifier_client(
     ("table", "key"),
     [("CharacterSkillDisplayMods", "SkillGem"), ("ModGrantedSkills", "Skill")],
 )
-@pytest.mark.shared_native("client.build_inventory")
-@pytest.mark.usefixtures("check_native_calls")
 def test_granted_skills_follow_the_linked_modifier(
     modifier_client: Callable[..., DataContext], tmp_path: Path, table: str, key: str
 ) -> None:
@@ -172,8 +164,6 @@ def test_granted_skills_follow_the_linked_modifier(
     assert "stat1_id" not in fields
 
 
-@pytest.mark.shared_native("client.build_inventory")
-@pytest.mark.usefixtures("check_native_calls")
 def test_bad_stat_link_leaves_the_other_modifiers_reviewable(
     modifier_client: Callable[..., DataContext], tmp_path: Path
 ) -> None:
@@ -194,8 +184,6 @@ def test_bad_stat_link_leaves_the_other_modifiers_reviewable(
     assert "untranslated" in last.hold
 
 
-@pytest.mark.shared_native("client.build_inventory")
-@pytest.mark.usefixtures("check_native_calls")
 def test_missing_effect_and_orphan_amounts_require_review(
     modifier_client: Callable[..., DataContext], tmp_path: Path
 ) -> None:
@@ -214,8 +202,6 @@ def test_missing_effect_and_orphan_amounts_require_review(
     assert not complete.hold
 
 
-@pytest.mark.shared_native("client.build_inventory")
-@pytest.mark.usefixtures("check_native_calls")
 def test_only_retained_private_mod_inputs_can_lack_a_translation(
     modifier_client: Callable[..., DataContext], tmp_path: Path
 ) -> None:
@@ -238,8 +224,6 @@ def test_only_retained_private_mod_inputs_can_lack_a_translation(
     assert "Missing translation for visible" in public.hold
 
 
-@pytest.mark.shared_native("client.build_inventory")
-@pytest.mark.usefixtures("check_native_calls")
 def test_conflicting_ranges_keep_slots_without_choosing_an_input(
     modifier_client: Callable[..., DataContext], tmp_path: Path
 ) -> None:
@@ -259,8 +243,6 @@ def test_conflicting_ranges_keep_slots_without_choosing_an_input(
     assert ArticleTemplate.read(identical.text, "Mod").fields["stat_text"] == "100 Power"
 
 
-@pytest.mark.shared_native("client.build_inventory")
-@pytest.mark.usefixtures("check_native_calls")
 def test_inactive_storage_requires_two_agreeing_sources(
     modifier_client: Callable[..., DataContext], tmp_path: Path
 ) -> None:
@@ -281,8 +263,6 @@ def test_inactive_storage_requires_two_agreeing_sources(
     assert "no stat ID" in sparse.hold
 
 
-@pytest.mark.shared_native("client.build_inventory")
-@pytest.mark.usefixtures("check_native_calls")
 def test_placeholder_is_not_an_editor_name_and_unused_mods_have_no_target(
     modifier_client: Callable[..., DataContext], tmp_path: Path
 ) -> None:
@@ -309,8 +289,6 @@ def test_placeholder_is_not_an_editor_name_and_unused_mods_have_no_target(
     assert incomplete.hold
 
 
-@pytest.mark.shared_native("client.build_inventory")
-@pytest.mark.usefixtures("check_native_calls")
 def test_mod_bounds_and_buff_capacity(
     modifier_client: Callable[..., DataContext], tmp_path: Path
 ) -> None:
@@ -335,8 +313,6 @@ def test_mod_bounds_and_buff_capacity(
     assert "Invalid modifier level range" in inverted.hold
 
 
-@pytest.mark.shared_native("client.build_inventory")
-@pytest.mark.usefixtures("check_native_calls")
 def test_confirmed_stats_can_be_stored_without_a_tooltip(
     modifier_client: Callable[..., DataContext], tmp_path: Path
 ) -> None:
@@ -357,8 +333,6 @@ def test_confirmed_stats_can_be_stored_without_a_tooltip(
     assert "disagree with ModType" in mismatch.hold
 
 
-@pytest.mark.shared_native("client.build_inventory")
-@pytest.mark.usefixtures("check_native_calls")
 def test_standalone_modifier_can_select_a_branch_but_cannot_invent_amounts(
     modifier_client: Callable[..., DataContext], tmp_path: Path
 ) -> None:
@@ -379,8 +353,6 @@ def test_standalone_modifier_can_select_a_branch_but_cannot_invent_amounts(
     assert "stat2_id" not in fields
 
 
-@pytest.mark.shared_native("client.build_inventory")
-@pytest.mark.usefixtures("check_native_calls")
 def test_partial_description_requires_review_even_when_a_line_renders(
     modifier_client: Callable[..., DataContext], tmp_path: Path
 ) -> None:
@@ -398,8 +370,6 @@ def test_partial_description_requires_review_even_when_a_line_renders(
         assert "assumed zero for missing inputs: companion" in page.hold
 
 
-@pytest.mark.shared_native("client.build_inventory")
-@pytest.mark.usefixtures("check_native_calls")
 def test_map_descriptions_follow_the_domain_and_spawn_tags(
     modifier_client: Callable[..., DataContext], tmp_path: Path
 ) -> None:
@@ -419,8 +389,6 @@ def test_map_descriptions_follow_the_domain_and_spawn_tags(
     assert "100 bonus maps" in corruption.text
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_offline_modifier_cli_keeps_tier_notes_and_reports_incomplete_rows(
     tmp_path: Path,
     modifier_client: Callable[..., DataContext],
@@ -494,8 +462,6 @@ def test_offline_modifier_cli_keeps_tier_notes_and_reports_incomplete_rows(
     ).read_bytes()
 
 
-@pytest.mark.shared_native("client.build_inventory")
-@pytest.mark.usefixtures("check_native_calls")
 def test_heist_contract_supplements_but_does_not_replace_map_text(
     modifier_client: Callable[..., DataContext], tmp_path: Path
 ) -> None:

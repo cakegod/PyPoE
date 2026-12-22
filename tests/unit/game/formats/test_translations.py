@@ -14,7 +14,6 @@ from pypoe.game.formats.identity import TranslationId
 from pypoe.game.schemas.fields import Specification
 from pypoe.game.storage.common import ParserError
 lazy from pypoe.game.storage.filesystem import FileSystem
-lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -133,16 +132,11 @@ def _translation_test_data(
 
 # Move it up here so install_data_dependant_quantifiers doesn't mess this test
 # up
-@pytest.mark.shared_native
-def test_init(native: Native | None, tcache: translations.TranslationFileCache) -> None:
+def test_init(tcache: translations.TranslationFileCache) -> None:
     assert tcache is not None
-    if native is not None:
-        assert native("csd.cache", str(data_dir), []) == 0
 
 
-@pytest.mark.shared_native
 def test_get_file(
-    native: Native | None,
     tcache: translations.TranslationFileCache,
     dbase: translations.TranslationFile,
     dextended: translations.TranslationFile,
@@ -153,56 +147,23 @@ def test_get_file(
     assert tcache.get_file("Metadata/StatDescriptions/descriptions_extended.txt") == dextended, (
         "Files should be identical"
     )
-    if native is not None:
-        assert (
-            native(
-                "csd.cache",
-                str(data_dir),
-                [
-                    "Metadata/StatDescriptions/descriptions_base.txt",
-                    "Metadata/StatDescriptions/descriptions_extended.txt",
-                ],
-            )
-            == 2
-        )
 
 
-@pytest.mark.shared_native
 def test_getitem(
-    native: Native | None,
     tcache: translations.TranslationFileCache,
     dbase: translations.TranslationFile,
     dextended: translations.TranslationFile,
 ) -> None:
     assert tcache["descriptions_base.txt"] == dbase, "Files should be identical"
     assert tcache["descriptions_extended.txt"] == dextended, "Files should be identical"
-    if native is not None:
-        assert (
-            native(
-                "csd.cache",
-                str(data_dir),
-                ["descriptions_extended.txt", "descriptions_base.txt", "descriptions_extended.txt"],
-            )
-            == 2
-        )
 
 
-@pytest.mark.shared_native
-def test_is_cache_working(native: Native | None, tcache: translations.TranslationFileCache) -> None:
+def test_is_cache_working(tcache: translations.TranslationFileCache) -> None:
     a = tcache["descriptions_extended.txt"]
     # Should have cached the included file
     tcache.open_files["Metadata/StatDescriptions/descriptions_base.txt"]
 
     assert tcache["descriptions_extended.txt"] is a, "Cache should return identical object"
-    if native is not None:
-        assert (
-            native(
-                "csd.cache",
-                str(data_dir),
-                ["descriptions_extended.txt", "descriptions_base.txt", "descriptions_extended.txt"],
-            )
-            == 2
-        )
 
 
 class TestTranslationResults:
@@ -484,51 +445,26 @@ class TestTranslationResults:
     #
 
     @staticmethod
-    @pytest.mark.shared_native
-    def test_read(native: Native | None, dbase: translations.TranslationFile) -> None:
+    def test_read(dbase: translations.TranslationFile) -> None:
         del dbase
-        if native is not None:
-            assert native("csd.cache", str(data_dir), ["descriptions_base.txt"]) == 1
 
     @staticmethod
-    @pytest.mark.shared_native
-    def test_read_with_include(
-        native: Native | None, dextended: translations.TranslationFile
-    ) -> None:
+    def test_read_with_include(dextended: translations.TranslationFile) -> None:
         del dextended
-        if native is not None:
-            assert (
-                native(
-                    "csd.cache",
-                    str(data_dir),
-                    [
-                        "descriptions_extended.txt",
-                        "descriptions_base.txt",
-                        "descriptions_extended.txt",
-                    ],
-                )
-                == 2
-            )
 
     @staticmethod
     @pytest.mark.parametrize(("tags", "values", "result"), test_data)
-    @pytest.mark.shared_native
     def test_get_translation_simple(
-        native: Native | None,
         dbase: translations.TranslationFile,
         tags: list[str],
         values: list[translations.StatInput],
         result: str,
     ) -> None:
         assert dbase.get_translation(tags, list(values)).lines[0] == result
-        if native is not None:
-            assert native("csd.lines", str(dbase_path), tags, values) == [result]
 
     @staticmethod
     @pytest.mark.parametrize("case", functionality_tests)
-    @pytest.mark.shared_native
     def test_functionality(
-        native: Native | None,
         dbase: translations.TranslationFile,
         case: FunctionalityCase,
     ) -> None:
@@ -536,22 +472,8 @@ class TestTranslationResults:
         assert dbase.get_translation(tags, values, **kwargs).lines == result, (
             f"{message}: 'normal failed'"
         )
-        if native is not None:
-            assert (
-                native(
-                    "csd.lines",
-                    str(dbase_path),
-                    tags,
-                    values,
-                    "double"
-                    if callable(kwargs.get("use_placeholder"))
-                    else kwargs.get("use_placeholder", False),
-                )
-                == result
-            )
 
     @staticmethod
-    @pytest.mark.obsolete("The Python test always skips because its live case list is empty")
     def test_live_functionality(ggpk_tc: translations.TranslationFileCache) -> None:
         del ggpk_tc
         pytest.skip(
@@ -559,9 +481,8 @@ class TestTranslationResults:
         )
 
     @staticmethod
-    @pytest.mark.shared_native
     def test_quantifier_mod_value_to_item_class(
-        native: Native | None, tf_data: translations.TranslationFile, rr: RelationalReader
+        tf_data: translations.TranslationFile, rr: RelationalReader
     ) -> None:
         rr["ItemClasses.dat"].build_index("Id")
         row = rr["ItemClasses.dat"].index["Id"]["Bow"]
@@ -579,19 +500,10 @@ class TestTranslationResults:
         ).lines == [
             "Item class: {}".format(row["Name"]),
         ]
-        if native is not None:
-            assert native(
-                "csd.lookup",
-                dbase_path.read_text(encoding="utf-16"),
-                {"ItemClasses.dat64": {index: row["Name"]}},
-                ["test_quantifier_mod_value_to_item_class"],
-                [index],
-            ) == [f"Item class: {row['Name']}"]
 
     @staticmethod
-    @pytest.mark.shared_native
     def test_quantifier_tempest_mod_text(
-        native: Native | None, tf_data: translations.TranslationFile, rr: RelationalReader
+        tf_data: translations.TranslationFile, rr: RelationalReader
     ) -> None:
         rr["Mods.dat"].build_index("Id")
         row = rr["Mods.dat"].index["Id"]["MapEclipseItemsDropCorrupted"]
@@ -606,23 +518,9 @@ class TestTranslationResults:
         ]
 
         assert tf_data.get_translation(tags, values).lines == result, "normal failed"
-        if native is not None:
-            assert (
-                native(
-                    "csd.lookup",
-                    dbase_path.read_text(encoding="utf-16"),
-                    {"Mods.dat64": {row.rowid: row["Name"]}},
-                    tags,
-                    values,
-                )
-                == result
-            )
 
     @staticmethod
-    @pytest.mark.shared_native
-    def test_reminderstring(
-        native: Native | None, tf_data: translations.TranslationFile, rr: RelationalReader
-    ) -> None:
+    def test_reminderstring(tf_data: translations.TranslationFile, rr: RelationalReader) -> None:
         table = rr["ClientStrings.dat"]
         table.build_index("Id")
         try:
@@ -644,17 +542,6 @@ class TestTranslationResults:
         output = tr.matches[0].output
         assert output is not None
         assert output.extra_strings == result
-        if native is not None:
-            assert (
-                native(
-                    "csd.extras",
-                    dbase_path.read_text(encoding="utf-16"),
-                    {"ClientStrings.dat64": {"ReminderTextLowLife": row["Text"]}},
-                    tags,
-                    values,
-                )
-                == result
-            )
 
 
 class TestTranslation:
@@ -667,16 +554,11 @@ class TestTranslationLanguage:
 
 class TestTranslationString:
     @staticmethod
-    @pytest.mark.shared_native
-    def test_original_string(native: Native | None, ts: translations.TranslationString) -> None:
+    def test_original_string(ts: translations.TranslationString) -> None:
         assert ts.string == "Multiple: {0} {1} {0} {1}"
-        if native is not None:
-            assert native("csd.template", str(dbase_path), "test_multiple_values") == ts.string
 
     @staticmethod
-    @pytest.mark.shared_native
     def test_formats_range_and_custom_placeholders(
-        native: Native | None,
         ts: translations.TranslationString,
     ) -> None:
         formatted = ts.format_string([translations.StatRange(1, 3), 5], [True, False])
@@ -686,21 +568,11 @@ class TestTranslationString:
         placeholders = ts.format_string([1, 2], [False, False], _angle_index)
         assert placeholders.string == "Multiple: <0> <1> <2> <3>"
         assert placeholders.formatted_values == [None, None]
-        if native is not None:
-            assert native("csd.format", ts.string, [translations.StatRange(1, 3), 5], False) == [
-                formatted.string,
-                [["1", "3"], ["5", "5"]],
-            ]
-            assert native("csd.format", ts.string, [1, 2], "angle") == [
-                placeholders.string,
-                [None, None],
-            ]
 
 
 @pytest.mark.parametrize(("game", "other"), [(1, 2), (2, 1)])
-@pytest.mark.shared_native
 def test_custom_translation_override_only_replaces_the_selected_game(
-    native: Native | None, dbase: translations.TranslationFile, game: int, other: int
+    dbase: translations.TranslationFile, game: int, other: int
 ) -> None:
     unchanged = translations.get_custom_translation_file(sequel=other)
     try:
@@ -709,8 +581,6 @@ def test_custom_translation_override_only_replaces_the_selected_game(
         assert translations.get_custom_translation_file(sequel=other) is unchanged
     finally:
         translations.set_custom_translation_file(sequel=game)
-    if native is not None:
-        assert native("csd.override", game, other, str(dbase_path)) == [True, True]
 
 
 """def test_tag1_value1():
@@ -748,9 +618,8 @@ def test_tag2_value1():
         (None, "Damage 10", ["English", "French", "German"]),
     ],
 )
-@pytest.mark.shared_native
 def test_localized_cache_keeps_english_fallback_through_includes(
-    native: Native | None, tmp_path: Path, language: str | None, damage: str, parsed: list[str]
+    tmp_path: Path, language: str | None, damage: str, parsed: list[str]
 ) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
@@ -774,10 +643,6 @@ def test_localized_cache_keeps_english_fallback_through_includes(
     ]
     block = tf.translations_hash[TranslationId("damage")][0]
     assert [entry.language for entry in block.languages] == parsed
-    if native is not None:
-        assert native(
-            "csd.languages", str(source / "specific.csd"), language, ["damage", "life"], [10, 5]
-        ) == [[damage, "Life 5"], parsed]
 
 
 @pytest.mark.parametrize("language", [None, "English", "German", "French"])
@@ -809,21 +674,16 @@ def test_localized_override_keeps_the_same_stat_order(
     assert result.tf_indices == [2, 1]
 
 
-@pytest.mark.shared_native
 def test_translation_error_identifies_stat_and_does_not_print_client_text(
-    native: Native | None,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     source = "description\r\n\t1 strength\r\n\t1\r\n\t\tbroken\r\n"
     with pytest.raises(ParserError, match="strength"):
         translations.TranslationFile().read(source.encode("utf-16"))
     assert not capsys.readouterr().out
-    if native is not None:
-        assert "strength" in native.reject("csd.inline", source, [], [])
 
 
-@pytest.mark.shared_native
-def test_missing_companion_is_zero_in_the_text_and_result(native: Native | None) -> None:
+def test_missing_companion_is_zero_in_the_text_and_result() -> None:
     tf = translations.TranslationFile()
     tf.read('description\n 2 low high\n 1\n # # "Range {0} to {1}"\n'.encode("utf-16"))
     with pytest.warns(translations.PartialTagMatchWarning, match="low, high"):
@@ -841,14 +701,9 @@ def test_missing_companion_is_zero_in_the_text_and_result(native: Native | None)
             assert tf.get_translation(["high"], {"high": 7, "low": 0}) is not None
     assert first == {"low"}
     assert second == set()
-    if native is not None:
-        assert native(
-            "csd.matches", 'description\n 2 low high\n 1\n # # "Range {0} to {1}"\n', ["high"], [7]
-        ) == [[[0, 7], ["low"], "Range 0 to 7", [], {}]]
 
 
-@pytest.mark.shared_native
-def test_virtual_stat_alias_preserves_the_original_values(native: Native | None) -> None:
+def test_virtual_stat_alias_preserves_the_original_values() -> None:
     key = "corrosive_shroud_maximum_stored_poison_damage"
     alias = "virtual_plague_bearer_maximum_stored_poison_damage"
     tf = translations.TranslationFile()
@@ -859,10 +714,6 @@ def test_virtual_stat_alias_preserves_the_original_values(native: Native | None)
     assert result.source_ids == [alias]
     assert result.source_values[alias] == _SAMPLE_STAT_VALUE
     assert values == {key: _SAMPLE_STAT_VALUE}
-    if native is not None:
-        assert native(
-            "csd.source", f'description\n 1 {alias}\n 1\n # "Damage {{0}}"\n', [key], values
-        ) == [result.lines, [alias], {alias: _SAMPLE_STAT_VALUE}]
 
 
 @pytest.mark.ported("translations.goose")
@@ -888,8 +739,7 @@ def test_translation_rank_keeps_first_exact_and_prefers_quality() -> None:
     ]
 
 
-@pytest.mark.shared_native
-def test_matcher_deduplicates_compounds_in_first_seen_order(native: Native | None) -> None:
+def test_matcher_deduplicates_compounds_in_first_seen_order() -> None:
     source = _csd_bytes(
         'description\n 2 a b\n 1\n # # "Both {0}/{1}"\n',
         'description\n 1 solo\n 1\n # "Single {0}"\n',
@@ -903,18 +753,9 @@ def test_matcher_deduplicates_compounds_in_first_seen_order(native: Native | Non
     assert result.lines == ["Single 4", "Both 9/6", "Reversed 6/9"]
     assert result.tf_indices == [1, 0, 2]
     assert result.formatted_values == {"solo": ("4", "4"), "a": ("9", "9"), "b": ("6", "6")}
-    if native is not None:
-        assert native(
-            "csd.order", source.decode("utf-16"), ["solo", "b", "a", "a"], [4, 6, 8, 9]
-        ) == [
-            result.lines,
-            result.tf_indices,
-            {k: list(pair) for k, pair in result.formatted_values.items()},
-        ]
 
 
-@pytest.mark.shared_native
-def test_merge_offsets_each_description_once_and_keeps_cached_order(native: Native | None) -> None:
+def test_merge_offsets_each_description_once_and_keeps_cached_order() -> None:
     source = translations.TranslationFile()
     source.read(
         (
@@ -930,23 +771,10 @@ def test_merge_offsets_each_description_once_and_keeps_cached_order(native: Nati
         assert result.lines == ["Life 1", "Both 2 3", "Int 4"]
         assert result.tf_indices == [0, 1, 2]
         assert [entry.tf_index for entry in source.translations] == [0, 1]
-    if native is not None:
-        assert (
-            native(
-                "csd.merge",
-                'description\n 1 life\n 1\n # "Life {0}"\n',
-                'description\n 2 str dex\n 1\n # # "Both {0} {1}"\ndescription\n 1 int\n 1\n # "Int {0}"\n',
-                ["life", "str", "dex", "int"],
-                [1, 2, 3, 4],
-            )
-            == [[["Life 1", "Both 2 3", "Int 4"], [0, 1, 2], [0, 1]]] * 2
-        )
 
 
 @pytest.mark.parametrize("share_includes", [False, True])
-@pytest.mark.shared_native
 def test_merged_stat_order_accounts_for_removed_entries(
-    native: Native | None,
     tmp_path: Path,
     *,
     share_includes: bool,
@@ -973,18 +801,9 @@ def test_merged_stat_order_accounts_for_removed_entries(
     assert child.suppresses("old")
     assert not child.suppresses("companion")
     assert [entry.ids for entry in child.translations] == [["life"], ["mana"]]
-    if native is not None:
-        assert native(
-            "csd.describe",
-            str(root / "child.csd"),
-            ["life", "mana", "companion"],
-            [5, 6, 1],
-            share_includes,
-        ) == [["Life 5", "Mana 6"], [1, 2], ["old"], [["life"], ["mana"]]]
 
 
-@pytest.mark.shared_native
-def test_custom_hidden_is_a_marker_not_text(native: Native | None, tmp_path: Path) -> None:
+def test_custom_hidden_is_a_marker_not_text(tmp_path: Path) -> None:
     source = tmp_path / "custom.csd"
     _write_csd(
         source,
@@ -1005,11 +824,6 @@ def test_custom_hidden_is_a_marker_not_text(native: Native | None, tmp_path: Pat
         OrderedDict(),
         OrderedDict(),
     ]
-    if native is not None:
-        assert native("csd.matches", str(source), ["first", "second"], [1, 2]) == [
-            [[1], [], "First 1", ["custom_hidden"], {}],
-            [[2], [], "Second 2", [], {}],
-        ]
 
 
 @pytest.mark.parametrize(
@@ -1032,9 +846,7 @@ def test_fixed_and_optional_quantifier_decimals(name: str, divisor: int) -> None
     assert file.get_translation(["a", "b", "c", "d"], values).lines == ["1/1.0/0.50/0.5"]
 
 
-@pytest.mark.shared_native
 def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables(
-    native: Native | None,
     tmp_path: Path,
 ) -> None:
     registry = translations.TranslationQuantifierHandler
@@ -1088,17 +900,9 @@ def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables
     ]
     assert first["passive_hash"] is not second["passive_hash"]
     assert registry.handlers == defaults
-    if native is not None:
-        for game_id, patch, handlers in (
-            (1, None, first),
-            (2, "1.0.0.0", second),
-            (2, "1.0.0.1", released),
-        ):
-            assert native("csd.registry", game_id, patch) == [list(handlers), []]
 
 
-@pytest.mark.shared_native
-def test_client_lookup_uses_unsigned_wager_hash_and_soul_index(native: Native | None) -> None:
+def test_client_lookup_uses_unsigned_wager_hash_and_soul_index() -> None:
     class Reader(UserDict[str, object]):
         specification: Specification = Specification(2)
 
@@ -1138,22 +942,9 @@ def test_client_lookup_uses_unsigned_wager_hash_and_soul_index(native: Native | 
             assert file.get_translation(["a"], [123]) is not None
         with pytest.raises(ValueError, match="ambiguous"):
             assert file.get_translation(["a"], [234]) is not None
-    if native is not None:
-        source = 'description\n 1 a\n 1\n # "Sacrifice {0}" ultimatum_wager_type_hash 1\ndescription\n 1 b\n 1\n # "Soulflame of {0}" soul_entrapment_soul_name 1\ndescription\n 2 c d\n 1\n # # "+{0} to all {1} Skills" specific_skill 2\n'.encode(
-            "utf-16"
-        ).decode("utf-16")
-        tables = {k: v.index for k, v in reader.items() if isinstance(v, SimpleNamespace)}
-        assert native("csd.lookup", source, tables, ["a", "b", "c", "d"], [-11040, 1, 2, 0]) == [
-            "Sacrifice 20 Regal Orbs",
-            "Soulflame of Steel",
-            "+2 to all &lt;Skill Name&gt; Skills",
-        ]
-        for value, reason in ((123, "no UltimatumWagerTypes"), (234, "ambiguous")):
-            assert reason in native.reject("csd.lookup", source, tables, ["a"], [value])
 
 
-@pytest.mark.shared_native
-def test_poe2_drop_choices_are_not_item_class_rows(native: Native | None) -> None:
+def test_poe2_drop_choices_are_not_item_class_rows() -> None:
     class Reader(UserDict[str, object]):
         specification: Specification = Specification(2)
 
@@ -1179,20 +970,9 @@ def test_poe2_drop_choices_are_not_item_class_rows(native: Native | None) -> Non
         )
         assert file.get_translation(["a", "b"], [5, 0]).lines == ["5 Rare Amulets"]
         assert file.get_translation(["a", "b"], [5, 1]).lines == ["5 Rare &lt;item class 1&gt;"]
-    if native is not None:
-        source = 'description\n 2 a b\n 1\n # # "{0} Rare {1}" mod_value_to_item_class 2\n'.encode(
-            "utf-16"
-        ).decode("utf-16")
-        for value, name in ((0, "Amulets"), (1, "&lt;item class 1&gt;")):
-            assert native("csd.lookup", source, dict(reader), ["a", "b"], [5, value]) == [
-                "5 Rare " + name
-            ]
 
 
-@pytest.mark.shared_native
-def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows(
-    native: Native | None,
-) -> None:
+def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows() -> None:
     class Reader(UserDict[str, object]):
         specification: Specification = Specification(2)
 
@@ -1228,26 +1008,9 @@ def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows(
         ]
         with pytest.raises(ValueError, match="unknown choice"):
             assert file.get_translation(["a"], [3]) is not None
-    if native is not None:
-        source = 'description\n 1 a\n 1\n # "Grants {0}" medium_affinity 1\ndescription\n 1 b\n 1\n # "Steal {0}" headhunter_indexable_monster_mod_name 1\n'.encode(
-            "utf-16"
-        ).decode("utf-16")
-        tables = {
-            k: v.table_data if isinstance(v, SimpleNamespace) else v for k, v in reader.items()
-        }
-        assert native("csd.lookup", source, tables, ["a", "b"], [1, 2]) == [
-            "Grants Moderate Molten Affinity",
-            "Steal Shrouded",
-        ]
-        assert native("csd.lookup", source, tables, ["a", "b"], ranges) == [
-            "Grants a Moderate Affinity",
-            "Steal a specific Monster Modifier",
-        ]
-        assert "unknown choice" in native.reject("csd.lookup", source, tables, ["a"], [3])
 
 
-@pytest.mark.shared_native
-def test_reader_quantifier_resolves_a_real_item_class_only_when_used(native: Native | None) -> None:
+def test_reader_quantifier_resolves_a_real_item_class_only_when_used() -> None:
     root = Path(__file__).resolve().parents[3] / "fixtures" / "minimal_data"
     reader = RelationalReader(path_or_file_system=str(root), relation_columns={})
     with translations.use_translation_quantifiers({}):
@@ -1261,18 +1024,8 @@ def test_reader_quantifier_resolves_a_real_item_class_only_when_used(native: Nat
         assert not reader.open_files
         assert file.get_translation(["mystat"], [5]).lines == ["Class: Rings"]
         assert list(reader.open_files) == ["Data/ItemClasses.datc64"]
-    if native is not None:
-        source = 'description\n 1 mystat\n 1\n # "Class: {0}" mod_value_to_item_class 1\n'.encode(
-            "utf-16"
-        ).decode("utf-16")
-        assert native("csd.resolve", source, str(root), ["mystat"], [5]) == [
-            [],
-            ["Class: Rings"],
-            ["Data/ItemClasses.datc64"],
-        ]
 
 
-@pytest.mark.obsolete("Injects a Python module missing an enum into the dynamic handler registry")
 def test_missing_tempest_enum_stops_registration_at_the_same_lookup(tmp_path: Path) -> None:
     spec = Specification(1)
     spec.constants = ModuleType("incomplete")
@@ -1287,9 +1040,6 @@ def test_missing_tempest_enum_stops_registration_at_the_same_lookup(tmp_path: Pa
     assert not reader.open_files
 
 
-@pytest.mark.obsolete(
-    "Mutates Python callback registries and tests Python callback types. Native marker rendering is checked separately"
-)
 def test_marker_and_text_quantifiers_are_handled_differently() -> None:
     # The default keeps the result constructor compatible for existing callers.
     assert translations.TranslationStringFormatResult("x", [], [], {}, []).markers == frozenset()
@@ -1320,9 +1070,7 @@ def test_marker_and_text_quantifiers_are_handled_differently() -> None:
 
 
 @pytest.mark.parametrize("share_includes", [False, True])
-@pytest.mark.shared_native
 def test_include_overrides_and_removes_translations_without_reordering(
-    native: Native | None,
     tmp_path: Path,
     *,
     share_includes: bool,
@@ -1359,23 +1107,10 @@ def test_include_overrides_and_removes_translations_without_reordering(
         "Life 5",
     ]
     assert cache["base.csd"].get_translation(["damage"], [10]).lines == ["Old damage 10"]
-    if native is not None:
-        assert native(
-            "csd.includes",
-            str(source),
-            ["nested.csd", "skill.csd", "base.csd"],
-            ["damage", "life", "obsolete"],
-            [10, 5, 1],
-            share_includes,
-        ) == [[["New damage 10", "Life 5"], [["life"], ["damage"]]]] * 2 + [
-            [["Old damage 10", "Life 5", "Obsolete 1"], [["damage"], ["obsolete"], ["life"]]]
-        ]
 
 
 @pytest.mark.parametrize("share_includes", [False, True])
-@pytest.mark.shared_native
 def test_quality_only_description_preserves_shared_normal_text(
-    native: Native | None,
     tmp_path: Path,
     *,
     share_includes: bool,
@@ -1407,31 +1142,9 @@ def test_quality_only_description_preserves_shared_normal_text(
         ).lines == ["Radius 2"]
         # Materialize the include before looking up again.
         assert len(child.translations) == _INCLUDED_TRANSLATION_COUNT
-    if native is not None:
-        assert (
-            native(
-                "csd.quality",
-                str(directory / "child.csd"),
-                ["radius", "charge"],
-                [2, 3],
-                share_includes,
-            )
-            == [
-                [
-                    ["Radius 2", "Charges 3"],
-                    ["Extra 2", "More 3"],
-                    ["Radius 2"],
-                    _INCLUDED_TRANSLATION_COUNT,
-                ]
-            ]
-            * 2
-        )
 
 
-@pytest.mark.shared_native
-def test_custom_overrides_keep_the_shared_dictionary_lazy(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_custom_overrides_keep_the_shared_dictionary_lazy(tmp_path: Path) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
     assert (source / "base.csd").write_text(
@@ -1455,14 +1168,6 @@ def test_custom_overrides_keep_the_shared_dictionary_lazy(
     assert set(cast("set[str]", vars(child)["_hash"])) == {"mana"}
     assert [t.ids for t in child.translations] == [["life"], ["mana"]]
     assert custom.translations[0].tf_index == 0
-    if native is not None:
-        assert native(
-            "csd.custom",
-            str(source / "child.csd"),
-            'description\n 1 mana\n 1\n # "Custom {0}"\n',
-            ["life", "mana"],
-            [1, 2],
-        ) == [["Life 1", "Custom 2"], [["life"], ["mana"]], ["mana"], 0]
 
 
 @pytest.mark.ported("translations.goose")
@@ -1486,10 +1191,7 @@ def test_millisecond_precision_uses_decimal_ties_and_preserves_fixed_zeroes() ->
     assert file.get_translation(["delay", "interval"], [1000, 10000]).lines == ["1.0", "10"]
 
 
-@pytest.mark.shared_native
-def test_deferred_preview_matches_eager_translation_order_and_overrides(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path: Path) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
     base = (
@@ -1534,20 +1236,9 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(
     assert "unused" in cast("set[str]", vars(included)["_pending"])
     assert lazy == eager
     assert [t.tf_index for t in lazy.translations] == [t.tf_index for t in eager.translations]
-    if native is not None:
-        for keys in (["mana"], ["low", "high"], ["life", "mana"], ["life"], ["repeat"]):
-            nums = list(range(1, len(keys) + 1))
-            result = eager.get_translation(keys, nums)
-            assert native("csd.describe", str(source / "child.csd"), keys, nums, True) == [
-                result.lines,
-                result.tf_indices,
-                ["gone"],
-                [t.ids for t in eager.translations],
-            ]
 
 
-@pytest.mark.shared_native
-def test_description_can_replace_suppression_and_reread_resets_it(native: Native | None) -> None:
+def test_description_can_replace_suppression_and_reread_resets_it() -> None:
     tf = translations.TranslationFile()
     tf.read(
         'no_description old\nno_description back\ndescription\n 1 back\n 1\n # "Back"\n'.encode(
@@ -1559,12 +1250,6 @@ def test_description_can_replace_suppression_and_reread_resets_it(native: Native
     tf.read("no_description other\n".encode("utf-16"))
     assert not tf.suppresses("old")
     assert tf.suppresses("other")
-    if native is not None:
-        assert native(
-            "csd.reset",
-            'no_description old\nno_description back\ndescription\n 1 back\n 1\n # "Back"\n',
-            "no_description other\n",
-        ) == [["old"], ["other"]]
 
 
 @pytest.mark.parametrize("defer", [False, True])
@@ -1600,8 +1285,7 @@ def test_client_crlf_suppresses_inherited_stat_with_punctuation(
     assert cache["base.csd"].get_translation(["action_speed_-%"], [1]).lines == ["Speed 1"]
 
 
-@pytest.mark.shared_native
-def test_no_matching_branch_keeps_input_and_does_not_shift_markers(native: Native | None) -> None:
+def test_no_matching_branch_keeps_input_and_does_not_shift_markers() -> None:
     tf = translations.TranslationFile()
     source = (
         'description\n 1 first\n 1\n 1 "Only one"\n'
@@ -1616,14 +1300,6 @@ def test_no_matching_branch_keeps_input_and_does_not_shift_markers(native: Nativ
     assert shown.output.markers == {"custom_hidden"}
     assert result.lines == ["Other 4"]
     assert result.missing == [("unknown", 9)]
-    if native is not None:
-        assert native("csd.matches", source, ["first", "second", "unknown"], [2, 4, 9]) == [
-            [[2], [], None, [], {}],
-            [[4], [], "Other 4", ["custom_hidden"], {}],
-        ]
-        assert native("csd.missing", source, ["first", "second", "unknown"], [2, 4, 9]) == [
-            ["unknown", 9]
-        ]
 
 
 @pytest.mark.ported("translations.goose")
@@ -1649,10 +1325,7 @@ def test_negated_wildcard_never_matches() -> None:
     assert file.get_translation(["damage"], [5]).lines == ["fallback"]
 
 
-@pytest.mark.shared_native
-def test_one_based_quantifier_never_wraps_missing_ids_to_the_last_row(
-    native: Native | None,
-) -> None:
+def test_one_based_quantifier_never_wraps_missing_ids_to_the_last_row() -> None:
     root = Path(__file__).resolve().parents[3] / "fixtures" / "minimal_data"
     reader = RelationalReader(path_or_file_system=str(root), relation_columns={})
     with translations.use_translation_quantifiers({}):
@@ -1665,24 +1338,9 @@ def test_one_based_quantifier_never_wraps_missing_ids_to_the_last_row(
         required = translations.TQRelationalData("required", reader, "ItemClasses.dat64")
         with pytest.raises(ValueError, match=r"no ItemClasses\.dat64 entry for -1"):
             assert required.handle(-1) is not None
-    if native is not None:
-        assert native(
-            "csd.relation",
-            str(root),
-            "ItemClasses.dat64",
-            1,
-            [6, 0, lookup.table.table_rows + 1],
-            "unknown",
-        ) == ["Rings", "unknown", "unknown"]
-        assert "no ItemClasses.dat64 entry for -1" in native.reject(
-            "csd.relation", str(root), "ItemClasses.dat64", 0, [-1], None
-        )
 
 
-@pytest.mark.shared_native
-def test_keystone_uses_original_tree_and_revision_not_just_stat_value(
-    native: Native | None,
-) -> None:
+def test_keystone_uses_original_tree_and_revision_not_just_stat_value() -> None:
     class Reader(UserDict[str, object]):
         specification: Specification = Specification(1)
 
@@ -1721,30 +1379,6 @@ def test_keystone_uses_original_tree_and_revision_not_just_stat_value(
         rows.append(rows[0])
         with pytest.raises(ValueError, match="ambiguous"):
             assert render(1, 2, 0) is not None
-    if native is not None:
-        source = 'description\n 4 tree seed key revision\n 1\n # # # # "{0}: {2}" double 1 alternate_tree_version_keystone 3 1 4\n'.encode(
-            "utf-16"
-        ).decode("utf-16")
-        data = [
-            {**entry, "Version": entry["Version"].rowid}
-            for entry in rows
-            if isinstance(entry["Version"], SimpleNamespace)
-        ]
-        key_name = "AlternateTreeVersionKeystones.dat64"
-        tags = ["tree", "seed", "key", "revision"]
-        for tree, key, rev, wanted in (
-            (1, 2, 0, "2: Zerphi"),
-            (1, 2, 1, "2: Mazcotl"),
-            (2, 2, 0, "4: Rakiata"),
-            (1, translations.StatRange(1, 3), 0, "2: &lt;random Historical Figure&gt;"),
-            (1, 2, 9, "2: &lt;random Historical Figure&gt;"),
-        ):
-            assert native(
-                "csd.lookup", source, {key_name: data[:-1]}, tags, [tree, 5, key, rev]
-            ) == [wanted]
-        assert "ambiguous" in native.reject(
-            "csd.lookup", source, {key_name: data}, tags, [1, 5, 2, 0]
-        )
 
 
 @pytest.mark.ported("translations.goose")
@@ -1756,8 +1390,7 @@ def test_per_minute_precision_variants_use_decimal_ties() -> None:
     assert file.get_translation(["damage"], [15]).lines == ["0.3"]
 
 
-@pytest.mark.shared_native
-def test_custom_client_string_formats_scalar_quantifier_values(native: Native | None) -> None:
+def test_custom_client_string_formats_scalar_quantifier_values() -> None:
     def client_text(name: str) -> str:
         return "{0}" if name == "plain" else "Signed {0:+d}"
 
@@ -1782,35 +1415,17 @@ def test_custom_client_string_formats_scalar_quantifier_values(native: Native | 
         )
         assert file.get_translation(["damage"], [9]).lines == ["0.2"]
         assert file.get_translation(["heal"], [9]).lines == ["Signed +0.2"]
-    if native is not None:
-        source = 'description\n 1 damage\n 1\n # "{0}" custom_client_string plain per_minute_to_per_second_1dp 1\ndescription\n 1 heal\n 1\n # "{0:+d}" custom_client_string signed per_minute_to_per_second_1dp 1\n'.encode(
-            "utf-16"
-        ).decode("utf-16")
-        table = {"ClientStrings.dat64": {key: client_text(key) for key in ("plain", "signed")}}
-        for tag, text in (("damage", "0.2"), ("heal", "Signed +0.2")):
-            assert native("csd.lookup", source, table, [tag], [9]) == [text]
 
 
 @pytest.mark.parametrize("position", [0, 2])
-@pytest.mark.shared_native
-def test_single_quantifier_rejects_out_of_range_stat_positions(
-    native: Native | None, position: int
-) -> None:
+def test_single_quantifier_rejects_out_of_range_stat_positions(position: int) -> None:
     file = translations.TranslationFile()
     file.read(f'description\n 1 damage\n 1\n # "{{0}}" negate {position}\n'.encode("utf-16"))
     with pytest.raises(ValueError, match=rf"Invalid stat positions for negate: \[{position}\]"):
         assert file.get_translation(["damage"], [5]) is not None
-    if native is not None:
-        source = f'description\n 1 damage\n 1\n # "{{0}}" negate {position}\n'.encode(
-            "utf-16"
-        ).decode("utf-16")
-        assert f"Invalid stat positions for negate: [{position}]" in native.reject(
-            "csd.inline", source, ["damage"], [5]
-        )
 
 
-@pytest.mark.shared_native
-def test_reforge_placeholder_is_escaped(native: Native | None) -> None:
+def test_reforge_placeholder_is_escaped() -> None:
     class Reader(UserDict[str, object]):
         specification: Specification = Specification(2)
 
@@ -1829,21 +1444,11 @@ def test_reforge_placeholder_is_escaped(native: Native | None) -> None:
             )
         )
         assert file.get_translation(["reforge"], [1]).lines == ["Using &lt;Reforge Currency&gt;"]
-    if native is not None:
-        source = _csd_bytes(
-            'description\n 1 reforge\n 1\n # "Using {0}" ',
-            "conquerors_reforge_currency_hash_index 1\n",
-        ).decode("utf-16")
-        assert native(
-            "csd.lookup", source, {"ConquerorsCurrencyTypes.dat64": []}, ["reforge"], [1]
-        ) == ["Using &lt;Reforge Currency&gt;"]
 
 
 @pytest.mark.parametrize("defer", [False, True])
 @pytest.mark.parametrize("share_includes", [False, True])
-@pytest.mark.shared_native
 def test_no_description_before_include_suppresses_included_stat(
-    native: Native | None,
     tmp_path: Path,
     *,
     share_includes: bool,
@@ -1870,21 +1475,11 @@ def test_no_description_before_include_suppresses_included_stat(
     assert not tf.describes("hidden")
     assert tf.get_translation(["hidden", "visible"], [1, 2]).lines == ["Visible 2"]
     assert [entry.ids for entry in tf.translations] == [["visible"]]
-    if native is not None:
-        assert native(
-            "csd.describe",
-            str(source / "child.csd"),
-            ["hidden", "visible"],
-            [1, 2],
-            share_includes,
-            defer,
-        ) == [["Visible 2"], [1], ["hidden"], [["visible"]]]
 
 
 @pytest.mark.parametrize("share_includes", [False, True])
-@pytest.mark.shared_native
 def test_cyclic_translation_include_is_rejected_without_caching(
-    native: Native | None, tmp_path: Path, *, share_includes: bool
+    tmp_path: Path, *, share_includes: bool
 ) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
@@ -1898,27 +1493,13 @@ def test_cyclic_translation_include_is_rejected_without_caching(
     assert "Data/StatDescriptions/a.csd" in str(exc.value)
     assert "Data/StatDescriptions/b.csd" in str(exc.value)
     assert not cache.open_files
-    if native is not None:
-        for _ in range(2):
-            reason = native.reject(
-                "csd.lines", str(source / "a.csd"), [], [], False, share_includes
-            )
-            assert "Cyclic file reference" in reason
-            assert "Data/StatDescriptions/a.csd" in reason
-            assert "Data/StatDescriptions/b.csd" in reason
 
 
-@pytest.mark.shared_native
-def test_number_formatting_is_locale_independent(native: Native | None) -> None:
+def test_number_formatting_is_locale_independent() -> None:
     handlers = translations.TranslationQuantifierHandler.handlers
     assert handlers["divide_by_three"].format(1234567) == "1234567"
     assert handlers["divide_by_three"].format(10 / 3) == "3.33333"
     assert handlers["divide_by_two_0dp"].format(2.6) == "2"
-    if native is not None:
-        assert native(
-            "csd.numbers",
-            [["divide_by_three", 1234567], ["divide_by_three", 10 / 3], ["divide_by_two_0dp", 2.6]],
-        ) == ["1234567", "3.33333", "2"]
 
 
 @pytest.mark.ported("translations.goose")

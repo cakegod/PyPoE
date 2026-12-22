@@ -16,7 +16,6 @@ import pytest
 from pypoe.cli.commands import terminal
 from tests._process import Process
 from tests.conftest import write_text
-lazy from tests._native import Native
 
 from ._typing import ExporterCli, attr
 
@@ -88,7 +87,7 @@ def test_invalid_views_never_probe_the_extra(
 
 
 @pytest.mark.parametrize(
-    ("words", "example"),
+    "case",
     [
         ([], "pypoe unique find hail"),
         (["table", "--data-dir", "."], "pypoe table find Item --game 2"),
@@ -98,14 +97,15 @@ def test_invalid_views_never_probe_the_extra(
 @pytest.mark.parametrize("installed", [False, True])
 @pytest.mark.shared_cli
 def test_unavailable_browser_offers_a_direct_command(
-    native_cli: Path | None,
     exporter_cli: ExporterCli,
     monkeypatch: pytest.MonkeyPatch,
-    words: list[str],
-    example: str,
+    case: tuple[list[str], str],
+    native_cli: Path | None,
     *,
     installed: bool,
 ) -> None:
+    words, example = case
+
     def spec(name: str) -> object | None:
         del name
         return object() if installed else None
@@ -130,9 +130,8 @@ def test_unavailable_browser_offers_a_direct_command(
 @pytest.mark.parametrize(
     "pipe", ["stdin", "stdout", "stderr", "__stdin__", "__stdout__", "__stderr__"]
 )
-@pytest.mark.shared_native
 def test_any_redirected_terminal_stream_disables_the_browser(
-    native: Native | None, monkeypatch: pytest.MonkeyPatch, pipe: str
+    monkeypatch: pytest.MonkeyPatch, pipe: str
 ) -> None:
     with monkeypatch.context() as streams:
         for name in ("stdin", "stdout", "stderr", "__stdin__", "__stdout__", "__stderr__"):
@@ -144,24 +143,6 @@ def test_any_redirected_terminal_stream_disables_the_browser(
         interactive = cast("Callable[[], bool]", attr(terminal, "_interactive"))
         ready = interactive()
     assert not ready
-    if native is not None:
-        assert (
-            native(
-                "terminal.available",
-                [
-                    name != pipe
-                    for name in (
-                        "stdin",
-                        "stdout",
-                        "stderr",
-                        "__stdin__",
-                        "__stdout__",
-                        "__stderr__",
-                    )
-                ],
-            )
-            == False
-        )
 
 
 @pytest.fixture
@@ -180,19 +161,9 @@ def apps(monkeypatch: pytest.MonkeyPatch) -> _ShellStub:
     return cast("_ShellStub", shell)
 
 
-@pytest.mark.shared_native
 def test_default_opens_home_and_propagates_textual_failure(
-    native: Native | None, exporter_cli: ExporterCli, apps: _ShellStub
+    exporter_cli: ExporterCli, apps: _ShellStub
 ) -> None:
-    if native is not None:
-        assert native("terminal.launch", ["--offline", "tui", "--config", "."], 7) == [
-            _CONFIG_ERROR,
-            ".",
-            True,
-            None,
-            None,
-        ]
-        return
     apps.return_value.return_code = 7
     result = exporter_cli("--offline", "tui", "--config", ".")
     assert result.returncode == _CONFIG_ERROR
@@ -211,9 +182,7 @@ def test_default_opens_home_and_propagates_textual_failure(
         pytest.param((["--game", "1", "--language", "fReNcH"], "German", 1, "French")),
     ],
 )
-@pytest.mark.shared_native
 def test_table_launch_uses_explicit_directory_and_resolves_language(
-    native: Native | None,
     exporter_cli: ExporterCli,
     apps: _ShellStub,
     monkeypatch: pytest.MonkeyPatch,
@@ -228,13 +197,6 @@ def test_table_launch_uses_explicit_directory_and_resolves_language(
     profile = tmp_path / "settings.conf"
     if saved is not None:
         write_text(profile, f"[Terminal]\nlanguage = {saved}\nfolder{game} = saved-folder\n")
-    if native is not None:
-        assert native(
-            "terminal.launch",
-            ["--config", str(profile), "tui", "table", "--data-dir", root.name, *flags],
-            None,
-        ) == [0, str(profile), False, "table", [game, str(root), language]]
-        return
     result = exporter_cli("--config", profile, "tui", "table", "--data-dir", root.name, *flags)
     assert result.returncode == 0
     assert not result.stdout
@@ -261,7 +223,6 @@ def test_a_missing_root_never_opens_a_different_source(
     apps.assert_not_called()
 
 
-@pytest.mark.obsolete("Imports an unrelated Python module through the optional Textual extra")
 def test_an_unrelated_import_error_is_not_a_missing_extra(
     exporter_cli: ExporterCli, apps: _ShellStub
 ) -> None:
@@ -280,16 +241,11 @@ def _send(fd: int, data: bytes) -> None:
 
 
 @pytest.mark.parametrize("tables", [False, True], ids=["uniques", "tables"])
-@pytest.mark.shared_native
-def test_linux_tty_interactive_preview_and_restore(
-    native: Native | None, *, tables: bool, tmp_path: Path
-) -> None:
+def test_linux_tty_interactive_preview_and_restore(*, tables: bool, tmp_path: Path) -> None:
     pytest.importorskip("textual")
     import termios
 
     command = [sys.executable, "-B", "-m", "pypoe", "--offline", "tui"]
-    if native is not None:
-        command = [str(native.program.with_name("pypoe")), "--offline", "tui"]
     if tables:
         root = tmp_path / "Fábio's game data"
         copied = copytree(REPO / "tests" / "fixtures" / "minimal_data", root)

@@ -65,8 +65,6 @@ def screen_text(app: Shell) -> str:
     return "\n".join(line.text.rstrip() for line in compositor(app.screen).render_strips())
 
 
-@pytest.mark.shared_native("terminal.activity_text")
-@pytest.mark.usefixtures("check_native_calls")
 def test_progress_never_guesses_a_total_or_shows_stale_throughput() -> None:
     job = Progress("Downloading", 2048, 4096, "bytes", "index.bin", 1024)
     text = activity_text(job, 66, 0, 80)
@@ -84,8 +82,6 @@ def test_progress_never_guesses_a_total_or_shows_stale_throughput() -> None:
 
 
 @pytest.mark.parametrize("size", [(102, 30), (110, 31), (120, 36), (140, 38), (120, 40)])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_focus_and_key_pairs(size: tuple[int, int]) -> None:
     app = Shell(session=Session())
     async with app.run_test(size=size) as pilot:
@@ -105,8 +101,6 @@ async def test_focus_and_key_pairs(size: tuple[int, int]) -> None:
         assert app.query_one("#keys").region.bottom <= size[1]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_first_run_palette_and_settings(tmp_path: Path) -> None:
     path = tmp_path / "preferences.toml"
     session = Session(path)
@@ -129,8 +123,6 @@ async def test_first_run_palette_and_settings(tmp_path: Path) -> None:
     assert restored.theme == "contrast"
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_compact_search_scope_and_failed_preview() -> None:
     from pypoe.tui.runner import Result
 
@@ -170,8 +162,6 @@ async def test_compact_search_scope_and_failed_preview() -> None:
         assert "Technical details" in text
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_transfer_feedback_is_visible_during_protected_write() -> None:
     from pypoe.tui.runner import Result, progress_listener
 
@@ -222,8 +212,6 @@ async def test_transfer_feedback_is_visible_during_protected_write() -> None:
         assert "Test interrupted transfer" in screen_text(app)
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_topic_badges_match_home_in_wiki_tools() -> None:
     from rich.cells import cell_len
 
@@ -269,8 +257,6 @@ async def test_topic_badges_match_home_in_wiki_tools() -> None:
 
 
 @pytest.mark.parametrize("mono", [False, True])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_nerd_font_default_and_continuous_row(
     monkeypatch: pytest.MonkeyPatch, *, mono: bool
 ) -> None:
@@ -307,8 +293,6 @@ async def test_nerd_font_default_and_continuous_row(
         assert not hint.bold
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_home_sections_reclaim_space_before_scrolling() -> None:
     session = Session()
     session.recent = ["unique"]
@@ -338,8 +322,6 @@ async def test_home_sections_reclaim_space_before_scrolling() -> None:
 
 
 @pytest.mark.parametrize("size", [(102, 30), (120, 34)])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_navigation_keeps_absolute_label_columns(size: tuple[int, int]) -> None:
     app = Shell(session=Session())
     async with app.run_test(size=size) as pilot:
@@ -380,8 +362,6 @@ async def _exercise_wiki_controls_navigation(
     assert icon("off") in screen_text(app)
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_wiki_control_types_and_resize(tmp_path: Path) -> None:
     from pypoe.tui.choices import LocalPath
     from pypoe.tui.session import Source
@@ -429,8 +409,6 @@ async def test_wiki_control_types_and_resize(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("theme", ["wraeclast", "contrast"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_semantic_colors_contrast_and_navigation_without_private_fonts(theme: str) -> None:
     from textual.color import Color
 
@@ -467,8 +445,6 @@ async def test_semantic_colors_contrast_and_navigation_without_private_fonts(the
             ) >= _MIN_CONTRAST_RATIO
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path: Path) -> None:
     from rich.cells import cell_len
 
@@ -525,8 +501,6 @@ async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path: 
     assert restored.icons == "unicode"
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_source_and_menu_titles_fit_across_resizes(tmp_path: Path) -> None:
     from pypoe.tui.session import Source
 
@@ -554,8 +528,6 @@ async def test_source_and_menu_titles_fit_across_resizes(tmp_path: Path) -> None
         assert icon("language") in text.splitlines()[0]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_confirm_rejects_a_queued_selection_after_the_control_changes() -> None:
     from pypoe.tui.controls import Confirm
 
@@ -583,8 +555,6 @@ async def test_confirm_rejects_a_queued_selection_after_the_control_changes() ->
         assert app.screen is not prompt
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmations() -> None:
     from textual.events import Paste
 
@@ -622,8 +592,6 @@ async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmation
         assert decisions == [False]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_document_pins_end_through_reflow_until_manual_scroll() -> None:
     from pypoe.tui.readout import Readout
 
@@ -643,8 +611,6 @@ async def test_document_pins_end_through_reflow_until_manual_scroll() -> None:
         assert "Last" not in screen_text(app)
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_first_run_actions_and_context_help_at_minimum_size(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -677,8 +643,6 @@ async def test_first_run_actions_and_context_help_at_minimum_size(
             await pilot.press("escape")
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -739,8 +703,6 @@ async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(
         vault.delete_password.assert_called_once()
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_saved_preference_recovery_keeps_other_warnings_and_explicit_source(
     tmp_path: Path,
 ) -> None:
@@ -794,8 +756,6 @@ async def test_saved_preference_recovery_keeps_other_warnings_and_explicit_sourc
         assert "absent" in str(app.warning.content)
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_pasted_path_cannot_submit_old_value_or_occupied_destination(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -842,8 +802,6 @@ async def test_pasted_path_cannot_submit_old_value_or_occupied_destination(
         assert writes == [tmp_path / "clean.wiki"]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_offline_copy_selection_shows_feedback_on_home(tmp_path: Path) -> None:
     from pypoe.tui.wiki_library import WikiCopies
 
@@ -872,8 +830,6 @@ async def test_offline_copy_selection_shows_feedback_on_home(tmp_path: Path) -> 
         assert app.warning.display
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_help_keeps_search_actions_out_of_selected_item() -> None:
     app = Shell(session=Session())
     async with app.run_test(size=(120, 36)) as pilot:
@@ -888,8 +844,6 @@ async def test_help_keeps_search_actions_out_of_selected_item() -> None:
 
 
 @pytest.mark.parametrize("size", [(102, 30), (120, 36)])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_footer_stays_fixed_and_help_groups_selected_actions(
     tmp_path: Path, size: tuple[int, int]
 ) -> None:
@@ -927,8 +881,6 @@ async def test_footer_stays_fixed_and_help_groups_selected_actions(
         assert "Global\nF1 Help\nF2 Settings\nCtrl+Q Quit" in help_text
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -972,8 +924,6 @@ async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion
         assert (tmp_path / "saved.wiki").read_bytes() == draft
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_settings_theme_change_refreshes_choices_headers(tmp_path: Path) -> None:
     from pypoe.tui.choices import ActionMenu
     from pypoe.tui.chrome import semantic_color
@@ -1003,8 +953,6 @@ async def test_settings_theme_change_refreshes_choices_headers(tmp_path: Path) -
     (await check(lambda: WikiUpdates("compare"), "Compare pages", "compare"))
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_topic_shortcuts_follow_labels_not_terminal_edges() -> None:
     from pypoe.tui.wiki_updates import WikiUpdates
 
@@ -1032,8 +980,6 @@ async def test_topic_shortcuts_follow_labels_not_terminal_edges() -> None:
         assert "Selected item\nEnter Configure" in help_view.data
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_minimal_icons_keep_state_and_persist_without_decorative_badges(
     tmp_path: Path,
 ) -> None:
@@ -1066,8 +1012,6 @@ async def test_minimal_icons_keep_state_and_persist_without_decorative_badges(
     assert restored.icons == "minimal"
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_repeated_icon_change_refreshes_home_notice_glyph(tmp_path: Path) -> None:
     app = Shell(session=Session(tmp_path / "preferences.toml"))
     async with app.run_test(size=(102, 30)) as pilot:
@@ -1085,8 +1029,6 @@ async def test_repeated_icon_change_refreshes_home_notice_glyph(tmp_path: Path) 
         assert icon_slot("success") in notice_line()
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_filtered_command_labels_have_one_effect_and_a_local_key() -> None:
     from pypoe.tui.choices import ActionMenu
 
@@ -1116,8 +1058,6 @@ async def test_filtered_command_labels_have_one_effect_and_a_local_key() -> None
         assert "Selected item\nEnter Retry" in help_view.data
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_verification_replaces_sign_in_controls_and_cancellation_ignores_late_result(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1171,8 +1111,6 @@ async def test_verification_replaces_sign_in_controls_and_cancellation_ignores_l
         assert checks == ["Example@Reader"]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_remembered_account_restores_once_without_blocking_navigation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1231,8 +1169,6 @@ async def test_remembered_account_restores_once_without_blocking_navigation(
 
 
 @pytest.mark.parametrize("mode", ["offline", "active", "empty", "locked", "failed"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(
     monkeypatch: pytest.MonkeyPatch, mode: str
 ) -> None:
@@ -1275,8 +1211,6 @@ async def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(
         assert ("Wiki sign-in failed" in text) == (mode == "failed")
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_readout_only_offers_controls_that_apply_and_keeps_utf8_boundaries(
     tmp_path: Path,
 ) -> None:
@@ -1311,8 +1245,6 @@ async def test_readout_only_offers_controls_that_apply_and_keeps_utf8_boundaries
         assert "↑↓ Scroll" in str(file.keys.content)
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_poe1_reader_restoration_disposes_a_late_login_after_switching_games(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1355,8 +1287,6 @@ async def test_poe1_reader_restoration_disposes_a_late_login_after_switching_gam
         assert session.reader is None
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_settings_only_offers_credentials_for_the_active_site(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1420,8 +1350,6 @@ async def test_settings_only_offers_credentials_for_the_active_site(
         ("cli reference", "reference"),
     ],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_home_setting_shortcuts_uniformly_locate_the_settings_row(
     tmp_path: Path, query: str, key: str
 ) -> None:
@@ -1458,8 +1386,6 @@ async def _check_settings_pickers(app: Shell, pilot: Pilot[None], menu: Manage) 
         assert app.screen is menu
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path: Path) -> None:
     from pypoe.support.settings import PREFERENCE_KEYS
     from pypoe.tui.chrome import CommandLabel, NavigationLabel
@@ -1513,8 +1439,6 @@ async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path
         assert "Esc restores the saved values" in str(help_view.data)
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_invalid_saved_preferences_stay_dirty_until_saved_and_are_repaired(
     tmp_path: Path,
 ) -> None:
@@ -1573,8 +1497,6 @@ async def test_invalid_saved_preferences_stay_dirty_until_saved_and_are_repaired
     assert restored.source.root == data.resolve()
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_dirty_settings_warn_on_ctrl_q_and_cancel_keeps_changes(tmp_path: Path) -> None:
     from pypoe.tui.controls import Confirm
 

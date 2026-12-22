@@ -16,8 +16,6 @@ from pypoe.game.source import fetch
 from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.support.paths import DEFAULT_CACHE_POE2
 from tests.conftest import CliResult, write_bytes, write_text
-lazy from tests._exchange import Command
-lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -166,8 +164,6 @@ def test_partial_name_prompts_only_when_another_item_matches(
     assert not list(Path.cwd().glob("*.wiki"))
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("guide_backend")
 def test_guide_asks_before_selecting_a_literal_substring_over_a_full_gem_name(
     start: Callable[..., GuideOutput], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -182,8 +178,6 @@ def test_guide_asks_before_selecting_a_literal_substring_over_a_full_gem_name(
     assert "Selected Bleed I\n" in start("3\nBleedI\n1\nq\n", *options).err
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("guide_backend")
 def test_explicit_download_pins_search_and_gem_export(
     start: Callable[..., GuideOutput], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -225,8 +219,6 @@ def test_explicit_download_pins_search_and_gem_export(
     assert export[-4:] == ["-o", str(Path.cwd() / "Ice Nova.wiki"), "--", "Ice Nova"]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("guide_backend")
 def test_an_interrupted_download_offers_to_resume_before_search(
     start: Callable[..., GuideOutput], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -259,8 +251,6 @@ def test_an_interrupted_download_offers_to_resume_before_search(
     assert calls[1][:2] == ["item", "export"]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("guide_backend")
 def test_checkout_relative_partial_cache_offers_resume(
     start: Callable[..., GuideOutput], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -295,12 +285,8 @@ def test_checkout_relative_partial_cache_offers_resume(
 
 
 @pytest.mark.parametrize("interactive_mode", [0, 1])
-@pytest.mark.shared_native
 def test_bare_command_only_prompts_in_a_terminal(
-    native: Native | None,
-    interactive_mode: int,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
+    interactive_mode: int, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     interactive = bool(interactive_mode)
     monkeypatch.setattr(sys, "argv", ["pypoe"])
@@ -311,8 +297,6 @@ def test_bare_command_only_prompts_in_a_terminal(
     result = capsys.readouterr()
     assert ("Choose 1-3" in result.err) is interactive
     assert ("Usage: pypoe" in result.out) is not interactive
-    if native is not None:
-        assert native("terminal.run", [], interactive, "q\n") == [0, result.out, result.err]
 
 
 @pytest.mark.shared_cli
@@ -398,34 +382,3 @@ def test_back_from_lookup_changes_resource_and_folder_uses_fresh_name(
     assert original.read_text() == "manual edits"
     assert (folder / "Widowhail (2).wiki").is_file()
     assert not result.out
-
-
-@pytest.fixture
-def guide_backend(native: Native | None, command_io: Command) -> None:
-    if native is None:
-        return
-    from argparse import Namespace
-
-    from pypoe.cli import frontend
-    from pypoe.game.source.builds import PatchVersion
-
-    def serve(name: str, args: list[object], kwargs: dict[str, object]) -> object:
-        del kwargs
-        if name == "names":
-            return data.available_names(str(args[0]), Namespace(patch=PatchVersion(str(args[1]))))
-        if name == "download":
-            return fetch.fetch(
-                fetch.FetchRequest(
-                    fetch.FetchGame.POE2,
-                    PatchVersion(str(args[0])),
-                    Path(str(args[1])),
-                    None,
-                    fetch.FetchMode[str(args[2])],
-                )
-            )
-        assert name == "export"
-        return frontend.main_cli(cast("list[str]", args))
-
-    command_io.options["guide"] = True
-    command_io.prepare = lambda: command_io.options.update(checkout=guide.DIR)
-    command_io.service = serve

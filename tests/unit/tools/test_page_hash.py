@@ -13,7 +13,6 @@ from pypoe.export.draft import Draft
 from pypoe.export.page_stream import write_page_list
 from tools.release import page_hash
 from tools.release.page_hash import PageHash, encode_pages, hash_pages
-lazy from tests._native import Native
 
 
 def _render_result(handler: batch.Batch, drafts: list[Draft], value: object) -> object:
@@ -24,8 +23,6 @@ def _render_result(handler: batch.Batch, drafts: list[Draft], value: object) -> 
     return method(handler, drafts, value)
 
 
-@pytest.mark.shared_native("pages.encode_pages")
-@pytest.mark.usefixtures("check_native_calls")
 def test_encode_pages_uses_little_endian_byte_lengths() -> None:
     stream = encode_pages([("A", "B")])
 
@@ -34,8 +31,6 @@ def test_encode_pages_uses_little_endian_byte_lengths() -> None:
     assert len(stream) == header_bytes
 
 
-@pytest.mark.shared_native("pages.encode_pages")
-@pytest.mark.usefixtures("check_native_calls")
 def test_encode_pages_counts_utf8_bytes_not_characters() -> None:
     title = "é"
     text = "ü"
@@ -46,8 +41,6 @@ def test_encode_pages_counts_utf8_bytes_not_characters() -> None:
     assert stream == expected
 
 
-@pytest.mark.shared_native("pages.hash_pages")
-@pytest.mark.usefixtures("check_native_calls")
 def test_hash_pages_returns_the_known_stream_hash() -> None:
     result = hash_pages([("A", "B")])
 
@@ -58,9 +51,8 @@ def test_hash_pages_returns_the_known_stream_hash() -> None:
     )
 
 
-@pytest.mark.shared_native
 def test_main_restores_the_renderer_and_starts_with_no_pages(
-    native: Native | None, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     original = cast("object", vars(batch.Batch)["_render_result"])
 
@@ -86,27 +78,18 @@ def test_main_restores_the_renderer_and_starts_with_no_pages(
     exports = 2
     assert output.count("PAGES 1") == exports
     assert cast("object", vars(batch.Batch)["_render_result"]) is original
-    if native is not None:
-        assert native("pages.runs", [[["Title", "body"]]] * 2) == [1, 1]
 
 
-@pytest.mark.shared_native
-def test_write_page_list_sorts_titles(native: Native | None, tmp_path: Path) -> None:
+def test_write_page_list_sorts_titles(tmp_path: Path) -> None:
     summary = write_page_list(tmp_path, [("b", "Zebra"), ("a", "Alpha")])
 
     assert summary is not None
     assert "PAGES 2" in summary
     assert (tmp_path / "pages.jsonl").read_text().splitlines() == ["a\tAlpha", "b\tZebra"]
-    if native is not None:
-        folder = tmp_path / "native"
-        folder.mkdir()
-        assert native("pages.list", str(folder), [["b", "Zebra"], ["a", "Alpha"]]) == summary
-        assert (folder / "pages.jsonl").read_bytes() == (tmp_path / "pages.jsonl").read_bytes()
 
 
-@pytest.mark.shared_native
 def test_main_skips_the_page_list_on_failure(
-    native: Native | None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     cache = tmp_path / "cache" / "test"
     cache.mkdir(parents=True)
@@ -120,17 +103,10 @@ def test_main_skips_the_page_list_on_failure(
 
     assert page_hash.main(["--patch", "test"]) == 1
     assert not (cache / "pages.jsonl").exists()
-    if native is not None:
-        assert native("pages.finish", str(cache), 1, []) == 1
-        assert not (cache / "pages.jsonl").exists()
 
 
-@pytest.mark.shared_native
 def test_main_writes_a_sorted_page_list(
-    native: Native | None,
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (tmp_path / "cache" / "test").mkdir(parents=True)
     monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
@@ -155,16 +131,8 @@ def test_main_writes_a_sorted_page_list(
     lines = (tmp_path / "cache" / "test" / "pages.jsonl").read_text().splitlines()
     assert [line.split("\t")[1] for line in lines] == ["Alpha", "Zebra"]
     assert "PAGE_LIST" in capsys.readouterr().out
-    if native is not None:
-        out = tmp_path / "native"
-        out.mkdir()
-        assert native("pages.finish", str(out), 0, [["Zebra", "body"], ["Alpha", "body"]]) == 0
-        assert (out / "pages.jsonl").read_text().splitlines() == lines
 
 
-@pytest.mark.obsolete(
-    "Only checks that Python restores a monkeypatched Batch class attribute after RuntimeError"
-)
 def test_main_restores_the_renderer_after_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     original = cast("object", vars(batch.Batch)["_render_result"])
 

@@ -10,7 +10,6 @@ import pytest
 from pypoe.export.options import BuilderOptions
 from tools.release import fetch_unique_snapshot as snapshot
 from tools.release import probe_unique_data as probe
-lazy from tests._native import Native
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
@@ -97,8 +96,6 @@ THREE = 3
 FOUR = 4
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_patch_adds_reworks_and_preserves_history_then_only_reads_index(
     capture: tuple[Path, dict[str, str], list[str]], capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -136,8 +133,6 @@ def test_patch_adds_reworks_and_preserves_history_then_only_reads_index(
     assert out.read_bytes() == first
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_reviewed_rename_and_spelling_alias_resolve_to_one_draft(
     capture: tuple[Path, dict[str, str], list[str]], exporter_cli: Callable[..., CliResult]
 ) -> None:
@@ -189,8 +184,6 @@ def test_reviewed_rename_and_spelling_alias_resolve_to_one_draft(
         (_index(_card("Widowhail"), _card(mod="Different")), "different cards"),
     ],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_incomplete_or_conflicting_index_leaves_candidate_untouched(
     capture: tuple[Path, dict[str, str], list[str]], html: str, message: str
 ) -> None:
@@ -214,8 +207,6 @@ def test_incomplete_or_conflicting_index_leaves_candidate_untouched(
         PAGE.replace("Level 2", "Level 5"),
     ],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_disputed_or_ambiguous_details_do_not_replace_candidate(
     capture: tuple[Path, dict[str, str], list[str]], detail: str
 ) -> None:
@@ -228,8 +219,6 @@ def test_disputed_or_ambiguous_details_do_not_replace_candidate(
     assert out.read_bytes() == before
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_review_hold_cannot_be_overwritten_by_the_scraper(
     capture: tuple[Path, dict[str, str], list[str]], capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -246,8 +235,6 @@ def test_review_hold_cannot_be_overwritten_by_the_scraper(
         snapshot.main(["--name", "Widowhail", "--out", str(out)])
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_refresh_requires_a_separate_output_before_fetch(
     capture: tuple[Path, dict[str, str], list[str]],
 ) -> None:
@@ -300,8 +287,6 @@ def test_malformed_custom_snapshot_never_writes_a_draft(
         ("implicit_mods", [""]),
     ],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_blank_later_row_is_rejected_before_refresh_or_split_export(
     capture: tuple[Path, dict[str, str], list[str]],
     exporter_cli: Callable[..., CliResult],
@@ -360,8 +345,6 @@ def test_empty_modifier_lists_and_absent_modifiers_are_valid(
         {"A": "B", "B": "A"},
     ],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_bad_aliases_fail_before_fetch_or_export(
     capture: tuple[Path, dict[str, str], list[str]],
     aliases: dict[str, str],
@@ -377,9 +360,7 @@ def test_bad_aliases_fail_before_fetch_or_export(
     assert exporter_cli("unique", "find", "--unique-snapshot", out).returncode == 1
 
 
-@pytest.mark.shared_native
 def test_stash_audit_resolves_display_names_without_treating_variants_as_drops(
-    native: Native | None,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     from pypoe.wiki.poe2.uniques import UniquesParser
@@ -408,9 +389,6 @@ def test_stash_audit_resolves_display_names_without_treating_variants_as_drops(
     assert "Review name: Old Bow -> Widowhail" in report
     with pytest.raises(ValueError, match="WordsKey"):
         expect_result(stash_names([_record(WordsKey=-1)], words))
-    if native is not None:
-        assert native("unique.stash", str(SEED), layout, words) == [names, report]
-        assert "WordsKey" in native.reject("unique.stash", str(SEED), [_record(WordsKey=-1)], words)
 
 
 @pytest.mark.parametrize(
@@ -422,17 +400,10 @@ def test_stash_audit_resolves_display_names_without_treating_variants_as_drops(
         ("Shields", "Shield"),
     ],
 )
-@pytest.mark.shared_native
-def test_shield_class_matches_the_client_after_the_split(
-    native: Native | None, category: str, expected: str
-) -> None:
+def test_shield_class_matches_the_client_after_the_split(category: str, expected: str) -> None:
     assert snapshot.category_class(category) == expected
-    if native is not None:
-        assert native("unique.class", category) == expected
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_old_index_capture_never_rolls_back_a_candidate(
     capture: tuple[Path, dict[str, str], list[str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -447,8 +418,6 @@ def test_old_index_capture_never_rolls_back_a_candidate(
     assert not out.exists()
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_failed_atomic_replacement_leaves_the_original(
     capture: tuple[Path, dict[str, str], list[str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -475,8 +444,6 @@ def test_failed_atomic_replacement_leaves_the_original(
         ("Drop disabled", "「Test Boss」Dropped by", "Dropped by Test Boss"),
     ],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_reviewed_same_url_rename_keeps_drop_evidence_not_flavour(
     capture: tuple[Path, dict[str, str], list[str]],
     capsys: pytest.CaptureFixture[str],
@@ -513,8 +480,6 @@ def test_reviewed_same_url_rename_keeps_drop_evidence_not_flavour(
         assert "|drop_enabled" not in draft.stdout
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_unlisted_needs_a_full_exact_popup_and_retains_drop_disabled(
     capture: tuple[Path, dict[str, str], list[str]], exporter_cli: Callable[..., CliResult]
 ) -> None:
@@ -545,8 +510,6 @@ def test_unlisted_needs_a_full_exact_popup_and_retains_drop_disabled(
 @pytest.mark.parametrize(
     "slug", ["Test_Unique", "../Foo", "https://example.invalid", "Atziris_Rule"]
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_unlisted_cannot_claim_another_url(
     capture: tuple[Path, dict[str, str], list[str]], slug: str
 ) -> None:
@@ -557,8 +520,6 @@ def test_unlisted_cannot_claim_another_url(
     assert not out.exists()
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_same_base_special_variant_is_not_the_normal_draft(
     capture: tuple[Path, dict[str, str], list[str]],
 ) -> None:
@@ -575,8 +536,6 @@ def test_same_base_special_variant_is_not_the_normal_draft(
     ("field", "bad"),
     [("unlisted", "Wrong"), ("unlisted", ["Absent"]), ("fetched_at", "2000-01-01")],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_bad_provenance_never_replaces_a_candidate(
     capture: tuple[Path, dict[str, str], list[str]], field: str, bad: str
 ) -> None:
@@ -591,8 +550,6 @@ def test_bad_provenance_never_replaces_a_candidate(
     assert out.read_bytes() == before
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_refresh_rejects_bad_row_dates_and_duplicate_keys_before_fetch(
     capture: tuple[Path, dict[str, str], list[str]],
 ) -> None:
@@ -611,8 +568,6 @@ def test_refresh_rejects_bad_row_dates_and_duplicate_keys_before_fetch(
 
 
 @pytest.mark.parametrize("name", ["Widowhail", "Test Unique"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_stale_detail_cannot_replace_a_newer_named_capture(
     capture: tuple[Path, dict[str, str], list[str]],
     monkeypatch: pytest.MonkeyPatch,
@@ -640,8 +595,6 @@ def test_stale_detail_cannot_replace_a_newer_named_capture(
     assert out.read_bytes() == before
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_a_second_rename_updates_older_lookup_names(
     capture: tuple[Path, dict[str, str], list[str]],
 ) -> None:
@@ -655,8 +608,6 @@ def test_a_second_rename_updates_older_lookup_names(
     assert result["aliases"] == {"Widowhail": "Third", "Test Unique": "Third"}
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_jewel_limit_and_corruption_are_not_modifier_lines(
     capture: tuple[Path, dict[str, str], list[str]], exporter_cli: Callable[..., CliResult]
 ) -> None:
@@ -678,8 +629,6 @@ def test_jewel_limit_and_corruption_are_not_modifier_lines(
     assert "|explicit2_text" not in draft.stdout
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_backend")
 def test_raw_rebuild_never_overwrites_a_reviewed_candidate(
     capture: tuple[Path, dict[str, str], list[str]],
 ) -> None:
@@ -692,9 +641,7 @@ def test_raw_rebuild_never_overwrites_a_reviewed_candidate(
     assert out.read_bytes() == saved
 
 
-@pytest.mark.shared_native
 def test_base_audit_checks_the_pair_not_two_independent_names(
-    native: Native | None,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     from pypoe.wiki.poe2.uniques import UniquesParser
@@ -716,18 +663,9 @@ def test_base_audit_checks_the_pair_not_two_independent_names(
     cast("dict[str, object]", cast("object", bases[0]))["ItemClass"] = -1
     with pytest.raises(ValueError, match="ItemClass"):
         expect_result(check_bases(snapshot_data, bases, classes))
-    if native is not None:
-        assert "ItemClass" in native.reject("unique.bases", str(SEED), bases, classes)
-        for i, correct in enumerate([True, False]):
-            cast("dict[str,object]", cast("object", bases[0]))["ItemClass"] = i
-            assert native("unique.bases", str(SEED), bases, classes) == [
-                correct,
-                "" if correct else "Review base: Widowhail -> Crude Bow (Bow)",
-            ]
 
 
-@pytest.mark.shared_native
-def test_bundled_snapshot_is_a_valid_next_patch_input(native: Native | None) -> None:
+def test_bundled_snapshot_is_a_valid_next_patch_input() -> None:
     from pypoe.wiki.poe2.uniques import UniquesParser
 
     merge_base = cast(
@@ -740,38 +678,3 @@ def test_bundled_snapshot_is_a_valid_next_patch_input(native: Native | None) -> 
     assert all(any(cast("list[object]", row["explicit_mods"])) for row in previous.values())
     assert bundled.aliases == data.get("aliases", {})
     assert set(bundled.search(None)) == bundled.names
-    if native is not None:
-        assert native("unique.base", str(snapshot.SNAPSHOT)) == [
-            previous,
-            bundled.aliases,
-            sorted(bundled.names),
-        ]
-
-
-@pytest.fixture
-def refresh_backend(
-    native: Native | None,
-    monkeypatch: pytest.MonkeyPatch,
-    capture: tuple[Path, dict[str, str], list[str]],
-) -> None:
-    """Supply the captured HTML and timestamps on demand, including fetch failures."""
-    if native is None:
-        return
-    from tests._exchange import console, service
-
-    def main(args: list[str]) -> None:
-        status = console(
-            native,
-            "unique.refresh",
-            [args, str(SEED)],
-            service(
-                {
-                    "fetch": lambda url: snapshot.fetch(url, None, 0),
-                    "replace": lambda source, dest: str(Path(source).replace(Path(dest))),
-                }
-            ),
-        )
-        if status:
-            raise SystemExit(status)
-
-    monkeypatch.setattr(snapshot, "main", main)

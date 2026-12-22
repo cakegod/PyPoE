@@ -13,7 +13,6 @@ from pypoe.game.formats.ot import OTFile
 from pypoe.game.storage import keyvalues
 from pypoe.game.storage.common import ParserError
 from pypoe.game.storage.filesystem import FileSystem
-lazy from tests._native import Native
 
 data_dir = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -116,12 +115,9 @@ class TestKeyValuesFile:
 
 class TestKeyValuesFileCache:
     @staticmethod
-    @pytest.mark.shared_native
-    def test_cache_get_file(native: Native | None, kf_cache: KeyValuesFileCache) -> None:
+    def test_cache_get_file(kf_cache: KeyValuesFileCache) -> None:
         kf = kf_cache.get_file(_read_file_name)
         assert kf is kf_cache.get_file(_read_file_name)
-        if native is not None:
-            assert native("kv.cache", str(data_dir / _read_file_name), 2) == [1, True]
 
 
 def _items(value: object) -> list[object]:

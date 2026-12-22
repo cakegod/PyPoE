@@ -7,7 +7,6 @@ import pytest
 from pypoe.game.source import cdn_filesystem as command
 from pypoe.game.storage.filesystem import FileSystem
 from pypoe.wiki.poe2.card_art import CardImage, card_images
-lazy from tests._native import Native
 
 from ._checks import expect_result
 
@@ -36,8 +35,7 @@ class _Entry:
         return self._data
 
 
-@pytest.mark.shared_native
-def test_card_art_prefers_indexed_high_res_icon_and_optional_cover(native: Native | None) -> None:
+def test_card_art_prefers_indexed_high_res_icon_and_optional_cover() -> None:
     icon = "Art/2DArt/SkillIcons/MonkLightningStrike.dds"
     high = "Art/2DArt/SkillIcons/4k/MonkLightningStrike.dds"
     cover = (
@@ -54,20 +52,10 @@ def test_card_art_prefers_indexed_high_res_icon_and_optional_cover(native: Nativ
     assert card_images(cast("Index", cast("object", index)), metadata, "Falling Thunder", icon) == (
         CardImage(icon, "Falling Thunder skill icon.png", "skill_card_icon"),
     )
-    if native is not None:
-        for paths in ([icon, high, cover], [icon]):
-            available = Assets.fromkeys((path.casefold() for path in paths), True)
-            result = card_images(
-                cast("Index", cast("object", available)), metadata, "Falling Thunder", icon
-            )
-            assert native("art.cards", paths, metadata, "Falling Thunder", icon) == [
-                [entry.asset, entry.filename, entry.field] for entry in result
-            ]
 
 
-@pytest.mark.shared_native
 def test_art_downloads_each_indexed_bundle_once_and_follows_alias(
-    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     class Bundle:
         file_name: str = "Streaming/UI.bundle.bin"
@@ -113,10 +101,3 @@ def test_art_downloads_each_indexed_bundle_once_and_follows_alias(
     fs.cdn = cdn
     assert fs.dds("alias.dds") == b"DDS example"
     assert fetched == [cdn + "/Streaming/UI.bundle.bin"]
-    if native is not None:
-        files = {
-            "alias.dds": [bundle.file_name, b"*real.dds"],
-            "real.dds": [bundle.file_name, b"DDS example"],
-        }
-        assert "--allow-download" in native.reject("art.alias", None, "alias.dds", files)
-        assert native("art.alias", cdn, "alias.dds", files) == [b"DDS example".hex(), fetched]

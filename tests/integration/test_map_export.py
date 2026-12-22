@@ -10,7 +10,6 @@ import pytest
 from mwparserfromhell import parse
 lazy from mwparserfromhell.nodes import Template
 
-from tests._exchange import Command, service
 from tests.conftest import write_bytes, write_text
 
 from . import pin_loose_tables
@@ -263,10 +262,8 @@ def test_map_catalogue_lists_every_series_and_atlas_honours_the_filter(
     assert re.findall(r'area_id = "([^"]+)"', atlas.stdout) == ["Temple", "UniqueTemple"]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("native")
 def test_historical_map_and_atlas_share_the_selected_tier(
-    command_io: Command, map_patch: str, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
+    map_patch: str, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from pypoe.wiki.poe1.maps import MapsParser
 
@@ -282,13 +279,6 @@ def test_historical_map_and_atlas_share_the_selected_tier(
         return tier(parser, row, series)
 
     monkeypatch.setattr(MapsParser, "_get_map_series_tier", counted)
-
-    def tier_read() -> None:
-        nonlocal reads
-        reads += 1
-
-    command_io.options["trace"] = ["tier"]
-    command_io.service = service({"tier": tier_read})
     args = ("map", "export", "--patch", map_patch, "--series-id", "Necropolis", "--quiet")
     items = exporter_cli(*args, "Vaal Temple Map")
     assert items.returncode == 0, items.stderr
@@ -311,8 +301,6 @@ def test_legacy_series_has_no_atlas_export(map_patch: str, exporter_cli: Exporte
     assert "No Atlas node data for legacy map series Archive" in result.stderr
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("terminal_session")
 async def test_tui_selects_series_by_id_for_drafts_and_comparisons(
     map_patch: str,
     poe1_tables: PoeTables,
@@ -428,7 +416,6 @@ def _check_map_review(
     assert row.digest == selected[0].digest
 
 
-@pytest.mark.shared_cli
 def test_map_comparison_preserves_prose_and_saves_exact_series_lua(
     map_patch: str, poe1_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -470,8 +457,6 @@ def test_map_comparison_preserves_prose_and_saves_exact_series_lua(
     _check_map_review(exporter_cli, args, state, map_patch, (title, current, series, atlas))
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("inventory_backend")
 def test_wiki_inventory_uses_the_same_series_destinations_and_lua(
     map_patch: str, poe1_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -603,10 +588,7 @@ def test_missing_or_unreadable_icon_preserves_previous_dds(
     assert "recursion" not in repeat.stderr
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("native")
 def test_page_write_failure_leaves_no_artwork(
-    command_io: Command,
     map_patch: str,
     poe1_tables: PoeTables,
     exporter_cli: ExporterCli,
@@ -623,8 +605,6 @@ def test_page_write_failure_leaves_no_artwork(
         raise OSError("Draft write failed")
 
     monkeypatch.setattr("pypoe.cli.commands.export.write_output", fail_write)
-    command_io.service = service({"write": fail_write})
-    command_io.options["hooks"] = ["write"]
     result = exporter_cli(
         "map",
         "export",

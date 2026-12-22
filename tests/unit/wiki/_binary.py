@@ -72,9 +72,9 @@ class BinaryClient:
             tail.extend(str(value or "").encode("utf-16-le") + bytes(4))
             return pointer
         if target and isinstance(value, (Mapping, DatRecord)):
-            key = (target, id(value))
+            child = cast("Row", value)
+            key = (target, id(child))
             if key not in self.index:
-                child = cast("Row", value)
                 self.index[key] = len(self.rows[target])
                 self.rows[target].append(child)
                 self.work.append((target, child))
@@ -102,7 +102,7 @@ class BinaryClient:
             "FlavourText.dat",
             "QuestItems.dat",
         ):
-            self.rows.setdefault(name, [])
+            _ = self.rows.setdefault(name, [])
         for name, rows in self.rows.items():
             write_bytes(
                 data / (name + "c64"), struct.pack("<I", len(rows)) + records[name] + tails[name]
@@ -110,5 +110,5 @@ class BinaryClient:
 
 
 def write_client(tables: object, root: Path) -> None:
-    schema = cast("Specification", tables.specification)
+    schema = cast("Specification", vars(tables)["specification"])
     BinaryClient(schema, cast("Mapping[str,Iterable[Row]]", tables)).write(root)

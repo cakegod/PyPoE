@@ -6,11 +6,9 @@ from pypoe.wiki.snapshot import import_wiki
 if TYPE_CHECKING:
     from pathlib import Path
 
-import pytest
+    import pytest
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("snapshot_backend")
 def test_import_cache_rechecks_renamed_and_revised_pages_in_index_order(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

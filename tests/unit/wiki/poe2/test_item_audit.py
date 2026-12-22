@@ -4,8 +4,6 @@ from collections import UserDict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, override
 
-import pytest
-
 from pypoe.export.draft import Draft, ItemKey
 from pypoe.wiki.poe2.item_audit import ItemAudit, audit_base_items
 
@@ -100,8 +98,6 @@ row = _row
 draft = _draft
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_clean_item_export_has_full_accounting() -> None:
     item = row("Test Ring", "Ring", "Ring")
     audit = audit_base_items(context([item]), [draft("Test Ring", "Ring", "Ring")], [])
@@ -116,8 +112,6 @@ def test_clean_item_export_has_full_accounting() -> None:
     assert issue_codes(audit) == []
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_visible_row_without_draft_or_skip_is_reported() -> None:
     item = row("Missing Draft", "Missing", "Ring")
     audit = audit_base_items(context([item]), [], [])
@@ -125,8 +119,6 @@ def test_visible_row_without_draft_or_skip_is_reported() -> None:
     assert issue_codes(audit) == ["unaccounted_row"]
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_skipped_row_and_source_contract_are_deduplicated() -> None:
     item = row("Test Key", "TestKey", "Currency")
     metadata = str(item["Id"])
@@ -146,8 +138,6 @@ def test_skipped_row_and_source_contract_are_deduplicated() -> None:
     assert "CurrencyItems.dat64" in missing.detail
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_duplicate_identity_and_page_title_are_reported() -> None:
     first = row("Same Name", "A", "Ring", rowid=0)
     second = row("Same Name", "A", "Ring", rowid=1)
@@ -159,8 +149,6 @@ def test_duplicate_identity_and_page_title_are_reported() -> None:
     assert audit.issues[0].code == "duplicate_source_identity"
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_duplicate_page_title_is_reported_for_automatic_drafts() -> None:
     first = row("First", "A", "Ring", rowid=0)
     second = row("Second", "B", "Ring", rowid=1)
@@ -171,8 +159,6 @@ def test_duplicate_page_title_is_reported_for_automatic_drafts() -> None:
     assert "duplicate_page_title" in issue_codes(audit)
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_quest_component_on_stackable_currency_uses_quest_class() -> None:
     item = row("Sanguar Resin", "LowQuest", "StackableCurrency")
     metadata = str(item["Id"])
@@ -190,8 +176,6 @@ def test_quest_component_on_stackable_currency_uses_quest_class() -> None:
     assert audit.clean
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_optional_currency_section_skips_currency_join_requirement() -> None:
     item = row("Local Key", "LocalKey", "InstanceLocalItem")
     metadata = str(item["Id"])
@@ -204,8 +188,6 @@ def test_optional_currency_section_skips_currency_join_requirement() -> None:
     assert audit.clean
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_generic_omen_currency_join_is_reported_but_reviewed_exception_is_allowed() -> None:
     omen = row("Omen", "Omen", "Omen")
     ctx = context(
@@ -228,8 +210,6 @@ def test_generic_omen_currency_join_is_reported_but_reviewed_exception_is_allowe
     assert audit.clean
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_present_currency_joins_do_not_read_exemption_sources() -> None:
     class NoExemptionReads(UserDict[str, object]):
         @override
@@ -249,8 +229,6 @@ def test_present_currency_joins_do_not_read_exemption_sources() -> None:
     assert audit_base_items(Context(tables, tables), drafts).clean
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_soulcore_currency_join_requires_data_evidence_or_reviewed_exception() -> None:
     core = row("Core", "Core", "SoulCore")
     ctx = context(
@@ -287,8 +265,6 @@ def test_soulcore_currency_join_requires_data_evidence_or_reviewed_exception() -
     assert audit_base_items(ctx, [ld], []).clean
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_missing_required_attribute_and_missing_table_are_reported() -> None:
     weapon = row("Test Bow", "Bow", "Bow")
     ctx = context(
@@ -318,16 +294,12 @@ def test_missing_required_attribute_and_missing_table_are_reported() -> None:
     assert audit.clean
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_missing_quest_table_is_reported_not_treated_as_empty() -> None:
     item = row("Quest Key", "QuestKey", "QuestItem")
     audit = audit_base_items(context([item]), [draft("Quest Key", "QuestKey", "QuestItem")], [])
     assert issue_codes(audit) == ["missing_join"]
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_blank_name_is_visible_and_unknown_draft_identity_reported() -> None:
     named = row("Named", "Named", "Ring")
     unnamed = row("", "Unnamed", "Ring", rowid=1)
@@ -344,8 +316,6 @@ def test_blank_name_is_visible_and_unknown_draft_identity_reported() -> None:
     assert audit.skipped == 1
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_missing_base_table_is_not_a_clean_audit() -> None:
     ctx = Context({}, {})
     drafts = [
@@ -361,8 +331,6 @@ def test_missing_base_table_is_not_a_clean_audit() -> None:
     assert (audit.drafts, audit.skipped, audit.held) == (1, 1, 1)
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_malformed_soulcore_rows_do_not_raise() -> None:
     core = row("Core", "Core", "SoulCore")
     for bad_base in (None, 123):
@@ -379,8 +347,6 @@ def test_malformed_soulcore_rows_do_not_raise() -> None:
         assert issue_codes(audit) == ["missing_join"]
 
 
-@pytest.mark.shared_native("item.audit_base_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_duplicate_draft_identity_is_reported() -> None:
     item = row("Test Ring", "Ring", "Ring")
     first = draft("Test Ring", "Ring", "Ring")

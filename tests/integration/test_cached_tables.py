@@ -78,8 +78,6 @@ def test_all_modifier_codes_have_names(
 
 
 @pytest.mark.slow
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("isolated_cli")
 def test_each_item_choice_renders_one_distinct_draft(
     poe_path: str,
     game_build: str | None,

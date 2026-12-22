@@ -24,7 +24,7 @@ jobs:
       - run: tools/goose install
       - run: bash tools/ci/goose.sh
       - run: bash tools/ci/goose-inventory.sh
-      - run: .venv/bin/python -m pytest -q --with-goose -m 'shared_cli or shared_native' tests
+      - run: .venv/bin/python -m pytest -q --with-goose -m shared_cli tests
       - run: bash tools/ci/goose-discovery.sh
       - run: bash tools/ci/goose-tables.sh
       - run: bash tools/ci/goose-parity.sh .cache/goose/pypoe

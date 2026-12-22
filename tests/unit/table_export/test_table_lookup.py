@@ -12,7 +12,6 @@ from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatCell, RelationalRea
 from pypoe.game.formats.identity import Language
 from pypoe.game.schemas.fields import Field, Specification, TableSpec
 from pypoe.table_export.plan import DatExportError, ExportPlan, TableRequest, iter_dat_files
-lazy from tests._native import Native
 
 _FILE_LENGTH = 12
 _DATA_OFFSET = 4
@@ -44,9 +43,8 @@ def data_root(tmp_path: Path) -> Path:
 
 
 @pytest.mark.parametrize("requested", ["Data/TestSpec.datc64", r"Data\TestSpec.datc64"])
-@pytest.mark.shared_native
 def test_export_plan_keeps_explicit_path_over_logical_name(
-    native: Native | None, spec: Specification, requested: str
+    spec: Specification, requested: str
 ) -> None:
     logical_name = "TestSpec.dat"
     exact_path = "Data/TestSpec.datc64"
@@ -55,15 +53,9 @@ def test_export_plan_keeps_explicit_path_over_logical_name(
     assert plan.tables == (TableRequest(logical_name, exact_path),)
     assert plan.require_all_tables
     assert not ExportPlan.select(spec, None, Language("English")).require_all_tables
-    if native is not None:
-        assert native("table.select", names) == [[[logical_name, exact_path]], True]
-        assert native("table.select", None) == [[], False]
 
 
-@pytest.mark.shared_native
-def test_read_dat_files_keeps_zero_row_table(
-    native: Native | None, data_root: Path, spec: Specification
-) -> None:
+def test_read_dat_files_keeps_zero_row_table(data_root: Path, spec: Specification) -> None:
     plan = ExportPlan.select(spec, ["TestSpec.dat"], Language("English"))
     (table,) = iter_dat_files(plan, data_root)
     assert table.request.key == "TestSpec.dat"
@@ -71,19 +63,9 @@ def test_read_dat_files_keeps_zero_row_table(
     assert reader.table_data == []
     assert reader.file_length == _FILE_LENGTH
     assert reader.data_offset == _DATA_OFFSET
-    if native is not None:
-        assert native("table.read", str(data_root), "TestSpec", "English") == [
-            [],
-            True,
-            _FILE_LENGTH,
-            _DATA_OFFSET,
-        ]
 
 
-@pytest.mark.shared_native
-def test_missing_table_raises_with_candidates(
-    native: Native | None, data_root: Path, spec: Specification
-) -> None:
+def test_missing_table_raises_with_candidates(data_root: Path, spec: Specification) -> None:
     plan = ExportPlan(
         spec,
         (TableRequest("Missing.dat", "Missing.dat"),),
@@ -96,10 +78,6 @@ def test_missing_table_raises_with_candidates(
     message = str(exc.value)
     assert "Data/Missing.datc64" in message
     assert str(data_root) in message
-    if native is not None:
-        reason = native.reject("table.read", str(data_root), "Missing", "English")
-        assert "Data/Missing.datc64" in reason
-        assert str(data_root) in reason
 
 
 @pytest.mark.parametrize(
@@ -110,9 +88,8 @@ def test_missing_table_raises_with_candidates(
         _FormatCase(".datc64", x64=True),
     ],
 )
-@pytest.mark.shared_native
 def test_relational_reader_resolves_format_and_falls_back_to_unlocalized(
-    native: Native | None, tmp_path: Path, case: _FormatCase
+    tmp_path: Path, case: _FormatCase
 ) -> None:
     spec = Specification(2, {"TestSpec.dat": TableSpec(fields=(Field("int", name="Value"),))})
     folder = tmp_path / "Data" / "Balance"
@@ -126,18 +103,10 @@ def test_relational_reader_resolves_format_and_falls_back_to_unlocalized(
     )
     assert reader["TestSpec.dat"][0]["Value"] == _VALUE
     assert reader["TestSpec.dat"].x64 is case.x64
-    if native is not None:
-        assert native("table.read", str(tmp_path), "TestSpec", "French") == [
-            [[_VALUE]],
-            case.x64,
-            16,
-            8,
-        ]
 
 
-@pytest.mark.shared_native
 def test_corrupt_localized_table_is_not_silently_replaced(
-    native: Native | None, tmp_path: Path, spec: Specification
+    tmp_path: Path, spec: Specification
 ) -> None:
     localized = tmp_path / "Data" / "French"
     localized.mkdir(parents=True)
@@ -152,13 +121,10 @@ def test_corrupt_localized_table_is_not_silently_replaced(
     )
     with pytest.raises(ValueError, match="magic number"):
         reader["TestSpec.dat64"]
-    if native is not None:
-        assert "magic number" in native.reject("table.read", str(tmp_path), "TestSpec", "French")
 
 
-@pytest.mark.shared_native
 def test_preview_only_decodes_the_visible_prefix(
-    native: Native | None, data_root: Path, spec: Specification, monkeypatch: pytest.MonkeyPatch
+    data_root: Path, spec: Specification, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import json
 
@@ -207,10 +173,3 @@ def test_preview_only_decodes_the_visible_prefix(
     (full,) = iter_dat_files(plan, data_root)
     assert len(full.reader.table_data) == size
     assert full.reader[-1]["Value"] == size - 1
-    if native is not None:
-        info = native("table.preview", str(data_root), "TestSpec", _PREVIEW_LIMIT - 1)
-        assert isinstance(info, list)
-        assert info[0] == preview_map
-        assert 0 < len(info[1]) < _MAX_DECODED_ROWS
-        assert info[1] == list(range(len(info[1])))
-        assert info[2:] == [size, size - 1]

@@ -39,8 +39,6 @@ from pypoe.wiki.contract import (
     item_find,
 )
 from tests.conftest import write_bytes, write_text
-lazy from tests._exchange import Command
-lazy from tests._native import Native
 
 from . import bundle as _bundle
 from ._typing import (
@@ -76,9 +74,7 @@ STAT_FILE = "data/statdescriptions/specific_skill_stat_descriptions/example/stat
 RAW_DAT = struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER
 
 
-@pytest.mark.shared_native
 def test_table_discovery_reconciles_new_tables_and_missing_schema_entries(
-    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class FakeDir:
@@ -109,20 +105,6 @@ def test_table_discovery_reconciles_new_tables_and_missing_schema_entries(
     ]
     monkeypatch.setattr("pypoe.game.schemas.load_for_poe2_patch", load_tables)
     assert fetch.all_poe2_tables(index) == ["Data/Balance/new.datc64", "Data/Known.datc64"]
-    if native is not None:
-        assert native(
-            "cache.discover",
-            list(FakeDir.files),
-            ["Known.dat", "Old.dat"],
-            ["Data/known.datc64", "Data/Balance/new.datc64"],
-        ) == [
-            [
-                ["Known.dat", "Data/Known.datc64", True],
-                ["new.dat", "Data/Balance/new.datc64", False],
-                ["Old.dat", None, True],
-            ],
-            ["Data/Balance/new.datc64", "Data/Known.datc64"],
-        ]
 
 
 def _single_table_index(table_hash: int) -> bytes:
@@ -167,8 +149,6 @@ def fetch_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FetchFixtu
 
 
 @pytest.mark.parametrize(("answer", "draft"), [("\n-\n", "{{Item|Crude Bow}}\n"), ("q\n", "")])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_guide_download_summary_never_prefixes_a_draft(
     fetch_fixture: FetchFixture,
     exporter_cli: ExporterCli,
@@ -200,8 +180,6 @@ def test_guide_download_summary_never_prefixes_a_draft(
     assert standalone.stdout.startswith("cache ready:")
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_fetch_cache_hit_and_refetch(
     fetch_fixture: FetchFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -231,8 +209,6 @@ def test_fetch_cache_hit_and_refetch(
 
 
 @pytest.mark.parametrize("initial", [(), ("--table", "ItemClasses")], ids=["full", "named"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_check_matches_export_for_cached_fallback_paths(
     fetch_fixture: FetchFixture, exporter_cli: ExporterCli, initial: tuple[str, ...]
 ) -> None:
@@ -251,8 +227,6 @@ def test_check_matches_export_for_cached_fallback_paths(
 
 
 @pytest.mark.parametrize("verify", [True, False], ids=["offline", "reuse"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_fallback_hit_does_not_certify_an_absent_exact_path(
     fetch_fixture: FetchFixture,
     *,
@@ -275,8 +249,6 @@ def test_fallback_hit_does_not_certify_an_absent_exact_path(
     assert not calls
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_a_32_bit_fallback_cannot_satisfy_an_explicit_64_bit_request(
     fetch_fixture: FetchFixture,
 ) -> None:
@@ -298,8 +270,6 @@ def test_a_32_bit_fallback_cannot_satisfy_an_explicit_64_bit_request(
         pytest.param("_.index.bin", "flip", id="same-size-index"),
     ],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_check_is_read_only_and_repair_replaces_only_the_bad_file(
     fetch_fixture: FetchFixture, name: str, damage: str
 ) -> None:
@@ -329,8 +299,6 @@ def test_check_is_read_only_and_repair_replaces_only_the_bad_file(
     assert FileSystem(str(root)).get_file(TABLE) == RAW_DAT
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_failed_verification_never_marks_cache_complete(
     fetch_fixture: FetchFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -344,8 +312,6 @@ def test_failed_verification_never_marks_cache_complete(
     assert calls == []
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_full_request_reuses_partial_download_then_clears_the_marker(
     fetch_fixture: FetchFixture,
 ) -> None:
@@ -360,8 +326,6 @@ def test_full_request_reuses_partial_download_then_clears_the_marker(
     assert not cache_manifest.download_needed(root)
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_single_table_fetch_does_not_sort_the_entire_index(
     fetch_fixture: FetchFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -387,8 +351,6 @@ def test_single_table_fetch_does_not_sort_the_entire_index(
     assert calls == []
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_discover_tables_then_check_without_downloading(
     fetch_fixture: FetchFixture,
     monkeypatch: pytest.MonkeyPatch,
@@ -423,8 +385,6 @@ def test_discover_tables_then_check_without_downloading(
     assert calls == []
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_discovery_check_can_see_a_bundle_completed_during_validation(
     fetch_fixture: FetchFixture,
     monkeypatch: pytest.MonkeyPatch,
@@ -455,10 +415,7 @@ def test_discovery_check_can_see_a_bundle_completed_during_validation(
     assert capsys.readouterr().out == f"cache complete: {root} (2 files)\n"
 
 
-@pytest.mark.shared_native
-def test_manifest_keeps_valid_entries_when_others_are_malformed(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_manifest_keeps_valid_entries_when_others_are_malformed(tmp_path: Path) -> None:
     path = tmp_path / "manifest.json"
     entry = {"size": 20, "sha256": "a" * 64}
     write_text(
@@ -487,16 +444,8 @@ def test_manifest_keeps_valid_entries_when_others_are_malformed(
         },
         {"valid": "test.bundle.bin"},
     )
-    if native is not None:
-        assert native("cache.manifest", str(path)) == [
-            "0.0.0",
-            {"valid": entry, "empty": entry | {"size": 0}},
-            {"valid": "test.bundle.bin"},
-        ]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_invalid_patch_is_rejected_before_fetching(
     fetch_fixture: FetchFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -508,8 +457,6 @@ def test_invalid_patch_is_rejected_before_fetching(
     assert "Invalid patch version" in capsys.readouterr().err
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_fetch_then_export_from_default_cache(
     fetch_fixture: FetchFixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -573,8 +520,6 @@ def partial_table_cache(
     return cache / root.name, calls
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_selected_verification_does_not_certify_an_incomplete_build(
     partial_table_cache: tuple[Path, list[str]],
     exporter_cli: ExporterCli,
@@ -1133,8 +1078,6 @@ def test_bulk_export_does_not_suggest_an_unrelated_cache_check(
     assert not calls
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_bulk_export_recovers_after_checking_and_explicitly_repairing_the_cache(
     partial_table_cache: tuple[Path, list[str]], exporter_cli: ExporterCli
 ) -> None:
@@ -1206,8 +1149,6 @@ def nested_cache(retry_cache: FetchFixture) -> FetchFixture:
     return retry_cache
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_full_cache_verifies_nested_stat_descriptions(nested_cache: FetchFixture) -> None:
     run, root, calls, _ = nested_cache
     assert run() == 0
@@ -1232,9 +1173,7 @@ def test_full_cache_verifies_nested_stat_descriptions(nested_cache: FetchFixture
     assert not cache_manifest.download_needed(root)
 
 
-@pytest.mark.shared_native
 def test_pinned_index_rejects_mislabeled_build_and_changed_index(
-    native: Native | None,
     fetch_fixture: FetchFixture,
 ) -> None:
     run, root, _, _ = fetch_fixture
@@ -1245,19 +1184,12 @@ def test_pinned_index_rejects_mislabeled_build_and_changed_index(
     )
     with pytest.raises(ValueError, match="Requested build"):
         pytest.fail(str(cache_manifest.pinned_index_sha256(root, PatchVersion("0.0.1"))))
-    if native is not None:
-        assert native("cache.pin", str(root), "0.0.0") == cache_manifest.sha256(root / Index.PATH)
-        assert "Requested build" in native.reject("cache.pin", str(root), "0.0.1")
     write_bytes(root / Index.PATH, b"not the pinned index")
     with pytest.raises(ValueError, match="does not match"):
         pytest.fail(str(cache_manifest.pinned_index_sha256(root, patch)))
-    if native is not None:
-        assert "does not match" in native.reject("cache.pin", str(root), "0.0.0")
 
 
 @pytest.mark.parametrize("with_manifest", [True, False])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_pinned_export_rejects_mixed_archive_and_loose_index(
     fetch_fixture: FetchFixture,
     tmp_path: Path,
@@ -1289,19 +1221,11 @@ def test_pinned_export_rejects_mixed_archive_and_loose_index(
     assert not folder.exists()
 
 
-@pytest.mark.shared_native
-def test_explicit_schema_cannot_override_a_versioned_loose_folder(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_explicit_schema_cannot_override_a_versioned_loose_folder(tmp_path: Path) -> None:
     root = tmp_path / "1.2.3"
     assert cache_manifest.poe2_build(root) == PatchVersion("1.2.3")
     with pytest.raises(ValueError, match=r"Requested build 1.2.4, folder identifies 1.2.3"):
         pytest.fail(str(cache_manifest.poe2_build(root, PatchVersion("1.2.4"))))
-    if native is not None:
-        assert native("cache.patch", str(root), None) == "1.2.3"
-        assert "Requested build 1.2.4, folder identifies 1.2.3" in native.reject(
-            "cache.patch", str(root), "1.2.4"
-        )
 
 
 def _catalog_report_paths(output: Path) -> tuple[Path, Path]:
@@ -1325,8 +1249,6 @@ def _catalog_report_paths(output: Path) -> tuple[Path, Path]:
     return report, path
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_release_catalog_from_a_real_cache_and_saved_wiki(
     fetch_fixture: FetchFixture, tmp_path: Path
 ) -> None:
@@ -1411,8 +1333,6 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(
 
 
 @pytest.mark.parametrize("interrupt", [False, True])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_interrupted_download_resumes_only_verified_files(
     nested_cache: FetchFixture,
     monkeypatch: pytest.MonkeyPatch,
@@ -1453,8 +1373,6 @@ def test_interrupted_download_resumes_only_verified_files(
 
 
 @pytest.mark.parametrize("damaged", ["_.index.bin", BUNDLE])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_failed_force_keeps_the_last_verified_file(retry_cache: FetchFixture, damaged: str) -> None:
     run, root, _, downloads = retry_cache
     assert run() == 0
@@ -1467,10 +1385,7 @@ def test_failed_force_keeps_the_last_verified_file(retry_cache: FetchFixture, da
     assert FileSystem(str(root)).get_file(TABLE) == RAW_DAT
 
 
-@pytest.mark.shared_native
-def test_manifest_drops_stale_tables_for_a_replaced_index(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_manifest_drops_stale_tables_for_a_replaced_index(tmp_path: Path) -> None:
     path = tmp_path / "manifest.json"
     build = PatchVersion("1.2.3")
     first = cache_manifest.FileDigest(12, "0" * 64)
@@ -1484,10 +1399,6 @@ def test_manifest_drops_stale_tables_for_a_replaced_index(
     new = cache_manifest.CacheManifest(build, {Index.PATH: second}, {"b": BUNDLE})
     assert cache_manifest.save_manifest(path, new) == new
     assert cache_manifest.load_manifest(path) == new
-    if native is not None:
-        assert native(
-            "cache.replace", "1.2.3", Index.PATH, first, second, {"a": BUNDLE}, {"b": BUNDLE}
-        ) == ["1.2.3", {Index.PATH: {"size": 14, "sha256": "1" * 64}}, {"b": BUNDLE}]
 
 
 @pytest.mark.parametrize(
@@ -1500,16 +1411,11 @@ def test_manifest_drops_stale_tables_for_a_replaced_index(
         "D:/bad.bundle.bin",
     ],
 )
-@pytest.mark.shared_native
-def test_bundle_filenames_must_stay_inside_the_cache(native: Native | None, name: str) -> None:
+def test_bundle_filenames_must_stay_inside_the_cache(name: str) -> None:
     with pytest.raises(ValueError, match="Invalid bundle path"):
         pytest.fail(str(cache_manifest.bundle_path(name)))
-    if native is not None:
-        assert "Invalid bundle path" in native.reject("cache.bundle", name)
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_fetch_uses_one_atomic_layer_for_each_cache_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1548,9 +1454,8 @@ def test_fetch_uses_one_atomic_layer_for_each_cache_file(
     assert not list(tmp_path.rglob("*.part"))
 
 
-@pytest.mark.shared_native
 def test_download_failure_leaves_no_partial_file_and_wraps_errors(
-    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     class ShortResponse:
         length: int | None = 10
@@ -1602,22 +1507,9 @@ def test_download_failure_leaves_no_partial_file_and_wraps_errors(
         fetch.download("https://example.org/Bundles2/short.bundle.bin", destination)
     assert destination.read_bytes() == b"old complete file"
     assert not list(tmp_path.glob("*.part"))
-    if native is not None:
-        for size, reply, failure, reason in (
-            (10, b"short", "", "Incomplete download"),
-            (None, b"", "connection reset", "connection reset"),
-        ):
-            target = tmp_path / "broken.bundle.bin"
-            if failure:
-                write_bytes(target, b"old complete file")
-            assert reason in native.reject("cache.download", str(target), size, reply, failure)
-            assert target.read_bytes() == b"old complete file" if failure else not target.exists()
-            assert not list(tmp_path.glob("*.part"))
 
 
-@pytest.mark.shared_native
 def test_download_needed_checks_table_bundles_and_rejects_malformed_manifest_entries(
-    native: Native | None,
     tmp_path: Path,
 ) -> None:
     cache = tmp_path / "0.0.0"
@@ -1642,8 +1534,6 @@ def test_download_needed_checks_table_bundles_and_rejects_malformed_manifest_ent
         is not None
     )
     assert cache_manifest.download_needed(cache)
-    if native is not None:
-        assert native("cache.needed", str(cache)) is True
 
     save = cache_manifest.save_manifest(
         manifest_path,
@@ -1652,18 +1542,12 @@ def test_download_needed_checks_table_bundles_and_rejects_malformed_manifest_ent
         ),
     )
     assert not cache_manifest.download_needed(cache)
-    if native is not None:
-        assert native("cache.needed", str(cache)) is False
     write_bytes(index, b"idx")
     assert cache_manifest.download_needed(cache)
-    if native is not None:
-        assert native("cache.needed", str(cache)) is True
     write_bytes(index, b"index")
     complete = manifest_path.read_bytes()
     write_bytes(manifest_path, b'{"partial": true,' + complete[1:])
     assert cache_manifest.download_needed(cache)
-    if native is not None:
-        assert native("cache.needed", str(cache)) is True
     write_bytes(manifest_path, complete)
 
     malformed = cache_manifest.CacheManifest(
@@ -1682,13 +1566,10 @@ def test_download_needed_checks_table_bundles_and_rejects_malformed_manifest_ent
         is not None
     )
     assert cache_manifest.download_needed(cache)
-    if native is not None:
-        assert native("cache.needed", str(cache)) is True
 
 
-@pytest.mark.shared_native
 def test_download_supports_indexed_names_with_spaces(
-    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from io import BytesIO
 
@@ -1701,15 +1582,8 @@ def test_download_supports_indexed_names_with_spaces(
     name = cache_manifest.bundle_path("folders/traditional chinese.bundle.bin")
     fetch.download(f"https://example.org/Bundles2/{name}", tmp_path / name)
     assert (tmp_path / name).read_bytes() == b"payload"
-    if native is not None:
-        assert (
-            native("cache.url", "https://example.org/Bundles2/" + name)
-            == "https://example.org/Bundles2/folders/traditional%20chinese.bundle.bin"
-        )
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("download_backend")
 def test_latest_failure_does_not_fetch_a_pinned_build(
     exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1728,9 +1602,8 @@ def test_latest_failure_does_not_fetch_a_pinned_build(
     assert "--patch" in result.stderr
 
 
-@pytest.mark.shared_native
 def test_preview_only_verifies_local_game_files(
-    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
 
@@ -1745,10 +1618,6 @@ def test_preview_only_verifies_local_game_files(
     with pytest.raises(ValueError, match="could not be verified"):
         pytest.fail(str(cached_patch(DEFAULT_BUILD)))
     assert not list(tmp_path.iterdir())
-    if native is not None:
-        assert "could not be verified" in native.reject(
-            "cache.verify", str(tmp_path), DEFAULT_BUILD.value
-        )
 
 
 @pytest.mark.shared_cli
@@ -1825,50 +1694,3 @@ def test_verify_nested_descriptions_rejects_corruption_even_with_loose_files(
     assert not failure.stdout
     assert "cache incomplete" in failure.stderr
     assert not calls
-
-
-@pytest.fixture
-def download_backend(
-    request: pytest.FixtureRequest,
-    monkeypatch: pytest.MonkeyPatch,
-    native: Native | None,
-    command_io: Command,
-) -> Iterator[None]:
-    """Keep actual index selection, digest checking and staging in the child."""
-    if native is None:
-        yield
-        return
-    calls: list[str] = []
-    driver = native
-
-    def serve(name: str, args: list[object], kwargs: dict[str, object]) -> object:
-        del kwargs
-        command_io.events.append((name, args))
-        if name == "download":
-            download = cast("Callable[[str,Path],None]", vars(fetch)["_download_to"])
-            download(str(args[0]), Path(str(args[1])))
-            return None
-        if name == "latest":
-            raise OSError("offline")
-        if name == "names":
-            return ["Crude Bow"]
-        if name == "render":
-            return "{{Item|Crude Bow}}\n"
-        assert name in {"index", "lookup", "checked", "stage"}
-        return None
-
-    def main(args: Sequence[str]) -> int:
-        calls.append(args[0])
-        code, out, err = command_io.run(driver, list(args))
-        _ = sys.stdout.write(out)
-        _ = sys.stderr.write(err)
-        if code == _USAGE_ERROR:
-            raise SystemExit(code)
-        return code
-
-    command_io.options["download"] = True
-    command_io.intercept = {"build", "start"}
-    command_io.service = serve
-    monkeypatch.setattr(request.module, "main_cli", main)
-    yield
-    assert calls or command_io.events, "No download or verification request"

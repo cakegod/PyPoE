@@ -62,8 +62,6 @@ def _base_item(cls_id: str = "Wand", rowid: int = 1) -> _Record:
 
 
 @pytest.mark.parametrize("kind", ["Bow", "Sceptre", "Staff", "Wand"])
-@pytest.mark.shared_native("ItemsParser._type_inherent_skill")
-@pytest.mark.usefixtures("compare_builders")
 def test_inherent_skill_on_weapon_gets_level_range(kind: str) -> None:
     effect = _Record(3, Id="TestPlayer")
     gems = [{"GemEffects": [{"GrantedEffect": effect}]}]
@@ -83,8 +81,6 @@ def test_inherent_skill_on_weapon_gets_level_range(kind: str) -> None:
     assert infobox["inherent_skill1_max_level"] == MAX_INHERENT_LEVEL
 
 
-@pytest.mark.shared_native("ItemsParser._type_inherent_skill")
-@pytest.mark.usefixtures("compare_builders")
 def test_inherent_skill_keeps_level_caps_separate() -> None:
     effects = [_Record(i, Id=f"Skill{i}") for i in range(3)]
     skills = [{"GemEffects": [{"GrantedEffect": effect}]} for effect in effects]
@@ -111,8 +107,6 @@ def test_inherent_skill_keeps_level_caps_separate() -> None:
     }
 
 
-@pytest.mark.shared_native("ItemsParser._type_inherent_skill")
-@pytest.mark.usefixtures("compare_builders")
 def test_spear_throw_needs_no_level_lookup() -> None:
     parser = _parser(**{"ItemInherentSkills.dat64": _Table({"BaseItemType": {}})})
     infobox: dict[str, object] = {}

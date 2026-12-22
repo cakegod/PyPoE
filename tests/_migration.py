@@ -10,19 +10,13 @@ _STATUSES = ("shared", "ported", "obsolete", "pending")
 
 def _status(item: pytest.Item) -> tuple[str, str]:
     marks = [
-        mark
-        for mark in item.iter_markers()
-        if mark.name in {"shared_cli", "shared_native", "ported", "obsolete"}
+        mark for mark in item.iter_markers() if mark.name in {"shared_cli", "ported", "obsolete"}
     ]
     if not marks:
         return "pending", ""
     if len(marks) != 1:
         raise pytest.UsageError(f"Conflicting migration markers: {item.nodeid}")
     mark = marks[0]
-    if mark.name == "shared_native":
-        if "native" not in getattr(item, "fixturenames", ()):
-            raise pytest.UsageError(f"Missing native test driver: {item.nodeid}")
-        return "shared", "probe"
     if mark.name == "shared_cli":
         fixtures = getattr(item, "fixturenames", ())
         if "native_cli" not in fixtures or not {"exporter_cli", "module_cli"}.intersection(

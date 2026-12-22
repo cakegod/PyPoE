@@ -22,7 +22,6 @@ from pypoe.wiki.poe2.catalog import (
 )
 from pypoe.wiki.wikitext import content_digest
 from tests._process import run_process
-lazy from tests._native import Native
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
@@ -81,8 +80,6 @@ def records(override: int = 0) -> Table:
     return table(fields, rows)
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(
     tmp_path: Path, lua: str
 ) -> None:
@@ -107,8 +104,6 @@ def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(
     )
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_patch_changes_only_one_shard_and_its_directory(tmp_path: Path) -> None:
     first = Catalog(tmp_path / "old", "1.0", 1600)
     expect_result(first.add("Records", records()))
@@ -121,8 +116,6 @@ def test_patch_changes_only_one_shard_and_its_directory(tmp_path: Path) -> None:
         assert content_digest(path.read_text(encoding="utf-8")) == digest
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_catalog_retains_failed_table_with_actual_build(tmp_path: Path) -> None:
     first = Catalog(tmp_path, "1.0")
     expect_result(first.add("Records", records()))
@@ -135,8 +128,6 @@ def test_catalog_retains_failed_table_with_actual_build(tmp_path: Path) -> None:
         expect_result(read_manifest(first.manifest() + " -- changed"))
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_zero_is_an_id_and_never_the_blank_group(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0")
     spec = TableSpec([Field(name="Id", type="int")])
@@ -147,8 +138,6 @@ def test_zero_is_an_id_and_never_the_blank_group(tmp_path: Path) -> None:
     assert catalog.unindexed["Repeated"] == {"0": [0, 1]}
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_missing_and_duplicate_ids_report_exact_rows_without_changing_lua_keys(
     tmp_path: Path,
 ) -> None:
@@ -159,8 +148,6 @@ def test_missing_and_duplicate_ids_report_exact_rows_without_changing_lua_keys(
     assert '["ids"]={["dup"]=0}' in catalog.shards[entry.digest].read_text()
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_shards_flush_at_fixed_boundaries_without_losing_duplicate_ids(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0", page_bytes=16384)
     spec = TableSpec([Field(name="Id", type="ref|string")])
@@ -177,8 +164,6 @@ def test_shards_flush_at_fixed_boundaries_without_losing_duplicate_ids(tmp_path:
     assert catalog.unindexed["Lookup"]["duplicate"] == [0, block, 2 * block]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_utf8_rows_flush_as_soon_as_a_block_exceeds_the_byte_budget(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0", page_bytes=16384)
     spec = TableSpec([Field(name="Text", type="ref|string")])
@@ -197,8 +182,6 @@ def test_utf8_rows_flush_as_soon_as_a_block_exceeds_the_byte_budget(tmp_path: Pa
     assert referenced_shards(directory, dataset.count) == catalog.shards.keys() - {dataset.digest}
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_shards_split_only_above_the_exact_encoded_limit(tmp_path: Path) -> None:
     text = "é" * 250
     line = literal([text])
@@ -216,8 +199,6 @@ def test_shards_split_only_above_the_exact_encoded_limit(tmp_path: Path) -> None
     assert referenced_shards(directory, dataset.count) == {digest for _, digest in expected}
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_sorted_key_shards_retain_the_original_row_numbers_across_blocks(tmp_path: Path) -> None:
     block = 2048
     catalog = Catalog(tmp_path, "1.0", page_bytes=65536)
@@ -234,9 +215,8 @@ def test_sorted_key_shards_retain_the_original_row_numbers_across_blocks(tmp_pat
     assert all(digest in catalog.shards for _, digest in expected)
 
 
-@pytest.mark.shared_native
 def test_late_decode_failure_discards_only_the_incomplete_table(
-    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     context = DataContext(str(tmp_path), Language("English"), "1.0.0.4.3")
     index = context.file_system.index = Index()
@@ -263,18 +243,8 @@ def test_late_decode_failure_discards_only_the_incomplete_table(
     assert "Unordered mat_table pair keys" in str(report["mat_table"]["reason"])
     assert set(catalog.shards) == {catalog.tables["Empty"].digest}
     assert set(catalog.directory.iterdir()) == set(catalog.shards.values())
-    if native is not None:
-        folder = tmp_path / "native"
-        assert native("catalog.build", str(tmp_path), "1.0.0.4.3", entries, str(folder)) == [
-            ["mat_table"],
-            str(report["mat_table"]["reason"]),
-            [catalog.tables["Empty"].digest],
-        ]
-        assert {p.name for p in folder.iterdir()} == {p.name for p in catalog.shards.values()}
 
 
-@pytest.mark.shared_native("catalog.read_manifest")
-@pytest.mark.usefixtures("check_native_calls")
 def test_manifest_rejects_rehashed_ambiguous_or_foreign_content(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0")
     expect_result(catalog.add("Records", records()))
@@ -289,8 +259,6 @@ def test_manifest_rejects_rehashed_ambiguous_or_foreign_content(tmp_path: Path) 
             expect_result(read_manifest(f"-- PyPoE {content_digest(body)}\n{body}"))
 
 
-@pytest.mark.shared_native("catalog.literal")
-@pytest.mark.usefixtures("check_native_calls")
 def test_lua_literals_are_data_and_large_ids_are_exact() -> None:
     assert literal(2**64 - 1) == '"18446744073709551615"'
     assert literal([0, False, None, "\x00"]) == '{0,false,nil,"\\000"}'
@@ -299,8 +267,6 @@ def test_lua_literals_are_data_and_large_ids_are_exact() -> None:
         expect_result(literal(float("nan")))
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_generated_directory_lists_every_physical_dependency(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0", 1600)
     root = catalog.add("Records", records())
@@ -313,8 +279,6 @@ def test_generated_directory_lists_every_physical_dependency(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize("bounds", [["z", "a"], ["a", "a"], [""], ["A", "\n"], ["Ω", "A"]])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_catalog_release_rejects_unsearchable_key_ranges(tmp_path: Path, bounds: list[str]) -> None:
     draft = Catalog(tmp_path, "1.0", expected=frozenset({"Lookup"}))
     rows = draft.store('{{"a"},{"z"}}')
@@ -325,8 +289,6 @@ def test_catalog_release_rejects_unsearchable_key_ranges(tmp_path: Path, bounds:
         expect_result(CatalogRelease(draft, {}, draft.build, "a" * 64))
 
 
-@pytest.mark.shared_native("catalog.literal", "catalog.referenced_shards")
-@pytest.mark.usefixtures("check_native_calls")
 def test_directory_orders_decoded_keys_including_escaped_characters() -> None:
     bounds = ["\x00", "\n", '"', "0", "A", "\\", "\\000", "a", "},{", "\x7f", "Ω", "🔥"]
     keys = [(key, content_digest(key)) for key in bounds]
@@ -336,8 +298,6 @@ def test_directory_orders_decoded_keys_including_escaped_characters() -> None:
 
 
 @pytest.mark.parametrize("bad_bound", ["0", "1", r'"\n"', r'"\256"', r'"\065"', '"a\nb"'])
-@pytest.mark.shared_native("catalog.literal", "catalog.referenced_shards")
-@pytest.mark.usefixtures("check_native_calls")
 def test_directory_rejects_noncanonical_key_bounds(bad_bound: str) -> None:
     text = "return " + literal({"parts": [[1, "a" * 64]], "keyParts": [["key", "b" * 64]]})
     with pytest.raises(ValueError, match="shard"):
@@ -345,16 +305,12 @@ def test_directory_rejects_noncanonical_key_bounds(bad_bound: str) -> None:
 
 
 @pytest.mark.parametrize("bounds", [[1, 1], [2, 1], ["1", "2"]])
-@pytest.mark.shared_native("catalog.literal", "catalog.referenced_shards")
-@pytest.mark.usefixtures("check_native_calls")
 def test_directory_rejects_invalid_row_bounds(bounds: list[int | str]) -> None:
     rows = [(bound, "a" * 64) for bound in bounds]
     with pytest.raises(ValueError, match="row shards"):
         expect_result(referenced_shards("return " + literal({"parts": rows, "keyParts": []}), 2))
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_inline_ids_can_share_names_with_shard_directories(tmp_path: Path) -> None:
     draft = Catalog(tmp_path, "1.0")
     spec = TableSpec([Field(name="Id", type="ref|string")])
@@ -363,16 +319,12 @@ def test_inline_ids_can_share_names_with_shard_directories(tmp_path: Path) -> No
 
 
 @pytest.mark.parametrize("separator", ["", ",,", ", ", ";"])
-@pytest.mark.shared_native("catalog.literal", "catalog.referenced_shards")
-@pytest.mark.usefixtures("check_native_calls")
 def test_directory_requires_exact_shard_separators(separator: str) -> None:
     text = "return " + literal({"parts": [[1, "a" * 64], [2, "b" * 64]], "keyParts": []})
     with pytest.raises(ValueError, match="shard"):
         expect_result(referenced_shards(text.replace("},{", "}" + separator + "{"), 2))
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_only_exhaustive_single_build_results_can_be_released(tmp_path: Path) -> None:
     draft = Catalog(tmp_path, "1.2", expected=frozenset({"Known", "Absent"}))
     empty = draft.add_rows("Known", TableSpec(), [])
@@ -392,8 +344,6 @@ def test_only_exhaustive_single_build_results_can_be_released(tmp_path: Path) ->
         expect_result(CatalogRelease(draft, {}, "1.2", "a" * 64))
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path: Path) -> None:
     old = Catalog(tmp_path / "old", "1.0")
     previous = old.add("Old", records())
@@ -406,8 +356,6 @@ def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path: Path
     assert read_manifest(release.text)["Empty"].count == 0
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_incomplete_catalog_with_a_valid_current_index_cannot_be_activated(tmp_path: Path) -> None:
     from pypoe.game.schemas import load_for_poe2_patch
 
@@ -430,8 +378,6 @@ def test_incomplete_catalog_with_a_valid_current_index_cannot_be_activated(tmp_p
         )
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_matching_index_cannot_authorize_an_unreviewed_layout(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0.0.4.3", expected=frozenset({"Stats"}), layout_digest="0" * 64)
     expect_result(catalog.add_rows("Stats", TableSpec(), []))
@@ -447,8 +393,6 @@ def test_matching_index_cannot_authorize_an_unreviewed_layout(tmp_path: Path) ->
 
 
 @pytest.mark.parametrize("damage", ["missing", "extra", "modified", "deleted"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_release_requires_exactly_the_reachable_verified_shards(
     tmp_path: Path, damage: str
 ) -> None:
@@ -469,8 +413,6 @@ def test_release_requires_exactly_the_reachable_verified_shards(
         expect_result(CatalogRelease(draft, {}, draft.build, "a" * 64))
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("catalog_backend")
 def test_partial_table_cannot_claim_a_complete_dataset(tmp_path: Path) -> None:
     source = records()
     expect_result(source.table_data.pop())

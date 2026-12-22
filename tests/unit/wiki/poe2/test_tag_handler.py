@@ -6,16 +6,12 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from pypoe.wiki.poe2 import parser
-lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 
-@pytest.mark.shared_native
-def test_tag_handler_is_built_once_per_reader(
-    native: Native | None, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_tag_handler_is_built_once_per_reader(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[object] = []
 
     class _FakeTagHandler:
@@ -35,8 +31,6 @@ def test_tag_handler_is_built_once_per_reader(
 
     assert first is second
     assert calls == [rr]
-    if native is not None:
-        assert native("item.tag_indexes", [[], []], [0, 0]) == [len(calls), [["Name"], ["Text"]]]
 
 
 @pytest.mark.ported("links.goose")

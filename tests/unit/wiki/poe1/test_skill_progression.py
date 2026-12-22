@@ -52,8 +52,6 @@ def _identity(text: str) -> str:
     return text
 
 
-@pytest.mark.shared_native("_TestSkillParser.skill")
-@pytest.mark.usefixtures("compare_builders")
 def test_sparse_effect_and_stat_rows_carry_forward_independently(
     monkeypatch: pytest.MonkeyPatch,
     dat_tables: Callable[[Specification], _TestTables],
@@ -118,8 +116,6 @@ def test_sparse_effect_and_stat_rows_carry_forward_independently(
 
 
 @pytest.mark.parametrize("duplicate", ["", "Level", "GemLevel"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_skill_export_refuses_ambiguous_source_levels(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,

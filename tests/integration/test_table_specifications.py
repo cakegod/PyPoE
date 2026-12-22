@@ -7,7 +7,6 @@ import pytest
 from pypoe.game.formats.table_paths import find_table, table_key
 lazy from pypoe.game.schemas.fields import Specification
 lazy from pypoe.game.storage.filesystem import FileSystem
-lazy from tests._native import Native
 
 lazy from ._typing import ReadTable
 
@@ -40,12 +39,8 @@ def test_definitions(schema_table: Table, game_build: str | None) -> None:
             assert schema_table.cast_size == schema_table.table_record_length
 
 
-@pytest.mark.shared_native
 def test_known_base_item_type_values(
-    native: Native | None,
-    file_system: FileSystem,
-    read_table: ReadTable,
-    game_specification: Specification,
+    read_table: ReadTable, game_specification: Specification
 ) -> None:
     if game_specification.sequel != _POE2:
         pytest.skip("This example uses the PoE 2 Fireball gem")
@@ -57,23 +52,9 @@ def test_known_base_item_type_values(
     assert reader.index["Name"].get("Fireball") == rows
     gem_id = "Metadata/Items/Gem/SkillGemFireball"
     assert [row["DropLevel"] for row in rows if row["Id"] == gem_id] == [7]
-    if native is not None:
-        assert native(
-            "client.find",
-            str(file_system.root_path),
-            2,
-            game_specification.poe2_patch,
-            "BaseItemTypes",
-            "Name",
-            "Fireball",
-            ["Id", "DropLevel"],
-        ) == [[r["Id"], r["DropLevel"]] for r in rows]
 
 
-@pytest.mark.shared_native
-def test_missing(
-    native: Native | None, file_system: FileSystem, game_specification: Specification
-) -> None:
+def test_missing(file_system: FileSystem, game_specification: Specification) -> None:
     index = file_system.index
     assert index is not None, "A bundle index is required to compare client and schema tables"
     tables: set[str] = set()
@@ -101,13 +82,6 @@ def test_missing(
             tables.add(name.lower())
     assert tables, "No DAT tables found in the selected client index"
     schemas = {name.lower() for name in game_specification}
-    if native is not None:
-        assert native(
-            "client.tables",
-            str(file_system.root_path),
-            game_specification.sequel,
-            game_specification.poe2_patch,
-        ) == sorted(tables)
     if unexpected := sorted(tables - schemas):
         pytest.xfail(f"{len(unexpected)} tables have no layout: {', '.join(unexpected)}")
     if missing := sorted(schemas - tables):

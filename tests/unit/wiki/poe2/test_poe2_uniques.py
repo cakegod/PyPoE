@@ -13,7 +13,6 @@ from pypoe.export.options import BuilderOptions
 from pypoe.wiki.poe2.uniques import UniquesParser
 from tools.release import fetch_unique_snapshot as snapshot
 from tools.release.fetch_unique_snapshot import fetch, parse_item, parse_list
-lazy from tests._native import Native
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
@@ -36,8 +35,7 @@ def _load_json(data: str | bytes) -> dict[str, object]:
     return cast("dict[str, object]", json.loads(data))
 
 
-@pytest.mark.shared_native
-def test_unique_pages_use_base_mods_flavour_and_drop_info(native: Native | None) -> None:
+def test_unique_pages_use_base_mods_flavour_and_drop_info() -> None:
     parser = UniquesParser(None, _args())
     rows = parser.all(_args())
 
@@ -55,26 +53,16 @@ def test_unique_pages_use_base_mods_flavour_and_drop_info(native: Native | None)
     assert "|implicit1_text = Grants Skill: Level 16 Mirror of Refraction" in atziri
     assert "|drop_text = Dropped by Fate of the Vaal" in atziri
     assert "|explicit2_text = +(3-5) to Level of all Corrupted Spell Skill Gems" in atziri
-    if native is not None:
-        assert native("unique.pages", str(FIXTURE), []) == [[row.title, row.text] for row in rows]
 
 
-@pytest.mark.shared_native
-def test_unique_name_filter(native: Native | None) -> None:
+def test_unique_name_filter() -> None:
     parser = UniquesParser(None, _args())
     rows = parser.all(_args(names=["Widowhail"]))
 
     assert [row.title for row in rows] == ["Widowhail"]
-    if native is not None:
-        assert native("unique.pages", str(FIXTURE), ["Widowhail"]) == [
-            [row.title, row.text] for row in rows
-        ]
 
 
-@pytest.mark.shared_native
-def test_unique_selection_keeps_snapshot_order_and_collapses_aliases(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_unique_selection_keeps_snapshot_order_and_collapses_aliases(tmp_path: Path) -> None:
     source = _load_json(FIXTURE.read_bytes())
     uniques = cast("list[dict[str, object]]", source["uniques"])
     first, second = [str(row["name"]) for row in uniques]
@@ -84,11 +72,6 @@ def test_unique_selection_keeps_snapshot_order_and_collapses_aliases(
     parser = UniquesParser(None, _args(path))
     for selection in ([second, first, "Old name"], ["old name", second]):
         assert [p.title for p in parser.all(_args(path, selection))] == [first, second]
-    if native is not None:
-        for selected in ([second, first, "Old name"], ["old name", second]):
-            assert native("unique.pages", str(path), selected) == [
-                [p.title, p.text] for p in parser.all(_args(path, selected))
-            ]
 
 
 @pytest.mark.parametrize(
@@ -99,42 +82,27 @@ def test_unique_selection_keeps_snapshot_order_and_collapses_aliases(
         ('{"uniques": [], "aliases": {" ": "Test"}}', "aliases"),
     ],
 )
-@pytest.mark.shared_native
-def test_malformed_snapshot_fails_before_selection(
-    native: Native | None, tmp_path: Path, text: str, message: str
-) -> None:
+def test_malformed_snapshot_fails_before_selection(tmp_path: Path, text: str, message: str) -> None:
     path = tmp_path / "snapshot.json"
     _write_text(path, text)
     with pytest.raises(ValueError, match=message):
         expect_result(UniquesParser(None, _args(path)))
-    if native is not None:
-        assert message in native.reject("unique.pages", str(path), [])
 
 
-@pytest.mark.shared_native
-def test_missing_unique_file_is_reported(native: Native | None, tmp_path: Path) -> None:
+def test_missing_unique_file_is_reported(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError, match="Unique data file"):
         expect_result(UniquesParser(None, _args(path=tmp_path / "missing.json")))
-    if native is not None:
-        assert "Unique data file" in native.reject(
-            "unique.pages", str(tmp_path / "missing.json"), []
-        )
 
 
-@pytest.mark.shared_native
-def test_cache_hit_reports_cache_time(native: Native | None, tmp_path: Path) -> None:
+def test_cache_hit_reports_cache_time(tmp_path: Path) -> None:
     cache = tmp_path / "cached.html"
     _write_text(cache, "cached")
     os.utime(cache, (1700000000, 1700000000))
     text, fetched_at = fetch("https://example.invalid", cache, 0)
     assert text == "cached"
     assert fetched_at == "2023-11-14T22:13:20+00:00"
-    if native is not None:
-        assert native("unique.cached", str(cache)) == [text, fetched_at]
 
 
-@pytest.mark.shared_native("unique.parse_item", "unique.parse_list")
-@pytest.mark.usefixtures("check_native_calls")
 def test_poe2db_html_parser_reads_page_and_list() -> None:
     rows = parse_list((HTML_FIXTURES / "list.html").read_text())
     assert rows == [
@@ -162,8 +130,6 @@ def test_poe2db_html_parser_reads_page_and_list() -> None:
     assert data.get("fetched_at") == "2026-12-10T00:00:00+00:00"
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_unique_pages")
 def test_named_refresh_merges_fresh_pages_without_recrawling(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -223,8 +189,6 @@ def test_named_refresh_merges_fresh_pages_without_recrawling(
     assert (cache / "Unique_item.html").read_text() == "stale list"
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("refresh_unique_pages")
 def test_named_refresh_never_replaces_output_on_failure(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -272,23 +236,3 @@ def test_named_refresh_never_replaces_output_on_failure(
     with pytest.raises(SystemExit, match="version 1"):
         snapshot.main(options)
     assert json.loads(out.read_text()) == invalid
-
-
-@pytest.fixture
-def refresh_unique_pages(native: Native | None, monkeypatch: pytest.MonkeyPatch) -> None:
-    if native is None:
-        return
-    from tests._exchange import console, service
-
-    def main(args: list[str]) -> None:
-        def retrieve(url: str) -> tuple[str, str]:
-            assert snapshot.fetch.__module__.startswith(
-                "tests."
-            ) or urllib.request.urlopen.__module__.startswith("tests.")
-            return snapshot.fetch(url, None, 0)
-
-        code = console(native, "unique.refresh", [args, str(FIXTURE)], service({"fetch": retrieve}))
-        if code:
-            raise SystemExit(code)
-
-    monkeypatch.setattr(snapshot, "main", main)

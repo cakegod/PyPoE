@@ -12,7 +12,6 @@ from pypoe.wiki.api import Snapshot, WikiAPI
 from pypoe.wiki.poe2.article import article_fields
 from pypoe.wiki.poe2.publishing.article_review import review_article, selected_fields
 from pypoe.wiki.sites import POE1, POE2
-lazy from tests._native import Native
 
 from ._checks import expect_result
 
@@ -67,14 +66,10 @@ def prepare_edit(base: Snapshot, candidate: Mapping[str, object], fields: Sequen
     ).proposed
 
 
-@pytest.mark.shared_native("article.prepare_edit")
-@pytest.mark.usefixtures("check_native_calls")
 def test_single_field_preserves_notes_prose_and_history() -> None:
     assert prepare_edit(ITEM, ITEM_CANDIDATE, ("physical_damage_min",)) == APPROVED_TEXT
 
 
-@pytest.mark.shared_native("article.prepare_edit")
-@pytest.mark.usefixtures("check_native_calls")
 def test_changed_damage_bounds_are_reviewed_together_and_round_trip() -> None:
     low, high = "physical_damage_min", "physical_damage_max"
     generated = ITEM_CANDIDATE | {low: 46, high: 62}
@@ -88,8 +83,6 @@ def test_changed_damage_bounds_are_reviewed_together_and_round_trip() -> None:
 
 
 @pytest.mark.parametrize("stem", ["armour", "evasion", "energy_shield"])
-@pytest.mark.shared_native("article.prepare_edit")
-@pytest.mark.usefixtures("check_native_calls")
 def test_guided_defence_requires_equal_old_and_new_bounds(stem: str) -> None:
     low, high = stem + "_min", stem + "_max"
     text = ITEM.text.replace("physical_damage", stem).replace("max = 25", "max = 10")
@@ -117,16 +110,12 @@ def test_guided_defence_requires_equal_old_and_new_bounds(stem: str) -> None:
         ("-1", "25", "negative"),
     ],
 )
-@pytest.mark.shared_native("article.prepare_edit")
-@pytest.mark.usefixtures("check_native_calls")
 def test_guided_damage_rejects_bad_client_pair(minimum: int, maximum: int, reason: str) -> None:
     candidate = ITEM_CANDIDATE | {"physical_damage_min": minimum, "physical_damage_max": maximum}
     with pytest.raises(ValueError, match=reason):
         expect_result(prepare_edit(ITEM, candidate, ()))
 
 
-@pytest.mark.shared_native("article.prepare_edit")
-@pytest.mark.usefixtures("check_native_calls")
 def test_review_does_not_replace_editor_expression_or_ignore_missing_partner() -> None:
     low = "physical_damage_min"
     for text, reason in [
@@ -138,8 +127,6 @@ def test_review_does_not_replace_editor_expression_or_ignore_missing_partner() -
             expect_result(prepare_edit(page, ITEM_CANDIDATE, [low, "physical_damage_max"]))
 
 
-@pytest.mark.shared_native("article.selected_fields")
-@pytest.mark.usefixtures("check_native_calls")
 def test_static_stat_id_and_value_are_not_split() -> None:
     before = article_fields(ARTICLE) | {"static_stat1_id": "old", "static_stat1_value": "10"}
     after = before | {"static_stat1_id": "new", "static_stat1_value": "20"}
@@ -148,8 +135,6 @@ def test_static_stat_id_and_value_are_not_split() -> None:
     assert selected_fields(before, after, ()) == ["static_stat1_id", "static_stat1_value"]
 
 
-@pytest.mark.shared_native("article.selected_fields")
-@pytest.mark.usefixtures("check_native_calls")
 def test_quality_requires_explicit_review_of_the_whole_change() -> None:
     text, value = "quality_type1_stat_text", "quality_type1_stat1_value"
     before = article_fields(ARTICLE) | {text: "Old quality text", value: "10"}
@@ -180,8 +165,6 @@ def test_quality_requires_explicit_review_of_the_whole_change() -> None:
         ("|class_id = UncutSkillGemStackable", "Gem infobox"),
     ],
 )
-@pytest.mark.shared_native("article.prepare_edit")
-@pytest.mark.usefixtures("check_native_calls")
 def test_ineligible_article_is_not_proposed(marker: str, reason: str) -> None:
     if marker.startswith("{{"):
         text = marker + ITEM.text
@@ -196,9 +179,8 @@ def test_ineligible_article_is_not_proposed(marker: str, reason: str) -> None:
         expect_result(prepare_edit(article, ITEM_CANDIDATE, ("physical_damage_min",)))
 
 
-@pytest.mark.shared_native
 def test_local_publishing_login(
-    native: Native | None, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     from contextlib import nullcontext
 
@@ -266,38 +248,9 @@ def test_local_publishing_login(
     assert "fake-password" not in str(capsys.readouterr())
     assert main_cli(["wiki", "login", "--forget", "--offline"]) == 0
     assert "No saved" in capsys.readouterr().out
-    if native is not None:
-        from tests._exchange import exchange, service
-
-        store.clear()
-        steps = [
-            ["save", 2, "publisher", "Bot@Editor", "fake-password"],
-            ["load", 2, "reader"],
-            ["load", 1, "publisher"],
-            ["load", 2, "publisher"],
-            ["forget", 2, "publisher", "Other@Bot", "other"],
-            ["forget", 2, "publisher", "Bot@Editor", "fake-password"],
-            ["load", 2, "publisher"],
-        ]
-        assert exchange(
-            native,
-            "login.vault",
-            steps,
-            service(
-                {
-                    "get": vault.get_password,
-                    "set": vault.set_password,
-                    "delete": vault.delete_password,
-                }
-            ),
-        ) == [True, None, None, ["Bot@Editor", "fake-password"], False, True, None]
-        assert not store
 
 
-@pytest.mark.shared_native
-def test_publish_command_uses_windows_quoting(
-    native: Native | None, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_publish_command_uses_windows_quoting(monkeypatch: pytest.MonkeyPatch) -> None:
     from pypoe.cli.commands import wiki
 
     monkeypatch.setattr(os, "name", "nt")
@@ -306,14 +259,9 @@ def test_publish_command_uses_windows_quoting(
         command_line(["pypoe", "wiki", "publish", r"C:\My Approval.json", "--sha256", "abc"])
         == 'pypoe wiki publish "C:\\My Approval.json" --sha256 abc'
     )
-    if native is not None:
-        args = ["pypoe", "wiki", "publish", r"C:\My Approval.json", "--sha256", "abc"]
-        assert native("contract.quote", "nt", args) == command_line(args)
 
 
-@pytest.mark.shared_native
 def test_keyring_context_does_not_misreport_with_body_errors(
-    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from contextlib import nullcontext
@@ -344,19 +292,9 @@ def test_keyring_context_does_not_misreport_with_body_errors(
     with pytest.raises(ValueError, match="OS keyring") as error:
         BotLogin.READER.save("Reader@Preview", "test")
     assert "secret backend detail" not in str(error.value)
-    if native is not None:
-        assert "Saved login is invalid" in native.reject("login.load", "invalid")
-        reason = native.reject(
-            "login.store", "Reader@Preview", "test", True, "secret backend detail"
-        )
-        assert "OS keyring" in reason
-        assert "secret backend detail" not in reason
 
 
-@pytest.mark.shared_native
-def test_unavailable_keyring_does_not_save(
-    native: Native | None, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_unavailable_keyring_does_not_save(monkeypatch: pytest.MonkeyPatch) -> None:
     import keyring
 
     from pypoe.support.bot_login import BotLogin
@@ -376,5 +314,3 @@ def test_unavailable_keyring_does_not_save(
     with pytest.raises(ValueError, match="OS keyring"):
         BotLogin.READER.save("Reader@Preview", "test")
     assert not backend.saved
-    if native is not None:
-        assert "keyring" in native.reject("login.store", "Reader@Preview", "test", False, None)

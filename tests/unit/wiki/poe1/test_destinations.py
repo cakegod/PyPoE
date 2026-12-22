@@ -14,7 +14,6 @@ from pypoe.wiki.release.log import Change, ReleaseLog
 from pypoe.wiki.release.selection import Selection
 from pypoe.wiki.sites import POE1, POE2
 from pypoe.wiki.snapshot import SnapshotWiki
-lazy from tests._native import Native
 
 ROOM = Draft(
     "incursion",
@@ -47,8 +46,6 @@ def compare(
         return edits.get(draft.topic, []), log.counts[draft.topic]
 
 
-@pytest.mark.shared_native("article.compare")
-@pytest.mark.usefixtures("check_native_calls")
 def test_room_uses_the_single_matching_id_without_rewriting_the_draft(tmp_path: Path) -> None:
     other = Snapshot(ROOM.title, 1, 5, "{{Incursion room|id=Other|tier=1}}", "now")
     text = "Introduction\n{{Incursion room|id=Work|tier=1}}\nManual"
@@ -63,8 +60,6 @@ def test_room_uses_the_single_matching_id_without_rewriting_the_draft(tmp_path: 
     assert counts["review"] == 1
 
 
-@pytest.mark.shared_native("article.compare")
-@pytest.mark.usefixtures("check_native_calls")
 def test_map_aliases_must_match_the_metadata_and_selected_series(tmp_path: Path) -> None:
     text = "{{Item|metadata_id=Metadata/Beach|class_id=Map|map_series=Necropolis|map_tier=5}}"
     draft = Draft(
@@ -92,8 +87,6 @@ def test_map_aliases_must_match_the_metadata_and_selected_series(tmp_path: Path)
     assert counts["review"] == 1
 
 
-@pytest.mark.shared_native("article.compare")
-@pytest.mark.usefixtures("check_native_calls")
 def test_creation_needs_proof_that_every_candidate_title_is_absent(tmp_path: Path) -> None:
     missing = Snapshot(ROOM.title, 0, 0, "", "now")
     edits, counts = compare(tmp_path, [missing], complete=False)
@@ -108,8 +101,6 @@ def test_creation_needs_proof_that_every_candidate_title_is_absent(tmp_path: Pat
     assert counts["review"] == 1
 
 
-@pytest.mark.shared_native("article.compare")
-@pytest.mark.usefixtures("check_native_calls")
 def test_cosmetic_alternate_and_redirect_are_one_target(tmp_path: Path) -> None:
     item = Draft(
         "items",
@@ -129,8 +120,7 @@ def test_cosmetic_alternate_and_redirect_are_one_target(tmp_path: Path) -> None:
     assert counts["review"] == 1
 
 
-@pytest.mark.shared_native
-def test_rejects_foreign_marks_before_any_lookup(native: Native | None, tmp_path: Path) -> None:
+def test_rejects_foreign_marks_before_any_lookup(tmp_path: Path) -> None:
     api = SnapshotWiki([], site=POE1, complete=[0])
     with (
         ReleaseLog(tmp_path, "3.30.0.9.2", publish=False, site=POE1) as log,
@@ -148,5 +138,3 @@ def test_rejects_foreign_marks_before_any_lookup(native: Native | None, tmp_path
                 )
             )
         )
-    if native is not None:
-        assert "wiki" in native.reject("article.compare_site", 1, 2, [ROOM])

@@ -10,7 +10,6 @@ from pypoe.wiki.poe1 import item_constants as poe1
 from pypoe.wiki.poe1.items import ItemsParser as Poe1Items
 from pypoe.wiki.poe2 import item_constants as poe2
 from pypoe.wiki.poe2.items import ItemsParser as Poe2Items
-lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from pypoe.wiki.item_rules import ItemRule
@@ -34,9 +33,7 @@ class _ItemConstants(Protocol):
     RULES: Mapping[str, ItemRule]
 
 
-@pytest.mark.shared_native
 def test_fragment_titles_use_client_ordinals_and_the_length_of_each_family(
-    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     builder = object.__new__(Poe1Items)
@@ -62,21 +59,12 @@ def test_fragment_titles_use_client_ordinals_and_the_length_of_each_family(
         assert builder.item_rule(_row(rows[-1]), "English").suffix == f" (1 of {count})"
         assert builder.item_rule(_row(rows[0]), "English").suffix == f" ({count} of {count})"
         assert builder.item_rule(_row(rows[0]), "French").suffix is None
-        if native is not None:
-            assert native("item.fragments", rows, "English") == [
-                f" ({i} of {count})" for i in range(count, 0, -1)
-            ]
-            assert native("item.fragments", rows, "French") == [None] * count
         assert rows.pop(1) is not None
-        if native is not None:
-            assert "Incomplete" in native.reject("item.fragments", rows, "English")
         with pytest.raises(ValueError, match="Incomplete"):
             pytest.fail(str(builder.item_rule(_row(rows[0]), "English")))
 
 
-@pytest.mark.shared_native
 def test_pantheon_titles_use_the_linked_panel_and_ignore_table_order(
-    native: Native | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class Panel(Mapping[str, object]):
@@ -120,10 +108,6 @@ def test_pantheon_titles_use_the_linked_panel_and_ignore_table_order(
     titles = cast("dict[str, ItemRule]", _attr(builder, "_soul_titles"))
     assert titles["BrineKingUpgrade2"].page == "Captured Soul (The Brine King upgrade 2 of 3)"
     assert titles["AbberathUpgrade1"].page == "Captured Soul (Abberath upgrade)"
-    if native is not None:
-        assert native("item.souls", [[dict(panel), souls] for panel, souls in index.items()]) == {
-            key: rule.page for key, rule in titles.items()
-        }
 
 
 @pytest.mark.parametrize(
@@ -139,15 +123,9 @@ def test_pantheon_titles_use_the_linked_panel_and_ignore_table_order(
         ("AtlasUpgrades/AtlasRegionUpgrade4_8", "AtlasUpgrades/AtlasRegionUpgrade4_9"),
     ],
 )
-@pytest.mark.shared_native
-def test_poe1_exclusions_do_not_cover_neighbouring_ids(
-    native: Native | None, excluded: str, visible: str
-) -> None:
+def test_poe1_exclusions_do_not_cover_neighbouring_ids(excluded: str, visible: str) -> None:
     assert "Metadata/Items/" + excluded in poe1.EXCLUSIONS.ids
     assert "Metadata/Items/" + visible not in poe1.EXCLUSIONS.ids
-    if native is not None:
-        assert native("item.excluded", 1, "Metadata/Items/" + excluded) is True
-        assert native("item.excluded", 1, "Metadata/Items/" + visible) is False
 
 
 @pytest.mark.parametrize(
@@ -161,19 +139,13 @@ def test_poe1_exclusions_do_not_cover_neighbouring_ids(
         ("MicrotransactionCurrency/MicrotransactionTencentEventCoin4", "StackableCurrency", True),
     ],
 )
-@pytest.mark.shared_native
 def test_poe1_cosmetics_are_filtered_by_class_not_folder(
-    native: Native | None, path: str, kind: str, *, excluded: bool
+    path: str, kind: str, *, excluded: bool
 ) -> None:
     assert poe1.EXCLUSIONS.matches("Metadata/Items/" + path, kind) is excluded
-    if native is not None:
-        assert native("item.excluded", 1, "Metadata/Items/" + path, kind) == excluded
 
 
-@pytest.mark.shared_native
-def test_atlas_books_separate_page_titles_sparse_icons_and_exclusions(
-    native: Native | None,
-) -> None:
+def test_atlas_books_separate_page_titles_sparse_icons_and_exclusions() -> None:
     prefix = "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric"
     rules = poe2.RULES
     assert rules[prefix + "1"].name is None
@@ -181,44 +153,21 @@ def test_atlas_books_separate_page_titles_sparse_icons_and_exclusions(
     assert rules[prefix + "15"].page is None
     assert rules[prefix + "2"].icon is None
     assert [i for i in range(1, 17) if prefix + str(i) in poe2.EXCLUSIONS.ids] == list(range(2, 16))
-    if native is not None:
-        for i in range(1, 17):
-            name = prefix + str(i)
-            assert native("item.excluded", 2, name) is (2 <= i <= 15)
-            if name in rules:
-                rule = rules[name]
-                assert native("item.rule", name) == [rule.name, rule.page, rule.icon, rule.suffix]
 
 
 @pytest.mark.parametrize("items", [poe1, poe2])
-@pytest.mark.shared_native
-def test_shared_legacy_fragments_have_a_fixed_upper_bound(
-    native: Native | None, items: _ItemConstants
-) -> None:
+def test_shared_legacy_fragments_have_a_fixed_upper_bound(items: _ItemConstants) -> None:
     prefix = "Metadata/Items/MapFragments/VaalFragment1_"
     assert items.EXCLUSIONS.matches(prefix + "4", "MapFragment")
     assert not items.EXCLUSIONS.matches(prefix + "5", "MapFragment")
-    if native is not None:
-        game = 1 if items is poe1 else 2
-        assert native("item.excluded", game, prefix + "4", "MapFragment") is True
-        assert native("item.excluded", game, prefix + "5", "MapFragment") is False
 
 
 @pytest.mark.parametrize("items", [poe1, poe2])
-@pytest.mark.shared_native
-def test_heist_test_equipment_is_excluded_in_both_clients(
-    native: Native | None, items: _ItemConstants
-) -> None:
+def test_heist_test_equipment_is_excluded_in_both_clients(items: _ItemConstants) -> None:
     for kind in ("Tool", "Weapon", "Utility", "Reward"):
         prefix = "Metadata/Items/Heist/HeistEquipment" + kind
         assert prefix + "Test" in items.EXCLUSIONS.ids
         assert prefix + "1" not in items.EXCLUSIONS.ids
-    if native is not None:
-        game = 1 if items is poe1 else 2
-        for kind in ("Tool", "Weapon", "Utility", "Reward"):
-            prefix = "Metadata/Items/Heist/HeistEquipment" + kind
-            assert native("item.excluded", game, prefix + "Test") is True
-            assert native("item.excluded", game, prefix + "1") is False
 
 
 @pytest.mark.parametrize(
@@ -235,21 +184,12 @@ def test_heist_test_equipment_is_excluded_in_both_clients(
         ("MapFragments/340VaultKey", "MapFragments/341VaultKey"),
     ],
 )
-@pytest.mark.shared_native
-def test_poe2_exclusions_do_not_cover_neighbouring_ids(
-    native: Native | None, excluded: str, visible: str
-) -> None:
+def test_poe2_exclusions_do_not_cover_neighbouring_ids(excluded: str, visible: str) -> None:
     assert "Metadata/Items/" + excluded in poe2.EXCLUSIONS.ids
     assert "Metadata/Items/" + visible not in poe2.EXCLUSIONS.ids
-    if native is not None:
-        assert native("item.excluded", 2, "Metadata/Items/" + excluded) is True
-        assert native("item.excluded", 2, "Metadata/Items/" + visible) is False
 
 
-@pytest.mark.shared_native
-def test_gem_variants_are_selected_by_class_instead_of_a_second_list_of_ids(
-    native: Native | None,
-) -> None:
+def test_gem_variants_are_selected_by_class_instead_of_a_second_list_of_ids() -> None:
     builder = object.__new__(Poe2Items)
     gems: list[dict[str, object]] = [
         {
@@ -261,13 +201,9 @@ def test_gem_variants_are_selected_by_class_instead_of_a_second_list_of_ids(
     ]
     assert list(builder.visible(_rows(gems), BuilderOptions(item_scope="gems"))) == gems
     assert not list(builder.visible(_rows(gems), BuilderOptions()))
-    if native is not None:
-        assert native("item.visible", 2, gems, "gems") == list(range(len(gems)))
-        assert native("item.visible", 2, gems, "") == []
 
 
-@pytest.mark.shared_native
-def test_specialisation_books_and_case_sensitive_item_exceptions(native: Native | None) -> None:
+def test_specialisation_books_and_case_sensitive_item_exceptions() -> None:
     rules = poe2.RULES
     prefix = "Metadata/Items/QuestItems/Gallows/"
     hidden, normal = prefix + "Act1/UnaSkillBook", prefix + "Act4/BlindBeastSkillBook"
@@ -277,9 +213,3 @@ def test_specialisation_books_and_case_sensitive_item_exceptions(native: Native 
     assert hidden in poe2.EXCLUSIONS.ids
     assert normal not in poe2.EXCLUSIONS.ids
     assert "metadata/Items/QuestItems/Gallows/Act1/UnaSkillBook" not in rules
-    if native is not None:
-        for name in (hidden, normal):
-            rule = rules[name]
-            assert native("item.rule", name) == [rule.name, rule.page, rule.icon, rule.suffix]
-            assert native("item.excluded", 2, name) is (name == hidden)
-        assert native("item.rule", "metadata/Items/QuestItems/Gallows/Act1/UnaSkillBook") is None

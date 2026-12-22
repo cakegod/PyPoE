@@ -5,8 +5,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-lazy from tests._native import Native
-
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -36,8 +34,6 @@ def page(title: str, text: str) -> Snapshot:
         ("masteries", "Mastery:Stun", "Mastery", "id", "effect1_id"),
     ],
 )
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_article_rule_checks_id_and_preserves_surrounding_text(
     topic: str, title: str, template: str, key: str, changed: str
 ) -> None:
@@ -62,8 +58,7 @@ def test_article_rule_checks_id_and_preserves_surrounding_text(
         pytest.fail(str(merge(replace(source, internal_name="Other"), target)))
 
 
-@pytest.mark.shared_native
-def test_poe1_only_rules_are_unavailable_on_the_sequel(native: Native | None) -> None:
+def test_poe1_only_rules_are_unavailable_on_the_sequel() -> None:
     assert POE1.normalize("Mastery:Stun")[1] == POE2.normalize("Buff:Stun")[1] == _SKILL_NAMESPACE
     for topic in ("masteries", "skills", "monsters", "maps", "incursion", "atlas-nodes"):
         with pytest.raises(ValueError, match="Unknown PoE 2"):
@@ -71,22 +66,8 @@ def test_poe1_only_rules_are_unavailable_on_the_sequel(native: Native | None) ->
     for topic in ("ascendancies", "uniques"):
         with pytest.raises(ValueError, match="Unknown PoE 1"):
             pytest.fail(str(family_for(1, topic)))
-    if native is not None:
-        for game, title, topics in (
-            (1, "Mastery:Stun", ["ascendancies", "uniques"]),
-            (
-                2,
-                "Buff:Stun",
-                ["masteries", "skills", "monsters", "maps", "incursion", "atlas-nodes"],
-            ),
-        ):
-            assert native("site.normalize", game, title) == [title, _SKILL_NAMESPACE]
-            for topic in topics:
-                assert f"Unknown PoE {game}" in native.reject("article.family", game, topic)
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_gem_update_checks_base_variant_vaal_and_ruthless_links(tmp_path: Path) -> None:
     text = (
         "{{Item|class_id=Active Skill Gem|base_item_id=Metadata/Fire|skill_id=Split"
@@ -124,8 +105,6 @@ def test_gem_update_checks_base_variant_vaal_and_ruthless_links(tmp_path: Path) 
 @pytest.mark.parametrize(
     ("kind", "title"), [("Map", "Map:Beach Map (Original)"), ("MapKey", "Beach Map")]
 )
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_map_series_and_destination_are_part_of_the_match(kind: str, title: str) -> None:
     text = (
         "{{Item|metadata_id=Metadata/Beach|class_id=" + kind + "|map_tier=1|map_series=Original}}"
@@ -140,8 +119,6 @@ def test_map_series_and_destination_are_part_of_the_match(kind: str, title: str)
         pytest.fail(str(merge(source, page(other, text))))
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_matching_item_can_clear_a_proven_zero_but_keeps_manual_fields() -> None:
     base = "{{Item|metadata_id=Metadata/Shield|class_id=Shield|"
     old = base + "required_strength=10|armour_min=3|armour_max=9|block=4|description=Handwritten}}"
@@ -157,8 +134,6 @@ def test_matching_item_can_clear_a_proven_zero_but_keeps_manual_fields() -> None
     )
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_ruthless_stats_are_replaced_together_and_alternate_passives_cannot_swap() -> None:
     prefix = "{{Passive skill|id=Flag|alternate_tree=Timeless|ruthless_stat_text=Example|"
     old = (
@@ -177,8 +152,6 @@ def test_ruthless_stats_are_replaced_together_and_alternate_passives_cannot_swap
         )
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_granted_skills_and_weight_pairs_follow_the_modifier_mode() -> None:
     start = "{{Mod|id=Grant|game_mode=Ruthless|"
     source = Draft(
@@ -207,8 +180,6 @@ def test_granted_skills_and_weight_pairs_follow_the_modifier_mode() -> None:
         )
 
 
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_ward_uses_both_bounds_and_can_reapply_a_suppressed_minimum() -> None:
     prefix = "{{Item|metadata_id=Metadata/Helm|class_id=Helmet|"
     old = prefix + "ward_min=2|ward_max=9}}"
@@ -225,8 +196,6 @@ def test_ward_uses_both_bounds_and_can_reapply_a_suppressed_minimum() -> None:
 
 
 @pytest.mark.parametrize("field", ["tattoo_tribe", "tincture_cooldown", "buff_value1"])
-@pytest.mark.shared_native("article.merge")
-@pytest.mark.usefixtures("check_native_calls")
 def test_handwritten_numbers_in_special_item_components_are_protected(field: str) -> None:
     prefix = "{{Item|metadata_id=Metadata/Item|class_id=Currency|" + field + "="
     value = "-35" if field == "buff_value1" else "1"

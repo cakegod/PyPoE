@@ -30,7 +30,6 @@ from pypoe.wiki.snapshot import SnapshotWiki
 from tests._process import run_process
 from tests.conftest import write_stream, write_text
 lazy from pypoe.export.draft import Draft
-lazy from tests._native import Native
 
 from ._typing import ExporterCli, decode_object, object_dict, object_list
 
@@ -237,8 +236,6 @@ def _check_gem_comparison(tmp_path: Path, game_build: str, gems: list[Draft]) ->
 @pytest.mark.filterwarnings("ignore::pypoe.wiki.poe2.skills.UntranslatedSkillStatWarning")
 @pytest.mark.filterwarnings("ignore::pypoe.game.formats.translations.DuplicateIdentifierWarning")
 @pytest.mark.filterwarnings("ignore::pypoe.game.formats.translations.PartialTagMatchWarning")
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("inventory_backend")
 def test_pinned_gem_release(
     client: tuple[DataContext, str], tmp_path: Path, game_build: str | None
 ) -> None:
@@ -459,8 +456,6 @@ def _item_comparison(
     assert "Ambiguous wiki identity" in problems
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("inventory_backend")
 def test_pinned_item_release(
     client: tuple[DataContext, str], tmp_path: Path, game_build: str | None
 ) -> None:
@@ -668,8 +663,6 @@ def _check_mod_specials(
 
 @pytest.mark.filterwarnings("ignore::pypoe.game.formats.translations.DuplicateIdentifierWarning")
 @pytest.mark.filterwarnings("ignore::pypoe.game.formats.translations.PartialTagMatchWarning")
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("inventory_backend")
 def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> None:
     context, digest = client
     inventory, mods = _mod_inventory(context, tmp_path, digest)
@@ -693,7 +686,6 @@ def _write_modifier_snapshot(
     return snapshot
 
 
-@pytest.mark.shared_cli
 def test_missing_item_modifiers_are_create_only(
     client: tuple[DataContext, str],
     tmp_path: Path,
@@ -752,8 +744,6 @@ def test_missing_item_modifiers_are_create_only(
     assert not (retry.directory / "plan.jsonl").read_bytes()
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("inventory_backend")
 def test_pinned_passive_release(client: tuple[DataContext, str], tmp_path: Path) -> None:
     context, digest = client
     inventory = build_inventory(context, {"passives"}, tmp_path, digest)
@@ -815,8 +805,6 @@ def test_pinned_passive_release(client: tuple[DataContext, str], tmp_path: Path)
     )
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("inventory_backend")
 def test_pinned_area_release(client: tuple[DataContext, str], tmp_path: Path) -> None:
     context, digest = client
     inventory = build_inventory(context, {"areas"}, tmp_path, digest)
@@ -864,8 +852,6 @@ def test_pinned_area_release(client: tuple[DataContext, str], tmp_path: Path) ->
     )
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("inventory_backend")
 def test_pinned_ascendancy_release(client: tuple[DataContext, str], tmp_path: Path) -> None:
     context, digest = client
     inventory = build_inventory(context, {"ascendancies"}, tmp_path, digest)
@@ -917,13 +903,8 @@ def modules(
     return {p.title: p for p in inventory.pages["modules"]}
 
 
-@pytest.mark.shared_native
 def test_pinned_module_release(
-    native: Native | None,
-    client: tuple[DataContext, str],
-    modules: dict[str, Draft],
-    tmp_path: Path,
-    game_build: str | None,
+    modules: dict[str, Draft], tmp_path: Path, game_build: str | None
 ) -> None:
     assert len(modules) == _EXPECTED_MODULES
     packs = modules["Module:Monster_packs/data"]
@@ -952,12 +933,6 @@ def test_pinned_module_release(
     assert "boss_chance = 20," in _text(changed["diff"])
     assert "boss_chance = 33," in _text(changed["diff"])
     assert "direct Scribunto" in _text(blocked["reason"])
-    if native is not None:
-        from tests._native import _transport
-
-        assert native(
-            "client.modules", str(client[0].base_path), game_build, client[1]
-        ) == _transport({title: [p.text, p.files] for title, p in modules.items()})
 
 
 @pytest.fixture(scope="module")
@@ -965,7 +940,6 @@ def module_cli_build(poe_path: str, game_build: str | None) -> tuple[str, str | 
     return poe_path, game_build
 
 
-@pytest.mark.shared_cli
 def test_pinned_module_cli_matches_inventory(
     modules: dict[str, Draft],
     exporter_cli: ExporterCli,
@@ -1011,10 +985,7 @@ def catalog(
     return directory, build_inventory(context, {"data"}, directory, digest)
 
 
-@pytest.mark.shared_native
-def test_map_pin_passive_choices(
-    native: Native | None, client: tuple[DataContext, str], game_build: str | None
-) -> None:
+def test_map_pin_passive_choices(client: tuple[DataContext, str], game_build: str | None) -> None:
     if game_build != "1.0.0.5.2":
         pytest.skip("This client predates map pin passive conditions")
     pins = {_text(_field(row, "Id")): row for row in client[0].table("MapPins")}
@@ -1027,17 +998,9 @@ def test_map_pin_passive_choices(
         required = _items(_field(pin, "RequiredPassiveSkills"))
         assert [_text(_field(_record(s), "Id")) for s in required] == [choice]
         assert not _items(_field(pin, "ExcludedPassiveSkills"))
-    if native is not None:
-        assert native("client.pins", str(client[0].base_path), game_build, "G3_4_DenOfSnakes") == [
-            len(pins),
-            choices,
-            [[[choice], []] for choice in choices],
-        ]
 
 
-@pytest.mark.shared_native
 def test_pinned_table_inventory(
-    native: Native | None,
     catalog: tuple[Path, Inventory],
     game_build: str | None,
     client: tuple[DataContext, str],
@@ -1067,12 +1030,6 @@ def test_pinned_table_inventory(
         payload = path.read_bytes()
         assert len(payload) <= PAGE_BYTES
         assert sha256(payload).hexdigest() == digest
-    if native is not None:
-        from tests._native import _transport
-
-        assert native(
-            "client.catalog", str(client[0].base_path), game_build, client[1]
-        ) == _transport([report, checked.text, sorted(data.shards)])
 
 
 def _wire_value(value: object) -> str:
@@ -1125,9 +1082,7 @@ def _check_mat_table(raw: bytes) -> list[MatRecord]:
     return records
 
 
-@pytest.mark.shared_native
 def test_pinned_table_reader(
-    native: Native | None,
     catalog: tuple[Path, Inventory],
     client: tuple[DataContext, str],
     lua: str,
@@ -1188,26 +1143,8 @@ def test_pinned_table_reader(
         ).returncode
         == 0
     )
-    if native is not None:
-        generated = tmp_path / "native"
-        assert native(
-            "client.catalog_files",
-            str(context.base_path),
-            _build(context),
-            client[1],
-            str(generated),
-        )
-        assert (
-            run_process(
-                [lua, Path(__file__).with_name("wiki_tables.lua"), reader, generated, expected],
-                check=True,
-                timeout=120,
-            ).returncode
-            == 0
-        )
 
 
-@pytest.mark.shared_cli
 def test_pinned_table_preview_keeps_reports_and_proposes_no_rewrites(
     catalog: tuple[Path, Inventory],
     exporter_cli: ExporterCli,

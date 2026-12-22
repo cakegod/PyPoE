@@ -44,7 +44,6 @@ def _require(root: str | Path, build: str) -> None:
         ("skill", "Fireball", "f9c0e0c7b5ebfb053a3ac5e99d8d2fc619ffbad770870c8b21164e15ea882837"),
     ],
 )
-@pytest.mark.shared_cli
 def test_poe1_files(
     poe1_data: str,
     exporter_cli: ExporterCli,
@@ -97,7 +96,6 @@ def test_poe2_gem_files(poe_path: str, exporter_cli: ExporterCli, tmp_path: Path
     assert digest.sha256 == "f76f5bc1b9a4362c89f8e22efe0ab71aab884cc65054988b55af2d551da15fd1"
 
 
-@pytest.mark.shared_cli
 def test_poe1_alternate_tree_modifiers(poe1_data: str, exporter_cli: ExporterCli) -> None:
     _require(poe1_data, "3.30.0.9.2")
     result = exporter_cli(

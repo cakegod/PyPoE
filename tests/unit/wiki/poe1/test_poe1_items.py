@@ -14,8 +14,6 @@ from pypoe.wiki.poe1 import parser
 from pypoe.wiki.poe1.areas import AreaParser
 from pypoe.wiki.poe1.items import ItemsParser
 from pypoe.wiki.wikitext import find_template
-lazy from tests._native import Native
-lazy from tests.integration._typing import ExporterCli
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -86,9 +84,8 @@ class _TestAreaParser(AreaParser):
         self._annotate(area, record)
 
 
-@pytest.mark.shared_native
 def test_excluded_classes_never_enter_item_builders(
-    native: Native | None, tmp_path: Path, dat_tables: Callable[[Specification], _TestTables]
+    tmp_path: Path, dat_tables: Callable[[Specification], _TestTables]
 ) -> None:
     options = BuilderOptions(game=1, data_dir=str(tmp_path))
     parser_obj = _TestItemsParser(tmp_path, options)
@@ -105,23 +102,10 @@ def test_excluded_classes_never_enter_item_builders(
         )
         assert not parser_obj.visible([item], options)
     assert parser_obj.exclusions_classes().isdisjoint(parser_obj.class_map())
-    if native is not None:
-        assert native(
-            "client.visible",
-            1,
-            [
-                "HideoutDoodad",
-                "Microtransaction",
-                "NecropolisPack",
-                "Incubator",
-                "DelveSocketableCurrency",
-            ],
-        ) == [[], []]
 
 
-@pytest.mark.shared_native
 def test_scarabs_and_invocations_use_client_tags_and_actions(
-    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     parser_obj = _TestItemsParser(tmp_path, BuilderOptions(game=1, data_dir=str(tmp_path)))
     fragment = {"ItemClassesKey": {"Id": "MapFragment"}, "Id": "Metadata/Items/Scarabs/New"}
@@ -139,24 +123,11 @@ def test_scarabs_and_invocations_use_client_tags_and_actions(
     assert parser_obj.skip(item)
     currency["Action"] = "other"
     assert not parser_obj.skip(item)
-    if native is not None:
-        assert native(
-            "client.skip",
-            1,
-            [
-                dict(fragment, TagsKeys=[{"Id": "scarab"}]),
-                dict(fragment, TagsKeys=[]),
-                dict(item),
-                dict(item),
-            ],
-            [None, None, "corrupt_relic", "other"],
-        ) == [True, False, True, False]
 
 
 @pytest.mark.parametrize("language", ["English", "French"])
-@pytest.mark.shared_native
 def test_opening_an_item_export_does_not_preload_game_files(
-    native: Native | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, language: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, language: str
 ) -> None:
     monkeypatch.setattr(parser, "get_language", lambda: language)
     args = BuilderOptions(game=1, data_dir=str(tmp_path))
@@ -166,14 +137,6 @@ def test_opening_an_item_export_does_not_preload_game_files(
     assert source.tc.language == language
     assert (source.english_reader is source.rr) == (language == "English")
     assert source.english_reader.specification is source.specification
-    if native is not None:
-        assert native("client.lazy", 1, str(tmp_path), language) == [
-            [],
-            [],
-            language,
-            language == "English",
-            True,
-        ]
 
 
 @pytest.fixture(scope="module")
@@ -232,28 +195,14 @@ def item_parser(poe1_data: Path) -> ItemsParser:
         "Bane of the Loyal",
     ],
 )
-@pytest.mark.shared_cli
-def test_local_item_templates(
-    name: str,
-    item_parser: ItemsParser,
-    poe1_data: Path,
-    exporter_cli: ExporterCli,
-    native_cli: Path | None,
-) -> None:
+def test_local_item_templates(name: str, item_parser: ItemsParser) -> None:
     args = BuilderOptions(
         name=(name,), store_images=False, format="template", english_file_link=True
     )
-    if native_cli is None:
-        pages = [page.text for page in item_parser.by_name(args)]
-    else:
-        result = exporter_cli(
-            "item", "export", "--offline", "--game", "1", "--data-dir", poe1_data, name
-        )
-        assert result.returncode == 0, result.stderr
-        pages = [part for part in result.stdout.split("\n\n") if part.strip()]
+    pages = item_parser.by_name(args)
     assert pages
     for page in pages:
-        fields = find_template(page, "Item")["kwargs"]
+        fields = find_template(page.text, "Item")["kwargs"]
         assert fields["name"]
         assert fields["class_id"]
         # Transfigured gems identify the shared base separately from their skill.
@@ -264,8 +213,6 @@ def test_local_item_templates(
             assert fields["metadata_id"].startswith("Metadata/Items/")
 
 
-@pytest.mark.shared_native("_TestItemsParser.essence_extra")
-@pytest.mark.usefixtures("compare_builders")
 def test_essence_lists_only_exceptions_before_their_category_and_item_fallbacks(
     monkeypatch: pytest.MonkeyPatch,
     dat_tables: Callable[[Specification], _TestTables],
@@ -310,8 +257,6 @@ def test_essence_lists_only_exceptions_before_their_category_and_item_fallbacks(
     assert fields == {"is_essence": True}
 
 
-@pytest.mark.shared_native("_TestAreaParser.annotate")
-@pytest.mark.usefixtures("compare_builders")
 def test_area_atlas_without_flavour_text_is_safe(
     monkeypatch: pytest.MonkeyPatch,
     dat_tables: Callable[[Specification], _TestTables],
@@ -329,8 +274,6 @@ def test_area_atlas_without_flavour_text_is_safe(
     assert record.fields == {}
 
 
-@pytest.mark.shared_native("_TestItemsParser.tattoo")
-@pytest.mark.usefixtures("compare_builders")
 def test_tattoo_incomplete_data_is_not_silently_dropped(
     monkeypatch: pytest.MonkeyPatch,
     dat_tables: Callable[[Specification], _TestTables],
@@ -348,8 +291,6 @@ def test_tattoo_incomplete_data_is_not_silently_dropped(
         pytest.fail(str(source.tattoo({}, item)))
 
 
-@pytest.mark.shared_native("_TestItemsParser.tattoo")
-@pytest.mark.usefixtures("compare_builders")
 def test_tattoo_does_not_shadow_builtin_set(
     monkeypatch: pytest.MonkeyPatch,
     dat_tables: Callable[[Specification], _TestTables],

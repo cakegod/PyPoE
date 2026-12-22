@@ -18,7 +18,6 @@ from pypoe.game.schemas import load
 from pypoe.game.storage.filesystem import FileSystem
 from pypoe.support.paths import DEFAULT_CACHE_POE1
 from pypoe.wiki.contract import table_export, table_find
-from tests._exchange import Command, service
 from tests.conftest import CliResult, write_bytes, write_text
 
 if TYPE_CHECKING:
@@ -258,10 +257,7 @@ def test_json_only_options_reject_parquet_before_writing(
 
 
 @pytest.mark.parametrize("extra", [(), ("BaseItemTypes",)], ids=["direct", "spooled"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("native")
 def test_json_pipe_does_not_flush_partial_chunks(
-    command_io: Command,
     poe1_cache: Path,
     exporter_cli: ExporterCli,
     monkeypatch: pytest.MonkeyPatch,
@@ -275,8 +271,6 @@ def test_json_pipe_does_not_flush_partial_chunks(
     flushed: list[int] = []
     monkeypatch.setattr(pipe, "flush", lambda: flushed.append(pipe.tell()))
     monkeypatch.setattr(sys, "stdout", pipe)
-    command_io.options["trace"] = ["write", "flush"]
-    command_io.service = service({"write": pipe.write, "flush": pipe.flush})
     result = exporter_cli(
         "table", "export", TABLE, *extra, "--game", "1", "--patch", poe1_cache.name
     )

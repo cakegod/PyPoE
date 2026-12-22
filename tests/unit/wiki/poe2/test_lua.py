@@ -7,7 +7,6 @@ import pytest
 from pypoe.export.options import BuilderOptions
 from pypoe.wiki.lua_tables import indexed_rows
 from pypoe.wiki.poe2 import lua
-lazy from tests._native import Native
 
 from ._checks import expect_result
 
@@ -17,8 +16,6 @@ if TYPE_CHECKING:
 REVISION = 27
 
 
-@pytest.mark.shared_native("lua.Lua.keywords")
-@pytest.mark.usefixtures("compare_builders")
 def test_keyword_modules_keep_lua_offsets_and_nested_links(monkeypatch: pytest.MonkeyPatch) -> None:
     class Keyword(UserDict[str, object]):
         rowid: int = 0
@@ -39,8 +36,6 @@ def test_keyword_modules_keep_lua_offsets_and_nested_links(monkeypatch: pytest.M
     assert lookup.text == "local data = {\n\tArmour = 1,\n}\nreturn data"
 
 
-@pytest.mark.shared_native("lua.Lua.gemtags")
-@pytest.mark.usefixtures("compare_builders")
 def test_duplicate_ids_and_display_labels_cannot_replace_lookup_targets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -57,8 +52,6 @@ def test_duplicate_ids_and_display_labels_cannot_replace_lookup_targets(
         expect_result(builder.gemtags(BuilderOptions()))
 
 
-@pytest.mark.shared_native("lua.Lua.packs")
-@pytest.mark.usefixtures("compare_builders")
 def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -109,8 +102,6 @@ def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(
     ]
 
 
-@pytest.mark.shared_native("lua.Lua.keywords")
-@pytest.mark.usefixtures("compare_builders")
 def test_renamed_keyword_requires_the_client_id_and_term(monkeypatch: pytest.MonkeyPatch) -> None:
     builder = object.__new__(lua.Lua)
     row = {"Id": "Hit", "Term": "Hit Damage", "Definition": ""}
@@ -124,8 +115,7 @@ def test_renamed_keyword_requires_the_client_id_and_term(monkeypatch: pytest.Mon
     assert builder.keywords(BuilderOptions()).skipped
 
 
-@pytest.mark.shared_native
-def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels(native: Native | None) -> None:
+def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels() -> None:
     from pypoe.wiki.poe2.site.tags import merge_tags, tag_rows
 
     render = lua.LuaFormatter.format_module
@@ -142,21 +132,9 @@ def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels(native: Nati
         expect_result(
             merge_tags("local data = {\n\tfoo = {},\n\t['foo'] = {},\n}\nreturn data", new)
         )
-    if native is not None:
-        assert native("site.tags", old, new) == patch
-        assert native("site.tags", patch, new) == patch
-        assert "manual merge" in native.reject(
-            "site.tags", "local data = {\n\tfoo = custom(),\n}\nreturn data", new
-        )
-        assert "duplicate tag" in native.reject(
-            "site.tags", "local data = {\n\tfoo = {},\n\t['foo'] = {},\n}\nreturn data", new
-        )
 
 
-@pytest.mark.shared_native
-def test_module_preview_only_proposes_a_reviewable_additive_tag_edit(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_module_preview_only_proposes_a_reviewable_additive_tag_edit(tmp_path: Path) -> None:
     import json
 
     from pypoe.export.draft import Draft
@@ -177,10 +155,3 @@ def test_module_preview_only_proposes_a_reviewable_additive_tag_edit(
     assert row["revision"] == REVISION
     assert row["before"] == page.text
     assert row["after"] == render({"old": {}, "fire_implicit_skill": {}})
-    if native is not None:
-        assert native("site.preview_tags", page, source) == [
-            page.revid,
-            page.text,
-            row["after"],
-            False,
-        ]

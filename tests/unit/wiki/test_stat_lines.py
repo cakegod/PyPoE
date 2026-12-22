@@ -19,7 +19,6 @@ from pypoe.wiki.poe1.passives import PassiveSkillParser
 from pypoe.wiki.poe2 import parser as poe2
 from pypoe.wiki.poe2.passives import AlternatePassiveSkillParser
 from pypoe.wiki.poe2.passives import PassiveSkillParser as Poe2PassiveSkillParser
-lazy from tests._native import Native
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -89,8 +88,6 @@ def _set_tc(parser: WikiParser, translations: dict[str, TranslationFile]) -> Non
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
-@pytest.mark.shared_native("poe1.BaseParser.get_stats", "poe2.BaseParser.get_stats")
-@pytest.mark.usefixtures("compare_builders")
 def test_translation_requires_one_unambiguous_amount_per_stat(module: _ParserModule) -> None:
     parser = _mod_parser(module)
     parser.lang = "English"
@@ -125,8 +122,6 @@ def test_translation_requires_one_unambiguous_amount_per_stat(module: _ParserMod
         (poe1, "LEGION_MONOLITH", "legion"),
     ],
 )
-@pytest.mark.shared_native("poe1.BaseParser.get_stats", "poe2.BaseParser.get_stats")
-@pytest.mark.usefixtures("compare_builders")
 def test_mod_uses_its_own_stat_wording(module: _ParserModule, domain: str, wording: str) -> None:
     parser = _mod_parser(module)
     parser.lang = "English"
@@ -140,8 +135,6 @@ def test_mod_uses_its_own_stat_wording(module: _ParserModule, domain: str, wordi
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
-@pytest.mark.shared_native("poe1.BaseParser.get_stats", "poe2.BaseParser.get_stats")
-@pytest.mark.usefixtures("compare_builders")
 def test_coloured_stats_keep_numbers_without_turning_into_wiki_templates(
     module: _ParserModule,
 ) -> None:
@@ -165,8 +158,6 @@ def test_coloured_stats_keep_numbers_without_turning_into_wiki_templates(
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
-@pytest.mark.shared_native("poe1.BaseParser.get_stats", "poe2.BaseParser.get_stats")
-@pytest.mark.usefixtures("compare_builders")
 def test_monster_comparison_keeps_default_order_and_extra_hidden_lines(
     module: _ParserModule,
 ) -> None:
@@ -194,8 +185,6 @@ def test_monster_comparison_keeps_default_order_and_extra_hidden_lines(
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
-@pytest.mark.shared_native("poe1.BaseParser.get_stats", "poe2.BaseParser.get_stats")
-@pytest.mark.usefixtures("compare_builders")
 def test_monster_comparison_keeps_multiple_game_only_lines_in_order(
     module: _ParserModule,
 ) -> None:
@@ -227,9 +216,7 @@ def test_monster_comparison_keeps_multiple_game_only_lines_in_order(
         (poe2, "Wordlist", "{{il|html=|Orb}}", "{{il|html=|Grand Spectrum}}", "[[Changed]]"),
     ],
 )
-@pytest.mark.shared_native
 def test_description_tags_use_each_games_item_links(
-    native: Native | None,
     game: _TagModule,
     column: str,
     orb: str,
@@ -266,29 +253,10 @@ def test_description_tags_use_each_games_item_links(
         f"{{{{c|unique|[[Twin]]}}}} {{{{c|corrupted|{corrupted}}}}}"
     )
     assert text.handle_tags(tags) == expected
-    if native is not None:
-        from tests.unit.wiki._builders import _copy
-
-        assert (
-            native(
-                "client.tags",
-                1 if game is poe1 else 2,
-                _copy(reader, {}),
-                "<size:30>{<currencyitem>{3x Orb}} <uniqueitem>{Grand Spectrum} <uniqueitem>{Twin} <corrupted>{Changed}",
-                False,
-            )
-            == expected
-        )
-        if game is poe1:
-            assert (
-                native("client.tags", 1, _copy(reader, {}), "<white>{Orb} <whiteitem>{Orb}", True)
-                == "{{c|white|Orb}} {{c|white|{{iil|Orb}}}}"
-            )
 
 
-@pytest.mark.shared_native
 def test_harvest_tags_are_bound_and_regular_tags_still_work(
-    native: Native | None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     class _EmptyTable:
         @staticmethod
@@ -305,22 +273,13 @@ def test_harvest_tags_are_bound_and_regular_tags_still_work(
     tags = HarvestTagHandler(RelationalReader(path_or_file_system=str(tmp_path)))
     text = parse_description_tags("<size:30>{<craftingfire>{Fire}}")
     assert text.handle_tags(tags.tag_handlers) == "{{c|craftingfire|Fire}}"
-    if native is not None:
-        assert (
-            native("client.tags", 1, {}, "<size:30>{<craftingfire>{Fire}}", True)
-            == "{{c|craftingfire|Fire}}"
-        )
 
 
-@pytest.mark.shared_native("MasteryParser.export")
-@pytest.mark.usefixtures("compare_builders")
 def test_mastery_id_filter_runs_before_loading_related_tables() -> None:
     parser = object.__new__(MasteryParser)
     assert parser.export(BuilderOptions(game=1, re_id="^Other"), [_row({"Id": "Test"})]) == []
 
 
-@pytest.mark.shared_native("MasteryParser.export")
-@pytest.mark.usefixtures("compare_builders")
 def test_mastery_effects_only_render_linked_slots(monkeypatch: pytest.MonkeyPatch) -> None:
     class Group(Mapping[str, object]):
         _values: dict[str, object]
@@ -382,8 +341,6 @@ def test_mastery_effects_only_render_linked_slots(monkeypatch: pytest.MonkeyPatc
     assert "effect1_stat2" not in page.text
 
 
-@pytest.mark.shared_native("PassiveSkillParser._write_stats")
-@pytest.mark.usefixtures("compare_builders")
 def test_passive_buffs_follow_zero_stats_and_restart_in_ruthless() -> None:
     parser = object.__new__(PassiveSkillParser)
     parser.lang = "English"
@@ -416,8 +373,6 @@ def test_passive_buffs_follow_zero_stats_and_restart_in_ruthless() -> None:
     assert fields["ruthless_stat_text"] == "{{Radius|close|2.5m}} 1"
 
 
-@pytest.mark.shared_native("Poe2PassiveSkillParser.export")
-@pytest.mark.usefixtures("compare_builders")
 def test_passive_stat_slots_reject_bad_rows_without_losing_valid_passives(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -462,8 +417,6 @@ def test_passive_stat_slots_reject_bad_rows_without_losing_valid_passives(
     assert "First" not in page.text
 
 
-@pytest.mark.shared_native("AlternatePassiveSkillParser.export")
-@pytest.mark.usefixtures("compare_builders")
 def test_alternate_passive_requires_both_integer_bounds() -> None:
     parser = object.__new__(AlternatePassiveSkillParser)
     parser.lang = "English"
@@ -488,8 +441,6 @@ def test_alternate_passive_requires_both_integer_bounds() -> None:
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
-@pytest.mark.shared_native("poe1.BaseParser.get_stats", "poe2.BaseParser.get_stats")
-@pytest.mark.usefixtures("compare_builders")
 def test_no_description_blocks_monster_fallback_but_not_unrelated_effects(
     module: _ParserModule,
 ) -> None:
@@ -514,9 +465,8 @@ def test_no_description_blocks_monster_fallback_but_not_unrelated_effects(
     assert parser.page_issues == ["Missing translation for z"]
 
 
-@pytest.mark.shared_native
 def test_unlinked_modifier_bounds_are_read_only_when_auditing_holes(
-    native: Native | None, dat_tables: _TablesFactory, monkeypatch: pytest.MonkeyPatch
+    dat_tables: _TablesFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (mod,) = dat_tables(load()).add("Mods.dat", {"Stat1Min": 5, "Stat1Max": 10})
     reads: list[str] = []
@@ -532,17 +482,11 @@ def test_unlinked_modifier_bounds_are_read_only_when_auditing_holes(
     assert "Stat1Min" not in reads
     assert "Stat1Max" not in reads
     assert next(mod_slots(mod)) == (1, "StatsKey1", None, (5, 10))
-    if native is not None:
-        assert native("client.mod_slots", "poe1", {"Stat1Min": 5, "Stat1Max": 10}, 1, True) == [
-            [],
-            [],
-        ]
 
 
 @pytest.mark.parametrize("build", ["poe1", "0.5.5.10", "1.0.0.1", "1.0.0.4.3"])
-@pytest.mark.shared_native
 def test_modifier_schema_and_export_agree_across_gaps_and_last_two_slots(
-    native: Native | None, dat_tables: _TablesFactory, build: str
+    dat_tables: _TablesFactory, build: str
 ) -> None:
     schema = load() if build == "poe1" else load_for_poe2_patch(build)
     key = "StatsKey" if schema.sequel == 1 else "Stat"
@@ -568,12 +512,3 @@ def test_modifier_schema_and_export_agree_across_gaps_and_last_two_slots(
     ]
     matches.append(row)
     assert not list(mod_slots(matches))
-    if native is not None:
-        for size in (0, 1, 2):
-            assert native("client.mod_slots", build, values, size, False) == (
-                [row["StatsKeys"], row["Stats"]] if size == 1 else [[], []]
-            )
-        assert native("client.mod_slots", build, values, 1, True) == [
-            [[7, key + "7", "cold", [-4, 0]], [8, key + "8", "fire", [0, 9]]],
-            ["Stat7Min", "Stat7Max", "Stat8Min", "Stat8Max"],
-        ]

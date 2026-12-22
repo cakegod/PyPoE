@@ -16,11 +16,9 @@ from pypoe.wiki.release.selection import Selection
 from pypoe.wiki.release.shared_icons import Upload
 from pypoe.wiki.sites import POE1, POE2
 from pypoe.wiki.snapshot import SnapshotWiki
-lazy from tests._native import Native
 
 
-@pytest.mark.shared_native
-def test_poe1_default_comparison_only_includes_local_game_data(native: Native | None) -> None:
+def test_poe1_default_comparison_only_includes_local_game_data() -> None:
     assert Comparison(game=1).targets() == (
         {
             "items",
@@ -45,23 +43,9 @@ def test_poe1_default_comparison_only_includes_local_game_data(native: Native | 
         for topic in comparisons(3 - game).keys() - comparisons(game).keys():
             with pytest.raises(ValueError, match="supported"):
                 pytest.fail(str(Comparison(game=game, topics=(topic,)).targets()))
-    if native is not None:
-        assert native("route.targets", Comparison(game=1)) == [
-            sorted(Comparison(game=1).targets()[0]),
-            None,
-        ]
-        for game in (1, 2):
-            assert native("route.comparisons", game) == comparisons(game)
-            for topic in comparisons(3 - game).keys() - comparisons(game).keys():
-                assert "supported" in native.reject(
-                    "route.targets", Comparison(game=game, topics=(topic,))
-                )
 
 
-@pytest.mark.shared_native
-def test_poe1_marks_approval_and_module_models_are_site_bound(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_poe1_marks_approval_and_module_models_are_site_bound(tmp_path: Path) -> None:
     pages = [
         Draft("map-series", "Module:Atlas/map series", "return {}", game=1),
         Draft("atlas-nodes", "Module:Atlas/nodes_Origins", "return {1}", game=1),
@@ -98,33 +82,11 @@ def test_poe1_marks_approval_and_module_models_are_site_bound(
     review.report["scope"] = "implicit"
     with pytest.raises(ValueError, match="live comparison"):
         pytest.fail(str(approve(review, review.changes)))
-    if native is not None:
-        assert "supported" in native.reject(
-            "review.selection", str(saved.path), 2, sorted(topics), True
-        )
-        assert "different wiki" in native.reject(
-            "review.selection", str(lua.path), 2, ["modules"], True
-        )
-        assert native("review.models", str(approval.path), approval.digest) == [
-            1,
-            len(pages),
-            len(pages),
-            {
-                POE1.normalize(page.title)[0]: (
-                    "wikitext" if page.topic == "masteries" else "Scribunto"
-                )
-                for page in pages
-            },
-        ]
-        assert "live comparison" in native.reject(
-            "review.approve", review.report, (log.directory / "plan.jsonl").read_text(), {}
-        )
 
 
 @pytest.mark.parametrize("same_pixels", [False, True])
-@pytest.mark.shared_native
 def test_inventory_icon_choice_preserves_unrelated_poe1_artwork(
-    native: Native | None, tmp_path: Path, *, same_pixels: bool
+    tmp_path: Path, *, same_pixels: bool
 ) -> None:
     digest = "c" * 64
     target = "Cold inventory icon.png"
@@ -169,22 +131,6 @@ def test_inventory_icon_choice_preserves_unrelated_poe1_artwork(
         "Fire skill icon.png",
         ice.name,
     }
-    if native is not None:
-        from tests._native import _transport
-
-        assert native("review.icons", review.report, original.decode(), choices) == _transport(
-            {row.title: row.uploads for row in resolved}
-        )
-        if same_pixels:
-            assert "single filename for duplicate images" in native.reject(
-                "review.approve", review.report, original.decode(), choices
-            )
-        else:
-            assert native("review.approve", review.report, original.decode(), choices) == [
-                1,
-                1,
-                sorted([target, "Fire skill icon.png", ice.name]),
-            ]
     if same_pixels:
         with pytest.raises(ValueError, match="single filename for duplicate images"):
             pytest.fail(str(approve(review, review.changes, icons=choices)))
@@ -212,17 +158,8 @@ def test_inventory_icon_choice_preserves_unrelated_poe1_artwork(
         Comparison(game=1, topics=("gem",), seed_dump=Path("dump.xml")),
     ],
 )
-@pytest.mark.shared_native
 def test_group_and_map_filters_require_their_matching_game_and_topic(
-    native: Native | None,
     comparison: Comparison,
 ) -> None:
     with pytest.raises(ValueError, match=r"Lua group|series ID|seed-dump"):
         pytest.fail(str(comparison.targets()))
-    if native is not None:
-        from tests._native import _transport
-
-        assert any(
-            word in native.reject("route.targets", _transport(comparison))
-            for word in ("Lua group", "series ID", "seed-dump")
-        )

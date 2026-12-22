@@ -56,8 +56,6 @@ def test_command_uses_zero_based_offset_among_commandable_actions_only() -> None
         assert command_target(rr, command(command_minion_skill_index_offset=offset)) is None
 
 
-@pytest.mark.shared_native("skills.effect_properties")
-@pytest.mark.usefixtures("check_native_calls")
 def test_command_cost_uses_client_units_and_omits_action_timings() -> None:
     command = record(CostTypes=[{"FormatText": "{0} Mana per second", "Divisor": 60}])
     strings = cast("IndexMap", {"ItemDisplaySkillGemManaCost": index({"Text": "Cost"})})
@@ -69,8 +67,6 @@ def test_command_cost_uses_client_units_and_omits_action_timings() -> None:
     assert effect_properties(command, times[:1], levels, strings, command=True) == []
 
 
-@pytest.mark.shared_native("skills.effect_properties")
-@pytest.mark.usefixtures("check_native_calls")
 def test_triggered_attack_uses_supported_levels_and_client_hint() -> None:
     attack = record(ActiveSkill={"ActiveSkillTypes": [{"Id": "Attack"}]})
     strings = cast(
@@ -142,8 +138,6 @@ def test_socketed_support_has_its_own_cooldown_and_cost_multiplier() -> None:
     assert result == ["Cost Multiplier: 200%", "Cooldown Time: 0.2s"]
 
 
-@pytest.mark.shared_native("skills.effect_properties")
-@pytest.mark.usefixtures("check_native_calls")
 def test_triggered_hit_uses_parent_timing_label_and_own_duration() -> None:
     strings = cast(
         "IndexMap",

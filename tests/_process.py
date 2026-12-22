@@ -10,8 +10,8 @@ if TYPE_CHECKING:
     from collections.abc import Coroutine, Mapping, Sequence
 
 
-def blocking[T](coroutine: Coroutine[object, object, T]) -> T:
-    """Run a separate process loop when a Textual test already owns this thread."""
+def _blocking[T](coroutine: Coroutine[object, object, T]) -> T:
+    # An async test may already own the current thread's event loop.
     try:
         asyncio.get_running_loop()
     except RuntimeError:
@@ -155,7 +155,7 @@ def run_process(
         encoding=options.get("encoding"),
         timeout=options.get("timeout"),
     )
-    result = blocking(_run_async(_arguments(args), spec))
+    result = _blocking(_run_async(_arguments(args), spec))
     if options.get("check"):
         result.check_returncode()
     return result

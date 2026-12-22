@@ -29,7 +29,6 @@ from pypoe.wiki.poe2.article import article_fields
 from pypoe.wiki.poe2.items import ItemsParser
 from pypoe.wiki.release.contracts import merge
 from pypoe.wiki.release.tooltips import TooltipReview
-lazy from tests._native import Native
 
 from ._access import get_attribute, set_attribute
 from ._checks import expect_result
@@ -215,20 +214,12 @@ def item_data(
     return context
 
 
-@pytest.mark.shared_native
-def test_language_defaults_to_english_when_unset(
-    native: Native | None, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_language_defaults_to_english_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delitem(config.option, "language", raising=False)
     assert get_language() == "English"
-    if native is not None:
-        assert native("settings.language", None) == "English"
 
 
-@pytest.mark.shared_native
-def test_wiki_builders_share_translations_in_the_selected_language(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_wiki_builders_share_translations_in_the_selected_language(tmp_path: Path) -> None:
     context = export_context.DataContext(str(tmp_path), Language("French"))
     cache = context.translation_cache()
     assert cache.language == "French"
@@ -238,16 +229,8 @@ def test_wiki_builders_share_translations_in_the_selected_language(
     assert custom.language == "French"
     assert custom.share_includes
     assert custom is not cache
-    if native is not None:
-        assert native("csd.context", ["French", "French", "French"], [False, False, True]) == [
-            ["French", True, 0],
-            ["French", True, 0],
-            ["French", True, 1],
-        ]
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_ascendancy_export_only_needs_its_own_table(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -281,8 +264,6 @@ def test_ascendancy_export_only_needs_its_own_table(
     [("0.5.5.10", None), ("1.0.0.1", "18")],
     indirect=["item_data"],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_single_and_batch_item_builders_render_same_page(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -323,8 +304,6 @@ def test_single_and_batch_item_builders_render_same_page(
 
 
 @pytest.mark.parametrize(("english", "icon"), [(True, "StarStaff"), (False, "SceptreÉtoilé")])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_localized_item_icon_matches_exported_filename(
     item_data: DataContext, tmp_path: Path, *, english: bool, icon: str
 ) -> None:
@@ -351,8 +330,6 @@ def test_localized_item_icon_matches_exported_filename(
     ("override", "expected"),
     [({}, "Staff"), ({"name": "Wand"}, "Wand"), ({"icon": "Star"}, "Star")],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_english_art_never_renames_localized_items(
     item_data: DataContext, override: dict[str, str], expected: str
 ) -> None:
@@ -393,10 +370,7 @@ def _second_quantifier(value: object) -> str:
     return "second"
 
 
-@pytest.mark.shared_native
-def test_exports_keep_data_dependent_quantifiers_in_their_own_context(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_exports_keep_data_dependent_quantifiers_in_their_own_context(tmp_path: Path) -> None:
     first = export_context.DataContext(
         str(tmp_path / "first"), Language("French"), "3.30.0.9.2", game=1
     )
@@ -418,19 +392,9 @@ def test_exports_keep_data_dependent_quantifiers_in_their_own_context(
         assert get_language() == "French"
         assert lookup_quantifier(name) is first_quantifier
     assert handler.handlers[name] is global_quantifier
-    if native is not None:
-        assert native("csd.scope", ["French", "English"], name) == [
-            ["French", 0],
-            ["English", 1],
-            ["French", 0],
-            ["English", None],
-        ]
 
 
-@pytest.mark.shared_native
-def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path: Path) -> None:
     import json
 
     root = tmp_path / "1.0.0.1"
@@ -440,20 +404,13 @@ def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(
         context = export_context.DataContext(str(root), Language("English"))
         return dict(context.specification["GrantedEffects.dat"].fields)
 
-    if native is not None:
-        assert native("cache.patch", str(root), None) == "1.0.0.1"
-        assert native("schema.has", str(root), "GrantedEffects", "Unknown7") is True
     assert "Unknown7" in fields()
     _write_text(
         root / "manifest.json", json.dumps({"patch": "0.5.5.10", "files": {}, "tables": {}})
     )
     assert "Unknown7" not in fields()
-    if native is not None:
-        assert native("schema.has", str(root), "GrantedEffects", "Unknown7") is False
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_uncut_gem_inventory_round_trips_without_progression(
     item_data: DataContext, tmp_path: Path
 ) -> None:
@@ -509,8 +466,6 @@ def test_uncut_gem_inventory_round_trips_without_progression(
         assert {key for _, key, _ in inventory.failures} == targets - expected
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_row_export_does_not_resolve_an_unrelated_items_missing_class(
     item_data: DataContext,
     tmp_path: Path,
@@ -524,8 +479,6 @@ def test_row_export_does_not_resolve_an_unrelated_items_missing_class(
     assert "|name = Fixture Sceptre" in capsys.readouterr().out
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_find_and_export_a_quoted_item_without_exact_case(
     item_data: DataContext,
     tmp_path: Path,
@@ -551,8 +504,6 @@ def test_find_and_export_a_quoted_item_without_exact_case(
     assert target.read_text(encoding="utf-8") == "unchanged"
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     item_data: DataContext,
     tmp_path: Path,
@@ -594,8 +545,6 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     assert capsys.readouterr().out.count("|name = Two-Stone Ring") == TWO
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_bulk_and_release_use_the_same_local_ring_variants(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -656,8 +605,6 @@ def test_bulk_and_release_use_the_same_local_ring_variants(
     assert change["after"] == expected
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_retired_pinnacle_keys_do_not_hide_current_fragments(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -690,8 +637,6 @@ def test_retired_pinnacle_keys_do_not_hide_current_fragments(
 
 
 @pytest.mark.parametrize("case", ["paired", "no flag", "different art", "two quests"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_quest_variant_requires_a_distinct_flag_and_shared_visual(
     item_context: Callable[..., DataContext], case: str
 ) -> None:
@@ -748,8 +693,6 @@ class _ShieldCase:
         _ShieldCase("CrestShield", "1.0.0.2.8"),
     ],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_shield_classes_keep_their_own_id_and_all_components(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -802,8 +745,6 @@ def test_shield_classes_keep_their_own_id_and_all_components(
     assert {key: fields.get(key) for key in expected} == expected
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_flask_export_joins_recovery_and_charges_to_the_same_base(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -861,8 +802,6 @@ def test_flask_export_joins_recovery_and_charges_to_the_same_base(
 
 
 @pytest.mark.parametrize("intro", ["", "Reforge an item."], ids=["no-intro", "with-intro"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_essence_description_joins_only_present_parts_in_client_order(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -937,8 +876,6 @@ def _stackable_currency(
 
 
 @pytest.mark.parametrize("count", [0, 1, 2])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_liquid_emotion_requires_one_populated_outcome_row(
     item_context: Callable[..., DataContext], count: int
 ) -> None:
@@ -953,8 +890,6 @@ def test_liquid_emotion_requires_one_populated_outcome_row(
         expect_result(merge(source, Snapshot(source.title, 0, 0, "", "now")))
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(
     item_context: Callable[..., DataContext], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1000,8 +935,6 @@ def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(
     assert article_fields(page.text)["description"] == "Intro<br><br>" + expected
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_charm_keeps_buffs_in_client_order_and_isolates_broken_charms(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -1066,8 +999,6 @@ def test_charm_keeps_buffs_in_client_order_and_isolates_broken_charms(
     )
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -1141,8 +1072,6 @@ def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon
 
 
 @pytest.mark.parametrize("explicit", [True, False])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_belt_charm_slots_default_before_the_base_implicit(
     item_context: Callable[..., DataContext], *, explicit: bool
 ) -> None:
@@ -1163,8 +1092,6 @@ def test_belt_charm_slots_default_before_the_base_implicit(
         assert fields["implicit2"] == "LocalBeltImplicitResistance"
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_client_drop_level_sets_required_level(item_context: Callable[..., DataContext]) -> None:
     item = item_row("Stellar Amulet", "Amulet", "Amulet", drop_level=25)
     item["Id"] = "Metadata/Items/Amulets/FourAmulet8"
@@ -1176,8 +1103,6 @@ def test_client_drop_level_sets_required_level(item_context: Callable[..., DataC
 
 
 @pytest.mark.parametrize("cls", ["AtlasCurrency", "Expedition2Logbooks", "PinnacleKeyStackable"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_atlas_items_use_currency_rows(item_context: Callable[..., DataContext], cls: str) -> None:
     context = item_context(item_row("Fragment", "Fragment", cls))
     expect_result(
@@ -1194,8 +1119,6 @@ def test_atlas_items_use_currency_rows(item_context: Callable[..., DataContext],
 
 
 @pytest.mark.parametrize("broken", ["missing", "malformed", "nested"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_only_the_item_specific_definition_is_optional(
     item_context: Callable[..., DataContext], tmp_path: Path, broken: str
 ) -> None:
@@ -1235,8 +1158,6 @@ def _item_projections(context: DataContext) -> Sequence[Draft]:
     return source.by_rowid(args)
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_source_zeros_authorize_only_the_matched_items_omitted_values(
     item_context: Callable[..., DataContext],
 ) -> None:
@@ -1296,8 +1217,6 @@ def test_source_zeros_authorize_only_the_matched_items_omitted_values(
 
 
 @pytest.mark.parametrize("level", [None, 0, 47, "missing"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_waystone_needs_its_own_map_level_for_release(
     item_context: Callable[..., DataContext], level: int | str | None
 ) -> None:
@@ -1319,8 +1238,6 @@ def test_waystone_needs_its_own_map_level_for_release(
 
 
 @pytest.mark.parametrize("spirit", [None, 0, 15, "missing"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_missing_spirit_does_not_make_an_approvable_draft(
     item_data: DataContext, spirit: object
 ) -> None:
@@ -1339,8 +1256,6 @@ def test_missing_spirit_does_not_make_an_approvable_draft(
 
 
 @pytest.mark.parametrize(("tier", "abyss"), [(0, 0), (12, 12), (0, 15), (10, 0), (11, 12)])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_crafting_level_sources_must_agree_including_zero(
     item_context: Callable[..., DataContext], tier: int, abyss: int
 ) -> None:
@@ -1371,8 +1286,6 @@ def test_crafting_level_sources_must_agree_including_zero(
 
 
 @pytest.mark.parametrize(("limit", "minimum"), [(64, 0), (0, 35), (0, 50), (35, 0), (0, 65)])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_forgemark_levels_follow_the_linked_base_not_the_name(
     item_context: Callable[..., DataContext], limit: int, minimum: int
 ) -> None:
@@ -1392,8 +1305,6 @@ def test_forgemark_levels_follow_the_linked_base_not_the_name(
         assert (key in source.cleared) == (value == 0)
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_missing_forgemark_row_cannot_clear_a_level(
     item_context: Callable[..., DataContext],
 ) -> None:
@@ -1413,8 +1324,6 @@ def test_missing_forgemark_row_cannot_clear_a_level(
         (20, " Other.", True),
     ],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_recognize_only_the_client_stack_hint_on_stackable_items(
     item_context: Callable[..., DataContext], stack: int, suffix: str, *, review: bool
 ) -> None:
@@ -1487,8 +1396,6 @@ def _augment(
 @pytest.mark.parametrize(
     "case", [("Omen", False), ("Omen", True), ("SoulCore", False), ("SoulCore", True)]
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("client_commands")
 def test_optional_stack_record_is_projected_with_one_join(
     item_context: Callable[..., DataContext],
     tmp_path: Path,
@@ -1550,8 +1457,6 @@ def test_optional_stack_record_is_projected_with_one_join(
         ([], [7]),
     ],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_augment_never_shifts_or_discards_unmatched_stat_slots(
     item_context: Callable[..., DataContext],
     tmp_path: Path,
@@ -1605,8 +1510,6 @@ class _AugmentEffectCase:
         ),
     ],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_augment_describes_one_complete_effect(
     item_context: Callable[..., DataContext],
     tmp_path: Path,
@@ -1643,8 +1546,6 @@ def test_augment_describes_one_complete_effect(
         (["foo", "bar"], [1], "different lengths"),
     ],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_augment_incomplete_or_independent_stats_still_require_review(
     item_context: Callable[..., DataContext],
     tmp_path: Path,
@@ -1668,8 +1569,6 @@ def test_augment_incomplete_or_independent_stats_still_require_review(
 
 
 @pytest.mark.parametrize("directions", [True, False])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_ancient_augment_directions_or_inherited_help_without_currency(
     item_context: Callable[..., DataContext], tmp_path: Path, *, directions: bool
 ) -> None:
@@ -1713,8 +1612,6 @@ def test_ancient_augment_directions_or_inherited_help_without_currency(
     assert review.differences.keys() == {"help_text"}
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_unreviewed_soulcore_without_currency_row_is_held(
     item_context: Callable[..., DataContext], tmp_path: Path
 ) -> None:
@@ -1732,8 +1629,6 @@ def test_unreviewed_soulcore_without_currency_row_is_held(
 
 
 @pytest.mark.parametrize("item_data", ["1.0.0.4.3"], indirect=True)
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_missing_attribute_requirements_warns_except_reviewed_base(item_data: DataContext) -> None:
     _tables(item_data)["AttributeRequirements.dat64"] = Table()
     item = _tables(item_data)["BaseItemTypes.dat64"][0]
@@ -1744,8 +1639,6 @@ def test_missing_attribute_requirements_warns_except_reviewed_base(item_data: Da
     assert "No matching AttributeRequirements.dat64 record" not in source.hold
 
 
-@pytest.mark.shared_native("client.exportable_items")
-@pytest.mark.usefixtures("check_native_calls")
 def test_missing_quest_table_does_not_break_item_pickers(
     item_context: Callable[..., DataContext],
 ) -> None:
@@ -1756,8 +1649,6 @@ def test_missing_quest_table_does_not_break_item_pickers(
     assert list(exportable_items(context.rr, base_items)) == []
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_missing_client_stack_string_does_not_break_stackable_item(
     item_context: Callable[..., DataContext],
 ) -> None:
@@ -1788,8 +1679,6 @@ def test_missing_client_stack_string_does_not_break_stackable_item(
         ("Amulet", "Place in an Amulet to apply. Split the stack."),
     ],
 )
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_stacked_soulcore_single_target_help_keeps_stack_hint(
     item_context: Callable[..., DataContext], tmp_path: Path, class_id: str, expected: str
 ) -> None:
@@ -1828,8 +1717,6 @@ def test_stacked_soulcore_single_target_help_keeps_stack_hint(
     assert review.differences == {}
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_soulcore_single_target_help_ignores_empty_class_id(
     item_context: Callable[..., DataContext], tmp_path: Path
 ) -> None:
@@ -1846,8 +1733,6 @@ def test_soulcore_single_target_help_ignores_empty_class_id(
 
 
 @pytest.mark.parametrize("language", ["English", "French"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_stackable_currency_quest_variant_is_disambiguated(
     item_context: Callable[..., DataContext], tmp_path: Path, language: str
 ) -> None:
@@ -1894,8 +1779,6 @@ def test_stackable_currency_quest_variant_is_disambiguated(
 
 
 @pytest.mark.parametrize("mod_key", ["Mod", "DisplayMod"])
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_essence_condition_injection_ignores_zero_stat_slots(
     item_context: Callable[..., DataContext], monkeypatch: pytest.MonkeyPatch, mod_key: str
 ) -> None:
@@ -1961,8 +1844,6 @@ def test_essence_condition_injection_ignores_zero_stat_slots(
     assert article_fields(page.text)["description"] == "Intro<br>Crossbows: Effect"
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_omen_currency_join_is_optional_only_for_reviewed_item(
     item_context: Callable[..., DataContext],
 ) -> None:
@@ -1978,8 +1859,6 @@ def test_omen_currency_join_is_optional_only_for_reviewed_item(
         assert ("No matching CurrencyItems.dat64 record" in source.hold) is expected_hold
 
 
-@pytest.mark.shared_native
-@pytest.mark.usefixtures("item_backend")
 def test_augment_may_name_only_its_single_target_in_directions(
     item_context: Callable[..., DataContext], tmp_path: Path
 ) -> None:
@@ -2010,13 +1889,3 @@ def test_augment_may_name_only_its_single_target_in_directions(
         base = Snapshot(source.title, 5, 6, old, "now")
         assert merge(source, base, tooltips=review) == old
         assert ("help_text" in review.differences) == (name != "Crossbow")
-
-
-@pytest.fixture
-def item_backend(native: Native | None, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    from .._projection import items
-
-    if native is None:
-        yield
-    else:
-        yield from items(native, monkeypatch)

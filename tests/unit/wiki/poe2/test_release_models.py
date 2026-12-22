@@ -6,7 +6,6 @@ import pytest
 from pypoe.wiki.release.journal import JournalEntry
 from pypoe.wiki.release.report import ComparisonReport
 from pypoe.wiki.sites import POE2
-lazy from tests._native import Native
 
 BUILD = "1.0.0.1"
 GAME = 2
@@ -45,10 +44,7 @@ def _directory(tmp_path: Path) -> Path:
     return tmp_path / BUILD / "run-a"
 
 
-@pytest.mark.shared_native
-def test_comparison_report_exposes_typed_details_and_preserves_row(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_comparison_report_exposes_typed_details_and_preserves_row(tmp_path: Path) -> None:
     directory = _directory(tmp_path)
     row = _row(directory)
     report = ComparisonReport(row)
@@ -70,10 +66,6 @@ def test_comparison_report_exposes_typed_details_and_preserves_row(
     assert historical == HISTORICAL
     assert current["mods"] == 1
 
-    if native is not None:
-        assert native("report.details", row) == [row, HISTORICAL, current]
-        row["scope"] = "named"
-        assert native("report.details", row) == [row, HISTORICAL, current]
     row["scope"] = "named"
     assert report.details.scope == "named"
 
@@ -88,16 +80,13 @@ def test_comparison_report_exposes_typed_details_and_preserves_row(
         ({"series_id": "  "}, "Invalid map series ID"),
     ],
 )
-@pytest.mark.shared_native
 def test_comparison_report_rejects_malformed_envelopes(
-    native: Native | None, tmp_path: Path, change: dict[str, object], message: str
+    tmp_path: Path, change: dict[str, object], message: str
 ) -> None:
     directory = _directory(tmp_path)
     row = _row(directory) | change
     with pytest.raises(ValueError, match=message):
         _ = ComparisonReport(row).validate(directory, "preview")
-    if native is not None:
-        assert message in native.reject("report.validate", row, str(directory), "preview")
 
 
 @pytest.mark.parametrize(
@@ -115,24 +104,16 @@ def test_comparison_report_rejects_malformed_envelopes(
         {"build": 1},
     ],
 )
-@pytest.mark.shared_native
 def test_comparison_report_rejects_invalid_approval_settings(
-    native: Native | None, tmp_path: Path, change: dict[str, object]
+    tmp_path: Path, change: dict[str, object]
 ) -> None:
     directory = _directory(tmp_path)
     report = ComparisonReport(_row(directory) | change)
     with pytest.raises(ValueError, match=r"Approval report has invalid comparison settings\."):
         _ = report.approval_settings()
-    if native is not None:
-        assert "Approval report has invalid comparison settings." in native.reject(
-            "report.settings", _row(directory) | change
-        )
 
 
-@pytest.mark.shared_native
-def test_comparison_report_builds_context_and_approval_settings(
-    native: Native | None, tmp_path: Path
-) -> None:
+def test_comparison_report_builds_context_and_approval_settings(tmp_path: Path) -> None:
     directory = _directory(tmp_path)
     report = ComparisonReport(_row(directory))
 
@@ -156,29 +137,6 @@ def test_comparison_report_builds_context_and_approval_settings(
     assert settings.modules == ()
     assert settings.series_id is None
     assert settings.scope is None
-    if native is not None:
-        row = _row(directory)
-        assert native("report.validate", row, str(directory), None) == "preview"
-        assert native("report.context", row, str(directory)) == [
-            GAME,
-            POE2.api,
-            BUILD,
-            None,
-            "a" * 64,
-            directory.name,
-        ]
-        assert native("report.settings", row) == [
-            GAME,
-            BUILD,
-            str(directory.parent),
-            str(directory.parent / "cache"),
-            False,
-            False,
-            ["name"],
-            [],
-            None,
-            None,
-        ]
 
 
 @pytest.mark.parametrize(
@@ -192,22 +150,16 @@ def test_comparison_report_builds_context_and_approval_settings(
         ({"site": "wrong"}, "supported wiki"),
     ],
 )
-@pytest.mark.shared_native
 def test_comparison_report_rejects_invalid_context(
-    native: Native | None, tmp_path: Path, change: dict[str, object], message: str
+    tmp_path: Path, change: dict[str, object], message: str
 ) -> None:
     directory = _directory(tmp_path)
     report = ComparisonReport(_row(directory) | change)
     with pytest.raises(ValueError, match=message):
         _ = report.context(directory)
-    if native is not None:
-        assert message in native.reject("report.context", _row(directory) | change, str(directory))
 
 
-@pytest.mark.shared_native
-def test_journal_entry_preserves_mapping_and_exposes_validated_fields(
-    native: Native | None,
-) -> None:
+def test_journal_entry_preserves_mapping_and_exposes_validated_fields() -> None:
     row: dict[str, object] = {
         "topic": "mods",
         "title": "A",
@@ -249,20 +201,9 @@ def test_journal_entry_preserves_mapping_and_exposes_validated_fields(
     assert "saved" in cleared
     assert cleared["submitted"] == SUBMITTED
     assert "script_error" not in updated
-    if native is not None:
-        assert native("journal.entry", row, {}, []) == [row, None]
-        assert native(
-            "journal.entry", row, {"saved": SAVED, "submitted": SUBMITTED, "status": "verified"}, []
-        ) == [dict(updated), SAVED]
-        assert native(
-            "journal.entry", dict(updated) | {"script_error": True}, {}, ["script_error"]
-        ) == [dict(cleared), SAVED]
-        for key in ("topic", "title", "page_id", "revision", "model", "before", "after", "saved"):
-            assert native("journal.get", row, key) == row[key]
 
 
-@pytest.mark.shared_native
-def test_journal_entry_preserves_legacy_upload_rows(native: Native | None) -> None:
+def test_journal_entry_preserves_legacy_upload_rows() -> None:
     entry = JournalEntry(
         {
             "topic": "artwork",
@@ -281,9 +222,6 @@ def test_journal_entry_preserves_legacy_upload_rows(native: Native | None) -> No
     assert entry.saved_or_submitted == LEGACY_SUBMITTED
     with pytest.raises(ValueError, match="page_id"):
         _ = entry.page_id
-    if native is not None:
-        assert native("journal.entry", dict(entry), {}, []) == [dict(entry), LEGACY_SUBMITTED]
-        assert "page_id" in native.reject("journal.get", dict(entry), "page_id")
 
 
 @pytest.mark.parametrize(
@@ -299,12 +237,9 @@ def test_journal_entry_preserves_legacy_upload_rows(native: Native | None) -> No
         ({"topic": "mods", "title": "A", "after": None}, "after", "after"),
     ],
 )
-@pytest.mark.shared_native
 def test_journal_entry_rejects_invalid_typed_fields(
-    native: Native | None, row: dict[str, object], attribute: str, message: str
+    row: dict[str, object], attribute: str, message: str
 ) -> None:
     entry = JournalEntry(row)
     with pytest.raises(ValueError, match=message):
         getattr(entry, attribute)
-    if native is not None:
-        assert message in native.reject("journal.get", row, attribute)

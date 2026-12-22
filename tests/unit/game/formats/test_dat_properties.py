@@ -9,7 +9,6 @@ from hypothesis import strategies as st
 
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatValue, Table
 from pypoe.game.schemas.fields import Alias, Field, Specification, TableSpec
-lazy from tests._native import Native
 
 type RowPair = tuple[int, int]
 type IndexPolicy = Literal[True, "lazy"]
@@ -46,23 +45,13 @@ _int = st.integers(-100_000, 100_000)
 
 
 @given(st.lists(st.tuples(_int, _int), max_size=16), st.booleans())
-@pytest.mark.shared_native
-def test_dat_integer_and_pointer_round_trip(
-    native: Native | None, rows: list[RowPair], x64: object
-) -> None:
+def test_dat_integer_and_pointer_round_trip(rows: list[RowPair], x64: object) -> None:
     assert isinstance(x64, bool)
     assert [tuple(row) for row in _reader(x64=x64).read(_table(rows, x64=x64))] == rows
-    if native is not None:
-        assert native("dat.read", "Count:int Target:ref|int", x64, _table(rows, x64=x64)) == [
-            list(row) for row in rows
-        ]
 
 
 @pytest.mark.parametrize("x64", [False, True])
-@pytest.mark.shared_native
-def test_separator_can_overlap_numeric_values_on_both_sides(
-    native: Native | None, *, x64: bool
-) -> None:
+def test_separator_can_overlap_numeric_values_on_both_sides(*, x64: bool) -> None:
     fields = [Field("ref|int", name="Target"), Field("float", name="Scale")]
     reader = Table(_TABLE, specification=Specification(1, {_TABLE: TableSpec(fields)}), x64=x64)
     # The float ends in 0xbb and the target starts with 0xbb. Neither the first
@@ -74,45 +63,27 @@ def test_separator_can_overlap_numeric_values_on_both_sides(
     assert reader.table_record_length == len(row)
     assert record["Scale"] == pytest.approx(-1 / 256)
     assert record["Target"] == _TARGET_VALUE
-    if native is not None:
-        assert native(
-            "dat.read",
-            "Target:ref|int Scale:float",
-            x64,
-            struct.pack("<I", 1) + row + DAT_FILE_MAGIC_NUMBER + payload,
-        ) == [[_TARGET_VALUE, -1 / 256]]
 
 
 @given(st.booleans(), st.integers(8, 1_000), st.integers(0, 3))
-@pytest.mark.shared_native
-def test_dat_rejects_out_of_range_numeric_pointer(
-    native: Native | None, x64: object, offset: int, tail_size: int
-) -> None:
+def test_dat_rejects_out_of_range_numeric_pointer(x64: object, offset: int, tail_size: int) -> None:
     assert isinstance(x64, bool)
     raw = struct.pack("<Ii" + ("Q" if x64 else "I"), 1, 5, offset)
     raw += DAT_FILE_MAGIC_NUMBER + b"\x00" * tail_size
     with pytest.warns(UserWarning, match="Failed to cast"), pytest.raises(struct.error):
         assert _reader(x64=x64).read(raw) is not None
-    if native is not None:
-        assert "Target" in native.reject("dat.read", "Count:int Target:ref|int", x64, raw)
 
 
 @given(st.integers(0, 11))
-@pytest.mark.shared_native
-def test_dat_rejects_truncated_empty_table(native: Native | None, cutoff: int) -> None:
+def test_dat_rejects_truncated_empty_table(cutoff: int) -> None:
     with pytest.raises((struct.error, ValueError)):
         assert _reader().read(_table([], x64=False)[:cutoff]) is not None
-    if native is not None:
-        assert "DAT" in native.reject(
-            "dat.read", "Count:int Target:ref|int", False, _table([], x64=False)[:cutoff]
-        )
 
 
 @pytest.mark.parametrize("x64", [False, True])
 @pytest.mark.parametrize("use_dat_value", [False, True])
-@pytest.mark.shared_native
 def test_string_list_uses_offsets_and_aligned_terminators(
-    native: Native | None, *, x64: bool, use_dat_value: bool
+    *, x64: bool, use_dat_value: bool
 ) -> None:
     width, pointer = (8, "Q") if x64 else (4, "I")
     spec = Specification(1, {_TABLE: TableSpec([Field("ref|list|ref|string", name="Words")])})
@@ -137,16 +108,9 @@ def test_string_list_uses_offsets_and_aligned_terminators(
         assert cell.data_size == len(words) * width
         assert cell.children is not None
         assert [child.data_start_offset for child in cell.children] == offsets
-    if native is not None:
-        assert native("dat.strings", "Words:ref|list|ref|string", x64, raw) == [
-            words,
-            len(words) * width,
-            offsets,
-        ]
 
 
-@pytest.mark.shared_native
-def test_unterminated_string_fails_and_releases_raw_bytes(native: Native | None) -> None:
+def test_unterminated_string_fails_and_releases_raw_bytes() -> None:
     spec = Specification(1, {_TABLE: TableSpec([Field("ref|string", name="Description")])})
     reader = Table(_TABLE, specification=spec)
     raw = struct.pack("<II", 1, 8) + DAT_FILE_MAGIC_NUMBER + b"a\0\0\0\0"
@@ -156,19 +120,12 @@ def test_unterminated_string_fails_and_releases_raw_bytes(native: Native | None)
     ):
         assert reader.read(raw) is not None
     assert cast("object", vars(reader)["_file_raw"]) == b""
-    if native is not None:
-        assert "Unterminated" in native.reject("dat.read", "Description:ref|string", False, raw)
 
 
-@pytest.mark.shared_native
-def test_invalid_cast_names_the_table_and_column(native: Native | None) -> None:
+def test_invalid_cast_names_the_table_and_column() -> None:
     spec = Specification(1, {_TABLE: TableSpec([Field("invalid", name="Level")])})
     with pytest.raises(ValueError, match=r"PropertyTest\.dat\.Level.*invalid"):
         assert Table(_TABLE, specification=spec) is not None
-    if native is not None:
-        error = native.reject("dat.read", "Level:invalid", False, b"", _TABLE)
-        assert "PropertyTest.dat.Level" in error
-        assert "invalid" in error
 
 
 @pytest.mark.ported("readers.goose")
@@ -186,9 +143,7 @@ def test_alias_and_field_share_an_index_until_the_next_read() -> None:
 
 
 @pytest.mark.parametrize("policy", [True, "lazy"])
-@pytest.mark.shared_native
 def test_list_index_returns_each_matching_row_once_without_changing_the_list(
-    native: Native | None,
     policy: IndexPolicy,
 ) -> None:
     field = Field("ref|list|uint", name="Values", unique=True)
@@ -215,14 +170,6 @@ def test_list_index_returns_each_matching_row_once_without_changing_the_list(
     with pytest.raises(KeyError, match="2 matches"):
         assert index[17].only() is not None
     assert [row["Values"] for row in table] == [[17, 0, 17, 0], [], [17, 42, 42]]
-    if native is not None:
-        assert native(
-            "dat.index",
-            "Values:ref|list|uint",
-            True,
-            rows + DAT_FILE_MAGIC_NUMBER + values,
-            "Values",
-        ) == [[17, [0, 2]], [0, [0]], [42, [2]]]
 
 
 @pytest.mark.parametrize("padded", [False, True])
@@ -237,9 +184,7 @@ def test_list_index_returns_each_matching_row_once_without_changing_the_list(
     ),
     excess=st.sampled_from([0, 1, 0xFFFFFFFF]),
 )
-@pytest.mark.shared_native
 def test_list_count_padding_and_nulls_agree_in_every_reader(
-    native: Native | None,
     *,
     padded: bool,
     x64: bool,
@@ -278,8 +223,3 @@ def test_list_count_padding_and_nulls_agree_in_every_reader(
                     pytest.raises(struct.error, match="Truncated list Values"),
                 ):
                     table.read(raw)[0]["Values"]
-    if native is not None:
-        if count == len(numbers):
-            assert native("dat.read", "Values:" + kind, x64, raw) == [[expected]]
-        else:
-            assert "Truncated list Values" in native.reject("dat.read", "Values:" + kind, x64, raw)

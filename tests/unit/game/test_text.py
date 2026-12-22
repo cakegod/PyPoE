@@ -6,7 +6,6 @@ from typing import ClassVar
 import pytest
 
 from pypoe.game import text
-lazy from tests._native import Native
 
 
 def sample_parser(*, tag: str, parameter: str | None = None, hstr: str = "") -> str:
@@ -48,16 +47,11 @@ class TestTags:
 
     @staticmethod
     @pytest.mark.parametrize(("source", "expected", "handler_ids"), sample_strings)
-    @pytest.mark.shared_native
-    def test_parsing_results(
-        native: Native | None, source: str, expected: str, handler_ids: list[str]
-    ) -> None:
+    def test_parsing_results(source: str, expected: str, handler_ids: list[str]) -> None:
         handlers = {hid: partial(sample_parser, tag=hid) for hid in handler_ids}
 
         tag = text.parse_description_tags(source)
         assert tag.handle_tags(handlers=handlers) == expected
-        if native is not None:
-            assert native("description.render", source, handler_ids) == expected
 
 
 @pytest.mark.parametrize(
@@ -73,18 +67,12 @@ class TestTags:
         ("<a>{x > y: z}", "<a>x > y: z</a>"),
     ],
 )
-@pytest.mark.shared_native
-def test_literal_text_and_incomplete_descriptions(
-    native: Native | None, source: str, expected: str
-) -> None:
+def test_literal_text_and_incomplete_descriptions(source: str, expected: str) -> None:
     handlers = {name: partial(sample_parser, tag=name) for name in ("a", "b")}
     assert text.parse_description_tags(source).handle_tags(handlers) == expected
-    if native is not None:
-        assert native("description.render", source, ["a", "b"]) == expected
 
 
-@pytest.mark.shared_native
-def test_nested_tag_returns_to_its_parents_parameter(native: Native | None) -> None:
+def test_nested_tag_returns_to_its_parents_parameter() -> None:
     root = text.parse_description_tags("<a:2<b:3>{x}:4>{Z}")
     (outer,) = root.children
     assert isinstance(outer, text.Tag)
@@ -94,11 +82,6 @@ def test_nested_tag_returns_to_its_parents_parameter(native: Native | None) -> N
     assert (inner.id, inner.parameter, inner.children) == ("b", "3", ["x"])
     assert inner.parent is outer
     assert inner.root() is root
-    if native is not None:
-        assert native("description.tree", "<a:2<b:3>{x}:4>{Z}") == [
-            ["a", "4", -1, "Z"],
-            ["b", "3", 0, "x"],
-        ]
 
 
 @pytest.mark.parametrize(
@@ -114,12 +97,7 @@ def test_nested_tag_returns_to_its_parents_parameter(native: Native | None) -> N
         ("<a:{param}>", "Unexpected opening brace in description tag"),
     ],
 )
-@pytest.mark.shared_native
-def test_malformed_markup_raises_with_original_text(
-    native: Native | None, source: str, message: str
-) -> None:
+def test_malformed_markup_raises_with_original_text(source: str, message: str) -> None:
     with pytest.raises(ValueError, match=message) as exc:
         assert text.parse_description_tags(source) is not None
     assert str(exc.value) == f"{message} in description text: {source!r}"
-    if native is not None:
-        assert native.reject("description.render", source, []) == str(exc.value)

@@ -231,17 +231,36 @@ fn gem_export(options: Selection&, query: u8[:], effect: u8[:], target: u8[:], q
     var choices: GemChoice[>..] = [];
     var skipped = 0;
     if !gem_catalogue(d, err) || !select_gems(d, query, effect, choices, skipped, err) { fail(err); }
-    var paths: u8[][>..] = [];
-    let base = gem_table(d, "BaseItemTypes");
-    gem_paths(paths, base, choices[0].base);
-    gem_parents(paths);
-    var index = storage::Index {};
-    if !storage::index_data(root, paths[..], index) { fail("Cannot read gem index."); }
-    var body: u8[>..] = [];
-    if !gem_render_uncut(d, index, choices[0].base, body, err) { fail(err); }
+    if target != "-" { check_output(target); }
+    var index = SkillIndex {};
+    var files = storage::Index {};
+    var book = game::Descriptions {};
+    var links = game::Links {};
+    let resources = GemResources { index, files, book, links };
+    if !prepare_gems(d, choices, resources, err) { fail(err); }
+    let data = skill_data(d, index);
     var drafts = Drafts { [], [] };
-    page(drafts, "gem", body);
-    publish(drafts.pages[..], target, false, quiet) { p, label, draft => label.append("gem"); draft.append(p.body); };
+    var seen = dictionary<const u8[:], bool> {};
+    if options.debug && !quiet {
+        let base = gem_table(d, "BaseItemTypes");
+        write_stderr(str("Processing item with rowid ", choices[0].base, ": ", gem_text(base, choices[0].base, "Name"), "\n"));
+    }
+    for choice in choices {
+        var levels = GemLevels {};
+        var page = SkillPage {};
+        var audit = GemAudit {};
+        if !project_gem(data, choice, resources, page, levels, audit) { fail(page.error); }
+        if !quiet { for warning in page.warnings { write_stderr(str("Warning: ", warning, "\n")); } }
+        let fields = page.fields[..];
+        let variant = gem_value(fields, "gem_effect_id");
+        let label = str(gem_value(fields, "name"), " (", if variant.len > 0 { variant } else { gem_value(fields, "metadata_id") }, ")");
+        if audit.failed { fail(str(label, ": ", audit.reasons)); }
+        if seen.contains(variant) { fail(str("Unexpected or duplicate gem variant ", gem_repr(variant))); }
+        seen.insert(retain(drafts.text, variant), true);
+        page_review(drafts, "gem", gem_format_fields(fields), audit.reasons, label);
+    }
+    report_reviews(drafts, true);
+    publish(drafts.pages[..], target, false, quiet) { p, label, draft => draft.append(p.body); };
 }
 
 fn wiki_tables(root: u8[:], build: u8[:], lang: u8[:], id: i64, tables, required: i64, data: u8[>..]&, fields: game::Column[>..]&, loaded: game::Table[>..]&) {

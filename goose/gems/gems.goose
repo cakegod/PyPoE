@@ -9,6 +9,9 @@ import .commands;
 import .quality;
 import .sections;
 import .properties;
+import .audit;
+import .audit_sections;
+import .projection;
 import dictionary;
 import game from "../game";
 import storage from "../storage";
@@ -491,7 +494,8 @@ fn gem_format_fields(fields: GemField[:]) -> u8[>..] {
     return out;
 }
 
-fn gem_render_uncut(d: GemData&, index: storage::Index&, row: i64, body: u8[>..]&, err: u8[>..]&) -> bool {
+fn uncut_page(d: GemData&, index: storage::Index&, row: i64, page: SkillPage&) -> bool {
+    let err .= page.error;
     let base = gem_table(d, "BaseItemTypes");
     let classes = gem_table(d, "ItemClasses");
     let cls_row = gem_ref(base, row, "ItemClass");
@@ -511,7 +515,7 @@ fn gem_render_uncut(d: GemData&, index: storage::Index&, row: i64, body: u8[>..]
         desc_key = "PersistentBuffSkillGemBlueText";
         help_key = "ItemDescriptionUncutBuffGem";
     } else {
-        err.append(str("Skill gem export is not implemented natively yet: ", raw_name));
+        format(err, "Unsupported uncut gem class: ", cls_id);
         return false;
     }
     var desc_raw: u8[>..] = [];
@@ -523,31 +527,24 @@ fn gem_render_uncut(d: GemData&, index: storage::Index&, row: i64, body: u8[>..]
     var tags: u8[>..] = [];
     var hint: u8[>..] = [];
     if !gem_tags(d, index, row, tags, hint, err) { return false; }
-    var store:  u8[>..]       = [];
-    var fields: GemField[>..] = [];
-    var progress = GemProgression {};
-    let reason = pack_gem(progress, fields, store);
-    if reason.len > 0 { err.append(reason); return false; }
-    gem_field_add(fields, store, "name", raw_name);
-    gem_field_add(fields, store, "class_id", cls_id);
-    gem_field_add(fields, store, "rarity_id", "normal");
-    gem_field_add(fields, store, "metadata_id", base_id);
-    gem_field_add(fields, store, "size_x", str(gem_int(base, row, "Width")));
-    gem_field_add(fields, store, "size_y", str(gem_int(base, row, "Height")));
-    gem_field_add(fields, store, "tags", tags);
-    if cls_id != "Active Skill Gem" && cls_id != "Meta Skill Gem" && cls_id != "InstanceLocalItem" {
-        gem_field_add(fields, store, "drop_level", str(gem_int(base, row, "DropLevel")));
-    }
+    if !page.pack() { return false; }
+    page.field("name", raw_name);
+    page.field("class_id", cls_id);
+    page.field("rarity_id", "normal");
+    page.field("metadata_id", base_id);
+    page.field("size_x", gem_int(base, row, "Width"));
+    page.field("size_y", gem_int(base, row, "Height"));
+    page.field("tags", tags);
+    page.field("drop_level", gem_int(base, row, "DropLevel"));
     let flavour_row = gem_ref(base, row, "FlavourText");
     if flavour_row >= 0 {
         let flavours = gem_table(d, "FlavourText");
         if flavour_row < flavours.count {
-            gem_field_add(fields, store, "flavour_text", gem_text(flavours, flavour_row, "Text"));
+            page.field("flavour_text", gem_text(flavours, flavour_row, "Text"));
         }
     }
-    gem_field_add(fields, store, "description", desc);
-    gem_field_add(fields, store, "help_text", help_raw);
-    body.append(gem_format_fields(fields[..]));
+    page.field("description", desc);
+    page.field("help_text", help_raw);
     return true;
 }
 

@@ -274,7 +274,7 @@ fn primary_stats(page: SkillPage&, book: game::Descriptions&, file: i64, links: 
             }
             if nonzero { gem_line(page.summary, gem_stat_line(book, group.entry, inputs, page.error, false, true)); }
             else {
-                let msg = str("no minimum or maximum level value for \"", group.key, "\".");
+                let msg = str(gem_value(page.fields, "name"), ": no minimum or maximum level value for \"", group.key, "\".");
                 page.note_stat(page.warnings, msg);
             }
         } else {

@@ -382,8 +382,11 @@ fn skill_sections(page: SkillPage&, s: SkillData&, pick: GemChoice, levels: GemL
     var rows: i64[>..] = [];
     for i in levels.first - 1..levels.visible {
         let level = levels.gem_level(i);
-        keys.push(level);
-        rows.push(levels.primary.get(level));
+        let row = levels.primary.get(level);
+        // Secondary joins follow the actual stat row. A fixed item's level
+        // can differ from its empty level-one stat set (Hydra).
+        keys.push(gem_int(s.rows, row, "GemLevel"));
+        rows.push(row);
     }
     render_children(v, page, parts, effect, file, keys, rows, visible, "", true, false);
     parts.finish_group();

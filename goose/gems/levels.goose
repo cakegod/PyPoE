@@ -27,18 +27,19 @@ fn gem_limit(count: i64, support: bool) -> i64 {
 }
 
 root struct SkillIndex {
-    attack:      i64                                  = -1, spell: i64 = -1, warcry: i64 = -1,
-    cleric:      i64[>..]                             = [],
-    commands:    dictionary<i64, i64>                 = dictionary<i64, i64> {},
-    strings:     dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
-    projectiles: dictionary<const u8[:], i64>         = dictionary<const u8[:], i64> {},
-    timings:     game::RowLinks                       = game::RowLinks {},
-    levels:      game::RowLinks                       = game::RowLinks {},
-    experience:  game::RowLinks                       = game::RowLinks {},
-    qualities:   game::RowLinks                       = game::RowLinks {},
-    supports:    game::RowLinks                       = game::RowLinks {},
-    text:        u8[>..]                              = [],
-    stats:       const u8[:][>..]                     = [],
+    attack:        i64                                  = -1, spell: i64 = -1, warcry: i64 = -1,
+    cleric:        i64[>..]                             = [],
+    commands:      dictionary<i64, i64>                 = dictionary<i64, i64> {},
+    strings:       dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
+    projectiles:   dictionary<const u8[:], i64>         = dictionary<const u8[:], i64> {},
+    timings:       game::RowLinks                       = game::RowLinks {},
+    levels:        game::RowLinks                       = game::RowLinks {},
+    experience:    game::RowLinks                       = game::RowLinks {},
+    qualities:     game::RowLinks                       = game::RowLinks {},
+    supports:      game::RowLinks                       = game::RowLinks {},
+    text:          u8[>..]                              = [],
+    stats:         const u8[:][>..]                     = [],
+    private_stats: dictionary<const u8[:], bool>        = dictionary<const u8[:], bool> {},
 }
 
 struct SkillData {
@@ -58,13 +59,16 @@ struct SkillData {
     supports: game::Table,
 }
 
-fn load_skills(d: GemData&, idx: SkillIndex&, err: u8[>..]&) -> bool {
+fn load_skills(d: GemData&, choices: GemChoice[:], idx: SkillIndex&, err: u8[>..]&) -> bool {
     let names = ["ActiveSkills", "GrantedEffectStatSets", "GrantedEffectStatSetsPerLevel",
         "GrantedEffectsPerLevel", "Stats", "GemTags", "ItemExperienceTypes", "ItemExperiencePerLevel",
-        "CostTypes", "KeywordPopups", "GrantedEffectQualityStats", "GrantedEffectLabels", "SupportGems",
-        "SupportGemFamily", "UncutGemTiers", "ActiveSkillWeaponRequirement", "WieldableClasses",
-        "ItemClassCategories", "Projectiles", "ActiveSkillType"];
-    if !gem_load_tables(d, names, 6, err) { return false; }
+        "CostTypes", "KeywordPopups", "GrantedEffectQualityStats", "GrantedEffectLabels",
+        "ActiveSkillWeaponRequirement", "WieldableClasses", "ItemClassCategories", "Projectiles",
+        "ActiveSkillType", "SupportGems", "SupportGemFamily", "UncutGemTiers"];
+    let effects = gem_table(d, "GrantedEffects");
+    let support = any(choices) { it.effect >= 0 && gem_int(effects, it.effect, "IsSupport") != 0 };
+    let end = if support { names.len } else { names.len - 3 };
+    if !gem_load_tables(d, names[..end], 6, err) { return false; }
     let types = gem_table(d, "ActiveSkillType");
     for i in types.count {
         let id = gem_text(types, i, "Id");
@@ -72,7 +76,6 @@ fn load_skills(d: GemData&, idx: SkillIndex&, err: u8[>..]&) -> bool {
         if id == "Spell" { idx.spell = i; }
         if id == "Warcry" { idx.warcry = i; }
     }
-    let effects = gem_table(d, "GrantedEffects");
     let skills = gem_table(d, "SkillGems");
     let sets = gem_table(d, "GrantedEffectStatSets");
     let xp_types = gem_table(d, "ItemExperienceTypes");
@@ -98,10 +101,16 @@ fn load_skills(d: GemData&, idx: SkillIndex&, err: u8[>..]&) -> bool {
     }
     let stats = gem_table(d, "Stats");
     let id = stats.column("Id");
+    let visible = stats.column("IsPublic");
     for i in stats.count {
         let key, ok = stats.text(i, id);
         if !ok { err.append("Invalid stat identifier."); return false; }
-        idx.stats.push(gem_keep(idx.text, key));
+        let stored = gem_keep(idx.text, key);
+        idx.stats.push(stored);
+        let flag = stats.cells(i, visible);
+        // Ambiguous or unresolved IDs must be reviewed even if one row is private.
+        let private = !flag.missing(0) && flag.integer(0) == 0 && !idx.private_stats.contains(stored);
+        idx.private_stats.insert(stored, private);
     }
     return true;
 }

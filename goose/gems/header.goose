@@ -103,7 +103,22 @@ fn skill_header(page: SkillPage&, s: SkillData&, pick: GemChoice, levels: GemLev
     let name = gem_text(s.variants, pick.variant, "Name");
     let id = gem_text(s.effects, pick.effect, "Id");
     let base_name = gem_text(base, pick.base, "Name");
-    page.field("name", gem_name(if name.len > 0 { name } else { base_name }));
+    let display_name = gem_name(if name.len > 0 { name } else { base_name });
+    // Item arguments lose surrounding whitespace. Stripping the placeholder
+    // from a localized name such as "Compagnon : {0}" leaves a trailing space.
+    if trim(display_name) != display_name || trim(id) != id {
+        format(page.error, "Wrong granted effect or name for ", gem_text(s.variants, pick.variant, "Id"));
+        return false;
+    }
+    page.field("name", display_name);
+    if contains(display_name, ':') {
+        var icon: u8[>..] = [];
+        format_replaced(icon, display_name, ":", "");
+        page.field("inventory_icon", icon);
+    }
+    if gem_int(s.skills, pick.gem, "IsVaalVariant") != 0 { page.field("is_vaal_skill_gem", "True"); }
+    let vaal = gem_ref(s.skills, pick.gem, "VaalVariant_BaseItemType");
+    if vaal >= 0 { page.field("vaal_variant_id", gem_text(base, vaal, "Id")); }
     page.field("class_id", gem_text(classes, cls, "Id"));
     page.field("rarity_id", "normal");
     page.field(if name.len > 0 { "base_item_id" } else { "metadata_id" }, gem_text(base, pick.base, "Id"));

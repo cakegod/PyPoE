@@ -352,23 +352,20 @@ pinned schema. The mastery count progress line matches Python; the `PoE 2 data:`
 progress byline and Python warning lines are still omitted, and regex error
 text uses Goose diagnostics.
 
-`goose/gems/gems.goose` implements uncut gem export for PoE 2, wired into
-`gem export` for one name or `--id`. Uncut exports work with an empty SkillGems table and no
-GemEffects or GrantedEffects. Batching the item definitions and selecting
-table layouts once reduced the median for `--id Metadata/Items/Gems/SkillGemUncut1`
-from 599 ms / 36.83 MiB to 340 ms / 34.55 MiB on 1.0.0.5.2 (six alternating
-runs against a2097895, identical output). The Goose renderer now builds skill
-headers, progression, quality, secondary effects and minion actions. A local
-debug comparison using the projection in `goose/tests/skills.goose` matched
-all 1,340 public English skill-gem wiki files for 1.0.0.5.2 byte for byte
-including the output newline. It used Python's public selection and filenames.
+`goose/gems/` renders PoE 2 uncut and skill gems for `gem export NAME` and
+`gem export --id ID`. Uncut gems work with an empty SkillGems table and no
+GemEffects or GrantedEffects. Skill exports select sibling variants in client
+order, filter on aliases and `--effect`, and report review findings per page
+even under `--quiet`. The English and French single-export checks on 1.0.0.5.3
+cover Ice Nova, Shield Charge, Falling Thunder, Blood Hunt, Dark Tempest,
+Shock and Awe, Hydra and Detonate Minion. Output, diagnostics and exit status
+matched Python. The real-client native test also checks 368 held and 58 internal
+variants in English, with fixed levels above one and sparse secondary rows.
 
-**Incomplete.** Wire this projection into `goose/wiki.goose` after implementing
-internal filtering, review findings, output names and the `gems.json` manifest.
-Single skill-gem export and `gem export --all` still return explicit errors.
-Verify full directory parity, other builds, localization and release time and
-peak RSS before cutover. `gem inspect`, `gem check` and `gem package` remain
-Python-only. `goose/formats/` ports keyvalues, IDL, MAT and
+**Incomplete.** Add bundle index verification, bulk filenames and `gems.json`
+before enabling `gem export --all`. Verify full directory parity, localization
+and performance before cutover. `gem inspect`, `gem check` and `gem package`
+remain Python-only. `goose/formats/` ports keyvalues, IDL, MAT and
 table path parsing with native tests.
 
 Selection errors now match Python argparse messages for `--id`, `--rows`
@@ -381,7 +378,7 @@ tables now preserve sparse and fixed levels, quality stats and literal pipes.
 The debug and compiled `gem_format` tests decoded, re-encoded and compared
 all 1,383 generated English .wiki files for 1.0.0.5.2 byte for byte. This
 checks the compact format independently of DAT projection. The real-client test
-`.cache/goose/skills .cache/pypoe2/1.0.0.5.2` checks the native row joins
+`.cache/goose/skills .cache/pypoe2/1.0.0.5.3` checks the native row joins
 for all 1,398 skill variants, 13,592 visible levels and eight fixed levels
 above one. It verifies level counts, field validity and Ice Nova's starting
 requirements. The new PoE 1

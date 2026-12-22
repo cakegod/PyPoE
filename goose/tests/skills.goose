@@ -6,7 +6,7 @@ import storage from "../storage";
 import gems from "../gems";
 
 fn local_client(root: u8[:]) {
-    var d = GemData { root, "1.0.0.5.2", "English" };
+    var d = GemData { root, "1.0.0.5.3", "English" };
     var err: u8[>..] = [];
     if !gem_catalogue(d, err) { abort(err); }
     var choices: GemChoice[>..] = [];
@@ -17,39 +17,34 @@ fn local_client(root: u8[:]) {
     let effects = gem_table(d, "GrantedEffects");
     let variants = gem_table(d, "GemEffects");
     var index = SkillIndex {};
-    if !load_skills(d, index, err) { abort(err); }
-    let data = skill_data(d, index);
     var files = storage::Index {};
     var book = game::Descriptions {};
     var links = game::Links {};
-    if !prepare_skill_files(data, choices, files, book, links, err) { abort(err); }
+    let resources = GemResources { index, files, book, links };
+    if !prepare_gems(d, choices, resources, err) { abort(err); }
+    let data = skill_data(d, resources.index);
     var fixed = 0;
     var visible = 0;
     var uncut = 0;
+    var held = 0;
+    var internal = 0;
     for choice in choices {
         if choice.gem < 0 { uncut++; continue; }
         if gem_ref(variants, choice.variant, "GrantedEffect") != choice.effect { abort("variant identity"); }
         var levels = GemLevels {};
-        if !levels.join(data, choice, err) || levels.visible == 0 { print(gem_text(effects, choice.effect, "Id")); abort(err); }
-        if levels.fixed > 1 { fixed++; }
-        visible += levels.visible;
-        var samples = SkillSamples {};
-        if !sample_stats(data, levels.stat_set, levels.primary, levels, samples, err) {
-            print(gem_text(effects, choice.effect, "Id")); abort(err);
-        }
         var page = SkillPage {};
-        let file = skill_file(data, choice.effect, book);
-        if file < 0 { abort(gem_text(effects, choice.effect, "Id")); }
-        if !skill_header(page, data, choice, levels, files, links) { print(gem_text(effects, choice.effect, "Id")); abort(page.error); }
-        if !gem_mechanics(data, choice, levels, page.progression, page.bytes, err) { abort(err); }
-        if !primary_stats(page, book, file, links, samples.rows[..], levels)
-            || !skill_quality(page, data, choice, book, links, samples.rows[levels.first - 1..levels.visible])
-            || !skill_sections(page, data, choice, levels, book, links, samples.rows[levels.first - 1..levels.visible])
-            || !page.pack() {
+        var audit = GemAudit {};
+        if !project_gem(data, choice, resources, page, levels, audit) || levels.visible == 0 || audit.failed {
             print(gem_text(effects, choice.effect, "Id")); abort(page.error);
         }
+        if levels.fixed > 1 { fixed++; }
+        visible += levels.visible;
+        if audit.internal.len > 0 { internal++; }
+        else if audit.items.len > 0 { held++; }
         let fields = page.fields[..];
         let variant = gem_text(variants, choice.variant, "Id");
+        if variant == "DetonateMinion" && find(audit.reasons, "Unprojected") >= 0 { abort("single-level gem"); }
+        if variant == "Hydra" && (levels.fixed != 8 || audit.reasons.len > 0) { abort("fixed gem with level-one stat rows"); }
         if variant == "AbidingHexSupport" {
             if gem_value(fields, "gem_tier") != "2" || gem_value(fields, "support_item_level") != "16" || gem_value(fields, "support_gem_category") != "Abiding Hex" { abort("support header"); }
         }
@@ -72,6 +67,7 @@ fn local_client(root: u8[:]) {
     }
     print(choices.len - uncut, " skills, ", visible, " visible levels, ", fixed, " fixed levels");
     if visible != 13592 || fixed != 8 { print(fixed); abort("fixed levels"); }
+    if held != 368 || internal != 58 { print(held, " held, ", internal, " internal"); abort("skill checks"); }
     if uncut != 43 { abort("uncut catalogue"); }
     for query in ["ice nova", "Metadata/Items/Gems/SkillGemIceNova"] {
         var choices: GemChoice[>..] = [];

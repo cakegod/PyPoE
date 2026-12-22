@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Cache only the generated program object. Let Goose resolve imports, embedded
+# bytes and C packages every build, and always relink the current runtime.
+set -euo pipefail
+if [[ ${1:-} != -O2 || ${2:-} != */main.c || ${3:-} != */goose_runtime.o || ${4:-} != -o ]]; then
+    exec cc "$@"
+fi
+root=$GT_BUILD
+cc -O2 -pthread -E "$2" -o "$root/program.i"
+key=$({ cc -v 2>&1; sha256sum "$0" "$root/program.i" "$(command -v cc)"; } | sha256sum)
+if [[ ! -s $root/program.o || ! -e $root/key || $(<"$root/key") != "$key" ]]; then
+    cc -O2 -pthread -c "$root/program.i" -o "$root/next.o"
+    rm -f "$root/key"
+    mv "$root/next.o" "$root/program.o"
+    printf '%s\n' "$key" >"$root/key"
+elif [[ ${GT_VERBOSE:-} ]]; then
+    echo 'goose-test: reused native object' >&2
+fi
+exec cc -O2 "$root/program.o" "${@:3}"

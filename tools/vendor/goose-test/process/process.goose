@@ -63,3 +63,11 @@ fn write_fixture(t, root: u8[:], relative: u8[:], data: u8[:]) {
     }
     if !write_file(str(root, "/", relative), data) { t.fail(str("cannot write fixture: ", relative)); }
 }
+fn fixture(t, root: u8[:], relative: u8[:], data: u8[:]) -> u8[>..] {
+    t.write_fixture(root, relative, data); return str(root, "/", relative);
+}
+fn reject(t, argv: const (const u8[:])[:], hint: u8[:], code: i64 = 1, opts: Command = Command {}, file: u8[:] = src_file(), line: i64 = src_line()) {
+    if code < 1 || code > 255 || hint.len == 0 { t.fail("expected nonzero status and diagnostic", file, line); }
+    let out, err = t.expect(argv, opts, code);
+    t.empty(out, file, line); t.contains(err, hint, file, line);
+}

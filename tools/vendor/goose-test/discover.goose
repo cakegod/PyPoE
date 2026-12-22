@@ -60,7 +60,7 @@ fn main() {
         }
     }
     if n == 0 { abort("no test_ functions"); }
-    var output = str(imports, "let total_tests=", n, ";\n", names, "abort(\"invalid test ID\"); return \"\";}\n", calls, "abort(\"invalid test ID\");}\n", embed_file("runner/reports.inc"), embed_file("runner/common.inc"));
+    var output = str(imports, "import json;\nnamespace goose_test_runner;\nlet total_tests=", n, ";\n", names, "abort(\"invalid test ID\"); return \"\";}\n", calls, "abort(\"invalid test ID\");}\n", embed_file("runner/reports.inc"), embed_file("runner/common.inc"));
     if a[4] == "parallel" { output.append(embed_file("runner/parallel.inc")); }
     else { output.append(embed_file("runner/serial.inc")); }
     if !write_file(a[5], output) { abort(a[5]); }

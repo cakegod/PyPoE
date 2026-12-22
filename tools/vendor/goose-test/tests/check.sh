@@ -6,7 +6,7 @@ trap 'rm -rf "$out"' EXIT
 ./goose-test list examples/basic.goose >"$out/list"
 test "$(wc -l <"$out/list")" = 2
 ./goose-test verify examples/basic.goose --jobs 2 >"$out/basic"
-test "$(grep -c '2 passed, 0 failed, 0 skipped; 1010 iterations' "$out/basic")" = 2
+test "$(grep -c '11 passed, 0 failed, 0 skipped; 1010 iterations' "$out/basic")" = 2
 ./goose-test run examples/basic.goose --debug --seed 76 --case 0 --filter bits | grep '1 iterations'
 if ./goose-test run examples/basic.goose --debug --filter nonexistent >"$out/empty" 2>&1; then exit 1; fi
 for jobs in 1 2; do

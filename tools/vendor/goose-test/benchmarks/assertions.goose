@@ -18,7 +18,7 @@ fn main() {
             } else if mode == "assert" {
                 for x in xs { t.truth(x != 0); checksum += x; }
             } else {
-                t.cases(xs.len) { i => let x = xs[i]; t.truth(x != 0); checksum += x; };
+                t.generated(xs.len) { i => let x = xs[i]; t.truth(x != 0); checksum += x; };
             }
         };
         let elapsed = clock_ns() - start;

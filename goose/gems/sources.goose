@@ -98,6 +98,7 @@ fn prepare_skill_files(s: SkillData&, choices: GemChoice[:], files: storage::Ind
     }
     gem_parents(paths);
     need("Data/StatDescriptions/gem_stat_descriptions.csd", true);
+    need("Data/StatDescriptions/meta_gem_stat_descriptions.csd", true);
     for name in ["stat", "skill_stat", "active_skill_gem_stat"] { paths.push(str("Data/StatDescriptions/", name, "_descriptions.csd")); }
     if !storage::index_data(d.root, paths[..], files) { err.append("Cannot read gem index."); return false; }
     for path in descriptions { if read_stat_file(book, d.root, path, d.lang, files, err) < 0 { return false; } }

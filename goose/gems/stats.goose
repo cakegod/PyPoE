@@ -182,13 +182,13 @@ fn skill_groups(book: game::Descriptions&, file: i64, rows: game::Stat[:][:], gr
     sort(groups.items) { a, b => if a.order != b.order { a.order < b.order } else { compare(a.key, b.key) < 0 } };
 }
 
-fn gem_stat_line(book: game::Descriptions&, entry: i64, stats: game::Stat[:], err: u8[>..]&, quality: bool = false, progression: bool = false) -> u8[>..] {
+fn gem_stat_line(book: game::Descriptions&, entry: i64, stats: game::Stat[:], err: u8[>..]&, quality: bool = false, progression: bool = false, quality_mask: u64 = 0) -> u8[>..] {
     if entry < 0 { return str(""); }
     var low:  i64[>..] = [];
     var high: i64[>..] = [];
-    let rule, missing = game::select_rule(book.groups[entry], stats, quality, low, high);
+    let rule, missing = game::select_rule(book.groups[entry], stats, quality, low, high, quality_mask);
     if rule.bounds.len == 0 { return str(""); }
-    let text, valid = game::render_stat(rule.template, rule.modifiers, low, high, false, missing, progression);
+    let text, valid = game::render_stat(rule.template, rule.modifiers, low, high, false, missing, progression, [], quality_mask);
     if !valid { format(err, "Unsupported translation for ", book.groups[entry].ids[0], " (", rule.modifiers, ")"); return str(""); }
     return text;
 }

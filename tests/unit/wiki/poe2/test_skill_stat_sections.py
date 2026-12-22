@@ -351,6 +351,7 @@ def test_minion_action_checks_only_gaps_between_its_own_visible_endpoints(
     assert render() == ("Power 80", {})
 
 
+@pytest.mark.ported("quality.goose")
 def test_quality_renders_restricted_and_unrestricted_text_from_zero() -> None:
     tf = translations(
         'description\n 1 charge_damage\n 2\n 1|# gem_quality "{0}% more Damage per Charge"\n 0 "No bonus"\ndescription\n 1 save_charges\n 1\n # "{0}% chance to not remove Charges"\n'
@@ -618,6 +619,7 @@ def test_blade_orbit_interval() -> None:
         ),
     ],
 )
+@pytest.mark.ported("quality.goose")
 def test_untranslated_quality_scales_raw_units_without_touching_numeric_stats(
     effect: str, stat: str, amount: int, expected: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -745,6 +747,7 @@ def test_alt_quality_uses_shared_gem_dictionary_without_adding_primary_slots(
     assert fields == {"quality_type1_stat_text": "Gains (0-20)% as Fire"}
 
 
+@pytest.mark.ported("quality.goose")
 def test_quality_uses_base_duration_without_scaling_or_displaying_it_separately() -> None:
     tf = translations(
         'description\n 2 recovery duration\n 1\n # # "Recovers {0}% over {1} seconds"\n'
@@ -795,6 +798,7 @@ def test_client_display_order_moves_whole_effects_and_skips_duplicate_summon() -
     ],
 )
 @pytest.mark.parametrize("alternate", [False, True])
+@pytest.mark.ported("quality.goose")
 def test_bad_quality_vector_cannot_produce_a_partial_infobox(
     monkeypatch: pytest.MonkeyPatch,
     stats: Sequence[object],
@@ -817,6 +821,7 @@ def test_bad_quality_vector_cannot_produce_a_partial_infobox(
     assert not fields
 
 
+@pytest.mark.ported("quality.goose")
 def test_standard_quality_cannot_be_overwritten_by_a_second_row(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

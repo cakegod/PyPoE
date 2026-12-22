@@ -42,7 +42,9 @@ fn local_client(root: u8[:]) {
         if file < 0 { abort(gem_text(effects, choice.effect, "Id")); }
         if !skill_header(page, data, choice, levels, files, links) { print(gem_text(effects, choice.effect, "Id")); abort(page.error); }
         if !gem_mechanics(data, choice, levels, page.progression, page.bytes, err) { abort(err); }
-        if !primary_stats(page, book, file, links, samples.rows[..], levels) || !page.pack() {
+        if !primary_stats(page, book, file, links, samples.rows[..], levels)
+            || !skill_quality(page, data, choice, book, links, samples.rows[levels.first - 1..levels.visible])
+            || !page.pack() {
             print(gem_text(effects, choice.effect, "Id")); abort(page.error);
         }
         let fields = page.fields[..];
@@ -56,6 +58,7 @@ fn local_client(root: u8[:]) {
         if variant == "CommandSquireShieldWall" && gem_value(fields, "active_skill_name") != "Bulwark" { abort("Squire command"); }
         if variant == "IceNova" {
             if gem_value(fields, "cast_time") != "1.0" || gem_value(fields, "active_skill_name") != "Ice Nova" || gem_value(fields, "gem_tags") != "Spell, AoE, Cold, Duration, Nova, Repeatable" { abort("skill header"); }
+            if !starts_with(gem_value(fields, "quality_type1_stat_text"), "(0-20)% more Damage with [[Hit Damage|Hits]]") { abort("Ice Nova quality"); }
             if !starts_with(page.summary, "Deals (6-131) to (8-196) [Cold] Damage") { abort(page.summary); }
             if levels.visible != 20 || levels.first != 1 || levels.stat_set != 33 { abort("Ice Nova levels"); }
             if gem_int(data.xp, levels.requirements.get(2), "Level") != 3 { abort("experience join"); }

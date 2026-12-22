@@ -237,7 +237,7 @@ fn match_groups(book: Descriptions&, file: i64, stats: Stat[:], quality: bool, h
     }
 }
 
-fn select_rule(group: StatGroup, stats: Stat[:], quality: bool, low: i64[>..]&, high: i64[>..]&) -> StatRule, u64 {
+fn select_rule(group: StatGroup, stats: Stat[:], quality: bool, low: i64[>..]&, high: i64[>..]&, quality_mask: u64 = 0) -> StatRule, u64 {
     var missing: u64 = 0;
     for id, i in group.ids {
         var index = -1;
@@ -251,7 +251,9 @@ fn select_rule(group: StatGroup, stats: Stat[:], quality: bool, low: i64[>..]&, 
         if rule.quality && !quality { continue; }
         var score = if rule.quality { 3 * group.ids.len } else { 0 };
         for bound, i in rule.bounds {
-            if !accepts(bound, if high[i] == 0 { low[i] } else { high[i] }) { score = -1; break; }
+            let amount = if high[i] == 0 { low[i] } else { high[i] };
+            let ok = if quality_slot(quality_mask, i) { accepts(bound, amount / 50.0) } else { accepts(bound, amount) };
+            if !ok { score = -1; break; }
             score += if bound == "#" { 1 } else if contains(bound, '#') { 2 } else { 3 };
         }
         if score > best { chosen = rule; best = score; }

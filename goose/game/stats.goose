@@ -9,7 +9,7 @@ fn stat_text(data: u8[:], descriptions: bool = false) -> u8[>..], bool {
     return utf16(data, pos, false, false);
 }
 
-fn accepts(rule: u8[:], value: i64) -> bool {
+fn accepts(rule: u8[:], value) -> bool {
     let negated = starts_with(rule, "!");
     let body = if negated { rule[1..] } else { rule };
     if body == "#" { return !negated; }
@@ -83,8 +83,18 @@ fn scale_stat(n: StatNumber&, name: u8[:]) -> bool {
     return true;
 }
 
-fn quantify(modifiers: u8[:], values: i64[:], numbers: StatNumber[>..]&) -> bool {
-    for value in values { numbers.push(StatNumber { value, -1, false }); }
+// A gem stores the increment per 1% in permille. Only the marked
+// operands scale to 20% quality. Duration and cap companions stay intact.
+fn quality_slot(mask: u64, index: i64) -> bool {
+    return index < 64 && (mask & ((1 as u64) << index)) != 0;
+}
+
+fn quantify(modifiers: u8[:], values: i64[:], numbers: StatNumber[>..]&, quality_mask: u64 = 0) -> bool {
+    for value, i in values {
+        var n = StatNumber { value, -1, false };
+        if quality_slot(quality_mask, i) { n.value /= 50; }
+        numbers.push(n);
+    }
     let rules = words(modifiers);
     var j = 0;
     while j < rules.len {
@@ -103,7 +113,8 @@ fn quantify(modifiers: u8[:], values: i64[:], numbers: StatNumber[>..]&) -> bool
     }
     return true;
 }
-fn stat_number(out: u8[>..]&, n: StatNumber, value: f64) {
+fn stat_number(out: u8[>..]&, n: StatNumber, input: f64) {
+    let value = if input == 0 { 0.0 } else { input };
     if n.places > 0 || floor(value) != value {
         var precision = n.places;
         if precision < 0 {
@@ -120,11 +131,11 @@ fn stat_number(out: u8[>..]&, n: StatNumber, value: f64) {
     } else { format(out, value as i64); }
 }
 struct StatLabel { slot: i64, text: const u8[:] }
-fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:], upper: i64[:] = [], standalone: bool = false, missing: u64 = 0, progression: bool = false, labels: StatLabel[:] = []) -> u8[>..], bool {
+fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:], upper: i64[:] = [], standalone: bool = false, missing: u64 = 0, progression: bool = false, labels: StatLabel[:] = [], quality_mask: u64 = 0) -> u8[>..], bool {
     var numbers: StatNumber[>..] = [];
     var ends:    StatNumber[>..] = [];
     if !quantify(modifiers, values, numbers) { return str(""), false; }
-    if upper.len != 0 && (upper.len != values.len || !quantify(modifiers, upper, ends)) { return str(""), false; }
+    if upper.len != 0 && (upper.len != values.len || !quantify(modifiers, upper, ends, quality_mask)) { return str(""), false; }
     var rolls = 0;
     for x, i in upper { if x != values[i] { rolls++; } }
     var out: u8[>..] = [];

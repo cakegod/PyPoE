@@ -6,6 +6,7 @@ import .stats;
 import .sources;
 import .header;
 import .commands;
+import .quality;
 import dictionary;
 import game from "../game";
 import storage from "../storage";

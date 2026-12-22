@@ -8,6 +8,8 @@ from pypoe.wiki.poe2 import article
 
 from ._checks import expect_result
 
+pytestmark = pytest.mark.ported("articles.goose")
+
 
 @pytest.mark.parametrize("generated", [True, False])
 @pytest.mark.parametrize(

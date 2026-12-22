@@ -49,7 +49,11 @@ from pypoe.wiki.poe2.items import ItemsParser
 inherent = sorted(k for k, v in ItemsParser._cls_map.items() if ItemsParser._type_inherent_skill in v)
 Path('.cache/goose/inherent-classes.tsv').write_text('\t'.join(inherent))
 from pypoe.wiki.gem_constants import GEM_ITEM_CLASSES, UNCUT_GEM_CLASSES
-Path('.cache/goose/poe1-excluded.tsv').write_text('\n'.join(sorted(POE1.ids)))
+with Path('.cache/goose/poe1-excluded.tsv').open('w') as first:
+    for key in sorted(POE1.ids | POE1.classes):
+        print('id', key, sep='\t', file=first)
+    for key, pattern in POE1.patterns.items():
+        print('pattern', key, pattern.pattern.lower(), sep='\t', file=first)
 for kind, keys in [('id', EXCLUSIONS.ids), ('class', EXCLUSIONS.classes), ('gem', GEM_ITEM_CLASSES), ('uncut', UNCUT_GEM_CLASSES)]:
     for key in sorted(keys):
         print(kind, key, sep='\t')

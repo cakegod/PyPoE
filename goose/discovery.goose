@@ -107,8 +107,9 @@ fn hidden_tag(src: Source&) -> i64 {
 
 struct Found { row: i64, name: const u8[:] }
 
-fn exclusions(excluded: dictionary<const u8[:], bool>&, compiled: regex::Regex[>..]&, patterns: dictionary<const u8[:], regex::Regex?>&, gem: bool) {
-    for line in split(embed_file("../.cache/goose/item-rules.tsv"), '\n') {
+fn exclusions(excluded: dictionary<const u8[:], bool>&, compiled: regex::Regex[>..]&, patterns: dictionary<const u8[:], regex::Regex?>&, gem: bool, first: bool = false) {
+    let rules = if first { embed_file("../.cache/goose/poe1-excluded.tsv") } else { embed_file("../.cache/goose/item-rules.tsv") };
+    for line in split(rules, '\n') {
         let rule, rest, ok = split_once(line, '\t');
         if rule == "pattern" {
             let cls, value, found = split_once(rest, '\t');

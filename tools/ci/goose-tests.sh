@@ -3,14 +3,77 @@ set -euo pipefail
 # Share test inputs with pytest. Only the native parser reads the example
 # commands here, so no guide command can run as part of generating the cases.
 .venv/bin/python - <<'PYTHON'
-import shlex, struct
-from tests.unit.game.formats.test_dat_layouts import layout_cases
-from pypoe.game.schemas import load, load_for_poe2_patch
+import json, shlex, struct
 from pathlib import Path
+from pypoe.game.schemas import load, load_for_poe2_patch
 from pypoe.game.source.builds import DEFAULT_BUILD
+from pypoe.wiki.poe2.article import ArticleTemplate
+from tests.unit.game import test_text as tags
+from tests.unit.game.formats.test_dat_layouts import layout_cases
 from tests.unit.test_cli_contract import _ROUTES
+from tests.unit.wiki import test_item_families as family
+from tests.unit.wiki.poe2 import test_comparison_fields as comparison
+from tests.unit.wiki.poe2 import test_release_models as reports
 
 root = Path('.cache/goose')
+
+def cases(test, parameter):
+    return next(m.args[1] for m in test.pytestmark if m.name == 'parametrize' and m.args[0] == parameter)
+
+with (root/'articles.jsonl').open('w') as out:
+    corpus = cases(comparison.test_projection_and_parser_agree_even_for_ambiguous_values, 'text')
+    def article(text, reader):
+        try:
+            fields, error = reader(text).fields, ''
+        except ValueError as exc:
+            fields, error = {}, str(exc)
+        print(json.dumps(dict(text=text, generated=reader == ArticleTemplate.generated, error=error, fields=fields)), file=out)
+    for read in (ArticleTemplate.generated, ArticleTemplate.read):
+        for text in corpus:
+            article(text, read)
+    article('{{Item\n|name = Test\n|class_id = MapFragment\n|notes = [[one|two]]<br>ok\n}}', ArticleTemplate.read)
+
+with (root/'descriptions.tsv').open('w') as out:
+    for text, expected, _ in tags.TestTags.sample_strings:
+        print(text, expected, '', sep='\t', file=out)
+    for text, expected in cases(tags.test_literal_text_and_incomplete_descriptions, ('source','expected')):
+        print(text, expected, '', sep='\t', file=out)
+    for text, message in cases(tags.test_malformed_markup_raises_with_original_text, ('source','message')):
+        print(text, '', message, sep='\t', file=out)
+    print('<a:2<b:3>{x}:4>{Z}', '<a attr="4"><b attr="3">x</b>Z</a>', '', sep='\t', file=out)
+
+with (root/'reports.jsonl').open('w') as out:
+    report = reports._row(Path('1.0.0.1/run-a'))
+    def check(method, row, message=''):
+        print(json.dumps(dict(method=method, row=row, message=message)), file=out)
+    for method, test in [('preview', reports.test_comparison_report_rejects_malformed_envelopes),
+                         ('context', reports.test_comparison_report_rejects_invalid_context)]:
+        check(method, report)
+        for change, message in cases(test, ('change', 'message')):
+            check(method, report | change, message)
+    check('settings', report)
+    for change in cases(reports.test_comparison_report_rejects_invalid_approval_settings, 'change'):
+        check('settings', report | change, 'Approval report has invalid comparison settings.')
+    for row, field, message in cases(reports.test_journal_entry_rejects_invalid_typed_fields, ('row', 'attribute', 'message')):
+        check(field, row, message)
+        check(field, {field: 1 if field in ('page_id', 'revision') else 'ok'})
+
+with (root/'item-selection.tsv').open('w') as out:
+    def pair(game, hidden, visible, kind=''):
+        print(game, hidden, kind, 1, sep='\t', file=out)
+        print(game, visible, kind, 0, sep='\t', file=out)
+    for game in (1, 2):
+        test = getattr(family, f'test_poe{game}_exclusions_do_not_cover_neighbouring_ids')
+        for hidden, visible in cases(test, ('excluded', 'visible')):
+            pair(game, hidden, visible)
+        prefix = 'MapFragments/VaalFragment1_'
+        pair(game, prefix+'4', prefix+'5', 'MapFragment')
+        for kind in ('Tool', 'Weapon', 'Utility', 'Reward'):
+            prefix = 'Heist/HeistEquipment' + kind
+            pair(game, prefix+'Test', prefix+'1')
+    for path, kind, hidden in cases(family.test_poe1_cosmetics_are_filtered_by_class_not_folder, ('path','kind','excluded')):
+        print(1, path, kind, int(hidden), sep='\t', file=out)
+
 with (root/'layout-cases.bin').open('wb') as out:
     for build in ('poe1', None, '1.0.0.1', '1.0.0.4.3', '1.0.0.5.2'):
         schema = load() if build == 'poe1' else load_for_poe2_patch(build)

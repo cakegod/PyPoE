@@ -4,6 +4,7 @@ import .descriptions;
 import .links;
 import .mods;
 import .catalog;
+import .description;
 import .index;
 import .reader;
 import .passive_rows;

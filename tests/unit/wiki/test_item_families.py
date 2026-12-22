@@ -123,6 +123,7 @@ def test_pantheon_titles_use_the_linked_panel_and_ignore_table_order(
         ("AtlasUpgrades/AtlasRegionUpgrade4_8", "AtlasUpgrades/AtlasRegionUpgrade4_9"),
     ],
 )
+@pytest.mark.ported("item_rules.goose")
 def test_poe1_exclusions_do_not_cover_neighbouring_ids(excluded: str, visible: str) -> None:
     assert "Metadata/Items/" + excluded in poe1.EXCLUSIONS.ids
     assert "Metadata/Items/" + visible not in poe1.EXCLUSIONS.ids
@@ -139,6 +140,7 @@ def test_poe1_exclusions_do_not_cover_neighbouring_ids(excluded: str, visible: s
         ("MicrotransactionCurrency/MicrotransactionTencentEventCoin4", "StackableCurrency", True),
     ],
 )
+@pytest.mark.ported("item_rules.goose")
 def test_poe1_cosmetics_are_filtered_by_class_not_folder(
     path: str, kind: str, *, excluded: bool
 ) -> None:
@@ -156,6 +158,7 @@ def test_atlas_books_separate_page_titles_sparse_icons_and_exclusions() -> None:
 
 
 @pytest.mark.parametrize("items", [poe1, poe2])
+@pytest.mark.ported("item_rules.goose")
 def test_shared_legacy_fragments_have_a_fixed_upper_bound(items: _ItemConstants) -> None:
     prefix = "Metadata/Items/MapFragments/VaalFragment1_"
     assert items.EXCLUSIONS.matches(prefix + "4", "MapFragment")
@@ -163,6 +166,7 @@ def test_shared_legacy_fragments_have_a_fixed_upper_bound(items: _ItemConstants)
 
 
 @pytest.mark.parametrize("items", [poe1, poe2])
+@pytest.mark.ported("item_rules.goose")
 def test_heist_test_equipment_is_excluded_in_both_clients(items: _ItemConstants) -> None:
     for kind in ("Tool", "Weapon", "Utility", "Reward"):
         prefix = "Metadata/Items/Heist/HeistEquipment" + kind
@@ -184,6 +188,7 @@ def test_heist_test_equipment_is_excluded_in_both_clients(items: _ItemConstants)
         ("MapFragments/340VaultKey", "MapFragments/341VaultKey"),
     ],
 )
+@pytest.mark.ported("item_rules.goose")
 def test_poe2_exclusions_do_not_cover_neighbouring_ids(excluded: str, visible: str) -> None:
     assert "Metadata/Items/" + excluded in poe2.EXCLUSIONS.ids
     assert "Metadata/Items/" + visible not in poe2.EXCLUSIONS.ids

@@ -47,7 +47,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/game/test_language_records.py | 0 | 1 | 0 | 0 |
 | tests/unit/game/test_mat_table.py | 0 | 9 | 0 | 0 |
 | tests/unit/game/test_schemas.py | 0 | 3 | 0 | 29 |
-| tests/unit/game/test_text.py | 0 | 0 | 0 | 22 |
+| tests/unit/game/test_text.py | 0 | 22 | 0 | 0 |
 | tests/unit/support/test_decorators.py | 0 | 0 | 0 | 6 |
 | tests/unit/support/test_mixins.py | 0 | 0 | 0 | 6 |
 | tests/unit/support/test_murmur2.py | 0 | 0 | 0 | 1 |
@@ -90,7 +90,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe1/test_maps.py | 0 | 0 | 0 | 22 |
 | tests/unit/wiki/poe1/test_poe1_artwork.py | 0 | 0 | 0 | 21 |
 | tests/unit/wiki/poe1/test_poe1_audit.py | 0 | 0 | 0 | 10 |
-| tests/unit/wiki/poe1/test_poe1_items.py | 0 | 0 | 0 | 53 |
+| tests/unit/wiki/poe1/test_poe1_items.py | 45 | 0 | 0 | 8 |
 | tests/unit/wiki/poe1/test_poe1_lua.py | 0 | 0 | 0 | 19 |
 | tests/unit/wiki/poe1/test_poe1_parser.py | 0 | 17 | 0 | 16 |
 | tests/unit/wiki/poe1/test_skill_progression.py | 0 | 0 | 0 | 4 |
@@ -101,7 +101,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_card_art.py | 0 | 0 | 0 | 2 |
 | tests/unit/wiki/poe2/test_catalog.py | 0 | 0 | 0 | 42 |
 | tests/unit/wiki/poe2/test_client_index_cache.py | 0 | 0 | 0 | 1 |
-| tests/unit/wiki/poe2/test_comparison_fields.py | 0 | 0 | 0 | 37 |
+| tests/unit/wiki/poe2/test_comparison_fields.py | 0 | 37 | 0 | 0 |
 | tests/unit/wiki/poe2/test_comparison_indexes.py | 0 | 0 | 0 | 9 |
 | tests/unit/wiki/poe2/test_gem_audit.py | 0 | 0 | 0 | 28 |
 | tests/unit/wiki/poe2/test_gem_cache.py | 0 | 0 | 0 | 7 |
@@ -125,7 +125,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_poe2_tag_cache.py | 0 | 0 | 0 | 2 |
 | tests/unit/wiki/poe2/test_poe2_uniques.py | 0 | 0 | 0 | 11 |
 | tests/unit/wiki/poe2/test_release.py | 0 | 0 | 0 | 87 |
-| tests/unit/wiki/poe2/test_release_models.py | 0 | 0 | 0 | 33 |
+| tests/unit/wiki/poe2/test_release_models.py | 0 | 29 | 0 | 4 |
 | tests/unit/wiki/poe2/test_release_writer.py | 0 | 0 | 0 | 21 |
 | tests/unit/wiki/poe2/test_skill_export.py | 0 | 0 | 0 | 17 |
 | tests/unit/wiki/poe2/test_skill_lua.py | 0 | 0 | 0 | 1 |
@@ -143,10 +143,10 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_game_id.py | 0 | 0 | 0 | 5 |
 | tests/unit/wiki/test_image_export.py | 0 | 0 | 0 | 16 |
 | tests/unit/wiki/test_item_arguments.py | 0 | 0 | 0 | 2 |
-| tests/unit/wiki/test_item_families.py | 0 | 0 | 0 | 29 |
+| tests/unit/wiki/test_item_families.py | 0 | 24 | 0 | 5 |
 | tests/unit/wiki/test_item_model.py | 0 | 0 | 0 | 23 |
 | tests/unit/wiki/test_shared_renderers.py | 0 | 3 | 0 | 12 |
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 0 | 0 | 28 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 649 | 2028 | 0 | 2444 |
+| Total | 694 | 2140 | 0 | 2287 |

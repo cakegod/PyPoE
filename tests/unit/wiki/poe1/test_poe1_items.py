@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from pypoe.game.schemas.fields import Specification
     from pypoe.wiki.items import Fields
     from pypoe.wiki.selection import Row as SelectionRow
+    from tests.conftest import CliResult
 
 
 class _TestTables(Protocol):
@@ -139,12 +140,6 @@ def test_opening_an_item_export_does_not_preload_game_files(
     assert source.english_reader.specification is source.specification
 
 
-@pytest.fixture(scope="module")
-def item_parser(poe1_data: Path) -> ItemsParser:
-    args = BuilderOptions(game=1, data_dir=str(poe1_data), store_images=False)
-    return ItemsParser(base_path=poe1_data, parsed_args=args)
-
-
 @pytest.mark.parametrize(
     "name",
     [
@@ -195,14 +190,16 @@ def item_parser(poe1_data: Path) -> ItemsParser:
         "Bane of the Loyal",
     ],
 )
-def test_local_item_templates(name: str, item_parser: ItemsParser) -> None:
-    args = BuilderOptions(
-        name=(name,), store_images=False, format="template", english_file_link=True
-    )
-    pages = item_parser.by_name(args)
+@pytest.mark.shared_cli
+def test_local_item_templates(
+    name: str, poe1_data: Path, exporter_cli: Callable[..., CliResult]
+) -> None:
+    result = exporter_cli("--offline", "item", "export", "--game", 1, "--data-dir", poe1_data, name)
+    assert result.returncode == 0, result.stderr
+    pages = ["{{Item\n" + body for body in result.stdout.split("{{Item\n")[1:]]
     assert pages
     for page in pages:
-        fields = find_template(page.text, "Item")["kwargs"]
+        fields = find_template(page, "Item")["kwargs"]
         assert fields["name"]
         assert fields["class_id"]
         # Transfigured gems identify the shared base separately from their skill.

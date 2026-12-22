@@ -543,6 +543,18 @@ class TranslationQuantifierHandler:
             ):
                 position += 1
             args = tokens[start:position]
+            # The client may append an unused companion position to gem lookups.
+            if (
+                handler.id
+                in {
+                    "display_indexable_support",
+                    "display_indexable_skill",
+                    "display_indexable_non_active_support",
+                }
+                and len(args) == handler.arg_size + 1
+                and args[-1].isdecimal()
+            ):
+                args.pop()
             if len(args) != handler.arg_size:
                 warnings.warn(
                     f"Quantifier {handler.id} expects {handler.arg_size} argument(s), but found {len(args)}.",

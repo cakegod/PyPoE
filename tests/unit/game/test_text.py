@@ -7,6 +7,8 @@ import pytest
 
 from pypoe.game import text
 
+pytestmark = pytest.mark.ported("description.goose")
+
 
 def sample_parser(*, tag: str, parameter: str | None = None, hstr: str = "") -> str:
     if parameter:

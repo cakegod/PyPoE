@@ -80,6 +80,7 @@ def test_comparison_report_exposes_typed_details_and_preserves_row(tmp_path: Pat
         ({"series_id": "  "}, "Invalid map series ID"),
     ],
 )
+@pytest.mark.ported("reports.goose")
 def test_comparison_report_rejects_malformed_envelopes(
     tmp_path: Path, change: dict[str, object], message: str
 ) -> None:
@@ -104,6 +105,7 @@ def test_comparison_report_rejects_malformed_envelopes(
         {"build": 1},
     ],
 )
+@pytest.mark.ported("reports.goose")
 def test_comparison_report_rejects_invalid_approval_settings(
     tmp_path: Path, change: dict[str, object]
 ) -> None:
@@ -150,6 +152,7 @@ def test_comparison_report_builds_context_and_approval_settings(tmp_path: Path) 
         ({"site": "wrong"}, "supported wiki"),
     ],
 )
+@pytest.mark.ported("reports.goose")
 def test_comparison_report_rejects_invalid_context(
     tmp_path: Path, change: dict[str, object], message: str
 ) -> None:
@@ -237,6 +240,7 @@ def test_journal_entry_preserves_legacy_upload_rows() -> None:
         ({"topic": "mods", "title": "A", "after": None}, "after", "after"),
     ],
 )
+@pytest.mark.ported("reports.goose")
 def test_journal_entry_rejects_invalid_typed_fields(
     row: dict[str, object], attribute: str, message: str
 ) -> None:

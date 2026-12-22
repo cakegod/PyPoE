@@ -151,8 +151,7 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
     var excluded = dictionary<const u8[:], bool> {};
     var compiled: regex::Regex[>..] = [];
     var patterns = dictionary<const u8[:], regex::Regex?> {};
-    if first { for id in split(embed_file("../.cache/goose/poe1-excluded.tsv"), '\n') { excluded.insert(id, true); } }
-    else { exclusions(excluded, compiled, patterns, false); }
+    exclusions(excluded, compiled, patterns, false, first);
     let domain = base.column("ModDomain");
     let implicit_col = base.column(if first { "Implicit_ModsKeys" } else { "Implicit_Mods" });
     var mod_data: u8[>..] = [];
@@ -205,7 +204,7 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
             if r.ids.len > 0 && id != terms[n] { continue; }
             if !id_filter.accepts(id) { continue; }
             let kind = field_text(classes, cls, class_id);
-            if first && !mapping && excluded.contains(id) { continue; }
+            if first && !mapping && excluded_item(kind, id, false, excluded, patterns) { continue; }
             if !first && excluded_item(kind, id, linked(base, i, domain) == 1, excluded, patterns) { continue; }
             // Only a selected class with the inherent-skill component needs
             // this bundle. Missing indexed data cannot be treated as no skills.

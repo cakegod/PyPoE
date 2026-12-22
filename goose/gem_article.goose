@@ -38,7 +38,27 @@ fn literal_end(source: u8[:]) -> i64 {
 }
 
 fn read_item_article(source: u8[:], fields: GemField[>..]&) {
+    let message = project_item_article(source, fields);
+    if message.len != 0 { fail(message); }
+}
+
+fn item_template_name(name: u8[:]) -> bool {
+    if find(name, "<!--") >= 0 {
+        var clean: u8[>..] = [];
+        var pos = 0;
+        while pos < name.len {
+            if starts_with(name[pos..], "<!--") { pos += literal_end(name[pos..]); }
+            else { clean.push(name[pos]); pos++; }
+        }
+        let plain = trim(clean);
+        return plain == "Item" || plain == "item" || plain == "Template:Item" || plain == "template:Item";
+    }
+    return name == "Item" || name == "item" || name == "Template:Item" || name == "template:Item";
+}
+
+fn project_item_article(source: u8[:], fields: GemField[>..]&, generated: bool = false) -> u8[>..] {
     let invalid = "Expected exactly one top-level Item template";
+    var outside = false;
     var frames: WikiFrame[>..<] = [];
     var keys = dictionary<const u8[:], i64> {};
     var found = false;
@@ -71,25 +91,30 @@ fn read_item_article(source: u8[:], fields: GemField[>..]&) {
         }
         if top.parameter < 0 {
             let name = trim(source[top.start..at]);
-            top.item = name == "Item" || name == "item" || name == "Template:Item" || name == "template:Item";
-            if top.item && (found || frames.len != 1) { fail(invalid); }
+            top.item = item_template_name(name);
+            if top.item && (found || frames.len != 1) { return str(invalid); }
         } else if top.item {
-            if top.equal < 0 { fail("Ambiguous Item parameter '1'"); }
+            if top.equal < 0 { return str("Ambiguous Item parameter '1'"); }
             let key = trim(source[top.parameter..top.equal]);
             let value = trim(source[top.equal + 1..at]);
             let previous = keys.get(key);
-            if key.len == 0 || (previous && key != "inventory_icon") { fail(str("Ambiguous Item parameter ", gem_repr(key))); }
+            if key.len == 0 || (previous && key != "inventory_icon") { return str("Ambiguous Item parameter ", gem_repr(key)); }
             if previous { fields[previous].value = value; }
             else { keys.insert(key, fields.len); fields.push(GemField { key, value }); }
         }
         if closing {
-            if top.item { found = true; }
+            if top.item {
+                found = true;
+                outside = generated && (trim(source[..top.start - 2]).len != 0 || trim(source[at + 2..]).len != 0);
+            }
             frames.pop(); at += 2;
         } else {
             at++; top.parameter = at; top.equal = -1; frames[frames.len - 1] = top;
         }
     }
-    if !found { fail(invalid); }
+    if !found { return str(invalid); }
+    if outside { return str("Generated page is not a single infobox"); }
+    return str("");
 }
 
 fn check_article_identity(fields: GemField[:], item: u8[:]) {

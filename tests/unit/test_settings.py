@@ -20,7 +20,7 @@ lazy from tests.integration._typing import ExporterCli
         ("language", "japanese", "Japanese"),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_read_existing_values(
     tmp_path: Path, exporter_cli: ExporterCli, key: str, value: str, expected: str
 ) -> None:
@@ -68,7 +68,7 @@ def test_save_preserves_comments_unknown_settings_and_other_sections(
         ("poe2_data_dir", "https://example.org", "Folder not found"),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_invalid_setting_suggests_a_fix_without_saving(
     tmp_path: Path, exporter_cli: ExporterCli, key: str, value: str, hint: str
 ) -> None:
@@ -88,7 +88,7 @@ def test_invalid_setting_suggests_a_fix_without_saving(
         ("game", "3", "1, 2"),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_invalid_tui_preference_is_rejected_by_shared_schema(
     tmp_path: Path, exporter_cli: ExporterCli, key: str, value: str, hint: str
 ) -> None:

@@ -49,7 +49,7 @@ def start(
     return run
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_defaults_make_an_offline_draft_without_overwriting(
     start: Callable[..., GuideOutput],
 ) -> None:
@@ -78,7 +78,7 @@ def unique_catalogue(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Catalog
 
 
 @pytest.mark.parametrize("query", ["Old Relic", "old re", "relic"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_guide_resolves_old_names_to_one_current_draft(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue, query: str
 ) -> None:
@@ -92,7 +92,7 @@ def test_guide_resolves_old_names_to_one_current_draft(
     assert "|name = New Relic" in Path("New Relic.wiki").read_text(encoding="utf-8")
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_guide_lists_each_renamed_match_once_before_a_numbered_choice(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue
 ) -> None:
@@ -107,7 +107,7 @@ def test_guide_lists_each_renamed_match_once_before_a_numbered_choice(
     assert not list(Path.cwd().glob("*.wiki"))
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_select_number_fix_typo_and_choose_another_file(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue
 ) -> None:
@@ -123,7 +123,7 @@ def test_select_number_fix_typo_and_choose_another_file(
 
 
 @pytest.mark.parametrize("answers", ["", "q\n", "1\nq\n", "1\nWidowhail\n", "1\nWidowhail\nq\n"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_quit_or_end_of_input_cancels_the_draft(
     start: Callable[..., GuideOutput], answers: str
 ) -> None:
@@ -133,7 +133,7 @@ def test_quit_or_end_of_input_cancels_the_draft(
     assert not list(Path.cwd().glob("*.wiki"))
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_decline_download_and_print_offline_instead(
     start: Callable[..., GuideOutput], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -151,7 +151,7 @@ def test_decline_download_and_print_offline_instead(
 
 
 @pytest.mark.parametrize("ambiguous_mode", [0, 1])
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_partial_name_prompts_only_when_another_item_matches(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue, ambiguous_mode: int
 ) -> None:
@@ -299,7 +299,7 @@ def test_bare_command_only_prompts_in_a_terminal(
     assert ("Usage: pypoe" in result.out) is not interactive
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_offline_guide_never_offers_or_starts_download(
     start: Callable[..., GuideOutput], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -318,7 +318,7 @@ def test_offline_guide_never_offers_or_starts_download(
     assert "[y/N]" not in result.err
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_guide_does_not_invent_a_gem_build_for_unversioned_files(
     exporter_cli: Callable[..., CliResult], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -333,7 +333,7 @@ def test_guide_does_not_invent_a_gem_build_for_unversioned_files(
         assert "Download game data now" not in result.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_guide_uses_shared_destination_parent_check(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue
 ) -> None:
@@ -344,7 +344,7 @@ def test_guide_uses_shared_destination_parent_check(
     assert "|name = Widowhail" in result.out
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_start_with_query_and_back_out_of_destination_without_losing_guide(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue
 ) -> None:
@@ -359,7 +359,7 @@ def test_start_with_query_and_back_out_of_destination_without_losing_guide(
     assert not list(Path.cwd().glob("*.wiki"))
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_guide_retries_a_bad_number_and_goes_back_a_page(
     start: Callable[..., GuideOutput], unique_catalogue: Catalogue
 ) -> None:
@@ -370,7 +370,7 @@ def test_guide_retries_a_bad_number_and_goes_back_a_page(
     assert "|name = Bow 2" in result.out
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_back_from_lookup_changes_resource_and_folder_uses_fresh_name(
     start: Callable[..., GuideOutput],
 ) -> None:

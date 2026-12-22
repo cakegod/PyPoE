@@ -67,7 +67,7 @@ class _ShellStub(Protocol):
         (["unique"], "invalid choice"),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_invalid_views_never_probe_the_extra(
     exporter_cli: ExporterCli,
     monkeypatch: pytest.MonkeyPatch,
@@ -95,7 +95,7 @@ def test_invalid_views_never_probe_the_extra(
     ],
 )
 @pytest.mark.parametrize("installed", [False, True])
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_unavailable_browser_offers_a_direct_command(
     exporter_cli: ExporterCli,
     monkeypatch: pytest.MonkeyPatch,

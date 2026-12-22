@@ -190,7 +190,7 @@ def test_opening_an_item_export_does_not_preload_game_files(
         "Bane of the Loyal",
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_local_item_templates(
     name: str, poe1_data: Path, exporter_cli: Callable[..., CliResult]
 ) -> None:

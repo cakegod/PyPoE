@@ -128,7 +128,7 @@ def test_module_propagates_error_status_and_stderr(
         ),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_conflicting_options_are_usage_errors_even_with_an_unreadable_profile(
     exporter_cli: ExporterCli, words: tuple[str, ...], hint: str
 ) -> None:
@@ -149,7 +149,7 @@ def test_conflicting_options_are_usage_errors_even_with_an_unreadable_profile(
         ("gem", "export", "Spark"),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_local_read_language_does_not_supply_a_source(
     route: tuple[str, ...], exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -167,7 +167,7 @@ def test_local_read_language_does_not_supply_a_source(
         assert "Could not read config" not in invalid.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 @pytest.mark.parametrize("route", ["area", "mastery", "gem"])
 def test_wiki_export_help_matches_route_usage(exporter_cli: ExporterCli, route: str) -> None:
     result = exporter_cli(route, "export", "--help")
@@ -176,7 +176,7 @@ def test_wiki_export_help_matches_route_usage(exporter_cli: ExporterCli, route: 
     assert not result.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 @pytest.mark.parametrize("route", ["area", "mastery", "gem"])
 def test_wiki_group_help_matches_navigation(exporter_cli: ExporterCli, route: str) -> None:
     for words in ((route, "--help"), (route,)):
@@ -650,7 +650,7 @@ def test_quick_table_prints_json_without_progress(
     assert "Reading DAT tables" in result.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_module_without_args_shows_task_help_when_not_a_tty(
     module_cli: Callable[..., ProcessResult], tmp_path: Path
 ) -> None:
@@ -687,7 +687,7 @@ def test_module_without_args_shows_task_help_when_not_a_tty(
     assert not list((tmp_path / "home").iterdir())
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_general_flags_work_after_the_task(exporter_cli: ExporterCli, tmp_path: Path) -> None:
     path = tmp_path / "options.conf"
     saved = exporter_cli("config", "set", "language", "French", "--config", path)
@@ -700,7 +700,7 @@ def test_general_flags_work_after_the_task(exporter_cli: ExporterCli, tmp_path: 
     assert not list((tmp_path / "home").iterdir())
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_update_without_a_subcommand_explains_preview_and_publish(
     exporter_cli: ExporterCli,
 ) -> None:
@@ -724,7 +724,7 @@ def test_update_without_a_subcommand_explains_preview_and_publish(
         ),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_update_rejects_incomplete_or_unreviewed_arguments(
     exporter_cli: ExporterCli, arguments: tuple[str, ...], reason: str
 ) -> None:
@@ -801,7 +801,7 @@ def test_gem_tags_export_quotes_localized_lookup_keys(
     assert "Hidden" not in lookup
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_poe2_gem_skill_selector_points_to_the_canonical_export(
     exporter_cli: ExporterCli,
 ) -> None:
@@ -814,7 +814,7 @@ def test_poe2_gem_skill_selector_points_to_the_canonical_export(
 @pytest.mark.parametrize(
     ("old", "task"), [("gem", "export"), ("gem-audit", "check"), ("source", "inspect")]
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_retired_gem_routes_are_not_aliases(exporter_cli: ExporterCli, old: str, task: str) -> None:
     result = exporter_cli("export", old)
     assert result.returncode == _USAGE_ERROR
@@ -834,7 +834,7 @@ def test_retired_gem_routes_are_not_aliases(exporter_cli: ExporterCli, old: str,
         (("gem", "check", "--ptach"), "--patch"),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_typo_suggestions_are_local_to_the_task(
     exporter_cli: ExporterCli, words: tuple[str, ...], hint: str
 ) -> None:
@@ -844,7 +844,7 @@ def test_typo_suggestions_are_local_to_the_task(
     assert not result.stdout
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_gem_help_needs_no_client_or_config(exporter_cli: ExporterCli, tmp_path: Path) -> None:
     result = exporter_cli("gem")
     assert result.returncode == 0
@@ -923,7 +923,7 @@ def test_custom_snapshot_uses_the_same_names_for_search_and_export(
 
 @pytest.mark.parametrize(("fmt", "suffix"), [("wikitext", "txt"), ("lua", "lua")])
 @pytest.mark.parametrize("conflict", ["snapshot", "directory", "none"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_split_export_checks_all_final_paths_before_replacing_any_drafts(
     exporter_cli: ExporterCli,
     tmp_path: Path,
@@ -975,7 +975,7 @@ def test_split_export_checks_all_final_paths_before_replacing_any_drafts(
             assert last.is_dir()
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_table_search_suggests_a_real_name(exporter_cli: ExporterCli) -> None:
     result = exporter_cli("table", "find", "itemclases")
     assert result.returncode == 0

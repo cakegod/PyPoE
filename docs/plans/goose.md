@@ -631,3 +631,9 @@ stderr. Goose v2026.6 lacks a process API, so `tools/ci/goose-cli-tests.sh`
 launches the programs in a temporary directory. Cases marked `@parse` use the
 compiled `arguments.goose` test to stop before command dispatch. Run these
 through `make test`, which builds that executable first.
+
+`goose/tests/workflows.goose` uses the same runner, with isolated working and
+home directories, scripted stdin, and output-file assertions. Set
+`PYPOE_DATA_DIR` to a PoE 1 client directory when running `make test` to include
+45 real item exports. Only the `@poe1` cases receive this path. Without it the
+suite reports those cases as skipped, and all synthetic cases still run.

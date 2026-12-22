@@ -313,7 +313,7 @@ def test_repeated_selectors_still_accumulate_and_parser_state_resets() -> None:
 
 
 @pytest.mark.parametrize("shell", ["bash", "zsh", "fish", "powershell"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_completion_covers_lazy_commands_without_reading_config(
     shell: str, tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -339,7 +339,7 @@ def test_completion_covers_lazy_commands_without_reading_config(
 
 
 @pytest.mark.parametrize("command", ["export", "inspect"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_gem_names_are_one_operand(command: str, exporter_cli: ExporterCli) -> None:
     parser = _parser()
     assert cast("object", parser.parse_args(["gem", command, "Ice Nova"]).gem) == "Ice Nova"
@@ -539,7 +539,7 @@ def test_command_index_is_complete_and_matches_the_cli() -> None:
 
 
 @pytest.mark.parametrize("route", [["gem", "export"], ["table", "find"], ["start", "item"]])
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_unquoted_search_or_name_explains_how_to_fix_it(
     exporter_cli: ExporterCli, route: list[str]
 ) -> None:

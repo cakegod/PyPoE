@@ -123,7 +123,7 @@ def test_failed_export_is_not_evidence_of_removal_and_new_findings_are_changes()
     assert [r["id"] for r in _rows(result, "changed")] == ["Metadata/Other"]
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_explicit_zero_counts_are_equivalent_to_omitting_unused_statuses(
     tmp_path: Path, exporter_cli: Callable[..., CliResult]
 ) -> None:
@@ -154,7 +154,7 @@ def _check_baseline(
     assert not result.stdout
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_bad_or_incompatible_baselines_fail_closed(
     tmp_path: Path,
     exporter_cli: Callable[..., CliResult],
@@ -219,7 +219,7 @@ def test_parsed_baseline_cannot_be_changed_by_mutating_the_input() -> None:
         {"status": "review", "findings": ["unknown"]},
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_baseline_requires_consistent_identity_and_findings(
     tmp_path: Path, exporter_cli: Callable[..., CliResult], change: dict[str, object]
 ) -> None:
@@ -228,7 +228,7 @@ def test_baseline_requires_consistent_identity_and_findings(
     _check_baseline(baseline(record() | change), tmp_path, exporter_cli)
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("workflows.goose")
 def test_a_filtered_baseline_cannot_hide_omissions_by_deleting_totals(
     tmp_path: Path,
     exporter_cli: Callable[..., CliResult],

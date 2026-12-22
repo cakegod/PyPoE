@@ -92,6 +92,10 @@ fn load_skills(plan: GemTablePlan&, d: GemData&, choices: GemChoice[:], idx: Ski
         let row = shots.lookup(path);
         if row >= 0 { idx.projectiles.insert(skill, gem_int(projectiles, row, "ProjectileSpeed")); }
     }
+    return index_skill_stats(d, idx, err);
+}
+
+fn index_skill_stats(d: GemData&, idx: SkillIndex&, err: u8[>..]&) -> bool {
     let stats = gem_table(d, "Stats");
     let id = stats.column("Id");
     let visible = stats.column("IsPublic");

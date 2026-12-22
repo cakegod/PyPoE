@@ -16,7 +16,6 @@ import .audit_sections;
 import .projection;
 import dictionary;
 import game from "../game";
-import .source_archive;
 import storage from "../storage";
 
 extern fn gem_fold_point(cp: i32, mode: i32, out: i32[:]) -> i64;
@@ -491,7 +490,7 @@ fn skill_gem_class(id: u8[:]) -> bool {
     return id == "Active Skill Gem" || id == "Meta Skill Gem" || id == "Support Skill Gem";
 }
 
-fn select_gems(d: GemData&, query: u8[:], effect: u8[:], choices: GemChoice[>..]&, skipped: i64&, err: u8[>..]&) -> bool {
+fn select_gems(d: GemData&, query: u8[:], effect: u8[:], choices: GemChoice[>..]&, skipped: i64&, err: u8[>..]&, inspect: bool = false) -> bool {
     let base = gem_table(d, "BaseItemTypes");
     let classes = gem_table(d, "ItemClasses");
     let skills = gem_table(d, "SkillGems");
@@ -540,7 +539,7 @@ fn select_gems(d: GemData&, query: u8[:], effect: u8[:], choices: GemChoice[>..]
                     if every { choices.push(GemChoice { i, -1, -1, -1, "Unresolved gem variant or granted effect" }); }
                     continue;
                 }
-                if vaal && gem_int(effects, v, "ItemColor") != 3 { continue; }
+                if !inspect && vaal && gem_int(effects, v, "ItemColor") != 3 { continue; }
                 let name = gem_text(effects, v, "Name");
                 if find(name, "[DNT") >= 0 || (effect.len > 0 && gem_text(granted, gr, "Id") != effect) { continue; }
                 available = true;
@@ -555,7 +554,7 @@ fn select_gems(d: GemData&, query: u8[:], effect: u8[:], choices: GemChoice[>..]
             choices.push(GemChoice { i, -1, -1, -1, "No generated infobox" });
         }
         if !available {
-            if effect.len > 0 || kind != 1 { continue; }
+            if effect.len > 0 || (kind != 1 && !inspect) { continue; }
             if primary { choices.push(GemChoice { i, -1, -1, -1 }); }
         }
         if every { continue; }

@@ -78,7 +78,7 @@ root struct GemTablePlan {
     requests: GemTableRequest[>..] = [],
 }
 
-fn gem_catalogue(plan: GemTablePlan&, d: GemData&, err: u8[>..]&) -> bool {
+fn gem_catalogue(plan: GemTablePlan&, d: GemData&, err: u8[>..]&, inspect: bool = false) -> bool {
     var preferred: const u8[:][>..] = [];
     var by_name = dictionary<const u8[:], i64> {};
     for table, i in GEM_TABLES {
@@ -102,7 +102,13 @@ fn gem_catalogue(plan: GemTablePlan&, d: GemData&, err: u8[>..]&) -> bool {
         let slot = by_name.get(name);
         if slot { plan.requests[slot].layout = description; }
     };
-    return plan.load_tables(d, GemUse.Catalogue, err);
+    if !inspect { return plan.load_tables(d, GemUse.Catalogue, err); }
+    // Raw inspection can run on a minimal client without any rendering data.
+    for name in ["BaseItemTypes", "ItemClasses", "SkillGems"] {
+        if !plan.require_table(d, name, err) { return false; }
+    }
+    if gem_table(d, "SkillGems").count == 0 { return true; }
+    return plan.require_table(d, "GemEffects", err) && plan.require_table(d, "GrantedEffects", err);
 }
 
 fn gem_table_file(root: u8[:], table: GemTable, paths: const u8[:][:], index: storage::Index&, found: bool&, err: u8[>..]&) -> u8[>..] {
@@ -116,26 +122,46 @@ fn gem_table_file(root: u8[:], table: GemTable, paths: const u8[:][:], index: st
     return raw;
 }
 
+fn load_table(plan: GemTablePlan&, d: GemData&, i: i64, required: bool, err: u8[>..]&) -> bool {
+    var table = GEM_TABLES[i];
+    table.required = required;
+    let loaded = d.tables.get(table.name);
+    if loaded {
+        if required && loaded.width == 0 { format(err, "Cannot read ", table.name); return false; }
+        return true;
+    }
+    if i >= plan.requests.len { format(err, "No source for ", table.name); return false; }
+    let entry .= plan.requests[i];
+    let start = d.fields.len;
+    d.fields.append(game::layout(entry.layout, 8));
+    let cols = d.fields[start..];
+    var found = false;
+    let raw .= d.bytes.push(gem_table_file(d.root, table, entry.paths, plan.index, found, err));
+    if err.len > 0 { return false; }
+    if !found {
+        d.tables.insert(table.name, game::Table { "", cols, 8, 0, 0, 0 });
+        return true;
+    }
+    let t = game::open_dat(raw, cols, 8);
+    if t.width == 0 {
+        format(err, "Unexpected DAT layout for ", table.name, ". Check --patch and the local game files.");
+        return false;
+    }
+    d.tables.insert(table.name, t);
+    return true;
+}
+
+fn require_table(plan: GemTablePlan&, d: GemData&, name: u8[:], err: u8[>..]&) -> bool {
+    for table, i in GEM_TABLES {
+        if table.name == name { return plan.load_table(d, i, true, err); }
+    }
+    format(err, "Unknown gem table ", name);
+    return false;
+}
+
 fn load_tables(plan: GemTablePlan&, d: GemData&, use: GemUse, err: u8[>..]&) -> bool {
     for table, i in GEM_TABLES {
-        if table.use != use { continue; }
-        let entry .= plan.requests[i];
-        let start = d.fields.len;
-        d.fields.append(game::layout(entry.layout, 8));
-        let cols = d.fields[start..];
-        var found = false;
-        let raw .= d.bytes.push(gem_table_file(d.root, table, entry.paths, plan.index, found, err));
-        if err.len > 0 { return false; }
-        if !found {
-            d.tables.insert(table.name, game::Table { "", cols, 8, 0, 0, 0 });
-            continue;
-        }
-        let t = game::open_dat(raw, cols, 8);
-        if t.width == 0 {
-            format(err, "Unexpected DAT layout for ", table.name, ". Check --patch and the local game files.");
-            return false;
-        }
-        d.tables.insert(table.name, t);
+        if table.use == use && !plan.load_table(d, i, table.required, err) { return false; }
     }
     return true;
 }

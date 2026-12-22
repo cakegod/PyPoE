@@ -7,12 +7,27 @@ trap 'rm -f "$out"' EXIT
 .venv/bin/python - >"$out" <<'PY'
 from pypoe.game.schemas import load, load_for_poe2_patch
 from pypoe.game.schemas.poe2 import _LAYOUTS
+from pypoe.wiki.poe2.gems.source import _RELATIONS
 
+# Source inspection records raw physical columns and follows just these keys.
+# Reject a new relation encoding at build time instead of guessing its meaning.
+relations = {}
 for game, versions in [(1, [None]), (2, [None, *reversed(_LAYOUTS)])]:
     previous = {}
     for version in versions:
         spec = load() if game == 1 else load_for_poe2_patch(version)
         current = {}
+        if game == 2:
+            for table, keys in _RELATIONS.items():
+                for key in keys:
+                    field = spec[table].fields.get(key)
+                    if field is None:
+                        continue
+                    assert field.key and not field.key_id and not field.key_offset, (table, key)
+                    assert field.type in {"ref|out", "ref|list|ref|out"}, (table, key, field.type)
+                    pair = (table.removesuffix('.dat'), key)
+                    target = field.key.removesuffix('.dat')
+                    assert relations.setdefault(pair, target) == target, pair
         for table, entry in spec.items():
             tokens = [f'{name}:{field.type}' for name, field in entry.fields.items()]
             assert all(len(token.split()) == 1 and token.count(':') == 1 for token in tokens), table
@@ -21,6 +36,9 @@ for game, versions in [(1, [None]), (2, [None, *reversed(_LAYOUTS)])]:
             if current.get(table) != previous.get(table):
                 print(game, '.'.join(map(str, version or ())), table.removesuffix('.dat'), current.get(table, ''), sep='\t')
         previous = current
+with open('.cache/goose/gem-relations.tsv', 'w') as archive:
+    for (table, key), target in sorted(relations.items()):
+        print(table, key, target, sep='\t', file=archive)
 PY
 mv "$out" .cache/goose/schema.tsv
 .venv/bin/python - >.cache/goose/item-rules.tsv <<'PY'

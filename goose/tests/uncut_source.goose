@@ -4,6 +4,7 @@ import binary;
 import game from "../game";
 import storage from "../storage";
 import gems from "../gems";
+import gems.source_archive;
 
 fn separator(out: u8[>..]&) { for i in 8 { out.push(0xbb); } }
 
@@ -43,23 +44,52 @@ fn independent() {
     gem.tables.insert("ItemClasses", game::open_dat(classes, ccols, 8));
     gem.tables.insert("SkillGems", game::open_dat(skills, scols, 8));
     var err: u8[>..] = [];
-    let ref = "{\"Id\":\"Metadata/Gem\",\"row\":0,\"table\":\"BaseItemTypes.dat64\"}";
-    let expected = str("{\"commands\":[],\"diagnostics\":[],\"item\":", ref, ",\"tables\":{\"BaseItemTypes.dat64\":[{\"fields\":{\"Id\":\"Metadata/Gem\",\"ItemClass\":0,\"Name\":\"Gém\",\"DropLevel\":null,\"Flag\":true,\"HASH32\":4294967294,\"Tags\":[9,null]},\"ref\":", ref, ",\"resolved\":{\"ItemClass\":{\"Id\":\"UncutSkillGemStackable\",\"row\":0,\"table\":\"ItemClasses.dat64\"}}}]},\"variants\":[]}");
-    let archive = uncut_source(gem, 0, err);
-    if archive != expected || err.len != 0 { print(archive); abort(err); }
+    var index = storage::Index {};
+    var plan = GemTablePlan { index };
+    var skills_index = SkillIndex {};
+    var archive = GemArchive {};
+    if !capture_source(ArchiveReader { plan, gem, archive, skills_index, err }, 0) { abort(err); }
+    if archive.rows.len != 1 || archive.variants.len != 0 || archive.diagnostics.len != 0 { abort("uncut source shape"); }
+    let item .= archive.rows[0];
+    if item.ref.table.name != "BaseItemTypes" || item.ref.row != 0 || item.links.len != 1 { abort("item reference"); }
+    let cls .= item.links[0];
+    if cls.name != "ItemClass" || cls.target.name != "ItemClasses" || cls.values.integer(0) != 0 { abort("item class reference"); }
+    let t .= item.ref.table.data;
+    let tags, valid = gem_list(t, 0, "Tags");
+    if !valid || tags.count != 2 || tags.integer(0) != 9 || !tags.missing(1) { abort("unfollowed raw list"); }
+    if gem_text(t, 0, "Name") != "Gém" || gem_int(t, 0, "HASH32") != 4294967294 || gem_int(t, 0, "Flag") != 1 { abort("raw DAT values"); }
+    let drop = t.cells(0, t.column("DropLevel"));
+    if !drop.missing(0) { abort("missing raw value"); }
     gem.tables.insert("SkillGems", game::open_dat(related, scols, 8));
-    if uncut_source(gem, 0, err).len != 0 || err != "An uncut gem with SkillGems rows needs the full source walker." { abort("accepted a partial archive"); }
+    var more = GemArchive {};
+    if capture_source(ArchiveReader { plan, gem, more, skills_index, err }, 0) || err.len == 0 { abort("accepted a partial archive"); }
+}
+
+fn check_client(root: u8[:], id: u8[:], records: i64, commands: i64, diagnostics: i64) {
+    var index = storage::Index {};
+    var plan = GemTablePlan { index };
+    var gem = GemData { root, "1.0.0.5.3", "English" };
+    var err:     u8[>..]        = [];
+    var choices: GemChoice[>..] = [];
+    var skipped = 0;
+    if !plan.gem_catalogue(gem, err, true) || !select_gems(gem, id, "", choices, skipped, err, true) { abort(err); }
+    var skills_index = SkillIndex {};
+    var archive = GemArchive {};
+    if !capture_source(ArchiveReader { plan, gem, archive, skills_index, err }, choices[0].base) { abort(err); }
+    if archive.rows.len != records || archive.commands.len != commands || archive.diagnostics.len != diagnostics {
+        print(archive.rows.len, " rows, ", archive.commands.len, " commands, ", archive.diagnostics.len, " diagnostics");
+        abort(id);
+    }
+    if gem.tables.contains("Projectiles") || gem.tables.contains("MonsterVarieties") { abort("unrelated tables retained"); }
 }
 
 fn main() {
     independent();
-    if args().len == 1 { return; }
-    var index = storage::Index {};
-    var plan = GemTablePlan { index };
-    var gem = GemData { args()[1], "1.0.0.5.3", "English" };
-    var err: u8[>..] = [];
-    if !plan.gem_catalogue(gem, err) { abort(err); }
-    let archive = uncut_source(gem, 3, err);
-    if err.len != 0 { abort(err); }
-    print(archive);
+    for root in args()[1..] {
+        check_client(root, "Metadata/Items/Gems/SkillGemUncut1", 1, 0, 0);
+        check_client(root, "Metadata/Items/Gems/SkillGemIceNova", 151, 0, 1);
+        check_client(root, "Metadata/Items/Gems/SkillGemSkeletalFrostMage", 235, 1, 4);
+        check_client(root, "Metadata/Items/Gem/SupportGemAbidingHex", 11, 0, 0);
+        check_client(root, "Metadata/Items/Gem/SkillGemHydra", 14, 0, 2);
+    }
 }

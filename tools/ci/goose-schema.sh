@@ -48,11 +48,13 @@ from pathlib import Path
 import brotli
 from pypoe.game.schemas import load, load_for_poe2_patch
 from pypoe.game.schemas.poe2 import _LAYOUTS
+from pypoe import __version__
 from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.table_export.json import _header
 
 root = Path('.cache/goose')
 (root/'default-build').write_text(DEFAULT_BUILD.value)
+(root/'pypoe-version').write_text(__version__)
 seen = {}
 with (root/'headers.bin').open('wb') as blob, (root/'tables.tsv').open('w') as catalog:
     for game, versions in [(1, [None]), (2, [None, *reversed(_LAYOUTS)])]:

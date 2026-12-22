@@ -37,7 +37,7 @@ def _cell(kind: str, value: Cell | None, payload: bytearray) -> bytes:
     return struct.pack({"bool": "<?", "int": "<i", "uint": "<I", "float": "<f"}[kind], value or 0)
 
 
-def gem_client(root: Path, *, fire_name: str = "") -> Path:
+def gem_client(root: Path, *, fire_name: str = "", variants: tuple[int, ...] = (1, 0)) -> Path:
     """Two sibling variants, one internal skill, one uncut and one unnamed base.
 
     Returns:
@@ -105,7 +105,7 @@ description
     }
     table(
         "SkillGems",
-        gem | {"BaseItemType": 0, "GemEffects": [1, 0]},
+        gem | {"BaseItemType": 0, "GemEffects": list(variants)},
         gem | {"BaseItemType": 1, "GemEffects": [2]},
     )
     table("GemTags", {"Id": "Spell", "Name": "Spell"})

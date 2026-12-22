@@ -37,6 +37,12 @@ fn local_client(root: u8[:]) {
         if !project_gem(data, choice, resources, page, levels, audit) || levels.visible == 0 || audit.failed {
             print(gem_text(effects, choice.effect, "Id")); abort(page.error);
         }
+        var decoded: GemField[>..] = [];
+        var bytes:   u8[>..]       = [];
+        if !audit.rendered(page, gem_format_fields(page.fields), decoded, bytes) || audit.failed {
+            print(gem_text(effects, choice.effect, "Id"), " ", audit.reasons);
+            abort(page.error);
+        }
         if levels.fixed > 1 { fixed++; }
         visible += levels.visible;
         if audit.internal.len > 0 { internal++; }
@@ -45,6 +51,9 @@ fn local_client(root: u8[:]) {
         let variant = gem_text(variants, choice.variant, "Id");
         if variant == "DetonateMinion" && find(audit.reasons, "Unprojected") >= 0 { abort("single-level gem"); }
         if variant == "Hydra" && (levels.fixed != 8 || audit.reasons.len > 0) { abort("fixed gem with level-one stat rows"); }
+        if variant == "SupportUnknown1" {
+            if gem_value(fields, "drop_level") != "1" || gem_value(fields, "required_level") != "1" || levels.support { abort("placeholder keeps item levels"); }
+        }
         if variant == "AbidingHexSupport" {
             if gem_value(fields, "gem_tier") != "2" || gem_value(fields, "support_item_level") != "16" || gem_value(fields, "support_gem_category") != "Abiding Hex" { abort("support header"); }
         }

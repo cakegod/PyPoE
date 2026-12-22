@@ -10,6 +10,7 @@ import .quality;
 import .sections;
 import .properties;
 import .audit;
+import .decoded;
 import .audit_sections;
 import .projection;
 import dictionary;
@@ -548,7 +549,7 @@ fn uncut_page(d: GemData&, index: storage::Index&, row: i64, page: SkillPage&) -
     return true;
 }
 
-struct GemChoice { base: i64, gem: i64, variant: i64, effect: i64 }
+struct GemChoice { base: i64, gem: i64, variant: i64, effect: i64, issue: const u8[:] = "" }
 
 fn gem_catalogue(d: GemData&, err: u8[>..]&) -> bool {
     let tables = ["BaseItemTypes", "ItemClasses", "ClientStrings", "SkillGems", "GemEffects", "GrantedEffects", "Tags", "FlavourText"];
@@ -579,11 +580,17 @@ fn select_gems(d: GemData&, query: u8[:], effect: u8[:], choices: GemChoice[>..]
     let item_class = base.column("ItemClass");
     for i in base.count {
         let cell = base.cells(i, item_class); let cls = cell.integer(0);
-        if cls < 0 || cls >= classes.count || kinds[cls] == 0 { continue; }
+        let kind = if cls < 0 || cls >= classes.count { 0 } else { kinds[cls] };
+        let has_skill = links.links[i] >= 0;
+        if kind == 0 && !(every && has_skill) { continue; }
         let base_id = gem_text(base, i, "Id");
         if by_id && gem_fold(base_id) != folded { continue; }
         let raw = gem_text(base, i, "Name");
         if raw.len == 0 || find(raw, "[DNT") >= 0 || find(raw, "[UNUSED") >= 0 { skipped++; continue; }
+        if every && has_skill && kind != 2 {
+            choices.push(GemChoice { i, -1, -1, -1, "Unsupported SkillGems item class" });
+            continue;
+        }
         let display = gem_name(raw);
         let primary = every || by_id || folded == gem_fold(raw) || gem_name_matches(folded, display, base_id);
         let start = choices.len;
@@ -591,12 +598,16 @@ fn select_gems(d: GemData&, query: u8[:], effect: u8[:], choices: GemChoice[>..]
         links.rows(i) { g =>
             let vaal = gem_int(skills, g, "IsVaalVariant") != 0;
             let ids, ok = gem_list(skills, g, "GemEffects");
-            if !ok { err.append("Invalid gem effects list."); return false; }
-            for j in ids.count {
+            if !ok && !every { err.append("Invalid gem effects list."); return false; }
+            if !ok { choices.push(GemChoice { i, -1, -1, -1, "Invalid gem effects list." }); }
+            for j in (if ok { ids.count } else { 0 }) {
                 let v = ids.integer(j);
-                if v < 0 || v >= effects.count { continue; }
-                let gr = gem_ref(effects, v, "GrantedEffect");
-                if gr < 0 || gr >= granted.count || (vaal && gem_int(effects, v, "ItemColor") != 3) { continue; }
+                let gr = if v < 0 || v >= effects.count { -1 } else { gem_ref(effects, v, "GrantedEffect") };
+                if gr < 0 || gr >= granted.count {
+                    if every { choices.push(GemChoice { i, -1, -1, -1, "Unresolved gem variant or granted effect" }); }
+                    continue;
+                }
+                if vaal && gem_int(effects, v, "ItemColor") != 3 { continue; }
                 let name = gem_text(effects, v, "Name");
                 if find(name, "[DNT") >= 0 || (effect.len > 0 && gem_text(granted, gr, "Id") != effect) { continue; }
                 available = true;
@@ -607,8 +618,11 @@ fn select_gems(d: GemData&, query: u8[:], effect: u8[:], choices: GemChoice[>..]
                 }
             }
         };
+        if every && choices.len == start && kind == 2 {
+            choices.push(GemChoice { i, -1, -1, -1, "No generated infobox" });
+        }
         if !available {
-            if effect.len > 0 || kinds[cls] != 1 { continue; }
+            if effect.len > 0 || kind != 1 { continue; }
             if primary { choices.push(GemChoice { i, -1, -1, -1 }); }
         }
         if every { continue; }

@@ -660,21 +660,36 @@ def local_discovery_source(poe2_tables: PoeTables) -> Path:
 
 @pytest.mark.shared_cli
 @pytest.mark.parametrize(
-    ("language", "name", "description", "help_text"),
+    "case",
     [
-        ("English", "Uncut Skill Gem", "Grants a level # gem.", "Choose a skill."),
-        ("French", "Gemme brute", "Confère une gemme de niveau #.", "Choisissez une compétence."),
+        pytest.param(
+            ("English", "Uncut Skill Gem", "Grants a level # gem.", "Choose a skill."), id="English"
+        ),
+        pytest.param(
+            (
+                "French",
+                "Gemme brute",
+                "Confère une gemme de niveau #.",
+                "Choisissez une compétence.",
+            ),
+            id="French",
+        ),
     ],
 )
 def test_uncut_gem_without_skill_effect_tables(
-    local_discovery_source: Path,
-    exporter_cli: ExporterCli,
-    language: str,
-    name: str,
-    description: str,
-    help_text: str,
+    local_discovery_source: Path, exporter_cli: ExporterCli, case: tuple[str, str, str, str]
 ) -> None:
-    options = ("--offline", "--quiet", "gem", "export", "--language", language, "--data-dir", local_discovery_source)
+    language, name, description, help_text = case
+    options = (
+        "--offline",
+        "--quiet",
+        "gem",
+        "export",
+        "--language",
+        language,
+        "--data-dir",
+        local_discovery_source,
+    )
     result = exporter_cli(*options, name)
     assert result.returncode == 0, result.stderr
     assert not result.stderr
@@ -682,6 +697,26 @@ def test_uncut_gem_without_skill_effect_tables(
     assert f"|description = {description}\n|help_text = {help_text}\n" in result.stdout
     assert "|gem_level_count" not in result.stdout
     assert exporter_cli(*options, "--id", "Metadata/Items/Test/Gem") == result
+
+
+@pytest.mark.shared_cli
+def test_gem_export_all_requires_a_named_skill(
+    local_discovery_source: Path, tmp_path: Path, exporter_cli: ExporterCli
+) -> None:
+    target = tmp_path / "uncut-only"
+    result = exporter_cli(
+        "--offline",
+        "gem",
+        "export",
+        "--data-dir",
+        local_discovery_source,
+        "--all",
+        "--output-dir",
+        target,
+    )
+    assert result.returncode == 1
+    assert "No named skill gems in this build" in result.stderr
+    assert not target.exists()
 
 
 @pytest.mark.shared_cli

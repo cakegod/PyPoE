@@ -72,7 +72,10 @@ fn support_fields(page: SkillPage&, s: SkillData&, pick: GemChoice, levels: GemL
     let multiplier = gem_int(s.timing, levels.timing.get(1), "ReservationMultiplier");
     if multiplier != 0 && multiplier != 100 { page.field("reservation_multiplier", multiplier); }
     let required = gem_int(s.skills, pick.gem, "MinLevelReq");
-    var show_level = true;
+    // A support item's base level remains until a SupportGems row supplies
+    // its lineage or tier rules. Placeholder effects have no such row.
+    var show_level = gem_value(page.fields, "class_id") == "Support Skill Gem";
+    var level_override = false;
     s.index.supports.rows(pick.gem) { row =>
         let family = gem_table(s.client, "SupportGemFamily");
         let ids, ok = gem_list(s.supports, row, "Family");
@@ -85,12 +88,14 @@ fn support_fields(page: SkillPage&, s: SkillData&, pick: GemChoice, levels: GemL
             let flavours = gem_table(s.client, "FlavourText");
             page.field("flavour_text", game::flavour_text(gem_text(flavours, flavour, "Text")));
         }
+        level_override = true;
         show_level = gem_int(s.supports, row, "IsLineage") != 0 || (tier == 0 && required > 1);
     };
     if show_level {
         let base = gem_table(s.client, "BaseItemTypes");
-        page.field("drop_level", gem_int(base, pick.base, "DropLevel"));
-        page.field("required_level", required);
+        let drop = gem_int(base, pick.base, "DropLevel");
+        page.field("drop_level", drop);
+        page.field("required_level", if level_override { required } else { drop });
     }
 }
 
@@ -154,6 +159,11 @@ fn skill_header(page: SkillPage&, s: SkillData&, pick: GemChoice, levels: GemLev
     let active = gem_ref(s.effects, pick.effect, "ActiveSkill");
     if levels.support { support_fields(page, s, pick, levels, tier); }
     else {
+        if gem_value(page.fields, "class_id") == "Support Skill Gem" {
+            let drop = gem_int(base, pick.base, "DropLevel");
+            page.field("drop_level", drop);
+            page.field("required_level", drop);
+        }
         let cast = gem_int(s.effects, pick.effect, "CastTime");
         page.field("cast_time", str(cast / 1000.0));
     }

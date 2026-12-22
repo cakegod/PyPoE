@@ -377,10 +377,21 @@ Six alternating runs of the native skill test on 1.0.0.5.3 measured a median
 Both reported 1,398 skills, 13,592 visible levels and eight fixed levels above
 one. These timings exclude index hashing and file publication.
 
-**Incomplete.** Add bulk filenames and `gems.json`
-before enabling `gem export --all`. Verify full directory parity, localization
-and performance before cutover. `gem inspect`, `gem check` and `gem package`
-remain Python-only. `goose/formats/` ports keyvalues, IDL, MAT and
+`gem export --all --output-dir DIR` stages the public drafts and a version 2
+`gems.json` audit together. Every rendered Item is decoded before publication.
+The audit identifies cells by level and stat ID and includes internal records
+and projection failures. A failed base cannot publish any of its siblings.
+The English 1.0.0.5.3 export matched Python byte for byte for 1,383 drafts
+(1,015 checked and 368 marked for review) and the complete 1,441-record audit.
+The French export matched for all 1,418 drafts and its report, including two
+failed projections (SummonBeast and SoulCrystal) and exit status 1. A space
+before the localized placeholder survives name formatting but disappears
+when reading the Item arguments. Include the French SupportGemFamily and
+Words tables in the cache to reproduce this comparison.
+
+**Incomplete.** `gem inspect`, `gem check` and `gem package` remain Python-only.
+Keep checking other builds, sparse clients and independent source validation
+before cutover. `goose/formats/` ports keyvalues, IDL, MAT and
 table path parsing with native tests.
 
 Selection errors now match Python argparse messages for `--id`, `--rows`
@@ -411,7 +422,8 @@ base rows to equipment and recovery flask components for wikitext and Lua. It
 resolves inherited `.it` tags, client help, rarity rules and implicit IDs. Drafts share the existing no-clobber publisher.
 
 ```bash
-root=.cache/pypoe2/1.0.0.5.2
+root=.cache/pypoe2/1.0.0.5.3
+.cache/goose/pypoe --offline gem export --all --data-dir "$root" --output-dir .cache/goose/gem-drafts
 .cache/goose/pypoe --offline item export 'Crude Bow' --data-dir "$root"
 .cache/goose/pypoe --offline ascendancy export Deadeye --format lua --data-dir "$root"
 .cache/goose/pypoe --offline module export gemtags --data-dir "$root"

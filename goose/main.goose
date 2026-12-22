@@ -23,6 +23,8 @@ import guide;
 import tables;
 import pinned;
 import wiki;
+import gem_report;
+import gem_export;
 import areas;
 import masteries;
 import gems from "./gems";
@@ -335,8 +337,6 @@ fn main() {
                 usage("gem export", "Give one gem name or use --id Metadata/… for an exact game ID.");
             }
             query = name;
-        } else {
-            fail("Full gem --all export is not implemented natively yet.");
         }
         gem_export(source, query, effect, gem_target, quiet);
         return;

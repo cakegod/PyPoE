@@ -22,9 +22,12 @@ compare module gemtags
 gem=(--offline --quiet gem export --data-dir "$root")
 .venv/bin/python -m pypoe "${gem[@]}" --id Metadata/Items/Gems/SkillGemUncut1 >"$work/uncut.wiki"
 .cache/goose/pypoe "${gem[@]}" --id Metadata/Items/Gems/SkillGemUncut1 | cmp "$work/uncut.wiki" -
-.venv/bin/python -m pypoe "${gem[@]}" --all --output-dir "$work/gems"
-.cache/goose/gem_format "$work"/gems/*.wiki
-echo "gem export: uncut and compact table round trips identical"
+.venv/bin/python -m pypoe "${gem[@]}" --all --output-dir "$work/gems" 2>"$work/py.err"
+.cache/goose/pypoe "${gem[@]}" --all --output-dir "$work/native" 2>"$work/native.err"
+diff -qr "$work/gems" "$work/native"
+diff -u "$work/py.err" <(sed 's@/native/gems.json@/gems/gems.json@g' "$work/native.err")
+.cache/goose/gem_format "$work"/native/*.wiki
+echo "gem export: uncut, public drafts, review summary and full audit identical"
 compare module ot
 compare mod --rows 0 20
 compare mod --rows 0 20 --format lua

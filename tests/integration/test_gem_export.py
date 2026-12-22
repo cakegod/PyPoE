@@ -6,8 +6,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from pypoe import __version__
 from tests.conftest import write_bytes, write_text
 
+from ._typing import decode_object, object_dict, object_list
 from .gem_client import gem_client
 
 if TYPE_CHECKING:
@@ -15,6 +17,7 @@ if TYPE_CHECKING:
 
     from ._typing import ExporterCli
 
+_AUDIT_VERSION = 2
 _ID = "Metadata/Items/Gems/SkillGemPrism"
 
 
@@ -148,3 +151,145 @@ def test_gem_export_requires_a_known_build(gems: Path, exporter_cli: ExporterCli
     assert "Unknown PoE 2 build" in unknown.stderr
     assert not unknown.stdout
     assert exporter_cli(*args, "--patch", gems.name).returncode == 0
+
+
+def _records(report: dict[str, object]) -> list[dict[str, object]]:
+    return [object_dict(row) for row in object_list(report["records"])]
+
+
+@pytest.mark.shared_cli
+def test_gem_export_all_writes_one_audit_and_only_public_variants(
+    gems: Path, tmp_path: Path, exporter_cli: ExporterCli
+) -> None:
+    target = tmp_path / "gem drafts"
+    args = ("--offline", "--quiet", "gem", "export", "--data-dir", gems)
+    result = exporter_cli(*args, "--all", "--output-dir", target)
+    assert result.returncode == 0, result.stderr
+    assert not result.stdout
+    assert result.stderr == (
+        f"Review needed: 1 of 3 gem drafts. Check {target / 'gems.json'} for details.\n"
+    )
+    files = ("Cold_ Prism (0001).wiki", "Prism (0002) - review.wiki", "Uncut Prism (0003).wiki")
+    assert {path.name for path in target.iterdir()} == {*files, "gems.json"}
+    for path, single in zip(
+        files, [("Cold: Prism",), ("Prism", "--effect", "Fire"), ("Uncut Prism",)], strict=True
+    ):
+        assert (target / path).read_bytes() == exporter_cli(*args, *single).stdout.encode()
+    raw = (target / "gems.json").read_bytes()
+    report = decode_object(raw)
+    assert raw == (json.dumps(report, ensure_ascii=False, indent=2) + "\n").encode()
+    assert report["audit_version"] == _AUDIT_VERSION
+    assert report["language"] == "English"
+    assert report["build"] == gems.name
+    assert report["pypoe_version"] == __version__
+    assert report["bundle_index_sha256"] == _index_digest(gems)
+    assert report["excluded_internal_or_unnamed"] == 1
+    assert report["counts"] == {"checked": 2, "review": 1, "internal": 1}
+    cold, fire, internal, uncut = _records(report)
+    assert [row["variant"] for row in (cold, fire, internal, uncut)] == [
+        "PrismCold",
+        "PrismFire",
+        "PrismTest",
+        None,
+    ]
+    assert cold["id"] == fire["id"] == _ID
+    assert cold["status"] == "checked"
+    assert cold["findings"] == []
+    fields = object_dict(cold["fields"])
+    assert fields["gem_description"] == "Chill | freeze."
+    assert fields["gem_static[cost_types]"] == "Mana"
+    assert fields["gem_levels[2]"] == "True"
+    assert fields["gem_levels[2].intelligence_requirement"] == "19"
+    assert fields["gem_stats[2].prism_power"] == "7"
+    assert fields["gem_quality_stats[1].prism_quality"] == "250"
+    assert fields["gem_level_text[1]"] == "Power 4"
+    assert "gem_level_count" not in fields
+    assert fire["status"] == "review"
+    assert fire["findings"] == [
+        {"severity": "review", "check": "missing_playable_effect_rows", "levels": [2]}
+    ]
+    assert internal["status"] == "internal"
+    assert internal["internal_reason"] == "Playtest skill"
+    assert uncut["status"] == "checked"
+    assert uncut["effect"] is None
+    write_text(target / files[0], "edited")
+    repeat = exporter_cli(*args, "--all", "--output-dir", target)
+    assert repeat.returncode == 1
+    assert "Gem output already exists" in repeat.stderr
+    assert (target / files[0]).read_text() == "edited"
+    assert (target / "gems.json").read_bytes() == raw
+
+
+@pytest.mark.shared_cli
+def test_gem_export_all_omits_siblings_of_failed_variants_and_publishes_the_failure(
+    tmp_path: Path, exporter_cli: ExporterCli
+) -> None:
+    root = gem_client(tmp_path / "1.0.0.5.3", fire_name="Compagnon : {0}")
+    target = tmp_path / "incomplete"
+    result = exporter_cli(
+        "--offline", "gem", "export", "--data-dir", root, "--all", "--output-dir", target
+    )
+    assert result.returncode == 1
+    assert not result.stdout
+    assert "Incomplete export." in result.stderr
+    assert {path.name for path in target.iterdir()} == {"Uncut Prism (0001).wiki", "gems.json"}
+    report = decode_object((target / "gems.json").read_bytes())
+    assert report["counts"] == {"checked": 1, "error": 1, "internal": 1}
+    failed, internal, uncut = _records(report)
+    assert failed == {
+        "name": "Prism",
+        "id": _ID,
+        "variant": None,
+        "effect": None,
+        "game_class": "Active Skill Gem",
+        "findings": [
+            {
+                "severity": "error",
+                "check": "projection_failed",
+                "message": "ValueError: Wrong granted effect or name for PrismFire",
+            }
+        ],
+        "status": "error",
+    }
+    assert internal["status"] == "internal"
+    assert uncut["status"] == "checked"
+
+
+@pytest.mark.shared_cli
+def test_gem_export_all_counts_characters_in_portable_filenames(
+    tmp_path: Path, exporter_cli: ExporterCli
+) -> None:
+    name = "..." + "é" * 50 + "/:*?<long>"
+    root = gem_client(tmp_path / "1.0.0.5.3", fire_name=name)
+    target = tmp_path / "accents"
+    result = exporter_cli(
+        "--offline", "gem", "export", "--data-dir", root, "--all", "--output-dir", target
+    )
+    assert result.returncode == 0, result.stderr
+    assert (target / ("é" * 50 + "_____ (0002) - review.wiki")).exists()
+    assert _records(decode_object((target / "gems.json").read_bytes()))[1]["name"] == name
+
+
+@pytest.mark.shared_cli
+@pytest.mark.parametrize(
+    ("variants", "reason"),
+    [
+        ((1, 1), "Ambiguous source variant PrismCold"),
+        ((1, 98), "Unresolved gem variant or granted effect"),
+        ((), "No generated infobox"),
+    ],
+)
+@pytest.mark.filterwarnings("ignore:No row at index 98 in GemEffects.dat64")
+def test_gem_export_all_reports_broken_variant_lists(
+    tmp_path: Path, exporter_cli: ExporterCli, variants: tuple[int, ...], reason: str
+) -> None:
+    root = gem_client(tmp_path / "1.0.0.5.3", variants=variants)
+    target = tmp_path / "partial"
+    result = exporter_cli(
+        "--offline", "gem", "export", "--data-dir", root, "--all", "--output-dir", target
+    )
+    assert result.returncode == 1
+    first = _records(decode_object((target / "gems.json").read_bytes()))[0]
+    assert first["id"] == _ID
+    assert first["status"] == "error"
+    assert reason in str(first["findings"])

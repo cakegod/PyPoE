@@ -4,7 +4,7 @@ import dictionary;
 
 struct Stat { id: const u8[:], low: i64, high: i64 }
 struct StatRule {
-    bounds: const u8[:][:], template: const u8[:] = "", modifiers: const u8[:] = "", quality: bool = false,
+    bounds: const (StatBound&)[:], template: const u8[:] = "", modifiers: const u8[:] = "", quality: bool = false,
 }
 struct StatGroup { ids: const u8[:][:], rules: StatRule[:], quality: bool, signature: u64 }
 struct StatLink { source: i64, group: i64, next: i64 }
@@ -13,23 +13,33 @@ struct StatFile { name: const u8[:], includes: const u8[:][:], first: i64, stop:
 // Keep only the selected locale. Links let a stat participate in several
 // compound descriptions without copying rules into each including file.
 root struct Descriptions {
-    bytes:   u8[>..]                      = [],
-    names:   const u8[:][>..]             = [],
-    rules:   StatRule[>..]                = [],
-    groups:  StatGroup[>..]               = [],
-    files:   StatFile[>..]                = [],
-    paths:   const u8[:][>..]             = [],
-    links:   StatLink[>..]                = [],
-    sources: dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
-    heads:   dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
-    error:   const u8[:]                  = "",
-    custom:  i64                          = -1,
+    bytes:     u8[>..]                      = [],
+    names:     const u8[:][>..]             = [],
+    limits:    StatBound[>..]               = [],
+    operands:  StatBound&[>..]              = [],
+    limit_ids: dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+    rules:     StatRule[>..]                = [],
+    groups:    StatGroup[>..]               = [],
+    files:     StatFile[>..]                = [],
+    paths:     const u8[:][>..]             = [],
+    links:     StatLink[>..]                = [],
+    sources:   dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+    heads:     dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+    error:     const u8[:]                  = "",
+    custom:    i64                          = -1,
 }
 
 fn save(book: Descriptions&, text: u8[:]) -> const u8[:] {
     let at = book.bytes.len;
     book.bytes.append(text);
     return book.bytes[at..];
+}
+
+fn bound(book: Descriptions&, token: u8[:]) -> StatBound& {
+    let existing = book.limit_ids.get(token);
+    if existing { return book.limits[existing]; }
+    book.limit_ids.insert(book.save(token), book.limits.len);
+    return book.limits.push(compile_bound(token));
 }
 
 fn source(book: Descriptions&, name: u8[:]) -> i64 {
@@ -148,9 +158,9 @@ fn index_groups(book: Descriptions&, text: u8[:], language: u8[:]) -> bool {
                     if quality { quality_only = true; }
                 }
                 if !quality && fields.len != count { continue; }
-                let at = book.names.len;
-                for bound in fields[..count] { book.names.push(book.save(bound)); }
-                book.rules.push(StatRule { book.names[at..], book.save(template), book.save(trim(tail)), quality });
+                let at = book.operands.len;
+                for bound in fields[..count] { book.operands.push(book.bound(bound)); }
+                book.rules.push(StatRule { book.operands[at..], book.save(template), book.save(trim(tail)), quality });
             }
             token = line();
             // The declared count wins over trailing variants in legacy files.
@@ -277,17 +287,20 @@ fn select_rule(group: StatGroup, stats: Stat[:], quality: bool, low: i64[>..]&, 
         if index < 0 { missing |= (1 as u64) << i; low.push(0); high.push(0); }
         else { low.push(stats[index].low); high.push(stats[index].high); }
     }
-    var chosen = StatRule { bounds: group.ids[..0] };
+    var chosen = default<StatRule>();
+    let cap = 3 * group.ids.len;
+    let ceiling = if quality { 2 * cap } else { cap };
     var best = 0;
     for rule in group.rules {
         if rule.quality && !quality { continue; }
-        var score = if rule.quality { 3 * group.ids.len } else { 0 };
+        var score = if rule.quality { cap } else { 0 };
         for bound, i in rule.bounds {
             let amount = if high[i] == 0 { low[i] } else { high[i] };
-            let ok = if quality_slot(quality_mask, i) { accepts(bound, amount / 50.0) } else { accepts(bound, amount) };
-            if !ok { score = -1; break; }
-            score += if bound == "#" { 1 } else if contains(bound, '#') { 2 } else { 3 };
+            let value = if quality_slot(quality_mask, i) { bound.rating(amount / 50.0) } else { bound.rating(amount) };
+            if value <= 0 { score = -1; break; }
+            score += value;
         }
+        if score == ceiling { return rule, missing; }
         if score > best { chosen = rule; best = score; }
     }
     return chosen, missing;

@@ -336,6 +336,14 @@ compound inputs, suppressed stats, quality variants and custom overrides.
 `inter_wiki` and PoE 2 `keyword_links` targets. The native tests include the
 17 original English phrase pairs and check existing wiki links and aliases.
 
+CSD rule operands reference interned numeric bounds instead of reparsing text
+on each selection. On the shipped PoE 1 override dictionary (233 groups ×
+5,000 varied rolls), 12 interleaved release runs per revision measured 40.12 →
+26.25 ms median for selection and 924 → 916 KiB process peak RSS; wording
+checksums matched. Reproduce with `tools/goose build goose/bench/csd.goose
+--offline -o .cache/goose/csd` and run the binary. This measures rule
+selection, not complete gem or modifier exports.
+
 For `module export ot` (three local runs, median wall time and peak RSS,
 baseline 93d703ad), PoE 2 1.0.0.5.2 went from 498 ms / 148 MiB to 257 ms /
 75 MiB. PoE 1 3.30.0.9.2 went from 794 ms / 137 MiB to 237 ms / 69 MiB.

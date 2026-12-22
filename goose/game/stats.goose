@@ -9,18 +9,28 @@ fn stat_text(data: u8[:], descriptions: bool = false) -> u8[>..], bool {
     return utf16(data, pos, false, false);
 }
 
-fn accepts(rule: u8[:], value) -> bool {
-    let negated = starts_with(rule, "!");
-    let body = if negated { rule[1..] } else { rule };
-    if body == "#" { return !negated; }
+// A bound's magnitude is its specificity; a negative sign excludes the interval.
+// Zero denotes a malformed bound and never matches.
+struct StatBound { low: i64, high: i64, rank: i64 }
+
+fn compile_bound(rule: u8[:]) -> StatBound {
+    let negate = starts_with(rule, "!");
+    let body = if negate { rule[1..] } else { rule };
     let low, high, range = split_once(body, '|');
-    let a, valid = parse_int(low);
-    if !range { return valid && ((value == a) != negated); }
-    let b, ok = parse_int(high);
-    // The client uses 1|99# for Arohongui's Embrace. Its upper bound is open.
-    if (!valid && low != "#") || (!ok && high != "#" && high != "99#") { return false; }
-    return ((low == "#" || value >= a) && (!ok || value <= b)) != negated;
+    let a, has_a = parse_int(low);
+    let b, has_b = parse_int(if range { high } else { low });
+    // Arohongui's Embrace uses 1|99# for an open upper bound.
+    if (!has_a && low != "#") || (range && !has_b && high != "#" && high != "99#") { return StatBound { 0, 0, 0 }; }
+    let score = if has_a && has_b { 3 } else if has_a || has_b { 2 } else { 1 };
+    return StatBound { if has_a { a } else { -9223372036854775808 }, if has_b { b } else { 9223372036854775807 }, if negate { -score } else { score } };
 }
+
+fn rating(bound: StatBound, value) -> i64 {
+    if (bound.low <= value && value <= bound.high) { return bound.rank; }
+    return -bound.rank;
+}
+
+fn accepts(rule: u8[:], value) -> bool { return compile_bound(rule).rating(value) > 0; }
 
 struct StatNumber { value: f64, places: i64 = -1, fixed: bool = false }
 

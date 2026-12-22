@@ -20,8 +20,25 @@ fn inherited_rules() {
     if hits.len != 1 { abort("modified parent"); }
 }
 
+fn compiled_bounds() {
+    let source = "description\n2 a b\n4\n# # \"first wildcard\"\n#|# # \"later wildcard\"\n!1|2 #|0 \"negated\"\n1|99# 0 \"bounded\"\nlang \"French\"\n4\n# # \"premier\"\n#|# # \"autre\"\n!1|2 #|0 \"négation\"\n1|99# 0 \"borné\"";
+    var book = game::Descriptions {};
+    if !book.index_text("limits", source, "French") { abort("compiled ranges"); }
+    fn check(a: i64, b: i64, mask: u64, expected: u8[:]) {
+        var low: i64[>..] = []; var high: i64[>..] = [];
+        let rule, missing = game::select_rule(book.groups[0], [game::Stat { "a", a, a }, game::Stat { "b", b, b }], false, low, high, mask);
+        if rule.template != expected || missing != 0 { abort(expected); }
+    }
+    check(1, 3, 0, "premier");
+    check(-9223372036854775808, -1, 0, "négation");
+    check(9223372036854775807, 0, 0, "négation");
+    check(25, 0, 1, "négation"); // Quality operand is 0.5, not 0 or 25.
+    check(50, 0, 1, "borné");
+}
+
 fn indexed() {
     inherited_rules();
+    compiled_bounds();
     var book = game::Descriptions {};
     let base = "description\n2 low high\n1\n# # \"Range {0} to {1}\"\ndescription\n1 count\n6\n# \"Fallback {0}\"\n5 \"Exact {0}\"\n5 \"Later exact {0}\"\n# gem_quality \"Quality fallback {0}\"\n7 gem_quality \"Exact quality {0}\"\n7 gem_quality \"Later exact quality {0}\"\ndescription\n1 obsolete\n1\n# \"Old\"";
     let child = "include \"base.csd\"\nno_description obsolete\ndescription\n1 count\n1\n# gem_quality \"New {0}\"";

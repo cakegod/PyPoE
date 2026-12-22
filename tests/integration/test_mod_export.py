@@ -17,25 +17,54 @@ _NULL = 0xFEFEFEFEFEFEFEFE
 _FORMATS = {"string": "Q", "ref": "Q8x", "int": "i", "bool": "?", "list": "QQ"}
 _DEFAULTS: dict[str, object] = {"string": "", "ref": _NULL, "int": 0, "bool": 0, "list": []}
 _MODS = {
-    "Id": (0, "string"), "ModType": (10, "ref"), "Level": (26, "int"),
-    "Stat1": (30, "ref"), "Stat2": (46, "ref"), "Stat3": (62, "ref"), "Stat4": (78, "ref"),
-    "Domain": (94, "int"), "Name": (98, "string"), "GenerationType": (106, "int"),
+    "Id": (0, "string"),
+    "ModType": (10, "ref"),
+    "Level": (26, "int"),
+    "Stat1": (30, "ref"),
+    "Stat2": (46, "ref"),
+    "Stat3": (62, "ref"),
+    "Stat4": (78, "ref"),
+    "Domain": (94, "int"),
+    "Name": (98, "string"),
+    "GenerationType": (106, "int"),
     "Families": (110, "list"),
-    "Stat1Min": (126, "int"), "Stat1Max": (130, "int"),
-    "Stat2Min": (134, "int"), "Stat2Max": (138, "int"),
-    "Stat3Min": (142, "int"), "Stat3Max": (146, "int"),
-    "Stat4Min": (150, "int"), "Stat4Max": (154, "int"),
-    "SpawnWeight_Tags": (158, "list"), "Tags": (190, "list"), "GrantedEffectsPerLevel": (206, "list"),
-    "Stat5Min": (294, "int"), "Stat5Max": (298, "int"), "Stat5": (302, "ref"),
-    "Stat6Min": (398, "int"), "Stat6Max": (402, "int"), "Stat6": (406, "ref"),
-    "MaxLevel": (422, "int"), "Stat7Min": (471, "int"), "Stat7Max": (475, "int"), "Stat7": (479, "ref"),
-    "Stat8": (495, "ref"), "Stat8Min": (511, "int"), "Stat8Max": (515, "int"),
-    "ImplicitTags": (523, "list"), "BuffTemplate": (604, "ref"), "BuffTemplate2": (632, "list"),
+    "Stat1Min": (126, "int"),
+    "Stat1Max": (130, "int"),
+    "Stat2Min": (134, "int"),
+    "Stat2Max": (138, "int"),
+    "Stat3Min": (142, "int"),
+    "Stat3Max": (146, "int"),
+    "Stat4Min": (150, "int"),
+    "Stat4Max": (154, "int"),
+    "SpawnWeight_Tags": (158, "list"),
+    "Tags": (190, "list"),
+    "GrantedEffectsPerLevel": (206, "list"),
+    "Stat5Min": (294, "int"),
+    "Stat5Max": (298, "int"),
+    "Stat5": (302, "ref"),
+    "Stat6Min": (398, "int"),
+    "Stat6Max": (402, "int"),
+    "Stat6": (406, "ref"),
+    "MaxLevel": (422, "int"),
+    "Stat7Min": (471, "int"),
+    "Stat7Max": (475, "int"),
+    "Stat7": (479, "ref"),
+    "Stat8": (495, "ref"),
+    "Stat8Min": (511, "int"),
+    "Stat8Max": (515, "int"),
+    "ImplicitTags": (523, "list"),
+    "BuffTemplate": (604, "ref"),
+    "BuffTemplate2": (632, "list"),
     "SpawnWeight_Values": (677, "list"),
 }
 _STATS = {"Id": (0, "string"), "IsPublic": (8, "bool")}
 _MODTYPES = {"Name": (0, "string"), "Stat": (8, "list")}
-_BUFFS = {"Id": (0, "string"), "BuffDefinition": (8, "ref"), "AuraRadius": (40, "int"), "Stats": (97, "list")}
+_BUFFS = {
+    "Id": (0, "string"),
+    "BuffDefinition": (8, "ref"),
+    "AuraRadius": (40, "int"),
+    "Stats": (97, "list"),
+}
 
 
 def _write_rows(
@@ -71,7 +100,7 @@ def _write_keywords(path: Path, rows: list[tuple[str, str]]) -> None:
     payload = bytearray(DAT_FILE_MAGIC_NUMBER)
     records = bytearray()
     for id_, term in rows:
-        cells = []
+        cells: list[int] = []
         for text in (id_, term, "", "", ""):
             cells.append(len(payload))
             payload.extend(text.encode("utf-16-le") + bytes(4))
@@ -120,7 +149,9 @@ def _mod_tables(
     buffs = cast("list[dict[str, object]] | None", values.get("buffs"))
     if buffs is not None:
         _write_rows(table, "BuffTemplates", _BUFFS, buffs, 155)
-        _write_rows(table, "BuffDefinitions", {"Id": (0, "string")}, [{"Id": "Aura"}, {"Id": "Aura2"}], 367)
+        _write_rows(
+            table, "BuffDefinitions", {"Id": (0, "string")}, [{"Id": "Aura"}, {"Id": "Aura2"}], 367
+        )
     _write_rows(table, "Mods", _MODS, mods, 693)
 
 
@@ -404,7 +435,9 @@ def test_mod_review_reports_missing_and_assumed_translations(
             {"Id": "private_stat", "IsPublic": 0},
         ],
         extra={
-            "descriptions": {"tablet_stat_descriptions.csd": 'description\n 1 tablet_count\n 1\n # "Tablets {0}"\n'},
+            "descriptions": {
+                "tablet_stat_descriptions.csd": 'description\n 1 tablet_count\n 1\n # "Tablets {0}"\n'
+            },
             "mod_types": [{"Name": "Private", "Stat": [2]}],
         },
         mods=[
@@ -452,18 +485,36 @@ def test_mod_review_reports_conflicts_unfinished_and_unused_files(
         table,
         stats=[{"Id": "tablet_count", "IsPublic": 1}, {"Id": "untranslated", "IsPublic": 1}],
         extra={
-            "descriptions": {"tablet_stat_descriptions.csd": 'description\n 1 tablet_count\n 1\n # "Tablets {0}"\n'}
+            "descriptions": {
+                "tablet_stat_descriptions.csd": 'description\n 1 tablet_count\n 1\n # "Tablets {0}"\n'
+            }
         },
         mods=[
             _mod_row("Missing", Stat1=1, Stat1Min=9, Stat1Max=13, Stat3=0, Stat3Min=4, Stat3Max=8),
-            _mod_row("Unused", Stat1=0, Stat1Min=9, Stat1Max=13, Stat2=0, Stat2Min=4, Stat2Max=8, Name="[DNT-UNUSED]"),
-            _mod_row("Unfinished", Stat1=0, Stat1Min=9, Stat1Max=13, Stat2=0, Stat2Min=4, Stat2Max=8, Name="[DNT]"),
+            _mod_row(
+                "Unused",
+                Stat1=0,
+                Stat1Min=9,
+                Stat1Max=13,
+                Stat2=0,
+                Stat2Min=4,
+                Stat2Max=8,
+                Name="[DNT-UNUSED]",
+            ),
+            _mod_row(
+                "Unfinished",
+                Stat1=0,
+                Stat1Min=9,
+                Stat1Max=13,
+                Stat2=0,
+                Stat2Min=4,
+                Stat2Max=8,
+                Name="[DNT]",
+            ),
         ],
     )
     patch = root.name
-    result = exporter_cli(
-        "mod", "export", "--rows", "0", "3", "--patch", patch, "--quiet"
-    )
+    result = exporter_cli("mod", "export", "--rows", "0", "3", "--patch", patch, "--quiet")
     assert result.returncode == 0, result.stderr
     assert result.stderr == (
         "Review mod_Missing.txt · Missing translation for untranslated\n"
@@ -486,8 +537,17 @@ def test_mod_review_reports_conflicts_unfinished_and_unused_files(
     assert "Check the 3 files marked 'review' for incomplete data." in result.stderr
     lua = tmp_path / "lua"
     result = exporter_cli(
-        "mod", "export", "--rows", "0", "3", "--patch", patch,
-        "--format", "lua", "--output-dir", lua,
+        "mod",
+        "export",
+        "--rows",
+        "0",
+        "3",
+        "--patch",
+        patch,
+        "--format",
+        "lua",
+        "--output-dir",
+        lua,
     )
     assert result.returncode == 0, result.stderr
     assert sorted(p.name for p in lua.iterdir()) == [
@@ -541,9 +601,7 @@ def test_mod_review_reports_storage_modtype_grants_and_bounds(
         },
         mods=mods,
     )
-    result = exporter_cli(
-        "mod", "export", "--rows", "0", "8", "--patch", root.name, "--quiet"
-    )
+    result = exporter_cli("mod", "export", "--rows", "0", "8", "--patch", root.name, "--quiet")
     assert result.returncode == 0, result.stderr
     assert result.stderr == (
         "Review mod_InactiveBad.txt · Stat2 has a nonzero range but no stat ID (1, 5). "
@@ -605,9 +663,7 @@ def test_mod_french_keyword_links_use_english_terms(
 
 
 @pytest.mark.shared_cli
-def test_mod_review_limit_and_debug(
-    poe2_tables: PoeTables, exporter_cli: ExporterCli
-) -> None:
+def test_mod_review_limit_and_debug(poe2_tables: PoeTables, exporter_cli: ExporterCli) -> None:
     root, table = poe2_tables
     _mod_tables(
         root,
@@ -667,15 +723,27 @@ def test_mod_review_monster_defaults_cover_missing_and_heist_supplements(
         },
         mods=[
             _mod_row(
-                "Monster", Domain=3,
-                Stat1=0, Stat1Min=9, Stat1Max=13,
-                Stat2=1, Stat2Min=4, Stat2Max=8,
-                Stat3=2, Stat3Min=2, Stat3Max=5,
+                "Monster",
+                Domain=3,
+                Stat1=0,
+                Stat1Min=9,
+                Stat1Max=13,
+                Stat2=1,
+                Stat2Min=4,
+                Stat2Max=8,
+                Stat3=2,
+                Stat3Min=2,
+                Stat3Max=5,
             ),
             _mod_row(
-                "Heist", Domain=23,
-                Stat1=3, Stat1Min=4, Stat1Max=8,
-                Stat2=4, Stat2Min=9, Stat2Max=13,
+                "Heist",
+                Domain=23,
+                Stat1=3,
+                Stat1Min=4,
+                Stat1Max=8,
+                Stat2=4,
+                Stat2Min=9,
+                Stat2Max=13,
             ),
         ],
     )
@@ -714,8 +782,18 @@ def test_mod_review_poe1_conflict_preserves_existing_file(
     if not data.is_absolute():
         data = Path(__file__).resolve().parents[2] / data
     result = exporter_cli(
-        "mod", "export", "--game", "1", "--rows", str(row), str(row + 1),
-        "--data-dir", str(data), "--quiet", "-o", output,
+        "mod",
+        "export",
+        "--game",
+        "1",
+        "--rows",
+        str(row),
+        str(row + 1),
+        "--data-dir",
+        str(data),
+        "--quiet",
+        "-o",
+        output,
     )
     assert result.returncode == 1
     assert not result.stdout
@@ -731,13 +809,21 @@ def test_mod_poe1_keeps_repeated_equal_slots_and_one_description(
     if not data.is_absolute():
         data = Path(__file__).resolve().parents[2] / data
     result = exporter_cli(
-        "mod", "export", "--game", "1", "--id", "MapPinnacleBossBonusRarity",
-        "--data-dir", str(data), "--quiet",
+        "mod",
+        "export",
+        "--game",
+        "1",
+        "--id",
+        "MapPinnacleBossBonusRarity",
+        "--data-dir",
+        str(data),
+        "--quiet",
     )
     assert result.returncode == 0, result.stderr
     fields = ArticleTemplate.read(result.stdout, "Mod").fields
     assert "<br>" not in fields["stat_text"]
-    assert fields["stat_text"].count("30000%") == 2
+    range_endpoints = 2
+    assert fields["stat_text"].count("30000%") == range_endpoints
     for slot in range(1, 6):
         assert fields[f"stat{slot}_id"] == "monster_dropped_item_rarity_+%"
         assert fields[f"stat{slot}_min"] == fields[f"stat{slot}_max"] == "30000"

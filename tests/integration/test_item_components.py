@@ -185,8 +185,10 @@ def test_recovery_flask(
     )
     write_text(
         root / "Base.it",
-        'version 1\nextends "nothing"\nBase\n{\n tag = "flask"\n description_text = "Drink"\n}\n'
-        'client\n{\n Base\n {\n  tag = "flask"\n }\n}\n',
+        (
+            'version 1\nextends "nothing"\nBase\n{\n tag = "flask"\n description_text = "Drink"\n}\n'
+            'client\n{\n Base\n {\n  tag = "flask"\n }\n}\n'
+        ),
         encoding="utf-16",
     )
     table("ClientStrings", "QQ36x", ("Drink", "Drink." if game == 1 else "Use [Wells|Wells]."))
@@ -241,7 +243,7 @@ def test_equipment_dds(
     tmp_path: Path,
 ) -> None:
     root, table = poe1_tables if game == 1 else poe2_tables
-    _write_equipment(game, root, table)
+    _ = _write_equipment(game, root, table)
     if game != 1:
         table("ItemVisualIdentity", "QQ1017x", ("Icon", "icon.dds"))
     write_bytes(root / "icon.dds", b"*bow.dds")

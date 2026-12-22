@@ -163,9 +163,7 @@ def test_local_read_language_does_not_supply_a_source(
 
 @pytest.mark.shared_cli
 @pytest.mark.parametrize("route", ["area", "mastery", "gem"])
-def test_wiki_export_help_matches_route_usage(
-    exporter_cli: ExporterCli, route: str
-) -> None:
+def test_wiki_export_help_matches_route_usage(exporter_cli: ExporterCli, route: str) -> None:
     result = exporter_cli(route, "export", "--help")
     assert result.returncode == 0, result.stderr
     assert result.stdout.startswith(f"Usage: pypoe {route} export")
@@ -174,9 +172,7 @@ def test_wiki_export_help_matches_route_usage(
 
 @pytest.mark.shared_cli
 @pytest.mark.parametrize("route", ["area", "mastery", "gem"])
-def test_wiki_group_help_matches_navigation(
-    exporter_cli: ExporterCli, route: str
-) -> None:
+def test_wiki_group_help_matches_navigation(exporter_cli: ExporterCli, route: str) -> None:
     for words in ((route, "--help"), (route,)):
         result = exporter_cli(*words)
         assert result.returncode == 0, result.stderr
@@ -237,9 +233,7 @@ def test_gem_export_rejects_existing_directory_output(
 ) -> None:
     target = tmp_path / "gemdir"
     target.mkdir()
-    result = exporter_cli(
-        "gem", "export", "Uncut Skill Gem (Level 5)", "-o", target, "--offline"
-    )
+    result = exporter_cli("gem", "export", "Uncut Skill Gem (Level 5)", "-o", target, "--offline")
     assert result.returncode == 1
     assert result.stderr == f"Error: Expected an output file, found a directory: {target}\n"
 
@@ -253,12 +247,17 @@ def test_item_export_accepts_images_dir(exporter_cli: ExporterCli) -> None:
 
 
 @pytest.mark.shared_cli
-def test_mastery_export_accepts_images_dir(
-    exporter_cli: ExporterCli, tmp_path: Path
-) -> None:
+def test_mastery_export_accepts_images_dir(exporter_cli: ExporterCli, tmp_path: Path) -> None:
     result = exporter_cli(
-        "mastery", "export", "--rows", "0", "1", "--images-dir", "images",
-        "--data-dir", tmp_path / "absent",
+        "mastery",
+        "export",
+        "--rows",
+        "0",
+        "1",
+        "--images-dir",
+        "images",
+        "--data-dir",
+        tmp_path / "absent",
     )
     assert result.returncode == 1
     assert "unrecognized arguments" not in result.stderr
@@ -268,15 +267,24 @@ def test_mastery_export_accepts_images_dir(
 @pytest.mark.parametrize(
     ("words", "reason"),
     [
-        (("area", "export", "--rows", "0", "1", "--id", "X"), "argument --id: not allowed with argument --rows"),
+        (
+            ("area", "export", "--rows", "0", "1", "--id", "X"),
+            "argument --id: not allowed with argument --rows",
+        ),
         (("area", "export", "Foo", "--all"), "Use names or a selection flag, not both"),
-        (("area", "export", "--game", "1", "--language", "French", "--rows", "0", "1"), "--language for area export is PoE 2 only. For PoE 1 use --config FILE."),
+        (
+            ("area", "export", "--game", "1", "--language", "French", "--rows", "0", "1"),
+            "--language for area export is PoE 2 only. For PoE 1 use --config FILE.",
+        ),
         (("mastery", "export", "--game", "1"), "unrecognized arguments: --game"),
         (("mastery", "export", "--language", "French"), "unrecognized arguments: --language"),
         (("mastery", "export"), "Give a name or choose a selection such as --id, --rows or --all"),
         (("gem", "export"), "one of the arguments NAME --id --all is required"),
         (("gem", "export", "--id", "bad"), "--id needs the exact Metadata/... identifier."),
-        (("mod", "export", "--rows", "0", "1", "--id", "X"), "argument --id: not allowed with argument --rows"),
+        (
+            ("mod", "export", "--rows", "0", "1", "--id", "X"),
+            "argument --id: not allowed with argument --rows",
+        ),
     ],
 )
 def test_wiki_export_selectors_reject_conflicts(
@@ -1205,5 +1213,5 @@ def test_ascendancy_lua_lines(poe2_tables: PoeTables, exporter_cli: ExporterCli)
     assert result.returncode == 0, result.stderr
     assert result.stdout == (
         'return {\n    ["name"] = "Deadeye",\n'
-        '    ["flavour_text"] = "\'\'Aim \\034true\\034.<br>Always.\'\'",\n}\n'
+        "    [\"flavour_text\"] = \"''Aim \\034true\\034.<br>Always.''\",\n}\n"
     )

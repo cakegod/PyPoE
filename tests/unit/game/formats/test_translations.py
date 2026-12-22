@@ -445,15 +445,18 @@ class TestTranslationResults:
     #
 
     @staticmethod
+    @pytest.mark.ported("translation_cases.goose")
     def test_read(dbase: translations.TranslationFile) -> None:
         del dbase
 
     @staticmethod
+    @pytest.mark.ported("translation_cases.goose")
     def test_read_with_include(dextended: translations.TranslationFile) -> None:
         del dextended
 
     @staticmethod
     @pytest.mark.parametrize(("tags", "values", "result"), test_data)
+    @pytest.mark.ported("translation_cases.goose")
     def test_get_translation_simple(
         dbase: translations.TranslationFile,
         tags: list[str],
@@ -464,6 +467,7 @@ class TestTranslationResults:
 
     @staticmethod
     @pytest.mark.parametrize("case", functionality_tests)
+    @pytest.mark.ported("translation_cases.goose")
     def test_functionality(
         dbase: translations.TranslationFile,
         case: FunctionalityCase,
@@ -554,6 +558,7 @@ class TestTranslationLanguage:
 
 class TestTranslationString:
     @staticmethod
+    @pytest.mark.ported("translation_cases.goose")
     def test_original_string(ts: translations.TranslationString) -> None:
         assert ts.string == "Multiple: {0} {1} {0} {1}"
 
@@ -618,6 +623,7 @@ def test_tag2_value1():
         (None, "Damage 10", ["English", "French", "German"]),
     ],
 )
+@pytest.mark.ported("translation_cases.goose")
 def test_localized_cache_keeps_english_fallback_through_includes(
     tmp_path: Path, language: str | None, damage: str, parsed: list[str]
 ) -> None:
@@ -674,6 +680,7 @@ def test_localized_override_keeps_the_same_stat_order(
     assert result.tf_indices == [2, 1]
 
 
+@pytest.mark.ported("translation_cases.goose")
 def test_translation_error_identifies_stat_and_does_not_print_client_text(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -683,6 +690,7 @@ def test_translation_error_identifies_stat_and_does_not_print_client_text(
     assert not capsys.readouterr().out
 
 
+@pytest.mark.ported("translation_cases.goose")
 def test_missing_companion_is_zero_in_the_text_and_result() -> None:
     tf = translations.TranslationFile()
     tf.read('description\n 2 low high\n 1\n # # "Range {0} to {1}"\n'.encode("utf-16"))
@@ -703,6 +711,7 @@ def test_missing_companion_is_zero_in_the_text_and_result() -> None:
     assert second == set()
 
 
+@pytest.mark.ported("translations.goose")
 def test_virtual_stat_alias_preserves_the_original_values() -> None:
     key = "corrosive_shroud_maximum_stored_poison_damage"
     alias = "virtual_plague_bearer_maximum_stored_poison_damage"
@@ -1070,6 +1079,7 @@ def test_marker_and_text_quantifiers_are_handled_differently() -> None:
 
 
 @pytest.mark.parametrize("share_includes", [False, True])
+@pytest.mark.ported("translation_cases.goose")
 def test_include_overrides_and_removes_translations_without_reordering(
     tmp_path: Path,
     *,
@@ -1110,6 +1120,7 @@ def test_include_overrides_and_removes_translations_without_reordering(
 
 
 @pytest.mark.parametrize("share_includes", [False, True])
+@pytest.mark.ported("translation_cases.goose")
 def test_quality_only_description_preserves_shared_normal_text(
     tmp_path: Path,
     *,
@@ -1418,6 +1429,7 @@ def test_custom_client_string_formats_scalar_quantifier_values() -> None:
 
 
 @pytest.mark.parametrize("position", [0, 2])
+@pytest.mark.ported("translation_cases.goose")
 def test_single_quantifier_rejects_out_of_range_stat_positions(position: int) -> None:
     file = translations.TranslationFile()
     file.read(f'description\n 1 damage\n 1\n # "{{0}}" negate {position}\n'.encode("utf-16"))
@@ -1448,6 +1460,7 @@ def test_reforge_placeholder_is_escaped() -> None:
 
 @pytest.mark.parametrize("defer", [False, True])
 @pytest.mark.parametrize("share_includes", [False, True])
+@pytest.mark.ported("translation_cases.goose")
 def test_no_description_before_include_suppresses_included_stat(
     tmp_path: Path,
     *,

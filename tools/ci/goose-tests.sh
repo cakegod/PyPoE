@@ -10,6 +10,7 @@ from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.wiki.poe2.article import ArticleTemplate
 from tests.unit.game import test_text as tags
 from tests.unit.game.formats.test_dat_layouts import layout_cases
+from tests.unit.game.formats.test_translations import TestTranslationResults as translations
 from tests.unit.test_cli_contract import _ROUTES
 from tests.unit.wiki import test_item_families as family
 from tests.unit.wiki.poe2 import test_comparison_fields as comparison
@@ -19,6 +20,21 @@ root = Path('.cache/goose')
 
 def cases(test, parameter):
     return next(m.args[1] for m in test.pytestmark if m.name == 'parametrize' and m.args[0] == parameter)
+
+with (root/'translations.tsv').open('w', encoding='utf-8') as out:
+    def vector(tags, values, lines, options):
+        slots = []
+        for name, value in zip(tags, values, strict=True):
+            lo, hi = value if isinstance(value, tuple) else (value, value)
+            assert lo == int(lo) and hi == int(hi)
+            slots.extend([name, str(int(lo)), str(int(hi))])
+        placeholder = options.get('use_placeholder')
+        mode = 'custom' if callable(placeholder) else 'default' if placeholder else 'numeric'
+        print(' '.join(slots), mode, '|'.join(lines), sep='\t', file=out)
+    for tags, values, expected in translations.test_data:
+        vector(tags, values, [expected], {})
+    for tags, values, expected, _, options, _ in translations.functionality_tests:
+        vector(tags, values, expected, options)
 
 with (root/'articles.jsonl').open('w') as out:
     corpus = cases(comparison.test_projection_and_parser_agree_even_for_ambiguous_values, 'text')

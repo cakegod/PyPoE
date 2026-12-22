@@ -1,6 +1,8 @@
+import json
 from collections import Counter
 from typing import cast
-lazy from collections.abc import Mapping
+lazy from collections.abc import Callable, Mapping
+lazy from pathlib import Path
 
 import pytest
 
@@ -11,6 +13,7 @@ from pypoe.wiki.poe2.gems.comparison import (
     compare_audits,
     projection_fields,
 )
+lazy from tests.conftest import CliResult
 
 from ._checks import expect_result
 
@@ -120,12 +123,42 @@ def test_failed_export_is_not_evidence_of_removal_and_new_findings_are_changes()
     assert [r["id"] for r in _rows(result, "changed")] == ["Metadata/Other"]
 
 
-def test_explicit_zero_counts_are_equivalent_to_omitting_unused_statuses() -> None:
+@pytest.mark.shared_cli
+def test_explicit_zero_counts_are_equivalent_to_omitting_unused_statuses(
+    tmp_path: Path, exporter_cli: Callable[..., CliResult]
+) -> None:
     report = baseline(record()) | {"counts": {"checked": 1, "review": 0, "internal": 0, "error": 0}}
     expect_result(Baseline.parse(report, "English"))
+    for valid in (report, baseline(record())):
+        _check_baseline(valid, tmp_path, exporter_cli, valid=True)
 
 
-def test_bad_or_incompatible_baselines_fail_closed() -> None:
+def _check_baseline(
+    report: dict[str, object], tmp_path: Path, cli: Callable[..., CliResult], *, valid: bool = False
+) -> None:
+    path = tmp_path / "previous.json"
+    _ = path.write_text(json.dumps(report), encoding="utf-8")
+    # Baseline validation precedes destination checks, which precede any client reads.
+    output = tmp_path / "existing.json"
+    _ = output.write_text("old", encoding="utf-8")
+    result = cli("gem", "check", "--offline", "--baseline", path, "-o", output)
+    assert result.returncode == 1
+    assert output.read_text(encoding="utf-8") == "old"
+    if valid:
+        assert "already exists" in result.stderr
+    else:
+        assert "already exists" not in result.stderr
+        assert "baseline" in result.stderr.lower() or "duplicate" in result.stderr.lower(), (
+            result.stderr
+        )
+    assert not result.stdout
+
+
+@pytest.mark.shared_cli
+def test_bad_or_incompatible_baselines_fail_closed(
+    tmp_path: Path,
+    exporter_cli: Callable[..., CliResult],
+) -> None:
     bad = record()
     bad["status"] = "error"
     for report in (
@@ -140,6 +173,7 @@ def test_bad_or_incompatible_baselines_fail_closed() -> None:
     ):
         with pytest.raises(ValueError, match=r"(?i)baseline|duplicate"):
             expect_result(Baseline.parse(report, "English"))
+        _check_baseline(report, tmp_path, exporter_cli)
 
 
 def test_internal_variants_stay_in_baselines_but_are_not_release_targets() -> None:
@@ -185,12 +219,20 @@ def test_parsed_baseline_cannot_be_changed_by_mutating_the_input() -> None:
         {"status": "review", "findings": ["unknown"]},
     ],
 )
-def test_baseline_requires_consistent_identity_and_findings(change: dict[str, object]) -> None:
+@pytest.mark.shared_cli
+def test_baseline_requires_consistent_identity_and_findings(
+    tmp_path: Path, exporter_cli: Callable[..., CliResult], change: dict[str, object]
+) -> None:
     with pytest.raises(ValueError, match=r"(?i)baseline"):
         expect_result(Baseline.parse(baseline(record() | change), "English"))
+    _check_baseline(baseline(record() | change), tmp_path, exporter_cli)
 
 
-def test_a_filtered_baseline_cannot_hide_omissions_by_deleting_totals() -> None:
+@pytest.mark.shared_cli
+def test_a_filtered_baseline_cannot_hide_omissions_by_deleting_totals(
+    tmp_path: Path,
+    exporter_cli: Callable[..., CliResult],
+) -> None:
     raw = baseline(record(), record(variant="Lost"))
     rows = cast("list[Record]", raw["records"])
     removed = rows.pop()
@@ -198,6 +240,7 @@ def test_a_filtered_baseline_cannot_hide_omissions_by_deleting_totals() -> None:
     del raw["counts"]
     with pytest.raises(ValueError, match="baseline"):
         expect_result(Baseline.parse(raw, "English"))
+    _check_baseline(raw, tmp_path, exporter_cli)
 
 
 def test_audit_and_artwork_share_the_same_variant_decision() -> None:

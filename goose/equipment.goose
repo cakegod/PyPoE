@@ -96,6 +96,7 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
         parts.push(Parts {});
         if first { ids.insert(retain(data, field_text(base, i, id_col)), i); }
     }
+    var ambiguous = dictionary<i64, bool> {};
     for j in 5 {
         let t = loaded[j + 2];
         let ref_col = t.column(if first { "BaseItemTypesKey" } else { "BaseItemType" });
@@ -107,10 +108,14 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
                 row = found;
             }
             if row < 0 || row >= base.count { continue; }
-            if j == 0 { parts[row].req = k; }
+            fn verified_component(previous: i64) -> i64 {
+                if previous >= 0 { ambiguous.insert(row, true); }
+                return k;
+            }
+            if j == 0 { parts[row].req = verified_component(parts[row].req); }
             if j == 1 { parts[row].weapon = k; }
-            if j == 2 { parts[row].shield = k; }
-            if j == 3 { parts[row].armour = k; }
+            if j == 2 { parts[row].shield = verified_component(parts[row].shield); }
+            if j == 3 { parts[row].armour = verified_component(parts[row].armour); }
             if j == 4 { parts[row].flask = k; }
         }
     }
@@ -282,19 +287,48 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
                 implicit_fields();
             }
             let p = parts[i];
+            // Limit review to the Shield component plan verified against both Python exporters.
+            let review_shield = kind == "Shield" && p.armour >= 0 && p.shield >= 0
+                && (!first || p.req >= 0) && !ambiguous.contains(i);
+            var hold:        u8[>..] = [];
+            var range_issue: u8[>..] = [];
+            fn issue(reason: u8[:]) {
+                if hold.len > 0 { hold.append(". "); }
+                hold.append(reason);
+            }
+            fn attribute(t: game::Table&, row: i64, column: game::Column, key: u8[:]) -> i64 {
+                let cells = t.cells(row, column);
+                if cells.missing(0) {
+                    if review_shield { issue(str("Missing client value for ", key)); }
+                    return -1;
+                }
+                let value = cells.integer(0);
+                if review_shield && value < 0 { issue(str("Invalid client value for ", key, ": ", value)); }
+                number(key, value);
+                return value;
+            }
             if p.weapon >= 0 || p.armour >= 0 || p.req >= 0 || p.flask >= 0 { number("required_level", level); }
             if p.req >= 0 {
-                number("required_strength", linked(req, p.req, req.column("ReqStr")));
-                number("required_dexterity", linked(req, p.req, req.column("ReqDex")));
-                number("required_intelligence", linked(req, p.req, req.column("ReqInt")));
+                attribute(req, p.req, req.column("ReqStr"), "required_strength");
+                attribute(req, p.req, req.column("ReqDex"), "required_dexterity");
+                attribute(req, p.req, req.column("ReqInt"), "required_intelligence");
+            } else if review_shield {
+                issue("No matching AttributeRequirements.dat64 record");
             }
             if p.armour >= 0 {
                 for key, j in ["Armour", "Evasion", "EnergyShield", "Ward"] {
                     if !first && j == 3 { continue; }
                     let label = ["armour", "evasion", "energy_shield", "ward"][j];
+                    // A client zero is a valid bound even when omitted from the draft.
+                    var low: i64 = 0;
                     for suffix in ["Min", "Max"] {
                         let col = armour.column(str(key, if first { suffix } else { "" }));
-                        number(str(label, "_", folded(suffix)), linked(armour, p.armour, col));
+                        let value = attribute(armour, p.armour, col, str(label, "_", folded(suffix)));
+                        if suffix == "Min" { low = value; }
+                        else if review_shield && range_issue.len == 0 {
+                            if (low < 0) != (value < 0) { format(range_issue, "Incomplete ", label, " range"); }
+                            else if low >= 0 && low > value { format(range_issue, "Review ", label, " range before replacing it"); }
+                        }
                     }
                 }
                 number("movement_speed", linked(armour, p.armour, armour.column("IncreasedMovementSpeed")), if first { 1 } else { 100 });
@@ -355,7 +389,11 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
                     page(art, str(filename(label), " inventory icon.dds"), dds(root, path));
                 }
             }
-            page(out, str(if mapping { "map_" } else { "item_" }, if mapping { filename(map_label(id, name)) } else { filename(name) }, if lua { ".lua" } else { ".txt" }), body);
+            if range_issue.len > 0 { issue(range_issue); }
+            let stem = str(if mapping { "map_" } else { "item_" }, if mapping { filename(map_label(id, name)) } else { filename(name) });
+            let label = str(stem, if lua { ".lua" } else { ".txt" });
+            if hold.len > 0 { page_review(out, label, body, hold, str(stem, ".txt")); }
+            else { page(out, label, body); }
         }
         if terms.len > 0 && out.pages.len == before { fail(str("Unknown item: ", terms[n])); }
     }

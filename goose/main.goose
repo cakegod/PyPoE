@@ -1,3 +1,6 @@
+import commands;
+import cache_verify;
+import schema_import;
 import quantifiers;
 import modifiers;
 import records;
@@ -23,6 +26,8 @@ import guide;
 import tables;
 import pinned;
 import wiki;
+import gem_cli;
+import gem_inspect;
 import gem_report;
 import gem_baseline;
 import gem_changes;
@@ -47,8 +52,18 @@ fn usage(route: u8[:], message: u8[:]) {
 
 fn main() {
     let argv = args();
+    var command = command_info("pypoe");
+    var help = false;
+    var offline = false;
+    var cache = CacheRequest {};
+    var live = false;
+    var upstream = false;
+    var allow_download = false;
+    var approved:      const u8[:] = "";
+    var wiki_snapshot: const u8[:] = "";
     var map_opts = MapOptions {};
     var rows = RowOptions {};
+    var id_filter: const u8[:] = "";
     var opts = TableOptions { 2, false, false, false, false, false, false };
     var profile:      const u8[:]      = "";
     var folder_opt:   const u8[:]      = "";
@@ -62,9 +77,7 @@ fn main() {
     var quiet = false;
     var every = false;
     var audit = GemCheckOptions {};
-    var gem_id:        const u8[:] = "";
-    var effect:        const u8[:] = "";
-    var gem_selection: const u8[:] = "";
+    var gem = GemArguments {};
     var select_flag:   const u8[:] = "";
     var source_option: const u8[:] = "";
     var used = dictionary<const u8[:], bool> {};
@@ -87,10 +100,31 @@ fn main() {
     while i < argv.len {
         let arg = argv[i];
         i++;
+        if flags && (arg == "--help" || arg == "-h") { write_stdout(command.text); return; }
+        if help {
+            if starts_with(arg, "-") { unknown_option(command, arg); }
+            command = subcommand(command, arg);
+            continue;
+        }
+        if flags && operands.len == 0 {
+            if arg == "help" { help = true; continue; }
+            if arg == "--version" || arg == "-V" {
+                write_stdout(str("PyPoE ", embed_file("../.cache/goose/pypoe-version"), "\n")); return;
+            }
+            if arg == "--completion" || starts_with(arg, "--completion=") {
+                var shell: const u8[:] = "";
+                if arg != "--completion" { shell = arg["--completion=".len..]; }
+                else if i < argv.len { shell = argv[i]; i++; }
+                if !command_word("bash zsh fish powershell", shell) { command_error(command, "Choose bash, zsh, fish or powershell."); }
+                write_stdout(command_info(shell).text); return;
+            }
+        }
         if flags && arg == "--" { flags = false; continue; }
         if !flags || !starts_with(arg, "-") || arg == "-" {
+            if command.children.len > 0 { command = subcommand(command, arg); }
             if route == "gem check" { usage(route, str("unrecognized arguments: ", arg)); }
             if operands.len == 1 && operands[0] == "gem" && arg == "check" { route = "gem check"; }
+            if operands.len == 1 && operands[0] == "gem" && arg == "inspect" { route = "gem inspect"; }
             if operands.len == 0 && arg == "config" { route = "config"; }
             if operands.len == 0 && arg == "table" { route = "table find"; }
             if operands.len == 1 && arg == "export" && route != "config" {
@@ -101,62 +135,28 @@ fn main() {
                 if operands[0] == "mod" || operands[0] == "ascendancy" || operands[0] == "module" || operands[0] == "item" || operands[0] == "gem" { wiki = operands[0]; }
                 route = if wiki == "mod" { "mod export" } else if wiki == "map" { "map export" } else if wiki == "area" { "area export" } else if wiki == "mastery" { "mastery export" } else if wiki == "module" { "module export" } else if wiki == "item" { "item export" } else if wiki == "ascendancy" { "ascendancy export" } else if wiki == "gem" { "gem export" } else if route == "table find" { "table export" } else { "unique export" };
             }
-            if exporting && wiki == "gem" && operands.len >= 2 {
-                if gem_selection == "id" { usage("gem export", "argument NAME: not allowed with argument --id"); }
-                if gem_selection == "all" { usage("gem export", "argument NAME: not allowed with argument --all"); }
-                if gem_selection == "name" {
-                    write_stderr(str("pypoe gem export: unrecognized arguments: ", arg, "\nQuote a name or search phrase as one argument. Try: pypoe gem export --help\n"));
-                    exit(2);
-                }
-                gem_selection = "name";
+            if operands.len == 1 && (operands[0] == "build" || operands[0] == "schema" || operands[0] == "wiki" || operands[0] == "batch" || operands[0] == "site" || operands[0] == "skill" || command.program == "pypoe gem package") {
+                route = command.program[6..];
+            }
+            if (wiki == "gem" || route == "gem inspect" || route == "gem package") && operands.len >= 2 {
+                gem.choose_gem(route, GemSelector.Name { arg });
             }
             if operands.len == 0 && (arg == "item" || arg == "gem" || arg == "start" || arg == "area" || arg == "mastery") { route = arg; }
             operands.push(arg);
             continue;
         }
-        if arg == "--help" || arg == "-h" {
-            if route == "gem check" { write_stdout(embed_file("help/gem_check.txt")); return; }
-            if operands.len > 0 && operands[0] == "mod" {
-                if exporting { write_stdout(embed_file("help/mod_export.txt")); } else { write_stdout(embed_file("help/mod.txt")); }
-            } else if route == "config" {
-                let action = if operands.len > 1 { operands[1] } else { "" };
-                if action == "get" { write_stdout(embed_file("help/config_get.txt")); }
-                else if action == "set" { write_stdout(embed_file("help/config_set.txt")); }
-                else if action == "unset" { write_stdout(embed_file("help/config_unset.txt")); }
-                else if action == "show" { write_stdout(embed_file("help/config_show.txt")); }
-                else { write_stdout(embed_file("help/config.txt")); }
-            } else if operands.len > 0 && operands[0] == "start" { write_stdout(embed_file("help/start.txt")); }
-            else if wiki.len > 0 {
-                if wiki == "gem" { write_stdout(embed_file("help/gem_export.txt")); return; }
-                if wiki == "area" { write_stdout(embed_file("help/area_export.txt")); return; }
-                if wiki == "mastery" { write_stdout(embed_file("help/mastery_export.txt")); return; }
-                let selection = if wiki == "map" { "(NAME ... | --all | --kind series | --kind atlas) [--series NAME | --series-id ID] [--images-dir DIR]" } else if wiki == "module" { "(tags | gemtags | ot | monster | minimap | bestiary) [--game {1,2}]" } else if wiki == "item" { "(NAME ... | --id ID | --all | --class NAME | --class-id ID) [--images-dir DIR] [--filter-name REGEX] [--game {1,2}] [--format {wikitext,lua}]" } else { "(NAME ... | --id ID | --all) [--format {wikitext,lua}]" };
-                write_stdout(str("Usage: pypoe ", route, " ", selection, "\n  [--data-dir DIR] [--patch BUILD] [--language NAME] [-o FILE | --output-dir DIR] [--quiet]\n"));
-            }
-            else if route == "area" { write_stdout(embed_file("help/area.txt")); }
-            else if route == "mastery" { write_stdout(embed_file("help/mastery.txt")); }
-            else if route == "item" { write_stdout(embed_file("help/item_find.txt")); }
-            else if route == "gem" {
-                if operands.len > 1 && operands[1] == "find" { write_stdout(embed_file("help/gem_find.txt")); }
-                else { write_stdout(embed_file("help/gem.txt")); }
-            }
-            else if route == "table find" { write_stdout(embed_file("help/table_find.txt")); }
-            else if route == "table export" { write_stdout(embed_file("help/table_export.txt")); }
-            else if exporting { write_stdout(embed_file("help/unique_export.txt")); }
-            else if operands.len > 1 && operands[1] == "find" { write_stdout(embed_file("help/unique_find.txt")); }
-            else { write_stdout(embed_file("help/unique.txt")); }
-            return;
-        }
-        if arg == "--offline" { continue; }
+        if arg == "--offline" { offline = true; continue; }
         if arg == "--debug" { debug = true; continue; }
-        if arg == "--quiet" { quiet = true; continue; }
+        if arg == "--quiet" || arg == "-q" { quiet = true; continue; }
+        if starts_with(arg, "-q") {
+            quiet = true;
+            if arg[2] != 'o' { unknown_option(command, str("-", arg[2..])); }
+        }
         if route == "gem check" && arg == "--fail-on-change" { audit.fail_change = true; continue; }
         if exporting && arg == "--all" {
             if wiki == "module" { usage(route, "unrecognized arguments: --all"); }
             if wiki == "gem" {
-                if gem_selection == "name" { usage("gem export", "argument --all: not allowed with argument NAME"); }
-                if gem_selection == "id" { usage("gem export", "argument --all: not allowed with argument --id"); }
-                gem_selection = "all";
+                gem.choose_gem(route, GemSelector.All);
             } else if wiki.len > 0 && wiki != "map" {
                 if select_flag.len > 0 && select_flag != "--all" {
                     usage(route, str("argument --all: not allowed with argument ", select_flag));
@@ -173,12 +173,17 @@ fn main() {
             if arg == "--record-length" { opts.lengths = true; continue; }
         }
         let option, inline_value, eq = split_once(arg, '=');
-        let short = starts_with(arg, "-o");
+        let short = starts_with(arg, "-o") || starts_with(arg, "-qo");
+        if wiki == "map" && option == "--all-series" { usage(route, "Use --kind series to list map series"); }
+        let guide_option = route == "start" && (option == "--language" || option == "--unique-snapshot");
+        if !short && !guide_option && !command_word(command.options, option) { unknown_option(command, arg); }
+        if option == "--live" { live = true; continue; }
+        if option == "--upstream" { upstream = true; continue; }
+        if option == "--allow-download" { allow_download = true; continue; }
         let dest = short || option == "--output" || option == "--output-dir";
         let format_option = exporting && option == "--format" && wiki != "gem";
         let image_option = (wiki == "map" || wiki == "item" || wiki == "mastery") && (option == "--images-dir" || option == "--image-format");
         let map_option = wiki == "map" && (option == "--images-dir" || option == "--image-format" || option == "--kind" || option == "--series" || option == "--series-id");
-        if wiki == "map" && option == "--all-series" { usage(route, "Use --kind series to list map series"); }
         let rows_option = (wiki == "mod" || wiki == "area" || wiki == "mastery") && option == "--rows";
         if rows_option {
             if eq || i + 1 >= argv.len { usage(route, "argument --rows: expected 2 arguments"); }
@@ -196,23 +201,58 @@ fn main() {
         let row_option = (wiki == "mod" && (option == "--domain" || option == "--generation-type" || option == "--game-mode" || option == "--filter-id"))
             || ((wiki == "area" || wiki == "mastery") && option == "--filter-id");
         let id_option = (wiki == "mod" || wiki == "ascendancy" || wiki == "item" || wiki == "area" || wiki == "mastery") && option == "--id";
-        let gem_option = wiki == "gem" && (option == "--id" || option == "--effect");
+        let inspect = route == "gem inspect";
+        let package = route == "gem package";
+        let build_action = route == "build verify" || route == "build download";
+        let schema = route == "schema generate";
+        let batch = route == "batch export";
+        let gem_option = ((wiki == "gem" || package) && (option == "--id" || option == "--effect"))
+            || (inspect && (option == "--id" || option == "--article" || option == "--base-revision"));
         let wiki_option = row_option || id_option || gem_option || map_option || (wiki == "item" && (option == "--class" || option == "--class-id" || option == "--filter-name"));
-        let audit_option = route == "gem check" && (short || option == "--output" || option == "--format" || option == "--baseline");
+        let audit_option = ((inspect || route == "gem check") && (short || option == "--output"))
+            || (route == "gem check" && (option == "--format" || option == "--baseline"));
         let table_option = (wiki.len > 0 || starts_with(route, "table ")) && option == "--patch";
-        let game_option = (wiki == "item" || wiki == "mod" || wiki == "area" || wiki == "module" || starts_with(route, "table ")) && option == "--game";
-        let local = (wiki.len > 0 || route == "gem check" || route == "table export" || route == "start" || route == "item" || route == "gem")
+        let game_option = (build_action || schema || batch || wiki == "item" || wiki == "mod" || wiki == "area" || wiki == "module" || starts_with(route, "table ")) && option == "--game";
+        let local = (batch || package || wiki.len > 0 || inspect || route == "gem check" || route == "table export" || route == "start" || route == "item" || route == "gem")
             && (option == "--data-dir" || option == "--language" || option == "--patch")
             && !((wiki == "map" || wiki == "mastery" || route == "gem check") && option == "--language");
-        if (starts_with(route, "table ") || route == "gem check") && option == "--unique-snapshot" { usage(route, str("unrecognized arguments: ", arg)); }
-        if !audit_option && !wiki_option && !local && !table_option && !game_option && !image_option && option != "--unique-snapshot" && option != "--config" && !(exporting && (dest || format_option)) {
-            usage(route, str("unrecognized arguments: ", arg));
+        if (starts_with(route, "table ") || inspect || route == "gem check") && option == "--unique-snapshot" { usage(route, str("unrecognized arguments: ", arg)); }
+        let extra = (build_action && (option == "--cache-dir" || option == "--table" || option == "--patch"))
+            || (schema && (short || option == "--output"))
+            || (package && option == "--output-dir")
+            || (route == "wiki publish" && option == "--sha256")
+            || (route == "wiki compare" && (option == "--page" || option == "--state-dir" || option == "--wiki-snapshot"))
+            || (route == "skill export" && option == "--gem")
+            || (wiki == "item" && option == "--filter-id");
+        if !extra && !audit_option && !wiki_option && !local && !table_option && !game_option && !image_option && option != "--unique-snapshot" && option != "--config" && !(exporting && (dest || format_option)) {
+            unknown_option(command, arg);
         }
         var value: const u8[:] = inline_value;
-        if short && arg.len > 2 && !eq { value = arg[2..]; }
+        let offset = if starts_with(arg, "-qo") { 3 } else { 2 };
+        if short && arg.len > offset && !eq { value = arg[offset..]; }
         else if !eq {
-            if i == argv.len || (argv[i].len > 1 && starts_with(argv[i], "-")) { usage(route, str("argument ", option, ": expected one argument")); }
+            if i == argv.len || (argv[i].len > 1 && starts_with(argv[i], "-") && !(inspect && option == "--base-revision" && gem_is_digit(argv[i][1]))) { usage(route, str("argument ", option, ": expected one argument")); }
             value = argv[i]; i++;
+        }
+        if command_word(command.directories, option) { check_directory(command, option, value); }
+        if extra {
+            if option != "--table" && option != "--page" { single(option, route); }
+            if option == "--filter-id" {
+                if trim(value).len == 0 { usage(route, "argument --filter-id: give a pattern, or use --all to select every row"); }
+                id_filter = value; continue;
+            }
+            if trim(value).len == 0 { usage(route, str("argument ", option, ": expected a non-blank value")); }
+            if option == "--cache-dir" { cache.directory = value; }
+            else if option == "--table" { cache.tables.push(value); }
+            else if option == "--patch" {
+                if !build_number(value) { usage(route, "argument --patch: expected dotted numbers"); }
+                cache.patch = value;
+            }
+            else if option == "--sha256" { approved = value; }
+            else if option == "--wiki-snapshot" { wiki_snapshot = value; }
+            else if option == "--gem" { usage(route, "For a PoE 2 gem, use 'pypoe gem export NAME'"); }
+            else if option == "--output-dir" || option == "--output" || short { raw_target = value; folder = option == "--output-dir"; }
+            continue;
         }
         if image_option && wiki != "map" {
             if trim(value).len == 0 { usage(route, str("argument ", option, ": expected a non-blank value")); }
@@ -254,11 +294,10 @@ fn main() {
         }
         if gem_option {
             single(option, route);
-            if option == "--id" {
-                if gem_selection == "name" { usage("gem export", "argument --id: not allowed with argument NAME"); }
-                if gem_selection == "all" { usage("gem export", "argument --id: not allowed with argument --all"); }
-                gem_id = value; gem_selection = "id";
-            } else { effect = value; }
+            if option == "--id" { gem.choose_gem(route, GemSelector.Id { value }); }
+            else if option == "--effect" { gem.effect = value; }
+            else if option == "--article" { gem.article = value; }
+            else { gem.revision = value; }
             continue;
         }
         if wiki_option {
@@ -286,7 +325,7 @@ fn main() {
             single(option, route);
             if option == "--data-dir" { folder_opt = value; }
             else if option == "--language" {
-                if wiki.len > 0 && wiki != "map" && wiki != "mastery" && !valid_language(value) {
+                if (inspect || wiki.len > 0 || route == "item" || route == "gem") && wiki != "map" && wiki != "mastery" && !valid_language(value) {
                     usage(route, str("argument --language: Invalid language '", value, "'. Choose from ", preferences()[0].choices, "."));
                 }
                 language_opt = value;
@@ -326,6 +365,45 @@ fn main() {
             output = true; folder = directory; raw_target = value;
         }
     }
+    if help || (command.children.len > 0 && command.program != "pypoe tui") { write_stdout(command.text); return; }
+    if operands.len == 2 && command.required.len > 0 && operands[0] == "wiki" {
+        command_error(command, str("missing ", command.required));
+    }
+    if wiki == "item" && patch_opt.len > 0 && folder_opt.len > 0 { usage(route, "use --patch or --data-dir"); }
+    if route == "build verify" {
+        if operands.len > 2 { command_error(command, "Unexpected build operand."); }
+        cache.game_id = opts.game_id;
+        verify_cache(cache); return;
+    }
+    if offline && (route == "build download" || live || upstream || allow_download || route == "wiki publish" || route == "wiki verify" || route == "wiki login") {
+        command_error(command, "This action requires network access and cannot be used with --offline.");
+    }
+    if route == "wiki publish" && approved.len == 0 { command_error(command, "missing --sha256"); }
+    if route == "wiki compare" && live == (wiki_snapshot.len > 0) { command_error(command, "Choose --live or --wiki-snapshot FILE."); }
+    if route == "batch export" || route == "gem package" {
+        if !folder { command_error(command, "missing --output-dir"); }
+        if route == "gem package" { let query = gem.gem_query(route); }
+        var document: u8[>..] = [];
+        let config = load_profile(profile, document);
+        let selection = Selection { folder_opt, language_opt, patch_opt, profile, debug };
+        let root = table_root(opts.game_id, selection, config);
+        if !is_dir(root) { fail(str("Cannot read game data from ", root)); }
+    }
+    if wiki == "module" && operands.len == 3 {
+        let options = "minimap monster ot packs gemtags keywords tags bestiary blight crafting-bench delve harvest heist mercenaries pantheon synthesis";
+        if !command_word(options, operands[2]) { usage(route, str("invalid choice: '", operands[2], "'", command_hint(options, operands[2], ""))); }
+    }
+    if route == "schema generate" {
+        if (operands.len == 3) == upstream || operands.len > 3 { usage(route, "Choose one of --upstream or SOURCE."); }
+        if upstream || find(operands[2], "://") >= 0 {
+            if offline { usage(route, "Cannot download a schema with --offline."); }
+            fail("Provide a local schema file for native generation.");
+        }
+        schema_generate(opts.game_id, operands[2], local_path(raw_target)); return;
+    }
+    if route == "build download" || route == "batch export" || route == "gem package" || route == "site export" || starts_with(route, "wiki ") {
+        fail(str(command.program, " is unavailable in this native build."));
+    }
     if route == "config" { config_command(operands[1..], profile); return; }
     if exporting && language_opt.len > 0 && opts.game_id == 1
         && (wiki == "mod" || wiki == "item" || wiki == "area" || wiki == "ascendancy" || wiki == "module") {
@@ -333,38 +411,12 @@ fn main() {
     }
     let source = Selection { folder_opt, language_opt, patch_opt, profile, debug };
     if route == "gem check" { gem_check(source, audit, local_path(raw_target), quiet); return; }
-    if wiki == "gem" {
-        if gem_selection.len == 0 {
-            write_stderr("pypoe gem export: one of the arguments NAME --id --all is required\nExample: pypoe gem export -o ice.wiki \"Ice Nova\"\n");
-            exit(2);
-        }
-        if every && (!folder || effect.len > 0) { usage("gem export", "Use --all with --output-dir DIR and no --effect."); }
-        if !every && folder { usage("gem export", "--output-dir requires --all. For one gem, use -o FILE."); }
-        let gem_target = local_path(raw_target);
-        if !every && gem_target != "-" && is_dir(gem_target) {
-            fail(str("Expected an output file, found a directory: ", gem_target));
-        }
-        var query: const u8[:] = "";
-        if gem_selection == "id" {
-            if !starts_with(gem_id, "Metadata/") || trim(gem_id["Metadata/".len..]).len == 0 {
-                usage("gem export", "--id needs the exact Metadata/... identifier.");
-            }
-            query = gem_id;
-        } else if gem_selection == "name" {
-            let name = operands[2];
-            if trim(name).len == 0 || starts_with(folded(name), "metadata/") {
-                usage("gem export", "Give one gem name or use --id Metadata/… for an exact game ID.");
-            }
-            query = name;
-        }
-        gem_export(source, query, effect, gem_target, quiet);
+    if wiki == "gem" || route == "gem inspect" {
+        gem_command(source, gem, route, local_path(raw_target), folder, quiet);
         return;
     }
-    if operands.len == 1 && route == "area" { write_stdout(embed_file("help/area.txt")); return; }
-    if operands.len == 1 && route == "mastery" { write_stdout(embed_file("help/mastery.txt")); return; }
-    if operands.len == 1 && route == "gem" { write_stdout(embed_file("help/gem.txt")); return; }
     if wiki.len > 0 {
-        let request = WikiRequest { wiki, opts.game_id, operands[2..], ids[..], classes[..], class_ids[..], filter, every };
+        let request = WikiRequest { wiki, opts.game_id, operands[2..], ids[..], classes[..], class_ids[..], filter, every, id_filter };
         wiki_export(source, request, local_path(raw_target), folder, quiet, lua, map_opts, rows);
         return;
     }
@@ -383,7 +435,7 @@ fn main() {
     let path = local_path(raw_path);
     let target = local_path(raw_target);
     let starting = operands.len > 0 && operands[0] == "start";
-    if starting && operands.len > 3 { usage("start", "Too many arguments"); }
+    if starting && operands.len > 3 { usage("start", "Quote a name or search phrase as one argument. "); }
     if !starting && (operands.len < 2 || operands[0] != "unique" || (!exporting && operands[1] != "find")) { usage(route, "Expected unique find or export"); }
     if exporting {
         if every == (operands.len > 2) { usage(route, "Give one or more unique names, or use --all"); }

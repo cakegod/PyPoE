@@ -1,9 +1,0 @@
-Usage: pypoe mastery COMMAND ...
-
-Passive masteries (PoE 1).
-
-Commands:
-  export  Export passive masteries (PoE 1)
-
-Show options and examples:
-  pypoe mastery export --help

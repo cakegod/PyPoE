@@ -1,6 +1,0 @@
-Usage: pypoe config show
-
-Show each preference, its source and the settings file location.
-
-Example:
-  pypoe config show

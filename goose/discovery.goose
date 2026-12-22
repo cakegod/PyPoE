@@ -116,6 +116,8 @@ fn excluded_item(kind: u8[:], id: u8[:], equipment: bool, excluded: dictionary<c
     return pattern && regex::matches(pattern, folded(id));
 }
 
+extern fn local_label(text: const u8[:]) -> i32;
+
 fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool, names: u8[>..]&, choices: Choice[>..]&) {
     let available = selectable(src, base.count, gem);
     let hidden = if gem { -1 } else { hidden_tag(src) };
@@ -173,8 +175,11 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
             }
         }
         let text = field_text(base, i, base_name);
+        if text.len == 0 || find(text, "[DNT") >= 0 || find(text, "[UNUSED") >= 0 { continue; }
+        if local_label(text) == 0 {
+            fail("A local item or gem name is blank or contains unsafe characters.\nCheck the selected game files, patch and language.");
+        }
         var name = trim(text);
-        if name.len == 0 || find(name, "[DNT") >= 0 || find(name, "[UNUSED") >= 0 { continue; }
         if gem && ends_with(name, ": {0}") { name = name[..name.len - 5]; }
         let from = names.len;
         names.append(name);

@@ -1,9 +1,0 @@
-Usage: pypoe mod COMMAND ...
-
-Modifiers.
-
-Commands:
-  export  Export modifiers
-
-Show options and examples:
-  pypoe mod export --help

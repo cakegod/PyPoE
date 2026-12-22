@@ -139,7 +139,7 @@ fn load_table(plan: GemTablePlan&, d: GemData&, i: i64, required: bool, err: u8[
     let raw .= d.bytes.push(gem_table_file(d.root, table, entry.paths, plan.index, found, err));
     if err.len > 0 { return false; }
     if !found {
-        d.tables.insert(table.name, game::Table { "", cols, 8, 0, 0, 0 });
+        d.tables.insert(GEM_TABLES[i].name, game::Table { "", cols, 8, 0, 0, 0 });
         return true;
     }
     let t = game::open_dat(raw, cols, 8);
@@ -147,7 +147,7 @@ fn load_table(plan: GemTablePlan&, d: GemData&, i: i64, required: bool, err: u8[
         format(err, "Unexpected DAT layout for ", table.name, ". Check --patch and the local game files.");
         return false;
     }
-    d.tables.insert(table.name, t);
+    d.tables.insert(GEM_TABLES[i].name, t);
     return true;
 }
 

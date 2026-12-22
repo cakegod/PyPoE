@@ -3,7 +3,7 @@ import os;
 import dictionary;
 
 struct WikiRequest {
-    topic: const u8[:], game_id: i64, names: const u8[:][:], ids: const u8[:][:], classes: const u8[:][:], class_ids: const u8[:][:], filter: const u8[:], every: bool,
+    topic: const u8[:], game_id: i64, names: const u8[:][:], ids: const u8[:][:], classes: const u8[:][:], class_ids: const u8[:][:], filter: const u8[:], every: bool, id_filter: const u8[:] = "",
 }
 struct Page { label: const u8[:], body: const u8[:], hold: const u8[:], out: const u8[:] }
 root struct Drafts { text: u8[>..], pages: Page[>..] }
@@ -166,12 +166,14 @@ fn ascendancies(t: game::Table&, r: WikiRequest&, patch: u8[:], lua: bool, out: 
 
 fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool, quiet: bool, lua: bool, m: MapOptions, rows: RowOptions = RowOptions {}) {
     let module = r.topic == "module";
+    let name_filter = item_filter(if r.topic == "item" { r.filter } else { "" }, "--filter-name");
+    let id_filter = item_filter(r.id_filter, "--filter-id");
     if module && r.names.len != 1 { fail("Expected one Lua module name."); }
     if r.topic == "ascendancy" && r.game_id != 2 { fail("This draft requires the Python CLI."); }
     if r.topic == "mod" { check_rows(r, rows); }
     else if r.topic == "area" { validate_selection(r, rows, r.filter.len > 0, r.filter.len > 0); }
     else if r.topic == "mastery" { validate_selection(r, rows, false, r.filter.len > 0); }
-    else if r.topic == "item" { validate_selection(r, rows, r.classes.len + r.class_ids.len + r.filter.len > 0, false); }
+    else if r.topic == "item" { validate_selection(r, rows, r.classes.len + r.class_ids.len + r.filter.len + r.id_filter.len > 0, false); }
     else if r.topic == "ascendancy" { validate_selection(r, rows, false, false); }
     var document: u8[>..] = [];
     var config = Profile {};
@@ -189,7 +191,7 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     else if module && r.names[0] == "ot" { object_stats(root, r.game_id == 1, language, out); }
     else if module && (r.names[0] == "minimap" || r.names[0] == "monster" || (r.names[0] == "bestiary" && r.game_id == 1)) { joined_module(root, build, language, r.game_id, r.names[0], out); }
     else if module && (r.game_id != 2 || (r.names[0] != "tags" && r.names[0] != "gemtags")) { fail("Unsupported Lua module."); }
-    else if r.topic == "item" { equipment(root, build, language, r, lua, out, no_maps[..], m.images.len > 0, art); } else {
+    else if r.topic == "item" { equipment(root, build, language, r, lua, out, no_maps[..], m.images.len > 0, art, name_filter, id_filter); } else {
         let table = if !module { "Ascendancy" } else if r.names[0] == "tags" { "Tags" } else { "GemTags" };
         var paths: u8[][>..] = [];
         if language != "English" { paths.push(str("Data/Balance/", language, "/", table, ".datc64")); }
@@ -233,7 +235,7 @@ fn wiki_tables(root: u8[:], build: u8[:], lang: u8[:], id: i64, tables, required
         var present = false;
         var ok = storage::load_checked(root, item_path(id, lang, table), index, raw, present);
         if !ok && !present && lang != "English" { ok = storage::load_checked(root, item_path(id, "English", table), index, raw, present); }
-        if !ok && (present || j < required) { fail(str("Cannot read ", table)); }
+        if !ok && (present || j < required) { fail(str("Cannot read ", table, ".dat64 from ", root)); }
         if !ok { loaded.push(game::Table { "", cols, 8, 0, 0, 0 }); continue; }
         loaded.push(opened(retain(data, raw), cols, table));
     }

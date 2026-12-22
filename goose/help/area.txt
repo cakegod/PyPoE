@@ -1,9 +1,0 @@
-Usage: pypoe area COMMAND ...
-
-Areas.
-
-Commands:
-  export  Export areas
-
-Show options and examples:
-  pypoe area export --help

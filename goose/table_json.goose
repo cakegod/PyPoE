@@ -1,4 +1,5 @@
 import std;
+import os;
 import json;
 import math;
 import binary;
@@ -10,9 +11,15 @@ fn output(data: u8[:]) {
     if emit(data) == 0 { fail("Could not write JSON output."); }
 }
 
-fn escaped(text: u8[:], ascii_only: bool) {
-    if !ascii_only { output(text); return; }
-    var result: u8[>..] = [];
+fn legacy_stdout() -> bool {
+    var encoding: u8[>..] = [];
+    if !env("PYTHONIOENCODING", encoding) { return false; }
+    let codec, errors, more = split_once(encoding, ':');
+    let key = folded(codec, 2);
+    return key.len > 0 && key != "utf8" && key != "utf8sig";
+}
+
+fn ascii_json(result: u8[>..]&, text: u8[:]) {
     fn unit(code: i64) {
         result.append("\\u");
         for i in 4 { result.push("0123456789abcdef"[(code >> (12 - 4 * i)) & 15]); }
@@ -22,6 +29,12 @@ fn escaped(text: u8[:], ascii_only: bool) {
         else if c < 65536 { unit(c); }
         else { unit(0xd800 + ((c - 65536) >> 10)); unit(0xdc00 + ((c - 65536) & 1023)); }
     };
+}
+
+fn escaped(text: u8[:], ascii_only: bool) {
+    if !ascii_only { output(text); return; }
+    var result: u8[>..] = [];
+    ascii_json(result, text);
     output(result);
 }
 

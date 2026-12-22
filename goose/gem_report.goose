@@ -2,9 +2,6 @@ import std;
 import json;
 import dictionary;
 
-// Build identity is all that survives after closing the client tables.
-struct GemBuild { root: const u8[:], build: const u8[:], lang: const u8[:], digest: const u8[:] }
-
 // The report owns compact cell addresses, identities and findings. Keep a
 // complete page body only for public drafts which will actually be written.
 struct GemRecord {

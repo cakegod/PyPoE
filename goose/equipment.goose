@@ -26,7 +26,14 @@ fn inherit_item(root: u8[:], base: u8[:], defs: Definitions&, tags: u8[>..]&, ra
         if !storage::safe(current) { fail("Invalid item definition path."); }
         if !defs.cache.contains(current) {
             var bytes: u8[>..] = [];
-            if !storage::extract(root, str(current, ".it"), bytes) { fail(str("Missing item definition: ", current)); }
+            let path = str(current, ".it");
+            var index = storage::Index {};
+            if !storage::index_data(root, [path[..]], index) { fail(str("Cannot read item definition index: ", current)); }
+            var present = false;
+            if !storage::load_checked(root, path, index, bytes, present) {
+                if !present && depth == 0 { return; }
+                fail(str("Missing item definition: ", current));
+            }
             if bytes.len < 2 || bytes.len % 2 != 0 { fail("Invalid item definition."); }
             bytes.push(0); bytes.push(0);
             var pos = if bytes[0] == 255 && bytes[1] == 254 { 2 } else { 0 };
@@ -58,8 +65,27 @@ fn inherit_item(root: u8[:], base: u8[:], defs: Definitions&, tags: u8[>..]&, ra
     fail("Item definition inheritance cycle or too many parents.");
 }
 
+struct ItemFilter { pattern: regex::Regex, active: bool, anchored: bool, suffix: bool }
+
+fn item_filter(text: u8[:], option: u8[:]) -> ItemFilter {
+    let anchored = starts_with(text, "^");
+    let suffix = ends_with(text, "$") && !ends_with(text, "\\$");
+    let start = if anchored { 1 } else { 0 };
+    let end = if suffix { text.len - 1 } else { text.len };
+    var error: u8[>..] = [];
+    let pattern = regex::compile(text[start..end], error);
+    if error.len > 0 { usage("item export", str("argument ", option, ": invalid regular expression: ", error)); }
+    return ItemFilter { pattern, text.len > 0, anchored, suffix };
+}
+
+fn accepts(filter: ItemFilter&, text: u8[:]) -> bool {
+    if !filter.active { return true; }
+    let a, b = regex::find(filter.pattern, text);
+    return a >= 0 && (!filter.anchored || a == 0) && (!filter.suffix || b == text.len);
+}
+
 struct Parts { req: i64 = -1, weapon: i64 = -1, shield: i64 = -1, armour: i64 = -1, flask: i64 = -1 }
-fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool, out: Drafts&, maps: MapItem[:], images: bool, art: Drafts&) {
+fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool, out: Drafts&, maps: MapItem[:], images: bool, art: Drafts&, name_filter: ItemFilter&, id_filter: ItemFilter&) {
     let first = r.game_id == 1;
     let requirements = if first { "ComponentAttributeRequirements" } else { "AttributeRequirements" };
     let tables: const u8[:][] = ["BaseItemTypes", "ItemClasses", requirements, "WeaponTypes", "ShieldTypes", "ArmourTypes", "Flasks", "ComponentCharges", "FlavourText", "Tags", "ItemVisualIdentity"];
@@ -83,13 +109,6 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
         }
         if !found { fail(str("Unknown item class: ", term)); }
     }
-    var error: u8[>..] = [];
-    let anchored = starts_with(r.filter, "^");
-    let suffix = ends_with(r.filter, "$") && !ends_with(r.filter, "\\$");
-    let start_at = if anchored { 1 } else { 0 };
-    let end_at = if suffix { r.filter.len - 1 } else { r.filter.len };
-    let pattern = regex::compile(r.filter[start_at..end_at], error);
-    if error.len > 0 { fail(error); }
     var parts: Parts[>..] = [];
     var ids = dictionary<const u8[:], i64> {};
     for i in base.count {
@@ -134,6 +153,8 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
     let implicit_col = base.column(if first { "Implicit_ModsKeys" } else { "Implicit_Mods" });
     var mod_data: u8[>..] = [];
     let mod_columns = game::schema(r.game_id, build, "Mods");
+    var checked_skills = first;
+    let inherent_classes = split(embed_file("../.cache/goose/inherent-classes.tsv"), '\t');
     var defs = Definitions { [], dictionary<const u8[:], Definition> {} };
     let mapping = maps.len > 0;
     let terms = if mapping { r.ids[..0] } else if r.ids.len > 0 { r.ids } else { r.names };
@@ -174,16 +195,35 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
             if cls < 0 || cls >= classes.count || !allowed[cls] { continue; }
             let name = field_text(base, i, name_col);
             if name.len == 0 || find(name, "[DNT") >= 0 { continue; }
-            if r.filter.len > 0 {
-                let a, b = regex::find(pattern, name);
-                if a < 0 || (anchored && a != 0) || (suffix && b != name.len) { continue; }
-            }
+            if !name_filter.accepts(name) { continue; }
             if !mapping && r.names.len > 0 && name != terms[n] { continue; }
             let id = field_text(base, i, id_col);
             if r.ids.len > 0 && id != terms[n] { continue; }
+            if !id_filter.accepts(id) { continue; }
             let kind = field_text(classes, cls, class_id);
             if first && !mapping && excluded.contains(id) { continue; }
             if !first && excluded_item(kind, id, linked(base, i, domain) == 1, excluded, patterns) { continue; }
+            // Only a selected class with the inherent-skill component needs
+            // this bundle. Missing indexed data cannot be treated as no skills.
+            if !checked_skills && (any(inherent_classes) { cls => cls == kind }) {
+                checked_skills = true;
+                let candidates = game::candidates("ItemInherentSkills.dat", "ItemInherentSkills.dat64", 2, lang);
+                var index = storage::Index {};
+                if !storage::index_data(root, candidates, index) { fail(str("Cannot read skill index for ", name)); }
+                for path in candidates {
+                    var bytes: u8[>..] = [];
+                    var present = false;
+                    if storage::load_checked(root, path, index, bytes, present) {
+                        let columns = game::schema(2, build, "ItemInherentSkills");
+                        if game::open_dat(bytes, columns, 8).width == 0 { fail(str("Invalid ", path, " for ", name)); }
+                        break;
+                    }
+                    if present {
+                        let bundle = index.bundle_name(index.bundle_number(path));
+                        fail(str("Cannot read ", path, " for ", name, if bundle.len > 0 { str(" from ", bundle, ".bundle.bin") } else { str("") }));
+                    }
+                }
+            }
             var body = str(if lua { "return {\n" } else { "{{Item" });
             let ordered = first || lua;
             fn prefix(key: u8[:]) {

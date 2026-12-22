@@ -25,16 +25,25 @@ fn build_number(s: u8[:]) -> bool {
 fn source_folder(directory: u8[:], profile: Profile&, patch: u8[:]) -> u8[>..] {
     if patch.len > 0 && !build_number(patch) { fail("Invalid patch version; expected dotted numbers."); }
     if directory.len > 0 { return local_path(directory); }
-    if patch.len > 0 { return str(".cache/pypoe2/", patch); }
+    if patch.len > 0 {
+        let path = str(".cache/pypoe2/", patch);
+        if !is_dir(str(path, "/Data/Balance")) && !file_exists(str(path, "/Bundles2/_.index.bin")) {
+            fail(str("Patch ", patch, " not found in .cache/pypoe2. Run: pypoe build download --patch ", patch, " (or use --data-dir DIR for a custom cache)."));
+        }
+        return path;
+    }
     var value: u8[>..] = [];
     if env("PYPOE2_DATA_DIR", value) && value.len > 0 { return local_path(value); }
     let configured = setting(profile, "poe2_data_dir");
     if configured.len > 0 { return local_path(configured); }
     let build = setting(profile, "build2");
     if build_number(build) { return str(".cache/pypoe2/", build); }
+    let cached = str(".cache/pypoe2/", embed_file("../.cache/goose/default-build"));
+    if is_dir(str(cached, "/Data/Balance")) || file_exists(str(cached, "/Bundles2/_.index.bin")) { return cached; }
     let steam = steam_install(2);
     if steam.len > 0 { return steam; }
-    fail("Provide --data-dir DIR to read local game files.");
+    fail(str("No local PoE 2 data found. Run: pypoe build download --patch ", embed_file("../.cache/goose/default-build"),
+        "\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data."));
     return str("");
 }
 

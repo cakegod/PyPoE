@@ -169,18 +169,7 @@ fn export_all_gems(client: GemBuild&, target: u8[:], quiet: bool, debug: bool) {
     }
 }
 
-fn gem_export(options: Selection&, query: u8[:], effect: u8[:], target: u8[:], quiet: bool) {
-    let every = query.len == 0;
-    if every && destination_state(terminated(target), terminated("")) == 1 { fail(str("Gem output already exists: ", target)); }
-    var document: u8[>..] = [];
-    var config = Profile {};
-    if options.config.len > 0 || options.language.len == 0 || options.root.len == 0 { config = load_profile(options.config, document); }
-    let root = table_root(2, options, config);
-    var digest: u8[>..] = [];
-    let build = pinned_build(root, options.patch, digest);
-    let language = language_name(if options.language.len > 0 { options.language } else { setting(config, "language") });
-    let client = GemBuild { root, build, language, digest };
-    if every { export_all_gems(client, target, quiet, options.debug); return; }
+fn gem_export(client: GemBuild&, query: u8[:], effect: u8[:], target: u8[:], quiet: bool, debug: bool) {
     var err:     u8[>..]        = [];
     var choices: GemChoice[>..] = [];
     var skipped = 0;
@@ -198,7 +187,7 @@ fn gem_export(options: Selection&, query: u8[:], effect: u8[:], target: u8[:], q
     let data = skill_data(d, index);
     var drafts = Drafts { [], [] };
     var seen = dictionary<const u8[:], bool> {};
-    if options.debug && !quiet {
+    if debug && !quiet {
         let base = gem_table(d, "BaseItemTypes");
         write_stderr(str("Processing item with rowid ", choices[0].base, ": ", gem_text(base, choices[0].base, "Name"), "\n"));
     }

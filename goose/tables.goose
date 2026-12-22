@@ -56,10 +56,13 @@ fn table_build(root: u8[:], patch: u8[:]) -> u8[>..] {
         if patch.len > 0 && patch != build { fail(str("Requested build ", patch, ", cache contains ", build)); }
         return str(build);
     }
-    if patch.len > 0 { return str(patch); }
     let parts = split(root, '/');
     let last = parts[parts.len - 1];
-    if build_number(last) { return str(last); }
+    if build_number(last) {
+        if patch.len > 0 && patch != last { fail(str("Requested build ", patch, ", folder identifies ", last)); }
+        return str(last);
+    }
+    if patch.len > 0 { return str(patch); }
     return str("");
 }
 
@@ -118,6 +121,8 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
     if opts.parquet != folder { usage("table export", "Use --output-dir for Parquet and --output for JSON"); }
     if options.patch.len > 0 && !build_number(options.patch) { fail("Invalid patch version."); }
     let printing = target == "-" && !folder;
+    if printing && legacy_stdout() { opts.ascii_only = true; }
+    if !printing && !folder && is_dir(target) { fail(str("Expected an output file, found a directory: ", target)); }
     var document: u8[>..] = [];
     var config = Profile {};
     if options.config.len > 0 || options.language.len == 0 || options.root.len == 0 { config = load_profile(options.config, document); }
@@ -162,7 +167,7 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
             var data: u8[>..] = [];
             var present = false;
             if !storage::load_checked(root, path, index, data, present) {
-                if present { fail(str("Cannot read ", path, ". Check the local file or indexed bundle.")); }
+                if present { unreadable_table(index, root, path, opts.game_id, build, language, every); }
                 continue;
             }
             let word = if ends_with(path, ".dat") { 4 } else { 8 };

@@ -86,7 +86,8 @@ fn map_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, m: MapOpt
         finish_rows(list, out, str("atlas_nodes_", filename(id))); return;
     }
     if items.len == 0 { fail(str("No matching map in series '", name, "'")); }
-    equipment(root, build, lang, r, lua, out, items[..], m.images.len > 0, art);
+    let unfiltered = item_filter("", "");
+    equipment(root, build, lang, r, lua, out, items[..], m.images.len > 0, art, unfiltered, unfiltered);
 }
 fn dds(root: u8[:], source: u8[:]) -> u8[>..] {
     var path = str(source); var seen = dictionary<const u8[:], bool> {}; var paths: u8[>..] = [];

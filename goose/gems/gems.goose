@@ -341,6 +341,7 @@ fn gem_field_order(key: u8[:]) -> GemOrder {
     for k, i in ["quality", "is_support", "support_gem_category", "cast_time", "gem_description", "description", "help_text", "stat_text", "static_stat_text"] {
         if key == k { return GemOrder { 2, i, 0, "" }; }
     }
+    if key == "gem_quality_stats" { return GemOrder { 3, 0, 0, "" }; }
     for k, i in ["gem_static", "gem_level_count", "gem_fixed_level", "gem_levels", "gem_stats", "gem_level_text"] {
         if key == k { return GemOrder { 4, i, 0, "" }; }
     }
@@ -382,9 +383,9 @@ fn gem_field_order(key: u8[:]) -> GemOrder {
     return GemOrder { 2, 50, 0, key };
 }
 
-fn gem_order_less(a: u8[:], b: u8[:]) -> bool {
-    let x = gem_field_order(a);
-    let y = gem_field_order(b);
+struct GemOrderedField { field: GemField, order: GemOrder }
+
+fn gem_order_less(x: GemOrder, y: GemOrder) -> bool {
     if x.group != y.group { return x.group < y.group; }
     if x.index != y.index { return x.index < y.index; }
     if x.sub != y.sub { return x.sub < y.sub; }
@@ -395,21 +396,69 @@ fn gem_field_add(fields: GemField[>..]&, store: u8[>..]&, key: const u8[:], valu
     fields.push(GemField { key: key, value: gem_keep(store, value) });
 }
 
-// Keep related fields together, with unrecognized fields in mechanics.
-fn gem_format_fields(fields: GemField[:]) -> u8[>..] {
-    var sorted: GemField[>..] = [];
-    for f in fields { sorted.push(f); }
-    sort(sorted) { a, b => gem_order_less(a.key, b.key) };
-    var out = str("{{Item\n");
-    for f in sorted {
-        var text = str(f.value);
-        if find(text, "{{") < 0 && find(text, "[[") < 0 && contains(text, '|') {
-            var escaped: u8[>..] = [];
-            format_replaced(escaped, text, "|", "{{!}}");
-            text.clear();
-            text.append(escaped);
+fn gem_table_field(key: u8[:]) -> bool {
+    return key == "gem_static" || key == "gem_levels" || key == "gem_stats" || key == "gem_quality_stats" || key == "gem_level_text";
+}
+
+fn gem_cells(line: u8[:], prose: bool) -> const u8[:][>..] {
+    if prose {
+        let level, value, ok = split_once(line, ';');
+        if ok { return [trim(level), trim(value)]; }
+    }
+    let cells = split(line, ';');
+    for &cell in cells { cell = trim(cell); }
+    return cells;
+}
+
+fn gem_align(out: u8[>..]&, f: GemField) {
+    var widths:  i64[>..]         = [];
+    var cells:   const u8[:][>..] = [];
+    var lengths: i64[>..]         = [];
+    for line in split(f.value, '\n') {
+        if trim(line).len == 0 { continue; }
+        let row = gem_cells(line, f.key == "gem_level_text");
+        for cell, j in row {
+            var n = 0;
+            each_utf8(cell) { cp => n++; };
+            if j == widths.len { widths.push(n); }
+            else { widths[j] = max(widths[j], n); }
+            cells.push(cell);
+            lengths.push(n);
         }
-        format(out, "|", f.key, " =", if starts_with(text, "\n") { "" } else { " " }, text, "\n");
+    }
+    for cell, i in cells {
+        let j = i % widths.len;
+        if j == 0 { out.push('\n'); }
+        else { out.append(" ;"); if cell.len > 0 || j + 1 < widths.len { out.push(' '); } }
+        out.append(cell);
+        if j + 1 < widths.len {
+            for n in widths[j] - lengths[i] { out.push(' '); }
+        }
+    }
+}
+
+fn gem_format_fields(fields: GemField[:]) -> u8[>..] {
+    var sorted: GemOrderedField[>..] = [];
+    for f in fields { sorted.push(GemOrderedField { f, gem_field_order(f.key) }); }
+    sort(sorted) { a, b => gem_order_less(a.order, b.order) };
+    var out = str("{{Item\n");
+    for entry in sorted {
+        let f = entry.field;
+        var part: u8[>..] = [];
+        if gem_table_field(f.key) { gem_align(part, f); }
+        else if entry.order.index == 100 && ends_with(f.key, "_text") {
+            var start = 0;
+            while start < f.value.len && f.value[start] == '\n' { start++; }
+            part.push('\n');
+            part.append(f.value[start..]);
+        } else if (f.key == "stat_text" || f.key == "static_stat_text" || (entry.order.index == -1 && entry.order.tail == "stat_text")) && !contains(trim(f.value), '\n') {
+            part.push('\n');
+            format_replaced(part, trim(f.value), "<br>", "<br>\n");
+        }
+        let text = if part.len > 0 { part[..] } else { f.value };
+        format(out, "|", f.key, " =", if starts_with(text, "\n") { "" } else { " " });
+        game::wiki_argument(out, text);
+        out.push('\n');
     }
     out.append("}}");
     return out;

@@ -96,15 +96,7 @@ fn put(b: Infobox&, key: u8[:], value: u8[:]) {
     format(b.body, "\n|", key);
     for j in max(0, b.width - key.len) { b.body.push(' '); }
     b.body.append(" = ");
-    if !b.escape || !contains(value, '|') { b.body.append(value); return; }
-    var depth = 0;
-    for c, i in value {
-        if i > 0 && c == value[i - 1] {
-            if c == '[' || c == '{' { depth++; }
-            if c == ']' || c == '}' { depth = max(0, depth - 1); }
-        }
-        if c == '|' && depth == 0 { b.body.append("{{!}}"); } else { b.body.push(c); }
-    }
+    if b.escape { game::wiki_argument(b.body, value); } else { b.body.append(value); }
 }
 fn put(b: Infobox&, key: u8[:], value: i64) { b.put(key, str(value)); }
 fn add_issue(issues: u8[>..]&, reason: u8[:]) {

@@ -114,7 +114,20 @@ fn main() {
     mechanics.push(GemField { key: "skill_section1_name", value: "x" });
     mechanics.push(GemField { key: "unknown_field", value: "x" });
     expect_text(gem_format_fields(mechanics[..]),
-        "{{Item\n|unknown_field = x\n|skill_section1_name = x\n|skill_section2_text = x\n|quality_type1_stat_text = x\n|gem_static = x\n|gem_level_text = x\n}}");
+        "{{Item\n|unknown_field = x\n|skill_section1_name = x\n|skill_section2_text =\nx\n|quality_type1_stat_text =\nx\n|gem_static =\nx\n|gem_level_text =\nx\n}}");
+
+    let mixed = [
+        GemField { "name", "Real" },
+        GemField { "gem_level_text", "\nlevel; text\n1; [[Cold|Ice]] |name=Fake {{Bonus|1}}; literal" },
+        GemField { "gem_quality_stats", "quality_type; slot; value; stat_id\n1; 1; -250; negative_+%" },
+        GemField { "quality_type1_stat_text", "First<br>[[Second|2]]" },
+        GemField { "gem_levels", "level; level_requirement; cost_amounts\n1; ; 0\n10; 36; 15" },
+        GemField { "flavour_text", "First line.\n\nSecond paragraph." },
+    ];
+    expect_text(gem_format_fields(mixed[..]),
+        "{{Item\n|name = Real\n|quality_type1_stat_text =\nFirst<br>\n[[Second|2]]\n|gem_quality_stats =\nquality_type ; slot ; value ; stat_id\n1            ; 1    ; -250  ; negative_+%\n|gem_levels =\nlevel ; level_requirement ; cost_amounts\n1     ;                   ; 0\n10    ; 36                ; 15\n|gem_level_text =\nlevel ; text\n1     ; [[Cold|Ice]] {{!}}name=Fake {{Bonus|1}}; literal\n|flavour_text = First line.\n\nSecond paragraph.\n}}");
+    let paragraph = [GemField { "tags", "quest_item, default" }, GemField { "flavour_text", "First line.\n\nSecond paragraph." }];
+    expect_text(gem_format_fields(paragraph[..]), "{{Item\n|tags = quest_item, default\n|flavour_text = First line.\n\nSecond paragraph.\n}}");
 
     let tmp = ".cache/goose/tmp-gems";
     if !is_dir(tmp) { make_dir(tmp); }

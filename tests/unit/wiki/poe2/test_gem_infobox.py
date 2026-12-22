@@ -260,6 +260,7 @@ def test_stat_breaks_and_numeric_alignment_preserve_projection() -> None:
     assert projection_fields(find_template(text, "Item")["kwargs"]) == projection_fields(data)
 
 
+@pytest.mark.ported("gems.goose")
 def test_item_fields_are_contiguous_without_collapsing_authored_paragraphs() -> None:
     text = format_item_infobox(
         {"tags": "quest_item, default", "flavour_text": "First line.\n\nSecond paragraph."}

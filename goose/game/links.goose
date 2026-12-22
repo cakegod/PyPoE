@@ -210,3 +210,27 @@ fn english(l: Links&, text: u8[:]) -> u8[>..] {
     out.append(text[at..]);
     return out;
 }
+
+// Only pipes outside a balanced link or template separate Item arguments.
+fn wiki_argument(out: u8[>..]&, value: u8[:]) {
+    if !contains(value, '|') { out.append(value); return; }
+    var closers: u8[>..<] = [];
+    var i = 0;
+    var start = 0;
+    while i < value.len {
+        let c = value[i];
+        if i + 1 < value.len && c == value[i + 1] {
+            if c == '[' || c == '{' {
+                if closers.len == 0 { format_replaced(out, value[start..i], "|", "{{!}}"); start = i; }
+                closers.push(if c == '[' { ']' } else { '}' }); i += 2; continue;
+            }
+            if closers.len > 0 && c == closers[closers.len - 1] {
+                closers.pop(); i += 2;
+                if closers.len == 0 { out.append(value[start..i]); start = i; }
+                continue;
+            }
+        }
+        i++;
+    }
+    format_replaced(out, value[start..], "|", "{{!}}");
+}

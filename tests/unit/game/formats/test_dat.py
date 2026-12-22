@@ -285,6 +285,7 @@ def test_pointer_metadata(cell: dat.DatValue, value: object, size: int) -> None:
         (_list(1, 2, 3), [8]),
     ],
 )
+@pytest.mark.ported("dat_order.goose")
 def test_comparison_dereferences_values(
     left: object,
     right: object,

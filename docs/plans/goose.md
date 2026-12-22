@@ -206,6 +206,12 @@ skips absent schema tables but fails if an indexed bundle cannot be read.
   → 59.79 ms and pretty objects 64.50 → 62.52 ms median wall time. The
   outputs were byte-identical; peak RSS was about 9 MiB in both builds.
   This measures a scaled fixture, not an installed-client export.
+- With `--ascii`, numeric-only rows need no Unicode pass. Object rows also
+  require ASCII keys (DEL still needs escaping). On 120,000 generated
+  AttackSkillDamageScalingValues records, 16 alternating native runs took
+  57.21 → 45.04 ms median for pretty ASCII objects; peak RSS was unchanged
+  at 8.94 MiB and all 15,457,584 output bytes matched. This optimization
+  leaves the headers and all text-bearing tables on the original formatter.
 - JSON and search do not require Arrow. To enable Parquet, use the HDD setup
   above with `uv sync --locked --extra parquet`, then `bash tools/ci/goose.sh`.
   `tools/ci/goose-parquet.sh` compiles the optional C++20 adapter beside the

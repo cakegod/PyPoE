@@ -52,6 +52,8 @@ two=(--data-dir "$root" --language French)
 compare export "${two[@]}" ClientStrings --ascii --objects
 compare export "${two[@]}" ClientStrings SurgeEffects --ascii --objects --compact
 compare export "${two[@]}" ClientStrings SurgeEffects
+compare export "${two[@]}" AttackSkillDamageScalingValues --ascii --compact
+compare export "${two[@]}" AttackSkillDamageScalingValues --ascii --objects --virtual-fields
 compare export "${two[@]}" SurgeEffects ClientStrings AttackSkillDamageScalingValues --compact --virtual-fields
 reject export "${two[@]}" ClientStrings -o "$root/manifest.json"
 test ! -e "$root/manifest.json"

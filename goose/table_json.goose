@@ -69,6 +69,10 @@ fn write_json(t: game::Table&, spec: game::TableSpec&, opts: TableOptions&, firs
             prefixes.push(keys[start..]);
         }
     }
+    // Numbers, booleans, nulls and punctuation are already ASCII.
+    let escape_rows = opts.ascii_only && any(t.columns) { c =>
+        c.kind == game::Kind.Text || (opts.objects && any(c.name) { it >= 0x7f })
+    };
     for row in t.count {
         var out: u8[>..] = [];
         if row > 0 { out.push(','); }
@@ -93,7 +97,7 @@ fn write_json(t: game::Table&, spec: game::TableSpec&, opts: TableOptions&, firs
         }
         indent_row(out, 3, opts.compact);
         out.push(if opts.objects { '}' } else { ']' });
-        escaped(out, opts.ascii_only);
+        escaped(out, escape_rows);
     }
     if t.count > 0 { output(indent); }
     output("]");

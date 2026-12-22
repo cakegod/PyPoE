@@ -20,7 +20,7 @@ jobs:
           version: '0.14.0'
           python-version: '3.15'
           enable-cache: false
-      - run: uv sync --locked --extra parquet
+      - run: uv sync --locked --all-extras
       - run: tools/goose install
       - run: bash tools/ci/goose.sh
       - run: bash tools/ci/goose-inventory.sh

@@ -199,7 +199,7 @@ skips absent schema tables but fails if an indexed bundle cannot be read.
 
 ## Phase 3.5: test migration
 
-Run from the checkout root with the locked environment and Parquet extra.
+Run from the checkout root with `uv sync --locked --all-extras`. Collecting the full inventory also imports the optional Textual interface.
 
 ```sh
 export TMPDIR="$PWD/.cache/goose/tmp"

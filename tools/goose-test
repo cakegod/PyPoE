@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export GOOSE_WRAPPER="$PWD/tools/goose" PYPOE_TEST_ROOT="$PWD"
+exec tools/vendor/goose-test/goose-test "$@"

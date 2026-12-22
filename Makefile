@@ -1,5 +1,6 @@
 # Native Linux build. Only the optional reference target needs Python.
 CACHE := $(CURDIR)/.cache/goose
+FRAMEWORK := tools/vendor/goose-test
 LINTER := tools/vendor/goose-lint
 export UV_CACHE_DIR := $(CACHE)/uv
 export UV_PYTHON_INSTALL_DIR := $(CACHE)/python
@@ -15,7 +16,7 @@ setup:
 	tools/goose install
 	$(MAKE) build-lint
 
-.PHONY: build-lint lint test-lint verify
+.PHONY: build-lint lint test-lint test-framework verify
 build-lint:
 	tools/goose build $(LINTER)/main.goose --offline -o .cache/goose/goose-lint
 
@@ -25,7 +26,10 @@ lint: build-lint
 test-lint:
 	compiler=$$(tools/goose compiler-path) && $(MAKE) -C $(LINTER) GOOSE_BIN="$$compiler" test
 
-verify: lint test-lint test
+test-framework:
+	compiler=$$(tools/goose compiler-path) && $(MAKE) -C $(FRAMEWORK) GOOSE_BIN="$$compiler" test
+
+verify: lint test-lint test-framework test
 
 reference:
 	uv sync --locked --all-extras
@@ -43,7 +47,8 @@ check: prepare
 	@status=0; tools/goose format --check goose || status=1; \
 	for program in goose/main.goose goose/bench/*.goose goose/tests/*.goose; do \
 	    echo "Checking $$program"; \
-	    tools/goose check "$$program" --offline || status=1; \
+	    if grep -q '^import testing from' "$$program"; then tools/goose-test check "$$program" || status=1; \
+	    else tools/goose check "$$program" --offline || status=1; fi; \
 	done; exit $$status
 
 format:

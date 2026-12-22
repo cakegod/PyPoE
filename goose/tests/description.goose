@@ -1,17 +1,18 @@
 import game from "../game";
 import std;
-import os;
-fn main() {
-    var count = 0;
-    for line in split(embed_file("fixtures/descriptions.tsv"), '\n') {
-        if line.len == 0 { continue; }
+import testing from "../../tools/vendor/goose-test/testing";
+fn test_descriptions(t: Test&) {
+    let rows = split(embed_file("fixtures/descriptions.tsv"), '\n');
+    t.equal(rows.len, 23);
+    t.cases(rows.len - 1) { index =>
+        let line = rows[index];
         let row = split(line, '\t');
         var nodes: game::Tag[>..] = [];
         let message = game::description(row[0], nodes);
         if row[2].len > 0 {
-            if message != str(row[2], " in description text: '", row[0], "'") { abort(line); }
+            t.equal(message, str(row[2], " in description text: '", row[0], "'"));
         } else {
-            if message.len != 0 { abort(message); }
+            t.equal(message, "");
             var rendered: u8[>..] = [];
             recursive fn render(i: i64) {
                 let node = nodes[i];
@@ -30,9 +31,7 @@ fn main() {
                 if node.id.len > 0 { format(rendered, "</", node.id, ">"); }
             }
             render(0);
-            if rendered != row[1] { abort(str(line, " saw ", rendered)); }
+            t.equal(rendered, row[1]);
         }
-        count++;
-    }
-    if count < 22 { abort("missing tag cases"); }
+    };
 }

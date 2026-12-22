@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# make test generates all embedded fixtures and checks each program first.
+# Tests embed their own vectors or construct inputs in Goose.
 run_test() {
     if [[ $test == goose/tests/tables.goose ]]; then
         local -a table=(.cache/goose/pypoe --offline table export --quiet --game 1

@@ -153,7 +153,7 @@ fn main() {
 
 fn markup() {
     var count = 0;
-    for line in split(embed_file("../../.cache/goose/gem-fields.jsonl"), '\n') {
+    for line in split(embed_file("fixtures/gem-fields.jsonl"), '\n') {
         if line.len == 0 { continue; }
         var doc:   json::Node[>..] = [];
         var bytes: u8[>..]         = [];

@@ -1,0 +1,32 @@
+tag_size1_uq1_no1 1 1	numeric	tag_size1_uq1_v1: 1
+tag_size1_uq2_no1 40 40	numeric	tag_size1_uq2_v1: 40
+tag_size1_uq2_no1 1 1	numeric	tag_size1_uq2_v2: 1
+tag_size1_uq3_no1 1 1	numeric	tag_size1_uq3_v1: 1
+tag_size1_uq4_no1 1 1	numeric	tag_size1_uq4_v1: 1
+tag_size2_uq1_no1 1 1 tag_size2_uq1_no2 99 99	numeric	tag_size2_uq1_v1: 1 99
+tag_size2_uq1_no1 99 99 tag_size2_uq1_no2 1 1	numeric	tag_size2_uq1_v2: 99 1
+tag_size2_uq1_no1 99 99 tag_size2_uq1_no2 99 99	numeric	tag_size2_uq1_v3: 99 99
+tag_size3_uq1_no1 50 50 tag_size3_uq1_no2 1 1 tag_size3_uq1_no3 1 1	numeric	tag_size3_uq1_v1: 50 1 1
+tag_size3_uq1_no1 100 100 tag_size3_uq1_no2 1 1 tag_size3_uq1_no3 1 1	numeric	tag_size3_uq1_v2: 100 1 1
+tag_size1_uq1_no1 1 1	numeric	tag_size1_uq1_v1: 1
+tag_size1_uq1_no1 0 0	numeric	
+tag_size1_uq1_no1 0 30	numeric	tag_size1_uq1_v1: (0-30)
+tag_size1_uq1_no1 -30 0	numeric	tag_size1_uq1_v1: (-30-0)
+tag_size1_uq1_no1 -40 -30	numeric	tag_size1_uq1_v1: -(40-30)
+tag_skip_size2_uq1_no1 1 1 tag_skip_size2_uq1_no2 50 50	numeric	tag_skip_size2_uq1_v1: 50
+test_not_body 50 50 test_not 0 0	numeric	Not value fails: 50
+test_not_body 50 50 test_not 1 1	numeric	Not value succeeds: 50
+test_plus 20 20	numeric	Plus: +20
+test_plus -20 -20	numeric	Plus: -20
+test_dollar_d 20 20	numeric	Test d: 20
+test_multiple_values 42 42 test_multiple_values2 1337 1337	numeric	Multiple: 42 1337 42 1337
+test_value_not_in_range 0 0	numeric	
+test_placeholder1 50 50 test_placeholder2 100 100 test_placeholder3 150 150 test_placeholder4 200 200	default	Placeholder: x y z A
+test_placeholder1 50 50 test_placeholder2 100 100 test_placeholder3 150 150 test_placeholder4 200 200	custom	Placeholder: 2 4 6 8
+test_leading_value 50 50	numeric	50 to value
+test_uq1_empty_value1 50 50	numeric	50 emp1
+test_uq2_empty_value1 50 50 test_uq2_empty_value2 100 100	numeric	50 100 emp2
+test_uq3_empty_value1 50 50 test_uq3_empty_value2 100 100 test_uq3_empty_value3 150 150	numeric	50 100 150 emp3
+test_empty_value_d 50 50	numeric	50 emp_value_d
+test_empty_value_plus_d 50 50	numeric	+50 emp_value_plus_d
+test_dollar_d_quantifier_divide_by_one_hundred 150 150	numeric	Quantifier /100: 1.5

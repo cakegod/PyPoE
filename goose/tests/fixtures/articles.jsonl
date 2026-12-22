@@ -1,0 +1,37 @@
+{"text": "{{Item\n|name   = Test\n|rarity_id = normal\n}}\n", "generated": true, "error": "", "fields": {"name": "Test", "rarity_id": "normal"}}
+{"text": "{{Item|a=foo|b=[[alt|X]]<br>{{c|gold|[[A]]}}|c=|d=1=2}}", "generated": true, "error": "", "fields": {"a": "foo", "b": "[[alt|X]]<br>{{c|gold|[[A]]}}", "c": "", "d": "1=2"}}
+{"text": "{{Item|a=<!-- note -->|b=<nowiki>{{Item|x=y}}</nowiki>}}", "generated": true, "error": "", "fields": {"a": "<!-- note -->", "b": "<nowiki>{{Item|x=y}}</nowiki>"}}
+{"text": "{{Item|a=&#123;|b='''test'''|c={{{x|default}}}}}", "generated": true, "error": "", "fields": {"a": "&#123;", "b": "'''test'''", "c": "{{{x|default}}}"}}
+{"text": "{{Item|a=ok}}\nMore text\n{{Versions|a=b}}", "generated": true, "error": "Generated page is not a single infobox", "fields": {}}
+{"text": "{{Item|a=ok}}\n{{template:Item|name=Other}}", "generated": true, "error": "Expected exactly one top-level Item template", "fields": {}}
+{"text": "{{Item|a=ok}}\n{{It<!-- note -->em|name=Other}}", "generated": true, "error": "Expected exactly one top-level Item template", "fields": {}}
+{"text": "{{Item|a={{Item|x=y}}}}", "generated": true, "error": "Expected exactly one top-level Item template", "fields": {}}
+{"text": "{{Item|a=[[one|two]]}}{{item|b=bad}}", "generated": true, "error": "Expected exactly one top-level Item template", "fields": {}}
+{"text": "{{Item|a=bad| a =repeated}}", "generated": true, "error": "Ambiguous Item parameter 'a'", "fields": {}}
+{"text": "{{Item|1=one|positional}}", "generated": true, "error": "Ambiguous Item parameter '1'", "fields": {}}
+{"text": "{{Item| =empty}}", "generated": true, "error": "Ambiguous Item parameter ''", "fields": {}}
+{"text": "{{Item|x=<ref name='weird'>x|a=1</ref>}}", "generated": true, "error": "", "fields": {"x": "<ref name='weird'>x|a=1</ref>"}}
+{"text": "{{Other|a={{Item|x=y}}}}", "generated": true, "error": "Expected exactly one top-level Item template", "fields": {}}
+{"text": "{{Item|{{name}}=x}}", "generated": true, "error": "", "fields": {"{{name}}": "x"}}
+{"text": "{{Item|x=1}}\n<!-- Unrelated editor note -->", "generated": true, "error": "Generated page is not a single infobox", "fields": {}}
+{"text": "No template", "generated": true, "error": "Expected exactly one top-level Item template", "fields": {}}
+{"text": "", "generated": true, "error": "Expected exactly one top-level Item template", "fields": {}}
+{"text": "{{Item\n|name   = Test\n|rarity_id = normal\n}}\n", "generated": false, "error": "", "fields": {"name": "Test", "rarity_id": "normal"}}
+{"text": "{{Item|a=foo|b=[[alt|X]]<br>{{c|gold|[[A]]}}|c=|d=1=2}}", "generated": false, "error": "", "fields": {"a": "foo", "b": "[[alt|X]]<br>{{c|gold|[[A]]}}", "c": "", "d": "1=2"}}
+{"text": "{{Item|a=<!-- note -->|b=<nowiki>{{Item|x=y}}</nowiki>}}", "generated": false, "error": "", "fields": {"a": "<!-- note -->", "b": "<nowiki>{{Item|x=y}}</nowiki>"}}
+{"text": "{{Item|a=&#123;|b='''test'''|c={{{x|default}}}}}", "generated": false, "error": "", "fields": {"a": "&#123;", "b": "'''test'''", "c": "{{{x|default}}}"}}
+{"text": "{{Item|a=ok}}\nMore text\n{{Versions|a=b}}", "generated": false, "error": "", "fields": {"a": "ok"}}
+{"text": "{{Item|a=ok}}\n{{template:Item|name=Other}}", "generated": false, "error": "Expected exactly one top-level Item template", "fields": {}}
+{"text": "{{Item|a=ok}}\n{{It<!-- note -->em|name=Other}}", "generated": false, "error": "Expected exactly one top-level Item template", "fields": {}}
+{"text": "{{Item|a={{Item|x=y}}}}", "generated": false, "error": "Expected exactly one top-level Item template", "fields": {}}
+{"text": "{{Item|a=[[one|two]]}}{{item|b=bad}}", "generated": false, "error": "Expected exactly one top-level Item template", "fields": {}}
+{"text": "{{Item|a=bad| a =repeated}}", "generated": false, "error": "Ambiguous Item parameter 'a'", "fields": {}}
+{"text": "{{Item|1=one|positional}}", "generated": false, "error": "Ambiguous Item parameter '1'", "fields": {}}
+{"text": "{{Item| =empty}}", "generated": false, "error": "Ambiguous Item parameter ''", "fields": {}}
+{"text": "{{Item|x=<ref name='weird'>x|a=1</ref>}}", "generated": false, "error": "", "fields": {"x": "<ref name='weird'>x|a=1</ref>"}}
+{"text": "{{Other|a={{Item|x=y}}}}", "generated": false, "error": "Expected exactly one top-level Item template", "fields": {}}
+{"text": "{{Item|{{name}}=x}}", "generated": false, "error": "", "fields": {"{{name}}": "x"}}
+{"text": "{{Item|x=1}}\n<!-- Unrelated editor note -->", "generated": false, "error": "", "fields": {"x": "1"}}
+{"text": "No template", "generated": false, "error": "Expected exactly one top-level Item template", "fields": {}}
+{"text": "", "generated": false, "error": "Expected exactly one top-level Item template", "fields": {}}
+{"text": "{{Item\n|name = Test\n|class_id = MapFragment\n|notes = [[one|two]]<br>ok\n}}", "generated": false, "error": "", "fields": {"name": "Test", "class_id": "MapFragment", "notes": "[[one|two]]<br>ok"}}

@@ -3,7 +3,7 @@ import std;
 import os;
 fn main() {
     var count = 0;
-    for line in split(embed_file("../../.cache/goose/descriptions.tsv"), '\n') {
+    for line in split(embed_file("fixtures/descriptions.tsv"), '\n') {
         if line.len == 0 { continue; }
         let row = split(line, '\t');
         var nodes: game::Tag[>..] = [];

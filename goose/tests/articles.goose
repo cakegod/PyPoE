@@ -8,7 +8,7 @@ import json;
 
 fn main() {
     var data: u8[>..] = [];
-    if !read_file(".cache/goose/articles.jsonl", data) { abort("article fixtures"); }
+    if !read_file("goose/tests/fixtures/articles.jsonl", data) { abort("article fixtures"); }
     var count = 0;
     for line in split(data, '\n') {
         if line.len == 0 { continue; }

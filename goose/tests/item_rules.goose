@@ -15,7 +15,7 @@ fn main() {
     exclusions(first, compiled, first_patterns, false, true);
     exclusions(second, compiled, patterns, false);
     var count = 0;
-    for line in split(embed_file("../../.cache/goose/item-selection.tsv"), '\n') {
+    for line in split(embed_file("fixtures/item-selection.tsv"), '\n') {
         if line.len == 0 { continue; }
         let fields = split(line, '\t');
         let id = str("Metadata/Items/", fields[1]);

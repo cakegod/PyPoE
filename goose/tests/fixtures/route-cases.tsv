@@ -1,0 +1,41 @@
+pypoe	--completion --config --debug:0 --mem --offline:0 -V/--version:0 -h/--help:0 -q/--quiet:0
+pypoe start	--data-dir --patch query? resource?
+pypoe tui	
+pypoe tui table	--data-dir! --game --language
+pypoe build download	--cache-dir --force:0 --game --latest:0 --patch --table[]
+pypoe build verify	--cache-dir --game --patch --table[]
+pypoe table find	--game --patch query?
+pypoe unique find	--unique-snapshot query?
+pypoe item find	--data-dir --language --patch query?
+pypoe gem find	--data-dir --language --patch query?
+pypoe schema generate	--game --upstream:0 -o/--output source?
+pypoe item export	--all:0 --class-id[] --class[] --data-dir --exclude-gems:0 --filter-id --filter-name --format --game --id[] --image-format --images-dir --language --no-english-file-links:0 --output-dir --patch --rows:2 -o/--output name*
+pypoe skill export	--all:0 --data-dir --format --game --gem[] --id[] --image-format --images-dir --output-dir --patch --rows:2 -o/--output name*
+pypoe mod export	--all:0 --data-dir --domain --filter-id --format --game --game-mode --generation-type --id[] --language --output-dir --patch --rows:2 -o/--output name*
+pypoe passive export	--all:0 --alternate:0 --data-dir --filter-id --format --game --id[] --image-format --images-dir --language --output-dir --patch --rows:2 -o/--output name*
+pypoe area export	--all:0 --data-dir --filter-id --format --game --id[] --language --output-dir --patch --rows:2 -o/--output name*
+pypoe monster export	--all:0 --data-dir --filter-id --format --game --id[] --output-dir --patch --rows:2 -o/--output name*
+pypoe ascendancy export	--all:0 --data-dir --format --id[] --image-format --images-dir --language --output-dir --patch --rows:2 -o/--output name*
+pypoe mastery export	--all:0 --data-dir --filter-id --format --id[] --image-format --images-dir --output-dir --patch --rows:2 -o/--output name*
+pypoe incursion export	--all:0 --data-dir --format --id[] --image-format --images-dir --output-dir --patch --rows:2 -o/--output name*
+pypoe module export	--data-dir --game --image-format --images-dir --language --output-dir --patch -o/--output module
+pypoe map export	--all:0 --data-dir --format --image-format --images-dir --kind --no-english-file-links:0 --output-dir --patch --series --series-id -o/--output name*
+pypoe unique export	--all:0 --format --output-dir --unique-snapshot -o/--output name*
+pypoe table export	--all:0 --ascii:0 --compact:0 --data-dir --format --game --language --objects:0 --output-dir --patch --record-length:0 --virtual-fields:0 -o/--output files*
+pypoe table catalog	--data-dir --output-dir! --patch
+pypoe batch export	--data-dir --fail-fast:0 --game --output-dir --patch --wiki-titles
+pypoe gem check	--baseline --data-dir --fail-on-change:0 --format --patch -o/--output
+pypoe gem inspect	--article --base-revision --data-dir --id --language --patch -o/--output gem?
+pypoe gem export	--all:0 --data-dir --effect --id --language --output-dir --patch -o/--output gem?
+pypoe gem package	--allow-download:0 --data-dir --effect --id --language --output-dir! --patch gem?
+pypoe wiki login	--forget:0 --game
+pypoe wiki compare	--all:0 --allow-download:0 --cache-file --check-existing:0 --create:0 --data-dir --discovery --draft[] --field[] --game --live:0 --login-reader:0 --mapping[] --marks --marks-sha256 --module[] --page[] --patch --run-id --seed-dump --series-id --state-dir --topic[] --wiki-snapshot
+pypoe wiki review	--approve-all:0 --approve-marks --approve[] --diff:0 --icon[] --page run
+pypoe wiki publish	--batch-size --limit --no-input:0 --run-id --sha256! approval
+pypoe wiki verify	--login-reader:0 --run-id run
+pypoe wiki audit	--cache-file --game --live:0 --login-reader:0 --output-dir --wiki-snapshot
+pypoe site export	--live:0 --output-dir
+pypoe config show	
+pypoe config get	key
+pypoe config set	key value
+pypoe config unset	key

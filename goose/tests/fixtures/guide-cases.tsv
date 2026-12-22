@@ -1,0 +1,46 @@
+pypoe	tui
+pypoe	tui	table	--game	1	--data-dir	tests/fixtures/minimal_data	--language	English
+pypoe	unique	find	hail
+pypoe	unique	export	Widowhail	-o	Widowhail.wiki
+pypoe	unique	find	agnar	--unique-snapshot	candidate.json
+pypoe	unique	export	Agnar	--unique-snapshot	candidate.json
+pypoe	build	download	--patch	1.0.0.5.2
+pypoe	item	find	bow
+pypoe	item	export	Crude Bow	-o	Crude Bow.wiki
+pypoe	gem	find	ice
+pypoe	gem	export	Ice Nova	-o	Ice Nova.wiki
+pypoe	table	find	Item
+pypoe	table	export	ItemClasses	--objects	-o	items.json
+pypoe	table	export	BaseItemTypes	ItemClasses	-o	tables.json
+pypoe	table	export	--all	--compact	-o	all-tables.json
+pypoe	build	verify	--offline	--game	2	--patch	1.0.0.5.2	--cache-dir	.cache/pypoe2	--table	ItemClasses
+pypoe	table	export	Data/Balance/ItemClasses.datc64	--patch	1.0.0.5.2	-o	english.json
+pypoe	table	export	Data/Balance/French/ItemClasses.datc64	--patch	1.0.0.5.2	-o	french.json
+pypoe	item	find	bow	--data-dir	My game folder	--language	English
+pypoe	item	export	Crude Bow	--game	2	--data-dir	My game folder	--language	English
+pypoe	gem	find	glace	--data-dir	My game folder	--language	French
+pypoe	gem	inspect	Ice Nova	--data-dir	My game folder	--language	English	--patch	1.0.0.5.2
+pypoe	gem	export	Ice Nova	--data-dir	My game folder	--language	English	--patch	1.0.0.5.2
+pypoe	table	export	--patch	1.0.0.2.8	--objects	-o	display.json	GemEffects	GrantedEffects	GrantedEffectStatSets	GrantedEffectDisplayInfoRegrouping	ClientStrings	CharacterSkillDisplayMods	SkillGemInfo	SkillMorphDisplay
+pypoe	gem	check	--offline	--patch	1.0.0.2.8	--format	json	-o	audit.json
+pypoe	gem	check	--offline	--patch	1.0.0.2.8	--format	json	-o	audit.json
+pypoe	build	download	--patch	1.0.0.5.2
+pypoe	gem	check	--format	json	--patch	1.0.0.5.2	-o	candidate.json
+pypoe	gem	inspect	Ice Nova	--patch	1.0.0.5.2
+pypoe	gem	export	Ice Nova	--patch	1.0.0.5.2
+pypoe	gem	check	--format	json	--patch	1.0.0.5.2	--baseline	reviewed.json	--fail-on-change	-o	candidate.json
+pypoe	gem	inspect	Ice Nova	--patch	1.0.0.5.2	--article	article.txt	--base-revision	12345
+pypoe	gem	package	Ice Nova	--patch	1.0.0.5.2	--output-dir	ice-nova
+pypoe	wiki	compare	--live	--patch	1.0.0.5.2	--topic	item	--page	Crude Bow
+pypoe	wiki	review	RUN
+pypoe	wiki	review	RUN	--page	Crude Bow
+pypoe	wiki	review	RUN	--approve	Crude Bow
+pypoe	wiki	compare	--live	--patch	1.0.0.5.2	--topic	implicit	--create
+pypoe	wiki	compare	--live	--topic	artwork	--page	Ice Nova
+pypoe	wiki	compare	--live	--topic	artwork	--draft	drafts/	--allow-download
+pypoe	wiki	compare	--live	--topic	artwork	--mapping	icons.json	--check-existing
+pypoe	mastery	export	--all	--patch	1.0.0.5.2	--output-dir	masteries
+pypoe	wiki	compare	--game	1	--live	--patch	1.0.0.5.2	--topic	artwork	--draft	masteries
+pypoe	wiki	audit	--live	--output-dir	audit
+pypoe	wiki	compare	--offline	--patch	1.0.0.5.2	--data-dir	CLIENT_DIR	--wiki-snapshot	audit/pages.jsonl.gz	--topic	item
+pypoe	wiki	verify	RUN

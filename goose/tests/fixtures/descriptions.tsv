@@ -1,0 +1,22 @@
+Basic	Basic	
+Test <item:20>{test} part 2 <item>{more test}	Test <item attr="20">test</item> part 2 <item>more test</item>	
+<bold>{<title>{<size:45>{test}}}	<bold><title><size attr="45">test</size></title></bold>	
+Test <<TEST>>	Test <<TEST>>	
+Format string {0} test	Format string {0} test	
+prefix: {0} {{1}}	prefix: {0} {{1}}	
+<<literal>>:<a:p>{body: value}	<<literal>>:<a attr="p">body: value</a>	
+<a:one:two>{x}	<a attr="two">x</a>	
+<a>{pre <b>{kid} tail	<a>pre <b>kid</b> tail</a>	
+x<<bad:word>>tail	x<<bad:word>>tail	
+<a>{{Bonus {0:+d}}}	<a>{Bonus {0:+d}}</a>	
+<a>{x {0} y}	<a>x {0} y</a>	
+<a>{x > y: z}	<a>x > y: z</a>	
+pre<>{123}		Empty description tag
+<missing		Unclosed description tag
+<:param>{x}		Description tag is missing a name
+x>>ignored <a>{ignored}		Unmatched closing double angle
+x<<unterminated		Unclosed literal double-angle tag
+<a>{x {0		Unbalanced opening brace
+<a:param}		Unexpected closing brace in description tag
+<a:{param}>		Unexpected opening brace in description tag
+<a:2<b:3>{x}:4>{Z}	<a attr="4"><b attr="3">x</b>Z</a>	

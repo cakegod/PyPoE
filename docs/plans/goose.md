@@ -113,7 +113,7 @@ a quoted Python export command without executing it.
 ### Implementation and dependencies
 
 - `tools/ci/goose-schema.sh` converts the tracked Python schemas and name rules
-  into ignored TSV files embedded by Goose. Regenerate after schema changes.
+  into temporary files for comparison with the native data. Review changes after schema updates.
   `goose/game/` reads DAT32/64 scalars, references, lists, UTF-16, inline
   languages and common numeric CSD variants. It also exposes gem requirements.
 - `goose/storage/` reads loose tables and indexed bundles (including `Content.ggpk`).
@@ -238,10 +238,10 @@ schema module to stdout or a new file. Both games matched the reference
 byte for byte on an upstream file with 1,687 table definitions. Remote
 schema acquisition and build downloads still require Python.
 
-The schema build step also generates the command tree, help text and shell
+The reference comparison also checks the command tree, help text and shell
 completions. This lets the two CLIs share terminology while native command
 implementations are still in progress. A command in help can still require
-Python. Rebuild the generated resources after changing the command tree.
+Python. Update the versioned data after changing the command tree.
 
 ## Phase 3.5: test migration
 
@@ -620,3 +620,8 @@ JSON header alternatives separated by NULs. Update each index with its payload.
 During migration `make reference` and `bash tools/ci/goose-schema.sh` regenerate
 reference data under `.cache/goose/` and compare every file. They never update
 the checked-in files. Review any differences before replacing source data.
+
+Native tests use fixed expectations in `goose/tests/fixtures/` and construct
+DAT rows, raw Kraken blocks, bundle indexes and GGPK archives in Goose.
+`bash tools/ci/goose-fixtures.sh` independently checks the shared text vectors
+against Python during migration. It is not a prerequisite for `make test`.

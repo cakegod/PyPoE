@@ -7,7 +7,7 @@ import json;
 fn main() {
     retired_pages();
     var tests = 0;
-    for line in split(embed_file("../../.cache/goose/removals.jsonl"), '\n') {
+    for line in split(embed_file("fixtures/removals.jsonl"), '\n') {
         if line.len == 0 { continue; }
         var doc:     json::Node[>..] = [];
         var decoded: u8[>..]         = [];

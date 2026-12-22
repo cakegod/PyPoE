@@ -11,7 +11,7 @@ import dictionary;
 // commands that would require a network connection or could write files.
 fn examples() {
     var count = 0;
-    for line in split(embed_file("../../.cache/goose/guide-cases.tsv"), '\n') {
+    for line in split(embed_file("fixtures/guide-cases.tsv"), '\n') {
         if line.len == 0 { continue; }
         let argv = split(line, '\t');
         var visited = false;
@@ -29,7 +29,7 @@ fn examples() {
 
 fn catalogue() {
     var routes = dictionary<const u8[:], bool> {};
-    for line in split(embed_file("../../.cache/goose/route-cases.tsv"), '\n') {
+    for line in split(embed_file("fixtures/route-cases.tsv"), '\n') {
         if line.len == 0 { continue; }
         let path, expected, ok = split_once(line, '\t');
         let task = command_info(path);
@@ -37,7 +37,7 @@ fn catalogue() {
         if task.local_options != expected { print(task.local_options); abort(line); }
     }
     if routes.count != 41 { abort("public command count"); }
-    for line in split(embed_file("../../.cache/goose/commands.tsv"), '\n') {
+    for line in split(embed_file("../data/commands.tsv"), '\n') {
         let path, rest, ok = split_once(line, '\t');
         if !starts_with(path, "pypoe") { continue; }
         let command = command_info(path);

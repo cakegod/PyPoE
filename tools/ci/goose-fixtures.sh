@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Share test inputs with pytest. Only the native parser reads the example
+# Migration-only comparison. Only the native parser reads the example
 # commands here, so no guide command can run as part of generating the cases.
 .venv/bin/python - <<'PYTHON'
-import json, shlex, struct
+import json, shlex
 from pathlib import Path
-from pypoe.game.schemas import load, load_for_poe2_patch
 from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.wiki.poe2.article import ArticleTemplate
 from tests.unit.game import test_text
-from tests.unit.game.formats.test_dat_layouts import layout_cases
 from tests.unit.game.formats.test_translations import TestTranslationResults as translations
 from tests.unit.test_cli_contract import _ROUTES
 from tests.unit.wiki import test_item_families as family
@@ -162,15 +160,6 @@ with (root/'item-selection.tsv').open('w') as out:
     for path, kind, hidden in cases(family.test_poe1_cosmetics_are_filtered_by_class_not_folder, ('path','kind','excluded')):
         print(1, path, kind, int(hidden), sep='\t', file=out)
 
-with (root/'layout-cases.bin').open('wb') as out:
-    for build in ('poe1', None, '1.0.0.1', '1.0.0.4.3', '1.0.0.5.2'):
-        schema = load() if build == 'poe1' else load_for_poe2_patch(build)
-        for wide in (False, True):
-            for name, raw, rows in layout_cases(schema, x64=wide):
-                expected = ''.join(f'{v!r}\t' for row in rows for _, v in row).encode()
-                out.write(struct.pack('<II', len(raw), len(expected)))
-                out.write(raw)
-                out.write(expected)
 with (root/'guide-cases.tsv').open('w', encoding='utf-8') as out:
     for guide in sorted(Path('docs/guides').glob('*.md')):
         lines = iter(guide.read_text(encoding='utf-8').splitlines())
@@ -188,4 +177,7 @@ with (root/'route-cases.tsv').open('w', encoding='utf-8') as out:
         print(('pypoe ' + route).rstrip(), ' '.join(sorted(flags.split())), sep='\t', file=out)
 PYTHON
 
-.venv/bin/python -m tests.unit.game.reader_cases
+for fixture in goose/tests/fixtures/{articles,catalog,gem-fields,removals,reports,review}.jsonl \
+               goose/tests/fixtures/{descriptions,guide-cases,item-selection,route-cases,translations}.tsv; do
+    cmp "$fixture" ".cache/goose/${fixture##*/}"
+done

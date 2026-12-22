@@ -1,0 +1,43 @@
+{"article": "{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n}}\n\nDo not change this article prose.\n", "reason": ""}
+{"article": "{{Historical content}}{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n}}\n\nDo not change this article prose.\n", "reason": "historical"}
+{"article": "{{Template: Historical_content|1.0}}{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n}}\n\nDo not change this article prose.\n", "reason": "historical"}
+{"article": "{{Unreleased}}{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n}}\n\nDo not change this article prose.\n", "reason": "unreleased"}
+{"article": "{{Template:Nobots}}{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n}}\n\nDo not change this article prose.\n", "reason": "bot restrictions"}
+{"article": "{{bots|deny=all}}{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n}}\n\nDo not change this article prose.\n", "reason": "bot restrictions"}
+{"article": "{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n|removal_version = 1.0\n}}\n\nDo not change this article prose.\n", "reason": "historical"}
+{"article": "{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = Unreleased\n|custom_editor_field = keep\n}}\n\nDo not change this article prose.\n", "reason": "unavailable"}
+{"article": "{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n|is_in_game = False\n}}\n\nDo not change this article prose.\n", "reason": "unavailable"}
+{"article": "{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n|is_in_game = 0\n}}\n\nDo not change this article prose.\n", "reason": "unavailable"}
+{"article": "{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n|is_in_game = no\n}}\n\nDo not change this article prose.\n", "reason": "unavailable"}
+{"article": "{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n|rarity_id = unique\n}}\n\nDo not change this article prose.\n", "reason": "unique"}
+{"article": "{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n|base_item = Bow\n}}\n\nDo not change this article prose.\n", "reason": "unique"}
+{"article": "{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n|gem_effect_id = Example\n}}\n\nDo not change this article prose.\n", "reason": "Gem infobox"}
+{"article": "{{Item\n|class_id = Bow\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n|gem_format = 3\n}}\n\nDo not change this article prose.\n", "reason": "Gem infobox"}
+{"article": "{{Item\n|class_id = UncutSkillGemStackable\n|metadata_id = Metadata/Items/Bows/Example\n|physical_damage_min = 10\n|physical_damage_max = 25\n|attack_speed = 1.30 <!-- editor verified it in game -->\n|release_version = 0.1.0\n|custom_editor_field = keep\n}}\n\nDo not change this article prose.\n", "reason": "Gem infobox"}
+{"key": "quality_type2_stat1_id", "caps": 7}
+{"key": "quality_type1_stat_text", "caps": 15}
+{"key": "quality_type1_breakpoints", "caps": 7}
+{"key": "quality_type1_weight", "caps": 1}
+{"key": "gem_min_level", "caps": 7}
+{"key": "level1_stat1_id", "caps": 7}
+{"key": "level1_stat_text", "caps": 15}
+{"key": "level1_editor_note", "caps": 1}
+{"key": "gem_effect_id", "caps": 2}
+{"key": "gem_levels", "caps": 6}
+{"key": "skill_section1_text", "caps": 2}
+{"key": "custom", "caps": 0}
+{"identity": {"metadata_id": null}}
+{"identity": {"metadata_id": "Metadata/"}}
+{"identity": {"metadata_id": "Metadata//A"}}
+{"identity": {"metadata_id": "Metadata/A#B"}}
+{"identity": {"metadata_id": "Metadata/A", "base_item_id": "Metadata/A"}}
+{"identity": {"metadata_id": "Metadata/A", "skill_id": 1}}
+{"identity": {"metadata_id": "Metadata/A", "skill_id": ""}}
+{"identity": {"metadata_id": "Metadata/A", "skill_id": "Fire", "gem_effect_id": null}}
+{"identity": {"metadata_id": "Metadata/A", "skill_id": "Fire", "gem_effect_id": "B#A"}}
+{"invalid_range": "{{Item|metadata_id=Metadata/Items/Fixture|class_id=Bow|physical_damage_min=8|physical_damage_max=7}}"}
+{"invalid_range": "{{Item|metadata_id=Metadata/Items/Fixture|class_id=Bow|physical_damage_min=3}}"}
+{"invalid_range": "{{Item|metadata_id=Metadata/Items/Fixture|class_id=Bow|physical_damage_max=4}}"}
+{"invalid_range": "{{Item|metadata_id=Metadata/Items/Fixture|class_id=Bow|armour_min=3.5|armour_max=3.5}}"}
+{"invalid_range": "{{Item|metadata_id=Metadata/Items/Fixture|class_id=Bow|armour_min=3|armour_max=4}}"}
+{"invalid_range": "{{Item|metadata_id=Metadata/Items/Fixture|class_id=Bow|energy_shield_min=-1|energy_shield_max=-1}}"}

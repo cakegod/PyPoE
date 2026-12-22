@@ -3,7 +3,7 @@ import json;
 import std;
 fn main() {
     var tests = 0;
-    for line in split(embed_file("../../.cache/goose/catalog.jsonl"), '\n') {
+    for line in split(embed_file("fixtures/catalog.jsonl"), '\n') {
         if line.len == 0 { continue; }
         var doc:     json::Node[>..] = [];
         var decoded: u8[>..]         = [];

@@ -8,7 +8,7 @@ fn vectors() {
     if !book.index_utf16("Metadata/StatDescriptions/descriptions_base.txt", source, "English") || !book.index_utf16("extended", extended, "English") { abort(book.error); }
     if book.files[1].includes.len != 1 || book.source(book.files[1].includes[0]) != 0 { abort("missing parent"); }
     var count = 0;
-    for line in split(embed_file("../../.cache/goose/translations.tsv"), '\n') {
+    for line in split(embed_file("fixtures/translations.tsv"), '\n') {
         if line.len == 0 { continue; }
         let fields = split(line, '\t');
         let tokens = words(fields[0]);

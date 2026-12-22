@@ -5,9 +5,12 @@ import json;
 import os;
 import fixtures_dat from "./fixtures_dat";
 import runner from "./runner";
+import testing from "../../tools/vendor/goose-test/testing";
+import process from "../../tools/vendor/goose-test/process";
+import client_test from "./client_test";
 
 let build = "1.0.0.2.8";
-fn put_table(s: Suite&, root: u8[:], name: u8[:], f: Fake&) {
+fn put_table(s, root: u8[:], name: u8[:], f: Fake&) {
     fake_finish(f);
     s.install(str(root, "/Data/Balance/", name, ".datc64"), f.data);
 }
@@ -35,8 +38,7 @@ fn index_bytes() -> u8[>..] {
     bundle(raw, data);
     return raw;
 }
-fn client(s: Suite&, path: u8[:], item: u8[:] = "Relique d'urne", gem: u8[:] = "Gemme brute", extra: u8[:] = "", indexed: bool = true) {
-    if !s.emit { return; }
+fn client(s, path: u8[:], item: u8[:] = "Relique d'urne", gem: u8[:] = "Gemme brute", extra: u8[:] = "", indexed: bool = true) {
     var f = Fake {};
     fake_init(f, 150); pair(f, "Relic", "Relics"); pair(f, "UncutSkillGemStackable", "Uncut Skill Gems");
     s.put_table(path, "ItemClasses", f);
@@ -58,11 +60,12 @@ fn client(s: Suite&, path: u8[:], item: u8[:] = "Relique d'urne", gem: u8[:] = "
     s.install(str(path, "/Metadata/Test.it"), it);
     if indexed { s.install(str(path, "/Bundles2/_.index.bin"), index_bytes()); }
 }
-fn exact(s: Suite&, cmd: u8[:], expected: u8[:]) {
+fn exact<T>(s: T&, cmd: u8[:], expected: u8[:]) {
     let out, err = s.run(cmd);
-    if !s.emit && (out != expected || err.len > 0) { abort(str(cmd, ": ", out, err)); }
+    if (out != expected || err.len > 0) { abort(str(cmd, ": ", out, err)); }
 }
-fn lookup(s: Suite&) {
+fn test_lookup(t: Test&) {
+    var s = Client { test: t };
     let dir = str(s.folder(), "/", build);
     s.client(build);
     for lang, i in ["English", "French"] {
@@ -74,7 +77,7 @@ fn lookup(s: Suite&) {
         let cmd = str("--offline|--quiet|gem|export", options);
         let page, err = s.run(str(cmd, "|", gem));
         s.exact(str(cmd, "|--id|Metadata/Items/Test/Gem"), page);
-        if !s.emit {
+        {
             if err.len > 0 { abort(err); }
             has(page, str("|name = ", gem, "\n")); lacks(page, "|gem_level_count");
             has(page, if i == 0 { "|description = Grants a level # gem.\n|help_text = Choose a skill.\n" } else { "|description = Confère une gemme de niveau #.\n|help_text = Choisissez une compétence.\n" });
@@ -82,15 +85,16 @@ fn lookup(s: Suite&) {
     }
     let dest = str(s.folder(), "/uncut-only");
     s.failure(str("--offline|gem|export|--data-dir|", dir, "|--all|--output-dir|", dest), 1, "No named skill gems in this build");
-    if !s.emit { absent(dest); }
+    { absent(dest); }
     let config = str(s.folder(), "/user.conf");
     let saved = str("[Config]\npoe2_data_dir = \"", dir, "\"\nlanguage = French\n");
-    s.setup("user.conf", saved);
+    s.install("user.conf", saved);
     s.exact(str("gem|find|--config|", config, "|--language|English"), "Uncut Skill Gem\n");
     s.exact(str("gem|find|--config|", config, "|--data-dir|", dir), "Gemme brute\n");
-    if !s.emit && load(config) != saved { abort(config); }
+    if load(config) != saved { abort(config); }
 }
-fn reject_labels(s: Suite&) {
+fn test_reject_labels(t: Test&) {
+    var s = Client { test: t };
     for bad, i in ["\nnext", "\r\nnext", "\r", "\n", "\r\n", "\x1b", "\xe2\x80\xae", "\xe2\x80\x8b", " ", " ", " ", "\xcd\x8f", "\xcc\x81 \xcd\x8f"] {
         let blank = i >= 8;
         let dir = str(s.folder(), "/", build);
@@ -99,25 +103,11 @@ fn reject_labels(s: Suite&) {
             for query in ["", if kind == "gem" { "|Gemme" } else { "|Relique" }] {
                 if blank && query.len > 0 { continue; }
                 let err = s.failure(str(kind, "|find|--data-dir|", dir, "|--language|French", query), 1, if blank { "blank" } else { "Check the selected game files" });
-                if !s.emit { lacks(err, if blank { "drop level" } else { "Hidden" }); }
+                { lacks(err, if blank { "drop level" } else { "Hidden" }); }
             }
         }
     }
 }
-fn main() {
-    var root: u8[>..] = [];
-    if !env("PYPOE_TEST_ROOT", root) { abort("run with tools/ci/goose-cli-tests.sh"); }
-    var s = Suite { root, args().len == 1 };
-    lookup(s);
-    reject_labels(s);
-    unicode_cases(s);
-    loose_tables(s);
-    exclusions(s);
-    corrupted(s);
-    cache_versions(s);
-    tag_keys(s);
-}
-
 fn label(node: json::Node?, key: u8[:], expected: u8[:]) {
     let value, ok = json::as_string(json::member(node, key));
     if !ok || value != expected { abort(str("expected ", key, " = ", expected, ", got ", value)); }
@@ -133,7 +123,8 @@ fn inspect_name(report: u8[:], name: u8[:]) {
     guard rows else { abort("no inspected base items"); }
     label(json::member(rows.first, "fields"), "Name", name);
 }
-fn unicode_cases(s: Suite&) {
+fn test_unicode_cases(t: Test&) {
+    var s = Client { test: t };
     for space in [" ", " "] {
         let item = str("Éclat", space, "d'urne");
         let gem = str("E\xcc\x81clat", space, "brut");
@@ -145,10 +136,10 @@ fn unicode_cases(s: Suite&) {
             s.exact(str(kind, "|find", options, "|", name), str(name, "\n"));
             let out, err = s.run(str(kind, "|export|", name, options));
             let reordered, note = s.run(str(kind, "|export", options, "|", name));
-            if !s.emit { has(out, name); if reordered != out || note != err { abort(name); } }
+            { has(out, name); if reordered != out || note != err { abort(name); } }
         }
         let text, msg = s.run(str("gem|inspect", options, "|", gem));
-        if !s.emit { if msg.len > 0 { abort(msg); } inspect_name(text, gem); }
+        { if msg.len > 0 { abort(msg); } inspect_name(text, gem); }
     }
 }
 fn client_text(data: u8[:], wanted: u8[:]) {
@@ -160,27 +151,28 @@ fn client_text(data: u8[:], wanted: u8[:]) {
     guard rows else { abort("missing ClientStrings"); }
     label(rows.first, "Text", wanted);
 }
-fn strings(s: Suite&, folder: u8[:], text: u8[:]) {
+fn strings(s, folder: u8[:], text: u8[:]) {
     var f = Fake {};
     fake_init(f, 52); pair(f, "Test", text);
     s.put_table(build, str(folder, "ClientStrings"), f);
 }
-fn loose_tables(s: Suite&) {
+fn test_loose_tables(t: Test&) {
+    var s = Client { test: t };
     for pair in ["French| frEnCh ", "Japanese|japanese", "french|french", "Custom|Custom"] {
         let folder, option, ok = split_once(pair, '|');
         let cmd = str("table|export|ClientStrings|--objects|--data-dir|", s.folder(), "/", build);
         s.strings("", "base"); s.strings(str(folder, "/"), "localized");
         let localized, err = s.run(str(cmd, "|--language|", option));
         let normal, info = s.run(cmd);
-        if !s.emit { client_text(localized, "localized"); client_text(normal, "base"); }
+        { client_text(localized, "localized"); client_text(normal, "base"); }
     }
     for mode in ["replace", "strict"] {
         let text = "Maelström 雪 🌊";
-        s.setup(".encoding", mode);
+        s.install(".encoding", mode);
         s.strings("", text);
         var f = Fake {}; fake_init(f, 0); s.put_table(build, "Stats", f);
         let out, err = s.run(str("table|export|ClientStrings", if mode == "strict" { "|Stats" } else { "" }, "|--objects|--data-dir|", build));
-        if !s.emit { client_text(out, text); }
+        { client_text(out, text); }
     }
     let dir = str(s.folder(), "/loose");
     s.client("loose");
@@ -188,7 +180,7 @@ fn loose_tables(s: Suite&) {
     let cmd = "gem|inspect|Uncut Skill Gem|--language|English|--data-dir|";
     s.failure(str(cmd, dir), 1, "--patch");
     let out, err = s.run(str(cmd, dir, "|--patch|", build));
-    if !s.emit {
+    {
         var doc:     json::Node[>..] = [];
         var decoded: u8[>..]         = [];
         let root, problem = json::parse(out, doc, decoded);
@@ -198,7 +190,8 @@ fn loose_tables(s: Suite&) {
     s.client("loose", "Relique d'urne", "Gemme brute", "", false);
     s.failure(str(cmd, "loose|--patch|", build), 1, "_.index.bin");
 }
-fn exclusions(s: Suite&) {
+fn test_exclusions(t: Test&) {
+    var s = Client { test: t };
     var f = Fake {};
     fake_init(f, 150); pair(f, "StackableCurrency", "Currency"); pair(f, "MapFragment", "Fragments");
     s.put_table(build, "ItemClasses", f);
@@ -229,7 +222,8 @@ fn float_data(list: bool, last: u32) -> u8[>..] {
     }
     return data;
 }
-fn corrupted(s: Suite&) {
+fn test_corrupted(t: Test&) {
+    var s = Client { test: t };
     for bits, i in [0x7fc00000, 0x7f800000, 0xff800000] {
         let list = i == 1;
         let name = if list { "SurgeEffects" } else { "AttackSkillDamageScalingValues" };
@@ -238,7 +232,7 @@ fn corrupted(s: Suite&) {
         let cmd = str("table|export|", name, "|--data-dir|.|--patch|", build);
         s.install(path, float_data(list, 0xc0200000));
         let valid, msg = s.run(str(cmd, "|--objects"));
-        if !s.emit {
+        {
             var doc:     json::Node[>..] = [];
             var decoded: u8[>..]         = [];
             let root, err = json::parse(valid, doc, decoded);
@@ -259,9 +253,9 @@ fn corrupted(s: Suite&) {
         }
         for opts in ["", "|--objects|--compact|-o|candidate.json"] {
             let dir = s.folder();
-            s.install(path, float_data(list, bits as u32)); s.setup("previous.json", "previous export");
+            s.install(path, float_data(list, bits as u32)); s.install("previous.json", "previous export");
             let error = s.failure(str(cmd, opts), 1, str(name, ".dat: row 1, column ", field));
-            if s.emit { continue; }
+
             has(error, "JSON"); has(error, "non-finite");
             if load(str(dir, "/previous.json")) != "previous export" { abort(dir); }
             absent(str(dir, "/candidate.json")); lacks(entries(dir), ".part");
@@ -270,18 +264,19 @@ fn corrupted(s: Suite&) {
     for opts in ["", "|--format|json|-o|out", "|--format|parquet|--output-dir|out"] {
         var plugin: u8[>..] = [];
         if starts_with(opts, "|--format|parquet") && (!env("PYPOE_TEST_PARQUET", plugin) || !file_exists(plugin)) {
-            if !s.emit { print("Skipped truncated Parquet list (no Arrow plugin)"); }
+            { print("Skipped truncated Parquet list (no Arrow plugin)"); }
             continue;
         }
         let dir = s.folder();
         let data = float_data(true, 0x40200000);
         s.install("Data/Balance/SurgeEffects.datc64", data[..data.len - 1]);
         let err = s.failure(str("table|export|SurgeEffects|--data-dir|.|--patch|", build, opts), 1, "Cannot decode");
-        if s.emit { continue; }
+
         has(err, "SurgeEffects"); absent(str(dir, "/out")); lacks(entries(dir), ".part"); lacks(entries(dir), ".pypoe-");
     }
 }
-fn cache_versions(s: Suite&) {
+fn test_cache_versions(t: Test&) {
+    var s = Client { test: t };
     var repo: u8[>..] = [];
     if !env("PYPOE_TEST_REPO", repo) { abort("missing repo"); }
     let source = load(str(repo, "/tests/fixtures/minimal_data/Data/ItemClasses.datc64"));
@@ -291,9 +286,9 @@ fn cache_versions(s: Suite&) {
     let cmd = str("table|export|ItemClasses.dat", options);
     s.install(path, source);
     let loose, note = s.run(cmd);
-    s.install(path, source); s.setup(manifest, "{\"patch\":\"3.30.0.6\",\"tables\":{},\"files\":{}}");
+    s.install(path, source); s.install(manifest, "{\"patch\":\"3.30.0.6\",\"tables\":{},\"files\":{}}");
     let pinned, log = s.run(cmd);
-    if !s.emit {
+    {
         if pinned != loose { abort("manifest changed export"); }
         var doc:     json::Node[>..] = [];
         var decoded: u8[>..]         = [];
@@ -304,15 +299,15 @@ fn cache_versions(s: Suite&) {
         match rows.val { Arr a => { if a.count != 105 { abort("incomplete export"); } }, _ => { abort("expected rows"); } }
     }
     for invalid in ["{", "{\"tables\":{},\"files\":{}}"] {
-        s.install(path, source); s.setup(manifest, invalid);
+        s.install(path, source); s.install(manifest, invalid);
         s.failure(cmd, 1, "Invalid patch manifest");
     }
     for prefix in ["table|export|ItemClasses.dat", "item|export|Crude Bow"] {
         let dir = s.folder();
-        s.install(path, source); s.setup(manifest, "{\"patch\":\"3.30.0.5\",\"tables\":{},\"files\":{}}");
-        s.setup("existing", "previous export");
+        s.install(path, source); s.install(manifest, "{\"patch\":\"3.30.0.5\",\"tables\":{},\"files\":{}}");
+        s.install("existing", "previous export");
         s.failure(str(prefix, options, "|-o|existing"), 1, "Requested build 3.30.0.6, cache contains 3.30.0.5");
-        if !s.emit && load(str(dir, "/existing")) != "previous export" { abort(dir); }
+        if load(str(dir, "/existing")) != "previous export" { abort(dir); }
     }
     let english = "Data/ItemClasses.datc64";
     let french = "Data/French/ItemClasses.datc64";
@@ -323,14 +318,15 @@ fn cache_versions(s: Suite&) {
             let target = if fmt == "json" { "items.json" } else { "tables/ItemClasses.parquet" };
             s.install(target, "previous export");
             let error = s.failure(str("table|export|", if reverse == 0 { english } else { french }, "|ItemClasses.dat|", if reverse == 0 { french } else { english }, options, "|--format|", fmt, if fmt == "json" { "|-o|items.json" } else { "|--output-dir|tables" }), 1, "separately");
-            if !s.emit {
+            {
                 has(error, english); has(error, french);
                 if load(str(dir, "/", target)) != "previous export" { abort(target); }
             }
         }
     }
 }
-fn tag_keys(s: Suite&) {
+fn test_tag_keys(t: Test&) {
+    var s = Client { test: t };
     var tags = Fake {};
     fake_init(tags, 44);
     for key, i in ["default", "gem-tag"] {
@@ -338,5 +334,5 @@ fn tag_keys(s: Suite&) {
     }
     s.put_table(build, "Tags", tags);
     let out, _ = s.run(str("module|export|tags|--data-dir|", build, "|--quiet"));
-    if !s.emit && out != "local data = {\n\tdefault = {},\n\t['gem-tag'] = {\n\t\tname = 'L\\'éclat',\n\t},\n}\nreturn data\n" { abort(out); }
+    if out != "local data = {\n\tdefault = {},\n\t['gem-tag'] = {\n\t\tname = 'L\\'éclat',\n\t},\n}\nreturn data\n" { abort(out); }
 }

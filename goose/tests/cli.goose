@@ -2,22 +2,8 @@ import std;
 import os;
 import testing from "../../tools/vendor/goose-test/testing";
 import process from "../../tools/vendor/goose-test/process";
+import client_test from "./client_test";
 
-fn capture(t, command: u8[:], code: i64) -> u8[>..], u8[>..] {
-    var root: u8[>..] = [];
-    t.truth(env("PYPOE_TEST_ROOT", root));
-    let tmp = t.temp_dir();
-    let parse = starts_with(command, "@parse|");
-    let exe = str(root, if parse { "/.cache/goose/arguments" } else { "/.cache/goose/pypoe" });
-    var argv: (const u8[:])[>..] = [];
-    argv.push(exe[..]);
-    if parse { argv.push("--parse-only"); }
-    for part in split(if parse { command[7..] } else { command }, '|') { argv.push(part); }
-    let home = str("HOME=", tmp); let profile = str("USERPROFILE=", tmp); let data = str("APPDATA=", tmp);
-    let status, out, err = t.command(argv, "", tmp, 10000, 65536, ["LANG=C.UTF-8", home[..], profile[..], data[..]]);
-    if status != code { t.fail(str(command, ": expected ", code, ", got ", status, ": ", err)); }
-    return out, err;
-}
 fn reject(t, command: u8[:], hint: u8[:], secret: bool = false) {
     let out, err = capture(t, command, 2);
     t.equal(out.len, 0); t.contains(err, hint);

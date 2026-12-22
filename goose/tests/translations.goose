@@ -1,4 +1,5 @@
 import std;
+import binary;
 import os;
 import game from "../game";
 fn inherited_rules() {
@@ -80,8 +81,40 @@ fn indexed() {
     check(7, "count", 1, false, "Here 1");
     if book.index_text("broken", "description\n1 invalid\n1\n# \"unclosed", "English") { abort("invalid description"); }
 }
+// Deliberately put the decoding boundary inside a long localized rule.
+fn chunked_descriptions() {
+    var text = str("include \"root\"\r\ndescription\r\n1 count\r\n1\r\n# \"Count {0}\"\r\nlang \"French\"\r\n1\r\n# \"Quantité ");
+    text.push_n('a', 132000);
+    text.append(" 🧊 {0}\"\r\nno_description obsolete\r\ndescription second\n1 speed\n1\n# \"Speed {0}\"\nlang \"French\"\n1\n# \"Vitesse {0}\"");
+    var raw: u8[>..] = [255, 254];
+    each_utf8(text) { cp =>
+        if cp <= 0xffff { binary::write_u16le(raw, cp as u16); }
+        else {
+            binary::write_u16le(raw, (0xd800 + ((cp - 0x10000) >> 10)) as u16);
+            binary::write_u16le(raw, (0xdc00 + (cp & 1023)) as u16);
+        }
+    };
+    for start in [0, 2] {
+        var book = game::Descriptions {};
+        if !book.index_text("root", text, "French") || !book.index_utf16("child", raw[start..], "French") { abort("chunked descriptions"); }
+        if book.files.len != 2 || book.files[1].first != 2 || book.files[1].stop != 4 ||
+           book.files[1].includes.len != 1 || book.files[1].includes[0] != "root" || !book.suppresses(1, "obsolete") { abort("description file boundaries"); }
+        for i in 2 {
+            if book.groups[i].signature != book.groups[2 + i].signature || book.groups[i].rules[0].template != book.groups[2 + i].rules[0].template {
+                abort("localized template or signature changed at boundary");
+            }
+        }
+        if book.groups[3].rules[0].template != "Vitesse {0}" { abort("lost last group"); }
+    }
+    for tail in ["x", "\x00\x00", "\x00\xd8", "\x00\xdc", "\x00\xd8x\x00"] {
+        var broken = game::Descriptions {};
+        if broken.index_utf16("invalid", str(raw, tail), "English") || broken.source("invalid") >= 0 { abort("invalid UTF-16 accepted"); }
+    }
+}
+
 fn main() {
     indexed();
+    chunked_descriptions();
     for path in args()[1..] {
         var book = game::Descriptions {};
         var data: u8[>..] = [];

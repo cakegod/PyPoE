@@ -18,8 +18,7 @@ recursive fn read_stat_file(book: game::Descriptions&, root: u8[:], path: u8[:],
             if !present && optional { return -1; }
             if present || depth == 0 || !storage::extract(root, path, raw) { format(err, "Cannot read ", path); return -1; }
         }
-        let text, ok = game::stat_text(raw, true);
-        if !ok || !book.index_text(path, text, lang) {
+        if !book.index_utf16(path, raw, lang) {
             format(err, path, ": invalid UTF-16 stat description", if book.error.len > 0 { " near " } else { "" }, book.error);
             return -1;
         }

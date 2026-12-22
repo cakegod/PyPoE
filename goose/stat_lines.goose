@@ -1,8 +1,7 @@
 import std;
 
 fn add_csd(book: game::Descriptions&, path: u8[:], lang: u8[:], raw: u8[:]) {
-    let text, ok = game::stat_text(raw, true);
-    if !ok || !book.index_text(path, text, lang) {
+    if !book.index_utf16(path, raw, lang) {
         fail(str(path, ": invalid UTF-16 stat description", if book.error.len > 0 { " near " } else { "" }, book.error));
     }
 }

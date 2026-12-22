@@ -404,8 +404,15 @@ On the 1.0.0.5.3 English cache, index opens fell from 1,145 to 614 (including
 the build check and a separate pass for paths discovered in DAT rows).
 Six alternating exports against e483f2b7 took a median 2,488 → 2,455 ms
 at 166 → 167 MiB peak RSS. Timing varied considerably. Ice Nova went from
-956 to 870 ms with a peak of 126 → 138 MiB. Check the subsequent memory
-measurements before drawing conclusions about the full pipeline.
+956 to 870 ms with a peak of 126 → 138 MiB.
+
+The description reader now decodes UTF-16 in batches of roughly 256 KiB,
+extending each batch to the next description so all locales stay together.
+The temporary UTF-8 slice is released after each batch. One paired run
+against 6741c411 reduced peak RSS from 138 to 118 MiB for Ice Nova and
+167 to 147 MiB for a full English export. Elapsed times were 1,098 → 828 ms
+and 1,607 → 1,627 ms respectively. Both full locale comparisons matched
+Python, including the two reported French errors.
 
 Full gem projection uses one export-local cache of eight decoded 256 KiB
 blocks for small files in loose bundles. It also shares ClientStrings lookups

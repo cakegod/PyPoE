@@ -49,10 +49,46 @@ fn link(book: Descriptions&, file: i64, id: u8[:], group: i64) {
     book.heads.insert(id, book.links.len - 1);
 }
 
-fn index_text(book: Descriptions&, path: u8[:], text: u8[:], language: u8[:]) -> bool {
+// A file can arrive in one UTF-8 slice or several UTF-16 batches. Publish
+// its include list and group range only after the entire input succeeds.
+fn index_file<F>(book: Descriptions&, path: u8[:]) -> bool {
     let file = book.files.len;
     let parents = book.paths.len;
     let first_group = book.groups.len;
+    if !F() { return false; }
+    let saved = book.save(path);
+    book.sources.insert(saved, file);
+    book.files.push(StatFile { saved, book.paths[parents..], first_group, book.groups.len });
+    book.error = "";
+    return true;
+}
+
+fn index_text(book: Descriptions&, path: u8[:], text: u8[:], language: u8[:]) -> bool {
+    return book.index_file(path) { book.index_groups(text, language) };
+}
+
+fn index_utf16(book: Descriptions&, path: u8[:], data: u8[:], language: u8[:]) -> bool {
+    if data.len % 2 != 0 { return false; }
+    var pos = if starts_with(data, "\xff\xfe") { 2 } else { 0 };
+    return book.index_file(path) {
+        while pos < data.len {
+            // End at a complete description so translation overrides and
+            // signatures always include every locale, even for long rules.
+            var end = min(data.len, pos + 262144);
+            while end < data.len {
+                if data[end - 2] == '\n' && data[end - 1] == 0 &&
+                   starts_with(data[end..], "d\x00e\x00s\x00c\x00r\x00i\x00p\x00t\x00i\x00o\x00n\x00") { break; }
+                end += 2;
+            }
+            let text, ok = utf16(data[..end], pos, false, false);
+            if !ok || !book.index_groups(text, language) { return false; }
+        }
+        true
+    };
+}
+
+fn index_groups(book: Descriptions&, text: u8[:], language: u8[:]) -> bool {
+    let file = book.files.len;
     var input: const u8[:] = text;
     var offset = 0;
     fn line() -> const u8[:] {
@@ -128,10 +164,6 @@ fn index_text(book: Descriptions&, path: u8[:], text: u8[:], language: u8[:]) ->
         for id in ids { book.link(file, id, book.groups.len); }
         book.groups.push(StatGroup { ids, book.rules[first..], restricted && quality_only, hash(trim(text[start_line..offset])) });
     }
-    let saved = book.save(path);
-    book.sources.insert(saved, file);
-    book.files.push(StatFile { saved, book.paths[parents..], first_group, book.groups.len });
-    book.error = "";
     return true;
 }
 

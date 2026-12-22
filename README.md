@@ -89,6 +89,41 @@ Compare the values with the game. In the wiki source editor, merge only
 the infobox fields you checked. Keep the article text, links and editor notes.
 Choose **Show preview** to check the result before saving anything on the wiki.
 
+## Build the experimental native CLI (Linux x86-64)
+
+You **do not need Goose** for the Python app above. The native CLI is still
+[being ported](docs/plans/goose.md) and does not yet replace the full app.
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and the
+build prerequisites. On Ubuntu, for example:
+
+```sh
+sudo apt install git build-essential curl libicu-dev libbrotli-dev libssl-dev
+```
+
+From a fresh checkout:
+
+```sh
+git clone --branch refactor/goose https://github.com/cakegod/PyPoE.git
+cd PyPoE
+make setup
+make build
+.cache/goose/pypoe --offline unique find hail
+```
+
+The example prints `Spinehail` and `Widowhail` without downloading game data.
+Setup and the first build need internet access. Setup verifies and installs
+Goose v2026.6 in `.cache/goose/` and syncs the locked Python environment in
+`.venv` for generating build inputs and running tests. No shell configuration
+is required. To use an existing v2026.6 compiler, set `GOOSE_BIN` to its absolute
+path for setup and subsequent commands, e.g. `make GOOSE_BIN=/opt/goose/goose setup`.
+
+- `make run ARGS="--offline unique find hail"` builds and runs the CLI.
+- `make check` checks formatting and types. `make format` rewrites Goose files.
+- `make test` checks, builds and runs native tests in debug and compiled modes.
+- `make clean` removes built executables and the Parquet plugin, not the compiler,
+  Python environment or downloaded game data.
+
 ## Go further
 
 - [Export from the command line](docs/guides/export.md) covers installation,

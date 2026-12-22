@@ -14,15 +14,16 @@ The [community Goose skill](https://github.com/immutex/goose-language/tree/063e5
 Run from the HDD checkout root. Requires Bash, curl, GNU coreutils, tar, gzip and
 C and C++ compilers, glibc with `renameat2`, and ICU, Brotli and OpenSSL 3
 development headers and libraries
-(`pkg-config --modversion icu-uc libbrotlidec libcrypto`). Provision
-`.venv` as described below before the first build. The wrapper
-does not install system dependencies or change PATH.
+(`pkg-config --modversion icu-uc libbrotlidec libcrypto`). Install GNU Make and uv,
+then follow the [native quick start](../../README.md#build-the-experimental-native-cli-linux-x86-64).
+The wrapper does not install system dependencies or change PATH.
 
 ```sh
-tools/goose install  # once per fresh checkout; skip if already installed
+make setup            # pinned compiler and locked Python environment
 tools/goose version
 tools/goose toolchain
-bash tools/ci/goose.sh
+make check build      # generate inputs, check and compile once
+make test             # includes the native test suite
 ```
 
 Gem exports pin the bundle index with the system OpenSSL 3 libcrypto
@@ -48,15 +49,8 @@ checking, debug execution and a native build. The table test consumes a fresh
 export produced by the native CLI and checks known fixture values without
 consulting Python. CI separately runs the Python comparison suites. Python quality jobs remain required.
 
-Use the existing `.venv` for the build and Python checks. If provisioning a new one, keep uv's
-managed Python, downloads and temporary files on the HDD too (Bash):
-
-```bash
-export UV_CACHE_DIR="$PWD/.cache/uv" UV_PYTHON_INSTALL_DIR="$PWD/.cache/python"
-export TMPDIR="$PWD/.cache/tmp" XDG_CACHE_HOME="$PWD/.cache/xdg"
-mkdir -p "$TMPDIR" "$XDG_CACHE_HOME"
-uv sync --locked --all-extras
-```
+`make setup` provisions `.venv` using `uv sync --locked --all-extras`. Make
+keeps uv downloads, managed Python and temporary files under `.cache/goose/`.
 
 ## Phase 1: offline unique CLI (Linux x86-64)
 

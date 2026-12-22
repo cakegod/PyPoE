@@ -6,8 +6,11 @@ cache="$root/.cache/goose"
 export GOOSE_HOME="$cache/home" TMPDIR="$cache/tmp" XDG_CACHE_HOME="$cache/xdg"
 mkdir -p "$GOOSE_HOME" "$TMPDIR" "$XDG_CACHE_HOME"
 release=goose-v2026.6-linux-x64
-compiler="$cache/$release/goose"
+compiler=${GOOSE_BIN:-"$cache/$release/goose"}
 if [[ ${1:-} == install ]]; then
+    if [[ -n ${GOOSE_BIN:-} || -x $compiler ]]; then
+        exec "$compiler" version
+    fi
     [[ $(uname -sm) == 'Linux x86_64' ]] || { echo 'Installer requires Linux x86_64' >&2; exit 1; }
     cd "$cache"
     archive=$(mktemp)
@@ -18,5 +21,5 @@ if [[ ${1:-} == install ]]; then
     "$compiler" version
     exit
 fi
-[[ -x $compiler ]] || { echo 'Run tools/goose install first' >&2; exit 1; }
+[[ -n ${GOOSE_BIN:-} || -x $compiler ]] || { echo 'Run tools/goose install first' >&2; exit 1; }
 exec "$compiler" "$@"

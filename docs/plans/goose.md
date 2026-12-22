@@ -381,6 +381,19 @@ including preserving existing files on the four PoE 1 failures. Full PoE 2
 1.0.0.5.2 wikitext export matches Python byte for byte; French and 1.0.0.4.3
 samples also match.
 
+PoE 2 Affinity and Headhunter descriptions build a local choice index only
+when used. These lookups reject incomplete, duplicate, or unnamed choices
+rather than formatting a plausible result from an inconsistent family. The
+shared modifier fixture checks tier-local numbering, selected and ranged
+labels, and failures even when the requested index itself is valid.
+
+A synthetic CLI stress test used 196 shuffled monster choices and 4,000
+modifier drafts repeating adjacent choice ranges. In 12 interleaved release
+runs per revision, median elapsed time was 98.36 → 46.29 ms and peak RSS was
+14,006 → 14,008 KiB; all 1,651,505 output bytes matched. With 1 or 4 drafts,
+startup dominated and the new build was 0.46 or 0.27 ms slower, respectively.
+This is a repeated-lookup stress test, not a measured real-client speedup.
+
 `goose/areas.goose` exports areas for both games (wikitext and Lua) and
 `goose/masteries.goose` exports PoE 1 masteries. On the available caches:
 PoE 2 1.0.0.5.2 produced all 525 area files byte-identical to Python,

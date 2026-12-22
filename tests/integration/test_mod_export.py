@@ -367,6 +367,95 @@ def test_repeated_client_string_ranges_match_localized_descriptions(
     )
 
 
+@pytest.mark.shared_cli
+def test_client_choices_fail_closed_and_keep_tier_and_range_labels(
+    poe2_tables: PoeTables, exporter_cli: ExporterCli
+) -> None:
+    root, table = poe2_tables
+    table("KeywordPopups", "72x")
+    table("AffinityTiers", "Qii", ("Lesser", 0, 0), ("Medium", 0, 0), ("Greater", 0, 0))
+    table(
+        "Affinities",
+        "Q8xiQ156x",
+        *(
+            (tier, index, f"{label} {name} Affinity")
+            for tier, label in enumerate(("Lesser", "Moderate", "Greater"))
+            for index, name in ((2, "Glacial"), (1, "Molten"))
+        ),
+    )
+    table("IndexableMonsterMods", "5i", (2, 0, 0, 0, 0), (1, 1, 0, 0, 0))
+    modifiers = [
+        _mod_row("Shrouded", Name="Shrouded"),
+        _mod_row("Hungering", Name="TBD"),
+        _mod_row("Affinity", Stat1=0, Stat1Min=1, Stat1Max=1),
+        _mod_row("RandomAffinity", Stat1=0, Stat1Min=1, Stat1Max=2),
+        _mod_row("Monster", Stat1=1, Stat1Min=1, Stat1Max=1),
+        _mod_row("MonsterRowZero", Stat1=1, Stat1Min=2, Stat1Max=2),
+        _mod_row("RandomMonster", Stat1=1, Stat1Min=1, Stat1Max=2),
+        _mod_row("UnknownMonster", Stat1=1, Stat1Min=3, Stat1Max=3),
+        _mod_row("UnknownRangeEndpoint", Stat1=1, Stat1Min=1, Stat1Max=3),
+    ]
+    _mod_tables(
+        root,
+        table,
+        stats=[{"Id": "affinity"}, {"Id": "monster_choice"}],
+        mods=modifiers,
+        extra={
+            "descriptions": {
+                "tablet_stat_descriptions.csd": (
+                    'description\n 1 affinity\n 1\n # "Grants {0}" medium_affinity 1\n'
+                    'description\n 1 monster_choice\n 1\n # "Steal {0}" headhunter_indexable_monster_mod_name 1\n'
+                )
+            }
+        },
+    )
+
+    def render(id_: str) -> str:
+        result = exporter_cli("mod", "export", "--id", id_, "--patch", root.name)
+        assert result.returncode == 0, result.stderr
+        return str(ArticleTemplate.read(result.stdout, "Mod").fields["stat_text"])
+
+    def rejects(id_: str, reason: str) -> None:
+        result = exporter_cli("mod", "export", "--id", id_, "--patch", root.name)
+        assert result.returncode == 1
+        assert not result.stdout
+        assert reason in result.stderr
+
+    assert render("Affinity") == "Grants Moderate Molten Affinity"
+    assert render("RandomAffinity") == "Grants a Moderate Affinity"
+    assert render("Monster") == "Steal Hungering"
+    assert render("MonsterRowZero") == "Steal Shrouded"
+    assert render("RandomMonster") == "Steal a specific Monster Modifier"
+    rejects("UnknownMonster", "unknown choice 3")
+    rejects("UnknownRangeEndpoint", "unknown choice 3")
+    table("IndexableMonsterMods", "5i", (1, 1, 0, 0, 0), (3, 0, 0, 0, 0))
+    rejects("Monster", "incomplete choice index")
+    table("IndexableMonsterMods", "5i", (1, 1, 0, 0, 0), (2, 0, 0, 0, 0), (2, 0, 0, 0, 0))
+    rejects("Monster", "missing or duplicate choice 2")
+    table("IndexableMonsterMods", "5i", (1, 1, 0, 0, 0), (2, 20, 0, 0, 0))
+    rejects("Monster", "Unknown monster modifier row 20")
+    null_integer = -0x1010102
+    table("IndexableMonsterMods", "5i", (1, null_integer, 0, 0, 0))
+    rejects("Monster", "ModsRow value is not an integer")
+    table("IndexableMonsterMods", "5i", (null_integer, 1, 0, 0, 0))
+    rejects("Monster", "Index value is not an integer")
+    table("IndexableMonsterMods", "5i", (1, 1, 0, 0, 0), (2, 2, 0, 0, 0))
+    rejects("Monster", "missing or duplicate choice 2")
+
+    table("Affinities", "Q8xiQ156x", (0, 1, ""), (1, 1, "Moderate Molten Affinity"))
+    assert render("Affinity") == "Grants Moderate Molten Affinity"
+    table(
+        "Affinities",
+        "Q8xiQ156x",
+        (1, 1, "Moderate Molten Affinity"),
+        (1, 3, "Moderate Glacial Affinity"),
+    )
+    rejects("Affinity", "incomplete choice index")
+    (root / "Data" / "Balance" / "AffinityTiers.datc64").unlink()
+    table("Affinities", "Q8xiQ156x")
+    rejects("Affinity", "unknown choice 1")
+
+
 def test_mod_row_export_only_reads_selected_rows(
     tablet_patch: Path,
     poe2_tables: PoeTables,

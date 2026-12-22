@@ -3,12 +3,16 @@ import dictionary;
 
 struct StatLookup { name: const u8[:], table: const u8[:], value: const u8[:], index: const u8[:], offset: i64, fallback: const u8[:] }
 
+struct ChoiceSpan { start: i64 = 0, count: i64 = 0 }
+
 root struct Quantifiers {
     root:        const u8[:], build: const u8[:], lang: const u8[:], game_id: i64, index: storage::Index&,
     tables:      dictionary<const u8[:], game::Table> = dictionary<const u8[:], game::Table> {},
     rules:       dictionary<const u8[:], StatLookup>  = dictionary<const u8[:], StatLookup> {},
     fields:      game::Column[>..]                    = [], bytes: u8[>..] = [],
     drops:       dictionary<i64, const u8[:]>         = dictionary<i64, const u8[:]> {},
+    choices:     ChoiceSpan[4]                        = [ChoiceSpan {}; 4],
+    choice_text: const u8[:][>..]                     = [],
     built_drops: bool                                 = false,
 }
 
@@ -77,6 +81,65 @@ fn drop_classes(q: Quantifiers&) {
     }
 }
 
+fn choice_family(name: u8[:]) -> i64 {
+    for key, i in ["lesser_affinity", "medium_affinity", "greater_affinity", "headhunter_indexable_monster_mod_name"] {
+        if key == name { return i; }
+    }
+    return -1;
+}
+
+fn build_choices(q: Quantifiers&, rule: StatLookup, family: i64) {
+    // Preserve client rows and validate the entire family before serving any
+    // of its names. Only the requested tier gets a retained index.
+    let monster = family == 3;
+    let table = q.table(rule.table);
+    // An empty family cannot reference any table rows.
+    let source = if table.count == 0 { table } else { q.table(if monster { "Mods" } else { "AffinityTiers" }) };
+    let tier = ["Lesser", "Medium", "Greater", ""][family];
+    let refs = table.column(if monster { "ModsRow" } else { "AffinityTier" });
+    let ids = table.column(rule.index);
+    let label = table.column(rule.value);
+    let names = source.column("Name");
+    let keys = source.column("Id");
+    var sparse = dictionary<i64, const u8[:]> {};
+    for row in table.count {
+        var name: u8[>..] = [];
+        if monster {
+            let cell = table.cells(row, refs);
+            if cell.missing(0) { fail("ModsRow value is not an integer"); }
+            let ref = cell.integer(0);
+            if ref < 0 || ref >= source.count { fail(str("Unknown monster modifier row ", ref)); }
+            let display = field_text(source, ref, names);
+            if display == "TBD" { name.append(field_text(source, ref, keys)); }
+            else { name.append(display); }
+        } else {
+            if field_text(source, linked(table, row, refs), keys) != tier { continue; }
+            name.append(field_text(table, row, label));
+        }
+        let cell = table.cells(row, ids);
+        if cell.missing(0) { fail(str(rule.index, " value is not an integer")); }
+        let index = cell.integer(0);
+        if name.len == 0 || !sparse.insert(index, retain(q.bytes, name)) {
+            fail(str(rule.name, ": missing or duplicate choice ", index));
+        }
+    }
+    let start = q.choice_text.len;
+    for i in 1..sparse.count + 1 {
+        let name = sparse.get(i);
+        guard name else { fail(str(rule.name, ": incomplete choice index")); return; }
+        q.choice_text.push(name);
+    }
+    // A negative count is a built but empty family, distinct from not built.
+    q.choices[family] = ChoiceSpan { start, if sparse.count > 0 { sparse.count } else { -1 } };
+}
+
+fn choice_label(q: Quantifiers&, rule: StatLookup, family: i64, raw: i64) -> const u8[:] {
+    if q.choices[family].count == 0 { q.build_choices(rule, family); }
+    let span = q.choices[family];
+    if raw < 1 || raw > span.count { fail(str(rule.name, ": unknown choice ", raw)); }
+    return q.choice_text[span.start + raw - 1];
+}
+
 fn lookup_label(q: Quantifiers&, rule: StatLookup, raw: i64, version: i64, revision: i64) -> u8[>..] {
     if rule.name == "mod_value_to_item_class" && q.game_id == 2 && game::at_least(q.build, "1.0.0.1") {
         q.drop_classes();
@@ -94,27 +157,14 @@ fn lookup_label(q: Quantifiers&, rule: StatLookup, raw: i64, version: i64, revis
         for i in t.count {
             let value = t.cells(i, col);
             if value.integer(0) != key { continue; }
-            if rule.table == "Affinities" {
-                let tier = if rule.name == "medium_affinity" { "Medium" } else if rule.name == "lesser_affinity" { "Lesser" } else { "Greater" };
-                let tiers = q.table("AffinityTiers");
-                if text_at(tiers, reference(t, i, "AffinityTier"), "Id") != tier { continue; }
-            }
             if rule.table == "AlternateTreeVersionKeystones" && (reference(t, i, "Version") != version || integer_at(t, i, "InternalVersion") != revision) { continue; }
             if row >= 0 { fail(str(rule.name, ": ambiguous ", rule.table, " lookup")); }
             row = i;
         }
     }
     if row < 0 || row >= t.count {
-        if rule.table == "Affinities" || rule.table == "IndexableMonsterMods" { fail(str(rule.name, ": unknown choice ", key)); }
         if rule.fallback.len != 0 { return str(rule.fallback); }
         fail(str(rule.name, ": no ", rule.table, " entry for ", key));
-    }
-    if rule.table == "IndexableMonsterMods" {
-        let mods = q.table("Mods");
-        let index = integer_at(t, row, rule.value);
-        let name = text_at(mods, index, "Name");
-        if name == "TBD" { return text_at(mods, index, "Id"); }
-        return name;
     }
     if rule.table == "PassiveJewelRadii" {
         let strings = q.table("ClientStrings");
@@ -160,12 +210,18 @@ fn lookup_slots(q: Quantifiers&, modifiers: u8[:], low: i64[:], high: i64[:], la
         // Indexable gem descriptions carry a second, unused position.
         while i < tokens.len && (all(tokens[i]) { digit(it) }) { i++; }
         let pos = slots[0];
+        let family = choice_family(name);
+        if family >= 0 {
+            let label = q.choice_label(lookup, family, low[pos]);
+            if ranged { q.choice_label(lookup, family, high[pos]); }
+            labels.push(game::StatLabel { pos, if ranged { lookup.fallback } else { label } });
+            continue;
+        }
         if count == 3 && ranged { labels.push(game::StatLabel { pos, lookup.fallback }); continue; }
         let a = q.lookup_label(lookup, low[pos], low[slots[1]], low[slots[2]]);
         if !ranged { labels.push(game::StatLabel { pos, retain(bytes, a) }); continue; }
         let b = q.lookup_label(lookup, high[pos], high[slots[1]], high[slots[2]]);
-        let choice = lookup.table == "Affinities" || lookup.table == "IndexableMonsterMods";
-        if !choice && a == b { labels.push(game::StatLabel { pos, retain(bytes, a) }); }
+        if a == b { labels.push(game::StatLabel { pos, retain(bytes, a) }); }
         else if lookup.fallback.len > 0 { labels.push(game::StatLabel { pos, lookup.fallback }); }
         else { labels.push(game::StatLabel { pos, retain(bytes, str("(", a, "-", b, ")")) }); }
     }

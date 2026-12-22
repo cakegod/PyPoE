@@ -13,23 +13,10 @@ fn custom_descriptions(book: game::Descriptions&, first: bool, lang: u8[:]) {
     add_csd(book, "custom", lang, raw);
 }
 
-recursive fn load_csd(book: game::Descriptions&, root: u8[:], path: u8[:], lang: u8[:], idx: storage::Index&, depth: i64 = 0) -> i64 {
-    let existing = book.source(path);
-    if existing >= 0 {
-        if book.files[existing].loading { fail(str("Cyclic translation include: ", path)); }
-        return existing;
-    }
-    if depth > 64 || !storage::safe(path) || !ends_with(path, ".csd") { fail(str("Invalid stat description path: ", path)); }
-    let file = book.files.len;
-    {
-        var raw: u8[>..] = [];
-        var present = false;
-        if !storage::load_checked(root, path, idx, raw, present) && (present || depth == 0 || !storage::extract(root, path, raw)) { fail(str("Cannot read ", path)); }
-        add_csd(book, path, lang, raw);
-    }
-    book.files[file].loading = true;
-    for parent in book.files[file].includes { load_csd(book, root, parent, lang, idx, depth + 1); }
-    book.files[file].loading = false;
+fn load_csd(book: game::Descriptions&, root: u8[:], path: u8[:], lang: u8[:], idx: storage::Index&) -> i64 {
+    var err: u8[>..] = [];
+    let file = read_stat_file(book, root, path, lang, idx, err);
+    if file < 0 { fail(err); }
     return file;
 }
 

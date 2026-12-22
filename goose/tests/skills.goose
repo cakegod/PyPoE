@@ -19,6 +19,10 @@ fn local_client(root: u8[:]) {
     var index = SkillIndex {};
     if !load_skills(d, index, err) { abort(err); }
     let data = skill_data(d, index);
+    var files = storage::Index {};
+    var book = game::Descriptions {};
+    var links = game::Links {};
+    if !prepare_skill_files(data, choices, files, book, links, err) { abort(err); }
     var fixed = 0;
     var visible = 0;
     var uncut = 0;
@@ -29,13 +33,20 @@ fn local_client(root: u8[:]) {
         if !levels.join(data, choice, err) || levels.visible == 0 { print(gem_text(effects, choice.effect, "Id")); abort(err); }
         if levels.fixed > 1 { fixed++; }
         visible += levels.visible;
-        var p = GemProgression {};
-        var store: u8[>..] = [];
-        if !gem_mechanics(data, choice, levels, p, store, err) { abort(err); }
-        var fields: GemField[>..] = [];
-        let problem = pack_gem(p, fields, store);
-        if problem.len > 0 { print(gem_text(effects, choice.effect, "Id")); abort(problem); }
+        var samples = SkillSamples {};
+        if !sample_stats(data, levels.stat_set, levels.primary, levels, samples, err) {
+            print(gem_text(effects, choice.effect, "Id")); abort(err);
+        }
+        var page = SkillPage {};
+        let file = skill_file(data, choice.effect, book);
+        if file < 0 { abort(gem_text(effects, choice.effect, "Id")); }
+        if !gem_mechanics(data, choice, levels, page.progression, page.bytes, err) { abort(err); }
+        if !primary_stats(page, book, file, links, samples.rows[..], levels) || !page.pack() {
+            print(gem_text(effects, choice.effect, "Id")); abort(page.error);
+        }
+        let fields = page.fields[..];
         if gem_text(variants, choice.variant, "Id") == "IceNova" {
+            if !starts_with(page.summary, "Deals (6-131) to (8-196) [Cold] Damage") { abort(page.summary); }
             if levels.visible != 20 || levels.first != 1 || levels.stat_set != 33 { abort("Ice Nova levels"); }
             if gem_int(data.xp, levels.requirements.get(2), "Level") != 3 { abort("experience join"); }
             if gem_value(fields, "gem_level_count") != "20" || !starts_with(gem_value(fields, "gem_levels"), "\nlevel; field; value\n1; level_requirement; 0\n1; intelligence_requirement; 0\n1; cost_amounts; 7\n2; level_requirement; 3\n2; intelligence_requirement; 9\n") { abort("Ice Nova requirements"); }

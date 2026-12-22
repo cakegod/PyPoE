@@ -647,6 +647,7 @@ def test_localized_cache_keeps_english_fallback_through_includes(
 
 @pytest.mark.parametrize("language", [None, "English", "German", "French"])
 @pytest.mark.parametrize("share_includes", [False, True])
+@pytest.mark.ported("translations.goose")
 def test_localized_override_keeps_the_same_stat_order(
     tmp_path: Path,
     language: str | None,

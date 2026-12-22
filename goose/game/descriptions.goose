@@ -6,23 +6,24 @@ struct Stat { id: const u8[:], low: i64, high: i64 }
 struct StatRule {
     bounds: const u8[:][:], template: const u8[:] = "", modifiers: const u8[:] = "", quality: bool = false,
 }
-struct StatGroup { ids: const u8[:][:], rules: StatRule[:], quality: bool }
+struct StatGroup { ids: const u8[:][:], rules: StatRule[:], quality: bool, signature: u64 }
 struct StatLink { source: i64, group: i64, next: i64 }
-struct StatFile { name: const u8[:], includes: const u8[:][:], loading: bool = false }
+struct StatFile { name: const u8[:], includes: const u8[:][:], first: i64, stop: i64, loading: bool = false }
 
 // Keep only the selected locale. Links let a stat participate in several
 // compound descriptions without copying rules into each including file.
 root struct Descriptions {
-    bytes:  u8[>..]                      = [],
-    names:  const u8[:][>..]             = [],
-    rules:  StatRule[>..]                = [],
-    groups: StatGroup[>..]               = [],
-    files:  StatFile[>..]                = [],
-    paths:  const u8[:][>..]             = [],
-    links:  StatLink[>..]                = [],
-    heads:  dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
-    error:  const u8[:]                  = "",
-    custom: i64                          = -1,
+    bytes:   u8[>..]                      = [],
+    names:   const u8[:][>..]             = [],
+    rules:   StatRule[>..]                = [],
+    groups:  StatGroup[>..]               = [],
+    files:   StatFile[>..]                = [],
+    paths:   const u8[:][>..]             = [],
+    links:   StatLink[>..]                = [],
+    sources: dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+    heads:   dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+    error:   const u8[:]                  = "",
+    custom:  i64                          = -1,
 }
 
 fn save(book: Descriptions&, text: u8[:]) -> const u8[:] {
@@ -32,7 +33,8 @@ fn save(book: Descriptions&, text: u8[:]) -> const u8[:] {
 }
 
 fn source(book: Descriptions&, name: u8[:]) -> i64 {
-    for f, i in book.files { if f.name == name { return i; } }
+    let row = book.sources.get(name);
+    if row { return row; }
     return -1;
 }
 
@@ -50,14 +52,19 @@ fn link(book: Descriptions&, file: i64, id: u8[:], group: i64) {
 fn index_text(book: Descriptions&, path: u8[:], text: u8[:], language: u8[:]) -> bool {
     let file = book.files.len;
     let parents = book.paths.len;
+    let first_group = book.groups.len;
     var input: const u8[:] = text;
+    var offset = 0;
     fn line() -> const u8[:] {
         while input.len > 0 {
+            offset = text.len - input.len;
             let raw, rest, more = split_once(input, '\n');
             input = rest;
             let value = trim(raw);
+            if starts_with(value, "no_description ") && is_space(raw[0]) { continue; }
             if value.len > 0 && !starts_with(value, "//") { return value; }
         }
+        offset = text.len;
         return text[..0];
     }
     var token = line();
@@ -66,14 +73,15 @@ fn index_text(book: Descriptions&, path: u8[:], text: u8[:], language: u8[:]) ->
             book.paths.push(book.save(token[9..token.len - 1]));
             token = line(); continue;
         }
-        if token == "no_description" { token = line(); continue; }
+        if token == "no_description" || token == "no_identifiers" { token = line(); continue; }
         if starts_with(token, "no_description ") {
             let id = book.save(trim(token[15..]));
             book.link(file, id, -1);
             token = line(); continue;
         }
         if starts_with(token, "\"") && ends_with(token, "\"") { token = line(); continue; }
-        if token != "description" && !starts_with(token, "description ") { book.error = book.save("description"); return false; }
+        if token != "description" && !starts_with(token, "description ") { book.error = book.save(token[..min(90, token.len)]); return false; }
+        let start_line = offset;
         let header = words(line());
         if header.len < 2 { return false; }
         let count, valid = parse_int(header[0]);
@@ -84,7 +92,9 @@ fn index_text(book: Descriptions&, path: u8[:], text: u8[:], language: u8[:]) ->
         book.error = ids[0];
         var first = book.rules.len;
         var keep = true;
-        var quality_only = true;
+        var restricted = true;
+        var quality_only = false;
+        var english = true;
         loop {
             let n, ok = parse_int(line());
             if !ok || n < 0 { return false; }
@@ -97,7 +107,11 @@ fn index_text(book: Descriptions&, path: u8[:], text: u8[:], language: u8[:]) ->
                 let fields = words(bounds);
                 if !quoted || !closed || fields.len < count { return false; }
                 let quality = any(fields[count..]) { it == "gem_quality" };
-                if !quality { quality_only = false; }
+                if english {
+                    if fields.len == count { restricted = false; }
+                    if quality { quality_only = true; }
+                }
+                if !quality && fields.len != count { continue; }
                 let at = book.names.len;
                 for bound in fields[..count] { book.names.push(book.save(bound)); }
                 book.rules.push(StatRule { book.names[at..], book.save(template), book.save(trim(tail)), quality });
@@ -107,12 +121,16 @@ fn index_text(book: Descriptions&, path: u8[:], text: u8[:], language: u8[:]) ->
             while token.len > 0 && contains("#!-0123456789", token[0]) { token = line(); }
             if !starts_with(token, "lang \"") || token.len < 7 || !ends_with(token, "\"") { break; }
             keep = token[6..token.len - 1] == language;
-            if keep { first = book.rules.len; quality_only = true; }
+            english = false;
+            if keep { first = book.rules.len; }
         }
+        if english && restricted && !quality_only { continue; }
         for id in ids { book.link(file, id, book.groups.len); }
-        book.groups.push(StatGroup { ids, book.rules[first..], quality_only });
+        book.groups.push(StatGroup { ids, book.rules[first..], restricted && quality_only, hash(trim(text[start_line..offset])) });
     }
-    book.files.push(StatFile { book.save(path), book.paths[parents..] });
+    let saved = book.save(path);
+    book.sources.insert(saved, file);
+    book.files.push(StatFile { saved, book.paths[parents..], first_group, book.groups.len });
     book.error = "";
     return true;
 }
@@ -122,41 +140,55 @@ fn stat_alias(id: u8[:]) -> const u8[:] {
     return id;
 }
 
-recursive fn lookup_groups(book: Descriptions&, file: i64, id: u8[:], quality: bool, hits: i64[>..]&, depth: i64 = 0) -> bool {
-    if file < 0 || depth > book.files.len { return false; }
-    let before = hits.len;
+// An include shares its parent's order until a genuinely different
+// description replaces it. Suppressing one tag removes the whole group.
+recursive fn inherited_groups(book: Descriptions&, file: i64, id: u8[:], hits: i64[>..]&, before: i64, depth: i64) -> bool {
+    if file < 0 || depth > 64 { return false; }
+    var suppressed = false;
+    for parent in book.files[file].includes {
+        if book.inherited_groups(book.source(parent), id, hits, before, depth + 1) { suppressed = true; }
+    }
+    let inherited = hits.len;
     var pos = book.head(id);
-    var special = false;
     while pos >= 0 {
         let entry = book.links[pos]; pos = entry.next;
         if entry.source != file { continue; }
-        if entry.group < 0 { if hits.len == before { return true; } break; }
-        let only = book.groups[entry.group].quality;
-        if only && quality && !special {
-            while hits.len > before { hits.pop(); }
-            special = true;
-        }
-        if only == special {
-            var replaced = false;
-            for hit in hits[before..] {
-                if same_ids(book.groups[hit], book.groups[entry.group]) { replaced = true; break; }
-            }
-            if !replaced { hits.push(entry.group); }
-        }
+        if entry.group < 0 { suppressed = true; break; }
+        hits.push(entry.group);
     }
-    if hits.len > before {
-        for i in (hits.len - before) / 2 {
-            let n = hits[before + i];
-            hits[before + i] = hits[hits.len - 1 - i];
-            hits[hits.len - 1 - i] = n;
+    // Local links are newest first. Process them in file order.
+    for i in (hits.len - inherited) / 2 {
+        let n = hits[inherited + i];
+        hits[inherited + i] = hits[hits.len - 1 - i];
+        hits[hits.len - 1 - i] = n;
+    }
+    var end = before;
+    for i in before..hits.len {
+        let group = book.groups[hits[i]];
+        if i < inherited && (any(group.ids) { key => book.masked(file, key) }) { continue; }
+        var k = before;
+        while k < end {
+            let other = book.groups[hits[k]];
+            if other.quality == group.quality && same_ids(other, group) { break; }
+            k++;
         }
-        return false;
+        if k == end || book.groups[hits[k]].signature != group.signature { hits[k] = hits[i]; }
+        if k == end { end++; }
     }
-    for parent in book.files[file].includes {
-        if book.lookup_groups(book.source(parent), id, quality, hits, depth + 1) { return true; }
-        if hits.len > before { break; }
+    while hits.len > end { hits.pop(); }
+    return suppressed && hits.len == before;
+}
+
+fn lookup_groups(book: Descriptions&, file: i64, id: u8[:], quality: bool, hits: i64[>..]&) -> bool {
+    let before = hits.len;
+    let suppressed = book.inherited_groups(file, id, hits, before, 0);
+    let special = quality && (any(hits[before..]) { book.groups[it].quality });
+    var end = before;
+    for hit in hits[before..] {
+        if book.groups[hit].quality == special { hits[end] = hit; end++; }
     }
-    return false;
+    while hits.len > end { hits.pop(); }
+    return suppressed;
 }
 
 fn suppresses(book: Descriptions&, file: i64, id: u8[:]) -> bool {

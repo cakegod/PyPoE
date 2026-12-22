@@ -1,7 +1,26 @@
 import std;
 import os;
 import game from "../game";
+fn inherited_rules() {
+    var book = game::Descriptions {};
+    let count = "description\n1 count\n1\n# \"Count {0}\"\nlang \"French\"\n1\n# \"Quantité {0}\"\n";
+    if !book.index_text("root", str(count, "description\n2 a b\n1\n# # \"Both {0}/{1}\""), "English") ||
+       !book.index_text("same", str("include \"root\"\nno_description a\n no_description count\n", count), "English") ||
+       !book.index_text("changed", "include \"same\"\ndescription\n1 count\n1\n# \"Count {0}\"\nlang \"French\"\n1\n# \"Nombre {0}\"", "English") { abort("overrides"); }
+    var hits: i64[>..] = [];
+    book.lookup_groups(1, "count", false, hits);
+    if hits.len != 1 || hits[0] != 0 { abort("identical localization changed position"); }
+    hits.clear();
+    book.lookup_groups(2, "count", false, hits);
+    if hits.len != 1 || hits[0] != 3 { abort("changed localization kept old position"); }
+    hits.clear();
+    if book.lookup_groups(1, "b", false, hits) || hits.len != 0 || !book.suppresses(1, "a") { abort("compound suppression"); }
+    book.lookup_groups(0, "b", false, hits);
+    if hits.len != 1 { abort("modified parent"); }
+}
+
 fn indexed() {
+    inherited_rules();
     var book = game::Descriptions {};
     let base = "description\n2 low high\n1\n# # \"Range {0} to {1}\"\ndescription\n1 count\n6\n# \"Fallback {0}\"\n5 \"Exact {0}\"\n5 \"Later exact {0}\"\n# gem_quality \"Quality fallback {0}\"\n7 gem_quality \"Exact quality {0}\"\n7 gem_quality \"Later exact quality {0}\"\ndescription\n1 obsolete\n1\n# \"Old\"";
     let child = "include \"base.csd\"\nno_description obsolete\ndescription\n1 count\n1\n# gem_quality \"New {0}\"";
@@ -25,6 +44,12 @@ fn indexed() {
     check(1, "count", 5, true, "New 5");
     check(1, "high", 7, false, "Range 0 to 7");
     if !book.suppresses(1, "obsolete") || book.suppresses(0, "obsolete") { abort("no_description"); }
+    var skill = game::Descriptions {};
+    let block_text = "no_identifiers\n\ndescription\n1 radius\n2\n# table_only \"Radius@{0}\"\n# \"Radius is {0} metres\"\n";
+    if !skill.index_text("active", block_text, "English") { abort("skill dictionary"); }
+    var small: i64[>..] = []; var large: i64[>..] = [];
+    let line, missing = game::select_rule(skill.groups[0], [game::Stat { "radius", 1, 2 }], false, small, large);
+    if line.template != "Radius is {0} metres" { abort("table-only format leaked into skill"); }
     let inherited = "description\r\n1 action_speed_-%\r\n1\r\n# \"Speed {0}\"\r\n";
     let suppress = "include \"root.csd\"\r\nno_description action_speed_-%\r\nno_description map_summon_exploding_buff_storms\r\ndescription\r\n1 life\r\n1\r\n# \"Life {0}\"\r\n";
     if !book.index_text("root.csd", inherited, "English") || !book.index_text("child.csd", suppress, "English") { abort("CRLF"); }

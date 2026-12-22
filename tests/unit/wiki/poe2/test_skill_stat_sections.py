@@ -185,6 +185,7 @@ def test_command_action_without_active_skill_is_skipped(monkeypatch: pytest.Monk
     assert result == [("", "Radius 1", False)]
 
 
+@pytest.mark.ported("skill_stats.goose")
 def test_section_values_keep_null_stat_slots_and_level_direction() -> None:
     base = stat_set("variant", "Variant")
     base.update(ConstantStats=[None, Row(Id="flat")], ConstantStatsValues=[77, 3])
@@ -199,6 +200,7 @@ def test_section_values_keep_null_stat_slots_and_level_direction() -> None:
     assert tf.get_translation(["penalty"], values).lines == ["(15-10)% reduced"]
 
 
+@pytest.mark.ported("skill_stats.goose")
 def test_section_stats_keep_companion_values_and_respect_ignored_stats() -> None:
     statset = stat_set("variant", "Variant", [("min", 7)], ignored=["min"])
     tags, values = section_values(
@@ -208,6 +210,7 @@ def test_section_stats_keep_companion_values_and_respect_ignored_stats() -> None
     assert values == {"min": 7, "max": (15, 20)}
 
 
+@pytest.mark.ported("skill_stats.goose")
 def test_section_values_keep_middle_only_progression_endpoints() -> None:
     base = stat_set("variant", "Variant")
     levels = [
@@ -218,6 +221,7 @@ def test_section_values_keep_middle_only_progression_endpoints() -> None:
     assert values == {"buff": (5, 7)}
 
 
+@pytest.mark.ported("skill_stats.goose")
 def test_single_zero_endpoint_is_not_replaced_by_a_middle_value() -> None:
     base = stat_set("variant", "Variant", [("drain", -3), ("gain", 2)])
     tags, values = section_values(

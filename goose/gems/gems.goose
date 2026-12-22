@@ -3,6 +3,8 @@
 import std;
 import .progression;
 import .levels;
+import .stats;
+import .sources;
 import dictionary;
 import game from "../game";
 import storage from "../storage";

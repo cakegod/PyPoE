@@ -21,6 +21,7 @@ fn main() {
         invoke(command, 2, out, err);
         if !emit && (out.len != 0 || err.len == 0 || find(err, hint) < 0 || (secret && find(err, "private") >= 0)) { abort(command); }
     }
+    for action in ["verify", "download"] { reject(str("@parse|build|", action, "|--table| "), "--table"); }
     var routes = 0;
     for row in split(embed_file("fixtures/route-cases.tsv"), '\n') {
         let path, flags, ok = split_once(row, '\t');

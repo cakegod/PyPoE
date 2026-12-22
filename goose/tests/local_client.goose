@@ -115,6 +115,7 @@ fn main() {
     exclusions(s);
     corrupted(s);
     cache_versions(s);
+    tag_keys(s);
 }
 
 fn label(node: json::Node?, key: u8[:], expected: u8[:]) {
@@ -328,4 +329,14 @@ fn cache_versions(s: Suite&) {
             }
         }
     }
+}
+fn tag_keys(s: Suite&) {
+    var tags = Fake {};
+    fake_init(tags, 44);
+    for key, i in ["default", "gem-tag"] {
+        fake_row(tags); fake_text(tags, i, 0, key); fake_text(tags, i, 12, if i == 0 { "" } else { "L'éclat" });
+    }
+    s.put_table(build, "Tags", tags);
+    let out, _ = s.run(str("module|export|tags|--data-dir|", build, "|--quiet"));
+    if !s.emit && out != "local data = {\n\tdefault = {},\n\t['gem-tag'] = {\n\t\tname = 'L\\'éclat',\n\t},\n}\nreturn data\n" { abort(out); }
 }

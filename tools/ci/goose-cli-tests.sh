@@ -51,6 +51,13 @@ while IFS= read -r vector; do
         if [[ -f $cwd/.missing-client ]]; then export PYPOE2_DATA_DIR="$cwd/configured-missing"; fi
         "${cmd[@]}"
     ) <"$input" > "$root/$i.out" 2> "$root/$i.err" || status=$?
+    # Profile workflows inspect intermediate state across separate processes.
+    if [[ -f $cwd/.observe ]]; then
+        profile=$(<"$cwd/.observe")
+        [[ $profile == "$PYPOE_TEST_ROOT/"* && $profile != *..* ]] || exit 2
+        if [[ -f $profile ]]; then cp -- "$profile" "$cwd/.snapshot"; fi
+        if [[ -d ${profile%/*} ]]; then touch "$cwd/.parent"; fi
+    fi
     if [[ -f $cwd/.narrow && $status == 0 ]]; then
         .cache/goose/arguments --examples < "$root/$i.out"
     fi

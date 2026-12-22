@@ -82,7 +82,7 @@ def test_item_classes_fixture_decodes_and_indexes_every_row() -> None:
         assert lookup[value].only() is row, value
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_json_export_path(tmp_path: Path, exporter_cli: ExporterCli) -> None:
     result = exporter_cli("config", "set", "ggpk_path", ROOT)
     assert result.returncode == 0, result.stderr
@@ -230,7 +230,7 @@ def test_poe1_patch_does_not_treat_a_broken_manifest_as_absent(
     assert "Invalid patch manifest" in result.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_compact_json_keeps_values(exporter_cli: ExporterCli) -> None:
     args = ("table", "export", TABLE, "--game", "1", "--data-dir", ROOT)
     normal = exporter_cli(*args, "--objects")

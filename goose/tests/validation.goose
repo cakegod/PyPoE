@@ -11,6 +11,7 @@ fn main() {
     schemas(s);
     options(s, repo);
     profiles(s);
+    persistence(s, repo);
     uniques(s);
     unique_files(s);
     protect_files(s, repo);
@@ -218,6 +219,9 @@ fn rows(text: u8[:]) {
     var decoded: u8[>..]         = [];
     let root, err = json::parse(text, doc, decoded);
     guard root else { abort(err); }
+    let filename, named = json::as_string(json::member(root.first, "filename"));
+    if !named || filename != "ItemClasses.dat" { abort("wrong table"); }
+    match root.val { Arr tables => { if tables.count != 1 { abort("expected only ItemClasses"); } }, _ => { abort("not a table list"); }, }
     let data = json::member(root.first, "data");
     guard data else { abort("missing table data"); }
     match data.val {
@@ -377,4 +381,81 @@ fn unique_files(s: Suite&) {
         let exported, err = s.run(str("unique|export|Custom Bow", option));
         if !s.emit { if found != "Custom Bow\n" { abort(found); } has(exported, "Custom Bow"); }
     }
+}
+
+fn persistence(s: Suite&, repo: u8[:]) {
+    s.failure("config|show|--config|.", 1, "Could not read config");
+    s.failure("config|get|langauge", 2, "Did you mean 'language'?");
+    let _, reason = s.run("mastery|export|--rows|0|1|--images-dir|images|--data-dir|absent", 1);
+    if !s.emit { lacks(reason, "unrecognized arguments"); }
+    // Use one absolute profile in several processes, each with a fresh HOME.
+    let base = s.folder();
+    let profile = str(base, "/profiles/local.conf");
+    let first = s.index;
+    for i in 5 {
+        let home = str(s.root, "/", first + i, ".dir/home");
+        if s.emit { if !make_dir(str(s.root, "/", first + i, ".dir")) || !make_dir(home) { abort(home); } } else if entries(home).len != 0 { abort("explicit profile modified home"); }
+    }
+    let config = str("--config|", profile, "|config|");
+    s.install(".observe", profile);
+    let shown, _ = s.run(str(config, "show"));
+    let after_set = s.folder();
+    s.install(".observe", profile);
+    s.run(str(config, "set|language|French"));
+    let after_get = s.folder();
+    s.install(".observe", profile);
+    let lang, _ = s.run(str(config, "get|language"));
+    s.run(str(config, "unset|language"));
+    let restored, err = s.run(str(config, "get|language"));
+    if !s.emit {
+        absent(str(base, "/.parent"));
+        if load(str(after_set, "/.snapshot")) != load(str(after_get, "/.snapshot")) { abort("config get changed the saved profile"); }
+        has(shown, "English [default]");
+        if lang != "French\n" || restored != "English\n" || err.len != 0 { abort("profile was not restored"); }
+    }
+    let original = "# local profile\n[Config]\nother = keep me\n[Another]\nuser = editor\n";
+    let folder = s.folder();
+    let path = str(folder, "/Path of Exile, 100% #2");
+    let cmd = str("--config|", folder, "/profile.conf|config|");
+    s.install("profile.conf", original);
+    if s.emit && !make_dir(path) { abort(path); }
+    s.run(str(cmd, "set|poe2_data_dir|", path));
+    let snapshot = s.folder();
+    s.install(".observe", str(folder, "/profile.conf"));
+    let current, _ = s.run(str(cmd, "get|poe2_data_dir"));
+    s.run(str(cmd, "unset|poe2_data_dir"));
+    if !s.emit {
+        if trim(current) != path { abort(current); }
+        if load(str(folder, "/profile.conf")) != original { abort("unset did not preserve unrelated settings"); }
+        let saved = load(str(snapshot, "/.snapshot"));
+        for expected in ["# local profile", "other = keep me", "[Another]\nuser = editor"] { has(saved, expected); }
+    }
+    let location = str(s.folder(), "/itemclasses.json");
+    let prefix = str("--config|", s.folder(), "/table.conf|");
+    let fixture = str(repo, "/tests/fixtures/minimal_data");
+    s.run(str(prefix, "config|set|ggpk_path|", fixture));
+    s.run(str(prefix, "table|export|ItemClasses.dat|--game|1|-o|", location));
+    if !s.emit { rows(load(location)); }
+    let opts = str("table|export|ItemClasses.dat|--game|1|--objects|--data-dir|", fixture);
+    let normal, _ = s.run(opts);
+    let compact, _ = s.run(str(opts, "|--compact"));
+    if !s.emit {
+        rows(normal); rows(compact);
+        if !ends_with(compact, "\n") || find(compact, "\n") != compact.len - 1 || condensed(normal) != condensed(compact) { abort("compact JSON changed values or line count"); }
+    }
+}
+
+// Compare JSON tokens without deleting spaces inside quoted field values.
+fn condensed(text: u8[:]) -> u8[>..] {
+    var result: u8[>..] = [];
+    var quoted = false;
+    var escaped = false;
+    for c in text {
+        if !quoted && (c == ' ' || c == '\n' || c == '\t' || c == '\r') { continue; }
+        result.push(c);
+        if escaped { escaped = false; }
+        else if c == '\\' { escaped = true; }
+        else if c == '"' { quoted = !quoted; }
+    }
+    return result;
 }

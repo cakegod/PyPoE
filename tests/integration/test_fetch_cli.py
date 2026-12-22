@@ -586,7 +586,7 @@ def test_full_verification_counts_only_the_files_checked(
 
 
 @pytest.mark.parametrize("action", ["download", "verify"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("cli.goose")
 def test_blank_table_scope_rejected_before_fetch(
     action: str, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
 ) -> None:

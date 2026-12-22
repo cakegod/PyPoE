@@ -34,7 +34,7 @@ def test_read_existing_values(
     assert result.stdout.strip() == expected
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_save_preserves_comments_unknown_settings_and_other_sections(
     tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:

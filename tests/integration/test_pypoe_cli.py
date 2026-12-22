@@ -88,7 +88,7 @@ def test_module_version_is_read_only(
         ),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_module_propagates_error_status_and_stderr(
     module_cli: Callable[..., ProcessResult],
     arguments: tuple[str, ...],
@@ -252,7 +252,7 @@ def test_item_export_accepts_images_dir(exporter_cli: ExporterCli) -> None:
     assert "unrecognized arguments" not in result.stderr
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_mastery_export_accepts_images_dir(exporter_cli: ExporterCli, tmp_path: Path) -> None:
     result = exporter_cli(
         "mastery",
@@ -321,7 +321,7 @@ def test_help_ignores_corrupt_profile_but_settings_reports_it(
     assert corrupt.read_text(encoding="utf-8") == "[Config\nbroken"
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("validation.goose")
 def test_module_settings_persist_between_processes(
     module_cli: Callable[..., ProcessResult], tmp_path: Path
 ) -> None:
@@ -1216,7 +1216,7 @@ def test_local_commands_do_not_hide_an_explicit_missing_game_root(
     assert not (tmp_path / "package").exists()
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_tag_module_escapes_keys_and_omits_empty_labels(
     poe2_tables: PoeTables, exporter_cli: ExporterCli
 ) -> None:

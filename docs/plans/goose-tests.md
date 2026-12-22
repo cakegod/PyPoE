@@ -7,9 +7,9 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 |---|---:|---:|---:|---:|
 | tests/integration/test_bestiary_export.py | 0 | 1 | 0 | 0 |
 | tests/integration/test_cached_tables.py | 0 | 5 | 0 | 1 |
-| tests/integration/test_dat_export.py | 3 | 52 | 0 | 2 |
+| tests/integration/test_dat_export.py | 1 | 54 | 0 | 2 |
 | tests/integration/test_export_parity.py | 3 | 0 | 0 | 3 |
-| tests/integration/test_fetch_cli.py | 8 | 35 | 0 | 45 |
+| tests/integration/test_fetch_cli.py | 6 | 37 | 0 | 45 |
 | tests/integration/test_gem_check.py | 0 | 9 | 0 | 0 |
 | tests/integration/test_gem_export.py | 0 | 13 | 0 | 0 |
 | tests/integration/test_gem_inspect.py | 3 | 18 | 0 | 0 |
@@ -20,7 +20,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/integration/test_map_export.py | 0 | 27 | 0 | 5 |
 | tests/integration/test_mod_export.py | 5 | 16 | 0 | 2 |
 | tests/integration/test_parquet_export.py | 9 | 0 | 0 | 5 |
-| tests/integration/test_pypoe_cli.py | 8 | 110 | 0 | 1 |
+| tests/integration/test_pypoe_cli.py | 3 | 115 | 0 | 1 |
 | tests/integration/test_schema_import_cli.py | 5 | 17 | 0 | 2 |
 | tests/integration/test_shared_lua_modules.py | 2 | 2 | 0 | 0 |
 | tests/integration/test_table_specifications.py | 0 | 1448 | 0 | 2 |
@@ -61,7 +61,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/test_data_paths.py | 0 | 0 | 0 | 8 |
 | tests/unit/test_guide.py | 0 | 20 | 0 | 6 |
 | tests/unit/test_keyword_contracts.py | 0 | 0 | 0 | 13 |
-| tests/unit/test_settings.py | 2 | 14 | 0 | 5 |
+| tests/unit/test_settings.py | 1 | 15 | 0 | 5 |
 | tests/unit/test_type_boundaries.py | 0 | 0 | 0 | 1 |
 | tests/unit/test_wiki_assets.py | 0 | 0 | 0 | 33 |
 | tests/unit/tools/test_bench_wiki.py | 0 | 0 | 0 | 10 |
@@ -149,4 +149,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 61 | 2977 | 0 | 2083 |
+| Total | 51 | 2987 | 0 | 2083 |

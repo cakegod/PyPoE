@@ -834,6 +834,7 @@ def test_scans_cannot_mix_table_generations(
             _ = next(scan)
 
 
+@pytest.mark.ported("dat_pointers.goose")
 def test_deferred_cells_do_not_decode_unused_columns() -> None:
     spec = TableSpec([Field("int", name="Level"), Field("ref|string", name="Unused")])
     raw = struct.pack("<III", 1, _DEFERRED_LEVEL, 8) + dat.DAT_FILE_MAGIC_NUMBER
@@ -1104,6 +1105,7 @@ def test_bad_reread_cannot_mix_previous_rows_with_new_file_metadata(
 @pytest.mark.parametrize("kind", ["ref|string", "ref|int", "ref|list|int"])
 @pytest.mark.parametrize("wrapped", [True, False])
 @pytest.mark.parametrize("deferred", [False, True])
+@pytest.mark.ported("dat_pointers.goose")
 def test_pointer_cannot_decode_separator_bytes_as_data(
     kind: str,
     *,
@@ -1133,6 +1135,7 @@ def test_deferred_row_cannot_read_cells_from_a_later_file(rr_temp_dir: str) -> N
         old["Value"]
 
 
+@pytest.mark.ported("dat_pointers.goose")
 def test_nonempty_table_requires_a_positive_row_width() -> None:
     df = dat.DatFile("Test.dat", Specification(1, {"Test.dat": TableSpec()}))
     with pytest.raises(SpecificationError, match="row size"):

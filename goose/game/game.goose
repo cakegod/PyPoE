@@ -11,7 +11,7 @@ import math;
 import binary;
 import std;
 
-enum Kind { Invalid, Signed, Unsigned, Float, Flag, Text, Ref }
+enum Kind { Invalid, Signed, Unsigned, Float, Flag, Text, Ref, IntPointer }
 struct Column { name: const u8[:], encoding: const u8[:], offset: i64, size: i64, element: i64, kind: Kind, many: bool }
 struct Table { data: const u8[:], columns: Column[:], word: i64, count: i64, width: i64, base: i64 }
 struct Cells { data: const u8[:], kind: Kind, count: i64, size: i64, word: i64 }
@@ -25,6 +25,7 @@ fn scalar(kind: u8[:], word: i64) -> Kind, i64 {
     if kind == "int" { return Kind.Signed, 4; }
     if kind == "uint" { return Kind.Unsigned, 4; }
     if kind == "float" { return Kind.Float, 4; }
+    if kind == "ref|int" { return Kind.IntPointer, word; }
     if kind == "ref|string" { return Kind.Text, word; }
     if kind == "ref|generic" || kind == "ref|self" { return Kind.Ref, word; }
     if kind == "ref|out" { return Kind.Ref, word * 2; }
@@ -39,7 +40,7 @@ fn layout(description: u8[:], word: i64) -> Column[>..] {
         let many = starts_with(kind, "ref|list|");
         let field, size = scalar(if many { kind[9..] } else { kind }, word);
         let width = if many { word * 2 } else { size };
-        if !ok || size == 0 { abort("unknown schema encoding"); }
+        if !ok || size == 0 || (many && field == Kind.IntPointer) { abort("unknown schema encoding"); }
         result.push(Column { name, kind, offset, width, size, field, many });
         offset += width;
     }
@@ -92,6 +93,12 @@ fn cells(t: Table&, row: i64, c: Column) -> Cells {
     let bad = Cells { "", Kind.Invalid, 0, 0, t.word };
     if row < 0 || row >= t.count || c.size <= 0 || c.offset < 0 || c.offset > t.width - c.size { return bad; }
     let at = 4 + row * t.width + c.offset;
+    if c.kind == Kind.IntPointer {
+        let off = pointer(t.data, at, t.word);
+        let tail = t.data[t.base..];
+        if off < 8 || off > tail.len - 4 { return bad; }
+        return Cells { tail[off..off + 4], Kind.Signed, 1, 4, t.word };
+    }
     return Cells { t.data[at..at + c.size], c.kind, 1, c.size, t.word };
 }
 

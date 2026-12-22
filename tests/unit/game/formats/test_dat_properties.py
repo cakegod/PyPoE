@@ -45,12 +45,14 @@ _int = st.integers(-100_000, 100_000)
 
 
 @given(st.lists(st.tuples(_int, _int), max_size=16), st.booleans())
+@pytest.mark.ported("dat_pointers.goose")
 def test_dat_integer_and_pointer_round_trip(rows: list[RowPair], x64: object) -> None:
     assert isinstance(x64, bool)
     assert [tuple(row) for row in _reader(x64=x64).read(_table(rows, x64=x64))] == rows
 
 
 @pytest.mark.parametrize("x64", [False, True])
+@pytest.mark.ported("dat_pointers.goose")
 def test_separator_can_overlap_numeric_values_on_both_sides(*, x64: bool) -> None:
     fields = [Field("ref|int", name="Target"), Field("float", name="Scale")]
     reader = Table(_TABLE, specification=Specification(1, {_TABLE: TableSpec(fields)}), x64=x64)
@@ -66,6 +68,7 @@ def test_separator_can_overlap_numeric_values_on_both_sides(*, x64: bool) -> Non
 
 
 @given(st.booleans(), st.integers(8, 1_000), st.integers(0, 3))
+@pytest.mark.ported("dat_pointers.goose")
 def test_dat_rejects_out_of_range_numeric_pointer(x64: object, offset: int, tail_size: int) -> None:
     assert isinstance(x64, bool)
     raw = struct.pack("<Ii" + ("Q" if x64 else "I"), 1, 5, offset)
@@ -75,6 +78,7 @@ def test_dat_rejects_out_of_range_numeric_pointer(x64: object, offset: int, tail
 
 
 @given(st.integers(0, 11))
+@pytest.mark.ported("dat_pointers.goose")
 def test_dat_rejects_truncated_empty_table(cutoff: int) -> None:
     with pytest.raises((struct.error, ValueError)):
         assert _reader().read(_table([], x64=False)[:cutoff]) is not None
@@ -82,6 +86,7 @@ def test_dat_rejects_truncated_empty_table(cutoff: int) -> None:
 
 @pytest.mark.parametrize("x64", [False, True])
 @pytest.mark.parametrize("use_dat_value", [False, True])
+@pytest.mark.ported("dat_pointers.goose")
 def test_string_list_uses_offsets_and_aligned_terminators(
     *, x64: bool, use_dat_value: bool
 ) -> None:

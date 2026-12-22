@@ -2,11 +2,22 @@ import std;
 import os;
 import json;
 
-extern fn file_sha256(path: const u8[:], out: u8[:]) -> i32;
+extern fn content_sha256(bytes: const u8[:], out: u8[:]) -> i32;
+extern fn file_sha256(path: const u8[:], out: u8[:], expected: i64) -> i32;
 
 fn index_digest(path: u8[:]) -> u8[>..] {
     var digest: u8[32] = [0; 32];
-    if file_sha256(terminated(path), digest[..]) == 0 { fail(str("Cannot read ", path)); }
+    if file_sha256(terminated(path), digest[..], -1) == 0 { fail(str("Cannot read ", path)); }
+    return hex_digest(digest);
+}
+
+fn content_digest(text: u8[:]) -> u8[>..] {
+    var digest: u8[32] = [0; 32];
+    if content_sha256(text, digest[..]) == 0 { fail("Cannot hash the source document."); }
+    return hex_digest(digest);
+}
+
+fn hex_digest(digest: u8[:]) -> u8[>..] {
     let hex = "0123456789abcdef";
     var result: u8[>..] = [];
     for c in digest { result.push(hex[c / 16]); result.push(hex[c % 16]); }

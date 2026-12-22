@@ -46,7 +46,10 @@ int64_t profile_target(Bytes path, Bytes out) {
 }
 
 // Digest the actual loose bundle index without holding a second copy in memory.
-int32_t file_sha256(Bytes path, Bytes out) {
+int32_t file_sha256(Bytes path, Bytes out, int64_t expected) {
+    struct stat status;
+    if (stat(path.data, &status) || !S_ISREG(status.st_mode)
+        || (expected >= 0 && status.st_size != expected)) return 0;
     if (out.len != 32) return 0;
     FILE *file = fopen(path.data, "rb");
     if (!file) return 0;
@@ -63,4 +66,11 @@ int32_t file_sha256(Bytes path, Bytes out) {
     ok = ok && EVP_DigestFinal_ex(ctx, (unsigned char *)out.data, &length) && length == 32;
     EVP_MD_CTX_free(ctx);
     return ok;
+}
+
+// Hash the exact UTF-8 document before it is indented in an outer report.
+int32_t content_sha256(Bytes bytes, Bytes out) {
+    unsigned int length = 0;
+    return out.len == 32 && EVP_Digest(bytes.data, bytes.len, (unsigned char *)out.data,
+                                      &length, EVP_sha256(), NULL) && length == 32;
 }

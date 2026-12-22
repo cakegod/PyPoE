@@ -36,6 +36,7 @@ fn main() {
     if !read_file(a[1], text) { abort(a[1]); }
     let src = text[..];
     var imports = str("import std;\nimport os;\nimport ", a[2], " from \"", a[3], "\";\n");
+    var found: (const u8[:])[>..] = [];
     var names = str("fn name(id:i64)->const u8[:] {\n");
     var calls = str("fn invoke(id:i64,t:Test&) {\n");
     var i = 0; var depth = 0; var n = 0; var line = 1; var offset = 0;
@@ -54,6 +55,8 @@ fn main() {
         } else if word == "fn" {
             let f = token(src, i);
             if !starts_with(f, "test_") { continue; }
+            for previous in found { if previous == f { abort(str("duplicate test: ", f)); } }
+            found.push(f);
             for c in src[offset..i] { if c == '\n' { line++; } } offset = i;
             format(names, "if id==", n, " {return \"", a[2], "::", f, " (", a[1], ":", line, ")\";}\n");
             format(calls, "if id==", n, " {", f, "(t);return;}\n"); n++;

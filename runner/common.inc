@@ -12,7 +12,7 @@ fn run_one(id:i64,opts:Options&) -> Result {
     var t=Test {retry:if retry {opts.history[..]} else {""},row_filter:opts.label,fail_fast:opts.fast,strict:opts.strict,name:key(id),id:id,seed:opts.seed,selected:opts.selected};
     let start=clock_ns();
     let message=execute(t) {invoke(id,t);};
-    if t.strict && (t.skipped || (message.len==0 && t.assertions==0 && t.rows.len==0)) {return Result {id,true,false,t.checks,clock_ns()-start,diagnostic(str(if t.skipped {"unexpected skip: "} else {"no assertions"},message))};}
+    if t.strict && (t.skipped || (message.len==0 && t.assertions==0 && t.rows.len==0)) {return Result {id,true,false,t.checks,clock_ns()-start,diagnostic(str(if t.skipped {"unexpected skip: "} else {"no assertions"},message)),copy(t.rows)};}
     return Result {id,t.failed || (message.len!=0 && !t.skipped),t.skipped,t.checks,clock_ns()-start,diagnostic(message),copy(t.rows)};
 }
 fn number(s:u8[:])->i64 {
@@ -85,12 +85,13 @@ fn start_suite(){
         for row in r.rows {
             emit(str(key(id),"[",row.label,"]"),!row.skipped && row.message.len!=0,row.skipped,row.ns,diagnostic(row.message),1);
         }
-        if r.rows.len==0 || r.message.len>0 {emit(key(id),r.failed,r.skipped,r.ns,r.message,r.cases);}
-        else {format(failures,"done ",key(id),"\n");}
+        if r.rows.len==0 || r.message.len>0 {emit(key(id),r.failed && !r.skipped,r.skipped,r.ns,r.message,r.cases);}
+        else if bracket<0 && opts.selected<0 && !opts.fast {format(failures,"done ",key(id),"\n");}
     }
     print(count-failed-skipped," passed, ",failed," failed, ",skipped," skipped; ",cases_count," iterations");
     if a[6].len>0 && !write_file(a[6],jsonl) {abort(a[6]);}
     if a[7].len>0 && !write_file(a[7],str("<testsuite tests=\"",count,"\" failures=\"",failed,"\" skipped=\"",skipped,"\">\n",junit,"</testsuite>\n")) {abort(a[7]);}
-    if !write_file(a[8],failures) {abort(a[8]);}
+    format(failures,"complete ",if failed>0 {1} else {0},"\n");
+    if !write_file_atomic(a[8],failures) {abort(a[8]);}
     if failed>0 {exit(1);}
 }

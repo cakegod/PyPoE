@@ -61,3 +61,28 @@ removed on exit. See `examples` and `tests` for passing and negative fixtures.
 
 The [implementation plan](docs/plan.md) includes future work, including named
 subcases, generalized shrinking, benchmark APIs, snapshot approval and packs.
+
+## Isolated CLI tests
+
+`temp_dir()` reuses one test directory; `sandbox()` makes a fresh directory
+per call. `verify` never reuses a directory between debug and native executions.
+Use `write_fixture` for trusted synthetic data in that directory. It creates
+parent directories and rejects absolute paths and dot components; it is not a
+security boundary against symlinks created by an untrusted executable.
+
+```goose
+import testing from "../testing";
+import process from "../process";
+fn test_file(t: Test&) {
+    let tmp = t.sandbox();
+    t.write_fixture(tmp, "data/greeting", "hello");
+    let out, err = t.expect(["/bin/cat", "data/greeting"], Command { cwd: tmp, limit: 32 });
+    t.equal(out, "hello");
+    t.equal(err.len, 0);
+}
+```
+
+`t.expect(argv, options, expected_exit)` checks the exit code (default 0) and
+returns both streams. Use `t.run(argv, options)` to check status yourself.
+Test history keys omit source lines, so editing comments won't change a rerun.
+A selected `--case` jumps directly to one index; nested ranges are rejected.

@@ -2,13 +2,14 @@ import std;
 import os;
 
 struct Test {
-    name:      const u8[:],
-    id:        i64  = 0,
-    seed:      i64  = 1,
-    iteration: i64  = -1,
-    selected:  i64  = -1,
-    checks:    i64  = 0,
-    skipped:   bool = false,
+    name:       const u8[:],
+    id:         i64  = 0,
+    sandbox_id: i64  = 0,
+    seed:       i64  = 1,
+    iteration:  i64  = -1,
+    selected:   i64  = -1,
+    checks:     i64  = 0,
+    skipped:    bool = false,
 }
 fn execute<Body>(t: Test&) -> u8[>..] {
     Body();
@@ -41,8 +42,10 @@ fn snapshot(t, actual: u8[:], path: u8[:]) {
 }
 fn cases<Body>(t, n: i64) {
     if n <= 0 { t.fail("empty parameter range"); }
-    for i in n {
-        if t.selected >= 0 && t.selected != i { continue; }
+    if t.iteration >= 0 { t.fail("nested case ranges are ambiguous"); }
+    if t.selected >= n { return; }
+    for offset in (if t.selected < 0 { n } else { 1 }) {
+        let i = if t.selected < 0 { offset } else { t.selected };
         t.iteration = i;
         t.checks++;
         Body(i);
@@ -51,7 +54,7 @@ fn cases<Body>(t, n: i64) {
 }
 fn property<Body>(t, n: i64) {
     t.cases(n) { i =>
-        var r = rng { s: ((t.seed as u64) << 32) ^ (i as u64) ^ (0x1e3779b97f4a7c15 as u64) };
+        var r = rng { s: ((t.seed as u64) * 11400714819323198485) ^ (i as u64) ^ (0x1e3779b97f4a7c15 as u64) };
         Body(r);
     };
 }

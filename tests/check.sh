@@ -30,3 +30,12 @@ for mode in debug native; do
     grep -q 'shrunk to 17' "$out/shrink-$mode"
 done
 cmp "$out/shrink-debug" "$out/shrink-native"
+if GT_REPRODUCE=1 ./goose-test run tests/retry.goose --debug >"$out/before"; then exit 1; fi
+grep -qx 'retry::test_retry' .cache/goose/history/tests/retry.goose.failed
+./goose-test verify tests/retry.goose --failed >"$out/after"
+test "$(grep -c '^PASS retry::test_retry' "$out/after")" = 2
+! grep -q 'test_other' "$out/after"
+if ./goose-test run tests/commands_negative.goose --jobs 3 >"$out/commands"; then exit 1; fi
+grep -q 'expected a relative fixture path' "$out/commands"
+grep -q 'output exceeded 1024 bytes' "$out/commands"
+grep -q 'timed out after 30 ms' "$out/commands"

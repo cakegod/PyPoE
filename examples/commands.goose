@@ -4,6 +4,7 @@ import std;
 import os;
 fn test_arguments(t: Test&) {
     let dir = t.temp_dir();
+    t.truth(!file_exists(str(dir, "/done")));
     let code, out, err = t.command(["/bin/sh", "-c", "printf '%s|%s|%s' \"$1\" \"$2\" \"$LANG\"; cat; echo bad >&2; touch done; exit 7", "test", "", "$(false) 雪"], "!", dir, 10000, 65536, ["LANG=changed"]);
     t.equal(code, 7); t.equal(out, "|$(false) 雪|changed!"); t.equal(err, "bad\n");
     t.truth(file_exists(str(dir, "/done")));
@@ -21,4 +22,14 @@ fn test_streams(t: Test&) {
     t.equal(signal, 143);
     let late, _, _ = t.command(["/bin/sh", "-c", "exec 1>&- 2>&-; sleep 2"], "", "", 30);
     t.equal(late, -2);
+}
+fn test_options(t: Test&) {
+    let tmp = t.sandbox();
+    let second = t.sandbox();
+    t.truth(tmp != second);
+    t.write_fixture(tmp, "inputs/one.txt", "hello");
+    let code, out, err = t.run(["/bin/cat", "inputs/one.txt"], Command { cwd: tmp, limit: 5 });
+    t.equal(code, 0); t.equal(out, "hello"); t.equal(err.len, 0);
+    let back, empty = t.expect(["/bin/cat"], Command { input: "bytes\0more", timeout_ms: 500 });
+    t.equal(back, "bytes\0more"); t.equal(empty.len, 0);
 }

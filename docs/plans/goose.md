@@ -363,7 +363,13 @@ and `--all` conflicts, blank `--filter-id`, repeated single-use options,
 invalid `--patch` and `--language` values, and the `--data-dir`/`--patch`
 exclusions on mastery and map. Group help matches Python for `area`, `mastery`
 and `gem`, image options are accepted on item and mastery exports, and gem
-export rejects an existing directory as its output file. Measured on the local caches: 2,000 PoE 2 mod rows
+export rejects an existing directory as its output file. Native compact Item
+tables now preserve sparse and fixed levels, quality stats and literal pipes.
+The debug and compiled `gem_format` tests decoded, re-encoded and compared
+all 1,383 generated English .wiki files for 1.0.0.5.2 byte for byte. This
+checks the compact format independently of DAT projection. The new PoE 1
+modifier regression covers five equal stat slots with a single description.
+All 60,039 modifier bodies match the reference after the fix. Measured on the local caches: 2,000 PoE 2 mod rows
 take about 560 ms CPU and 130 MiB RSS (same CPU as baseline, byte-identical
 output); full PoE 2 area export takes about 830 ms wall and 53 MiB; full
 PoE 1 mastery export takes about 480 ms wall and 84 MiB. Wall times vary

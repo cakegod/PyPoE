@@ -1,6 +1,7 @@
 // PoE 2 gem selection and uncut gem export. Skill gem projections are not
 // native yet; this module matches Python for selection errors and uncut pages.
 import std;
+import .progression;
 import dictionary;
 import game from "../game";
 import storage from "../storage";
@@ -505,7 +506,9 @@ fn gem_render_uncut(d: GemData&, row: i64, body: u8[>..]&, err: u8[>..]&) -> boo
     if !gem_it_tags(d.root, base_id, gem_text(base, row, "InheritsFrom"), tags, err) { return false; }
     var store:  u8[>..]       = [];
     var fields: GemField[>..] = [];
-    gem_field_add(fields, store, "gem_format", "1");
+    var progress = GemProgression {};
+    let reason = pack_gem(progress, fields, store);
+    if reason.len > 0 { err.append(reason); return false; }
     gem_field_add(fields, store, "name", raw_name);
     gem_field_add(fields, store, "class_id", cls_id);
     gem_field_add(fields, store, "rarity_id", "normal");

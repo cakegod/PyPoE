@@ -19,6 +19,12 @@ compare ascendancy --all
 compare ascendancy --all --format lua
 compare module tags
 compare module gemtags
+gem=(--offline --quiet gem export --data-dir "$root")
+.venv/bin/python -m pypoe "${gem[@]}" --id Metadata/Items/Gems/SkillGemUncut1 >"$work/uncut.wiki"
+.cache/goose/pypoe "${gem[@]}" --id Metadata/Items/Gems/SkillGemUncut1 | cmp "$work/uncut.wiki" -
+.venv/bin/python -m pypoe "${gem[@]}" --all --output-dir "$work/gems"
+.cache/goose/gem_format "$work"/gems/*.wiki
+echo "gem export: uncut and compact table round trips identical"
 compare module ot
 compare mod --rows 0 20
 compare mod --rows 0 20 --format lua

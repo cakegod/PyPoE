@@ -41,6 +41,7 @@ def _private(obj: object, name: str) -> object:
     return get_attribute(obj, name)
 
 
+@pytest.mark.ported("gem_format.goose")
 def test_compact_fields_preserve_order_zero_missing_and_named_wikitext() -> None:
     assert compact_gem(
         {
@@ -68,6 +69,7 @@ def test_compact_fields_preserve_order_zero_missing_and_named_wikitext() -> None
     }
 
 
+@pytest.mark.ported("gem_format.goose")
 def test_uncut_gem_does_not_invent_progression() -> None:
     assert compact_gem({"name": "Uncut Skill Gem"}) == {"gem_format": 1, "name": "Uncut Skill Gem"}
 
@@ -339,6 +341,7 @@ def test_sparse_levels_reordered_stats_and_literal_text() -> None:
     ]
 
 
+@pytest.mark.ported("gem_format.goose")
 def test_legacy_grouped_stats_remain_readable() -> None:
     assert gem_table_rows("gem_stats", "stat_id\nlevel;slot;value\nflag\nstatic;1;0")[1] == [
         "0",
@@ -372,6 +375,7 @@ def test_legacy_grouped_stats_remain_readable() -> None:
     ],
 )
 @pytest.mark.parametrize("version", ["1", "3"])
+@pytest.mark.ported("gem_format.goose")
 def test_invalid_flat_table(key: str, value: object, version: str) -> None:
     with pytest.raises(ValueError, match=key):
         expect_result(decode_gem({"gem_format": version, "gem_level_count": "1"} | {key: value}))
@@ -385,6 +389,7 @@ def test_multiline_level_text_is_not_silently_normalized() -> None:
 @pytest.mark.parametrize(
     "bad", ["1;1;2", "flag\n0;1;0", "flag\nstatic;1;", "flag\nother\n1;1;0", "flag"]
 )
+@pytest.mark.ported("gem_format.goose")
 def test_invalid_stat_group(bad: str) -> None:
     with pytest.raises(ValueError, match="gem_stats"):
         expect_result(gem_table_rows("gem_stats", "stat_id\nlevel; slot; value\n" + bad))
@@ -403,6 +408,7 @@ def test_missing_version_cannot_drop_sparse_level_count() -> None:
         expect_result(decode_gem({"gem_level_count": 1}))
 
 
+@pytest.mark.ported("gem_format.goose")
 def test_fixed_gem_has_one_row_at_its_actual_level() -> None:
     data = compact_gem(
         {

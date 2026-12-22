@@ -8,6 +8,7 @@ root=$(mktemp -d .cache/goose/cli.XXXXXXXX)
 trap 'rm -rf "$root"' EXIT
 export PYPOE_TEST_ROOT="$PWD/$root"
 export PYPOE_TEST_REPO="$PWD"
+export PYPOE_TEST_PARQUET="$PWD/.cache/goose/pypoe-parquet.so"
 if [[ -n ${PYPOE_DATA_DIR:-} ]]; then export PYPOE_TEST_CLIENT="$(realpath -- "$PYPOE_DATA_DIR")"; else unset PYPOE_TEST_CLIENT; fi
 export HOME="$PWD/$root" USERPROFILE="$PWD/$root" APPDATA="$PWD/$root"
 unset PYPOE_DATA_DIR PYPOE2_DATA_DIR PYPOE_BOT_USER PYPOE_BOT_PASSWORD
@@ -44,6 +45,7 @@ while IFS= read -r vector; do
     (
         cd "$cwd" || exit 1
         export HOME="$cwd" USERPROFILE="$cwd" APPDATA="$cwd"
+        if [[ -f $cwd/.encoding ]]; then export PYTHONIOENCODING="ascii:$(<"$cwd/.encoding")"; fi
         if [[ -f $cwd/.narrow ]]; then export COLUMNS=50; fi
         if [[ -f $cwd/.missing-client ]]; then export PYPOE2_DATA_DIR="$cwd/configured-missing"; fi
         "${cmd[@]}"

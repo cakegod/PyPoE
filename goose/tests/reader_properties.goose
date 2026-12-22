@@ -1,3 +1,4 @@
+import fixtures_dat from "./fixtures_dat";
 import std;
 import binary;
 import dictionary;
@@ -45,22 +46,7 @@ fn lists(random: rng&) {
         }
     }
 }
-fn put(out: u8[>..]&, value: i64) { binary::write_u32le(out, value as u32); }
 fn save_bytes(path: u8[:], data: u8[:]) { if !write_file(path, data) { abort(path); } }
-// Each raw Kraken block has a two-byte prefix. The index's nested path
-// bundle is a plain block; only the outer container gets decompressed.
-fn bundle(out: u8[>..]&, data: u8[:], stored: bool = true) {
-    let count = (data.len + 255) / 256;
-    let prefix = if stored { 2 } else { 0 };
-    let packed = data.len + prefix * count;
-    for v in [data.len, packed, 48 + 4 * count, 8, 0, data.len, 0, packed, 0, count, 256] { put(out, v); }
-    out.push_n(0, 16);
-    for i in count { put(out, min(256, data.len - i * 256) + prefix); }
-    for i in count {
-        if stored { out.push(0x4c); out.push(6); }
-        out.append(data[i * 256..min(data.len, (i + 1) * 256)]);
-    }
-}
 fn indexes(root: u8[:], i: i64, random: rng&) {
     let count = 2 + i % 30;
     var rows: u8[>..] = [];

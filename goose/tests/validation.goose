@@ -16,15 +16,6 @@ fn main() {
     protect_files(s, repo);
 }
 
-fn failure(s: Suite&, cmd: u8[:], code: i64, reason: u8[:]) -> u8[>..] {
-    let out, err = s.run(cmd, code);
-    if !s.emit {
-        if out.len > 0 { abort(str(cmd, ": unexpected stdout: ", out)); }
-        has(err, reason);
-        lacks(err, "Traceback");
-    }
-    return err;
-}
 fn column(name: u8[:], kind: u8[:], interval: bool = false) -> u8[>..] {
     return str("{\"name\":\"", name, "\",\"type\":\"", kind, "\",\"interval\":", interval, ",\"array\":false,\"references\":null,\"unique\":false,\"file\":null,\"files\":[],\"description\":null}");
 }
@@ -233,13 +224,6 @@ fn rows(text: u8[:]) {
         Arr a => { if a.count != 105 { abort("expected 105 item classes"); } },
         _ => { abort("expected array"); },
     }
-}
-fn install(s: Suite&, path: u8[:], contents: u8[:]) {
-    if !s.emit { return; }
-    let dir = s.folder();
-    if !make_dir(dir) { abort(dir); }
-    for c, i in path { if c == '/' && !make_dir(str(dir, "/", path[..i])) { abort(path); } }
-    save(str(dir, "/", path), contents);
 }
 fn protect_files(s: Suite&, repo: u8[:]) {
     let bundled = "pypoe/resources/poe2/poe2db_uniques.json";

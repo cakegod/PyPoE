@@ -50,3 +50,19 @@ fn snapshot(names: u8[:], aliases: u8[:] = "{}") -> u8[>..] {
     format(data, "],\"aliases\":", aliases, "}");
     return data;
 }
+fn failure(s: Suite&, cmd: u8[:], code: i64, reason: u8[:]) -> u8[>..] {
+    let out, err = s.run(cmd, code);
+    if !s.emit {
+        if out.len > 0 { abort(str(cmd, ": unexpected stdout: ", out)); }
+        has(err, reason);
+        lacks(err, "Traceback");
+    }
+    return err;
+}
+fn install(s: Suite&, path: u8[:], contents: u8[:]) {
+    if !s.emit { return; }
+    let dir = s.folder();
+    if !make_dir(dir) { abort(dir); }
+    for c, i in path { if c == '/' && !make_dir(str(dir, "/", path[..i])) { abort(path); } }
+    save(str(dir, "/", path), contents);
+}

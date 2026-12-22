@@ -109,7 +109,7 @@ def poe1_cache(tmp_path: Path) -> Path:
     ("folder", "option"),
     [("French", " frEnCh "), ("Japanese", "japanese"), ("french", "french"), ("Custom", "Custom")],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_language_override_prefers_the_requested_loose_table(
     poe2_tables: PoeTables, exporter_cli: ExporterCli, folder: str, option: str
 ) -> None:
@@ -143,7 +143,7 @@ def test_invalid_language_cannot_replace_a_table_with_english(
 
 
 @pytest.mark.parametrize("output_format", ["json", "parquet"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_two_exact_paths_for_one_table_cannot_replace_the_previous_export(
     poe1_cache: Path, exporter_cli: ExporterCli, tmp_path: Path, output_format: str
 ) -> None:
@@ -177,7 +177,7 @@ def test_two_exact_paths_for_one_table_cannot_replace_the_previous_export(
         assert previous.read_bytes() == b"previous export"
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_poe1_patch_accepts_loose_files_and_a_matching_manifest(
     poe1_cache: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -198,7 +198,7 @@ def test_poe1_patch_accepts_loose_files_and_a_matching_manifest(
 @pytest.mark.parametrize(
     "command", [("table", TABLE), ("item", "Crude Bow")], ids=["table", "item"]
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_poe1_patch_rejects_a_mislabeled_cache_before_export(
     poe1_cache: Path, exporter_cli: ExporterCli, tmp_path: Path, command: tuple[str, ...]
 ) -> None:
@@ -219,7 +219,7 @@ def test_poe1_patch_rejects_a_mislabeled_cache_before_export(
 @pytest.mark.parametrize(
     "invalid", ["{", '{"tables": {}, "files": {}}'], ids=["malformed", "missing-patch"]
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_poe1_patch_does_not_treat_a_broken_manifest_as_absent(
     poe1_cache: Path, exporter_cli: ExporterCli, invalid: str
 ) -> None:
@@ -284,7 +284,7 @@ def test_json_pipe_does_not_flush_partial_chunks(
 @pytest.mark.parametrize(
     ("extra", "errors"), [((), "replace"), (("Stats",), "strict")], ids=["direct", "spooled"]
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_json_pipe_preserves_unicode_across_legacy_encodings(
     poe2_tables: PoeTables,
     ascii_pipe_cli: Callable[..., tuple[CliResult, bytes]],
@@ -413,7 +413,7 @@ def _float_table(table: str, last: float) -> bytes:
         pytest.param(("AttackSkillDamageScalingValues", "Scaling", -float("inf"))),
     ],
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_nonfinite_json_names_the_cell_before_writing(
     tmp_path: Path,
     exporter_cli: ExporterCli,
@@ -455,7 +455,7 @@ def test_nonfinite_json_names_the_cell_before_writing(
 
 
 @pytest.mark.parametrize("output", ["stdout", "json", "parquet"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_truncated_last_list_never_publishes_a_partial_batch(
     tmp_path: Path,
     exporter_cli: ExporterCli,

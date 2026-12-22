@@ -7,9 +7,9 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 |---|---:|---:|---:|---:|
 | tests/integration/test_bestiary_export.py | 1 | 0 | 0 | 0 |
 | tests/integration/test_cached_tables.py | 0 | 5 | 0 | 1 |
-| tests/integration/test_dat_export.py | 26 | 29 | 0 | 2 |
+| tests/integration/test_dat_export.py | 7 | 48 | 0 | 2 |
 | tests/integration/test_export_parity.py | 3 | 0 | 0 | 3 |
-| tests/integration/test_fetch_cli.py | 43 | 0 | 0 | 45 |
+| tests/integration/test_fetch_cli.py | 18 | 25 | 0 | 45 |
 | tests/integration/test_gem_check.py | 9 | 0 | 0 | 0 |
 | tests/integration/test_gem_export.py | 13 | 0 | 0 | 0 |
 | tests/integration/test_gem_inspect.py | 13 | 8 | 0 | 0 |
@@ -149,4 +149,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 240 | 2798 | 0 | 2083 |
+| Total | 196 | 2842 | 0 | 2083 |

@@ -661,7 +661,7 @@ def local_discovery_source(poe2_tables: PoeTables) -> Path:
     return root
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 @pytest.mark.parametrize(
     "case",
     [
@@ -702,7 +702,7 @@ def test_uncut_gem_without_skill_effect_tables(
     assert exporter_cli(*options, "--id", "Metadata/Items/Test/Gem") == result
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_gem_export_all_requires_a_named_skill(
     local_discovery_source: Path, tmp_path: Path, exporter_cli: ExporterCli
 ) -> None:
@@ -722,7 +722,7 @@ def test_gem_export_all_requires_a_named_skill(
     assert not target.exists()
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 @pytest.mark.parametrize(
     ("kind", "language", "expected"),
     [
@@ -743,7 +743,7 @@ def test_local_catalogue_names(
 
 
 @pytest.mark.parametrize("space", ["\u00a0", "\u202f"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 async def test_french_labels_and_paths_round_trip_exactly(
     local_discovery_source: Path,
     poe2_tables: PoeTables,
@@ -786,7 +786,7 @@ async def test_french_labels_and_paths_round_trip_exactly(
 @pytest.mark.parametrize(
     "control", ["\nnext", "\r\nnext", "\r", "\n", "\r\n", "\x1b", "\u202e", "\u200b"]
 )
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_malformed_local_label_never_becomes_a_result_line(
     local_discovery_source: Path,
     poe2_tables: PoeTables,
@@ -807,7 +807,7 @@ def test_malformed_local_label_never_becomes_a_result_line(
 
 
 @pytest.mark.parametrize("blank", [" ", "\u00a0", "\u202f", "\u034f", "\u0301\u202f\u034f"])
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_disambiguating_suffixes_cannot_hide_blank_local_names(
     local_discovery_source: Path,
     poe2_tables: PoeTables,
@@ -949,7 +949,7 @@ async def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
     assert snapshot() == before
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_language_override_does_not_replace_a_selected_profile(
     local_discovery_source: Path, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -963,7 +963,7 @@ def test_language_override_does_not_replace_a_selected_profile(
     assert profile.read_text(encoding="utf-8") == saved
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_unversioned_names_are_searchable_but_inspection_needs_a_build_and_index(
     local_discovery_source: Path, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
@@ -1620,7 +1620,7 @@ def test_preview_only_verifies_local_game_files(
     assert not list(tmp_path.iterdir())
 
 
-@pytest.mark.shared_cli
+@pytest.mark.ported("local_client.goose")
 def test_catalogue_exclusions_are_class_specific(
     poe2_tables: PoeTables, exporter_cli: ExporterCli
 ) -> None:

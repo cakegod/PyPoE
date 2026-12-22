@@ -16,6 +16,7 @@ import .audit_sections;
 import .projection;
 import dictionary;
 import game from "../game";
+import .source_archive;
 import storage from "../storage";
 
 extern fn gem_fold_point(cp: i32, mode: i32, out: i32[:]) -> i64;

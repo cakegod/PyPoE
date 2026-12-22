@@ -1,4 +1,5 @@
 namespace storage;
+import .directories;
 import binary;
 import dictionary;
 import std;
@@ -242,7 +243,7 @@ root struct Index {
     entries: dictionary<u64, Entry> = dictionary<u64, Entry> {},
 }
 
-fn index_data(root: u8[:], paths, idx: Index&, preferred: i64 = -1) -> bool {
+fn index_data(root: u8[:], paths, idx: Index&, preferred: i64 = -1, scan: DirectoryScan? = null) -> bool {
     let file = str(root, "/Bundles2/_.index.bin");
     let archive = str(root, "/Content.ggpk");
     let loose = file_exists(file);
@@ -279,15 +280,19 @@ fn index_data(root: u8[:], paths, idx: Index&, preferred: i64 = -1) -> bool {
     // Reject most hashes with a byte lookup before probing the request set.
     var wanted: bool[>..] = []; wanted.resize(65536, false);
     var left = 0;
-    for name, i in paths {
+    fn request(name: u8[:], primary: bool) {
         let h = key(name, idx.seed);
         wanted[h & 65535] = true;
         // The preferred paths come first. Keep fallback hits, but don't wait
         // for them after resolving every first choice.
-        if idx.entries.get(h) { continue; }
-        let primary = preferred < 0 || i < preferred;
+        if idx.entries.get(h) { return; }
         if primary { left++; }
         idx.entries.insert(h, Entry { -1, 0, 0, primary });
+    }
+    for name, i in paths { request(name, preferred < 0 || i < preferred); }
+    if scan {
+        if !scan.read_directories(path, b, end + 4, dirs) { return false; }
+        for name in scan.paths { request(name, true); }
     }
     // Read backwards in whole records: later duplicates shadow earlier ones.
     while end > pos && left > 0 {
@@ -323,10 +328,8 @@ fn load_checked(root: u8[:], path: u8[:], index: Index&, out: u8[>..]&, present:
     if !safe(path) { return false; }
     let hit = index.entries.get(key(path, index.seed));
     if hit && hit.bundle >= 0 {
-        if hit.bundle >= index.offsets.len { return false; }
-        let at = index.offsets[hit.bundle];
-        let name = index.names[at + 4..at + 4 + binary::u32le(index.names, at)];
-        if !safe(name) { return false; }
+        let name = index.bundle_name(hit.bundle);
+        if name.len == 0 { return false; }
         return bundle_span(root, str(name, ".bundle.bin"), hit, out, index);
     }
     let file = str(root, "/", path);

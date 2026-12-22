@@ -25,7 +25,30 @@ fn cached_slices() {
     }
 }
 
+fn directory_paths() {
+    var raw: u8[>..] = [];
+    fn entry(code: u32, text: u8[:]) {
+        binary::write_u32le(raw, code);
+        if code != 0 { raw.append(text); raw.push(0); }
+    }
+    entry(0, "");
+    entry(1, "data/");
+    entry(1, "balance/");
+    entry(0, "");
+    entry(2, "alpha.datc64");
+    entry(2, "beta.dat64");
+    var listing = storage::DirectoryScan { 2 };
+    if !listing.collect_directory(raw) || listing.paths.len != 2 || listing.paths[0] != "data/balance/alpha.datc64" || listing.paths[1] != "data/balance/beta.dat64" { abort("nested index prefixes"); }
+    raw.pop_n(1);
+    if listing.collect_directory(raw) { abort("unterminated index prefix"); }
+    raw.clear();
+    entry(1, "metadata/items/armour/body.it");
+    entry(1, "metadata/items/armour/ignore.dds");
+    if !listing.collect_directory(raw) || listing.paths[listing.paths.len - 1] != "metadata/items/armour/body.it" { abort("item directory filtering"); }
+}
+
 fn main() {
+    directory_paths();
     cached_slices();
     var result: u8[>..] = [];
     if !storage::extract("tests/fixtures/minimal_data", "Data/ItemClasses.datc64", result) || result.len != 22081 { abort("loose table"); }

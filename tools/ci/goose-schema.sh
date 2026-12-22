@@ -210,3 +210,8 @@ for game, constants in enumerate((poe1, poe2), 1):
                 print(game, name, member.value, member.name,
                       label or getattr(member, 'name_lower', member.name.lower()), sep='\t')
 PY
+
+# Migration-only parity check. Native builds never consume this scratch output.
+for asset in goose/data/*; do
+    cmp "$asset" ".cache/goose/${asset##*/}"
+done

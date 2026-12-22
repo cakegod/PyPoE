@@ -344,7 +344,7 @@ fn extract(root: u8[:], path: const u8[:], out: u8[>..]&) -> bool {
 }
 
 fn headers(header: i64) -> u8[>..] {
-    let blob = embed_file("../../.cache/goose/headers.bin");
+    let blob = embed_file("../data/headers.bin");
     let size = binary::u32le(blob, header);
     let packed = binary::u32le(blob, header + 4);
     let start = header + 8;

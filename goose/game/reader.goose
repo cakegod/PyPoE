@@ -34,7 +34,7 @@ fn first(cache: Layouts&, id: i64) -> const u8[:] { cache.columns[cache.plans[id
 
 fn enum_field(kind: u8[:], value: i64, index: i64, game_id: i64) -> const u8[:] {
     let prefix = str(game_id, "\t", kind, "\t", value, "\t");
-    for line in split(embed_file("../../.cache/goose/enums.tsv"), '\n') {
+    for line in split(embed_file("../data/enums.tsv"), '\n') {
         if starts_with(line, prefix) { return split(line, '\t')[index]; }
     }
     return "";

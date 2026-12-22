@@ -132,7 +132,7 @@ fn run_cli<Dispatch>(input) {
         if flags && operands.len == 0 {
             if arg == "help" { help = true; continue; }
             if arg == "--version" || arg == "-V" {
-                write_stdout(str("PyPoE ", embed_file("../.cache/goose/pypoe-version"), "\n")); return;
+                write_stdout(str("PyPoE ", embed_file("data/pypoe-version"), "\n")); return;
             }
             if arg == "--completion" || starts_with(arg, "--completion=") {
                 var shell: const u8[:] = arg[..0];

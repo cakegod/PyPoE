@@ -1,23 +1,23 @@
-# Native Linux build. Python remains the schema generator and test reference.
+# Native Linux build. Only the optional reference target needs Python.
 CACHE := $(CURDIR)/.cache/goose
 export UV_CACHE_DIR := $(CACHE)/uv
 export UV_PYTHON_INSTALL_DIR := $(CACHE)/python
 export TMPDIR := $(CACHE)/tmp
 export XDG_CACHE_HOME := $(CACHE)/xdg
 
-.PHONY: build setup prepare run check format test clean
+.PHONY: build setup reference prepare run check format test clean
 
 build: prepare
 	tools/goose build goose/main.goose --offline -o .cache/goose/pypoe
 
 setup:
 	tools/goose install
+
+reference:
 	uv sync --locked --all-extras
 
 prepare:
-	@test -x .venv/bin/python || { echo 'Run make setup first' >&2; exit 1; }
 	tools/goose version
-	bash tools/ci/goose-schema.sh
 	bash tools/ci/goose-codec.sh
 	bash tools/ci/goose-parquet.sh
 

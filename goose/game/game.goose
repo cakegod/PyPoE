@@ -245,7 +245,7 @@ fn requirement(game_id: i64, level: i64, percent: i64, support: bool) -> i64 {
 // Steam's folder name contains no patch number. Try supported generations
 // newest first, validating both delimiters rather than guessing by file size.
 fn detect_build(classes: u8[:], base: u8[:]) -> const u8[:] {
-    let catalog = embed_file("../../.cache/goose/schema.tsv");
+    let catalog = embed_file("../data/schema.tsv");
     let lines = split(catalog, '\n');
     var previous: const u8[:] = "-";
     for i in lines.len {

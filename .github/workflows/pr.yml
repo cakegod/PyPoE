@@ -21,6 +21,9 @@ jobs:
           python-version: '3.15'
           enable-cache: false
       - run: make setup
+      - run: make reference
+      - run: bash tools/ci/goose-schema.sh
+      - run: echo "ARROW_DIR=$(.venv/bin/python -c 'import pyarrow; print(pyarrow.get_library_dirs()[0])')" >> "$GITHUB_ENV"
       - run: bash tools/ci/goose.sh
       - run: bash tools/ci/goose-inventory.sh
       - run: .venv/bin/python -m pytest -q --with-goose -m shared_cli tests

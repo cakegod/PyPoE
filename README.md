@@ -94,7 +94,7 @@ Choose **Show preview** to check the result before saving anything on the wiki.
 You **do not need Goose** for the Python app above. The native CLI is still
 [being ported](docs/plans/goose.md) and does not yet replace the full app.
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and the
+The native build does not require Python or uv. Install the
 build prerequisites. On Ubuntu, for example:
 
 ```sh
@@ -113,8 +113,7 @@ make build
 
 The example prints `Spinehail` and `Widowhail` without downloading game data.
 Setup and the first build need internet access. Setup verifies and installs
-Goose v2026.6 in `.cache/goose/` and syncs the locked Python environment in
-`.venv` for generating build inputs and running tests. No shell configuration
+Goose v2026.6 in `.cache/goose/`. No shell configuration
 is required. To use an existing v2026.6 compiler, set `GOOSE_BIN` to its absolute
 path for setup and subsequent commands, e.g. `make GOOSE_BIN=/opt/goose/goose setup`.
 
@@ -122,6 +121,9 @@ path for setup and subsequent commands, e.g. `make GOOSE_BIN=/opt/goose/goose se
 - `make check` checks formatting and types for the CLI, benchmarks and tests.
   `make format` rewrites Goose files.
 - `make test` checks, builds and runs native tests in debug and compiled modes.
+- `make reference` installs the optional Python parity environment using uv.
+- For optional Parquet export, install the Arrow and Parquet C++ development
+  packages with pkg-config metadata before building.
 - `make clean` removes built executables and the Parquet plugin, not the compiler,
   Python environment or downloaded game data.
 

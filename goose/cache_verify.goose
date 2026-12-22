@@ -145,7 +145,7 @@ fn check_cache(root: u8[:], request: CacheRequest&) -> i64 {
 }
 
 fn verify_cache(request: CacheRequest&) {
-    if request.patch.len == 0 { request.patch = if request.game_id == 2 { embed_file("../.cache/goose/default-build") } else { embed_file("../.cache/goose/default-build1") }; }
+    if request.patch.len == 0 { request.patch = if request.game_id == 2 { embed_file("data/default-build") } else { embed_file("data/default-build1") }; }
     let directory = if request.directory.len > 0 { request.directory } else { default_cache(request.game_id) };
     let root = local_path(str(directory, "/", request.patch));
     let count = check_cache(root, request);

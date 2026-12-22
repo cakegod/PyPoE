@@ -39,7 +39,7 @@ fn option_rule(command: Command, flag: u8[:]) -> OptionRule {
 }
 
 fn command_info(program: u8[:]) -> Command {
-    var rest = embed_file("../.cache/goose/commands.tsv");
+    var rest = embed_file("data/commands.tsv");
     while rest.len > 0 {
         let row, after, more = split_once(rest, '\n');
         let name, spec, ok = split_once(row, '\t');
@@ -48,7 +48,7 @@ fn command_info(program: u8[:]) -> Command {
             let first, a = parse_int(parts[4]);
             let last, b = parse_int(parts[5]);
             if a && b {
-                return Command { name, parts[0], parts[1], parts[2], parts[3], embed_file("../.cache/goose/commands.bin")[first..last], parts[6], parts[7], parts[8] };
+                return Command { name, parts[0], parts[1], parts[2], parts[3], embed_file("data/commands.bin")[first..last], parts[6], parts[7], parts[8] };
             }
             break;
         }

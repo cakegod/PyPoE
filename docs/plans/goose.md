@@ -4,8 +4,9 @@ Branch `refactor/goose` starts at `38c7f01b` (`fix/survey`). Target:
 [aardappel Goose](https://aardappel.github.io/goose/), not Go or the Goose AI agent.
 The goal is a standalone Goose application. Python remains the shipped application
 and executable reference until replacement behavior is demonstrated. The native CLI searches local catalogues and exports tables and selected wiki
-drafts without running Python. The build uses the locked Python environment for
-schema and rule generation. Python also supplies the reference tests.
+drafts without running Python. The native build embeds versioned data from `goose/data/`. Only the optional
+reference checks use the locked Python environment for
+schema and rule comparison and the original tests.
 
 The [community Goose skill](https://github.com/immutex/goose-language/tree/063e5ce97ccc785588a6f71f18fa69eaa6ff409d) is MIT licensed; the pinned compiler documentation takes precedence.
 
@@ -14,12 +15,12 @@ The [community Goose skill](https://github.com/immutex/goose-language/tree/063e5
 Run from the HDD checkout root. Requires Bash, curl, GNU coreutils, tar, gzip and
 C and C++ compilers, glibc with `renameat2`, and ICU, Brotli and OpenSSL 3
 development headers and libraries
-(`pkg-config --modversion icu-uc libbrotlidec libcrypto`). Install GNU Make and uv,
+(`pkg-config --modversion icu-uc libbrotlidec libcrypto`). Install GNU Make,
 then follow the [native quick start](../../README.md#build-the-experimental-native-cli-linux-x86-64).
 The wrapper does not install system dependencies or change PATH.
 
 ```sh
-make setup            # pinned compiler and locked Python environment
+make setup            # pinned compiler only
 tools/goose version
 tools/goose toolchain
 make check build      # generate inputs, check and compile once
@@ -49,7 +50,7 @@ checking, debug execution and a native build. The table test consumes a fresh
 export produced by the native CLI and checks known fixture values without
 consulting Python. CI separately runs the Python comparison suites. Python quality jobs remain required.
 
-`make setup` provisions `.venv` using `uv sync --locked --all-extras`. Make
+`make reference` provisions `.venv` using `uv sync --locked --all-extras`. Make
 keeps uv downloads, managed Python and temporary files under `.cache/goose/`.
 
 ## Phase 1: offline unique CLI (Linux x86-64)
@@ -603,3 +604,19 @@ peak memory on matching data with the existing `tools/runtime_benchmark.py` and
 no lost drafts and no leaked credentials. Keep a last-known-good Python release
 and test restoration before changing launchers in a separate reversible commit.
 Retire Python only after equivalent tests run independently of the reference.
+
+### Native data ownership
+
+The end state is **no Python code, tests, generators or runtime**. Keep the
+reference application runnable during the migration; new tests must run in
+Goose without pytest. Do not remove a Python assertion until an equivalent
+native test exists. Shared pytest cases still need a native replacement.
+
+`goose/data` holds the CLI help and completion bytes (`commands.bin` with
+byte offsets in `commands.tsv`), physical layouts, item rules, version strings,
+and the table catalogue. `tables.tsv` indexes `headers.bin` records by byte
+offset: two little-endian 32-bit lengths (raw and packed), then Brotli-compressed
+JSON header alternatives separated by NULs. Update each index with its payload.
+During migration `make reference` and `bash tools/ci/goose-schema.sh` regenerate
+reference data under `.cache/goose/` and compare every file. They never update
+the checked-in files. Review any differences before replacing source data.

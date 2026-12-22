@@ -42,7 +42,7 @@ fn source_folder(directory: u8[:], profile: Profile&, patch: u8[:], optional: bo
 }
 
 fn default_source(optional: bool) -> u8[>..] {
-    let cached = str(".cache/pypoe2/", embed_file("../.cache/goose/default-build"));
+    let cached = str(".cache/pypoe2/", embed_file("data/default-build"));
     if is_dir(str(cached, "/Data/Balance")) || file_exists(str(cached, "/Bundles2/_.index.bin")) { return cached; }
     return steam_install(2, optional);
 }
@@ -71,7 +71,7 @@ fn steam_install(game_id: i64, optional: bool = false) -> u8[>..] {
     }
     if optional { return str(""); }
     if game_id == 1 { fail("Provide --data-dir DIR to read local game files."); }
-    fail(str("No local PoE 2 data found. Run: pypoe build download --patch ", embed_file("../.cache/goose/default-build"),
+    fail(str("No local PoE 2 data found. Run: pypoe build download --patch ", embed_file("data/default-build"),
         "\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data."));
     return str("");
 }

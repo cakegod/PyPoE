@@ -108,7 +108,7 @@ fn hidden_tag(src: Source&) -> i64 {
 struct Found { row: i64, name: const u8[:] }
 
 fn exclusions(excluded: dictionary<const u8[:], bool>&, compiled: regex::Regex[>..]&, patterns: dictionary<const u8[:], regex::Regex?>&, gem: bool, first: bool = false) {
-    let rules = if first { embed_file("../.cache/goose/poe1-excluded.tsv") } else { embed_file("../.cache/goose/item-rules.tsv") };
+    let rules = if first { embed_file("data/poe1-excluded.tsv") } else { embed_file("data/item-rules.tsv") };
     for line in split(rules, '\n') {
         let rule, rest, ok = split_once(line, '\t');
         if rule == "pattern" {
@@ -143,7 +143,7 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
     var patterns = dictionary<const u8[:], regex::Regex?> {};
     var gem_classes = dictionary<const u8[:], bool> {};
     exclusions(excluded, compiled, patterns, gem);
-    for line in split(embed_file("../.cache/goose/item-rules.tsv"), '\n') {
+    for line in split(embed_file("data/item-rules.tsv"), '\n') {
         let rule, rest, ok = split_once(line, '\t');
         if rule == "english" || rule == "local" {
             let id, suffix, valid = split_once(rest, '\t');
@@ -274,7 +274,7 @@ fn discover(options: Selection&, resource: u8[:], query: u8[:], interactive: boo
         write_stderr("No local PoE 2 data found. ");
         if offline { write_stderr("Downloading is disabled by --offline.\n"); }
         else {
-            let build = embed_file("../.cache/goose/default-build");
+            let build = embed_file("data/default-build");
             let answer = folded(ask(str("Download game data now for ", build, "? [y/N]")));
             if answer == "yes" || answer == "y" { write_stderr(str("Use pypoe build download --patch ", build, " to download the data.\n")); }
             else { write_stderr("Download skipped.\n"); }

@@ -54,7 +54,7 @@ fn gem_inspect(client: GemBuild&, query: u8[:], options: GemArguments&, article:
             if file_exists(manifest) { j.prop("fetch_manifest_sha256", index_digest(manifest)); }
             j.prop("language", client.lang);
             j.prop("patch", client.build);
-            j.prop("pypoe_version", embed_file("../.cache/goose/pypoe-version"));
+            j.prop("pypoe_version", embed_file("data/pypoe-version"));
             j.prop("report_version", 1);
             j.nested_json("source", raw);
             j.prop("source_sha256", digest);

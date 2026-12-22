@@ -123,7 +123,7 @@ fn gem_report(out: u8[>..]&, batch: GemBatch&, client: GemBuild&, comparison: u8
     out.append(",\n  ");
     string_pair(out, "bundle_index_sha256", client.digest);
     out.append(",\n  ");
-    string_pair(out, "pypoe_version", embed_file("../.cache/goose/pypoe-version"));
+    string_pair(out, "pypoe_version", embed_file("data/pypoe-version"));
     out.append(",\n  ");
     string_pair(out, "language", client.lang);
     format(out, ",\n  \"excluded_internal_or_unnamed\": ", batch.excluded, ",\n  \"counts\": {");

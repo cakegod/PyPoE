@@ -3,7 +3,7 @@ import std;
 import dictionary;
 
 fn each_layout<F>(game_id: i64, patch: u8[:]) {
-    let source = embed_file("../../.cache/goose/schema.tsv");
+    let source = embed_file("../data/schema.tsv");
     for line in split(source, '\n') {
         if line.len < 3 || line[0] != '0' + game_id { continue; }
         let version, entry, ok = split_once(line[2..], '\t');
@@ -21,7 +21,7 @@ fn schema(game_id: i64, patch: u8[:], name: u8[:], word: i64 = 8) -> Column[>..]
 struct TableSpec { name: const u8[:], header: i64, description: const u8[:] }
 
 fn catalog(game_id: i64, patch: u8[:]) -> TableSpec[>..] {
-    let source = embed_file("../../.cache/goose/tables.tsv");
+    let source = embed_file("../data/tables.tsv");
     var result: TableSpec[>..] = [];
     var latest: const u8[:]    = "";
     let lines = split(source, '\n');

@@ -64,7 +64,7 @@ fn source_table(r: ArchiveReader, name: const u8[:]) -> ArchiveTable& {
         if col.kind == game::Kind.Text && !col.many && (col.name == "Id" || col.name == "Text") { a.columns.push(col); }
     }
     let first = a.relations.len;
-    each_split(embed_file("../../.cache/goose/gem-relations.tsv"), '\n') { rule =>
+    each_split(embed_file("../data/gem-relations.tsv"), '\n') { rule =>
         let table, tail, found = split_once(rule, '\t');
         if found && table == name {
             let key, target, valid = split_once(tail, '\t');

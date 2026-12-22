@@ -10,7 +10,7 @@ fn find_tables(opts: TableOptions&, patch: u8[:], args: const u8[:][:]) {
     if patch.len > 0 && !build_number(patch) { fail("Invalid patch version."); }
     if args.len > 1 { usage("table find", "Quote a name or search phrase as one argument."); }
     if patch.len > 0 && opts.game_id == 1 { usage("table find", "Table names vary by patch only for PoE 2."); }
-    let build = if patch.len > 0 { patch } else { embed_file("../.cache/goose/default-build") };
+    let build = if patch.len > 0 { patch } else { embed_file("data/default-build") };
     let tables = game::catalog(opts.game_id, build);
     var choices: Choice[>..] = [];
     var keys:    u8[>..]     = [];

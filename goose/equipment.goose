@@ -157,7 +157,7 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
     var mod_data: u8[>..] = [];
     let mod_columns = game::schema(r.game_id, build, "Mods");
     var checked_skills = first;
-    let inherent_classes = split(embed_file("../.cache/goose/inherent-classes.tsv"), '\t');
+    let inherent_classes = split(embed_file("data/inherent-classes.tsv"), '\t');
     var defs = Definitions { [], dictionary<const u8[:], Definition> {} };
     let mapping = maps.len > 0;
     let terms = if mapping { r.ids[..0] } else if r.ids.len > 0 { r.ids } else { r.names };

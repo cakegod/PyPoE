@@ -17,7 +17,7 @@ root struct SchemaRules {
 }
 
 fn schema_rules(r: SchemaRules&, id: i64) {
-    for line in split(embed_file("../.cache/goose/schema-rules.tsv"), '\n') {
+    for line in split(embed_file("data/schema-rules.tsv"), '\n') {
         if line.len < 3 || (line[0] != '0' && line[0] != '0' + id) { continue; }
         let table, rest, ok = split_once(line[2..], '\t');
         let name, params, has = split_once(rest, '\t');

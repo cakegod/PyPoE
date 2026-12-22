@@ -3,7 +3,7 @@ import os;
 import testing from "../../../tools/vendor/goose-test/testing";
 import process from "../../../tools/vendor/goose-test/process";
 
-fn capture_at(t, tmp: u8[:], command: u8[:], code: i64) -> u8[>..], u8[>..] {
+fn capture_at(t, tmp: u8[:], command: u8[:], code: i64, encoding: u8[:] = "") -> u8[>..], u8[>..] {
     var root: u8[>..] = [];
     t.truth(env("PYPOE_TEST_REPO", root));
 
@@ -14,27 +14,22 @@ fn capture_at(t, tmp: u8[:], command: u8[:], code: i64) -> u8[>..], u8[>..] {
     if parse { argv.push("--parse-only"); }
     for part in split(if parse { command[7..] } else { command }, '|') { argv.push(part); }
     let home = str("HOME=", tmp); let profile = str("USERPROFILE=", tmp); let data = str("APPDATA=", tmp);
-    var encoding:    u8[>..]            = [];
     var environment: (const u8[:])[>..] = ["LANG=C.UTF-8", home[..], profile[..], data[..]];
-    var mode:        u8[>..]            = [];
-    if read_file(str(tmp, "/.encoding"), mode) { format(encoding, "PYTHONIOENCODING=ascii:", mode); environment.push(encoding[..]); }
-    let status, out, err = t.command(argv, "", tmp, 10000, 262144, environment);
-    if status != code { t.fail(str(command, ": expected ", code, ", got ", status, ": ", err)); }
-    return out, err;
+    if encoding.len > 0 { environment.push(encoding); }
+    return t.expect(argv, Command { cwd: tmp, limit: 262144, environment: environment }, code);
 }
-fn capture(t, command: u8[:], code: i64) -> u8[>..], u8[>..] { return capture_at(t, t.temp_dir(), command, code); }
+fn capture(t, command: u8[:], code: i64) -> u8[>..], u8[>..] { return capture_at(t, t.sandbox(), command, code); }
 struct Client { test: Test&, index: i64 = 0 }
 fn folder(s) -> u8[>..] { str(s.test.temp_dir(), "/", s.index) }
 fn install(s, path: u8[:], data: u8[:]) {
     let dir = s.folder();
     s.test.truth(make_dir(dir));
-    for c, i in path { if c == '/' { s.test.truth(make_dir(str(dir, "/", path[..i]))); } }
-    s.test.truth(write_file(str(dir, "/", path), data));
+    s.test.write_fixture(dir, path, data);
 }
-fn run<T>(s: T&, cmd: u8[:], code: i64 = 0) -> u8[>..], u8[>..] {
+fn run<T>(s: T&, cmd: u8[:], code: i64 = 0, encoding: u8[:] = "") -> u8[>..], u8[>..] {
     let dir = s.folder(); s.index++;
     s.test.truth(make_dir(dir));
-    return capture_at(s.test, dir, cmd, code);
+    return capture_at(s.test, dir, cmd, code, encoding);
 }
 fn failure<T>(s: T&, cmd: u8[:], code: i64, reason: u8[:]) -> u8[>..] {
     let out, err = s.run(cmd, code);

@@ -124,13 +124,32 @@ path for setup and subsequent commands, e.g. `make GOOSE_BIN=/opt/goose/goose se
 - `make lint` checks application and test sources with warnings treated as errors.
 - `make test-lint` runs the [vendored linter](tools/vendor/goose-lint/README.md)'s
   compiler-backed regression suite with the same compiler.
-- `make verify` runs linting, the linter suite and `make test`.
+- `make test-framework` runs the [goose-test](tools/vendor/goose-test/README.md) regression suite.
+- `make verify` runs linting, both tool suites and `make test`.
 - `make test` checks, builds and runs native tests in debug and compiled modes.
 - `make reference` installs the optional Python parity environment using uv.
 - For optional Parquet export, install the Arrow and Parquet C++ development
   packages with pkg-config metadata before building.
 - `make clean` removes built executables and the Parquet plugin, not the compiler,
   Python environment or downloaded game data.
+
+### Running a focused native test
+
+After `make setup`, `make test` prepares the CLI and parser used by integration
+tests. For suites that import `testing`, use the checked-in wrapper directly:
+
+```sh
+tools/goose-test list goose/tests/local_client.goose
+tools/goose-test run goose/tests/description.goose --debug --case 0
+tools/goose-test verify goose/tests/cli.goose --jobs 2
+tools/goose-test run goose/tests/local_client.goose --filter lookup --json .cache/goose/lookup.jsonl
+```
+
+`verify` runs the same selection first in debug mode, then compiled with
+contained workers. `GOOSE_TEST_JOBS` controls the compiled worker count in
+`make test` (default 2). The framework counts test functions and iterations,
+not the original pytest cases tracked in the migration inventory. See the
+[framework plan](tools/vendor/goose-test/docs/plan.md) for design and open work.
 
 ### Updating vendored tools (maintainers only)
 
@@ -141,6 +160,9 @@ then run from the project root with a clean working tree:
 ```sh
 git subtree pull --prefix=tools/vendor/goose-lint "$LINT_REPO" main --squash
 make lint test-lint
+# Likewise for the independent test framework:
+git subtree pull --prefix=tools/vendor/goose-test "$TEST_REPO" main --squash
+make test-framework
 ```
 
 To export changes made here for upstream review, use

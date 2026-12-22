@@ -168,10 +168,9 @@ fn test_loose_tables(t: Test&) {
     }
     for mode in ["replace", "strict"] {
         let text = "Maelström 雪 🌊";
-        s.install(".encoding", mode);
         s.strings("", text);
         var f = Fake {}; fake_init(f, 0); s.put_table(build, "Stats", f);
-        let out, err = s.run(str("table|export|ClientStrings", if mode == "strict" { "|Stats" } else { "" }, "|--objects|--data-dir|", build));
+        let out, err = s.run(str("table|export|ClientStrings", if mode == "strict" { "|Stats" } else { "" }, "|--objects|--data-dir|", build), 0, str("PYTHONIOENCODING=ascii:", mode));
         { client_text(out, text); }
     }
     let dir = str(s.folder(), "/loose");
@@ -261,19 +260,21 @@ fn test_corrupted(t: Test&) {
             absent(str(dir, "/candidate.json")); lacks(entries(dir), ".part");
         }
     }
-    for opts in ["", "|--format|json|-o|out", "|--format|parquet|--output-dir|out"] {
-        var plugin: u8[>..] = [];
-        if starts_with(opts, "|--format|parquet") && (!env("PYPOE_TEST_PARQUET", plugin) || !file_exists(plugin)) {
-            { print("Skipped truncated Parquet list (no Arrow plugin)"); }
-            continue;
-        }
-        let dir = s.folder();
-        let data = float_data(true, 0x40200000);
-        s.install("Data/Balance/SurgeEffects.datc64", data[..data.len - 1]);
-        let err = s.failure(str("table|export|SurgeEffects|--data-dir|.|--patch|", build, opts), 1, "Cannot decode");
+    for opts in ["", "|--format|json|-o|out"] { truncated(s, opts); }
+}
+fn test_truncated_parquet(t: Test&) {
+    var plugin: u8[>..] = [];
+    if !env("PYPOE_TEST_PARQUET", plugin) || !file_exists(plugin) { t.skip("no Arrow plugin"); }
+    var s = Client { test: t };
+    truncated(s, "|--format|parquet|--output-dir|out");
+}
+fn truncated<T>(s: T&, opts: u8[:]) {
+    let dir = s.folder();
+    let data = float_data(true, 0x40200000);
+    s.install("Data/Balance/SurgeEffects.datc64", data[..data.len - 1]);
+    let err = s.failure(str("table|export|SurgeEffects|--data-dir|.|--patch|", build, opts), 1, "Cannot decode");
 
-        has(err, "SurgeEffects"); absent(str(dir, "/out")); lacks(entries(dir), ".part"); lacks(entries(dir), ".pypoe-");
-    }
+    has(err, "SurgeEffects"); absent(str(dir, "/out")); lacks(entries(dir), ".part"); lacks(entries(dir), ".pypoe-");
 }
 fn test_cache_versions(t: Test&) {
     var s = Client { test: t };

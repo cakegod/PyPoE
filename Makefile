@@ -6,6 +6,8 @@ check:
 	tools/goose check discover.goose --offline
 test: check
 	bash tests/check.sh
+	bash tests/hostile.sh
+	bash tests/cache.sh
 bench:
 	tools/goose build benchmarks/assertions.goose --offline -o .cache/goose/assertions
-	@for mode in raw assert cases; do .cache/goose/assertions $$mode || exit 1; done
+	@for mode in raw assert generated; do .cache/goose/assertions $$mode || exit 1; done

@@ -1,3 +1,3 @@
-fn schedule(ids:i64[:],seed:i64,selected:i64,jobs:i64,results:Result[>..]&) {
-    for id in ids {results.push(run_one(id,seed,selected));}
+fn schedule(ids:i64[:],opts:Options&,jobs:i64,results:Result[>..]&) {
+    for id in ids {let result=run_one(id,opts);results.push(copy(result));if opts.fast && result.failed {break;}}
 }

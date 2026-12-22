@@ -1,0 +1,25 @@
+import testing from "../testing";
+import process from "../process";
+import std;
+fn test_checks(t: Test&) {
+    t.expect_assertions(10);
+    t.not_equal("one", "two"); t.empty(""); t.nonempty("hello");
+    t.starts_with("hello", "hel"); t.ends_with("hello", "lo");
+    t.approx(0.1 + 0.2, 0.3, 1e-8);
+    t.bytes_equal("\xff", "\xff");
+    t.json_equal("\"abc\"", "\"a\\u0062c\"");
+    t.json_equal("{\"x\":[1,null],\"ok\":true}", "{\"ok\":true,\"x\":[1,null]}");
+    t.truth(true);
+}
+fn test_fixtures(t: Test&) {
+    let dir = t.sandbox();
+    let path = t.fixture(dir, "in/bytes", "before");
+    t.exists(path); t.absent(str(dir, "/missing"));
+    t.reject(["/bin/sh", "-c", "echo 'bad input' >&2; exit 7"], "bad input", 7, Command { cwd: dir });
+    t.unchanged(path, "before");
+    t.file_equal(path, "before");
+}
+fn test_table(t: Test&) {
+    t.expect_cases(3);
+    t.each_case([2, 4, 6]) { x => t.equal(x % 2, 0); };
+}

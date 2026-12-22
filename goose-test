@@ -9,13 +9,16 @@ case $action in
 esac
 source_file=${1:?provide a suite path relative to the project root}; shift
 source_file=${source_file#./}
-[[ $source_file =~ ^([a-zA-Z0-9_-]+/)*[a-zA-Z_][a-zA-Z0-9_]*\.goose$ && -f $source_file ]] || { echo "Invalid suite path: $source_file" >&2; exit 2; }
+[[ ${source_file#.cache/goose/} =~ ^([a-zA-Z0-9_-]+/)*[a-zA-Z_][a-zA-Z0-9_]*\.goose$ && -f $source_file ]] || { echo "Invalid suite path: $source_file" >&2; exit 2; }
 module=$(basename "$source_file" .goose)
-mode=parallel; jobs=1; filter=; seed=1; selected=-1; json=; junit=; failed=0
+mode=parallel; jobs=1; filter=; seed=1; selected=-1; json=; junit=; failed=0; deadline=300; flags=; keep=0
 while (($#)); do
   case $1 in
     --json) json=${2:?}; shift;;
     --junit) junit=${2:?}; shift;;
+    --strict|--timings|--fail-fast|--quiet|--verbose) flags+=" $1 ";;
+    --keep-failed) keep=1;;
+    --timeout) deadline=${2:?}; shift;;
     --failed) failed=1;;
     --debug) mode=serial;;
     --native) mode=parallel;;
@@ -27,12 +30,12 @@ while (($#)); do
   esac
   shift
 done
-[[ $jobs =~ ^[1-9][0-9]*$ && $seed =~ ^[0-9]+$ && $selected =~ ^(-1|[0-9]+)$ ]] || exit 2
+[[ $deadline =~ ^[1-9][0-9]{0,5}$ && $jobs =~ ^[1-9][0-9]*$ && $seed =~ ^[0-9]+$ && $selected =~ ^([a-zA-Z0-9_-]1|[0-9]+)$ ]] || exit 2
 cache=.cache/goose
 mkdir -p "$cache"
 scratch=$(mktemp -d "$cache/test.XXXXXXXX")
 cleanup() {
-    if [[ -f $scratch/current ]]; then mv -f "$scratch/current" "$history"; fi
+    if (( $? != 0 && keep )); then echo "Preserved fixtures: $scratch" >&2; return; fi
     rm -rf -- "$scratch"
 }
 trap cleanup EXIT
@@ -42,20 +45,58 @@ if ((failed)); then
     [[ -f $history ]] || { echo "No previous run of $source_file" >&2; exit 2; }
     cp "$history" "$scratch/previous"
 fi
+if [[ $flags == *--fail-fast* ]]; then jobs=1; fi
+if [[ $flags == *--verbose* ]]; then export GT_VERBOSE=1; fi
+# The scanner has a closed set of dependencies: std/os, itself and its templates.
+compiler_path=$("$compiler" compiler-path)
+digest=$(sha256sum "$compiler_path" "$here/discover.goose" "$here"/runner/*.inc "$(dirname "$compiler_path")"/stdlib/*.goose | sha256sum)
+scanner="$cache/discover-${digest%% *}"
+if [[ ! -x $scanner ]]; then
+    "$compiler" build "$here/discover.goose" --offline -o "$scratch/scanner" >&2
+    mv "$scratch/scanner" "$scanner"
+fi
 run() {
     local backend=$1
     export GOOSE_TEST_TMP="$PWD/$scratch/$backend"
     mkdir "$GOOSE_TEST_TMP"
-    "$compiler" run "$here/discover.goose" --offline -- "$source_file" "$module" "../../../$(dirname "$source_file")" "$backend" "$scratch/main.goose"
-    local args=("$action" "$filter" "$seed" "$selected" "$jobs" "$json" "$junit" "$scratch/current" "$failed" "$scratch/previous")
+    local hash
+    hash=$(printf '%s' "$source_file/$backend" | sha256sum)
+    export GT_BUILD="$PWD/$cache/gt-${hash%% *}"
+    mkdir -p "$GT_BUILD"
+    exec 8>"$GT_BUILD/build.lock"
+    flock 8
+    "$scanner" "$source_file" "$module" "../../../$(dirname "$source_file")" "$backend" "$GT_BUILD/main.goose"
+    if [[ -f $GT_BUILD/times ]]; then cp "$GT_BUILD/times" "$GOOSE_TEST_TMP/current.durations"; fi
+    local args=("$action" "$filter" "$seed" "$selected" "$jobs" "$json" "$junit" "$GOOSE_TEST_TMP/current" "$failed" "$scratch/previous" "$flags")
+    local cmd rc=0
     if [[ $action == check ]]; then
-        "$compiler" check "$scratch/main.goose" --offline
+        "$compiler" check "$GT_BUILD/main.goose" --offline
     elif [[ $backend == serial ]]; then
-        "$compiler" run "$scratch/main.goose" --offline --debug -- "${args[@]}"
+        cmd=("$compiler" run "$GT_BUILD/main.goose" --offline --debug --)
     else
-        "$compiler" build "$scratch/main.goose" --offline -o "$scratch/tests" >&2
-        "$scratch/tests" "${args[@]}"
+        local cc=()
+        if [[ -z ${GOOSE_CC:-} && ${GOOSE_TEST_CACHE:-1} == 1 ]]; then cc=(--cc "$here/tools/cc"); fi
+        "$compiler" build "${cc[@]}" "$GT_BUILD/main.goose" --offline -o "$scratch/tests" >&2
+        exec 8>&-
+        cmd=("$scratch/tests")
     fi
+    [[ $action != check ]] || return 0
+    timeout -k 2 "$deadline" "${cmd[@]}" "${args[@]}" || rc=$?
+    exec 8>&-
+    if (( rc == 124 || rc == 137 )); then echo "Suite timed out after ${deadline}s" >&2; return "$rc"; fi
+    if [[ $action != list ]]; then
+        local record=$GOOSE_TEST_TMP/current
+        if [[ ! -s $record ]]; then echo "Suite exited without completing: $source_file ($backend)" >&2; return 1; fi
+        if [[ -s $record.durations ]]; then mv "$record.durations" "$GT_BUILD/times"; fi
+        (
+            flock 9
+            touch "$history"
+            awk 'NR==FNR {done[$2]=1; if ($1=="fail")print $2; next} NF && !($1 in done){print $1}' "$record" "$history" >"$scratch/next"
+            { echo; sort -u "$scratch/next"; } >"$scratch/history"
+            mv "$scratch/history" "$history"
+        ) 9>"$history.lock"
+    fi
+    return "$rc"
 }
 case $action in
   list) run serial;;

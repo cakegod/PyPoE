@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+out=$(mktemp -d .cache/goose/hostile.XXXXXXXX)
+trap 'rm -rf "$out"' EXIT
+reject() {
+    local rc=0
+    ./goose-test "$@" >"$out/log" 2>&1 || rc=$?
+    if (( rc == 0 )); then echo "unexpected success: $*"; exit 1; fi
+}
+for backend in --debug --native; do
+    reject run tests/hostile.goose "$backend" --filter test_exit
+    grep -q 'without completing' "$out/log"
+    reject run tests/hostile.goose "$backend" --filter test_spin --timeout 1
+    grep -q 'timed out' "$out/log"
+    reject run tests/hostile.goose "$backend" --filter test_bytes --json "$out/data" --junit "$out/xml"
+    for f in data xml; do
+        iconv -f UTF-8 -t UTF-8 "$out/$f" >/dev/null
+        grep -Fq 'xff' "$out/$f"
+    done
+    ./goose-test run tests/hostile.goose "$backend" --filter test_healthy
+    grep -qx 'hostile::test_bytes' .cache/goose/history/tests/hostile.goose.failed
+    reject run tests/hostile.goose "$backend" --filter test_empty --strict
+    grep -q 'no assertions' "$out/log"
+done
+for backend in --debug --native; do
+    reject run tests/rows.goose "$backend" --jobs 2 --json "$out/rows" --junit "$out/suite"
+    grep -q '2 passed, 4 failed' "$out/log"
+    test "$(wc -l <"$out/rows")" = 6
+    grep -q 'tests="6" failures="4"' "$out/suite"
+    ./goose-test run tests/rows.goose "$backend" --filter 'matrix[middle]' --quiet
+    reject run tests/rows.goose "$backend" --failed
+    grep -q '0 passed, 4 failed' "$out/log"
+    reject run tests/rows.goose "$backend" --filter 'matrix[absent]'
+    grep -q 'no matching case' "$out/log"
+    reject run tests/rows.goose "$backend" --fail-fast
+    grep -q '0 passed, 1 failed' "$out/log"
+done
+./goose-test verify examples/helpers.goose --strict --jobs 2
+reject run tests/hostile.goose --filter test_binary
+grep -q 'expected: bb' "$out/log"
+grep -q 'actual:   ff' "$out/log"
+reject run tests/hostile.goose --filter count
+grep -q 'expected 2 assertions, got 1' "$out/log"
+grep -q 'expected 2 cases, got 1' "$out/log"
+reject run tests/hostile.goose --filter json
+grep -q '0 passed, 2 failed' "$out/log"

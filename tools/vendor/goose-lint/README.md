@@ -95,7 +95,9 @@ The front end and the rule engine are separate layers:
 - `lint/parse_util.goose` contains declaration predicates, pattern binding,
   generic lookahead and operator precedence. `lint/literals.goose` decodes
   decimal and hexadecimal integer literals with underscores for the
-  constant-bound rules and skips overflowing or non-literal expressions.
+  constant-bound rules. Negative literal checks accept any nonzero spelling,
+  including `i64.min`; `reversed-slice` skips bounds that do not fit
+  non-negative `i64`.
   `lint/parser.goose` parses
   qualified declarations, bounded generics with nested `>>` closes, struct
   `let`/`const` fields and `pad` entries, statements, patterns, expressions,
@@ -172,14 +174,16 @@ covered by UI tests. Bounded generic functions with nested `Foo<Bar>` bounds,
 qualified declarations, struct qualifiers/padding and trailing-block `it`
 bindings are covered in the internal and clean-case suites.
 `negative-index` matches a direct unary minus on a nonzero integer literal
-(decimal or hexadecimal, optional underscores) in an index. `xs[-0]`,
-`xs[-1 + 1]`, dynamic `xs[-n]`, comments, strings and raw strings are not
-reported. `reversed-slice` matches a slice only when both bounds are plain
+(decimal or hexadecimal, optional underscores) in an index, including
+`i64.min`. `xs[-0]`, `xs[-1 + 1]`, dynamic `xs[-offset]`, parenthesized
+literals, character literals, named constants, comments, strings and raw
+strings are not reported. `reversed-slice` matches a slice only when both bounds are plain
 nonnegative integer literals and the start is greater than the end. Equal
 bounds, open bounds, dynamic or computed bounds and negative bounds (handled
 by `negative-slice`) stay clean. `negative-slice` matches a direct unary
-minus on a nonzero integer literal in either bound and reports the slice
-once, preferring the lower bound. `^k` bounds, `-0`, dynamic bounds,
+minus on a nonzero integer literal in either bound, including `i64.min`,
+and reports the slice once, preferring the lower bound. `^k` bounds, `-0`,
+dynamic bounds, parenthesized literals, character literals, named constants,
 comments and strings stay clean. `self-assignment` matches plain `x = x`
 with the `=` operator only, when both names resolve to the same local `var`
 or parameter binding (unresolved standalone fragments also match). Fields,
@@ -220,7 +224,9 @@ follows symlinks.
   `unchecked-cast` inside a nested-bound generic function; `lsp_binding.goose` is the clean LSP definition case.
   `negative_index*`, `reversed_slice*`, `negative_slice*` and
   `self_assignment*` add exact bad and clean near-miss cases for the new
-  correctness and suspicious rules.
+  correctness and suspicious rules. Clean UI fixtures assert compiler
+  validity and lint silence; runtime-safe near-miss programs run in
+  `tests/compiler.sh` through `tests/cases/`.
 - `tests/cases/` holds valid near-miss counterexamples, including custom
   `.len()` methods, generic slices, bounded generic functions, struct
   qualifiers/padding, nested scopes, checked casts, empty arrays,
@@ -235,16 +241,16 @@ checkout:
 
 | Version | Wall time per full-tree run | Median | Peak RSS |
 | --- | --- | --- | --- |
-| Before: token scanner | 5.9-9.0 ms | 6.2 ms | 16,828 KiB |
+| Before: token scanner | 6.2-9.3 ms | 6.4 ms | 16,792 KiB |
 | Previous: shared syntax front end | 29.5-45.4 ms | 30.2 ms | 20,148 KiB |
-| Current: shared front end and new rules | 30.6-37.9 ms | 31.6 ms | 16,828 KiB |
+| Current: shared front end and new rules | 29.9-58.0 ms | 30.3 ms | 16,792 KiB |
 
 The shared front end pays about 0.23 ms per file for lexing, parsing, scopes,
 bindings and matching. The four added rules share the same single node pass
-and add about 1.4 ms to the 30.2 ms median baseline. Each file is analyzed
-once; rules share the syntax tree and fact set instead of rescanning tokens
-per rule. Both current and before binaries exit 0 with identical empty
-stdout/stderr on this tree (the tree has no findings).
+and keep the median at 30.3 ms, essentially the 30.2 ms baseline. Each file
+is analyzed once; rules share the syntax tree and fact set instead of
+rescanning tokens per rule. Both current and before binaries exit 0 with
+identical empty stdout/stderr on this tree (the tree has no findings).
 
 ### Before committing
 

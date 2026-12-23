@@ -67,5 +67,5 @@ for args in 'verify examples/basic.goose --native' 'check examples/basic.goose -
     test "$status" = 2
 done
 GOOSE_TEST_CACHE_INPUT=$(basename "$out") ./goose-test list tests/collision.goose >"$out/wrapped"
-hash=$(printf %s tests/collision.goose/parallel | sha256sum)
+hash=$(printf %s tests/collision.goose/serial | sha256sum)
 test -L ".cache/goose/gt-${hash%% *}/wrap/.cache/goose/${out##*/}"

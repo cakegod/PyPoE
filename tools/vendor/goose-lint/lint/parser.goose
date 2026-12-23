@@ -13,6 +13,7 @@ recursive fn parse_expr(p: Program&, allow_lit: bool) -> i64 {
 recursive fn parse_expr_prec(p: Program&, min_prec: i64, allow_lit: bool) -> i64 {
     if p.pos >= p.tokens.len { return -1; }
     let w = cur(p);
+    var left: i64;
     if w == "-" || w == "!" || w == "~" || w == "&" {
         let op_tok = p.pos;
         let start = tok_start(p, op_tok);
@@ -23,11 +24,12 @@ recursive fn parse_expr_prec(p: Program&, min_prec: i64, allow_lit: bool) -> i64
         p.nodes[n].a = operand;
         p.nodes[n].b = tok_start(p, op_tok);
         add_child(p, n, operand);
-        return n;
+        left = n;
+    } else {
+        left = parse_primary(p, allow_lit);
+        if left < 0 { return -1; }
+        left = parse_postfix(p, left, allow_lit);
     }
-    var left = parse_primary(p, allow_lit);
-    if left < 0 { return -1; }
-    left = parse_postfix(p, left, allow_lit);
     while p.pos < p.tokens.len {
         let op = cur(p);
         let prec = bin_prec(op);
@@ -230,7 +232,8 @@ recursive fn parse_postfix(p: Program&, initial: i64, allow_lit: bool) -> i64 {
                 if at(p, "]") { p.pos++; }
                 let n = new_node(p, NK_SLICE, p.nodes[node].start, tok_end(p, close_tok));
                 p.nodes[n].a = node;
-                p.nodes[n].b = end_expr;
+                p.nodes[n].b = -1;
+                p.nodes[n].c = end_expr;
                 add_child(p, n, node);
                 add_child(p, n, end_expr);
                 node = n;

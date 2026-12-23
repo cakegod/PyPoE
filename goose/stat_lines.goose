@@ -115,7 +115,7 @@ fn collect_omitted(book: game::Descriptions&, groups: i64[:], stats: game::Stat[
 fn report_assumed(issues: u8[>..]&, ids: const u8[:][>..]&) {
     if ids.len == 0 { return; }
     var sorted: const u8[:][>..] = [];
-    for id in ids { sorted.push(id); }
+    sorted.append(ids);
     sort(sorted) { a, b => compare(a, b) < 0 };
     var reason = str("Translation assumed zero for missing inputs: ");
     for id, i in sorted { if i > 0 { reason.append(", "); } reason.append(id); }

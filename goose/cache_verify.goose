@@ -93,11 +93,9 @@ fn check_cache(root: u8[:], request: CacheRequest&) -> i64 {
         for spec in game::catalog(request.game_id, request.patch) {
             if !plan.add_table(request.game_id, spec.name) { return 0; }
         }
-        for path in ["Metadata/PassiveSkillGraph.psg", "Metadata/AtlasSkillGraphs/AtlasSkillGraph.psg",
+        plan.paths.append(["Metadata/PassiveSkillGraph.psg", "Metadata/AtlasSkillGraphs/AtlasSkillGraph.psg",
             "Metadata/LeagueSkillGraphs/ChayulaTreePassiveSkillGraph.psg", "Metadata/Characters/Character.ot",
-            "Metadata/Monsters/Monster.ot", "Metadata/Items/Currency/StackableCurrency.it"] {
-            plan.paths.push(path);
-        }
+            "Metadata/Monsters/Monster.ot", "Metadata/Items/Currency/StackableCurrency.it"]);
         if !storage::index_data(root, plan.paths, index, -1, scan) { return 0; }
     } else {
         for table in request.tables { if !plan.add_table(request.game_id, table) { return 0; } }

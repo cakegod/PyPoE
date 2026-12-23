@@ -9,7 +9,7 @@ fn test_widowhail_export(t: Test&) {
     let exe = str(repo, "/.cache/goose/pypoe");
     let prefix = ["--offline", "unique", "export", "Widowhail"];
     var argv: (const u8[:])[>..] = [exe[..]];
-    for arg in prefix { argv.push(arg); }
+    argv.append(prefix);
     let text, _ = t.expect(argv[..], ProcessOptions { cwd: repo, limit: 262144 });
     let draft = starts_with(text, "{{Item\n|name = Widowhail\n") && ends_with(text, "}}\n");
     if !draft { t.fail("expected one Widowhail item draft"); }

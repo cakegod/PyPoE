@@ -238,7 +238,7 @@ fn mastery_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
             selected.push(g);
         }
     } else {
-        for g in candidates { selected.push(g); }
+        selected.append(candidates);
     }
 
     if !quiet { write_stderr(str("Found ", selected.len, " masteries, processing...\n")); }

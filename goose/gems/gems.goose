@@ -154,7 +154,7 @@ fn gem_similarity(a: u8[:], b: u8[:]) -> f64 {
 
 fn gem_suggestion(names: const u8[:][:], query: u8[:]) -> u8[>..] {
     var sorted: const u8[:][>..] = [];
-    for n in names { sorted.push(n); }
+    sorted.append(names);
     sort(sorted) { a, b => compare(a, b) < 0 };
     var folded_store: u8[>..] = [];
     var canonical = dictionary<const u8[:], const u8[:]> {};

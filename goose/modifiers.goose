@@ -383,7 +383,7 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
         }
         if !first {
             var sorted_conflicts: const u8[:][>..] = [];
-            for c in conflicts { sorted_conflicts.push(c); }
+            sorted_conflicts.append(conflicts);
             sort(sorted_conflicts) { a, b => compare(a, b) < 0 };
             for c in sorted_conflicts {
                 if !complete || c != "dummy_stat_display_nothing" || contains_id(public_ids[..], c) {

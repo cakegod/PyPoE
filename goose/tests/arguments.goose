@@ -279,7 +279,7 @@ fn test_examples(t: Test&) {
 
 fn run_modifier<T>(t: T&, exe: u8[:], client: u8[:], dir: u8[:], extra: const (const u8[:])[:]) -> u8[>..] {
     var argv: (const u8[:])[>..] = [exe[..], "mod", "export", "--offline", "--game", "1", "--data-dir", client[..]];
-    for part in extra { argv.push(part); }
+    argv.append(extra);
     var home = str("HOME=", dir);
     var profile = str("USERPROFILE=", dir);
     var data = str("APPDATA=", dir);

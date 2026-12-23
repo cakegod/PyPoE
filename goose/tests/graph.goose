@@ -33,6 +33,11 @@ fn test_graph(t: Test&) {
     t.equal(reached[1], 12);
     g.impact(0, 1) { node, depth => reached.push(node); };
     t.equal(reached.len, 3);
+    var indirect = 0;
+    g.impact_many([0, 0, 1], 2) { node, depth, via =>
+        indirect++; t.equal(node, 3); t.equal(depth, 1); t.equal(via, 0);
+    };
+    t.equal(indirect, 1);
     g.heads[3].incoming = -1;
     t.is_false(g.valid());
 }

@@ -84,11 +84,16 @@ fn each<F>(g: Graph&, node: i64, reverse: bool) {
 }
 
 fn impact<F>(g: Graph&, start: i64, hops: i64) {
+    g.impact_many([start as i32], hops) { node, depth, via => F(node, depth); };
+}
+
+fn impact_many<F>(g: Graph&, starts: i32[:], hops: i64) {
     var seen: bool[>..] = [];
     seen.resize(g.heads.len, false);
-    seen[start] = true;
     var queue: i32[>..] = [];
-    queue.push(start as i32);
+    for start in starts {
+        if !seen[start] { seen[start] = true; queue.push(start); }
+    }
     var at = 0;
     for depth in hops {
         let end = queue.len;
@@ -99,7 +104,7 @@ fn impact<F>(g: Graph&, start: i64, hops: i64) {
                 if !seen[e.src] {
                     seen[e.src] = true;
                     queue.push(e.src);
-                    F(e.src as i64, depth + 1);
+                    F(e.src as i64, depth + 1, current as i64);
                 }
             };
         }

@@ -93,3 +93,44 @@ fn test_historical_override(t: Test&) {
     t.equal(guess.top[2].id, 1);
     t.equal(guess.top[3].id, 3);
 }
+
+fn test_patch_cells(t: Test&) {
+    let fields = game::layout("Label:ref|string Link:ref|out Value:int", 8);
+    var f = Fake {}; f.fake_init(28);
+    for label, i in ["same", "same", "other"] {
+        f.fake_row(); f.fake_text(i, 0, label); f.fake_ref(i, 8, i); f.fake_int(i, 24, i);
+    }
+    f.fake_finish();
+    let data = game::open_dat(f.data, fields, 8);
+    let mapping: i32[3] = [1, 0, -1];
+    let target = profiling::Anchor { mapping, 3 };
+    t.truth(profiling::compare_cell(data, 0, fields[0], data, 1, fields[0], null) == profiling::Delta.Same);
+    t.truth(profiling::compare_cell(data, 0, fields[0], data, 2, fields[0], null) == profiling::Delta.Changed);
+    t.truth(profiling::compare_cell(data, 0, fields[1], data, 1, fields[1], target) == profiling::Delta.Same);
+    t.truth(profiling::compare_cell(data, 0, fields[1], data, 0, fields[1], target) == profiling::Delta.Changed);
+    t.truth(profiling::compare_cell(data, 2, fields[1], data, 2, fields[1], target) == profiling::Delta.Changed);
+    t.truth(profiling::compare_cell(data, 0, fields[1], data, 1, fields[1], null) == profiling::Delta.Unknown);
+    t.truth(profiling::compare_cell(data, 0, fields[2], data, 1, fields[2], null) == profiling::Delta.Changed);
+}
+
+fn test_patch_lists(t: Test&) {
+    let fields = game::layout("Refs:ref|list|ref|out", 8);
+    var f = Fake {}; f.fake_init(16);
+    for count, i in [2, 2, 1, 0] {
+        f.fake_row(); f.fake_ref(i, 0, count); f.fake_ref(i, 8, 8 + 32*i);
+    }
+    f.payload.resize(104, 0);
+    for n, i in [0, 1, 1, 0, 7] { put_u64(f.payload[..], 8 + 16*i, n); }
+    f.fake_finish();
+    let data = game::open_dat(f.data, fields, 8);
+    let mapping: i32[2] = [1, 0];
+    let target = profiling::Anchor { mapping, 2 };
+    let c = fields[0];
+    t.truth(profiling::compare_cell(data, 0, c, data, 1, c, target) == profiling::Delta.Same);
+    t.truth(profiling::compare_cell(data, 0, c, data, 0, c, target) == profiling::Delta.Changed);
+    t.truth(profiling::compare_cell(data, 0, c, data, 3, c, target) == profiling::Delta.Changed);
+    t.truth(profiling::compare_cell(data, 2, c, data, 2, c, target) == profiling::Delta.Unknown);
+    t.truth(profiling::compare_cell(data, 2, c, data, 3, c, target) == profiling::Delta.Unknown);
+    t.truth(profiling::placeholder("Unknown42")); t.truth(profiling::placeholder("Flag0"));
+    t.truth(profiling::placeholder("Data1")); t.is_false(profiling::placeholder("DataVersion"));
+}

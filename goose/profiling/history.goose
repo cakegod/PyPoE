@@ -1,4 +1,5 @@
 namespace profiling;
+import std;
 import game from "../game";
 import dictionary;
 import std;
@@ -8,7 +9,7 @@ struct Move { before: i64, after: i64 }
 struct Evidence { id: i64 = -1, support: i64 = 0, runner: i64 = 0, accept: bool = false }
 
 // Foreign keys must first be translated by a separate declared-Id join.
-struct Anchor { map: i32[:], current: i64 }
+struct Anchor { map: const i32[:], current: i64 }
 
 // Reject incomplete, ambiguous or blank keys. Never use raw FK ordinals
 // as identities, even if they happen to be unique in both builds.
@@ -137,4 +138,56 @@ fn metadata_paths(t: game::Table&, c: game::Column) -> bool {
         if !ok || !starts_with(value, "Metadata/") { return false; }
     }
     return t.count > 0;
+}
+
+enum Delta { Same, Changed, Unknown }
+
+// Compare ordered contents, never payload addresses or foreign ordinals.
+fn compare_cell(old: game::Table&, row: i64, before: game::Column, now: game::Table&, hit: i64,
+                after: game::Column, target: Anchor?) -> Delta {
+    if before.encoding != after.encoding || (!target && after.kind == game::Kind.Ref) { return Delta.Unknown; }
+    let a, ok = old.values(row, before); let b, valid = now.values(hit, after);
+    if !ok || !valid { return Delta.Unknown; }
+    if a.count != b.count {
+        // A length change must not hide an invalid pointer or target.
+        if target {
+            for cells, side in [a, b] {
+                let limit = if side == 0 { target.map.len } else { target.current };
+                for i in cells.count {
+                    let n = cells.integer(i);
+                    if !cells.missing(i) && (n < 0 || n >= limit) { return Delta.Unknown; }
+                }
+            }
+        } else if a.kind == game::Kind.Text {
+            for i in a.count { let x, valid_x = old.string_at(a.integer(i)); if !valid_x { return Delta.Unknown; } }
+            for i in b.count { let y, valid_y = now.string_at(b.integer(i)); if !valid_y { return Delta.Unknown; } }
+        }
+        return Delta.Changed;
+    }
+    if !target && a.kind != game::Kind.Text && a.data == b.data { return Delta.Same; }
+    var result = Delta.Same;
+    for i in a.count {
+        if a.kind == game::Kind.Text {
+            let x, left = old.string_at(a.integer(i)); let y, right = now.string_at(b.integer(i));
+            if !left || !right { return Delta.Unknown; }
+            if x[..] != y[..] { result = Delta.Changed; }
+        } else if target {
+            let x = a.integer(i); let y = b.integer(i);
+            if (!a.missing(i) && (x < 0 || x >= target.map.len)) ||
+               (!b.missing(i) && (y < 0 || y >= target.current)) { return Delta.Unknown; }
+            if a.missing(i) != b.missing(i) || (!a.missing(i) && target.map[x] != y) { result = Delta.Changed; }
+        } else if a.missing(i) != b.missing(i) || (!a.missing(i) &&
+            a.data[i*a.size..(i+1)*a.size] != b.data[i*b.size..(i+1)*b.size]) { result = Delta.Changed; }
+    }
+    return result;
+}
+
+// Keep opaque fields in the evidence, not in the wiki review queue.
+fn placeholder(name: u8[:]) -> bool {
+    for prefix in ["Unknown", "Flag", "Data"] {
+        if name.len <= prefix.len || !starts_with(name, prefix) { continue; }
+        for ch in name[prefix.len..] { if ch < '0' || ch > '9' { return false; } }
+        return true;
+    }
+    return false;
 }

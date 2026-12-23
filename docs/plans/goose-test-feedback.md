@@ -1135,3 +1135,38 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Minimal example:** `goose/storage/codec.cpp:1:10: fatal error: brotli/decode.h: No such file or directory`.
 - **Why it hurts a real test author:** Pure safety helpers can be tested, but any test touching the real decode path is blocked before execution; the suite cannot distinguish a missing dependency from a code failure.
 - **Proposed fix:** Provide a cloud image with ICU, Brotli and OpenSSL development headers (or a supported prebuilt native CLI) so storage integration tests can run.
+
+## Python parity follow-up: readers, search and table export
+
+The 52-suite totals above describe the earlier framework migration, not this
+batch. See [the collected inventory](goose-tests.md) for current case counts.
+This batch added 27 ported cases. Python stays runnable as the reference.
+
+- **Observing decoder work.** Python monkeypatches the decompressor. A byte-only
+  comparison missed a real cache bypass across chunk boundaries. In
+  `reader_properties.goose` inspect the retained ranges, then invalidate just
+  the cached source blocks and read a wider range. This proves reuse without a
+  test hook. The fixture depends on the packed block layout. A local native
+  probe repeating the five-byte boundary read 20,000 times measured about
+  415 → 250 ms median with similar peak RSS and identical assertion output;
+  this is a synthetic overlap workload, not an end-to-end export benchmark.
+- **Borrowing.** A temporary `table.cells(...)` cannot be the receiver of a
+  method requiring `Cells&`. Bind `let cell = table.cells(...);` first. The
+  same lifetime issue occurs with some temporary layout values. No casts needed.
+- **Exact bytes vs. failure readability.** The Python JSON test builds virtual
+  fields not present in the shipped schema and uses zero physical record length.
+  The native writer now accepts resolved metadata separately. `goose-fixtures.sh`
+  derives headers and SHA-256 expectations from Python (0/1/512/513 rows).
+  Digests avoid checking in large outputs but don't show the first differing
+  byte. Use the named option row and compare the retained batch file against
+  `json.dumps` when debugging. The output transaction is process-global: keep
+  these variants in serial rows, not parallel functions.
+- **Partial parity isn't a port.** `open_dat` returns `base == 0` for several
+  malformed inputs. The reader and localized corruption regressions cover
+  rejection, but cannot distinguish Python's specific exception codes or magic
+  number message. Those cases remain pending. A candidate directory was also
+  incorrectly treated as a localized filename; the resolver now tries full paths.
+- **Different layers.** Python request-builder tests validate inputs before
+  launch. An executable rejecting similar arguments is not equivalent coverage.
+  TUI interactions and live publication workflows also need corresponding
+  native behavior, not a Goose wrapper around pytest.

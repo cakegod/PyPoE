@@ -277,3 +277,52 @@ awk -F '\t' '($1=="movement" && $9=="true" && $6!=$10) || ($1=="suggestion" && (
 ```
 
 After correction only the five expected PoE 2 `column` records changed out of 8,811. 331 additional checks, no new invalid references (four unrelated `SetId` failures remain). 235 unbound columns: 121 empty, 114 abstentions. Long comparison movement agreement 428/428; 1.0.0.4.3 → 1.0.0.5.3 agreement 80/80. This is **in-sample** after updating declarations, not a fresh accuracy measurement. Warm `measure.c` repeats of the latter `suggest` comparison: old 4.19 s / 348,616 KiB, new 4.43 s / 350,028 KiB. Each version reproduced its own first report byte-for-byte; first times varied widely (30.42 and 5.30 s). No speed claim.
+
+## Phase 3.6: variable payload coverage and the 1.0.1.1 holdout
+
+After rebuilding the phase 1 binary, use `payload` for an offline review. The examples below use the separate HDD cache used in this experiment, not a change to the pinned client.
+
+```bash
+new=.cache/goose/bounds/client/1.0.1.1
+"$out/profile" 2 1.0.1.1 "$new" payload > "$out/layout.tsv"
+"$out/profile" 2 1.0.1.1 "$new" suggest 1.0.0.5.3 .cache/pypoe2/1.0.0.5.3 > "$out/fresh.tsv"
+awk -F '\t' '$1=="collision" || ($1=="payload" && $7) || ($1=="table" && $3=="bad_layout")' "$out/layout.tsv"
+tools/goose-test verify goose/tests/profiling.goose
+tools/goose-test verify goose/tests/schemas.goose
+```
+
+- `payload` adds one row per readable table: table, variable bytes excluding marker, nonempty span occurrences, exact duplicates, collisions and unclaimed bytes. Offsets are **relative to the marker**, starting at 8. List storage, pointed integers and double-terminated UTF-16 (including strings inside lists) are recorded during validated reads. Empty lists and malformed reads claim no range of their own. Use `column` counts to distinguish absence from decoding failures.
+- `collision` and `gap`: table, then two sets of field, row, element (`-1` for the whole field), inclusive start and exclusive end. `-` denotes a table boundary. Sort per table; compare each distinct range to the preceding range reaching furthest right. This produces a witness, not every pair. Exact aliases are not errors and do not prove types agree. Partial overlaps can be intentional, and gaps can be padding, unreferenced data or short reads. Neither is grounds for automatic correction. Tables with unsupported strides are excluded, not validated.
+- Synthetic regressions include the original crafting overread, shared strings, empty lists, malformed pointers, leading/trailing gaps and nested ranges. These new fixtures do not port additional Python cases.
+
+### New client, frozen pre-review catalog
+
+The live version lookup returned 1.0.1.1. Against 1.0.0.5.3, before updating any declarations for this patch (catalog digest `ccdde1bc…`), 458 of 1,973 tested columns showed movement. **303/303 accepted** agreed with declarations (15.36% coverage). Combined ranking: 821 top-one, 1,246 top-five, 103 disagreements among 650 accepted. These rates are not interchangeable. The three recently bound `Mods` fields independently tracked all 26, 27 and 276 distinct moves with zero runner-up support. The six environment occurrences did not move. This is a new transition with a reused starting snapshot, not an independent sample of every schema field.
+
+Two newly suggested targets had zero runner-up matches. Upstream filesystem extraction plus ID resolution on both snapshots confirmed:
+
+| Source | Movement | Additional evidence |
+|---|---:|---|
+| `ConquerorsRangedEffects.Key0` → `MiscObjects` | 16/16 | Every source and target ID matches exactly, including the new 17th identity `ConquerorsVampireClericBloodBlast`. |
+| `GrantedEffectStatSetsBooleanTemplates.Keys0` → `Stats` | 11/11 | 14 occurrences in ten templates. All retained lists preserve ordered stat IDs. New `CannotBeDodgedEvadedOrBlocked` resolves to `base_skill_cannot_be_avoided_by_dodge_roll_or_evaded_or_blocked`. |
+
+### Raw layout findings
+
+Two PoE 2 byte lists left precisely 15 unclaimed bytes per element. Verified against independently extracted files on all five snapshots. Preserve the field names, use `ref|list|ref|out` and leave targets unbound:
+
+- `EndgameMapContentAddition.Data0` at row offset 40: empty in 0.5.5.10. On all four modern snapshots 17 lists of eight `(ordinal, 0)` pairs, ordinal sequence `0,1,2,3,4,5,10,11`. Previously eight zero bytes per list. Recovered 2,040 bytes.
+- `MonsterVarieties.Data1` at offset 835: 31 pairs in 0.5.5.10, 43 in each modern build. Ordinals 4, 40, 45, 47, 54 on 1.0.1.1, second words all zero. Recovered 645 bytes. Small ordinals made the old byte values look correct.
+
+The 1.0.1.1 snapshot is **not fully supported**. Compared raw record strides with 1.0.0.5.3: `GraphicalItemExchange` 76→92, `PassiveJewelArt` 48→56, `RogueExiles` 256→272, `ConquerorsTroopVeterancy` 16→24, `DuplicantType` 111→110, `EndgameQuickActionButtons` 81→90. Two newly visible uncatalogued files: `AzmeriArtVariations` (2 × 72), `RogueExileVisualArmourOverride` (85 × 36). Don't assume changes are tail additions or silently advance the default patch.
+
+### Final payload measurements
+
+| Build | Readable tables | Span occurrences | Exact aliases | Collisions | Unclaimed bytes |
+|---|---:|---:|---:|---:|---:|
+| PoE 1 3.30.0.9.2 | 968 | 2,629,040 | 1,306,630 | 1 | 11,654 |
+| PoE 2 1.0.0.5.3 | 1,096 | 2,730,252 | 1,560,539 | 2 | 1,625 |
+| PoE 2 1.0.1.1 | 1,090 | 2,737,091 | 1,564,190 | 2 | 1,607 |
+
+PoE 1 `DelveFeatures` at 1044 and PoE 2 `GeometryAttack` at 2220 and 5548 have equal starts but different ends. Review sharing before concluding overread. Post-review 1.0.1.1 checks increased by 31 to 1,129,425 without changing the four invalid references. Movement agreement 305/305 now includes two in-sample corrections; 113 unbound fields abstained, 108 were empty.
+
+Single native runs (seconds / peak KiB, `measure.c`), original ordinary → final ordinary → final warm payload: PoE 1 2.40 / 179,772 → 2.37 / 179,856 → 2.59 / 215,544; PoE 2 1.0.0.5.3 2.21 / 284,268 → 2.69 / 284,648 → 3.11 / 309,936. Timing is cache-sensitive (first final PoE 2 payload run 12.51 s). Both repeat audits were byte-identical. Removing the three extra record types reproduced ordinary output exactly, compared within the same schema revision. New 1.0.1.1 payload 8.69 s / 314,356 KiB, historical suggestions 4.67 s / 355,048 KiB.

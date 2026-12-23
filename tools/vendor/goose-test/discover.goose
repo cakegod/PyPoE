@@ -48,6 +48,7 @@ fn main() {
     let src = text[..];
     var packages: (const u8[:])[>..] = [];
     var paths:    (const u8[:])[>..] = [];
+    var local_testing = false; var short_process = false;
     var need_wrap = false;
     var found: (const u8[:])[>..] = [];
     var names = str("fn name(id:i64)->const u8[:] {\n");
@@ -67,10 +68,11 @@ fn main() {
                 let path = token(src, i);
                 if path.len < 3 || path[0] != '"' || path[1] != '.' { abort("only relative local package imports supported"); }
                 let target = path[1..path.len - 1];
+                if pkg == "testing" { local_testing = true; }
                 packages.push(pkg);
                 paths.push(target);
                 if pkg == a[2] || file_exists(str(parent(a[1]), "/", target, "/", a[2], ".goose")) { need_wrap = true; }
-            }
+            } else if pkg == "process" { short_process = true; }
         } else if word == "fn" {
             let f_pos = i;
             let f = token(src, i);
@@ -103,7 +105,7 @@ fn main() {
                     else if tok == "." && receiver.len > 0 && previous == receiver && !is_generic {
                         var next = i;
                         let member = token(src, next);
-                        if token(src, next) == "(" && find(" fail fail_raw truth equal not_equal skip contains excludes empty nonempty starts_with ends_with approx json_equal bytes_equal file_equal same_file snapshot pending xfail row_return done_row context contains_item excludes_item same_items same_set less greater in_range expect_entries expect_assertions expect_cases record is_some is_none require_some is_false sorted unique same_multiset file_exists dir_exists exists absent sandbox temp_dir fixture make_fixture_dir fixture_path read_fixture copy_fixture write_fixture named named_id cases generated ", str(" ", member, " ")) >= 0 {
+                        if token(src, next) == "(" && find(" fail fail_raw truth equal not_equal skip contains excludes empty nonempty starts_with ends_with approx json_equal bytes_equal file_equal same_file snapshot pending xfail row_return done_row context contains_item excludes_item same_items same_set less greater in_range expect_entries expect_assertions expect_cases record is_some is_none require_some is_false sorted unique same_multiset file_exists dir_exists exists absent sandbox temp_dir fixture make_fixture_dir fixture_path read_fixture copy_fixture write_fixture binary named named_id each cases generated ", str(" ", member, " ")) >= 0 {
                             boundary.clear(); boundary.append(member);
                         }
                     }
@@ -129,6 +131,8 @@ fn main() {
     if need_wrap { format(imports, "import goose_test_suite from \"", base, "\";\n"); }
     else { format(imports, "import ", a[2], " from \"", base, "\";\n"); }
     for j in packages.len { format(imports, "import ", packages[j], " from \"", base, "/", paths[j], "\";\n"); }
+    if !local_testing { imports.append("import testing from \"./framework/testing\";\n"); }
+    if short_process { imports.append("import process from \"./framework/process\";\n"); }
     var output = str(imports, "import json;\nnamespace goose_test_runner;\nlet total_tests=", n, ";\n", names, "abort(\"invalid test ID\"); return \"\";}\n", calls, "abort(\"invalid test ID\");}\n", embed_file("runner/reports.inc"), embed_file("runner/common.inc"));
     if a[4] == "parallel" { output.append(embed_file("runner/parallel.inc")); }
     else { output.append(embed_file("runner/serial.inc")); }

@@ -11,6 +11,7 @@ enum Outcome { Pass, Skip { message: u8[] }, Fail { message: u8[] }, Pending { m
 struct Row { id: RowId.., outcome: Outcome.., ns: i64 = 0 }
 struct RetryCase { seed: i64, index: i64 }
 root struct Test {
+    binary_paths: u8[>..] = [],
     label_counts:        dictionary<const u8[:], i64>  = dictionary<const u8[:], i64> {},
     reserved_labels:     u8[>..]                       = [],
     retries:             dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
@@ -433,6 +434,19 @@ fn write_fixture(t, root: u8[:], relative: u8[:], data: u8[:]) {
     t.check_fixture_path(relative, "write_fixture");
     if find(root, "\0") >= 0 || gt_fixture(str(root, "\0"), str(relative, "\0"), data) != 0 { t.fail_raw(str("cannot write fixture: ", relative)); }
 }
+fn fixture(t, relative: u8[:], data: u8[:]) -> u8[>..] {
+    return t.fixture(t.temp_dir(), relative, data);
+}
+fn temp_dir(t, relative: u8[:]) -> u8[>..] {
+    return t.make_fixture_dir(t.temp_dir(), relative);
+}
+fn binary(t, name: u8[:]) -> const u8[:] {
+    var path: u8[>..] = [];
+    if !env(str("GOOSE_TEST_BINARY_", name), path) || !file_exists(path) { t.fail_raw(str("missing binary: ", name)); }
+    let start = t.binary_paths.len;
+    t.binary_paths.append(path);
+    return t.binary_paths[start..];
+}
 fn fixture(t, root: u8[:], relative: u8[:], data: u8[:]) -> u8[>..] {
     t.write_fixture(root, relative, data); return str(root, "/", relative);
 }
@@ -448,10 +462,9 @@ fn make_fixture_dir(t, root: u8[:], relative: u8[:]) -> u8[>..] {
 }
 fn repo_root(t) -> u8[>..] {
     var root: u8[>..] = [];
-    if env("PYPOE_TEST_REPO", root) && root.len > 0 { return root; }
     if env("GOOSE_TEST_REPO", root) && root.len > 0 { return root; }
     if env("PWD", root) && root.len > 0 { return root; }
-    t.fail_raw("cannot determine repository root: PYPOE_TEST_REPO, GOOSE_TEST_REPO and PWD are unset");
+    t.fail_raw("cannot determine repository root: GOOSE_TEST_REPO and PWD are unset");
     return str(".");
 }
 fn suite_root(t) -> u8[>..] {
@@ -462,6 +475,8 @@ fn suite_root(t) -> u8[>..] {
 fn fixture_path(t, relative: u8[:]) -> u8[>..] {
     if starts_with(relative, "/") { return str(relative); }
     if find(relative, "\0") >= 0 { t.fail_raw("NUL in fixture path"); }
+    var base: u8[>..] = [];
+    if env("GOOSE_TEST_FIXTURES", base) && base.len > 0 { return str(base, "/", relative); }
     return str(t.suite_root(), "/", relative);
 }
 fn repo_path(t, relative: u8[:]) -> u8[>..] {
@@ -691,6 +706,13 @@ fn named<Body>(t, label: u8[:]) {
 fn named_id<Body>(t, id: u8[:], label: u8[:]) {
     let value = t.unique_label(id, true);
     t.run_row(value, label, -1, false) { Body(); };
+}
+fn each<Body>(t, values) {
+    if values.len == 0 { t.fail("empty parameter table"); }
+    for value in values {
+        t.run_row("", "", t.seen, true) { Body(value); };
+        if t.fail_fast && t.failed { break; }
+    }
 }
 fn cases<Body>(t, n: i64) {
     if n <= 0 { t.fail("empty parameter range"); }

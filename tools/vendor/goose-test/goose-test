@@ -252,7 +252,7 @@ if [[ $flags == *--verbose* ]]; then export GT_VERBOSE=1; fi
 export GOOSE_TEST_SUITE="$source_file"
 export GOOSE_TEST_SOURCE_FILE="$PWD/$source_file"
 export GOOSE_TEST_SOURCE_DIR="$(dirname "$GOOSE_TEST_SOURCE_FILE")"
-export GOOSE_TEST_REPO="${GOOSE_TEST_REPO:-${PYPOE_TEST_REPO:-$PWD}}"
+export GOOSE_TEST_REPO="${GOOSE_TEST_REPO:-$PWD}"
 if ((approve)); then export GOOSE_TEST_APPROVE=1 GOOSE_TEST_APPROVE_LOG="$scratch/approvals.log"; else unset GOOSE_TEST_APPROVE GOOSE_TEST_APPROVE_LOG || true; fi
 if ((keep)); then export GOOSE_TEST_KEEP=1 GOOSE_TEST_SCRATCH="$PWD/$scratch"; else unset GOOSE_TEST_KEEP GOOSE_TEST_SCRATCH || true; fi
 # The scanner has a closed set of dependencies: std/os, itself and its templates.
@@ -327,6 +327,7 @@ run() {
     mkdir -p "$GT_BUILD" || return $?
     exec 8>"$GT_BUILD/build.lock" || return $?
     flock 8 || return $?
+    ln -sfnT "$here" "$GT_BUILD/framework" || return $?
     "$scanner" "$source_file" "$module" "../../../$(dirname "$source_file")" "$backend" "$GT_BUILD/main.goose" || return 3
     if grep -q '^import goose_test_suite from' "$GT_BUILD/main.goose"; then
         prepare_wrap || return $?

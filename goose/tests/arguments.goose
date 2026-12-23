@@ -121,6 +121,22 @@ fn test_indexed_selection(t: Test&) {
     check_indexed_selection(t, "mastery");
 }
 
+fn test_external_topics(t: Test&) {
+    var list: u8[>..] = [];
+    if !env("PYPOE_ARGUMENT_TOPICS", list) || list.len == 0 {
+        t.skip("set PYPOE_ARGUMENT_TOPICS to newline-separated topics for indexed selection checks");
+    }
+    var count = 0;
+    for line in split(list, '\n') {
+        let topic = trim(line);
+        if topic.len == 0 { continue; }
+        let label = str("topic", count);
+        count++;
+        t.named(label) { check_indexed_selection(t, topic); };
+    }
+    if count == 0 { t.skip("no topics in PYPOE_ARGUMENT_TOPICS"); }
+}
+
 fn test_english_links(t: Test&) {
     for topic in ["item", "map"] {
         let argv = ["pypoe", topic, "export", "--no-english-file-links"];

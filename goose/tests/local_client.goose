@@ -4,6 +4,7 @@ import binary;
 import json;
 import os;
 import fixtures_dat from "./fixtures_dat";
+// Legacy helper module: this pre-existing suite uses load/has/lacks/absent/entries.
 import runner from "./runner";
 import testing from "../../tools/vendor/goose-test/testing";
 import process from "../../tools/vendor/goose-test/process";

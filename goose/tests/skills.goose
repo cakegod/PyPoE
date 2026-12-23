@@ -137,9 +137,16 @@ fn test_skills_core(t: Test&) {
 }
 
 fn test_local_client(t: Test&) {
-    var root: u8[>..] = [];
-    if !env("PYPOE_TEST_CLIENT", root) || root.len == 0 {
-        t.skip("requires game client root (legacy args()[1..]); set PYPOE_TEST_CLIENT");
+    var roots: u8[>..] = [];
+    if !env("PYPOE_TEST_POE2_CLIENT", roots) || roots.len == 0 {
+        t.skip("set PYPOE_TEST_POE2_CLIENT to newline-separated PoE 2 client directories for external root checks");
     }
-    local_client(t, root);
+    var count = 0;
+    for line in split(roots, '\n') {
+        let root = trim(line);
+        if root.len == 0 { continue; }
+        local_client(t, root);
+        count++;
+    }
+    if count == 0 { t.skip("no root paths in PYPOE_TEST_POE2_CLIENT"); }
 }

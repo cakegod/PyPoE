@@ -24,7 +24,7 @@ for arg in --invalid missing.goose --allow; do
     [[ $status == 2 && -s $tmp/log ]]
 done
 "$bin" --list >"$tmp/list"
-[[ $(wc -l <"$tmp/list") == 4 ]]
+[[ $(wc -l <"$tmp/list") == 8 ]]
 "$bin" --deny-warnings main.goose diagnostics.goose lint tests/rules.goose tests/cases
 "$bin" --explain counted-loop > "$tmp/help"
 grep -Fq 'for i in items.len' "$tmp/help"
@@ -49,6 +49,22 @@ printf '%s\n' "$loop" > "$tmp/a\"b.goose"
 "$bin" --format json-lines "$tmp/a\"b.goose" >"$tmp/json" 2>"$tmp/log"
 [[ ! -s $tmp/log ]]
 grep -Fq 'a\"b.goose","line":1,"column":1,"length":3,"rule":"counted-loop"' "$tmp/json"
+status=0
+"$bin" - <<<'{ var x = 1; x = x; print(x); }' 2>"$tmp/log" || status=$?
+[[ $status == 0 ]]
+grep -Fq 'warning[self-assignment]' "$tmp/log"
+status=0
+"$bin" --deny-warnings - <<<'{ var x = 1; x = x; print(x); }' 2>"$tmp/log" || status=$?
+[[ $status == 1 ]]
+grep -Fq 'error[self-assignment]' "$tmp/log"
+status=0
+"$bin" - <<<'print(xs[-1]);' 2>"$tmp/log" || status=$?
+[[ $status == 1 ]]
+grep -Fq 'error[negative-index]' "$tmp/log"
+"$bin" -W correctness - <<<'print(xs[-1]);' 2>"$tmp/log"
+grep -Fq 'warning[negative-index]' "$tmp/log"
+"$bin" -A negative-index - <<<'print(xs[-1]);' 2>"$tmp/log"
+[[ ! -s "$tmp/log" ]]
 for id in typo append-str manual-append copy-len empty-append double-copy copy-into; do
     status=0
     "$bin" -A "$id" 2>"$tmp/log" || status=$?

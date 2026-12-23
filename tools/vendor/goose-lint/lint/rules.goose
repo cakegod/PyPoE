@@ -2,7 +2,7 @@ namespace lint;
 import std;
 
 enum Level { Allow, Warn, Deny }
-enum Id { CountedLoop, IndexLen, UncheckedCast, UnmetExpectation }
+enum Id { CountedLoop, IndexLen, NegativeIndex, ReversedSlice, NegativeSlice, UncheckedCast, SelfAssignment, UnmetExpectation }
 
 // Facts a rule may request. The shared analysis builds each fact once per
 // source file; rules never rescan or reparse a file.
@@ -30,11 +30,31 @@ let rules = [
         "The length is an exclusive bound, not a valid element index. To add an element to a growable array, use push instead.",
         "let xs = [1, 2]; print(xs[xs.len]);", "let xs = [1, 2]; if xs.len > 0 { print(xs[xs.len - 1]); }",
         FACT_SYNTAX | FACT_SCOPES | FACT_BINDINGS },
+    Rule { Id.NegativeIndex, "negative-index", "correctness", Level.Deny,
+        "negative constant index is always out of bounds", "use a non-negative index and check the array length",
+        "Goose checks every array and slice index against 0 <= index < length in every build. A literal negative index cannot satisfy the lower bound, so evaluating it always aborts.",
+        "let xs = [1, 2, 3]; print(xs[-1]);", "let xs = [1, 2, 3]; print(xs[xs.len - 1]);",
+        FACT_SYNTAX },
+    Rule { Id.ReversedSlice, "reversed-slice", "correctness", Level.Deny,
+        "slice start is after its end", "swap the bounds or make the start no greater than the end",
+        "A Goose slice check requires 0 <= start <= end <= length in every build. Two integer literals with start > end can never satisfy that check, so evaluating this slice always aborts.",
+        "let xs = [1, 2, 3]; print(xs[3..1]);", "let xs = [1, 2, 3]; print(xs[1..3]);",
+        FACT_SYNTAX },
+    Rule { Id.NegativeSlice, "negative-slice", "correctness", Level.Deny,
+        "negative constant slice bound is always out of bounds", "use a non-negative bound, or ^k to count from the end",
+        "A Goose slice check requires 0 <= start <= end <= length in every build. A negative literal start cannot satisfy 0 <= start, and a negative literal end cannot satisfy 0 <= start <= end, so evaluating this slice always aborts. The ^k form counts from the end safely.",
+        "let xs = [1, 2, 3]; print(xs[..-1]);", "let xs = [1, 2, 3]; print(xs[..^1]);",
+        FACT_SYNTAX },
     Rule { Id.UncheckedCast, "unchecked-cast", "restriction", Level.Allow,
         "explicitly unchecked conversion", "verify that losing bits is intentional",
         "as! skips debug range checks. For an integer that must fit, validate the bounds explicitly; as alone does not enforce them in release builds.",
         "let n = 42; let byte = n as! u8; print(byte);", "let n = 42; if n >= 0 && n <= 255 { print(n as u8); }",
         FACT_SYNTAX },
+    Rule { Id.SelfAssignment, "self-assignment", "suspicious", Level.Warn,
+        "self-assignment has no effect", "remove the assignment or assign a different value",
+        "Assigning a plain local variable to itself stores the same value back into the same location. A plain name has no index, field or call that could run code or alias a different location, so the statement has no effect.",
+        "{ var x = 1; x = x; print(x); }", "{ var x = 1; print(x); }",
+        FACT_SYNTAX | FACT_SCOPES | FACT_BINDINGS },
     Rule { Id.UnmetExpectation, "unmet-expectation", "suspicious", Level.Warn,
         "lint expectation was not met", "remove the stale comment or correct the rule ID",
         "A trailing expectation must match one finding on this line. Do not leave an exception after fixing its cause.",

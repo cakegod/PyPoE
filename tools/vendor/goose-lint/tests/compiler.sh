@@ -26,9 +26,18 @@ while read -r rule rest; do
         [[ -n $body ]]
         printf "fn main() {\n%s\n}\n" "$body" >"$file"
         compile "$file"
-        if [[ $rule == index-len && $side == Before ]]; then
+        trap_text=
+        if [[ $side == Before ]]; then
+            case $rule in
+                index-len|negative-index) trap_text='out of bounds' ;;
+                reversed-slice|negative-slice) trap_text='slice bounds' ;;
+            esac
+        fi
+        if [[ -n $trap_text ]]; then
+            if "$tmp/program" >"$tmp/trap" 2>&1; then exit 1; fi
+            grep -q "$trap_text" "$tmp/trap"
             if tools/goose run "$file" --offline --debug >"$tmp/trap" 2>&1; then exit 1; fi
-            grep -q 'out of bounds' "$tmp/trap"
+            grep -q "$trap_text" "$tmp/trap"
         else
             "$tmp/program" >"$tmp/$side.out"
             tools/goose run "$file" --offline --debug >"$tmp/debug"
@@ -37,8 +46,10 @@ while read -r rule rest; do
     done
     if [[ $rule == index-len ]]; then
         [[ $(cat "$tmp/Instead.out") == 2 ]]
+    elif [[ $rule == negative-index || $rule == reversed-slice || $rule == negative-slice ]]; then
+        [[ -s "$tmp/Instead.out" ]]
     else
-        [[ -s $tmp/Before.out ]]
+        [[ -s "$tmp/Before.out" ]]
         cmp "$tmp/Before.out" "$tmp/Instead.out"
     fi
 done <"$tmp/list"

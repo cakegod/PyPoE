@@ -1,0 +1,16 @@
+tests/ui/reversed_slice.goose:3:14: error[reversed-slice]: slice start is after its end
+  |     print(xs[3..1]);
+  |              ^^^^
+  = help: swap the bounds or make the start no greater than the end
+tests/ui/reversed_slice.goose:4:14: error[reversed-slice]: slice start is after its end
+  |     print(xs[2..0]);
+  |              ^^^^
+  = help: swap the bounds or make the start no greater than the end
+tests/ui/reversed_slice.goose:5:14: error[reversed-slice]: slice start is after its end
+  |     print(xs[0x3..0x1]);
+  |              ^^^^^^^^
+  = help: swap the bounds or make the start no greater than the end
+tests/ui/reversed_slice.goose:6:14: error[reversed-slice]: slice start is after its end
+  |     print(xs[2_0..1_0]);
+  |              ^^^^^^^^
+  = help: swap the bounds or make the start no greater than the end

@@ -3,6 +3,7 @@ import std;
 import .lexer;
 import .syntax;
 import .rules;
+import .literals;
 
 fn add_hit(p: Program&, code: Id, offset: i64, width: i64, hits: Hit[>..]&) {
     let idx = rule_index(code);
@@ -73,6 +74,56 @@ fn match_index_len(p: Program&, index_node: Node, hits: Hit[>..]&) {
     add_hit(p, Id.IndexLen, index_node.c, 1, hits);
 }
 
+fn match_negative_index(p: Program&, index_node: Node, hits: Hit[>..]&) {
+    if index_node.b < 0 || index_node.b >= p.nodes.len { return; }
+    if !negative_literal_node(p, index_node.b) { return; }
+    let neg = p.nodes[index_node.b];
+    add_hit(p, Id.NegativeIndex, neg.start, neg.end - neg.start, hits);
+}
+
+fn match_reversed_slice(p: Program&, slice_node: Node, hits: Hit[>..]&) {
+    if slice_node.b < 0 || slice_node.c < 0 { return; }
+    if slice_node.b >= p.nodes.len || slice_node.c >= p.nodes.len { return; }
+    let lo = p.nodes[slice_node.b];
+    let hi = p.nodes[slice_node.c];
+    if lo.kind != NK_INT || hi.kind != NK_INT { return; }
+    let lo_value = int_literal_value(p, slice_node.b);
+    let hi_value = int_literal_value(p, slice_node.c);
+    if lo_value < 0 || hi_value < 0 || lo_value <= hi_value { return; }
+    let width = hi.end - lo.start;
+    if width <= 0 { return; }
+    add_hit(p, Id.ReversedSlice, lo.start, width, hits);
+}
+
+fn match_negative_slice(p: Program&, slice_node: Node, hits: Hit[>..]&) {
+    var bad = -1;
+    if slice_node.b >= 0 && slice_node.b < p.nodes.len && negative_literal_node(p, slice_node.b) { bad = slice_node.b; }
+    else if slice_node.c >= 0 && slice_node.c < p.nodes.len && negative_literal_node(p, slice_node.c) { bad = slice_node.c; }
+    if bad < 0 { return; }
+    let bound = p.nodes[bad];
+    add_hit(p, Id.NegativeSlice, bound.start, bound.end - bound.start, hits);
+}
+
+fn match_self_assignment(p: Program&, node: Node, hits: Hit[>..]&) {
+    if node.a < 0 || node.b < 0 || node.c < 0 { return; }
+    if node.a >= p.nodes.len || node.b >= p.nodes.len { return; }
+    let left = p.nodes[node.a];
+    let right = p.nodes[node.b];
+    if left.kind != NK_NAME || right.kind != NK_NAME { return; }
+    if node.c >= p.source.len || p.source[node.c] != '=' { return; }
+    if node.c + 1 < p.source.len && p.source[node.c + 1] == '=' { return; }
+    if p.source[left.start..left.end] != p.source[right.start..right.end] { return; }
+    if left.binding != right.binding { return; }
+    if left.binding >= 0 {
+        if left.binding >= p.bindings.len { return; }
+        let b = p.bindings[left.binding];
+        if b.kind == BK_PARAM { /* var parameters are local names */ }
+        else if b.kind == BK_VAR && b.scope >= 0 && b.scope < p.scopes.len && p.scopes[b.scope].kind == 1 {}
+        else { return; }
+    }
+    add_hit(p, Id.SelfAssignment, node.start, node.end - node.start, hits);
+}
+
 fn match_unchecked_cast(p: Program&, cast_node: Node, hits: Hit[>..]&) {
     if cast_node.b == 1 { add_hit(p, Id.UncheckedCast, cast_node.a, 2, hits); }
 }
@@ -82,8 +133,26 @@ fn match_unchecked_cast(p: Program&, cast_node: Node, hits: Hit[>..]&) {
 fn match_rules(p: Program&, hits: Hit[>..]&) {
     for n in p.nodes {
         if n.kind == NK_FOR { match_counted_loop(p, n, hits); }
-        else if n.kind == NK_INDEX { match_index_len(p, n, hits); }
-        else if n.kind == NK_CAST { match_unchecked_cast(p, n, hits); }
+        else if n.kind == NK_INDEX {
+            match_index_len(p, n, hits);
+            if n.b >= 0 && n.b < p.nodes.len && p.nodes[n.b].kind == NK_UNARY { match_negative_index(p, n, hits); }
+        } else if n.kind == NK_SLICE {
+            var lo_kind = NK_UNKNOWN;
+            var hi_kind = NK_UNKNOWN;
+            if n.b >= 0 && n.b < p.nodes.len { lo_kind = p.nodes[n.b].kind; }
+            if n.c >= 0 && n.c < p.nodes.len { hi_kind = p.nodes[n.c].kind; }
+            if lo_kind == NK_INT && hi_kind == NK_INT { match_reversed_slice(p, n, hits); }
+            if lo_kind == NK_UNARY || hi_kind == NK_UNARY { match_negative_slice(p, n, hits); }
+        } else if n.kind == NK_CAST { match_unchecked_cast(p, n, hits); }
+        else if n.kind == NK_BINARY {
+            if n.a >= 0 && n.b >= 0 && n.c >= 0 && n.c < p.source.len && p.source[n.c] == '=' {
+                if (n.c + 1 >= p.source.len || p.source[n.c + 1] != '=')
+                    && n.a < p.nodes.len && n.b < p.nodes.len
+                    && p.nodes[n.a].kind == NK_NAME && p.nodes[n.b].kind == NK_NAME {
+                    match_self_assignment(p, n, hits);
+                }
+            }
+        }
     }
     sort_hits(hits);
 }

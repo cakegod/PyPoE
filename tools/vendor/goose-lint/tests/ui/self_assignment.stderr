@@ -1,0 +1,8 @@
+tests/ui/self_assignment.goose:3:5: error[self-assignment]: self-assignment has no effect
+  |     x = x;
+  |     ^^^^^
+  = help: remove the assignment or assign a different value
+tests/ui/self_assignment.goose:6:9: error[self-assignment]: self-assignment has no effect
+  |         y = y;
+  |         ^^^^^
+  = help: remove the assignment or assign a different value

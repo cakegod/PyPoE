@@ -1,0 +1,2 @@
+{"path":"tests/ui/self_assignment.goose","line":3,"column":5,"length":5,"rule":"self-assignment","group":"suspicious","severity":"error","message":"self-assignment has no effect","help":"remove the assignment or assign a different value"}
+{"path":"tests/ui/self_assignment.goose","line":6,"column":9,"length":5,"rule":"self-assignment","group":"suspicious","severity":"error","message":"self-assignment has no effect","help":"remove the assignment or assign a different value"}

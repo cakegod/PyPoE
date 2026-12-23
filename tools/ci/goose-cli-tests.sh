@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ ! -x .cache/goose/arguments || goose/tests/arguments.goose -nt .cache/goose/arguments ]]; then
+if [[ ! -x .cache/goose/arguments || goose/tests/support/arguments_cli.goose -nt .cache/goose/arguments ]]; then
     echo "Build the arguments test first (make test)." >&2
     exit 1
 fi

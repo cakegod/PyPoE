@@ -270,11 +270,12 @@ Python result alone does not count as a port.
   both engines. The exporter fixture runs the Python reference in process.
   Both use the test's isolated working directory and environment. Keep tests
   that require patching the running application or interactive stdin separate.
-- **Ported**: `@pytest.mark.ported("language.goose")` names a program in
+- **Ported**: `@pytest.mark.ported("language.goose")` names a suite in
   `goose/tests/` covering the same assertions, including every parameter. Add a
-  new `.goose` file there with `fn main()`; abort with a specific message on
-  failure. The runner checks and runs each in debug and compiled mode. For
-  CLI output tests, pipe the binary's stdout through `run_test` like `tables.goose`.
+  new `.goose` file there with `test_*` functions that import `testing` from
+  `../../tools/vendor/goose-test/testing`; use framework assertions and the
+  `process` module for child processes. `tools/goose-test verify` checks and
+  runs a suite in debug and compiled mode, and `make test` runs all suites.
   Share fixtures in `tests/fixtures/`, e.g. `gem_requirements.tsv`. Keep the
   original Python assertions until retirement.
 - **Obsolete**: `@pytest.mark.obsolete("specific reason")` only for behavior
@@ -626,20 +627,21 @@ DAT rows, raw Kraken blocks, bundle indexes and GGPK archives in Goose.
 `bash tools/ci/goose-fixtures.sh` independently checks the shared text vectors
 against Python during migration. It is not a prerequisite for `make test`.
 
-`goose/tests/cli.goose` supplies arguments and checks exit codes, stdout and
-stderr. Goose v2026.6 lacks a process API, so `tools/ci/goose-cli-tests.sh`
-launches the programs in a temporary directory. Cases marked `@parse` use the
-compiled `arguments.goose` test to stop before command dispatch. Run these
-through `make test`, which builds that executable first.
+`goose/tests/cli.goose` and `goose/tests/local_client.goose` exercise the CLI
+through the goose-test `process` API in temporary directories. Cases marked
+`@parse` invoke the compiled helper `goose/tests/support/arguments_cli.goose`
+to stop before command dispatch. Run these through `make test`, which builds
+that helper to `.cache/goose/arguments` first.
 
-`goose/tests/workflows.goose` uses the same runner, with isolated working and
-home directories, scripted stdin, and output-file assertions. Set
-`PYPOE_DATA_DIR` to a PoE 1 client directory when running `make test` to include
-45 real item exports. Only the `@poe1` cases receive this path. Without it the
-suite reports those cases as skipped, and all synthetic cases still run.
+`goose/tests/workflows.goose` and `goose/tests/validation.goose` use the same
+framework process and sandbox APIs, with isolated working and home directories,
+scripted stdin, and output-file assertions. Set `PYPOE_DATA_DIR` or
+`PYPOE_TEST_CLIENT` to a PoE 1 client directory when running `make test` to
+include the 45 real item exports; without it that test skips with its reason
+and all synthetic tests still run.
 
-`goose/tests/validation.goose` uses the shared `runner` module for offline
-input validation and source-file protection. The Bash adapter creates links
-inside temporary homes and verifies that aliases still identify the same file.
-For narrow help, it passes the actual terminal output to `arguments.goose
---examples`, which parses each displayed command with dispatch disabled.
+`goose/tests/validation.goose` covers offline input validation and source-file
+protection. It creates links inside temporary homes and verifies that aliases
+still identify the same file. For narrow help, it passes terminal output to
+`goose/tests/support/arguments_cli.goose --examples`, which parses each
+displayed command with dispatch disabled.

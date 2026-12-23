@@ -72,10 +72,14 @@ must_grep B1_package '1 passed, 0 failed, 0 skipped; 0 iterations'
 run_status B2_B3_B4_imports 0 ./goose-test run tests/feedback/imports.goose --native --quiet
 must_grep B2_B3_B4_imports '1 passed, 0 failed, 0 skipped; 0 iterations; functions=1, assertions=5'
 
-# M1: suite argv after -- reach t.raw_args()/first_raw_arg() on both backends.
+# M1: suite argv after -- reach t.raw_args()/first_raw_arg() on both backends,
+# and the runner passes the trailing count, not a fixed argv layout.
 run_status M1_args 0 ./goose-test verify tests/feedback/args.goose --jobs 2 --quiet -- alpha 'beta gamma'
 must_grep M1_args '[debug] 1 passed, 0 failed, 0 skipped'
 must_grep M1_args '[native] 1 passed, 0 failed, 0 skipped'
+run_status M1_args_empty 0 ./goose-test verify tests/feedback/args_empty.goose --jobs 2 --quiet
+must_grep M1_args_empty '[debug] 1 passed, 0 failed, 0 skipped; 0 iterations; functions=1, assertions=2'
+must_grep M1_args_empty '[native] 1 passed, 0 failed, 0 skipped; 0 iterations; functions=1, assertions=2'
 
 # M2: t.fail records one assertion and --strict accepts a fail-only test.
 run_status M2_failcount 1 ./goose-test run tests/feedback/failcount.goose --debug --strict --quiet
@@ -198,6 +202,17 @@ file_count M9_many_xml "$out/many.xml" '<testsuite ' 4
 file_count M9_many_xml "$out/many.xml" '<testsuites>' 1
 grep -Fq '<testsuite tests="4" failures="0" skipped="0" pending="0" approved="0" functions="2" iterations="3" assertions="4" suite="tests/feedback/counts.goose" label="debug">' "$out/many.xml" || fail 'M9 verify-many XML missing debug suite'
 grep -Fq '<testsuite tests="7" failures="0" skipped="0" pending="0" approved="0" functions="1" iterations="7" assertions="7" suite="tests/feedback/labels.goose" label="native">' "$out/many.xml" || fail 'M9 verify-many XML missing native suite'
+run_status M9_verify_many_fail 3 ./goose-test verify-many tests/feedback/counts.goose tests/feedback/helper_bad.goose --jobs 2 --quiet --json "$out/many_fail.jsonl" --junit "$out/many_fail.xml"
+must_grep M9_verify_many_fail '[debug] FAIL tests/feedback/helper_bad.goose: suite failed before running (exit 3)'
+must_grep M9_verify_many_fail '[native] FAIL tests/feedback/helper_bad.goose: suite failed before running (exit 3)'
+must_grep M9_verify_many_fail '[debug] goose runtime error: helper helper at tests/feedback/helper_bad.goose:2'
+must_grep M9_verify_many_fail '[native] goose runtime error: helper helper at tests/feedback/helper_bad.goose:2'
+must_grep M9_verify_many_fail 'aggregate: 8 passed, 2 failed, 0 skipped; 6 iterations; functions=4, assertions=8, pending=0, approved=0, suites=2'
+must_grep M9_verify_many_fail '[debug] 0 passed, 1 failed, 0 skipped; 0 iterations; functions=0, assertions=0, pending=0, approved=0, seed=1'
+must_line_count M9_many_fail_json "$out/many_fail.jsonl" 12
+grep -Fq '{"type":"summary","label":"debug","suite":"tests/feedback/helper_bad.goose","passed":0,"failed":1,"skipped":0,"pending":0,"approved":0,"functions":0,"iterations":0,"assertions":0,"seed":1}' "$out/many_fail.jsonl" || fail 'M9 verify-many fail JSON missing debug boundary'
+file_count M9_many_fail_xml "$out/many_fail.xml" '<testsuite ' 4
+file_count M9_many_fail_xml "$out/many_fail.xml" 'suite="tests/feedback/helper_bad.goose" label="native">' 1
 
 # M10: verify prefixes PASS lines and summaries with backend labels; reports
 # retain both backends instead of overwriting the first.
@@ -243,12 +258,13 @@ must_grep M13_fixtures '1 passed, 0 failed, 0 skipped; 0 iterations; functions=1
 # M15: deterministic seed in failures, minimal non-monotone and multi-variable
 # counterexamples, boundary/pair/string/byte helpers.
 run_status M15_properties 0 ./goose-test run tests/feedback/properties.goose --native --quiet --seed 9
-must_grep M15_properties '6 passed, 0 failed, 0 skipped; 26 iterations; functions=1, assertions=28'
+must_grep M15_properties '6 passed, 0 failed, 0 skipped; 30 iterations; functions=1, assertions=33'
 must_grep M15_properties 'seed=9'
 run_status M15_shrink 1 ./goose-test run tests/feedback/shrink_fail.goose --native --seed 1 --quiet
 must_grep M15_shrink 'FAIL shrink_fail::test_int_range[seed=1,case=0]: shrink_fail.goose:3: --seed 1 --case 0: counterexample 13, shrunk to 1 (range 0..20)'
 must_grep M15_shrink 'FAIL shrink_fail::test_int_pair[seed=1,case=4]: shrink_fail.goose:4: --seed 1 --case 4: counterexample (2, 1), shrunk to (2, 1)'
 must_grep M15_shrink 'FAIL shrink_fail::test_bytes: shrink_fail.goose:5: failure: --seed 1: counterexample 8 bytes, shrunk to 1 bytes: !'
+must_grep M15_shrink 'FAIL shrink_fail::test_custom_shrink: shrink_fail.goose:7: failure: --seed 1: counterexample 9, shrunk to 4'
 for run in 1 2; do
     rc=0
     ./goose-test run tests/feedback/shrink_fail.goose --native --seed 1 --filter test_int_range >"$out/shrink$run.log" 2>/dev/null || rc=$?

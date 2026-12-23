@@ -6,12 +6,12 @@ action=${1:-help}; shift || true
 case $action in
   run|list|check|verify) ;;
   verify-many)
-    files=(); opts=(); agg_json=; agg_junit=; bad=0
+    files=(); opts=(); agg_json=; agg_junit=; seed_value=1
     while (($#)); do
       case $1 in
         --json) (( $# >= 2 )) && [[ -n ${2:-} && $2 != --* ]] || { echo 'Missing value for --json' >&2; exit 2; }; agg_json=$2; shift;;
         --junit) (( $# >= 2 )) && [[ -n ${2:-} && $2 != --* ]] || { echo 'Missing value for --junit' >&2; exit 2; }; agg_junit=$2; shift;;
-        --jobs|--timeout|--filter|--seed|--case) (( $# >= 2 )) && [[ -n ${2:-} && $2 != --* ]] || { echo "Missing value for $1" >&2; exit 2; }; opts+=("$1" "$2"); shift;;
+        --jobs|--timeout|--filter|--seed|--case) (( $# >= 2 )) && [[ -n ${2:-} && $2 != --* ]] || { echo "Missing value for $1" >&2; exit 2; }; opts+=("$1" "$2"); [[ $1 == --seed ]] && seed_value=$2; shift;;
         --quiet|--verbose|--strict|--timings|--allow-skipped|--fail-on-skipped|--keep-failed|--fail-fast) opts+=("$1");;
         --debug|--native) echo 'verify-many always runs debug and native' >&2; exit 2;;
         --) echo 'verify-many does not accept suite arguments' >&2; exit 2;;
@@ -21,6 +21,7 @@ case $action in
       shift
     done
     (( ${#files[@]} > 0 )) || { echo 'verify-many needs at least one suite path' >&2; exit 2; }
+    if ! [[ $seed_value =~ ^[0-9]{1,18}$ ]]; then echo 'Invalid value for --seed' >&2; exit 2; fi
     for f in "${files[@]}"; do
       [[ ${f#.cache/goose/} =~ ^([a-zA-Z0-9_-]+/)*[a-zA-Z_][a-zA-Z0-9_]*\.goose$ && -f $f ]] || { echo "Invalid suite path: $f" >&2; exit 2; }
     done
@@ -36,7 +37,8 @@ case $action in
       local r=$1
       if (( r == 0 )); then return 0; fi
       if (( r == 3 )); then status=3
-      elif (( r == 1 && status != 3 )); then status=1
+      elif (( r == 124 || r == 137 )); then (( status == 3 )) || status=$r
+      elif (( r == 1 )); then (( status == 0 || status == 2 || status == 4 )) && status=1
       elif (( status == 0 )); then status=$r
       fi
     }
@@ -45,41 +47,66 @@ case $action in
         suffix=$backend
         modeopt=--debug; [[ $backend == native ]] && modeopt=--native
         rc=0
-        GOOSE_TEST_LABEL_OVERRIDE=$backend "$0" run "$f" "$modeopt" "${opts[@]}" --json "$tmp/$index.$suffix.jsonl" --junit "$tmp/$index.$suffix.xml" || rc=$?
+        GOOSE_TEST_LABEL_OVERRIDE=$backend "$0" run "$f" "$modeopt" "${opts[@]}" --json "$tmp/$index.$suffix.jsonl" --junit "$tmp/$index.$suffix.xml" >"$tmp/$index.$suffix.log" 2>&1 || rc=$?
+        while IFS= read -r line || [[ -n $line ]]; do
+          case $line in
+            "[$backend] "*) printf '%s\n' "$line" ;;
+            *) printf '[%s] %s\n' "$backend" "$line" ;;
+          esac
+        done <"$tmp/$index.$suffix.log"
+        if ! grep -Fq '"type":"summary"' "$tmp/$index.$suffix.jsonl" 2>/dev/null; then
+          (( rc == 0 )) && rc=1
+          printf '[%s] FAIL %s: suite failed before running (exit %s)\n' "$backend" "$f" "$rc"
+          printf '[%s] 0 passed, 1 failed, 0 skipped; 0 iterations; functions=0, assertions=0, pending=0, approved=0, seed=%s\n' "$backend" "$seed_value"
+          printf '{"type":"summary","label":"%s","suite":"%s","passed":0,"failed":1,"skipped":0,"pending":0,"approved":0,"functions":0,"iterations":0,"assertions":0,"seed":%s}\n' "$backend" "$f" "$seed_value" >"$tmp/$index.$suffix.jsonl"
+          printf '<testsuite tests="1" failures="1" skipped="0" pending="0" approved="0" functions="0" iterations="0" assertions="0" suite="%s" label="%s">\n<testcase name="suite error" classname="%s"><failure>suite failed before running (exit %s)</failure></testcase>\n</testsuite>\n' "$f" "$backend" "$backend" "$rc" >"$tmp/$index.$suffix.xml"
+        fi
         merge_rc "$rc"
       done
       index=$((index + 1))
     done
     if [[ -n $agg_json ]]; then
-      cat "$tmp"/*.jsonl >"$tmp/aggregate.jsonl"
-      lockfile="$tmp/aggregate.lock"
-      if ! flock "$lockfile" true 2>/dev/null; then :; fi
+      : >"$tmp/aggregate.jsonl"
+      for ((i=0; i<index; i++)); do
+        for backend in debug native; do
+          [[ -f "$tmp/$i.$backend.jsonl" ]] && cat "$tmp/$i.$backend.jsonl" >>"$tmp/aggregate.jsonl"
+        done
+      done
       cp "$tmp/aggregate.jsonl" "$agg_json"
     fi
     if [[ -n $agg_junit ]]; then
-      { echo '<testsuites>'; cat "$tmp"/*.xml; echo '</testsuites>'; } >"$agg_junit"
+      { echo '<testsuites>'
+        for ((i=0; i<index; i++)); do
+          for backend in debug native; do
+            [[ -f "$tmp/$i.$backend.xml" ]] && cat "$tmp/$i.$backend.xml"
+          done
+        done
+        echo '</testsuites>'; } >"$agg_junit"
     fi
     passed=0; failed=0; skipped=0; pending=0; approved=0; functions=0; iterations=0; assertions=0
-    for sf in "$tmp"/*.jsonl; do
-      [[ -f $sf && $sf != "$tmp/aggregate.jsonl" ]] || continue
-      while IFS= read -r line; do
-        [[ $line == *'"type":"summary"'* ]] || continue
-        for key in passed failed skipped pending approved functions iterations assertions; do
-          if [[ $line =~ \"$key\":([0-9]+) ]]; then
-            value=${BASH_REMATCH[1]}
-            case $key in
-              passed) passed=$((passed + value));;
-              failed) failed=$((failed + value));;
-              skipped) skipped=$((skipped + value));;
-              pending) pending=$((pending + value));;
-              approved) approved=$((approved + value));;
-              functions) functions=$((functions + value));;
-              iterations) iterations=$((iterations + value));;
-              assertions) assertions=$((assertions + value));;
-            esac
-          fi
-        done
-      done <"$sf"
+    for ((i=0; i<index; i++)); do
+      for backend in debug native; do
+        sf="$tmp/$i.$backend.jsonl"
+        [[ -f $sf ]] || continue
+        while IFS= read -r line; do
+          [[ $line == *'"type":"summary"'* ]] || continue
+          for key in passed failed skipped pending approved functions iterations assertions; do
+            if [[ $line =~ \"$key\":([0-9]+) ]]; then
+              value=${BASH_REMATCH[1]}
+              case $key in
+                passed) passed=$((passed + value));;
+                failed) failed=$((failed + value));;
+                skipped) skipped=$((skipped + value));;
+                pending) pending=$((pending + value));;
+                approved) approved=$((approved + value));;
+                functions) functions=$((functions + value));;
+                iterations) iterations=$((iterations + value));;
+                assertions) assertions=$((assertions + value));;
+              esac
+            fi
+          done
+        done <"$sf"
+      done
     done
     echo "aggregate: $passed passed, $failed failed, $skipped skipped; $iterations iterations; functions=$functions, assertions=$assertions, pending=$pending, approved=$approved, suites=${#files[@]}"
     exit "$status";;
@@ -123,6 +150,7 @@ if ! [[ $seed =~ ^[0-9]{1,18}$ ]]; then echo 'Invalid value for --seed' >&2; exi
 if (( case_set )) && ! [[ $selected =~ ^[0-9]{1,18}$ ]]; then echo 'Invalid value for --case' >&2; exit 2; fi
 if [[ $filter == *'['* && $selected != -1 ]]; then echo 'Choose either a row label or --case' >&2; exit 2; fi
 if [[ $flags == *--rows* && $action != list ]]; then echo '--rows is only valid with list' >&2; exit 2; fi
+export GOOSE_TEST_SUITE_ARGC=${#suite_args[@]}
 canonical() { realpath -m -- "$1" 2>/dev/null || printf '%s\n' "$1"; }
 if [[ -n $json && -n $junit ]]; then
     if [[ $json == "$junit" || ( -e $json && -e $junit && $json -ef $junit ) || $(canonical "$json") == "$(canonical "$junit")" ]]; then

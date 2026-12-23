@@ -544,11 +544,23 @@ fn env_lines(t, name: u8[:], hint: u8[:]) -> u8[>..] {
     return out;
 }
 
-// Suite arguments after the runner's `--` separator.
+// Suite arguments after the runner's `--` separator. The runner exports only
+// the count of trailing arguments (GOOSE_TEST_SUITE_ARGC), so raw_args never
+// depends on the runner's fixed argument layout.
 fn raw_args(t) -> u8[:][>..] {
     let all = args();
+    var raw_count: u8[>..] = [];
+    if !env("GOOSE_TEST_SUITE_ARGC", raw_count) {
+        t.fail("GOOSE_TEST_SUITE_ARGC is not set; run suite arguments through goose-test");
+        return [];
+    }
+    let count, ok = parse_int(raw_count);
+    if !ok || count < 0 || count > all.len {
+        t.fail(str("invalid GOOSE_TEST_SUITE_ARGC: ", show(raw_count)));
+        return [];
+    }
     var out: u8[:][>..] = [];
-    if all.len > 12 { for i in 12..all.len { out.push(all[i]); } }
+    for i in all.len - count..all.len { out.push(all[i]); }
     return out;
 }
 fn first_raw_arg(t) -> const u8[:] {
@@ -766,6 +778,40 @@ fn property_pair<Body>(t, n: i64, a_low: i64, a_high: i64, b_low: i64, b_high: i
         t.context("a", a) { t.context("b", b) { Body(a, b); }; };
     };
 }
+// Deterministic structured byte-string generator for parser/format tests.
+// Alphabet bytes are chosen uniformly; length is in 0..max_len.
+fn property_bytes<Body>(t, n: i64, alphabet: u8[:], max_len: i64) {
+    if alphabet.len == 0 { t.fail_raw("expected nonempty alphabet"); }
+    if max_len < 0 { t.fail_raw("expected nonnegative max length"); }
+    t.property(n) { r =>
+        let length = (rand_u64(r) % ((max_len + 1) as u64)) as i64;
+        var out: u8[>..] = [];
+        for i in length {
+            out.push(alphabet[(rand_u64(r) % (alphabet.len as u64)) as i64]);
+        }
+        Body(out);
+    };
+}
+// Custom shrinker: Shrink(value) returns (next candidate, keep going), and the
+// trailing Accept predicate returns true when the property holds. The chain is
+// followed within budget, accepting only failing candidates, then reports the
+// seed, original input and final shrunk value.
+fn check_shrink<Value, Shrink, Accept>(t, input: Value, budget: i64 = 256, file: u8[:] = src_file(), line: i64 = src_line()) {
+    record(t);
+    if budget < 0 { fail_raw(t, "invalid shrink budget", file, line); }
+    if Accept(input) { return; }
+    var best = input;
+    var current = input;
+    var remaining = budget;
+    while remaining > 0 {
+        let candidate, more = Shrink(current);
+        if !more { break; }
+        current = candidate;
+        remaining--;
+        if !Accept(candidate) { best = candidate; }
+    }
+    fail_raw(t, str("--seed ", t.seed, ": counterexample ", show(input), ", shrunk to ", show(best)), file, line);
+}
 // For monotone predicates, find the smallest nonnegative failing value.
 fn integer_property<Accept>(t, n: i64, upper: i64, file: u8[:] = src_file(), line: i64 = src_line()) {
     if upper <= 0 { t.fail_raw("expected positive upper bound", file, line); }
@@ -898,23 +944,9 @@ fn check_int_pair<Accept>(t, n: i64, a_low: i64, a_high: i64, b_low: i64, b_high
 }
 // Delete chunks, then individual bytes. The budget bounds expensive predicates.
 // This also works for non-monotone predicates. Never report a passing candidate.
+// check_bytes and check_string share this deletion shrinker.
 fn check_bytes<Accept>(t, input: u8[:], budget: i64 = 256, file: u8[:] = src_file(), line: i64 = src_line()) {
-    record(t);
-    if budget < 0 { fail_raw(t, "invalid shrink budget", file, line); }
-    if Accept(input) { return; }
-    var best = str(input);
-    var size = best.len;
-    var remaining = budget;
-    while size > 0 && remaining > 0 {
-        var start = 0;
-        while start + size <= best.len && remaining > 0 {
-            let candidate = str(best[..start], best[start + size..]);
-            remaining--;
-            if !Accept(candidate) { best = copy(candidate); } else { start += if size == 1 { 1 } else { size }; }
-        }
-        size /= 2;
-    }
-    fail_raw(t, str("--seed ", t.seed, ": counterexample ", input.len, " bytes, shrunk to ", best.len, " bytes: ", show(best[..])), file, line);
+    t.check_string(input, budget, file, line) { candidate => Accept(candidate) };
 }
 fn check_string<Accept>(t, input: u8[:], budget: i64 = 256, file: u8[:] = src_file(), line: i64 = src_line()) {
     record(t);

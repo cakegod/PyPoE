@@ -194,7 +194,8 @@ real line comments.
 No copy or append rewrites are recommended based on names alone. It never
 rewrites sources. Use `goose check` and `goose format --check` alongside it.
 
-The measured `for x in xs { out.push(x) }` to `out.append(xs)` rewrite was dropped, not disabled: Goose v2026.6 accepts push loops that `append` rejects (implicit element widening, `for &x` over linear-element arrays) and checks a limited array's total capacity before copying at a different source location; this syntactic, scope-only linter cannot decide the element-type, array-kind, linear/self-relative-element or storage-root non-aliasing preconditions.
+The measured `for x in xs { out.push(x) }` to `out.append(xs)` rewrite was dropped, not disabled: Goose v2026.6 accepts push loops that `append` rejects (implicit element widening, `for &x` over linear-element arrays) and checks a limited array's total capacity before copying, so aborting at a push can report a different source location; this syntactic, scope-only linter cannot decide the element-type, array-kind, linear/self-relative-element or storage-root non-aliasing preconditions.
+
 Directory discovery uses glibc's `readlink` because Goose v2026.6's `os.is_dir`
 follows symlinks.
 

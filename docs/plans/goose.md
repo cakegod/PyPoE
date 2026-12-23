@@ -57,7 +57,7 @@ are documented in [goose-test.md](goose-test.md). `make check` uses
 with exit 3 when ICU/Brotli headers are missing; it no longer reports green
 while native C suites cannot link.
 
-The measured push-loop-to-append linter rule was dropped, not disabled: Goose v2026.6 accepts push loops that `append` rejects (implicit element widening, `for &x` over linear-element arrays) and checks limited-array capacity before copying at a different source location, while `goose-lint` cannot decide the required element-type, array-kind, linear/self-relative-element and storage-root non-aliasing preconditions.
+The measured push-loop-to-append linter rule was dropped, not disabled: Goose v2026.6 accepts push loops that `append` rejects (implicit element widening, `for &x` over linear-element arrays) and checks limited-array capacity before copying, so aborting at a push can report a different source location, while `goose-lint` cannot decide the required element-type, array-kind, linear/self-relative-element and storage-root non-aliasing preconditions.
 
 `make reference` provisions `.venv` using `uv sync --locked --all-extras`. Make
 keeps uv downloads, managed Python and temporary files under `.cache/goose/`.

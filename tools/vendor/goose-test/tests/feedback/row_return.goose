@@ -7,3 +7,9 @@ fn test_early(t: Test&) {
 fn test_bare(t: Test&) {
     t.named("early exit") { return; };
 }
+fn test_nested(t: Test&) {
+    t.named("context") {
+        t.context("x", 1) { t.truth(true); t.done_row(); };
+        t.fail("unreachable");
+    };
+}

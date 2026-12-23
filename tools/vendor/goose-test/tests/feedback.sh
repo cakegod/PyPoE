@@ -328,7 +328,9 @@ must_grep_count m2_update 'SNAPSHOT UPDATED' 1
 run_status m4_row_return 1 ./goose-test run tests/feedback/row_return.goose --native
 must_grep m4_row_return 'PASS row_return::test_early[has%20space]'
 must_grep m4_row_return "FAIL row_return::test_bare: incomplete callback: bare return escaped row 'early exit'; use t.row_return() or t.skip()"
-must_grep m4_row_return '1 passed, 1 failed, 0 skipped'
+run_status nested 0 ./goose-test verify tests/feedback/row_return.goose --filter nested --strict
+must_grep_count nested '1 passed, 0 failed' 2
+must_grep m4_row_return '2 passed, 1 failed, 0 skipped'
 run_status m4_early 0 ./goose-test run tests/feedback/row_return.goose --native --quiet --filter test_early
 must_grep m4_early '1 passed, 0 failed, 0 skipped'
 

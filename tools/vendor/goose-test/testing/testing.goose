@@ -19,6 +19,7 @@ root struct Test {
     timed:               bool                          = false,
     in_generated:        bool                          = false,
     case_start:          i64                           = 0,
+    row_done:            bool                          = false,
     callbacks:           i64                           = 0,
     incomplete:          bool                          = false,
     retry:               const u8[:]                   = "",
@@ -121,11 +122,16 @@ fn context<Body>(t, key: u8[:], value) {
     t.callbacks++;
     let reason = execute(t, false) { Body(); };
     t.callbacks--;
+    if t.row_done { return "" from execute; }
     if reason.len > 0 { return str(reason, "\n", key, " = ", value) from execute; }
 }
 // Approved early exit from a row callback. A bare `return` still fails.
-fn row_return(t) { return "" from execute; }
-fn done_row(t) { t.row_return(); }
+fn done_row(t) {
+    if t.iteration < 0 || t.in_generated { t.fail_raw("done_row requires a named or numeric row"); }
+    t.row_done = true;
+    return "" from execute;
+}
+fn row_return(t) { t.done_row(); }
 fn pending(t, reason: u8[:], file: u8[:] = src_file(), line: i64 = src_line()) {
     if reason.len == 0 { t.fail_raw("missing pending reason", file, line); }
     t.pending_outcome = true;
@@ -136,6 +142,7 @@ fn xfail<Body>(t, reason: u8[:], file: u8[:] = src_file(), line: i64 = src_line(
     t.callbacks++;
     let message = execute(t, false) { Body(); };
     t.callbacks--;
+    if t.row_done { return "" from execute; }
     if t.pending_outcome {
         t.pending_outcome = false;
         return str("pending: ", reason, " (", message, ")") from execute;
@@ -647,6 +654,7 @@ fn run_row<Body>(t, id: u8[:], label: u8[:], number: i64, numeric: bool) {
     t.callbacks++;
     var message = execute(t, false) { Body(); };
     t.callbacks--;
+    t.row_done = false;
     gt_apply_policy(t, message);
     if t.strict && message.len == 0 && before == t.assertions { message = str("no assertions"); }
     let ns = if t.timed { clock_ns() - start } else { 0 };

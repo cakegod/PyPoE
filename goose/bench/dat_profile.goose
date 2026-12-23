@@ -142,9 +142,94 @@ root struct History {
     moves: profiling::Move[>..] = [], spans: Span[>..] = [],
 }
 
+// A negative target means a scalar (-1) or an unsupported key (-2).
+struct IdentityField { unique: bool, target: i64 }
+fn identities(spec: game::TableSpec, specs: game::TableSpec[:]) -> IdentityField[>..] {
+    let raw = storage::headers(spec.header);
+    let parts = split(raw, 0);
+    var nodes: json::Node[>..] = [];
+    var decoded: u8[>..] = [];
+    let fields, err = json::parse(parts[0], nodes, decoded);
+    guard fields else { abort(err); }
+    var out: IdentityField[>..] = [];
+    json::each(fields) { field =>
+        let unique, ok = json::as_bool(json::member(field, "unique"));
+        let key = prop(field, "key");
+        var target = -1;
+        if key.len > 0 {
+            target = -2;
+            let offset, valid = json::as_i64(json::member(field, "key_offset"));
+            if unique && valid && offset == 0 && prop(field, "key_id").len == 0 {
+                for s, i in specs { if s.name == key { target = i; break; } }
+            }
+        }
+        out.push(IdentityField { ok && unique, target });
+    };
+    return out;
+}
+
+fn anchor_start(h: History&, i: i64) -> i64 { if i == 0 { 0 } else { h.ends[i - 1] } }
+
+// Blind controls use the same eligibility rules but never the held Id. Only
+// declared Id joins can anchor a foreign key; no recursion or self-bootstrap.
+fn alternative(h: History&, anchors: History&, pos: i64, specs: game::TableSpec[:], inputs: Input[:],
+               previous: game::TableSpec, old: game::Table&, now: game::Table&, control: bool) -> profiling::Alignment, bool {
+    let spec = specs[pos];
+    let before = identities(previous, specs);
+    let after = identities(spec, specs);
+    var best = profiling::Alignment {};
+    var selected: i32[>..] = [];
+    var label = -1;
+    var strategy: const u8[:] = "";
+    var conflict = false;
+    for c, i in now.columns {
+        if c.many || (control && c.name == "Id") { continue; }
+        var j = 0;
+        while j < old.columns.len && old.columns[j].name != c.name { j++; }
+        if j == old.columns.len || old.columns[j].encoding != c.encoding { continue; }
+        let target = after[i].target;
+        if target == -2 || target != before[j].target || target == pos { continue; }
+        let declared = before[j].unique && after[i].unique;
+        if !declared && (c.kind != game::Kind.Text || (!control && c.name != "Id")) { continue; }
+        var guess: i32[>..] = [];
+        var result = profiling::Alignment {};
+        var method: const u8[:] = if declared { "unique" } else if c.name == "Id" { "observed_id" } else { "text" };
+        if target >= 0 {
+            let from = anchors.anchor_start(target);
+            let end = anchors.ends[target];
+            if !declared || from == end { continue; }
+            let anchor = profiling::Anchor { anchors.mapping[from..end], inputs[target].rows };
+            result = profiling::align(old, now, guess, c.name, anchor);
+            method = "foreign";
+        } else {
+            result = profiling::align(old, now, guess, c.name);
+        }
+        if !result.valid || !profiling::usable(old.count - result.removed, min(old.count, now.count)) { continue; }
+        if control {
+            if method == "text" && profiling::metadata_paths(old, old.columns[j]) && profiling::metadata_paths(now, c) { method = "metadata"; }
+            let truth = anchors.mapping[anchors.anchor_start(pos)..anchors.ends[pos]];
+            let score = profiling::agreement(truth, guess);
+            print("blind_id\t", spec.name, "\t", c.name, "\t", method, "\t", score.retained, "\t", score.predicted,
+                "\t", score.correct, "\t", score.moved, "\t", score.recovered);
+            continue;
+        }
+        if best.valid {
+            if selected[..] != guess[..] { conflict = true; }
+            continue;
+        }
+        selected.append(guess);
+        label = i; strategy = method; best = result;
+    }
+    if control || !best.valid || conflict { return profiling::Alignment {}, false; }
+    print("alternate_id\t", spec.name, "\t", now.columns[label].name, "\t", strategy);
+    h.mapping.append(selected);
+    return best, strategy == "foreign";
+}
+
 fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input, spec: game::TableSpec,
                  old_root: u8[:], old_index: storage::Index&, previous: game::TableSpec, paths: const u8[:][:],
-                 examples: profiling::Example[:], start: i64, end: i64) -> const u8[:] {
+                 examples: profiling::Example[:], start: i64, end: i64, pos: i64, specs: game::TableSpec[:],
+                 inputs: Input[:], anchors: History?, quiet: bool) -> const u8[:] {
     var data: u8[>..] = [];
     for path in paths {
         var present = false;
@@ -156,7 +241,8 @@ fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input,
         let columns = game::layout(previous.description, word);
         let old = game::open_dat(data, columns, word);
         if old.width == 0 { return "bad_layout"; }
-        if !unique_id(previous) || !unique_id(spec) { return "no_unique_id"; }
+        let declared = unique_id(previous) && unique_id(spec);
+        if !declared && (!anchors || anchors.ends.len == 0) { return "no_unique_id"; }
         var bytes: u8[>..] = [];
         if !storage::load(root, input.path, index, bytes) { abort(input.path); }
         let width = if ends_with(input.path, ".dat") { 4 } else { 8 };
@@ -164,9 +250,21 @@ fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input,
         let now = game::open_dat(bytes, fields, width);
         if now.width == 0 || now.count != input.rows { abort(input.path); }
         let base = h.mapping.len;
-        let joined = profiling::align(old, now, h.mapping);
+        var joined = profiling::Alignment {};
+        var target_only = false;
+        if anchors && anchors.ends.len > 0 {
+            let control = anchors.ends[pos] > anchors.anchor_start(pos);
+            let proposal, foreign = alternative(h, anchors, pos, specs, inputs, previous, old, now, control);
+            if !declared { joined = proposal; target_only = foreign; }
+        }
+        if declared { joined = profiling::align(old, now, h.mapping); }
+        if !declared && !joined.valid { return "no_safe_key"; }
         if !joined.valid { return "invalid_id"; }
+        if quiet { return "aligned"; }
         print("identity\t", spec.name, "\t", old.count, "\t", now.count, "\t", joined.added, "\t", joined.removed, "\t", joined.moved);
+        // An outgoing declaration supplied this join. Do not feed it back
+        // into blind prediction of any outgoing relationship of this source.
+        if target_only { return "target_only"; }
         for i in start..end {
             let x = examples[i];
             if x.local || x.malformed != 0 || x.distinct == 0 || x.low < 0 { continue; }
@@ -187,6 +285,18 @@ fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: In
     var previous = storage::Index {};
     if !storage::index_data(a[6], paths, previous) { abort("invalid historical index"); }
     print("previous\t", id, "\t", a[5], "\t", game::layout_digest_for(id, a[5]));
+    var anchors = History {};
+    if a[4] == "identify" {
+        var from = 0;
+        for spec, i in specs {
+            let pos = positions.get(spec.name);
+            if pos && inputs[i].rows >= 0 && unique_id(spec) && unique_id(old[pos]) {
+                compare_table(anchors, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[from..ends[i]], examples, 0, 0, i, specs, inputs, null, true);
+            }
+            anchors.ends.push(anchors.mapping.len);
+            from = ends[i];
+        }
+    }
     h.spans.resize(examples.len, Span {});
     var first = 0;
     var at = 0;
@@ -197,7 +307,7 @@ fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: In
         var status: const u8[:] = "not_catalogued";
         if inputs[i].rows < 0 { status = "current_unavailable"; }
         else if pos {
-            status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at);
+            status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at, i, specs, inputs, anchors, false);
         }
         print("overlap\t", spec.name, "\t", status);
         h.ends.push(h.mapping.len);
@@ -350,11 +460,11 @@ fn discover(root: u8[:], id: i64, patch: u8[:], paths: const u8[:][:], index: st
 fn main() {
     let begin = clock_ns();
     let a = args();
-    let historical = a.len == 7 && a[4] == "history";
+    let historical = a.len == 7 && (a[4] == "history" || a[4] == "identify");
     let mode_ok = historical || a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover")) ||
         (a.len == 7 && a[4] == "references") || (a.len == 8 && a[4] == "impact");
     if !mode_ok || (a[1] != "1" && a[1] != "2") || !source::valid_patch(a[2]) || !is_dir(a[3]) {
-        abort("expected GAME (1 or 2), PATCH and existing client directory [graph|edges|recover|history OLD_PATCH OLD_ROOT|references TABLE ROW|impact TABLE ROW HOPS]");
+        abort("expected GAME (1 or 2), PATCH and existing client directory [graph|edges|recover|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|references TABLE ROW|impact TABLE ROW HOPS]");
     }
     let id = if a[1] == "1" { 1 } else { 2 };
     let root = a[3];

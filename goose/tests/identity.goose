@@ -1,0 +1,55 @@
+import profiling from "../profiling";
+import game from "../game";
+import fixtures_dat from "./fixtures_dat";
+import testing from "../../tools/vendor/goose-test/testing";
+
+fn test_translated_key(t: Test&) {
+    let fields = game::layout("Item:ref|out", 8);
+    var f = Fake {};
+    f.fake_init(16);
+    for i in 4 { f.fake_row(); f.fake_ref(i, 0, i); }
+    f.fake_finish();
+    let table = game::open_dat(f.data, fields, 8);
+    let moved: i32[4] = [2, 0, -1, 1];
+    let anchor = profiling::Anchor { moved, 4 };
+    var mapping: i32[>..] = [];
+    t.is_false(profiling::align(table, table, mapping, "Item").valid);
+    let joined = profiling::align(table, table, mapping, "Item", anchor);
+    t.truth(joined.valid);
+    t.equal(joined.moved, 3);
+    t.equal(joined.added, 1);
+    t.equal(mapping[0], 2);
+    t.equal(mapping[2], -1);
+    let invalid = profiling::Anchor { moved[..3], 4 };
+    t.is_false(profiling::align(table, table, mapping, "Item", invalid).valid);
+    t.equal(mapping.len, 4);
+}
+
+fn test_blind_identity_scoring(t: Test&) {
+    let known: i32[5] = [2, 3, 0, -1, 1];
+    let guess: i32[5] = [2, 0, -1, 3, 1];
+    let result = profiling::agreement(known, guess);
+    t.equal(result.retained, 4);
+    t.equal(result.predicted, 4);
+    t.equal(result.correct, 2);
+    t.equal(result.moved, 4);
+    t.equal(result.recovered, 2);
+    t.is_false(profiling::usable(3, 5));
+    t.truth(profiling::usable(4, 5));
+    t.is_false(profiling::usable(1, 1));
+}
+
+fn test_empirical_key(t: Test&) {
+    let fields = game::layout("Code:ref|string", 8);
+    var f = Fake {};
+    f.fake_init(8);
+    for text, i in ["Metadata/Items/A", "B", "C"] {
+        f.fake_row(); f.fake_text(i, 0, text);
+    }
+    f.fake_finish();
+    let table = game::open_dat(f.data, fields, 8);
+    var mapping: i32[>..] = [];
+    t.truth(profiling::align(table, table, mapping, "Code").valid);
+    t.equal(mapping.len, 3);
+    t.is_false(profiling::metadata_paths(table, fields[0]));
+}

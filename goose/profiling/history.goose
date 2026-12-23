@@ -7,12 +7,29 @@ struct Alignment { valid: bool = false, moved: i64 = 0, removed: i64 = 0, added:
 struct Move { before: i64, after: i64 }
 struct Evidence { id: i64 = -1, support: i64 = 0, runner: i64 = 0, accept: bool = false }
 
-// The caller verifies the unique declaration in both schemas. Reject the
-// entire join if either actual key set is incomplete, ambiguous or blank.
-fn align(old: game::Table&, now: game::Table&, mapping: i32[>..]&) -> Alignment {
-    let a = old.column("Id"); let b = now.column("Id");
+// Foreign keys must first be translated by a separate declared-Id join.
+struct Anchor { map: i32[:], current: i64 }
+
+// Reject incomplete, ambiguous or blank keys. Never use raw FK ordinals
+// as identities, even if they happen to be unique in both builds.
+fn align(old: game::Table&, now: game::Table&, mapping: i32[>..]&, name: u8[:] = "Id", anchor: Anchor? = null) -> Alignment {
+    let a = old.column(name); let b = now.column(name);
     if a.many || a.encoding != b.encoding || now.count > 2147483647 ||
-        (a.kind != game::Kind.Text && a.kind != game::Kind.Signed && a.kind != game::Kind.Unsigned) { return Alignment {}; }
+        (a.kind != game::Kind.Text && a.kind != game::Kind.Signed && a.kind != game::Kind.Unsigned && a.kind != game::Kind.Ref) { return Alignment {}; }
+    if a.kind == game::Kind.Ref {
+        guard anchor else { return Alignment {}; }
+        if a.encoding != "ref|out" { return Alignment {}; }
+        for row in old.count {
+            let cell = old.cells(row, a);
+            let n = cell.integer(0);
+            if n < 0 || n >= anchor.map.len { return Alignment {}; }
+        }
+        for row in now.count {
+            let cell = now.cells(row, b);
+            let n = cell.integer(0);
+            if n < 0 || n >= anchor.current { return Alignment {}; }
+        }
+    } else if anchor { return Alignment {}; }
     var left = game::RowIndex {}; var right = game::RowIndex {};
     if !left.build(old, a) || !right.build(now, b) || left.count() != old.count || right.count() != now.count ||
         left.names.contains("") || right.names.contains("") { return Alignment {}; }
@@ -23,7 +40,14 @@ fn align(old: game::Table&, now: game::Table&, mapping: i32[>..]&) -> Alignment 
             let key, ok = old.text(row, a);
             if !ok { abort("inconsistent historical key"); }
             hit = right.lookup(key);
-        } else { let cell = old.cells(row, a); hit = right.lookup(cell.integer(0)); }
+        } else {
+            let cell = old.cells(row, a);
+            let n = cell.integer(0);
+            if anchor {
+                let translated = anchor.map[n];
+                if translated >= 0 { hit = right.lookup(translated); }
+            } else { hit = right.lookup(n); }
+        }
         mapping.push(hit as i32);
         if hit < 0 { result.removed++; }
         else { result.added--; if hit != row { result.moved++; } }
@@ -84,4 +108,33 @@ fn promote(g: Guess&, id: i64) {
     while at > 0 { g.top[at] = g.top[at - 1]; at--; }
     g.top[0] = Candidate { id, score };
     g.accept = true;
+}
+
+struct Agreement { retained: i64 = 0, predicted: i64 = 0, correct: i64 = 0, moved: i64 = 0, recovered: i64 = 0 }
+
+fn agreement(known: i32[:], guess: i32[:]) -> Agreement {
+    var result = Agreement {};
+    for hit, i in known {
+        if guess[i] >= 0 { result.predicted++; }
+        if hit < 0 { continue; }
+        result.retained++;
+        if hit != i { result.moved++; }
+        if guess[i] == hit {
+            result.correct++;
+            if hit != i { result.recovered++; }
+        }
+    }
+    return result;
+}
+
+fn usable(matches: i64, smaller: i64) -> bool {
+    return matches >= 3 && 5 * matches >= 4 * smaller;
+}
+
+fn metadata_paths(t: game::Table&, c: game::Column) -> bool {
+    for row in t.count {
+        let value, ok = t.text(row, c);
+        if !ok || !starts_with(value, "Metadata/") { return false; }
+    }
+    return t.count > 0;
 }

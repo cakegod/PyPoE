@@ -12,6 +12,12 @@ fn linked(path: u8[:]) -> bool {
 
 import diagnostics;
 struct Dir { path: const u8[:], depth: i64 }
+fn level_name(level: lint::Level) -> const u8[:] {
+    if level == lint::Level.Allow { return "allow"; }
+    if level == lint::Level.Warn { return "warn"; }
+    return "deny";
+}
+
 let usage = "goose-lint [OPTIONS] [FILE|DIR|-]...";
 
 fn report_error(message: u8[:]) {
@@ -64,6 +70,9 @@ fn main() {
             for rule in lint::rules {
                 if rule.id != value { continue; }
                 print(rule.id, " [", rule.group, ", ", level_name(rule.level), "]\n", rule.message, "\n\n", rule.why);
+                var facts: u8[>..] = [];
+                lint::fact_names(rule.facts, facts);
+                print("\nFacts: ", facts);
                 print("\nBefore:\n    ", rule.before, "\nInstead:\n    ", rule.after);
                 return;
             }
@@ -89,7 +98,8 @@ fn main() {
             let level = levels[hit.rule];
             if level == lint::Level.Allow { continue; }
             if level == lint::Level.Deny { failed = true; }
-            diagnostic(path, source, hit, level, output);
+            let diag = lint::make_diagnostic(path, hit, level);
+            report(diag, source, output);
         }
     }
     var dirs:  Dir[>..] = [];

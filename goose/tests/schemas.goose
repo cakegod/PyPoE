@@ -260,7 +260,7 @@ fn bundled_catalog<T>(t: T&, game_id: i64, patch: u8[:], count: i64) {
     let digest = game::layout_digest_for(game_id, patch);
     t.equal(digest.len, 64);
     let expected = if game_id == 1 { "6bb76ede5bf3daaa7bbc2fd5080ef13b7b3dff63cf751e2d395e04645c6b0a24" }
-        else { "46417a920471847630670dad71e3be0d35b0ba0d1442179c75bf32a4d3f0099d" };
+        else { "e1673346d58c992fd86f379894b6539a792395361c472ee5947dcb7269d944ff" };
     t.equal(digest, expected);
     var layouts = dictionary<const u8[:], const u8[:]> {};
     for spec in tables { t.truth(layouts.insert(spec.name, spec.description), spec.name); }
@@ -276,3 +276,25 @@ fn bundled_catalog<T>(t: T&, game_id: i64, patch: u8[:], count: i64) {
 
 fn test_poe1_bundled_references(t: Test&) { bundled_catalog(t, 1, "", 999); }
 fn test_poe2_bundled_references(t: Test&) { bundled_catalog(t, 2, embed_file("../data/default-build"), 1398); }
+
+fn test_payload_list_stride(t: Test&) {
+    for patch in ["0.5.5.10", "1.0.1.1"] {
+        for name, i in ["EndgameMapContentAddition", "MonsterVarieties"] {
+            let fields = game::schema(2, patch, name);
+            let last = fields[fields.len - 1];
+            var raw: u8[>..] = [];
+            binary::write_u32le(raw, 1);
+            raw.resize(4 + [40, 835][i], 0);
+            binary::write_i64le(raw, 2);
+            binary::write_i64le(raw, 8);
+            raw.resize(4 + last.offset + last.size, 0);
+            raw.push_n(0xbb, 8);
+            for n in [0, 0, 11, 0] { binary::write_i64le(raw, n); }
+            let table = game::open_dat(raw, fields, 8);
+            let values, valid = table.list(0, table.column(["Data0", "Data1"][i]));
+            t.truth(valid);
+            t.equal(values.size, 16);
+            t.equal(values.integer(1), 11);
+        }
+    }
+}

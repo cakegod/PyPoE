@@ -3,9 +3,49 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd -P)
 compiler=${GOOSE_WRAPPER:-"$here/tools/goose"}
 action=${1:-help}; shift || true
+usage() {
+    local cmd=${1:-}
+    if [[ -z $cmd ]]; then
+        echo 'Usage: goose-test run|list|check|verify|verify-many SUITE.goose... [OPTIONS]'
+        echo 'Use goose-test COMMAND --help for options; --version for compiler compatibility.'
+        return
+    fi
+    echo "Usage: goose-test $cmd SUITE.goose [OPTIONS]"
+    case $cmd in
+        check) echo 'Check debug compilation and native linking without running tests. No options.'; return;;
+        list) echo 'Discover functions without running tests. --rows executes native suite code, including side effects.'
+              echo 'Options: --filter TEXT --rows; with --rows: --seed N --case N --timeout SECONDS -- ARGS...'
+              echo 'No reports or snapshot approvals.'; return;;
+        run) echo 'Execute native (default) or --debug. --native is explicit.';;
+        verify) echo 'Execute debug then native.';;
+        verify-many) echo 'Pass one or more suite paths. Execute debug then native for each; aggregate reports.';;
+    esac
+    cat <<'HELP'
+  --filter TEXT   Function substring, suite::function, function[id] or function[=display]
+  --seed N --case N   Replay generated inputs or select a global row index
+  --jobs N --timeout SECONDS   Native workers (default 1), per-backend timeout (300)
+  --strict --fail-fast --quiet|--verbose --timings --keep-failed
+  --allow-skipped|--fail-on-skipped   Change default all-skipped policy
+  --json FILE --junit FILE   Replace distinct reports (JSONL and XML)
+HELP
+    if [[ $cmd != verify-many ]]; then
+        echo '  --failed intersects the filter with prior failures; --approve writes snapshots; -- ARGS... forwards suite arguments.'
+    else
+        echo 'No snapshot approval, retries or suite arguments.'
+    fi
+}
 case $action in
-  run|list|check|verify) ;;
-  verify-many)
+    help|--help|-h) usage; exit 0;;
+    --version) echo 'goose-test (Goose v2026.6 API)'; exit 0;;
+    run|list|check|verify|verify-many)
+        if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+            usage "$action"
+            echo 'Exit: 0 success, 1 failure, 2 usage, 3 compilation, 4 no passes, 124/137 timeout.'
+            exit 0
+        fi;;
+    *) usage >&2; exit 2;;
+esac
+if [[ $action == verify-many ]]; then
     files=(); opts=(); agg_json=; agg_junit=; seed_value=1
     while (($#)); do
       case $1 in
@@ -109,14 +149,14 @@ case $action in
       done
     done
     echo "aggregate: $passed passed, $failed failed, $skipped skipped; $iterations iterations; functions=$functions, assertions=$assertions, pending=$pending, approved=$approved, suites=${#files[@]}"
-    exit "$status";;
-  *) echo 'Usage: goose-test run|list|check|verify|verify-many suite.goose... [--debug|--native] [--filter TEXT] [--jobs N] [--seed N] [--case N] [--failed] [--strict] [--timeout SECONDS] [--keep-failed] [--fail-fast] [--quiet|--verbose] [--timings] [--approve] [--allow-skipped] [--fail-on-skipped] [--rows] [--json FILE] [--junit FILE] [-- suite-args...]' >&2; exit 2;;
-esac
-source_file=${1:?provide a suite path relative to the project root}; shift
+    exit "$status"
+fi
+(( $# )) || { usage "$action" >&2; exit 2; }
+source_file=$1; shift
 source_file=${source_file#./}
 [[ ${source_file#.cache/goose/} =~ ^([a-zA-Z0-9_-]+/)*[a-zA-Z_][a-zA-Z0-9_]*\.goose$ && -f $source_file ]] || { echo "Invalid suite path: $source_file" >&2; exit 2; }
 module=$(basename "$source_file" .goose)
-mode=parallel; jobs=1; filter=; seed=1; selected=-1; case_set=0; json=; junit=; failed=0; deadline=300; flags=; keep=0; approve=0
+backend_option=; mode=parallel; jobs=1; filter=; seed=1; selected=-1; case_set=0; json=; junit=; failed=0; deadline=300; flags=; keep=0; approve=0
 suite_args=()
 need_value() {
     if (( $# < 2 )) || [[ -z ${2:-} || $2 == --* ]]; then
@@ -125,6 +165,15 @@ need_value() {
     fi
 }
 while (($#)); do
+  case $action:$1 in
+    check:*) echo "check does not accept $1" >&2; exit 2;;
+    list:--rows|list:--filter|list:--timeout|list:--case|list:--seed|list:--) ;;
+    list:*) echo "list does not accept $1" >&2; exit 2;;
+    verify:--debug|verify:--native) echo 'verify always runs debug and native' >&2; exit 2;;
+    run:--debug|run:--native)
+        [[ -z $backend_option || $backend_option == "$1" ]] || { echo 'Choose one backend' >&2; exit 2; }
+        backend_option=$1;;
+  esac
   case $1 in
     --json) need_value "$@"; json=$2; shift;;
     --junit) need_value "$@"; junit=$2; shift;;
@@ -153,7 +202,12 @@ if [[ $filter =~ ^([^[]+)\[seed=([0-9]{1,18}),case=([0-9]{1,18})\]$ ]]; then
     filter=${BASH_REMATCH[1]}; seed=${BASH_REMATCH[2]}; selected=${BASH_REMATCH[3]}
 fi
 if [[ $flags == *--rows* && $action != list ]]; then echo '--rows is only valid with list' >&2; exit 2; fi
-if (( approve )) && [[ $action != run && $action != verify ]]; then echo '--approve requires run or verify' >&2; exit 2; fi
+if [[ $action == list && $flags != *--rows* && ( $selected != -1 || $seed != 1 || $deadline != 300 || ${#suite_args[@]} != 0 || $filter == *'['* ) ]]; then
+    echo 'Row selection and execution options require list --rows' >&2; exit 2
+fi
+if [[ $flags == *--allow-skipped* && ( $flags == *--fail-on-skipped* || $flags == *--strict* ) ]] || [[ $flags == *--quiet* && $flags == *--verbose* ]]; then
+    echo 'Conflicting runner options' >&2; exit 2
+fi
 export GOOSE_TEST_SUITE_ARGC=${#suite_args[@]}
 canonical() { realpath -m -- "$1" 2>/dev/null || printf '%s\n' "$1"; }
 if [[ -n $json && -n $junit ]]; then

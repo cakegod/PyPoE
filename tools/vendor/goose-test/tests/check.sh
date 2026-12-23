@@ -54,3 +54,12 @@ grep -q 'output exceeded 1024 bytes' "$out/commands"
 grep -q 'timed out after 30 ms' "$out/commands"
 grep -q 'cannot write fixture: parent/escape' "$out/commands"
 grep -q 'unexpected file: extra' "$out/commands"
+./goose-test --version | grep -q 'v2026.6'
+for cmd in run list check verify verify-many; do
+    ./goose-test "$cmd" --help >"$out/help"
+    grep -q "Usage: goose-test $cmd" "$out/help"
+done
+for args in 'verify examples/basic.goose --native' 'check examples/basic.goose --json x' 'run examples/basic.goose --debug --native' 'list examples/basic.goose --case 1' 'run examples/basic.goose --quiet --verbose'; do
+    status=0; ./goose-test $args || status=$?
+    test "$status" = 2
+done

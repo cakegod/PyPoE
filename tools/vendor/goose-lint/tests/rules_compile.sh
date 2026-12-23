@@ -8,21 +8,23 @@ tmp=$(mktemp -d .cache/goose/rulescompile.XXXXXXXX)
 trap 'rm -rf "$tmp"' EXIT
 
 # Fixture inputs and test harness sources.
-for file in tests/cases/*.goose tests/ui/*.goose tests/facts.goose tests/rules.goose tests/span_probe.goose; do
+for file in tests/cases/*.goose tests/ui/*.goose tests/facts.goose tests/rules.goose tests/span_probe.goose tests/type_matrix_probe.goose; do
     "$goose" check "$file" --offline
 done
 
-# Extract each complete program passed to expect() in tests/rules.goose.
+# Extract every complete program passed to expect_program() in tests/rules.goose.
+# There is no first-token filter: the marker declares a complete program, and
+# every one is compiled whatever its first token is.
 awk -v dir="$tmp" '
-    /^[[:space:]]*expect\("(fn |recursive fn |root struct |struct |const |enum |type )/ {
+    /^[[:space:]]*expect_program\("/ {
         if (index($0, "\\") != 0) {
-            print "rules_compile: escaped source on line " NR > "/dev/stderr"
+            print "rules_compile: escaped program on line " NR > "/dev/stderr"
             exit 2
         }
-        rest = substr($0, index($0, "expect(\"") + 8)
+        rest = substr($0, index($0, "expect_program(\"") + 16)
         q = index(rest, "\", \"")
         if (q == 0) {
-            print "rules_compile: malformed expect on line " NR > "/dev/stderr"
+            print "rules_compile: malformed expect_program on line " NR > "/dev/stderr"
             exit 2
         }
         n++
@@ -41,4 +43,11 @@ count=$(cat "$tmp/count")
 while IFS= read -r file; do
     "$goose" check "$file" --offline
 done <"$tmp/manifest"
+# Guard against a complete program slipping into expect() instead of expect_program().
+awk '
+    /^[[:space:]]*expect\("(fn |recursive fn |root struct |struct |const |enum |type |var |let .*fn )/ {
+        print "rules_compile: unmarked complete program on line " NR > "/dev/stderr"
+        exit 2
+    }
+' tests/rules.goose
 echo "rules_compile: checked fixture sources and $count rule programs"

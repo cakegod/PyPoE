@@ -88,7 +88,7 @@ fn negative_literal_node(p: Program&, node: i64) -> bool {
     let operand = p.nodes[node].a;
     if p.nodes[operand].kind != NK_INT { return false; }
     let info = decode_literal(node_text(p, operand));
-    return info.syntax && info.nonzero;
+    return info.syntax && info.fits && info.nonzero;
 }
 
 // True when a plain decimal/hex integer literal can adapt to an expected

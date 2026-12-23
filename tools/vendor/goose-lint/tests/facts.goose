@@ -250,9 +250,12 @@ fn type_fixture(raw: u8[:]) {
     eq("variable enum linear", lint::type_has_linear(p, tvar_enum, 0), lint::FV_NO);
     eq("resizable variable enum ref size", type_size(p, btype(p, "ev", 0)), 16);
     let trelenum = btype(p, "re", 0);
-    eq("rel enum size", type_size(p, trelenum), 5);
-    eq("rel enum rel", lint::type_has_relref(p, trelenum, 0), lint::FV_YES);
-    eq("rel enum linear", lint::type_has_linear(p, trelenum, 0), lint::FV_NO);
+    eq("in-pool rel enum size", type_size(p, trelenum), 5);
+    eq("in-pool rel enum rel", lint::type_has_relref(p, trelenum, 0), lint::FV_NO);
+    eq("in-pool rel enum linear", lint::type_has_linear(p, trelenum, 0), lint::FV_NO);
+    let trelvar = p.t_elem[btype(p, "rv", 0)];
+    eq("variable rel enum rel", lint::type_has_relref(p, trelvar, 0), lint::FV_YES);
+    eq("variable rel enum linear", lint::type_has_linear(p, trelvar, 0), lint::FV_NO);
     // A fixed-mode enum with a plain-reference payload to a generic type:
     // fixed class and properties are known, but the payload layout cannot be
     // instantiated, so its size stays unknown.
@@ -570,10 +573,51 @@ fn shift_assign_fixture() {
 
 fn enum_linear_fixture() {
     var p = lint::Program {};
-    support::init_program(p, "enum LinEnum { A { x: (linear i64) }, B }\nfn sample(v: LinEnum) {}\n");
+    support::init_program(p, "enum NoLinEnum { A { x: i64, s: i64[:] }, B }\nfn sample(v: NoLinEnum, w: NoLinEnum..&) {}\n");
     lint::parse_source(p);
     resolve_facts(p);
-    eq("linear enum payload has linear property", lint::type_has_linear(p, btype(p, "v", 0), 0), lint::FV_YES);
+    eq("enum payloads hold no linear values", lint::type_has_linear(p, btype(p, "v", 0), 0), lint::FV_NO);
+    eq("variable-mode enum payloads hold no linear values", lint::type_has_linear(p, p.t_elem[btype(p, "w", 0)], 0), lint::FV_NO);
+}
+
+fn shift_fixture() {
+    var p = lint::Program {};
+    support::init_program(p, "fn f(x: u64, n: u8, i: i64) { let a = x << n; let b = i << n; let c = 9223372036854775808 << 1; let d = (~0xffffffffffffffff) << 1; let e = (1 as u64) << 1; let q = i >> n; }\n");
+    lint::parse_source(p);
+    resolve_facts(p);
+    eq("shift left of u64 parameter is u64", type_kind(p, p.f_type[find_node(p, lint::NK_BINARY, "x << n", 0)]), lint::TK_U64);
+    eq("shift left of i64 parameter is i64", type_kind(p, p.f_type[find_node(p, lint::NK_BINARY, "i << n", 0)]), lint::TK_I64);
+    eq("shift left of 2^63 literal is u64", type_kind(p, p.f_type[find_node(p, lint::NK_BINARY, "9223372036854775808 << 1", 0)]), lint::TK_U64);
+    eq("shift left of constant bitnot is i64", type_kind(p, p.f_type[find_node(p, lint::NK_BINARY, "(~0xffffffffffffffff) << 1", 0)]), lint::TK_I64);
+    eq("shift left of u64 cast is u64", type_kind(p, p.f_type[find_node(p, lint::NK_BINARY, "(1 as u64) << 1", 0)]), lint::TK_U64);
+    eq("shift right of i64 parameter is i64", type_kind(p, p.f_type[find_node(p, lint::NK_BINARY, "i >> n", 0)]), lint::TK_I64);
+}
+
+fn rejected_unary_fixture() {
+    var p = lint::Program {};
+    support::init_program(p, "fn f(x: u8, y: u16, z: u32, w: f32, b: bool) { let a = -x; let c = -y; let d = -z; let e = ~w; let g = !b; let h = -w; }\n");
+    lint::parse_source(p);
+    resolve_facts(p);
+    eq("unsigned u8 negation is unknown", p.f_type[find_node(p, lint::NK_UNARY, "-x", 0)], -1);
+    eq("unsigned u16 negation is unknown", p.f_type[find_node(p, lint::NK_UNARY, "-y", 0)], -1);
+    eq("unsigned u32 negation is unknown", p.f_type[find_node(p, lint::NK_UNARY, "-z", 0)], -1);
+    eq("float bitnot is unknown", p.f_type[find_node(p, lint::NK_UNARY, "~w", 0)], -1);
+    eq("bool not is bool", type_kind(p, p.f_type[find_node(p, lint::NK_UNARY, "!b", 0)]), lint::TK_BOOL);
+    eq("float negation keeps f32", type_kind(p, p.f_type[find_node(p, lint::NK_UNARY, "-w", 0)]), lint::TK_F32);
+}
+
+fn binary_fixture() {
+    var p = lint::Program {};
+    support::init_program(p, "fn f(x: i64, y: i64, b: bool) { let d = x / y; let m = x % y; let a = x + y; let c = x < y; let e = x == y; let l = b && b; let u = x + 1.0; }\n");
+    lint::parse_source(p);
+    resolve_facts(p);
+    eq("division type unknown", p.f_type[find_node(p, lint::NK_BINARY, "x / y", 0)], -1);
+    eq("modulo type unknown", p.f_type[find_node(p, lint::NK_BINARY, "x % y", 0)], -1);
+    eq("same-type addition is i64", type_kind(p, p.f_type[find_node(p, lint::NK_BINARY, "x + y", 0)]), lint::TK_I64);
+    eq("same-type ordering is bool", type_kind(p, p.f_type[find_node(p, lint::NK_BINARY, "x < y", 0)]), lint::TK_BOOL);
+    eq("same-type equality is bool", type_kind(p, p.f_type[find_node(p, lint::NK_BINARY, "x == y", 0)]), lint::TK_BOOL);
+    eq("bool logical is bool", type_kind(p, p.f_type[find_node(p, lint::NK_BINARY, "b && b", 0)]), lint::TK_BOOL);
+    eq("mixed numeric addition is unknown", init_type(p, "u", 0), -1);
 }
 
 fn unary_literal_fixture() {
@@ -608,10 +652,12 @@ fn independence_fixture() {
     eq("first program bindings preserved", p1.bindings.len, 2);
     eq("second program bindings parsed", p2.bindings.len, 3);
     let p1_nodes = p1.nodes.len;
-    support::init_program(p1, "fn one() { let x = 1; }\n");
-    lint::parse_source(p1);
+    var p1b = lint::Program {};
+    support::init_program(p1b, "fn one() { let x = 1; }\n");
+    lint::parse_source(p1b);
     eq("first program nodes stay independent", p1.nodes.len, p1_nodes);
     eq("second program bindings stay independent", p2.bindings.len, 3);
+    eq("fresh program parses its own bindings", p1b.bindings.len, 2);
 }
 
 fn main() {
@@ -679,7 +725,8 @@ root struct RootOwner { a: i64[>..], b: i64[>..] }
 enum PlainEnum { A, B { x: i64, y: u8 } }
 enum PadEnum { A { a: u8, pad, b: i64, pad 4, c: u8 }, B { a: u8, b: u8 } }
 enum VarEnum { A { x: i64[>..] }, B }
-enum RelEnum { A { r: i64&<u32> }, B }
+enum RelEnum { A { r: i64&<u32 in g_pool> }, B }
+enum RelVarEnum { A { r: i64&<u32> }, B }
 struct LinearCell { h: linear i64? }
 struct RelCell { r: i64&<u32> }
 struct PoolCell { r: i64&<u32 in g_pool> }
@@ -690,7 +737,7 @@ type Four = i64[4];
 type LinAlias = linear i64;
 type ConstLin = const linear i64;
 var g_pool: i64[4] = [0; 4];
-fn sample(untyped, co: const i64[>..]&, gen: Gen<i64>, outer: Outer&, lin: LinAlias, cl: ConstLin, rel: RelCell, poolv: PoolCell, bytesv: BytesCell, rootp: RootOwner&, pe: PlainEnum, pad_enum_val: PadEnum, ev: VarEnum..&, re: RelEnum) {
+fn sample(untyped, co: const i64[>..]&, gen: Gen<i64>, outer: Outer&, lin: LinAlias, cl: ConstLin, rel: RelCell, poolv: PoolCell, bytesv: BytesCell, rootp: RootOwner&, pe: PlainEnum, pad_enum_val: PadEnum, ev: VarEnum..&, re: RelEnum, rv: RelVarEnum..&) {
     let fixed: i64[3] = [1, 2, 3];
     let four3: Four = [1, 2, 3];
     let vardef: i64[] = [1, 2];
@@ -803,6 +850,9 @@ fn aliases(p: Holder&, q: Holder&, xs: i64[>..]&, ys: i64[>..]&, acc: Access&, u
     limited_copy_fixture();
     shift_assign_fixture();
     enum_linear_fixture();
+    shift_fixture();
+    rejected_unary_fixture();
+    binary_fixture();
     unary_literal_fixture();
     independence_fixture();
 }

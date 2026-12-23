@@ -83,6 +83,23 @@ recursive fn enum_payload_size(p: Program&, tid: i64, depth: i64) -> i64 {
     return maxp;
 }
 
+recursive fn fields_resizable(p: Program&, first: i64, depth: i64) -> i64 {
+    var rv = FV_NO;
+    var c = first;
+    var steps = 0;
+    while c >= 0 && steps < 2048 {
+        steps++;
+        let n = p.nodes[c];
+        if n.kind == NK_FIELD && n.binding >= 0 {
+            let r = type_resizable(p, struct_field_type(p, n.binding), depth + 1);
+            if r == FV_YES { return FV_YES; }
+            if r == FV_UNKNOWN { rv = FV_UNKNOWN; }
+        }
+        c = n.next;
+    }
+    return rv;
+}
+
 recursive fn type_resizable(p: Program&, tid: i64, depth: i64) -> i64 {
     if tid < 0 || tid >= p.t_kind.len || depth > 32 { return FV_UNKNOWN; }
     let k = p.t_kind[tid];
@@ -96,42 +113,13 @@ recursive fn type_resizable(p: Program&, tid: i64, depth: i64) -> i64 {
         let node = struct_decl_node(p, p.t_decl[tid]);
         if node < 0 { return FV_UNKNOWN; }
         if p.nodes[node].aux == 1 { return FV_NO; }
-        var rv = FV_NO;
-        var c = p.nodes[node].first;
-        var steps = 0;
-        while c >= 0 && steps < 2048 {
-            steps++;
-            let n = p.nodes[c];
-            if n.kind == NK_FIELD && n.binding >= 0 {
-                let ft = struct_field_type(p, n.binding);
-                let r = type_resizable(p, ft, depth + 1);
-                if r == FV_YES { return FV_YES; }
-                if r == FV_UNKNOWN { rv = FV_UNKNOWN; }
-            }
-            c = n.next;
-        }
-        return rv;
+        return fields_resizable(p, p.nodes[node].first, depth);
     }
     if k == TK_ENUM {
         let node = enum_decl_node(p, p.t_decl[tid]);
         if node < 0 { return FV_UNKNOWN; }
-        if (p.t_flags[tid] & TF_ENUM_VAR) != 0 {
-            var rv = FV_NO;
-            var c = p.nodes[node].first;
-            var steps = 0;
-            while c >= 0 && steps < 2048 {
-                steps++;
-                let n = p.nodes[c];
-                if n.kind == NK_FIELD && n.binding >= 0 {
-                    let r = type_resizable(p, struct_field_type(p, n.binding), depth + 1);
-                    if r == FV_YES { return FV_YES; }
-                    if r == FV_UNKNOWN { rv = FV_UNKNOWN; }
-                }
-                c = n.next;
-            }
-            return rv;
-        }
-        return FV_NO;
+        if (p.t_flags[tid] & TF_ENUM_VAR) == 0 { return FV_NO; }
+        return fields_resizable(p, p.nodes[node].first, depth);
     }
     if k == TK_GENERIC || k == TK_UNKNOWN || k == TK_NAMED { return FV_UNKNOWN; }
     return FV_NO;
@@ -234,6 +222,35 @@ recursive fn type_size(p: Program&, tid: i64, depth: i64) -> i64 {
     return sz;
 }
 
+struct TypeProps { linear: i64, relref: i64 }
+
+recursive fn fields_props(p: Program&, first: i64, depth: i64) -> TypeProps {
+    var lv = FV_NO;
+    var rv = FV_NO;
+    var c = first;
+    var steps = 0;
+    while c >= 0 && steps < 2048 {
+        steps++;
+        let n = p.nodes[c];
+        if n.kind == NK_FIELD && n.binding >= 0 {
+            let ft = struct_field_type(p, n.binding);
+            type_props(p, ft, depth + 1);
+            var fl = FV_UNKNOWN;
+            var fr = FV_UNKNOWN;
+            if ft >= 0 && ft < p.t_kind.len {
+                fl = if p.t_linear[ft] < 0 { FV_UNKNOWN } else { p.t_linear[ft] };
+                fr = if p.t_relref[ft] < 0 { FV_UNKNOWN } else { p.t_relref[ft] };
+            }
+            if fl == FV_YES { lv = FV_YES; }
+            else if fl == FV_UNKNOWN && lv != FV_YES { lv = FV_UNKNOWN; }
+            if fr == FV_YES { rv = FV_YES; }
+            else if fr == FV_UNKNOWN && rv != FV_YES { rv = FV_UNKNOWN; }
+        }
+        c = n.next;
+    }
+    return TypeProps { linear: lv, relref: rv };
+}
+
 recursive fn type_props(p: Program&, tid: i64, depth: i64) {
     if tid < 0 || tid >= p.t_kind.len { return; }
     if p.t_linear[tid] != -1 { return; }
@@ -245,64 +262,22 @@ recursive fn type_props(p: Program&, tid: i64, depth: i64) {
     if k == TK_UNKNOWN || k == TK_NAMED || k == TK_GENERIC {
         lin = FV_UNKNOWN; rel = FV_UNKNOWN;
     } else if k == TK_ENUM {
-        // Compiler HoldsLinearOf recurses into enum payload fields; a payload
-        // holding a linear value is reported by typecheck (and rejected there).
         let node = enum_decl_node(p, p.t_decl[tid]);
         if node < 0 { lin = FV_UNKNOWN; rel = FV_UNKNOWN; }
         else {
-            var lv = FV_NO;
-            var rv = FV_NO;
-            var c = p.nodes[node].first;
-            var steps = 0;
-            while c >= 0 && steps < 2048 {
-                steps++;
-                let n = p.nodes[c];
-                if n.kind == NK_FIELD && n.binding >= 0 {
-                    let ft = struct_field_type(p, n.binding);
-                    type_props(p, ft, depth + 1);
-                    var fl = FV_UNKNOWN;
-                    var fr = FV_UNKNOWN;
-                    if ft >= 0 && ft < p.t_kind.len {
-                        fl = if p.t_linear[ft] < 0 { FV_UNKNOWN } else { p.t_linear[ft] };
-                        fr = if p.t_relref[ft] < 0 { FV_UNKNOWN } else { p.t_relref[ft] };
-                    }
-                    if fl == FV_YES { lv = FV_YES; }
-                    else if fl == FV_UNKNOWN && lv != FV_YES { lv = FV_UNKNOWN; }
-                    if fr == FV_YES { rv = FV_YES; }
-                    else if fr == FV_UNKNOWN && rv != FV_YES { rv = FV_UNKNOWN; }
-                }
-                c = n.next;
-            }
-            lin = lv; rel = rv;
+            let fp = fields_props(p, p.nodes[node].first, depth);
+            // Compiler HoldsLinear returns false for TY_ENUM: enum payloads
+            // hold no linear values (BuildVariant rejects any that do).
+            lin = FV_NO;
+            rel = fp.relref;
         }
     } else if k == TK_STRUCT {
         let node = struct_decl_node(p, p.t_decl[tid]);
         if node < 0 { lin = FV_UNKNOWN; rel = FV_UNKNOWN; }
         else {
-            var lv = FV_NO;
-            var rv = FV_NO;
-            var c = p.nodes[node].first;
-            var steps = 0;
-            while c >= 0 && steps < 2048 {
-                steps++;
-                let n = p.nodes[c];
-                if n.kind == NK_FIELD && n.binding >= 0 {
-                    let ft = struct_field_type(p, n.binding);
-                    type_props(p, ft, depth + 1);
-                    var fl = FV_UNKNOWN;
-                    var fr = FV_UNKNOWN;
-                    if ft >= 0 && ft < p.t_kind.len {
-                        fl = if p.t_linear[ft] < 0 { FV_UNKNOWN } else { p.t_linear[ft] };
-                        fr = if p.t_relref[ft] < 0 { FV_UNKNOWN } else { p.t_relref[ft] };
-                    }
-                    if fl == FV_YES { lv = FV_YES; }
-                    else if fl == FV_UNKNOWN && lv != FV_YES { lv = FV_UNKNOWN; }
-                    if fr == FV_YES { rv = FV_YES; }
-                    else if fr == FV_UNKNOWN && rv != FV_YES { rv = FV_UNKNOWN; }
-                }
-                c = n.next;
-            }
-            lin = lv; rel = rv;
+            let fp = fields_props(p, p.nodes[node].first, depth);
+            lin = fp.linear;
+            rel = fp.relref;
         }
     } else if k == TK_ARRAY {
         let e = p.t_elem[tid];

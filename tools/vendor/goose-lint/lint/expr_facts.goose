@@ -11,6 +11,14 @@ import .type_layout;
 import .roots;
 import .mutation;
 
+let BOP_UNKNOWN = 0;
+let BOP_EQ = 1;
+let BOP_ORDER = 2;
+let BOP_LOGIC = 3;
+let BOP_SHIFT = 4;
+let BOP_ARITH = 5;
+let BOP_BITWISE = 6;
+
 fn init_fact_arrays(p: Program&) {
     p.f_type.clear(); p.f_elem.clear(); p.f_akind.clear(); p.f_cap.clear(); p.f_mask.clear();
     p.f_writable.clear(); p.f_elem_linear.clear(); p.f_elem_relref.clear();
@@ -65,12 +73,13 @@ fn set_expr_facts(p: Program&, node: i64, tid: i64, writable: i64, root: i64) {
     if k == TK_REF {
         let sub = p.t_elem[tid];
         let plain = (flags & TF_OPTIONAL) == 0 && p.t_lenstore[tid] == 0;
-        if sub >= 0 && sub < p.t_kind.len && p.t_kind[sub] == TK_ARRAY {
+        let sk = type_kind_or_unknown(p, sub);
+        if sk == TK_ARRAY {
             let ak = p.t_akind[sub];
             fill_shape(p, node, ak, p.t_cap[sub], if plain { mask_of_akind(ak) } else { 0 }, p.t_elem[sub]);
-        } else if sub >= 0 && sub < p.t_kind.len && p.t_kind[sub] == TK_SLICE {
+        } else if sk == TK_SLICE {
             fill_shape(p, node, AK_SLICE, CAP_UNKNOWN, if plain { BR_SLICE } else { 0 }, p.t_elem[sub]);
-        } else if sub >= 0 && sub < p.t_kind.len && p.t_kind[sub] != TK_UNKNOWN && p.t_kind[sub] != TK_NAMED {
+        } else if type_is_inline_storage(p, sub) {
             fill_shape(p, node, AK_NONE, CAP_UNKNOWN, 0, sub);
         } else {
             fill_shape(p, node, AK_UNKNOWN, CAP_UNKNOWN, 0, -1);
@@ -183,6 +192,75 @@ fn type_known(p: Program&, tid: i64) -> bool {
     if tid < 0 || tid >= p.t_kind.len { return false; }
     let k = p.t_kind[tid];
     return k != TK_UNKNOWN && k != TK_GENERIC && k != TK_NAMED;
+}
+
+fn type_kind_or_unknown(p: Program&, tid: i64) -> i64 {
+    if tid < 0 || tid >= p.t_kind.len { return TK_UNKNOWN; }
+    return p.t_kind[tid];
+}
+
+fn type_is_integer_kind(k: i64) -> bool {
+    return k == TK_I8 || k == TK_I16 || k == TK_I32 || k == TK_I64
+        || k == TK_U8 || k == TK_U16 || k == TK_U32 || k == TK_U64;
+}
+
+fn type_is_numeric_kind(k: i64) -> bool {
+    return type_is_integer_kind(k) || k == TK_F32 || k == TK_F64;
+}
+
+// Inline storage belongs to the containing value; references, slices, callables
+// and unresolved types point elsewhere or are not known.
+fn type_is_inline_storage(p: Program&, tid: i64) -> bool {
+    if tid < 0 || tid >= p.t_kind.len { return false; }
+    let k = p.t_kind[tid];
+    if k == TK_UNKNOWN || k == TK_NAMED || k == TK_GENERIC || k == TK_REF || k == TK_SLICE || k == TK_FN { return false; }
+    return true;
+}
+
+fn same_primitive_type(p: Program&, ta: i64, tb: i64) -> bool {
+    if ta < 0 || tb < 0 || ta >= p.t_kind.len || tb >= p.t_kind.len { return false; }
+    let ka = p.t_kind[ta];
+    if ka != p.t_kind[tb] { return false; }
+    if ka != TK_BOOL && !type_is_numeric_kind(ka) { return false; }
+    return type_equal(p, ta, tb, 0) == FV_YES;
+}
+
+fn binary_op_kind(p: Program&, off: i64) -> i64 {
+    if off < 0 || off >= p.source.len { return BOP_UNKNOWN; }
+    let c0 = p.source[off];
+    let c1: u8 = if off + 1 < p.source.len { p.source[off + 1] } else { 0 };
+    let c2: u8 = if off + 2 < p.source.len { p.source[off + 2] } else { 0 };
+    if c0 == '=' && c1 == '=' { return BOP_EQ; }
+    if c0 == '!' && c1 == '=' { return BOP_EQ; }
+    if c0 == '<' || c0 == '>' {
+        if c1 == '=' { return BOP_ORDER; }
+        if c1 == c0 {
+            if c2 == '=' { return BOP_UNKNOWN; }
+            return BOP_SHIFT;
+        }
+        return BOP_ORDER;
+    }
+    if c0 == '&' {
+        if c1 == '&' { return BOP_LOGIC; }
+        if c1 == '=' { return BOP_UNKNOWN; }
+        return BOP_BITWISE;
+    }
+    if c0 == '|' {
+        if c1 == '|' { return BOP_LOGIC; }
+        if c1 == '=' { return BOP_UNKNOWN; }
+        return BOP_BITWISE;
+    }
+    if c0 == '^' {
+        if c1 == '=' { return BOP_UNKNOWN; }
+        return BOP_BITWISE;
+    }
+    if c0 == '+' || c0 == '-' || c0 == '*' {
+        if c1 == '=' { return BOP_UNKNOWN; }
+        return BOP_ARITH;
+    }
+    // `/`, `%` and their assignments can trap or reject constant division by
+    // zero; keep them unknown instead of guessing a result type.
+    return BOP_UNKNOWN;
 }
 
 recursive fn binding_writable(p: Program&, bi: i64, use_scope: i64, depth: i64) -> i64 {
@@ -301,14 +379,78 @@ recursive fn binding_root(p: Program&, bi: i64, use_scope: i64, depth: i64) -> i
     return root;
 }
 
-fn unary_literal_operand(p: Program&, node: i64) -> i64 {
+fn unwrap_parens(p: Program&, node: i64) -> i64 {
     var x = node;
     var steps = 0;
-    while x >= 0 && x < p.nodes.len && steps < 8 && p.nodes[x].kind == NK_PAREN {
+    while x >= 0 && x < p.nodes.len && steps < 16 && p.nodes[x].kind == NK_PAREN {
         x = p.nodes[x].a;
         steps++;
     }
+    return x;
+}
+
+fn literal_operand(p: Program&, node: i64) -> i64 {
+    let x = unwrap_parens(p, node);
     if x >= 0 && x < p.nodes.len && p.nodes[x].kind == NK_INT { return x; }
+    return -1;
+}
+
+// Classify the left operand of a shift as the compiler does:
+// -1 unknown/rejected, 0 non-constant (result has the left operand's type),
+// 1 constant i64 (nonnegative/signed, result i64), 2 constant u64 (result u64).
+recursive fn const_left_kind(p: Program&, node: i64, depth: i64) -> i64 {
+    if depth > 32 { return -1; }
+    let x = unwrap_parens(p, node);
+    if x < 0 || x >= p.nodes.len { return -1; }
+    let n = p.nodes[x];
+    if n.kind == NK_INT {
+        let info = decode_literal(node_text(p, x));
+        if !info.syntax || !info.fits { return -1; }
+        if info.kind == TK_U64 { return 2; }
+        if info.kind == TK_I64 { return 1; }
+        return -1;
+    }
+    if n.kind == NK_UNARY {
+        var opc: u8 = 0;
+        if n.b >= 0 && n.b < p.source.len { opc = p.source[n.b]; }
+        if opc == '~' {
+            let c = const_left_kind(p, n.a, depth + 1);
+            if c == 1 || c == 2 { return 1; }
+            if c == 0 { return 0; }
+            return -1;
+        }
+        if opc == '-' {
+            let c = const_left_kind(p, n.a, depth + 1);
+            if c == 1 { return 1; }
+            if c == 2 {
+                let lit = literal_operand(p, n.a);
+                if lit >= 0 {
+                    let info = decode_literal(node_text(p, lit));
+                    if info.syntax && info.fits && info.mag == 9223372036854775808 { return 1; }
+                }
+                return -1;
+            }
+            if c == 0 { return 0; }
+            return -1;
+        }
+        return -1;
+    }
+    if n.kind == NK_NAME || n.kind == NK_INDEX || n.kind == NK_MEMBER || n.kind == NK_CALL
+        || n.kind == NK_CAST || n.kind == NK_SLICE || n.kind == NK_ARRAY || n.kind == NK_ARRAY_REP
+        || n.kind == NK_STRUCT_LIT || n.kind == NK_FLOAT || n.kind == NK_BOOL
+        || n.kind == NK_STRING || n.kind == NK_CHAR || n.kind == NK_NULL || n.kind == NK_SELF {
+        return 0;
+    }
+    return -1;
+}
+
+fn shift_result_type(p: Program&, left: i64, lt: i64, rt: i64, depth: i64) -> i64 {
+    if lt < 0 || lt >= p.t_kind.len || rt < 0 || rt >= p.t_kind.len { return -1; }
+    if !type_is_integer_kind(p.t_kind[lt]) || !type_is_integer_kind(p.t_kind[rt]) { return -1; }
+    let c = const_left_kind(p, left, depth + 1);
+    if c == 1 { return prim_type(p, TK_I64); }
+    if c == 2 { return prim_type(p, TK_U64); }
+    if c == 0 { return lt; }
     return -1;
 }
 
@@ -431,39 +573,45 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
             return rt;
         }
         if opc == '!' {
-            let t = prim_type(p, TK_BOOL);
+            var t: i64 = -1;
+            if t0 >= 0 && t0 < p.t_kind.len {
+                let k0 = p.t_kind[t0];
+                if k0 == TK_BOOL || (k0 == TK_REF && (p.t_flags[t0] & TF_OPTIONAL) != 0) {
+                    t = prim_type(p, TK_BOOL);
+                }
+            }
             set_expr_facts(p, node, t, FV_NO, -1);
             return t;
         }
         if opc == '~' {
-            let t = if t0 >= 0 && t0 < p.t_kind.len { t0 } else { -1 };
+            var t: i64 = -1;
+            if t0 >= 0 && t0 < p.t_kind.len && type_is_integer_kind(p.t_kind[t0]) { t = t0; }
             set_expr_facts(p, node, t, FV_NO, -1);
             return t;
         }
         if opc == '-' {
+            var t: i64 = -1;
             if t0 >= 0 && t0 < p.t_kind.len {
-                if p.t_kind[t0] == TK_U64 {
-                    // The compiler's NumericUnary accepts only the exact
-                    // constant magnitude 2^63 when negating u64, producing
-                    // i64.min; every other unsigned negation is rejected.
-                    let lit = unary_literal_operand(p, c);
-                    if lit >= 0 {
-                        let info = decode_literal(node_text(p, lit));
-                        let i64_min_mag: u64 = 9223372036854775808;
-                        if info.syntax && info.fits && info.mag == i64_min_mag {
-                            let t = prim_type(p, TK_I64);
-                            set_expr_facts(p, node, t, FV_NO, -1);
-                            return t;
-                        }
+                let k0 = p.t_kind[t0];
+                let lit = literal_operand(p, c);
+                if lit >= 0 {
+                    // NumericUnary's constant rule: a signed literal negates
+                    // to i64; an unsigned literal is accepted only at exactly
+                    // 2^63 (i64.min) and is rejected above that.
+                    let info = decode_literal(node_text(p, lit));
+                    if info.syntax && info.fits {
+                        if info.kind == TK_I64 { t = prim_type(p, TK_I64); }
+                        else if info.kind == TK_U64 && info.mag == 9223372036854775808 { t = prim_type(p, TK_I64); }
                     }
-                    set_expr_facts(p, node, -1, FV_UNKNOWN, -1);
-                    return -1;
+                } else if k0 == TK_I8 || k0 == TK_I16 || k0 == TK_I32 || k0 == TK_I64
+                    || k0 == TK_F32 || k0 == TK_F64 {
+                    t = t0;
                 }
-                set_expr_facts(p, node, t0, FV_NO, -1);
-                return t0;
+                // Unsigned, bool, slice, struct and enum non-literals are
+                // either rejected by the compiler or outside the copied rule.
             }
-            set_expr_facts(p, node, -1, FV_UNKNOWN, -1);
-            return -1;
+            set_expr_facts(p, node, t, FV_NO, -1);
+            return t;
         }
         set_expr_facts(p, node, -1, FV_UNKNOWN, -1);
         return -1;
@@ -473,50 +621,49 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
         let bnode = n.b;
         let ta = eval_node(p, a, depth + 1);
         let tb = eval_node(p, bnode, depth + 1);
-        let off = n.c;
-        var cls = 0;
-        if off >= 0 && off < p.source.len {
-            let c0 = p.source[off];
-            var c1: u8 = 0;
-            if off + 1 < p.source.len { c1 = p.source[off + 1]; }
-            if c0 == '=' { cls = if c1 == '=' { 1 } else { 2 }; }
-            else if c0 == '!' { if c1 == '=' { cls = 1; } }
-            else if c0 == '<' || c0 == '>' {
-                if c1 == '=' { cls = 1; }
-                else if c1 == c0 && off + 2 < p.source.len && p.source[off + 2] == '=' { cls = 2; }
-                else if c1 == c0 { cls = 3; }
-                else { cls = 1; }
+        let op = binary_op_kind(p, n.c);
+        var t: i64 = -1;
+        if op == BOP_EQ {
+            if same_primitive_type(p, ta, tb) { t = prim_type(p, TK_BOOL); }
+        } else if op == BOP_ORDER {
+            if same_primitive_type(p, ta, tb) && type_is_numeric_kind(p.t_kind[ta]) {
+                t = prim_type(p, TK_BOOL);
             }
-            else if c0 == '&' { if c1 == '&' { cls = 1; } else if c1 == '=' { cls = 2; } else { cls = 3; } }
-            else if c0 == '|' { if c1 == '|' { cls = 1; } else if c1 == '=' { cls = 2; } else { cls = 3; } }
-            else if c0 == '+' || c0 == '-' || c0 == '*' || c0 == '/' || c0 == '%' || c0 == '^' {
-                cls = if c1 == '=' { 2 } else { 3 };
+        } else if op == BOP_LOGIC {
+            if type_kind_or_unknown(p, ta) == TK_BOOL && type_kind_or_unknown(p, tb) == TK_BOOL {
+                t = prim_type(p, TK_BOOL);
             }
+        } else if op == BOP_SHIFT {
+            t = shift_result_type(p, a, ta, tb, depth);
+        } else if op == BOP_ARITH {
+            if same_primitive_type(p, ta, tb) && type_is_numeric_kind(p.t_kind[ta]) { t = ta; }
+        } else if op == BOP_BITWISE {
+            if same_primitive_type(p, ta, tb) && type_is_integer_kind(p.t_kind[ta]) { t = ta; }
         }
-        if cls == 1 {
-            let t = prim_type(p, TK_BOOL);
-            set_expr_facts(p, node, t, FV_NO, -1);
-            return t;
-        }
-        if cls == 3 && ta >= 0 && tb >= 0 && type_equal(p, ta, tb, 0) == FV_YES {
-            set_expr_facts(p, node, ta, FV_NO, -1);
-            return ta;
-        }
-        set_expr_facts(p, node, -1, FV_NO, -1);
-        return -1;
+        set_expr_facts(p, node, t, FV_NO, -1);
+        return t;
     }
     if kind == NK_CAST {
         var c = n.first;
         var steps = 0;
+        var source_t: i64 = -1;
         while c >= 0 && steps < 64 {
             steps++;
             let nx = p.nodes[c].next;
-            eval_node(p, c, depth + 1);
+            source_t = eval_node(p, c, depth + 1);
             c = nx;
         }
         let tid = n.type_id;
-        set_expr_facts(p, node, tid, FV_NO, -1);
-        return tid;
+        var out: i64 = -1;
+        if tid >= 0 && tid < p.t_kind.len && type_known(p, tid) && source_t >= 0 && source_t < p.t_kind.len {
+            let tk = p.t_kind[tid];
+            let sk = p.t_kind[source_t];
+            if tk != TK_VARINT && type_is_numeric_kind(tk) && type_is_numeric_kind(sk) {
+                out = tid;
+            }
+        }
+        set_expr_facts(p, node, out, FV_NO, -1);
+        return out;
     }
     if kind == NK_INDEX {
         let base = n.a;
@@ -538,9 +685,7 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
             // elements point elsewhere, and a dynamic index does not name one
             // element, so their roots stay unknown.
             var root: i64 = -1;
-            let ek = if elem >= 0 && elem < p.t_kind.len { p.t_kind[elem] } else { TK_UNKNOWN };
-            let has_inline_elem = ek != TK_UNKNOWN && ek != TK_NAMED && ek != TK_GENERIC
-                && ek != TK_REF && ek != TK_SLICE && ek != TK_FN && type_is_fixed_class(p, elem) == FV_YES;
+            let has_inline_elem = type_is_inline_storage(p, elem) && type_is_fixed_class(p, elem) == FV_YES;
             // Only an array starts at its root; a slice view can start at an
             // offset, so its element path is not known without the view base.
             if has_inline_elem && p.t_kind[t] == TK_ARRAY {
@@ -736,12 +881,11 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
                 let base_root = if base >= 0 && base < p.nodes.len { p.f_root[base] } else { -1 };
                 let ext_root = root_canonical(p, base_root);
                 if ext_root >= 0 && ext_root < p.r_base.len && ft >= 0 && ft < p.t_kind.len {
-                    let ftk = p.t_kind[ft];
                     // Inline fields (arrays, structs, enums, scalars) belong to
                     // the base's storage. A reference or slice field points at
                     // storage reached through the loaded value, so its root is
                     // unknown here.
-                    if ftk != TK_REF && ftk != TK_SLICE && ftk != TK_UNKNOWN && ftk != TK_NAMED && ftk != TK_GENERIC && ftk != TK_FN {
+                    if type_is_inline_storage(p, ft) {
                         root = root_add(p, p.r_base[ext_root], ext_root, fbi, p.r_kind[ext_root], p.r_scope[ext_root]);
                     }
                 }

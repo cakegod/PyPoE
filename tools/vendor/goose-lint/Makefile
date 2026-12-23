@@ -25,6 +25,7 @@ test: check build
 	.cache/goose/tests
 	bash tests/rules_compile.sh
 	bash tests/unary_minus_probe.sh $(BIN)
+	bash tests/type_matrix.sh $(BIN)
 	bash tests/cli.sh $(BIN)
 	bash tests/push_loop_output.sh
 	bash tests/compiler.sh $(BIN)

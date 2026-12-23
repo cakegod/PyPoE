@@ -24,58 +24,12 @@ struct SyntaxStats {
 
 // Each test owns its own Program: a root struct is a local or global value,
 // so it cannot be returned by value or safely shared through one global.
-// Tests declare `var p = lint::Program {};` and call this helper to bind the
-// source and clear the analysis arrays when reusing a program.
+// Program field defaults in lint/syntax.goose are the single reset list: tests
+// declare a fresh `var p = lint::Program {};` and call this helper to bind the
+// source. Never reuse a Program instance after a previous parse.
 fn init_program(p: lint::Program&, raw: const u8[:]) {
     p.source = raw;
     p.bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
-    p.pos = 0;
-    p.scope = -1;
-    p.tokens.clear();
-    p.comments.clear();
-    p.lines.clear();
-    p.nodes.clear();
-    p.scopes.clear();
-    p.bindings.clear();
-    p.aliases.clear();
-    p.t_kind.clear();
-    p.t_elem.clear();
-    p.t_akind.clear();
-    p.t_cap.clear();
-    p.t_lenstore.clear();
-    p.t_decl.clear();
-    p.t_scope.clear();
-    p.t_use.clear();
-    p.t_name_start.clear();
-    p.t_name_end.clear();
-    p.t_flags.clear();
-    p.t_pool_start.clear();
-    p.t_pool_end.clear();
-    p.t_args_start.clear();
-    p.t_args_len.clear();
-    p.t_args.clear();
-    p.t_size.clear();
-    p.t_linear.clear();
-    p.t_relref.clear();
-    p.f_type.clear();
-    p.f_elem.clear();
-    p.f_akind.clear();
-    p.f_cap.clear();
-    p.f_mask.clear();
-    p.f_writable.clear();
-    p.f_elem_linear.clear();
-    p.f_elem_relref.clear();
-    p.f_root.clear();
-    p.f_bce.clear();
-    p.f_done.clear();
-    p.b_type.clear();
-    p.b_root.clear();
-    p.b_mut.clear();
-    p.r_base.clear();
-    p.r_parent.clear();
-    p.r_field.clear();
-    p.r_kind.clear();
-    p.r_scope.clear();
 }
 
 fn inspect(raw: u8[:]) -> SyntaxStats {

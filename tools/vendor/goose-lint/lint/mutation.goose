@@ -38,6 +38,10 @@ fn unwrap_name_binding(p: Program&, node: i64, depth: i64) -> i64 {
 // Slice-likeness for mutation marking must be decided without evaluating any
 // expression: this runs before the fact caches exist, and evaluating an
 // initializer here would cache a root before all mutation marks are applied.
+fn type_kind_is_open(k: i64) -> bool {
+    return k == TK_UNKNOWN || k == TK_NAMED || k == TK_GENERIC;
+}
+
 fn type_descriptor_slice_like(p: Program&, tid: i64, depth: i64) -> bool {
     if tid < 0 || tid >= p.t_kind.len || depth > 24 { return false; }
     let k = p.t_kind[tid];
@@ -46,12 +50,9 @@ fn type_descriptor_slice_like(p: Program&, tid: i64, depth: i64) -> bool {
         let e = p.t_elem[tid];
         if e < 0 || e >= p.t_kind.len { return true; }
         let ek = p.t_kind[e];
-        if ek == TK_SLICE { return true; }
-        if ek == TK_UNKNOWN || ek == TK_NAMED || ek == TK_GENERIC { return true; }
-        return false;
+        return ek == TK_SLICE || type_kind_is_open(ek);
     }
-    if k == TK_UNKNOWN || k == TK_NAMED || k == TK_GENERIC { return true; }
-    return false;
+    return type_kind_is_open(k);
 }
 
 recursive fn node_is_slice_like(p: Program&, node: i64, depth: i64) -> bool {
@@ -84,14 +85,20 @@ recursive fn node_is_slice_like(p: Program&, node: i64, depth: i64) -> bool {
     return true;
 }
 
+// -1 means the binding has no annotation type; 0 and 1 are the descriptor answer.
+fn binding_descriptor_slice_like(p: Program&, bi: i64, depth: i64) -> i64 {
+    if bi < 0 || bi >= p.bindings.len || depth > 24 { return 0; }
+    let b = p.bindings[bi];
+    if b.type_id < 0 { return -1; }
+    return if type_descriptor_slice_like(p, b.type_id, depth + 1) { 1 } else { 0 };
+}
+
 recursive fn binding_is_slice_like(p: Program&, bi: i64, depth: i64) -> bool {
     if bi < 0 || bi >= p.bindings.len || depth > 24 { return false; }
     let b = p.bindings[bi];
-    if b.kind == BK_FIELD {
-        if b.type_id >= 0 { return type_descriptor_slice_like(p, b.type_id, depth + 1); }
-        return false;
-    }
-    if b.type_id >= 0 { return type_descriptor_slice_like(p, b.type_id, depth + 1); }
+    let d = binding_descriptor_slice_like(p, bi, depth + 1);
+    if d >= 0 { return d == 1; }
+    if b.kind == BK_FIELD { return false; }
     if b.kind == BK_LET || b.kind == BK_VAR || b.kind == BK_CONST {
         let init = binding_init_node(p, bi);
         if init >= 0 { return node_is_slice_like(p, init, depth + 1); }
@@ -101,11 +108,7 @@ recursive fn binding_is_slice_like(p: Program&, bi: i64, depth: i64) -> bool {
 
 fn type_is_ref_to_slice(p: Program&, tid: i64, depth: i64) -> bool {
     if tid < 0 || tid >= p.t_kind.len || depth > 24 { return false; }
-    if p.t_kind[tid] != TK_REF { return false; }
-    let e = p.t_elem[tid];
-    if e < 0 || e >= p.t_kind.len { return true; }
-    let ek = p.t_kind[e];
-    return ek == TK_SLICE || ek == TK_UNKNOWN || ek == TK_NAMED || ek == TK_GENERIC;
+    return p.t_kind[tid] == TK_REF && type_descriptor_slice_like(p, tid, depth + 1);
 }
 
 recursive fn mark_binding_mutated(p: Program&, bi: i64, depth: i64) {

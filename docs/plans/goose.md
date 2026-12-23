@@ -27,8 +27,11 @@ make check build      # generate inputs, check and compile once
 make test             # includes the native test suite
 ```
 
-Gem exports pin the bundle index with the system OpenSSL 3 libcrypto
-(Apache-2.0, Linux x86-64). A standalone EVP proof on the 142,300,195-byte
+Gem exports pin the bundle index with the system OpenSSL libcrypto
+(Apache-2.0, Linux x86-64). The CLI loads the build headers’ major version
+(`libcrypto.so.3` or `libcrypto.so.4`) on the first digest request. Packages must
+include that runtime dependency even though `ldd` no longer lists it. Missing
+libraries or EVP functions fail the digest request. A standalone EVP proof on the 142,300,195-byte
 1.0.0.5.3 index matched `sha256sum` in 167 ms with about 3 MiB peak RSS.
 The caller owns the terminated path and 32-byte destination. The adapter streams
 blocks, closes its file, frees its digest context and returns failure on any

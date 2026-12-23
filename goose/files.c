@@ -1,5 +1,7 @@
 #define _GNU_SOURCE
+#include <dlfcn.h>
 #include <errno.h>
+#include <pthread.h>
 #include <fcntl.h>
 #include <openssl/evp.h>
 #include <stdint.h>
@@ -45,34 +47,70 @@ int64_t profile_target(Bytes path, Bytes out) {
     return n <= out.len ? n : -1;
 }
 
+// Keep libcrypto off the startup path of commands that never hash data.
+// Resolve the ABI selected by the build headers once, retaining the handle
+// for the process lifetime. Never use a partially resolved API.
+static struct {
+    __typeof__(&EVP_MD_CTX_new) EVP_MD_CTX_new;
+    __typeof__(&EVP_MD_CTX_free) EVP_MD_CTX_free;
+    __typeof__(&EVP_sha256) EVP_sha256;
+    __typeof__(&EVP_DigestInit_ex) EVP_DigestInit_ex;
+    __typeof__(&EVP_DigestUpdate) EVP_DigestUpdate;
+    __typeof__(&EVP_DigestFinal_ex) EVP_DigestFinal_ex;
+    __typeof__(&EVP_Digest) EVP_Digest;
+    int ready;
+} crypto;
+
+#define STRINGIFY_(x) #x
+#define STRINGIFY(x) STRINGIFY_(x)
+static void load_crypto(void) {
+    void *lib = dlopen("libcrypto.so." STRINGIFY(OPENSSL_VERSION_MAJOR), RTLD_NOW | RTLD_LOCAL);
+    if (!lib) return;
+#define LOAD(name) if (!(crypto.name = dlsym(lib, #name))) return
+    LOAD(EVP_MD_CTX_new);
+    LOAD(EVP_MD_CTX_free);
+    LOAD(EVP_sha256);
+    LOAD(EVP_DigestInit_ex);
+    LOAD(EVP_DigestUpdate);
+    LOAD(EVP_DigestFinal_ex);
+    LOAD(EVP_Digest);
+#undef LOAD
+    crypto.ready = 1;
+}
+
+static int crypto_ready(void) {
+    static pthread_once_t once = PTHREAD_ONCE_INIT;
+    return pthread_once(&once, load_crypto) == 0 && crypto.ready;
+}
+
 // Digest the actual loose bundle index without holding a second copy in memory.
 int32_t file_sha256(Bytes path, Bytes out, int64_t expected) {
     struct stat status;
     if (stat(path.data, &status) || !S_ISREG(status.st_mode)
         || (expected >= 0 && status.st_size != expected)) return 0;
-    if (out.len != 32) return 0;
+    if (out.len != 32 || !crypto_ready()) return 0;
     FILE *file = fopen(path.data, "rb");
     if (!file) return 0;
-    EVP_MD_CTX *ctx = EVP_MD_CTX_new();
-    int ok = ctx && EVP_DigestInit_ex(ctx, EVP_sha256(), NULL);
+    EVP_MD_CTX *ctx = crypto.EVP_MD_CTX_new();
+    int ok = ctx && crypto.EVP_DigestInit_ex(ctx, crypto.EVP_sha256(), NULL);
     unsigned char buffer[64 * 1024];
     size_t count;
     while (ok && (count = fread(buffer, 1, sizeof buffer, file)) != 0) {
-        ok = EVP_DigestUpdate(ctx, buffer, count);
+        ok = crypto.EVP_DigestUpdate(ctx, buffer, count);
     }
     if (ferror(file)) ok = 0;
     if (fclose(file)) ok = 0;
     unsigned int length = 0;
-    ok = ok && EVP_DigestFinal_ex(ctx, (unsigned char *)out.data, &length) && length == 32;
-    EVP_MD_CTX_free(ctx);
+    ok = ok && crypto.EVP_DigestFinal_ex(ctx, (unsigned char *)out.data, &length) && length == 32;
+    crypto.EVP_MD_CTX_free(ctx);
     return ok;
 }
 
 // Hash the exact UTF-8 document before it is indented in an outer report.
 int32_t content_sha256(Bytes bytes, Bytes out) {
     unsigned int length = 0;
-    return out.len == 32 && EVP_Digest(bytes.data, bytes.len, (unsigned char *)out.data,
-                                      &length, EVP_sha256(), NULL) && length == 32;
+    return out.len == 32 && crypto_ready() && crypto.EVP_Digest(bytes.data, bytes.len, (unsigned char *)out.data,
+                                      &length, crypto.EVP_sha256(), NULL) && length == 32;
 }
 
 // Keep one descriptor across all DAT windows. A replaced pathname cannot mix

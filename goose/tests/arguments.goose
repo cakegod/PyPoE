@@ -568,3 +568,19 @@ fn test_windowed_payload(t: Test&) {
     t.is_false(short.open_rows());
     dat_close(fd);
 }
+
+fn test_digest_adapter(t: Test&) {
+    let path = str(t.sandbox(), "/index");
+    var data: u8[>..] = [];
+    data.push_n('a', 1000000);
+    t.truth(write_file(path, data));
+    let expected = "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0";
+    t.equal(index_digest(path), expected);
+    t.equal(content_digest(data), expected);
+    var digest: u8[32] = [0; 32];
+    t.equal(file_sha256(terminated(path), digest[..], data.len - 1), 0);
+    t.equal(file_sha256(terminated(path), digest[..], data.len), 1);
+    t.equal(hex_digest(digest), expected);
+    t.equal(content_sha256(data, digest[..31]), 0);
+    t.equal(content_digest(""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+}

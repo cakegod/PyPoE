@@ -384,3 +384,10 @@ if (( failures > 0 )); then
     exit 1
 fi
 echo 'feedback: all migration feedback checks passed'
+run_status api 0 ./goose-test verify tests/feedback/api.goose --strict
+must_grep_count api '3 passed, 0 failed' 2
+run_status api_fail 1 ./goose-test verify tests/feedback/api_fail.goose
+must_grep_count api_fail '0 passed, 9 failed' 2
+must_grep_count api_fail 'duplicate at indices 0 and 2: 1' 2
+must_grep_count api_fail 'missing occurrence at expected index 1' 2
+must_grep_count api_fail 'expected present reference [required]' 2

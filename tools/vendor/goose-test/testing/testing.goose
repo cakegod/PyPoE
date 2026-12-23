@@ -949,10 +949,10 @@ fn check_int_pair<Accept>(t, n: i64, a_low: i64, a_high: i64, b_low: i64, b_high
 // Delete chunks, then individual bytes. The budget bounds expensive predicates.
 // This also works for non-monotone predicates. Never report a passing candidate.
 // check_bytes and check_string share this deletion shrinker.
-fn check_bytes<Accept>(t, input: u8[:], budget: i64 = 256, file: u8[:] = src_file(), line: i64 = src_line()) {
-    t.check_string(input, budget, file, line) { candidate => Accept(candidate) };
-}
 fn check_string<Accept>(t, input: u8[:], budget: i64 = 256, file: u8[:] = src_file(), line: i64 = src_line()) {
+    t.check_bytes(input, budget, file, line) { candidate => Accept(candidate) };
+}
+fn check_bytes<Accept>(t, input: u8[:], budget: i64 = 256, file: u8[:] = src_file(), line: i64 = src_line()) {
     record(t);
     if budget < 0 { fail_raw(t, "invalid shrink budget", file, line); }
     if Accept(input) { return; }
@@ -969,4 +969,57 @@ fn check_string<Accept>(t, input: u8[:], budget: i64 = 256, file: u8[:] = src_fi
         size /= 2;
     }
     fail_raw(t, str("--seed ", t.seed, ": counterexample ", input.len, " bytes, shrunk to ", best.len, " bytes: ", show(best[..])), file, line);
+}
+fn is_false(t, actual: bool, reason: u8[:] = "", file: u8[:] = src_file(), line: i64 = src_line()) {
+    record(t);
+    if actual { fail_raw(t, str("expected false, got true", note(reason)), file, line); }
+}
+fn is_some<T>(t, value: T?, reason: u8[:] = "", file: u8[:] = src_file(), line: i64 = src_line()) {
+    record(t);
+    if !value { fail_raw(t, str("expected present reference", note(reason)), file, line); }
+}
+fn is_none<T>(t, value: T?, reason: u8[:] = "", file: u8[:] = src_file(), line: i64 = src_line()) {
+    record(t);
+    if value { fail_raw(t, str("expected absent reference", note(reason)), file, line); }
+}
+fn require_some<T>(t, value: T?, reason: u8[:] = "", file: u8[:] = src_file(), line: i64 = src_line()) -> T& {
+    record(t);
+    if value { return value; }
+    fail_raw(t, str("expected present reference", note(reason)), file, line);
+    abort("unreachable");
+}
+fn file_exists(t, path: u8[:], reason: u8[:] = "", file: u8[:] = src_file(), line: i64 = src_line()) {
+    record(t);
+    if !file_exists(path) { fail_raw(t, str("expected file: ", path, note(reason)), file, line); }
+}
+fn dir_exists(t, path: u8[:], reason: u8[:] = "", file: u8[:] = src_file(), line: i64 = src_line()) {
+    record(t);
+    if !is_dir(path) { fail_raw(t, str("expected directory: ", path, note(reason)), file, line); }
+}
+fn sorted(t, items, reason: u8[:] = "", file: u8[:] = src_file(), line: i64 = src_line()) {
+    record(t);
+    for value, i in items {
+        if i > 0 && value < items[i - 1] { fail_raw(t, str("out of order at index ", i, note(reason)), file, line); }
+    }
+}
+fn unique(t, items, reason: u8[:] = "", file: u8[:] = src_file(), line: i64 = src_line()) {
+    record(t);
+    for value, i in items {
+        for j in i {
+            if items[j] == value { fail_raw(t, str("duplicate at indices ", j, " and ", i, ": ", value, note(reason)), file, line); }
+        }
+    }
+}
+fn same_multiset(t, actual, expected, reason: u8[:] = "", file: u8[:] = src_file(), line: i64 = src_line()) {
+    record(t);
+    if actual.len != expected.len { fail_raw(t, str("expected length ", expected.len, ", got ", actual.len, note(reason)), file, line); }
+    var used: bool[>..] = [];
+    used.resize(actual.len, false);
+    for value, i in expected {
+        var matched = false;
+        for item, j in actual {
+            if !used[j] && item == value { used[j] = true; matched = true; break; }
+        }
+        if !matched { fail_raw(t, str("missing occurrence at expected index ", i, ": ", value, note(reason)), file, line); }
+    }
 }

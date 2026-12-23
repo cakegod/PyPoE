@@ -110,7 +110,7 @@ struct ProcessOptions {
 fn run(t, argv: const (const u8[:])[:], opts: ProcessOptions) -> i64, u8[>..], u8[>..] {
     return t.invoke_process(argv, opts.input, opts.cwd, opts.timeout_ms, opts.limit, opts.environment, opts.clear_environment);
 }
-fn expect(t, argv: const (const u8[:])[:], opts: ProcessOptions, expected: i64 = 0, file: u8[:] = src_file(), line: i64 = src_line(), reason: u8[:] = "") -> u8[>..], u8[>..] {
+fn expect(t, argv: const (const u8[:])[:], opts: ProcessOptions, expected: i64 = 0, reason: u8[:] = "", file: u8[:] = src_file(), line: i64 = src_line()) -> u8[>..], u8[>..] {
     record(t);
     let status, out, err = t.invoke_process(argv, opts.input, opts.cwd, opts.timeout_ms, opts.limit, opts.environment, opts.clear_environment);
     if status >= 0 && status == expected { return out, err; }
@@ -176,4 +176,10 @@ fn expect_files(dir, names: const (const u8[:])[:]) {
         count++;
     }
     dir.test.equal(count, names.len);
+}
+fn expect(t, argv: const (const u8[:])[:], reason: u8[:] = "", file: u8[:] = src_file(), line: i64 = src_line()) -> u8[>..], u8[>..] {
+    return t.expect(argv, ProcessOptions {}, 0, reason, file, line);
+}
+fn expect(t, argv: const (const u8[:])[:], opts: ProcessOptions, expected: i64, file: u8[:], line: i64, reason: u8[:] = "") -> u8[>..], u8[>..] {
+    return t.expect(argv, opts, expected, reason, file, line);
 }

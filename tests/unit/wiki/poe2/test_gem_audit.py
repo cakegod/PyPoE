@@ -55,6 +55,7 @@ _section_findings = cast(
 )
 
 
+@pytest.mark.ported("gem_audit.goose")
 def test_shared_lines_must_belong_to_distinct_named_source_blocks() -> None:
     fields = {
         "skill_section1_name": "Projectile",
@@ -422,6 +423,7 @@ def test_support_audit_checks_only_the_playable_rows(count: int, visible: int) -
     ]
 
 
+@pytest.mark.ported("gem_audit.goose")
 def test_support_cap_does_not_conceal_a_gap_in_the_source() -> None:
     assert check_progression(
         {"gem_levels": "level\n1", "gem_static": "field; value\ncost_multiplier; 100"},

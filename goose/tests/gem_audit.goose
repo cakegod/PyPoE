@@ -81,3 +81,47 @@ fn test_axes(t: Test&) {
     audit.check_axes(levels, 2);
     check_text(t, audit.reasons, "Unprojected primary levels: 4; Missing playable requirements: 2; Missing playable effect rows: 2; Effect only playable rows: 3");
 }
+
+fn test_support_gap(t: Test&) {
+    var levels = GemLevels { support: true };
+    for n, i in [1, 2, 4] { let _ = levels.primary.put(n, i); }
+    let _ = levels.timing.put(1, 0);
+    levels.count = levels.primary.consecutive();
+    levels.visible = gem_limit(levels.count, levels.support);
+    t.equal(levels.visible, 1);
+    var audit = GemAudit {};
+    audit.check_axes(levels, 0);
+    t.equal(audit.items.len, 1);
+    t.equal(audit.items[0].check, "unprojected_primary_levels");
+    t.is_false(audit.items[0].error);
+    t.equal(audit.details[0].key, "levels");
+    t.same_items(audit.numbers, [4]);
+}
+
+fn test_section_evidence(t: Test&) {
+    var client = GemData { "", "", "English" };
+    var index = SkillIndex {};
+    let s = skill_data(client, index);
+    let first = "Deals 10 damage\nKnocks Back";
+    let second = "Deals 10 damage\nRadius 2 metres";
+    for label, i in ["distinct", "same name", "missing name", "same body", "changed body", "missing source"] {
+        t.named(label) {
+            var page = SkillPage {};
+            page.field("skill_section1_name", if i == 2 { "" } else { "Projectile" });
+            page.field("skill_section2_name", if i == 1 { "projectile" } else { "Explosion" });
+            page.field("skill_section1_text", if i == 3 { second } else { first });
+            page.field("skill_section2_text", if i == 4 { "Deals 10 damage\nRadius 3 metres" } else { second });
+            page.sources.push(SectionSource { 0, "Deals 10 damage<br>Knocks Back" });
+            if i != 5 { page.sources.push(SectionSource { 1, "Deals 10 damage<br>Radius 2 metres" }); }
+            var audit = GemAudit {};
+            audit.check_sections(s, GemChoice { 0, 0, 0, 0 }, page, -1);
+            t.equal(audit.items.len, if i == 0 { 0 } else { 1 });
+            if i != 0 { t.equal(audit.items[0].check, "repeated_section_lines"); }
+            if i == 5 {
+                t.equal(audit.details[0].key, "lines");
+                t.equal(audit.strings.len, 1);
+                t.equal(audit.strings[0], "Deals 10 damage");
+            }
+        };
+    }
+}

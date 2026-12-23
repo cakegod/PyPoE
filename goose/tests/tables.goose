@@ -25,7 +25,7 @@ fn array<T>(t: T&, node: json::Node?, expected: i64) {
     }
 }
 
-fn check_export(t: Test&, text: u8[:], compact: bool) {
+fn check_export<T>(t: T&, text: u8[:], compact: bool) {
     let line_break = ends_with(text, "\n") && ((find(text, "\n") == text.len - 1) == compact);
     if !line_break { t.fail("incorrect JSON line breaks"); }
     t.truth(line_break);
@@ -71,7 +71,7 @@ fn check_export(t: Test&, text: u8[:], compact: bool) {
     };
 }
 
-fn run_export(t: Test&, compact: bool) {
+fn run_export<T>(t: T&, compact: bool) {
     var repo: u8[>..] = [];
     if !env("PYPOE_TEST_REPO", repo) || repo.len == 0 { t.fail("PYPOE_TEST_REPO is not set; run tools/goose-test ..."); }
     let exe = str(repo, "/.cache/goose/pypoe");

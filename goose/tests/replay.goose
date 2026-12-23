@@ -24,7 +24,7 @@ fn blob<T>(t: T&, data: u8[:], offsets: i64[:], id: u8[:]) -> const u8[:] {
     return data[offsets[n]..offsets[n + 1]];
 }
 
-fn entries<T>(t: T&, dir: u8[:]) -> u8[>..] {
+fn dir_entries<T>(t: T&, dir: u8[:]) -> u8[>..] {
     var names: u8[>..] = [];
     if !list_dir(dir, names) { t.fail(str("cannot list directory: ", dir)); }
     return names;
@@ -66,7 +66,7 @@ fn write_tree<T>(t: T&, dir: u8[:], tree: u8[:], data: u8[:], offsets: i64[:]) {
 fn verify_tree<T>(t: T&, name: u8[:], dir: u8[:], tree: u8[:], data: u8[:], offsets: i64[:]) {
     // Every expected file must exist. Count children of all expected
     // directories too, so unexpected side effects cannot pass unnoticed.
-    var remaining = entry_count(entries(t, dir));
+    var remaining = entry_count(dir_entries(t, dir));
     for entry in split(tree, '\n') {
         let id, path, ok = split_once(entry, '\t');
         if !ok || path.len == 0 || path[0] == '/' || find(path, "..") >= 0 { t.fail(entry); }
@@ -74,7 +74,7 @@ fn verify_tree<T>(t: T&, name: u8[:], dir: u8[:], tree: u8[:], data: u8[:], offs
         let target = str(dir, "/", path);
         remaining--;
         if id == "-" {
-            remaining += entry_count(entries(t, target));
+            remaining += entry_count(dir_entries(t, target));
         } else if id == "*" {
             let present = file_exists(target);
             if !present { t.fail(target); }

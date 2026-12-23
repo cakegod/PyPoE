@@ -6,7 +6,7 @@ import process from "../../tools/vendor/goose-test/process";
 
 struct Suite { test: Test&, repo: const u8[:], index: i64 = 0 }
 
-fn repo_root<T>(t: T&) -> u8[>..] {
+fn project_root<T>(t: T&) -> u8[>..] {
     var repo: u8[>..] = [];
     if !env("PYPOE_TEST_REPO", repo) || repo.len == 0 { t.fail("PYPOE_TEST_REPO is not set; run tools/goose-test ..."); }
     return repo;
@@ -20,7 +20,7 @@ fn load<T>(t: T&, path: u8[:]) -> u8[>..] {
     return data;
 }
 
-fn entries<T>(t: T&, dir: u8[:]) -> u8[>..] {
+fn dir_entries<T>(t: T&, dir: u8[:]) -> u8[>..] {
     var names: u8[>..] = [];
     if !list_dir(dir, names) { t.fail(str("cannot list directory: ", dir)); }
     return names;
@@ -248,7 +248,7 @@ fn profiles(s: Suite&) {
     let version, msg = s.run("--version");
     s.test.equal(version, str("PyPoE ", trim(embed_file("../data/pypoe-version")), "\n"));
     s.test.empty(msg);
-    s.test.equal(entries(s.test, home).len, 0);
+    s.test.equal(dir_entries(s.test, home).len, 0);
     s.failure("config|show|--config|.", 1, "Could not read config");
     s.failure("config|get|langauge", 2, "Did you mean 'language'?");
     let broken = "[Config\nbroken";
@@ -271,10 +271,10 @@ fn profiles(s: Suite&) {
                 s.test.truth(valid);
                 if flag == 0 { expected.append(out); }
                 else { s.test.equal(out, expected); }
-                if corrupt == 0 { s.test.equal(entries(s.test, dir).len, 0); }
+                if corrupt == 0 { s.test.equal(dir_entries(s.test, dir).len, 0); }
                 else {
                     s.test.file_equal(config, broken);
-                    s.test.equal(trim(entries(s.test, profile)), "exporter.conf");
+                    s.test.equal(trim(dir_entries(s.test, profile)), "exporter.conf");
                 }
             }
         }
@@ -442,7 +442,7 @@ fn protect_files(s: Suite&, repo: u8[:]) {
         s.failure(str("table|export|ItemClasses|Stats|--data-dir|.", extra), 1, "Stats");
         s.test.file_equal(str(dir, "/existing.json"), "previous export");
         s.test.absent(str(dir, "/candidate.json"));
-        s.test.excludes(entries(s.test, dir), ".part");
+        s.test.excludes(dir_entries(s.test, dir), ".part");
     }
     let client = str(s.folder(), "/client");
     s.install(path, table);
@@ -485,7 +485,7 @@ fn unique_files(s: Suite&) {
         let dest = str(s.folder(), "/modules");
         let out, err = s.run(str(cmd, "|--output-dir|", dest));
         s.run(str(cmd, "|--output-dir|", dest), 1);
-        let names = entries(s.test, dest);
+        let names = dir_entries(s.test, dest);
         let files = words(names);
         s.test.empty(out);
         s.test.equal(files.len, 2);
@@ -528,7 +528,7 @@ fn unique_files(s: Suite&) {
         s.test.contains(err, "Test");
         s.test.contains(err, "Épreuve\\nReview B\\r\\x1b[2J");
         s.test.contains(note, "Épreuve");
-        let files = entries(s.test, dest);
+        let files = dir_entries(s.test, dest);
         let name = trim(files);
         let good_name = find(name, "\n") < 0 && ends_with(name, " - review.txt");
         if !good_name { s.test.fail(name); }
@@ -581,7 +581,7 @@ fn persistence(s: Suite&, repo: u8[:]) {
     for i in 5 {
         let root = s.test.temp_dir();
         let home = str(root, "/", first + i, ".dir/home");
-        s.test.equal(entries(s.test, home).len, 0);
+        s.test.equal(dir_entries(s.test, home).len, 0);
     }
     let original = "# local profile\n[Config]\nother = keep me\n[Another]\nuser = editor\n";
     let folder_s = s.folder();
@@ -675,42 +675,42 @@ fn snapshot(names: u8[:], aliases: u8[:] = "{}") -> u8[>..] {
 }
 
 fn test_schemas(t: Test&) {
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     schemas(s);
 }
 fn test_options(t: Test&) {
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     options(s, repo);
 }
 fn test_profiles(t: Test&) {
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     profiles(s);
 }
 fn test_persistence(t: Test&) {
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     persistence(s, repo);
 }
 fn test_local_paths(t: Test&) {
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     local_paths(s, repo);
 }
 fn test_uniques(t: Test&) {
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     uniques(s);
 }
 fn test_unique_files(t: Test&) {
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     unique_files(s);
 }
 fn test_protect_files(t: Test&) {
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     protect_files(s, repo);
 }

@@ -3,7 +3,7 @@ import binary;
 import std;
 import testing from "../../tools/vendor/goose-test/testing";
 
-fn less<T>(t: T&, left: i64, right: i64) {
+fn assert_ordered<T>(t: T&, left: i64, right: i64) {
     t.truth(left < right);
     t.truth(left <= right);
     t.truth(left != right);
@@ -35,10 +35,10 @@ fn test_dat_order(t: Test&) {
     t.equal(c1.integer(0), 5);
     t.equal(c2.integer(0), 1337);
     t.equal(c3.integer(0), 1337);
-    less(t, c0.integer(0), c1.integer(0));
-    less(t, c1.integer(0), c2.integer(0));
-    less(t, c0.integer(0), 0);
-    less(t, c0.integer(0), c3.integer(0));
+    assert_ordered(t, c0.integer(0), c1.integer(0));
+    assert_ordered(t, c1.integer(0), c2.integer(0));
+    assert_ordered(t, c0.integer(0), 0);
+    assert_ordered(t, c0.integer(0), c3.integer(0));
     let a, first = table.text(0, fields[4]);
     let z, last = table.text(0, fields[5]);
     let text, word = table.text(0, fields[6]);
@@ -48,9 +48,9 @@ fn test_dat_order(t: Test&) {
     t.equal(a, "a");
     t.equal(z, "z");
     t.equal(text, "test");
-    less(t, compare(a, z), 0);
-    less(t, compare(a, "test"), 0);
-    less(t, compare(a, text), 0);
+    assert_ordered(t, compare(a, z), 0);
+    assert_ordered(t, compare(a, "test"), 0);
+    assert_ordered(t, compare(a, text), 0);
     // All list elements in these cases fit in one byte. Compare the decoded
     // sequences with the standard lexicographic comparator, not packed data.
     let left_cells, left_ok = table.list(0, fields[7]);
@@ -63,6 +63,6 @@ fn test_dat_order(t: Test&) {
     for j in right_cells.count { right.push(right_cells.integer(j) as u8); }
     t.equal(left, "\x01\x02\x03");
     t.equal(right, "\x03\x02\x01");
-    less(t, compare(left, right), 0);
-    less(t, compare(left, "\x08"), 0);
+    assert_ordered(t, compare(left, right), 0);
+    assert_ordered(t, compare(left, "\x08"), 0);
 }

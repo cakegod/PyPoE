@@ -5,7 +5,7 @@ import process from "../../tools/vendor/goose-test/process";
 
 struct Suite { test: Test&, repo: const u8[:], index: i64 = 0 }
 
-fn repo_root<T>(t: T&) -> u8[>..] {
+fn project_root<T>(t: T&) -> u8[>..] {
     var repo: u8[>..] = [];
     if !env("PYPOE_TEST_REPO", repo) || repo.len == 0 { t.fail("PYPOE_TEST_REPO is not set; run tools/goose-test ..."); }
     return repo;
@@ -19,7 +19,7 @@ fn load<T>(t: T&, path: u8[:]) -> u8[>..] {
     return data;
 }
 
-fn entries<T>(t: T&, dir: u8[:]) -> u8[>..] {
+fn dir_entries<T>(t: T&, dir: u8[:]) -> u8[>..] {
     var names: u8[>..] = [];
     if !list_dir(dir, names) { t.fail(str("cannot list directory: ", dir)); }
     return names;
@@ -105,7 +105,7 @@ fn item_pages<T>(t: T&, name: u8[:], text: u8[:]) {
 }
 
 fn no_wiki<T>(t: T&, dir: u8[:]) {
-    let names = entries(t, dir);
+    let names = dir_entries(t, dir);
     var bad = false;
     for file in split(names, '\n') {
         if ends_with(file, ".wiki") { bad = true; t.fail(file); }
@@ -138,7 +138,7 @@ fn guide(s: Suite&) {
         s.test.truth(ok);
         s.test.contains(hint, "New Relic");
         s.test.contains(load(s.test, str(dir, "/New Relic.wiki")), "|name = New Relic");
-        let names = entries(s.test, dir);
+        let names = dir_entries(s.test, dir);
         var extra = false;
         for file in split(names, '\n') {
             if ends_with(file, ".wiki") && file != "New Relic.wiki" { extra = true; s.test.fail(file); }
@@ -391,7 +391,7 @@ fn split_exports(s: Suite&) {
             s.test.empty(out);
             s.test.file_equal(file, original);
             for dir in [root[..], dest[..]] {
-                let names = entries(s.test, dir);
+                let names = dir_entries(s.test, dir);
                 var parts = false;
                 for name in split(names, '\n') {
                     if ends_with(name, ".part") { parts = true; s.test.fail(name); }
@@ -427,7 +427,7 @@ fn navigation(s: Suite&) {
             if route == "gem" && suffix.len == 0 {
                 s.test.contains(out, trim(embed_file("../data/default-build")));
                 for task in ["export", "inspect", "check"] { s.test.contains(out, str("pypoe gem ", task)); }
-                s.test.equal(entries(s.test, dir).len, 0);
+                s.test.equal(dir_entries(s.test, dir).len, 0);
             }
         }
     }
@@ -470,7 +470,7 @@ fn navigation(s: Suite&) {
         s.run(str("config|set|language|French|--config|", path));
         let home = s.folder();
         let out, err = s.run(str("config|get|language|--config|", path));
-        let clean = out == "French\n" && err.len == 0 && file_exists(path) && entries(s.test, home).len == 0;
+        let clean = out == "French\n" && err.len == 0 && file_exists(path) && dir_entries(s.test, home).len == 0;
         if !clean { s.test.fail(path); }
         s.test.truth(clean);
     }
@@ -486,7 +486,7 @@ fn navigation(s: Suite&) {
         let home = s.folder();
         let out, err = s.run("");
         s.test.empty(err);
-        s.test.equal(entries(s.test, home).len, 0);
+        s.test.equal(dir_entries(s.test, home).len, 0);
         let intro, rest, found = split_once(out, "\nCommands:\n");
         let listing, tail, ok = split_once(rest, "\nOptions:\n");
         if !found || !ok { s.test.fail(out); }
@@ -562,32 +562,32 @@ fn local_items(s: Suite&, client: u8[:]) {
 }
 
 fn test_guide(t: Test&) {
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     guide(s);
 }
 fn test_settings(t: Test&) {
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     settings(s);
 }
 fn test_terminal(t: Test&) {
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     terminal(s);
 }
 fn test_navigation(t: Test&) {
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     navigation(s);
 }
 fn test_baselines(t: Test&) {
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     baselines(s);
 }
 fn test_split_exports(t: Test&) {
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     split_exports(s);
 }
@@ -596,7 +596,7 @@ fn test_local_items(t: Test&) {
     if !env("PYPOE_TEST_CLIENT", client) || client.len == 0 {
         t.skip("set PYPOE_TEST_CLIENT to a PoE 1 client directory to run the 45 local PoE 1 item exports");
     }
-    let repo = repo_root(t);
+    let repo = project_root(t);
     var s = Suite { test: t, repo: repo[..] };
     local_items(s, client);
 }

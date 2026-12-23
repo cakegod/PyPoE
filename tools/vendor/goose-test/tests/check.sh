@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 mkdir -p .cache/goose
-out=$(mktemp -d .cache/goose/regression.XXXXXXXX)
+out=$(mktemp -d .cache/goose/regression-XXXXXXXX)
 trap 'rm -rf "$out"' EXIT
 ./goose-test list examples/basic.goose >"$out/list" & first=$!
 ./goose-test list tests/negative.goose >"$out/other"

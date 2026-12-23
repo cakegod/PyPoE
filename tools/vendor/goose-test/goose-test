@@ -82,6 +82,7 @@ if [[ $action == verify-many ]]; then
       elif (( r == 1 )); then (( status == 0 || status == 2 || status == 4 )) && status=1
       elif (( status == 0 )); then status=$r
       fi
+      return 0
     }
     run_suite() {
       local index=$1 f=${files[$1]} backend modeopt rc

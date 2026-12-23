@@ -5,13 +5,92 @@ compiler=${GOOSE_WRAPPER:-"$here/tools/goose"}
 action=${1:-help}; shift || true
 case $action in
   run|list|check|verify) ;;
-  *) echo 'Usage: goose-test run|list|check|verify suite.goose [--debug|--native] [--filter TEXT] [--jobs N] [--seed N] [--case N] [--failed] [--strict] [--timeout SECONDS] [--keep-failed] [--fail-fast] [--quiet|--verbose] [--timings] [--json FILE] [--junit FILE]' >&2; exit 2;;
+  verify-many)
+    files=(); opts=(); agg_json=; agg_junit=; bad=0
+    while (($#)); do
+      case $1 in
+        --json) (( $# >= 2 )) && [[ -n ${2:-} && $2 != --* ]] || { echo 'Missing value for --json' >&2; exit 2; }; agg_json=$2; shift;;
+        --junit) (( $# >= 2 )) && [[ -n ${2:-} && $2 != --* ]] || { echo 'Missing value for --junit' >&2; exit 2; }; agg_junit=$2; shift;;
+        --jobs|--timeout|--filter|--seed|--case) (( $# >= 2 )) && [[ -n ${2:-} && $2 != --* ]] || { echo "Missing value for $1" >&2; exit 2; }; opts+=("$1" "$2"); shift;;
+        --quiet|--verbose|--strict|--timings|--allow-skipped|--fail-on-skipped|--keep-failed|--fail-fast) opts+=("$1");;
+        --debug|--native) echo 'verify-many always runs debug and native' >&2; exit 2;;
+        --) echo 'verify-many does not accept suite arguments' >&2; exit 2;;
+        --*) echo "Unknown option $1" >&2; exit 2;;
+        *) files+=("${1#./}");;
+      esac
+      shift
+    done
+    (( ${#files[@]} > 0 )) || { echo 'verify-many needs at least one suite path' >&2; exit 2; }
+    for f in "${files[@]}"; do
+      [[ ${f#.cache/goose/} =~ ^([a-zA-Z0-9_-]+/)*[a-zA-Z_][a-zA-Z0-9_]*\.goose$ && -f $f ]] || { echo "Invalid suite path: $f" >&2; exit 2; }
+    done
+    canonical() { realpath -m -- "$1" 2>/dev/null || printf '%s\n' "$1"; }
+    if [[ -n $agg_json && -n $agg_junit ]]; then
+      if [[ $agg_json == "$agg_junit" || ( -e $agg_json && -e $agg_junit && $agg_json -ef $agg_junit ) || $(canonical "$agg_json") == "$(canonical "$agg_junit")" ]]; then echo 'Use distinct report files' >&2; exit 2; fi
+    fi
+    mkdir -p .cache/goose
+    tmp=$(mktemp -d .cache/goose/aggregate.XXXXXXXX)
+    trap 'rm -rf -- "$tmp"' EXIT
+    status=0; index=0
+    merge_rc() {
+      local r=$1
+      if (( r == 0 )); then return 0; fi
+      if (( r == 3 )); then status=3
+      elif (( r == 1 && status != 3 )); then status=1
+      elif (( status == 0 )); then status=$r
+      fi
+    }
+    for f in "${files[@]}"; do
+      for backend in debug native; do
+        suffix=$backend
+        modeopt=--debug; [[ $backend == native ]] && modeopt=--native
+        rc=0
+        GOOSE_TEST_LABEL_OVERRIDE=$backend "$0" run "$f" "$modeopt" "${opts[@]}" --json "$tmp/$index.$suffix.jsonl" --junit "$tmp/$index.$suffix.xml" || rc=$?
+        merge_rc "$rc"
+      done
+      index=$((index + 1))
+    done
+    if [[ -n $agg_json ]]; then
+      cat "$tmp"/*.jsonl >"$tmp/aggregate.jsonl"
+      lockfile="$tmp/aggregate.lock"
+      if ! flock "$lockfile" true 2>/dev/null; then :; fi
+      cp "$tmp/aggregate.jsonl" "$agg_json"
+    fi
+    if [[ -n $agg_junit ]]; then
+      { echo '<testsuites>'; cat "$tmp"/*.xml; echo '</testsuites>'; } >"$agg_junit"
+    fi
+    passed=0; failed=0; skipped=0; pending=0; approved=0; functions=0; iterations=0; assertions=0
+    for sf in "$tmp"/*.jsonl; do
+      [[ -f $sf && $sf != "$tmp/aggregate.jsonl" ]] || continue
+      while IFS= read -r line; do
+        [[ $line == *'"type":"summary"'* ]] || continue
+        for key in passed failed skipped pending approved functions iterations assertions; do
+          if [[ $line =~ \"$key\":([0-9]+) ]]; then
+            value=${BASH_REMATCH[1]}
+            case $key in
+              passed) passed=$((passed + value));;
+              failed) failed=$((failed + value));;
+              skipped) skipped=$((skipped + value));;
+              pending) pending=$((pending + value));;
+              approved) approved=$((approved + value));;
+              functions) functions=$((functions + value));;
+              iterations) iterations=$((iterations + value));;
+              assertions) assertions=$((assertions + value));;
+            esac
+          fi
+        done
+      done <"$sf"
+    done
+    echo "aggregate: $passed passed, $failed failed, $skipped skipped; $iterations iterations; functions=$functions, assertions=$assertions, pending=$pending, approved=$approved, suites=${#files[@]}"
+    exit "$status";;
+  *) echo 'Usage: goose-test run|list|check|verify|verify-many suite.goose... [--debug|--native] [--filter TEXT] [--jobs N] [--seed N] [--case N] [--failed] [--strict] [--timeout SECONDS] [--keep-failed] [--fail-fast] [--quiet|--verbose] [--timings] [--approve] [--allow-skipped] [--fail-on-skipped] [--rows] [--json FILE] [--junit FILE] [-- suite-args...]' >&2; exit 2;;
 esac
 source_file=${1:?provide a suite path relative to the project root}; shift
 source_file=${source_file#./}
 [[ ${source_file#.cache/goose/} =~ ^([a-zA-Z0-9_-]+/)*[a-zA-Z_][a-zA-Z0-9_]*\.goose$ && -f $source_file ]] || { echo "Invalid suite path: $source_file" >&2; exit 2; }
 module=$(basename "$source_file" .goose)
-mode=parallel; jobs=1; filter=; seed=1; selected=-1; case_set=0; json=; junit=; failed=0; deadline=300; flags=; keep=0
+mode=parallel; jobs=1; filter=; seed=1; selected=-1; case_set=0; json=; junit=; failed=0; deadline=300; flags=; keep=0; approve=0
+suite_args=()
 need_value() {
     if (( $# < 2 )) || [[ -z ${2:-} || $2 == --* ]]; then
         echo "Missing value for $1" >&2
@@ -22,7 +101,8 @@ while (($#)); do
   case $1 in
     --json) need_value "$@"; json=$2; shift;;
     --junit) need_value "$@"; junit=$2; shift;;
-    --strict|--timings|--fail-fast|--quiet|--verbose) flags+=" $1 ";;
+    --strict|--timings|--fail-fast|--quiet|--verbose|--allow-skipped|--fail-on-skipped|--rows) flags+=" $1 ";;
+    --approve) approve=1; flags+=" $1 ";;
     --keep-failed) keep=1;;
     --timeout) need_value "$@"; deadline=$2; shift;;
     --failed) failed=1;;
@@ -32,6 +112,7 @@ while (($#)); do
     --jobs) need_value "$@"; jobs=$2; shift;;
     --seed) need_value "$@"; seed=$2; shift;;
     --case) need_value "$@"; selected=$2; case_set=1; shift;;
+    --) shift; suite_args=("$@"); break;;
     *) echo "Unknown option $1" >&2; exit 2;;
   esac
   shift
@@ -41,6 +122,7 @@ if ! [[ $jobs =~ ^[1-9][0-9]{0,8}$ ]]; then echo 'Invalid value for --jobs' >&2;
 if ! [[ $seed =~ ^[0-9]{1,18}$ ]]; then echo 'Invalid value for --seed' >&2; exit 2; fi
 if (( case_set )) && ! [[ $selected =~ ^[0-9]{1,18}$ ]]; then echo 'Invalid value for --case' >&2; exit 2; fi
 if [[ $filter == *'['* && $selected != -1 ]]; then echo 'Choose either a row label or --case' >&2; exit 2; fi
+if [[ $flags == *--rows* && $action != list ]]; then echo '--rows is only valid with list' >&2; exit 2; fi
 canonical() { realpath -m -- "$1" 2>/dev/null || printf '%s\n' "$1"; }
 if [[ -n $json && -n $junit ]]; then
     if [[ $json == "$junit" || ( -e $json && -e $junit && $json -ef $junit ) || $(canonical "$json") == "$(canonical "$junit")" ]]; then
@@ -65,6 +147,12 @@ elif [[ -f $history ]]; then
 fi
 if [[ $flags == *--fail-fast* ]]; then jobs=1; fi
 if [[ $flags == *--verbose* ]]; then export GT_VERBOSE=1; fi
+export GOOSE_TEST_SUITE="$source_file"
+export GOOSE_TEST_SOURCE_FILE="$PWD/$source_file"
+export GOOSE_TEST_SOURCE_DIR="$(dirname "$GOOSE_TEST_SOURCE_FILE")"
+export GOOSE_TEST_REPO="${GOOSE_TEST_REPO:-${PYPOE_TEST_REPO:-$PWD}}"
+if ((approve)); then export GOOSE_TEST_APPROVE=1 GOOSE_TEST_APPROVE_LOG="$scratch/approvals.log"; else unset GOOSE_TEST_APPROVE GOOSE_TEST_APPROVE_LOG || true; fi
+if ((keep)); then export GOOSE_TEST_KEEP=1 GOOSE_TEST_SCRATCH="$PWD/$scratch"; else unset GOOSE_TEST_KEEP GOOSE_TEST_SCRATCH || true; fi
 # The scanner has a closed set of dependencies: std/os, itself and its templates.
 compiler_path=$("$compiler" compiler-path)
 digest=$(sha256sum "$compiler_path" "$here/discover.goose" "$here"/runner/*.inc "$(dirname "$compiler_path")"/stdlib/*.goose | sha256sum)
@@ -80,19 +168,23 @@ prepare_wrap() {
     mkdir -p "$wrap" || return $?
     local root="$PWD" dir_path cur_root="$PWD" cur_wrap="$wrap"
     dir_path=$(dirname "$source_file")
+    local final_root="$PWD/$dir_path"
     local -a parts=()
     if [[ $dir_path != . ]]; then
         local IFS=/
         read -r -a parts <<< "$dir_path"
     fi
-    local comp entry name
+    local comp entry name skip_mirror=0
     for comp in "${parts[@]}"; do
-        for entry in "$cur_root"/* "$cur_root"/.[!.]*; do
-            [[ -e $entry || -L $entry ]] || continue
-            name=${entry##*/}
-            [[ $name == "$comp" || $name == .cache || $name == .git ]] && continue
-            ln -s -- "$entry" "$cur_wrap/$name" || return $?
-        done
+        if [[ $cur_root == "$PWD" || $skip_mirror == 0 ]]; then
+            for entry in "$cur_root"/* "$cur_root"/.[!.]*; do
+                [[ -e $entry || -L $entry ]] || continue
+                name=${entry##*/}
+                [[ $name == "$comp" || $name == .cache || $name == .git ]] && continue
+                ln -s -- "$entry" "$cur_wrap/$name" || return $?
+            done
+        fi
+        [[ $comp == .cache ]] && skip_mirror=1
         cur_root="$cur_root/$comp"
         cur_wrap="$cur_wrap/$comp"
         mkdir -p "$cur_wrap" || return $?
@@ -110,6 +202,9 @@ prepare_wrap() {
 run() {
     local backend=$1
     run_completed=0
+    if [[ $action == verify ]]; then export GT_LABEL=$([[ $backend == serial ]] && echo debug || echo native)
+    elif [[ -n ${GOOSE_TEST_LABEL_OVERRIDE:-} ]]; then export GT_LABEL=$GOOSE_TEST_LABEL_OVERRIDE
+    else unset GT_LABEL || true; fi
     export GOOSE_TEST_TMP="$PWD/$scratch/$backend"
     mkdir "$GOOSE_TEST_TMP" || return $?
     local hash
@@ -118,34 +213,66 @@ run() {
     mkdir -p "$GT_BUILD" || return $?
     exec 8>"$GT_BUILD/build.lock" || return $?
     flock 8 || return $?
-    "$scanner" "$source_file" "$module" "../../../$(dirname "$source_file")" "$backend" "$GT_BUILD/main.goose" || return $?
+    "$scanner" "$source_file" "$module" "../../../$(dirname "$source_file")" "$backend" "$GT_BUILD/main.goose" || return 3
     if grep -q '^import goose_test_suite from' "$GT_BUILD/main.goose"; then
         prepare_wrap || return $?
     fi
     local record=$scratch/$backend.record
     if [[ -f $GT_BUILD/times ]]; then cp "$GT_BUILD/times" "$record.durations" || return $?; fi
-    local args=("$action" "$filter" "$seed" "$selected" "$jobs" "$json" "$junit" "$record" "$failed" "$scratch/previous" "$flags")
+    local args=("$action" "$filter" "$seed" "$selected" "$jobs" "$json" "$junit" "$record" "$failed" "$scratch/previous" "$flags" "${suite_args[@]}")
     local cmd rc=0
+    local cc=()
+    if [[ -z ${GOOSE_CC:-} && ${GOOSE_TEST_CACHE:-1} == 1 ]]; then cc=(--cc "$here/tools/cc"); fi
     if [[ $action == check ]]; then
-        "$compiler" check "$GT_BUILD/main.goose" --offline || return $?
+        if [[ $backend == serial ]]; then
+            if ! "$compiler" check "$GT_BUILD/main.goose" --offline >"$scratch/compile.log" 2>&1; then
+                cat "$scratch/compile.log" >&2
+                echo "Compile check failed: $source_file (debug)" >&2
+                exec 8>&-; return 3
+            fi
+        else
+            if ! "$compiler" build "${cc[@]}" "$GT_BUILD/main.goose" --offline -o "$scratch/check-native" >"$scratch/compile.log" 2>&1; then
+                cat "$scratch/compile.log" >&2
+                echo "Native compile/link failed: $source_file (native)" >&2
+                exec 8>&-; return 3
+            fi
+        fi
+        exec 8>&-; return 0
     elif [[ $backend == serial ]]; then
+        if ! "$compiler" check "$GT_BUILD/main.goose" --offline >"$scratch/compile.log" 2>&1; then
+            cat "$scratch/compile.log" >&2
+            echo "Compile check failed: $source_file (debug)" >&2
+            exec 8>&-; return 3
+        fi
         cmd=("$compiler" run "$GT_BUILD/main.goose" --offline --debug --)
     else
-        local cc=()
-        if [[ -z ${GOOSE_CC:-} && ${GOOSE_TEST_CACHE:-1} == 1 ]]; then cc=(--cc "$here/tools/cc"); fi
-        "$compiler" build "${cc[@]}" "$GT_BUILD/main.goose" --offline -o "$scratch/tests" >&2 || return $?
+        if ! "$compiler" build "${cc[@]}" "$GT_BUILD/main.goose" --offline -o "$scratch/tests" >&2; then
+            echo "Native compile/link failed: $source_file (native)" >&2
+            exec 8>&-; return 3
+        fi
         exec 8>&-
         cmd=("$scratch/tests")
     fi
-    if [[ $action == check ]]; then exec 8>&-; return 0; fi
     # Give the adapter a short grace period to reap its separate process group.
     export GOOSE_TEST_END_MS=$(( $(date +%s%3N) + deadline*1000 - 100 ))
-    timeout -k 2 "$deadline" "${cmd[@]}" "${args[@]}" 8>&- || rc=$?
+    if [[ $action == list && $flags == *--rows* ]]; then
+        timeout -k 2 "$deadline" "${cmd[@]}" "${args[@]}" 8>&- >"$scratch/list.out" || rc=$?
+    else
+        timeout -k 2 "$deadline" "${cmd[@]}" "${args[@]}" 8>&- || rc=$?
+    fi
     exec 8>&-
-    if (( rc == 124 || rc == 137 )); then echo "Suite timed out after ${deadline}s" >&2; return "$rc"; fi
+    if (( rc == 124 || rc == 137 )); then echo "Suite timed out after ${deadline}s ($source_file, $backend)" >&2; return "$rc"; fi
+    if [[ $action == list && $flags == *--rows* ]]; then
+        if (( rc == 0 )); then cat "$scratch/$backend.record.rows" || return $?; fi
+        return "$rc"
+    fi
     if [[ $action != list ]]; then
         if [[ ! -s $record || $(tail -n1 "$record") != "complete $rc" ]]; then echo "Suite exited without completing: $source_file ($backend)" >&2; return 1; fi
         if [[ -s $record.durations ]]; then mv "$record.durations" "$GT_BUILD/times" || return $?; fi
+        if [[ -s $scratch/approvals.log ]]; then
+            printf 'suite %s backend %s\n' "$source_file" "$backend" >>"$cache/history/$source_file.approved"
+            cat "$scratch/approvals.log" >>"$cache/history/$source_file.approved"
+        fi
         (
             flock 9 || exit $?
             touch "$history" || exit $?
@@ -158,13 +285,45 @@ run() {
     return "$rc"
 }
 case $action in
-  list) run serial;;
+  list) if [[ $flags == *--rows* ]]; then run parallel; else run serial; fi;;
   verify)
     rc=0
+    final_json=$json; final_junit=$junit; verify_dir="$scratch/verify"
+    mkdir -p "$verify_dir" || exit $?
+    publish_verify() {
+        if [[ -n $final_json ]]; then
+            : >"$final_json"
+            local part
+            for part in "$verify_dir/debug.jsonl" "$verify_dir/native.jsonl"; do
+                if [[ -f $part ]]; then cat "$part" >>"$final_json" || return $?; fi
+            done
+        fi
+        if [[ -n $final_junit ]]; then
+            { echo '<testsuites>'
+              local part
+              for part in "$verify_dir/debug.xml" "$verify_dir/native.xml"; do
+                  if [[ -f $part ]]; then cat "$part" || return $?; fi
+              done
+              echo '</testsuites>'; } >"$final_junit" || return $?
+        fi
+    }
+    if [[ -n $final_json ]]; then json="$verify_dir/debug.jsonl"; fi
+    if [[ -n $final_junit ]]; then junit="$verify_dir/debug.xml"; fi
     run serial || rc=$?
-    if (( rc == 124 || rc == 137 || ( rc != 0 && !run_completed ) )); then exit "$rc"; fi
+    if (( rc == 124 || rc == 137 || ( rc != 0 && !run_completed ) )); then
+        publish_verify || true
+        exit "$rc"
+    fi
+    if [[ -n $final_json ]]; then json="$verify_dir/native.jsonl"; fi
+    if [[ -n $final_junit ]]; then junit="$verify_dir/native.xml"; fi
+    run parallel || rc=$?
+    publish_verify || exit $?
+    exit "$rc";;
+  check)
+    rc=0
+    run serial || rc=$?
+    if (( rc != 0 )); then exit "$rc"; fi
     run parallel || rc=$?
     exit "$rc";;
-  check) run serial; run parallel;;
   run) run "$mode";;
 esac

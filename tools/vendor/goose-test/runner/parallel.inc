@@ -51,7 +51,7 @@ fn schedule(ids:i64[:],opts:Options&,jobs:i64,results:Result[>..]&) {
                 let i=cursor[k];
                 assert(i<ids.len);
                 cursor[k]+=n;
-                results.push(Result {ids[i],true,false,false,0,0,diagnostic(msg)});
+                results.push(Result {id:ids[i],failed:true,skipped:false,pending:false,partial:false,cases:0,assertions:0,ns:0,message:diagnostic(msg)});
             }
         }
         drain(results,ids,lane,cursor,n);

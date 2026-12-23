@@ -36,8 +36,34 @@ static char **unpack(Bytes bytes) {
     return v;
 }
 
+static int same_env_key(const char *a, const char *b) {
+    const char *ae = strchr(a, '='), *be = strchr(b, '=');
+    if (!ae || !be) return !strcmp(a, b);
+    return ae - a == be - b && !strncmp(a, b, ae - a);
+}
+
+// Overlay packed NAME=VALUE entries on the ambient environment. Entries in
+// env replace matching ambient keys. The returned vector borrows both inputs.
+static char **overlay_env(Bytes env) {
+    size_t ambient = 0;
+    while (environ[ambient]) ambient++;
+    size_t extra = 0;
+    for (int64_t i = 0; i < env.len; i += strlen(env.data+i)+1) extra++;
+    char **v = calloc(ambient + extra + 1, sizeof(*v));
+    if (!v) return NULL;
+    size_t n = 0;
+    for (size_t i = 0; i < ambient; i++) {
+        int replaced = 0;
+        for (int64_t j = 0; j < env.len; j += strlen(env.data+j)+1)
+            if (same_env_key(environ[i], env.data+j)) { replaced = 1; break; }
+        if (!replaced) v[n++] = environ[i];
+    }
+    for (int64_t j = 0; j < env.len; j += strlen(env.data+j)+1) v[n++] = env.data+j;
+    return v;
+}
+
 int32_t gt_spawn(Bytes args, Bytes cwd, Bytes input, Bytes env, Bytes out,
-                 Bytes err, Sizes used, int64_t timeout) {
+                 Bytes err, Sizes used, int64_t timeout, int32_t clear_env) {
     if (used.len != 2 || !cwd.len || cwd.data[cwd.len-1]) return -1;
     // Convert the launcher's absolute deadline to a monotonic one once.
     int64_t until = now_ms()+timeout;
@@ -52,7 +78,8 @@ int32_t gt_spawn(Bytes args, Bytes cwd, Bytes input, Bytes env, Bytes out,
         if (end-now<=timeout) {until=now_ms()+(end-now); expired=-4;}
     }
     used.data[0] = used.data[1] = 0;
-    char **argv = unpack(args), **envp = env.len ? unpack(env) : environ;
+    char **argv = unpack(args);
+    char **envp = !env.len ? environ : (clear_env ? unpack(env) : overlay_env(env));
     int fd[6] = {-1,-1,-1,-1,-1,-1}, rc = -1, status;
     pid_t pid = -1;
     posix_spawn_file_actions_t actions;
@@ -118,41 +145,4 @@ end:
     free(argv);
     if (env.len) free(envp);
     return rc;
-}
-
-// The root is supplied by the test. Walk below it without following links.
-// Replacing an existing file must not truncate another hard link's contents.
-int32_t gt_fixture(Bytes root, Bytes relative, Bytes data) {
-    if (!root.len || root.data[root.len-1] || !relative.len || relative.data[relative.len-1]) return -1;
-    int dir = open(root.data, O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
-    if (dir < 0) return -1;
-    char *path = strdup(relative.data);
-    int result = -1;
-    if (!path) goto done;
-    char *part = path;
-    for (;;) {
-        char *slash = strchr(part, '/');
-        if (slash) *slash = 0;
-        if (!*part || !strcmp(part,".") || !strcmp(part,"..")) goto done;
-        if (!slash) break;
-        if (mkdirat(dir,part,0700) && errno != EEXIST) goto done;
-        int next = openat(dir,part,O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
-        if (next < 0) goto done;
-        close(dir); dir = next; part = slash+1;
-    }
-    if (unlinkat(dir,part,0) && errno != ENOENT) goto done;
-    int file = openat(dir,part,O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC,0600);
-    if (file < 0) goto done;
-    int64_t n = 0;
-    while (n < data.len) {
-        ssize_t written = write(file,data.data+n,data.len-n);
-        if (written < 0 && errno == EINTR) continue;
-        if (written <= 0) break;
-        n += written;
-    }
-    if (!close(file) && n == data.len) result = 0;
-done:
-    free(path);
-    close(dir);
-    return result;
 }

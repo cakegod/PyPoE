@@ -1,4 +1,3 @@
-
 // Preserve readable UTF-8. Invalid byte sequences, C0 controls and XML
 // noncharacters are rendered as ASCII byte escapes, never raw terminal codes.
 fn diagnostic(raw:u8[:])->u8[>..] {
@@ -31,17 +30,23 @@ fn xml(out:u8[>..]&, text:u8[:]) {
         else if c>=32 || c=='\n' || c=='\t' || c=='\r' {out.push(c);}
     }
 }
-fn report(label:u8[:],bad:bool,skipped:bool,ns:i64,msg:u8[:],iterations:i64,jsonl:u8[>..]&,junit:u8[>..]&,want_json:bool,want_xml:bool) {
+fn report(label:u8[:],bad:bool,skipped:bool,pending:bool,ns:i64,msg:u8[:],iterations:i64,jsonl:u8[>..]&,junit:u8[>..]&,want_json:bool,want_xml:bool) {
+    var backend:u8[>..]=[];
+    if !env("GT_LABEL",backend) {backend.clear();}
     if want_json {
         jsonl.append("{\"name\":");json::format_string(jsonl,label);
-        jsonl.append(",\"status\":");json::format_string(jsonl,if bad {"fail"} else if skipped {"skip"} else {"pass"});
+        jsonl.append(",\"label\":");json::format_string(jsonl,backend);
+        jsonl.append(",\"status\":");json::format_string(jsonl,if bad {"fail"} else if skipped {"skip"} else if pending {"pending"} else {"pass"});
         format(jsonl,",\"iterations\":",iterations,",\"ns\":",ns,",\"message\":");
         json::format_string(jsonl,msg);jsonl.append("}\n");
     }
     if want_xml {
-        junit.append("<testcase name=\"");xml(junit,label);junit.append("\">");
+        junit.append("<testcase name=\"");xml(junit,label);junit.append("\"");
+        if backend.len>0 {junit.append(" classname=\"");xml(junit,backend);junit.append("\"");}
+        junit.append(">");
         if bad {junit.append("<failure>");xml(junit,msg);junit.append("</failure>");}
-        if skipped {junit.append("<skipped message=\"");xml(junit,msg);junit.append("\"/>");}
+        if skipped {junit.append("<skipped type=\"skip\" message=\"");xml(junit,msg);junit.append("\"/>");}
+        if pending {junit.append("<skipped type=\"pending\" message=\"");xml(junit,msg);junit.append("\"/>");}
         junit.append("</testcase>\n");
     }
 }

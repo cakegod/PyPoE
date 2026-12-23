@@ -5,7 +5,10 @@ Git subtree at `tools/vendor/goose-test` in PyPoE-C. A plain clone must work wit
 sibling checkouts, Python, submodules or a globally installed Goose. Pin and verify
 the compiler; respect GOOSE_BIN. Keep all generated code, binaries, caches and
 benchmark artifacts in `.cache/goose`. The README describes what ships today;
-this document includes future work, **not claims of completed functionality**.
+this document includes implementation status and remaining future work; the
+README states what ships today. The migration feedback log
+`docs/plans/goose-test-feedback.md` in the PyPoE checkout and `tests/feedback.sh`
+name the completed fixes.
 
 ## Design constraints
 
@@ -56,24 +59,32 @@ Do not treat language benchmark claims as framework measurements.
    overflow, exit, FFI crashes, leaked handles and hangs require process isolation,
    not contained threads. Debug in-process aborts also need process isolation.
 5. **Properties.** Deterministic independent case seeds, `--seed` and `--case`,
-   boundary strategies and indexed generation without building whole matrices.
-   Reclaim scratch per iteration; shrink failing values using type-specific
-   strategies and preserve a minimal regression fixture. Verify identical seeds
-   across job counts, bounded RSS over a million iterations and failure replay.
+   boundary strategies and indexed generation without building whole matrices
+   are implemented. Shrinking covers monotone integers, non-monotone bounded
+   integers (exhaustive within a budget, otherwise halving), two-variable bounded
+   integers, and string/byte deletion; failures include seed/case and minimal
+   values. **Future:** arbitrary user shrinker callbacks, structured/type-specific
+   generators beyond bytes/strings/integers, and long-run RSS measurements.
+   Existing tests verify identical seeds across repeated runs and `--failed`
+   replay.
 6. **Snapshots.** Text and byte comparisons with first difference and explicit
-   review/approval; no automatic overwrite. Directory snapshots must catch missing,
-   changed and unexpected paths. Preserve existing replay fixtures. Evaluate
-   deduplicated verified binary packs with narrow relative references against
-   Base64 for load time, size and peak RSS. Reject malformed/truncated packs.
-   Keep plain-text goldens diffable. Never derive expectations from the code tested.
+   review/approval; no automatic overwrite are implemented for file snapshots
+   (`--approve`, diff review, approval history). **Future:** directory snapshots
+   must catch missing, changed and unexpected paths; deduplicated verified binary
+   packs still need evaluation against Base64 for load time, size and peak RSS,
+   with rejection of malformed/truncated packs. Keep plain-text goldens diffable.
+   Never derive expectations from the code tested.
 7. **Benchmarks.** Optimized serial native samples only. Separate setup, warmup and
    measurement; consume outputs and inspect generated C to avoid dead-code removal.
    Record compiler/flags, input size, median/min, variance, throughput and peak RSS
    in fresh processes. Compare handwritten loop, generic assertions and parameter
    cases at one million checks; measure cold/warm builds, scheduling overhead,
    success/failure paths and real PyPoE-C data. Verify identical outputs. Keep
-   changes on measured wins, not speculative optimizations. Version baselines and
-   make regression thresholds explicit; do not time TinyCC as a production build.
+   changes on measured wins, not speculative optimizations. **Implemented:**
+   `make bench` microbenchmarks and `tools/benchmark.sh` cold/warm plus row-vs-
+   function partition measurements (numbers in the project plan). **Future:**
+   versioned baselines and explicit regression thresholds; do not time TinyCC as
+   a production build.
 8. **Integration and reporting.** Human and machine reports (JSON Lines, JUnit XML),
    editor-friendly locations, CI gates, optional benchmark comparisons, filters,
    failed-case reruns and coverage only where supported. Test escaping, zero tests,
@@ -107,9 +118,12 @@ compilation, describe one machine and are not an assertion of significance.
 
 Remaining experiments: measure reusable bounded buffers and streaming output
 against this baseline before changing the FFI. Consider dynamic work stealing
-only if timed stripes underutilize workers. Track the cost of retaining row
-records and duplicate checks for large named tables. Prefer explicit output
-manifests to guessing which files or snapshots were intended. Evaluate whole
-executable reuse only with a complete link-input manifest; don't skip the
-frontend on a guess about dependencies. Test process isolation separately from
-contained worker recovery, particularly detached processes and abrupt exits.
+only if timed stripes underutilize workers. Row-level sharding is not implemented:
+rows in one test share state and run serially; split independent tables into
+`test_*` functions and use native `--jobs` (measured in `tools/benchmark.sh`).
+Track the cost of retaining row records and duplicate checks for large named
+tables. Prefer explicit output manifests to guessing which files or snapshots
+were intended. Evaluate whole executable reuse only with a complete link-input
+manifest; don't skip the frontend on a guess about dependencies. Test process
+isolation separately from contained worker recovery, particularly detached
+processes and abrupt exits. Non-POSIX process adapters remain future work.

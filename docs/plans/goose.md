@@ -49,6 +49,13 @@ CI checks formatting and runs each `goose/tests/*.goose` suite through
 goose-test type checking, debug execution and a native build. The table suite
 runs the native CLI export itself and checks known fixture values without
 consulting Python. CI separately runs the Python comparison suites. Python quality jobs remain required.
+The test framework prerequisites, commands, environment contract, migration
+snapshot (48 suite files, 149 test functions; 29 cloud-runnable suites yield
+889 passed, 0 failed, 3 skipped, 827 iterations per backend) and cloud blockers
+are documented in [goose-test.md](goose-test.md). `make check` uses
+`tools/goose-test check`, which validates the native compile/link and fails
+with exit 3 when ICU/Brotli headers are missing; it no longer reports green
+while native C suites cannot link.
 
 `make reference` provisions `.venv` using `uv sync --locked --all-extras`. Make
 keeps uv downloads, managed Python and temporary files under `.cache/goose/`.
@@ -245,7 +252,12 @@ Python. Update the versioned data after changing the command tree.
 
 ## Phase 3.5: test migration
 
-Run `make setup` and `make test` from the checkout root for native validation. Only the temporary Python reference and inventory commands require `make reference` (including Textual).
+Run `make setup` and `make test` from the checkout root for native validation.
+Install the C prerequisites from the [quick start](../../README.md#build-the-experimental-native-cli-linux-x86-64)
+(ICU, Brotli, OpenSSL 3 headers) before `make check`/`make test`; the wrapper
+contract, environment gates, helper build and cloud limits are in
+[goose-test.md](goose-test.md). Only the temporary Python reference and inventory
+commands require `make reference` (including Textual).
 
 ```sh
 export TMPDIR="$PWD/.cache/goose/tmp"
@@ -631,16 +643,25 @@ against Python during migration. It is not a prerequisite for `make test`.
 through the goose-test `process` API in temporary directories. Cases marked
 `@parse` invoke the compiled helper `goose/tests/support/arguments_cli.goose`
 to stop before command dispatch. Run these through `make test`, which builds
-that helper to `.cache/goose/arguments` first.
+that helper to `.cache/goose/arguments` first (the standalone command is
+`tools/goose build goose/tests/support/arguments_cli.goose --offline -o .cache/goose/arguments`).
+Process failures include argv, cwd, env mode, stdout and stderr; long streams
+use an explicit omitted-byte marker instead of silent truncation.
 
 `goose/tests/workflows.goose` and `goose/tests/validation.goose` use the same
 framework process and sandbox APIs, with isolated working and home directories,
-scripted stdin, and output-file assertions. Set `PYPOE_DATA_DIR` or
-`PYPOE_TEST_CLIENT` to a PoE 1 client directory when running `make test` to
-include the 45 real item exports; without it that test skips with its reason
-and all synthetic tests still run. Set `PYPOE_TEST_POE2_CLIENT` to one or more
-newline-separated PoE 2 client directories for the optional skills and
-uncut-source external checks.
+scripted stdin, and output-file assertions. Set `PYPOE_TEST_CLIENT` to a PoE 1
+client directory when running `make test` to include the 45 real item exports;
+`tools/ci/goose-tests.sh` accepts `PYPOE_DATA_DIR` only as a PoE 1 alias when
+`PYPOE_TEST_CLIENT` is unset. Without a root that test skips with a reason
+naming the variable; a skipped-only selection exits 4 unless `--allow-skipped`
+is passed, and `--fail-on-skipped` rejects skips. Set
+`PYPOE_TEST_POE2_CLIENT` to one or more newline-separated PoE 2 client
+directories for the optional skills and uncut-source external checks, and
+`PYPOE_ARGUMENT_TOPICS` to newline-separated topics for indexed argument
+selection. `PYPOE_DECIMAL_FORMAT=1` enables the legacy decimal case as pending
+(`xfail`), never as a pass. The complete variable table and skip contract are
+in [goose-test.md](goose-test.md#environment-gates-m17).
 
 `goose/tests/validation.goose` covers offline input validation and source-file
 protection. It creates links inside temporary homes and verifies that aliases

@@ -120,11 +120,13 @@ path for setup and subsequent commands, e.g. `make GOOSE_BIN=/opt/goose/goose se
 
 - `make run ARGS="--offline unique find hail"` builds and runs the CLI.
 - `make check` checks formatting and types for the CLI, benchmarks and tests.
-  `make format` rewrites Goose files.
+  Framework suites use `tools/goose-test check`, which validates the debug
+  frontend and the native compile/link, so missing C headers or symbols fail
+  with exit 3 instead of passing. `make format` rewrites Goose files.
 - `make lint` checks application and test sources with warnings treated as errors.
 - `make test-lint` runs the [vendored linter](tools/vendor/goose-lint/README.md)'s
   compiler-backed regression suite with the same compiler.
-- `make test-framework` runs the [goose-test](tools/vendor/goose-test/README.md) regression suite.
+- `make test-framework` runs the [goose-test](tools/vendor/goose-test/README.md) regression suite, including the migration feedback checks in `tools/vendor/goose-test/tests/feedback.sh`.
 - `make verify` runs linting, both tool suites and `make test`.
 - `make test` checks, builds and runs native tests in debug and compiled modes.
 - `make reference` installs the optional Python parity environment using uv.
@@ -139,26 +141,44 @@ After `make setup`, `make test` prepares the CLI and parser used by integration
 tests. For suites that import `testing`, use the checked-in wrapper directly:
 
 ```sh
-tools/goose-test list goose/tests/local_client.goose
+tools/goose-test list goose/tests/description.goose
+tools/goose-test list goose/tests/description.goose --rows
+tools/goose-test check goose/tests/description.goose
 tools/goose-test run goose/tests/description.goose --debug --case 0
-tools/goose-test verify goose/tests/cli.goose --jobs 2
+tools/goose-test verify goose/tests/description.goose --jobs 2 --quiet
+tools/goose-test verify-many goose/tests/description.goose goose/tests/table_paths.goose --jobs 2 --quiet
 tools/goose-test run goose/tests/local_client.goose --filter lookup --json .cache/goose/lookup.jsonl
 ```
 
 `verify` runs the same selection first in debug mode, then compiled with
-contained workers. `GOOSE_TEST_JOBS` controls the compiled worker count in
-`make test` (default 2). The framework counts test functions and iterations,
-not the original pytest cases tracked in the migration inventory. See the
-[framework plan](tools/vendor/goose-test/docs/plan.md) for design and open work.
+contained workers, labels both runs `[debug]`/`[native]`, and keeps both
+backends in JSONL/JUnit reports. `verify-many` preserves per-suite boundaries
+and prints one aggregate line. `list` lists `test_*` functions; `list --rows`
+lists emitted row outcomes with canonical row IDs. `GOOSE_TEST_JOBS` controls
+the compiled worker count in `make test` (default 2). `tools/goose-test` sets
+`GOOSE_WRAPPER`, `PYPOE_TEST_REPO` and `PYPOE_TEST_PARQUET` and changes to the
+repository root. Counts separate `functions`, `iterations`, `assertions` and
+emitted outcomes (`passed`/`failed`/`skipped`/`pending`), not the original
+pytest cases tracked in the migration inventory. See the
+[project test plan](docs/plans/goose-test.md) for prerequisites, commands,
+environment gates, the embed rule, migration counts and cloud limits; see the
+[framework plan](tools/vendor/goose-test/docs/plan.md) for design and future work.
 
-Game-data checks are opt-in: `PYPOE_DATA_DIR` (or `PYPOE_TEST_CLIENT`) selects a
-PoE 1 client for the workflow and modifier checks, while
-`PYPOE_TEST_POE2_CLIENT` accepts one or more newline-separated PoE 2 client
-directories for the skills and uncut-source checks. Unset prerequisites skip
-with an explicit reason. External client validation uses `PYPOE_CLIENT_ROOT`,
+Game-data checks are opt-in and skip with a reason naming the game and variable
+when unset. `PYPOE_TEST_CLIENT` selects a PoE 1 client for the workflow and
+modifier checks; `tools/ci/goose-tests.sh` also accepts `PYPOE_DATA_DIR` as a
+PoE 1-only alias. `PYPOE_TEST_POE2_CLIENT` accepts one or more
+newline-separated PoE 2 client roots for the skills and uncut-source checks.
+`PYPOE_ARGUMENT_TOPICS` accepts newline-separated topic names for indexed
+selection checks. External client validation uses `PYPOE_CLIENT_ROOT`,
 `PYPOE_CLIENT_GAME`, `PYPOE_CLIENT_PATCH` and optional `PYPOE_CLIENT_CORE=1`;
-other opt-in modes use `PYPOE_ARGUMENT_TOPICS`, `PYPOE_DECIMAL_FORMAT`,
-`PYPOE_GEM_FORMAT_PATHS` and `PYPOE_TRANSLATION_PATHS`.
+other opt-in modes use `PYPOE_GEM_FORMAT_PATHS` and
+`PYPOE_TRANSLATION_PATHS` (newline-separated paths) and
+`PYPOE_DECIMAL_FORMAT=1` (legacy decimal mode, reported as pending, never
+passed). A skipped-only or pending-only selection exits 4 unless
+`--allow-skipped` is given; `--fail-on-skipped` rejects them. `make test` builds
+the parser helper with `tools/goose build goose/tests/support/arguments_cli.goose
+--offline -o .cache/goose/arguments`.
 
 ### Updating vendored tools (maintainers only)
 

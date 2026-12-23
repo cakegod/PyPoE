@@ -70,6 +70,10 @@ fn scalar<T>(t: T&, kind: u8[:], i: i64, word: i64, row: u8[>..]&, payload: u8[>
     } else if kind == "float" {
         binary::write_f32le(row, if odd { 12.25 } else { -16843010.0 });
         expected.append(if odd { "12.25" } else { "-16843010.0" });
+    } else if kind == "long" {
+        let value = if odd { -4294967297 } else { 4294967297 };
+        binary::write_i64le(row, value);
+        format(expected, value);
     } else if kind == "int" || kind == "uint" {
         if i % 3 == 0 { row.push_n((if kind == "int" { 0xfe } else { 0xff }) as u8, 4); expected.append("None"); }
         else {

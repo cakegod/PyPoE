@@ -92,8 +92,10 @@ fn match_reversed_slice(p: Program&, slice_idx: i64, hits: Hit[>..]&) {
     let hi_idx = p.nodes[slice_idx].c;
     if lo_idx < 0 || hi_idx < 0 || lo_idx >= p.nodes.len || hi_idx >= p.nodes.len { return; }
     if p.nodes[lo_idx].kind != NK_INT || p.nodes[hi_idx].kind != NK_INT { return; }
-    let lo_value = int_literal_value(p, lo_idx);
-    let hi_value = int_literal_value(p, hi_idx);
+    let lo_info = decode_literal(node_text(p, lo_idx));
+    let hi_info = decode_literal(node_text(p, hi_idx));
+    let lo_value = if lo_info.kind == TK_I64 { lo_info.mag as i64 } else { -1 };
+    let hi_value = if hi_info.kind == TK_I64 { hi_info.mag as i64 } else { -1 };
     if lo_value < 0 || hi_value < 0 || lo_value <= hi_value { return; }
     let lo_start = p.nodes[lo_idx].start;
     let width = p.nodes[hi_idx].end - lo_start;

@@ -2,6 +2,18 @@ namespace lint;
 import std;
 import .syntax;
 
+struct LiteralInfo {
+    syntax:  bool,
+    fits:    bool,
+    nonzero: bool,
+    mag:     u64,
+    kind:    i64,
+}
+
+fn invalid_literal() -> LiteralInfo {
+    return LiteralInfo { syntax: false, fits: false, nonzero: false, mag: 0, kind: -1 };
+}
+
 fn lit_digit(c: u8) -> i64 {
     if c >= '0' && c <= '9' { return c - '0'; }
     if c >= 'a' && c <= 'f' { return c - 'a' + 10; }
@@ -9,60 +21,61 @@ fn lit_digit(c: u8) -> i64 {
     return -1;
 }
 
-// Decode a decimal or hexadecimal integer literal. Returns -1 when the token
-// is not an integer literal or its value does not fit non-negative i64; such
-// values are skipped conservatively by the constant-bound rules.
-fn int_literal_value(p: Program&, node: i64) -> i64 {
-    if node < 0 || node >= p.nodes.len || p.nodes[node].kind != NK_INT { return -1; }
-    let raw = node_text(p, node);
-    if raw.len == 0 { return -1; }
+// The single decoder for decimal and hexadecimal integer literals with
+// underscores. It checks the compiler's separator rules, records whether the
+// magnitude fits u64, and classifies a fitting magnitude as i64 or u64. It
+// never parses a leading minus: negation is an operator fact decided by
+// eval_node, not a literal property.
+fn decode_literal(raw: const u8[:]) -> LiteralInfo {
+    if raw.len == 0 { return invalid_literal(); }
     var i = 0;
-    var base: i64 = 10;
+    var base: u64 = 10;
     if raw.len >= 2 && raw[0] == '0' && (raw[1] == 'x' || raw[1] == 'X') {
         base = 16;
         i = 2;
     }
-    var value: i64 = 0;
+    let base_i = base as i64;
+    let max_u64: u64 = 18446744073709551615;
+    let max_i64: u64 = max_u64 >> 1;
+    var mag: u64 = 0;
+    var fits = true;
     var digits = 0;
-    while i < raw.len {
-        let c = raw[i];
-        i++;
-        if c == '_' { continue; }
-        let d = lit_digit(c);
-        if d < 0 || d >= base { return -1; }
-        if value > (9223372036854775807 - d) / base { return -1; }
-        value = value * base + d;
-        digits++;
-    }
-    if digits == 0 { return -1; }
-    return value;
-}
-
-// True for a syntactic integer literal with at least one nonzero digit.
-// This accepts -9223372036854775808 (i64.min) even though its magnitude does
-// not fit a non-negative i64. Zero literals return false.
-fn literal_nonzero(p: Program&, node: i64) -> bool {
-    if node < 0 || node >= p.nodes.len || p.nodes[node].kind != NK_INT { return false; }
-    let raw = node_text(p, node);
-    if raw.len == 0 { return false; }
-    var i = 0;
-    var base: i64 = 10;
-    if raw.len >= 2 && raw[0] == '0' && (raw[1] == 'x' || raw[1] == 'X') {
-        base = 16;
-        i = 2;
-    }
-    var digits = 0;
+    var last_digit = false;
     var nonzero = false;
     while i < raw.len {
         let c = raw[i];
         i++;
-        if c == '_' { continue; }
+        if c == '_' {
+            if !last_digit || i >= raw.len { return invalid_literal(); }
+            last_digit = false;
+            continue;
+        }
         let d = lit_digit(c);
-        if d < 0 || d >= base { return false; }
+        if d < 0 || d >= base_i { return invalid_literal(); }
         digits++;
+        last_digit = true;
         if d > 0 { nonzero = true; }
+        if fits {
+            let du = d as u64;
+            if mag > (max_u64 - du) / base { fits = false; }
+            else { mag = mag * base + du; }
+        }
     }
-    return digits > 0 && nonzero;
+    if !last_digit || digits == 0 { return invalid_literal(); }
+    var kind:    i64 = -1;
+    var out_mag: u64 = 0;
+    if fits {
+        if mag <= max_i64 { kind = TK_I64; }
+        else { kind = TK_U64; }
+        out_mag = mag;
+    }
+    return LiteralInfo {
+        syntax:  true,
+        fits:    fits,
+        nonzero: nonzero,
+        mag:     out_mag,
+        kind:    kind,
+    };
 }
 
 // True only for a unary minus directly on a nonzero integer literal, such as
@@ -74,75 +87,8 @@ fn negative_literal_node(p: Program&, node: i64) -> bool {
     if op_start < 0 || op_start >= p.source.len || p.nodes[node].start != op_start || p.source[op_start] != '-' { return false; }
     let operand = p.nodes[node].a;
     if p.nodes[operand].kind != NK_INT { return false; }
-    return literal_nonzero(p, operand);
-}
-
-// Classify an integer literal by value, as the compiler's lexer does: no
-// suffixes exist; decimal or hexadecimal digits above i64.max and up to u64.max
-// are u64, all smaller non-negative values are i64. Returns -1 for malformed
-// or out-of-range literal text.
-fn int_literal_kind(p: Program&, node: i64) -> i64 {
-    if node < 0 || node >= p.nodes.len || p.nodes[node].kind != NK_INT { return -1; }
-    let raw = node_text(p, node);
-    if raw.len == 0 { return -1; }
-    var i = 0;
-    var base: i64 = 10;
-    if raw.len >= 2 && raw[0] == '0' && (raw[1] == 'x' || raw[1] == 'X') {
-        base = 16;
-        i = 2;
-    }
-    var digits: i64[>..] = [];
-    var last_digit = false;
-    while i < raw.len {
-        let c = raw[i];
-        i++;
-        if c == '_' {
-            if !last_digit || i >= raw.len { return -1; }
-            last_digit = false;
-            continue;
-        }
-        let d = lit_digit(c);
-        if d < 0 || d >= base { return -1; }
-        digits.push(d);
-        last_digit = true;
-    }
-    if !last_digit || digits.len == 0 { return -1; }
-    var first = 0;
-    while first < digits.len && digits[first] == 0 { first++; }
-    let sig = digits.len - first;
-    if sig == 0 { return TK_I64; }
-    if base == 16 {
-        if sig > 16 { return -1; }
-        if sig < 16 { return TK_I64; }
-        let lim = "7fffffffffffffff";
-        for j in 0..16 {
-            let dv = digits[first + j];
-            let lv = lit_digit(lim[j]);
-            if dv < lv { return TK_I64; }
-            if dv > lv { return TK_U64; }
-        }
-        return TK_I64;
-    }
-    if sig > 20 { return -1; }
-    if sig < 19 { return TK_I64; }
-    if sig == 19 {
-        let lim = "9223372036854775807";
-        for j in 0..19 {
-            let dv = digits[first + j];
-            let lv = lit_digit(lim[j]);
-            if dv < lv { return TK_I64; }
-            if dv > lv { return TK_U64; }
-        }
-        return TK_I64;
-    }
-    let lim = "18446744073709551615";
-    for j in 0..20 {
-        let dv = digits[first + j];
-        let lv = lit_digit(lim[j]);
-        if dv < lv { return TK_U64; }
-        if dv > lv { return -1; }
-    }
-    return TK_U64;
+    let info = decode_literal(node_text(p, operand));
+    return info.syntax && info.nonzero;
 }
 
 // True when a plain decimal/hex integer literal can adapt to an expected
@@ -151,15 +97,15 @@ fn int_literal_kind(p: Program&, node: i64) -> i64 {
 fn int_literal_adapts_to(p: Program&, node: i64, tid: i64) -> bool {
     if tid < 0 || tid >= p.t_kind.len { return false; }
     if node < 0 || node >= p.nodes.len || p.nodes[node].kind != NK_INT { return false; }
-    let lk = int_literal_kind(p, node);
+    let info = decode_literal(node_text(p, node));
+    let lk = info.kind;
     if lk < 0 { return false; }
     let tk = p.t_kind[tid];
     if tk == TK_U64 { return lk == TK_I64 || lk == TK_U64; }
     if tk == TK_I64 { return lk == TK_I64; }
     if tk != TK_I8 && tk != TK_I16 && tk != TK_I32 && tk != TK_U8 && tk != TK_U16 && tk != TK_U32 { return false; }
     if lk != TK_I64 { return false; }
-    let v = int_literal_value(p, node);
-    if v < 0 { return false; }
+    let v = info.mag as i64;
     if tk == TK_I8 { return v <= 127; }
     if tk == TK_I16 { return v <= 32767; }
     if tk == TK_I32 { return v <= 2147483647; }

@@ -5,6 +5,7 @@ import .syntax;
 import .tokens;
 import .type_parse;
 import .parse_util;
+import .literals;
 
 recursive fn parse_expr(p: Program&, allow_lit: bool) -> i64 {
     return parse_expr_prec(p, 1, allow_lit);
@@ -929,8 +930,8 @@ recursive fn parse_field_list(p: Program&, owner: i64) -> i64 {
             p.pos++;
             var pad_size: i64 = -1;
             if p.pos < p.tokens.len && p.tokens[p.pos].kind == TK_INT {
-                let v = decode_uint_text(tok_text(p, p.pos));
-                if v >= 0 { pad_size = v; }
+                let pad_info = decode_literal(tok_text(p, p.pos));
+                if pad_info.kind == TK_I64 { pad_size = pad_info.mag as i64; }
                 p.pos++;
             } else if p.pos < p.tokens.len && p.tokens[p.pos].kind == TK_FLOAT { p.pos++; }
             let pad_node = new_node(p, NK_FIELD, field_start, prev_end(p));

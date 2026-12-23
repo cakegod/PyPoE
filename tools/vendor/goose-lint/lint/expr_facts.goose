@@ -3,6 +3,7 @@ import std;
 import .lexer;
 import .syntax;
 import .literals;
+import .facts_shared;
 import .parser;
 import .type_parse;
 import .type_resolve;
@@ -215,6 +216,102 @@ recursive fn binding_writable(p: Program&, bi: i64, use_scope: i64, depth: i64) 
     return FV_UNKNOWN;
 }
 
+recursive fn binding_root(p: Program&, bi: i64, use_scope: i64, depth: i64) -> i64 {
+    if bi < 0 || bi >= p.bindings.len { return -1; }
+    let rk = binding_root_kind(p, bi, use_scope);
+    if rk == RK_UNKNOWN { return -1; }
+    if rk != RK_CAPTURED {
+        let cached = p.b_root[bi];
+        if cached != -2 {
+            if cached == -3 { return -1; }
+            return cached;
+        }
+        p.b_root[bi] = -3;
+    }
+    let b = p.bindings[bi];
+    let tid = binding_type(p, bi, depth + 1);
+    // A reference to a slice names a slice slot whose target array can be
+    // rebound; its loaded root is not stable, so keep it unknown.
+    if tid >= 0 && tid < p.t_kind.len && p.t_kind[tid] == TK_REF {
+        let re = p.t_elem[tid];
+        if re >= 0 && re < p.t_kind.len && p.t_kind[re] == TK_SLICE {
+            if rk == RK_CAPTURED { return -1; }
+            p.b_root[bi] = -1;
+            return -1;
+        }
+    }
+    if p.b_mut[bi] != 0 && tid >= 0 && tid < p.t_kind.len {
+        let mk = p.t_kind[tid];
+        if mk == TK_SLICE || mk == TK_REF || mk == TK_ARRAY {
+            if rk == RK_CAPTURED { return -1; }
+            p.b_root[bi] = -1;
+            return -1;
+        }
+    }
+    let init = binding_init_node(p, bi);
+    var init_root: i64 = -1;
+    if init >= 0 {
+        eval_node(p, init, depth + 1);
+        init_root = p.f_root[init];
+    }
+    var root: i64 = -1;
+    let home_kind = binding_root_kind(p, bi, b.scope);
+    let fresh_kind = if home_kind == RK_UNKNOWN || home_kind == RK_CAPTURED { rk } else { home_kind };
+    let fresh = root_add(p, bi + 1, -1, -1, fresh_kind, b.scope);
+    if b.kind == BK_LOOP {
+        if tid >= 0 && tid < p.t_kind.len {
+            let k = p.t_kind[tid];
+            if (k == TK_SLICE || k == TK_REF) { root = -1; }
+            else if type_is_fixed_class(p, tid) == FV_YES { root = fresh; }
+            else { root = -1; }
+        }
+    } else if init < 0 {
+        if b.byref != 0 { root = -1; } else { root = fresh; }
+    } else if b.byref == 1 {
+        root = init_root;
+    } else {
+        let tk: i64 = if tid >= 0 && tid < p.t_kind.len { p.t_kind[tid] } else { TK_UNKNOWN };
+        if tk == TK_SLICE || tk == TK_REF {
+            root = init_root;
+        } else if tk == TK_ARRAY {
+            let ak = p.t_akind[tid];
+            let ik = p.nodes[init].kind;
+            if ak == AK_FIXED || ik == NK_ARRAY || ik == NK_ARRAY_REP || (ak == AK_LIMITED && type_is_fixed_class(p, tid) == FV_YES) {
+                root = fresh;
+            } else {
+                root = init_root;
+            }
+        } else if tk == TK_UNKNOWN || tk == TK_GENERIC || tk == TK_NAMED {
+            if init_root >= 0 && init_root < p.r_base.len && p.r_kind[init_root] == RK_CALL {
+                root = init_root;
+            } else {
+                root = -1;
+            }
+        } else if tk == TK_STRUCT || tk == TK_ENUM || type_is_fixed_class(p, tid) == FV_YES {
+            root = fresh;
+        } else {
+            root = init_root;
+        }
+    }
+    if rk == RK_CAPTURED {
+        if root >= 0 { return root_add(p, bi + 1, root, -1, RK_CAPTURED, b.scope); }
+        return -1;
+    }
+    p.b_root[bi] = root;
+    return root;
+}
+
+fn unary_literal_operand(p: Program&, node: i64) -> i64 {
+    var x = node;
+    var steps = 0;
+    while x >= 0 && x < p.nodes.len && steps < 8 && p.nodes[x].kind == NK_PAREN {
+        x = p.nodes[x].a;
+        steps++;
+    }
+    if x >= 0 && x < p.nodes.len && p.nodes[x].kind == NK_INT { return x; }
+    return -1;
+}
+
 recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
     if node < 0 || node >= p.nodes.len { return -1; }
     if p.f_done[node] == 1 { return p.f_type[node]; }
@@ -253,12 +350,12 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
         return -1;
     }
     if kind == NK_INT {
-        let k = int_literal_kind(p, node);
-        if k < 0 {
+        let info = decode_literal(node_text(p, node));
+        if info.kind < 0 {
             set_expr_facts(p, node, -1, FV_UNKNOWN, -1);
             return -1;
         }
-        let t = prim_type(p, k);
+        let t = prim_type(p, info.kind);
         set_expr_facts(p, node, t, FV_NO, -1);
         return t;
     }
@@ -338,10 +435,35 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
             set_expr_facts(p, node, t, FV_NO, -1);
             return t;
         }
-        if opc == '-' || opc == '~' {
+        if opc == '~' {
             let t = if t0 >= 0 && t0 < p.t_kind.len { t0 } else { -1 };
             set_expr_facts(p, node, t, FV_NO, -1);
             return t;
+        }
+        if opc == '-' {
+            if t0 >= 0 && t0 < p.t_kind.len {
+                if p.t_kind[t0] == TK_U64 {
+                    // The compiler's NumericUnary accepts only the exact
+                    // constant magnitude 2^63 when negating u64, producing
+                    // i64.min; every other unsigned negation is rejected.
+                    let lit = unary_literal_operand(p, c);
+                    if lit >= 0 {
+                        let info = decode_literal(node_text(p, lit));
+                        let i64_min_mag: u64 = 9223372036854775808;
+                        if info.syntax && info.fits && info.mag == i64_min_mag {
+                            let t = prim_type(p, TK_I64);
+                            set_expr_facts(p, node, t, FV_NO, -1);
+                            return t;
+                        }
+                    }
+                    set_expr_facts(p, node, -1, FV_UNKNOWN, -1);
+                    return -1;
+                }
+                set_expr_facts(p, node, t0, FV_NO, -1);
+                return t0;
+            }
+            set_expr_facts(p, node, -1, FV_UNKNOWN, -1);
+            return -1;
         }
         set_expr_facts(p, node, -1, FV_UNKNOWN, -1);
         return -1;
@@ -491,8 +613,8 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
             }
             var cap = CAP_UNKNOWN;
             if cnt >= 0 && cnt < p.nodes.len && p.nodes[cnt].kind == NK_INT {
-                let v = decode_uint_text(node_text(p, cnt));
-                if v >= 0 { cap = v; }
+                let info = decode_literal(node_text(p, cnt));
+                if info.kind == TK_I64 { cap = info.mag as i64; }
             }
             let at = add_array_type(p, et, if fixed == FV_YES { AK_FIXED } else { AK_VAR }, cap, 0, 0);
             if fixed != FV_YES { p.t_lenstore[at] = 4; }
@@ -645,8 +767,10 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
     return -1;
 }
 
-// One shared fact build after syntax parsing/name resolution. All facts live in
-// flat parallel arrays keyed by node or binding id; no second tree is built.
+// Single owner of fact preparation after syntax parsing/name resolution:
+// initializes the fact arrays, resolves all annotation types, and marks
+// mutations. Expression facts stay demand-driven in eval_node. All facts live
+// in flat parallel arrays keyed by node or binding id; no second tree is built.
 fn prepare_facts(p: Program&) {
     init_fact_arrays(p);
     resolve_all_types(p);

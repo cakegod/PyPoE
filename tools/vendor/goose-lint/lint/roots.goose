@@ -1,15 +1,15 @@
 namespace lint;
 import std;
 import .syntax;
-import .type_parse;
-import .type_layout;
-import .expr_facts;
+import .literals;
 
 fn const_index_field(p: Program&, idx: i64) -> i64 {
     if idx < 0 || idx >= p.nodes.len { return 0; }
     if p.nodes[idx].kind != NK_INT { return 0; }
-    let v = decode_uint_text(node_text(p, idx));
-    if v < 0 || v > 1000000000 { return 0; }
+    let info = decode_literal(node_text(p, idx));
+    if info.kind != TK_I64 { return 0; }
+    let v = info.mag as i64;
+    if v > 1000000000 { return 0; }
     return -3 - v;
 }
 
@@ -134,105 +134,10 @@ fn binding_root_kind(p: Program&, bi: i64, use_scope: i64) -> i64 {
     return RK_UNKNOWN;
 }
 
-fn binding_init_node(p: Program&, bi: i64) -> i64 {
-    if bi < 0 || bi >= p.bindings.len { return -1; }
-    let b = p.bindings[bi];
-    if b.decl < 0 || b.decl >= p.nodes.len { return -1; }
-    let d = p.nodes[b.decl];
-    if d.kind == NK_LET && d.c >= 0 && d.c < p.nodes.len { return d.c; }
-    if d.kind == NK_FIELD && d.a >= 0 && d.a < p.nodes.len { return d.a; }
-    return -1;
-}
-
 fn temp_root_for(p: Program&, node: i64, scope: i64) -> i64 {
     return root_add(p, -(node + 2), -1, -1, RK_TEMP, scope);
 }
 
 fn call_root_for(p: Program&, node: i64, scope: i64) -> i64 {
     return root_add(p, -(node + 2), -1, -1, RK_CALL, scope);
-}
-
-recursive fn binding_root(p: Program&, bi: i64, use_scope: i64, depth: i64) -> i64 {
-    if bi < 0 || bi >= p.bindings.len { return -1; }
-    let rk = binding_root_kind(p, bi, use_scope);
-    if rk == RK_UNKNOWN { return -1; }
-    if rk != RK_CAPTURED {
-        let cached = p.b_root[bi];
-        if cached != -2 {
-            if cached == -3 { return -1; }
-            return cached;
-        }
-        p.b_root[bi] = -3;
-    }
-    let b = p.bindings[bi];
-    let tid = binding_type(p, bi, depth + 1);
-    // A reference to a slice names a slice slot whose target array can be
-    // rebound; its loaded root is not stable, so keep it unknown.
-    if tid >= 0 && tid < p.t_kind.len && p.t_kind[tid] == TK_REF {
-        let re = p.t_elem[tid];
-        if re >= 0 && re < p.t_kind.len && p.t_kind[re] == TK_SLICE {
-            if rk == RK_CAPTURED { return -1; }
-            p.b_root[bi] = -1;
-            return -1;
-        }
-    }
-    if p.b_mut[bi] != 0 && tid >= 0 && tid < p.t_kind.len {
-        let mk = p.t_kind[tid];
-        if mk == TK_SLICE || mk == TK_REF || mk == TK_ARRAY {
-            if rk == RK_CAPTURED { return -1; }
-            p.b_root[bi] = -1;
-            return -1;
-        }
-    }
-    let init = binding_init_node(p, bi);
-    var init_root: i64 = -1;
-    if init >= 0 {
-        eval_node(p, init, depth + 1);
-        init_root = p.f_root[init];
-    }
-    var root: i64 = -1;
-    let home_kind = binding_root_kind(p, bi, b.scope);
-    let fresh_kind = if home_kind == RK_UNKNOWN || home_kind == RK_CAPTURED { rk } else { home_kind };
-    let fresh = root_add(p, bi + 1, -1, -1, fresh_kind, b.scope);
-    if b.kind == BK_LOOP {
-        if tid >= 0 && tid < p.t_kind.len {
-            let k = p.t_kind[tid];
-            if (k == TK_SLICE || k == TK_REF) { root = -1; }
-            else if type_is_fixed_class(p, tid) == FV_YES { root = fresh; }
-            else { root = -1; }
-        }
-    } else if init < 0 {
-        if b.byref != 0 { root = -1; } else { root = fresh; }
-    } else if b.byref == 1 {
-        root = init_root;
-    } else {
-        let tk: i64 = if tid >= 0 && tid < p.t_kind.len { p.t_kind[tid] } else { TK_UNKNOWN };
-        if tk == TK_SLICE || tk == TK_REF {
-            root = init_root;
-        } else if tk == TK_ARRAY {
-            let ak = p.t_akind[tid];
-            let ik = p.nodes[init].kind;
-            if ak == AK_FIXED || ik == NK_ARRAY || ik == NK_ARRAY_REP || (ak == AK_LIMITED && type_is_fixed_class(p, tid) == FV_YES) {
-                root = fresh;
-            } else {
-                root = init_root;
-            }
-        } else if tk == TK_UNKNOWN || tk == TK_GENERIC || tk == TK_NAMED {
-            if init_root >= 0 && init_root < p.r_base.len && p.r_kind[init_root] == RK_CALL {
-                root = init_root;
-            } else {
-                root = -1;
-            }
-        } else if tk == TK_STRUCT || tk == TK_ENUM || type_is_fixed_class(p, tid) == FV_YES {
-            root = fresh;
-        } else {
-            root = init_root;
-        }
-    }
-    if rk == RK_CAPTURED {
-        if root >= 0 { return root_add(p, bi + 1, root, -1, RK_CAPTURED, b.scope); }
-        return -1;
-    }
-    p.b_root[bi] = root;
-    return root;
 }

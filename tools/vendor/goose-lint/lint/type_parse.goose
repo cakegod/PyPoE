@@ -2,6 +2,7 @@ namespace lint;
 import std;
 import .tokens;
 import .syntax;
+import .literals;
 
 fn type_stop(mode: i64, w: const u8[:]) -> bool {
     if w == "" { return true; }
@@ -134,34 +135,11 @@ fn type_prim_kind(w: const u8[:]) -> i64 {
     return -1;
 }
 
-fn decode_uint_text(raw: const u8[:]) -> i64 {
-    if raw.len == 0 { return -1; }
-    var i = 0;
-    var base: i64 = 10;
-    if raw.len >= 2 && raw[0] == '0' && (raw[1] == 'x' || raw[1] == 'X') { base = 16; i = 2; }
-    var value: i64 = 0;
-    var digits = 0;
-    while i < raw.len {
-        let c = raw[i];
-        i++;
-        if c == '_' { continue; }
-        var d: i64 = -1;
-        if c >= '0' && c <= '9' { d = c - '0'; }
-        else if c >= 'a' && c <= 'f' { d = c - 'a' + 10; }
-        else if c >= 'A' && c <= 'F' { d = c - 'A' + 10; }
-        if d < 0 || d >= base { return -1; }
-        if value > (9223372036854775807 - d) / base { return -1; }
-        value = value * base + d;
-        digits++;
-    }
-    if digits == 0 { return -1; }
-    return value;
-}
-
 fn tok_uint_value(p: Program&, k: i64, end: i64) -> i64 {
     if k < 0 || k >= end || k >= p.tokens.len { return -1; }
     if p.tokens[k].kind == TK_INT && k + 1 == end {
-        return decode_uint_text(tok_text(p, k));
+        let info = decode_literal(tok_text(p, k));
+        if info.kind == TK_I64 { return info.mag as i64; }
     }
     return -1;
 }

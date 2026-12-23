@@ -1,8 +1,7 @@
 namespace lint;
 import std;
 import .syntax;
-import .type_parse;
-import .roots;
+import .facts_shared;
 
 fn assignment_op_len(p: Program&, off: i64) -> i64 {
     if off < 0 || off >= p.source.len { return 0; }

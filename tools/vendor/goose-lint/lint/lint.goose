@@ -9,6 +9,7 @@ import .type_resolve;
 import .type_layout;
 import .roots;
 import .mutation;
+import .facts_shared;
 import .expr_facts;
 import .matcher;
 import .diagnostic;
@@ -54,20 +55,9 @@ fn apply_expectations(raw: u8[:], p: Program&, found: Hit[:], hits: Hit[>..]&) {
 // the only entry point used by the CLI and by the rule tests.
 fn scan(raw: u8[:], hits: Hit[>..]&) {
     let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
-    var p = Program {
-        source:        [], bom: bom,
-        tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
-        pos:           0, scope: -1,
-        t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
-        t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
-        t_args_start:  [], t_args_len: [], t_args: [],
-        t_size:        [], t_linear: [], t_relref: [],
-        f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
-        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
-        b_type:        [], b_root: [], b_mut: [],
-        r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
-    };
-    p.source.append(raw);
+    var p = Program {};
+    p.source = raw;
+    p.bom = bom;
     parse_source(p);
     prepare_facts(p);
     var found: Hit[>..] = [];

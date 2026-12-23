@@ -35,10 +35,10 @@ This is a research tool, not a pass/fail export gate. The first pass opens Engli
 
 Read the tab-separated records by first field. Require successful exit and a final `end` record (opened tables, catalog size); findings do not themselves fail the process.
 
-- `uncatalogued`: DAT path from the bundle directory outside the candidate set. Counts paths, not distinct tables. Not a recursive inventory of loose, localized, hidden or hash-only files. Some files use other formats.
+- `uncatalogued`: DAT path from the bundle directory outside the candidate set, byte size, candidate rows and stride. -1 size means unreadable; -1 rows/stride means no plausible first marker; 0/0 is an empty header. Counts paths, not distinct tables. Not a recursive inventory of loose, localized, hidden or hash-only files. Some files use other formats.
 - `table`: name, status (`ok`, `missing`, `unreadable`, `bad_layout`), selected path, rows (-1 if unavailable). Missing means no candidate found, not necessarily a missing bundle or an error in the game.
-- `column`: table, name, encoding, link status, target, non-null values, nulls, distinct non-null values, empty lists, malformed reads, checked references, out-of-range references, first out-of-range row, element, value, target row count. Locations are zero-based, scalar element 0; -1 denotes absent location/bound. The invalid count disambiguates a raw -1 value. Lists count individual elements. Distinct keys use validated UTF-16 content, the first reference word or the scalar bytes (floats are bitwise). Null markers follow the existing reader. A broken list counts one malformed read, not an invented number of elements.
-- `row` checks declared direct zero-offset row indices only. `indirect` (named keys or nonzero offsets), `unavailable` (no readable target), `unbound` (reference encoding without target) and `none` have no bounds check. In-range does not establish semantic correctness.
+- `column`: table, name, encoding, link status, target, non-null values, nulls, distinct non-null values, empty lists, malformed reads, checked references, unmatched references, first unmatched row, element, integer value (-1 for text), target row count. Appended: target key name, offset, maximum frequency of one value, integer min/max, zero count, minus-one count, empty string count, count of 32-bit integers whose bits encode normal float32 values. Integer statistics exclude floats and strings; ignore zero placeholders for inapplicable or empty ranges. Distinct = 1 means constant among non-nulls. Locations are zero-based, scalar element 0; -1 denotes absent location/bound. The invalid count disambiguates a raw -1 value. Lists count individual elements. Distinct keys use validated UTF-16 content, the first reference word or the scalar bytes (floats are bitwise). Null markers follow the existing reader. A broken list counts one malformed read, not an invented number of elements.
+- `row` and `offset` check the raw integer minus the declared origin against row bounds. `named` looks up exact text or integer keys, including empty strings. Named targets are reopened on demand; missing, malformed or non-unique target indexes are `unavailable`, not a set of invalid links. `unbound` means reference encoding without a target. `none` has no link. In-range does not establish semantic correctness.
 - `summary`: label/value pairs over opened tables. `unknown` is the literal `Unknown` prefix, not every uncertain meaning. `cells` counts row × column slots, `elements` includes readable null list elements, `declared` counts columns with a target. Distinct counts remain per column, not global.
 
 ### Baseline on local caches, 2026-12-23
@@ -68,19 +68,6 @@ Measured with `goose/bench/measure.c`, including directory discovery, two reads 
 - `NecropolisCraftingMods.CraftingItemType`: 11 values (714–722, 788, 789), starting at row 143, vs 29 `NecropolisCraftItemTypes` rows. They fit `NecropolisCraftBases` (790 rows), which is a hypothesis only. The separate plural field passed its bounds checks.
 - Schema width → observed stride in bytes from the first DAT marker: `AtlasThreadTiers` 85→93, `AtlasThreadTypes` 136→152, `CustomAddModCurrency` 86→108, `EndgamePlayerHideoutRewards` 55→56, `HideoutDoodads` 156→157, `MapDevices` 110→126. Do not assume new bytes are appended. All 228 non-null unavailable-target values point into three of these rejected tables.
 
-Next: investigate these contradictions, account for unavailable catalog entries and extend coverage to named-key links before treating the graph as authoritative. The native fixtures are new checks, not replacements for Python migration cases.
-
-## Paused after the initial phase 1 baseline (2026-12-23)
-
-No schema changes were applied. Resume from the saved findings above, not from assumptions about their causes:
-
-1. Locate the changed bytes in all six PoE 1 layouts before correcting field positions.
-2. Test the 12 out-of-range references against related records and historical versions. Do not select a target on range alone.
-3. Classify the 333 missing candidates (31 + 302) separately from the 26 uncatalogued indexed paths.
-4. Check the 11 indirect relationships with their declared key/offset semantics.
-5. Extend profiling with ranges, frequencies, constants, sentinel patterns and competing interpretations. Preserve ambiguity for the 368 unbound reference columns (24,240 non-null values).
-6. Re-run the baseline and review the evidence before phase 2 graph construction.
-
 ## Phase 1 resumed: PoE 1 schema evidence (3.30.0.9.2)
 
 Independent extraction and inspection of all rows supported these **PoE 1 only** deviations from dat-schema v7 (createdAt 1798027214). Recheck them when importing another schema. No older PoE 1 client was available to date the changes.
@@ -91,3 +78,23 @@ Independent extraction and inspection of all rows supported these **PoE 1 only**
 - `CustomAddModCurrency`: at 86 an integer (81/82), at 90 count/offset pairs (0/56, 1/72, 1/104) into 16-byte records, then two binary flags. No inferred target. `EndgamePlayerHideoutRewards` and `HideoutDoodads` end with an extra binary byte (15/325 and 1/1823 true). Constant bytes cannot disambiguate all possible field boundaries.
 
 Exact-stride tests and the pinned layout digest guard the corrections. All 968 available tables open (+2,343 rows); 1,751,472 direct values checked with zero bounds failures or malformed reads, including the 228 previously blocked values. The unextended PoE 2 TSV remained byte-identical.
+
+## Phase 1 follow-up scans (same builds)
+
+| Metric | PoE 1 | PoE 2 |
+|---|---:|---:|
+| Opened / missing / bad layout / unreadable | 968 / 31 / 0 / 0 | 1,096 / 302 / 0 / 0 |
+| Rows / physical columns | 578,289 / 7,694 | 544,273 / 8,811 |
+| Direct checked / invalid | 1,751,472 / 0 | 1,122,761 / 0 |
+| Named columns / checked / unmatched | 7 / 8,900 / 1,699 | 4 / 1,240 / 4 |
+| Unavailable columns / populated values | 0 / 0 | 10 / 0 |
+| Unbound columns / populated values | 133 / 7,461 | 239 / 16,792 |
+| Unknown: constant / no values / varying | 379 / 3 / 1,346 | 454 / 170 / 1,530 |
+| Elapsed / peak RSS (KiB), corrected schemas before extension | 2.26 s / 172,680 | 2.18 s / 269,236 |
+| Elapsed / peak RSS (KiB), extended profiler | 2.20 s / 180,276 | 2.11 s / 285,140 |
+
+Single local runs with the same measurement wrapper; not evidence of a speedup. All previously reported direct fields matched after the extension. Zero malformed reads. No live offset declarations; signed origins are fixture-tested. Only 5 and 9 Unknown-prefixed `int` columns respectively had even one normal float bit pattern; not sufficient to change a type.
+
+**Coverage.** Joining `table` records by name across the reports: 10 PoE 1 and 266 PoE 2 missing names open in the other game, 21 shared names are absent in both (42 candidates), and 15 missing PoE 2 names have no PoE 1 declaration. This accounts for all 333, not why the client omitted them. Of 26 extra paths, 18 are empty; `mat_table.dat` and `languages.dat` in each game do not show standard row framing. Four PoE 1 candidates have data (rows × apparent stride): `LeaderboardMapDeviceLabel` 12×88, `LeaderboardMapDevice` 3×100, `GraphicalItemReceptacleSlot` 4×96, `BetrayalJobMonsterVarieties` 4×32. Keep them outside the graph pending field verification.
+
+**Named-key exceptions.** Keep these as unresolved observations, not edges. Python on independently extracted PoE 1 bytes confirmed all 1,664 `WorldAreas.FirstEntry_NPCsKey` misses are empty strings, not null pointers. `ComponentAttributeRequirements.BaseItemTypesKey` has 15 nonblank misses (11 test effect paths and four weapon paths ending in 0). Both `Achievements.SetId` and `AchievementSetRewards.SetId` miss 10 times each against `AchievementSetsDisplay.Id` (51, 65, 70, 73, 74, 77, 78); PoE 2 misses twice per column starting with 4. Do not silently substitute row numbers. Before including these relationships in phase 2, review optional-key semantics and historical data. No graph or exporter behavior is inferred from frequency alone.

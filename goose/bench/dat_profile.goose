@@ -40,7 +40,28 @@ struct Totals {
     declared: i64 = 0, unavailable: i64 = 0, checked: i64 = 0, invalid: i64 = 0,
 }
 
-fn report(t: game::Table&, spec: game::TableSpec, bounds: dictionary<const u8[:], i64>&, totals: Totals&) {
+// Named targets are rare. Reopen only those, discarding the index after the
+// source column. A non-unique or unreadable key cannot establish a single row.
+fn named_index(root: u8[:], index: storage::Index&, input: Input, spec: game::TableSpec, name: u8[:], kind: game::Kind, keys: game::RowIndex&) -> bool {
+    var bytes: u8[>..] = [];
+    if !storage::load(root, input.path, index, bytes) { abort(input.path); }
+    let word = if ends_with(input.path, ".dat") { 4 } else { 8 };
+    let columns = game::layout(spec.description, word);
+    let table = game::open_dat(bytes, columns, word);
+    if table.width == 0 || table.count != input.rows { abort(input.path); }
+    let c = table.column(name);
+    return !c.many && (c.kind == game::Kind.Text) == (kind == game::Kind.Text) && keys.build(table, c);
+}
+
+fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game::TableSpec[:], pos: i64, positions: dictionary<const u8[:], i64>&, totals: Totals&) {
+    let input = inputs[pos];
+    let spec = specs[pos];
+    var bytes: u8[>..] = [];
+    if !storage::load(root, input.path, index, bytes) { abort(input.path); }
+    let word = if ends_with(input.path, ".dat") { 4 } else { 8 };
+    let columns = game::layout(spec.description, word);
+    let t = game::open_dat(bytes, columns, word);
+    if t.width == 0 || t.count != input.rows { abort(input.path); }
     totals.records += t.count;
     totals.columns += t.columns.len;
     totals.cells += t.count * t.columns.len;
@@ -58,14 +79,21 @@ fn report(t: game::Table&, spec: game::TableSpec, bounds: dictionary<const u8[:]
         let offset, ok = json::as_i64(json::member(field, "key_offset"));
         var rows = -1;
         var link: const u8[:] = "none";
+        let key = prop(field, "key_id");
+        var keys = game::RowIndex {};
         if target.len > 0 {
             totals.declared++;
-            let bound = bounds.get(target);
-            if prop(field, "key_id").len > 0 || !ok || offset != 0 { link = "indirect"; }
-            else if bound && bound >= 0 { rows = bound; link = "row"; }
-            else { link = "unavailable"; totals.unavailable++; }
+            let dest = positions.get(target);
+            link = "unavailable";
+            if dest && inputs[dest].rows >= 0 && ok {
+                if key.len == 0 { link = if offset == 0 { "row" } else { "offset" }; }
+                else if named_index(root, index, inputs[dest], specs[dest], key, c.kind, keys) { link = "named"; }
+                if link != "unavailable" { rows = inputs[dest].rows; }
+            }
+            if rows < 0 { totals.unavailable++; }
         } else if c.kind == game::Kind.Ref { link = "unbound"; }
-        let p = profiling::profile(t, c, rows);
+        let p = if link == "named" { profiling::profile(t, c, rows, 0, keys) }
+                else { profiling::profile(t, c, rows, offset) };
         if starts_with(c.name, "Unknown") { totals.unknown++; }
         if c.many { totals.elements += p.values + p.nulls; }
         totals.values += p.values;
@@ -75,19 +103,10 @@ fn report(t: game::Table&, spec: game::TableSpec, bounds: dictionary<const u8[:]
         totals.invalid += p.invalid;
         print("column\t", spec.name, "\t", c.name, "\t", c.encoding, "\t", link, "\t", target,
             "\t", p.values, "\t", p.nulls, "\t", p.distinct, "\t", p.empty_lists, "\t", p.malformed,
-            "\t", p.checked, "\t", p.invalid, "\t", p.first_invalid, "\t", p.first_element, "\t", p.first_value, "\t", rows);
+            "\t", p.checked, "\t", p.invalid, "\t", p.first_invalid, "\t", p.first_element, "\t", p.first_value, "\t", rows,
+            "\t", key, "\t", offset, "\t", p.peak, "\t", p.low, "\t", p.high, "\t", p.zeros, "\t", p.minus_ones, "\t", p.blank, "\t", p.normal_f32);
     };
     if i != t.columns.len { abort(spec.name); }
-}
-
-fn scan_input(root: u8[:], input: Input, index: storage::Index&, spec: game::TableSpec, bounds: dictionary<const u8[:], i64>&, totals: Totals&) {
-    var bytes: u8[>..] = [];
-    if !storage::load(root, input.path, index, bytes) { abort(input.path); }
-    let word = if ends_with(input.path, ".dat") { 4 } else { 8 };
-    let columns = game::layout(spec.description, word);
-    let t = game::open_dat(bytes, columns, word);
-    if t.width == 0 || t.count != input.rows { abort(input.path); }
-    report(t, spec, bounds, totals);
 }
 
 fn main() {
@@ -119,16 +138,20 @@ fn main() {
     for path in paths { known.insert(storage::key(path, index.seed), true); }
     for path in scan.paths {
         if (ends_with(path, ".datc64") || ends_with(path, ".dat64") || ends_with(path, ".dat")) && !known.contains(storage::key(path, index.seed)) {
-            print("uncatalogued\t", path);
+            var data: u8[>..] = [];
+            if storage::load(root, path, index, data) {
+                let rows, width = profiling::shape(data);
+                print("uncatalogued\t", path, "\t", data.len, "\t", rows, "\t", width);
+            } else { print("uncatalogued\t", path, "\t-1\t-1\t-1"); }
         }
     }
     var inputs: Input[>..] = [];
-    var bounds = dictionary<const u8[:], i64> {};
+    var positions = dictionary<const u8[:], i64> {};
     var start = 0;
     for spec, i in specs {
         let input = inspect(root, paths[start..ends[i]], index, spec);
         inputs.push(input);
-        bounds.insert(spec.name, input.rows);
+        positions.insert(spec.name, i);
         start = ends[i];
         print("table\t", spec.name, "\t", input.status, "\t", input.path, "\t", input.rows);
     }
@@ -136,7 +159,7 @@ fn main() {
     var count = 0;
     for input, i in inputs {
         if input.rows < 0 { continue; }
-        scan_input(root, input, index, specs[i], bounds, totals);
+        scan_input(root, inputs, index, specs, i, positions, totals);
         count++;
     }
     print("summary\trecords\t", totals.records, "\tcolumns\t", totals.columns, "\tunknown\t", totals.unknown,

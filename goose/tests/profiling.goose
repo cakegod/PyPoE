@@ -51,3 +51,61 @@ fn test_scalar_profile(t: Test&) {
     t.equal(index.first_invalid, 3);
     t.equal(index.invalid, 1);
 }
+
+fn test_named_and_offset_profile(t: Test&) {
+    let fields = game::layout("Label:ref|string Number:int", 8);
+    var f = Fake {};
+    f.fake_init(12);
+    for i in 3 {
+        f.fake_row();
+        f.fake_text(i, 0, if i == 2 { "" } else { "🌹" });
+        f.fake_int(i, 8, i + 1);
+    }
+    f.fake_finish();
+    let table = game::open_dat(f.data, fields, 8);
+    var keys = game::RowIndex {};
+    keys.names.insert("🌹", 0);
+    keys.numbers.insert(2, 0);
+    let text = profiling::profile(table, fields[0], 1, 0, keys);
+    t.equal(text.checked, 3);
+    t.equal(text.invalid, 1);
+    t.equal(text.first_invalid, 2);
+    t.equal(text.peak, 2);
+    t.equal(text.blank, 1);
+    let numbers = profiling::profile(table, fields[1], 1, 0, keys);
+    t.equal(numbers.invalid, 2);
+    t.equal(numbers.low, 1);
+    t.equal(numbers.high, 3);
+    t.equal(profiling::profile(table, fields[1], 3, 1).invalid, 0);
+    t.equal(profiling::profile(table, fields[1], 2, 2).first_invalid, 0);
+    t.equal(profiling::profile(table, fields[1], 2, -1).invalid, 3);
+}
+
+fn test_uncatalogued_shape(t: Test&) {
+    var data: u8[>..] = [];
+    binary::write_u32le(data, 2);
+    data.push_n(0, 6);
+    data.push_n(0xbb, 8);
+    let rows, width = profiling::shape(data);
+    t.equal(rows, 2);
+    t.equal(width, 3);
+    data[0] = 4;
+    let bad, stride = profiling::shape(data);
+    t.equal(bad, -1);
+    data[0] = 0;
+    let empty, zero = profiling::shape(data[6..]);
+    t.equal(empty, 0);
+    t.equal(zero, 0);
+}
+
+fn test_integer_bits(t: Test&) {
+    let fields = game::layout("Unknown0:int", 8);
+    var data: u8[>..] = [];
+    for n in [5, 0, 1, 0x3f800000, 0x7f800000, 0xffffffff] { binary::write_u32le(data, n as u32); }
+    data.push_n(0xbb, 8);
+    let table = game::open_dat(data, fields, 8);
+    let p = profiling::profile(table, fields[0], -1);
+    t.equal(p.normal_f32, 1);
+    t.equal(p.zeros, 1);
+    t.equal(p.minus_ones, 1);
+}

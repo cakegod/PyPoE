@@ -85,3 +85,22 @@ fn test_composite_alignment(t: Test&) {
     t.is_false(profiling::pair_join(table, bad, fields[0], fields[1], anchor, null, map));
     t.equal(map.len, 4);
 }
+
+fn test_requirement_owners(t: Test&) {
+    let fields = game::layout("BaseItemType:ref|out ReqStr:int ReqDex:int ReqInt:int", 8);
+    var f = Fake {}; f.fake_init(28);
+    for i in 3 { f.fake_row(); f.fake_ref(i, 0, i); f.fake_int(i, 16, 10 + i); }
+    f.fake_finish();
+    let table = game::open_dat(f.data, fields, 8);
+    let rows: i32[4] = [0, 3, 1, 2];
+    let base = profiling::Anchor { rows, 4 };
+    var owners: i32[>..] = [];
+    t.truth(profiling::requirement_owners(table, table, base, owners));
+    t.equal(owners.len, 3);
+    t.equal(owners[0], 3); // removed requirements, retained item
+    t.equal(owners[1], 1); // different strength
+    t.equal(owners[2], 2); // new requirements
+    let short = profiling::Anchor { rows[..2], 4 };
+    t.is_false(profiling::requirement_owners(table, table, short, owners));
+    t.equal(owners.len, 3);
+}

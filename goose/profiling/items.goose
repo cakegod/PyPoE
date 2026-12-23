@@ -1,4 +1,5 @@
 namespace profiling;
+import game from "../game";
 import dictionary;
 import std;
 
@@ -25,4 +26,34 @@ fn index_items(d: ItemDrafts&, text: u8[:]) -> bool {
         start += end + 2;
     }
     return d.ids.len > 0;
+}
+
+// The item renderer reads requirements by owner, against the DAT edge.
+// Compare this component without promoting its key into the generic graph.
+fn requirement_owners(old: game::Table&, now: game::Table&, base: Anchor&, owners: i32[>..]&) -> bool {
+    let key = "BaseItemType";
+    let fields = ["ReqStr", "ReqDex", "ReqInt"];
+    for name in fields {
+        if old.column(name).encoding != "int" || now.column(name).encoding != "int" { return false; }
+    }
+    var map: i32[>..] = [];
+    if !align(old, now, map, key, base).valid { return false; }
+    var retained: bool[>..] = []; retained.resize(now.count, false);
+    let previous = old.column(key); let current = now.column(key);
+    for hit, row in map {
+        let source = old.cells(row, previous);
+        let owner = base.map[source.integer(0)];
+        if owner < 0 { continue; }
+        if hit < 0 { owners.push(owner); continue; }
+        retained[hit] = true;
+        for name in fields {
+            if compare_cell(old, row, old.column(name), now, hit, now.column(name), null) != Delta.Same {
+                owners.push(owner); break;
+            }
+        }
+    }
+    for found, row in retained {
+        if !found { let dest = now.cells(row, current); owners.push(dest.integer(0) as i32); }
+    }
+    return true;
 }

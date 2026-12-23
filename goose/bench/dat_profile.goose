@@ -117,15 +117,105 @@ fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game
     if i != t.columns.len { abort(spec.name); }
 }
 
+// Use only scalar Id fields explicitly declared unique, not schema_key's
+// convenience fallback or an inferred relationship from either snapshot.
+fn unique_id(spec: game::TableSpec) -> bool {
+    let raw = storage::headers(spec.header);
+    let parts = split(raw, 0);
+    var nodes: json::Node[>..] = [];
+    var decoded: u8[>..] = [];
+    let fields, err = json::parse(parts[0], nodes, decoded);
+    guard fields else { abort(err); }
+    var unique = false;
+    json::each(fields) { field =>
+        if prop(field, "name") == "Id" && prop(field, "key").len == 0 {
+            let flag, ok = json::as_bool(json::member(field, "unique"));
+            unique = ok && flag;
+        }
+    };
+    return unique;
+}
+
+struct Span { start: i64 = 0, end: i64 = 0, same: i64 = -1 }
+root struct History {
+    mapping: i32[>..] = [], ends: i64[>..] = [],
+    moves: profiling::Move[>..] = [], spans: Span[>..] = [],
+}
+
+fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input, spec: game::TableSpec,
+                 old_root: u8[:], old_index: storage::Index&, previous: game::TableSpec, paths: const u8[:][:],
+                 examples: profiling::Example[:], start: i64, end: i64) -> const u8[:] {
+    var data: u8[>..] = [];
+    for path in paths {
+        var present = false;
+        if !storage::load_checked(old_root, path, old_index, data, present) {
+            if present { return "unreadable"; }
+            continue;
+        }
+        let word = if ends_with(path, ".dat") { 4 } else { 8 };
+        let columns = game::layout(previous.description, word);
+        let old = game::open_dat(data, columns, word);
+        if old.width == 0 { return "bad_layout"; }
+        if !unique_id(previous) || !unique_id(spec) { return "no_unique_id"; }
+        var bytes: u8[>..] = [];
+        if !storage::load(root, input.path, index, bytes) { abort(input.path); }
+        let width = if ends_with(input.path, ".dat") { 4 } else { 8 };
+        let fields = game::layout(spec.description, width);
+        let now = game::open_dat(bytes, fields, width);
+        if now.width == 0 || now.count != input.rows { abort(input.path); }
+        let base = h.mapping.len;
+        let joined = profiling::align(old, now, h.mapping);
+        if !joined.valid { return "invalid_id"; }
+        print("identity\t", spec.name, "\t", old.count, "\t", now.count, "\t", joined.added, "\t", joined.removed, "\t", joined.moved);
+        for i in start..end {
+            let x = examples[i];
+            if x.local || x.malformed != 0 || x.distinct == 0 || x.low < 0 { continue; }
+            let first = h.moves.len;
+            let same = profiling::changes(old, now, fields[x.column], h.mapping[base..], h.moves);
+            h.spans[i] = Span { first, h.moves.len, same };
+        }
+        return "aligned";
+    }
+    return "missing";
+}
+
+fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: Input[:], specs: game::TableSpec[:],
+           paths: const u8[:][:], ends: i64[:], examples: profiling::Example[:]) {
+    let old = game::catalog(id, a[5]);
+    var positions = dictionary<const u8[:], i64> {};
+    for s, i in old { positions.insert(s.name, i); }
+    var previous = storage::Index {};
+    if !storage::index_data(a[6], paths, previous) { abort("invalid historical index"); }
+    print("previous\t", id, "\t", a[5], "\t", game::layout_digest_for(id, a[5]));
+    h.spans.resize(examples.len, Span {});
+    var first = 0;
+    var at = 0;
+    for spec, i in specs {
+        let start = at;
+        while at < examples.len && examples[at].source == i { at++; }
+        let pos = positions.get(spec.name);
+        var status: const u8[:] = "not_catalogued";
+        if inputs[i].rows < 0 { status = "current_unavailable"; }
+        else if pos {
+            status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at);
+        }
+        print("overlap\t", spec.name, "\t", status);
+        h.ends.push(h.mapping.len);
+        first = ends[i];
+    }
+}
+
 fn metrics(kind: u8[:], m: profiling::Metrics&) {
     print("recovery_summary\t", kind, "\tskipped\t", m.skipped, "\ttested\t", m.tested,
         "\ttightest\t", m.baseline, "\ttop1\t", m.first, "\ttop5\t", m.five,
         "\taccepted\t", m.accepted, "\twrong\t", m.wrong, "\tabstained\t", m.tested - m.accepted);
 }
 
-fn evaluate(examples: profiling::Example[:], specs: game::TableSpec[:], inputs: Input[:]) {
+fn evaluate(examples: profiling::Example[:], specs: game::TableSpec[:], inputs: Input[:], h: History&) {
     var rows: i64[>..] = [];
     for input in inputs { rows.push(input.rows); }
+    var augmented = profiling::Metrics {};
+    var strong = 0; var correct = 0; var informative = 0;
     var external = profiling::Metrics {};
     var local = profiling::Metrics {};
     var at = 0;
@@ -140,6 +230,27 @@ fn evaluate(examples: profiling::Example[:], specs: game::TableSpec[:], inputs: 
                     else { profiling::predict(rows, prior, source, x.local, x.low, x.high, x.distinct) };
             if x.local { local.record(x, g); } else { external.record(x, g); }
             let name, kind, ok = split_once(fields[x.column], ':');
+            if h.ends.len > 0 && !x.local {
+                let span = h.spans[at - 1];
+                let moves = h.moves[span.start..span.end];
+                var e = profiling::Evidence {};
+                if moves.len > 0 {
+                    informative++;
+                    e = profiling::movement(rows, h.ends, h.mapping, moves, source, x.high);
+                }
+                var combined = g;
+                if e.accept {
+                    strong++;
+                    if e.id == x.target { correct++; }
+                    combined.promote(e.id);
+                }
+                augmented.record(x, combined);
+                if span.same >= 0 {
+                    print("movement\t", specs[source].name, "\t", name, "\t", span.same, "\t", moves.len,
+                        "\t", if e.id < 0 { "-" } else { specs[e.id].name }, "\t", e.support, "\t", e.runner,
+                        "\t", e.accept, "\t", specs[x.target].name);
+                }
+            }
             let decision = if x.malformed != 0 { "malformed" } else if x.distinct == 0 { "empty" }
                 else if !g.accept { "abstain" } else if g.hit(x.target, 1) { "match" } else { "miss" };
             var names: const u8[:][5] = ["-"; 5];
@@ -151,6 +262,10 @@ fn evaluate(examples: profiling::Example[:], specs: game::TableSpec[:], inputs: 
     }
     metrics("external", external);
     metrics("self", local);
+    if h.ends.len > 0 {
+        metrics("combined", augmented);
+        print("movement_summary\tchanged\t", informative, "\taccepted\t", strong, "\tcorrect\t", correct);
+    }
 }
 
 // Time exhaustive, in-memory lookups separately from client I/O and TSV output.
@@ -235,15 +350,21 @@ fn discover(root: u8[:], id: i64, patch: u8[:], paths: const u8[:][:], index: st
 fn main() {
     let begin = clock_ns();
     let a = args();
-    let mode_ok = a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover")) ||
+    let historical = a.len == 7 && a[4] == "history";
+    let mode_ok = historical || a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover")) ||
         (a.len == 7 && a[4] == "references") || (a.len == 8 && a[4] == "impact");
     if !mode_ok || (a[1] != "1" && a[1] != "2") || !source::valid_patch(a[2]) || !is_dir(a[3]) {
-        abort("expected GAME (1 or 2), PATCH and existing client directory [graph|edges|recover|references TABLE ROW|impact TABLE ROW HOPS]");
+        abort("expected GAME (1 or 2), PATCH and existing client directory [graph|edges|recover|history OLD_PATCH OLD_ROOT|references TABLE ROW|impact TABLE ROW HOPS]");
     }
     let id = if a[1] == "1" { 1 } else { 2 };
     let root = a[3];
     let build = source::client_build(root, a[2]);
     if build.failed { abort(build.text); }
+    if historical {
+        if !source::valid_patch(a[5]) || !game::at_least(a[2], a[5]) || game::at_least(a[5], a[2]) || !is_dir(a[6]) || a[3] == a[6] { abort("expected an older client build and directory"); }
+        let prior = source::client_build(a[6], a[5]);
+        if prior.failed { abort(prior.text); }
+    }
     let specs = game::catalog(id, a[2]);
     var paths: const u8[:][>..] = [];
     var names: u8[>..] = [];
@@ -268,7 +389,7 @@ fn main() {
         start = ends[i];
         print("table\t", spec.name, "\t", input.status, "\t", input.path, "\t", input.rows);
     }
-    let recover = a.len == 5 && a[4] == "recover";
+    let recover = historical || (a.len == 5 && a[4] == "recover");
     let indexed = a.len > 4 && !recover;
     var examples: profiling::Example[>..] = [];
     var graph = profiling::Graph {};
@@ -296,6 +417,10 @@ fn main() {
         print("graph\t", graph.heads.len, "\t", graph.edges.len, "\t", bytes, "\t", built - begin, "\t", verified - built);
         query(graph, specs, inputs, a);
     }
-    if recover { evaluate(examples, specs, inputs); }
+    if recover {
+        var h = History {};
+        if historical { history(h, id, a, index, inputs, specs, paths, ends, examples); }
+        evaluate(examples, specs, inputs, h);
+    }
     print("end\t", count, "\t", specs.len);
 }

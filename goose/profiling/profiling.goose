@@ -1,6 +1,7 @@
 namespace profiling;
 import .graph;
 import .recovery;
+import .history;
 import game from "../game";
 import dictionary;
 import std;

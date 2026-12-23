@@ -1,0 +1,95 @@
+import profiling from "../profiling";
+import game from "../game";
+import fixtures_dat from "./fixtures_dat";
+import testing from "../../tools/vendor/goose-test/testing";
+
+fn test_align_ids(t: Test&) {
+    let fields = game::layout("Id:ref|string Link:ref|out", 8);
+    var a = Fake {}; var b = Fake {};
+    a.fake_init(24); b.fake_init(24);
+    for id, row in ["A", "B", "C", "D"] {
+        a.fake_row(); a.fake_text(row, 0, id); a.fake_ref(row, 8, row);
+    }
+    for id, row in ["X", "B", "A", "C"] {
+        b.fake_row(); b.fake_text(row, 0, id); b.fake_ref(row, 8, row);
+    }
+    a.fake_finish(); b.fake_finish();
+    let old = game::open_dat(a.data, fields, 8);
+    let now = game::open_dat(b.data, fields, 8);
+    var mapping: i32[>..] = [];
+    let aligned = profiling::align(old, now, mapping);
+    t.truth(aligned.valid);
+    t.equal(aligned.moved, 2);
+    t.equal(aligned.removed, 1);
+    t.equal(aligned.added, 1);
+    t.equal(mapping[0], 2);
+    t.equal(mapping[3], -1);
+    var moves: profiling::Move[>..] = [];
+    let same = profiling::changes(old, now, fields[1], mapping, moves);
+    t.equal(same, 1);
+    t.equal(moves.len, 2);
+    t.equal(moves[1].before, 2);
+    t.equal(moves[1].after, 3);
+}
+
+fn test_movement_cutoff(t: Test&) {
+    let moves = [profiling::Move { 0, 3 }, profiling::Move { 1, 2 }, profiling::Move { 2, 1 }];
+    let rows = [4, 4, 4];
+    let ends = [0, 4, 8];
+    var mapping: i32[8] = [3, 2, 1, 0, 0, 1, 2, 3];
+    let winner = profiling::movement(rows, ends, mapping, moves, 0, 3);
+    t.equal(winner.id, 1);
+    t.equal(winner.support, 3);
+    t.truth(winner.accept);
+    t.is_false(profiling::movement(rows, ends, mapping, moves[..2], 0, 3).accept);
+    mapping[4] = 3; mapping[5] = 2;
+    t.is_false(profiling::movement(rows, ends, mapping, moves, 0, 3).accept);
+    mapping[6] = 1;
+    t.is_false(profiling::movement(rows, ends, mapping, moves, 0, 3).accept);
+}
+
+fn test_reject_ambiguous_identity(t: Test&) {
+    let fields = game::layout("Id:ref|string", 8);
+    var f = Fake {};
+    f.fake_init(8);
+    for i in 2 { f.fake_row(); f.fake_text(i, 0, "same"); }
+    f.fake_finish();
+    let table = game::open_dat(f.data, fields, 8);
+    var mapping: i32[>..] = [];
+    t.is_false(profiling::align(table, table, mapping).valid);
+    t.equal(mapping.len, 0);
+}
+
+fn test_distinct_changes(t: Test&) {
+    let fields = game::layout("Id:int Link:ref|out", 8);
+    var a = Fake {}; var b = Fake {};
+    a.fake_init(20); b.fake_init(20);
+    for i in 4 {
+        a.fake_row(); a.fake_int(i, 0, i); a.fake_ref(i, 4, 5);
+        b.fake_row(); b.fake_int(i, 0, i); b.fake_ref(i, 4, 7);
+    }
+    a.fake_finish(); b.fake_finish();
+    let old = game::open_dat(a.data, fields, 8);
+    let now = game::open_dat(b.data, fields, 8);
+    var mapping: i32[>..] = [];
+    let joined = profiling::align(old, now, mapping);
+    t.truth(joined.valid);
+    var moves: profiling::Move[>..] = [];
+    t.equal(profiling::changes(old, now, fields[1], mapping, moves), 0);
+    t.equal(moves.len, 1);
+}
+
+fn test_historical_override(t: Test&) {
+    let rows = [5, 6, 7, 8, 9, 10, 11];
+    let prior = [profiling::Prior {}; 7];
+    var guess = profiling::predict(rows, prior, 0, false, 0, 4, 5);
+    guess.promote(6);
+    t.truth(guess.hit(6, 1));
+    t.truth(guess.hit(4, 5));
+    t.is_false(guess.hit(5, 5));
+    guess.promote(2);
+    t.truth(guess.hit(2, 1));
+    t.equal(guess.top[1].id, 6);
+    t.equal(guess.top[2].id, 1);
+    t.equal(guess.top[3].id, 3);
+}

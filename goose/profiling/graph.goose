@@ -105,3 +105,28 @@ fn impact<F>(g: Graph&, start: i64, hops: i64) {
         }
     }
 }
+
+struct Dependency { first: i64 = -1, occurrences: i64 = 0, sources: i64 = 0 }
+
+// Iterate by source so repeated list elements never inflate the number of
+// affected rows, even when a row references several destinations.
+fn dependencies(g: Graph&) -> Dependency[>..] {
+    var result: Dependency[>..] = [];
+    result.resize(g.relations.len, Dependency {});
+    var seen: i32[>..] = [];
+    seen.resize(g.relations.len, -1);
+    for head, row in g.heads {
+        var id = head.outgoing;
+        while id >= 0 {
+            let e = g.edges[id];
+            if seen[e.rel] != row {
+                result[e.rel].sources++;
+                seen[e.rel] = e.src;
+            }
+            result[e.rel].occurrences++;
+            if result[e.rel].first < 0 || id < result[e.rel].first { result[e.rel].first = id; }
+            id = e.next;
+        }
+    }
+    return result;
+}

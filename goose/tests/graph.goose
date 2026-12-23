@@ -36,3 +36,21 @@ fn test_graph(t: Test&) {
     g.heads[3].incoming = -1;
     t.is_false(g.valid());
 }
+
+fn test_review_dependencies(t: Test&) {
+    var g = profiling::Graph {};
+    g.table(3); g.table(0); g.table(2);
+    g.relation(0, 2, 1);
+    g.add(0, 1, 0); g.add(0, 1, 1); g.add(2, 0, 0);
+    g.relation(0, 2, 2);
+    g.relation(2, 0, 0);
+    g.add(1, 0, 0);
+    let evidence = g.dependencies();
+    t.equal(evidence.len, 3);
+    t.equal(evidence[0].occurrences, 3);
+    t.equal(evidence[0].sources, 2);
+    t.equal(evidence[0].first, 0);
+    t.equal(evidence[1].first, -1);
+    t.equal(evidence[1].sources, 0);
+    t.equal(evidence[2].first, 3);
+}

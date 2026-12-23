@@ -300,7 +300,7 @@ fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: In
     if !storage::index_data(a[6], paths, previous) { abort("invalid historical index"); }
     print("previous\t", id, "\t", a[5], "\t", game::layout_digest_for(id, a[5]));
     var anchors = History {};
-    if a[4] == "identify" || a[4] == "suggest" {
+    if a[4] == "identify" || a[4] == "suggest" || a[4] == "investigate" {
         var from = 0;
         for spec, i in specs {
             let pos = positions.get(spec.name);
@@ -416,6 +416,24 @@ fn benchmark(g: profiling::Graph&, reverse: bool) {
 }
 
 fn query(g: profiling::Graph&, specs: game::TableSpec[:], inputs: Input[:], a: u8[:][:]) {
+    if a[4] == "investigate" {
+        let counts = g.dependencies();
+        for r, id in g.relations {
+            let d = counts[id];
+            let fields = words(specs[r.source].description);
+            let column, encoding, found = split_once(fields[r.column], ':');
+            var row = -1; var element = -1; var target = -1;
+            if d.first >= 0 {
+                let e = g.edges[d.first];
+                row = e.src - g.bases[r.source];
+                element = e.element;
+                target = e.dst - g.bases[r.target];
+            }
+            print("dependency\t", specs[r.source].name, "\t", column, "\t", specs[r.target].name,
+                "\t", d.sources, "\t", d.occurrences, "\t", row, "\t", element, "\t", target);
+        }
+        return;
+    }
     if a[4] == "graph" {
         benchmark(g, false);
         benchmark(g, true);
@@ -515,12 +533,13 @@ fn main() {
     let begin = clock_ns();
     let a = args();
     let evolve = a.len == 7 && a[4] == "evolve";
-    let historical = a.len == 7 && (evolve || a[4] == "history" || a[4] == "identify" || a[4] == "suggest");
+    let historical = a.len == 7 && (evolve || a[4] == "history" || a[4] == "identify" || a[4] == "suggest" || a[4] == "investigate");
+    let investigate = historical && a[4] == "investigate";
     let payload = a.len == 5 && a[4] == "payload";
     let mode_ok = payload || historical || a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover" || a[4] == "suggest")) ||
         (a.len == 7 && a[4] == "references") || (a.len == 8 && a[4] == "impact");
     if !mode_ok || (a[1] != "1" && a[1] != "2") || !source::valid_patch(a[2]) || !is_dir(a[3]) {
-        abort("expected GAME (1 or 2), PATCH and existing client directory [payload|graph|edges|recover|evolve OLD_PATCH OLD_ROOT|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
+        abort("expected GAME (1 or 2), PATCH and existing client directory [payload|graph|edges|recover|evolve OLD_PATCH OLD_ROOT|investigate OLD_PATCH OLD_ROOT|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
     }
     let id = if a[1] == "1" { 1 } else { 2 };
     let root = a[3];
@@ -561,7 +580,7 @@ fn main() {
         print("table\t", spec.name, "\t", input.status, "\t", input.path, "\t", input.rows);
     }
     let recover = historical || (a.len == 5 && (a[4] == "recover" || a[4] == "suggest"));
-    let indexed = a.len > 4 && !recover && !payload;
+    let indexed = investigate || (a.len > 4 && !recover && !payload);
     var examples: profiling::Example[>..] = [];
     var graph = profiling::Graph {};
     if indexed {
@@ -571,7 +590,10 @@ fn main() {
     var count = 0;
     for input, i in inputs {
         if input.rows < 0 { continue; }
-        if indexed { scan_input(root, inputs, index, specs, i, positions, totals, graph, null); }
+        if investigate {
+            var spans: profiling::Payload[>..] = [];
+            scan_input(root, inputs, index, specs, i, positions, totals, graph, examples, true, spans);
+        } else if indexed { scan_input(root, inputs, index, specs, i, positions, totals, graph, null); }
         else if payload {
             var spans: profiling::Payload[>..] = [];
             scan_input(root, inputs, index, specs, i, positions, totals, null, null, false, spans);

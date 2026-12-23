@@ -355,3 +355,18 @@ New tables: `AzmeriArtVariations` has Default and Vampire IDs with four `MiscAni
 The initial versioned update preserved the 1.0.0.5.3 payload report byte-for-byte. The audit then exposed a separate existing `DuplicantType.Data0` under-read: counts 1, 1, 2, 2 at offsets 56, 56, 172, 240 leave 15 bytes unclaimed. Signed 32-bit entries give `[-50]`, `[-50]`, `[-50,1]`, `[100,1]` on both builds. Corrected for all layouts containing the table. Both payload reports and the new historical report remained identical apart from digests and that field's coverage and values. All eight tables now have zero unclaimed bytes or collisions.
 
 Final 1.0.1.1: 1,098 readable / 1,400 catalogued, 302 missing, zero width failures, 11 uncatalogued files. 545,873 records, 1,129,776 checked references, four existing `SetId` failures, no malformed values. 307/307 accepted movement predictions agreed (two additional `DuplicantType` stat links); post-review, not another holdout. Native `measure.c` seconds / peak KiB: 1.0.1.1 payload 2.69 / 314,496, suggest 4.06 / 355,320, evolve 1.21 / 276,244. Initial evolution scan 4.60 / 275,836; identical candidate and stride rows before and after the new schemas. Cache state varies; no speedup claimed.
+
+## Phase 3.8: combined patch investigation
+
+Use `evolve` separately for blind layout work. Once the current catalog is readable, `investigate` combines the current payload audit, checked graph and historical `suggest` evaluation. It shares the current column scan, not the historical reads. Both client roots must match their build labels.
+
+```bash
+"$out/profile" 2 1.0.1.1 "$new" investigate 1.0.0.5.3 .cache/pypoe2/1.0.0.5.3 > "$out/review.tsv"
+awk -F '\t' '$1=="dependency" && ($2=="RogueExiles.dat" || $4=="RogueExiles.dat")' "$out/review.tsv"
+```
+
+`dependency` fields: source table, physical column name, target table, distinct source rows with a valid link, valid occurrences, then the first valid source row, element and target row in scan order (all three −1 if empty). Coordinates are zero-based, build-local; scalar element is 0. Counts are per relationship, not additive across columns. A repeated list reference counts once toward source rows and twice toward occurrences. Invalid references stay in `column`, not the graph. Unavailable targets have no dependency record. These are current dependencies, **not** evidence that every dependent row changed. Use `references` or `impact` to investigate individual rows.
+
+1.0.0.5.3 → 1.0.1.1: 2,508 available relationships (451 without valid edges), 10 unavailable. Each occurrence count matched `checked − invalid` for its column, totaling 1,129,772. Two `SetId` failures each in `Achievements` and `AchievementSetRewards` remain excluded. All 85 override rows link to both an exile and a visual. `GraphicalItemExchange.Confirmation` has one valid link, row 5 → `ClientStrings2` row 1449.
+
+Native `measure.c` runs: 4.65 s / 386,360 KiB and 4.54 s / 386,356 KiB peak RSS. Non-timing output repeated exactly. Selecting the standalone record types reproduced all 11,500 `payload` and 16,417 historical `suggest` lines byte-for-byte. The combined run needs more memory than either separate scan (phase 3.7); use individual modes for narrower questions. Native `test_review_dependencies` covers duplicate elements, empty relations and global node numbering across an empty table.

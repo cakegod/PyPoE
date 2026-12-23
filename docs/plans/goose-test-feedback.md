@@ -10,7 +10,7 @@ expected value and fixture. Production code was not changed to fit the tests.
 The original migration snapshot and reproductions below are historical. See the
 [API guide](../../tools/vendor/goose-test/API.md) for preferred spellings.
 Verification after fixes and reruns: **52 suites**, both debug and native, each
-with **208 passes, 0 failures, 5 skips, 1 pending and 15,812 assertions**. The
+with **1,601 passes, 0 failures, 10 skips, 0 pending and 273,109 assertions**. The
 optional rows remain visible. A wholly skipped mandatory suite remains an error;
 reserve `--allow-skipped` for explicitly optional integrations. The generated
 Python-to-native inventory is unchanged; framework probes aren't Python coverage.

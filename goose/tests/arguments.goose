@@ -425,3 +425,19 @@ fn test_json_batches(t: Test&) {
         };
     }
 }
+
+fn test_table_selection(t: Test&) {
+    let specs = [game::TableSpec { "TestSpec.dat", 0, "" }, game::TableSpec { "Other.dat", 0, "" }];
+    var names: u8[>..] = [];
+    for path in ["Data/TestSpec.datc64", "Data\\TestSpec.datc64"] {
+        t.named(path) {
+            let selected = selection(specs, ["TestSpec.dat", path, path, "TestSpec.dat"], false, names);
+            t.equal(selected.len, 1);
+            t.equal(selected[0].spec.name, "TestSpec.dat");
+            t.equal(selected[0].path, "Data/TestSpec.datc64");
+        };
+    }
+    let all_tables = selection(specs, [], true, names);
+    t.equal(all_tables.len, 2);
+    for table, i in all_tables { t.equal(table.path, specs[i].name); }
+}

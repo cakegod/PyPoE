@@ -43,6 +43,7 @@ def data_root(tmp_path: Path) -> Path:
 
 
 @pytest.mark.parametrize("requested", ["Data/TestSpec.datc64", r"Data\TestSpec.datc64"])
+@pytest.mark.ported("arguments.goose")
 def test_export_plan_keeps_explicit_path_over_logical_name(
     spec: Specification, requested: str
 ) -> None:

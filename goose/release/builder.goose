@@ -39,6 +39,12 @@ fn validate_input(input: BuildInput&) -> u8[>..] {
     return str("");
 }
 
+fn catalog_is_fresh(cat: Catalog&) -> bool {
+    return cat.store.len == 0 && cat.directory.len == 0 && cat.build.len == 0
+        && cat.layout_digest.len == 0 && cat.expected.len == 0 && !cat.has_expected
+        && cat.shards.len == 0 && cat.outcomes.len == 0 && cat.unindexed.len == 0;
+}
+
 fn table_name(key: u8[:]) -> const u8[:] {
     if ends_with(key, ".dat") { return key[..key.len - 4]; }
     return key;
@@ -78,23 +84,24 @@ fn discover_tables<Exists>(specs: const game::TableSpec[:], directories: const u
             knowns.push(true);
         }
     }
-    for path in directories {
-        let folded = lowercase_arena(arena, path);
-        var slash: i64 = -1;
-        for c, i in folded { if c == '/' { slash = i; } }
-        if slash < 0 { continue; }
-        let folder = folded[..slash + 1];
-        if folder != "data/balance/" && folder != "data/" { continue; }
-        let base = path[slash + 1..];
-        if !(ends_with(base, ".dat") || ends_with(base, ".datc64") || ends_with(base, ".dat64")) { continue; }
-        let key_owned = formats::table_key(path);
-        let key = arena_text(arena, key_owned[..]);
-        let lower = lowercase_arena(arena, key);
-        if index.get(lower) { continue; }
-        index.insert(lower, keys.len);
-        keys.push(key);
-        lowers.push(lower);
-        knowns.push(false);
+    for pass in 2 {
+        let wanted: const u8[:] = if pass == 0 { "data/balance/" } else { "data/" };
+        for path in directories {
+            let folded = lowercase_arena(arena, path);
+            var slash: i64 = -1;
+            for c, i in folded { if c == '/' { slash = i; } }
+            if slash < 0 || folded[..slash + 1] != wanted { continue; }
+            let base = path[slash + 1..];
+            if !(ends_with(base, ".dat") || ends_with(base, ".datc64") || ends_with(base, ".dat64")) { continue; }
+            let key_owned = formats::table_key(path);
+            let key = arena_text(arena, key_owned[..]);
+            let lower = lowercase_arena(arena, key);
+            if index.get(lower) { continue; }
+            index.insert(lower, keys.len);
+            keys.push(key);
+            lowers.push(lower);
+            knowns.push(false);
+        }
     }
     var order: i64[>..] = [];
     for i in keys.len { order.push(i); }
@@ -363,7 +370,7 @@ fn add_known_table(cat: Catalog&, name: u8[:], raw: u8[:], entry: TableFile, inp
     let word: i64 = if formats::table_is_64bit(entry.path) { 8 } else { 4 };
     let columns = game::schema(2, input.build, name, word);
     let table = game::open_dat(raw, columns[..], word);
-    if table.width == 0 { return str("Invalid DAT layout or header"); }
+    if table.width == 0 { return str("ValueError: Invalid DAT layout or header"); }
     var fields: const u8[:][>..] = [];
     var types:  const u8[:][>..] = [];
     for col in table.columns {
@@ -526,6 +533,7 @@ fn issue_name(issue: CatalogIssue) -> u8[:] {
 fn build_catalog_with<Read>(input: BuildInput&, entries: const TableFile[:], cat: Catalog&) -> u8[>..] {
     let invalid = validate_input(input);
     if invalid.len > 0 { return invalid; }
+    if !catalog_is_fresh(cat) { return str("Catalog must be empty before building"); }
     copy_text(cat.directory, str(input.output, "/data"));
     copy_text(cat.build, input.build);
     copy_text(cat.layout_digest, game::layout_digest_for(2, input.build));

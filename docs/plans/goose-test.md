@@ -195,6 +195,7 @@ when moved (`embed_file("../../data/default-build")`).
   backend**. The three skips are opt-in env gates:
   `gem_format::test_roundtrip_paths`, `translation_cases::test_decimal_format`,
   `translations::test_external_paths`.
+- Catalog pending case: `tests/unit/wiki/poe2/test_catalog.py::test_lua_query_uses_real_shards_and_preserves_null_zero_and_false` remains unported because this cloud workspace has no `lua` executable; all catalog builder cases are ported.
 - Environment-blocked, compile-checked only:
   - 12 C-linked suites / 36 functions (`arguments`, `articles`, `client`, `gems`,
     `item_rules`, `reader_properties`, `removals`, `review`, `skills`,
@@ -216,7 +217,8 @@ when moved (`embed_file("../../data/default-build")`).
   m1-m7. m8-m9 are open API limitations logged during the catalog-builder
   port. The framework `make test` runs `check.sh`, `hostile.sh`, `cache.sh`
   and `feedback.sh`.
-- Feedback point map (all fixed in the framework or documented contract):
+- Feedback point map (B1-B4, M1-M17 and m1-m7 fixed in the framework or
+  documented contract; m8-m9 open):
   - B1 `process.goose` collision wrapper + `feedback/process.goose`; B2-B4
     `feedback/imports.goose` and `feedback/lib/lib.goose`.
   - M1 `tests/feedback/args.goose`; M2 `failcount.goose`; M3

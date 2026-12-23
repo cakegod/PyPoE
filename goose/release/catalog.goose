@@ -1,6 +1,7 @@
 namespace release;
 import std;
 import os;
+import json;
 import dictionary;
 
 // Read generated directory literals without evaluating Lua. Escaped bytes
@@ -306,8 +307,80 @@ fn lua_map_literal(key: u8[:], value: u8[:]) -> u8[>..] {
 }
 
 fn lua_float_literal(out: u8[>..]&, value: f64) -> bool {
-    if value != value { return false; }
-    format(out, value);
+    if !is_finite(value) { return false; }
+    var text: u8[>..] = [];
+    json::format_number(text, value);
+    let negative = value < 0.0 || (value == 0.0 && 1.0 / value < 0.0);
+    var start = 0;
+    if text.len > 0 && text[0] == '-' { start = 1; }
+    var at = start;
+    while at < text.len && text[at] != 'e' && text[at] != 'E' { at++; }
+    let mantissa_end = at;
+    var explicit_exp = 0;
+    if at < text.len {
+        at++;
+        var sign: i64 = 1;
+        if at < text.len && text[at] == '+' { at++; }
+        else if at < text.len && text[at] == '-' { sign = -1; at++; }
+        var exponent = 0;
+        while at < text.len && text[at] >= '0' && text[at] <= '9' {
+            exponent = exponent * 10 + (text[at] - '0');
+            at++;
+        }
+        explicit_exp = sign * exponent;
+    }
+    var digits: u8[>..] = [];
+    var int_digits = 0;
+    var seen_dot = false;
+    for i in start..mantissa_end {
+        let c = text[i];
+        if c == '.' { seen_dot = true; continue; }
+        if c < '0' || c > '9' { return false; }
+        digits.push(c);
+        if !seen_dot { int_digits++; }
+    }
+    var first = 0;
+    while first < digits.len && digits[first] == '0' { first++; }
+    if first == digits.len {
+        if negative { out.push('-'); }
+        out.append("0.0");
+        return true;
+    }
+    var last = digits.len;
+    while last > first && digits[last - 1] == '0' { last--; }
+    let sig = digits[first..last];
+    let exponent = (int_digits - 1 - first) + explicit_exp;
+    if negative { out.push('-'); }
+    if exponent >= -4 && exponent < 16 {
+        if exponent >= 0 {
+            let whole = exponent + 1;
+            if sig.len <= whole {
+                out.append(sig);
+                for i in whole - sig.len { out.push('0'); }
+                out.append(".0");
+            } else {
+                out.append(sig[..whole]);
+                out.push('.');
+                out.append(sig[whole..]);
+            }
+        } else {
+            out.append("0.");
+            for i in -exponent - 1 { out.push('0'); }
+            out.append(sig);
+        }
+    } else {
+        out.push(sig[0]);
+        if sig.len > 1 {
+            out.push('.');
+            out.append(sig[1..]);
+        }
+        out.push('e');
+        var exp_value = exponent;
+        if exp_value < 0 { out.push('-'); exp_value = -exp_value; }
+        else { out.push('+'); }
+        if exp_value < 10 { out.push('0'); }
+        append_u64(out, exp_value as u64);
+    }
     return true;
 }
 

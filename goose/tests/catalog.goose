@@ -485,6 +485,12 @@ fn test_lua_literals_are_data_and_large_ids_are_exact(t: Test&) {
     var out: u8[>..] = [];
     let finite = release::lua_float_literal(&out, 0.0 / 0.0);
     t.truth(!finite);
+    checked_float_literal(t, 1e15, "1000000000000000.0");
+    checked_float_literal(t, 1.2e15, "1200000000000000.0");
+    checked_float_literal(t, 1e16, "1e+16");
+    checked_float_literal(t, 1e-5, "1e-05");
+    checked_float_literal(t, 1e-4, "0.0001");
+    checked_float_literal(t, -0.0, "-0.0");
 }
 
 fn test_only_exhaustive_single_build_results_can_be_released(t: Test&) {
@@ -656,6 +662,12 @@ fn has_json_member(node: json::Node?, key: u8[:]) -> bool {
     return false;
 }
 
+fn checked_float_literal<T>(t: T&, value: f64, expected: u8[:]) {
+    var out: u8[>..] = [];
+    t.truth(release::lua_float_literal(&out, value));
+    t.equal(out, expected);
+}
+
 fn empty_marker() -> u8[>..] {
     var raw: u8[4]   = [0; 4];
     var out: u8[>..] = [];
@@ -769,6 +781,9 @@ fn test_builder_rejects_unpinned_or_unindexed_clients(t: Test&) {
     let err = release::build_catalog_with(valid, entries[..], &catalog) { path, raw => path.len < 0 };
     t.equal(err, "");
     t.equal(catalog.outcomes.len, 0);
+    let reuse = release::build_catalog_with(valid, entries[..], &catalog) { path, raw => path.len < 0 };
+    t.equal(reuse, "Catalog must be empty before building");
+    t.equal(catalog.outcomes.len, 0);
     t.equal(builder_file(t, str(root, "/tables.json")), "{}\n");
     var none = release::Manifest {};
     t.equal(builder_file(t, str(root, "/catalog.lua")), release::manifest(&catalog, &none));
@@ -779,6 +794,7 @@ fn test_builder_discovers_tables_in_casefold_order(t: Test&) {
     specs.push(game::TableSpec { "Alpha.dat", 0, "" });
     specs.push(game::TableSpec { "MissingKnown.dat", 0, "" });
     let directories: const u8[:][] = [
+        "Data/alpha.dat",
         "data/balance/alpha.datc64",
         "data/balance/Extra.dat64",
         "data/balance/extra.datc64",
@@ -1095,6 +1111,23 @@ fn test_late_decode_failure_discards_only_the_incomplete_table(t: Test&) {
     binary::write_u32le(raw, 0);
     binary::write_u32le(raw, 0);
     t.write_fixture(root, "Data/mat_table.dat", raw[..]);
+    let probe_expected: const u8[:][] = [];
+    var probe = release::Catalog {};
+    release::init(&probe, str(root, "/probe"), "1.0.0.4.3", 196608, probe_expected[..], "");
+    var parsed = formats::MatTable {};
+    let parsed_ok = formats::parse_mat_table(raw[..], parsed);
+    t.truth(!parsed_ok);
+    t.equal(parsed.error, "Unordered mat_table pair keys");
+    t.equal(parsed.records.len, count);
+    var probe_arena: u8[>..]            = [];
+    var probe_cells: release::Cell[>..] = [];
+    release::mat_cells(parsed, probe_arena, probe_cells);
+    let probe_fields: const u8[:][] = ["Section", "Key", "Unknown0", "Offset", "Words"];
+    let probe_types:  const u8[:][] = ["uint", "ulong", "ulong", "uint", "ref|list|ushort"];
+    var probe_ds = release::Dataset {};
+    let probe_err = release::add_rows(&probe, "mat_table", probe_fields[..], probe_types[..], "", probe_cells[..], parsed.records.len + 1, &probe_ds);
+    t.contains(probe_err, "decoded row count differs from the DAT header");
+    t.truth(probe.shards.len > 1);
     var entries: release::TableFile[>..] = [];
     entries.push(release::TableFile { "Empty.dat", "Empty.dat", false });
     entries.push(release::TableFile { "mat_table.dat", "Data/mat_table.dat", false });

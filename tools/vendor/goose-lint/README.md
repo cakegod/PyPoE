@@ -90,13 +90,17 @@ The front end and the rule engine are separate layers:
   its lexical scope and rule-neutral child fields. Location helpers return
   1-based lines and byte columns; end columns point one past the last byte like
   `goose check --diagnostics json`.
-- `lint/tokens.goose` and `lint/types.goose` hold token accessors and the type
-  descriptor parser, resolver, layout, element-property and exact-equality
-  code. Type positions are parsed by a separate path and never create value
-  nodes; cast targets recognize nested generic types without turning array
-  lengths such as `T[T.len]` into value expressions. Type descriptors live in
-  flat parallel arrays and resolve aliases and named declarations by binding
-  identity, never by spelling.
+- `lint/tokens.goose` and the focused type modules hold token accessors and
+  type handling: `lint/type_parse.goose` parses annotation types, builds and
+  copies descriptors, and implements exact equality, `PlainOf` and load
+  semantics; `lint/type_resolve.goose` resolves declarations, aliases and
+  generic arguments; `lint/type_layout.goose` owns sizes, padding, layout,
+  fixed/re/resizable classes and element linear/self-relative properties. Type
+  positions are parsed by a separate path and never create value nodes; cast
+  targets recognize nested generic types without turning array lengths such as
+  `T[T.len]` into value expressions. Type descriptors live in flat parallel
+  arrays and resolve aliases and named declarations by binding identity, never
+  by spelling.
 - `lint/parse_util.goose` contains declaration predicates, pattern binding,
   generic lookahead and operator precedence. `lint/literals.goose` decodes
   decimal and hexadecimal integer literals with underscores for the
@@ -111,17 +115,19 @@ The front end and the rule engine are separate layers:
   annotation types into descriptor ids and records field qualifiers, by-ref
   initialization, cast target types and pad sizes. Unknown fragments recover
   to an error node instead of rescanning or hanging.
-- `lint/facts.goose` resolves declarations by lexical scope and visibility:
-  `let`/`var`/`const`, parameters, loop, pattern, lambda and implicit `it`
-  bindings, nested scopes, fields, functions, types and aliases, resolves
-  annotation types, marks mutated/escaped slice slots from syntax and type
-  descriptors without evaluating expressions, then evaluates expression facts
-  on demand for the expressions rules ask about. It answers
-  resolved type, array kind/capacity/mask, writability, element linear and
-  self-relative properties, storage root/alias and checked-bounds (`f_bce`),
-  using tri-state values with an explicit unknown state. Test inspection,
-  span and fact helpers live under `tests/support/` and `tests/facts.goose`,
-  outside the production lint package.
+- The fact layer is split by responsibility: `lint/type_resolve.goose` binds
+  names and resolves annotation types (`let`/`var`/`const`, parameters, loop,
+  pattern, lambda and implicit `it` bindings, nested scopes, fields, functions,
+  types and aliases); `lint/mutation.goose` marks mutated/escaped slice slots
+  from syntax and type descriptors without evaluating expressions;
+  `lint/expr_facts.goose` evaluates expression facts on demand for expressions
+  rules ask about; and `lint/roots.goose` builds storage-root paths and answers
+  root/alias facts, including `binding_root`. Together they answer resolved
+  type, array kind/capacity/mask, writability, element linear and self-relative
+  properties, storage root/alias and checked-bounds (`f_bce`), using tri-state
+  values with an explicit unknown state. Test inspection, span and fact helpers
+  live under `tests/support/` and `tests/facts.goose`, outside the production
+  lint package.
 - `lint/matcher.goose` matches all rules in one pass over the shared tree and
   sorts findings deterministically by source offset and rule order. Each rule
   declares its id, group, default level, message, help, why, before/after
@@ -149,14 +155,16 @@ Rules declare their facts explicitly:
 
 The linter never guesses types, element types, aliases or overloads from
 identifier names, and the built binary stays standalone: it does not spawn the
-compiler or LSP at run time. `lint/facts.goose` resolves declarations by
-lexical scope and visibility, parses annotation types into flat descriptors,
-resolves aliases/declarations and marks mutated or escaped slice-like slots
-in `prepare_facts` without evaluating any expression node: mutation marking uses
-only syntax and type descriptors. Expression facts are evaluated **on
-demand**: the only current consumer, `match_push_loop`, calls `eval_node` for
-the receiver, iterable and argument of candidate push loops. Evaluating those
-expressions recursively evaluates their subexpressions and, through
+compiler or LSP at run time. `lint/type_resolve.goose`, `lint/type_parse.goose`
+and `lint/type_layout.goose` resolve declarations and annotation types by
+lexical scope and visibility into flat descriptors, and `lint/mutation.goose`
+marks mutated or escaped slice-like slots in `prepare_facts` without evaluating
+any expression node: mutation marking uses only syntax and type descriptors.
+Expression facts are evaluated **on demand** in `lint/expr_facts.goose`: the
+only current consumer, `match_push_loop`, calls `eval_node` for the receiver,
+iterable and argument of candidate push loops; `lint/roots.goose` supplies the
+root and alias paths used by those facts. Evaluating those expressions
+recursively evaluates their subexpressions and, through
 `binding_type`/`binding_root`, the declaration initializers and alias bindings
 they resolve to; every other expression node stays at its initialized unknown
 state and is never evaluated. Fact tests materialise all nodes with a local
@@ -200,8 +208,10 @@ pinned grammar and compiler source:
   qualifiers;
 - element properties: holds linear values and holds self-relative references
   (plain refs and slices do not expose what they point at; in-pool refs copy
-  safely and report no self-relative references). Enums never hold linear
-  values in the compiler's `HoldsLinear` model;
+  safely and report no self-relative references). Like the compiler's
+  `HoldsLinearOf`, enum properties recurse through enum payload fields; a
+  linear payload field makes the enum hold linear values, and the compiler's
+  typecheck rejects such a payload (`typecheck_types.h:242-245`);
 - storage root and alias: local, parameter, global and captured roots, inline
   field chains where distinct fields of one non-root or root struct are
   distinct, fixed array elements at constant indices, slice/reference and
@@ -228,9 +238,11 @@ pinned grammar and compiler source:
 
 Fixed-mode enums are `SC_FIXED` in the compiler's `ClassOf`, have exact
 tag+payload size from valid fixed payloads and variant-field self-relative
-properties (self-relative fixed-mode payloads are rejected by the compiler);
-enums never hold linear values. Variable-mode enums (`E..`) are never fixed
-class and have no fixed byte image (`CAP_UNKNOWN`); their resizable class comes
+properties (self-relative fixed-mode payloads are rejected by the compiler).
+Enum linear properties recurse through payload fields as `HoldsLinearOf` does;
+typecheck rejects a linear payload, so the fact and the compiler both report
+the recursive property. Variable-mode enums (`E..`) are never fixed class and
+have no fixed byte image (`CAP_UNKNOWN`); their resizable class comes
 from variant fields. Marked `unknown` and never guessed: cross-file and
 qualified types, generic or untyped parameters, call results, dynamic
 capacities (`i64[..]`), non-literal capacities, layout or element
@@ -253,20 +265,20 @@ fact the layer decides has one of these proofs; anything outside a row stays
 
 | Fact | Linter code path | Compiler / grammar proof |
 | --- | --- | --- |
-| Type descriptors: primitive, array kind/capacity/length storage, slice, reference width/optional/in-pool, `const`/`linear`, enum variable mode | `types.goose parse_type_cursor()` 217-330, `parse_type_primary_cursor()` 332-418, `classify_type()` 426-472, `add_array_type()` 197-205, `add_ref_type()` 187-195, `add_slice_type()` 207-215, `lenstore_of()` 169-176 | `parser.h:1252` `ParseType` (postfix slice/array/reference/optional/variable-mode/variant nodes; closes 1363); `parser.h:1367` `ParseLengthStorage` (u8/u16/u32/u64/varint); `parser.h:1389` `ParseTypePrimary` (primitive/named/generic/fn); `parser.h:752` `ParseEnumDecl` (variant bodies 778-782); `parser.h:2117` `ParseArrayLit`; `ast.h:60,240,255` enum mode |
-| Named types, aliases, generic arguments, declaration identity | `types.goose type_find_binding()` 474-493, `resolve_type()` 522-578, `resolve_all_types()` 580-583; `syntax.goose find_binding_for()` 319-337; `facts.goose resolve_names()` 8-17, `binding_type()` 517-550, `loop_binding_type()` 494-515 | `resolve.h:22` `ResolveTypeNames` classification/namespace lookup; `resolve.h:145-224` alias cycle rejection and structural substitution plus variant lookup; `ast.h:3209-3238` shared type namespace, nearest declaration shadows; `ast.h:2692-2705` structs/enums/aliases share one type namespace; `typecheck_flow.h:2074-2130` for-loop iterable/element binding (refs iterate pointee, `LoadType`, fixed-class by value, relative refs load plain) |
-| Exact type equality (`TypeEq`, tri-state) | `types.goose type_equal()` 969-1068 | `typecheck.h:989-1034` `TypeEq` (qualifiers, nominal declaration+args, enum mode, array kind/capacity/length storage, slice element, reference width/optional/pool); generic-parameter identity is the only generic equality claimed |
-| Literal and expression types (`f_type`), unary/binary/cast/index/slice shapes, unknown call/member boundaries | `facts.goose eval_node()` 674-1096; `set_expr_facts()` 416-456 | Literals `typecheck_nodes.h:10` IntLit (u suffix i64/u64), `21` FltLit f64, `30` BoolLit, `55` StrLit `const u8[:]`; char literal `lexer.h:379-384` (same token/flags as IntLit, i64); unary `typecheck_nodes.h:425`; binary/logical/result `typecheck_exprs.h:1928` CheckLogical, `1963` CheckBinaryResult, `2113` NumericBinary; cast `typecheck_nodes.h:550`; member `.len`/builtin shape `typecheck_nodes.h:469-518` (`Dot::Check`, len 500-507), `builtins.h:58` RecvKindOf, `72` BUILTINS; containers `typecheck_exprs.h:254-325`, `typecheck_nodes.h:500-547` (index 523-526, slice 528-547); struct literal `typecheck_nodes.h:314` `StructLit::Check`; array literal homogeneity/natural type `typecheck_nodes.h:183` (`natural()` 217-224) |
-| Array kind/capacity/mask/element (`f_akind`, `f_cap`, `f_mask`, `f_elem`) | `facts.goose fill_shape()` 402-414, `set_expr_facts()` 416-456, `eval_node()` 674-1096 (index 851-889, slice 890-918, array literal 919-1022, member 1036-1086); `types.goose mask_of_akind()` 1109-1117 | `ast.h:351` `IsPlainRef`, `355` `IsRelRef`; `builtins.h:43` receiver masks, `58` `RecvKindOf`, `72` BUILTINS table (`len` 97, `push` 102, `append` 103); `typecheck_types.h:360` `ClassOf`; `typecheck_types.h:796` array validation |
-| `PlainOf` and load semantics (`load_type`, `plain_of`) | `types.goose plain_of()` 1072-1082, `load_type()` 1084-1107 | `ast.h:3026` `PlainOf` clears only outer `const`/`linear`, leaving refs/slices alone; `typecheck_types.h:873` `LoadType` order (varint→i64, const non-ref/slice→plain, relative ref→plain ref preserving qualifiers); `typecheck_types.h:890` `LoadedTypeEq`; `typecheck_exprs.h:1561` `CheckRefOf` (no ref-to-ref, loads stored reference) |
-| Sizes: primitives, arrays, slices, references, limited length prefix, variable length default | `types.goose type_size()` 769-864, `type_resizable()` 715-767, `type_is_fixed_class()` 1119-1172, `lenstore_of()` 169-176 | `codegen_types.h:142` `IsFatRef`, `293` `FixedSize` (primitive/ref/slice/struct/enum/fixed-array/limited-array cases); `codegen_types.h:178` `LenStore` (A_VAR default u32, A_LIMITED smallest fitting width); `typecheck_types.h:360` `ClassOf`; `codegen.h:459` `TagStore`, `460` `TagSize`; `codegen.h:390` `IsResz`, `391` `IsRoot` |
-| Pad and alignment, packed struct layout, empty struct | `types.goose pad_align_of()` 622-639, `type_size()` struct pad/layout branch 811-850 (root 814, empty 849), `enum_payload_size()` pad branch 678-697 | `codegen_types.h:239` `PadAlign` (int/float width, varint 1, plain ref 8, relative ref width/varint 1, slice 8, default 1); `codegen_types.h:252` `LayoutFields` (explicit pad bytes, bare pad aligns next real field, fields sum); `codegen_types.h:279` `StructLayout`, `286` `VariantLayout`; empty struct 1 in `FixedSize` at `293`; `typecheck_types.h:93-101` root fields independent/no packed layout |
-| Root struct facts (`SC_ROOT`: no packed size, not fixed class/resizable, plain references 8 bytes) | `types.goose struct_is_root()` 641-644, `type_size()` root branch 811-814, `type_resizable()` root 724-727, `type_is_fixed_class_depth()` root 1146-1149 | `typecheck_types.h:67` `GetStructInst` (`SC_ROOT` 77-95, root fields independent storage 93-95); `typecheck_types.h:100-101` root no pad; `typecheck_types.h:128-135` root resizable-field rule; `typecheck_types.h:755-764` root placement; `typecheck_types.h:855-857` root references must be plain; `ast.h:2145` `varclass`; `codegen_types.h:89-102` `Cls` class view (struct 93, array 96-101); `codegen.h:391` `IsRoot` |
-| Fixed-mode and variable-mode enum sizes, classes and properties | `types.goose enum_payload_size()` 654-713, `type_size()` enum branch 851-861, `type_resizable()` enum branch 744-764, `type_props()` enum branch 876-902, `type_is_fixed_class_depth()` enum branch 1128-1133 | `typecheck_types.h:168` `GetEnumInst` (builds all variants 193-194); `typecheck_types.h:227` `BuildVariant` (linear payload rejected 244-247, variant layout/varclass 249-256); `typecheck_types.h:376-383` `ClassOf` (fixed mode `SC_FIXED`, variable mode `varclass`); `typecheck_types.h:766-781` enum validation (fixed-mode payloads must be fixed size, self-relative fixed payloads rejected); `ast.h:2145` `varclass = SC_VARIABLE`; `ast.h:3109` `EnumOf`; `codegen_types.h:293` `FixedSize` enum branch 310-317; `codegen_types.h:252` `LayoutFields`, `286` `VariantLayout`; `codegen.h:459` tag width; `ast.h:2178` `HoldsLinearOf`, `2193` `HasRelRefOf` |
-| Element linear and self-relative properties (`f_elem_linear`, `f_elem_relref`) | `types.goose type_props()` 866-949, `type_has_linear()` 951-957, `type_has_relref()` 959-967; `facts.goose fill_shape()` 402-414 | `ast.h:2178` `HoldsLinearOf` (self `linear`, refs/slices stop, arrays recurse, struct/enum fields recurse); `ast.h:2193` `HasRelRefOf` (plain refs/slices stop, in-pool offsets copy safely, self-relative refs count); `typecheck_types.h:680` `HoldsLinear` (enum payloads hold none: `BuildVariant` rejects linear at 244-247); `typecheck_types.h:950` `HasRelRefT`; `builtins.h:30-38` flags |
-| Writability (`f_writable`) | `facts.goose binding_writable()` 558-587, `eval_node()` unary 754-801, index 851-889, slice 890-918, member 1036-1086 | `builtins.h:34` `BF_WRITE`; `typecheck_builtins.h:374-375` writable-receiver error; `typecheck_exprs.h:1561` `CheckRefOf` writability (const/fields/refs/slices); `typecheck_exprs.h:254-291` `ReadBackLVal`/`SlotLoadWritable` shallow const and self-relative rules; `typecheck_exprs.h:294` `ContainerRead` const slot; `typecheck_nodes.h:528` slice view retains base writability |
-| Storage roots and alias (`f_root`, `roots_alias`) | `facts.goose type_descriptor_slice_like()` 88-102, `node_is_slice_like()` 104-132, `binding_is_slice_like()` 134-147, `type_is_ref_to_slice()` 149-156, `mark_binding_mutated()` 158-183, `slice_name_escapes()` 197-223, `mark_mutations()` 225-269 (all evaluation-free), `root_*`/`roots_alias()` 271-361, `binding_root()` 589-672, `eval_node()` root branches 851-889, 919-1022, 1036-1086; `syntax.goose` root arrays | `typecheck.h:1378` `RootsOf` variable own storage, `1390` `TempRoot`, `1403` `RefRootOf`; `typecheck.h:295-319` `Dest` variable storage; `typecheck.h:1855` read-back roots; `typecheck_builtins.h:4072` `MayAliasRoots` (same root, distinct exact component fields of one owner, own local versus class, inexact bounds, temp distinct); `typecheck_nodes.h:528-547` slice view (`SliceProvenance`/`SetProv`); `typecheck_exprs.h:1561` references; `typecheck_exprs.h:545` for-sequence storage; `typecheck_types.h:93-95` root fields independent storage; `codegen_types.h:252` inline struct fields; `typecheck_types.h:855-857` root refs plain |
-| Checked-bounds (`f_bce`) | `facts.goose init_fact_arrays()` 19-43, `set_expr_facts()` 416-420 | Always `BCE_UNKNOWN`: `goose check --bce-lines` is a per-line count (generated C has no expression-node map), so no source proof for a per-expression fact exists; no rule consumes it |
+| Type descriptors: primitive, array kind/capacity/length storage, slice, reference width/optional/in-pool, `const`/`linear`, enum variable mode | `type_parse.goose parse_type_cursor()` 212-325, `parse_type_primary_cursor()` 327-412, `classify_type()` 421-464, `add_array_type()` 192-200, `add_ref_type()` 182-190, `add_slice_type()` 202-206, `lenstore_of()` 169-176 | `parser.h:1252` `ParseType` (postfix slice/array/reference/optional/variable-mode/variant nodes; closes 1363); `parser.h:1367` `ParseLengthStorage` (u8/u16/u32/u64/varint); `parser.h:1389` `ParseTypePrimary` (primitive/named/generic/fn); `parser.h:752` `ParseEnumDecl` (variant bodies 778-782); `parser.h:2117` `ParseArrayLit`; `ast.h:60,240,255` enum mode |
+| Named types, aliases, generic arguments, declaration identity | `type_resolve.goose type_find_binding()` 6-27, `resolve_type()` 29-85, `resolve_all_types()` 87-90, `resolve_names()` 137-145; `syntax.goose find_binding_for()` 314-334; `expr_facts.goose binding_type()` 146-179, `loop_binding_type()` 123-144 | `resolve.h:22` `ResolveTypeNames` classification/namespace lookup; `resolve.h:145-224` alias cycle rejection and structural substitution plus variant lookup; `ast.h:3209-3238` shared type namespace, nearest declaration shadows; `ast.h:2692-2705` structs/enums/aliases share one type namespace; `typecheck_flow.h:2074-2130` for-loop iterable/element binding (refs iterate pointee, `LoadType`, fixed-class by value, relative refs load plain) |
+| Exact type equality (`TypeEq`, tri-state) | `type_parse.goose type_equal()` 496-596 | `typecheck.h:989-1034` `TypeEq` (qualifiers, nominal declaration+args, enum mode, array kind/capacity/length storage, slice element, reference width/optional/pool); generic-parameter identity is the only generic equality claimed |
+| Literal and expression types (`f_type`), unary/binary/cast/index/slice shapes, unknown call/member boundaries | `expr_facts.goose eval_node()` 218-646; `set_expr_facts()` 53-93 | Literals `typecheck_nodes.h:10` IntLit (value: i64, or u64 above i64.max; no suffix; lexer.h:403-483), `21` FltLit f64, `30` BoolLit, `55` StrLit `const u8[:]`; char literal `lexer.h:379-384` (same token/flags as IntLit, i64); unary `typecheck_nodes.h:425`; binary/logical/result `typecheck_exprs.h:1928` CheckLogical, `1963` CheckBinaryResult, `2113` NumericBinary; cast `typecheck_nodes.h:550`; member `.len`/builtin shape `typecheck_nodes.h:469-518` (`Dot::Check`, len 500-507), `builtins.h:58` RecvKindOf, `72` BUILTINS; containers `typecheck_exprs.h:254-325`, `typecheck_nodes.h:500-547` (index 523-526, slice 528-547); struct literal `typecheck_nodes.h:314` `StructLit::Check`; array literal homogeneity/natural type `typecheck_nodes.h:183` (`natural()` 217-224) |
+| Array kind/capacity/mask/element (`f_akind`, `f_cap`, `f_mask`, `f_elem`) | `expr_facts.goose fill_shape()` 39-51, `set_expr_facts()` 53-93, `eval_node()` 218-646 (index 399-437, slice 438-466, array literal 467-583, member 584-646); `type_layout.goose mask_of_akind()` 342-350 | `ast.h:351` `IsPlainRef`, `355` `IsRelRef`; `builtins.h:43` receiver masks, `58` `RecvKindOf`, `72` BUILTINS table (`len` 97, `push` 102, `append` 103); `typecheck_types.h:360` `ClassOf`; `typecheck_types.h:796` array validation |
+| `PlainOf` and load semantics (`load_type`, `plain_of`) | `type_parse.goose plain_of()` 599-609, `load_type()` 611-633 | `ast.h:3026` `PlainOf` clears only outer `const`/`linear`, leaving refs/slices alone; `typecheck_types.h:873` `LoadType` order (varint→i64, const non-ref/slice→plain, relative ref→plain ref preserving qualifiers); `typecheck_types.h:890` `LoadedTypeEq`; `typecheck_exprs.h:1561` `CheckRefOf` (no ref-to-ref, loads stored reference) |
+| Sizes: primitives, arrays, slices, references, limited length prefix, variable length default | `type_layout.goose type_size()` 140-235, `type_resizable()` 86-138, `type_is_fixed_class()` 352-405, `lenstore_of()` 169-176 | `codegen_types.h:142` `IsFatRef`, `293` `FixedSize` (primitive/ref/slice/struct/enum/fixed-array/limited-array cases); `codegen_types.h:178` `LenStore` (A_VAR default u32, A_LIMITED smallest fitting width); `typecheck_types.h:360` `ClassOf`; `codegen.h:459` `TagStore`, `460` `TagSize`; `codegen.h:390` `IsResz`, `391` `IsRoot` |
+| Pad and alignment, packed struct layout, empty struct | `type_layout.goose pad_align_of()` 6-23, `type_size()` struct pad/layout branch 182-225 (root check 185, empty 220), `enum_payload_size()` pad branch 54-73 | `codegen_types.h:239` `PadAlign` (int/float width, varint 1, plain ref 8, relative ref width/varint 1, slice 8, default 1); `codegen_types.h:252` `LayoutFields` (explicit pad bytes, bare pad aligns next real field, fields sum); `codegen_types.h:279` `StructLayout`, `286` `VariantLayout`; empty struct 1 in `FixedSize` at `293`; `typecheck_types.h:93-101` root fields independent/no packed layout |
+| Root struct facts (`SC_ROOT`: no packed size, not fixed class/resizable, plain references 8 bytes) | `type_layout.goose type_size()` root check `node.aux == 1` 185, `type_resizable()` root check 98, `type_is_fixed_class_depth()` root check 382; root facts are set in `roots.goose binding_root()` 155-236 (`root_add()` fresh roots 16-24) and `expr_facts.goose eval_node()` 218-646 | `typecheck_types.h:67` `GetStructInst` (`SC_ROOT` 77-95, root fields independent storage 93-95); `typecheck_types.h:100-101` root no pad; `typecheck_types.h:128-135` root resizable-field rule; `typecheck_types.h:755-764` root placement; `typecheck_types.h:855-857` root references must be plain; `ast.h:2145` `varclass`; `codegen_types.h:89-102` `Cls` class view (struct 93, array 96-101); `codegen.h:391` `IsRoot` |
+| Fixed-mode and variable-mode enum sizes, classes and properties | `type_layout.goose enum_payload_size()` 25-84, `type_size()` enum branch 222-233, `type_resizable()` enum branch 115-137, `type_props()` enum branch 247-277, `type_is_fixed_class_depth()` enum branch 1128-1133 | `typecheck_types.h:168` `GetEnumInst` (builds all variants 193-194); `typecheck_types.h:227` `BuildVariant` (linear payload rejected 244-247, variant layout/varclass 249-256); `typecheck_types.h:376-383` `ClassOf` (fixed mode `SC_FIXED`, variable mode `varclass`); `typecheck_types.h:766-781` enum validation (fixed-mode payloads must be fixed size, self-relative fixed payloads rejected); `ast.h:2145` `varclass = SC_VARIABLE`; `ast.h:3109` `EnumOf`; `codegen_types.h:293` `FixedSize` enum branch 310-317; `codegen_types.h:252` `LayoutFields`, `286` `VariantLayout`; `codegen.h:459` tag width; `ast.h:2178` `HoldsLinearOf`, `2193` `HasRelRefOf` |
+| Element linear and self-relative properties (`f_elem_linear`, `f_elem_relref`) | `type_layout.goose type_props()` 237-324, `type_has_linear()` 326-332, `type_has_relref()` 334-340; `expr_facts.goose fill_shape()` 39-51 | `ast.h:2178` `HoldsLinearOf` (self `linear`, refs/slices stop, arrays recurse, struct/enum fields recurse); `ast.h:2193` `HasRelRefOf` (plain refs/slices stop, in-pool offsets copy safely, self-relative refs count); `typecheck_types.h:680` `HoldsLinear`; `HoldsLinearOf` recurses enum payload fields and typecheck rejects a linear enum payload at `typecheck_types.h:242-245` (the fact reports the recursive property); `typecheck_types.h:950` `HasRelRefT`; `builtins.h:30-38` flags |
+| Writability (`f_writable`) | `expr_facts.goose binding_writable()` 187-216, `eval_node()` 218-646 (unary 301-397, index 399-437, slice 438-466, member 584-646) | `builtins.h:34` `BF_WRITE`; `typecheck_builtins.h:374-375` writable-receiver error; `typecheck_exprs.h:1561` `CheckRefOf` writability (const/fields/refs/slices); `typecheck_exprs.h:254-291` `ReadBackLVal`/`SlotLoadWritable` shallow const and self-relative rules; `typecheck_exprs.h:294` `ContainerRead` const slot; `typecheck_nodes.h:528` slice view retains base writability |
+| Storage roots and alias (`f_root`, `roots_alias`) | `mutation.goose type_descriptor_slice_like()` 42-56, `node_is_slice_like()` 58-86, `binding_is_slice_like()` 88-101, `type_is_ref_to_slice()` 103-110, `mark_binding_mutated()` 112-137, `slice_name_escapes()` 151-177, `mark_mutations()` 179-223 (all evaluation-free); `roots.goose root_*`/`roots_alias()` 16-106, `binding_root()` 155-236; `expr_facts.goose eval_node()` root branches 218-646; `syntax.goose` root arrays | `typecheck.h:1378` `RootsOf` variable own storage, `1390` `TempRoot`, `1403` `RefRootOf`; `typecheck.h:295-319` `Dest` variable storage; `typecheck.h:1855` read-back roots; `typecheck_builtins.h:4072` `MayAliasRoots` (same root, distinct exact component fields of one owner, own local versus class, inexact bounds, temp distinct); `typecheck_nodes.h:528-547` slice view (`SliceProvenance`/`SetProv`); `typecheck_exprs.h:1561` references; `typecheck_exprs.h:545` for-sequence storage; `typecheck_types.h:93-95` root fields independent storage; `codegen_types.h:252` inline struct fields; `typecheck_types.h:855-857` root refs plain |
+| Checked-bounds (`f_bce`) | `expr_facts.goose init_fact_arrays()` 13-37, `set_expr_facts()` 53-60 | Always `BCE_UNKNOWN`: `goose check --bce-lines` is a per-line count (generated C has no expression-node map), so no source proof for a per-expression fact exists; no rule consumes it |
 
 Tests validate these facts against the compiler (`tests/facts.goose`) and keep
 unknown states silent (`tests/rules.goose`).
@@ -460,14 +472,16 @@ Measured on the whole `goose/` tree (131 files, 21,775 lines) with
 | Previous: shared syntax front end | 29.5-45.4 ms | 30.2 ms | 20,148 KiB |
 | Previous: shared front end and earlier rules | 29.9-58.0 ms | 30.3 ms | 16,792 KiB |
 | Previous: eager fact layer (7dd1ac0e) | 53.6-71.8 ms | 55.9 ms | 16,488 KiB |
-| Current: evaluation-free preparation, demand-driven facts | 45.7-88.1 ms | 50.0 ms | 11,872 KiB |
+| Previous: evaluation-free preparation, demand-driven facts (1742e76b) | 45.7-88.1 ms | 50.0 ms | 11,872 KiB |
+| Current: fixes and focused fact modules | 42.5-96.7 ms | 52.1 ms | 16,512 KiB |
 
 The current binary was measured in two 16-run sessions on the cloud checkout:
-45.7-88.1 ms (median 50.0 ms, peak RSS 11,872 KiB) and 48.4-76.3 ms (median
-61.2 ms, peak RSS 12,100 KiB). The spread and session difference are cloud
-CPU noise; the median remains below the 75 ms budget. An earlier same-session
-remeasurement of the eager binary gave 66.8 ms median and 12,164 KiB peak
-RSS.
+42.5-68.0 ms (median 51.9 ms, peak RSS 16,464 KiB) and 45.8-96.7 ms (median
+52.1 ms, peak RSS 16,512 KiB). The spread and session difference are cloud
+CPU noise; the medians are in the previous 50-61 ms range and below the 75 ms
+budget. Peak RSS is higher than the earlier 11.9-12.1 MiB sessions because
+`Program.source` now owns its bytes, which lets the test constructor reset one
+shared `Program`; the earlier row is retained as history.
 
 The stage profile over all 131 files (1,003,577 bytes, three in-process passes
 with `clock_ns`) puts the cost at: `parse_program` 25.0 ms, `resolve_names`

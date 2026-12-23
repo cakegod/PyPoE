@@ -73,12 +73,14 @@ fn check_keys<T>(t: T&, patch: u8[:], name: u8[:], keys: const u8[:][:], target:
 
 fn test_reviewed_targets(t: Test&) {
     check_keys(t, "", "EnvironmentTransitions.dat", ["Environment"], "MiscObjects.dat", 1);
-    for patch in ["0.5.5.10", "1.0.0.4.3", "1.0.0.5.3"] {
+    for patch in ["0.5.5.10", "1.0.0.4.3", "1.0.0.5.3", "1.0.1.1"] {
         check_keys(t, patch, "EnvironmentTransitions.dat", ["Environment"], "MiscObjects.dat");
         if patch == "0.5.5.10" { continue; }
         check_keys(t, patch, "Expedition2Runes.dat", ["Key1"], "Mods.dat");
         check_keys(t, patch, "MonsterVarieties.dat", ["Keys3"], "Mods.dat");
         check_keys(t, patch, "UniqueSoulEntrapment.dat", ["Keys1"], "Mods.dat");
+        check_keys(t, patch, "ConquerorsRangedEffects.dat", ["Key0"], "MiscObjects.dat");
+        check_keys(t, patch, "GrantedEffectStatSetsBooleanTemplates.dat", ["Keys0"], "Stats.dat");
     }
 }
 
@@ -258,7 +260,7 @@ fn bundled_catalog<T>(t: T&, game_id: i64, patch: u8[:], count: i64) {
     let digest = game::layout_digest_for(game_id, patch);
     t.equal(digest.len, 64);
     let expected = if game_id == 1 { "6bb76ede5bf3daaa7bbc2fd5080ef13b7b3dff63cf751e2d395e04645c6b0a24" }
-        else { "ccdde1bc5a77396e20c15a100cb6cdbff86b9a32635143ae0e63f21d79746731" };
+        else { "46417a920471847630670dad71e3be0d35b0ba0d1442179c75bf32a4d3f0099d" };
     t.equal(digest, expected);
     var layouts = dictionary<const u8[:], const u8[:]> {};
     for spec in tables { t.truth(layouts.insert(spec.name, spec.description), spec.name); }

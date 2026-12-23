@@ -6190,7 +6190,7 @@ def _schema_at(patch: tuple[int, ...] | None) -> Specification:
         ),
         "ConquerorsRangedEffects.dat": table(
             UNIQUE_ID,
-            ("ref|out", "Key0"),
+            ("ref", "MiscObjects", "Key0"),
             ("float", "Unknown0", "Unknown1"),
             ("int", "Unknown2"),
             ("float", "Unknown3"),
@@ -6406,7 +6406,7 @@ def _schema_at(patch: tuple[int, ...] | None) -> Specification:
         ),
         "GenericItemContainerSlotId.dat": table(UNIQUE_ID),
         "GrantedEffectStatSetsBooleanTemplates.dat": table(
-            UNIQUE_ID, ("ref|list|ref|out", "Keys0")
+            UNIQUE_ID, ("refs", "Stats", "Keys0")
         ),
         "Incursion2LimbVisuals.dat": table(
             ("ref|out", "Key0"),

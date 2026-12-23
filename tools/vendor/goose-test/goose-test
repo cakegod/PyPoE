@@ -280,6 +280,13 @@ prepare_wrap() {
         cur_wrap="$cur_wrap/$comp"
         mkdir -p "$cur_wrap" || return $?
     done
+    # Expose only requested package inputs, never the build tree itself.
+    if [[ -n ${GOOSE_TEST_CACHE_INPUT:-} && ${parts[0]:-} != .cache ]]; then
+        local input=$GOOSE_TEST_CACHE_INPUT
+        [[ $input =~ ^[a-zA-Z0-9_-]+$ && -d $root/$cache/$input ]] || return 3
+        mkdir -p "$wrap/$cache" || return $?
+        ln -s -- "$root/$cache/$input" "$wrap/$cache/$input" || return $?
+    fi
     local base
     base=$(basename "$source_file")
     for entry in "$cur_root"/* "$cur_root"/.[!.]*; do

@@ -55,6 +55,7 @@ root struct Reader {
     decoded:  i64                                  = 0,
     offsets:  dictionary<i64, i64>                 = dictionary<i64, i64> {},
     numbers:  i64[>..<]                            = [],
+    relation: bool                                 = false,
     indexed:  bool                                 = false,
     builds:   i64                                  = 0,
     column:   i64                                  = -1,
@@ -188,16 +189,23 @@ fn slice(items, start: i64, stop: i64, step: i64) -> Row[>..] {
 
 // Two passes give a packed list of row ordinals with no per-key allocations.
 // Inserting in reverse preserves original table order within duplicate keys.
-fn build_index(reader: Reader&, column: i64) {
+// Relation indexes share one bucket for all DAT null encodings. Raw
+// indexes retain the exact stored values, even on the same column.
+fn index_key(reader: Reader&, key: i64) -> i64 {
+    if reader.relation && missing_integer(reader.table.columns[reader.column].kind, key) { return 0xfefefefe; }
+    return key;
+}
+fn build_index(reader: Reader&, column: i64, relation: bool = false) {
     reader.buckets.clear();
     reader.indexed = false;
     if column < 0 || column >= reader.table.columns.len { return; }
     reader.column = column;
+    reader.relation = relation;
     reader.builds++;
     reader.ordinals.resize(reader.table.count, 0);
     reader.buckets.reserve(reader.table.count);
     for i in reader.table.count {
-        let key = reader.peek_int(reader.row(i), column);
+        let key = reader.index_key(reader.peek_int(reader.row(i), column));
         reader.buckets.update(key, Bucket { 0, 0 }) { b => b.count++; };
     }
     var end = 0;
@@ -207,7 +215,7 @@ fn build_index(reader: Reader&, column: i64) {
     };
     for i in reader.table.count {
         let ordinal = reader.table.count - 1 - i;
-        let key = reader.peek_int(reader.row(ordinal), column);
+        let key = reader.index_key(reader.peek_int(reader.row(ordinal), column));
         let b = reader.buckets.get(key);
         guard b else { abort("missing index entry"); }
         b.start--;
@@ -215,18 +223,18 @@ fn build_index(reader: Reader&, column: i64) {
     }
     reader.indexed = true;
 }
-fn ensure_index(reader: Reader&, column: i64) {
-    if !reader.indexed || reader.column != column { reader.build_index(column); }
+fn ensure_index(reader: Reader&, column: i64, relation: bool = false) {
+    if !reader.indexed || reader.column != column || reader.relation != relation { reader.build_index(column, relation); }
 }
 fn lookup(reader: Reader&, key: i64) -> Matches {
-    let hit = reader.buckets.get(key);
+    let hit = reader.buckets.get(if reader.indexed { reader.index_key(key) } else { key });
     if hit && reader.indexed { return Matches { reader, reader.epoch, reader.builds, hit.start, hit.count }; }
     return Matches { reader, reader.epoch, reader.builds, 0, 0 };
 }
-fn contains_key(reader: Reader&, key: i64) -> bool { reader.indexed && reader.buckets.contains(key) }
+fn contains_key(reader: Reader&, key: i64) -> bool { reader.indexed && reader.buckets.contains(reader.index_key(key)) }
 fn related(source: Reader&, handle: Row, field: i64, target: Reader&, offset: i64, column: i64) -> Row {
     let key = source.peek_int(handle, field);
-    if key < offset || key == 0xfefefefe { return Row {}; }
+    if field < 0 || field >= source.table.columns.len || key < offset || missing_integer(source.table.columns[field].kind, key) { return Row {}; }
     if column < 0 { return target.row(key - offset); }
     target.ensure_index(column);
     return target.lookup(key - offset).only();

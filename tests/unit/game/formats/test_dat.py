@@ -1022,6 +1022,7 @@ def test_lazy_string_index_respects_trailing_bytes_and_shared_offsets(*, x64: bo
     assert index[""].only() is table[1]
 
 
+@pytest.mark.ported("readers.goose")
 def test_readonly_index_keeps_order_across_distinct_null_markers(tmp_path: Path) -> None:
     data = tmp_path / "Data"
     data.mkdir()

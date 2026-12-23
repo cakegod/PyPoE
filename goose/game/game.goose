@@ -140,8 +140,11 @@ fn integer(xs: Cells&, i: i64) -> i64 {
 fn missing(xs: Cells&, i: i64) -> bool {
     if i < 0 || i >= xs.count { return true; }
     if xs.size < 4 || xs.kind == Kind.Float { return false; }
-    let n = integer(xs, i);
-    return (xs.kind == Kind.Signed && n == -16843010) || n == 0xfefefefe || n == -0x101010101010102 || n == 0xffffffff;
+    return missing_integer(xs.kind, integer(xs, i));
+}
+
+fn missing_integer(kind: Kind, n: i64) -> bool {
+    return (kind == Kind.Signed && n == -16843010) || n == 0xfefefefe || n == -0x101010101010102 || n == 0xffffffff;
 }
 
 fn number(xs: Cells&, i: i64) -> f64, bool {

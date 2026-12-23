@@ -280,3 +280,25 @@ fn test_reject_missing_and_mismatched_layouts(t: Test&) {
     let prefix = game::layout("Id:int", 4);
     t.equal(game::open_dat(raw, prefix, 4).width, 0);
 }
+
+fn test_null_relation_order(t: Test&) {
+    let raw = ints(1, [0xfefefefe, 0xffffffff, 0xfefefefe, 7]);
+    let fields = game::layout("Key:uint", 4);
+    let reader = game::Reader {};
+    t.truth(reader.load(game::open_dat(raw, fields, 4)));
+    reader.ensure_index(0);
+    let raw_hits = reader.lookup(0xfefefefe);
+    t.equal(raw_hits.count, 2);
+    t.equal(reader.lookup(0xffffffff).only(), reader.row(1));
+    reader.ensure_index(0, true);
+    t.is_false(reader.owns(raw_hits));
+    let missing = reader.lookup(0xffffffff);
+    t.equal(missing.count, 3);
+    for i in 3 { t.equal(missing.at(i), reader.row(i)); }
+    t.equal(reader.lookup(0xfefefefe).count, 3);
+    t.equal(reader.lookup(7).only(), reader.row(3));
+    t.equal(reader.decoded, 0);
+    reader.ensure_index(0);
+    t.is_false(reader.owns(missing));
+    t.equal(reader.lookup(0xffffffff).count, 1);
+}

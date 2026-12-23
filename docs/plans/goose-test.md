@@ -189,9 +189,9 @@ when moved (`embed_file("../../data/default-build")`).
 
 ## Migration snapshot and feedback verification
 
-- Suite files: 48 under `goose/tests/`; test functions: 165.
-- Runnable in the cloud workspace: 29 suites, 98 functions, both debug and
-  native backends: **905 passed, 0 failed, 3 skipped, 827 iterations per
+- Suite files: 48 under `goose/tests/`; test functions: 170.
+- Runnable in the cloud workspace: 29 suites, 103 functions, both debug and
+  native backends: **910 passed, 0 failed, 3 skipped, 827 iterations per
   backend**. The three skips are opt-in env gates:
   `gem_format::test_roundtrip_paths`, `translation_cases::test_decimal_format`,
   `translations::test_external_paths`.
@@ -213,7 +213,8 @@ when moved (`embed_file("../../data/default-build")`).
 - Framework regression coverage lives in
   `tools/vendor/goose-test/tests/feedback.sh` and fixtures under
   `tools/vendor/goose-test/tests/feedback/`; each block names B1-B4, M1-M17 or
-  m1-m7. The framework `make test` runs `check.sh`, `hostile.sh`, `cache.sh`
+  m1-m7. m8-m9 are open API limitations logged during the catalog-builder
+  port. The framework `make test` runs `check.sh`, `hostile.sh`, `cache.sh`
   and `feedback.sh`.
 - Feedback point map (all fixed in the framework or documented contract):
   - B1 `process.goose` collision wrapper + `feedback/process.goose`; B2-B4

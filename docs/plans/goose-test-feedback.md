@@ -98,6 +98,8 @@ The IDs below are used in the summary table; each entry has the required fields.
 | m5 | minor | parallelism | Rows inside one test run serially |
 | m6 | minor | performance | Per-suite verification repeats build work and PASS output |
 | m7 | minor | exit codes / missing assertions | No pending/xfail status for the legacy decimal case |
+| m8 | minor | awkward APIs / imports | Root test suites must import every transitive package |
+| m9 | minor | awkward APIs / missing assertions | `t.truth` has no optional-value truthiness |
 
 ### B1. Suite basename collides with an imported package or sibling module
 
@@ -925,4 +927,55 @@ The IDs below are used in the summary table; each entry has the required fields.
   existing assertion until a separate production-behavior decision resolves the
   decimal-format expectation.
 - **Fixed:** 3ded9f8e adds separate `pending`/`xfail` outcomes with JSONL/JUnit status, never counted as passed; 9c76c77e wraps the legacy decimal expectation in `t.xfail` without weakening the assertion; 3008e0f5 covers pending-only exits, XPASS and the project case.
+
+### m8. Root test suites must import every transitive package
+
+- **Severity:** minor
+- **Category:** awkward APIs / imports
+- **What I tried:** Port the catalog builder into `release`, which imports
+  `game`, `formats` and `storage` adapters; the existing `catalog.goose` and
+  `reports.goose` suites already imported `release` and used its tests.
+- **What happened:** Verification failed with `release needs package game`
+  until each root suite repeated direct imports for every package transitively
+  referenced by `release`, even though the tests never name `game` or
+  `formats`. Adding a storage adapter also forced unrelated catalog tests to
+  import `storage`. Non-root packages already use relative file imports, so
+  the requirement is only visible in root suite files.
+- **Minimal example:**
+  ```goose
+  // goose/tests/catalog.goose
+  import release from "../release";
+  // compile error: release needs package game
+  import game from "../game";       // must be repeated here
+  import formats from "../formats";
+  import storage from "../storage";
+  ```
+- **Why it hurts a real test author:** A suite that tests one package must
+  mirror deep internal dependency choices of that package, and adding an
+  adapter import can break unrelated suites. The error is clear, but the fix is
+  boilerplate in every root test.
+- **Proposed fix:** Let root suites resolve imports from imported packages, or
+  report all missing package declarations together with a generated import
+  block.
+
+### m9. `t.truth` has no optional-value truthiness
+
+- **Severity:** minor
+- **Category:** awkward APIs / missing assertions
+- **What I tried:** Assert that a parsed JSON row has or lacks optional
+  members using `json::member(row, "fields")`, which returns `json::Node?`.
+- **What happened:** Goose accepts the optional as a condition in `if field`,
+  but `t.truth(json::member(...))` has no matching overload because `t.truth`
+  requires `bool`. The tests needed a local `has_json_member` helper that
+  converts the optional to a condition; checking an explicit JSON `null` still
+  needs `json::as_string` because the member exists.
+- **Minimal example:**
+  ```goose
+  t.truth(json::member(row, "fields")); // error: cannot pass json::Node? as bool
+  ```
+- **Why it hurts a real test author:** JSON presence checks are common in
+  builder tests, and every suite has to define the same optional-to-bool helper
+  or write a three-line `if` around each assertion.
+- **Proposed fix:** Add a `t.truth` overload for optional values that fails
+  when absent, plus a distinct presence helper for JSON members.
 

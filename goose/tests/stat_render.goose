@@ -86,7 +86,7 @@ fn test_keystone_identity(t: Test&) {
             var labels: game::StatLabel[>..] = [];
             var bytes: u8[>..] = [];
             var numeric: u8[>..] = [];
-            q.lookup_slots("double 1 alternate_tree_version_keystone 3 1 4", low, high, labels, bytes, numeric);
+            t.equal(q.lookup_slots("double 1 alternate_tree_version_keystone 3 1 4", low, high, labels, bytes, numeric), "");
             let text, ok = game::render_stat("{0}: {2}", numeric, low, high, false, 0, false, labels);
             t.truth(ok);
             t.equal(text, expected);
@@ -94,12 +94,13 @@ fn test_keystone_identity(t: Test&) {
     }
 }
 
-fn check_lookup<T>(t: T&, q: Quantifiers&, template: u8[:], modifiers: u8[:], values: i64[:], expected: u8[:]) {
+fn check_lookup<T>(t: T&, q: Quantifiers&, template: u8[:], modifiers: u8[:], values: i64[:], expected: u8[:], upper: i64[:] = []) {
     var labels: game::StatLabel[>..] = [];
     var bytes: u8[>..] = [];
     var numeric: u8[>..] = [];
-    q.lookup_slots(modifiers, values, values, labels, bytes, numeric);
-    let text, ok = game::render_stat(template, numeric, values, [], false, 0, false, labels);
+    let high = if upper.len > 0 { upper } else { values };
+    t.equal(q.lookup_slots(modifiers, values, high, labels, bytes, numeric), "");
+    let text, ok = game::render_stat(template, numeric, values, upper, false, 0, false, labels);
     t.truth(ok);
     t.equal(text, expected);
 }
@@ -148,4 +149,109 @@ fn test_drop_choices(t: Test&) {
     q.tables.insert("Mods", game::open_dat(mods.data, columns, 8));
     check_lookup(t, q, "{0} Rare {1}", "mod_value_to_item_class 2", [5, 0], "5 Rare Amulets");
     check_lookup(t, q, "{0} Rare {1}", "mod_value_to_item_class 2", [5, 1], "5 Rare &lt;item class 1&gt;");
+}
+
+fn test_one_based_class(t: Test&) {
+    var index = storage::Index {};
+    let q = Quantifiers { "tests/fixtures/minimal_data", "", "English", 1, index };
+    q.rules.insert("class_name", StatLookup { "class_name", "ItemClasses", "Name", "row", 1, "unknown" });
+    q.rules.insert("required", StatLookup { "required", "ItemClasses", "Name", "row", 0, "" });
+    check_lookup(t, q, "{0}", "class_name 1", [6], "Rings");
+    check_lookup(t, q, "{0}", "class_name 1", [0], "unknown");
+    check_lookup(t, q, "{0}", "class_name 1", [q.table("ItemClasses").count + 1], "unknown");
+    check_lookup_error(t, q, "required 1", -1, "no ItemClasses entry for -1");
+}
+
+fn check_lookup_error<T>(t: T&, q: Quantifiers&, modifiers: u8[:], value: i64, reason: u8[:]) {
+    var labels: game::StatLabel[>..] = [];
+    var bytes: u8[>..] = [];
+    var numeric: u8[>..] = [];
+    let error = q.lookup_slots(modifiers, [value], [value], labels, bytes, numeric);
+    t.contains(error, reason);
+    t.equal(labels.len, 0);
+}
+
+fn test_indexed_quantifiers(t: Test&) {
+    var index = storage::Index {};
+    let q = Quantifiers { "", "1.0.0.1", "English", 2, index };
+    var paths: const u8[:][>..] = [];
+    q.register(paths);
+    var wagers = Fake {};
+    wagers.fake_init(12);
+    for name, i in ["20 Regal Orbs", "A", "B"] {
+        wagers.fake_row();
+        wagers.fake_int(i, 0, if i == 0 { 54496 } else { 234 });
+        wagers.fake_text(i, 4, name);
+    }
+    wagers.fake_finish();
+    let fields = game::layout("HASH16:uint DisplayText:ref|string", 8);
+    q.tables.insert("UltimatumWagerTypes", game::open_dat(wagers.data, fields, 8));
+    var souls = Fake {};
+    souls.fake_init(12);
+    souls.fake_row();
+    souls.fake_int(0, 0, 1);
+    souls.fake_text(0, 4, "Steel");
+    souls.fake_finish();
+    let ids = game::layout("Unknown0:int Id:ref|string", 8);
+    q.tables.insert("UniqueSoulEntrapment", game::open_dat(souls.data, ids, 8));
+    q.tables.insert("SkillGemsForUniqueStat", default<game::Table>());
+    check_lookup(t, q, "Sacrifice {0}", "ultimatum_wager_type_hash 1", [-11040], "Sacrifice 20 Regal Orbs");
+    check_lookup(t, q, "Soulflame of {0}", "soul_entrapment_soul_name 1", [1], "Soulflame of Steel");
+    check_lookup(t, q, "+{0} to all {1} Skills", "specific_skill 2", [2, 0], "+2 to all &lt;Skill Name&gt; Skills");
+    check_lookup_error(t, q, "ultimatum_wager_type_hash 1", 123, "no UltimatumWagerTypes");
+    check_lookup_error(t, q, "ultimatum_wager_type_hash 1", 234, "ambiguous");
+}
+
+fn test_mod_choices(t: Test&) {
+    var index = storage::Index {};
+    let q = Quantifiers { "", "1.0.0.1", "English", 2, index };
+    var paths: const u8[:][>..] = [];
+    q.register(paths);
+    var tiers = Fake {};
+    var affinities = Fake {};
+    tiers.fake_init(8);
+    affinities.fake_init(28);
+    for key, i in ["Lesser", "Medium", "Greater"] {
+        tiers.fake_row();
+        tiers.fake_text(i, 0, key);
+        for name, j in ["Glacial", "Molten"] {
+            let row = i * 2 + j;
+            affinities.fake_row();
+            affinities.fake_ref(row, 0, i);
+            affinities.fake_int(row, 16, 2 - j);
+            affinities.fake_text(row, 20, str(if i == 1 { "Moderate" } else { key }, " ", name, " Affinity"));
+        }
+    }
+    tiers.fake_finish();
+    affinities.fake_finish();
+    let ids = game::layout("Id:ref|string", 8);
+    let fields = game::layout("AffinityTier:ref|out Unknown0:int Id:ref|string", 8);
+    q.tables.insert("AffinityTiers", game::open_dat(tiers.data, ids, 8));
+    q.tables.insert("Affinities", game::open_dat(affinities.data, fields, 8));
+    var mods = Fake {};
+    var choices = Fake {};
+    mods.fake_init(8);
+    choices.fake_init(8);
+    for name, i in ["Shrouded", "Hungering"] {
+        mods.fake_row();
+        mods.fake_text(i, 0, name);
+        choices.fake_row();
+        choices.fake_int(i, 0, 2 - i);
+        choices.fake_int(i, 4, i);
+    }
+    mods.fake_finish();
+    choices.fake_finish();
+    let names = game::layout("Name:ref|string", 8);
+    let rows = game::layout("Index:int ModsRow:int", 8);
+    q.tables.insert("Mods", game::open_dat(mods.data, names, 8));
+    q.tables.insert("IndexableMonsterMods", game::open_dat(choices.data, rows, 8));
+    let affinity = "medium_affinity 1";
+    let monster = "headhunter_indexable_monster_mod_name 1";
+    check_lookup(t, q, "Grants {0}", affinity, [1], "Grants Moderate Molten Affinity");
+    check_lookup(t, q, "Steal {0}", monster, [2], "Steal Shrouded");
+    check_lookup(t, q, "Grants {0}", affinity, [1], "Grants a Moderate Affinity", [2]);
+    check_lookup(t, q, "Steal {0}", monster, [1], "Steal a specific Monster Modifier", [2]);
+    check_lookup_error(t, q, affinity, 3, "unknown choice");
+    check_lookup(t, q, "{0}", "lesser_affinity 1", [1], "Lesser Molten Affinity");
+    check_lookup(t, q, "{0}", "greater_affinity 1", [2], "Greater Glacial Affinity");
 }

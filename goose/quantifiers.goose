@@ -133,19 +133,12 @@ fn build_choices(q: Quantifiers&, rule: StatLookup, family: i64) {
     q.choices[family] = ChoiceSpan { start, if sparse.count > 0 { sparse.count } else { -1 } };
 }
 
-fn choice_label(q: Quantifiers&, rule: StatLookup, family: i64, raw: i64) -> const u8[:] {
-    if q.choices[family].count == 0 { q.build_choices(rule, family); }
-    let span = q.choices[family];
-    if raw < 1 || raw > span.count { fail(str(rule.name, ": unknown choice ", raw)); }
-    return q.choice_text[span.start + raw - 1];
-}
-
-fn lookup_label(q: Quantifiers&, rule: StatLookup, raw: i64, version: i64, revision: i64) -> u8[>..] {
+fn lookup_label(q: Quantifiers&, rule: StatLookup, raw: i64, version: i64, revision: i64) -> u8[>..], bool {
     if rule.name == "mod_value_to_item_class" && q.game_id == 2 && game::at_least(q.build, "1.0.0.1") {
         q.drop_classes();
         let name = q.drops.get(raw);
-        if name { return str(name); }
-        return str("&lt;item class ", raw, "&gt;");
+        if name { return str(name), true; }
+        return str("&lt;item class ", raw, "&gt;"), true;
     }
     let t = q.table(rule.table);
     var key = raw - rule.offset;
@@ -158,21 +151,21 @@ fn lookup_label(q: Quantifiers&, rule: StatLookup, raw: i64, version: i64, revis
             let value = t.cells(i, col);
             if value.integer(0) != key { continue; }
             if rule.table == "AlternateTreeVersionKeystones" && (reference(t, i, "Version") != version || integer_at(t, i, "InternalVersion") != revision) { continue; }
-            if row >= 0 { fail(str(rule.name, ": ambiguous ", rule.table, " lookup")); }
+            if row >= 0 { return str(rule.name, ": ambiguous ", rule.table, " lookup"), false; }
             row = i;
         }
     }
     if row < 0 || row >= t.count {
-        if rule.fallback.len != 0 { return str(rule.fallback); }
-        fail(str(rule.name, ": no ", rule.table, " entry for ", key));
+        if rule.fallback.len != 0 { return str(rule.fallback), true; }
+        return str(rule.name, ": no ", rule.table, " entry for ", key), false;
     }
     if rule.table == "PassiveJewelRadii" {
         let strings = q.table("ClientStrings");
-        return text_at(strings, reference(t, row, rule.value), "Text");
+        return text_at(strings, reference(t, row, rule.value), "Text"), true;
     }
     if rule.table == "ConquerorsCurrencyTypes" {
         let base = q.table("BaseItemTypes");
-        return text_at(base, reference(t, row, rule.value), "Name");
+        return text_at(base, reference(t, row, rule.value), "Name"), true;
     }
     if rule.table == "SkillGemsForUniqueStat" {
         let gems = q.table("SkillGems"); let base = q.table("BaseItemTypes");
@@ -182,12 +175,14 @@ fn lookup_label(q: Quantifiers&, rule: StatLookup, raw: i64, version: i64, revis
             if i > 0 { out.append(" and "); }
             out.append(text_at(base, reference(gems, refs.integer(i), "BaseItemType"), "Name"));
         }
-        return out;
+        return out, true;
     }
-    return text_at(t, row, rule.value);
+    return text_at(t, row, rule.value), true;
 }
 
-fn lookup_slots(q: Quantifiers&, modifiers: u8[:], low: i64[:], high: i64[:], labels: game::StatLabel[>..]&, bytes: u8[>..]&, numeric: u8[>..]&) {
+// Empty result means success. On error the caller discards the scratch buffers.
+fn lookup_slots(q: Quantifiers&, modifiers: u8[:], low: i64[:], high: i64[:], labels: game::StatLabel[>..]&, bytes: u8[>..]&, numeric: u8[>..]&) -> u8[>..] {
+    if low.len != high.len { return str("Mismatched stat range lengths"); }
     let tokens = words(modifiers);
     var i = 0;
     while i < tokens.len {
@@ -201,9 +196,9 @@ fn lookup_slots(q: Quantifiers&, modifiers: u8[:], low: i64[:], high: i64[:], la
         var slots = [0, 0, 0];
         var ranged = false;
         for j in count {
-            if i >= tokens.len { fail(str("Expected position for ", name)); }
+            if i >= tokens.len { return str("Expected position for ", name); }
             let pos, ok = parse_int(tokens[i]); i++;
-            if !ok || pos < 1 || pos > low.len { fail(str("Invalid stat position for ", name)); }
+            if !ok || pos < 1 || pos > low.len { return str("Invalid stat position for ", name); }
             slots[j] = pos - 1;
             if low[pos - 1] != high[pos - 1] { ranged = true; }
         }
@@ -212,17 +207,24 @@ fn lookup_slots(q: Quantifiers&, modifiers: u8[:], low: i64[:], high: i64[:], la
         let pos = slots[0];
         let family = choice_family(name);
         if family >= 0 {
-            let label = q.choice_label(lookup, family, low[pos]);
-            if ranged { q.choice_label(lookup, family, high[pos]); }
-            labels.push(game::StatLabel { pos, if ranged { lookup.fallback } else { label } });
+            if q.choices[family].count == 0 { q.build_choices(lookup, family); }
+            let span = q.choices[family];
+            for id in [low[pos], high[pos]] {
+                if id < 1 || id > span.count { return str(name, ": unknown choice ", id); }
+            }
+            let label = if ranged { lookup.fallback } else { q.choice_text[span.start + low[pos] - 1] };
+            labels.push(game::StatLabel { pos, label });
             continue;
         }
         if count == 3 && ranged { labels.push(game::StatLabel { pos, lookup.fallback }); continue; }
-        let a = q.lookup_label(lookup, low[pos], low[slots[1]], low[slots[2]]);
+        let a, ok = q.lookup_label(lookup, low[pos], low[slots[1]], low[slots[2]]);
+        if !ok { return a; }
         if !ranged { labels.push(game::StatLabel { pos, retain(bytes, a) }); continue; }
-        let b = q.lookup_label(lookup, high[pos], high[slots[1]], high[slots[2]]);
+        let b, valid = q.lookup_label(lookup, high[pos], high[slots[1]], high[slots[2]]);
+        if !valid { return b; }
         if a == b { labels.push(game::StatLabel { pos, retain(bytes, a) }); }
         else if lookup.fallback.len > 0 { labels.push(game::StatLabel { pos, lookup.fallback }); }
         else { labels.push(game::StatLabel { pos, retain(bytes, str("(", a, "-", b, ")")) }); }
     }
+    return [];
 }

@@ -913,6 +913,7 @@ def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables
     assert registry.handlers == defaults
 
 
+@pytest.mark.ported("stat_render.goose")
 def test_client_lookup_uses_unsigned_wager_hash_and_soul_index() -> None:
     class Reader(UserDict[str, object]):
         specification: Specification = Specification(2)
@@ -984,6 +985,7 @@ def test_poe2_drop_choices_are_not_item_class_rows() -> None:
         assert file.get_translation(["a", "b"], [5, 1]).lines == ["5 Rare &lt;item class 1&gt;"]
 
 
+@pytest.mark.ported("stat_render.goose")
 def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows() -> None:
     class Reader(UserDict[str, object]):
         specification: Specification = Specification(2)
@@ -1341,6 +1343,7 @@ def test_negated_wildcard_never_matches() -> None:
     assert file.get_translation(["damage"], [5]).lines == ["fallback"]
 
 
+@pytest.mark.ported("stat_render.goose")
 def test_one_based_quantifier_never_wraps_missing_ids_to_the_last_row() -> None:
     root = Path(__file__).resolve().parents[3] / "fixtures" / "minimal_data"
     reader = RelationalReader(path_or_file_system=str(root), relation_columns={})

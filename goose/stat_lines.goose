@@ -70,7 +70,8 @@ fn stat_line(ctx: StatContext&, group: i64, stats: game::Stat[:], standalone: bo
     if rule.modifiers.len > 0 {
         let parts = words(rule.modifiers);
         if (any(parts) { ctx.lookups.rules.contains(it) }) {
-            ctx.lookups.lookup_slots(rule.modifiers, low, high, labels, bytes, numeric);
+            let error = ctx.lookups.lookup_slots(rule.modifiers, low, high, labels, bytes, numeric);
+            if error.len > 0 { fail(error); }
         }
         for part, j in parts {
             if part == "custom_hidden" { hidden = true; }

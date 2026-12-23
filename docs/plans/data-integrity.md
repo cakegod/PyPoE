@@ -247,3 +247,33 @@ PoE 1: 133 columns, 7,461 populated values; 80 empty, 53 abstentions. PoE 2: 239
 The oldest snapshot lacks the first two fields and the third table. It cannot corroborate these suggestions. `CraftingBenchOptions.Keys1` has 85 occurrences of 25,769,803,777, outside every target. Inspect the raw element layout before interpreting it as a reference.
 
 Native `measure.c` time / peak KiB, single runs: remeasured long-gap `history` 3.18 s / 341,028; `identify` 4.16 s / 343,620; `suggest` 4.24 s / 343,972. The shorter 1.0.0.4.3 comparison with suggestions took 4.47 s / 348,308. Original long-gap `history` remained byte-identical. Removing suggestion records reproduced the respective PoE 1 `recover` and long-gap PoE 2 `identify` reports byte for byte. New tests are research fixtures; migration inventory unchanged.
+
+## Phase 3.5: reviewed corrections
+
+Rebuild the phase 1 executable after changing the bundled catalog. The phase 3.4 numbers above describe the **old** schema. Kept field names for compatibility: destinations are much clearer than the gameplay roles of the fields. Python and the embedded Goose catalog now agree on these changes. No change to inference thresholds or automatic promotion.
+
+### PoE 2 crafting: a list crossed a payload boundary
+
+Read `CraftingBenchOptions.datc64` independently via the upstream filesystem. In each of the four builds all 85 records (206 bytes each) share **one** `Keys1` payload, not 85 independent observations. At record offset 76 the two little-endian 64-bit words are count 1 and offset 128 (0.5.5.10) or 142 (1.0.0.x), relative to the variable data marker. The first `CraftingCategory` list starts exactly four bytes later, at 132 or 146. The bytes are `01 00 00 00 | 06 00 00 00 ...`. Reading a foreign row consumed the next list's first four bytes. `ref|list|int` gives `[1]` and preserves `[6,7,8,5,4,9,10,11]` for the first category list. Width is supported; signedness and meaning are not established. Recheck if the length or values change.
+
+### Both games: a range-valid but incorrect target
+
+`EnvironmentTransitions.Environment` points to `MiscObjects`, not `Environments`. Linear transitions have `env_line_start` and `env_line_end`; radial transitions have `env_radial_point`. The corresponding objects are `EnvLineStart`, `EnvLineEnd`, `EnvRadiusNode` in that order. Their ordinals are 102–104 in PoE 1 3.30.0.9.2, 62–64 in PoE 2 0.5.5.10 and 77–79 in all three newer snapshots. The old target gives unrelated names (including `Desert_1`, `AtlasExiles4_BossFight` and `3_14_2`). Six occurrences per build but only three distinct pairs. Empty lists supply no evidence. This was the only distinct accepted movement contradiction across the four phase 3.3 comparisons, repeated on two overlapping intervals.
+
+### PoE 2 modifiers
+
+For each source ID and list position resolve the proposed ordinal into `Mods` and check its ID, domain, generation type, all eight stat links and `Tags`. On 1.0.0.4.3, 1.0.0.5.2 and 1.0.0.5.3 the ordered source/target IDs, stat IDs and tags agree across all 331 occurrences per build. All `Tags` lists were empty. The matches supplement the movement evidence above, not three independent historical transitions.
+
+| Field now targeting Mods | Evidence and limits |
+|---|---|
+| `Expedition2Runes.Key1` | 26 monster mods (25 unique, one prefix). 25 rune-specific IDs, e.g. Fire → `PlayerExpeditionMonsterModRuneFire` with fire gain. Rage → `PlayerMonsterPeriodicEnrage1` is the naming exception. |
+| `MonsterVarieties.Keys3` | 29 monster mods (26 prefix, three suffix), 27 distinct, all `Monster…`. Cold and lightning Grimdrop variants link to chilled and shocked ground trails respectively. Only ten occurrences have direct stats. |
+| `UniqueSoulEntrapment.Keys1` | 276 distinct unique item mods, all `UniqueDomhan…`, all with stats. E.g. Sevira → `UniqueDomhanSevira4` with corrupted blood on hit. Not every suffix matches the source ID (Steel → `UniqueDomhanDuelist1`). |
+
+Regression: `tools/goose-test verify goose/tests/schemas.goose` checks both games' targets and reproduces the original 25,769,803,777 overread with adjacent synthetic lists. `bash tools/ci/goose-schema.sh` checks Python/catalog parity. These are new integrity regressions, not additional migrated tests. For future audits run `suggest` per snapshot pair and filter accepted contradictions separately from unbound suggestions:
+
+```bash
+awk -F '\t' '($1=="movement" && $9=="true" && $6!=$10) || ($1=="suggestion" && ($4=="movement" || $4=="no_fit" || $4=="malformed"))' "$out/suggest2.tsv"
+```
+
+After correction only the five expected PoE 2 `column` records changed out of 8,811. 331 additional checks, no new invalid references (four unrelated `SetId` failures remain). 235 unbound columns: 121 empty, 114 abstentions. Long comparison movement agreement 428/428; 1.0.0.4.3 → 1.0.0.5.3 agreement 80/80. This is **in-sample** after updating declarations, not a fresh accuracy measurement. Warm `measure.c` repeats of the latter `suggest` comparison: old 4.19 s / 348,616 KiB, new 4.43 s / 350,028 KiB. Each version reproduced its own first report byte-for-byte; first times varied widely (30.42 and 5.30 s). No speed claim.

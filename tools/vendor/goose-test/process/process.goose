@@ -42,7 +42,8 @@ fn env_display(environment: const (const u8[:])[:], clear: bool) -> u8[>..] {
     out.append(" [");
     for value, i in environment {
         if i > 0 { out.append(", "); }
-        out.append(quote_arg(value));
+        let key, _, valid = split_once(value, '=');
+        out.append(if valid { quote_arg(key) } else { str("<invalid>") });
     }
     out.push(']');
     return out;
@@ -51,7 +52,7 @@ fn stream_preview(data: u8[:], name: u8[:]) -> u8[>..] {
     let limit = 1024;
     var out: u8[>..] = [];
     format(out, name, " (", data.len, " bytes): ");
-    if data.len <= limit { out.append(data); return out; }
+    if data.len <= limit + 512 { out.append(data); return out; }
     out.append(data[..limit]);
     format(out, "\n... [", data.len - limit - 512, " bytes omitted] ...\n");
     out.append(data[data.len - 512..]);
@@ -89,12 +90,12 @@ fn invoke_process(t, argv: const (const u8[:])[:], input: u8[:], cwd: u8[:], tim
 // Returns status, stdout, stderr. -2 means timeout, -3 output limit.
 // Nonempty environment replaces the whole environment for this legacy call.
 fn command(t, argv: const (const u8[:])[:], input: u8[:] = "", cwd: u8[:] = "", timeout_ms: i64 = 10000, limit: i64 = 65536, environment: const (const u8[:])[:] = []) -> i64, u8[>..], u8[>..] {
-    let status, out, err = t.invoke_process(argv, input, cwd, timeout_ms, limit, environment, true);
+    let status, out, err = t.invoke_process(argv, input, cwd, timeout_ms, limit, environment, environment.len > 0);
     return if status < -128 { -status } else { status }, out, err;
 }
 // Distinguishes signaled status (-128-signal) from normal exit and -2/-3 errors.
 fn capture(t, argv: const (const u8[:])[:], input: u8[:] = "", cwd: u8[:] = "", timeout_ms: i64 = 10000, limit: i64 = 65536, environment: const (const u8[:])[:] = []) -> i64, u8[>..], u8[>..] {
-    return t.invoke_process(argv, input, cwd, timeout_ms, limit, environment, true);
+    return t.invoke_process(argv, input, cwd, timeout_ms, limit, environment, environment.len > 0);
 }
 // Named arguments for integration tests. Environment entries overlay the
 // ambient environment by default; clear_environment selects replace mode.
@@ -112,6 +113,7 @@ fn run(t, argv: const (const u8[:])[:], opts: ProcessOptions) -> i64, u8[>..], u
 fn expect(t, argv: const (const u8[:])[:], opts: ProcessOptions, expected: i64 = 0, file: u8[:] = src_file(), line: i64 = src_line(), reason: u8[:] = "") -> u8[>..], u8[>..] {
     record(t);
     let status, out, err = t.invoke_process(argv, opts.input, opts.cwd, opts.timeout_ms, opts.limit, opts.environment, opts.clear_environment);
+    if status >= 0 && status == expected { return out, err; }
     let context = failure_context(t, argv, opts, out, err);
     let suffix = if reason.len > 0 { str(" [", reason, "]") } else { str("") };
     if status < -128 { t.fail_raw(str("terminated by signal ", -128 - status, suffix, context), file, line); }

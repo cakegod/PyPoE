@@ -18,3 +18,19 @@ fn test_legacy_command_replace(t: Test&) {
     t.equal(code, 0);
     t.equal(out, "old|");
 }
+fn test_empty_replace(t: Test&) {
+    let out, _ = t.expect(["/usr/bin/printenv", "GT_BASE"], ProcessOptions { clear_environment: true }, 1);
+    t.empty(out);
+    let code, value, _ = t.command(["/usr/bin/printenv", "GT_BASE"]);
+    t.equal(code, 0);
+    t.equal(value, "kept\n");
+}
+fn test_preview(t: Test&) {
+    var data: u8[>..] = [];
+    for size in [1024, 1025, 1200, 1535, 1536, 1537] {
+        data.resize(size, 'x');
+        let preview = stream_preview(data, "stdout");
+        if size <= 1536 { t.equal(preview, str("stdout (", size, " bytes): ", data)); }
+        else { t.contains(preview, "[1 bytes omitted]"); }
+    }
+}

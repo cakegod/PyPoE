@@ -79,7 +79,9 @@ int32_t gt_spawn(Bytes args, Bytes cwd, Bytes input, Bytes env, Bytes out,
     }
     used.data[0] = used.data[1] = 0;
     char **argv = unpack(args);
-    char **envp = !env.len ? environ : (clear_env ? unpack(env) : overlay_env(env));
+    char *empty[] = {NULL};
+    char **envp = env.len ? (clear_env ? unpack(env) : overlay_env(env))
+                          : (clear_env ? empty : environ);
     int fd[6] = {-1,-1,-1,-1,-1,-1}, rc = -1, status;
     pid_t pid = -1;
     posix_spawn_file_actions_t actions;

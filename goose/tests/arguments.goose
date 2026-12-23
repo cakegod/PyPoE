@@ -388,7 +388,11 @@ fn test_table_search(t: Test&) {
 
 // The CLI owns one output transaction per process, so the matrix is serial.
 fn test_json_batches(t: Test&) {
-    let parts = split(embed_file("fixtures/json-batches.txt"), "\n---\n");
+    let fixture = embed_file("fixtures/json-batches.br");
+    let length, ok = binary::read_u32le(fixture, 0);
+    var reference: u8[>..] = [];
+    t.truth(ok && storage::brotli(fixture[4..], length, reference));
+    let parts = split(reference, "\n---\n");
     let columns = game::layout("Name:ref|string", 4);
     for variant in 8 {
         let compact = variant < 4;
@@ -417,9 +421,7 @@ fn test_json_batches(t: Test&) {
             }
             output(if compact { "]" } else { "\n]" });
             t.equal(finish_tables(), 1);
-            var actual: u8[>..] = [];
-            t.truth(read_file(path, actual));
-            t.equal(source::sha256_hex(actual), parts[slot + 2 + variant % 2]);
+            t.file_equal(path, parts[slot + 2 + variant % 2]);
         };
     }
 }

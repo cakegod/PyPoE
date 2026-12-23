@@ -175,10 +175,10 @@ with (root/'route-cases.tsv').open('w', encoding='utf-8') as out:
     options = '-h/--help:0 --config --debug:0 -q/--quiet:0 --mem --offline:0 -V/--version:0 --completion'
     for route, flags in {'':options, **_ROUTES}.items():
         print(('pypoe ' + route).rstrip(), ' '.join(sorted(flags.split())), sep='\t', file=out)
-from hashlib import sha256
+import brotli, io
 from tests.unit.table_export.test_json import _table_case, BATCH_ROWS
 
-with (root/'json-batches.txt').open('w', encoding='utf-8') as out:
+with io.StringIO() as out:
     for compact in (True, False):
         for named in (False, True):
             docs = [_table_case(n, by_name=named)[1] for n in (0, 1, BATCH_ROWS, BATCH_ROWS + 1)]
@@ -188,11 +188,13 @@ with (root/'json-batches.txt').open('w', encoding='utf-8') as out:
                 print('---', file=out)
             for ascii_only in (False, True):
                 content = json.dumps(docs, ensure_ascii=ascii_only, **style)
-                print(sha256(content.encode()).hexdigest(), file=out)
+                print(content, file=out)
                 print('---', file=out)
+    raw = out.getvalue().encode()
+    (root/'json-batches.br').write_bytes(len(raw).to_bytes(4, 'little') + brotli.compress(raw, quality=5))
 PYTHON
 
-for fixture in goose/tests/fixtures/json-batches.txt goose/tests/fixtures/{articles,catalog,gem-fields,removals,reports,review}.jsonl \
+for fixture in goose/tests/fixtures/json-batches.br goose/tests/fixtures/{articles,catalog,gem-fields,removals,reports,review}.jsonl \
                goose/tests/fixtures/{descriptions,guide-cases,item-selection,route-cases,translations}.tsv; do
     cmp "$fixture" ".cache/goose/${fixture##*/}"
 done

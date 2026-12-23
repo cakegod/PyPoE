@@ -1354,6 +1354,7 @@ def test_one_based_quantifier_never_wraps_missing_ids_to_the_last_row() -> None:
             assert required.handle(-1) is not None
 
 
+@pytest.mark.ported("stat_render.goose")
 def test_keystone_uses_original_tree_and_revision_not_just_stat_value() -> None:
     class Reader(UserDict[str, object]):
         specification: Specification = Specification(1)
@@ -1440,6 +1441,7 @@ def test_single_quantifier_rejects_out_of_range_stat_positions(position: int) ->
         assert file.get_translation(["damage"], [5]) is not None
 
 
+@pytest.mark.ported("stat_render.goose")
 def test_reforge_placeholder_is_escaped() -> None:
     class Reader(UserDict[str, object]):
         specification: Specification = Specification(2)
@@ -1511,6 +1513,7 @@ def test_cyclic_translation_include_is_rejected_without_caching(
     assert not cache.open_files
 
 
+@pytest.mark.ported("translations.goose")
 def test_number_formatting_is_locale_independent() -> None:
     handlers = translations.TranslationQuantifierHandler.handlers
     assert handlers["divide_by_three"].format(1234567) == "1234567"

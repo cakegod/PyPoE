@@ -1,3 +1,4 @@
+import fixtures_dat from "./fixtures_dat";
 import game from "../game";
 import storage from "../storage";
 import gems from "../gems";
@@ -47,4 +48,54 @@ fn test_stat_render(t: Test&) {
         verify(t, first, "description\n2 local_power companion\n1\n# # \"{0} Power\"", "", [game::Stat { "local_power", 100, 100 }], "100 Power", "Translation assumed zero for missing inputs: companion");
         verify(t, first, "description\n2 local_power override\n2\n# 0 \"{0} Power\"\n# 1 \"No Power\"\ndescription\n2 local_power unknown_max\n1\n# # \"{0} to {1} Power\"", "", [game::Stat { "local_power", 100, 100 }], "100 Power", "", true);
     };
+}
+
+fn test_escaped_reforge_placeholder(t: Test&) {
+    var index = storage::Index {};
+    let q = Quantifiers { "", "1.0.0.1", "English", 2, index };
+    var paths: const u8[:][>..] = [];
+    q.register(paths);
+    q.tables.insert("ConquerorsCurrencyTypes", default<game::Table>());
+    var labels: game::StatLabel[>..] = [];
+    var bytes: u8[>..] = [];
+    var numeric: u8[>..] = [];
+    q.lookup_slots("conquerors_reforge_currency_hash_index 1", [1], [1], labels, bytes, numeric);
+    let text, ok = game::render_stat("Using {0}", numeric, [1], [], false, 0, false, labels);
+    t.truth(ok);
+    t.equal(text, "Using &lt;Reforge Currency&gt;");
+}
+
+fn test_keystone_identity(t: Test&) {
+    var index = storage::Index {};
+    let q = Quantifiers { "", "", "English", 1, index };
+    var paths: const u8[:][>..] = [];
+    q.register(paths);
+    let fields = game::layout("Version:ref|out StatValue:int InternalVersion:int Conqueror:ref|string", 8);
+    var data = Fake {};
+    data.fake_init(32);
+    for name, i in ["Zerphi", "Mazcotl", "Rakiata"] {
+        data.fake_row();
+        data.fake_ref(i, 0, [1, 1, 2][i]);
+        data.fake_int(i, 16, 2);
+        data.fake_int(i, 20, [0, 1, 0][i]);
+        data.fake_text(i, 24, name);
+    }
+    data.fake_finish();
+    let table = game::open_dat(data.data, fields, 8);
+    t.equal(table.count, 3);
+    q.tables.insert("AlternateTreeVersionKeystones", table);
+    for expected, i in ["2: Zerphi", "2: Mazcotl", "4: Rakiata", "2: &lt;random Historical Figure&gt;"] {
+        t.named(expected) {
+            let low = [[1, 5, 2, 0], [1, 5, 2, 1], [2, 5, 2, 0], [1, 5, 1, 0]][i];
+            var high = low;
+            if i == 3 { high[2] = 3; }
+            var labels: game::StatLabel[>..] = [];
+            var bytes: u8[>..] = [];
+            var numeric: u8[>..] = [];
+            q.lookup_slots("double 1 alternate_tree_version_keystone 3 1 4", low, high, labels, bytes, numeric);
+            let text, ok = game::render_stat("{0}: {2}", numeric, low, high, false, 0, false, labels);
+            t.truth(ok);
+            t.equal(text, expected);
+        };
+    }
 }

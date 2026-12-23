@@ -246,3 +246,16 @@ fn test_external_paths(t: Test&) {
         };
     }
 }
+
+fn test_locale_independent_numbers(t: Test&) {
+    fn formatted(rule: u8[:], input: f64, expected: u8[:]) {
+        var number = game::StatNumber { input };
+        t.truth(game::scale_stat(number, rule));
+        var text: u8[>..] = [];
+        game::stat_number(text, number, number.value);
+        t.equal(text, expected, rule);
+    }
+    formatted("divide_by_three", 3703701.0, "1234567");
+    formatted("divide_by_three", 10.0, "3.33333");
+    formatted("divide_by_two_0dp", 5.2, "2");
+}

@@ -158,7 +158,7 @@ fn test_one_based_class(t: Test&) {
     q.rules.insert("required", StatLookup { "required", "ItemClasses", "Name", "row", 0, "" });
     check_lookup(t, q, "{0}", "class_name 1", [6], "Rings");
     check_lookup(t, q, "{0}", "class_name 1", [0], "unknown");
-    check_lookup(t, q, "{0}", "class_name 1", [q.table("ItemClasses").count + 1], "unknown");
+    check_lookup(t, q, "{0}", "class_name 1", [999999], "unknown");
     check_lookup_error(t, q, "required 1", -1, "no ItemClasses entry for -1");
 }
 
@@ -254,4 +254,36 @@ fn test_mod_choices(t: Test&) {
     check_lookup_error(t, q, affinity, 3, "unknown choice");
     check_lookup(t, q, "{0}", "lesser_affinity 1", [1], "Lesser Molten Affinity");
     check_lookup(t, q, "{0}", "greater_affinity 1", [2], "Greater Glacial Affinity");
+}
+
+fn test_failed_lookup_retry(t: Test&) {
+    var index = storage::Index {};
+    let root = t.sandbox();
+    let q = Quantifiers { root, "1.0.0.1", "English", 2, index };
+    var paths: const u8[:][>..] = [];
+    q.register(paths);
+    let rule = "headhunter_indexable_monster_mod_name 1";
+    check_lookup_error(t, q, rule, 1, "Cannot read Data/Balance/IndexableMonsterMods.datc64");
+    t.equal(q.tables.count, 0);
+    var mods = Fake {};
+    mods.fake_init(8);
+    mods.fake_row();
+    mods.fake_text(0, 0, "Shrouded");
+    mods.fake_finish();
+    let names = game::layout("Name:ref|string", 8);
+    q.tables.insert("Mods", game::open_dat(mods.data, names, 8));
+    var choices = Fake {};
+    choices.fake_init(8);
+    for i in [1, 3] {
+        choices.fake_row();
+        choices.fake_int(choices.count - 1, 0, i);
+    }
+    choices.fake_finish();
+    let fields = game::layout("Index:int ModsRow:int", 8);
+    q.tables.insert("IndexableMonsterMods", game::open_dat(choices.data, fields, 8));
+    for attempt in 2 {
+        check_lookup_error(t, q, rule, 1, "incomplete choice index");
+        t.equal(q.choice_text.len, 0);
+        t.equal(q.choices[3].count, 0);
+    }
 }

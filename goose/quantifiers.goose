@@ -30,26 +30,35 @@ fn register(q: Quantifiers&, paths: const u8[:][>..]&) {
     }
 }
 
-fn table(q: Quantifiers&, name: u8[:]) -> game::Table {
+fn table(q: Quantifiers&, name: u8[:], err: u8[>..]&) -> game::Table {
+    let bad = game::Table { "", q.fields[..0], 8, 0, 0, 0 };
+    if err.len > 0 { return bad; }
     let found = q.tables.get(name);
     if found { return found; }
     var raw: u8[>..] = [];
     let path = item_path(q.game_id, q.lang, name);
     var present = false;
     if !storage::load_checked(q.root, path, q.index, raw, present) {
-        if present || q.lang == "English" || !storage::extract(q.root, item_path(q.game_id, "English", name), raw) { fail(str("Cannot read ", path)); }
+        if present || q.lang == "English" || !storage::extract(q.root, item_path(q.game_id, "English", name), raw) {
+            format(err, "Cannot read ", path); return bad;
+        }
+    }
+    let fields = game::schema(q.game_id, q.build, name);
+    let parsed = game::open_dat(raw, fields, 8);
+    if parsed.width == 0 {
+        format(err, "Unexpected DAT layout for ", name, ". Check --patch and the local game files."); return bad;
     }
     let start = q.fields.len;
-    q.fields.append(game::schema(q.game_id, q.build, name));
-    let t = opened(retain(q.bytes, raw), q.fields[start..], name);
+    q.fields.append(fields);
+    let t = game::Table { retain(q.bytes, raw), q.fields[start..], 8, parsed.count, parsed.width, parsed.base };
     q.tables.insert(retain(q.bytes, name), t);
     return t;
 }
 
-fn drop_classes(q: Quantifiers&) {
+fn drop_classes(q: Quantifiers&, err: u8[>..]&) {
     if q.built_drops { return; }
-    q.built_drops = true;
-    let classes = q.table("ItemClasses"); let stats = q.table("Stats"); let mods = q.table("Mods");
+    let classes = q.table("ItemClasses", err); let stats = q.table("Stats", err); let mods = q.table("Mods", err);
+    if err.len > 0 { return; }
     let id = mods.column("Id");
     for i in mods.count {
         let key = field_text(mods, i, id);
@@ -79,6 +88,7 @@ fn drop_classes(q: Quantifiers&) {
         if previous && previous != label { fail(str("Conflicting drop classes for ", n)); }
         q.drops.insert(n, retain(q.bytes, label));
     }
+    q.built_drops = true;
 }
 
 fn choice_family(name: u8[:]) -> i64 {
@@ -88,27 +98,30 @@ fn choice_family(name: u8[:]) -> i64 {
     return -1;
 }
 
-fn build_choices(q: Quantifiers&, rule: StatLookup, family: i64) {
+fn build_choices(q: Quantifiers&, rule: StatLookup, family: i64) -> u8[>..] {
+    var err: u8[>..] = [];
     // Preserve client rows and validate the entire family before serving any
     // of its names. Only the requested tier gets a retained index.
     let monster = family == 3;
-    let table = q.table(rule.table);
+    let table = q.table(rule.table, err);
     // An empty family cannot reference any table rows.
-    let source = if table.count == 0 { table } else { q.table(if monster { "Mods" } else { "AffinityTiers" }) };
+    let source = if table.count == 0 { table } else { q.table(if monster { "Mods" } else { "AffinityTiers" }, err) };
+    if err.len > 0 { return err; }
     let tier = ["Lesser", "Medium", "Greater", ""][family];
     let refs = table.column(if monster { "ModsRow" } else { "AffinityTier" });
     let ids = table.column(rule.index);
     let label = table.column(rule.value);
     let names = source.column("Name");
     let keys = source.column("Id");
+    var scratch: u8[>..] = [];
     var sparse = dictionary<i64, const u8[:]> {};
     for row in table.count {
         var name: u8[>..] = [];
         if monster {
             let cell = table.cells(row, refs);
-            if cell.missing(0) { fail("ModsRow value is not an integer"); }
+            if cell.missing(0) { return str("ModsRow value is not an integer"); }
             let ref = cell.integer(0);
-            if ref < 0 || ref >= source.count { fail(str("Unknown monster modifier row ", ref)); }
+            if ref < 0 || ref >= source.count { return str("Unknown monster modifier row ", ref); }
             let display = field_text(source, ref, names);
             if display == "TBD" { name.append(field_text(source, ref, keys)); }
             else { name.append(display); }
@@ -117,30 +130,36 @@ fn build_choices(q: Quantifiers&, rule: StatLookup, family: i64) {
             name.append(field_text(table, row, label));
         }
         let cell = table.cells(row, ids);
-        if cell.missing(0) { fail(str(rule.index, " value is not an integer")); }
+        if cell.missing(0) { return str(rule.index, " value is not an integer"); }
         let index = cell.integer(0);
-        if name.len == 0 || !sparse.insert(index, retain(q.bytes, name)) {
-            fail(str(rule.name, ": missing or duplicate choice ", index));
+        if name.len == 0 || !sparse.insert(index, retain(scratch, name)) {
+            return str(rule.name, ": missing or duplicate choice ", index);
         }
     }
-    let start = q.choice_text.len;
+    var ordered: const u8[:][>..] = [];
     for i in 1..sparse.count + 1 {
         let name = sparse.get(i);
-        guard name else { fail(str(rule.name, ": incomplete choice index")); return; }
-        q.choice_text.push(name);
+        guard name else { return str(rule.name, ": incomplete choice index"); }
+        ordered.push(name);
     }
+    let start = q.choice_text.len;
+    for name in ordered { q.choice_text.push(retain(q.bytes, name)); }
     // A negative count is a built but empty family, distinct from not built.
     q.choices[family] = ChoiceSpan { start, if sparse.count > 0 { sparse.count } else { -1 } };
+    return [];
 }
 
 fn lookup_label(q: Quantifiers&, rule: StatLookup, raw: i64, version: i64, revision: i64) -> u8[>..], bool {
+    var err: u8[>..] = [];
     if rule.name == "mod_value_to_item_class" && q.game_id == 2 && game::at_least(q.build, "1.0.0.1") {
-        q.drop_classes();
+        q.drop_classes(err);
+        if err.len > 0 { return err, false; }
         let name = q.drops.get(raw);
         if name { return str(name), true; }
         return str("&lt;item class ", raw, "&gt;"), true;
     }
-    let t = q.table(rule.table);
+    let t = q.table(rule.table, err);
+    if err.len > 0 { return err, false; }
     var key = raw - rule.offset;
     if key < 0 && (rule.name == "passive_hash" || rule.name == "ultimatum_wager_type_hash") { key += 65536; }
     var row = -1;
@@ -160,15 +179,18 @@ fn lookup_label(q: Quantifiers&, rule: StatLookup, raw: i64, version: i64, revis
         return str(rule.name, ": no ", rule.table, " entry for ", key), false;
     }
     if rule.table == "PassiveJewelRadii" {
-        let strings = q.table("ClientStrings");
+        let strings = q.table("ClientStrings", err);
+        if err.len > 0 { return err, false; }
         return text_at(strings, reference(t, row, rule.value), "Text"), true;
     }
     if rule.table == "ConquerorsCurrencyTypes" {
-        let base = q.table("BaseItemTypes");
+        let base = q.table("BaseItemTypes", err);
+        if err.len > 0 { return err, false; }
         return text_at(base, reference(t, row, rule.value), "Name"), true;
     }
     if rule.table == "SkillGemsForUniqueStat" {
-        let gems = q.table("SkillGems"); let base = q.table("BaseItemTypes");
+        let gems = q.table("SkillGems", err); let base = q.table("BaseItemTypes", err);
+        if err.len > 0 { return err, false; }
         let refs = list_at(t, row, rule.value);
         var out: u8[>..] = [];
         for i in refs.count {
@@ -207,7 +229,10 @@ fn lookup_slots(q: Quantifiers&, modifiers: u8[:], low: i64[:], high: i64[:], la
         let pos = slots[0];
         let family = choice_family(name);
         if family >= 0 {
-            if q.choices[family].count == 0 { q.build_choices(lookup, family); }
+            if q.choices[family].count == 0 {
+                let error = q.build_choices(lookup, family);
+                if error.len > 0 { return error; }
+            }
             let span = q.choices[family];
             for id in [low[pos], high[pos]] {
                 if id < 1 || id > span.count { return str(name, ": unknown choice ", id); }

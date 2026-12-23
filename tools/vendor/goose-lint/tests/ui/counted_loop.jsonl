@@ -1,0 +1,2 @@
+{"path":"tests/ui/counted_loop.goose","line":3,"column":5,"length":3,"rule":"counted-loop","group":"style","severity":"error","message":"zero-based range used as a count","help":"use the length directly as the loop bound"}
+{"path":"tests/ui/counted_loop.goose","line":5,"column":5,"length":3,"rule":"counted-loop","group":"style","severity":"error","message":"zero-based range used as a count","help":"use the length directly as the loop bound"}

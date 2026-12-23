@@ -1,0 +1,4 @@
+tests/ui/utf8_column.goose:3:38: error[index-len]: array indexed one past the end
+  |     let label = "é"; print(label, xs[xs.len]);
+  |                                     ^
+  = help: check for an empty array before reading its last element

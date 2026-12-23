@@ -1,0 +1,12 @@
+tests/ui/unmet_expectation.goose:3:5: error[counted-loop]: zero-based range used as a count
+  |     for i in 0..items.len { print(items[i]); } // goose-lint: expect typo
+  |     ^^^
+  = help: use the length directly as the loop bound
+tests/ui/unmet_expectation.goose:3:48: error[unmet-expectation]: lint expectation was not met
+  |     for i in 0..items.len { print(items[i]); } // goose-lint: expect typo
+  |                                                ^^
+  = help: remove the stale comment or correct the rule ID
+tests/ui/unmet_expectation.goose:4:16: error[unmet-expectation]: lint expectation was not met
+  |     print(42); // goose-lint: expect counted-loop
+  |                ^^
+  = help: remove the stale comment or correct the rule ID

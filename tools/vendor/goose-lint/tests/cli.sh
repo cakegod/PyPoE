@@ -25,7 +25,7 @@ for arg in --invalid missing.goose --allow; do
 done
 "$bin" --list >"$tmp/list"
 [[ $(wc -l <"$tmp/list") == 4 ]]
-"$bin" --deny-warnings .
+"$bin" --deny-warnings main.goose diagnostics.goose lint tests/rules.goose tests/cases
 "$bin" --explain counted-loop > "$tmp/help"
 grep -Fq 'for i in items.len' "$tmp/help"
 "$bin" -A all -W counted-loop - <<<"print(xs[xs.len]); $loop" 2>"$tmp/log"

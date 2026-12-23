@@ -1,0 +1,3 @@
+{"path":"tests/ui/unmet_expectation.goose","line":3,"column":5,"length":3,"rule":"counted-loop","group":"style","severity":"error","message":"zero-based range used as a count","help":"use the length directly as the loop bound"}
+{"path":"tests/ui/unmet_expectation.goose","line":3,"column":48,"length":2,"rule":"unmet-expectation","group":"suspicious","severity":"error","message":"lint expectation was not met","help":"remove the stale comment or correct the rule ID"}
+{"path":"tests/ui/unmet_expectation.goose","line":4,"column":16,"length":2,"rule":"unmet-expectation","group":"suspicious","severity":"error","message":"lint expectation was not met","help":"remove the stale comment or correct the rule ID"}

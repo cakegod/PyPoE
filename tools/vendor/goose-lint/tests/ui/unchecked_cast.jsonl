@@ -1,0 +1,5 @@
+{"path":"tests/ui/unchecked_cast.goose","line":2,"column":44,"length":2,"rule":"unchecked-cast","group":"restriction","severity":"error","message":"explicitly unchecked conversion","help":"verify that losing bits is intentional"}
+{"path":"tests/ui/unchecked_cast.goose","line":3,"column":36,"length":2,"rule":"unchecked-cast","group":"restriction","severity":"error","message":"explicitly unchecked conversion","help":"verify that losing bits is intentional"}
+{"path":"tests/ui/unchecked_cast.goose","line":4,"column":36,"length":2,"rule":"unchecked-cast","group":"restriction","severity":"error","message":"explicitly unchecked conversion","help":"verify that losing bits is intentional"}
+{"path":"tests/ui/unchecked_cast.goose","line":8,"column":20,"length":2,"rule":"unchecked-cast","group":"restriction","severity":"error","message":"explicitly unchecked conversion","help":"verify that losing bits is intentional"}
+{"path":"tests/ui/unchecked_cast.goose","line":9,"column":22,"length":2,"rule":"unchecked-cast","group":"restriction","severity":"error","message":"explicitly unchecked conversion","help":"verify that losing bits is intentional"}

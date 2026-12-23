@@ -1,0 +1,32 @@
+tests/ui/index_len.goose:2:41: error[index-len]: array indexed one past the end
+  | fn last_bad(xs: u8[:]) -> u8 { return xs[xs.len]; }
+  |                                         ^
+  = help: check for an empty array before reading its last element
+tests/ui/index_len.goose:3:45: error[index-len]: array indexed one past the end
+  | fn generic_bad<T>(xs: T[:]) -> T { return xs[xs.len]; }
+  |                                             ^
+  = help: check for an empty array before reading its last element
+tests/ui/index_len.goose:10:18: error[index-len]: array indexed one past the end
+  |     print(numbers[numbers.len]);
+  |                  ^
+  = help: check for an empty array before reading its last element
+tests/ui/index_len.goose:11:16: error[index-len]: array indexed one past the end
+  |     print(bytes[bytes.len]);
+  |                ^
+  = help: check for an empty array before reading its last element
+tests/ui/index_len.goose:12:16: error[index-len]: array indexed one past the end
+  |     print(words[words.len]);
+  |                ^
+  = help: check for an empty array before reading its last element
+tests/ui/index_len.goose:14:16: error[index-len]: array indexed one past the end
+  |     print(empty[empty.len]);
+  |                ^
+  = help: check for an empty array before reading its last element
+tests/ui/index_len.goose:16:35: error[index-len]: array indexed one past the end
+  |     { let xs = [3, 4, 5]; print(xs[xs.len]); }
+  |                                   ^
+  = help: check for an empty array before reading its last element
+tests/ui/index_len.goose:17:33: error[index-len]: array indexed one past the end
+  |     if xs.len > 0 { print(1 + xs[xs.len]); }
+  |                                 ^
+  = help: check for an empty array before reading its last element

@@ -1,0 +1,8 @@
+tests/ui/counted_loop.goose:3:5: error[counted-loop]: zero-based range used as a count
+  |     for i in 0..items.len { print(items[i]); }
+  |     ^^^
+  = help: use the length directly as the loop bound
+tests/ui/counted_loop.goose:5:5: error[counted-loop]: zero-based range used as a count
+  |     for i in 0..text.len { print(text[i]); }
+  |     ^^^
+  = help: use the length directly as the loop bound

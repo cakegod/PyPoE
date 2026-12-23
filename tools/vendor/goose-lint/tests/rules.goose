@@ -22,6 +22,14 @@ fn main() {
     expect("let a = xs[xs.len]; return xs[xs.len];", "index-len index-len");
     expect("print(xs[..xs.len]); print(other[xs.len]); print(xs[xs.len - 1]); print(f.xs[xs.len]);", "");
     expect("var result: xs[xs.len]; type Names = xs[xs.len]; fn f(a: xs[xs.len]) {}", "");
+    expect("let y = 1 + xs[xs.len];", "index-len");
+    expect("fn f() { let xs = [1, 2]; { let xs = [3]; print(xs[xs.len]); } }", "index-len");
+    expect("struct C { n: i64 } fn len(c: C) -> i64 { return c.n; } fn main() { let c = C { 2 }; for i in 0..c.len() { print(i); } print(c.len()); }", "");
+    expect("fn f<T>(xs: T[:]) -> T { return xs[xs.len - 1]; }", "");
+    expect("type Arr = i64[4]; fn f(xs: Arr) { var t: Arr[xs.len]; for i in xs.len { print(i); } }", "");
+    expect("let a = n as! u8; let b = (n as! u16) + 1; let xs = [n as! u8]; if n as! u8 > 0 {}", "unchecked-cast unchecked-cast unchecked-cast unchecked-cast");
+    expect("let a = n as u8; let b = (n as u16) + 1; // n as! u8\nlet s = \"n as! u8\"; let r = \"\"\"n as! u8\"\"\"; /* n as! u8 */", "");
+    expect("fn each<F>(f: F) { f(1); } fn main() { let xs = [1]; each() { print(xs[xs.len]); }; match 1 { 1 => print(xs[xs.len]), _ => {} } }", "index-len index-len");
     expect("for i in 0..rows.len - 1 {} for i in 1..rows.len {}", "");
     expect("// print(xs[xs.len])\r\n/* x /* as! */ n as! u8 */", "");
     expect("\"quote \\\" n as! u8\"; '\\''; \"\"\"\nprint(xs[xs.len]);\n\"\"\"", "");
@@ -29,4 +37,18 @@ fn main() {
     var hits: lint::Hit[>..] = [];
     lint::scan("\xef\xbb\xbf// abc\r\n  for i in 0..items.len {}", hits);
     if hits.len != 1 || hits[0].line != 2 || hits[0].column != 3 { abort("location"); }
+    hits.clear();
+    lint::scan("const for i in 0..items.len {}", hits);
+    if hits.len != 1 || hits[0].column != 7 { abort("const for location"); }
+    hits.clear();
+    lint::scan("let s = \"é\"; xs[xs.len];", hits);
+    if hits.len != 1 || hits[0].line != 1 || hits[0].column != 17 { abort("byte column"); }
+    let facts = lint::inspect("type Numbers = i64[4];\nfn main() {\n    let xs: Numbers = [1, 2, 3, 4];\n    for i in xs.len {\n        let ys = [i];\n        { let z = ys[ys.len - 1]; print(z, xs[i]); }\n    }\n}\n");
+    let number = lint::node_span("fn main() {\n    let x: u8 = 300;\n}\n", lint::NK_INT, 0);
+    if number.line != 2 || number.column != 17 || number.end_line != 2 || number.end_column != 20 { abort("integer span"); }
+    let literal = lint::node_span("fn main() {\n    let xs: i64 = \"no\";\n}\n", lint::NK_STRING, 0);
+    if literal.line != 2 || literal.column != 19 || literal.end_line != 2 || literal.end_column != 23 { abort("string span"); }
+    if facts.aliases != 1 || facts.scopes < 5 || facts.bindings < 6 || facts.names < 5 || facts.resolved < 4 {
+        abort(str("syntax facts: ", facts.tokens, " ", facts.nodes, " ", facts.scopes, " ", facts.bindings, " ", facts.names, "/", facts.resolved, " ", facts.aliases));
+    }
 }

@@ -1,0 +1,20 @@
+tests/ui/unchecked_cast.goose:2:44: error[unchecked-cast]: explicitly unchecked conversion
+  | fn narrow_alias(n: u64) -> Byte { return n as! Byte; }
+  |                                            ^^
+  = help: verify that losing bits is intentional
+tests/ui/unchecked_cast.goose:3:36: error[unchecked-cast]: explicitly unchecked conversion
+  | fn narrow(n: i64) -> u8 { return n as! u8; }
+  |                                    ^^
+  = help: verify that losing bits is intentional
+tests/ui/unchecked_cast.goose:4:36: error[unchecked-cast]: explicitly unchecked conversion
+  | fn widen(n: u8) -> i64 { let x = n as! i64; return x; }
+  |                                    ^^
+  = help: verify that losing bits is intentional
+tests/ui/unchecked_cast.goose:8:20: error[unchecked-cast]: explicitly unchecked conversion
+  |     let a = signed as! u32;
+  |                    ^^
+  = help: verify that losing bits is intentional
+tests/ui/unchecked_cast.goose:9:22: error[unchecked-cast]: explicitly unchecked conversion
+  |     let b = unsigned as! i32;
+  |                      ^^
+  = help: verify that losing bits is intentional

@@ -17,3 +17,4 @@ test: check build
 	.cache/goose/tests
 	bash tests/cli.sh $(BIN)
 	bash tests/compiler.sh $(BIN)
+	bash tests/ui.sh $(BIN)

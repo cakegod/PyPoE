@@ -1,0 +1,1 @@
+{"path":"tests/ui/utf8_column.goose","line":3,"column":38,"length":1,"rule":"index-len","group":"correctness","severity":"error","message":"array indexed one past the end","help":"check for an empty array before reading its last element"}

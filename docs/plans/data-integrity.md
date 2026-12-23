@@ -69,3 +69,14 @@ Measured with `goose/bench/measure.c`, including directory discovery, two reads 
 - Schema width → observed stride in bytes from the first DAT marker: `AtlasThreadTiers` 85→93, `AtlasThreadTypes` 136→152, `CustomAddModCurrency` 86→108, `EndgamePlayerHideoutRewards` 55→56, `HideoutDoodads` 156→157, `MapDevices` 110→126. Do not assume new bytes are appended. All 228 non-null unavailable-target values point into three of these rejected tables.
 
 Next: investigate these contradictions, account for unavailable catalog entries and extend coverage to named-key links before treating the graph as authoritative. The native fixtures are new checks, not replacements for Python migration cases.
+
+## Paused after the initial phase 1 baseline (2026-12-23)
+
+No schema changes were applied. Resume from the saved findings above, not from assumptions about their causes:
+
+1. Locate the changed bytes in all six PoE 1 layouts before correcting field positions.
+2. Test the 12 out-of-range references against related records and historical versions. Do not select a target on range alone.
+3. Classify the 333 missing candidates (31 + 302) separately from the 26 uncatalogued indexed paths.
+4. Check the 11 indirect relationships with their declared key/offset semantics.
+5. Extend profiling with ranges, frequencies, constants, sentinel patterns and competing interpretations. Preserve ambiguity for the 368 unbound reference columns (24,240 non-null values).
+6. Re-run the baseline and review the evidence before phase 2 graph construction.

@@ -12,7 +12,10 @@ import equipment;
 import table_parquet;
 import table_json;
 import game from "./game";
+import formats from "./formats";
 import storage from "./storage";
+import release from "./release";
+import source from "./source";
 import discovery;
 import profile;
 import std;
@@ -150,6 +153,7 @@ fn run_cli<Dispatch>(input) {
             if operands.len == 1 && operands[0] == "gem" && arg == "inspect" { route = "gem inspect"; }
             if operands.len == 0 && arg == "config" { route = "config"; }
             if operands.len == 0 && arg == "table" { route = "table find"; }
+            if command.program == "pypoe table catalog" { route = "table catalog"; }
             if operands.len == 1 && arg == "export" && route != "config" {
                 exporting = true;
                 if operands[0] == "map" { opts.game_id = 1; wiki = "map"; }
@@ -247,7 +251,7 @@ fn run_cli<Dispatch>(input) {
             || (route == "gem check" && (option == "--format" || option == "--baseline"));
         let table_option = (wiki.len > 0 || starts_with(route, "table ")) && option == "--patch";
         let game_option = (route == "tui table" || build_action || schema || batch || wiki == "item" || wiki == "mod" || wiki == "area" || wiki == "module" || starts_with(route, "table ")) && option == "--game";
-        let local = (route == "tui table" || batch || package || wiki.len > 0 || inspect || route == "gem check" || route == "table export" || route == "start" || route == "item" || route == "gem")
+        let local = (route == "tui table" || batch || package || wiki.len > 0 || inspect || route == "gem check" || route == "table export" || route == "table catalog" || route == "start" || route == "item" || route == "gem")
             && (option == "--data-dir" || option == "--language" || option == "--patch")
             && !((wiki == "map" || wiki == "mastery" || route == "gem check") && option == "--language");
         if (starts_with(route, "table ") || inspect || route == "gem check") && option == "--unique-snapshot" { usage(route, str("unrecognized arguments: ", arg)); }
@@ -257,6 +261,7 @@ fn run_cli<Dispatch>(input) {
             || (route == "wiki publish" && option == "--sha256")
             || (route == "wiki compare" && (option == "--page" || option == "--state-dir" || option == "--wiki-snapshot"))
             || (route == "skill export" && option == "--gem")
+            || (route == "table catalog" && option == "--output-dir")
             || (wiki == "item" && option == "--filter-id");
         if !extra && !audit_option && !wiki_option && !local && !table_option && !game_option && !image_option && option != "--unique-snapshot" && option != "--config" && !(exporting && (dest || format_option)) {
             unknown_option(command, arg);
@@ -432,6 +437,7 @@ fn run_cli<Dispatch>(input) {
     if latest && cache.patch.len > 0 { command_error(command, "Choose --latest or --patch."); }
     if route == "tui table" && folder_opt.len == 0 { command_error(command, "missing --data-dir"); }
     if (route == "batch export" || route == "gem package") && !folder { command_error(command, "missing --output-dir"); }
+    if route == "table catalog" && !folder { usage("table catalog", "Choose --output-dir DIR for the catalog."); }
     if wiki == "gem" || route == "gem inspect" || route == "gem package" { let query = gem.gem_query(route); }
     if !Dispatch(ParsedCommand { command.program, operands[..], ids[..], quiet, route == "wiki publish", english_links, folder_opt, raw_target, state, cache.directory, gem }) { return; }
     if route == "build verify" { verify_cache(cache); return; }
@@ -468,6 +474,7 @@ fn run_cli<Dispatch>(input) {
         usage(route, str("--language for ", route, " is PoE 2 only. For PoE 1 use --config FILE."));
     }
     let source = Selection { folder_opt, language_opt, patch_opt, profile, debug };
+    if route == "table catalog" { catalog_tables(source, quiet, local_path(raw_target)); return; }
     if route == "gem check" { gem_check(source, audit, local_path(raw_target), quiet); return; }
     if wiki == "gem" || route == "gem inspect" {
         gem_command(source, gem, route, local_path(raw_target), folder, quiet);

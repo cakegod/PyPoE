@@ -1,6 +1,8 @@
 import std;
 import binary;
 import os;
+import dictionary;
+import source from "./source";
 
 struct TableOptions {
     game_id: i64, compact: bool, objects: bool, ascii_only: bool, virtual: bool, lengths: bool, parquet: bool,
@@ -41,27 +43,9 @@ fn table_root(id: i64, options: Selection&, config: Profile&) -> u8[>..] {
 }
 
 fn table_build(root: u8[:], patch: u8[:]) -> u8[>..] {
-    let path = str(root, "/manifest.json");
-    if file_exists(path) {
-        var text: u8[>..] = [];
-        if !read_file(path, text) { fail(str("Cannot read ", path)); }
-        var doc:     json::Node[>..] = [];
-        var decoded: u8[>..]         = [];
-        let manifest, err = json::parse(text, doc, decoded);
-        guard manifest else { fail(str("Invalid patch manifest: ", err)); return str(""); }
-        let build = field(manifest, "patch");
-        if !build_number(build) { fail("Invalid patch manifest: missing build number."); }
-        if patch.len > 0 && patch != build { fail(str("Requested build ", patch, ", cache contains ", build)); }
-        return str(build);
-    }
-    let parts = split(root, '/');
-    let last = parts[parts.len - 1];
-    if build_number(last) {
-        if patch.len > 0 && patch != last { fail(str("Requested build ", patch, ", folder identifies ", last)); }
-        return str(last);
-    }
-    if patch.len > 0 { return str(patch); }
-    return str("");
+    let choice = source::client_build(root, patch);
+    if choice.failed { fail(choice.text); }
+    return source::copy_text(choice.text[..]);
 }
 
 struct Request { spec: game::TableSpec, path: const u8[:] }
@@ -185,4 +169,120 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
     if !folder { output(if opts.compact { "]\n" } else { "\n]\n" }); }
     if finish_tables() == 0 { fail(str("Could not publish ", target)); }
     if !printing && !quiet { write_stderr(str("Wrote ", count, if folder { " Parquet file(s)" } else { " table(s)" }, " to \"", target, "\"\n")); }
+}
+
+fn grouped_int(out: u8[>..]&, value: i64) {
+    let text = str(value);
+    for c, i in text {
+        if i > 0 && (text.len - i) % 3 == 0 { out.push(','); }
+        out.push(c);
+    }
+}
+
+fn cleanup_catalog(stage: u8[>..], drafts: u8[>..], data: u8[>..]) {
+    var names: u8[>..] = [];
+    if list_dir(data[..], names) {
+        for name in split(names[..], '\n') {
+            if name.len > 0 { delete_file(str(data[..], "/", name)); }
+        }
+    }
+    delete_dir(data[..]);
+    let tables = str(drafts[..], "/tables.json");
+    let catalog = str(drafts[..], "/catalog.lua");
+    if file_exists(tables) { delete_file(tables); }
+    if file_exists(catalog) { delete_file(catalog); }
+    delete_dir(drafts[..]);
+    delete_dir(stage[..]);
+}
+
+fn catalog_tables(options: Selection&, quiet: bool, target: u8[:]) {
+    if target == "-" || target.len == 0 { usage("table catalog", "Choose --output-dir DIR for the catalog."); }
+    check_output(target);
+    var document: u8[>..] = [];
+    var config = Profile {};
+    if options.config.len > 0 || options.root.len == 0 { config = load_profile(options.config, document); }
+    var root: u8[>..] = [];
+    if options.root.len > 0 {
+        let picked = source::local_path_checked(options.root);
+        if picked.failed { fail(picked.text); }
+        root.clear(); root.append(picked.text[..]);
+    } else {
+        root = table_root(2, options, config);
+    }
+    let choice = source::gem_source(root[..], options.patch);
+    if choice.failed { fail(choice.text); }
+    let patch = choice.text[..];
+    let pinned = source::pinned_index(root[..], patch);
+    if pinned.failed { fail(pinned.text); }
+    if pinned.text.len != 64 { fail("Unexpected index digest length."); }
+    var ctx = source::DataContext {};
+    let context_error = source::init_context(ctx, root[..], "English", patch[..], 2);
+    if context_error.len > 0 { fail(context_error); }
+    let spec_error = source::resolve_specification(ctx);
+    if spec_error.len > 0 { fail(spec_error); }
+    var parent = 0;
+    for c, i in target { if c == '/' { parent = i + 1; } }
+    for c, i in target[..parent] {
+        if c == '/' && i > 0 && !make_dir(target[..i]) {
+            fail("A parent is not a folder. Choose a different path.");
+        }
+    }
+    var template: u8[>..] = [];
+    template.append(target[..parent]);
+    template.append(".pypoe-XXXXXX");
+    var staging = terminated(template[..]);
+    if stage_folder(staging) == 0 { fail(str("Cannot create a temporary folder for ", target)); }
+    let stage = staging[..staging.len - 1];
+    let drafts = str(stage, "/drafts");
+    let data = str(drafts, "/data");
+    if !make_dir(drafts) {
+        delete_dir(stage);
+        fail(str("Cannot create a temporary folder for ", target));
+    }
+    var catalog = release::Catalog {};
+    let input = release::BuildInput {
+        root:     root[..],
+        output:   drafts[..],
+        build:    ctx.spec_build[..],
+        game_id:  ctx.game,
+        language: ctx.language[..],
+        indexed:  true,
+    };
+    let build_error = release::build_client_catalog(input, catalog);
+    if build_error.len > 0 {
+        cleanup_catalog(stage, drafts[..], data[..]);
+        fail(build_error);
+    }
+    let status = publish_new(terminated(drafts[..]), terminated(target));
+    if status != 0 {
+        cleanup_catalog(stage, drafts[..], data[..]);
+        if status == 1 { fail(str(target, " already exists. Choose a new destination.")); }
+        fail(str("Export incomplete. Could not save ", target));
+    }
+    delete_dir(stage);
+    var ready = 0;
+    var failures = 0;
+    for outcome in catalog.outcomes {
+        if outcome.issue == 0 { ready++; }
+        else if outcome.issue >= 2 { failures++; }
+    }
+    var unindexed = 0;
+    var seen = dictionary<const u8[:], bool> {};
+    for item in catalog.unindexed {
+        if seen.get(item.table) { continue; }
+        seen.insert(item.table, true);
+        unindexed++;
+    }
+    if !quiet {
+        var formatted: u8[>..] = [];
+        grouped_int(formatted, ready);
+        write_stderr(str("Saved ", formatted[..], " tables to ", target, "\n"));
+        if unindexed > 0 {
+            write_stderr(str("Check tables.json for ambiguous or missing keys in ", unindexed, " tables.\n"));
+        }
+        if failures > 0 || ready == 0 {
+            write_stderr(str("Check ", target, "/tables.json for unreadable or missing tables.\n"));
+        }
+    }
+    if failures > 0 || ready == 0 { exit(1); }
 }

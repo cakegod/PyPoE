@@ -13,7 +13,7 @@ fn train(count: i64, examples: Example[:], held: i64) -> Prior[>..] {
     var prior: Prior[>..] = [];
     prior.resize(count, Prior {});
     for x in examples {
-        if x.source == held || x.local || x.distinct == 0 || x.malformed != 0 { continue; }
+        if x.target < 0 || x.source == held || x.local || x.distinct == 0 || x.malformed != 0 { continue; }
         prior[x.target].incoming++;
         if x.target == held { prior[x.source].reciprocal = true; }
     }

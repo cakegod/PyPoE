@@ -53,3 +53,12 @@ fn test_empirical_key(t: Test&) {
     t.equal(mapping.len, 3);
     t.is_false(profiling::metadata_paths(table, fields[0]));
 }
+
+fn test_unbound_excluded_from_training(t: Test&) {
+    let examples = [profiling::Example { 0, 0, -1, false, 1, 4, 3, 0 },
+                    profiling::Example { 1, 1, 2, false, 0, 3, 3, 0 }];
+    let prior = profiling::train(3, examples, 2);
+    t.equal(prior[2].incoming, 1);
+    t.equal(prior[0].incoming, 0);
+    t.is_false(prior[0].reciprocal);
+}

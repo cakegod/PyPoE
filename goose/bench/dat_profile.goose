@@ -53,7 +53,7 @@ fn named_index(root: u8[:], index: storage::Index&, input: Input, spec: game::Ta
     return !c.many && (c.kind == game::Kind.Text) == (kind == game::Kind.Text) && keys.build(table, c);
 }
 
-fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game::TableSpec[:], pos: i64, positions: dictionary<const u8[:], i64>&, totals: Totals&, graph: profiling::Graph?, examples: profiling::Example[>..]?) {
+fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game::TableSpec[:], pos: i64, positions: dictionary<const u8[:], i64>&, totals: Totals&, graph: profiling::Graph?, examples: profiling::Example[>..]?, suggest: bool = false) {
     let input = inputs[pos];
     let spec = specs[pos];
     var bytes: u8[>..] = [];
@@ -101,6 +101,9 @@ fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game
             let dest = positions.get(target);
             guard dest else { abort(target); }
             examples.push(profiling::Example { pos, i - 1, dest, c.element == word, p.low, p.high, p.distinct, p.malformed });
+        }
+        if examples && suggest && link == "unbound" {
+            examples.push(profiling::Example { pos, i - 1, -1, c.element == word, p.low, p.high, p.distinct, p.malformed });
         }
         if starts_with(c.name, "Unknown") { totals.unknown++; }
         if c.many { totals.elements += p.values + p.nulls; }
@@ -286,7 +289,7 @@ fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: In
     if !storage::index_data(a[6], paths, previous) { abort("invalid historical index"); }
     print("previous\t", id, "\t", a[5], "\t", game::layout_digest_for(id, a[5]));
     var anchors = History {};
-    if a[4] == "identify" {
+    if a[4] == "identify" || a[4] == "suggest" {
         var from = 0;
         for spec, i in specs {
             let pos = positions.get(spec.name);
@@ -338,16 +341,28 @@ fn evaluate(examples: profiling::Example[:], specs: game::TableSpec[:], inputs: 
             let x = examples[at]; at++;
             let g = if x.malformed != 0 { profiling::Guess {} }
                     else { profiling::predict(rows, prior, source, x.local, x.low, x.high, x.distinct) };
-            if x.local { local.record(x, g); } else { external.record(x, g); }
             let name, kind, ok = split_once(fields[x.column], ':');
+            var span = Span {};
+            var e = profiling::Evidence {};
             if h.ends.len > 0 && !x.local {
-                let span = h.spans[at - 1];
-                let moves = h.moves[span.start..span.end];
-                var e = profiling::Evidence {};
-                if moves.len > 0 {
-                    informative++;
-                    e = profiling::movement(rows, h.ends, h.mapping, moves, source, x.high);
+                span = h.spans[at - 1];
+                if span.end > span.start {
+                    e = profiling::movement(rows, h.ends, h.mapping, h.moves[span.start..span.end], source, x.high);
                 }
+            }
+            var names: const u8[:][5] = ["-"; 5];
+            for i in min(g.candidates, 5) { names[i] = specs[g.top[i].id].name; }
+            if x.target < 0 {
+                let decision = if x.malformed != 0 { "malformed" } else if x.distinct == 0 { "empty" }
+                    else if e.accept { "movement" } else if g.candidates == 0 { "no_fit" } else { "abstain" };
+                print("suggestion\t", specs[source].name, "\t", name, "\t", decision, "\t", g.candidates,
+                    "\t", span.same, "\t", span.end - span.start, "\t", if e.id < 0 { "-" } else { specs[e.id].name },
+                    "\t", e.support, "\t", e.runner, "\t", names[0], "\t", names[1], "\t", names[2], "\t", names[3], "\t", names[4]);
+                continue;
+            }
+            if x.local { local.record(x, g); } else { external.record(x, g); }
+            if h.ends.len > 0 && !x.local {
+                if span.end > span.start { informative++; }
                 var combined = g;
                 if e.accept {
                     strong++;
@@ -356,15 +371,13 @@ fn evaluate(examples: profiling::Example[:], specs: game::TableSpec[:], inputs: 
                 }
                 augmented.record(x, combined);
                 if span.same >= 0 {
-                    print("movement\t", specs[source].name, "\t", name, "\t", span.same, "\t", moves.len,
+                    print("movement\t", specs[source].name, "\t", name, "\t", span.same, "\t", span.end - span.start,
                         "\t", if e.id < 0 { "-" } else { specs[e.id].name }, "\t", e.support, "\t", e.runner,
                         "\t", e.accept, "\t", specs[x.target].name);
                 }
             }
             let decision = if x.malformed != 0 { "malformed" } else if x.distinct == 0 { "empty" }
                 else if !g.accept { "abstain" } else if g.hit(x.target, 1) { "match" } else { "miss" };
-            var names: const u8[:][5] = ["-"; 5];
-            for i in min(g.candidates, 5) { names[i] = specs[g.top[i].id].name; }
             print("recovery\t", specs[source].name, "\t", name, "\t", specs[x.target].name,
                 "\t", decision, "\t", g.candidates, "\t", g.hit(x.target, 1), "\t", g.hit(x.target, 5),
                 "\t", names[0], "\t", names[1], "\t", names[2], "\t", names[3], "\t", names[4]);
@@ -460,11 +473,11 @@ fn discover(root: u8[:], id: i64, patch: u8[:], paths: const u8[:][:], index: st
 fn main() {
     let begin = clock_ns();
     let a = args();
-    let historical = a.len == 7 && (a[4] == "history" || a[4] == "identify");
-    let mode_ok = historical || a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover")) ||
+    let historical = a.len == 7 && (a[4] == "history" || a[4] == "identify" || a[4] == "suggest");
+    let mode_ok = historical || a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover" || a[4] == "suggest")) ||
         (a.len == 7 && a[4] == "references") || (a.len == 8 && a[4] == "impact");
     if !mode_ok || (a[1] != "1" && a[1] != "2") || !source::valid_patch(a[2]) || !is_dir(a[3]) {
-        abort("expected GAME (1 or 2), PATCH and existing client directory [graph|edges|recover|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|references TABLE ROW|impact TABLE ROW HOPS]");
+        abort("expected GAME (1 or 2), PATCH and existing client directory [graph|edges|recover|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
     }
     let id = if a[1] == "1" { 1 } else { 2 };
     let root = a[3];
@@ -499,7 +512,7 @@ fn main() {
         start = ends[i];
         print("table\t", spec.name, "\t", input.status, "\t", input.path, "\t", input.rows);
     }
-    let recover = historical || (a.len == 5 && a[4] == "recover");
+    let recover = historical || (a.len == 5 && (a[4] == "recover" || a[4] == "suggest"));
     let indexed = a.len > 4 && !recover;
     var examples: profiling::Example[>..] = [];
     var graph = profiling::Graph {};
@@ -511,7 +524,7 @@ fn main() {
     for input, i in inputs {
         if input.rows < 0 { continue; }
         if indexed { scan_input(root, inputs, index, specs, i, positions, totals, graph, null); }
-        else if recover { scan_input(root, inputs, index, specs, i, positions, totals, null, examples); }
+        else if recover { scan_input(root, inputs, index, specs, i, positions, totals, null, examples, a[4] == "suggest"); }
         else { scan_input(root, inputs, index, specs, i, positions, totals, null, null); }
         count++;
     }

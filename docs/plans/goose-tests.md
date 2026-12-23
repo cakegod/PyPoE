@@ -38,7 +38,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/game/formats/test_passive_graph.py | 0 | 6 | 0 | 2 |
 | tests/unit/game/formats/test_stat_filters.py | 0 | 12 | 0 | 0 |
 | tests/unit/game/formats/test_table_paths.py | 0 | 2 | 0 | 0 |
-| tests/unit/game/formats/test_translations.py | 0 | 80 | 0 | 26 |
+| tests/unit/game/formats/test_translations.py | 0 | 83 | 0 | 23 |
 | tests/unit/game/simulation/test_formula.py | 0 | 128 | 1 | 0 |
 | tests/unit/game/storage/test_bundle_properties.py | 0 | 7 | 0 | 14 |
 | tests/unit/game/storage/test_filesystem_images.py | 0 | 4 | 0 | 0 |
@@ -103,7 +103,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_client_index_cache.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/poe2/test_comparison_fields.py | 0 | 37 | 0 | 0 |
 | tests/unit/wiki/poe2/test_comparison_indexes.py | 0 | 0 | 0 | 9 |
-| tests/unit/wiki/poe2/test_gem_audit.py | 0 | 4 | 0 | 24 |
+| tests/unit/wiki/poe2/test_gem_audit.py | 0 | 9 | 0 | 19 |
 | tests/unit/wiki/poe2/test_gem_cache.py | 0 | 0 | 0 | 7 |
 | tests/unit/wiki/poe2/test_gem_cli_projection.py | 0 | 24 | 0 | 4 |
 | tests/unit/wiki/poe2/test_gem_comparison.py | 0 | 14 | 0 | 8 |
@@ -149,4 +149,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 39 | 3078 | 1 | 2003 |
+| Total | 39 | 3086 | 1 | 1995 |

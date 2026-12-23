@@ -1184,9 +1184,7 @@ This batch added 27 ported cases. Python stays runnable as the reference.
   relation bucket, in row order. The default raw index still distinguishes
   `0xfefefefe` and `0xffffffff`. Switching modes invalidates old matches.
 - **Translation fixtures:** use the minimal client for lazy item-class reads
-  and synthetic Mods, Stats and ItemClasses rows for PoE 2 drop choices. A
-  missing or ambiguous required quantifier calls the CLI's fatal error path;
-  successful label assertions alone cannot cover those Python error cases.
+  and synthetic Mods, Stats and ItemClasses rows for PoE 2 drop choices. Missing and ambiguous required keys are now tested directly (below).
 - **Goose borrowing:** finish each fake DAT before inserting it in `GemData`,
   then construct `SkillData` once. Reinitializing a buffer after lending it to
   the aggregate is rejected. For escaped pipes, bind a new conditional slice
@@ -1196,3 +1194,19 @@ This batch added 27 ported cases. Python stays runnable as the reference.
   can replace absent prose, but cannot excuse losing supplied prose. Keep the
   selected description through packing, after command redirects, support
   fallback and keyword conversion, so those operations need not run twice.
+
+### Indexed translations and fixed-level progression
+
+- **Recoverable lookup failures.** `lookup_slots` returns an empty buffer on
+  success and a diagnostic on invalid positions, missing required keys,
+  ambiguous matches or unknown choices. Discard its scratch buffers on error.
+  The CLI still calls `fail` at the rendering boundary. Missing client tables
+  and malformed choice-family definitions can still terminate the process.
+- **Fixture ordering matters.** Reverse client row order relative to choice
+  IDs and repeat IDs across tiers. Otherwise a direct row lookup can pass
+  without resolving the correct affinity or monster modifier.
+- **Fixed is not ordinal.** A fixed level 14 keeps key 14 even when its
+  engraving tier is 16. Verify the packed marker and requirement against the
+  XP row. A level-one stat row may stand in only when it has no scaling data.
+  Store an ordinal during the metadata scan rather than rebinding a borrowed
+  text slice across Goose scopes (`match` is also a reserved identifier).

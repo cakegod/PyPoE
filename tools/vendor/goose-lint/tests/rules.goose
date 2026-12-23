@@ -1,4 +1,5 @@
 import lint from "../lint";
+import support from "./support";
 import std;
 
 fn expect(source: u8[:], ids: u8[:]) {
@@ -27,6 +28,9 @@ fn main() {
     expect("struct C { n: i64 } fn len(c: C) -> i64 { return c.n; } fn main() { let c = C { 2 }; for i in 0..c.len() { print(i); } print(c.len()); }", "");
     expect("fn f<T>(xs: T[:]) -> T { return xs[xs.len - 1]; }", "");
     expect("type Arr = i64[4]; fn f(xs: Arr) { var t: Arr[xs.len]; for i in xs.len { print(i); } }", "");
+    expect("let y = n as! Foo<T[T.len]>;", "unchecked-cast");
+    expect("let y = n as Foo<T[T.len]>;", "");
+    expect("let y = n as! i64 < other > zero;", "unchecked-cast");
     expect("let a = n as! u8; let b = (n as! u16) + 1; let xs = [n as! u8]; if n as! u8 > 0 {}", "unchecked-cast unchecked-cast unchecked-cast unchecked-cast");
     expect("let a = n as u8; let b = (n as u16) + 1; // n as! u8\nlet s = \"n as! u8\"; let r = \"\"\"n as! u8\"\"\"; /* n as! u8 */", "");
     expect("fn each<F>(f: F) { f(1); } fn main() { let xs = [1]; each() { print(xs[xs.len]); }; match 1 { 1 => print(xs[xs.len]), _ => {} } }", "index-len index-len");
@@ -43,11 +47,23 @@ fn main() {
     hits.clear();
     lint::scan("let s = \"é\"; xs[xs.len];", hits);
     if hits.len != 1 || hits[0].line != 1 || hits[0].column != 17 { abort("byte column"); }
-    let facts = lint::inspect("type Numbers = i64[4];\nfn main() {\n    let xs: Numbers = [1, 2, 3, 4];\n    for i in xs.len {\n        let ys = [i];\n        { let z = ys[ys.len - 1]; print(z, xs[i]); }\n    }\n}\n");
-    let number = lint::node_span("fn main() {\n    let x: u8 = 300;\n}\n", lint::NK_INT, 0);
+    expect("fn f<T: Foo<Bar>>(items: i64[:], n: u64) { for i in 0..items.len { print(i); } let x = n as! u8; let xs = [1]; print(xs[xs.len], x); }", "counted-loop unchecked-cast index-len");
+    expect("fn f<T: Foo<Bar<Baz>>>() { xs[xs.len] }", "index-len");
+    expect("fn f<T: Foo<Bar>, U: Baz<Qux>>(xs: T[:]) { print(xs[xs.len]); }", "index-len");
+    expect("fn f<T: Foo<Bar>>(xs: T[:]) { for i in xs.len { print(xs[i - 1]); } if xs.len > 0 { print(xs[xs.len - 1]); } let x = 7 as u8; print(x); }", "");
+    let qual = support::inspect("struct Hdr { magic: u8[4], pad, size: u32, let kind: u8, const name: u8[..8], pad 4, tail: u8 }\n");
+    if qual.bindings != 6 || qual.names != 0 { abort(str("struct qualifiers: ", qual.bindings, " ", qual.names)); }
+    let hof = support::inspect("fn each<F>(f: F) { f(1); }\nfn main() { let xs = [1]; each(1) { print(xs[0], it); }; }\n");
+    if hof.bindings != 6 || hof.names != 5 || hof.resolved != 4 { abort(str("hof facts: ", hof.bindings, " ", hof.names, "/", hof.resolved)); }
+    let ns = support::inspect("struct alpha::Thing { n: i64 }\nenum alpha::Choice { A, B(i64) }\ntype alpha::Alias = Thing;\nfn alpha::run(t: Thing) { let a: Alias = t; }\n");
+    if ns.bindings != 9 || ns.names < 1 || ns.names != ns.resolved { abort(str("namespaced facts: ", ns.bindings, " ", ns.names, "/", ns.resolved)); }
+    let facts = support::inspect("type Numbers = i64[4];\nfn main() {\n    let xs: Numbers = [1, 2, 3, 4];\n    for i in xs.len {\n        let ys = [i];\n        { let z = ys[ys.len - 1]; print(z, xs[i]); }\n    }\n}\n");
+    let number = support::node_span("fn main() {\n    let x: u8 = 300;\n}\n", lint::NK_INT, 0);
     if number.line != 2 || number.column != 17 || number.end_line != 2 || number.end_column != 20 { abort("integer span"); }
-    let literal = lint::node_span("fn main() {\n    let xs: i64 = \"no\";\n}\n", lint::NK_STRING, 0);
+    let literal = support::node_span("fn main() {\n    let xs: i64 = \"no\";\n}\n", lint::NK_STRING, 0);
     if literal.line != 2 || literal.column != 19 || literal.end_line != 2 || literal.end_column != 23 { abort("string span"); }
+    let decl = support::binding_span("fn helper(x: i64) -> i64 { return x; }\nfn main() { let value = 1; print(value); }\n", "value", 0);
+    if decl.line != 2 || decl.column != 17 || decl.end_line != 2 || decl.end_column != 22 { abort(str("binding span: ", decl.line, " ", decl.column, " ", decl.end_line, " ", decl.end_column)); }
     if facts.aliases != 1 || facts.scopes < 5 || facts.bindings < 6 || facts.names < 5 || facts.resolved < 4 {
         abort(str("syntax facts: ", facts.tokens, " ", facts.nodes, " ", facts.scopes, " ", facts.bindings, " ", facts.names, "/", facts.resolved, " ", facts.aliases));
     }

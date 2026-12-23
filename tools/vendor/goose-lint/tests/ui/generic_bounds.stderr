@@ -1,0 +1,12 @@
+tests/ui/generic_bounds.goose:3:5: error[counted-loop]: zero-based range used as a count
+  |     for i in 0..xs.len { print(xs[i]); }
+  |     ^^^
+  = help: use the length directly as the loop bound
+tests/ui/generic_bounds.goose:5:15: error[unchecked-cast]: explicitly unchecked conversion
+  |     let b = n as! u8;
+  |               ^^
+  = help: verify that losing bits is intentional
+tests/ui/generic_bounds.goose:6:13: error[index-len]: array indexed one past the end
+  |     print(xs[xs.len], b);
+  |             ^
+  = help: check for an empty array before reading its last element

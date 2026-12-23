@@ -79,7 +79,7 @@ fn run_export<T>(t: T&, compact: bool) {
     var argv: (const u8[:])[>..] = [];
     argv.push(exe[..]);
     argv.append(["--offline", "table", "export", "--quiet", "--game", "1", "--data-dir"]);
-    argv.append(data_dir[..]);
+    argv.push(data_dir[..]);
     argv.append(["ItemClasses", "--objects", "--record-length"]);
     if compact { argv.push("--compact"); }
     let out, _ = t.expect(argv[..], ProcessOptions { cwd: repo, limit: 262144 });

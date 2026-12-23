@@ -69,7 +69,7 @@ fn indexes<T>(t: T&, root: u8[:], i: i64, random: rng&) {
     for valid in 2 {
         var raw: u8[>..] = [];
         bundle(raw, rows[..if valid == 1 { rows.len } else { cutoff }]);
-        let relative = if valid == 1 { "valid/Bundles2/_.index.bin" } else { "Bundles2/_.index.bin" };
+        let relative = if valid == 1 { "valid/Bundles2/_.index.bin" } else { "truncated/Bundles2/_.index.bin" };
         t.write_fixture(root, relative, raw);
     }
 }
@@ -134,7 +134,10 @@ fn archive<T>(t: T&, root: u8[:], payload: u8[:], i: i64) {
     let hit = control.entries.get(storage::key("Data/a", control.seed));
     if !hit || hit.bundle != 0 || hit.offset != i || hit.size != 2 { t.fail(str("index duplicate ", valid)); }
     var index = storage::Index {};
-    if storage::index_data(root, ["Data/a"], index) { t.fail(str("truncated index ", root)); }
+    // Content.ggpk takes precedence over loose files; isolate both index inputs.
+    let truncated = str(root, "/truncated");
+    t.file_exists(str(truncated, "/Bundles2/_.index.bin"));
+    t.is_false(storage::index_data(truncated, ["Data/a"], index), "truncated index");
 }
 
 fn reread<T>(t: T&, root: u8[:]) {

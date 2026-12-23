@@ -15,7 +15,7 @@ fn test_fixtures(t: Test&) {
     let dir = t.sandbox();
     let path = t.fixture(dir, "in/bytes", "before");
     t.exists(path); t.absent(str(dir, "/missing"));
-    t.reject(["/bin/sh", "-c", "echo 'bad input' >&2; exit 7"], "bad input", 7, Command { cwd: dir });
+    t.reject(["/bin/sh", "-c", "echo 'bad input' >&2; exit 7"], "bad input", 7, ProcessOptions { cwd: dir });
     t.unchanged(path, "before");
     t.file_equal(path, "before");
 }
@@ -25,18 +25,18 @@ fn test_table(t: Test&) {
 }
 fn test_sandbox(t: Test&) {
     t.in_sandbox() { dir =>
-        dir.put("file", "original");
+        dir.put_fixture("file", "original");
         t.preserve(str(dir.root, "/file")) {
             let result = dir.invoke_in(["/bin/cat", "file"]);
             t.equal(result.code, 0); t.empty(result.stderr); t.equal(result.stdout, "original");
         };
     };
 }
-fn test_command_only(t: Test&) { let _, _ = t.expect(["/bin/true"], Command {}); }
+fn test_command_only(t: Test&) { let _, _ = t.expect(["/bin/true"], ProcessOptions {}); }
 fn test_links(t: Test&) {
     t.in_sandbox() { dir =>
-        dir.put("a", "old"); dir.hardlink("a", "b"); dir.symlink("a", "c");
-        dir.put("a", "new");
+        dir.put_fixture("a", "old"); dir.hardlink("a", "b"); dir.symlink("a", "c");
+        dir.put_fixture("a", "new");
         t.file_equal(str(dir.root, "/b"), "old"); t.file_equal(str(dir.root, "/c"), "new");
         dir.expect_files(["a", "b", "c"]);
     };

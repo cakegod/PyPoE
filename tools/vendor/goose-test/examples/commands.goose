@@ -24,16 +24,16 @@ fn test_streams(t: Test&) {
     t.equal(late, -2);
 }
 fn test_exit_status(t: Test&) {
-    let code, out, err = t.run(["/bin/sh", "-c", "kill -TERM $$"], Command {});
+    let code, out, err = t.run(["/bin/sh", "-c", "kill -TERM $$"], ProcessOptions {});
     t.equal(code, -143); t.empty(out); t.empty(err);
-    let normal, normal_err = t.expect(["/bin/sh", "-c", "exit 143"], Command {}, 143);
+    let normal, normal_err = t.expect(["/bin/sh", "-c", "exit 143"], ProcessOptions {}, 143);
     t.empty(normal); t.empty(normal_err);
 }
 fn test_large_input(t: Test&) {
     var input: u8[>..] = [];
     for i in 262144 { input.push((i % 251) as u8); }
     let data = input[..];
-    let code, out, err = t.run(["/bin/cat"], Command { input: data, limit: 300000, timeout_ms: 5000 });
+    let code, out, err = t.run(["/bin/cat"], ProcessOptions { input: data, limit: 300000, timeout_ms: 5000 });
     t.equal(code, 0); t.equal(out.len, data.len); t.bytes_equal(out, data); t.empty(err);
 }
 fn test_options(t: Test&) {
@@ -41,8 +41,8 @@ fn test_options(t: Test&) {
     let second = t.sandbox();
     t.truth(tmp != second);
     t.write_fixture(tmp, "inputs/one.txt", "hello");
-    let code, out, err = t.run(["/bin/cat", "inputs/one.txt"], Command { cwd: tmp, limit: 5 });
+    let code, out, err = t.run(["/bin/cat", "inputs/one.txt"], ProcessOptions { cwd: tmp, limit: 5 });
     t.equal(code, 0); t.equal(out, "hello"); t.equal(err.len, 0);
-    let back, empty = t.expect(["/bin/cat"], Command { input: "bytes\0more", timeout_ms: 500 });
+    let back, empty = t.expect(["/bin/cat"], ProcessOptions { input: "bytes\0more", timeout_ms: 500 });
     t.equal(back, "bytes\0more"); t.equal(empty.len, 0);
 }

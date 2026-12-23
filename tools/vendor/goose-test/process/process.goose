@@ -37,17 +37,17 @@ fn capture(t, argv: const (const u8[:])[:], input: u8[:] = "", cwd: u8[:] = "", 
 }
 // Named arguments for integration tests. Keep the low-level command function
 // for callers that inspect signals, deadlines or output truncation directly.
-struct Command {
+struct ProcessOptions {
     input:       const u8[:]            = "",
     cwd:         const u8[:]            = "",
     timeout_ms:  i64                    = 10000,
     limit:       i64                    = 65536,
     environment: const (const u8[:])[:] = [],
 }
-fn run(t, argv: const (const u8[:])[:], opts: Command) -> i64, u8[>..], u8[>..] {
+fn run(t, argv: const (const u8[:])[:], opts: ProcessOptions) -> i64, u8[>..], u8[>..] {
     return t.capture(argv, opts.input, opts.cwd, opts.timeout_ms, opts.limit, opts.environment);
 }
-fn expect(t, argv: const (const u8[:])[:], opts: Command, expected: i64 = 0, file: u8[:] = src_file(), line: i64 = src_line()) -> u8[>..], u8[>..] {
+fn expect(t, argv: const (const u8[:])[:], opts: ProcessOptions, expected: i64 = 0, file: u8[:] = src_file(), line: i64 = src_line()) -> u8[>..], u8[>..] {
     record(t);
     let status, out, err = t.capture(argv, opts.input, opts.cwd, opts.timeout_ms, opts.limit, opts.environment);
     if status < -128 { t.fail(str(argv[0], ": terminated by signal ", -128 - status), file, line); }
@@ -73,7 +73,7 @@ fn write_fixture(t, root: u8[:], relative: u8[:], data: u8[:]) {
 fn fixture(t, root: u8[:], relative: u8[:], data: u8[:]) -> u8[>..] {
     t.write_fixture(root, relative, data); return str(root, "/", relative);
 }
-fn reject(t, argv: const (const u8[:])[:], hint: u8[:], code: i64 = 1, opts: Command = Command {}, file: u8[:] = src_file(), line: i64 = src_line()) {
+fn reject(t, argv: const (const u8[:])[:], hint: u8[:], code: i64 = 1, opts: ProcessOptions = ProcessOptions {}, file: u8[:] = src_file(), line: i64 = src_line()) {
     if code < 1 || code > 255 || hint.len == 0 { t.fail("expected nonzero status and diagnostic", file, line); }
     let out, err = t.expect(argv, opts, code, file, line);
     t.empty(out, file, line); t.contains(err, hint, file, line);
@@ -85,9 +85,9 @@ fn in_sandbox<Body>(t) {
     var dir = Sandbox { t, root };
     Body(dir);
 }
-fn put(dir, path: u8[:], data: u8[:]) { dir.test.write_fixture(dir.root, path, data); }
+fn put_fixture(dir, path: u8[:], data: u8[:]) { dir.test.write_fixture(dir.root, path, data); }
 struct Captured { code: i64, stdout: u8[], stderr: u8[] }
-fn invoke_in(dir, argv: const (const u8[:])[:], opts: Command = Command {}) -> Captured {
+fn invoke_in(dir, argv: const (const u8[:])[:], opts: ProcessOptions = ProcessOptions {}) -> Captured {
     if opts.cwd.len > 0 { dir.test.fail("sandbox already sets cwd"); }
     let code, out, err = dir.test.command(argv, opts.input, dir.root, opts.timeout_ms, opts.limit, opts.environment);
     return Captured { code, out, err };
@@ -102,13 +102,13 @@ fn link_file(dir, source: u8[:], dest: u8[:], symbolic: bool) {
     let paths: (const u8[:])[2] = [source, dest]; for path in paths {
         if path.len == 0 || path == "." || path == ".." || find(path, "/") >= 0 { dir.test.fail("links require sibling names"); }
     }
-    let _, _ = dir.test.expect(["/bin/ln", if symbolic { "-sT" } else { "-T" }, "--", source, dest], Command { cwd: dir.root });
+    let _, _ = dir.test.expect(["/bin/ln", if symbolic { "-sT" } else { "-T" }, "--", source, dest], ProcessOptions { cwd: dir.root });
 }
 fn hardlink(dir, source: u8[:], dest: u8[:]) { dir.link_file(source, dest, false); }
 fn symlink(dir, source: u8[:], dest: u8[:]) { dir.link_file(source, dest, true); }
 fn expect_files(dir, names: const (const u8[:])[:]) {
     // Use NUL separation so a filename containing newlines cannot fake two entries.
-    let out, _ = dir.test.expect(["/usr/bin/find", ".", "-mindepth", "1", "-maxdepth", "1", "-printf", "%f\\0"], Command { cwd: dir.root });
+    let out, _ = dir.test.expect(["/usr/bin/find", ".", "-mindepth", "1", "-maxdepth", "1", "-printf", "%f\\0"], ProcessOptions { cwd: dir.root });
     var count = 0;
     for name in split(out, 0) {
         if name.len == 0 { continue; }

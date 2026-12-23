@@ -95,7 +95,7 @@ import process from "../process";
 fn test_file(t: Test&) {
     let tmp = t.sandbox();
     t.write_fixture(tmp, "data/greeting", "hello");
-    let out, err = t.expect(["/bin/cat", "data/greeting"], Command { cwd: tmp, limit: 32 });
+    let out, err = t.expect(["/bin/cat", "data/greeting"], ProcessOptions { cwd: tmp, limit: 32 });
     t.equal(out, "hello");
     t.equal(err.len, 0);
 }

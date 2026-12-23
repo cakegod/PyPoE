@@ -4,5 +4,5 @@ import os;
 fn test_child(t: Test&) {
     var marker: u8[>..] = [];
     t.truth(env("GT_MARKER", marker));
-    let _, _ = t.expect(["/bin/sh", "-c", "sleep 1.3; touch \"$1\"", "sh", marker[..]], Command { timeout_ms: 5000 });
+    let _, _ = t.expect(["/bin/sh", "-c", "sleep 1.3; touch \"$1\"", "sh", marker[..]], ProcessOptions { timeout_ms: 5000 });
 }

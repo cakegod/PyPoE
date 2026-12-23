@@ -1,6 +1,9 @@
 import std;
 import lint from "../lint";
 
+fn append_text(dest: u8[>..]&, text: const u8[:]) {
+    for b in text { dest.push(b); }
+}
 fn eq(label: const u8[:], got: i64, want: i64) {
     if got != want { abort(str(label, ": got ", got, ", want ", want)); }
 }
@@ -9,6 +12,75 @@ fn eqs(label: const u8[:], got: const u8[:], want: const u8[:]) {
 }
 fn need(cond: bool, msg: const u8[:]) {
     if !cond { abort(msg); }
+}
+
+// Test-only helpers: materialise every node's facts and name a struct/enum
+// result without keeping inspection code in the production lint package.
+fn resolve_facts(p: lint::Program&) {
+    lint::prepare_facts(p);
+    for i in 0..p.nodes.len { lint::eval_node(p, i, 0); }
+}
+
+fn fact_type_name(p: lint::Program&, node: i64) -> const u8[:] {
+    if node < 0 || node >= p.f_type.len { return ""; }
+    let t = p.f_type[node];
+    if t < 0 || t >= p.t_kind.len { return ""; }
+    if p.t_kind[t] != lint::TK_STRUCT && p.t_kind[t] != lint::TK_ENUM { return ""; }
+    let bi = p.t_decl[t];
+    if bi < 0 || bi >= p.bindings.len { return ""; }
+    let b = p.bindings[bi];
+    return p.source[b.name_start..b.name_end];
+}
+
+fn prepare_only_fixture(raw: u8[:]) {
+    let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
+    var p = lint::Program {
+        source:        raw, bom: bom,
+        tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
+        pos:           0, scope: -1,
+        t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
+        t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
+        t_args_start:  [], t_args_len: [], t_args: [],
+        t_size:        [], t_linear: [], t_relref: [],
+        f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
+        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
+        b_type:        [], b_root: [], b_mut: [],
+        r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
+    };
+    lint::parse_source(p);
+    lint::prepare_facts(p);
+    for i in 0..p.nodes.len { eq("prepare evaluates no expression node", p.f_done[i], 0); }
+    let rr = binding_index(p, "rr", 0);
+    need(rr >= 0, "rebind binding exists");
+    eq("rebind marked before any evaluation", p.b_mut[rr], 1);
+    eq("mutation marking caches no binding root", p.b_root[rr], -2);
+    let ar = binding_index(p, "alias", 0);
+    need(ar >= 0, "alias binding exists");
+    eq("untyped alias does not evaluate initializer", p.f_done[init_node(p, "alias", 0)], 0);
+    lint::prepare_facts(p);
+    resolve_facts(p);
+    eq("rebound reference root unknown", lint::binding_root(p, rr, p.bindings[rr].scope, 0), -1);
+}
+
+fn enum_width_fixture(raw: u8[:]) {
+    let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
+    var p = lint::Program {
+        source:        raw, bom: bom,
+        tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
+        pos:           0, scope: -1,
+        t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
+        t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
+        t_args_start:  [], t_args_len: [], t_args: [],
+        t_size:        [], t_linear: [], t_relref: [],
+        f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
+        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
+        b_type:        [], b_root: [], b_mut: [],
+        r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
+    };
+    lint::parse_source(p);
+    resolve_facts(p);
+    eq("256-variant enum tag width", type_size(p, btype(p, "e256", 0)), 1);
+    eq("257-variant enum tag width", type_size(p, btype(p, "e257", 0)), 2);
 }
 fn find_binding(p: lint::Program&, name: const u8[:], occ: i64) -> i64 {
     var seen = 0;
@@ -93,7 +165,7 @@ fn type_fixture(raw: u8[:]) {
     };
 
     lint::parse_source(p);
-    lint::resolve_facts(p);
+    resolve_facts(p);
 
     // Fixed, variable, limited, grow-only, grow-shrink and slice kinds.
     let tfixed = btype(p, "fixed", 0);
@@ -185,7 +257,7 @@ fn type_fixture(raw: u8[:]) {
     let tpacked = btype(p, "packed_val", 0);
     eq("packed struct kind", type_kind(p, tpacked), lint::TK_STRUCT);
     eq("packed size", type_size(p, tpacked), 21);
-    eqs("packed name", lint::fact_type_name(p, find_name(p, "packed_val", 0)), "Packed");
+    eqs("packed name", fact_type_name(p, find_name(p, "packed_val", 0)), "Packed");
     let tempty = btype(p, "empty_val", 0);
     eq("empty struct size", type_size(p, tempty), 1);
     let tpadslice = btype(p, "pad_slice_val", 0);
@@ -204,6 +276,8 @@ fn type_fixture(raw: u8[:]) {
     eq("plain enum fixed class", lint::type_is_fixed_class(p, tplain), lint::FV_YES);
     eq("plain enum linear", lint::type_has_linear(p, tplain, 0), lint::FV_NO);
     eq("plain enum rel", lint::type_has_relref(p, tplain, 0), lint::FV_NO);
+    let tpad_enum = btype(p, "pad_enum_val", 0);
+    eq("enum payload bare and explicit pad size", type_size(p, tpad_enum), 22);
     let tvar_enum = p.t_elem[btype(p, "ev", 0)];
     need((p.t_flags[tvar_enum] & lint::TF_ENUM_VAR) != 0, "variable enum flag");
     eq("variable enum no size", type_size(p, tvar_enum), lint::CAP_UNKNOWN);
@@ -245,7 +319,7 @@ fn type_fixture(raw: u8[:]) {
 
     let tinner = btype(p, "outer_inner", 0);
     eq("inner struct size", type_size(p, tinner), 9);
-    eqs("inner struct name", lint::fact_type_name(p, init_node(p, "outer_inner", 0)), "Inner");
+    eqs("inner struct name", fact_type_name(p, init_node(p, "outer_inner", 0)), "Inner");
     let tarr = btype(p, "outer_arr", 0);
     eq("outer arr size", type_size(p, tarr), 32);
     eq("outer arr cap", p.t_cap[tarr], 4);
@@ -369,7 +443,7 @@ fn alias_fixture(raw: u8[:]) {
     };
 
     lint::parse_source(p);
-    lint::resolve_facts(p);
+    resolve_facts(p);
 
     let rout = broot(p, "out", 0);
     let rxs = broot(p, "xs", 0);
@@ -467,7 +541,7 @@ fn soundness_fixture(raw: u8[:]) {
         r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
     };
     lint::parse_source(p);
-    lint::resolve_facts(p);
+    resolve_facts(p);
 
     // Reference/slice elements and dynamic indexes have unknown roots.
     eq("array-of-ref index root unknown", p.f_root[init_node(p, "ridx", 0)], -1);
@@ -571,6 +645,7 @@ struct PadSlice { a: u8, pad, s: u8[:], b: u8 }
 struct PadRel { a: u8, pad, r: u8&<u16>, b: u8 }
 root struct RootOwner { a: i64[>..], b: i64[>..] }
 enum PlainEnum { A, B { x: i64, y: u8 } }
+enum PadEnum { A { a: u8, pad, b: i64, pad 4, c: u8 }, B { a: u8, b: u8 } }
 enum VarEnum { A { x: i64[>..] }, B }
 enum RelEnum { A { r: i64&<u32> }, B }
 struct LinearCell { h: linear i64? }
@@ -583,7 +658,7 @@ type Four = i64[4];
 type LinAlias = linear i64;
 type ConstLin = const linear i64;
 var g_pool: i64[4] = [0; 4];
-fn sample(untyped, co: const i64[>..]&, gen: Gen<i64>, outer: Outer&, lin: LinAlias, cl: ConstLin, rel: RelCell, poolv: PoolCell, bytesv: BytesCell, rootp: RootOwner&, pe: PlainEnum, ev: VarEnum..&, re: RelEnum) {
+fn sample(untyped, co: const i64[>..]&, gen: Gen<i64>, outer: Outer&, lin: LinAlias, cl: ConstLin, rel: RelCell, poolv: PoolCell, bytesv: BytesCell, rootp: RootOwner&, pe: PlainEnum, pad_enum_val: PadEnum, ev: VarEnum..&, re: RelEnum) {
     let fixed: i64[3] = [1, 2, 3];
     let four3: Four = [1, 2, 3];
     let vardef: i64[] = [1, 2];
@@ -684,4 +759,12 @@ fn aliases(p: Holder&, q: Holder&, xs: i64[>..]&, ys: i64[>..]&, acc: Access&, u
 """;
     type_fixture(type_src);
     alias_fixture(alias_src);
+    prepare_only_fixture("fn f() { var a1: i64[>..] = []; var a2: i64[>..] = [1, 2]; var rr: i64[>..]& = a1; let alias = rr; print(alias); rr .= a2; for x in a2 { rr.push(x); } }\n");
+    var widths: u8[>..] = [];
+    append_text(widths, "enum Enum256 { ");
+    for i in 0..256 { if i > 0 { append_text(widths, ", "); } append_text(widths, str("V", i)); }
+    append_text(widths, " }\nenum Enum257 { ");
+    for i in 0..257 { if i > 0 { append_text(widths, ", "); } append_text(widths, str("V", i)); }
+    append_text(widths, " }\nfn sample(e256: Enum256, e257: Enum257) {}\n");
+    enum_width_fixture(widths[..]);
 }

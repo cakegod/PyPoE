@@ -119,3 +119,29 @@ fn binding_span(raw: u8[:], name: u8[:], occurrence: i64) -> Span {
     }
     return Span { line: 0, column: 0, end_line: 0, end_column: 0, offset: -1, end_offset: -1 };
 }
+
+// Return whether the first for-loop body contains a jump or single-definition
+// keyword, using the production matcher's keyword guard.
+fn for_body_has_keyword(raw: u8[:]) -> bool {
+    let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
+    var p = lint::Program {
+        source:        raw, bom: bom,
+        tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
+        pos:           0, scope: -1,
+        t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
+        t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
+        t_args_start:  [], t_args_len: [], t_args: [],
+        t_size:        [], t_linear: [], t_relref: [],
+        f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
+        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
+        b_type:        [], b_root: [], b_mut: [],
+        r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
+    };
+    lint::parse_source(p);
+    for n in p.nodes {
+        if n.kind == lint::NK_FOR && n.c >= 0 {
+            return lint::body_has_keyword(p, n.start, p.nodes[n.c].end);
+        }
+    }
+    return false;
+}

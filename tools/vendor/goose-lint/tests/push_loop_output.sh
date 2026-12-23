@@ -8,6 +8,7 @@ tmp=$(mktemp -d .cache/goose/pushloop.XXXXXXXX)
 trap 'rm -rf "$tmp"' EXIT
 run_pair() {
     local label=$1
+    local lint_bin=.cache/goose/goose-lint
     for side in before after; do
         local file="$tmp/$label.$side.goose"
         "$goose" check "$file" --offline
@@ -15,6 +16,15 @@ run_pair() {
         "$tmp/program" >"$tmp/$label.$side.native"
         "$goose" run "$file" --offline --debug >"$tmp/$label.$side.debug"
         cmp "$tmp/$label.$side.native" "$tmp/$label.$side.debug"
+        local status=0
+        if [ "$side" = before ]; then
+            "$lint_bin" -A all -W push-loop-append --deny-warnings --format short "$file" >/dev/null 2>"$tmp/$label.$side.lint" || status=$?
+            [[ $status == 1 ]]
+            grep -Fq 'error[push-loop-append]' "$tmp/$label.$side.lint"
+        else
+            "$lint_bin" -A all -W push-loop-append --deny-warnings --format short "$file" >/dev/null 2>"$tmp/$label.$side.lint"
+            [[ ! -s "$tmp/$label.$side.lint" ]]
+        fi
     done
     [[ -s "$tmp/$label.before.native" ]]
     cmp "$tmp/$label.before.native" "$tmp/$label.after.native"

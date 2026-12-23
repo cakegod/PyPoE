@@ -477,3 +477,25 @@ This offline runner builds the profiler, comparator and native CLI, writes `pred
 No draft removals. **359/422** changed drafts predicted; full rendering found the other 63. Of 693 changed fields, 357 have column evidence. Example: `SpellDamage1.stat1_min` 9 → 14 matches `Mods.dat.Stat1Min` row 1427 on both sides, but the accompanying formatted `stat_text` remains unresolved. All 28 missed modifier drafts changed only `stat_text`. Missed passives include 11 connection and 11 stat-text changes; missed gems include skill sections and progression data. The graph is not a safe filter for skipping renders. Next investigate stat-description inputs and passive graph files rather than adding ad hoc ID matches.
 
 `measure.c` times above are for comparing previously rendered streams, excluding exports and compilation. Expanded profiler: 4.30 s / 365,604 KiB vs 4.23 s / 362,400 KiB before added evidence. Existing non-timing graph records matched. Previous item-only comparison 10.96 ms / 8,944 KiB. Native modifier exports old/new 0.98/0.74 s, gem exports 2.43/1.93 s; Python passive exports 5.41/4.99 s. Repeated comparisons were byte-identical. Independently checked every changed draft, field value and reported DAT coordinate against the original exports and graph records. Native tests in `goose/tests/item_diff.goose` and `goose/tests/identity.goose`. This pair informed development; it is **not** a holdout. No newer local snapshot was available when the rules were frozen.
+
+## Phase 3.13: renderer inputs beyond the DAT graph
+
+**Freeze `9b95e3d7` for the next unseen pair**, using the same offline procedure as 3.12. Keep `8753dbe5` as the original baseline. The new PoE 2 `diff` adds review candidates, not general graph edges, identity promotions or claims of field attribution. The following supplemental records use zero-based rows:
+
+- `rule_input`: CSD path, current Stats row, referring table and current row. Compare parsed English rules (including bounds, compound IDs, modifiers and suppression) in the seven shared files listed by `rule_paths`. Follow current incoming references from modifiers, passives and granted-effect stat sets. This deliberately overpredicts when a renderer uses a different domain, override or roll. It does not resolve every include or skill-specific description.
+- `tree_input`: previous and current PassiveSkillTrees rows, then graph node ID. Require unique nonempty tree IDs on both sides. Compare ordered links after merging duplicate nodes, dropping dangling targets and adding reverse links. This checks numeric adjacency, not layout, isolated membership or changes to the DAT identity of a target with the same graph ID.
+- `level_input`: owner table and current row. Join GrantedEffectsPerLevel by translated GrantedEffect and Level, and GrantedEffectStatSetsPerLevel by translated StatSet and GemLevel. Require unique pairs and aligned owner IDs; check additions, removals and named non-reference values. Propagate review through stat sets → effects → gem variants, including secondary skills. Existing graph distances take precedence; supplemental steps start at one.
+- `unresolved_input`: failed supplemental check, e.g. unreadable graph, changed tree order or ambiguous level keys. Inspect table availability and overlap separately. A clean run is not proof of exhaustive coverage.
+
+### Retrospective replay: 1.0.0.5.3 → 1.0.1.1
+
+| Topic | Changed drafts | Misses before → after | Predicted unchanged before → after |
+|---|---:|---:|---:|
+| Items | 12 | 0 → 0 | 2 → 2 |
+| Mods | 264 | 28 → 0 | 10 → 10 |
+| Passives | 79 | 22 → 0 | 0 → 1 |
+| Gems | 67 | 13 → 0 | 179 → 180 |
+
+**359 → 422 of 422** predicted, with 191 → 193 unchanged drafts flagged. The 55 item candidates absent from public drafts remain separate. The final gem miss was a capitalization change in a shared description. This pair informed development. Do not skip full renders. Reused the complete 3.12 streams and comparator; verified all draft bodies and 693 field records unchanged, including the same 357 with column evidence. Graph records outside review, supplemental inputs and timing matched. No `unresolved_input` records on this pair.
+
+Native `measure.c` single runs for `diff` alone: baseline 4.44 s / 365,712 KiB; expanded 5.34 s / 460,932 KiB; releasing each UTF-16 buffer before reading the other side 5.26 s / 435,224 KiB with identical non-timing output. Native suites `render_inputs`, `graph`, `identity`, `history`, `item_diff`: 26 tests, 172 assertions. Next: measure on an unseen patch before tuning, then investigate the 180 unchanged gem predictions without losing changed drafts.

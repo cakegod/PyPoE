@@ -2,291 +2,9 @@ namespace lint;
 import std;
 import .lexer;
 import .syntax;
-
-fn tok_text(p: Program&, i: i64) -> const u8[:] {
-    if i < 0 || i >= p.tokens.len { return ""; }
-    let t = p.tokens[i];
-    return p.source[t.start..t.end];
-}
-fn cur(p: Program&) -> const u8[:] { return tok_text(p, p.pos); }
-fn tok_is(p: Program&, i: i64, text: const u8[:]) -> bool { return tok_text(p, i) == text; }
-fn at(p: Program&, text: const u8[:]) -> bool { return cur(p) == text; }
-fn take(p: Program&, text: const u8[:]) -> bool {
-    if cur(p) != text { return false; }
-    p.pos++;
-    return true;
-}
-fn tok_start(p: Program&, i: i64) -> i64 {
-    if i < 0 || i >= p.tokens.len { return p.source.len; }
-    return p.tokens[i].start;
-}
-fn tok_end(p: Program&, i: i64) -> i64 {
-    if i < 0 || i >= p.tokens.len { return p.source.len; }
-    return p.tokens[i].end;
-}
-fn prev_end(p: Program&) -> i64 {
-    if p.pos <= 0 { return 0; }
-    return p.tokens[p.pos - 1].end;
-}
-fn word_at(p: Program&, i: i64) -> bool {
-    if i < 0 || i >= p.tokens.len { return false; }
-    let t = p.tokens[i];
-    return t.kind == TK_IDENT && t.start < t.end && letter(p.source[t.start]);
-}
-
-fn is_qualifier(w: const u8[:]) -> bool {
-    return w == "export" || w == "inline" || w == "checkfree" || w == "trusted"
-        || w == "simd" || w == "recursive" || w == "thread_fn" || w == "deprecated"
-        || w == "coro" || w == "extern";
-}
-fn starts_fn(p: Program&) -> bool {
-    if p.pos < p.tokens.len && cur(p) == "fn" { return true; }
-    var k = p.pos;
-    var n = 0;
-    while k < p.tokens.len && n < 24 {
-        let w = tok_text(p, k);
-        if w == "fn" { return true; }
-        if p.tokens[k].kind == TK_STRING { k++; n++; continue; }
-        if !is_qualifier(w) { return false; }
-        k++;
-        if w == "deprecated" && k < p.tokens.len && p.tokens[k].kind == TK_STRING {
-            k++;
-            if k < p.tokens.len && tok_text(p, k) == "(" {
-                var depth = 0;
-                while k < p.tokens.len {
-                    let x = tok_text(p, k);
-                    if x == "(" { depth++; }
-                    else if x == ")" { depth--; if depth <= 0 { k++; break; } }
-                    k++;
-                }
-            }
-        }
-        n++;
-    }
-    return false;
-}
-fn starts_struct(p: Program&) -> bool {
-    return cur(p) == "struct" || (cur(p) == "root" && tok_is(p, p.pos + 1, "struct"));
-}
-
-fn type_stop(mode: i64, w: const u8[:]) -> bool {
-    if w == "" { return true; }
-    if mode == 0 || mode == 4 { // let/field/param annotations
-        return w == "=" || w == "," || w == ";" || w == ")" || w == "}" || w == "{" || w == "=>" || w == ":";
-    }
-    if mode == 1 { // function result
-        return w == "{" || w == ";" || w == "}" || w == "=>";
-    }
-    if mode == 2 { // cast type
-        return w == "+" || w == "-" || w == "*" || w == "/" || w == "%" || w == "==" || w == "!="
-            || w == "<=" || w == ">=" || w == "<" || w == ">" || w == "&&" || w == "||"
-            || w == "&" || w == "|" || w == "^" || w == "," || w == ";" || w == ")" || w == "]"
-            || w == "}" || w == "{" || w == ":" || w == "?" || w == "=" || w == "." || w == "as"
-            || w == "=>" || w == ".." || w == ".==" || w == ".!=";
-    }
-    if mode == 3 { // type alias target
-        return w == ";" || w == "}";
-    }
-    return false;
-}
-
-// Consume a type expression without creating value nodes. This is the only
-// path for annotations, aliases, enum payloads and cast targets, so an array
-// type such as T[T.len] can never be mistaken for a value index expression.
-fn skip_type(p: Program&, mode: i64) {
-    var par = 0;
-    var br = 0;
-    var brace = 0;
-    var ang = 0;
-    var steps = 0;
-    while p.pos < p.tokens.len && steps < 512 {
-        let w = cur(p);
-        if par == 0 && br == 0 && brace == 0 && ang == 0 && type_stop(mode, w) { return; }
-        if w == "(" { par++; }
-        else if w == ")" {
-            if par > 0 { par--; } else { return; }
-        } else if w == "[" { br++; }
-        else if w == "]" {
-            if br > 0 { br--; } else { return; }
-        } else if w == "{" { brace++; }
-        else if w == "}" {
-            if brace > 0 { brace--; } else { return; }
-        } else if w == "<" {
-            if br == 0 { ang++; }
-        } else if w == ">" {
-            if br == 0 {
-                if ang > 0 { ang--; } else { return; }
-            }
-        } else if w == ">>" {
-            if br == 0 {
-                if ang >= 2 { ang -= 2; }
-                else if ang == 1 { ang = 0; }
-                else { return; }
-            }
-        }
-        p.pos++;
-        steps++;
-    }
-}
-
-fn classify_type(p: Program&, from_tok: i64, to_tok: i64) -> i64 {
-    var k = from_tok;
-    while k < to_tok {
-        let w = tok_text(p, k);
-        if w == "const" || w == "linear" { k++; continue; }
-        break;
-    }
-    if k >= to_tok { return TY_UNKNOWN; }
-    let first = tok_text(p, k);
-    if first == "fn" { return TY_FN; }
-    var kind = TY_UNKNOWN;
-    if first == "i8" || first == "i16" || first == "i32" || first == "i64"
-        || first == "u8" || first == "u16" || first == "u32" || first == "u64"
-        || first == "f32" || first == "f64" || first == "bool" || first == "varint" {
-        kind = TY_SCALAR;
-    } else if first == "(" {
-        kind = TY_UNKNOWN;
-    } else {
-        kind = TY_CUSTOM;
-    }
-    var saw_bracket = false;
-    var saw_ref = false;
-    var par = 0;
-    var ang = 0;
-    k++;
-    while k < to_tok {
-        let w = tok_text(p, k);
-        if w == "(" { par++; }
-        else if w == ")" { if par > 0 { par--; } }
-        else if w == "<" { ang++; }
-        else if w == ">" { if ang > 0 { ang--; } }
-        else if w == ">>" { if ang >= 2 { ang -= 2; } else if ang == 1 { ang = 0; } }
-        else if par == 0 && ang == 0 {
-            if w == "[" {
-                saw_bracket = true;
-                let inner = tok_text(p, k + 1);
-                if inner == ":" { return TY_SLICE; }
-            } else if w == "&" { saw_ref = true; }
-        }
-        k++;
-    }
-    if saw_bracket { return TY_ARRAY; }
-    if saw_ref { return TY_REF; }
-    return kind;
-}
-
-fn brace_has_arrow(p: Program&) -> bool {
-    var k = p.pos;
-    if tok_text(p, k) != "{" { return false; }
-    k++;
-    var depth = 0;
-    var n = 0;
-    while k < p.tokens.len && n < 256 {
-        let w = tok_text(p, k);
-        if depth == 0 && w == "}" { return false; }
-        if depth == 0 && w == ";" { return false; }
-        if depth == 0 && w == "=>" { return true; }
-        if w == "{" || w == "(" || w == "[" { depth++; }
-        else if w == "}" || w == ")" || w == "]" {
-            if depth > 0 { depth--; } else { return false; }
-        }
-        k++;
-        n++;
-    }
-    return false;
-}
-
-fn pattern_name(p: Program&, k: i64) -> bool {
-    if !word_at(p, k) { return false; }
-    let w = tok_text(p, k);
-    return w != "_" && w != "let" && w != "var" && w != "const" && w != "mut" && w != "in"
-        && w != "const" && w != "linear" && w != "fn" && w != "self" && w != "true" && w != "false";
-}
-fn add_pattern_bindings(p: Program&, from_tok: i64, to_tok: i64, kind: i64, vis: i64, decl: i64) {
-    var k = from_tok;
-    var in_type = false;
-    var par = 0;
-    var br = 0;
-    while k < to_tok {
-        let w = tok_text(p, k);
-        if par == 0 && br == 0 && w == "," { in_type = false; k++; continue; }
-        if par == 0 && br == 0 && w == ":" { in_type = true; k++; continue; }
-        if w == "(" { par++; k++; continue; }
-        if w == ")" { if par > 0 { par--; } k++; continue; }
-        if w == "[" { br++; k++; continue; }
-        if w == "]" { if br > 0 { br--; } k++; continue; }
-        if !in_type && pattern_name(p, k) {
-            add_binding(p, k, kind, vis, TY_UNKNOWN, -1, -1, decl);
-        }
-        k++;
-    }
-}
-
-fn generic_ahead(p: Program&) -> bool {
-    if cur(p) != "<" { return false; }
-    var k = p.pos + 1;
-    var depth = 1;
-    var n = 0;
-    while k < p.tokens.len && n < 128 {
-        let w = tok_text(p, k);
-        if w == "<" { depth++; }
-        else if w == ">" {
-            depth--;
-            if depth == 0 {
-                let next = tok_text(p, k + 1);
-                return next == "(" || next == "{" || next == "::";
-            }
-        } else if w == ">>" {
-            depth -= 2;
-            if depth <= 0 {
-                let next = tok_text(p, k + 1);
-                return next == "(" || next == "{" || next == "::";
-            }
-        } else if w == ";" || w == "}" || w == "=" || w == "=>" || w == "&&" || w == "||" || w == "[" || w == "]" {
-            return false;
-        }
-        k++;
-        n++;
-    }
-    return false;
-}
-
-fn skip_generic_args(p: Program&) {
-    if cur(p) != "<" { return; }
-    var depth = 0;
-    var n = 0;
-    while p.pos < p.tokens.len && n < 128 {
-        let w = cur(p);
-        p.pos++;
-        n++;
-        if w == "<" { depth++; }
-        else if w == ">" {
-            depth--;
-            if depth <= 0 { return; }
-        } else if w == ">>" {
-            depth -= 2;
-            if depth <= 0 { return; }
-        } else if w == ";" || w == "}" { return; }
-    }
-}
-
-fn bin_prec(w: const u8[:]) -> i64 {
-    if w == "||" { return 1; }
-    if w == "&&" { return 2; }
-    if w == "==" || w == "!=" || w == ".==" || w == ".!=" { return 3; }
-    if w == "<" || w == "<=" || w == ">" || w == ">=" { return 4; }
-    if w == "|" { return 5; }
-    if w == "^" { return 6; }
-    if w == "&" { return 7; }
-    if w == "<<" || w == ">>" { return 8; }
-    if w == "+" || w == "-" { return 9; }
-    if w == "*" || w == "/" || w == "%" { return 10; }
-    return 0;
-}
-fn assign_op(w: const u8[:]) -> bool {
-    return w == "=" || w == ".=" || w == "+=" || w == "-=" || w == "*=" || w == "/=" || w == "%="
-        || w == "<<=" || w == ">>=" || w == "&=" || w == "|=" || w == "^=";
-}
+import .tokens;
+import .types;
+import .parse_util;
 
 recursive fn parse_expr(p: Program&, allow_lit: bool) -> i64 {
     return parse_expr_prec(p, 1, allow_lit);
@@ -581,6 +299,9 @@ recursive fn parse_postfix(p: Program&, initial: i64, allow_lit: bool) -> i64 {
             if n == NK_CALL {
                 let blk = parse_block(p);
                 add_child(p, node, blk);
+                if p.nodes[blk].a == 0 {
+                    add_implicit_binding(p, p.nodes[blk].scope, p.nodes[blk].start, blk);
+                }
                 extend_node(p, node, p.nodes[blk].end);
                 continue;
             }
@@ -696,7 +417,7 @@ recursive fn parse_block(p: Program&) -> i64 {
         let pat_start = p.pos;
         while p.pos < p.tokens.len && !at(p, "=>") && !at(p, "}") { p.pos++; }
         let pat_end = p.pos;
-        add_pattern_bindings(p, pat_start, pat_end, BK_LAMBDA, start, n);
+        add_pattern_bindings(p, pat_start, pat_end, BK_LAMBDA, start, n, TY_UNKNOWN, -1, -1);
         if at(p, "=>") { p.pos++; }
     }
     var steps = 0;
@@ -814,7 +535,7 @@ recursive fn parse_for(p: Program&) -> i64 {
     let old_scope = p.scope;
     let loop_scope = new_scope(p, old_scope, 3, if iterable >= 0 { p.nodes[iterable].end } else { start });
     p.scope = loop_scope;
-    add_pattern_bindings(p, pat_start, pat_end, BK_LOOP, if iterable >= 0 { p.nodes[iterable].end } else { start }, pat_node);
+    add_pattern_bindings(p, pat_start, pat_end, BK_LOOP, if iterable >= 0 { p.nodes[iterable].end } else { start }, pat_node, TY_UNKNOWN, -1, -1);
     var body = -1;
     if at(p, "{") { body = parse_block(p); }
     let endt = if body >= 0 { p.nodes[body].end } else if iterable >= 0 { p.nodes[iterable].end } else { tok_end(p, start_tok) };
@@ -1004,21 +725,20 @@ recursive fn parse_let(p: Program&, parent: i64) -> i64 {
     if at(p, ";") { p.pos++; }
     let end = prev_end(p);
     p.nodes[n].end = end;
-    add_pattern_bindings_typed(p, pat_start, pat_end, kind, end, n, type_kind, type_start, type_end);
+    add_pattern_bindings(p, pat_start, pat_end, kind, end, n, type_kind, type_start, type_end);
     return n;
 }
 
-fn add_pattern_bindings_typed(p: Program&, from_tok: i64, to_tok: i64, kind: i64, vis: i64, decl: i64, type_kind: i64, type_start: i64, type_end: i64) {
-    var k = from_tok;
-    while k < to_tok {
-        if word_at(p, k) {
-            let w = tok_text(p, k);
-            if w != "_" && w != "let" && w != "var" && w != "const" && w != "mut" && w != "in" {
-                add_binding(p, k, kind, vis, type_kind, type_start, type_end, decl);
-            }
-        }
-        k++;
+fn parse_decl_name(p: Program&) -> i64 {
+    if at(p, "::") { p.pos++; }
+    var last = -1;
+    while word_at(p, p.pos) {
+        last = p.pos;
+        p.pos++;
+        if at(p, "::") { p.pos++; continue; }
+        break;
     }
+    return last;
 }
 
 recursive fn parse_fn(p: Program&, parent: i64) -> i64 {
@@ -1044,15 +764,7 @@ recursive fn parse_fn(p: Program&, parent: i64) -> i64 {
     }
     if at(p, "fn") { p.pos++; }
     let outer_scope = p.scope;
-    // Qualified declaration names: keep the final segment as the binding.
-    var name_idx = -1;
-    if at(p, "::") { p.pos++; }
-    while word_at(p, p.pos) {
-        name_idx = p.pos;
-        p.pos++;
-        if at(p, "::") { p.pos++; continue; }
-        break;
-    }
+    let name_idx = parse_decl_name(p);
     let fn_node = new_node(p, NK_FN, start, tok_end(p, start_tok));
     p.nodes[fn_node].a = name_idx;
     if name_idx >= 0 {
@@ -1156,25 +868,35 @@ recursive fn parse_fn(p: Program&, parent: i64) -> i64 {
 fn parse_generic_params(p: Program&, owner: i64) {
     if !at(p, "<") { return; }
     p.pos++;
+    var depth = 1;
     var par = 0;
-    var angle = 0;
     var at_start = true;
     var steps = 0;
     while p.pos < p.tokens.len && steps < 256 {
         steps++;
         let w = cur(p);
-        if par == 0 && angle == 0 && w == ">" { p.pos++; return; }
-        if par == 0 && angle == 0 && w == ">>" { p.pos++; return; }
-        if par == 0 && angle == 0 && w == "," { at_start = true; p.pos++; continue; }
-        if at_start && word_at(p, p.pos) && w != "const" && w != "linear" {
+        if par == 0 && w == ">" {
+            depth--;
+            p.pos++;
+            if depth <= 0 { return; }
+            at_start = false;
+            continue;
+        }
+        if par == 0 && w == ">>" {
+            depth -= 2;
+            p.pos++;
+            if depth <= 0 { return; }
+            at_start = false;
+            continue;
+        }
+        if par == 0 && w == "<" { depth++; at_start = false; p.pos++; continue; }
+        if depth == 1 && par == 0 && w == "," { at_start = true; p.pos++; continue; }
+        if depth == 1 && par == 0 && at_start && word_at(p, p.pos) && w != "const" && w != "linear" {
             add_binding(p, p.pos, BK_TYPE, p.scopes[p.scope].start, TY_UNKNOWN, -1, -1, owner);
             at_start = false;
         }
         if w == "(" { par++; }
         else if w == ")" { if par > 0 { par--; } }
-        else if w == "<" { angle++; }
-        else if w == ">" { if angle > 0 { angle--; } }
-        else if w == ">>" { if angle >= 2 { angle -= 2; } else if angle == 1 { angle = 0; } }
         p.pos++;
     }
 }
@@ -1185,11 +907,7 @@ recursive fn parse_struct(p: Program&, parent: i64) -> i64 {
     if at(p, "root") { p.pos++; }
     if at(p, "struct") { p.pos++; }
     let outer_scope = p.scope;
-    var name_idx = -1;
-    if word_at(p, p.pos) {
-        name_idx = p.pos;
-        p.pos++;
-    }
+    let name_idx = parse_decl_name(p);
     let node = new_node(p, NK_STRUCT, start, tok_end(p, start_tok));
     if name_idx >= 0 {
         add_binding(p, name_idx, BK_STRUCT, p.scopes[outer_scope].start, TY_CUSTOM, -1, -1, node);
@@ -1204,11 +922,20 @@ recursive fn parse_struct(p: Program&, parent: i64) -> i64 {
         if at(p, ",") { p.pos++; continue; }
         let field_start_tok = p.pos;
         let field_start = tok_start(p, field_start_tok);
+        if at(p, "pad") {
+            p.pos++;
+            if p.pos < p.tokens.len && (p.tokens[p.pos].kind == TK_INT || p.tokens[p.pos].kind == TK_FLOAT) { p.pos++; }
+            let pad_node = new_node(p, NK_FIELD, field_start, prev_end(p));
+            add_child(p, node, pad_node);
+            if at(p, ",") { p.pos++; }
+            continue;
+        }
+        while at(p, "let") || at(p, "const") { p.pos++; }
         var field_name = -1;
         if word_at(p, p.pos) {
             field_name = p.pos;
             p.pos++;
-        } else { p.pos++; if p.pos == field_start_tok { p.pos++; } continue; }
+        } else { p.pos++; continue; }
         var tkind = TY_UNKNOWN;
         var tstart = -1;
         var tend = -1;
@@ -1249,11 +976,7 @@ recursive fn parse_enum(p: Program&, parent: i64) -> i64 {
     let start = tok_start(p, start_tok);
     p.pos++;
     let outer_scope = p.scope;
-    var name_idx = -1;
-    if word_at(p, p.pos) {
-        name_idx = p.pos;
-        p.pos++;
-    }
+    let name_idx = parse_decl_name(p);
     let node = new_node(p, NK_ENUM, start, tok_end(p, start_tok));
     if name_idx >= 0 {
         add_binding(p, name_idx, BK_ENUM, p.scopes[outer_scope].start, TY_CUSTOM, -1, -1, node);
@@ -1305,11 +1028,7 @@ recursive fn parse_type_alias(p: Program&, parent: i64) -> i64 {
     let start_tok = p.pos;
     let start = tok_start(p, start_tok);
     p.pos++;
-    var name_idx = -1;
-    if word_at(p, p.pos) {
-        name_idx = p.pos;
-        p.pos++;
-    }
+    let name_idx = parse_decl_name(p);
     if at(p, "<") {
         // Skip generic alias parameters without creating value nodes.
         var depth = 0;

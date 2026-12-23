@@ -17,7 +17,6 @@ let NK_ENUM = 8;
 let NK_TYPEALIAS = 9;
 let NK_LET = 10;
 let NK_RETURN = 11;
-let NK_EXPR_STMT = 12;
 let NK_IMPORT = 13;
 let NK_EXTERN = 14;
 let NK_OTHER = 15;
@@ -50,7 +49,6 @@ let NK_CAST = 50;
 let NK_RANGE = 51;
 let NK_PAREN = 52;
 let NK_UNKNOWN = 53;
-let NK_METHOD = 54;
 let NK_TYPE = 70;
 let NK_PAT = 75;
 let NK_PAT_NAME = 76;
@@ -68,6 +66,7 @@ let BK_FIELD = 8;
 let BK_TYPE = 9;
 let BK_PATTERN = 10;
 let BK_LAMBDA = 11;
+let BK_IMPLICIT = 12;
 
 // Syntactic type classes. These are observed from declarations, never guessed
 // from identifier spelling. CUSTOM means a named type whose declaration or
@@ -108,11 +107,6 @@ root struct Program {
     aliases:  AliasDecl[>..],
     pos:      i64,
     scope:    i64,
-}
-
-fn source_slice(p: Program&, start: i64, end: i64) -> const u8[:] {
-    if start < 0 || end < start || end > p.source.len { return ""; }
-    return p.source[start..end];
 }
 
 fn scope_depth(p: Program&, scope: i64) -> i64 {
@@ -168,6 +162,16 @@ fn add_binding(p: Program&, name_idx: i64, kind: i64, vis: i64, type_kind: i64, 
         name_start: t.start, name_end: t.end,
         scope:      p.scope, kind: kind, vis: vis, decl: decl,
         type_kind:  type_kind, type_start: type_start, type_end: type_end,
+    });
+    return idx;
+}
+
+fn add_implicit_binding(p: Program&, scope: i64, vis: i64, decl: i64) -> i64 {
+    let idx = p.bindings.len;
+    p.bindings.push(Binding {
+        name_start: vis, name_end: vis,
+        scope:      scope, kind: BK_IMPLICIT, vis: vis, decl: decl,
+        type_kind:  TY_UNKNOWN, type_start: -1, type_end: -1,
     });
     return idx;
 }

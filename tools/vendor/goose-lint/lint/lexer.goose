@@ -4,7 +4,6 @@ import std;
 // Token kinds. Operators and keywords keep their exact spelling in the source
 // slice; the parser compares text at token boundaries, so comments, strings,
 // raw strings and character literals can never be mistaken for syntax.
-let TK_EOF = 0;
 let TK_IDENT = 1;
 let TK_INT = 2;
 let TK_FLOAT = 3;

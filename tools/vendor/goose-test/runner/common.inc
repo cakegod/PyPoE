@@ -1,4 +1,15 @@
-let a=args();
+let raw=args();
+let direct=raw.len==1 || starts_with(raw[1],"--");
+fn arguments()->(const u8[:])[>..] {
+    var result:(const u8[:])[>..]=[];
+    if direct {
+        let exact=raw.len==3 && raw[1]=="--exact";
+        let filter=if exact {raw[2]} else {""};
+        for item in ["goose-test","run",filter,"1","-1","1","","","","0","",""] {result.push(item);}
+    } else {for item in raw {result.push(item);}}
+    return result;
+}
+let a=arguments();
 let retry_mode=a.len>=12 && a[9]=="1";
 fn load_prior(retry:bool)->u8[>..] {
     var prior:u8[>..]=[];
@@ -67,6 +78,21 @@ fn enabled(flag:u8[:])->bool {return find(a[11],flag)>=0;}
 fn ::main(){goose_test_runner::start_suite();}
 fn start_suite(){
 
+    if direct && raw.len>1 {
+        let machine=raw.len==4 && raw[2]=="--format" && raw[3]=="json";
+        if raw[1]=="--list" && (raw.len==2 || machine) {
+            var manifest=str("{\"version\":1,\"tests\":[");
+            for i in total_tests {
+                if !machine {print(key(i));continue;}
+                if i>0 {manifest.push(',');}
+                manifest.append("{\"name\":");json::format_string(manifest,key(i));
+                manifest.append(",\"source\":");json::format_string(manifest,name(i));manifest.push('}');
+            }
+            if machine {print(manifest,"]}");}
+            return;
+        }
+        if raw.len!=3 || raw[1]!="--exact" || find(raw[2],"::")<1 {abort("expected --list [--format json] or --exact suite::test");}
+    }
     if a.len<12 {abort("use goose-test");}
     var label:u8[>..]=[];
     if !env("GT_LABEL",label) {label.clear();}
@@ -202,6 +228,6 @@ fn start_suite(){
         final_rc=4;
     }
     format(failures,"complete ",final_rc,"\n");
-    if !write_file_atomic(a[8],failures) {abort(a[8]);}
+    if !direct && !write_file_atomic(a[8],failures) {abort(a[8]);}
     if final_rc>0 {exit(final_rc);}
 }

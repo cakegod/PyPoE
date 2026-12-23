@@ -41,3 +41,20 @@ GOOSE
 if "$runner" run tests/bad.goose >log; then exit 1; fi
 grep -Fq 't.equal(17, 18);' log
 )
+(
+cd "$project"
+cat >tests/plain.goose <<'GOOSE'
+fn test_one() { assert(1 == 1); }
+fn test_one_more() { assert(2 == 2); }
+GOOSE
+bin=$("$runner" build tests/plain.goose)
+"$bin" --list --format json >manifest
+grep -Fq '"version":1' manifest
+grep -Fq '"name":"plain::test_one"' manifest
+grep -Fq '"name":"plain::test_one_more"' manifest
+"$bin" --exact plain::test_one >log
+grep -q '1 passed, 0 failed' log
+! grep -q one_more log
+"$bin" >log
+grep -q '2 passed, 0 failed' log
+)

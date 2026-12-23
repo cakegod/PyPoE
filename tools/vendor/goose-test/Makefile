@@ -6,6 +6,7 @@ check:
 	tools/goose check discover.goose --offline
 test: check
 	bash tests/check.sh
+	bash tests/portable.sh
 	bash tests/hostile.sh
 	bash tests/cache.sh
 	bash tests/feedback.sh

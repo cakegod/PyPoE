@@ -6,12 +6,13 @@ action=${1:-help}; shift || true
 usage() {
     local cmd=${1:-}
     if [[ -z $cmd ]]; then
-        echo 'Usage: goose-test run|list|check|verify|verify-many SUITE.goose... [OPTIONS]'
+        echo 'Usage: goose-test run|build|list|check|verify|verify-many SUITE.goose... [OPTIONS]'
         echo 'Use goose-test COMMAND --help for options; --version for compiler compatibility.'
         return
     fi
     echo "Usage: goose-test $cmd SUITE.goose [OPTIONS]"
     case $cmd in
+        build) echo 'Build a persistent native test executable and print its path. No options.'; return;;
         check) echo 'Check debug compilation and native linking without running tests. No options.'; return;;
         list) echo 'Discover functions without running tests. --rows executes native suite code, including side effects.'
               echo 'Options: --filter TEXT --rows; with --rows: --seed N --case N --timeout SECONDS -- ARGS...'
@@ -37,7 +38,7 @@ HELP
 case $action in
     help|--help|-h) usage; exit 0;;
     --version) echo 'goose-test (Goose v2026.6 API)'; exit 0;;
-    run|list|check|verify|verify-many)
+    run|build|list|check|verify|verify-many)
         if [[ ${1:-} == --help || ${1:-} == -h ]]; then
             usage "$action"
             echo 'Exit: 0 success, 1 failure, 2 usage, 3 compilation, 4 no passes, 124/137 timeout.'
@@ -182,7 +183,7 @@ need_value() {
 }
 while (($#)); do
   case $action:$1 in
-    check:*) echo "check does not accept $1" >&2; exit 2;;
+    build:*|check:*) echo "$action does not accept $1" >&2; exit 2;;
     list:--rows|list:--filter|list:--timeout|list:--case|list:--seed|list:--) ;;
     list:*) echo "list does not accept $1" >&2; exit 2;;
     verify:--debug|verify:--native) echo 'verify always runs debug and native' >&2; exit 2;;
@@ -366,6 +367,14 @@ run() {
             exec 8>&-; return 3
         fi
         exec 8>&-
+        if [[ $action == build ]]; then
+            local digest target
+            digest=$(sha256sum "$scratch/tests") || return $?
+            target="$GT_BUILD/tests-${digest%% *}"
+            mv -f "$scratch/tests" "$target" || return $?
+            printf '%s\n' "$target"
+            return 0
+        fi
         cmd=("$scratch/tests")
     fi
     # Give the adapter a short grace period to reap its separate process group.
@@ -440,5 +449,5 @@ case $action in
     if (( rc != 0 )); then exit "$rc"; fi
     run parallel || rc=$?
     exit "$rc";;
-  run) run "$mode";;
+  run|build) run "$mode";;
 esac

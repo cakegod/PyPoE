@@ -122,7 +122,9 @@ fn main() {
             found.push(f);
             for c in src[offset..i] { if c == '\n' { line++; } } offset = i;
             format(names, "if id==", n, " {return \"", a[2], "::", f, " (", a[1], ":", line, ")\";}\n");
-            format(calls, "if id==", n, " {", f, "(t);return;}\n"); n++;
+            var peek = i;
+            let plain = token(src, peek) == "(" && token(src, peek) == ")";
+            format(calls, "if id==", n, " {", f, if plain { "();" } else { "(t);" }, "return;}\n"); n++;
         }
     }
     if n == 0 { abort("no test_ functions"); }

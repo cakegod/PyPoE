@@ -67,8 +67,10 @@ cached under `.cache/goose`. See `examples` and `tests` for passing and negative
   order matters. `verify` writes the native report last.
 * `make bench` runs the assertion microbenchmark and `benchmarks/runner.sh`:
   named/indexed/generated scaling, failed-row replay, worker success/crash
-  loads, cold/warm builds, large JSON/binary failures and tiny process capture
-  with default versus small buffers. It prints elapsed time and peak RSS. Use
+  loads, cold/warm builds, a real project suite (`goose/tests/description.goose`
+  verified in debug and native mode), large JSON/binary failures and tiny
+  process capture with default versus small buffers. It prints elapsed time and
+  peak RSS, and stops when a benchmark exits with an unexpected status. Use
   `BENCH_RUNS=1` for a quick pass. Compare locally; timings are not portable
   promises.
 

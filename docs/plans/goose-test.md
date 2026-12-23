@@ -189,12 +189,13 @@ when moved (`embed_file("../../data/default-build")`).
 
 ## Migration snapshot and feedback verification
 
-- Suite files: 48 under `goose/tests/`; test functions: 170.
-- Runnable in the cloud workspace: 29 suites, 103 functions, both debug and
-  native backends: **910 passed, 0 failed, 3 skipped, 827 iterations per
-  backend**. The three skips are opt-in env gates:
+- Suite files: 52 under `goose/tests/`; test functions: 184.
+- Runnable in the cloud workspace: 33 suites, 117 functions, both debug and
+  native backends: **928 passed, 0 failed, 4 skipped, 833 iterations per
+  backend**. Three skips are opt-in env gates:
   `gem_format::test_roundtrip_paths`, `translation_cases::test_decimal_format`,
-  `translations::test_external_paths`.
+  `translations::test_external_paths`; the fourth is
+  `catalog_client::test_catalog_client` (needs the native CLI).
 - Catalog pending case: `tests/unit/wiki/poe2/test_catalog.py::test_lua_query_uses_real_shards_and_preserves_null_zero_and_false` remains unported because this cloud workspace has no `lua` executable; all catalog builder cases are ported.
 - Environment-blocked, compile-checked only:
   - 12 C-linked suites / 36 functions (`arguments`, `articles`, `client`, `gems`,

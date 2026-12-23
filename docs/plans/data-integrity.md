@@ -171,3 +171,39 @@ All 47 and 53 populated self references matched by encoding; 3 and 11 were empty
 **Decision:** 301 of 993 accepted external guesses disagree with declarations. Even a wide score margin is insufficient to promote a relationship. Keep unknowns unbound. Before applying the ranker to unknowns, test additional independent evidence, especially row movement across historical builds using stable identifiers, on held-out data. Do not tune and report accuracy on the same labels.
 
 Native `measure.c` time / peak KiB (PoE 1, PoE 2): previous plain scan 2.28 s / 180,888 and 2.09 s / 285,444; final plain scan 2.93 s / 179,796 and 2.58 s / 283,852; final recovery 2.61 s / 179,644 and 2.51 s / 283,440. Single runs include I/O and variable host load; do not infer a speedup. Recovery needs column summaries rather than an occurrence graph.
+
+## Phase 3.2: historical movement (PoE 2, 2026-12-23)
+
+Use the phase 1 build command. Pass the **newer** patch and root first, then `history OLD_PATCH OLD_ROOT`. Use immutable roots. Both client build checks run; comparison is within one game only.
+
+```bash
+out=.cache/goose/integrity
+"$out/profile" 2 1.0.0.5.3 .cache/pypoe2/1.0.0.5.3 history 0.5.5.10 .cache/pypoe2/0.5.5.10 > "$out/history.tsv"
+awk -F '\t' '$1=="movement_summary" || $1=="recovery_summary" || ($1=="movement" && $9=="true" && $6!=$10)' "$out/history.tsv"
+tools/goose-test verify goose/tests/history.goose
+```
+
+**Join.** Compare current catalog names against the earlier catalog, using each build's physical layout and normal candidate precedence. Both sides must declare a unique scalar non-foreign `Id` of the same text/integer encoding. Require distinct, complete, nonblank IDs in both snapshots. Join exact values, not ordinal positions. A key change looks like removal plus addition; uniqueness does not prove semantic stability. Compare the same physical reference name and encoding on matched source rows. Names locate corresponding fields only, never candidate targets. Ignore nulls and unreadable values, and skip unequal-length lists; equal-length lists use the same element position, so reordering or content edits can confound the comparison.
+
+**Frozen movement rule (`f925b14f`).** For each populated external direct column, count distinct changed `(old index, new index)` pairs, not occurrences. For every other aligned table large enough for the current range, count how often its independently joined IDs moved exactly as observed. Missing candidate IDs contribute no matches. Accept the leader only with ≥3 matching pairs, ≥80% of changes explained and ≥2 more matches than the runner-up. Unchanged positions never vote. The historical scorer receives neither the held target nor its prior declaration. `combined` promotes the accepted movement leader to rank one, retaining the remaining order, or falls back to phase 3.1 unchanged. This is a research comparison, not a graph or schema update.
+
+**Additional TSV records** (keep the original `build`, `column`, `recovery` and `end` records):
+
+- `previous`: game, earlier build, layout digest. `overlap`: current table, status (`current_unavailable`, `not_catalogued`, `missing`, `unreadable`, `bad_layout`, `no_unique_id`, `invalid_id`, `aligned`). It is not a census of old-only tables.
+- `identity`: table, old rows, current rows, IDs added, removed, moved among retained IDs. Only aligned tables contribute.
+- `movement`: source table, column, unchanged occurrences, distinct changed pairs, leading candidate or `-`, support, runner-up support, accepted flag, current declaration for evaluation. An unaccepted leader is not a prediction. `movement_summary`: changed columns, accepted, correct against declarations. `recovery_summary combined` uses the full external denominator, including fallback.
+
+### Measurements
+
+Local inventories: `0.5.5.10` opened 1,010/1,312 tables (296 missing, 6 bad layouts); `1.0.0.4.3`, `1.0.0.5.2` and `1.0.0.5.3` each opened 1,096/1,398. Only one PoE 1 build was available. Development used the first two transitions; the rule was committed before comparing historical movement into `1.0.0.5.3`. This is a new transition, **not** an independent set of labels: the newest build was already profiled in phase 3.1, the long comparisons share a starting build, and the final two snapshots have no observed movement on the aligned cohort. Do not pool these as independent trials.
+
+| Earlier → newer | Aligned tables | Added / removed / moved IDs | Changed columns | Movement matches / accepted | Combined top one / tested | Native time / peak KiB |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.5.5.10 → 1.0.0.4.3 | 308 | 35,539 / 3,787 / 170,066 | 474 | 304 / 307 | 868 / 1,987 | 3.15 s / 340,460 |
+| 1.0.0.4.3 → 1.0.0.5.2 | 355 | 213 / 76 / 55,949 | 98 | 56 / 57 | 755 / 1,989 | 3.28 s / 343,628 |
+| 1.0.0.5.2 → 1.0.0.5.3 | 355 | 0 / 0 / 0 | 0 | 0 / 0 | 733 / 1,989 | 5.14 s / 343,360 |
+| 0.5.5.10 → 1.0.0.5.3 | 308 | 35,719 / 3,830 / 170,029 | 475 | 305 / 308 | 870 / 1,989 | 3.60 s / 337,628 |
+
+`measure.c` single runs, including TSV output; prior single-build `recover` on `1.0.0.5.3` took 2.31 s / 284,548 KiB. Cache state varies. Removing the extra records reproduced all four corresponding newer-build baseline reports byte for byte. Independent summary checks verified ID balances, thresholds, overrides and accepted/error counts. Native tests add no migrated cases; inventory unchanged.
+
+On the long final pair movement alone agreed **99.0% at 15.5% coverage** (308/1,989). Combined top one rose from 36.9% to 43.7%, top five from 61.6% to 64.6%, accepted agreement from 400/520 (76.9%) to 580/673 (86.2%). The 95% aspiration is **not** met by the combined method. `GrantedEffects.StatSet` tracked `GrantedEffectStatSets` for 7,847 of 7,851 changed pairs. Counterexamples: `AdvancedSkillsTutorial.SkillGemsKey` and `SkillGemInfo.SkillGemsKey` selected `GemEffects` instead of `SkillGems`; `EndgameMapBiomes.WorldArea` selected `GrantedEffects` instead of `WorldAreas`. On the middle transition `RitualRuneTypes.MonsterPacks` selected `MonsterTypes` instead of `MonsterPacks`. All declared alternatives lacked a usable declared unique `Id`. Keep these as disagreements, not schema fixes. Next test additional independent keys and new patch transitions before trusting unknown-target suggestions.

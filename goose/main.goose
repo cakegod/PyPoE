@@ -11,6 +11,7 @@ import stat_lines;
 import equipment;
 import table_parquet;
 import table_json;
+import table_window;
 import game from "./game";
 import formats from "./formats";
 import storage from "./storage";

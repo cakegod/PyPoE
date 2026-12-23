@@ -38,7 +38,7 @@ fn escaped(text: u8[:], ascii_only: bool) {
     output(result);
 }
 
-fn json_value(out: u8[>..]&, t: game::Table&, cells: game::Cells, pos: i64, label: u8[:], row: i64, name: u8[:]) {
+fn json_value<T>(out: u8[>..]&, t: T&, cells: game::Cells, pos: i64, label: u8[:], row: i64, name: u8[:]) {
     if cells.kind == game::Kind.Text {
         let text, ok = t.string_at(cells.integer(pos));
         if !ok { fail(str("Cannot decode ", label, ": invalid string at row ", row, ", column ", name)); }
@@ -62,14 +62,14 @@ fn json_value(out: u8[>..]&, t: game::Table&, cells: game::Cells, pos: i64, labe
     }
 }
 
-fn write_json(t: game::Table&, spec: game::TableSpec&, opts: TableOptions&, first: bool) {
+fn write_json<T>(t: T&, spec: game::TableSpec&, opts: TableOptions&, first: bool) {
     let raw = storage::headers(spec.header);
     let headers = split(raw, 0);
     let offset = (if opts.compact { 0 } else { 4 }) + (if opts.objects { 2 } else { 0 });
     write_json_table(t, spec.name, headers[offset], headers[offset + 1], if t.count == 0 { 0 } else { t.width }, opts, first);
 }
 
-fn write_json_table(t: game::Table&, name: u8[:], header: u8[:], virtual_header: u8[:], record_length: i64, opts: TableOptions&, first: bool) {
+fn write_json_table<T>(t: T&, name: u8[:], header: u8[:], virtual_header: u8[:], record_length: i64, opts: TableOptions&, first: bool) {
     let line = if opts.compact { "" } else { "\n    " };
     let indent = if opts.compact { "" } else { "\n        " };
     let colon = if opts.compact { ":" } else { ": " };

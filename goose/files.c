@@ -74,3 +74,27 @@ int32_t content_sha256(Bytes bytes, Bytes out) {
     return out.len == 32 && EVP_Digest(bytes.data, bytes.len, (unsigned char *)out.data,
                                       &length, EVP_sha256(), NULL) && length == 32;
 }
+
+// Keep one descriptor across all DAT windows. A replaced pathname cannot mix
+// two files in one export, and truncation becomes a short read, not SIGBUS.
+int32_t dat_open(Bytes path) {
+    return open(path.data, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+}
+
+int64_t dat_size(int32_t fd) {
+    struct stat s;
+    return fstat(fd, &s) || !S_ISREG(s.st_mode) ? -1 : s.st_size;
+}
+
+int32_t dat_read(int32_t fd, int64_t at, Bytes out) {
+    int64_t done = 0;
+    while (done < out.len) {
+        ssize_t n = pread(fd, out.data + done, out.len - done, at + done);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return 0;
+        done += n;
+    }
+    return 1;
+}
+
+void dat_close(int32_t fd) { close(fd); }

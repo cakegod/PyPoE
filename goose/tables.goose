@@ -142,10 +142,17 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
     var index = storage::Index {};
     if !storage::index_data(root, paths[..], index, selected.len) { fail("Could not read the bundle index."); }
     if begin_tables(terminated(target), directory) == 0 { fail("Cannot stage table output."); }
+    let loose_json = !opts.parquet && !file_exists(str(root, "/Content.ggpk"));
     var count = 0;
     for &req in selected {
         var found = false;
         for path in game::candidates(req.spec.name, req.path, opts.game_id, language) {
+            if loose_json && storage::safe(path) && index.bundle_number(path) < 0
+                && windowed_json(root, path, req.spec, opts, count == 0) {
+                count++;
+                found = true;
+                break;
+            }
             var data: u8[>..] = [];
             var present = false;
             if !storage::load_checked(root, path, index, data, present) {

@@ -485,3 +485,86 @@ fn test_gem_source_defaults(t: Test&) {
         };
     }
 }
+
+fn test_windowed_json(t: Test&) {
+    // Tiny windows force row, list and UTF-16 boundaries within the fixture.
+    let fields = game::layout("Label:ref|string Names:ref|list|ref|string", 4);
+    var data: u8[>..] = [];
+    binary::write_u32le(data, 4);
+    for i in [8, 24, 8, 24] {
+        binary::write_u32le(data, i as u32);
+        binary::write_u32le(data, 2);
+        binary::write_u32le(data, 40);
+    }
+    data.push_n(0xbb, 8);
+    for s in ["ABC🌹D", "長名字abc"] {
+        formats::encode_utf16le(s, data, false);
+        binary::write_u32le(data, 0);
+    }
+    binary::write_u32le(data, 24);
+    binary::write_u32le(data, 8);
+    let path = str(t.sandbox(), "/window.dat");
+    t.truth(write_file(path, data));
+    let memory = game::open_dat(data, fields, 4);
+    let file = dat_open(terminated(path));
+    t.truth(file >= 0);
+    var stream = WindowDat { file, dat_size(file), fields, 4, 12 };
+    t.truth(stream.open_rows());
+    t.equal(stream.count, 4);
+    let opts = TableOptions { 1, false, false, true, true, true, false };
+    let expected = str(path, ".expected");
+    let actual = str(path, ".actual");
+    t.equal(begin_tables(terminated(expected), 0), 1);
+    write_json_table(memory, "Example", "[]", "[]", 12, opts, true);
+    t.equal(finish_tables(), 1);
+    t.equal(begin_tables(terminated(actual), 0), 1);
+    write_json_table(stream, "Example", "[]", "[]", 12, opts, true);
+    t.equal(finish_tables(), 1);
+    dat_close(file);
+    var raw: u8[>..] = [];
+    t.truth(read_file(expected, raw));
+    t.file_equal(actual, raw);
+}
+
+fn test_windowed_payload(t: Test&) {
+    let fields = game::layout("Values:ref|list|int Label:ref|string", 8);
+    var data: u8[>..] = [];
+    binary::write_u32le(data, 3);
+    for count in [4, -1, 0x7fffffffffffffff] {
+        binary::write_i64le(data, count);
+        binary::write_i64le(data, 8);
+        binary::write_i64le(data, 24);
+    }
+    data.push_n(0xbb, 8);
+    for i in 4 { binary::write_i32le(data, i as i32); }
+    let label = "This string spans many tiny pages 🌹";
+    formats::encode_utf16le(label, data, false);
+    binary::write_u32le(data, 0);
+    let path = str(t.sandbox(), "/values.datc64");
+    t.truth(write_file(path, data));
+    let fd = dat_open(terminated(path));
+    t.truth(fd >= 0);
+    var table = WindowDat { fd, dat_size(fd), fields, 8, 7 };
+    t.truth(table.open_rows());
+    let list, valid = table.list(0, fields[0]);
+    t.truth(valid);
+    let text, ok = table.string_at(24);
+    t.truth(ok);
+    t.equal(text, label);
+    for i in 4 { t.equal(list.integer(i), i); }
+    for row in [1, 2] {
+        let values, found = table.list(row, fields[0]);
+        t.is_false(found);
+    }
+    for offset in [-1, 7, data.len, 0x7fffffffffffffff] {
+        let invalid, found = table.string_at(offset);
+        t.is_false(found);
+    }
+    var truncated = WindowDat { fd, data.len - 1, fields, 8, 7 };
+    t.truth(truncated.open_rows());
+    let partial, complete = truncated.string_at(24);
+    t.is_false(complete);
+    var short = WindowDat { fd, 83, fields, 8, 7 };
+    t.is_false(short.open_rows());
+    dat_close(fd);
+}

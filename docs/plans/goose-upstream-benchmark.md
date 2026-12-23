@@ -181,3 +181,26 @@ Each real export was first checked byte for byte against the prior build in five
 - PoE 2 resident Stats ID traversal: 4.512 → 3.554 ms (21.2% less time), peak RSS 13.29 → 13.29 MiB.
 
 Resident figures are medians of nine alternating process pairs, each reporting the median of nine warm scans. Projected IDs for the eight tables and both reverse index outputs matched in full. Malformed DAT cases (truncated header, invalid offset, unterminated text, isolated low surrogate and unpaired high surrogate) retained the same exit status, diagnostic and empty stdout.
+
+## Paged loose DAT input vs `753e1f6c`
+
+Same native timing protocol as the first pass: one warm-up, seven alternating pairs on CPU 2, median elapsed time and peak RSS, staged JSON to `/dev/null`. Separate regular-file comparisons matched byte for byte in all ten cases. These are **not** fresh upstream Python measurements.
+
+| Game | Table / mode | Previous ms | Paged ms | Time saved | Previous peak MiB | Paged peak MiB |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | Mods / pretty | 221.88 | 171.26 | 22.8% | 43.6 | 12.1 |
+| 1 | Mods / compact | 167.42 | 114.76 | 31.5% | 43.7 | 12.2 |
+| 1 | Mods / objects | 274.85 | 222.31 | 19.1% | 43.6 | 11.9 |
+| 1 | Stats / pretty | 35.21 | 30.14 | 14.4% | 15.3 | 11.9 |
+| 1 | BaseItemTypes / compact objects + metadata¹ | 30.88 | 29.46 | 4.6% | 13.5 | 11.3 |
+| 2 | Mods / pretty | 101.15 | 76.75 | 24.1% | 25.6 | 11.9 |
+| 2 | Mods / compact | 76.62 | 52.44 | 31.6% | 25.6 | 12.2 |
+| 2 | Mods / objects | 120.70 | 95.75 | 20.7% | 25.6 | 12.0 |
+| 2 | Stats / pretty | 44.82 | 36.94 | 17.6% | 15.4 | 11.6 |
+| 2 | BaseItemTypes / compact objects + metadata¹ | 32.37 | 31.15 | 3.8% | 13.6 | 11.8 |
+
+¹ `--compact --objects --ascii --record-length --virtual-fields`.
+
+For PoE 1 Mods, a trace of scalar text references predicted 89,903 refills with one forward 256 KiB window versus 3,982 with 64 directly mapped 4 KiB pages. The exporter now uses a sequential 256 KiB row window and independent page caches for lists and strings. Cross-page values can grow reusable buffers; 768 KiB is not a hard memory cap. The optimization applies to loose JSON inputs of at least 2 MiB without an archive, index hit or integer-pointer column. Parquet and bundled inputs are unchanged.
+
+Native `test_windowed_json` and `test_windowed_payload` cover 32/64-bit references, tiny pages, oversized values and malformed inputs. Five CLI corruptions at or above the threshold (bad magic, invalid offset, unterminated string, lone low and unpaired high surrogate) matched the previous exit status, stderr and empty stdout. These new regressions do not replace Python cases; the migration inventory is unchanged.

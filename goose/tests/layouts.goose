@@ -121,7 +121,7 @@ fn sample<T>(t: T&, name: u8[:], description: u8[:], word: i64) {
     check_table(t, name, description, word, data, expected);
 }
 fn test_catalog_layouts(t: Test&) {
-    for patch, i in ["poe1", "", "1.0.0.1", "1.0.0.4.3", "1.0.0.5.2"] {
+    for patch, i in ["poe1", "", "1.0.0.1", "1.0.0.4.3", "1.0.0.5.2", "1.0.1.1"] {
         let label: const u8[:] = if patch.len == 0 { "default" } else { patch };
         t.named(label) {
             let tables = game::catalog(if i == 0 { 1 } else { 2 }, patch);

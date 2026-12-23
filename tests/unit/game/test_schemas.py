@@ -147,12 +147,13 @@ def test_direct_for_patch_normalizes_intermediate_builds_like_the_loader() -> No
     assert current.poe2_patch == (1, 0, 0, 5, 2)
     assert Table("MapPins.dat", specification=current, x64=True).cast_size == _NEW_MAP_PINS_SIZE
     assert for_patch((0, 0, 0, 1)) is for_patch(None)
-    assert for_patch((99, 0)) is current
+    assert for_patch((1, 0, 0, 5, 3)) is current
+    assert for_patch((99, 0)) is for_patch((1, 0, 1, 1))
 
 
 def test_latest_schema_is_canonical_and_patch_field_maps_are_independent() -> None:
     current = load(version=VERSION.POE2)
-    assert current is load_for_poe2_patch("1.0.0.5.2")
+    assert current is load_for_poe2_patch("1.0.1.1")
     builds = [current, load_for_poe2_patch("1.0.0.1"), load_for_poe2_patch("0.5.5.10")]
     assert len({id(build["AbyssObjects.dat"].fields) for build in builds}) == _BUILD_COUNT
 
@@ -248,7 +249,7 @@ def test_shared_field_identity_includes_its_reference_and_uniqueness() -> None:
 
 def test_patch_loader_accepts_tuples_and_rejects_malformed_builds() -> None:
     current = load(version=VERSION.POE2)
-    assert load_for_poe2_patch((1, 0, 0, 5, 2)) is current
+    assert load_for_poe2_patch((1, 0, 1, 1)) is current
     assert load_for_poe2_patch((1, 0, 0, 4, 3)) is load_for_poe2_patch("1.0.0.2.6")
     assert load_for_poe2_patch((1, 0, 0, 1)) is load_for_poe2_patch("1.0.0.1")
     for invalid in ((), (1,), (1, "0"), "nonsense", "1..0", 123):

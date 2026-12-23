@@ -298,3 +298,24 @@ fn test_payload_list_stride(t: Test&) {
         }
     }
 }
+
+fn test_patch_101_layouts(t: Test&) {
+    let names = ["GraphicalItemExchange", "PassiveJewelArt", "RogueExiles", "ConquerorsTroopVeterancy", "DuplicantType", "EndgameQuickActionButtons", "AzmeriArtVariations", "RogueExileVisualArmourOverride"];
+    for patch, i in ["1.0.0.5.3", "1.0.1.1"] {
+        for name, j in names {
+            let fields = game::schema(2, patch, name);
+            let width = if fields.len == 0 { 0 } else { fields[fields.len - 1].offset + fields[fields.len - 1].size };
+            let expected = if i == 0 { [76, 48, 256, 16, 111, 81, 0, 0][j] } else { [92, 56, 272, 24, 110, 90, 72, 36][j] };
+            t.equal(width, expected, name);
+        }
+        check_keys(t, patch, "RogueExiles.dat", ["VampireName"], if i == 0 { "" } else { "Words.dat" });
+    }
+    let patch = "1.0.1.1";
+    let types = game::schema(2, patch, "DuplicantType");
+    t.equal(types[4].name, "Stat1");
+    t.equal(types[4].offset, 11);
+    check_keys(t, patch, "GraphicalItemExchange.dat", ["Confirmation"], "ClientStrings2.dat");
+    check_keys(t, patch, "AzmeriArtVariations.dat", ["Portal", "FogBurningAura", "Fog", "FinalNova"], "MiscAnimated.dat");
+    check_keys(t, patch, "RogueExileVisualArmourOverride.dat", ["RogueExile"], "RogueExiles.dat");
+    check_keys(t, patch, "RogueExileVisualArmourOverride.dat", ["Visual"], "ItemVisualIdentity.dat");
+}

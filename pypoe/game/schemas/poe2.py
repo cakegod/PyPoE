@@ -17,7 +17,7 @@ from pypoe.game.schemas.fields import (
 )
 from pypoe.game.schemas.shared import shared_tables
 
-_LAYOUTS = ((1, 0, 0, 5, 2), (1, 0, 0, 2, 6), (1, 0, 0, 1))
+_LAYOUTS = ((1, 0, 1, 1), (1, 0, 0, 5, 2), (1, 0, 0, 2, 6), (1, 0, 0, 1))
 
 
 def for_patch(patch: tuple[int, ...] | None) -> Specification:
@@ -7143,6 +7143,46 @@ def _schema_at(patch: tuple[int, ...] | None) -> Specification:
             "MapPins.dat",
             20,
             (("refs", "PassiveSkills", "RequiredPassiveSkills", "ExcludedPassiveSkills"),),
+        )
+    elif patch >= (1, 0, 1, 1):
+        edit(
+            "GraphicalItemExchange.dat",
+            4,
+            (("int", "Unknown3"),),
+            (("int", "Unknown3"), ("ref", "ClientStrings2", "Confirmation")),
+        )
+        edit(
+            "PassiveJewelArt.dat",
+            2,
+            (("ref", "SoundEffects", "SoundEffect"),),
+            (("ref", "SoundEffects", "SoundEffect"), ("ref|string", "FilledSocketImage")),
+        )
+        edit(
+            "RogueExiles.dat",
+            5,
+            (("ref", "Words", "Name"),),
+            (("ref", "Words", "Name", "VampireName"),),
+        )
+        edit(
+            "ConquerorsTroopVeterancy.dat",
+            1,
+            (("ref|string", "Unknown0"),),
+            (("ref|string", "Unknown0", "Description"),),
+        )
+        edit("DuplicantType.dat", 1, (numbered("bool", "Flag", 4),), (numbered("bool", "Flag", 3),))
+        edit(
+            "EndgameQuickActionButtons.dat",
+            7,
+            (("int", "Unknown1"),),
+            (("int", "Unknown1"), ("bool", "Flag1"), ("ref|string", "Label")),
+        )
+        tables["AzmeriArtVariations.dat"] = table(
+            ID, ("ref", "MiscAnimated", "Portal", "FogBurningAura", "Fog", "FinalNova")
+        )
+        tables["RogueExileVisualArmourOverride.dat"] = table(
+            ("ref", "RogueExiles", "RogueExile"),
+            ("int", "Slot"),
+            ("ref", "ItemVisualIdentity", "Visual"),
         )
 
     # Original tables precede 1.0 additions, including restored and shared tables.

@@ -449,3 +449,31 @@ tools/goose build goose/bench/item_diff.goose --offline -o "$out/item_diff"
 The five latest edits are reduced attribute requirements for Conqueror Plate, Havoc Raiment, Arcane Raiment, Heroic Armour and Corvus Mantle. The original 39 candidates included two unchanged sound-related items and 30 absent drafts. Ownership expanded that list to 69; full rendering narrowed it to 12 actual changes. The larger comparison exposed weapon damage, attack speed and defence misses. **Both comparisons informed the implementation**, not independent holdouts. Still compare all drafts: predicting every observed edit here does not guarantee future coverage.
 
 Native `measure.c`: latest `diff` before ownership 4.31 s / 354,732 KiB, after 4.23 s / 362,400 KiB; earlier pair 12.51 s / 344,980 KiB vs 5.46 s / 356,448 KiB (cache-sensitive). Non-review records matched excluding timing. Latest old/new exports took 4.93/4.56 s, 76,328/77,564 KiB. Comparing those files alone took 10.96/10.84 ms, 8,944/8,932 KiB in two runs. All 436 changed bodies and IDs were independently compared with the export streams and stayed identical after the prediction update. Native suites: `identity`, `history`, `graph`, `item_diff`.
+
+## Phase 3.12: frozen multi-topic render baseline
+
+**Freeze:** `8753dbe5313e66f510759f6dded7a534439b8d87`. For an unseen client, run the following from a clean checkout of that revision **before** changing the schema, renderer or prediction rules. Requires `tools/goose install`, the project Python environment and two complete local PoE 2 snapshots. Keep the two roots unchanged during the run. Replace the example pair with the last known build and the unseen one. Archive the entire printed report directory, including `revision`, predictions, raw drafts, gem audits and the four comparison TSVs. If a new layout prevents a full render, report the failure; do not score partial output or describe a later tuned run as a blind test.
+
+```bash
+bash tools/ci/goose-patch.sh 1.0.0.5.3 .cache/pypoe2/1.0.0.5.3 \
+  1.0.1.1 .cache/goose/bounds/client/1.0.1.1
+```
+
+This offline runner builds the profiler, comparator and native CLI, writes `predictions.tsv` **before** rendering either catalog, then scores every emitted draft. The native CLI does not implement full passive export yet; passive inputs use this checkout's Python renderer. All comparisons are native. English item and modifier streams use native `--all` stdout. Public gem `.wiki` files are joined in filename order with one blank line between drafts; filenames are not identities. The audit's internal-only records are not public drafts. Full outputs can include content marked for review. These are differences between generated drafts, not proposed edits to live pages.
+
+`item_diff DIFF_TSV OLD_STREAM NEW_STREAM [item|mod|passive|gem]` preserves the old summary and body format if the optional topic is omitted. Explicit topics add `field` records for **edits**: JSON draft key, field, old and new JSON values, then either `unresolved` or table, column, old row, new row and old/new DAT values (JSON). Rows are zero-based, build-local. Fields compare trimmed rendered values, including multiline gem tables; `null` means absent, `""` present but empty. The `draft` record remains the byte comparison, including formatting. This parser accepts the exporter envelopes, not arbitrary wiki markup. Additions/removals have complete draft bodies rather than per-field records.
+
+`review_source` gives table, distance, current row and JSON Id. Modifiers and passives match the exported `id` to `Mods` and `PassiveSkills`. Gem identity is the exact metadata path plus `#gem_effect_id` when present. Match a gem prediction through its base item, `GemEffects.Id` variant or `GrantedEffects.Id` skill. Gem `not_rendered = -1` means unavailable because these three source sets overlap. `component_change` gives table, column, old/new component rows, current base row and old/new DAT values. Source attribution requires both a known renderer mapping and a matching changed cell. A list or foreign key is evidence at column level, not proof about a specific element. No source is fabricated for derived text, topology or untracked inputs.
+
+### Retrospective scores: 1.0.0.5.3 → 1.0.1.1
+
+| Topic | Drafts old → new | Added | Edited | Missed | Predicted unchanged | Fields with evidence / changed | Native comparison ms / peak KiB |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Items | 1,772 → 1,779 | 7 | 5 | 0 | 2 | 7 / 7 | 12.91 / 9,108 |
+| Mods | 18,698 → 18,770 | 72 | 192 | 28 | 10 | 238 / 372 | 127.56 / 39,904 |
+| Passives | 9,569 → 9,582 | 13 | 66 | 22 | 0 | 101 / 197 | 51.16 / 21,968 |
+| Gems | 1,383 → 1,385 | 2 | 65 | 13 | 179 | 11 / 117 | 38.97 / 19,152 |
+
+No draft removals. **359/422** changed drafts predicted; full rendering found the other 63. Of 693 changed fields, 357 have column evidence. Example: `SpellDamage1.stat1_min` 9 → 14 matches `Mods.dat.Stat1Min` row 1427 on both sides, but the accompanying formatted `stat_text` remains unresolved. All 28 missed modifier drafts changed only `stat_text`. Missed passives include 11 connection and 11 stat-text changes; missed gems include skill sections and progression data. The graph is not a safe filter for skipping renders. Next investigate stat-description inputs and passive graph files rather than adding ad hoc ID matches.
+
+`measure.c` times above are for comparing previously rendered streams, excluding exports and compilation. Expanded profiler: 4.30 s / 365,604 KiB vs 4.23 s / 362,400 KiB before added evidence. Existing non-timing graph records matched. Previous item-only comparison 10.96 ms / 8,944 KiB. Native modifier exports old/new 0.98/0.74 s, gem exports 2.43/1.93 s; Python passive exports 5.41/4.99 s. Repeated comparisons were byte-identical. Independently checked every changed draft, field value and reported DAT coordinate against the original exports and graph records. Native tests in `goose/tests/item_diff.goose` and `goose/tests/identity.goose`. This pair informed development; it is **not** a holdout. No newer local snapshot was available when the rules were frozen.

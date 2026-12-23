@@ -151,6 +151,15 @@ contained workers. `GOOSE_TEST_JOBS` controls the compiled worker count in
 not the original pytest cases tracked in the migration inventory. See the
 [framework plan](tools/vendor/goose-test/docs/plan.md) for design and open work.
 
+Game-data checks are opt-in: `PYPOE_DATA_DIR` (or `PYPOE_TEST_CLIENT`) selects a
+PoE 1 client for the workflow and modifier checks, while
+`PYPOE_TEST_POE2_CLIENT` accepts one or more newline-separated PoE 2 client
+directories for the skills and uncut-source checks. Unset prerequisites skip
+with an explicit reason. External client validation uses `PYPOE_CLIENT_ROOT`,
+`PYPOE_CLIENT_GAME`, `PYPOE_CLIENT_PATCH` and optional `PYPOE_CLIENT_CORE=1`;
+other opt-in modes use `PYPOE_ARGUMENT_TOPICS`, `PYPOE_DECIMAL_FORMAT`,
+`PYPOE_GEM_FORMAT_PATHS` and `PYPOE_TRANSLATION_PATHS`.
+
 ### Updating vendored tools (maintainers only)
 
 `tools/vendor/goose-lint` is a squashed Git subtree, not a submodule. To update

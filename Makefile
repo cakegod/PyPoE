@@ -45,7 +45,7 @@ run: build
 
 check: prepare
 	@status=0; tools/goose format --check goose || status=1; \
-	for program in goose/main.goose goose/bench/*.goose goose/tests/*.goose; do \
+	for program in goose/main.goose goose/bench/*.goose goose/tests/*.goose goose/tests/support/*.goose; do \
 	    echo "Checking $$program"; \
 	    if grep -q '^import testing from' "$$program"; then tools/goose-test check "$$program" || status=1; \
 	    else tools/goose check "$$program" --offline || status=1; fi; \
@@ -58,7 +58,7 @@ test: check build
 	bash tools/ci/goose-tests.sh
 
 clean:
-	rm -f .cache/goose/goose-lint $(LINTER)/.cache/goose/goose-lint $(LINTER)/.cache/goose/tests .cache/goose/pypoe .cache/goose/pypoe-parquet.so $(patsubst goose/tests/%.goose,.cache/goose/%,$(wildcard goose/tests/*.goose))
+	rm -f .cache/goose/goose-lint $(LINTER)/.cache/goose/goose-lint $(LINTER)/.cache/goose/tests .cache/goose/pypoe .cache/goose/arguments .cache/goose/pypoe-parquet.so $(patsubst goose/tests/%.goose,.cache/goose/%,$(wildcard goose/tests/*.goose))
 
 # Opt-in red contracts. Fail on differences; never mark these as passing via xfail.
 .PHONY: parity

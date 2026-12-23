@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Tests embed their own vectors or construct inputs in Goose.
+# PYPOE_DATA_DIR is PoE 1 only; PoE 2 checks use PYPOE_TEST_POE2_CLIENT.
 if [[ -n ${PYPOE_DATA_DIR:-} && -z ${PYPOE_TEST_CLIENT:-} ]]; then
     export PYPOE_TEST_CLIENT="$(realpath -- "$PYPOE_DATA_DIR")"
 fi

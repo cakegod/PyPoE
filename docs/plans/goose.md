@@ -45,9 +45,9 @@ For upgrades review the release notes, update version and digest together, and
 re-run from a clean cache. Use the bundled `docs/` for version-specific examples;
 the [online reference](https://aardappel.github.io/goose/docs/reference.html) may differ.
 
-CI checks formatting and runs each `goose/tests/*.goose` program through type
-checking, debug execution and a native build. The table test consumes a fresh
-export produced by the native CLI and checks known fixture values without
+CI checks formatting and runs each `goose/tests/*.goose` suite through
+goose-test type checking, debug execution and a native build. The table suite
+runs the native CLI export itself and checks known fixture values without
 consulting Python. CI separately runs the Python comparison suites. Python quality jobs remain required.
 
 `make reference` provisions `.venv` using `uv sync --locked --all-extras`. Make
@@ -638,7 +638,9 @@ framework process and sandbox APIs, with isolated working and home directories,
 scripted stdin, and output-file assertions. Set `PYPOE_DATA_DIR` or
 `PYPOE_TEST_CLIENT` to a PoE 1 client directory when running `make test` to
 include the 45 real item exports; without it that test skips with its reason
-and all synthetic tests still run.
+and all synthetic tests still run. Set `PYPOE_TEST_POE2_CLIENT` to one or more
+newline-separated PoE 2 client directories for the optional skills and
+uncut-source external checks.
 
 `goose/tests/validation.goose` covers offline input validation and source-file
 protection. It creates links inside temporary homes and verifies that aliases

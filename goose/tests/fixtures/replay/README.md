@@ -1,11 +1,17 @@
 # Offline CLI replay
 
-Run `make test` from the repository root. To repeat a subset after that build:
+Run `make test` from the repository root. After that build, repeat a subset:
 
 ```sh
-PYPOE_REPLAY=map_export bash tools/ci/goose-cli-tests.sh .cache/goose/replay
-.cache/goose/replay --blob 4   # inspect the first case's input tree
+PYPOE_REPLAY=map_export tools/goose-test verify goose/tests/replay.goose --jobs 2
+PYPOE_REPLAY=map_export PYPOE_PARITY=1 tools/goose-test verify goose/tests/replay.goose --jobs 1
 ```
+
+`PYPOE_REPLAY` filters case names by substring; `PYPOE_PARITY=1` selects
+`parity.tsv` instead of `cases.tsv` (`make parity` runs those contracts
+separately). `--keep-failed` retains a failed invocation's scratch tree.
+The old `.cache/goose/replay --blob` inspector is retired; inspect a case
+through its `cases.tsv` row and the `files.b64` line numbers described below.
 
 Each `cases.tsv` row is one invocation in an independent temporary directory:
 case name, input tree, expected tree, exit status, stdout, stderr, pipe-separated

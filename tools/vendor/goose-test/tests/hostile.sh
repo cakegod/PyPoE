@@ -76,6 +76,15 @@ reject run tests/review.goose --filter 'double[same]' --case 0
 grep -q 'Choose either' "$out/log"
 reject run tests/review.goose --json "$out/same" --junit "$out/same"
 grep -q 'distinct report' "$out/log"
+mkdir -p "$out/reports"
+reject run examples/basic.goose --json "$out/reports/../same-report" --junit "$out/same-report"
+grep -q 'distinct report' "$out/log"
+reject run examples/basic.goose --case a1
+grep -q 'Invalid value for --case' "$out/log"
+reject run examples/basic.goose --case -1
+grep -q 'Invalid value for --case' "$out/log"
+reject run examples/basic.goose --json
+grep -q 'Missing value for --json' "$out/log"
 export GT_MARKER=$PWD/$out/late
 reject run tests/deadline.goose --timeout 1
 grep -q 'timed out' "$out/log"
@@ -123,5 +132,32 @@ for backend in --debug --native; do
     reject run tests/property_history.goose "$backend" --seed 2
     GT_PROPERTY_FIX=12 ./goose-test run tests/property_history.goose "$backend" --failed --filter property
     ! grep -q 'test_property' "$history"
+    reject run tests/property_history.goose "$backend" --seed 2
+    grep -Fqx 'property_history::test_property[seed=2,case=2]' "$history"
+    GT_PROPERTY_SMALL=1 ./goose-test run tests/property_history.goose "$backend" --seed 2 --quiet
+    ! grep -q 'seed=2' "$history"
+    reject run tests/property_history.goose "$backend" --seed 2
+    GT_PROPERTY_SMALL=1 ./goose-test run tests/property_history.goose "$backend" --failed --quiet
+    ! grep -q 'seed=2' "$history"
     rm -f "$history"
 done
+cat >"$out/verify_fail.goose" <<'SUITE'
+import testing from "../../../testing";
+fn test_fail(t: Test&) { t.truth(false); }
+SUITE
+reject verify "$out/verify_fail.goose" --strict --quiet
+[[ $(grep -c 'passed, ' "$out/log") == 2 ]] || { echo "verify did not run both backends" >&2; exit 1; }
+cat >"$out/sparse.goose" <<'SUITE'
+import testing from "../../../testing";
+fn test_sparse(t: Test&) { t.generated(3) { i => if i == 0 { t.truth(true); } }; }
+SUITE
+for backend in --debug --native; do
+    reject run "$out/sparse.goose" "$backend" --strict
+    grep -q 'no assertions' "$out/log"
+done
+cat >"$out/json.goose" <<'SUITE'
+import testing from "../../../testing";
+fn test_reserved(t: Test&) { t.truth(true); }
+SUITE
+reject check "$out/json.goose"
+grep -q 'suite module name conflicts' "$out/log"

@@ -51,7 +51,7 @@ fn execute<Body>(t: Test&, finalize: bool = true) -> u8[>..] {
         if t.expected_cases >= 0 && t.checks != t.expected_cases { return str("expected ", t.expected_cases, " cases, got ", t.checks); }
         if t.expected_assertions >= 0 && t.assertions != t.expected_assertions { return str("expected ", t.expected_assertions, " assertions, got ", t.assertions); }
     }
-    if t.iteration < 0 && (t.selected >= 0 || t.row_filter.len > 0 || t.retry.len > 0) && t.checks == 0 { return str("no matching case"); }
+    if t.iteration < 0 && (t.selected >= 0 || t.row_filter.len > 0 || t.retry.len > 0) && t.checks == 0 && t.verified.len == 0 { return str("no matching case"); }
     return [];
 }
 fn fail(t, reason: u8[:], file: u8[:] = src_file(), line: i64 = src_line()) {
@@ -123,6 +123,9 @@ fn row_message(row: Row&) -> const u8[:] {
     }
 }
 fn generated_label(seed: i64, index: i64) -> u8[>..] { return str("seed=", seed, ",case=", index); }
+fn require_iteration_assertion(t: Test&, before: i64) {
+    if t.strict && before == t.assertions { return "no assertions" from execute; }
+}
 fn run_row<Body>(t, label: u8[:], number: i64, numeric: bool) {
     if t.iteration >= 0 { t.fail("nested case ranges are ambiguous"); }
     if !numeric {
@@ -187,8 +190,10 @@ fn generated<Body>(t, n: i64) {
     if t.selected >= 0 {
         if t.selected >= n { return; }
         t.iteration = t.selected; t.checks++;
+        let before = t.assertions;
         t.in_generated = true;
         Body(t.selected);
+        require_iteration_assertion(t, before);
         t.in_generated = false;
         t.iteration = -1;
         t.verified.push(RetryCase { t.seed, t.selected });
@@ -197,11 +202,17 @@ fn generated<Body>(t, n: i64) {
     if t.retry.len > 0 {
         if t.prior.len == 0 { return; }
         for retry in t.prior {
-            if retry.seed < 0 || retry.index < 0 || retry.index >= n { continue; }
+            if retry.seed < 0 || retry.index < 0 { continue; }
+            if retry.index >= n {
+                t.verified.push(RetryCase { retry.seed, retry.index });
+                continue;
+            }
             let previous = t.seed; t.seed = retry.seed;
             t.iteration = retry.index; t.checks++;
+            let before = t.assertions;
             t.in_generated = true;
             Body(retry.index);
+            require_iteration_assertion(t, before);
             t.in_generated = false;
             t.iteration = -1;
             t.seed = previous;
@@ -212,12 +223,14 @@ fn generated<Body>(t, n: i64) {
     t.in_generated = true;
     for i in n {
         t.iteration = i; t.checks++;
+        let before = t.assertions;
         Body(i);
+        require_iteration_assertion(t, before);
         t.iteration = -1;
     }
     t.in_generated = false;
     for retry in t.prior {
-        if retry.seed == t.seed && retry.index >= 0 && retry.index < n { t.verified.push(RetryCase { retry.seed, retry.index }); }
+        if retry.seed == t.seed && retry.index >= 0 { t.verified.push(RetryCase { retry.seed, retry.index }); }
     }
 }
 fn property<Body>(t, n: i64) {

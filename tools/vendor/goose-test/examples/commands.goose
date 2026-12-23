@@ -29,6 +29,13 @@ fn test_exit_status(t: Test&) {
     let normal, normal_err = t.expect(["/bin/sh", "-c", "exit 143"], Command {}, 143);
     t.empty(normal); t.empty(normal_err);
 }
+fn test_large_input(t: Test&) {
+    var input: u8[>..] = [];
+    for i in 262144 { input.push((i % 251) as u8); }
+    let data = input[..];
+    let code, out, err = t.run(["/bin/cat"], Command { input: data, limit: 300000, timeout_ms: 5000 });
+    t.equal(code, 0); t.equal(out.len, data.len); t.bytes_equal(out, data); t.empty(err);
+}
 fn test_options(t: Test&) {
     let tmp = t.sandbox();
     let second = t.sandbox();

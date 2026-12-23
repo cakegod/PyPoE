@@ -61,7 +61,16 @@ int32_t gt_spawn(Bytes args, Bytes cwd, Bytes input, Bytes env, Bytes out,
     if (posix_spawnattr_init(&attr)) goto free_actions;
     fd[0] = memfd_create("goose-test-input", MFD_CLOEXEC);
     if (fd[0] < 3 || pipe2(fd+1, O_CLOEXEC) || pipe2(fd+3, O_CLOEXEC)) goto cleanup;
-    if (input.len && (write(fd[0],input.data,input.len)!=input.len || lseek(fd[0],0,SEEK_SET))) goto cleanup;
+    if (input.len) {
+        int64_t written = 0;
+        while (written < input.len) {
+            ssize_t n = write(fd[0],input.data+written,input.len-written);
+            if (n < 0 && errno == EINTR) continue;
+            if (n <= 0) goto cleanup;
+            written += n;
+        }
+        if (lseek(fd[0],0,SEEK_SET)) goto cleanup;
+    }
     if (posix_spawn_file_actions_adddup2(&actions,fd[0],0) ||
         posix_spawn_file_actions_adddup2(&actions,fd[2],1) ||
         posix_spawn_file_actions_adddup2(&actions,fd[4],2) ||

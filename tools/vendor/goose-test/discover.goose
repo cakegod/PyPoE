@@ -32,6 +32,9 @@ fn ident(c: u8) -> bool { (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c
 fn main() {
     let a = args();
     if a.len != 6 { abort("expected source, module, relative package directory, backend, output"); }
+    if a[2] == "std" || a[2] == "os" || a[2] == "json" || a[2] == "goose_test_runner" {
+        abort(str("suite module name conflicts with framework package: ", a[2]));
+    }
     var text: u8[>..] = [];
     if !read_file(a[1], text) { abort(a[1]); }
     let src = text[..];
@@ -48,6 +51,9 @@ fn main() {
         if word == "import" {
             let pkg = token(src, i);
             if token(src, i) == "from" {
+                if pkg == a[2] || pkg == "std" || pkg == "os" || pkg == "json" || pkg == "goose_test_runner" {
+                    abort(str("import package name conflicts with framework package: ", pkg));
+                }
                 let path = token(src, i);
                 if path.len < 3 || path[0] != '"' || path[1] != '.' { abort("only relative local package imports supported"); }
                 format(imports, "import ", pkg, " from \"", a[3], "/", path[1..], ";\n");

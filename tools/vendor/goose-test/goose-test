@@ -11,28 +11,42 @@ source_file=${1:?provide a suite path relative to the project root}; shift
 source_file=${source_file#./}
 [[ ${source_file#.cache/goose/} =~ ^([a-zA-Z0-9_-]+/)*[a-zA-Z_][a-zA-Z0-9_]*\.goose$ && -f $source_file ]] || { echo "Invalid suite path: $source_file" >&2; exit 2; }
 module=$(basename "$source_file" .goose)
-mode=parallel; jobs=1; filter=; seed=1; selected=-1; json=; junit=; failed=0; deadline=300; flags=; keep=0
+mode=parallel; jobs=1; filter=; seed=1; selected=-1; case_set=0; json=; junit=; failed=0; deadline=300; flags=; keep=0
+need_value() {
+    if (( $# < 2 )) || [[ -z ${2:-} || $2 == --* ]]; then
+        echo "Missing value for $1" >&2
+        exit 2
+    fi
+}
 while (($#)); do
   case $1 in
-    --json) json=${2:?}; shift;;
-    --junit) junit=${2:?}; shift;;
+    --json) need_value "$@"; json=$2; shift;;
+    --junit) need_value "$@"; junit=$2; shift;;
     --strict|--timings|--fail-fast|--quiet|--verbose) flags+=" $1 ";;
     --keep-failed) keep=1;;
-    --timeout) deadline=${2:?}; shift;;
+    --timeout) need_value "$@"; deadline=$2; shift;;
     --failed) failed=1;;
     --debug) mode=serial;;
     --native) mode=parallel;;
-    --filter) filter=${2:?}; shift;;
-    --jobs) jobs=${2:?}; shift;;
-    --seed) seed=${2:?}; shift;;
-    --case) selected=${2:?}; shift;;
+    --filter) need_value "$@"; filter=$2; shift;;
+    --jobs) need_value "$@"; jobs=$2; shift;;
+    --seed) need_value "$@"; seed=$2; shift;;
+    --case) need_value "$@"; selected=$2; case_set=1; shift;;
     *) echo "Unknown option $1" >&2; exit 2;;
   esac
   shift
 done
-[[ $deadline =~ ^[1-9][0-9]{0,5}$ && $jobs =~ ^[1-9][0-9]*$ && $seed =~ ^[0-9]+$ && $selected =~ ^([a-zA-Z0-9_-]1|[0-9]+)$ ]] || exit 2
+if ! [[ $deadline =~ ^[1-9][0-9]{0,5}$ ]]; then echo 'Invalid value for --timeout' >&2; exit 2; fi
+if ! [[ $jobs =~ ^[1-9][0-9]{0,8}$ ]]; then echo 'Invalid value for --jobs' >&2; exit 2; fi
+if ! [[ $seed =~ ^[0-9]{1,18}$ ]]; then echo 'Invalid value for --seed' >&2; exit 2; fi
+if (( case_set )) && ! [[ $selected =~ ^[0-9]{1,18}$ ]]; then echo 'Invalid value for --case' >&2; exit 2; fi
 if [[ $filter == *'['* && $selected != -1 ]]; then echo 'Choose either a row label or --case' >&2; exit 2; fi
-if [[ -n $json && ( $json == "$junit" || $json -ef $junit ) ]]; then echo 'Use distinct report files' >&2; exit 2; fi
+canonical() { realpath -m -- "$1" 2>/dev/null || printf '%s\n' "$1"; }
+if [[ -n $json && -n $junit ]]; then
+    if [[ $json == "$junit" || ( -e $json && -e $junit && $json -ef $junit ) || $(canonical "$json") == "$(canonical "$junit")" ]]; then
+        echo 'Use distinct report files' >&2; exit 2
+    fi
+fi
 cache=.cache/goose
 mkdir -p "$cache"
 scratch=$(mktemp -d "$cache/test.XXXXXXXX")
@@ -106,6 +120,12 @@ run() {
 }
 case $action in
   list) run serial;;
-  verify|check) run serial; run parallel;;
+  verify)
+    rc=0
+    run serial || rc=$?
+    if (( rc == 124 || rc == 137 )); then exit "$rc"; fi
+    run parallel || rc=$?
+    exit "$rc";;
+  check) run serial; run parallel;;
   run) run "$mode";;
 esac

@@ -30,10 +30,12 @@ fn test_double(t: Test&) {
 }
 ```
 
-Use a module filename that is a Goose identifier. Top-level `test_` declarations
-become direct calls; no user `main`. Discovery lexes declarations and the compiler
-validates signatures. Use plain relative package imports. Generated code is
-cached under `.cache/goose`. See `examples` and `tests` for passing and negative fixtures.
+Use a module filename that is a Goose identifier, except `std`, `os`, `json` and
+`goose_test_runner`, which the generated harness reserves. Top-level `test_`
+declarations become direct calls; no user `main`. Discovery lexes declarations
+and the compiler validates signatures. Use plain relative package imports.
+Generated code is cached under `.cache/goose`. See `examples` and `tests` for
+passing and negative fixtures.
 
 * `equal(actual, expected)`, `truth`, `contains`, `excludes`, `fail`, `skip`
   and read-only `snapshot(actual, path)` return through a statically checked
@@ -64,14 +66,15 @@ cached under `.cache/goose`. See `examples` and `tests` for passing and negative
   reschedules only unfinished cases. Debug runs serially; an actual abort there
   stops execution. A suite exit without a matching completion record fails,
   even with status zero. The watchdog stops hangs but cannot resume a killed suite. Use `command` for those cases. Keep test stdout quiet when
-  order matters. `verify` writes the native report last.
+  order matters. `verify` runs both backends even when one fails, then returns
+  failure; it writes the native report last.
 * `make bench` runs the assertion microbenchmark and `benchmarks/runner.sh`:
   named/indexed/generated scaling, failed-row replay, worker success/crash
   loads, cold/warm builds, a real project suite (`goose/tests/description.goose`
-  verified in debug and native mode), large JSON/binary failures and tiny
-  process capture with default versus small buffers. It prints elapsed time and
-  peak RSS, and stops when a benchmark exits with an unexpected status. Use
-  `BENCH_RUNS=1` for a quick pass. Compare locally; timings are not portable
+  verified in debug and native mode when present), large JSON/binary failures
+  and tiny process capture with default versus small buffers. It prints elapsed
+  time and peak RSS, and stops when a benchmark exits with an unexpected status.
+  Use `BENCH_RUNS=1` for a quick pass. Compare locally; timings are not portable
   promises.
 
 The [implementation plan](docs/plan.md) includes future work, including user-defined
@@ -124,7 +127,8 @@ assertion ends only that row; a worker abort loses that function's remaining
 rows. For millions of inputs prefer `generated`/`property`: they retain no row
 records. `check_bytes(input)` shrinks by deletion within a predicate budget.
 
-`--strict` rejects skips and tests/rows with no framework checks. Declare
+`--strict` rejects skips and tests, rows or generated iterations with no
+framework checks. Declare
 `expect_assertions(n)` and `expect_cases(n)` at the start; these check full
 runs only. Use `context(key, value) { ... };` for lazy diagnostic context.
 `bytes_equal`, `file_equal`, `unchanged(path, expected)` and `snapshot` give

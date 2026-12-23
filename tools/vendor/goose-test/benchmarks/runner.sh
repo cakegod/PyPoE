@@ -157,14 +157,17 @@ for run in $(seq "$runs"); do
     timeit "build_debug_warm_$run" 0 ./goose-test run "$buildrel/sample.goose" --debug --quiet
 done
 
-echo "real project suite (goose-test verify description.goose, jobs=2, runs=$runs)"
 project=$(cd "$root/../../.." && pwd)
-[[ -f $project/goose/tests/description.goose && -x $project/tools/goose-test ]] || { echo "project suite missing under $project" >&2; exit 1; }
-(cd "$project" && tools/goose-test verify goose/tests/description.goose --jobs 2 --quiet >/dev/null)
-for run in $(seq "$runs"); do
-    timeit "project_description_$run" 0 bash -c 'cd "$1" && exec tools/goose-test verify goose/tests/description.goose --jobs 2 --quiet' _ "$project"
-    [[ $(grep -c '22 passed, 0 failed' "$out/last.log") == 2 ]] || { echo "project suite result" >&2; exit 1; }
-done
+if [[ -f $project/goose/tests/description.goose && -x $project/tools/goose-test ]]; then
+    echo "real project suite (goose-test verify description.goose, jobs=2, runs=$runs)"
+    (cd "$project" && tools/goose-test verify goose/tests/description.goose --jobs 2 --quiet >/dev/null)
+    for run in $(seq "$runs"); do
+        timeit "project_description_$run" 0 bash -c 'cd "$1" && exec tools/goose-test verify goose/tests/description.goose --jobs 2 --quiet' _ "$project"
+        [[ $(grep -c ', 0 failed, 0 skipped;' "$out/last.log") == 2 ]] || { echo "project suite result" >&2; exit 1; }
+    done
+else
+    echo "real project suite not found under $project; skipped"
+fi
 
 echo "large JSON and binary failures"
 tools/goose build benchmarks/failures.goose --offline -o "$out/failures" >/dev/null

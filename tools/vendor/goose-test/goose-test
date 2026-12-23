@@ -118,8 +118,10 @@ run() {
     mkdir -p "$GT_BUILD" || return $?
     exec 8>"$GT_BUILD/build.lock" || return $?
     flock 8 || return $?
-    prepare_wrap || return $?
     "$scanner" "$source_file" "$module" "../../../$(dirname "$source_file")" "$backend" "$GT_BUILD/main.goose" || return $?
+    if grep -q '^import goose_test_suite from' "$GT_BUILD/main.goose"; then
+        prepare_wrap || return $?
+    fi
     local record=$scratch/$backend.record
     if [[ -f $GT_BUILD/times ]]; then cp "$GT_BUILD/times" "$record.durations" || return $?; fi
     local args=("$action" "$filter" "$seed" "$selected" "$jobs" "$json" "$junit" "$record" "$failed" "$scratch/previous" "$flags")

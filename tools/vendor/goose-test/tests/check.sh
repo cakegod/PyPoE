@@ -5,8 +5,18 @@ out=$(mktemp -d .cache/goose/regression.XXXXXXXX)
 trap 'rm -rf "$out"' EXIT
 ./goose-test list examples/basic.goose >"$out/list"
 test "$(wc -l <"$out/list")" = 2
+for backend in serial parallel; do
+    hash=$(printf '%s' "examples/basic.goose/$backend" | sha256sum)
+    rm -rf ".cache/goose/gt-${hash%% *}/wrap"
+done
 ./goose-test verify examples/basic.goose --jobs 2 >"$out/basic"
+for backend in serial parallel; do
+    hash=$(printf '%s' "examples/basic.goose/$backend" | sha256sum)
+    test ! -e ".cache/goose/gt-${hash%% *}/wrap"
+done
 test "$(grep -c '11 passed, 0 failed, 0 skipped; 1010 iterations' "$out/basic")" = 2
+./goose-test verify tests/collision.goose --jobs 2 >"$out/collision"
+test "$(grep -c '1 passed, 0 failed, 0 skipped; 0 iterations' "$out/collision")" = 2
 ./goose-test run examples/basic.goose --debug --seed 76 --case 0 --filter bits | grep '1 iterations'
 if ./goose-test run examples/basic.goose --debug --filter nonexistent >"$out/empty" 2>&1; then exit 1; fi
 for jobs in 1 2; do

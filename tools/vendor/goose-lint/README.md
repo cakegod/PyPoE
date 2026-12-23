@@ -45,7 +45,7 @@ echo 'for i in 0..items.len { print(i); }' | .cache/goose/goose-lint -
 | --- | --- | --- |
 | correctness | deny | `index-len`, `negative-index`, `reversed-slice`, `negative-slice` |
 | suspicious | warn | `self-assignment`, `unmet-expectation` |
-| style | warn | `counted-loop` |
+| style | warn | `counted-loop`, `push-loop-append` |
 | restriction | allow | `unchecked-cast` |
 
 Use `-A` / `--allow`, `-W` / `--warn`, or `-D` / `--deny` with a rule ID
@@ -84,14 +84,19 @@ The front end and the rule engine are separate layers:
   fractional literals, and longest-match operators. Line starts are recorded
   as raw byte offsets so line and byte column conversion is exact.
 - `lint/syntax.goose` defines the flat, indexed syntax tree, scopes, bindings,
-  alias declarations and the shared `Program` root. Every node has a byte
-  span, parent/child links, its lexical scope and rule-neutral child fields.
-  Location helpers return 1-based lines and byte columns; end columns point
-  one past the last byte like `goose check --diagnostics json`.
-- `lint/tokens.goose` and `lint/types.goose` hold token accessors and the
-  type-only parser. Type positions are parsed by a separate path and never
-  create value nodes; cast targets recognize nested generic types without
-  turning array lengths such as `T[T.len]` into value expressions.
+  alias declarations, the shared `Program` root and the flat parallel fact
+  arrays (`f_*` by node id, `b_*` by binding id, `r_*` for storage-root paths,
+  `t_*` for type descriptors). Every node has a byte span, parent/child links,
+  its lexical scope and rule-neutral child fields. Location helpers return
+  1-based lines and byte columns; end columns point one past the last byte like
+  `goose check --diagnostics json`.
+- `lint/tokens.goose` and `lint/types.goose` hold token accessors and the type
+  descriptor parser, resolver, layout, element-property and exact-equality
+  code. Type positions are parsed by a separate path and never create value
+  nodes; cast targets recognize nested generic types without turning array
+  lengths such as `T[T.len]` into value expressions. Type descriptors live in
+  flat parallel arrays and resolve aliases and named declarations by binding
+  identity, never by spelling.
 - `lint/parse_util.goose` contains declaration predicates, pattern binding,
   generic lookahead and operator precedence. `lint/literals.goose` decodes
   decimal and hexadecimal integer literals with underscores for the
@@ -102,13 +107,19 @@ The front end and the rule engine are separate layers:
   qualified declarations, bounded generics with nested `>>` closes, struct
   `let`/`const` fields and `pad` entries, statements, patterns, expressions,
   calls, trailing function blocks with explicit or implicit `it` bindings,
-  match arms, generics and nested functions into the tree. Unknown fragments
-  recover to an error node instead of rescanning or hanging.
+  match arms, generics and nested functions into the tree. It also parses
+  annotation types into descriptor ids and records field qualifiers, by-ref
+  initialization, cast target types and pad sizes. Unknown fragments recover
+  to an error node instead of rescanning or hanging.
 - `lint/facts.goose` resolves declarations by lexical scope and visibility:
   `let`/`var`/`const`, parameters, loop, pattern, lambda and implicit `it`
-  bindings, nested scopes, fields, functions, types and aliases. Alias chains
-  are resolved by declaration, never by spelling. Test inspection and span
-  helpers live under `tests/support/`, outside the production lint package.
+  bindings, nested scopes, fields, functions, types and aliases, then builds
+  the shared fact layer in one traversal. It answers resolved type, array
+  kind/capacity/mask, writability, element linear/self-relative/byte-string
+  properties, storage root/alias and checked-bounds (`f_bce`) for every
+  expression, using tri-state values with an explicit unknown state. Test
+  inspection, span and fact helpers live under `tests/support/` and
+  `tests/facts.goose`, outside the production lint package.
 - `lint/matcher.goose` matches all rules in one pass over the shared tree and
   sorts findings deterministically by source offset and rule order. Each rule
   declares its id, group, default level, message, help, why, before/after
@@ -130,14 +141,58 @@ Rules declare their facts explicitly:
 | `unchecked-cast` | syntax |
 | `self-assignment` | syntax, scopes, bindings |
 | `unmet-expectation` | comments, lines |
+| `push-loop-append` | types, syntax, scopes, bindings |
 
-## Compiler facts
+## Fact layer
 
 The linter never guesses types, element types, aliases or overloads from
-identifier names. The eight current rules need only syntax, scopes, bindings
-and line comments, so the built binary stays standalone and does not spawn
-the compiler. Where the language needs semantic facts, tests and future rules use
-the pinned compiler:
+identifier names, and the built binary stays standalone: it does not spawn the
+compiler or LSP at run time. `lint/facts.goose` builds the only semantic layer
+once per file after parsing, in flat parallel arrays keyed by node or binding
+id. There is no second tree, second parse, per-node map or per-rule pass.
+
+Every expression node answers each fact with a tri-state (`FV_UNKNOWN`,
+`FV_NO`, `FV_YES`) or an explicit unknown sentinel. Decided exactly from the
+pinned grammar and compiler source:
+
+- resolved type: primitives, arrays, slices, references, structs and enums by
+  declaration identity, aliases, `const`/`linear`/optional/in-pool qualifiers,
+  generic arguments, and exact `TypeEq` (const and linear flags, array kind and
+  capacity or variable length storage, reference width and pool binding);
+- array kind and constant capacity with receiver masks exactly as
+  `builtins.h` defines them (`BR_FIXED`, `BR_VAR`, `BR_LIMITED`, `BR_GROW`,
+  `BR_GROWSHRINK`, `BR_SLICE`, plus `BR_GROWABLE`, `BR_INDEXABLE` and
+  `BR_SHRINKABLE`). `BF_WRITE` is represented by the separate `f_writable`
+  tri-state rather than packed into `f_mask`. Plain references report their
+  pointee's mask; relative and optional references report 0 because those are
+  not the plain receivers the builtins require;
+- sizes the compiler knows: primitive widths, fixed and limited arrays
+  (including the limited length-prefix width), slices (16), plain references
+  (16 or 8 by pointee resizable class, otherwise 8/4/2/1 by width), struct
+  fields with explicit and bare pads, and an empty struct (1);
+- writability from the binding (`const`, `let`, `var`, parameter, field
+  `let`/`const` flag, receiver writability) and const slice/reference type
+  qualifiers;
+- element properties: holds linear values, holds self-relative references
+  (plain refs and slices do not expose what they point at; in-pool refs copy
+  safely), and is a byte string (array or slice whose element is `u8`);
+- storage root and alias: local, parameter, global and captured roots, inline
+  field chains where distinct fields of one struct are distinct, slice/reference
+  and captured bindings keeping their initializer root (a captured root has
+  `RK_CAPTURED` and links to the source root used for alias comparison),
+  temporary roots, call results as opaque roots, and conservative
+  parameter/global aliasing.
+
+Marked `unknown` and never guessed: cross-file and qualified types, generic or
+untyped parameters, call results, dynamic capacities (`i64[..]`), non-literal
+capacities, enum/generic layout and element properties, varint sizes, and
+fields reached through slices or references. `checkfree` (`f_bce`) is always
+`BCE_UNKNOWN`: `goose check --bce-lines` reports per-line kept/elided counts,
+not the proof for one source expression, and the generated C has no exact
+map back to an expression node. The fact is stored explicitly for future use
+and no current rule consumes it.
+
+The pinned compiler remains the source of truth for validation:
 
 - Every UI fixture is checked with
   `tools/goose check --offline --diagnostics json`; the harness requires `[]`
@@ -153,16 +208,14 @@ the pinned compiler:
   bounds check, while safe near-miss lines elide theirs.
 - The generated C verifies a `GS_IDX` check at the exact source line of every
   `index-len` finding.
-- Type-sensitive rules added later must obtain compiler facts from these
-  interfaces (`check --diagnostics json`, `lsp`, `--bce-lines`, generated C)
-  instead of inferring aliases or overloads from names. The built linter and
-  none of the current eight rules need to spawn the compiler or LSP at run
-  time.
+- Type-sensitive rules use the shared fact layer; tests validate its facts
+  against the compiler and keep unknown states silent. The linter spawns
+  neither the compiler nor LSP at run time.
 
 ## Scope
 
-This is a syntactic and scope-aware linter, not a type checker. It skips
-nested comments, strings, character literals and raw strings. `counted-loop`
+This is a single-file, fact-aware linter, not a cross-file type checker. It
+skips nested comments, strings, character literals and raw strings. `counted-loop`
 matches `for name in 0..name.len` with a block body. `index-len` matches
 explicit `name[name.len]` index expressions in value positions, including
 initializers, calls, arithmetic, returns, match arms, lambdas, generic
@@ -191,25 +244,46 @@ indexes, calls, compound assignments, different names, globals, comments
 and strings stay clean. `unchecked-cast` only matches an explicit `as!`
 expression; checked `as` casts stay clean. `unmet-expectation` only considers
 real line comments.
-No copy or append rewrites are recommended based on names alone. It never
-rewrites sources. Use `goose check` and `goose format --check` alongside it.
-
-The measured `for x in xs { out.push(x) }` to `out.append(xs)` rewrite was dropped, not disabled: Goose v2026.6 accepts push loops that `append` rejects (implicit element widening, `for &x` over linear-element arrays) and checks a limited array's total capacity before copying, so aborting at a push can report a different source location; this syntactic, scope-only linter cannot decide the element-type, array-kind, linear/self-relative-element or storage-root non-aliasing preconditions.
+`push-loop-append` fires only on the fact layer's known values: the body is
+one unused `out.push(x)` statement; `x` is the plain loop variable of
+`for x in xs`, with no index binder and no `break`, `continue`, `return` or
+`const`/other escape; `out` is a writable, known grow-only or grow-shrink
+array (through a direct array, slice or plain reference); `xs` is a known
+iterable array/slice/plain reference; destination and source element types
+are exactly equal and fixed-size; neither element holds linear or
+self-relative values; `out` and `xs` have known, provably distinct roots;
+and no source, element or fact is `unknown`. Limited arrays are excluded
+because a capacity failure in a push loop aborts at a different source line
+from `append`; fixed, variable and slice destinations are also excluded.
+Unknown types, call results, cross-file values, dynamic capacities and
+typed-as-unknown parameters stay silent. Every rule that reads a fact declares
+it in `lint/rules.goose`. The linter never rewrites sources; use `goose check`
+and `goose format --check` alongside it.
 
 Directory discovery uses glibc's `readlink` because Goose v2026.6's `os.is_dir`
 follows symlinks.
 
 ## Testing
 
+- `tests/facts.goose` is the fact-layer fixture harness. It asserts one case
+  per array kind, size, mask, element property, storage-root/alias shape and
+  explicit `unknown` case (cross-file type, call result, dynamic capacity,
+  untyped parameter, `f_bce`) and runs in debug and native mode.
 - `tests/rules.goose` uses `tests/support/` to check rule matches, exact
   locations (including BOM, CRLF and UTF-8 byte columns), scopes, bindings,
   aliases, qualified declarations, struct qualifiers, implicit `it`, bounded
   generic functions, constant bounds (hex, underscores, unary precedence,
   comments, strings and near misses), self-assignment bindings and
-  compiler-aligned spans in debug and native mode.
+  compiler-aligned spans in debug and native mode. It also covers
+  `push-loop-append` positives for both covered destination kinds and silent
+  near-misses naming the blocking fact.
+- `tests/push_loop_output.sh` compiles and runs both the push-loop and
+  `append` forms for grow-only and grow-shrink destinations in debug and
+  native mode, comparing compiled and debug stdout byte for byte.
 - `tests/cli.sh` checks policy, output formats, exit codes, traversal,
   expectations and stable JSON Lines keys. Its self-clean pass checks the
-  linter sources and clean cases, not the intentionally bad UI fixtures.
+  linter sources, `tests/facts.goose` and clean cases, not the intentionally
+  bad UI fixtures.
 - `tests/span_probe.goose` exposes `node_span` and `binding_span` for the
   live compiler `check` and LSP comparisons in `tests/ui.sh`; it is a test
   helper, not part of the linter build.
@@ -238,22 +312,24 @@ follows symlinks.
 
 ### Performance
 
-Measured on the whole `goose/` tree (130 files, 20,330 lines) with
-`--deny-warnings`, 16 alternating runs each after a warm-up, on the cloud
-checkout:
+Measured on the whole `goose/` tree (131 files, 21,775 lines) with
+`--deny-warnings`, 16 runs after three warm-ups, on the cloud checkout:
 
 | Version | Wall time per full-tree run | Median | Peak RSS |
 | --- | --- | --- | --- |
 | Before: token scanner | 6.2-9.3 ms | 6.4 ms | 16,792 KiB |
 | Previous: shared syntax front end | 29.5-45.4 ms | 30.2 ms | 20,148 KiB |
-| Current: shared front end and new rules | 29.9-58.0 ms | 30.3 ms | 16,792 KiB |
+| Previous: shared front end and earlier rules | 29.9-58.0 ms | 30.3 ms | 16,792 KiB |
+| Current: fact layer and all nine rules | 56.9-78.3 ms | 59.2 ms | 16,316 KiB |
 
-The shared front end pays about 0.23 ms per file for lexing, parsing, scopes,
-bindings and matching. The four added rules share the same single node pass
-and keep the median at 30.3 ms, essentially the 30.2 ms baseline. Each file
-is analyzed once; rules share the syntax tree and fact set instead of
-rescanning tokens per rule. Both current and before binaries exit 0 with
-identical empty stdout/stderr on this tree (the tree has no findings).
+The shared front end and earlier rules previously ran at a 30.3 ms median.
+The fact layer adds about 29 ms for the whole tree (roughly 0.22 ms per file):
+parsing annotation types into descriptors, resolving aliases and declarations,
+and evaluating each node once into the flat fact arrays. Peak RSS stays flat
+(16,316 KiB), the median is below the 75 ms budget, and every file is still
+analyzed once; rules share the syntax tree and fact set instead of rescanning
+tokens per rule. The current binary exits 0 with empty stdout and stderr on
+this tree (zero findings).
 
 ### Before committing
 

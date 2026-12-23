@@ -44,8 +44,8 @@ fn single_table_index() -> u8[>..] {
 }
 
 fn make_cache(t, base: u8[:], name: u8[:], with_bundle: bool) -> u8[>..] {
-    let root = str(base, "/", name, "/1.0.0.1");
-    t.truth(make_dir(root));
+    let root = t.make_fixture_dir(base, str(name, "/1.0.0.1"));
+    t.dir_exists(root);
     t.write_fixture(root, "Bundles2/_.index.bin", single_table_index());
     if with_bundle {
         let raw = raw_dat();
@@ -84,8 +84,8 @@ fn test_catalog_client(t: Test&) {
     let stdout, stderr = run_catalog(t, exe, cache, out, base, 0);
     t.equal(stdout, "");
     t.contains(stderr, str("Saved 1 tables to ", out, "\n"));
-    t.truth(file_exists(str(out, "/tables.json")));
-    t.truth(file_exists(str(out, "/catalog.lua")));
+    t.file_exists(str(out, "/tables.json"));
+    t.file_exists(str(out, "/catalog.lua"));
     var names: u8[>..] = [];
     t.truth(list_dir(str(out, "/data"), names));
     t.equal(names.len, 64 + 5);

@@ -85,10 +85,10 @@ fn type_fixture(raw: u8[:]) {
         t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
         t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
         t_args_start:  [], t_args_len: [], t_args: [],
-        t_size:        [], t_linear: [], t_relref: [], t_bytes: [],
+        t_size:        [], t_linear: [], t_relref: [],
         f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
-        f_elem_linear: [], f_elem_relref: [], f_elem_bytes: [], f_root: [], f_bce: [], f_done: [],
-        b_type:        [], b_root: [],
+        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
+        b_type:        [], b_root: [], b_mut: [],
         r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
     };
 
@@ -106,7 +106,6 @@ fn type_fixture(raw: u8[:]) {
     eq("fixed elem size", type_size(p, p.t_elem[tfixed]), 8);
     eq("fixed linear", lint::type_has_linear(p, p.t_elem[tfixed], 0), lint::FV_NO);
     eq("fixed rel", lint::type_has_relref(p, p.t_elem[tfixed], 0), lint::FV_NO);
-    eq("fixed bytes", lint::type_is_bytes(p, p.t_elem[tfixed], 0), lint::FV_NO);
 
     let tvar = btype(p, "vardef", 0);
     eq("var kind", p.t_akind[tvar], lint::AK_VAR);
@@ -163,8 +162,10 @@ fn type_fixture(raw: u8[:]) {
     eq("relative ref width", p.t_lenstore[trel], 4);
     eq("relative ref size", type_size(p, trel), 4);
     eq("relative ref rel fact", lint::type_has_relref(p, trel, 0), lint::FV_YES);
-    eq("relative ref mask zero", p.f_mask[find_name(p, "relref", 0)], 0);
-    eq("relative ref akind", p.f_akind[find_name(p, "relref", 0)], lint::AK_FIXED);
+    eq("relative ref a kind", p.f_akind[find_name(p, "relref", 0)], lint::AK_FIXED);
+    eq("relative ref load mask", p.f_mask[find_name(p, "relref", 0)], lint::BR_FIXED);
+    eq("relative ref loaded plain width", p.t_lenstore[init_type(p, "use_relref", 0)], 0);
+    eq("relative ref loaded mask", p.f_mask[init_node(p, "use_relref", 0)], lint::BR_FIXED);
     let topt = btype(p, "optref", 0);
     eq("optional ref kind", type_kind(p, topt), lint::TK_REF);
     need((p.t_flags[topt] & lint::TF_OPTIONAL) != 0, "optional ref flag");
@@ -203,7 +204,6 @@ fn type_fixture(raw: u8[:]) {
     eq("plain enum fixed class", lint::type_is_fixed_class(p, tplain), lint::FV_YES);
     eq("plain enum linear", lint::type_has_linear(p, tplain, 0), lint::FV_NO);
     eq("plain enum rel", lint::type_has_relref(p, tplain, 0), lint::FV_NO);
-    eq("plain enum bytes", lint::type_is_bytes(p, tplain, 0), lint::FV_NO);
     let tvar_enum = p.t_elem[btype(p, "ev", 0)];
     need((p.t_flags[tvar_enum] & lint::TF_ENUM_VAR) != 0, "variable enum flag");
     eq("variable enum no size", type_size(p, tvar_enum), lint::CAP_UNKNOWN);
@@ -214,6 +214,14 @@ fn type_fixture(raw: u8[:]) {
     eq("rel enum size", type_size(p, trelenum), 5);
     eq("rel enum rel", lint::type_has_relref(p, trelenum, 0), lint::FV_YES);
     eq("rel enum linear", lint::type_has_linear(p, trelenum, 0), lint::FV_NO);
+    // A fixed-mode enum with a plain-reference payload to a generic type:
+    // fixed class and properties are known, but the payload layout cannot be
+    // instantiated, so its size stays unknown.
+    let tgenenum = btype(p, "gen_enum_val", 0);
+    eq("generic enum fixed class", lint::type_is_fixed_class(p, tgenenum), lint::FV_YES);
+    eq("generic enum linear", lint::type_has_linear(p, tgenenum, 0), lint::FV_NO);
+    eq("generic enum rel", lint::type_has_relref(p, tgenenum, 0), lint::FV_NO);
+    eq("generic enum size unknown", type_size(p, tgenenum), lint::CAP_UNKNOWN);
     let tlc = btype(p, "lc_val", 0);
     eq("linear struct size", type_size(p, tlc), 8);
     eq("linear struct holds linear", lint::type_has_linear(p, tlc, 0), lint::FV_YES);
@@ -230,7 +238,6 @@ fn type_fixture(raw: u8[:]) {
     let trelarr = btype(p, "rel_arr", 0);
     eq("rel array element relref", lint::type_has_relref(p, p.t_elem[trelarr], 0), lint::FV_YES);
     let tbytesarr = btype(p, "bytes_arr", 0);
-    eq("bytes array element is byte string", lint::type_is_bytes(p, p.t_elem[tbytesarr], 0), lint::FV_YES);
     eq("bytes array element linear", lint::type_has_linear(p, p.t_elem[tbytesarr], 0), lint::FV_NO);
     eq("bytes array element relref", lint::type_has_relref(p, p.t_elem[tbytesarr], 0), lint::FV_NO);
     let tbytes = btype(p, "bytesv", 0);
@@ -354,10 +361,10 @@ fn alias_fixture(raw: u8[:]) {
         t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
         t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
         t_args_start:  [], t_args_len: [], t_args: [],
-        t_size:        [], t_linear: [], t_relref: [], t_bytes: [],
+        t_size:        [], t_linear: [], t_relref: [],
         f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
-        f_elem_linear: [], f_elem_relref: [], f_elem_bytes: [], f_root: [], f_bce: [], f_done: [],
-        b_type:        [], b_root: [],
+        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
+        b_type:        [], b_root: [], b_mut: [],
         r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
     };
 
@@ -444,7 +451,112 @@ fn alias_fixture(raw: u8[:]) {
     need((p.t_flags[init_type(p, "cslice", 0)] & lint::TF_CONST) != 0, "slice of const type");
 }
 
+fn soundness_fixture(raw: u8[:]) {
+    let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
+    var p = lint::Program {
+        source:        raw, bom: bom,
+        tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
+        pos:           0, scope: -1,
+        t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
+        t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
+        t_args_start:  [], t_args_len: [], t_args: [],
+        t_size:        [], t_linear: [], t_relref: [],
+        f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
+        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
+        b_type:        [], b_root: [], b_mut: [],
+        r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
+    };
+    lint::parse_source(p);
+    lint::resolve_facts(p);
+
+    // Reference/slice elements and dynamic indexes have unknown roots.
+    eq("array-of-ref index root unknown", p.f_root[init_node(p, "ridx", 0)], -1);
+    eq("array-of-slice index root unknown", p.f_root[init_node(p, "sidx", 0)], -1);
+    eq("dynamic index member root unknown", p.f_root[find_member(p, "pairs[i].a", 0)], -1);
+    // Constant inline indexes are distinct storage paths.
+    let p0 = find_member(p, "pairs[0].a", 0);
+    let p1 = find_member(p, "pairs[1].a", 0);
+    let p0b = find_member(p, "pairs[0].a", 1);
+    eq("constant indexes distinct", lint::roots_alias(p, p.f_root[p0], p.f_root[p1]), lint::ALIAS_NO);
+    eq("same constant index maybe", lint::roots_alias(p, p.f_root[p0], p.f_root[p0b]), lint::ALIAS_MAYBE);
+    eq("constant vs dynamic index unknown", lint::roots_alias(p, p.f_root[p0], p.f_root[find_member(p, "pairs[i].a", 0)]), lint::ALIAS_UNKNOWN);
+    // Relative reference field loads as a plain reference value, with an
+    // unknown root because the reference points outside the field storage.
+    let rb = find_member(p, "rel.b", 0);
+    eq("relative ref field root unknown", p.f_root[rb], -1);
+    eq("relative ref field load mask", p.f_mask[rb], lint::BR_GROW);
+    eq("relative ref field load kind", type_kind(p, p.f_type[rb]), lint::TK_REF);
+    eq("relative ref field load plain width", p.t_lenstore[p.f_type[rb]], 0);
+    // Reassigned and call-mutated slice slots have unknown roots.
+    eq("direct slice reassignment root unknown", broot(p, "sdirect", 0), -1);
+    eq("call arg slice root unknown", broot(p, "sc", 0), -1);
+    eq("rebound reference root unknown", broot(p, "rr", 0), -1);
+    eq("ref-to-slice slot root unknown", broot(p, "slot_s", 0), -1);
+    eq("ref-to-slice alias root unknown", broot(p, "slot_r", 0), -1);
+    eq("ref-to-slice parameter root unknown", broot(p, "slice_ref", 0), -1);
+    eq("escaped slice root unknown", broot(p, "esc_s", 0), -1);
+    need(broot(p, "esc_y", 0) >= 0, "backing array keeps root after slice slot escapes");
+    need(broot(p, "keep_s", 0) >= 0, "slice read through .len keeps root");
+    // Mixed array literal type stays unknown.
+    eq("mixed array literal type unknown", p.f_type[init_node(p, "mixed", 0)], -1);
+
+    // A nested function parameter can alias an enclosing local.
+    let rin = p.f_root[find_name(p, "inner_out", 0)];
+    let rout = p.f_root[find_name(p, "outer_local", 0)];
+    let rloc = p.f_root[find_name(p, "inner_local", 0)];
+    eq("nested param vs outer local maybe", lint::roots_alias(p, rin, rout), lint::ALIAS_MAYBE);
+    eq("nested param vs own local distinct", lint::roots_alias(p, rin, rloc), lint::ALIAS_NO);
+}
+
 fn main() {
+    let sound_src = """
+struct Two { a: i64[2], b: i64[2] }
+root struct RelOwner { a: i64[>..], b: i64[>..]&<u32> }
+fn touch(s: i64[:]&) { }
+fn set_slice(s: i64[:]&, from: i64[>..]&) { s = from[..]; }
+fn soundness(out: i64[>..]&, xs: i64[>..]&, rel: RelOwner&, i: i64, slice_ref: i64[:]&) {
+    let rarr: (i64[>..]&)[1] = [xs];
+    let ridx = rarr[0];
+    let sarr: i64[:][1] = [out[..]];
+    let sidx = sarr[0];
+    let pairs: Two[2] = [Two { a: [1, 2], b: [3, 4] }, Two { a: [5, 6], b: [7, 8] }];
+    let p0a = pairs[0].a;
+    let p1a = pairs[1].a;
+    let p0a2 = pairs[0].a;
+    let pia = pairs[i].a;
+    let rb = rel.b;
+    var a1: i64[>..] = [];
+    var a2: i64[>..] = [];
+    var sdirect: i64[:] = a1[..];
+    sdirect = a2[..];
+    var sc: i64[:] = a1[..];
+    touch(sc);
+    var rr: i64[>..]& = a1;
+    rr .= a2;
+    var slot_y: i64[>..] = [];
+    var slot_s: i64[:] = slot_y[..];
+    var slot_r: i64[:]& = slot_s;
+    touch(slot_r);
+    var esc_y: i64[>..] = [];
+    var esc_s: i64[:] = esc_y[..];
+    let esc_refs: (i64[:]&)[1] = [esc_s];
+    var keep_y: i64[>..] = [];
+    var keep_s: i64[:] = keep_y[..];
+    let keep_len = keep_s.len;
+    let mixed = [1, true];
+}
+fn nested_sound() {
+    var outer_local: i64[>..] = [];
+    fn inner(inner_out: i64[>..]&) {
+        var inner_local: i64[>..] = [];
+        let use_outer = outer_local;
+        let use_inner = inner_out;
+        let use_inner_local = inner_local;
+    }
+    inner(outer_local);
+}
+""";
+    soundness_fixture(sound_src);
     let type_src = """
 struct Inner { n: i64, flag: bool }
 struct Outer {
@@ -465,6 +577,7 @@ struct LinearCell { h: linear i64? }
 struct RelCell { r: i64&<u32> }
 struct PoolCell { r: i64&<u32 in g_pool> }
 struct BytesCell { s: const u8[:] }
+enum GenEnum<T> { A { r: T& }, B }
 struct Gen<T> { value: T }
 type Four = i64[4];
 type LinAlias = linear i64;
@@ -500,6 +613,7 @@ fn sample(untyped, co: const i64[>..]&, gen: Gen<i64>, outer: Outer&, lin: LinAl
     let outer_sl = outer.fs;
     let outer_grow = outer.fg;
     let four_alias: Four = [1, 2, 3, 4];
+    let gen_enum_val: GenEnum<i64>;
     let lit = "hi";
     let arrlit = [1, 2, 3];
     let zero = 0;

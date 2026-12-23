@@ -125,6 +125,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   gating commit only builds the wrapper when the generated harness needs it and
   adds `tests/collision.goose` as a wrapped-suite regression with relative
   imports and `embed_file` fixtures.
+- **Fixed:** 3ded9f8e generates the collision-safe wrapper for a suite basename that matches an imported package; 3008e0f5 adds `tests/feedback/process.goose` and keeps `tests/collision.goose` in `feedback.sh`.
 
 ### B2. Private `same_json` helper collides with the project's helper
 
@@ -153,6 +154,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   a reserved namespace (`gt_`) and add a negative regression test that imports
   a project package defining `same_json`. The rename is committed in
   `fix(goose-test): avoid suite and helper name collisions`.
+- **Fixed:** 3ded9f8e renames the private helper to `gt_same_json`; 3008e0f5 adds `tests/feedback/imports.goose` with a `lib` package that defines its own `same_json`.
 
 ### B3. Process type `Command` collides with the project's `Command`
 
@@ -180,6 +182,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Proposed fix:** Export process option types with a distinctive name
   (`ProcessOptions` is now used) or namespace them. This is committed in
   `fix(goose-test): avoid process API name collisions`.
+- **Fixed:** 3ded9f8e exports `ProcessOptions` instead of `Command`; 3008e0f5 compiles and runs `tests/feedback/imports.goose` with a project `Command` type.
 
 ### B4. Process helper `put` collides with the project's `put`
 
@@ -208,6 +211,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Proposed fix:** Prefix sandbox helpers (`put_fixture` is now used) and
   compile-test a suite that imports both root and process modules. Committed in
   `fix(goose-test): avoid process API name collisions`.
+- **Fixed:** 3ded9f8e renames the fixture helper to `put_fixture`; 3008e0f5 exercises a project `put` helper in `tests/feedback/imports.goose`.
 
 ### M1. No suite `argv`/CLI entry point
 
@@ -247,6 +251,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   `t.raw_args()` API), and document env-gated opt-in conventions. At minimum,
   document that non-test harnesses belong under `goose/tests/support/` and make
   that target part of the normal project test command.
+- **Fixed:** 3ded9f8e adds `t.raw_args()`/`t.first_raw_arg()` after the runner `--` separator; 3008e0f5 covers both backends in `tests/feedback/args.goose`.
 
 ### M2. `t.fail` is not counted as an assertion
 
@@ -276,6 +281,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   assertion/check counters before returning through `execute`), and keep
   `expect_assertions` counting each explicit failure as one check. Update
   `--strict` fixtures to cover a `t.fail`-only path.
+- **Fixed:** 3ded9f8e records one assertion in `t.fail` before returning through the boundary; 3008e0f5 checks `tests/feedback/failcount.goose` under `--strict` with `assertions=1`.
 
 ### M3. Assertions lack values and context in failure messages
 
@@ -305,6 +311,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   parameter and include bounded expected/actual values (hex for byte strings)
   in built-in messages. `t.context` is useful for scopes, but should not be the
   only way to get a useful assertion message.
+- **Fixed:** 3ded9f8e makes assertion failures report test, row, file, line, expected, actual and reason while keeping legacy `(file, line)` overloads; 3008e0f5 covers each assertion in `tests/feedback/messages.goose`.
 
 ### M4. Missing typed collection, order, range and identity assertions
 
@@ -334,6 +341,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Proposed fix:** Add generic `contains_item`, `same_items`/`same_set`,
   `less`/`greater`/`in_range`, and `same_file` assertions, plus reusable
   directory-listing/tree helpers in `testing` (not only in examples).
+- **Fixed:** 3ded9f8e adds typed collection/order/range/identity assertions (`contains_item`, `excludes_item`, `same_items`, `same_set`, `less`, `greater`, `in_range`, `same_file`) and directory helpers; 3008e0f5 covers pass/fail diagnostics in `tests/feedback/assertions.goose` and `assertions_fail.goose`.
 
 ### M5. Fixture and sandbox API is partial and lives in `process`
 
@@ -368,6 +376,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   re-export them there), add `make_fixture_dir`, `copy_fixture`, `read_fixture`
   and a repository/suite-root path helper, and document the lifetime difference
   explicitly.
+- **Fixed:** 3ded9f8e moves `temp_dir`, `sandbox`, `write_fixture`, `fixture`, `make_fixture_dir`, `repo_root`/`repo_path`, `suite_root`, `fixture_path`, `read_fixture`, `copy_fixture`, `embed_fixture` and entry helpers into `testing`; 3008e0f5 covers them in `tests/feedback/fixtures.goose` and `assertions.goose`.
 
 ### M6. Nonempty process environment replaces the whole environment
 
@@ -396,6 +405,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   `environment` overlay plus an explicit `clear_environment` flag, or a merge
   helper). Keep the replace mode available for hermetic tests but make the
   default and failure diagnostics explicit.
+- **Fixed:** 3ded9f8e makes `ProcessOptions.environment` an overlay by default and adds `clear_environment` for replacement while legacy `command` keeps replace behavior; 3008e0f5 covers all three paths in `tests/feedback/env.goose`.
 
 ### M7. `t.expect` failures omit argv, cwd and stdout
 
@@ -420,6 +430,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Proposed fix:** Include a bounded quoted argv, cwd, non-default environment
   keys, and stdout/stderr tails in `t.expect`/`t.capture` failure messages.
   Also point to the preserved scratch directory when `--keep-failed` is active.
+- **Fixed:** 3ded9f8e always reports quoted argv, cwd, env mode, stdout/stderr sizes and content, bounded tails with an explicit omitted-byte marker, and preserved scratch with `--keep-failed`; 3008e0f5 covers the long-output and `--keep-failed` paths in `tests/feedback/diagnostics.goose`.
 
 ### M8. Label restrictions, duplicate rejection and hidden rows
 
@@ -449,6 +460,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   percent-encode arbitrary labels for filter addressing, or auto-generate
   collision-free IDs while retaining display names. Add a listing mode for row
   IDs or document a stable `row<index>-slug` convention in the runner.
+- **Fixed:** 3ded9f8e percent-encodes canonical row IDs, keeps display labels, suffixes duplicates `#2`, adds `list --rows`, and matches display/encoded/numeric filters; 3008e0f5 covers labels, duplicates and filters in `tests/feedback/labels.goose` and `labels_fail.goose`.
 
 ### M9. `list` vs summary counts, and no aggregate report across suites
 
@@ -475,6 +487,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   `assertions`, `skipped`, `failed`) in human and JSON/JUnit outputs, add a
   row-listing option or counts per function, and add a multi-suite runner mode
   or documented aggregator that preserves per-suite boundaries.
+- **Fixed:** 3ded9f8e separates `functions`, `iterations`, `assertions` and outcome counts in summaries, JSONL and JUnit, adds `list --rows`, `verify-many`, and keeps one count per run; 3008e0f5 checks exact agreement in `tests/feedback/counts.goose` and `feedback.sh`.
 
 ### M10. `verify` prints two unlabeled runs
 
@@ -501,6 +514,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Proposed fix:** Prefix output lines/summaries with `[debug]` and `[native]`
   (or print clear backend headers and a combined final summary), and optionally
   suppress duplicate PASS lines under `--quiet` while keeping both summaries.
+- **Fixed:** 3ded9f8e labels verify output/summaries/reports `[debug]`/`[native]` and combines both backends in JSONL and JUnit instead of overwriting; 3008e0f5 checks PASS prefixes, summaries, JSONL and JUnit in `feedback.sh`.
 
 ### M11. `check` passes while the native C build fails
 
@@ -528,6 +542,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   clearly named `compile`/`link` check), document the C toolchain and headers
   required by project suites, and make the runner emit an explicit
   prerequisite/compile-failure status distinct from a test assertion failure.
+- **Fixed:** 3ded9f8e makes `check` validate the native compile/link, stop after the first failure, exit 3, and name the suite and missing symbol; 3008e0f5 uses `tests/feedback/link_fail.goose` and verifies `make check` reports missing C headers as failures.
 
 ### M12. Skipped-only runs exit 0 and hide unrun coverage
 
@@ -556,6 +571,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   summary, and document that skips are a coverage gap for required environments.
   In this repo, the test and skip reason are recorded explicitly in the
   migration report.
+- **Fixed:** 3ded9f8e exits 4 for skipped-only/pending-only runs with an `UNRUN` message, adds `--allow-skipped` and `--fail-on-skipped`, and reports skip/pending counts; 3008e0f5 covers all exits in `tests/feedback/env_gate.goose` and `feedback.sh`.
 
 ### M13. Compile-time embed and cwd-dependent fixture paths
 
@@ -585,6 +601,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   a `fixture_path("...")` / `repo_root()` helper and an `embed_fixture` helper
   resolved from the suite/source location, and make wrapper-provided env
   contracts explicit.
+- **Fixed:** 3ded9f8e adds suite/repo path helpers, `read_fixture`/`copy_fixture`/`embed_fixture`, and documents that Goose `embed_file` accepts only literals resolved from the calling file; 0a8a85b3 records the compiler error showing a dynamic cross-module helper cannot exist in Goose. 3008e0f5 covers the helpers in `tests/feedback/fixtures.goose`.
 
 ### M14. Test helpers must be generic in `t`, with an opaque compiler error
 
@@ -613,6 +630,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   error or add a discovery preflight check that reports “helpers using
   t.fail/t.truth must be generic in t: T&”), and put a complete helper example
   in the README.
+- **Fixed:** 3ded9f8e adds the discovery preflight that rejects non-generic `Test&` helpers with file, line, called assertion and the `fn helper<T>(t: T&, ...)` fix; 3008e0f5 covers `helper_bad.goose`/`helper_good.goose` and the preflight runs once.
 
 ### M15. Property and shrinking APIs are very limited
 
@@ -642,6 +660,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   multi-variable combinators. Until then, clearly document the monotonicity
   constraint and recommend deterministic cases or `check_bytes` for non-monotone
   predicates.
+- **Fixed:** 3ded9f8e adds deterministic seed/case shrinking for bounded integers (exhaustive within budget for non-monotone predicates), multi-variable integer pairs, boundary values and string/byte deletion, with seed/case in failures; 3008e0f5 covers pass and minimal counterexamples in `tests/feedback/properties.goose` and `shrink_fail.goose`.
 
 ### M16. Docs path mismatch and missing project prerequisite docs
 
@@ -675,6 +694,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   update references to existing docs), add a project integration/prerequisite
   section to the root README and vendor README, and document which suites are
   env-gated and which modes are opt-in.
+- **Fixed:** 0a8a85b3 adds `docs/plans/goose-test.md`, updates both READMEs and `docs/plans/goose.md` with real paths, prerequisites, wrapper/env contracts, commands, benchmark numbers and cloud limits; `feedback.sh` checks the documented facts.
 
 ### M17. Env gates overloaded PoE 1/PoE 2 clients and lost multi-root/argv modes
 
@@ -710,6 +730,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   it accepts a list, and add env prerequisites to the runner report so an unset
   root is visibly unrun. A real suite argv API (M1) would let opt-in roots stay
   explicit instead of reconstructed through environment strings.
+- **Fixed:** 3ded9f8e adds `env_required`/`env_lines` with skip reasons naming the game and variable and documents newline lists; `a0851cbf` split the project PoE 1/PoE 2 client variables; 3008e0f5 covers missing-variable skips and multi-root parsing in `tests/feedback/env_gate.goose`.
 
 ### m1. One `t.cases` table per test
 
@@ -734,6 +755,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Proposed fix:** Allow multiple `cases` ranges in one function with distinct
   auto-generated subranges (or an optional explicit label prefix) and make
   `--filter`/`--case` addressing clear.
+- **Fixed:** 3ded9f8e allows multiple `t.cases` tables per test with global row IDs and local callback offsets; 3008e0f5 covers both tables and `--case` selection in `tests/feedback/cases.goose` and `labels.goose`.
 
 ### m2. `t.snapshot` is read-only with no approval flow
 
@@ -756,6 +778,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Proposed fix:** Implement explicit approval/update snapshots as planned,
   with visible diff review and no automatic overwrite; record the approval mode
   in test history/reporting.
+- **Fixed:** 3ded9f8e adds explicit `--approve` snapshot creation/update with atomic writes, visible first-difference diffs, `approved` counts and approval history; 3008e0f5 covers missing, unchanged, rejected-change, create and update flows in `tests/feedback/snapshot.goose`.
 
 ### m3. Link and same-file helpers cannot serve arbitrary paths
 
@@ -785,6 +808,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Proposed fix:** Export path-based `symlink`/`hardlink` helpers (or make
   `Sandbox` wrappers accept absolute/source paths) and add a `t.same_file`
   assertion implemented by the process/fs adapter.
+- **Fixed:** 3ded9f8e adds path-based `symlink_path`/`hardlink_path` and a `same_file` assertion; 3008e0f5 covers arbitrary sandbox paths in `tests/feedback/assertions.goose` and failure diagnostics in `assertions_fail.goose`.
 
 ### m4. Bare `return` inside row callbacks is rejected
 
@@ -810,6 +834,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Proposed fix:** Keep the protection against silent incomplete cases, but
   document an approved early-exit helper (for example `t.skip` or an explicit
   `return_from_row` marker) with a clearer message showing the row label.
+- **Fixed:** 3ded9f8e adds `t.done_row()`/`t.row_return()` for approved early exits and keeps bare returns as failures whose message names the row; 3008e0f5 covers both in `tests/feedback/row_return.goose`.
 
 ### m5. Rows inside one test run serially
 
@@ -835,6 +860,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Proposed fix:** Define row-level sharding for independent named/numeric rows
   (preserving deterministic reporting), or document a recommended function
   partitioning convention and measure row-parallel workloads.
+- **Fixed:** 3008e0f5 adds `bench/rows.goose`, `bench/split.goose` and `tools/benchmark.sh`; 0a8a85b3 documents the function-partition convention and measured row-vs-function numbers. Row-level sharding remains future work, not an open migration point.
 
 ### m6. Per-suite verification repeats build work and PASS output
 
@@ -860,6 +886,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Proposed fix:** Add an aggregate multi-suite runner, default CI to summary
   or `--quiet` output while retaining structured reports, and publish measured
   cold/warm build guidance rather than guessing about speed.
+- **Fixed:** 3ded9f8e adds `verify-many` aggregate reports and quiet summaries; 3008e0f5 adds measured cold/warm and row-vs-function benchmarks in `tools/benchmark.sh`; 0a8a85b3 publishes the measured numbers and usage.
 
 ### m7. No pending/xfail status for the legacy decimal case
 
@@ -891,3 +918,5 @@ The IDs below are used in the summary table; each entry has the required fields.
   reported separately in JSON/JUnit and never counted as passed. Keep the
   existing assertion until a separate production-behavior decision resolves the
   decimal-format expectation.
+- **Fixed:** 3ded9f8e adds separate `pending`/`xfail` outcomes with JSONL/JUnit status, never counted as passed; 9c76c77e wraps the legacy decimal expectation in `t.xfail` without weakening the assertion; 3008e0f5 covers pending-only exits, XPASS and the project case.
+

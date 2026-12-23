@@ -355,13 +355,23 @@ fn review(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: In
         print("affected\t", distance, "\t", specs[i].name, "\t", node - g.bases[i], "\t", specs[j].name, "\t", via - g.bases[j]);
     };
     for spec, i in specs {
-        if spec.name != "BaseItemTypes.dat" || inputs[i].rows < 0 { continue; }
+        let items = spec.name == "BaseItemTypes.dat";
+        if inputs[i].rows < 0 || (!items && spec.name != "PassiveSkills.dat" && spec.name != "Mods.dat" &&
+            spec.name != "GrantedEffects.dat" && spec.name != "GemEffects.dat") { continue; }
         var bytes: u8[>..] = [];
         if !storage::load(root, inputs[i].path, index, bytes) { abort(inputs[i].path); }
         let word = if ends_with(inputs[i].path, ".dat") { 4 } else { 8 };
         let fields = game::layout(spec.description, word);
         let t = game::open_dat(bytes, fields, word);
         if t.width == 0 || t.count != inputs[i].rows { abort(inputs[i].path); }
+        let key = t.column("Id");
+        if !items {
+            for row in t.count {
+                let d = depth[g.bases[i] + row];
+                if d >= 0 { print("review_source\t", spec.name, "\t", d, "\t", row, "\t", cell_json(t, row, key)); }
+            }
+            continue;
+        }
         for owner in p.owners {
             let node = g.bases[i] + owner;
             if depth[node] < 0 { depth[node] = 1; }
@@ -465,7 +475,14 @@ fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input,
                     for c, i in now.columns {
                         if c.name != "BaseItemType" || right[i].target != owner { continue; }
                         let base = profiling::Anchor { anchors.mapping[anchors.anchor_start(owner)..anchors.ends[owner]], inputs[owner].rows };
-                        valid = profiling::component_owners(spec.name, old, now, base, patch.owners);
+                        var edits: profiling::ComponentEdit[>..] = [];
+                        valid = profiling::component_owners(spec.name, old, now, base, patch.owners, edits);
+                        let names = words(profiling::component_fields(spec.name));
+                        for e in edits {
+                            let name = names[e.field];
+                            print("component_change\t", spec.name, "\t", name, "\t", e.before, "\t", e.after, "\t", e.owner,
+                                "\t", cell_json(old, e.before, old.column(name)), "\t", cell_json(now, e.after, now.column(name)));
+                        }
                     }
                 }
                 for owner in patch.owners[start_owner..] { print("component_owner\t", spec.name, "\t", owner); }

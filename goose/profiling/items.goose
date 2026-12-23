@@ -3,26 +3,58 @@ import game from "../game";
 import dictionary;
 import std;
 
-// Only the native PoE 2 item export stream, not arbitrary wiki markup.
+// Native item, mod and gem or project Python passive export streams only.
 root struct ItemDrafts {
     ids: const u8[:][>..] = [],
+    keys: u8[>..] = [],
     pages: dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
 }
 
-fn index_items(d: ItemDrafts&, text: u8[:]) -> bool {
+root struct DraftFields {
+    names: const u8[:][>..] = [],
+    values: dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
+}
+
+fn parse_fields(fields: DraftFields&, page: u8[:]) -> bool {
+    if !ends_with(page, "\n}}") { return false; }
+    let parts = split(page[..page.len - 3], "\n|");
+    for part in parts[1..] {
+        let raw, text, ok = split_once(part, '=');
+        let key = trim(raw);
+        if !ok || key.len == 0 || !fields.values.insert(key, trim(text)) { return false; }
+        fields.names.push(key);
+    }
+    return fields.names.len > 0;
+}
+
+fn index_items(d: ItemDrafts&, text: u8[:], topic: u8[:] = "item") -> bool {
+    let header = if topic == "mod" { "{{Mod\n" } else if topic == "passive" { "{{Passive skill\n" } else { "{{Item\n" };
+    let boundary = str("\n\n", header);
+    let metadata = topic == "gem" || topic == "item";
     var start = 0;
     while start < text.len {
         let tail = text[start..];
-        if !starts_with(tail, "{{Item\n") { return false; }
-        let next = find(tail, "\n\n{{Item\n");
+        if !starts_with(tail, header) { return false; }
+        let next = find(tail, boundary);
         let end = if next >= 0 { next } else if ends_with(tail, "\n") { tail.len - 1 } else { tail.len };
         let page = tail[..end];
-        if !ends_with(page, "\n}}") { return false; }
-        let prefix, rest, present = split_once(page, "\n|metadata_id = ");
-        if !present || find(rest, "\n|metadata_id = ") >= 0 { return false; }
-        let id, suffix, complete = split_once(rest, '\n');
-        if !complete || !starts_with(id, "Metadata/Items/") || !d.pages.insert(id, page) { return false; }
-        d.ids.push(id);
+        var fields = DraftFields {};
+        if !fields.parse_fields(page) { return false; }
+        let id = fields.values.get(if metadata { "metadata_id" } else { "id" });
+        guard id else { return false; }
+        if id.len == 0 || contains(id, '\n') || (metadata && !starts_with(id, "Metadata/Items/")) { return false; }
+        if topic == "gem" {
+            let variant = fields.values.get("gem_effect_id");
+            if contains(id, '#') { return false; }
+            let offset = d.keys.len;
+            d.keys.append(id);
+            if variant {
+                if variant.len == 0 || contains(variant, '#') || contains(variant, '\n') { return false; }
+                d.keys.push('#'); d.keys.append(variant);
+            }
+            d.ids.push(d.keys[offset..]);
+        } else { d.ids.push(id); }
+        if !d.pages.insert(d.ids[d.ids.len - 1], page) { return false; }
         start += end + 2;
     }
     return d.ids.len > 0;
@@ -38,8 +70,10 @@ fn component_fields(table: u8[:]) -> const u8[:] {
     return "";
 }
 
+struct ComponentEdit { owner: i32, before: i32, after: i32, field: i32 }
+
 // Compare this component without promoting its key into the generic graph.
-fn component_owners(table: u8[:], old: game::Table&, now: game::Table&, base: Anchor&, owners: i32[>..]&) -> bool {
+fn component_owners(table: u8[:], old: game::Table&, now: game::Table&, base: Anchor&, owners: i32[>..]&, edits: ComponentEdit[>..]? = null) -> bool {
     let key = "BaseItemType";
     let fields = words(component_fields(table));
     if fields.len == 0 { return false; }
@@ -59,11 +93,14 @@ fn component_owners(table: u8[:], old: game::Table&, now: game::Table&, base: An
         if owner < 0 { continue; }
         if hit < 0 { owners.push(owner); continue; }
         retained[hit] = true;
+        var changed = false;
         for a, i in left {
             if compare_cell(old, row, a, now, hit, right[i], null) != Delta.Same {
-                owners.push(owner); break;
+                changed = true;
+                if edits { edits.push(ComponentEdit { owner, row as i32, hit, i as i32 }); }
             }
         }
+        if changed { owners.push(owner); }
     }
     for found, row in retained {
         if !found { let dest = now.cells(row, current); owners.push(dest.integer(0) as i32); }

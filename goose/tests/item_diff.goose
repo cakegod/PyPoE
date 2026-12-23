@@ -26,3 +26,26 @@ fn test_reject_incomplete_drafts(t: Test&) {
         t.is_false(drafts.index_items(input));
     }
 }
+
+fn test_render_topics(t: Test&) {
+    var mods = profiling::ItemDrafts {};
+    t.truth(mods.index_items("{{Mod\n|id     = Strength1\n|name   = Strong\n}}", "mod"));
+    t.equal(mods.ids[0], "Strength1");
+    var passives = profiling::ItemDrafts {};
+    t.truth(passives.index_items("{{Passive skill\n|id = Shield\n}}", "passive"));
+    t.equal(passives.ids[0], "Shield");
+    var gems = profiling::ItemDrafts {};
+    let stream = "{{Item\n|metadata_id = Metadata/Items/Gems/A\n|gem_effect_id = X\n|gem_stats =\nlevel ; value\n1 ; 5\n}}\n\n{{Item\n|metadata_id = Metadata/Items/Gems/A\n|gem_effect_id = Y\n}}";
+    t.truth(gems.index_items(stream, "gem"));
+    t.equal(gems.ids.len, 2);
+    t.equal(gems.ids[1], "Metadata/Items/Gems/A#Y");
+    var fields = profiling::DraftFields {};
+    let page = gems.pages.get(gems.ids[0]);
+    guard page else { t.truth(false); return; }
+    t.truth(fields.parse_fields(page));
+    let stats = fields.values.get("gem_stats");
+    guard stats else { t.truth(false); return; }
+    t.equal(stats, "level ; value\n1 ; 5");
+    var bad = profiling::DraftFields {};
+    t.is_false(bad.parse_fields("{{Mod\n|id = A\n|id = B\n}}"));
+}

@@ -115,7 +115,10 @@ fn test_weapon_owner(t: Test&) {
     let base = profiling::Anchor { rows, 2 };
     var owners: i32[>..] = [];
     t.is_false(profiling::component_owners("ShieldTypes.dat", table, table, base, owners));
-    t.truth(profiling::component_owners("WeaponTypes.dat", table, table, base, owners));
+    var edits: profiling::ComponentEdit[>..] = [];
+    t.truth(profiling::component_owners("WeaponTypes.dat", table, table, base, owners, edits));
+    t.equal(edits.len, 2); t.equal(edits[0].before, 0); t.equal(edits[0].after, 1);
+    t.equal(edits[0].field, 0); t.equal(edits[0].owner, 1);
     t.equal(owners.len, 2);
     t.equal(owners[0], 1); t.equal(owners[1], 0);
 }

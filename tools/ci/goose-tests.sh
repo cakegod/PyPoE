@@ -7,7 +7,8 @@ if [[ -n ${PYPOE_DATA_DIR:-} && -z ${PYPOE_TEST_CLIENT:-} ]]; then
 fi
 mkdir -p .cache/goose
 tools/goose build goose/tests/support/arguments_cli.goose --offline -o .cache/goose/arguments
-for test in goose/tests/*.goose; do
-    echo "Testing $test"
-    tools/goose-test verify "$test" --jobs "${GOOSE_TEST_JOBS:-2}"
-done
+# Every current suite has mandatory cases, including those with optional rows.
+# Never accept a whole suite silently losing coverage.
+tools/goose-test verify-many goose/tests/*.goose --jobs "${GOOSE_TEST_JOBS:-2}" \
+    --suite-jobs "${GOOSE_TEST_SUITE_JOBS:-1}" \
+    --json .cache/goose/tests.jsonl --junit .cache/goose/tests.xml

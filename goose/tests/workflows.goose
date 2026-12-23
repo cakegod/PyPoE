@@ -379,7 +379,6 @@ fn split_exports(s: Suite&) {
             let input = str(root, "/input.json");
             let file = if conflict == "snapshot" { last[..] } else { input[..] };
             if conflict != "none" {
-                if !make_dir(dest) { s.test.fail(dest); }
                 s.setup(str("drafts/unique_First.", suffix), "manual edits");
             }
             if conflict == "directory" {

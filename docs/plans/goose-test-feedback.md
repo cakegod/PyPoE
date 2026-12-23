@@ -5,7 +5,58 @@ This log records the real pain points found while porting all native tests under
 `tools/vendor/goose-test` framework. The migration keeps every test case,
 expected value and fixture. Production code was not changed to fit the tests.
 
-## Scope and verification snapshot
+## Current status (2026-12-23)
+
+The original migration snapshot and reproductions below are historical. See the
+[API guide](../../tools/vendor/goose-test/API.md) for preferred spellings.
+Verification after fixes and reruns: **52 suites**, both debug and native, each
+with **208 passes, 0 failures, 5 skips, 1 pending and 15,812 assertions**. The
+optional rows remain visible. A wholly skipped mandatory suite remains an error;
+reserve `--allow-skipped` for explicitly optional integrations. The generated
+Python-to-native inventory is unchanged; framework probes aren't Python coverage.
+
+| IDs | Status | Current contract or next step |
+|---|---|---|
+| B1–B3 | Fixed | Collision wrappers can expose a selected cached input, helpers are scoped and wrapper imports work. |
+| M1–M8 | Fixed | Arguments, guards, typed assertions, fixture/process APIs, diagnostics and unique IDs have regressions. Use `[=label]` for all matching display names. |
+| M9–M13 | Fixed | Row outcomes, skip policy, strict checks, backend reports and summary counts. Strict rejects pending and xfail too. |
+| M14 | Partial | Preflight checks calls on the actual receiver. Generic helpers (including transitive helpers) remain the portable approach; no custom type checker. |
+| M15–M16 | Fixed | Assertion overloads and explicit empty-ID checks. |
+| m1–m3 | Fixed | Consistent summaries, explicit snapshot approval and runtime fixtures. Approval is forbidden on `list` and `check`. |
+| m4 | Fixed | `done_row()` propagates through nested contexts; bare return is still an error. |
+| m5 | By design | Serial rows; opt into `verify-many --suite-jobs N` for independent suites. |
+| m6 | By design | Keep performance budgets in dedicated benchmarks. |
+| m7 | Fixed | Use `pending` or `xfail` rather than a passing placeholder. |
+| m8, m13 | Upstream | Goose root packages must declare dependencies. CLI test entry points now import formats, release and source. |
+| m9 | Fixed | `is_some`, `is_none`, `require_some` work on optional references. Use `.=` to borrow a returned node. |
+| m10, m11, m14 | Upstream | Retain Goose ownership and lifetime checks; no unsafe workaround. |
+| m12 | Partial | Generic sandbox and process helpers pass both backends. A concrete `Suite&` containing `Test&` needed generic wrappers in validation. |
+| m15 | By design | Keep mandatory coverage; identify optional integrations explicitly, not via a dummy pass. |
+| m16 | Environment | Install the native development headers before building integration suites. |
+
+### Native measurements
+
+Linux x86-64, Goose v2026.6. Median elapsed time and median per-run peak RSS
+from the vendored `benchmarks/time.c` harness, five runs of each prebuilt native
+binary. Output compared byte-for-byte, including counts. These are local samples,
+not CI thresholds; the host was also compiling other suites.
+
+| Workload | Before ms / KiB | After ms / KiB |
+|---|---:|---:|
+| 10,000 distinct named rows, quiet | 655.71 / 3,436 | 113.96 / 4,020 |
+| 200 successful `expect` calls to `/bin/true` | 222.64 / 2,660 | 142.47 / 2,724 |
+| PyPoE `description` suite | 114.86 / 2,480 | 63.10 / 2,500 |
+
+10,000 identical display labels exceeded 10 seconds before indexing; three
+indexed runs took about 113–138 ms. The index trades memory for faster replay.
+A separate five-run capture experiment returning resized arrays instead of
+trimmed copies regressed the default 64 KiB case (60.02 → 78.64 ms, peak RSS
+2,556 → 2,440 KiB); **not adopted**. On a two-suite `counts` + `labels`
+verification smoke test, serial and two-worker output summaries matched
+(9.48 s / 157,628 KiB vs 6.40 s / 159,316 KiB, one sample, RSS is not summed
+across workers). Concurrency is opt-in.
+
+## Original scope and verification snapshot
 
 - Ported: 44 legacy `main` suites (all root suites now use `testing`; 52 suite
   files total, including the 4 that already used `testing`).
@@ -101,6 +152,13 @@ The IDs below are used in the summary table; each entry has the required fields.
 | m7 | minor | exit codes / missing assertions | No pending/xfail status for the legacy decimal case |
 | m8 | minor | awkward APIs / imports | Root test suites must import every transitive package |
 | m9 | minor | awkward APIs / missing assertions | `t.truth` has no optional-value truthiness |
+| m10 | minor | follow-up | Root structs cannot be returned or nested, and multi-field results need a workaround |
+| m11 | minor | follow-up | Closures and recursive helpers reject early exits and resizable locals |
+| m12 | minor | follow-up | Generic test helpers cannot call `t.equal`, `t.sandbox` or `fail_raw` uniformly |
+| m13 | minor | follow-up | New files in an existing package need a package-root import |
+| m14 | minor | follow-up | Borrow checker forbids shrinking an arena while output slices refer to it |
+| m15 | minor | follow-up | Cloud-gated integration suites need a synthetic passing test to verify |
+| m16 | minor | follow-up | Missing C headers block storage decode paths even when pure helpers are tested |
 
 ### B1. Suite basename collides with an imported package or sibling module
 

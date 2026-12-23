@@ -45,7 +45,13 @@ compile/link. `make lint` runs `goose-lint --deny-warnings goose`.
 suites with the same compiler. `make build` builds `.cache/goose/pypoe`.
 `make test` checks, builds, builds the standalone parser helper
 `.cache/goose/arguments`, then runs every `goose/tests/*.goose` suite through
-`tools/goose-test verify --jobs "${GOOSE_TEST_JOBS:-2}"` (debug then native).
+`tools/goose-test verify-many` (debug then native), with ordered aggregate
+reports `.cache/goose/tests.jsonl` and `.cache/goose/tests.xml`. Set
+`GOOSE_TEST_SUITE_JOBS` (default 1) to bound concurrent suites and
+`GOOSE_TEST_JOBS` (default 2) for native workers per suite. Build the current
+CLI before integration tests: a stale binary can reject valid options. See the
+[API guide](../../tools/vendor/goose-test/API.md) and [migration status and
+measurements](goose-test-feedback.md).
 `make verify` runs linting, both tool suites and `make test`.
 
 Focused native test commands:
@@ -62,7 +68,7 @@ tools/goose-test verify-many goose/tests/description.goose goose/tests/table_pat
 
 `run` defaults to native with one worker; `--debug` uses TinyCC.
 `verify` runs debug then native and labels output/summaries/reports `[debug]` and
-`[native]`. `--quiet` hides PASS/SKIP lines but keeps failures and both
+`[native]`. `--quiet` hides PASS lines but keeps skips, failures and both
 summaries. `list` lists `test_*` functions; `list --rows` lists emitted row
 outcomes (canonical row IDs) plus function-only outcomes. `verify-many` keeps
 per-suite reports in requested order and prints one aggregate line; a backend
@@ -187,7 +193,7 @@ use the same root. If a compiled binary must run outside the checkout, call
 that file. `goose/tests/support/arguments_cli.goose` changes the literal path
 when moved (`embed_file("../../data/default-build")`).
 
-## Migration snapshot and feedback verification
+## Historical migration snapshot and feedback verification
 
 - Suite files: 52 under `goose/tests/`; test functions: 184.
 - Runnable in the cloud workspace: 33 suites, 117 functions, both debug and

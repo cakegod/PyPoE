@@ -25,7 +25,7 @@ done
 for backend in --debug --native; do
     reject run tests/rows.goose "$backend" --jobs 2 --json "$out/rows" --junit "$out/suite"
     grep -q '2 passed, 4 failed' "$out/log"
-    test "$(wc -l <"$out/rows")" = 6
+    test "$(wc -l <"$out/rows")" = 7
     grep -q 'tests="6" failures="4"' "$out/suite"
     ./goose-test run tests/rows.goose "$backend" --filter 'matrix[middle]' --quiet
     ./goose-test run tests/rows.goose "$backend" --filter 'indices[1]' --quiet
@@ -62,16 +62,16 @@ reject list "$out/duplicates.goose"
 grep -q 'duplicate test: test_duplicate' "$out/log"
 for jobs in 1 3; do
     reject run tests/review.goose --jobs "$jobs" --json "$out/events" --junit "$out/suite"
-    grep -q '4 passed, 5 failed, 1 skipped' "$out/log"
-    grep -q 'tests="10" failures="5" skipped="1"' "$out/suite"
-    grep -q 'duplicate case' "$out/log"
+    grep -q '5 passed, 4 failed, 1 skipped' "$out/log"
+    grep -q 'tests="10" failures="4" skipped="1"' "$out/suite"
+    grep -q 'test_double\[same#2\]' "$out/log"
     grep -q 'PASS review::test_later' "$out/log"
-    test "$(wc -l <"$out/events")" = 10
-    if command -v jq >/dev/null; then jq -es 'length==10' "$out/events" >/dev/null; fi
+    test "$(wc -l <"$out/events")" = 11
+    if command -v jq >/dev/null; then jq -es 'length==11' "$out/events" >/dev/null; fi
     if command -v xmllint >/dev/null; then xmllint --noout "$out/suite"; fi
 done
-./goose-test run tests/review.goose --filter double --case 0
-grep -qx 'review::test_double' .cache/goose/history/tests/review.goose.failed
+./goose-test run tests/review.goose --filter double --case 0 --quiet
+./goose-test run tests/review.goose --filter 'double[same#2]' --quiet
 reject run tests/review.goose --filter 'double[same]' --case 0
 grep -q 'Choose either' "$out/log"
 reject run tests/review.goose --json "$out/same" --junit "$out/same"

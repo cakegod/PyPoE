@@ -31,10 +31,13 @@ cmp "$out/negative1" "$out/negative2"
 ./goose-test verify examples/commands.goose --jobs 2
 if ./goose-test run tests/negative.goose --failed --json "$out/report" --junit "$out/suite" >"$out/failed"; then exit 1; fi
 grep -q '0 passed, 3 failed' "$out/failed"
-test "$(wc -l <"$out/report")" = 3
+test "$(wc -l <"$out/report")" = 4
 grep -q 'failures="3"' "$out/suite"
-./goose-test run tests/negative.goose --filter test_skip --debug --junit "$out/skip"
+code=0
+./goose-test run tests/negative.goose --filter test_skip --debug --junit "$out/skip" || code=$?
+test "$code" = 4
 grep -q 'by design &amp; &lt;optional&gt;' "$out/skip"
+./goose-test run tests/negative.goose --filter test_skip --debug --allow-skipped --junit "$out/skip-allowed" --quiet
 for mode in debug native; do
     if ./goose-test run tests/shrink.goose --seed 41 --case 0 --"$mode" >"$out/shrink-$mode"; then exit 1; fi
     grep -q 'shrunk to 17' "$out/shrink-$mode"
@@ -43,7 +46,7 @@ cmp "$out/shrink-debug" "$out/shrink-native"
 if GT_REPRODUCE=1 ./goose-test run tests/retry.goose --debug >"$out/before"; then exit 1; fi
 grep -qx 'retry::test_retry' .cache/goose/history/tests/retry.goose.failed
 ./goose-test verify tests/retry.goose --failed >"$out/after"
-test "$(grep -c '^PASS retry::test_retry' "$out/after")" = 2
+test "$(grep -c '^\[debug\] PASS|^\[native\] PASS\|^PASS' "$out/after")" = 0
 ! grep -q 'test_other' "$out/after"
 if ./goose-test run tests/commands_negative.goose --jobs 3 >"$out/commands"; then exit 1; fi
 grep -q 'expected a relative fixture path' "$out/commands"

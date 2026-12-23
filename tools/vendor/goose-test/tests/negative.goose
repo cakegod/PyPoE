@@ -1,6 +1,6 @@
 import testing from "../testing";
 import std;
-fn inner(t: Test&) { t.equal(4, 5); }
+fn inner<T>(t: T&) { t.equal(4, 5); }
 fn test_wrong(t: Test&) { defer print("teardown"); inner(t); }
 fn test_abort(t: Test&) { abort("contained"); }
 fn test_after(t: Test&) { t.truth(true); }

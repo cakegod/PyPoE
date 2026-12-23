@@ -63,6 +63,7 @@ let SK_MATCH = 4;
 let SK_ARM = 5;
 let SK_STRUCT = 6;
 let SK_ENUM = 7;
+let SK_LAMBDA = 8;
 
 // Binding kinds.
 let BK_LET = 0;
@@ -187,7 +188,7 @@ struct Binding {
     type_kind:  i64, type_start: i64, type_end: i64,
     type_id:    i64, byref: i64, field_const: i64,
 }
-struct AliasDecl { name_start: i64, name_end: i64, scope: i64, type_start: i64, type_end: i64, kind: i64, resolved: i64, type_id: i64 }
+struct AliasDecl { name_start: i64, name_end: i64, scope: i64, type_start: i64, type_end: i64, type_id: i64 }
 
 root struct Program {
     source:   const u8[:],
@@ -221,7 +222,6 @@ root struct Program {
     t_size:       i64[>..],
     t_linear:     i64[>..],
     t_relref:     i64[>..],
-    t_bytes:      i64[>..],
     // Flat expression facts keyed by node id.
     f_type:        i64[>..],
     f_elem:        i64[>..],
@@ -231,13 +231,13 @@ root struct Program {
     f_writable:    i64[>..],
     f_elem_linear: i64[>..],
     f_elem_relref: i64[>..],
-    f_elem_bytes:  i64[>..],
     f_root:        i64[>..],
     f_bce:         i64[>..],
     f_done:        i64[>..],
     // Binding result caches, keyed by binding id.
     b_type: i64[>..],
     b_root: i64[>..],
+    b_mut:  i64[>..],
     // Flat storage-root paths.
     r_base:   i64[>..],
     r_parent: i64[>..],

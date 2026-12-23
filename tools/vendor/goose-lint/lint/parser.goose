@@ -413,7 +413,7 @@ recursive fn parse_block(p: Program&) -> i64 {
     let start = tok_start(p, open_tok);
     let is_lambda = brace_has_arrow(p);
     let old_scope = p.scope;
-    let s = new_scope(p, old_scope, SK_BLOCK, start);
+    let s = new_scope(p, old_scope, if is_lambda { SK_LAMBDA } else { SK_BLOCK }, start);
     p.scope = s;
     p.pos++;
     let n = new_node(p, NK_BLOCK, start, tok_end(p, open_tok));
@@ -1116,7 +1116,7 @@ recursive fn parse_type_alias(p: Program&, parent: i64) -> i64 {
         let t = p.tokens[name_idx];
         p.aliases.push(AliasDecl {
             name_start: t.start, name_end: t.end, scope: p.scope,
-            type_start: type_start, type_end: type_end, kind: kind, resolved: kind, type_id: alias_tid,
+            type_start: type_start, type_end: type_end, type_id: alias_tid,
         });
         p.nodes[node].a = binding_idx;
     }

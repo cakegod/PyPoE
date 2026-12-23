@@ -5,63 +5,6 @@ import .syntax;
 import .types;
 import .parser;
 
-fn first_type_word(p: Program&, type_start: i64) -> const u8[:] {
-    for t in p.tokens {
-        if t.start < type_start { continue; }
-        let w = p.source[t.start..t.end];
-        if w == "const" || w == "linear" { continue; }
-        if letter(w[0]) { return w; }
-        return "";
-    }
-    return "";
-}
-
-fn find_alias_resolved(p: Program&, scope: i64, name: const u8[:], type_start: i64) -> i64 {
-    var best = -1;
-    var steps = 0;
-    var s = scope;
-    while s >= 0 && steps < 128 {
-        for a in p.aliases {
-            if a.scope == s && p.source[a.name_start..a.name_end] == name && a.type_start != type_start {
-                best = a.resolved;
-            }
-        }
-        if best >= 0 { return best; }
-        s = p.scopes[s].parent;
-        steps++;
-    }
-    return -1;
-}
-
-fn resolve_aliases(p: Program&) {
-    // Resolve named aliases by declaration, never by spelling heuristics.
-    var pass = 0;
-    while pass < 16 {
-        var changed = false;
-        for i in 0..p.aliases.len {
-            let a = p.aliases[i];
-            if a.resolved != TY_CUSTOM { continue; }
-            let word = first_type_word(p, a.type_start);
-            if word.len == 0 { continue; }
-            let resolved = find_alias_resolved(p, a.scope, word, a.type_start);
-            if resolved >= 0 && resolved != a.resolved {
-                p.aliases[i].resolved = resolved;
-                changed = true;
-            }
-        }
-        if !changed { break; }
-        pass++;
-    }
-    for i in 0..p.bindings.len {
-        let b = p.bindings[i];
-        if b.type_kind != TY_CUSTOM || b.type_start < 0 { continue; }
-        let word = first_type_word(p, b.type_start);
-        if word.len == 0 { continue; }
-        let resolved = find_alias_resolved(p, b.scope, word, b.type_start);
-        if resolved >= 0 { p.bindings[i].type_kind = resolved; }
-    }
-}
-
 fn resolve_names(p: Program&) {
     // Bind every value identifier to its nearest visible declaration. Member
     // fields stay member names, so custom methods cannot be confused with
@@ -75,7 +18,7 @@ fn resolve_names(p: Program&) {
 
 fn init_fact_arrays(p: Program&) {
     p.f_type.clear(); p.f_elem.clear(); p.f_akind.clear(); p.f_cap.clear(); p.f_mask.clear();
-    p.f_writable.clear(); p.f_elem_linear.clear(); p.f_elem_relref.clear(); p.f_elem_bytes.clear();
+    p.f_writable.clear(); p.f_elem_linear.clear(); p.f_elem_relref.clear();
     p.f_root.clear(); p.f_bce.clear(); p.f_done.clear();
     for i in 0..p.nodes.len {
         p.f_type.push(-1);
@@ -86,17 +29,188 @@ fn init_fact_arrays(p: Program&) {
         p.f_writable.push(FV_UNKNOWN);
         p.f_elem_linear.push(FV_UNKNOWN);
         p.f_elem_relref.push(FV_UNKNOWN);
-        p.f_elem_bytes.push(FV_UNKNOWN);
         p.f_root.push(-1);
         p.f_bce.push(BCE_UNKNOWN);
         p.f_done.push(0);
     }
-    p.b_type.clear(); p.b_root.clear();
+    p.b_type.clear(); p.b_root.clear(); p.b_mut.clear();
     for i in 0..p.bindings.len {
         p.b_type.push(-2);
         p.b_root.push(-2);
+        p.b_mut.push(0);
     }
     p.r_base.clear(); p.r_parent.clear(); p.r_field.clear(); p.r_kind.clear(); p.r_scope.clear();
+}
+
+fn assignment_op_len(p: Program&, off: i64) -> i64 {
+    if off < 0 || off >= p.source.len { return 0; }
+    let c0 = p.source[off];
+    let c1: u8 = if off + 1 < p.source.len { p.source[off + 1] } else { 0 };
+    if c0 == '=' { return if c1 == '=' { 0 } else { 1 }; }
+    if c0 == '.' && c1 == '=' { return 2; }
+    if c0 == '+' || c0 == '-' || c0 == '*' || c0 == '/' || c0 == '%' || c0 == '&' || c0 == '|' || c0 == '^' {
+        if c1 == '=' { return 2; }
+    }
+    if (c0 == '<' && c1 == '<') || (c0 == '>' && c1 == '>') {
+        if off + 2 < p.source.len && p.source[off + 2] == '=' { return 3; }
+    }
+    return 0;
+}
+
+fn const_index_field(p: Program&, idx: i64) -> i64 {
+    if idx < 0 || idx >= p.nodes.len { return 0; }
+    if p.nodes[idx].kind != NK_INT { return 0; }
+    let v = decode_uint_text(node_text(p, idx));
+    if v < 0 || v > 1000000000 { return 0; }
+    return -3 - v;
+}
+
+fn unwrap_name_binding(p: Program&, node: i64, depth: i64) -> i64 {
+    var x = node;
+    var steps = 0;
+    while x >= 0 && x < p.nodes.len && steps < 16 && depth < 32 {
+        steps++;
+        let n = p.nodes[x];
+        if n.kind == NK_PAREN { x = n.a; continue; }
+        if n.kind == NK_UNARY && n.b >= 0 && n.b < p.source.len && p.source[n.b] == '&' {
+            x = n.a;
+            continue;
+        }
+        break;
+    }
+    if x >= 0 && x < p.nodes.len && p.nodes[x].kind == NK_NAME { return p.nodes[x].binding; }
+    return -1;
+}
+
+recursive fn binding_is_slice_like(p: Program&, bi: i64, depth: i64) -> bool {
+    if bi < 0 || bi >= p.bindings.len || depth > 24 { return false; }
+    let b = p.bindings[bi];
+    if b.kind == BK_FIELD { return false; }
+    var tid = b.type_id;
+    if tid < 0 && (b.kind == BK_LET || b.kind == BK_VAR || b.kind == BK_CONST) {
+        tid = binding_type(p, bi, depth + 1);
+    }
+    if tid < 0 || tid >= p.t_kind.len { return false; }
+    let k = p.t_kind[tid];
+    if k == TK_SLICE { return true; }
+    if k == TK_REF {
+        let e = p.t_elem[tid];
+        if e >= 0 && e < p.t_kind.len && p.t_kind[e] == TK_SLICE { return true; }
+    }
+    return false;
+}
+
+recursive fn mark_binding_mutated(p: Program&, bi: i64, depth: i64) {
+    if bi < 0 || bi >= p.bindings.len || depth > 32 { return; }
+    if p.b_mut[bi] != 0 { return; }
+    p.b_mut[bi] = 1;
+    let b = p.bindings[bi];
+    if b.kind == BK_FIELD { return; }
+    // A reference-to-slice binding points at a slice slot: a write through it
+    // can change the slot's root, even when the reference itself is not
+    // reassigned.
+    var tid = b.type_id;
+    if tid < 0 && (b.kind == BK_LET || b.kind == BK_VAR || b.kind == BK_CONST) {
+        tid = binding_type(p, bi, depth + 1);
+    }
+    if tid >= 0 && tid < p.t_kind.len && p.t_kind[tid] == TK_REF {
+        let e = p.t_elem[tid];
+        if e >= 0 && e < p.t_kind.len && p.t_kind[e] == TK_SLICE {
+            let init = binding_init_node(p, bi);
+            if init >= 0 {
+                let sbi = unwrap_name_binding(p, init, 0);
+                if sbi >= 0 && sbi != bi && binding_is_slice_like(p, sbi, depth + 1) {
+                    mark_binding_mutated(p, sbi, depth + 1);
+                }
+            }
+        }
+    }
+}
+
+fn member_is_readonly_call(p: Program&, member: i64) -> bool {
+    if member < 0 || member >= p.nodes.len { return false; }
+    let n = p.nodes[member];
+    if n.kind != NK_MEMBER || n.b < 0 || n.c <= n.b || n.c > p.source.len { return false; }
+    let w = p.source[n.b..n.c];
+    return w == "len" || w == "to_bytes" || w == "bytes_of";
+}
+
+// A slice-like name whose slot can be reached by reference (explicit or
+// implicit reference, aggregate element, return) may be mutated through a
+// path the linter does not follow. Reading the slice value itself (iterable,
+// member, index, slice base) does not expose its slot.
+fn slice_name_escapes(p: Program&, ni: i64) -> bool {
+    if ni < 0 || ni >= p.nodes.len { return false; }
+    let bi = p.nodes[ni].binding;
+    if bi < 0 || !binding_is_slice_like(p, bi, 0) { return false; }
+    var x = ni;
+    var steps = 0;
+    while steps < 64 {
+        let par = p.nodes[x].parent;
+        if par < 0 || par >= p.nodes.len { return false; }
+        let pn = p.nodes[par];
+        if pn.kind == NK_PAREN { x = par; steps++; continue; }
+        if pn.kind == NK_MEMBER && pn.a == x { return false; }
+        if pn.kind == NK_INDEX && pn.a == x { return false; }
+        if pn.kind == NK_SLICE && pn.a == x { return false; }
+        if pn.kind == NK_FOR && pn.b == x { return false; }
+        if pn.kind == NK_UNARY { return true; }
+        if pn.kind == NK_LET || pn.kind == NK_BINARY || pn.kind == NK_ARRAY
+            || pn.kind == NK_ARRAY_REP || pn.kind == NK_STRUCT_LIT || pn.kind == NK_CALL
+            || pn.kind == NK_RETURN { return true; }
+        x = par;
+        steps++;
+    }
+    return true;
+}
+
+// Mark slice-like bindings whose slot can change: direct assignment, a call
+// argument, or a mutating member call on the slice receiver. The fact layer
+// then answers an unknown root instead of keeping the initializer root.
+fn mark_mutations(p: Program&) {
+    for ni in 0..p.nodes.len {
+        if p.nodes[ni].kind == NK_NAME && slice_name_escapes(p, ni) {
+            let bi = p.nodes[ni].binding;
+            if bi >= 0 { mark_binding_mutated(p, bi, 0); }
+        }
+    }
+    for ni in 0..p.nodes.len {
+        let n = p.nodes[ni];
+        if n.kind == NK_BINARY && assignment_op_len(p, n.c) > 0 {
+            let lhs = n.a;
+            var x = lhs;
+            var steps = 0;
+            while x >= 0 && x < p.nodes.len && steps < 16 && p.nodes[x].kind == NK_PAREN {
+                x = p.nodes[x].a;
+                steps++;
+            }
+            if x >= 0 && x < p.nodes.len && p.nodes[x].kind == NK_NAME && p.nodes[x].binding >= 0 {
+                mark_binding_mutated(p, p.nodes[x].binding, 0);
+            }
+        }
+    }
+    for ni in 0..p.nodes.len {
+        let n = p.nodes[ni];
+        if n.kind != NK_CALL { continue; }
+        let callee = n.a;
+        var c = n.first;
+        while c >= 0 && c < p.nodes.len {
+            let nx = p.nodes[c].next;
+            if c != callee && p.nodes[c].kind != NK_BLOCK {
+                let bi = unwrap_name_binding(p, c, 0);
+                if bi >= 0 && binding_is_slice_like(p, bi, 0) {
+                    mark_binding_mutated(p, bi, 0);
+                }
+            }
+            c = nx;
+        }
+        if callee >= 0 && callee < p.nodes.len && p.nodes[callee].kind == NK_MEMBER && !member_is_readonly_call(p, callee) {
+            let bi = unwrap_name_binding(p, p.nodes[callee].a, 0);
+            if bi >= 0 && binding_is_slice_like(p, bi, 0) {
+                mark_binding_mutated(p, bi, 0);
+            }
+        }
+    }
 }
 
 fn root_add(p: Program&, base: i64, parent: i64, field: i64, kind: i64, scope: i64) -> i64 {
@@ -172,8 +286,19 @@ fn roots_alias(p: Program&, a: i64, b: i64) -> i64 {
     }
     if ka == RK_PARAM || kb == RK_PARAM {
         if ka == RK_PARAM && kb == RK_PARAM { return ALIAS_MAYBE; }
-        let other = if ka == RK_PARAM { kb } else { ka };
-        if other == RK_LOCAL { return ALIAS_NO; }
+        let proot = if ka == RK_PARAM { ca } else { cb };
+        let oroot = if ka == RK_PARAM { cb } else { ca };
+        let other = p.r_kind[oroot];
+        if other == RK_LOCAL {
+            // A parameter of a nested function or lambda can receive an
+            // enclosing function's local, whose captured root canonicalises
+            // back to that local. Only a local of the same function is
+            // provably distinct from the parameter.
+            let sp = scope_fn(p, p.r_scope[proot]);
+            let so = scope_fn(p, p.r_scope[oroot]);
+            if sp < 0 || so < 0 || sp != so { return ALIAS_MAYBE; }
+            return ALIAS_NO;
+        }
         if other == RK_GLOBAL || other == RK_CAPTURED { return ALIAS_MAYBE; }
         return ALIAS_NO;
     }
@@ -184,7 +309,7 @@ fn scope_fn(p: Program&, scope: i64) -> i64 {
     var s = scope;
     var steps = 0;
     while s >= 0 && s < p.scopes.len && steps < 128 {
-        if p.scopes[s].kind == SK_FN { return s; }
+        if p.scopes[s].kind == SK_FN || p.scopes[s].kind == SK_LAMBDA { return s; }
         s = p.scopes[s].parent;
         steps++;
     }
@@ -227,11 +352,9 @@ fn fill_shape(p: Program&, node: i64, ak: i64, cap: i64, mask: i64, elem: i64) {
     if elem >= 0 && elem < p.t_kind.len {
         p.f_elem_linear[node] = type_has_linear(p, elem, 0);
         p.f_elem_relref[node] = type_has_relref(p, elem, 0);
-        p.f_elem_bytes[node] = type_is_bytes(p, elem, 0);
     } else {
         p.f_elem_linear[node] = FV_UNKNOWN;
         p.f_elem_relref[node] = FV_UNKNOWN;
-        p.f_elem_bytes[node] = FV_UNKNOWN;
     }
 }
 
@@ -422,6 +545,24 @@ recursive fn binding_root(p: Program&, bi: i64, use_scope: i64, depth: i64) -> i
     }
     let b = p.bindings[bi];
     let tid = binding_type(p, bi, depth + 1);
+    // A reference to a slice names a slice slot whose target array can be
+    // rebound; its loaded root is not stable, so keep it unknown.
+    if tid >= 0 && tid < p.t_kind.len && p.t_kind[tid] == TK_REF {
+        let re = p.t_elem[tid];
+        if re >= 0 && re < p.t_kind.len && p.t_kind[re] == TK_SLICE {
+            if rk == RK_CAPTURED { return -1; }
+            p.b_root[bi] = -1;
+            return -1;
+        }
+    }
+    if p.b_mut[bi] != 0 && tid >= 0 && tid < p.t_kind.len {
+        let mk = p.t_kind[tid];
+        if mk == TK_SLICE || mk == TK_REF || mk == TK_ARRAY {
+            if rk == RK_CAPTURED { return -1; }
+            p.b_root[bi] = -1;
+            return -1;
+        }
+    }
     let init = binding_init_node(p, bi);
     var init_root: i64 = -1;
     if init >= 0 {
@@ -502,7 +643,8 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
                 set_expr_facts(p, node, -1, FV_UNKNOWN, -1);
                 return -1;
             }
-            let tid = binding_type(p, bi, depth + 1);
+            let raw_tid = binding_type(p, bi, depth + 1);
+            let tid = load_type(p, raw_tid);
             let wr = binding_writable(p, bi, n.scope, depth + 1);
             let root = binding_root(p, bi, n.scope, depth + 1);
             set_expr_facts(p, node, tid, wr, root);
@@ -569,15 +711,23 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
             return -1;
         }
         if opc == '&' {
-            var rt: i64 = -1;
-            if t0 >= 0 && t0 < p.t_kind.len {
-                rt = add_type(p, TK_REF);
-                p.t_elem[rt] = t0;
-                p.t_lenstore[rt] = 0;
-                p.t_flags[rt] = 0;
-            }
             let wr = if c >= 0 && c < p.nodes.len { p.f_writable[c] } else { FV_UNKNOWN };
             let root = if c >= 0 && c < p.nodes.len { p.f_root[c] } else { -1 };
+            // No references to references: & of a reference location yields
+            // the stored reference, loaded.
+            if t0 >= 0 && t0 < p.t_kind.len && p.t_kind[t0] == TK_REF {
+                set_expr_facts(p, node, t0, wr, root);
+                return t0;
+            }
+            if t0 < 0 || t0 >= p.t_kind.len || wr == FV_UNKNOWN {
+                set_expr_facts(p, node, -1, FV_UNKNOWN, root);
+                return -1;
+            }
+            let pt = plain_of(p, t0);
+            let rt = add_type(p, TK_REF);
+            p.t_elem[rt] = pt;
+            p.t_lenstore[rt] = 0;
+            p.t_flags[rt] = if wr == FV_NO { TF_CONST } else { 0 };
             set_expr_facts(p, node, rt, wr, root);
             return rt;
         }
@@ -659,12 +809,27 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
                 else if elem >= 0 && elem < p.t_kind.len && (p.t_flags[elem] & TF_CONST) != 0 { wr = FV_NO; }
                 else { wr = bw; }
             }
-            let root = if base >= 0 && base < p.nodes.len { p.f_root[base] } else { -1 };
+            // Inline elements live inside the base array. Reference and slice
+            // elements point elsewhere, and a dynamic index does not name one
+            // element, so their roots stay unknown.
+            var root: i64 = -1;
+            let ek = if elem >= 0 && elem < p.t_kind.len { p.t_kind[elem] } else { TK_UNKNOWN };
+            let has_inline_elem = ek != TK_UNKNOWN && ek != TK_NAMED && ek != TK_GENERIC
+                && ek != TK_REF && ek != TK_SLICE && ek != TK_FN && type_is_fixed_class(p, elem) == FV_YES;
+            // Only an array starts at its root; a slice view can start at an
+            // offset, so its element path is not known without the view base.
+            if has_inline_elem && p.t_kind[t] == TK_ARRAY {
+                let key = const_index_field(p, idx);
+                let br = if base >= 0 && base < p.nodes.len { p.f_root[base] } else { -1 };
+                let cr = root_canonical(p, br);
+                if key != 0 && cr >= 0 && cr < p.r_base.len {
+                    root = root_add(p, p.r_base[cr], cr, key, p.r_kind[cr], p.r_scope[cr]);
+                }
+            }
             set_expr_facts(p, node, rt, wr, root);
             return rt;
         }
-        let root = if base >= 0 && base < p.nodes.len { p.f_root[base] } else { -1 };
-        set_expr_facts(p, node, -1, FV_UNKNOWN, root);
+        set_expr_facts(p, node, -1, FV_UNKNOWN, -1);
         return -1;
     }
     if kind == NK_SLICE {
@@ -745,6 +910,21 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
             set_expr_facts(p, node, -1, FV_NO, root);
             return -1;
         }
+        // An array literal is homogeneous; mixed or unknown elements leave
+        // the literal type unknown instead of taking the first element.
+        var all_same = true;
+        var cc = n.first;
+        var csteps = 0;
+        while cc >= 0 && cc < p.nodes.len && csteps < 2048 {
+            csteps++;
+            let ci = cc;
+            cc = p.nodes[ci].next;
+            if p.f_type[ci] < 0 || type_equal(p, et, p.f_type[ci], 0) != FV_YES { all_same = false; }
+        }
+        if !all_same {
+            set_expr_facts(p, node, -1, FV_UNKNOWN, root);
+            return -1;
+        }
         let fixed = type_is_fixed_class(p, et);
         if fixed == FV_UNKNOWN {
             set_expr_facts(p, node, -1, FV_NO, root);
@@ -823,16 +1003,18 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
             let fbi = struct_find_field(p, decl, n.b, n.c);
             if fbi >= 0 {
                 let ft = struct_field_type(p, fbi);
+                let ftval = load_type(p, ft);
                 let fb = p.bindings[fbi];
                 var root: i64 = -1;
                 let base_root = if base >= 0 && base < p.nodes.len { p.f_root[base] } else { -1 };
-                var ext_root = base_root;
-                if ext_root >= 0 && ext_root < p.r_base.len && p.r_kind[ext_root] == RK_CAPTURED && p.r_field[ext_root] < 0 && p.r_parent[ext_root] >= 0 {
-                    ext_root = p.r_parent[ext_root];
-                }
+                let ext_root = root_canonical(p, base_root);
                 if ext_root >= 0 && ext_root < p.r_base.len && ft >= 0 && ft < p.t_kind.len {
                     let ftk = p.t_kind[ft];
-                    if ftk == TK_ARRAY || ftk == TK_STRUCT {
+                    // Inline fields (arrays, structs, enums, scalars) belong to
+                    // the base's storage. A reference or slice field points at
+                    // storage reached through the loaded value, so its root is
+                    // unknown here.
+                    if ftk != TK_REF && ftk != TK_SLICE && ftk != TK_UNKNOWN && ftk != TK_NAMED && ftk != TK_GENERIC && ftk != TK_FN {
                         root = root_add(p, p.r_base[ext_root], ext_root, fbi, p.r_kind[ext_root], p.r_scope[ext_root]);
                     }
                 }
@@ -841,8 +1023,8 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
                 if fb.field_const != 0 { wr = FV_NO; }
                 else if ft >= 0 && ft < p.t_kind.len && (p.t_flags[ft] & TF_CONST) != 0 { wr = FV_NO; }
                 else { wr = bw; }
-                set_expr_facts(p, node, ft, wr, root);
-                return ft;
+                set_expr_facts(p, node, ftval, wr, root);
+                return ftval;
             }
         }
         set_expr_facts(p, node, -1, FV_UNKNOWN, -1);
@@ -860,9 +1042,16 @@ recursive fn eval_node(p: Program&, node: i64, depth: i64) -> i64 {
 
 // One shared fact build after syntax parsing/name resolution. All facts live in
 // flat parallel arrays keyed by node or binding id; no second tree is built.
-fn resolve_facts(p: Program&) {
+fn prepare_facts(p: Program&) {
     init_fact_arrays(p);
     resolve_all_types(p);
+    mark_mutations(p);
+}
+
+// Full fact materialisation for fact tests and inspection helpers. The CLI
+// uses prepare_facts and evaluates only nodes a rule actually asks about.
+fn resolve_facts(p: Program&) {
+    prepare_facts(p);
     for i in 0..p.nodes.len { eval_node(p, i, 0); }
 }
 
@@ -891,6 +1080,5 @@ fn fact_alias_nodes(p: Program&, a: i64, b: i64) -> i64 {
 
 fn parse_source(p: Program&) {
     parse_program(p);
-    resolve_aliases(p);
     resolve_names(p);
 }

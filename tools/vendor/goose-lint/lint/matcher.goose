@@ -193,6 +193,11 @@ fn match_push_loop(p: Program&, for_idx: i64, hits: Hit[>..]&) {
     let loop_bi = loop_binding_for(p, pat);
     if loop_bi < 0 { return; }
     if p.nodes[arg].binding != loop_bi { return; }
+    // Demand-driven facts: evaluate only the expressions this candidate rule
+    // asks about. Everything else keeps its initialized unknown state.
+    eval_node(p, recv, 0);
+    eval_node(p, iter, 0);
+    eval_node(p, arg, 0);
     // Destination shape: writable grow-only or grow-shrink array through a
     // direct array/slice or plain reference. Limited, fixed, variable and
     // slice receivers are not covered by the rewrite's success guarantee.

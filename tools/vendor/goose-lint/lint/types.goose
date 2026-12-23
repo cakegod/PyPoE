@@ -115,7 +115,6 @@ fn add_type(p: Program&, kind: i64) -> i64 {
     p.t_size.push(-2);
     p.t_linear.push(-1);
     p.t_relref.push(-1);
-    p.t_bytes.push(-1);
     return idx;
 }
 
@@ -510,7 +509,6 @@ fn type_copy(p: Program&, dst: i64, src: i64, extra_flags: i64) {
     p.t_size[dst] = -2;
     p.t_linear[dst] = -1;
     p.t_relref[dst] = -1;
-    p.t_bytes[dst] = -1;
 }
 
 fn type_new_copy(p: Program&, src: i64, flags: i64) -> i64 {
@@ -873,13 +871,12 @@ recursive fn type_props(p: Program&, tid: i64, depth: i64) {
     let flags = p.t_flags[tid];
     var lin = FV_NO;
     var rel = FV_NO;
-    var by = FV_NO;
     if k == TK_UNKNOWN || k == TK_NAMED || k == TK_GENERIC {
-        lin = FV_UNKNOWN; rel = FV_UNKNOWN; by = FV_UNKNOWN;
+        lin = FV_UNKNOWN; rel = FV_UNKNOWN;
     } else if k == TK_ENUM {
         // The compiler's HoldsLinear has no enum case: valid enum payloads
         // cannot hold linear values (BuildVariant rejects them).
-        lin = FV_NO; by = FV_NO;
+        lin = FV_NO;
         let node = enum_decl_node(p, p.t_decl[tid]);
         if node < 0 { rel = FV_UNKNOWN; }
         else {
@@ -938,19 +935,7 @@ recursive fn type_props(p: Program&, tid: i64, depth: i64) {
         if e >= 0 && e < p.t_kind.len {
             lin = if p.t_linear[e] < 0 { FV_UNKNOWN } else { p.t_linear[e] };
             rel = if p.t_relref[e] < 0 { FV_UNKNOWN } else { p.t_relref[e] };
-            let ek = p.t_kind[e];
-            if ek == TK_U8 { by = FV_YES; }
-            else if ek == TK_UNKNOWN || ek == TK_NAMED || ek == TK_GENERIC { by = FV_UNKNOWN; }
-            else { by = FV_NO; }
-        } else { lin = FV_UNKNOWN; rel = FV_UNKNOWN; by = FV_UNKNOWN; }
-    } else if k == TK_SLICE {
-        let e = p.t_elem[tid];
-        if e >= 0 && e < p.t_kind.len {
-            let ek = p.t_kind[e];
-            if ek == TK_U8 { by = FV_YES; }
-            else if ek == TK_UNKNOWN || ek == TK_NAMED || ek == TK_GENERIC { by = FV_UNKNOWN; }
-            else { by = FV_NO; }
-        } else { by = FV_UNKNOWN; }
+        } else { lin = FV_UNKNOWN; rel = FV_UNKNOWN; }
     } else if k == TK_REF {
         let w = p.t_lenstore[tid];
         if w == 0 { rel = FV_NO; }
@@ -961,7 +946,6 @@ recursive fn type_props(p: Program&, tid: i64, depth: i64) {
     if (flags & TF_LINEAR) != 0 { lin = FV_YES; }
     p.t_linear[tid] = lin;
     p.t_relref[tid] = rel;
-    p.t_bytes[tid] = by;
 }
 
 fn type_has_linear(p: Program&, tid: i64, depth: i64) -> i64 {
@@ -980,14 +964,6 @@ fn type_has_relref(p: Program&, tid: i64, depth: i64) -> i64 {
     return v;
 }
 
-fn type_is_bytes(p: Program&, tid: i64, depth: i64) -> i64 {
-    if tid < 0 || tid >= p.t_kind.len { return FV_UNKNOWN; }
-    type_props(p, tid, depth);
-    let v = p.t_bytes[tid];
-    if v < 0 { return FV_UNKNOWN; }
-    return v;
-}
-
 // Exact compiler TypeEq, tri-state. Unknown/generic types are never assumed
 // equal. TF_CONST and TF_LINEAR take part at every nesting level.
 recursive fn type_equal(p: Program&, a: i64, b: i64, depth: i64) -> i64 {
@@ -996,8 +972,12 @@ recursive fn type_equal(p: Program&, a: i64, b: i64, depth: i64) -> i64 {
     let kb = p.t_kind[b];
     if ka == TK_UNKNOWN || kb == TK_UNKNOWN || ka == TK_NAMED || kb == TK_NAMED { return FV_UNKNOWN; }
     if ka == TK_GENERIC || kb == TK_GENERIC {
-        if ka != TK_GENERIC || kb != TK_GENERIC { return FV_NO; }
-        if p.t_decl[a] >= 0 && p.t_decl[a] == p.t_decl[b] { return FV_YES; }
+        // A type parameter compares equal only with the same parameter.
+        // Any other comparison depends on the instantiation, so it stays
+        // unknown instead of claiming the types differ for every call.
+        if ka == TK_GENERIC && kb == TK_GENERIC && p.t_decl[a] >= 0 && p.t_decl[a] == p.t_decl[b] {
+            return FV_YES;
+        }
         return FV_UNKNOWN;
     }
     if ka != kb { return FV_NO; }
@@ -1044,13 +1024,9 @@ recursive fn type_equal(p: Program&, a: i64, b: i64, depth: i64) -> i64 {
             if da >= 0 && db >= 0 {
                 pool_eq = if da == db { FV_YES } else { FV_NO };
             } else {
-                let sa = p.t_pool_start[a];
-                let sb = p.t_pool_start[b];
-                if sa >= 0 && sb >= 0 && p.t_pool_end[a] > sa && p.t_pool_end[b] > sb {
-                    let na = p.source[sa..p.t_pool_end[a]];
-                    let nb = p.source[sb..p.t_pool_end[b]];
-                    pool_eq = if na != nb { FV_NO } else { FV_UNKNOWN };
-                } else { pool_eq = FV_UNKNOWN; }
+                // An unresolved pool spelling may be a qualified alias of
+                // another pool, so only resolved declarations prove NO.
+                pool_eq = FV_UNKNOWN;
             }
         }
         let sub_eq = type_equal(p, p.t_elem[a], p.t_elem[b], depth + 1);
@@ -1089,6 +1065,18 @@ recursive fn type_equal(p: Program&, a: i64, b: i64, depth: i64) -> i64 {
         return FV_UNKNOWN;
     }
     return FV_UNKNOWN;
+}
+
+// ast.h PlainOf: clears outer const/linear on a value type; references and
+// slices keep their qualifiers because those are about their own pointee.
+fn plain_of(p: Program&, tid: i64) -> i64 {
+    if tid < 0 || tid >= p.t_kind.len { return -1; }
+    let k = p.t_kind[tid];
+    if k == TK_REF || k == TK_SLICE { return tid; }
+    if (p.t_flags[tid] & (TF_CONST | TF_LINEAR)) == 0 { return tid; }
+    let t = type_new_copy(p, tid, 0);
+    p.t_flags[t] = p.t_flags[t] & ~(TF_CONST | TF_LINEAR);
+    return t;
 }
 
 // Value load semantics from TypeCheck::LoadType: a const non-ref value loads

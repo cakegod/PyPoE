@@ -104,6 +104,7 @@ def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(
     )
 
 
+@pytest.mark.ported("catalog.goose")
 def test_patch_changes_only_one_shard_and_its_directory(tmp_path: Path) -> None:
     first = Catalog(tmp_path / "old", "1.0", 1600)
     expect_result(first.add("Records", records()))
@@ -116,6 +117,7 @@ def test_patch_changes_only_one_shard_and_its_directory(tmp_path: Path) -> None:
         assert content_digest(path.read_text(encoding="utf-8")) == digest
 
 
+@pytest.mark.ported("catalog.goose")
 def test_catalog_retains_failed_table_with_actual_build(tmp_path: Path) -> None:
     first = Catalog(tmp_path, "1.0")
     expect_result(first.add("Records", records()))
@@ -128,6 +130,7 @@ def test_catalog_retains_failed_table_with_actual_build(tmp_path: Path) -> None:
         expect_result(read_manifest(first.manifest() + " -- changed"))
 
 
+@pytest.mark.ported("catalog.goose")
 def test_zero_is_an_id_and_never_the_blank_group(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0")
     spec = TableSpec([Field(name="Id", type="int")])
@@ -138,6 +141,7 @@ def test_zero_is_an_id_and_never_the_blank_group(tmp_path: Path) -> None:
     assert catalog.unindexed["Repeated"] == {"0": [0, 1]}
 
 
+@pytest.mark.ported("catalog.goose")
 def test_missing_and_duplicate_ids_report_exact_rows_without_changing_lua_keys(
     tmp_path: Path,
 ) -> None:
@@ -148,6 +152,7 @@ def test_missing_and_duplicate_ids_report_exact_rows_without_changing_lua_keys(
     assert '["ids"]={["dup"]=0}' in catalog.shards[entry.digest].read_text()
 
 
+@pytest.mark.ported("catalog.goose")
 def test_shards_flush_at_fixed_boundaries_without_losing_duplicate_ids(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0", page_bytes=16384)
     spec = TableSpec([Field(name="Id", type="ref|string")])
@@ -164,6 +169,7 @@ def test_shards_flush_at_fixed_boundaries_without_losing_duplicate_ids(tmp_path:
     assert catalog.unindexed["Lookup"]["duplicate"] == [0, block, 2 * block]
 
 
+@pytest.mark.ported("catalog.goose")
 def test_utf8_rows_flush_as_soon_as_a_block_exceeds_the_byte_budget(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0", page_bytes=16384)
     spec = TableSpec([Field(name="Text", type="ref|string")])
@@ -182,6 +188,7 @@ def test_utf8_rows_flush_as_soon_as_a_block_exceeds_the_byte_budget(tmp_path: Pa
     assert referenced_shards(directory, dataset.count) == catalog.shards.keys() - {dataset.digest}
 
 
+@pytest.mark.ported("catalog.goose")
 def test_shards_split_only_above_the_exact_encoded_limit(tmp_path: Path) -> None:
     text = "é" * 250
     line = literal([text])
@@ -199,6 +206,7 @@ def test_shards_split_only_above_the_exact_encoded_limit(tmp_path: Path) -> None
     assert referenced_shards(directory, dataset.count) == {digest for _, digest in expected}
 
 
+@pytest.mark.ported("catalog.goose")
 def test_sorted_key_shards_retain_the_original_row_numbers_across_blocks(tmp_path: Path) -> None:
     block = 2048
     catalog = Catalog(tmp_path, "1.0", page_bytes=65536)
@@ -245,6 +253,7 @@ def test_late_decode_failure_discards_only_the_incomplete_table(
     assert set(catalog.directory.iterdir()) == set(catalog.shards.values())
 
 
+@pytest.mark.ported("catalog.goose")
 def test_manifest_rejects_rehashed_ambiguous_or_foreign_content(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0")
     expect_result(catalog.add("Records", records()))
@@ -259,6 +268,7 @@ def test_manifest_rejects_rehashed_ambiguous_or_foreign_content(tmp_path: Path) 
             expect_result(read_manifest(f"-- PyPoE {content_digest(body)}\n{body}"))
 
 
+@pytest.mark.ported("catalog.goose")
 def test_lua_literals_are_data_and_large_ids_are_exact() -> None:
     assert literal(2**64 - 1) == '"18446744073709551615"'
     assert literal([0, False, None, "\x00"]) == '{0,false,nil,"\\000"}'
@@ -332,6 +342,7 @@ def test_directory_requires_exact_shard_separators(separator: str) -> None:
         expect_result(referenced_shards(text.replace("},{", "}" + separator + "{"), 2))
 
 
+@pytest.mark.ported("catalog.goose")
 def test_only_exhaustive_single_build_results_can_be_released(tmp_path: Path) -> None:
     draft = Catalog(tmp_path, "1.2", expected=frozenset({"Known", "Absent"}))
     empty = draft.add_rows("Known", TableSpec(), [])
@@ -351,6 +362,7 @@ def test_only_exhaustive_single_build_results_can_be_released(tmp_path: Path) ->
         expect_result(CatalogRelease(draft, {}, "1.2", "a" * 64))
 
 
+@pytest.mark.ported("catalog.goose")
 def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path: Path) -> None:
     old = Catalog(tmp_path / "old", "1.0")
     previous = old.add("Old", records())
@@ -363,6 +375,7 @@ def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path: Path
     assert read_manifest(release.text)["Empty"].count == 0
 
 
+@pytest.mark.ported("catalog.goose")
 def test_incomplete_catalog_with_a_valid_current_index_cannot_be_activated(tmp_path: Path) -> None:
     from pypoe.game.schemas import load_for_poe2_patch
 
@@ -385,6 +398,7 @@ def test_incomplete_catalog_with_a_valid_current_index_cannot_be_activated(tmp_p
         )
 
 
+@pytest.mark.ported("catalog.goose")
 def test_matching_index_cannot_authorize_an_unreviewed_layout(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0.0.4.3", expected=frozenset({"Stats"}), layout_digest="0" * 64)
     expect_result(catalog.add_rows("Stats", TableSpec(), []))
@@ -400,6 +414,7 @@ def test_matching_index_cannot_authorize_an_unreviewed_layout(tmp_path: Path) ->
 
 
 @pytest.mark.parametrize("damage", ["missing", "extra", "modified", "deleted"])
+@pytest.mark.ported("catalog.goose")
 def test_release_requires_exactly_the_reachable_verified_shards(
     tmp_path: Path, damage: str
 ) -> None:
@@ -420,6 +435,7 @@ def test_release_requires_exactly_the_reachable_verified_shards(
         expect_result(CatalogRelease(draft, {}, draft.build, "a" * 64))
 
 
+@pytest.mark.ported("catalog.goose")
 def test_partial_table_cannot_claim_a_complete_dataset(tmp_path: Path) -> None:
     source = records()
     expect_result(source.table_data.pop())

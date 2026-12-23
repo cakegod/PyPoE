@@ -50,8 +50,8 @@ goose-test type checking, debug execution and a native build. The table suite
 runs the native CLI export itself and checks known fixture values without
 consulting Python. CI separately runs the Python comparison suites. Python quality jobs remain required.
 The test framework prerequisites, commands, environment contract, migration
-snapshot (48 suite files, 149 test functions; 29 cloud-runnable suites yield
-889 passed, 0 failed, 3 skipped, 827 iterations per backend) and cloud blockers
+snapshot (48 suite files, 165 test functions; 29 cloud-runnable suites yield
+905 passed, 0 failed, 3 skipped, 827 iterations per backend) and cloud blockers
 are documented in [goose-test.md](goose-test.md). `make check` uses
 `tools/goose-test check`, which validates the native compile/link and fails
 with exit 3 when ICU/Brotli headers are missing; it no longer reports green

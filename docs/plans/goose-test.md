@@ -189,9 +189,9 @@ when moved (`embed_file("../../data/default-build")`).
 
 ## Migration snapshot and feedback verification
 
-- Suite files: 48 under `goose/tests/`; test functions: 149.
-- Runnable in the cloud workspace: 29 suites, 82 functions, both debug and
-  native backends: **889 passed, 0 failed, 3 skipped, 827 iterations per
+- Suite files: 48 under `goose/tests/`; test functions: 165.
+- Runnable in the cloud workspace: 29 suites, 98 functions, both debug and
+  native backends: **905 passed, 0 failed, 3 skipped, 827 iterations per
   backend**. The three skips are opt-in env gates:
   `gem_format::test_roundtrip_paths`, `translation_cases::test_decimal_format`,
   `translations::test_external_paths`.

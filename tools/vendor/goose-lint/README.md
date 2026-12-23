@@ -191,8 +191,10 @@ indexes, calls, compound assignments, different names, globals, comments
 and strings stay clean. `unchecked-cast` only matches an explicit `as!`
 expression; checked `as` casts stay clean. `unmet-expectation` only considers
 real line comments.
-No copy or append rewrites are recommended based on names alone. The measured `for x in xs { out.push(x) }` to `out.append(xs)` rewrite was dropped: this syntactic, scope-only linter cannot decide its element-type, array-kind, linear/self-relative-element or storage-root non-aliasing preconditions, and Goose v2026.6 accepts push loops that `append` rejects or handles failure differently. It never
+No copy or append rewrites are recommended based on names alone. It never
 rewrites sources. Use `goose check` and `goose format --check` alongside it.
+
+The measured `for x in xs { out.push(x) }` to `out.append(xs)` rewrite was dropped, not disabled: Goose v2026.6 accepts push loops that `append` rejects (implicit element widening, `for &x` over linear-element arrays) and checks a limited array's total capacity before copying at a different source location; this syntactic, scope-only linter cannot decide the element-type, array-kind, linear/self-relative-element or storage-root non-aliasing preconditions.
 Directory discovery uses glibc's `readlink` because Goose v2026.6's `os.is_dir`
 follows symlinks.
 

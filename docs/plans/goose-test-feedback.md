@@ -1177,7 +1177,22 @@ This batch added 27 ported cases. Python stays runnable as the reference.
   keystone lookup, use the DAT fixture builder and register the table in the
   quantifier cache. This tests that `double` affects display only, not the tree
   used to look up a name, and keeps revisions and ranged inputs distinct.
-- The numeric reader index still buckets raw unsigned values: `0xfefefefe` and
-  `0xffffffff` are both missing in cells, but aren't one ordered null bucket.
-  Keep the Python read-only relation index test pending until the native index
-  distinguishes relation semantics from raw integer lookup.
+
+### Relation indexing, translation lookups and gem audit
+
+- **Resolved:** `ensure_index(column, true)` groups DAT null markers in one
+  relation bucket, in row order. The default raw index still distinguishes
+  `0xfefefefe` and `0xffffffff`. Switching modes invalidates old matches.
+- **Translation fixtures:** use the minimal client for lazy item-class reads
+  and synthetic Mods, Stats and ItemClasses rows for PoE 2 drop choices. A
+  missing or ambiguous required quantifier calls the CLI's fatal error path;
+  successful label assertions alone cannot cover those Python error cases.
+- **Goose borrowing:** finish each fake DAT before inserting it in `GemData`,
+  then construct `SkillData` once. Reinitializing a buffer after lending it to
+  the aggregate is rejected. For escaped pipes, bind a new conditional slice
+  rather than rebinding a caller-backed slice to local decoded storage.
+- **Gem audits:** verify shared lines against complete source blocks and keep
+  checking for holes beyond the visible support cap. A translated stat line
+  can replace absent prose, but cannot excuse losing supplied prose. Keep the
+  selected description through packing, after command redirects, support
+  fallback and keyword conversion, so those operations need not run twice.

@@ -29,6 +29,8 @@ fn schedule(ids:i64[:],opts:Options&,jobs:i64,results:Result[>..]&) {
     for i in n {cursor.push(i);}
     for id,i in ids {lane[id]=i%n;}
     while results.len<ids.len {
+        let before=results.len;
+        var stop=false;
         var workers:i64[>..]=[];
         for k in n {
             var batch:i64[>..]=[];
@@ -53,6 +55,9 @@ fn schedule(ids:i64[:],opts:Options&,jobs:i64,results:Result[>..]&) {
             }
         }
         drain(results,ids,lane,cursor,n);
-        if opts.fast {break;}
+        if opts.fast {
+            for r in results {if r.failed {stop=true; break;}}
+            if stop {break;}
+        }
     }
 }

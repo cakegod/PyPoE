@@ -28,6 +28,7 @@ for backend in --debug --native; do
     test "$(wc -l <"$out/rows")" = 6
     grep -q 'tests="6" failures="4"' "$out/suite"
     ./goose-test run tests/rows.goose "$backend" --filter 'matrix[middle]' --quiet
+    ./goose-test run tests/rows.goose "$backend" --filter 'indices[1]' --quiet
     reject run tests/rows.goose "$backend" --failed
     grep -q '0 passed, 4 failed' "$out/log"
     reject run tests/rows.goose "$backend" --filter 'matrix[absent]'
@@ -35,6 +36,11 @@ for backend in --debug --native; do
     reject run tests/rows.goose "$backend" --fail-fast
     grep -q '0 passed, 1 failed' "$out/log"
 done
+{
+    echo 'import testing from "../../../testing";'
+    for i in $(seq 1 130); do echo "fn test_$i(t: Test&) { t.truth(true); }"; done
+} >"$out/many.goose"
+./goose-test run "$out/many.goose" --native --fail-fast --quiet | grep -q '130 passed, 0 failed'
 ./goose-test verify examples/helpers.goose --strict --jobs 2
 reject run tests/hostile.goose --filter test_binary
 grep -q 'expected: bb' "$out/log"
@@ -84,11 +90,14 @@ for backend in --debug --native; do
     reject run tests/callbacks.goose "$backend"
     grep -q '1 passed, 5 failed, 1 skipped' "$out/log"
     grep -q 'incomplete callback' "$out/log"
+    grep -Fqx 'callbacks::test_generated_return[seed=1,case=1]' .cache/goose/history/tests/callbacks.goose.failed
+    reject run tests/callbacks.goose "$backend" --failed --filter generated_return
+    grep -q 'callbacks::test_generated_return\[seed=1,case=1\]' "$out/log"
     ./goose-test run tests/callbacks.goose "$backend" --filter legit_pass --strict
     reject run tests/callbacks.goose "$backend" --filter legit_fail
     grep -q '0 passed, 1 failed, 1 skipped' "$out/log"
     reject run tests/json_compare.goose "$backend" --strict
-    grep -q '3 passed, 10 failed' "$out/log"
+    grep -q '3 passed, 11 failed' "$out/log"
     grep -q 'invalid JSON' "$out/log"
     for name in reordered escaped large_equal; do
         ./goose-test run tests/json_compare.goose "$backend" --filter "$name" --strict --quiet

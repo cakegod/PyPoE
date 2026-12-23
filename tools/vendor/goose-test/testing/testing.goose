@@ -13,6 +13,7 @@ root struct Test {
     prior:               RetryCase[>..]                = [],
     verified:            RetryCase[>..]                = [],
     timed:               bool                          = false,
+    in_generated:        bool                          = false,
     case_start:          i64                           = 0,
     callbacks:           i64                           = 0,
     incomplete:          bool                          = false,
@@ -129,7 +130,11 @@ fn run_row<Body>(t, label: u8[:], number: i64, numeric: bool) {
         for c in label { if c <= 32 || c > 126 { t.fail("use printable ASCII labels without spaces"); } }
     }
     let i = t.seen; t.seen++;
-    if (t.selected >= 0 && t.selected != i) || (t.row_filter.len > 0 && t.row_filter != label) || (t.failed && t.fail_fast) { return; }
+    var allowed = t.selected < 0 || t.selected == i;
+    if allowed && t.row_filter.len > 0 {
+        allowed = if numeric { t.row_filter == str(number) } else { t.row_filter == label };
+    }
+    if !allowed || (t.failed && t.fail_fast) { return; }
     if t.retry.len > 0 {
         let retry_label = if numeric { str(number) } else { str(label) };
         if !t.retries.contains(retry_label) { return; }
@@ -182,7 +187,9 @@ fn generated<Body>(t, n: i64) {
     if t.selected >= 0 {
         if t.selected >= n { return; }
         t.iteration = t.selected; t.checks++;
+        t.in_generated = true;
         Body(t.selected);
+        t.in_generated = false;
         t.iteration = -1;
         t.verified.push(RetryCase { t.seed, t.selected });
         return;
@@ -193,18 +200,22 @@ fn generated<Body>(t, n: i64) {
             if retry.seed < 0 || retry.index < 0 || retry.index >= n { continue; }
             let previous = t.seed; t.seed = retry.seed;
             t.iteration = retry.index; t.checks++;
+            t.in_generated = true;
             Body(retry.index);
+            t.in_generated = false;
             t.iteration = -1;
             t.seed = previous;
             t.verified.push(RetryCase { retry.seed, retry.index });
         }
         return;
     }
+    t.in_generated = true;
     for i in n {
         t.iteration = i; t.checks++;
         Body(i);
         t.iteration = -1;
     }
+    t.in_generated = false;
     for retry in t.prior {
         if retry.seed == t.seed && retry.index >= 0 && retry.index < n { t.verified.push(RetryCase { retry.seed, retry.index }); }
     }
@@ -320,6 +331,9 @@ fn tokenize_json(text: u8[:]) -> bool, u8[>..] {
                     return false, str("json: invalid number at byte ", start);
                 }
             }
+            var look = i;
+            while look < text.len && (text[look] == ' ' || text[look] == '\n' || text[look] == '\r' || text[look] == '\t') { look++; }
+            if look < text.len && text[look] == ':' { return false, str("json: invalid number at byte ", start); }
             out.append("\"n"); out.append(text[start..i]); out.push('"');
         } else { out.push(c); i++; }
     }

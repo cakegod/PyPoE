@@ -19,4 +19,5 @@ fn test_string_number(t: Test&) { t.json_equal("\"1\"", "1"); }
 fn test_invalid(t: Test&) { t.json_equal("{", "{}"); }
 fn test_duplicate(t: Test&) { t.json_equal("{\"x\":1,\"x\":1}", "{\"x\":1,\"x\":1}"); }
 fn test_invalid_number(t: Test&) { t.json_equal("01", "01"); }
+fn test_numeric_key(t: Test&) { t.json_equal("{ 1 : 2}", "{ 1 : 2}"); }
 fn test_exponent_case(t: Test&) { t.json_equal("1e+2", "1E2"); }

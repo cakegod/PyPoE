@@ -30,7 +30,7 @@ fn run_one(id:i64,opts:Options&) -> Result {
     let start=clock_ns();
     var message=execute(t) {invoke(id,t);};
     let ns=clock_ns()-start;
-    if !t.incomplete && t.iteration>=0 && message.len>0 {
+    if (!t.incomplete || (t.in_generated && t.callbacks==0)) && t.iteration>=0 && message.len>0 {
         let index=t.iteration;
         let row_ns=if t.timed {clock_ns()-t.case_start} else {0};
         if t.skipped {
@@ -51,7 +51,7 @@ fn run_one(id:i64,opts:Options&) -> Result {
                 }
             }
         }
-        t.iteration=-1; message.clear();
+        t.incomplete=false; t.iteration=-1; message.clear();
     }
     if t.strict && (t.skipped || (message.len==0 && t.assertions==0 && t.rows.len==0)) {
         return Result {id:id,failed:true,skipped:false,partial:partial,cases:t.checks,ns:ns,message:diagnostic(str(if t.skipped {"unexpected skip: "} else {"no assertions"},message)),rows:copy(t.rows),verified:copy(t.verified)};
@@ -124,7 +124,7 @@ fn start_suite(){
     }
     for id in ids {
         let r=order[id];
-        if !r {if enabled("--fail-fast") && failed>0 {break;} abort("missing result");}
+        if !r {if opts.fast {continue;} abort("missing result");}
         cases_count+=r.cases;
         for row in r.rows {
             let bad=row_bad(row); let skip_row=row_skipped(row);

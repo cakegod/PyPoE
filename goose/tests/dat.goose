@@ -1,24 +1,30 @@
 import game from "../game";
 import binary;
 import std;
+import testing from "../../tools/vendor/goose-test/testing";
 
 // DAT strings end in two zero units; a single embedded zero is data.
 // Single-zero language records and length-bounded CSD text share the decoder.
-fn check_text(bytes: u8[:], doubled: bool, terminated: bool, s: u8[:], consumed: i64, valid: bool) {
+fn check_text<T>(t: T&, bytes: u8[:], doubled: bool, terminated: bool, s: u8[:], consumed: i64, valid: bool) {
     var pos = 0;
     let out, ok = game::utf16(bytes, pos, doubled, terminated);
-    if out != s || pos != consumed || ok != valid { abort("UTF-16 result, cursor or validity changed"); }
+    t.equal(out, s);
+    t.equal(pos, consumed);
+    t.equal(ok, valid);
 }
 
-fn main() {
-    check_text("A\x00\x00\x00B\x00\x00\x00\x00\x00!", true, true, "A\x00B", 8, true);
-    check_text("A\x00\x00\x00B\x00", false, true, "A", 4, true);
-    check_text("A\x00\x00\x00", true, true, "A\x00", 4, false);
-    check_text("A\x00B", false, false, "A", 2, false);
-    check_text("\x3c\xd8\x39\xdf", false, false, "🌹", 4, true);
-    check_text("\x00\xdc", false, false, "", 0, false);
-    check_text("\x00\xd8", true, true, "", 0, false);
-    check_text("\x00\xd8A\x00", true, true, "", 0, false);
+fn test_utf16(t: Test&) {
+    check_text(t, "A\x00\x00\x00B\x00\x00\x00\x00\x00!", true, true, "A\x00B", 8, true);
+    check_text(t, "A\x00\x00\x00B\x00", false, true, "A", 4, true);
+    check_text(t, "A\x00\x00\x00", true, true, "A\x00", 4, false);
+    check_text(t, "A\x00B", false, false, "A", 2, false);
+    check_text(t, "\x3c\xd8\x39\xdf", false, false, "🌹", 4, true);
+    check_text(t, "\x00\xdc", false, false, "", 0, false);
+    check_text(t, "\x00\xd8", true, true, "", 0, false);
+    check_text(t, "\x00\xd8A\x00", true, true, "", 0, false);
+}
+
+fn test_scalar_layout(t: Test&) {
     let scalars = game::layout("A:byte B:ubyte C:short D:ushort E:int F:uint G:float H:bool", 8);
     var sample_bytes: u8[>..] = [];
     binary::write_u32le(sample_bytes, 1);
@@ -29,33 +35,51 @@ fn main() {
     let data_row = game::open_dat(sample_bytes, scalars, 8);
     for expected, i in [-1, 255, -1, 65535, -1, 4294967295] {
         let cell = data_row.cells(0, scalars[i]);
-        if cell.integer(0) != expected || cell.missing(0) != (i == 5) { abort("integer width or sentinel"); }
+        t.equal(cell.integer(0), expected);
+        t.equal(cell.missing(0), i == 5);
     }
     let f = data_row.cells(0, scalars[6]);
     let flag = data_row.cells(0, scalars[7]);
     let value, number_ok = f.number(0);
-    if !number_ok || value != 1.5 || flag.integer(0) != 1 { abort("float or flag"); }
+    t.truth(number_ok);
+    t.equal(value, 1.5);
+    t.equal(flag.integer(0), 1);
+}
+
+fn test_minimal_itemclasses(t: Test&) {
     let raw = embed_file("../../tests/fixtures/minimal_data/Data/ItemClasses.datc64");
     let layout = game::schema(1, "", "ItemClasses");
     let table = game::open_dat(raw, layout, 8);
-    if table.count != 105 || table.width != 153 { abort("PoE 1 row layout"); }
+    t.equal(table.count, 105);
+    t.equal(table.width, 153);
     let id = table.column("Id");
     let name = table.column("Name");
     let achievements = table.column("IdentifyAchievements");
     var ids = game::RowIndex {};
-    if !ids.build(table, id) || ids.count() != table.count { abort("ItemClasses Id index"); }
+    t.truth(ids.build(table, id));
+    t.equal(ids.count(), table.count);
     for i in table.count {
         let text, ok = table.text(i, id);
-        if !ok || text.len == 0 || ids.lookup(text) != i { abort("missing Id"); }
-        if i == 0 && text != "LifeFlask" { abort("first Id"); }
-        if i == 104 && text != "VisualBowArrow" { abort("last Id"); }
+        t.truth(ok);
+        t.nonempty(text);
+        t.equal(ids.lookup(text), i);
+        if i == 0 { t.equal(text, "LifeFlask"); }
+        if i == 104 { t.equal(text, "VisualBowArrow"); }
         let label, valid = table.text(i, name);
-        if !valid || (i == 0 && label != "Life Flasks") || (i == 104 && label.len != 0) { abort("name"); }
-        for col in layout { if !table.valid(i, col) { abort("invalid cell"); } }
+        t.truth(valid);
+        if i == 0 { t.equal(label, "Life Flasks"); }
+        if i == 104 { t.equal(label.len, 0); }
+        for col in layout { t.truth(table.valid(i, col)); }
     }
     let list, ok = table.list(25, achievements);
-    if !ok || list.count != 1 || list.integer(0) != 9539 { abort("foreign key list"); }
-    if game::open_dat(raw[..3], layout, 8).width != 0 || game::open_dat(raw[..100], layout, 8).width != 0 { abort("accepted truncation"); }
+    t.truth(ok);
+    t.equal(list.count, 1);
+    t.equal(list.integer(0), 9539);
+    t.equal(game::open_dat(raw[..3], layout, 8).width, 0);
+    t.equal(game::open_dat(raw[..100], layout, 8).width, 0);
+}
+
+fn test_pointer_layouts(t: Test&) {
     for word in [4, 8] {
         let columns = game::layout("Label:ref|string Values:ref|list|int Other:ref|out", word);
         var data: u8[>..] = [];
@@ -70,23 +94,31 @@ fn main() {
         binary::write_i32le(data, -16843010);
         let sample = game::open_dat(data, columns, word);
         let label, good = sample.text(0, columns[0]);
-        if !good || label != "列🌹" { abort("UTF-16 surrogate pair"); }
+        t.truth(good);
+        t.equal(label, "列🌹");
         let values, found = sample.list(0, columns[1]);
-        if !found || values.integer(0) != -10 || !values.missing(1) { abort("list or null decoding"); }
+        t.truth(found);
+        t.equal(values.integer(0), -10);
+        t.truth(values.missing(1));
         let short = game::open_dat(data[..data.len - 1], columns, word);
-        if short.valid(0, columns[1]) { abort("truncated list"); }
+        t.truth(!short.valid(0, columns[1]));
         data[4] = 7;
-        if sample.valid(0, columns[0]) { abort("separator pointer"); }
+        t.truth(!sample.valid(0, columns[0]));
         data[4] = 8;
         data[4 + word * 5 + 8 + 4] = 0;
         data[4 + word * 5 + 8 + 5] = 0;
-        if sample.valid(0, columns[0]) { abort("unpaired surrogate"); }
+        t.truth(!sample.valid(0, columns[0]));
         for i in word { data[4 + i] = 255; data[4 + word + i] = 255; }
-        if sample.valid(0, columns[0]) || sample.valid(0, columns[1]) { abort("unbounded count or offset"); }
+        t.truth(!sample.valid(0, columns[0]));
+        t.truth(!sample.valid(0, columns[1]));
     }
+}
+
+fn test_patch_schemas(t: Test&) {
     for patch in ["", "1.0.0.1", "1.0.0.2.8", "1.0.0.5.2"] {
         let fields = game::schema(2, patch, "BaseItemTypes");
-        if fields.len == 0 || fields[4].name != "Name" || fields[4].offset != 32 { abort("PoE 2 schema"); }
+        t.nonempty(fields);
+        t.equal(fields[4].name, "Name");
+        t.equal(fields[4].offset, 32);
     }
-    print("Validated 105 ItemClasses records, DAT32/64 pointers and UTF-16");
 }

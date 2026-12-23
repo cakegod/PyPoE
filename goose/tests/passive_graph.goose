@@ -1,6 +1,7 @@
 import formats from "../formats";
 import binary;
 import std;
+import testing from "../../tools/vendor/goose-test/testing";
 
 fn sample(root_count: i64, edge_count: i64, curve: u32 = 0) -> u8[>..] {
     var b: u8[>..] = [7, 8, 2, 1, 6];
@@ -22,85 +23,121 @@ fn sample(root_count: i64, edge_count: i64, curve: u32 = 0) -> u8[>..] {
     return b;
 }
 
-fn check(raw: u8[:], root_count: i64, edges: i64) {
+fn check<T>(t: T&, raw: u8[:], root_count: i64, edges: i64) {
     var warnings: u8[>..] = [];
     var groups = 0;
     var nodes = 0;
     fn on_group(id: i64, group: formats::PassiveGroup) {
-        if id != groups || group.x != 2.5 || group.y != -4.0 || group.flag != 1 || group.node_count != (if id == 0 { 0 } else { 2 }) { abort("group"); }
+        t.equal(id, groups);
+        t.equal(group.x, 2.5);
+        t.equal(group.y, -4.0);
+        t.equal(group.flag, 1);
+        t.equal(group.node_count, if id == 0 { 0 } else { 2 });
         groups++;
     }
     let graph, error = formats::visit_passive_graph(raw, warnings, on_group) { g, n =>
-        if g != 1 { abort("parent"); }
+        t.equal(g, 1);
         let is_first = nodes == 0;
-        if n.skill != (if is_first { 12 as u32 } else { 0xffffffff as u32 }) || n.radius != (if is_first { 2 } else { 4 }) || n.position != (if is_first { 3 } else { 5 }) { abort("node header"); }
+        t.equal(n.skill, if is_first { 12 as u32 } else { 0xffffffff as u32 });
+        t.equal(n.radius, if is_first { 2 } else { 4 });
+        t.equal(n.position, if is_first { 3 } else { 5 });
         var j = 0;
         formats::psg_edges(n) { e =>
             if is_first {
-                if e.target != (34 + j) as u32 || e.spline != -j - 1 { abort("edge"); }
-            } else if e.target != 0xffffffff || e.spline != -2147483648 { abort("unsigned target and signed curve"); }
+                t.equal(e.target, (34 + j) as u32);
+                t.equal(e.spline, -j - 1);
+            } else {
+                t.equal(e.target, 0xffffffff as u32);
+                t.equal(e.spline, -2147483648);
+            }
             j++;
         };
-        if j != (if is_first { if edges <= 1000 { edges } else { 0 } } else { 1 }) { abort("edge count"); }
+        t.equal(j, if is_first { if edges <= 1000 { edges } else { 0 } } else { 1 });
         nodes++;
     };
-    if error.len != 0 { abort(error); }
-    if graph.major != 7 || graph.minor != 8 || graph.orbits.len != 2 || graph.orbits[0] != 1 || graph.orbits[1] != 6 || graph.group_count != 2 { abort("header"); }
-    if warnings != (if edges > 1000 { "Skipping 1001 connections for passive 12\n" } else { "" }) { abort("warnings"); }
+    if error.len != 0 { t.fail(error); }
+    t.equal(graph.major, 7);
+    t.equal(graph.minor, 8);
+    t.equal(graph.orbits.len, 2);
+    t.equal(graph.orbits[0], 1);
+    t.equal(graph.orbits[1], 6);
+    t.equal(graph.group_count, 2);
+    t.equal(warnings, if edges > 1000 { "Skipping 1001 connections for passive 12\n" } else { "" });
     var roots = 0;
     formats::psg_roots(graph) { r =>
-        if r != (if roots == 0 { 12 } else { roots as u32 }) { abort("root order"); }
+        t.equal(r, if roots == 0 { 12 as u32 } else { roots as u32 });
         roots++;
     };
-    if roots != root_count { abort("root count"); }
-    if groups != 2 || nodes != 2 { abort("group/node count"); }
+    t.equal(roots, root_count);
+    t.equal(groups, 2);
+    t.equal(nodes, 2);
 }
 
-fn main() {
-    for n in [0, 1, 1000, 1001] {
-        var bytes = sample(n % 2, n);
-        check(bytes, n % 2, n);
-        if n > 0 {
-            var warnings: u8[>..] = [];
-            let graph, error = formats::parse_passive_graph(bytes[..bytes.len - 25], warnings);
-            if error != "Truncated connections for passive 12" || warnings.len != 0 || graph.group_count != 0 { abort("truncated edge span precedes the skip warning"); }
-        }
-        bytes.append("ignored");
-        check(bytes, n % 2, n);
+fn edge_limit_case<T>(t: T&, n: i64) {
+    var bytes = sample(n % 2, n);
+    check(t, bytes, n % 2, n);
+    if n > 0 {
+        var warnings: u8[>..] = [];
+        let graph, error = formats::parse_passive_graph(bytes[..bytes.len - 25], warnings);
+        t.equal(error, "Truncated connections for passive 12");
+        t.equal(warnings.len, 0);
+        t.equal(graph.group_count, 0);
     }
-    check(sample(1000, 1), 1000, 1);
+    bytes.append("ignored");
+    check(t, bytes, n % 2, n);
+}
+
+fn test_passive_graph_edge_limits(t: Test&) {
+    for n in [0, 1, 1000, 1001] {
+        t.named(str("edges", n)) { edge_limit_case(t, n); };
+    }
+    t.named("root_limit") { check(t, sample(1000, 1), 1000, 1); };
+}
+
+fn test_passive_graph_errors(t: Test&) {
     var warnings: u8[>..] = [];
     let too_many = sample(1001, 0);
     let no_graph, too_many_error = formats::parse_passive_graph(too_many[..9], warnings);
-    if too_many_error != "root_length is unrealistically large at 1001" { abort("root limit before missing rows"); }
+    t.equal(too_many_error, "root_length is unrealistically large at 1001");
     let bad_root = sample(1, 0, 1);
     let no_root, root_error = formats::parse_passive_graph(bad_root, warnings);
-    if root_error != "Unknown extra value 1 set for root passive 12 at offset 9" { abort("root curvature"); }
+    t.equal(root_error, "Unknown extra value 1 set for root passive 12 at offset 9");
     let bytes = sample(1, 1);
     let good, error = formats::parse_passive_graph(bytes, warnings);
     for end in bytes.len {
         let partial, err = formats::parse_passive_graph(bytes[..end], warnings);
-        if err.len == 0 || partial.group_count != 0 || partial.roots.len != 0 { abort("partial graph returned"); }
+        if err.len == 0 { t.fail(str("partial graph returned at end ", end)); }
+        t.equal(partial.group_count, 0);
+        t.equal(partial.roots.len, 0);
     }
-    if good.group_count != 2 || good.roots.len != 8 { abort("earlier graph changed"); }
+    t.equal(good.group_count, 2);
+    t.equal(good.roots.len, 8);
     var kept_nodes = 0;
     fn keep_group(id: i64, v: formats::PassiveGroup) {}
     let used, walk_err = formats::psg_groups(good, warnings, keep_group) { id, n =>
-        if id != 1 || n.edges.len != 8 { abort("previous graph lost its connections"); }
+        t.equal(id, 1);
+        t.equal(n.edges.len, 8);
         kept_nodes++;
     };
-    if walk_err.len > 0 || used != good.groups.len || kept_nodes != 2 || binary::u32le(good.roots, 0) != 12 { abort("previous tree changed"); }
+    if walk_err.len > 0 { t.fail(walk_err); }
+    t.equal(used, good.groups.len);
+    t.equal(kept_nodes, 2);
+    t.equal(binary::u32le(good.roots, 0), 12 as u32);
     var floats = sample(1, 0);
     // First group begins at offset 21: negative zero and a NaN payload.
     floats[21] = 0; floats[22] = 0; floats[23] = 0; floats[24] = 128;
     floats[25] = 0x34; floats[26] = 0x12; floats[27] = 0xc0; floats[28] = 0x7f;
     fn check_bits(id: i64, group: formats::PassiveGroup) {
-        if id == 0 && (binary::bits_of_f32(group.x) != 0x80000000 || binary::bits_of_f32(group.y) != 0x7fc01234) { abort("float bits"); }
+        if id == 0 {
+            t.equal(binary::bits_of_f32(group.x), 0x80000000);
+            t.equal(binary::bits_of_f32(group.y), 0x7fc01234);
+        }
     }
     fn ignore_node(id: i64, n: formats::PassiveNode) {}
     let bits_graph, bits_error = formats::visit_passive_graph(floats, warnings, check_bits, ignore_node);
-    if bits_error.len != 0 { abort(bits_error); }
+    if bits_error.len != 0 { t.fail(bits_error); }
     let empty: u8[11] = [0; 11];
     let zero, err = formats::parse_passive_graph(empty, warnings);
-    if err.len != 0 || zero.group_count != 0 { abort("valid empty tree"); }
+    if err.len != 0 { t.fail(err); }
+    t.equal(zero.group_count, 0);
 }

@@ -1,10 +1,7 @@
 import formats from "../formats";
 import std;
 import binary;
-
-fn contains_text(haystack: u8[:], needle: u8[:]) -> bool {
-    return find(haystack, needle) >= 0;
-}
+import testing from "../../tools/vendor/goose-test/testing";
 
 fn sample() -> u8[>..] {
     var raw: u8[>..] = [];
@@ -27,35 +24,50 @@ fn sample() -> u8[>..] {
     return raw;
 }
 
-fn expect_error(raw: u8[:], message: u8[:]) {
+fn expect_error<T>(t: T&, raw: u8[:], message: u8[:]) {
     var table = formats::MatTable {};
-    if formats::parse_mat_table(raw, table) { abort(message); }
-    if !contains_text(table.error, message) { print(table.error); abort(message); }
+    if formats::parse_mat_table(raw, table) { t.fail(message); }
+    t.contains(table.error, message);
 }
 
-fn main() {
+fn test_mat_table_sample(t: Test&) {
     let raw = sample();
     var table = formats::MatTable {};
-    if !formats::parse_mat_table(raw, table) || table.records.len != 4 { abort("sample records"); }
+    t.truth(formats::parse_mat_table(raw, table));
+    t.equal(table.records.len, 4);
     let r0 = table.records[0];
-    if r0.kind != formats::MatKind.Pair || r0.key != 0 || r0.value != 0 { abort("pair 0"); }
+    t.equal(r0.kind, formats::MatKind.Pair);
+    t.equal(r0.key, 0);
+    t.equal(r0.value, 0);
     let r1 = table.records[1];
-    if r1.kind != formats::MatKind.Pair || r1.key != 1 || r1.value != 0xffffffffffffffff { abort("pair 1"); }
+    t.equal(r1.kind, formats::MatKind.Pair);
+    t.equal(r1.key, 1);
+    t.equal(r1.value, 0xffffffffffffffff);
     let r2 = table.records[2];
-    if r2.kind != formats::MatKind.Span || r2.key != 5 || r2.start != 0 || r2.count != 0 { abort("empty span"); }
+    t.equal(r2.kind, formats::MatKind.Span);
+    t.equal(r2.key, 5);
+    t.equal(r2.start, 0);
+    t.equal(r2.count, 0);
     let r3 = table.records[3];
-    if r3.kind != formats::MatKind.Span || r3.key != 0xffffffffffffffff || r3.start != 0 || r3.count != 2 { abort("word span"); }
-    if table.words[r3.first] != 0 || table.words[r3.first + 1] != 65535 { abort("unsigned words"); }
+    t.equal(r3.kind, formats::MatKind.Span);
+    t.equal(r3.key, 0xffffffffffffffff);
+    t.equal(r3.start, 0);
+    t.equal(r3.count, 2);
+    t.equal(table.words[r3.first], 0);
+    t.equal(table.words[r3.first + 1], 65535);
+}
 
+fn test_mat_table_errors(t: Test&) {
+    let raw = sample();
     for size in raw.len {
         var cut: u8[>..] = [];
         cut.append(raw[..size]);
-        expect_error(cut, "Truncated");
+        expect_error(t, cut, "Truncated");
     }
     var trailing: u8[>..] = [];
     trailing.append(raw);
     trailing.push(0);
-    expect_error(trailing, "Trailing");
+    expect_error(t, trailing, "Trailing");
 
     for test in 6 {
         var mutated: u8[>..] = [];
@@ -79,9 +91,11 @@ fn main() {
             mutated[71] = 0;
         }
         let messages = ["layout", "pair keys", "span keys", "span", "Unreferenced", "Invalid"];
-        expect_error(mutated, messages[test]);
+        expect_error(t, mutated, messages[test]);
     }
+}
 
+fn test_mat_table_mixed_spans(t: Test&) {
     let sizes = [1, 0, 7, 65535, 2];
     var spans:           u8[>..] = [];
     var words:           u8[>..] = [];
@@ -109,13 +123,17 @@ fn main() {
     binary::write_u32le(mixed, total as u32);
     mixed.append(words);
     var parsed = formats::MatTable {};
-    if !formats::parse_mat_table(mixed, parsed) || parsed.records.len != 5 { abort("mixed spans"); }
+    t.truth(formats::parse_mat_table(mixed, parsed));
+    t.equal(parsed.records.len, 5);
     for size, i in sizes {
         let r = parsed.records[i];
-        if r.kind != formats::MatKind.Span || r.key != i as u64 || r.start != expected_starts[i] as u64 || r.count != size { abort("mixed record"); }
+        t.equal(r.kind, formats::MatKind.Span);
+        t.equal(r.key, i as u64);
+        t.equal(r.start, expected_starts[i] as u64);
+        t.equal(r.count, size);
         for w in size {
             let expected = ((w * 2) % 256) + ((w * 2 + 1) % 256) * 256;
-            if parsed.words[r.first + w] != expected as u16 { abort("mixed word"); }
+            t.equal(parsed.words[r.first + w], expected as u16);
         }
     }
 }

@@ -554,6 +554,22 @@ def _schema_at(patch: tuple[int, ...] | None) -> Specification:
             ("ref", "MiscObjects", "Altar"),
             ("ref", "MiscAnimated", "AltarActivated"),
         ),
+        "AtlasThreadTiers.dat": table(
+            ("ref", "AtlasThreadTypes", "ThreadType"),
+            ("int", "Tier"),
+            numbered("ref|list|byte", "Data", 4),
+            ("bool", "Flag0"),
+        ),
+        "AtlasThreadTypes.dat": table(
+            UNIQUE_ID,
+            ("ref|string", "Unknown0"),
+            ("refs", "Stats"),
+            ("ref|list|int", "StatValues"),
+            ("ref", "BaseItemTypes", "BaseItemType"),
+            ("ref", "Stats", "Key0", "Key1", "Key2"),
+            ("ref", "Tags", "Key3"),
+            ("ref|string", "Unknown1"),
+        ),
         "AtlasTowerInventoryLayout.dat": table(
             ("int", "Slot", "RequiredModifiers", "Unknown0", "Unknown1"),
             ("ref|list|ref|out", "Keys0"),
@@ -1455,6 +1471,15 @@ def _schema_at(patch: tuple[int, ...] | None) -> Specification:
             ("bool", "Flag0"),
             ("ref", "Stats", "HexproofStat"),
             ("ref", "ActionTypes", "ActionType"),
+        ),
+        "CustomAddModCurrency.dat": table(
+            ("ref", "BaseItemTypes", "BaseItemType"),
+            ("refs", "ItemClasses"),
+            ("refs", "BaseItemTypes"),
+            ("refs", "Tags"),
+            ("bool", "Flag0", "Flag1"),
+            ("ref", "Mods", "Mod"),
+            ("int", "Unknown0"),
         ),
         "CustomSocketArt.dat": table(
             ("ref", "BaseItemTypes", "BaseItemType"), ("ref|string", "Art")
@@ -4442,6 +4467,18 @@ def _schema_at(patch: tuple[int, ...] | None) -> Specification:
             ("ref", "NPCType"),
             ("refs", "QuestFlags", "Keys0"),
             ("ref|string", "Unknown2"),
+        ),
+        "NecropolisCraftingMods.dat": table(
+            ID,
+            ("int", "Unknown0"),
+            ("refs", "Stats"),
+            ("ref|list|int", "StatsValues"),
+            ("ref", "NecropolisCraftItemTypes", "CraftingItemType"),
+            ("int", "Unknown1"),
+            ("bool", "CorpsesNotConsumed"),
+            ("refs", "NecropolisCraftItemTypes", "CraftingItemTypes"),
+            ("refs", "AchievementItems", "Achievements"),
+            ("int", "MatchingMonsters"),
         ),
         "Notifications.dat": table(
             UNIQUE_ID,

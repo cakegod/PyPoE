@@ -72,7 +72,7 @@
 1		AtlasExiles	Id:ref|string Unknown0:int InfluencedItemIncrStat:ref|out MapIcon:ref|string MapIcon2:ref|string Title:ref|string CitadelName:ref|string
 1		AtlasFavouredMapSlots	SlotId:int Unknown0:int Unlock:ref|string
 1		AtlasFog	Unknown0:int Unknown1:int Unknown2:int Unknown3:int
-1		AtlasInfluenceData	InfluencePack:ref|out MonsterPacks:ref|list|ref|out BuffDefinition:ref|out Keys0:ref|list|ref|out BuffStatValues:ref|list|int Keys1:ref|list|ref|out Unknown0:int Unknown1:int InfluencePackSizeStat:ref|out Unknown2:int Unknown3:int Unknown4:int Unknown5:int Flag0:bool Flag1:bool Flag2:bool Flag3:bool ZanaInfluenceChanceStat:ref|out ZanaInfluenceMagicChanceStat:ref|out ZanaInfluenceRareChanceStat:ref|out
+1		AtlasInfluenceData	InfluencePack:ref|out MonsterPacks:ref|list|ref|out BuffDefinition:ref|out Keys0:ref|list|ref|out BuffStatValues:ref|list|int Keys1:ref|list|int Unknown0:int Unknown1:int InfluencePackSizeStat:ref|out Unknown2:int Unknown3:int Unknown4:int Unknown5:int Flag0:bool Flag1:bool Flag2:bool Flag3:bool ZanaInfluenceChanceStat:ref|out ZanaInfluenceMagicChanceStat:ref|out ZanaInfluenceRareChanceStat:ref|out
 1		AtlasInfluenceOutcomes	Id:ref|string Unknown0:int Type:int
 1		AtlasInfluenceSets	Id:ref|string InfluencePacks:ref|list|ref|out
 1		AtlasMemoryLine	League:ref|string League2:ref|string StartPointArt:ref|string MidPointArt:ref|string EndPointArt:ref|string PathArt:ref|string
@@ -90,8 +90,8 @@
 1		AtlasPrimordialBosses	Id:ref|string Unknown0:int Unknown1:int Unknown2:int Unknown3:int InfluenceComplete:ref|out MiniBossInvitation:ref|out BossInvitation:ref|out PickUpKey:ref|out MinorBossKey:ref|out BossQuestKey:ref|out Tag:ref|out Altar:ref|out AltarActivated:ref|out OppositeTag:ref|out
 1		AtlasRegions	Id:ref|string MemoryVault:ref|out Data0:ref|list|byte Data1:ref|list|byte
 1		AtlasThreadDynamicInventorySlots	Id:ref|string ThreadType:ref|out Unknown0:int Unknown1:ref|string Unknown2:int Unknown3:int Unknown4:int BaseItemTypes:ref|list|ref|out
-1		AtlasThreadTiers	ThreadType:ref|out Tier:int Data0:ref|list|byte Data1:ref|list|byte Data2:ref|list|byte Data3:ref|list|byte Flag0:bool
-1		AtlasThreadTypes	Id:ref|string Unknown0:ref|string Stats:ref|list|ref|out StatValues:ref|list|int BaseItemType:ref|out Key0:ref|out Key1:ref|out Key2:ref|out Key3:ref|out Unknown1:ref|string
+1		AtlasThreadTiers	ThreadType:ref|out Tier:int Data0:ref|list|byte Data1:ref|list|byte Data2:ref|list|byte Data3:ref|list|byte Flag0:bool Unknown0:long
+1		AtlasThreadTypes	Id:ref|string Unknown0:ref|string Stats:ref|list|ref|out StatValues:ref|list|int BaseItemType:ref|out Key0:ref|out Key1:ref|out Key2:ref|out Key3:ref|out Unknown1:ref|string Key4:ref|out
 1		AtlasThreadsLayout	Id:ref|string Unknown0:int Unknown1:ref|string
 1		AtlasTrees	Id:ref|string Name:ref|string Unknown0:int Unknown1:int UnlockObjective:ref|string
 1		AtlasUberMonsterLifeScalingPerLevel	Level:int MoreLife:int
@@ -240,7 +240,7 @@
 1		CurrencyItems	BaseItemTypesKey:ref|out StackSize:int CurrencyUseType:int Action:ref|string Directions:ref|string FullStack_BaseItemTypesKey:ref|out Description:ref|string Usage_AchievementItemsKeys:ref|list|ref|out Scroll:bool Possession_AchievementItemsKey:ref|out Keys0:ref|list|ref|out Data0:ref|list|int CurrencyTab_StackSize:int XBoxDirections:ref|string Unknown0:int ModifyMapsAchievements:ref|list|ref|out ModifyContractsAchievements:ref|list|ref|out CombineAchievements:ref|list|ref|out ChangedForHardmode:bool DescriptionHardmode:ref|string IsGold:bool Flag0:bool Flag1:bool
 1		CurrencyStashTabLayout	Id:ref|string StoredItem:ref|out XOffset:int YOffset:int FirstSlotIndex:int Width:int Height:int ShowIfEmpty:bool SlotGroup:int
 1		CurrencyUseEffects	CurrencyItem:ref|out Unknown0:int BK2File:ref|string Flag0:bool BK2File2:ref|string Flag1:bool Stat:ref|out Unknown1:float SoundEffect:ref|out
-1		CustomAddModCurrency	BaseItemType:ref|out ItemClasses:ref|list|ref|out BaseItemTypes:ref|list|ref|out Tags:ref|list|ref|out Flag0:bool Flag1:bool Mod:ref|out Unknown0:int
+1		CustomAddModCurrency	BaseItemType:ref|out ItemClasses:ref|list|ref|out BaseItemTypes:ref|list|ref|out Tags:ref|list|ref|out Flag0:bool Flag1:bool Mod:ref|out Unknown0:int Unknown1:int Keys0:ref|list|ref|out Flag2:bool Flag3:bool
 1		CustomLeagueMonsterReplacements	RegularLeagueMonster:ref|out GauntletMonster:ref|out
 1		CustomLeagueRoomReplacements	RegularLeague:ref|string Gauntlet:ref|string
 1		DaemonSpawningData	Id:ref|string MonsterVarieties:ref|list|ref|out Unknown0:int Flag0:bool Unknown1:int Unknown2:int Flag1:bool Flag2:bool Flag3:bool
@@ -312,7 +312,7 @@
 1		ElderMapBossOverride	WorldAreasKey:ref|out MonsterVarietiesKeys:ref|list|ref|out TerrainMetadata:ref|string
 1		EmptyVisualSlotOverrides	Stat:ref|out Unknown0:int ItemClass:ref|out ItemVisualIdentity:ref|out Unknown1:int Unknown2:int Unknown3:int Unknown4:int
 1		EndgamePlayerHideoutApplyMods	Id:ref|string Unknown0:short Flag0:bool MissionType:ref|out
-1		EndgamePlayerHideoutRewards	Id:ref|string Unknown0:short Key0:ref|out Unknown1:int Unknown2:ref|string Flag0:bool Rarity:ref|out
+1		EndgamePlayerHideoutRewards	Id:ref|string Unknown0:short Key0:ref|out Unknown1:int Unknown2:ref|string Flag0:bool Rarity:ref|out Flag1:bool
 1		EndlessLedgeChests	Id:ref|string WorldAreasKey:ref|out BaseItemTypesKeys:ref|list|ref|out SocketColour:ref|string
 1		EntityInfobarStyle	Id:ref|string FrameLeft:ref|string FrameMiddle:ref|string FrameRepeat:ref|string FrameRight:ref|string EntityLeft:ref|string EntityMiddle:ref|string EntityRepeat:ref|string EntityRight:ref|string EntityStats:ref|string EntityStatsSmall:ref|string Unknown0:int Unknown1:int LifeBar:ref|string LifeBarLeft:ref|string LifeBarMiddle:ref|string LifeBarRepeat:ref|string LifeBarRight:ref|string
 1		EnvironmentTransitions	Id:ref|string OTFiles:ref|list|ref|string Unknown0:int Environment:ref|list|ref|out Data0:ref|list|ref|string Unknown1:float
@@ -447,7 +447,7 @@
 1		HideoutCraftingBenchInterfaceVisuals	Id:ref|string Unknown0:ref|string Unknown1:ref|string Unknown2:ref|string Unknown3:ref|string Unknown4:ref|string
 1		HideoutDoodadCategory	Id:ref|string Name:ref|string
 1		HideoutDoodadTags	Id:ref|string Data0:ref|list|int Data1:ref|list|int Name:ref|string
-1		HideoutDoodads	MtxTypeGameSpecific:ref|out Variation_AOFiles:ref|list|ref|string IsNonMasterDoodad:bool InheritsFrom:ref|string Flag0:bool IsCraftingBench:bool Tags:ref|list|ref|out Flag1:bool Hideout:ref|out Category:ref|out Unknown0:int Flag2:bool AchievementReward:ref|out Flag3:bool HideoutSpecial:ref|out HideoutItems:ref|list|ref|generic HideoutItemLink:ref|generic Flag4:bool Flag5:bool
+1		HideoutDoodads	MtxTypeGameSpecific:ref|out Variation_AOFiles:ref|list|ref|string IsNonMasterDoodad:bool InheritsFrom:ref|string Flag0:bool IsCraftingBench:bool Tags:ref|list|ref|out Flag1:bool Hideout:ref|out Category:ref|out Unknown0:int Flag2:bool AchievementReward:ref|out Flag3:bool HideoutSpecial:ref|out HideoutItems:ref|list|ref|generic HideoutItemLink:ref|generic Flag4:bool Flag5:bool Flag6:bool
 1		HideoutNPCs	Hideout_NPCsKey:ref|out Regular_NPCsKeys:ref|list|ref|out HideoutDoodadsKey:ref|out NPCMasterKey:int Key0:ref|out QuestFlag:ref|out Unknown0:int Quest:ref|out Unknown1:int Flag0:bool Ruleset:ref|out Flag1:bool
 1		HideoutRarity	Id:ref|string Text:ref|string
 1		HideoutStashDoodads	Id:ref|out Flag0:bool Flag1:bool Flag2:bool
@@ -554,7 +554,7 @@
 1		MapCreationInformation	MapsKey:ref|out Tier:int
 1		MapDeviceLayouts	Id:ref|string Slots:int Data0:ref|list|int Receptacle_DDSFile:ref|string Data1:ref|list|float Data2:ref|list|float MapKey:ref|out Flag0:bool Unknown0:int Data3:ref|list|int Data4:ref|list|int Unknown1:int Flag1:bool
 1		MapDeviceRecipes	Id:ref|string RecipeItems:ref|list|ref|out WorldArea:ref|out MicrotransactionPortalVariation:ref|out AreaLevel:int QuestFlag:ref|out Unknown0:int Flag0:bool Flag1:bool Flag2:bool OpenAchievemnts:ref|list|ref|out Flag3:bool Unknown1:int Mods:ref|list|ref|out Flag4:bool Data0:ref|list|int AtlasNode:ref|out Flag5:bool
-1		MapDevices	Id:ref|string MiscObject:ref|out Unknown0:int Unknown1:ref|string Unknown2:ref|string Data0:ref|list|int Flag0:bool Unknown3:int Flag1:bool Unknown4:int Unknown5:int Unknown6:int Data1:ref|list|int HideoutDoodan:ref|out
+1		MapDevices	Id:ref|string MiscObject:ref|out Unknown0:int Unknown1:ref|string Unknown2:ref|string Data0:ref|list|int Flag0:bool Unknown3:int Flag1:bool Unknown4:int Unknown5:int Unknown6:int Data1:ref|list|int HideoutDoodan:ref|out Key0:ref|out
 1		MapFragmentMods	BaseItemTypesKey:ref|out ModsKeys:ref|list|ref|out AchievementItemsKey:ref|list|ref|out MapFragmentFamilies:int Flag0:bool Flag1:bool Flag2:bool Flag3:bool Flag4:bool Flag5:bool MinAreaLevel:int Unknown0:int MapFragmentLimit:int Flag6:bool Data0:ref|list|int Flag7:bool
 1		MapInhabitants	StatsKey:ref|out MonsterPacksKeys:ref|list|ref|out
 1		MapKeys	BaseItemType:ref|out MapTier:int KeyTier:int IsSpecial:bool

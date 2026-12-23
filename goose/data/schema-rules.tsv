@@ -138,6 +138,7 @@
 1	AtlasThreadTypes.dat	Key1	-	1
 1	AtlasThreadTypes.dat	Key2	-	2
 1	AtlasThreadTypes.dat	Key3	-	3
+1	AtlasThreadTypes.dat	Key4	-	4
 1	AtlasVoidstoneSlots.dat	Key0	-	0
 1	AtlasVoidstoneSlots.dat	Key1	-	1
 1	AuguryCardDialogue.dat	Key0	-	0
@@ -383,6 +384,7 @@
 1	CustomAddModCurrency.dat	ItemClasses	-	ItemClasse
 1	CustomAddModCurrency.dat	BaseItemTypes	-	BaseItemType
 1	CustomAddModCurrency.dat	Tags	-	Tag
+1	CustomAddModCurrency.dat	Keys0	-	0	Key0
 1	DaemonSpawningData.dat	MonsterVarieties	-	MonsterVarietie
 1	DamageEffectVariations.dat	Particles	-	Particle
 1	DamageParticleEffects.dat	DamageParticleEffectTypes	-	DamageParticleEffectType
@@ -932,6 +934,7 @@
 1	MapDeviceRecipes.dat	RecipeItems	-	RecipeItem
 1	MapDeviceRecipes.dat	OpenAchievemnts	-	OpenAchievemnt
 1	MapDeviceRecipes.dat	Mods	-	Mod
+1	MapDevices.dat	Key0	-	0
 1	MapFragmentMods.dat	BaseItemTypesKey	-	BaseItemTypes	BaseItemType	BaseItemTyp
 1	MapFragmentMods.dat	ModsKeys	-	Mods	Mod	ModsKey
 1	MapFragmentMods.dat	AchievementItemsKey	-	AchievementItems	AchievementItem

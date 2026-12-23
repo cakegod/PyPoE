@@ -386,22 +386,6 @@ def shared_tables() -> dict[str, TableSpec]:
             ("int", "Unknown2", "Unknown3", "Unknown4"),
             ("refs", "BaseItemTypes"),
         ),
-        "AtlasThreadTiers.dat": table(
-            ("ref", "AtlasThreadTypes", "ThreadType"),
-            ("int", "Tier"),
-            numbered("ref|list|byte", "Data", 4),
-            ("bool", "Flag0"),
-        ),
-        "AtlasThreadTypes.dat": table(
-            UNIQUE_ID,
-            ("ref|string", "Unknown0"),
-            ("refs", "Stats"),
-            ("ref|list|int", "StatValues"),
-            ("ref", "BaseItemTypes", "BaseItemType"),
-            ("ref", "Stats", "Key0", "Key1", "Key2"),
-            ("ref", "Tags", "Key3"),
-            ("ref|string", "Unknown1"),
-        ),
         "AtlasThreadsLayout.dat": table(UNIQUE_ID, ("int", "Unknown0"), ("ref|string", "Unknown1")),
         "AtlasTrees.dat": table(
             ("ref|string", "Id", "Name"),
@@ -936,15 +920,6 @@ def shared_tables() -> dict[str, TableSpec]:
             ("bool", "Flag0", "Flag1"),
         ),
         "CurrencyExchangeCategories.dat": table(("ref|string", "Id", "Name")),
-        "CustomAddModCurrency.dat": table(
-            ("ref", "BaseItemTypes", "BaseItemType"),
-            ("refs", "ItemClasses"),
-            ("refs", "BaseItemTypes"),
-            ("refs", "Tags"),
-            ("bool", "Flag0", "Flag1"),
-            ("ref", "Mods", "Mod"),
-            ("int", "Unknown0"),
-        ),
         "CustomLeagueMonsterReplacements.dat": table(
             ("ref", "MonsterVarieties", "RegularLeagueMonster", "GauntletMonster")
         ),
@@ -3012,18 +2987,6 @@ def shared_tables() -> dict[str, TableSpec]:
             ("ref", "AchievementItems", "Achievements"),
             ("ref", "NPCTextAudio", "TextAudioShort"),
             ("ref", "ItemClasses", "ItemClass"),
-        ),
-        "NecropolisCraftingMods.dat": table(
-            ID,
-            ("int", "Unknown0"),
-            ("refs", "Stats"),
-            ("ref|list|int", "StatsValues"),
-            ("ref", "NecropolisCraftItemTypes", "CraftingItemType"),
-            ("int", "Unknown1"),
-            ("bool", "CorpsesNotConsumed"),
-            ("refs", "NecropolisCraftItemTypes", "CraftingItemTypes"),
-            ("refs", "AchievementItems", "Achievements"),
-            ("int", "MatchingMonsters"),
         ),
         "NecropolisCraftingModsFromStats.dat": table(
             ("ref", "Stats", "Stat"), ("ref", "NecropolisCraftingMods", "CraftingMod")

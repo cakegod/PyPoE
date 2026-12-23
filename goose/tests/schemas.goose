@@ -7,7 +7,7 @@ import binary;
 import testing from "../../tools/vendor/goose-test/testing";
 
 fn test_poe1_schema_widths(t: Test&) {
-    // The pinned PoE 1 reference rejects mismatched 3.30.0.9.2 layouts. Never ignore a row tail.
+    // Observed strides in 3.30.0.9.2. Require the exact width, not just rejection on mismatch.
     for name, i in ["AtlasThreadTiers", "AtlasThreadTypes", "CustomAddModCurrency", "EndgamePlayerHideoutRewards", "HideoutDoodads", "MapDevices"] {
         let columns = game::schema(1, "", name);
         let last = columns[columns.len - 1];
@@ -16,8 +16,10 @@ fn test_poe1_schema_widths(t: Test&) {
         binary::write_u32le(sample, 1);
         sample.resize(4 + width, 0);
         sample.resize(12 + width, 0xbb);
-        let rejected = last.offset + last.size != width && game::open_dat(sample, columns, 8).width != 0;
-        t.context("schema", name) { t.equal(rejected, false); };
+        t.context("schema", name) {
+            t.equal(last.offset + last.size, width);
+            t.equal(game::open_dat(sample, columns, 8).width, width);
+        };
     }
 }
 
@@ -222,7 +224,7 @@ fn bundled_catalog<T>(t: T&, game_id: i64, patch: u8[:], count: i64) {
     t.equal(reload.len, count);
     let digest = game::layout_digest_for(game_id, patch);
     t.equal(digest.len, 64);
-    let expected = if game_id == 1 { "644722fc26f92991ba76e3503dd89194ef84279536b72a5d24fa511254514915" }
+    let expected = if game_id == 1 { "f3145df057851779cd45858ad3638a6c18950ed66e6409e3fea108dfafde59ef" }
         else { "6d1d5dbdc186ffdd393a39839fb0631960a761241ced62d9ab407c6d27096bd0" };
     t.equal(digest, expected);
     var layouts = dictionary<const u8[:], const u8[:]> {};

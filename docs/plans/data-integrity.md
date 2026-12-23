@@ -80,3 +80,14 @@ No schema changes were applied. Resume from the saved findings above, not from a
 4. Check the 11 indirect relationships with their declared key/offset semantics.
 5. Extend profiling with ranges, frequencies, constants, sentinel patterns and competing interpretations. Preserve ambiguity for the 368 unbound reference columns (24,240 non-null values).
 6. Re-run the baseline and review the evidence before phase 2 graph construction.
+
+## Phase 1 resumed: PoE 1 schema evidence (3.30.0.9.2)
+
+Independent extraction and inspection of all rows supported these **PoE 1 only** deviations from dat-schema v7 (createdAt 1798027214). Recheck them when importing another schema. No older PoE 1 client was available to date the changes.
+
+- `AtlasInfluenceData.Keys1`: the only populated list starts at payload offset 904, count 1; row 17's monster pack list starts at 908. The first four bytes are 15. A 16-byte foreign row consumes the next list. Retain the integer without assuming an index or a target.
+- `NecropolisCraftingMods.CraftingItemType`: all 31 non-null values correspond to `NecropolisCraftBases`, including four variants each of Perandus, Veruso, Phrecia, Nevalius and Grattus matching the unique bases 0–4 rather than Helmet through Shield. The remaining 11 match rings, belt, talisman and armour bases. Leave the plural declaration alone.
+- `AtlasThreadTiers`: bytes 85–92 are zero on all 100 rows; the long is an opaque placeholder, not a proven type. `AtlasThreadTypes` at 136 and `MapDevices` at 110 have two-word reference shapes (number + zero or paired null). Leave both unbound.
+- `CustomAddModCurrency`: at 86 an integer (81/82), at 90 count/offset pairs (0/56, 1/72, 1/104) into 16-byte records, then two binary flags. No inferred target. `EndgamePlayerHideoutRewards` and `HideoutDoodads` end with an extra binary byte (15/325 and 1/1823 true). Constant bytes cannot disambiguate all possible field boundaries.
+
+Exact-stride tests and the pinned layout digest guard the corrections. All 968 available tables open (+2,343 rows); 1,751,472 direct values checked with zero bounds failures or malformed reads, including the 228 previously blocked values. The unextended PoE 2 TSV remained byte-identical.

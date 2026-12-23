@@ -1,11 +1,79 @@
 import std;
 import os;
-import runner from "./runner";
-fn item_pages(name: u8[:], text: u8[:]) {
+import testing from "../../tools/vendor/goose-test/testing";
+import process from "../../tools/vendor/goose-test/process";
+
+struct Suite { test: Test&, repo: const u8[:], index: i64 = 0 }
+
+fn repo_root<T>(t: T&) -> u8[>..] {
+    var repo: u8[>..] = [];
+    if !env("PYPOE_TEST_REPO", repo) || repo.len == 0 { t.fail("PYPOE_TEST_REPO is not set; run tools/goose-test ..."); }
+    return repo;
+}
+
+fn folder(s: Suite&) -> u8[>..] { return str(s.test.temp_dir(), "/", s.index); }
+
+fn load<T>(t: T&, path: u8[:]) -> u8[>..] {
+    var data: u8[>..] = [];
+    if !read_file(path, data) { t.fail(str("cannot read file: ", path)); }
+    return data;
+}
+
+fn entries<T>(t: T&, dir: u8[:]) -> u8[>..] {
+    var names: u8[>..] = [];
+    if !list_dir(dir, names) { t.fail(str("cannot list directory: ", dir)); }
+    return names;
+}
+
+fn setup(s: Suite&, path: u8[:], contents: u8[:]) {
+    let dir = s.folder();
+    if !make_dir(dir) { s.test.fail(dir); }
+    s.test.write_fixture(dir, path, contents);
+}
+
+fn run(s: Suite&, command: u8[:], expected: i64 = 0, input: u8[:] = "") -> u8[>..], u8[>..] {
+    let dir = folder(s);
+    s.index++;
+    if !make_dir(dir) { s.test.fail(dir); }
+    let exe = str(s.repo, "/.cache/goose/pypoe");
+    var argv: (const u8[:])[>..] = [];
+    argv.push(exe[..]);
+    if command.len > 0 {
+        for part in split(command, '|') { argv.push(part); }
+    }
+    var home_env: u8[>..] = [];
+    var user_env: u8[>..] = [];
+    var data_env: u8[>..] = [];
+    let home_path = str(dir, "/home");
+    if is_dir(home_path) {
+        format(home_env, "HOME=", home_path);
+        format(user_env, "USERPROFILE=", home_path);
+        format(data_env, "APPDATA=", home_path);
+    } else {
+        format(home_env, "HOME=", dir);
+        format(user_env, "USERPROFILE=", dir);
+        format(data_env, "APPDATA=", dir);
+    }
+    var environment: (const u8[:])[>..] = ["LANG=C.UTF-8", home_env[..], user_env[..], data_env[..]];
+    let out, err = s.test.expect(argv[..], ProcessOptions { input: input, cwd: dir, limit: 262144, environment: environment[..] }, expected);
+    return out, err;
+}
+
+fn snapshot(names: u8[:], aliases: u8[:] = "{}") -> u8[>..] {
+    var data = str("{\"uniques\":[");
+    for name, i in split(names, '|') {
+        if i > 0 { data.push(','); }
+        format(data, "{\"name\":\"", name, "\",\"base_item\":\"Crude Bow\",\"class_id\":\"Bow\"}");
+    }
+    format(data, "],\"aliases\":", aliases, "}");
+    return data;
+}
+
+fn item_pages<T>(t: T&, name: u8[:], text: u8[:]) {
     var count = 0;
     for page, i in split(text, "{{Item\n") {
         if i == 0 { continue; }
-        var named = false;
+        var named_page = false;
         var cls = false;
         var skill = false;
         var base = false;
@@ -17,23 +85,430 @@ fn item_pages(name: u8[:], text: u8[:]) {
             if !ok { continue; }
             let field = trim(key);
             let value = trim(raw);
-            if field == "|name" { named = value.len > 0; }
+            if field == "|name" { named_page = value.len > 0; }
             if field == "|class_id" { cls = value.len > 0; }
             if field == "|skill_id" { skill = value.len > 0; }
             if field == "|metadata_id" { metadata = starts_with(value, "Metadata/Items/"); }
-            if field == "|base_item_id" { base = true; if !starts_with(value, "Metadata/Items/") { abort(name); } }
+            if field == "|base_item_id" {
+                base = true;
+                if !starts_with(value, "Metadata/Items/") { t.fail(name); }
+                t.starts_with(value, "Metadata/Items/");
+            }
         }
-        if !closed || !named || !cls || (base && !skill) || (!base && !metadata) { abort(str("incomplete item: ", name)); }
+        let complete = closed && named_page && cls && (!base || skill) && (base || metadata);
+        if !complete { t.fail(str("incomplete item: ", name)); }
+        t.truth(complete);
         count++;
     }
-    if count == 0 { abort(name); }
+    if count == 0 { t.fail(name); }
+    t.truth(count > 0);
 }
-fn local_items(s: Suite&) {
-    var client: u8[>..] = [];
-    if !env("PYPOE_TEST_CLIENT", client) || client.len == 0 {
-        if !s.emit { print("Skipped 45 local PoE 1 item exports (set PYPOE_DATA_DIR)"); }
+
+fn no_wiki<T>(t: T&, dir: u8[:]) {
+    let names = entries(t, dir);
+    var bad = false;
+    for file in split(names, '\n') {
+        if ends_with(file, ".wiki") { bad = true; t.fail(file); }
+    }
+    t.truth(!bad);
+}
+
+fn guide(s: Suite&) {
+    let custom = "start|--unique-snapshot|uniques.json";
+    {
+        let dir = s.folder();
+        s.setup("Widowhail.wiki", "custom edits");
+        let out, err = s.run("start", 0, "\n\n\n");
+        let copy_path = str(dir, "/Widowhail (2).wiki");
+        s.test.empty(out);
+        s.test.file_equal(str(dir, "/Widowhail.wiki"), "custom edits");
+        s.test.contains(load(s.test, copy_path), "|name = Widowhail");
+        s.test.contains(err, copy_path);
+        s.test.contains(err, "pypoe unique export Widowhail");
+    }
+    for query in ["Old Relic", "old re", "relic"] {
+        let dir = s.folder();
+        s.setup("uniques.json", snapshot("New Relic", "{\"Old Relic\":\"New Relic\"}"));
+        let out, err = s.run(custom, 0, str("1\n", query, "\n\n"));
+        s.test.contains(err, "Selected New Relic");
+        s.test.excludes(err, "Pick a number");
+        s.test.excludes(err, "Search again");
+        let prefix, hint, ok = split_once(err, "Print this draft again with ");
+        if !ok { s.test.fail(err); }
+        s.test.truth(ok);
+        s.test.contains(hint, "New Relic");
+        s.test.contains(load(s.test, str(dir, "/New Relic.wiki")), "|name = New Relic");
+        let names = entries(s.test, dir);
+        var extra = false;
+        for file in split(names, '\n') {
+            if ends_with(file, ".wiki") && file != "New Relic.wiki" { extra = true; s.test.fail(file); }
+        }
+        s.test.truth(!extra);
+    }
+    {
+        let dir = s.folder();
+        s.setup("uniques.json", snapshot("First|Second", "{\"Old A\":\"First\",\"Old B\":\"First\",\"Old C\":\"Second\"}"));
+        let out, err = s.run(custom, 0, "1\nold\n2\n-\n");
+        s.test.contains(err, "  1  First\n  2  Second\n");
+        s.test.contains(out, "|name = Second");
+        no_wiki(s.test, dir);
+    }
+    {
+        let dir = s.folder();
+        s.setup("uniques.json", snapshot("Against the Darkness|Belly of the Beast|Widowhail"));
+        s.setup("notes.txt", "do not replace");
+        let out, err = s.run(custom, 0, "bad\n1\nwidwhail\nthe\n2\nnotes.txt\n\"my drafts/result.wiki\"\n");
+        s.test.contains(err, "Did you mean Widowhail?");
+        s.test.contains(err, "already exists");
+        s.test.file_equal(str(dir, "/notes.txt"), "do not replace");
+        s.test.contains(load(s.test, str(dir, "/my drafts/result.wiki")), "|name = Belly of the Beast");
+    }
+    for input in ["", "q\n", "1\nq\n", "1\nWidowhail\n", "1\nWidowhail\nq\n"] {
+        let dir = s.folder();
+        let out, err = s.run("start", 0, input);
+        if out.len > 0 { s.test.fail(out); }
+        s.test.empty(out);
+        s.test.contains(err, "Cancelled");
+        no_wiki(s.test, dir);
+    }
+    {
+        let dir = s.folder();
+        let out, err = s.run("start", 0, "3\n\n1\nWidowhail\n-\n");
+        s.test.contains(err, embed_file("../data/default-build"));
+        s.test.contains(err, "Download skipped");
+        s.test.contains(out, "Widowhail");
+        let clean = starts_with(out, "{{Item\n") && !is_dir(str(dir, "/.cache"));
+        if !clean { s.test.fail(dir); }
+        s.test.truth(clean);
+    }
+    for ambiguous in 2 {
+        let dir = s.folder();
+        s.setup("uniques.json", snapshot(if ambiguous == 1 { "Widowhail|Spinehail" } else { "Widowhail|Andvarius" }));
+        let out, err = s.run(custom, 0, if ambiguous == 1 { "1\nhail\nWidowhail\n-\n" } else { "1\nhail\n-\n" });
+        let prompt = (find(err, "Pick a number") >= 0) == (ambiguous == 1);
+        if !prompt { s.test.fail(err); }
+        s.test.truth(prompt);
+        s.test.contains(out, "|name = Widowhail");
+        s.test.excludes(out, "Spinehail");
+        no_wiki(s.test, dir);
+    }
+    {
+        let out, err = s.run("start|--offline", 0, "3\nq\n");
+        s.test.contains(err, "disabled by --offline");
+        s.test.excludes(err, "[y/N]");
+    }
+    for command in ["start|--data-dir|.", "gem|export|--data-dir|.|Ice Nova"] {
+        let out, err = s.run(command, 1, "3\n");
+        s.test.empty(out);
+        s.test.contains(err, "Unknown PoE 2 build");
+        s.test.contains(err, "--patch BUILD");
+        s.test.excludes(err, "Download game data now");
+    }
+    {
+        s.setup("uniques.json", snapshot("Widowhail"));
+        s.setup("not-a-folder", "file");
+        let out, err = s.run(str(custom, "|unique|Widowhail"), 0, "not-a-folder/draft.wiki\n-\n");
+        s.test.contains(err, "A parent is not a folder");
+        s.test.contains(out, "|name = Widowhail");
+    }
+    for back in 2 {
+        let dir = s.folder();
+        s.setup("uniques.json", snapshot("Bow|Ring"));
+        let out, err = s.run(str(custom, "|unique|bow"), 0, if back == 1 { "back\nRing\n-\n" } else { "-\n" });
+        if back == 1 {
+            s.test.contains(out, "|name = Ring");
+            s.test.excludes(out, "|name = Bow");
+        } else {
+            s.test.contains(out, "|name = Bow");
+            s.test.excludes(err, "Choose 1");
+            s.test.excludes(err, "Name or part");
+        }
+        no_wiki(s.test, dir);
+    }
+    {
+        s.setup("uniques.json", snapshot("Bow 1|Bow 2|Bow 3|Bow 4|Bow 5|Bow 6|Bow 7|Bow 8|Bow 9|Bow 10"));
+        let out, err = s.run(str(custom, "|unique|bow"), 0, "\n4\nback\n2\n-\n");
+        s.test.contains(err, "Matches 9-10 of 10");
+        s.test.contains(err, "Choose 1 to 2");
+        s.test.contains(out, "|name = Bow 2");
+    }
+    {
+        let dir = s.folder();
+        s.setup("my drafts/Widowhail.wiki", "manual edits");
+        let out, err = s.run("start", 0, "1\nback\n1\n\n'my drafts'\n");
+        s.test.empty(out);
+        s.test.file_equal(str(dir, "/my drafts/Widowhail.wiki"), "manual edits");
+        s.test.exists(str(dir, "/my drafts/Widowhail (2).wiki"));
+    }
+}
+
+fn settings(s: Suite&) {
+    for vector in ["distributor|2|STEAM", "distributor|DISTRIBUTOR.INTERNATIONAL|INTERNATIONAL", "language|french|French", "language|japanese|Japanese"] {
+        let fields = split(vector, '|');
+        s.setup("profile.conf", str("[Config]\n", fields[0], " = ", fields[1], "\n"));
+        let out, err = s.run(str("--config|profile.conf|config|get|", fields[0]));
+        s.test.equal(trim(out), fields[2]);
+    }
+    for vector in ["language|france|French", "language|bad, input|Choose from", "distributor|__class__|STEAM", "distributor|123|STEAM", "ggpk_path|missing|Folder not found", "poe2_data_dir|https://example.org|Folder not found", "theme|broken|wraeclast", "icons|broken|nerd", "artwork_bundles|broken|local", "game|3|1, 2"] {
+        let fields = split(vector, '|');
+        let dir = s.folder();
+        let out, err = s.run(str("config|set|", fields[0], "|", fields[1], "|--config|profile.conf"), 1);
+        s.test.contains(err, fields[2]);
+        s.test.absent(str(dir, "/profile.conf"));
+    }
+    for shell in ["bash", "zsh", "fish", "powershell"] {
+        s.setup("bad.conf", "[Config");
+        let out, err = s.run(str("--config|bad.conf|--completion|", shell));
+        s.test.empty(err);
+        for word in ["pypoe", "ascendancy", "tui", "unique", "parquet", "package", "verify", "--wiki-snapshot", "poe2_data_dir", "--patch"] { s.test.contains(out, word); }
+        s.test.excludes(out, "bad.conf");
+    }
+    for vector, i in ["gem|check|--fail-on-change", "item|export|Crude Bow|--game|1|--language|French", "gem|inspect|Spark|--base-revision|123", "gem|inspect|Spark|--base-revision|0|--article|missing", "item|export|Crude Bow|--game|1|--patch|3.30.0.9|--data-dir|."] {
+        let hints = ["requires --baseline", "PoE 2 only", "requires --article", "must be positive", "use --patch or --data-dir"];
+        let out, err = s.run(str("--config|.|", vector), 2);
+        s.test.empty(out);
+        s.test.contains(err, hints[i]);
+        s.test.excludes(err, "Could not read config");
+    }
+    for route in ["item|find", "gem|find", "gem|inspect|Spark", "item|export|Crude Bow", "gem|export|Spark"] {
+        let dir = s.folder();
+        let out, err = s.run(str(route, "|--offline|--language|English"), 1);
+        let clean = out.len == 0 && !is_dir(str(dir, "/.cache"));
+        if !clean { s.test.fail(route); }
+        s.test.truth(clean);
+        s.test.contains(err, "No local PoE 2 data found");
+        for lang in ["", "Frnech"] {
+            let stdout, stderr = s.run(str(route, "|--config|.|--language|", lang), 2);
+            s.test.empty(stdout);
+            s.test.contains(stderr, "--language");
+            s.test.excludes(stderr, "Could not read config");
+        }
+    }
+}
+
+fn terminal(s: Suite&) {
+    for vector, i in ["table", "table|--data-dir|", "table|--data-dir|folder\x1b[2J", "table|--data-dir|.|--language| \t", "table|--data-dir|.|--game|3", "table|--data-dir|.|--data-dir|other", "table|--data-dir|.|--output|file", "unique"] {
+        let hints = ["--data-dir", "--data-dir", "--data-dir", "--language", "--game", "only be supplied once", "unrecognized arguments", "invalid choice"];
+        let out, err = s.run(str("tui|", vector), 2);
+        s.test.empty(out);
+        s.test.contains(err, hints[i]);
+        s.test.excludes(err, "\x1b");
+    }
+    // Native startup is independent of whether the optional Python TUI is installed.
+    for vector, i in ["tui", "tui|table|--data-dir|.", "tui|table|--game|1|--data-dir|."] {
+        let hints = ["pypoe unique find hail", "pypoe table find Item --game 2", "pypoe table find Item --game 1"];
+        let out, err = s.run(vector, 1);
+        s.test.empty(out);
+        s.test.contains(err, hints[i]);
+        s.test.contains(err, "interactive terminal");
+        s.test.excludes(err, "pip install");
+        s.test.excludes(err, "\x1b");
+    }
+}
+
+fn audit_report(records: u8[:], counts: u8[:] = "{\"checked\":1}", language: u8[:] = "English") -> u8[>..] {
+    var data = str("{\"audit_version\":2,\"build\":\"1.0.0.1\",\"language\":\"", language, "\",\"bundle_index_sha256\":\"");
+    data.push_n('a', 64);
+    format(data, "\",\"records\":[", records, "]");
+    if counts.len > 0 { format(data, ",\"counts\":", counts); }
+    data.push('}');
+    return data;
+}
+
+fn baseline(s: Suite&, data: u8[:], valid: bool = false) {
+    let dir = s.folder();
+    s.setup("previous.json", data);
+    s.setup("existing.json", "old");
+    let out, err = s.run("gem|check|--offline|--baseline|previous.json|-o|existing.json", 1);
+    let clean = out.len == 0 && load(s.test, str(dir, "/existing.json")) == "old";
+    if !clean { s.test.fail(dir); }
+    s.test.truth(clean);
+    if valid {
+        s.test.contains(err, "already exists");
         return;
     }
+    s.test.excludes(err, "already exists");
+    let mentions = find(err, "baseline") >= 0 || find(err, "Baseline") >= 0 || find(err, "duplicate") >= 0 || find(err, "Duplicate") >= 0;
+    if !mentions { s.test.fail(err); }
+    s.test.truth(mentions);
+}
+
+fn baselines(s: Suite&) {
+    let record = "{\"name\":\"Gem\",\"id\":\"Metadata/Example\",\"variant\":\"Example\",\"effect\":\"SharedEffect\",\"game_class\":\"Active Skill Gem\",\"fields\":{\"name\":\"Gem\",\"class_id\":\"Active Skill Gem\",\"metadata_id\":\"Metadata/Example\",\"skill_id\":\"SharedEffect\",\"gem_effect_id\":\"Example\",\"gem_format\":\"1\",\"gem_levels[2].cost_amounts\":\"0\"},\"status\":\"checked\",\"findings\":[]}";
+    s.baseline(audit_report(record), true);
+    s.baseline(audit_report(record, "{\"checked\":1,\"review\":0,\"error\":0,\"internal\":0}"), true);
+    s.baseline(audit_report("", "{}"));
+    s.baseline(audit_report(str(record, ",", record), "{\"checked\":2}"));
+    for counts in ["{\"review\":1}", "{\"checked\":true}", "[\"checked\"]", ""] { s.baseline(audit_report(record, counts)); }
+    s.baseline(audit_report(record, "{\"checked\":1}", "French"));
+    s.baseline("{\"audit_version\":1}");
+    // Change the record identity without changing the projected fields. Keep
+    // counts consistent so a counts-only check cannot pass the review cases.
+    for vector in [
+        "\"id\":\"Metadata/Example\"|\"id\":\"Metadata/Other\"",
+        "\"effect\":\"SharedEffect\"|\"effect\":\"Different\"",
+        "\"variant\":\"Example\"|\"variant\":null",
+        "\"name\":\"Gem\"|\"name\":\"Changed\"",
+        "\"game_class\":\"Active Skill Gem\"|\"game_class\":\"UncutSkillGemStackable\"",
+        "\"checked\"|\"review\"",
+        "\"checked\"|\"error\"",
+        "\"findings\":[]|\"internal_reason\":\"Playtest\",\"findings\":[]",
+        "[]|[{\"severity\":\"error\",\"check\":\"wrong_identity\"}]",
+        "[]|[{\"severity\":\"review\",\"check\":\"no_description\"}]",
+        "\"checked\",\"findings\":[]|\"review\",\"findings\":[{\"severity\":\"review\"}]",
+        "\"checked\",\"findings\":[]|\"review\",\"findings\":[\"unknown\"]",
+    ] {
+        let old, change, ok = split_once(vector, '|');
+        let before, after, found = split_once(record, old);
+        if !found || !ok { s.test.fail(vector); }
+        s.test.truth(found && ok);
+        let status = if starts_with(change, "\"review\"") { "review" } else if change == "\"error\"" { "error" } else { "checked" };
+        s.baseline(audit_report(str(before, change, after), str("{\"", status, "\":1}")));
+    }
+}
+
+fn split_exports(s: Suite&) {
+    let original = snapshot("First|Last:One");
+    for fmt in ["wikitext", "lua"] {
+        let suffix = if fmt == "lua" { "lua" } else { "txt" };
+        for conflict in ["snapshot", "directory", "none"] {
+            let root = s.folder();
+            let dest = str(root, "/drafts");
+            let first = str(dest, "/unique_First.", suffix);
+            let last = str(dest, "/unique_Last_One.", suffix);
+            let input = str(root, "/input.json");
+            let file = if conflict == "snapshot" { last[..] } else { input[..] };
+            if conflict != "none" {
+                if !make_dir(dest) { s.test.fail(dest); }
+                s.setup(str("drafts/unique_First.", suffix), "manual edits");
+            }
+            if conflict == "directory" {
+                if !make_dir(last) { s.test.fail(last); }
+            }
+            if conflict == "snapshot" { s.setup(str("drafts/unique_Last_One.", suffix), original); }
+            else { s.setup("input.json", original); }
+            let out, err = s.run(str("unique|export|--all|--unique-snapshot|", file, "|--format|", fmt, "|--output-dir|", dest), if conflict == "none" { 0 } else { 1 });
+            s.test.empty(out);
+            s.test.file_equal(file, original);
+            for dir in [root[..], dest[..]] {
+                let names = entries(s.test, dir);
+                var parts = false;
+                for name in split(names, '\n') {
+                    if ends_with(name, ".part") { parts = true; s.test.fail(name); }
+                }
+                s.test.truth(!parts);
+            }
+            if conflict == "none" {
+                s.test.contains(load(s.test, first), "First");
+                s.test.contains(load(s.test, last), "Last:One");
+            } else {
+                s.test.file_equal(first, "manual edits");
+                if conflict == "directory" {
+                    let last_is_dir = is_dir(last);
+                    if !last_is_dir { s.test.fail(last); }
+                    s.test.truth(last_is_dir);
+                }
+                s.test.contains(err, dest);
+                s.test.contains(err, "already exists");
+            }
+        }
+    }
+}
+
+fn navigation(s: Suite&) {
+    for route in ["area", "mastery", "gem"] {
+        for suffix in ["|export|--help", "|--help", ""] {
+            let dir = s.folder();
+            let out, err = s.run(str(route, suffix));
+            let prefix = str("Usage: pypoe ", route, if suffix == "|export|--help" { " export" } else { " COMMAND ..." });
+            let valid = err.len == 0 && starts_with(out, prefix);
+            if !valid { s.test.fail(route); }
+            s.test.truth(valid);
+            if route == "gem" && suffix.len == 0 {
+                s.test.contains(out, trim(embed_file("../data/default-build")));
+                for task in ["export", "inspect", "check"] { s.test.contains(out, str("pypoe gem ", task)); }
+                s.test.equal(entries(s.test, dir).len, 0);
+            }
+        }
+    }
+    for vector, i in ["config|get|langauge", "module|export|tagz", "table|fnid", "wiki|reveiw", "gem|chekc", "gem|check|--ptach"] {
+        let hints = ["language", "tags", "pypoe table find", "pypoe wiki review", "pypoe gem check", "--patch"];
+        let out, err = s.run(vector, 2);
+        s.test.empty(out);
+        s.test.contains(err, str("Did you mean '", hints[i], "'?"));
+    }
+    for route in ["gem|export", "gem|inspect", "table|find", "start|item"] {
+        let out, err = s.run(str(route, "|Ice|Nova"), 2);
+        if route != "gem|inspect" { s.test.contains(err, "Quote a name or search phrase"); }
+        if starts_with(route, "gem|") { s.run(str(route, "|Ice Nova|--offline"), 1); }
+    }
+    for old, i in ["gem", "gem-audit", "source"] {
+        let tasks = ["export", "check", "inspect"];
+        let out, err = s.run(str("export|", old), 2);
+        s.test.empty(out);
+        s.test.contains(err, "invalid choice");
+        s.run(str("gem|", tasks[i], "|--help"));
+    }
+    {
+        let out, err = s.run("skill|export|--gem|Falling Thunder", 2);
+        s.test.empty(out);
+        s.test.contains(err, "use 'pypoe gem export NAME'");
+    }
+    {
+        let out, err = s.run("wiki");
+        s.test.empty(err);
+        for term in ["compare", "review", "publish", "verify"] { s.test.contains(out, term); }
+    }
+    for cmd, i in ["wiki|review", "wiki|publish|--sha256|4444444444444444444444444444444444444444444444444444444444444444", "wiki|publish|approval.json|--sha256|ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff|--patch|1.0.0.1"] {
+        let hints = ["missing RUN", "missing APPROVAL", "unrecognized arguments: --patch"];
+        let out, err = s.run(cmd, 2);
+        s.test.empty(out);
+        s.test.contains(err, hints[i]);
+    }
+    {
+        let path = str(s.folder(), "/options.conf");
+        s.run(str("config|set|language|French|--config|", path));
+        let home = s.folder();
+        let out, err = s.run(str("config|get|language|--config|", path));
+        let clean = out == "French\n" && err.len == 0 && file_exists(path) && entries(s.test, home).len == 0;
+        if !clean { s.test.fail(path); }
+        s.test.truth(clean);
+    }
+    {
+        let out, err = s.run("table|find|itemclases");
+        let ignored, hint = s.run("table|export|ItemClases|--data-dir|missing", 1);
+        let clean = out.len == 0 && err.len == 0;
+        if !clean { s.test.fail("unknown table search"); }
+        s.test.truth(clean);
+        s.test.contains(hint, "Did you mean ItemClasses.dat?");
+    }
+    {
+        let home = s.folder();
+        let out, err = s.run("");
+        s.test.empty(err);
+        s.test.equal(entries(s.test, home).len, 0);
+        let intro, rest, found = split_once(out, "\nCommands:\n");
+        let listing, tail, ok = split_once(rest, "\nOptions:\n");
+        if !found || !ok { s.test.fail(out); }
+        s.test.truth(found && ok);
+        let commands = ["start", "tui", "config", "unique", "item", "gem", "table", "skill", "mod", "passive", "area", "monster", "ascendancy", "mastery", "incursion", "map", "module", "batch", "build", "schema", "wiki", "site"];
+        var seen: bool[>..] = [];
+        seen.push_n(false, commands.len);
+        for line in split(listing, '\n') {
+            if !starts_with(line, "    ") { continue; }
+            let fields = words(line);
+            if fields.len == 0 { s.test.fail(line); }
+            let idx = find_index(commands) { it == fields[0] };
+            if idx < 0 { s.test.fail(line); }
+            seen[idx] = true;
+        }
+        let missing = any(seen) { !it };
+        if missing { s.test.fail(listing); }
+        s.test.truth(!missing);
+    }
+}
+
+fn local_items(s: Suite&, client: u8[:]) {
     for name in [
         "Jade Amulet",
         "Monkey Paw Talisman",
@@ -81,349 +556,47 @@ fn local_items(s: Suite&) {
         "Golden Key",
         "Bane of the Loyal",
     ] {
-        let out, err = s.run(str("@poe1|", name));
-        if !s.emit { item_pages(name, out); }
-    }
-}
-fn main() {
-    var root: u8[>..] = [];
-    if !env("PYPOE_TEST_ROOT", root) { abort("run with tools/ci/goose-cli-tests.sh"); }
-    var suite = Suite { root, args().len == 1 };
-    guide(suite);
-    settings(suite);
-    terminal(suite);
-    navigation(suite);
-    baselines(suite);
-    split_exports(suite);
-    local_items(suite);
-}
-
-fn no_wiki(dir: u8[:]) {
-    for file in split(entries(dir), '\n') { if ends_with(file, ".wiki") { abort(file); } }
-}
-fn guide(s: Suite&) {
-    let custom = "start|--unique-snapshot|uniques.json";
-    {
-        let dir = s.folder();
-        s.setup("Widowhail.wiki", "custom edits");
-        let out, err = s.run("start", 0, "\n\n\n");
-        if !s.emit {
-            let copy_path = str(dir, "/Widowhail (2).wiki");
-            if out.len > 0 || load(str(dir, "/Widowhail.wiki")) != "custom edits" { abort(dir); }
-            has(load(copy_path), "|name = Widowhail"); has(err, copy_path); has(err, "pypoe unique export Widowhail");
-        }
-    }
-    for query in ["Old Relic", "old re", "relic"] {
-        let dir = s.folder();
-        s.setup("uniques.json", snapshot("New Relic", "{\"Old Relic\":\"New Relic\"}"));
-        let out, err = s.run(custom, 0, str("1\n", query, "\n\n"));
-        if s.emit { continue; }
-        has(err, "Selected New Relic"); lacks(err, "Pick a number"); lacks(err, "Search again");
-        let prefix, hint, ok = split_once(err, "Print this draft again with ");
-        if !ok { abort(err); }
-        has(hint, "New Relic");
-        has(load(str(dir, "/New Relic.wiki")), "|name = New Relic");
-        for file in split(entries(dir), '\n') { if ends_with(file, ".wiki") && file != "New Relic.wiki" { abort(file); } }
-    }
-    {
-        let dir = s.folder();
-        s.setup("uniques.json", snapshot("First|Second", "{\"Old A\":\"First\",\"Old B\":\"First\",\"Old C\":\"Second\"}"));
-        let out, err = s.run(custom, 0, "1\nold\n2\n-\n");
-        if !s.emit { has(err, "  1  First\n  2  Second\n"); has(out, "|name = Second"); no_wiki(dir); }
-    }
-    {
-        let dir = s.folder();
-        s.setup("uniques.json", snapshot("Against the Darkness|Belly of the Beast|Widowhail"));
-        s.setup("notes.txt", "do not replace");
-        let out, err = s.run(custom, 0, "bad\n1\nwidwhail\nthe\n2\nnotes.txt\n\"my drafts/result.wiki\"\n");
-        if !s.emit {
-            has(err, "Did you mean Widowhail?"); has(err, "already exists");
-            if load(str(dir, "/notes.txt")) != "do not replace" { abort(dir); }
-            has(load(str(dir, "/my drafts/result.wiki")), "|name = Belly of the Beast");
-        }
-    }
-    for input in ["", "q\n", "1\nq\n", "1\nWidowhail\n", "1\nWidowhail\nq\n"] {
-        let dir = s.folder();
-        let out, err = s.run("start", 0, input);
-        if !s.emit { if out.len > 0 { abort(out); } has(err, "Cancelled"); no_wiki(dir); }
-    }
-    {
-        let dir = s.folder();
-        let out, err = s.run("start", 0, "3\n\n1\nWidowhail\n-\n");
-        if !s.emit {
-            has(err, embed_file("../data/default-build")); has(err, "Download skipped"); has(out, "Widowhail");
-            if !starts_with(out, "{{Item\n") || is_dir(str(dir, "/.cache")) { abort(dir); }
-        }
-    }
-    for ambiguous in 2 {
-        let dir = s.folder();
-        s.setup("uniques.json", snapshot(if ambiguous == 1 { "Widowhail|Spinehail" } else { "Widowhail|Andvarius" }));
-        let out, err = s.run(custom, 0, if ambiguous == 1 { "1\nhail\nWidowhail\n-\n" } else { "1\nhail\n-\n" });
-        if s.emit { continue; }
-        if (find(err, "Pick a number") >= 0) != (ambiguous == 1) { abort(err); }
-        has(out, "|name = Widowhail"); lacks(out, "Spinehail"); no_wiki(dir);
-    }
-    {
-        let out, err = s.run("start|--offline", 0, "3\nq\n");
-        if !s.emit { has(err, "disabled by --offline"); lacks(err, "[y/N]"); }
-    }
-    for command in ["start|--data-dir|.", "gem|export|--data-dir|.|Ice Nova"] {
-        let out, err = s.run(command, 1, "3\n");
-        if s.emit { continue; }
-        if out.len > 0 { abort(out); }
-        has(err, "Unknown PoE 2 build"); has(err, "--patch BUILD"); lacks(err, "Download game data now");
-    }
-    {
-        s.setup("uniques.json", snapshot("Widowhail")); s.setup("not-a-folder", "file");
-        let out, err = s.run(str(custom, "|unique|Widowhail"), 0, "not-a-folder/draft.wiki\n-\n");
-        if !s.emit { has(err, "A parent is not a folder"); has(out, "|name = Widowhail"); }
-    }
-    for back in 2 {
-        let dir = s.folder();
-        s.setup("uniques.json", snapshot("Bow|Ring"));
-        let out, err = s.run(str(custom, "|unique|bow"), 0, if back == 1 { "back\nRing\n-\n" } else { "-\n" });
-        if s.emit { continue; }
-        if back == 1 { has(out, "|name = Ring"); lacks(out, "|name = Bow"); }
-        else { has(out, "|name = Bow"); lacks(err, "Choose 1"); lacks(err, "Name or part"); }
-        no_wiki(dir);
-    }
-    {
-        s.setup("uniques.json", snapshot("Bow 1|Bow 2|Bow 3|Bow 4|Bow 5|Bow 6|Bow 7|Bow 8|Bow 9|Bow 10"));
-        let out, err = s.run(str(custom, "|unique|bow"), 0, "\n4\nback\n2\n-\n");
-        if !s.emit { has(err, "Matches 9-10 of 10"); has(err, "Choose 1 to 2"); has(out, "|name = Bow 2"); }
-    }
-    {
-        let dir = s.folder();
-        if s.emit && (!make_dir(dir) || !make_dir(str(dir, "/my drafts"))) { abort(dir); }
-        s.setup("my drafts/Widowhail.wiki", "manual edits");
-        let out, err = s.run("start", 0, "1\nback\n1\n\n'my drafts'\n");
-        if !s.emit && (out.len > 0 || load(str(dir, "/my drafts/Widowhail.wiki")) != "manual edits" || !file_exists(str(dir, "/my drafts/Widowhail (2).wiki"))) { abort(dir); }
+        let out, err = s.run(str("--offline|item|export|--game|1|--data-dir|", client, "|", name));
+        item_pages(s.test, name, out);
     }
 }
 
-fn settings(s: Suite&) {
-    for vector in ["distributor|2|STEAM", "distributor|DISTRIBUTOR.INTERNATIONAL|INTERNATIONAL", "language|french|French", "language|japanese|Japanese"] {
-        let fields = split(vector, '|');
-        s.setup("profile.conf", str("[Config]\n", fields[0], " = ", fields[1], "\n"));
-        let out, err = s.run(str("--config|profile.conf|config|get|", fields[0]));
-        if !s.emit && trim(out) != fields[2] { abort(vector); }
-    }
-    for vector in ["language|france|French", "language|bad, input|Choose from", "distributor|__class__|STEAM", "distributor|123|STEAM", "ggpk_path|missing|Folder not found", "poe2_data_dir|https://example.org|Folder not found", "theme|broken|wraeclast", "icons|broken|nerd", "artwork_bundles|broken|local", "game|3|1, 2"] {
-        let fields = split(vector, '|');
-        let dir = s.folder();
-        let out, err = s.run(str("config|set|", fields[0], "|", fields[1], "|--config|profile.conf"), 1);
-        if s.emit { continue; }
-        has(err, fields[2]);
-        if file_exists(str(dir, "/profile.conf")) { abort(vector); }
-    }
-    for shell in ["bash", "zsh", "fish", "powershell"] {
-        s.setup("bad.conf", "[Config");
-        let out, err = s.run(str("--config|bad.conf|--completion|", shell));
-        if s.emit { continue; }
-        if err.len > 0 { abort(err); }
-        for word in ["pypoe", "ascendancy", "tui", "unique", "parquet", "package", "verify", "--wiki-snapshot", "poe2_data_dir", "--patch"] { has(out, word); }
-        lacks(out, "bad.conf");
-    }
-    for vector, i in ["gem|check|--fail-on-change", "item|export|Crude Bow|--game|1|--language|French", "gem|inspect|Spark|--base-revision|123", "gem|inspect|Spark|--base-revision|0|--article|missing", "item|export|Crude Bow|--game|1|--patch|3.30.0.9|--data-dir|."] {
-        let hints = ["requires --baseline", "PoE 2 only", "requires --article", "must be positive", "use --patch or --data-dir"];
-        let out, err = s.run(str("--config|.|", vector), 2);
-        if s.emit { continue; }
-        if out.len > 0 { abort(out); }
-        has(err, hints[i]); lacks(err, "Could not read config");
-    }
-    for route in ["item|find", "gem|find", "gem|inspect|Spark", "item|export|Crude Bow", "gem|export|Spark"] {
-        let dir = s.folder();
-        let out, err = s.run(str(route, "|--offline|--language|English"), 1);
-        if !s.emit {
-            if out.len > 0 || is_dir(str(dir, "/.cache")) { abort(route); }
-            has(err, "No local PoE 2 data found");
-        }
-        for lang in ["", "Frnech"] {
-            let stdout, stderr = s.run(str(route, "|--config|.|--language|", lang), 2);
-            if !s.emit { if stdout.len > 0 { abort(route); } has(stderr, "--language"); lacks(stderr, "Could not read config"); }
-        }
-    }
+fn test_guide(t: Test&) {
+    let repo = repo_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    guide(s);
 }
-
-fn terminal(s: Suite&) {
-    for vector, i in ["table", "table|--data-dir|", "table|--data-dir|folder\x1b[2J", "table|--data-dir|.|--language| \t", "table|--data-dir|.|--game|3", "table|--data-dir|.|--data-dir|other", "table|--data-dir|.|--output|file", "unique"] {
-        let hints = ["--data-dir", "--data-dir", "--data-dir", "--language", "--game", "only be supplied once", "unrecognized arguments", "invalid choice"];
-        let out, err = s.run(str("tui|", vector), 2);
-        if s.emit { continue; }
-        if out.len > 0 { abort(out); }
-        has(err, hints[i]); lacks(err, "\x1b");
-    }
-    // Native startup is independent of whether the optional Python TUI is installed.
-    for vector, i in ["tui", "tui|table|--data-dir|.", "tui|table|--game|1|--data-dir|."] {
-        let hints = ["pypoe unique find hail", "pypoe table find Item --game 2", "pypoe table find Item --game 1"];
-        let out, err = s.run(vector, 1);
-        if s.emit { continue; }
-        if out.len > 0 { abort(out); }
-        has(err, hints[i]); has(err, "interactive terminal"); lacks(err, "pip install"); lacks(err, "\x1b");
-    }
+fn test_settings(t: Test&) {
+    let repo = repo_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    settings(s);
 }
-
-fn audit_report(records: u8[:], counts: u8[:] = "{\"checked\":1}", language: u8[:] = "English") -> u8[>..] {
-    var data = str("{\"audit_version\":2,\"build\":\"1.0.0.1\",\"language\":\"", language, "\",\"bundle_index_sha256\":\"");
-    data.push_n('a', 64);
-    format(data, "\",\"records\":[", records, "]");
-    if counts.len > 0 { format(data, ",\"counts\":", counts); }
-    data.push('}');
-    return data;
+fn test_terminal(t: Test&) {
+    let repo = repo_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    terminal(s);
 }
-fn baseline(s: Suite&, data: u8[:], valid: bool = false) {
-    let dir = s.folder();
-    s.setup("previous.json", data);
-    s.setup("existing.json", "old");
-    let out, err = s.run("gem|check|--offline|--baseline|previous.json|-o|existing.json", 1);
-    if s.emit { return; }
-    if out.len > 0 || load(str(dir, "/existing.json")) != "old" { abort(dir); }
-    if valid { has(err, "already exists"); return; }
-    lacks(err, "already exists");
-    if find(err, "baseline") < 0 && find(err, "Baseline") < 0 && find(err, "duplicate") < 0 && find(err, "Duplicate") < 0 { abort(err); }
+fn test_navigation(t: Test&) {
+    let repo = repo_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    navigation(s);
 }
-fn baselines(s: Suite&) {
-    let record = """{"name":"Gem","id":"Metadata/Example","variant":"Example","effect":"SharedEffect","game_class":"Active Skill Gem","fields":{"name":"Gem","class_id":"Active Skill Gem","metadata_id":"Metadata/Example","skill_id":"SharedEffect","gem_effect_id":"Example","gem_format":"1","gem_levels[2].cost_amounts":"0"},"status":"checked","findings":[]}""";
-    s.baseline(audit_report(record), true);
-    s.baseline(audit_report(record, "{\"checked\":1,\"review\":0,\"error\":0,\"internal\":0}"), true);
-    s.baseline(audit_report("", "{}"));
-    s.baseline(audit_report(str(record, ",", record), "{\"checked\":2}"));
-    for counts in ["{\"review\":1}", "{\"checked\":true}", "[\"checked\"]", ""] { s.baseline(audit_report(record, counts)); }
-    s.baseline(audit_report(record, "{\"checked\":1}", "French"));
-    s.baseline("{\"audit_version\":1}");
-    // Change the record identity without changing the projected fields. Keep
-    // counts consistent so a counts-only check cannot pass the review cases.
-    for vector in [
-        "\"id\":\"Metadata/Example\"|\"id\":\"Metadata/Other\"",
-        "\"effect\":\"SharedEffect\"|\"effect\":\"Different\"",
-        "\"variant\":\"Example\"|\"variant\":null",
-        "\"name\":\"Gem\"|\"name\":\"Changed\"",
-        "\"game_class\":\"Active Skill Gem\"|\"game_class\":\"UncutSkillGemStackable\"",
-        "\"checked\"|\"review\"",
-        "\"checked\"|\"error\"",
-        "\"findings\":[]|\"internal_reason\":\"Playtest\",\"findings\":[]",
-        "[]|[{\"severity\":\"error\",\"check\":\"wrong_identity\"}]",
-        "[]|[{\"severity\":\"review\",\"check\":\"no_description\"}]",
-        "\"checked\",\"findings\":[]|\"review\",\"findings\":[{\"severity\":\"review\"}]",
-        "\"checked\",\"findings\":[]|\"review\",\"findings\":[\"unknown\"]",
-    ] {
-        let old, change, ok = split_once(vector, '|');
-        let before, after, found = split_once(record, old);
-        if !found || !ok { abort(vector); }
-        let status = if starts_with(change, "\"review\"") { "review" } else if change == "\"error\"" { "error" } else { "checked" };
-        s.baseline(audit_report(str(before, change, after), str("{\"", status, "\":1}")));
-    }
+fn test_baselines(t: Test&) {
+    let repo = repo_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    baselines(s);
 }
-
-fn split_exports(s: Suite&) {
-    let original = snapshot("First|Last:One");
-    for fmt in ["wikitext", "lua"] {
-        let suffix = if fmt == "lua" { "lua" } else { "txt" };
-        for conflict in ["snapshot", "directory", "none"] {
-            let root = s.folder();
-            let dest = str(root, "/drafts");
-            let first = str(dest, "/unique_First.", suffix);
-            let last = str(dest, "/unique_Last_One.", suffix);
-            let input = str(root, "/input.json");
-            let file = if conflict == "snapshot" { last[..] } else { input[..] };
-            if s.emit {
-                if !make_dir(root) { abort(root); }
-                if conflict != "none" {
-                    if !make_dir(dest) { abort(dest); }
-                    save(first, "manual edits");
-                }
-                if conflict == "directory" && !make_dir(last) { abort(last); }
-                save(file, original);
-            }
-            let out, err = s.run(str("unique|export|--all|--unique-snapshot|", file, "|--format|", fmt, "|--output-dir|", dest), if conflict == "none" { 0 } else { 1 });
-            if s.emit { continue; }
-            if out.len > 0 || load(file) != original { abort(root); }
-            for dir in [root[..], dest[..]] { for name in split(entries(dir), '\n') { if ends_with(name, ".part") { abort(name); } } }
-            if conflict == "none" { has(load(first), "First"); has(load(last), "Last:One"); }
-            else {
-                if load(first) != "manual edits" || (conflict == "directory" && !is_dir(last)) { abort(dest); }
-                has(err, dest); has(err, "already exists");
-            }
-        }
-    }
+fn test_split_exports(t: Test&) {
+    let repo = repo_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    split_exports(s);
 }
-
-fn navigation(s: Suite&) {
-    for route in ["area", "mastery", "gem"] {
-        for suffix in ["|export|--help", "|--help", ""] {
-            let dir = s.folder();
-            let out, err = s.run(str(route, suffix));
-            if s.emit { continue; }
-            let prefix = str("Usage: pypoe ", route, if suffix == "|export|--help" { " export" } else { " COMMAND ..." });
-            if err.len > 0 || !starts_with(out, prefix) { abort(route); }
-            if route == "gem" && suffix.len == 0 {
-                has(out, trim(embed_file("../data/default-build")));
-                for task in ["export", "inspect", "check"] { has(out, str("pypoe gem ", task)); }
-                if entries(dir).len != 0 { abort(dir); }
-            }
-        }
+fn test_local_items(t: Test&) {
+    var client: u8[>..] = [];
+    if !env("PYPOE_TEST_CLIENT", client) || client.len == 0 {
+        t.skip("set PYPOE_TEST_CLIENT to a PoE 1 client directory to run the 45 local PoE 1 item exports");
     }
-    for vector, i in ["config|get|langauge", "module|export|tagz", "table|fnid", "wiki|reveiw", "gem|chekc", "gem|check|--ptach"] {
-        let hints = ["language", "tags", "pypoe table find", "pypoe wiki review", "pypoe gem check", "--patch"];
-        let out, err = s.run(vector, 2);
-        if !s.emit { if out.len > 0 { abort(out); } has(err, str("Did you mean '", hints[i], "'?")); }
-    }
-    for route in ["gem|export", "gem|inspect", "table|find", "start|item"] {
-        let out, err = s.run(str(route, "|Ice|Nova"), 2);
-        if !s.emit && route != "gem|inspect" { has(err, "Quote a name or search phrase"); }
-        if starts_with(route, "gem|") { s.run(str(route, "|Ice Nova|--offline"), 1); }
-    }
-    for old, i in ["gem", "gem-audit", "source"] {
-        let tasks = ["export", "check", "inspect"];
-        let out, err = s.run(str("export|", old), 2);
-        if !s.emit { if out.len != 0 { abort(out); } has(err, "invalid choice"); }
-        s.run(str("gem|", tasks[i], "|--help"));
-    }
-    {
-        let out, err = s.run("skill|export|--gem|Falling Thunder", 2);
-        if !s.emit { if out.len != 0 { abort(out); } has(err, "use 'pypoe gem export NAME'"); }
-    }
-    {
-        let out, err = s.run("wiki");
-        if !s.emit { if err.len > 0 { abort(err); } for term in ["compare", "review", "publish", "verify"] { has(out, term); } }
-    }
-    for cmd, i in ["wiki|review", "wiki|publish|--sha256|4444444444444444444444444444444444444444444444444444444444444444", "wiki|publish|approval.json|--sha256|ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff|--patch|1.0.0.1"] {
-        let hints = ["missing RUN", "missing APPROVAL", "unrecognized arguments: --patch"];
-        let out, err = s.run(cmd, 2);
-        if !s.emit { if out.len > 0 { abort(out); } has(err, hints[i]); }
-    }
-    {
-        let path = str(s.folder(), "/options.conf");
-        s.run(str("config|set|language|French|--config|", path));
-        let home = s.folder();
-        let out, err = s.run(str("config|get|language|--config|", path));
-        if !s.emit && (out != "French\n" || err.len > 0 || !file_exists(path) || entries(home).len > 0) { abort(path); }
-    }
-    {
-        let out, err = s.run("table|find|itemclases");
-        let ignored, hint = s.run("table|export|ItemClases|--data-dir|missing", 1);
-        if !s.emit { if out.len > 0 || err.len > 0 { abort("unknown table search"); } has(hint, "Did you mean ItemClasses.dat?"); }
-    }
-    {
-        let home = s.folder();
-        let out, err = s.run("");
-        if !s.emit {
-            if err.len > 0 || entries(home).len > 0 { abort(home); }
-            let intro, rest, found = split_once(out, "\nCommands:\n");
-            let listing, tail, ok = split_once(rest, "\nOptions:\n");
-            if !found || !ok { abort(out); }
-            let commands = ["start", "tui", "config", "unique", "item", "gem", "table", "skill", "mod", "passive", "area", "monster", "ascendancy", "mastery", "incursion", "map", "module", "batch", "build", "schema", "wiki", "site"];
-            var seen: bool[>..] = [];
-            seen.push_n(false, commands.len);
-            for line in split(listing, '\n') {
-                if !starts_with(line, "    ") { continue; }
-                let fields = words(line);
-                if fields.len == 0 { abort(line); }
-                let idx = find_index(commands) { it == fields[0] };
-                if idx < 0 { abort(line); }
-                seen[idx] = true;
-            }
-            for hit in seen { if !hit { abort(listing); } }
-        }
-    }
+    let repo = repo_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    local_items(s, client);
 }

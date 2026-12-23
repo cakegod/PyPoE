@@ -198,3 +198,40 @@ fn trace_row(map: const i32[:], before: i64, after: i64) -> const u8[:] {
     if map[before] < 0 { return "removed"; }
     return if map[before] == after { "match" } else { "different" };
 }
+
+// Diagnostic only. Pack two bounded components losslessly. Validate both
+// original key sets before translating either component across builds.
+fn pair_index(t: game::Table&, a: game::Column, b: game::Column, first: i64, second: i64,
+              keys: dictionary<u64, i32>&) -> bool {
+    if t.count > 2147483647 { return false; }
+    for row in t.count {
+        let x = t.cells(row, a); let y = t.cells(row, b);
+        if x.missing(0) || y.missing(0) { return false; }
+        let left = x.integer(0); let right = y.integer(0);
+        if left < 0 || left >= first || right < 0 || right >= second { return false; }
+        if !keys.insert(((left as u64) << 32) | (right as u64), row as i32) { return false; }
+    }
+    return true;
+}
+
+fn pair_join(old: game::Table&, now: game::Table&, a: game::Column, b: game::Column,
+             first: Anchor&, second: Anchor?, map: i32[>..]&) -> bool {
+    let x = old.column(a.name); let y = old.column(b.name);
+    if a.encoding != "ref|out" || a.encoding != x.encoding || b.encoding != y.encoding ||
+       (second && b.encoding != "ref|out") || (!second && b.encoding != "int") { return false; }
+    var prior = dictionary<u64, i32> {}; var current = dictionary<u64, i32> {};
+    if !pair_index(old, x, y, first.map.len, if second { second.map.len } else { 2147483648 }, prior) ||
+       !pair_index(now, a, b, first.current, if second { second.current } else { 2147483648 }, current) { return false; }
+    for row in old.count {
+        let left = old.cells(row, x); let right = old.cells(row, y);
+        let l = first.map[left.integer(0)];
+        let r = if second { second.map[right.integer(0)] as i64 } else { right.integer(0) };
+        var hit: i32 = -1;
+        if l >= 0 && r >= 0 {
+            let dest = current.get(((l as u64) << 32) | (r as u64));
+            if dest { hit = dest; }
+        }
+        map.push(hit);
+    }
+    return true;
+}

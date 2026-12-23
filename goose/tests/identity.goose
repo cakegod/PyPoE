@@ -62,3 +62,26 @@ fn test_unbound_excluded_from_training(t: Test&) {
     t.equal(prior[0].incoming, 0);
     t.is_false(prior[0].reciprocal);
 }
+
+fn test_composite_alignment(t: Test&) {
+    let fields = game::layout("Effect:ref|out Level:int", 8);
+    var f = Fake {}; f.fake_init(20);
+    for i in 4 { f.fake_row(); f.fake_ref(i, 0, i / 2); f.fake_int(i, 16, 1 + i % 2); }
+    f.fake_finish();
+    let table = game::open_dat(f.data, fields, 8);
+    let swapped: i32[2] = [1, 0];
+    let anchor = profiling::Anchor { swapped, 2 };
+    var map: i32[>..] = [];
+    t.truth(profiling::pair_join(table, table, fields[0], fields[1], anchor, null, map));
+    t.equal(map.len, 4); t.equal(map[0], 2); t.equal(map[3], 1);
+    let short = profiling::Anchor { swapped[..1], 2 };
+    t.is_false(profiling::pair_join(table, table, fields[0], fields[1], short, null, map));
+    t.equal(map.len, 4);
+    var dup = Fake {}; dup.fake_init(20);
+    for i in 4 { dup.fake_row(); dup.fake_ref(i, 0, i / 2); dup.fake_int(i, 16, 1); }
+    dup.fake_finish();
+    let bad = game::open_dat(dup.data, fields, 8);
+    t.is_false(profiling::pair_join(bad, table, fields[0], fields[1], anchor, null, map));
+    t.is_false(profiling::pair_join(table, bad, fields[0], fields[1], anchor, null, map));
+    t.equal(map.len, 4);
+}

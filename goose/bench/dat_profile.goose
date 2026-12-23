@@ -370,10 +370,65 @@ fn review(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: In
         "\tvalues\t", p.values, "\tlinks\t", p.links, "\topaque\t", p.opaque, "\tunresolved_columns\t", p.skipped, "\taffected\t", reached);
 }
 
+struct Trace { before: i64, after: i64 }
+
+// One structural hypothesis per table, independent of the requested shift.
+// Never feed these guesses into graph edges, history anchors or patch edits.
+fn structural_trace(q: Trace&, anchors: History&, pos: i64, specs: game::TableSpec[:], inputs: Input[:],
+                    previous: game::TableSpec, old: game::Table&, now: game::Table&) {
+    if min(old.count, now.count) < 3 { return; }
+    let spec = specs[pos];
+    let before = identities(previous, specs, false);
+    let after = identities(spec, specs, false);
+    var guess: i32[>..] = [];
+    var first = -1; var second = -1;
+    for c, i in now.columns {
+        if c.name == "Id" || profiling::placeholder(c.name) { continue; }
+        let target = after[i].target;
+        if target >= 0 {
+            if target == pos || c.encoding != "ref|out" || anchors.ends[target] == anchors.anchor_start(target) { continue; }
+        } else if target != -1 || c.encoding != "int" { continue; }
+        var j = 0;
+        while j < old.columns.len && old.columns[j].name != c.name { j++; }
+        if j == old.columns.len || before[j].target != target || old.columns[j].encoding != c.encoding { continue; }
+        if first < 0 { first = i; if target < 0 { break; } }
+        else { second = i; break; }
+    }
+    if first < 0 { return; }
+    let a = now.columns[first];
+    let other = if second >= 0 { now.columns[second].name } else { "-" };
+    if after[first].target < 0 {
+        let result = profiling::align(old, now, guess, a.name);
+        if !result.valid { return; }
+    } else {
+        if second < 0 { return; }
+        let b = now.columns[second];
+        let k = after[first].target;
+        let left = profiling::Anchor { anchors.mapping[anchors.anchor_start(k)..anchors.ends[k]], inputs[k].rows };
+        let m = after[second].target;
+        if m >= 0 {
+            let right = profiling::Anchor { anchors.mapping[anchors.anchor_start(m)..anchors.ends[m]], inputs[m].rows };
+            if !profiling::pair_join(old, now, a, b, left, right, guess) { return; }
+        } else if !profiling::pair_join(old, now, a, b, left, null, guess) { return; }
+    }
+    var matched = 0;
+    for hit in guess { if hit >= 0 { matched++; } }
+    if !profiling::usable(matched, min(old.count, now.count)) { return; }
+    let truth = anchors.mapping[anchors.anchor_start(pos)..anchors.ends[pos]];
+    if truth.len > 0 {
+        let score = profiling::agreement(truth, guess);
+        print("structural_control\t", spec.name, "\t", a.name, "\t", other, "\t", score.predicted,
+            "\t", score.correct, "\t", score.moved, "\t", score.recovered);
+    } else {
+        print("structural\t", spec.name, "\t", a.name, "\t", other, "\t", matched, "\t", old.count, "\t", now.count,
+            "\t", profiling::trace_row(guess, q.before, q.after), "\t", if q.before < guess.len { guess[q.before] as i64 } else { -1 });
+    }
+}
+
 fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input, spec: game::TableSpec,
                  old_root: u8[:], old_index: storage::Index&, previous: game::TableSpec, paths: const u8[:][:],
                  examples: profiling::Example[:], start: i64, end: i64, pos: i64, specs: game::TableSpec[:],
-                 inputs: Input[:], anchors: History?, quiet: bool, patch: Patch? = null) -> const u8[:] {
+                 inputs: Input[:], anchors: History?, quiet: bool, patch: Patch? = null, probe: Trace? = null) -> const u8[:] {
     var data: u8[>..] = [];
     for path in paths {
         var present = false;
@@ -393,6 +448,7 @@ fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input,
         let fields = game::layout(spec.description, width);
         let now = game::open_dat(bytes, fields, width);
         if now.width == 0 || now.count != input.rows { abort(input.path); }
+        if probe && anchors { structural_trace(probe, anchors, pos, specs, inputs, previous, old, now); }
         if patch && anchors {
             diff_table(patch, anchors, pos, specs, inputs, previous, old, now);
             return "aligned";
@@ -426,7 +482,7 @@ fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input,
 }
 
 fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: Input[:], specs: game::TableSpec[:],
-           paths: const u8[:][:], ends: i64[:], examples: profiling::Example[:], graph: profiling::Graph? = null) {
+           paths: const u8[:][:], ends: i64[:], examples: profiling::Example[:], graph: profiling::Graph? = null, probe: Trace? = null) {
     let old = game::catalog(id, a[5]);
     var positions = dictionary<const u8[:], i64> {};
     for s, i in old { positions.insert(s.name, i); }
@@ -463,7 +519,7 @@ fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: In
             status = "no_safe_key";
             if patch.ready[i] { status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at, i, specs, inputs, anchors, false, patch); }
         } else if pos {
-            status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at, i, specs, inputs, anchors, false);
+            status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at, i, specs, inputs, anchors, false, null, probe);
         }
         print("overlap\t", spec.name, "\t", status);
         h.ends.push(h.mapping.len);
@@ -729,7 +785,8 @@ fn main() {
         if !left || !right || before < 0 || after < 0 { abort("expected non-negative row numbers"); }
         var h = History {};
         var empty: profiling::Example[>..] = [];
-        history(h, id, a, index, inputs, specs, paths, ends, empty);
+        let probe = Trace { before, after };
+        history(h, id, a, index, inputs, specs, paths, ends, empty, null, probe);
         for spec, i in specs {
             if inputs[i].rows <= after { continue; }
             let map = h.mapping[h.anchor_start(i)..h.ends[i]];

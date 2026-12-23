@@ -1,6 +1,7 @@
 namespace profiling;
 import .graph;
 import .payload;
+import .evolution;
 import .recovery;
 import .history;
 import game from "../game";

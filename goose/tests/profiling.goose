@@ -189,3 +189,37 @@ fn test_payload_frontier(t: Test&) {
     t.equal(result.overlaps, 2);
     t.equal(result.unclaimed, 2);
 }
+
+fn test_layout_evolution(t: Test&) {
+    let fields = game::layout("Id:ref|string Value:int", 8);
+    var old = Fake {}; old.fake_init(12);
+    var now = Fake {}; now.fake_init(20);
+    for id, i in ["A", "B", "C"] {
+        old.fake_row(); old.fake_text(i, 0, id); old.fake_int(i, 8, i + 1);
+        now.fake_row(); now.fake_text(i, 0, ["C", "A", "B"][i]);
+        now.fake_text(i, 8, "inserted"); now.fake_int(i, 16, [3, 1, 2][i]);
+    }
+    old.fake_finish(); now.fake_finish();
+    let before = game::open_dat(old.data, fields, 8);
+    var hits = 0;
+    profiling::evolve(before, now.data) { change =>
+        if change.same == 6 {
+            hits++;
+            t.equal(change.offset, 8);
+            t.equal(change.kind, "ref|string");
+            t.equal(change.matched, 3);
+        }
+    };
+    t.equal(hits, 1);
+    let extended = game::layout("Id:ref|string New:ref|string Value:int", 8);
+    let after = game::open_dat(now.data, extended, 8);
+    profiling::evolve(after, old.data) { change =>
+        if change.same == 6 {
+            hits++;
+            t.equal(change.offset, 8);
+            t.equal(change.kind, "remove");
+        }
+    };
+    t.equal(hits, 2);
+    profiling::evolve(before, now.data[..12]) { change => t.fail("truncated payload"); };
+}

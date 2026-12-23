@@ -481,15 +481,46 @@ fn discover(root: u8[:], id: i64, patch: u8[:], paths: const u8[:][:], index: st
     }
 }
 
+// Use only the earlier catalog, even if the current layout is already known.
+fn evolution(a: u8[:][:], specs: game::TableSpec[:], paths: const u8[:][:], ends: i64[:], index: storage::Index&) {
+    var prior = storage::Index {};
+    if !storage::index_data(a[6], paths, prior) { abort("invalid historical index"); }
+    var first = 0;
+    for spec, i in specs {
+        let input = inspect(a[3], paths[first..ends[i]], index, spec);
+        first = ends[i];
+        if input.status != "bad_layout" { continue; }
+        var before: u8[>..] = [];
+        var after: u8[>..] = [];
+        if !storage::load(a[3], input.path, index, after) { abort(input.path); }
+        let rows, width = profiling::shape(after);
+        if !storage::load(a[6], input.path, prior, before) {
+            print("unpaired\t", spec.name, "\t", width);
+            continue;
+        }
+        let word = if ends_with(input.path, ".dat") { 4 } else { 8 };
+        let fields = game::layout(spec.description, word);
+        let old = game::open_dat(before, fields, word);
+        var count = 0;
+        profiling::evolve(old, after) { change =>
+            count++;
+            print("candidate\t", spec.name, "\t", change.offset, "\t", change.kind, "\t", change.matched,
+                "\t", change.same, "\t", change.compared);
+        };
+        print("stride\t", spec.name, "\t", old.width, "\t", width, "\t", rows, "\t", count);
+    }
+}
+
 fn main() {
     let begin = clock_ns();
     let a = args();
-    let historical = a.len == 7 && (a[4] == "history" || a[4] == "identify" || a[4] == "suggest");
+    let evolve = a.len == 7 && a[4] == "evolve";
+    let historical = a.len == 7 && (evolve || a[4] == "history" || a[4] == "identify" || a[4] == "suggest");
     let payload = a.len == 5 && a[4] == "payload";
     let mode_ok = payload || historical || a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover" || a[4] == "suggest")) ||
         (a.len == 7 && a[4] == "references") || (a.len == 8 && a[4] == "impact");
     if !mode_ok || (a[1] != "1" && a[1] != "2") || !source::valid_patch(a[2]) || !is_dir(a[3]) {
-        abort("expected GAME (1 or 2), PATCH and existing client directory [payload|graph|edges|recover|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
+        abort("expected GAME (1 or 2), PATCH and existing client directory [payload|graph|edges|recover|evolve OLD_PATCH OLD_ROOT|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
     }
     let id = if a[1] == "1" { 1 } else { 2 };
     let root = a[3];
@@ -500,7 +531,7 @@ fn main() {
         let prior = source::client_build(a[6], a[5]);
         if prior.failed { abort(prior.text); }
     }
-    let specs = game::catalog(id, a[2]);
+    let specs = game::catalog(id, if evolve { a[5] } else { a[2] });
     var paths: const u8[:][>..] = [];
     var names: u8[>..] = [];
     var ends: i64[>..] = [];
@@ -514,6 +545,11 @@ fn main() {
     }
     var index = storage::Index {};
     discover(root, id, a[2], paths, index);
+    if evolve {
+        print("baseline\t", a[5], "\t", game::layout_digest_for(id, a[5]));
+        evolution(a, specs, paths, ends, index);
+        return;
+    }
     var inputs: Input[>..] = [];
     var positions = dictionary<const u8[:], i64> {};
     var start = 0;

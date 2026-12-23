@@ -30,19 +30,14 @@ fn run_one(id:i64,opts:Options&) -> Result {
     let start=clock_ns();
     var message=execute(t) {invoke(id,t);};
     let ns=clock_ns()-start;
+    gt_apply_policy(t,message);
     if (!t.incomplete || (t.in_generated && t.callbacks==0)) && t.iteration>=0 && message.len>0 {
         let index=t.iteration;
         let row_ns=if t.timed {clock_ns()-t.case_start} else {0};
         if t.pending_outcome {
             t.rows.push(Row {id:RowId.Named {id:generated_label(t.seed,index),label:generated_label(t.seed,index)},outcome:Outcome.Pending {message:copy(message)},ns:row_ns});
         } else if t.skipped {
-            if t.strict {
-                message.append(" (unexpected skip)");
-                t.rows.push(Row {id:RowId.Named {id:generated_label(t.seed,index),label:generated_label(t.seed,index)},outcome:Outcome.Fail {message:copy(message)},ns:row_ns});
-                t.failed=true;
-            } else {
-                t.rows.push(Row {id:RowId.Named {id:generated_label(t.seed,index),label:generated_label(t.seed,index)},outcome:Outcome.Skip {message:copy(message)},ns:row_ns});
-            }
+            t.rows.push(Row {id:RowId.Named {id:generated_label(t.seed,index),label:generated_label(t.seed,index)},outcome:Outcome.Skip {message:copy(message)},ns:row_ns});
             t.skipped=false;
         } else {
             t.rows.push(Row {id:RowId.Named {id:generated_label(t.seed,index),label:generated_label(t.seed,index)},outcome:Outcome.Fail {message:copy(message)},ns:row_ns});
@@ -55,9 +50,8 @@ fn run_one(id:i64,opts:Options&) -> Result {
         }
         t.incomplete=false; t.iteration=-1; t.current_label=""; message.clear();
     }
-    if t.strict && (t.skipped || (message.len==0 && t.assertions==0 && t.rows.len==0 && t.verified.len==0)) {
-        let why=if t.skipped {"unexpected skip: "} else {"no assertions"};
-        return Result {id:id,failed:true,skipped:false,pending:false,partial:partial,cases:t.checks,assertions:t.assertions,ns:ns,message:diagnostic(str(why,message)),rows:copy(t.rows),verified:copy(t.verified),approvals:copy(t.approvals)};
+    if t.strict && message.len==0 && t.assertions==0 && t.rows.len==0 && t.verified.len==0 {
+        return Result {id:id,failed:true,skipped:false,pending:false,partial:partial,cases:t.checks,assertions:t.assertions,ns:ns,message:"no assertions",rows:copy(t.rows),verified:copy(t.verified),approvals:copy(t.approvals)};
     }
     return Result {id:id,failed:t.failed || (message.len!=0 && !t.skipped && !t.pending_outcome),skipped:t.skipped,pending:t.pending_outcome,partial:partial,cases:t.checks,assertions:t.assertions,ns:ns,message:diagnostic(message),rows:copy(t.rows),verified:copy(t.verified),approvals:copy(t.approvals)};
 }

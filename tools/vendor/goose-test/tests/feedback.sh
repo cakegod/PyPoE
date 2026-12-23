@@ -338,6 +338,12 @@ if [[ ! -x tools/benchmark.sh ]]; then fail 'm6: tools/benchmark.sh is not execu
 must_file_grep ../../../docs/plans/goose-test.md 'cold native build+run'
 must_file_grep ../../../docs/plans/goose-test.md '4 functions, --jobs 4'
 
+run_status strict_pending 1 ./goose-test verify tests/feedback/policy.goose --strict --jobs 2
+must_grep_count strict_pending '1 passed, 5 failed, 0 skipped' 2
+must_grep_count strict_pending 'unexpected pending' 10
+run_status normal_pending 0 ./goose-test verify tests/feedback/policy.goose
+must_grep_count normal_pending 'pending=5' 2
+
 # m7: pending/xfail are separate outcomes and never counted as passed.
 run_status m7_pending 4 ./goose-test run tests/feedback/pending.goose --debug --quiet --json "$out/pending.jsonl" --junit "$out/pending.xml"
 must_grep m7_pending 'PENDING pending::test_pending: not ready'

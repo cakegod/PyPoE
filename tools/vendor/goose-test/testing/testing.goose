@@ -103,17 +103,12 @@ fn fail_raw(t, reason: u8[:], file: u8[:] = src_file(), line: i64 = src_line()) 
 // incrementing the counter once, so a failed assertion is still counted once.
 fn fail(t, reason: u8[:], file: u8[:] = src_file(), line: i64 = src_line()) {
     record(t);
-    let current = t.current_label[t.current_start..];
-    if t.iteration >= 0 {
-        var prefix: u8[>..] = [];
-        format(prefix, file, ":", line, ": --seed ", t.seed, " --case ", t.iteration, ": ");
-        if current.len > 0 { format(prefix, "row '", current, "': "); }
-        return str(prefix, reason) from execute;
-    }
-    if current.len > 0 {
-        return str(file, ":", line, ": failure in row '", current, "': ", reason) from execute;
-    }
-    return str(file, ":", line, ": failure: ", reason) from execute;
+    fail_raw(t, reason, file, line);
+}
+fn gt_apply_policy(t: Test&, message: u8[>..]&) {
+    if !t.strict { return; }
+    if t.skipped { message.append(" (unexpected skip)"); t.skipped = false; }
+    if t.pending_outcome { message.append(" (unexpected pending)"); t.pending_outcome = false; }
 }
 fn skip(t, reason: u8[:], file: u8[:] = src_file(), line: i64 = src_line()) {
     if reason.len == 0 { t.fail_raw("missing skip reason", file, line); }
@@ -652,7 +647,7 @@ fn run_row<Body>(t, id: u8[:], label: u8[:], number: i64, numeric: bool) {
     t.callbacks++;
     var message = execute(t, false) { Body(); };
     t.callbacks--;
-    if t.strict && t.skipped { message.append(" (unexpected skip)"); t.skipped = false; }
+    gt_apply_policy(t, message);
     if t.strict && message.len == 0 && before == t.assertions { message = str("no assertions"); }
     let ns = if t.timed { clock_ns() - start } else { 0 };
     if numeric {

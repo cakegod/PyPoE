@@ -1,6 +1,9 @@
 import game from "../game";
 import storage from "../storage";
 import gems from "../gems";
+import formats from "../formats";
+import release from "../release";
+import source from "../source";
 import main from "..";
 import std;
 import testing from "../../tools/vendor/goose-test/testing";

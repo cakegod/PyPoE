@@ -27,7 +27,7 @@ fn col_list(name: const u8[:], offset: i64) -> game::Column {
     return game::Column { name, "ref|list|ref|out", offset, 16, 8, game::Kind.Ref, true };
 }
 
-fn write_it(t: Test&, root: u8[:], relative: u8[:], text: u8[:]) {
+fn write_it<T>(t: T&, root: u8[:], relative: u8[:], text: u8[:]) {
     var data: u8[>..] = [];
     data.push(0xff); data.push(0xfe);
     each_utf8(text) { cp => binary::write_u16le(data, cp as u16); };

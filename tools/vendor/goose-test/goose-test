@@ -2,7 +2,26 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd -P)
 compiler=${GOOSE_WRAPPER:-"$here/tools/goose"}
-action=${1:-help}; shift || true
+action=${1:-project}; shift || true
+cache=.cache/goose
+scanner_path() {
+    mkdir -p "$cache"
+    local compiler_path digest
+    # The scanner has a closed set of dependencies: std/os, itself and its templates.
+    compiler_path=$("$compiler" compiler-path)
+    digest=$(sha256sum "$compiler_path" "$here/discover.goose" "$here"/runner/*.inc "$(dirname "$compiler_path")"/stdlib/*.goose | sha256sum)
+    scanner="$cache/discover-${digest%% *}"
+    if [[ ! -x $scanner ]]; then
+      # Goose writes a shared discover.c even when the output binaries differ.
+      (
+        flock 9
+        [[ ! -x $scanner ]] || exit 0
+        "$compiler" build "$here/discover.goose" --offline -o "$cache/scanner.$$" >&2
+        mv "$cache/scanner.$$" "$scanner"
+      ) 9>"$cache/discover.lock"
+    fi
+}
+
 usage() {
     local cmd=${1:-}
     if [[ -z $cmd ]]; then
@@ -44,10 +63,17 @@ case $action in
             echo 'Exit: 0 success, 1 failure, 2 usage, 3 compilation, 4 no passes, 124/137 timeout.'
             exit 0
         fi;;
-    *) usage >&2; exit 2;;
+    *) if [[ $action != project ]]; then set -- "$action" "$@"; fi; action=project;;
 esac
-if [[ $action == verify-many ]]; then
+if [[ $action == verify-many || $action == project ]]; then
     files=(); opts=(); suite_jobs=1; agg_json=; agg_junit=; seed_value=1
+    backends=(debug native); retries=0; retry_previous=0; isolation=thread
+    declare -A groups=()
+    if [[ $action == project ]]; then
+        source "$here/runner/project.sh"
+        project_options "$@"
+        set --
+    fi
     while (($#)); do
       case $1 in
         --suite-jobs) [[ ${2:-} =~ ^[1-9][0-9]{0,2}$ ]] || { echo 'Invalid --suite-jobs' >&2; exit 2; }; suite_jobs=$2; shift;;
@@ -87,9 +113,17 @@ if [[ $action == verify-many ]]; then
     }
     run_suite() {
       local index=$1 f=${files[$1]} backend modeopt rc
-      for backend in debug native; do
+      local module group attempt
+      module=$(basename "$f" .goose); group=${groups[$module]:-}
+      if [[ -n $group ]]; then exec 7>"$cache/resource-$group.lock"; flock 7; fi
+      for backend in "${backends[@]}"; do
+        for ((attempt=0; attempt<=10#$retries; attempt++)); do
+        rm -f "$tmp/$index.$backend.jsonl" "$tmp/$index.$backend.xml"
         rc=0; modeopt=--$backend
         GOOSE_TEST_LABEL_OVERRIDE=$backend "$0" run "$f" "$modeopt" "${opts[@]}" --json "$tmp/$index.$backend.jsonl" --junit "$tmp/$index.$backend.xml" >"$tmp/$index.$backend.log" 2>&1 || rc=$?
+        (( rc == 1 || rc == 124 || rc == 137 )) || break
+        if (( attempt < 10#$retries )); then echo "Retry $f ($backend) after exit $rc" >&2; fi
+        done
         echo "$rc" >"$tmp/$index.$backend.rc"
       done
     }
@@ -102,7 +136,7 @@ if [[ $action == verify-many ]]; then
     done
     wait
     for f in "${files[@]}"; do
-      for backend in debug native; do
+      for backend in "${backends[@]}"; do
         suffix=$backend
         rc=$(<"$tmp/$index.$backend.rc")
         while IFS= read -r line || [[ -n $line ]]; do
@@ -125,7 +159,7 @@ if [[ $action == verify-many ]]; then
     if [[ -n $agg_json ]]; then
       : >"$tmp/aggregate.jsonl"
       for ((i=0; i<index; i++)); do
-        for backend in debug native; do
+        for backend in "${backends[@]}"; do
           [[ -f "$tmp/$i.$backend.jsonl" ]] && cat "$tmp/$i.$backend.jsonl" >>"$tmp/aggregate.jsonl"
         done
       done
@@ -134,7 +168,7 @@ if [[ $action == verify-many ]]; then
     if [[ -n $agg_junit ]]; then
       { echo '<testsuites>'
         for ((i=0; i<index; i++)); do
-          for backend in debug native; do
+          for backend in "${backends[@]}"; do
             [[ -f "$tmp/$i.$backend.xml" ]] && cat "$tmp/$i.$backend.xml"
           done
         done
@@ -142,7 +176,7 @@ if [[ $action == verify-many ]]; then
     fi
     passed=0; failed=0; skipped=0; pending=0; approved=0; functions=0; iterations=0; assertions=0
     for ((i=0; i<index; i++)); do
-      for backend in debug native; do
+      for backend in "${backends[@]}"; do
         sf="$tmp/$i.$backend.jsonl"
         [[ -f $sf ]] || continue
         while IFS= read -r line; do
@@ -256,19 +290,7 @@ export GOOSE_TEST_SOURCE_DIR="$(dirname "$GOOSE_TEST_SOURCE_FILE")"
 export GOOSE_TEST_REPO="${GOOSE_TEST_REPO:-$PWD}"
 if ((approve)); then export GOOSE_TEST_APPROVE=1 GOOSE_TEST_APPROVE_LOG="$scratch/approvals.log"; else unset GOOSE_TEST_APPROVE GOOSE_TEST_APPROVE_LOG || true; fi
 if ((keep)); then export GOOSE_TEST_KEEP=1 GOOSE_TEST_SCRATCH="$PWD/$scratch"; else unset GOOSE_TEST_KEEP GOOSE_TEST_SCRATCH || true; fi
-# The scanner has a closed set of dependencies: std/os, itself and its templates.
-compiler_path=$("$compiler" compiler-path)
-digest=$(sha256sum "$compiler_path" "$here/discover.goose" "$here"/runner/*.inc "$(dirname "$compiler_path")"/stdlib/*.goose | sha256sum)
-scanner="$cache/discover-${digest%% *}"
-if [[ ! -x $scanner ]]; then
-  # Goose writes a shared discover.c even when the output binaries differ.
-  (
-    flock 9
-    [[ ! -x $scanner ]] || exit 0
-    "$compiler" build "$here/discover.goose" --offline -o "$scratch/scanner" >&2
-    mv "$scratch/scanner" "$scanner"
-  ) 9>"$cache/discover.lock"
-fi
+scanner_path
 run_completed=0
 prepare_wrap() {
     local wrap="$GT_BUILD/wrap"

@@ -58,3 +58,26 @@ grep -q '1 passed, 0 failed' log
 "$bin" >log
 grep -q '2 passed, 0 failed' log
 )
+(
+cd "$project"
+rm tests/bad.goose
+unset GOOSE_TEST_BINARY_echo
+cat >goose-test.conf <<'CONF'
+binary.echo=/bin/echo
+profile.ci.backend=both
+profile.ci.jobs=2
+profile.ci.strict=true
+group.basic=exclusive
+CONF
+printf '// fn test_not_real() {}\n' >tests/helper.goose
+"$runner" --list >log
+test "$(wc -l <log)" = 5
+"$runner" --list --format json >manifest
+grep -q 'plain::test_one_more' manifest
+"$runner" --quiet >log
+grep -q 'aggregate: 9 passed' log
+"$runner" 'basic::test_numbers[2]' --profile ci >log
+grep -q 'aggregate: 2 passed' log
+"$runner" --debug test_cli >log
+grep -q 'aggregate: 1 passed' log
+)

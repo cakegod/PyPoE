@@ -724,13 +724,7 @@ fn named_id<Body>(t, id: u8[:], label: u8[:]) {
     let value = t.unique_label(id, true);
     t.run_row(value, label, -1, false) { Body(); };
 }
-fn each<Body>(t, values) {
-    if values.len == 0 { t.fail("empty parameter table"); }
-    for value in values {
-        t.run_row("", "", t.seen, true) { Body(value); };
-        if t.fail_fast && t.failed { break; }
-    }
-}
+fn each<Body>(t, values) { t.cases(values.len) { i => Body(values[i]); }; }
 fn cases<Body>(t, n: i64) {
     if n <= 0 { t.fail("empty parameter range"); }
     for offset in n {
@@ -748,7 +742,7 @@ fn cases_prefixed<Body>(t, prefix: u8[:], n: i64) {
         if t.fail_fast && t.failed { break; }
     }
 }
-fn each_case<Body>(t, items) { t.cases(items.len) { i => Body(items[i]); }; }
+fn each_case<Body>(t, items) { t.each(items) { value => Body(value); }; }
 fn each_case_named<Body>(t, prefix: u8[:], items) { t.cases_prefixed(prefix, items.len) { i => Body(items[i]); }; }
 fn generated<Body>(t, n: i64) {
     if t.row_filter.len > 0 { t.fail("use --case for generated properties"); }

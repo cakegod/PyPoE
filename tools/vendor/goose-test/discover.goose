@@ -39,6 +39,25 @@ fn parent(path: u8[:]) -> const u8[:] {
 }
 fn main() {
     let a = args();
+    if a.len > 2 && a[1] == "--index" {
+        for path in a[2..] {
+            var contents: u8[>..] = [];
+            if !read_file(path, contents) { abort(path); }
+            var start = 0;
+            for c, i in path { if c == '/' { start = i + 1; } }
+            var depth = 0; var cursor = 0;
+            while cursor < contents.len {
+                let word = token(contents, cursor);
+                if word == "{" { depth++; }
+                else if word == "}" { depth--; }
+                else if depth == 0 && word == "fn" {
+                    let f = token(contents, cursor);
+                    if starts_with(f, "test_") { print(path, " ", path[start..path.len - 6], "::", f); }
+                }
+            }
+        }
+        return;
+    }
     if a.len != 6 { abort("expected source, module, relative package directory, backend, output"); }
     if a[2] == "std" || a[2] == "os" || a[2] == "json" || a[2] == "goose_test_runner" {
         abort(str("suite module name conflicts with framework package: ", a[2]));

@@ -2383,7 +2383,7 @@
 2	1.0.0.1	DivinationCardArt	BaseItemTypesKey:ref|out Influences:ref|list|int Key0:ref|out Unknown0:ref|string Unknown1:ref|string Unknown2:ref|string Unknown3:ref|string Unknown4:ref|string
 2	1.0.0.1	DuplicantSkillTypeRules	Id:ref|string ActiveSkillType1:ref|list|ref|out ActiveSkillType2:ref|list|ref|out ActiveSkills:ref|list|ref|out
 2	1.0.0.1	DuplicantStats	Key0:ref|out Flag0:bool Key1:ref|out Keys0:ref|list|ref|out Keys1:ref|list|ref|out
-2	1.0.0.1	DuplicantType	Id:ref|string Flag0:bool Flag1:bool Flag2:bool Flag3:bool Stat1:ref|out Flag4:bool Unknown0:short Key0:ref|out Stat2:ref|out Stats:ref|list|ref|out Data0:ref|list|byte Stat3:ref|out
+2	1.0.0.1	DuplicantType	Id:ref|string Flag0:bool Flag1:bool Flag2:bool Flag3:bool Stat1:ref|out Flag4:bool Unknown0:short Key0:ref|out Stat2:ref|out Stats:ref|list|ref|out Data0:ref|list|int Stat3:ref|out
 2	1.0.0.1	DuplicantVarieties	Id:ref|string DuplicantType:ref|out MiscEffectPack1:ref|out MiscEffectPack2:ref|out Unknown0:int Unknown1:int Unknown2:int MiscAnimated:ref|out
 2	1.0.0.1	DuplicantVarietiesArtVariations	DuplicantType:ref|out Unknown0:int DuplicantVarieties:ref|list|ref|out Unknown1:int Stat:ref|out
 2	1.0.0.1	EndgameMapAtlas	Passives:ref|out Map:ref|list|ref|out Unknown0:int Biome:ref|list|ref|out Unknown1:int Key0:ref|out Stats:ref|list|ref|out StatValues:ref|list|int MapPin:ref|out Unknown2:int BlockedMessage:ref|out Flag0:bool Flag1:bool Flag2:bool SubTree:ref|out Unknown3:int Unknown4:int MapObjective:ref|out Unknown5:int Unknown6:int Unknown7:ref|generic BiomeGroundType:ref|out MapDecoration1:ref|out MapDecoration2:ref|out Quest:ref|out Unknown8:int Unknown9:int Flag3:bool Flag4:bool ClientString:ref|out Unknown10:int
@@ -2503,7 +2503,7 @@
 2	1.0.0.5.2	MapPins	Id:ref|string WorldArea:ref|out WorldAreasKeys:ref|list|ref|out Name:ref|string FlavourText:ref|string QuestFlags1:ref|list|ref|out Act:int QuestFlags2:ref|list|ref|out QuestFlags3:ref|list|ref|out QuestFlag1:ref|out Unknown0:ref|string ParentMapPin:ref|generic MetadataId:ref|string PinProperty:ref|out QuestFlag2:ref|out Unknown1:ref|string Flag0:bool Unknown2:int Unknown3:int Flag1:bool Unknown4:int Unknown5:ref|string Key0:ref|out RequiredPassiveSkills:ref|list|ref|out ExcludedPassiveSkills:ref|list|ref|out
 2	1.0.1.1	AzmeriArtVariations	Id:ref|string Portal:ref|out FogBurningAura:ref|out Fog:ref|out FinalNova:ref|out
 2	1.0.1.1	ConquerorsTroopVeterancy	Id:ref|string Unknown0:ref|string Description:ref|string
-2	1.0.1.1	DuplicantType	Id:ref|string Flag0:bool Flag1:bool Flag2:bool Stat1:ref|out Flag4:bool Unknown0:short Key0:ref|out Stat2:ref|out Stats:ref|list|ref|out Data0:ref|list|byte Stat3:ref|out
+2	1.0.1.1	DuplicantType	Id:ref|string Flag0:bool Flag1:bool Flag2:bool Stat1:ref|out Flag4:bool Unknown0:short Key0:ref|out Stat2:ref|out Stats:ref|list|ref|out Data0:ref|list|int Stat3:ref|out
 2	1.0.1.1	EndgameQuickActionButtons	Id:ref|string QuickUseIcon:ref|string Description:ref|out ButtonArt:ref|string SoundEffectImpact:ref|out SoundEffectStart:ref|out Flag0:bool Unknown0:float Unknown1:int Flag1:bool Label:ref|string
 2	1.0.1.1	GraphicalItemExchange	Id:ref|string BackgroundArt:ref|string Red:int Green:int Blue:int Unknown0:int Unknown1:int Unknown2:int ButtonLabel:ref|out Key0:ref|out Unknown3:int Confirmation:ref|out
 2	1.0.1.1	PassiveJewelArt	BaseItemTypesKey:ref|out SocketedImage:ref|string SocketedImageLarge:ref|string SoundEffect:ref|out FilledSocketImage:ref|string

@@ -260,7 +260,7 @@ fn bundled_catalog<T>(t: T&, game_id: i64, patch: u8[:], count: i64) {
     let digest = game::layout_digest_for(game_id, patch);
     t.equal(digest.len, 64);
     let expected = if game_id == 1 { "6bb76ede5bf3daaa7bbc2fd5080ef13b7b3dff63cf751e2d395e04645c6b0a24" }
-        else { "e1673346d58c992fd86f379894b6539a792395361c472ee5947dcb7269d944ff" };
+        else { "41cc6aad8fc0020738b59536bd63fe282c2cc9180570aafa98f7d2d02c53a66e" };
     t.equal(digest, expected);
     var layouts = dictionary<const u8[:], const u8[:]> {};
     for spec in tables { t.truth(layouts.insert(spec.name, spec.description), spec.name); }
@@ -318,4 +318,24 @@ fn test_patch_101_layouts(t: Test&) {
     check_keys(t, patch, "AzmeriArtVariations.dat", ["Portal", "FogBurningAura", "Fog", "FinalNova"], "MiscAnimated.dat");
     check_keys(t, patch, "RogueExileVisualArmourOverride.dat", ["RogueExile"], "RogueExiles.dat");
     check_keys(t, patch, "RogueExileVisualArmourOverride.dat", ["Visual"], "ItemVisualIdentity.dat");
+}
+
+fn test_duplicant_signed_list(t: Test&) {
+    for patch, i in ["1.0.0.5.3", "1.0.1.1"] {
+        let fields = game::schema(2, patch, "DuplicantType");
+        var raw: u8[>..] = [];
+        binary::write_u32le(raw, 1);
+        raw.resize(4 + 79 - i, 0);
+        binary::write_i64le(raw, 2);
+        binary::write_i64le(raw, 8);
+        raw.push_n(0, 16);
+        raw.push_n(0xbb, 8);
+        binary::write_i32le(raw, -50);
+        binary::write_i32le(raw, 1);
+        let table = game::open_dat(raw, fields, 8);
+        let values, valid = table.list(0, table.column("Data0"));
+        t.truth(valid);
+        t.equal(values.integer(0), -50);
+        t.equal(values.integer(1), 1);
+    }
 }

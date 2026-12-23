@@ -6320,7 +6320,7 @@ def _schema_at(patch: tuple[int, ...] | None) -> Specification:
             ("ref|out", "Key0"),
             ("ref", "Stats", "Stat2"),
             ("refs", "Stats"),
-            ("ref|list|byte", "Data0"),
+            ("ref|list|int", "Data0"),
             ("ref", "Stats", "Stat3"),
         ),
         "DuplicantVarieties.dat": table(

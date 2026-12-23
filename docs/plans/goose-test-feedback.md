@@ -1,0 +1,837 @@
+# goose-test migration feedback
+
+This log records the real pain points found while porting all native tests under
+`goose/tests/` from handwritten `fn main` / `abort` programs to the vendored
+`tools/vendor/goose-test` framework. The migration keeps every test case,
+expected value and fixture. Production code was not changed to fit the tests.
+
+## Scope and verification snapshot
+
+- Ported: 44 legacy `main` suites (all root suites now use `testing`; 48 suite
+  files total, including the 4 that already used `testing`).
+- Test functions after port: 148 across the 48 suites.
+- Legacy checks before port: 44 legacy `main` entry points; 771 `abort(` assertion
+  sites across those files. These were imperative checks without framework rows.
+- Verified runnable suites: 29 suites, 82 test functions, both debug and native
+  backends: **889 passed, 0 failed, 3 skipped, 827 iterations per backend**.
+  Skipped are env-gated legacy modes: `gem_format::test_roundtrip_paths`,
+  `translation_cases::test_decimal_format`, `translations::test_external_paths`.
+- Environment-blocked, compile-checked only:
+  - 12 C-linked suites / 35 test functions: `arguments`, `articles`, `client`,
+    `gems`, `item_rules`, `reader_properties`, `removals`, `review`, `skills`,
+    `stat_render`, `storage`, `uncut_source`. `list`/`verify` fail because
+    `/usr/include/unicode/ustring.h` and `/usr/include/brotli/decode.h` are
+    absent. Exact failing C sources: `goose/unicode.c`, `goose/gems/gems.c`,
+    `goose/storage/codec.cpp`.
+  - 7 process-dependent suites / 31 test functions: `cli`, `local_client`,
+    `replay`, `tables`, `unique`, `validation`, `workflows`. They require the
+    built `.cache/goose/pypoe`; `make build` fails on `unicode/ustring.h`.
+    `validation` narrow help also requires `.cache/goose/arguments`; the helper
+    source compiles but the executable is absent because the build is blocked.
+    `workflows::test_local_items` was run and skipped with its exact reason
+    (`PYPOE_TEST_CLIENT` unset; covers 45 local item exports). The other 30
+    tests were not run.
+- `make check`: passed (all 48 suites + helper check).
+- `make lint`: passed.
+- Vendored `make -C tools/vendor/goose-test test`: passed.
+- `make test`: stopped at `make build` with missing `unicode/ustring.h`.
+- `goose/tests/support/arguments_cli.goose`: compile-checked only.
+
+## Framework fixes made in separate commits
+
+Two framework gaps blocked parts of the port and needed the smallest fix, each
+committed separately and logged below as blockers:
+
+1. `fix(goose-test): avoid suite and helper name collisions` — safe mirrored
+   wrapper for suites whose basename matches an imported package/module, and
+   rename private `same_json` to `gt_same_json`.
+2. `fix(goose-test): avoid process API name collisions` — rename `Command` to
+   `ProcessOptions` and `put` to `put_fixture`; vendored README/examples/tests
+   updated.
+
+No other framework behavior was changed during this migration.
+
+## Pain points by severity
+
+The IDs below are used in the summary table; each entry has the required fields.
+
+| ID | Severity | Category | Entry |
+|---|---|---|---|
+| B1 | blocker | naming and filtering | Suite basename collides with imported package/module |
+| B2 | blocker | naming and filtering | Private `same_json` collides with project helper |
+| B3 | blocker | naming and filtering / awkward APIs | Process type `Command` collides with project `Command` |
+| B4 | blocker | naming and filtering / awkward APIs | Process helper `put` collides with project `put` |
+| M1 | major | awkward APIs | No suite `argv`/CLI entry point |
+| M2 | major | missing assertions | `t.fail` is not counted as an assertion |
+| M3 | major | bad failure messages | Assertions lack values and context |
+| M4 | major | missing assertions | No typed collection/order/identity assertions |
+| M5 | major | fixture and embed handling | Fixture/sandbox API is partial and lives in `process` |
+| M6 | major | process and sandbox gaps | Nonempty process environment replaces the whole environment |
+| M7 | major | process and sandbox gaps / bad failure messages | `t.expect` failures omit argv, cwd and stdout |
+| M8 | major | naming and filtering | Label restrictions, duplicate rejection and hidden rows |
+| M9 | major | output and report formats | `list` vs summary counts and no aggregate report |
+| M10 | major | output and report formats | `verify` prints two unlabeled runs |
+| M11 | major | output and report formats / exit codes | `check` passes while native C build fails |
+| M12 | major | exit codes | Skipped-only runs exit 0 and hide unrun coverage |
+| M13 | major | fixture and embed handling | Compile-time embed and cwd-dependent fixture paths |
+| M14 | major | awkward APIs / bad failure messages | Test helpers must be generic in `t`, with an opaque error |
+| M15 | major | property and shrinking gaps | Only monotone integer and byte shrinking exist |
+| M16 | major | docs | Missing named plan and missing project prerequisite docs |
+| m1 | minor | awkward APIs | One `t.cases` table per test |
+| m2 | minor | fixture and embed handling | `t.snapshot` is read-only with no approval flow |
+| m3 | minor | process and sandbox gaps | Link/same-file helpers cannot serve arbitrary paths |
+| m4 | minor | awkward APIs | Bare `return` inside row callbacks is rejected |
+| m5 | minor | parallelism | Rows inside one test run serially |
+| m6 | minor | performance | Per-suite verification repeats build work and PASS output |
+| m7 | minor | exit codes / missing assertions | No pending/xfail status for the legacy decimal case |
+
+### B1. Suite basename collides with an imported package or sibling module
+
+- **Severity:** blocker
+- **Category:** naming and filtering
+- **What I tried:** Port `goose/tests/gems.goose`, `storage.goose` and
+  `catalog.goose` while importing the production packages with the same names.
+- **What happened:** The generated harness could not bind both the suite module
+  and the imported package. `catalog` failed with “catalog is both a file of
+  this package … and declared package catalog's module”; `gems` and `storage`
+  had equivalent collision failures. The framework had to generate a safe
+  mirrored wrapper under `$GT_BUILD/wrap/<suite-dir>/goose_test_suite.goose`
+  and import that wrapper, preserving the suite/test names and fixture paths.
+- **Minimal example:**
+  ```goose
+  // goose/tests/gems.goose
+  import gems from "../gems";
+  import testing from "../../tools/vendor/goose-test/testing";
+
+  fn test_one(t: Test&) { t.truth(gems::something()); }
+  ```
+- **Why it hurts a real test author:** Suite files naturally live next to the
+  production module they test and have the same basename. Renaming either side
+  breaks the required suite identity or public package imports. Every
+  same-named production package needs framework intervention.
+- **Proposed fix:** Give the generated harness a reserved import binding
+  distinct from the suite filename (or explicitly allow an import alias in the
+  suite declaration). The smallest fix is already committed in
+  `fix(goose-test): avoid suite and helper name collisions`; remove the wrapper
+  workaround once the harness can bind both names natively.
+
+### B2. Private `same_json` helper collides with the project's helper
+
+- **Severity:** blocker
+- **Category:** naming and filtering
+- **What I tried:** Port suites that import root project helpers (`main`) and the
+  framework (`testing`) together, such as `articles`, `item_rules`, `review`,
+  `stat_render` and `removals`.
+- **What happened:** Compilation failed with an ambiguous call to `same_json`
+  between `testing/testing.goose` and root `goose/gem_changes.goose`. The
+  framework's helper was private, but its name still participated in the
+  generated program's call resolution. Renaming it to `gt_same_json` fixed all
+  affected suites.
+- **Minimal example:**
+  ```goose
+  import main from "..";
+  import testing from "../../tools/vendor/goose-test/testing";
+
+  fn test_json(t: Test&) { t.json_equal("{\"a\":1}", "{\"a\":1}"); }
+  ```
+- **Why it hurts a real test author:** A test author cannot know which names a
+  framework helper occupies in an imported package, and adding an unrelated
+  project import can break compilation of a suite that previously passed.
+  Private helpers must not leak into ambiguity.
+- **Proposed fix:** Prefix every framework-internal top-level function/type with
+  a reserved namespace (`gt_`) and add a negative regression test that imports
+  a project package defining `same_json`. The rename is committed in
+  `fix(goose-test): avoid suite and helper name collisions`.
+
+### B3. Process type `Command` collides with the project's `Command`
+
+- **Severity:** blocker
+- **Category:** naming and filtering / awkward APIs
+- **What I tried:** Port `arguments.goose`, which imports the root CLI package and
+  the process module.
+- **What happened:** Compilation failed with “type name already declared:
+  Command” because root `goose/commands.goose` defines `Command` and
+  `process/process.goose` exported `struct Command`. Renaming the process type
+  to `ProcessOptions` fixed the collision.
+- **Minimal example:**
+  ```goose
+  import main from "..";
+  import process from "../../tools/vendor/goose-test/process";
+  import testing from "../../tools/vendor/goose-test/testing";
+
+  fn test_cli(t: Test&) {
+      let out, err = t.expect(["/bin/true"], process::Command {});
+  }
+  ```
+- **Why it hurts a real test author:** `Command` is the most natural name for a
+  CLI project's own command type and for a process-launch options type. Every
+  CLI integration suite that imports both is blocked.
+- **Proposed fix:** Export process option types with a distinctive name
+  (`ProcessOptions` is now used) or namespace them. This is committed in
+  `fix(goose-test): avoid process API name collisions`.
+
+### B4. Process helper `put` collides with the project's `put`
+
+- **Severity:** blocker
+- **Category:** naming and filtering / awkward APIs
+- **What I tried:** Import `process` alongside root `main` in `arguments.goose`
+  and exercise sandbox fixture code used by production `modifiers.goose`.
+- **What happened:** The process helper `put(dir, path, data)` made existing
+  production `put(record, field, value)` calls ambiguous; compilation failed in
+  `goose/modifiers.goose`. Renaming the helper to `put_fixture` fixed the suite
+  and all vendor examples/tests.
+- **Minimal example:**
+  ```goose
+  import main from "..";
+  import process from "../../tools/vendor/goose-test/process";
+  import testing from "../../tools/vendor/goose-test/testing";
+
+  fn test_fixture(t: Test&) {
+      t.in_sandbox() { dir => dir.put("a", "x"); };
+  }
+  ```
+- **Why it hurts a real test author:** Short generic helper names in an imported
+  package can change overload resolution in unrelated imported production
+  packages. The failure appears in production code, not in the test being
+  ported, which makes diagnosis slow.
+- **Proposed fix:** Prefix sandbox helpers (`put_fixture` is now used) and
+  compile-test a suite that imports both root and process modules. Committed in
+  `fix(goose-test): avoid process API name collisions`.
+
+### M1. No suite `argv`/CLI entry point
+
+- **Severity:** major
+- **Category:** awkward APIs
+- **What I tried:** Keep legacy opt-in modes and harness behavior for
+  `arguments.goose` (`--parse-only`, `--examples`, `--modifiers`), `client.goose`
+  (`GAME ROOT PATCH [core]`), `translations.goose` (file paths), `storage.goose`
+  (`ROOT PATH` extract to stdout), `replay.goose` (`--blob`) and
+  `gem_format.goose` (paths).
+- **What happened:** A testing suite has `test_*` functions and cannot define its
+  own `main` or read command arguments. The framework owns the executable and
+  exposes no CLI argument API. I moved the non-test parser driver to
+  `goose/tests/support/arguments_cli.goose` (a standalone `fn main` program),
+  added env-gated tests for external client validation, external translation
+  paths and external `gem_format` paths, and updated CI/Makefile to use the
+  helper and env variables. The standalone extract/blob modes are utility modes,
+  not assertion cases, and are no longer CLI entry points.
+- **Minimal example:**
+  ```goose
+  // Legacy arguments.goose shape, not accepted by testing discovery.
+  fn main() {
+      let routes = args();
+      if routes[1] == "--parse-only" { ... }
+  }
+  ```
+- **Why it hurts a real test author:** Existing test programs often double as
+  small CLI harnesses for fixtures, debugging or parse-only checks. Authors must
+  create a second executable, duplicate imports/embed paths, and invent env
+  variables for every mode. There is no standard place to document or discover
+  those modes.
+- **Proposed fix:** Define a supported entry-point contract for suites that need
+  arguments (for example a separate generated CLI helper target or an explicit
+  `t.raw_args()` API), and document env-gated opt-in conventions. At minimum,
+  document that non-test harnesses belong under `goose/tests/support/` and make
+  that target part of the normal project test command.
+
+### M2. `t.fail` is not counted as an assertion
+
+- **Severity:** major
+- **Category:** missing assertions
+- **What I tried:** Migrate `if !ok { abort(msg); }` into framework assertions
+  while keeping `--strict` useful.
+- **What happened:** `t.fail(reason)` reports failure but does not increment the
+  assertion/check count. A helper that only calls `t.fail` on a bad condition
+  produces “no assertions” under `--strict`; every guard had to add a redundant
+  `t.truth(ok)` / `t.equal(actual, expected)` after the `if !ok { t.fail(...) }`,
+  and `expect_assertions` counts then depend on that duplication.
+- **Minimal example:**
+  ```goose
+  fn check<T>(t: T&, ok: bool) {
+      if !ok { t.fail("bad value"); }
+  }
+  fn test_one(t: Test&) {
+      check(t, true);
+  }
+  ```
+- **Why it hurts a real test author:** Explicit failure checks are assertions in
+  every other framework. Requiring a second assertion call obscures intent,
+  doubles expression evaluation, and makes `--strict` complain about tests that
+  did check something only through `t.fail`.
+- **Proposed fix:** Record `t.fail` as a framework assertion (increment the
+  assertion/check counters before returning through `execute`), and keep
+  `expect_assertions` counting each explicit failure as one check. Update
+  `--strict` fixtures to cover a `t.fail`-only path.
+
+### M3. Assertions lack values and context in failure messages
+
+- **Severity:** major
+- **Category:** bad failure messages
+- **What I tried:** Replace hand-written `abort(str(...))` messages with
+  `t.truth`, `t.starts_with`, `t.ends_with`, `t.contains`, `t.excludes` and
+  `t.approx`.
+- **What happened:** `t.truth(false)` reports only “failure: expected true”;
+  `t.starts_with("item", "gem")` reports only “missing prefix”;
+  `t.excludes`/`t.contains` mention only the needle; `t.approx` reports only
+  “outside absolute tolerance”. Expected/actual values and the failing table
+  name or row context are absent unless the author manually wraps code in
+  `t.context(...)` or calls `t.fail(str(...))`. I often kept explicit
+  `if !cond { t.fail(str(name, ...)) }` alongside `t.truth(cond)` to retain the
+  legacy diagnostic.
+- **Minimal example:**
+  ```goose
+  t.truth(table.width != 0);        // failure: expected true
+  t.starts_with("item", "gem");     // failure: missing prefix
+  ```
+- **Why it hurts a real test author:** A failed assertion in a large data-table
+  suite gives a source line but not the path, table, actual value or comparison
+  that failed. Authors re-run with ad-hoc prints or keep duplicate guard code,
+  which undermines the framework's concise style.
+- **Proposed fix:** Give every assertion an optional trailing context/reason
+  parameter and include bounded expected/actual values (hex for byte strings)
+  in built-in messages. `t.context` is useful for scopes, but should not be the
+  only way to get a useful assertion message.
+
+### M4. Missing typed collection, order, range and identity assertions
+
+- **Severity:** major
+- **Category:** missing assertions
+- **What I tried:** Port loops that compare selected values, ordering, ranges,
+  numeric counts and file identity.
+- **What happened:** `contains` and `excludes` accept byte strings (`u8[:]`) only;
+  there are no generic item/set/order assertions, no `less`/`greater`/`in_range`
+  helpers, and no `same_file` assertion. Suites hand-write boolean loops and
+  `t.truth(ok)` blocks. `expect_files` exists as an example-local helper, so
+  validation and workflows each carry their own `entries`/`load` helpers.
+  Validation shells out to `/usr/bin/stat -Lc %d:%i` to compare file identity.
+- **Minimal example:**
+  ```goose
+  let actual = [1, 2, 3];
+  // No typed equivalent of these:
+  // t.contains_item(actual, 2);
+  // t.same_items(actual, [1, 2, 3]);
+  // t.in_range(value, 0, 10);
+  ```
+- **Why it hurts a real test author:** Table and format tests repeatedly assert
+  membership, set equality, ordering and bounds. Hand-written guard loops hide
+  which element failed and make ports longer and easier to weaken accidentally.
+- **Proposed fix:** Add generic `contains_item`, `same_items`/`same_set`,
+  `less`/`greater`/`in_range`, and `same_file` assertions, plus reusable
+  directory-listing/tree helpers in `testing` (not only in examples).
+
+### M5. Fixture and sandbox API is partial and lives in `process`
+
+- **Severity:** major
+- **Category:** fixture and embed handling
+- **What I tried:** Port file-producing tests and pure format tests that need
+  temporary inputs.
+- **What happened:** `t.temp_dir`, `t.sandbox`, `t.write_fixture` and `t.fixture`
+  are only available after importing `process`, even when no child process is
+  used. `write_fixture` writes files and creates parents, but cannot create an
+  empty directory, copy an existing repository fixture, or read a fixture by a
+  suite-relative path; suites call `make_dir` and read `tests/fixtures/...`
+  manually. `t.temp_dir()` reuses one directory per test while `t.sandbox()` is
+  fresh per call, which is easy to confuse.
+- **Minimal example:**
+  ```goose
+  import process from "../../tools/vendor/goose-test/process";
+  fn test_files(t: Test&) {
+      let dir = t.sandbox();
+      // No copy_fixture, fixture_path or empty-directory helper:
+      t.write_fixture(dir, "empty/file", "");
+  }
+  ```
+- **Why it hurts a real test author:** Pure unit tests acquire a process import
+  and its C/link dependencies just to get a temporary directory. Fixture setup
+  is repeated in every suite, and empty directories need sentinel files or raw
+  `make_dir`.
+- **Proposed fix:** Move `temp_dir`/`sandbox`/fixture helpers into `testing` (or
+  re-export them there), add `make_fixture_dir`, `copy_fixture`, `read_fixture`
+  and a repository/suite-root path helper, and document the lifetime difference
+  explicitly.
+
+### M6. Nonempty process environment replaces the whole environment
+
+- **Severity:** major
+- **Category:** process and sandbox gaps
+- **What I tried:** Add controlled environment overrides for CLI validation and
+  workflows (`LANG`, isolated `HOME`, `PYTHONIOENCODING`, `COLUMNS`,
+  `PYPOE2_DATA_DIR`).
+- **What happened:** `ProcessOptions.environment` replaces the parent
+  environment when nonempty; it does not overlay it. Validation and workflows
+  therefore reconstruct `["LANG=C.UTF-8", "HOME=...", "USERPROFILE=...",
+  "APPDATA=..."]` for every child. Adding one override otherwise drops `PATH`,
+  `TMPDIR`, `LANG`, locale, user variables and anything the production CLI
+  expects from the ambient environment.
+- **Minimal example:**
+  ```goose
+  let out, err = t.expect(argv, ProcessOptions {
+      environment: ["PYTHONIOENCODING=ascii:strict"], // loses PATH, HOME, LANG...
+  });
+  ```
+- **Why it hurts a real test author:** CI and production processes see an
+  inherited environment. Tests that accidentally erase it behave differently
+  from real invocations, and recreating a portable base environment is
+  boilerplate that differs across platforms.
+- **Proposed fix:** Provide an inherit-and-overlay model (for example an
+  `environment` overlay plus an explicit `clear_environment` flag, or a merge
+  helper). Keep the replace mode available for hermetic tests but make the
+  default and failure diagnostics explicit.
+
+### M7. `t.expect` failures omit argv, cwd and stdout
+
+- **Severity:** major
+- **Category:** process and sandbox gaps / bad failure messages
+- **What I tried:** Port validation and workflow CLI cases where the expected
+  failure is a specific exit code plus checks of stdout, stderr and files.
+- **What happened:** On a wrong exit status, `t.expect` reports only
+  `argv[0]: expected exit N, got M: <stderr>`. It omits the subcommand arguments,
+  the working directory, environment overrides, and stdout. Many CLI errors
+  write nothing to stderr (or write useful context to stdout), so a failed
+  integration test shows only the executable path and two integers.
+- **Minimal example:**
+  ```goose
+  let out, err = t.expect([exe, "table", "export", "Bad"], ProcessOptions { cwd: dir }, 1);
+  // failure: /path/.cache/goose/pypoe: expected exit 1, got 0: 
+  ```
+- **Why it hurts a real test author:** Integration cases are data-driven over
+  many subcommands. Without full argv/cwd/stdout, diagnosing which vector failed
+  requires reproducing the invocation by hand or adding logging that pollutes
+  pass output.
+- **Proposed fix:** Include a bounded quoted argv, cwd, non-default environment
+  keys, and stdout/stderr tails in `t.expect`/`t.capture` failure messages.
+  Also point to the preserved scratch directory when `--keep-failed` is active.
+
+### M8. Label restrictions, duplicate rejection and hidden rows
+
+- **Severity:** major
+- **Category:** naming and filtering
+- **What I tried:** Give named rows meaningful names from fixture data (`replay`
+  has 306 named rows, `gem_format` has format names, other suites use item and
+  table names).
+- **What happened:** `t.named` requires unique printable ASCII labels with no
+  spaces or brackets (`use printable ASCII labels without spaces` / `invalid
+  case label` / `duplicate case: ...`). Fixture names with spaces or punctuation
+  had to be sanitized and prefixed with a row index to stay unique (`row<id>-...`).
+  `list` shows only test functions, not named rows, so valid filter strings are
+  not discoverable from the runner; `--filter` matches an exact row label under a
+  test (`example[row]`) or a substring test name.
+- **Minimal example:**
+  ```goose
+  for name in fixture_names {
+      t.named(name) { ... }; // fails for "Ice Nova" or duplicate fixture names
+  }
+  ```
+- **Why it hurts a real test author:** Real fixture identifiers are not ASCII
+  identifiers. Authors must invent lossy labels and indices, and users cannot
+  list which row filter values exist. The generated filter syntax is an
+  implementation detail leaking into test names.
+- **Proposed fix:** Accept a display label separately from a slug/ID, escape or
+  percent-encode arbitrary labels for filter addressing, or auto-generate
+  collision-free IDs while retaining display names. Add a listing mode for row
+  IDs or document a stable `row<index>-slug` convention in the runner.
+
+### M9. `list` vs summary counts, and no aggregate report across suites
+
+- **Severity:** major
+- **Category:** output and report formats
+- **What I tried:** Gather before/after counts and run all 48 suites.
+- **What happened:** `list` reports test functions only (`description` lists 1
+  test, `table_paths` lists 1 test), while `verify` reports row/iteration
+  outcomes (`description`: 22 passed, 22 iterations; `table_paths`: 500 passed,
+  500 iterations). The summary's `passed` field mixes test functions and row
+  outcomes, so “tests passed” is ambiguous. The runner accepts one suite file
+  per invocation; CI loops over files and there is no combined JSON/JUnit/summary
+  for the full suite set.
+- **Minimal example:**
+  ```sh
+  goose-test list goose/tests/description.goose   # 1 test function
+  goose-test verify goose/tests/description.goose  # 22 passed, 22 iterations (twice)
+  ```
+- **Why it hurts a real test author and reviewer:** Migration counts, CI
+  dashboards and failure triage cannot distinguish “1 test with 21 rows” from
+  “22 independent tests” without reading logs. Answering “how many cases ran in
+  the project?” requires custom parsing of every log.
+- **Proposed fix:** Report separate counters (`functions/tests`, `rows/iterations`,
+  `assertions`, `skipped`, `failed`) in human and JSON/JUnit outputs, add a
+  row-listing option or counts per function, and add a multi-suite runner mode
+  or documented aggregator that preserves per-suite boundaries.
+
+### M10. `verify` prints two unlabeled runs
+
+- **Severity:** major
+- **Category:** output and report formats
+- **What I tried:** Run `goose-test verify` on the 29 runnable suites to check
+  both backends.
+- **What happened:** `verify` runs debug serially, then native in parallel, and
+  prints both runs plus two summaries with no backend labels. A suite's log
+  contains the same `PASS` lines and `N passed, 0 failed, ...` summary twice.
+  Parsing tools and readers can easily double-count or assume the second summary
+  replaces the first.
+- **Minimal example:**
+  ```text
+  built .cache/goose/test.XXXX/tests
+  PASS description::test_descriptions[0] ...
+  22 passed, 0 failed, 0 skipped; 22 iterations
+  built .cache/goose/test.YYYY/tests
+  22 passed, 0 failed, 0 skipped; 22 iterations
+  ```
+- **Why it hurts a real test author:** CI logs look like tests ran twice, and
+  failures require guessing which backend produced each line. The documentation
+  says `verify` runs both backends, but the output does not identify them.
+- **Proposed fix:** Prefix output lines/summaries with `[debug]` and `[native]`
+  (or print clear backend headers and a combined final summary), and optionally
+  suppress duplicate PASS lines under `--quiet` while keeping both summaries.
+
+### M11. `check` passes while the native C build fails
+
+- **Severity:** major
+- **Category:** output and report formats / exit codes
+- **What I tried:** Compile-check all suites with `goose-test check` and
+  `make check`, then run them with `list`/`verify`.
+- **What happened:** All 48 suites and the helper passed `check` (`make check`
+  exited 0), but `list`/`verify` for 12 linked suites failed later while
+  compiling native dependencies (`unicode/ustring.h`, `brotli/decode.h`).
+  `verify` prints a long compiler log followed by `Suite exited without
+  completing`; `list` prints zero tests. This is partly an environment
+  prerequisite problem, but it violates the expectation set by `check`'s name
+  and README (“`check` checks both generated programs”).
+- **Minimal example:**
+  ```sh
+  goose-test check goose/tests/articles.goose   # exit 0
+  goose-test list goose/tests/articles.goose    # C compile failure: unicode/ustring.h
+  ```
+- **Why it hurts a real test author:** A green compile gate gives false
+  confidence. Test authors cannot tell from `check` whether a suite will link,
+  and CI without native headers reports failures only at execution time with a
+  generic “exited without completing” marker.
+- **Proposed fix:** Make `check` validate the link/native build (or add a
+  clearly named `compile`/`link` check), document the C toolchain and headers
+  required by project suites, and make the runner emit an explicit
+  prerequisite/compile-failure status distinct from a test assertion failure.
+
+### M12. Skipped-only runs exit 0 and hide unrun coverage
+
+- **Severity:** major
+- **Category:** exit codes
+- **What I tried:** Run `workflows::test_local_items` without game-data setup
+  and consider CI behavior for missing prerequisites.
+- **What happened:** `verify workflows.goose --filter test_local_items --jobs 2`
+  exits 0 with `0 passed, 0 failed, 1 skipped; 0 iterations`; the skip reason
+  says `PYPOE_TEST_CLIENT` is unset and the test covers 45 exports. Without
+  reading the skip line, a CI job looks green while 45 cases never ran.
+  `--strict` rejects skips, but it also rejects every intentionally env-gated
+  skip, so it is not a usable gate for mixed suites.
+- **Minimal example:**
+  ```sh
+  tools/goose-test verify goose/tests/workflows.goose --filter test_local_items --jobs 2
+  # SKIP ... set PYPOE_TEST_CLIENT ...
+  # 0 passed, 0 failed, 1 skipped; 0 iterations
+  # exit status: 0
+  ```
+- **Why it hurts a real test author:** Prerequisite-gated suites can silently
+  stop running in CI. The framework has no “unrun / missing prerequisite” exit
+  status distinct from “passed with intentional skip”.
+- **Proposed fix:** Add a distinct unrun/skipped exit mode or a
+  `--fail-on-skipped`/allowlist option, include test/row coverage counts in the
+  summary, and document that skips are a coverage gap for required environments.
+  In this repo, the test and skip reason are recorded explicitly in the
+  migration report.
+
+### M13. Compile-time embed and cwd-dependent fixture paths
+
+- **Severity:** major
+- **Category:** fixture and embed handling
+- **What I tried:** Move the CLI parser driver from `arguments.goose` to
+  `goose/tests/support/arguments_cli.goose`, keeping `embed_file` inputs, and
+  read shared fixtures under `tests/fixtures/`.
+- **What happened:** `embed_file` paths are resolved at compile time relative to
+  the source file, so moving the helper required changing
+  `embed_file("../../data/default-build")` to a different relative path. Shared
+  fixture reads use literal paths like `tests/fixtures/...` and depend on the
+  process cwd being the repository root; the wrapper sets
+  `PYPOE_TEST_REPO`/`PYPOE_TEST_PARQUET` and `cd`s to the root, but a raw runner
+  invocation from another cwd fails differently.
+- **Minimal example:**
+  ```goose
+  // In goose/tests/support/arguments_cli.goose:
+  embed_file("../../data/default-build") // path depends on source depth
+  read_file("tests/fixtures/gem_requirements.tsv", data); // cwd-dependent
+  ```
+- **Why it hurts a real test author:** Refactoring a suite into a helper silently
+  changes embed paths, and fixtures are not self-describing relative to the
+  suite or repo root. Moving files is error-prone, especially for large embedded
+  vectors.
+- **Proposed fix:** Document embed path resolution next to `embed_file`, provide
+  a `fixture_path("...")` / `repo_root()` helper and an `embed_fixture` helper
+  resolved from the suite/source location, and make wrapper-provided env
+  contracts explicit.
+
+### M14. Test helpers must be generic in `t`, with an opaque compiler error
+
+- **Severity:** major
+- **Category:** awkward APIs / bad failure messages
+- **What I tried:** Extract shared helpers that call `t.fail`/`t.truth` from
+  suite code.
+- **What happened:** A helper taking `Test&` cannot call assertion/failure
+  boundaries; compilation fails with
+  `return from execute: no enclosing call of execute on this compile-time call path`.
+  Every helper must be rewritten as `fn helper<T>(t: T&, ...)`. The README
+  mentions generic helpers in passing, but the compiler error does not mention
+  generics or the required signature and points into framework internals.
+- **Minimal example:**
+  ```goose
+  fn check(t: Test&, ok: bool) {
+      if !ok { t.fail("bad"); }
+      t.truth(ok);
+  }
+  // error: return from execute: no enclosing call of execute on this compile-time call path
+  ```
+- **Why it hurts a real test author:** The natural helper signature (`Test&`)
+  fails with an unrelated-sounding compile-time return error. Authors have to
+  discover the `<T>`/`T&` idiom from existing tests or framework source.
+- **Proposed fix:** Make the diagnostic actionable (update the compiler boundary
+  error or add a discovery preflight check that reports “helpers using
+  t.fail/t.truth must be generic in t: T&”), and put a complete helper example
+  in the README.
+
+### M15. Property and shrinking APIs are very limited
+
+- **Severity:** major
+- **Category:** property and shrinking gaps
+- **What I tried:** Assess whether deterministic parameter loops could use
+  property testing for input families and byte parsers.
+- **What happened:** `t.property(n)` generates random values but has no shrink
+  strategy; `t.integer_property(n, upper)` only shrinks nonnegative integers by
+  binary search for **monotone** predicates; `t.check_bytes(input, budget)` only
+  shrinks a supplied byte array by deletion. There is no custom shrinker, no
+  multi-variable shrinking, no boundary strategy API, and `generated`/`property`
+  stop at the first failure. The framework plan lists these as future work, so
+  the migration kept deterministic `t.cases`/`t.named` tables rather than
+  converting them.
+- **Minimal example:**
+  ```goose
+  // Only valid for a monotone failure predicate; no arbitrary shrink strategy.
+  t.integer_property(100, 1000) { n => t.truth(n < 500) };
+  ```
+- **Why it hurts a real test author:** Parser/format tests need reproducible
+  minimal counterexamples. A shrinking API that silently assumes monotonicity
+  can mislead authors, and byte shrinking without type-aware generators leaves
+  most structured inputs manual.
+- **Proposed fix:** Implement the framework plan's type-specific shrinking,
+  seed/case persistence as regression fixtures, boundary generators and
+  multi-variable combinators. Until then, clearly document the monotonicity
+  constraint and recommend deterministic cases or `check_bytes` for non-monotone
+  predicates.
+
+### M16. Docs path mismatch and missing project prerequisite docs
+
+- **Severity:** major
+- **Category:** docs
+- **What I tried:** Follow the migration instruction to read
+  `tools/vendor/goose-test/README.md` and `docs/plans/goose-test.md` before
+  starting.
+- **What happened:** `docs/plans/goose-test.md` does not exist. The repository
+  has `docs/plans/goose-tests.md` (Python inventory) and
+  `docs/plans/goose-test-review.md` (review notes), while the vendor README links
+  to `docs/plan.md`. The root README documents basic `goose-test` commands, but
+  not the project-specific `PYPOE_TEST_REPO`/`PYPOE_TEST_PARQUET` wrapper
+  contract, `PYPOE_TEST_CLIENT`/`PYPOE_DATA_DIR`, the helper
+  `.cache/goose/arguments`, or C prerequisites (`unicode/ustring.h`,
+  `brotli/decode.h`). `docs/plans/goose.md` also still described legacy
+  `fn main`/`arguments.goose --parse-only` behavior; those stale paragraphs were
+  updated with this change.
+- **Minimal example:**
+  ```text
+  docs/plans/goose-test.md: No such file or directory
+  docs/plans/goose-tests.md: Python inventory, not framework guide
+  ```
+- **Why it hurts a real test author:** Onboarding starts by looking for a guide
+  that is not at the named path, then requires reverse-engineering wrapper env
+  variables and native prerequisites from scripts. A missing prerequisite reads
+  as a test failure at `list`/`verify` time.
+- **Proposed fix:** Add a short pointer doc at `docs/plans/goose-test.md` (or
+  update references to existing docs), add a project integration/prerequisite
+  section to the root README and vendor README, and document which suites are
+  env-gated and which modes are opt-in.
+
+### m1. One `t.cases` table per test
+
+- **Severity:** minor
+- **Category:** awkward APIs
+- **What I tried:** Port suites that had several independent vector tables inside
+  one legacy test function.
+- **What happened:** Calling `t.cases` twice in the same test fails with
+  `use distinct named labels for multiple tables`. Suites had to split into
+  separate `test_*` functions or convert tables to `t.named` rows with hand-made
+  labels.
+- **Minimal example:**
+  ```goose
+  fn test_vectors(t: Test&) {
+      t.cases(2) { i => t.truth(i < 2) };
+      t.cases(3) { i => t.truth(i < 3) }; // failure
+  }
+  ```
+- **Why it hurts a real test author:** Splitting changes test identity and
+  filtering, while `t.named` loses numeric `--case` selection and adds label
+  uniqueness boilerplate.
+- **Proposed fix:** Allow multiple `cases` ranges in one function with distinct
+  auto-generated subranges (or an optional explicit label prefix) and make
+  `--filter`/`--case` addressing clear.
+
+### m2. `t.snapshot` is read-only with no approval flow
+
+- **Severity:** minor
+- **Category:** fixture and embed handling
+- **What I tried:** Keep golden-output comparisons while migrating snapshot
+  coverage.
+- **What happened:** `t.snapshot(actual, path)` only reads an existing fixture and
+  fails with `cannot read snapshot: ...` when the file is missing; there is no
+  update/approval flag. The framework plan lists snapshot review/approval as
+  future work. Golden updates require manually editing fixture files, and a
+  missing snapshot cannot be reviewed through the runner.
+- **Minimal example:**
+  ```goose
+  t.snapshot(actual, "fixtures/out.bin"); // no --approve/--update mode
+  ```
+- **Why it hurts a real test author:** Updating goldens becomes a manual file
+  edit with no diff review workflow, and bootstrapping a new snapshot requires
+  creating an empty fixture first.
+- **Proposed fix:** Implement explicit approval/update snapshots as planned,
+  with visible diff review and no automatic overwrite; record the approval mode
+  in test history/reporting.
+
+### m3. Link and same-file helpers cannot serve arbitrary paths
+
+- **Severity:** minor
+- **Category:** process and sandbox gaps
+- **What I tried:** Port validation fixtures that create a soft or hard link in
+  an arbitrary temporary directory and verify that the alias resolves to the same
+  inode as the source.
+- **What happened:** The process module's link helpers are tied to the `Sandbox`
+  type and require sibling relative names; validation needed an absolute source
+  target inside its own `Suite` wrapper. It fell back to spawning
+  `/usr/bin/ln -sT`/`-T` and `/usr/bin/stat -Lc %d:%i`, and comparing the output
+  strings. There is no `same_file` assertion.
+- **Minimal example:**
+  ```goose
+  let _, _ = s.test.expect(["/usr/bin/ln", "-sT", "--", linked, alias_path],
+      ProcessOptions { cwd: dir });
+  let a, _ = s.test.expect(["/usr/bin/stat", "-Lc", "%d:%i", alias_path],
+      ProcessOptions { cwd: dir });
+  let b, _ = s.test.expect(["/usr/bin/stat", "-Lc", "%d:%i", linked],
+      ProcessOptions { cwd: dir });
+  s.test.equal(a, b);
+  ```
+- **Why it hurts a real test author:** File-identity checks are common in
+  storage and validation suites; shelling out to GNU coreutils makes tests depend
+  on host tools and produces poor diagnostics.
+- **Proposed fix:** Export path-based `symlink`/`hardlink` helpers (or make
+  `Sandbox` wrappers accept absolute/source paths) and add a `t.same_file`
+  assertion implemented by the process/fs adapter.
+
+### m4. Bare `return` inside row callbacks is rejected
+
+- **Severity:** minor
+- **Category:** awkward APIs
+- **What I tried:** Port loops that skip remaining work for a row with an early
+  `return` inside `t.named` or loops inside `t.cases`.
+- **What happened:** The runner deliberately rejects a bare callback return as
+  an incomplete case (`return escaped the callback` / `incomplete case`), so
+  every early-exit branch had to be inverted or converted to `t.skip`.
+- **Minimal example:**
+  ```goose
+  for item in items {
+      t.named(label(item)) {
+          if !applicable(item) { return; } // rejected as incomplete case
+          t.truth(check(item));
+      };
+  }
+  ```
+- **Why it hurts a real test author:** Early returns are idiomatic in loops and
+  helper callbacks. Inverting guards works for simple bodies but gets awkward for
+  nested validation branches.
+- **Proposed fix:** Keep the protection against silent incomplete cases, but
+  document an approved early-exit helper (for example `t.skip` or an explicit
+  `return_from_row` marker) with a clearer message showing the row label.
+
+### m5. Rows inside one test run serially
+
+- **Severity:** minor
+- **Category:** parallelism
+- **What I tried:** Use native `--jobs` for large table suites (`replay` has one
+  test function with 306 named rows; `table_paths` has 500 iterations in one
+  test).
+- **What happened:** Native workers parallelize test functions, not rows or
+  `t.cases` iterations inside a single function. One large row loop uses one
+  worker for its whole duration; rows also share test-local state.
+- **Minimal example:**
+  ```goose
+  fn test_all_rows(t: Test&) {
+      for row in fixture_rows {
+          t.named(label(row)) { check(row); }; // all on one worker
+      }
+  }
+  ```
+- **Why it hurts a real test author:** Suite authors must split a data table into
+  multiple `test_*` functions to use multiple workers, which changes names and
+  filtering. A single crash can lose the remaining rows of that function.
+- **Proposed fix:** Define row-level sharding for independent named/numeric rows
+  (preserving deterministic reporting), or document a recommended function
+  partitioning convention and measure row-parallel workloads.
+
+### m6. Per-suite verification repeats build work and PASS output
+
+- **Severity:** minor
+- **Category:** performance
+- **What I tried:** Run 29 suites through `verify --jobs 2` and inspect CI logs.
+- **What happened:** Each `verify` invocation compiles/launches both debug and
+  native generated programs, printing every PASS line for both; `table_paths`
+  alone emits 500 PASS lines per backend (1,000 lines total). `make test` invokes
+  each suite separately, so a full run repeats frontend/build setup per suite and
+  produces large logs. `--quiet` can hide passes, but `verify` inherits it only
+  when explicitly passed, and there is no multi-suite invocation to amortize
+  setup.
+- **Minimal example:**
+  ```sh
+  goose-test verify goose/tests/table_paths.goose --jobs 2
+  # 500 PASS lines, summary, build again, 500 PASS lines, summary
+  ```
+- **Why it hurts a real test author:** Developers scan noisy logs for failures;
+  CI machines spend time rebuilding per file and storing duplicate output. This
+  was not benchmarked as a slowdown, but the repeated build/output pattern is
+  directly observable.
+- **Proposed fix:** Add an aggregate multi-suite runner, default CI to summary
+  or `--quiet` output while retaining structured reports, and publish measured
+  cold/warm build guidance rather than guessing about speed.
+
+### m7. No pending/xfail status for the legacy decimal case
+
+- **Severity:** minor
+- **Category:** exit codes / missing assertions
+- **What I tried:** Port `translation_cases` including its legacy
+  `--decimal-format` opt-in mode.
+- **What happened:** The default mode is preserved in `test_decimal_format` and
+  env-gated by `PYPOE_DECIMAL_FORMAT=1` (default skip). Enabling it exposes the
+  legacy pending expectation: the old case expects `"2"` while the current
+  implementation produces `"3"`. The framework has no pending/xfail status, so
+  the choices are skip (looks green), fail (blocks the suite when opting in), or
+  weakening the assertion (not allowed). The assertion was kept unchanged and
+  the default skip is explicit.
+- **Minimal example:**
+  ```goose
+  fn test_decimal_format(t: Test&) {
+      var enabled: u8[>..] = [];
+      if !env("PYPOE_DECIMAL_FORMAT", enabled) || enabled != "1" {
+          t.skip("legacy --decimal-format mode; set PYPOE_DECIMAL_FORMAT=1");
+      }
+      t.equal(result, "2"); // legacy pending expectation; current result is "3"
+  }
+  ```
+- **Why it hurts a real test author:** Known-broken legacy cases cannot be
+  reported separately from intentional skips or newly exposed failures. Hiding
+  them as skips loses visibility; failing them blocks unrelated runs.
+- **Proposed fix:** Add an explicit pending/xfail outcome with a reason that is
+  reported separately in JSON/JUnit and never counted as passed. Keep the
+  existing assertion until a separate production-behavior decision resolves the
+  decimal-format expectation.

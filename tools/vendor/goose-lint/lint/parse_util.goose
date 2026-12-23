@@ -66,7 +66,7 @@ fn pattern_name(p: Program&, k: i64) -> bool {
     return w != "_" && w != "let" && w != "var" && w != "const" && w != "mut" && w != "in"
         && w != "const" && w != "linear" && w != "fn" && w != "self" && w != "true" && w != "false";
 }
-fn add_pattern_bindings(p: Program&, from_tok: i64, to_tok: i64, kind: i64, vis: i64, decl: i64, type_kind: i64, type_start: i64, type_end: i64) {
+fn add_pattern_bindings(p: Program&, from_tok: i64, to_tok: i64, kind: i64, vis: i64, decl: i64, type_kind: i64, type_start: i64, type_end: i64, type_id: i64, byref: i64) {
     var k = from_tok;
     var in_type = false;
     var par = 0;
@@ -80,7 +80,11 @@ fn add_pattern_bindings(p: Program&, from_tok: i64, to_tok: i64, kind: i64, vis:
         if w == "[" { br++; k++; continue; }
         if w == "]" { if br > 0 { br--; } k++; continue; }
         if !in_type && pattern_name(p, k) {
-            add_binding(p, k, kind, vis, type_kind, type_start, type_end, decl);
+            let bi = add_binding(p, k, kind, vis, type_kind, type_start, type_end, decl);
+            if bi >= 0 {
+                p.bindings[bi].type_id = type_id;
+                p.bindings[bi].byref = byref;
+            }
         }
         k++;
     }

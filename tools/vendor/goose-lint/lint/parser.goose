@@ -275,10 +275,12 @@ recursive fn parse_postfix(p: Program&, initial: i64, allow_lit: bool) -> i64 {
             let type_tok = p.pos;
             skip_type(p, 2);
             let type_end = if p.pos > type_tok { prev_end(p) } else { tok_end(p, as_tok) };
+            let cast_type = parse_type_tokens(p, type_tok, p.pos, p.scope);
             let n = new_node(p, NK_CAST, p.nodes[node].start, type_end);
             p.nodes[n].a = tok_start(p, as_tok);
             p.nodes[n].b = if unchecked { 1 } else { 0 };
             p.nodes[n].c = if type_tok < p.tokens.len { tok_start(p, type_tok) } else { -1 };
+            p.nodes[n].type_id = cast_type;
             add_child(p, n, node);
             node = n;
             continue;
@@ -420,7 +422,7 @@ recursive fn parse_block(p: Program&) -> i64 {
         let pat_start = p.pos;
         while p.pos < p.tokens.len && !at(p, "=>") && !at(p, "}") { p.pos++; }
         let pat_end = p.pos;
-        add_pattern_bindings(p, pat_start, pat_end, BK_LAMBDA, start, n, TY_UNKNOWN, -1, -1);
+        add_pattern_bindings(p, pat_start, pat_end, BK_LAMBDA, start, n, TY_UNKNOWN, -1, -1, -1, 0);
         if at(p, "=>") { p.pos++; }
     }
     var steps = 0;
@@ -538,7 +540,7 @@ recursive fn parse_for(p: Program&) -> i64 {
     let old_scope = p.scope;
     let loop_scope = new_scope(p, old_scope, SK_LOOP, if iterable >= 0 { p.nodes[iterable].end } else { start });
     p.scope = loop_scope;
-    add_pattern_bindings(p, pat_start, pat_end, BK_LOOP, if iterable >= 0 { p.nodes[iterable].end } else { start }, pat_node, TY_UNKNOWN, -1, -1);
+    add_pattern_bindings(p, pat_start, pat_end, BK_LOOP, if iterable >= 0 { p.nodes[iterable].end } else { start }, pat_node, TY_UNKNOWN, -1, -1, -1, 0);
     var body = -1;
     if at(p, "{") { body = parse_block(p); }
     let endt = if body >= 0 { p.nodes[body].end } else if iterable >= 0 { p.nodes[iterable].end } else { tok_end(p, start_tok) };
@@ -691,6 +693,7 @@ recursive fn parse_let(p: Program&, parent: i64) -> i64 {
     let kw = cur(p);
     let kind = if kw == "var" { BK_VAR } else if kw == "const" { BK_CONST } else { BK_LET };
     p.pos++;
+    var byref = 0;
     let pat_start = p.pos;
     var par = 0;
     var br = 0;
@@ -707,6 +710,7 @@ recursive fn parse_let(p: Program&, parent: i64) -> i64 {
     var type_kind = TY_UNKNOWN;
     var type_start = -1;
     var type_end = -1;
+    var type_id: i64 = -1;
     if at(p, ":") {
         p.pos++;
         let tt = p.pos;
@@ -714,21 +718,25 @@ recursive fn parse_let(p: Program&, parent: i64) -> i64 {
         skip_type(p, 4);
         type_end = prev_end(p);
         type_kind = classify_type(p, tt, p.pos);
+        type_id = parse_type_tokens(p, tt, p.pos, p.scope);
     }
     let n = new_node(p, NK_LET, start, tok_end(p, start_tok));
     add_child(p, parent, n);
     p.nodes[n].a = pat_start;
     p.nodes[n].b = pat_end;
-    if at(p, "=") || at(p, ".=") {
-        p.pos++;
+    var has_init = false;
+    if at(p, ".=") { byref = 1; has_init = true; p.pos++; }
+    else if at(p, "=") { has_init = true; p.pos++; }
+    if has_init {
         let init = parse_expr(p, true);
         add_child(p, n, init);
         p.nodes[n].c = init;
     }
+    p.nodes[n].aux = byref;
     if at(p, ";") { p.pos++; }
     let end = prev_end(p);
     p.nodes[n].end = end;
-    add_pattern_bindings(p, pat_start, pat_end, kind, end, n, type_kind, type_start, type_end);
+    add_pattern_bindings(p, pat_start, pat_end, kind, end, n, type_kind, type_start, type_end, type_id, byref);
     return n;
 }
 
@@ -821,9 +829,14 @@ recursive fn parse_fn(p: Program&, parent: i64) -> i64 {
                 skip_type(p, 4);
                 tend = prev_end(p);
                 tkind = classify_type(p, tt, p.pos);
-            }
-            if found_name >= 0 {
-                add_binding(p, found_name, BK_PARAM, start, tkind, tstart, tend, param);
+                let ptid = parse_type_tokens(p, tt, p.pos, p.scope);
+                if found_name >= 0 {
+                    let pbi = add_binding(p, found_name, BK_PARAM, start, tkind, tstart, tend, param);
+                    if pbi >= 0 { p.bindings[pbi].type_id = ptid; p.nodes[param].binding = pbi; }
+                }
+            } else if found_name >= 0 {
+                let pbi = add_binding(p, found_name, BK_PARAM, start, tkind, tstart, tend, param);
+                if pbi >= 0 { p.nodes[param].binding = pbi; }
             }
             if at(p, "=") {
                 p.pos++;
@@ -927,13 +940,25 @@ recursive fn parse_struct(p: Program&, parent: i64) -> i64 {
         let field_start = tok_start(p, field_start_tok);
         if at(p, "pad") {
             p.pos++;
-            if p.pos < p.tokens.len && (p.tokens[p.pos].kind == TK_INT || p.tokens[p.pos].kind == TK_FLOAT) { p.pos++; }
+            var pad_size: i64 = -1;
+            if p.pos < p.tokens.len && p.tokens[p.pos].kind == TK_INT {
+                let v = decode_uint_text(tok_text(p, p.pos));
+                if v >= 0 { pad_size = v; }
+                p.pos++;
+            } else if p.pos < p.tokens.len && p.tokens[p.pos].kind == TK_FLOAT { p.pos++; }
             let pad_node = new_node(p, NK_FIELD, field_start, prev_end(p));
+            p.nodes[pad_node].aux = pad_size;
             add_child(p, node, pad_node);
             if at(p, ",") { p.pos++; }
             continue;
         }
-        while at(p, "let") || at(p, "const") { p.pos++; }
+        var field_readonly = 0;
+        var field_is_const = 0;
+        while at(p, "let") || at(p, "const") {
+            if at(p, "const") { field_is_const = 1; }
+            field_readonly = 1;
+            p.pos++;
+        }
         var field_name = -1;
         if word_at(p, p.pos) {
             field_name = p.pos;
@@ -942,6 +967,7 @@ recursive fn parse_struct(p: Program&, parent: i64) -> i64 {
         var tkind = TY_UNKNOWN;
         var tstart = -1;
         var tend = -1;
+        var field_tid: i64 = -1;
         if at(p, ":") {
             p.pos++;
             let tt = p.pos;
@@ -949,10 +975,18 @@ recursive fn parse_struct(p: Program&, parent: i64) -> i64 {
             skip_type(p, 4);
             tend = prev_end(p);
             tkind = classify_type(p, tt, p.pos);
+            field_tid = parse_type_tokens(p, tt, p.pos, p.scope);
+            if field_is_const == 1 { type_arg_apply(p, field_tid, TF_CONST); }
         }
         let field = new_node(p, NK_FIELD, field_start, prev_end(p));
+        p.nodes[field].aux = field_readonly;
         if field_name >= 0 {
-            add_binding(p, field_name, BK_FIELD, start, tkind, tstart, tend, field);
+            let fbi = add_binding(p, field_name, BK_FIELD, start, tkind, tstart, tend, field);
+            if fbi >= 0 {
+                p.bindings[fbi].type_id = field_tid;
+                p.bindings[fbi].field_const = field_readonly;
+                p.nodes[field].binding = fbi;
+            }
         }
         if at(p, "=") {
             p.pos++;
@@ -1051,14 +1085,16 @@ recursive fn parse_type_alias(p: Program&, parent: i64) -> i64 {
     skip_type(p, 3);
     let type_end = prev_end(p);
     let kind = classify_type(p, type_tok, p.pos);
+    let alias_tid = parse_type_tokens(p, type_tok, p.pos, p.scope);
     let node = new_node(p, NK_TYPEALIAS, start, type_end);
     if at(p, ";") { p.pos++; p.nodes[node].end = prev_end(p); }
     if name_idx >= 0 {
         let binding_idx = add_binding(p, name_idx, BK_TYPE, p.scopes[p.scope].start, kind, type_start, type_end, node);
+        if binding_idx >= 0 { p.bindings[binding_idx].type_id = alias_tid; }
         let t = p.tokens[name_idx];
         p.aliases.push(AliasDecl {
             name_start: t.start, name_end: t.end, scope: p.scope,
-            type_start: type_start, type_end: type_end, kind: kind, resolved: kind,
+            type_start: type_start, type_end: type_end, kind: kind, resolved: kind, type_id: alias_tid,
         });
         p.nodes[node].a = binding_idx;
     }

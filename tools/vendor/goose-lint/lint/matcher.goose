@@ -4,6 +4,8 @@ import .lexer;
 import .syntax;
 import .rules;
 import .literals;
+import .types;
+import .facts;
 
 fn add_hit(p: Program&, code: Id, offset: i64, width: i64, hits: Hit[>..]&) {
     let idx = rule_index(code);
@@ -139,11 +141,100 @@ fn match_unchecked_cast(p: Program&, cast_node: Node, hits: Hit[>..]&) {
     if cast_node.b == 1 { add_hit(p, Id.UncheckedCast, cast_node.a, 2, hits); }
 }
 
+fn loop_binding_for(p: Program&, pat: i64) -> i64 {
+    for b, bi in p.bindings {
+        if b.kind == BK_LOOP && b.decl == pat { return bi; }
+    }
+    return -1;
+}
+
+fn body_has_keyword(p: Program&, start: i64, end: i64) -> bool {
+    for t in p.tokens {
+        if t.start < start { continue; }
+        if t.start >= end { break; }
+        let w = p.source[t.start..t.end];
+        if w == "break" || w == "continue" || w == "return" { return true; }
+        if w == "const" { return true; }
+    }
+    return false;
+}
+
+// Push-loop-to-append fires only on facts that are all known. Any unknown
+// element, kind, writability, root or alias fact leaves the loop silent.
+fn match_push_loop(p: Program&, for_idx: i64, hits: Hit[>..]&) {
+    if for_idx < 0 || for_idx >= p.nodes.len { return; }
+    let f = p.nodes[for_idx];
+    let pat = f.a;
+    let iter = f.b;
+    let body = f.c;
+    if pat < 0 || iter < 0 || body < 0 { return; }
+    if pat >= p.nodes.len || iter >= p.nodes.len || body >= p.nodes.len { return; }
+    if p.nodes[pat].kind != NK_PAT_NAME { return; }
+    if p.nodes[iter].kind == NK_RANGE { return; }
+    if p.nodes[body].kind != NK_BLOCK { return; }
+    let stmt = p.nodes[body].first;
+    if stmt < 0 || stmt >= p.nodes.len { return; }
+    if p.nodes[stmt].next >= 0 { return; }
+    if p.nodes[stmt].parent != body { return; }
+    if p.nodes[stmt].kind != NK_CALL { return; }
+    let callee = p.nodes[stmt].a;
+    if callee < 0 || callee >= p.nodes.len { return; }
+    if p.nodes[callee].kind != NK_MEMBER { return; }
+    if p.nodes[callee].b < 0 || p.nodes[callee].c <= p.nodes[callee].b || p.nodes[callee].c > p.source.len { return; }
+    if p.source[p.nodes[callee].b..p.nodes[callee].c] != "push" { return; }
+    let recv = p.nodes[callee].a;
+    if recv < 0 || recv >= p.nodes.len { return; }
+    if p.nodes[stmt].first != callee { return; }
+    let arg = p.nodes[callee].next;
+    if arg < 0 || arg >= p.nodes.len { return; }
+    if p.nodes[arg].next >= 0 { return; }
+    if p.nodes[arg].kind != NK_NAME { return; }
+    if body_has_keyword(p, f.start, p.nodes[body].end) { return; }
+    let loop_bi = loop_binding_for(p, pat);
+    if loop_bi < 0 { return; }
+    if p.nodes[arg].binding != loop_bi { return; }
+    // Destination shape: writable grow-only or grow-shrink array through a
+    // direct array/slice or plain reference. Limited, fixed, variable and
+    // slice receivers are not covered by the rewrite's success guarantee.
+    let out_ak = p.f_akind[recv];
+    if out_ak != AK_GROW && out_ak != AK_GROWSHRINK { return; }
+    let out_mask = p.f_mask[recv];
+    if (out_mask & BR_GROWABLE) == 0 { return; }
+    if p.f_writable[recv] != FV_YES { return; }
+    // Source shape: direct array/slice or plain reference known to be iterable.
+    let src_ak = p.f_akind[iter];
+    if src_ak == AK_UNKNOWN || src_ak == AK_NONE { return; }
+    if p.f_mask[iter] == 0 { return; }
+    // Exact element type equality, fixed-size by-value loop binding, and no
+    // linear or self-relative element contents. Unknown stays silent.
+    let out_elem = p.f_elem[recv];
+    let src_elem = p.f_elem[iter];
+    let arg_type = p.f_type[arg];
+    if out_elem < 0 || src_elem < 0 || arg_type < 0 { return; }
+    if p.f_elem_linear[recv] != FV_NO || p.f_elem_relref[recv] != FV_NO { return; }
+    if p.f_elem_linear[iter] != FV_NO || p.f_elem_relref[iter] != FV_NO { return; }
+    if type_equal(p, out_elem, src_elem, 0) != FV_YES { return; }
+    if type_equal(p, out_elem, arg_type, 0) != FV_YES { return; }
+    if type_is_fixed_class(p, out_elem) != FV_YES { return; }
+    if type_size(p, out_elem, 0) < 0 { return; }
+    let loop_type = binding_type(p, loop_bi, 0);
+    if loop_type < 0 || type_equal(p, out_elem, loop_type, 0) != FV_YES { return; }
+    // Storage-root non-aliasing: both roots known and provably separate.
+    let out_root = p.f_root[recv];
+    let src_root = p.f_root[iter];
+    if out_root < 0 || src_root < 0 { return; }
+    if roots_alias(p, out_root, src_root) != ALIAS_NO { return; }
+    add_hit(p, Id.PushLoopAppend, f.start, 3, hits);
+}
+
 // One pass over the shared syntax tree matches all enabled rules. The result
 // is sorted once after all rules have contributed findings.
 fn match_rules(p: Program&, hits: Hit[>..]&) {
     for n, ni in p.nodes {
-        if n.kind == NK_FOR { match_counted_loop(p, n, hits); }
+        if n.kind == NK_FOR {
+            match_counted_loop(p, n, hits);
+            match_push_loop(p, ni, hits);
+        }
         else if n.kind == NK_INDEX {
             match_index_len(p, n, hits);
             match_negative_index(p, ni, hits);

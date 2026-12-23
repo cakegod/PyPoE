@@ -2,7 +2,7 @@ namespace lint;
 import std;
 
 enum Level { Allow, Warn, Deny }
-enum Id { CountedLoop, IndexLen, NegativeIndex, ReversedSlice, NegativeSlice, UncheckedCast, SelfAssignment, UnmetExpectation }
+enum Id { CountedLoop, IndexLen, NegativeIndex, ReversedSlice, NegativeSlice, UncheckedCast, SelfAssignment, UnmetExpectation, PushLoopAppend }
 
 // Facts a rule may request. The shared analysis builds each fact once per
 // source file; rules never rescan or reparse a file.
@@ -11,6 +11,7 @@ let FACT_SYNTAX = 2;
 let FACT_SCOPES = 4;
 let FACT_BINDINGS = 8;
 let FACT_LINES = 16;
+let FACT_TYPES = 32;
 
 struct Rule {
     code:    Id,
@@ -60,6 +61,11 @@ let rules = [
         "A trailing expectation must match one finding on this line. Do not leave an exception after fixing its cause.",
         "print(42); // goose-lint: expect unchecked-cast", "print(42);",
         FACT_COMMENTS | FACT_LINES },
+    Rule { Id.PushLoopAppend, "push-loop-append", "style", Level.Warn,
+        "push loop can be append", "replace the loop with out.append(xs)",
+        "Fires only when the shared fact layer proves all preconditions: the body is one unused out.push(x); x is a plain loop variable of for x in xs with no other binder or control escape; out and xs are provably non-aliasing; destination and source element types are exactly equal and fixed-size; neither element holds linear or self-relative values; out is writable; and out is a grow-only or grow-shrink array, where append has the same guaranteed success as push. Limited arrays are excluded because a capacity failure aborts at a different source line. Unknown, cross-file, call-result, generic or untyped facts stay silent.",
+        "{ var out: i64[>..] = []; let xs = [1, 2]; for x in xs { out.push(x); } print(out); }", "{ var out: i64[>..] = []; let xs = [1, 2]; out.append(xs); print(out); }",
+        FACT_TYPES | FACT_SYNTAX | FACT_SCOPES | FACT_BINDINGS },
 ];
 struct Hit { rule: i64, line: i64, column: i64, offset: i64, width: i64 }
 
@@ -73,4 +79,5 @@ fn fact_names(facts: i64, out: u8[>..]&) {
     if (facts & FACT_SCOPES) != 0 { if out.len > 0 { out.append(", "); } out.append("scopes"); }
     if (facts & FACT_BINDINGS) != 0 { if out.len > 0 { out.append(", "); } out.append("bindings"); }
     if (facts & FACT_LINES) != 0 { if out.len > 0 { out.append(", "); } out.append("lines"); }
+    if (facts & FACT_TYPES) != 0 { if out.len > 0 { out.append(", "); } out.append("types"); }
 }

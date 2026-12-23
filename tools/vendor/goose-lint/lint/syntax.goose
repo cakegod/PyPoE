@@ -89,12 +89,94 @@ let TY_REF = 4;
 let TY_FN = 5;
 let TY_CUSTOM = 6;
 
+// Resolved type descriptor kinds. A named type starts as TK_NAMED and is
+// resolved by declaration in the fact pass. Unknown stays unknown; the fact
+// layer never guesses a type or a kind.
+let TK_UNKNOWN = 0;
+let TK_BOOL = 1;
+let TK_I8 = 2;
+let TK_I16 = 3;
+let TK_I32 = 4;
+let TK_I64 = 5;
+let TK_U8 = 6;
+let TK_U16 = 7;
+let TK_U32 = 8;
+let TK_U64 = 9;
+let TK_F32 = 10;
+let TK_F64 = 11;
+let TK_VARINT = 12;
+let TK_STRUCT = 13;
+let TK_ENUM = 14;
+let TK_ARRAY = 15;
+let TK_SLICE = 16;
+let TK_REF = 17;
+let TK_FN = 18;
+let TK_GENERIC = 19;
+let TK_NAMED = 20;
+
+// Array kinds and receiver masks match Goose v2026.6 ast.h and builtins.h.
+let AK_UNKNOWN = 0;
+let AK_NONE = 1;
+let AK_FIXED = 2;
+let AK_VAR = 3;
+let AK_LIMITED = 4;
+let AK_GROW = 5;
+let AK_GROWSHRINK = 6;
+let AK_SLICE = 7;
+
+let BR_FIXED = 1;
+let BR_VAR = 2;
+let BR_LIMITED = 4;
+let BR_GROW = 8;
+let BR_GROWSHRINK = 16;
+let BR_SLICE = 32;
+let BR_ANY = 63;
+let BR_GROWABLE = 28;
+let BR_INDEXABLE = 31;
+let BR_SHRINKABLE = 28;
+let BF_WRITE = 8;
+
+// Type flags: const/linear qualifiers, optional, pool-relative, enum varmode.
+let TF_CONST = 1;
+let TF_LINEAR = 2;
+let TF_OPTIONAL = 4;
+let TF_INPOOL = 8;
+let TF_ENUM_VAR = 16;
+
+// Capacity sentinels: -1 is an unresolved/dynamic size expression; -2 is the
+// construction-time limited form [..] (compiler sizeexpr == null).
+let CAP_UNKNOWN = -1;
+let CAP_DYNAMIC = -2;
+
+// Tri-state facts. Unknown is the default and blocks every type-sensitive rule.
+let FV_UNKNOWN = 0;
+let FV_NO = 1;
+let FV_YES = 2;
+
+// Root kinds and alias answers.
+let RK_UNKNOWN = 0;
+let RK_LOCAL = 1;
+let RK_PARAM = 2;
+let RK_GLOBAL = 3;
+let RK_CALL = 4;
+let RK_TEMP = 5;
+let RK_CAPTURED = 6;
+let ALIAS_NO = 0;
+let ALIAS_MAYBE = 1;
+let ALIAS_UNKNOWN = 2;
+
+// checkfree/bounds-check facts stay unknown in this standalone pass.
+let BCE_UNKNOWN = 0;
+let BCE_NO = 1;
+let BCE_YES = 2;
+
 struct Node {
     kind:    i64,
     start:   i64, end: i64,
     parent:  i64, first: i64, last: i64, next: i64,
     scope:   i64, a: i64, b: i64, c: i64,
     binding: i64,
+    aux:     i64, type_id: i64,
 }
 struct Scope { parent: i64, start: i64, end: i64, depth: i64, kind: i64 }
 struct Binding {
@@ -102,8 +184,9 @@ struct Binding {
     scope:      i64, kind: i64,
     vis:        i64, decl: i64,
     type_kind:  i64, type_start: i64, type_end: i64,
+    type_id:    i64, byref: i64, field_const: i64,
 }
-struct AliasDecl { name_start: i64, name_end: i64, scope: i64, type_start: i64, type_end: i64, kind: i64, resolved: i64 }
+struct AliasDecl { name_start: i64, name_end: i64, scope: i64, type_start: i64, type_end: i64, kind: i64, resolved: i64, type_id: i64 }
 
 root struct Program {
     source:   const u8[:],
@@ -117,6 +200,49 @@ root struct Program {
     aliases:  AliasDecl[>..],
     pos:      i64,
     scope:    i64,
+    // Flat parallel type descriptor arrays.
+    t_kind:       i64[>..],
+    t_elem:       i64[>..],
+    t_akind:      i64[>..],
+    t_cap:        i64[>..],
+    t_lenstore:   i64[>..],
+    t_decl:       i64[>..],
+    t_scope:      i64[>..],
+    t_use:        i64[>..],
+    t_name_start: i64[>..],
+    t_name_end:   i64[>..],
+    t_flags:      i64[>..],
+    t_pool_start: i64[>..],
+    t_pool_end:   i64[>..],
+    t_args_start: i64[>..],
+    t_args_len:   i64[>..],
+    t_args:       i64[>..],
+    t_size:       i64[>..],
+    t_linear:     i64[>..],
+    t_relref:     i64[>..],
+    t_bytes:      i64[>..],
+    // Flat expression facts keyed by node id.
+    f_type:        i64[>..],
+    f_elem:        i64[>..],
+    f_akind:       i64[>..],
+    f_cap:         i64[>..],
+    f_mask:        i64[>..],
+    f_writable:    i64[>..],
+    f_elem_linear: i64[>..],
+    f_elem_relref: i64[>..],
+    f_elem_bytes:  i64[>..],
+    f_root:        i64[>..],
+    f_bce:         i64[>..],
+    f_done:        i64[>..],
+    // Binding result caches, keyed by binding id.
+    b_type: i64[>..],
+    b_root: i64[>..],
+    // Flat storage-root paths.
+    r_base:   i64[>..],
+    r_parent: i64[>..],
+    r_field:  i64[>..],
+    r_kind:   i64[>..],
+    r_scope:  i64[>..],
 }
 
 fn scope_depth(p: Program&, scope: i64) -> i64 {
@@ -141,6 +267,7 @@ fn new_node(p: Program&, kind: i64, start: i64, end: i64) -> i64 {
         kind:   kind, start: start, end: end,
         parent: -1, first: -1, last: -1, next: -1,
         scope:  p.scope, a: -1, b: -1, c: -1, binding: -1,
+        aux:    -1, type_id: -1,
     });
     return idx;
 }
@@ -172,6 +299,7 @@ fn add_binding(p: Program&, name_idx: i64, kind: i64, vis: i64, type_kind: i64, 
         name_start: t.start, name_end: t.end,
         scope:      p.scope, kind: kind, vis: vis, decl: decl,
         type_kind:  type_kind, type_start: type_start, type_end: type_end,
+        type_id:    -1, byref: 0, field_const: 0,
     });
     return idx;
 }
@@ -182,8 +310,30 @@ fn add_implicit_binding(p: Program&, scope: i64, vis: i64, decl: i64) -> i64 {
         name_start: vis, name_end: vis,
         scope:      scope, kind: BK_IMPLICIT, vis: vis, decl: decl,
         type_kind:  TY_UNKNOWN, type_start: -1, type_end: -1,
+        type_id:    -1, byref: 0, field_const: 0,
     });
     return idx;
+}
+
+fn find_binding_for(p: Program&, name_start: i64, name_end: i64, scope: i64, use: i64) -> i64 {
+    let name = p.source[name_start..name_end];
+    var s = scope;
+    var steps = 0;
+    while s >= 0 && steps < 128 {
+        var best = -1;
+        for i in 0..p.bindings.len {
+            let b = p.bindings[i];
+            if b.scope != s || b.vis > use { continue; }
+            if b.kind == BK_IMPLICIT {
+                if name != "it" { continue; }
+            } else if p.source[b.name_start..b.name_end] != name { continue; }
+            best = i;
+        }
+        if best >= 0 { return best; }
+        s = p.scopes[s].parent;
+        steps++;
+    }
+    return -1;
 }
 
 // compiler-span facts: line starts are exact raw byte offsets, so location

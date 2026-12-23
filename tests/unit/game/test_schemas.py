@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
 
 @pytest.mark.parametrize("version", [VERSION.GENERATED, VERSION.POE2])
+@pytest.mark.ported("schemas.goose")
 def test_bundled_schema_references_and_binary_layouts(version: VERSION) -> None:
     spec = load(version=version, validate=True)
     assert spec.layout_digest() == load(version=version, reload=True, validate=True).layout_digest()

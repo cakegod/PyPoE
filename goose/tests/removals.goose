@@ -29,7 +29,7 @@ fn retired_pages<T>(t: T&) {
     }
     let marked = str(item, disabled, "}}");
     if !retired_item(source, marked, build) || retired_item(source, str(item, "is_in_game=false|removal_version=0.1.0}}"), build) || !retired_item(source, str("<!--{{Historical content}}-->", item, disabled, "|release_version=0.1.0}}"), build) { t.fail(marked); }
-    for wrong in ["{{Item|metadata_id=Metadata/Bow|class_id=Bow|name=Other}}", "{{Item|metadata_id=Metadata/Other|class_id=Bow|name=Bow}}", "{{Item|metadata_id=Metadata/Bow|class_id=Bow|name=Ring}}"] {
+    for wrong in ["{{Item|metadata_id=Metadata/Bow|class_id=Bow|name=Other}}", "{{Item|metadata_id=Metadata/Other|class_id=Bow|name=Bow}}", "{{Item|metadata_id=Metadata/Bow|class_id=Ring|name=Bow}}"] {
         if retired_item(wrong, marked, build) { t.fail(wrong); }
     }
 }

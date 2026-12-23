@@ -12,7 +12,7 @@ fn repo_root<T>(t: T&) -> u8[>..] {
     return repo;
 }
 
-fn folder(s: Suite&) -> u8[>..] { return str(s.test.temp_dir(), "/", s.index); }
+fn folder(s: Suite&) -> u8[>..] { return str(s.test.temp_dir(), "/", s.index, ".dir"); }
 
 fn load<T>(t: T&, path: u8[:]) -> u8[>..] {
     var data: u8[>..] = [];

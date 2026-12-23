@@ -656,12 +656,6 @@ fn test_partial_table_cannot_claim_a_complete_dataset(t: Test&) {
 // the discovery, materialization, rollback and output paths.
 // ---------------------------------------------------------------------------
 
-fn has_json_member(node: json::Node?, key: u8[:]) -> bool {
-    let field = json::member(node, key);
-    if field { return true; }
-    return false;
-}
-
 fn checked_float_literal<T>(t: T&, value: f64, expected: u8[:]) {
     var out: u8[>..] = [];
     t.truth(release::lua_float_literal(&out, value));
@@ -969,7 +963,7 @@ fn test_builder_materializes_inline_languages_mat_table_empty_and_unknown(t: Tes
     let badmat_layout, badmat_layout_ok = json::as_string(json::member(badmat_row, "layout"));
     t.truth(badmat_layout_ok);
     t.equal(badmat_layout, "mat_table");
-    t.truth(!has_json_member(badmat_row, "name"));
+    t.is_none(json::member(badmat_row, "name"), "name");
     let unreadable_row = json::member(document, "Unreadable");
     let unreadable_status, unreadable_status_ok = json::as_string(json::member(unreadable_row, "status"));
     t.truth(unreadable_status_ok);
@@ -977,14 +971,14 @@ fn test_builder_materializes_inline_languages_mat_table_empty_and_unknown(t: Tes
     let unreadable_reason, unreadable_reason_ok = json::as_string(json::member(unreadable_row, "reason"));
     t.truth(unreadable_reason_ok);
     t.contains(unreadable_reason, "OSError: Specified file 'Data/Unreadable.dat' can not be found");
-    t.truth(!has_json_member(unreadable_row, "sha256"));
+    t.is_none(json::member(unreadable_row, "sha256"), "sha256");
     let missing_row = json::member(document, "Missing");
     let missing_status, missing_status_ok = json::as_string(json::member(missing_row, "status"));
     t.truth(missing_status_ok);
     t.equal(missing_status, "absent");
     let missing_path, missing_path_text = json::as_string(json::member(missing_row, "path"));
     t.truth(!missing_path_text);
-    t.truth(!has_json_member(missing_row, "sha256"));
+    t.is_none(json::member(missing_row, "sha256"), "sha256");
 }
 
 fn test_builder_decodes_known_tables_and_writes_outputs(t: Test&) {
@@ -1063,8 +1057,8 @@ fn test_builder_decodes_known_tables_and_writes_outputs(t: Test&) {
     let ballistic_status, status_ok = json::as_string(json::member(ballistic_row, "status"));
     t.truth(status_ok);
     t.equal(ballistic_status, "ready");
-    t.truth(has_json_member(ballistic_row, "fields"));
-    t.truth(!has_json_member(ballistic_row, "layout"));
+    t.is_some(json::member(ballistic_row, "fields"), "fields");
+    t.is_none(json::member(ballistic_row, "layout"), "layout");
     let gold_row = json::member(document, "GoldRespecPrices");
     let gold_key, key_ok = json::as_string(json::member(gold_row, "key"));
     t.truth(key_ok);
@@ -1162,9 +1156,9 @@ fn test_late_decode_failure_discards_only_the_incomplete_table(t: Test&) {
     let mat_layout, layout_ok = json::as_string(json::member(mat_row, "layout"));
     t.truth(layout_ok);
     t.equal(mat_layout, "mat_table");
-    t.truth(has_json_member(mat_row, "fields"));
-    t.truth(!has_json_member(mat_row, "name"));
-    t.truth(!has_json_member(mat_row, "digest"));
+    t.is_some(json::member(mat_row, "fields"), "fields");
+    t.is_none(json::member(mat_row, "name"), "name");
+    t.is_none(json::member(mat_row, "digest"), "digest");
     let mat_path, path_ok = json::as_string(json::member(mat_row, "path"));
     t.truth(path_ok);
     t.equal(mat_path, "Data/mat_table.dat");

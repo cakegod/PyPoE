@@ -12,7 +12,7 @@ fn project_root<T>(t: T&) -> u8[>..] {
     return repo;
 }
 
-fn folder(s: Suite&) -> u8[>..] { return str(s.test.temp_dir(), "/", s.index, ".dir"); }
+fn folder<S>(s: S&) -> u8[>..] { return str(s.test.temp_dir(), "/", s.index, ".dir"); }
 
 fn load<T>(t: T&, path: u8[:]) -> u8[>..] {
     var data: u8[>..] = [];
@@ -35,15 +35,15 @@ fn parent_path(path: u8[:]) -> const u8[:] {
     return "";
 }
 
-fn setup(s: Suite&, path: u8[:], contents: u8[:]) {
+fn setup<S>(s: S&, path: u8[:], contents: u8[:]) {
     let dir = s.folder();
     if !make_dir(dir) { s.test.fail(dir); }
     s.test.write_fixture(dir, path, contents);
 }
 
-fn install(s: Suite&, path: u8[:], contents: u8[:]) { setup(s, path, contents); }
+fn install<S>(s: S&, path: u8[:], contents: u8[:]) { setup(s, path, contents); }
 
-fn run(s: Suite&, command: u8[:], expected: i64 = 0, input: u8[:] = "") -> u8[>..], u8[>..] {
+fn run<S>(s: S&, command: u8[:], expected: i64 = 0, input: u8[:] = "") -> u8[>..], u8[>..] {
     let dir = folder(s);
     s.index++;
     if !make_dir(dir) { s.test.fail(dir); }
@@ -137,7 +137,7 @@ fn run(s: Suite&, command: u8[:], expected: i64 = 0, input: u8[:] = "") -> u8[>.
     return out, err;
 }
 
-fn failure(s: Suite&, command: u8[:], expected: i64, reason: u8[:]) -> u8[>..] {
+fn failure<S>(s: S&, command: u8[:], expected: i64, reason: u8[:]) -> u8[>..] {
     let out, err = s.run(command, expected);
     if out.len != 0 { s.test.fail(str(command, ": unexpected stdout: ", out)); }
     s.test.empty(out);
@@ -147,7 +147,7 @@ fn failure(s: Suite&, command: u8[:], expected: i64, reason: u8[:]) -> u8[>..] {
     return err;
 }
 
-fn schemas(s: Suite&) {
+fn schemas<S>(s: S&) {
     let col = column("Power", "i32");
     for vector in ["\"interval\":false|\"interval\":\"false\"", "\"array\":false|\"array\":1", "\"unique\":false|\"unique\":\"false\"", "\"type\":\"i32\"|\"type\":\"futuretype\"", "\"references\":null|\"references\":{\"table\":\"\"}", "\"files\":[]|\"files\":\".dds\"", "\"name\":\"Power\"|\"name\":9"] {
         let old, change, ok = split_once(vector, '|');
@@ -208,7 +208,7 @@ fn column(name: u8[:], kind: u8[:], interval: bool = false) -> u8[>..] {
     return str("{\"name\":\"", name, "\",\"type\":\"", kind, "\",\"interval\":", interval, ",\"array\":false,\"references\":null,\"unique\":false,\"file\":null,\"files\":[],\"description\":null}");
 }
 
-fn options(s: Suite&, repo: u8[:]) {
+fn options<S>(s: S&, repo: u8[:]) {
     for flag in ["--domain", "--generation-type", "--game-mode"] {
         for value in ["", "   "] { s.failure(str("mod|export|--all|", flag, "|", value), 2, flag); }
     }
@@ -237,7 +237,7 @@ fn options(s: Suite&, repo: u8[:]) {
     }
 }
 
-fn profiles(s: Suite&) {
+fn profiles<S>(s: S&) {
     for command in ["help", "help|tui", "help|tui|table", "help|build", "help|build|download", "help|gem", "help|wiki", "help|wiki|compare"] {
         s.setup(".narrow", "");
         let out, err = s.run(command);
@@ -308,7 +308,7 @@ fn profiles(s: Suite&) {
     }
 }
 
-fn uniques(s: Suite&) {
+fn uniques<S>(s: S&) {
     for vector in ["explicit_mods|\"wrong\"", "implicit_mods|[123]", "flavour_text|[]", "drop_info|{}", "is_corrupted|\"false\"", "jewel_limit|true", "jewel_limit|0", "jewel_limit|null", "review_note|[]"] {
         let key, value, ok = split_once(vector, '|');
         let dir = s.folder();
@@ -373,18 +373,17 @@ fn rows<T>(t: T&, text: u8[:]) {
     let root, err = json::parse(text, doc, decoded);
     guard root else { t.fail(err); return; }
     let filename, named = json::as_string(json::member(root.first, "filename"));
-    if !named || filename != "ItemClasses.dat" { t.fail("wrong table"); }
-    t.equal(filename, "ItemClasses.dat");
-    match root.val { Arr tables => { if tables.count != 1 { t.fail("expected only ItemClasses"); } t.equal(tables.count, 1); }, _ => { t.fail("not a table list"); }, }
-    let data = json::member(root.first, "data");
-    guard data else { t.fail("missing table data"); return; }
+    t.truth(named, "missing table name");
+    t.equal(filename, "ItemClasses.dat", "wrong table");
+    match root.val { Arr tables => { t.equal(tables.count, 1, "expected only ItemClasses"); }, _ => { t.fail("not a table list"); }, }
+    let data .= t.require_some(json::member(root.first, "data"), "missing table data");
     match data.val {
-        Arr a => { if a.count != 105 { t.fail("expected 105 item classes"); } t.equal(a.count, 105); },
+        Arr a => { t.equal(a.count, 105, "expected 105 item classes"); },
         _ => { t.fail("expected array"); },
     }
 }
 
-fn protect_files(s: Suite&, repo: u8[:]) {
+fn protect_files<S>(s: S&, repo: u8[:]) {
     let bundled = "pypoe/resources/poe2/poe2db_uniques.json";
     let original = load(s.test, str(repo, "/", bundled));
     for source in [bundled, "source.json"] {
@@ -478,7 +477,7 @@ fn protect_files(s: Suite&, repo: u8[:]) {
     }
 }
 
-fn unique_files(s: Suite&) {
+fn unique_files<S>(s: S&) {
     for other in ["Agnar", "Andvarius"] {
         let cmd = str("unique|export|--format|lua|Widowhail|", other);
         s.failure(cmd, 1, "--output-dir DIR");
@@ -546,7 +545,7 @@ fn unique_files(s: Suite&) {
     }
 }
 
-fn persistence(s: Suite&, repo: u8[:]) {
+fn persistence<S>(s: S&, repo: u8[:]) {
     s.failure("config|show|--config|.", 1, "Could not read config");
     s.failure("config|get|langauge", 2, "Did you mean 'language'?");
     let _, reason = s.run("mastery|export|--rows|0|1|--images-dir|images|--data-dir|absent", 1);
@@ -629,7 +628,7 @@ fn condensed(text: u8[:]) -> u8[>..] {
     return result;
 }
 
-fn local_paths(s: Suite&, repo: u8[:]) {
+fn local_paths<S>(s: S&, repo: u8[:]) {
     let page, _ = s.run("unique|export|Widowhail");
     s.test.contains(page, "|name");
     s.test.contains(page, "Widowhail");

@@ -110,3 +110,13 @@ grep -q 'CRASH fault::test_exit' log
 "$runner" plain --isolation process --jobs 2 --quiet >log
 grep -q 'aggregate: 2 passed' log
 )
+(
+cd "$project"
+# Both backends must replay the original selection, even if debug clears it.
+printf '\nplain::test_one\n' >.cache/goose/history/tests/plain.goose.failed
+"$runner" plain --both --failed >log
+grep -q 'aggregate: 2 passed' log
+if "$runner" plain --strict >log; then exit 1; fi
+grep -q 'no assertions' log
+"$runner" --help | grep -q -- '--isolation'
+)

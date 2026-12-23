@@ -25,6 +25,10 @@ scanner_path() {
 usage() {
     local cmd=${1:-}
     if [[ -z $cmd ]]; then
+        echo 'Usage: goose-test [SELECTOR] [--list [--format json]] [--failed] [--profile NAME]'
+        echo '  --debug|--native|--both --jobs N|auto --suite-jobs N --retries N --timeout SECONDS'
+        echo '  --isolation thread|process|suite|serial  (process requires native)'
+        echo '  --strict --quiet --timings --json FILE --junit FILE; see README for goose-test.conf'
         echo 'Usage: goose-test run|build|list|check|verify|verify-many SUITE.goose... [OPTIONS]'
         echo 'Use goose-test COMMAND --help for options; --version for compiler compatibility.'
         return
@@ -122,13 +126,18 @@ if [[ $action == verify-many || $action == project ]]; then
       fi
       module=$(basename "$f" .goose); group=${groups[$module]:-}
       if [[ -n $group ]]; then exec 7>"$cache/resource-$group.lock"; flock 7; fi
+      if (( retry_previous )); then
+        # All backends and attempts see the original selection, even after a pass.
+        export GT_REPLAY_INPUT="$tmp/$index.previous"
+        cp "$cache/history/$f.failed" "$GT_REPLAY_INPUT"
+      fi
       for backend in "${backends[@]}"; do
         for ((attempt=0; attempt<=10#$retries; attempt++)); do
-        rm -f "$tmp/$index.$backend.jsonl" "$tmp/$index.$backend.xml"
-        rc=0; modeopt=--$backend
-        GOOSE_TEST_LABEL_OVERRIDE=$backend "$0" run "$f" "$modeopt" "${opts[@]}" "${task[@]}" --json "$tmp/$index.$backend.jsonl" --junit "$tmp/$index.$backend.xml" >"$tmp/$index.$backend.log" 2>&1 || rc=$?
-        (( rc == 1 || rc == 124 || rc == 137 )) || break
-        if (( attempt < 10#$retries )); then echo "Retry $f ($backend) after exit $rc" >&2; fi
+          rm -f "$tmp/$index.$backend.jsonl" "$tmp/$index.$backend.xml"
+          rc=0; modeopt=--$backend
+          GOOSE_TEST_LABEL_OVERRIDE=$backend "$0" run "$f" "$modeopt" "${opts[@]}" "${task[@]}" --json "$tmp/$index.$backend.jsonl" --junit "$tmp/$index.$backend.xml" >"$tmp/$index.$backend.log" 2>&1 || rc=$?
+          (( rc == 1 || rc == 124 || rc == 137 )) || break
+          if (( attempt < 10#$retries )); then echo "Retry $f ($backend) after exit $rc" >&2; fi
         done
         echo "$rc" >"$tmp/$index.$backend.rc"
       done
@@ -290,7 +299,7 @@ history="$cache/history/$source_file.failed"
 mkdir -p "$(dirname "$history")"
 if ((failed)); then
     [[ -f $history ]] || { echo "No previous run of $source_file" >&2; exit 2; }
-    cp "$history" "$scratch/previous"
+    cp "${GT_REPLAY_INPUT:-$history}" "$scratch/previous"
 elif [[ -f $history ]]; then
     cp "$history" "$scratch/previous"
 fi

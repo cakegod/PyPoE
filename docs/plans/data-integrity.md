@@ -207,3 +207,43 @@ Local inventories: `0.5.5.10` opened 1,010/1,312 tables (296 missing, 6 bad layo
 `measure.c` single runs, including TSV output; prior single-build `recover` on `1.0.0.5.3` took 2.31 s / 284,548 KiB. Cache state varies. Removing the extra records reproduced all four corresponding newer-build baseline reports byte for byte. Independent summary checks verified ID balances, thresholds, overrides and accepted/error counts. Native tests add no migrated cases; inventory unchanged.
 
 On the long final pair movement alone agreed **99.0% at 15.5% coverage** (308/1,989). Combined top one rose from 36.9% to 43.7%, top five from 61.6% to 64.6%, accepted agreement from 400/520 (76.9%) to 580/673 (86.2%). The 95% aspiration is **not** met by the combined method. `GrantedEffects.StatSet` tracked `GrantedEffectStatSets` for 7,847 of 7,851 changed pairs. Counterexamples: `AdvancedSkillsTutorial.SkillGemsKey` and `SkillGemInfo.SkillGemsKey` selected `GemEffects` instead of `SkillGems`; `EndgameMapBiomes.WorldArea` selected `GrantedEffects` instead of `WorldAreas`. On the middle transition `RitualRuneTypes.MonsterPacks` selected `MonsterTypes` instead of `MonsterPacks`. All declared alternatives lacked a usable declared unique `Id`. Keep these as disagreements, not schema fixes. Next test additional independent keys and new patch transitions before trusting unknown-target suggestions.
+
+## Phase 3.3: alternative identity experiment
+
+Use `identify OLD_PATCH OLD_ROOT` instead of `history OLD_PATCH OLD_ROOT` with the phase 1 executable. `history` retains its original rules. `identify` first constructs declared `Id` anchors, then compares alternative fields by exact name and physical encoding. Require complete, nonblank, distinct values in each build and at least three matches covering ≥80% of the smaller table. Exclude ambiguous joins where qualifying keys disagree. These are experimental correspondences, **not** permanent identities.
+
+- For tables without a declared unique `Id`, test empirically unique text `Id`, other declared unique scalar keys, and declared unique direct foreign keys. For a foreign key, translate old rows through a different table's declared `Id` mapping; never compare raw foreign ordinals. No chains or self-bootstrap. Foreign-derived mappings are `target_only`: they cannot supply source observations, since that would expose a held-out declaration. `alternate_id` reports table, selected field and strategy (`observed_id`, `unique`, `foreign`). `no_safe_key` means no admissible alternative or disagreement.
+- For control tables, hide `Id` and compare independently constructed alternative mappings against the known correspondence. `blind_id` reports table, candidate field, method, retained, predicted, correct, moved and correctly recovered moved rows. Ordinary text and `Metadata/` paths are diagnostic only. On 0.5.5.10 → 1.0.0.5.3, 102 qualifying **field trials** on 56 of 308 control tables gave 3,494/3,495 correct predicted correspondences and recovered 1,353/1,384 moved rows. One error was `EndgameMapContent.Name`. The trials overlap; they are not independent rows or a measure of whole-catalog coverage. All qualifying blind controls here were text or paths. There were no qualifying foreign controls, and an empirical `Id` cannot be validated by matching itself. Do not extrapolate these rates to the added joins. Composite and structural fingerprints remain untested.
+
+| PoE 2 comparison | Tables aligned incl. target-only | Movement matches / accepted | Combined top one / tested |
+|---|---:|---:|---:|
+| 0.5.5.10 → 1.0.0.4.3 | 563 | 428 / 429 | 931 / 1,987 |
+| 1.0.0.4.3 → 1.0.0.5.2 | 617 | 77 / 77 | 758 / 1,989 |
+| 1.0.0.5.2 → 1.0.0.5.3 | 617 | 0 / 0 | 733 / 1,989 |
+| 0.5.5.10 → 1.0.0.5.3 | 563 | 427 / 428 | 930 / 1,989 |
+
+On the long final comparison: 308 original anchors + 172 empirical IDs + 21 other unique keys + 62 foreign joins. Movement agreement 99.77% at 21.52% coverage. Combined accepted agreement 668/746 (89.54%); top five 1,313/1,989. `SkillGemInfo.SkillGemsKey` now selects `SkillGems` via `BaseItemTypes` (24 vs 21); `AdvancedSkillsTutorial.SkillGemsKey` ties 3–3 and `EndgameMapBiomes.WorldArea` leads only 5–4, both abstentions. `RitualRuneTypes.MonsterPacks` ties 13–13 on the middle transition. A **new disagreement** remains: `EnvironmentTransitions.Environment` selects `MiscObjects` on three pairs instead of `Environments`. These are reused transitions, not fresh validation data. No automatic changes.
+
+## Phase 3.4: review-only suggestions
+
+```bash
+out=.cache/goose/integrity
+"$out/profile" 1 3.30.0.9.2 .cache/pypoe/3.30.0.9.2 suggest > "$out/suggest1.tsv"
+"$out/profile" 2 1.0.0.5.3 .cache/pypoe2/1.0.0.5.3 suggest 1.0.0.4.3 .cache/pypoe2/1.0.0.4.3 > "$out/suggest2.tsv"
+awk -F '\t' '$1=="suggestion" && ($4=="movement" || $4=="no_fit")' "$out/suggest2.tsv"
+tools/goose-test verify goose/tests/identity.goose
+```
+
+`suggestion` covers each unbound physical column: table, field, decision, compatible count, unchanged occurrences (-1 if unavailable), distinct changed pairs, movement leader, support, runner-up support, five single-build candidates. Only `movement` passes the historical threshold. `abstain`, `no_fit`, `empty` and `malformed` propose no target. A printed leader or shortlist alone is not a recommendation. Unknowns never train the ranker or affect its metrics. No edges, schema or wiki data are written.
+
+PoE 1: 133 columns, 7,461 populated values; 80 empty, 53 abstentions. PoE 2: 239 columns, 16,792 populated values; 121 empty, 114 abstentions, one `no_fit`, three movement suggestions on 1.0.0.4.3 → 1.0.0.5.3. All three suggest `Mods.dat` with zero runner-up matches:
+
+| Source | Explained distinct movements |
+|---|---:|
+| `Expedition2Runes.Key1` | 26 / 26 |
+| `MonsterVarieties.Keys3` | 27 / 27 |
+| `UniqueSoulEntrapment.Keys1` | 276 / 276 |
+
+The oldest snapshot lacks the first two fields and the third table. It cannot corroborate these suggestions. `CraftingBenchOptions.Keys1` has 85 occurrences of 25,769,803,777, outside every target. Inspect the raw element layout before interpreting it as a reference.
+
+Native `measure.c` time / peak KiB, single runs: remeasured long-gap `history` 3.18 s / 341,028; `identify` 4.16 s / 343,620; `suggest` 4.24 s / 343,972. The shorter 1.0.0.4.3 comparison with suggestions took 4.47 s / 348,308. Original long-gap `history` remained byte-identical. Removing suggestion records reproduced the respective PoE 1 `recover` and long-gap PoE 2 `identify` reports byte for byte. New tests are research fixtures; migration inventory unchanged.

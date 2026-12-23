@@ -678,3 +678,5 @@ protection. It creates links inside temporary homes and verifies that aliases
 still identify the same file. For narrow help, it passes terminal output to
 `goose/tests/support/arguments_cli.goose --examples`, which parses each
 displayed command with dispatch disabled.
+
+See the [data integrity and relationship discovery plan](data-integrity.md) for whole-catalog profiling and validation.

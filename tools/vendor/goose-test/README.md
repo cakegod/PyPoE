@@ -30,10 +30,12 @@ worker. `verify` runs debug then native, labels output and reports `[debug]` and
 `[native]`, and keeps both backends in JSONL and JUnit reports. `verify-many`
 runs several suites through both backends, preserves their per-suite reports,
 and prints one aggregate line. `--failed` retries recorded failures; partial
-runs retain unselected failures. `--quiet` hides PASS and SKIP lines while
-keeping summaries and failures. Filter syntax is `test` (substring of the
-listed function ID) or `test[row]` (exact row under that function); the row may
-be the display label or its percent-encoded ID. Do not run two copies of the
+runs retain unselected failures. `--quiet` hides PASS but retains SKIP
+and failure diagnostics. `--suite-jobs N` on `verify-many` runs up to N suites
+concurrently (default 1), merging results in input order. Plain `list` discovers
+functions without running tests. `list --rows` executes suite code, including
+processes and file writes. Neither discovery nor check permits `--approve`.
+Do not run two copies of the
 same suite concurrently if using failure history.
 
 ## Writing a suite
@@ -74,13 +76,14 @@ Built-in assertions include `truth`, `equal`, `not_equal`, `approx`, `less`,
 `greater`, `in_range`, `contains`, `excludes`, `starts_with`, `ends_with`,
 `empty`, `nonempty`, `exists`, `absent`, `bytes_equal`, `json_equal`,
 `file_equal`, `unchanged`, `same_file`, `contains_item`, `excludes_item`,
-`same_items`, `same_set`, `expect_entries`, `fail`, `skip`, `pending`,
+`is_false`, `is_some`, `is_none`, `require_some`, `file_exists`, `dir_exists`,
+`same_items`, `same_set`, `sorted`, `unique`, `same_multiset`, `expect_entries`, `fail`, `skip`, `pending`,
 `xfail`, `expect_assertions` and `expect_cases`. `t.fail(reason)` records one
-assertion, so `--strict` does not report a fail-only guard as having no checks.
+assertion only when reached. Prefer `t.truth(ok, reason)` to a fail-only guard.
 
 Bare `return` inside a `named`, `cases`, `context` or `generated` callback still
 fails with `incomplete callback: bare return escaped row '<label>'`; use
-`t.skip(reason)` for an unrun case or `t.done_row()`/`t.row_return()` for an
+`t.skip(reason)` for an unrun case or `t.done_row()` for an
 approved early exit. `t.skip` keeps the skip reason. `t.pending(reason)` records
 a pending outcome; `t.xfail(reason) { ... };` marks a failing expectation as
 pending and an unexpected pass as an XPASS failure. Pending is never counted as
@@ -123,8 +126,7 @@ a missing framework feature.
 
 `t.snapshot(actual, path, reason)` compares bytes. Without approval it never
 writes: a missing file fails with the expected file and actual size, and a
-changed file reports the first difference and hex windows. `--approve` (or
-`GOOSE_TEST_APPROVE=1`) creates or atomically updates the file, prints the diff
+changed file reports the first difference and hex windows. `--approve` on `run` or `verify` creates or atomically updates the file, prints the diff
 with `SNAPSHOT CREATED`/`SNAPSHOT UPDATED`, counts `approved`, and appends the
 path to `.cache/goose/history/<suite>.approved` through the wrapper.
 
@@ -139,6 +141,12 @@ prints the canonical IDs. `t.named_id(id, label)` selects an explicit ID.
 global row/`--case` number, while the callback argument is the local offset
 (`0..n-1`) in its own table. `t.each_case(items)` and `t.each_case_named` pass
 typed values.
+
+Use `--filter test` for a function substring, or `--filter 'suite::test_name[id]'`
+to replay exactly one listed row. Named decimal labels use `@` (e.g. `[@1]`);
+`[1]` selects a numeric row. `[dup]` matches only the first occurrence; `[=dup]`
+selects all display labels `dup`. `[Ice Nova]` remains shorthand for `[=Ice Nova]`.
+A selector like `[seed=12,case=1]` replays the generated input.
 
 Rows inside one test run serially and share test-local state; workers
 parallelize test functions. For large independent tables, split rows into
@@ -196,18 +204,17 @@ and selection.
 - `t.command(argv, input = "", cwd = "", timeout_ms = 10000, limit = 65536,
   environment = [])` keeps the legacy `128+signal` status encoding and returns
   `(status, stdout, stderr)`.
-- `t.expect(argv, ProcessOptions, expected = 0, file, line, reason)` returns
+- `t.expect(argv)` or `t.expect(argv, opts, expected = 0, reason = "")` returns
   `(stdout, stderr)` and rejects signaled children even when `expected` is 143.
   `t.capture` and `t.run` distinguish signals as `-128-signal`. Timeout is -2,
   overflow -3. No shell is added. Use absolute executables for predictable
   resolution.
 - `ProcessOptions` fields include `input`, `cwd`, `timeout_ms`, `limit`,
-  `environment`, `clear_environment` and `keep_failed`. A nonempty
-  `environment` is an **overlay** on the inherited ambient environment by
-  default; `clear_environment: true` replaces it. Legacy `t.command(...,
-  environment)` and `t.in_process`-style replace behavior keep replace semantics
-  for backwards compatibility. Diagnostics print `env: inherit+overlay [...]`
-  or `env: replace [...]`.
+  `environment` and `clear_environment`. Entries overlay the inherited
+  environment by default. `clear_environment: true` replaces it, even with no
+  entries. Legacy `command` and `capture` replace only for nonempty entries.
+  Diagnostics print variable names, not values. Use `--keep-failed` for failed
+  scratch directories.
 - Failure diagnostics always include full quoted argv, cwd, env mode, stdout
   and stderr size and content, including an explicit `(0 bytes)` marker. Long
   streams keep a bounded head and tail with an explicit
@@ -229,7 +236,7 @@ Sandbox lifetime and link helpers are described under fixtures above.
   compiler build limit. Debug includes TinyCC startup. Commands reserve 100 ms
   for group cleanup. Processes deliberately escaping the process group are not
   contained.
-- `--fail-fast` uses one worker. `--quiet` hides PASS/SKIP lines; `--timings`
+- `--fail-fast` uses one worker. `--quiet` hides PASS lines; `--timings`
   or `--verbose` shows durations. `--strict` rejects skips, pending outcomes and
   tests, rows or generated iterations with no framework checks; declare
   `expect_assertions(n)` and/or `expect_cases(n)` at the start (checked on full
@@ -241,7 +248,7 @@ Sandbox lifetime and link helpers are described under fixtures above.
   usage/report configuration, 3 compile/link/check failure, 4 unrun
   (skipped/pending only), 124/137 timeout or forced kill.
 - `--failed` replays recorded failures from
-  `.cache/goose/history/<suite>.failed`; `--flag` history is written on failure.
+  `.cache/goose/history/<suite>.failed`; partial runs retain unselected failures.
   `--approve` enables snapshot creation/update and approval history.
 - JSONL has one object per emitted outcome with `name`, `label`, `status`
   (`pass`, `fail`, `skip`, `pending`), `iterations`, `ns`, `message`, plus one
@@ -265,7 +272,7 @@ Sandbox lifetime and link helpers are described under fixtures above.
   build/link; it does not execute tests. All commands use one canonical
   percent-encoded row ID and the same suite label (`debug`/`native` under
   `verify`, or `GOOSE_TEST_LABEL_OVERRIDE` during `verify-many`).
-- `tests/feedback.sh` covers every point in
+- `tests/feedback.sh` covers the framework regressions in
   `docs/plans/goose-test-feedback.md`; `make test` runs it with `check.sh`,
   `hostile.sh` and `cache.sh`. The scanner is cached by toolchain and source
   content. Native builds run the Goose frontend and relink dependencies; the

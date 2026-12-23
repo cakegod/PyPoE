@@ -39,7 +39,7 @@ project_options() {
             fi
             case $key in
                 path) paths+=("$value");;
-                fixtures) export GOOSE_TEST_FIXTURES="$PWD/$value";;
+                fixtures) [[ $value == /* ]] || value=$PWD/$value; export GOOSE_TEST_FIXTURES="$value";;
                 binary.*) name=${key#binary.}; [[ $name =~ ^[a-zA-Z0-9_]+$ ]] || invalid 'invalid binary name'
                     [[ $value == /* ]] || value=$PWD/$value
                     export "GOOSE_TEST_BINARY_$name=$value";;
@@ -110,5 +110,33 @@ project_options() {
         exit 0
     fi
     [[ $format == text ]] || invalid '--format requires --list'
-    if [[ -n $selector ]]; then opts+=(--filter "$selector"); fi
+    if [[ $isolation == process ]]; then process_tasks
+    elif [[ -n $selector ]]; then opts+=(--filter "$selector"); fi
+}
+
+# Build once per suite. Each scheduled function gets its own scratch directory,
+# deadline and completion marker through the normal single-suite launcher.
+process_tasks() {
+    local file i suffix=
+    [[ ${backends[*]} == native ]] || invalid 'process isolation requires native execution'
+    if [[ $selector == *'['* ]]; then suffix="[${selector#*\[}"; fi
+    suite_count=${#files[@]}
+    for file in "${files[@]}"; do
+        artifacts[$file]=$("$0" build "$file") || exit 3
+    done
+    for i in "${!index[@]}"; do targets+=("${index[$i]}$suffix"); done
+    files=("${all[@]}")
+    suite_jobs=$worker_jobs
+}
+
+# A process can exit (even with status zero) before writing a result. Emit a
+# failure for the function, not an anonymous passing or empty suite.
+process_failure() {
+    local id=${targets[$index]%%\[*} reason=CRASH history=$cache/history/$f.failed
+    if (( rc == 124 || rc == 137 )); then reason=TIMEOUT; fi
+    printf '[native] %s %s (exit %s)\n' "$reason" "$id" "$rc"
+    printf '{"name":"%s","label":"native","status":"fail","iterations":0,"ns":0,"message":"%s"}\n' "$id" "$reason" >"$tmp/$index.native.jsonl"
+    printf '{"type":"summary","label":"native","suite":"%s","passed":0,"failed":1,"skipped":0,"pending":0,"approved":0,"functions":1,"iterations":0,"assertions":0,"seed":%s}\n' "$f" "$seed_value" >>"$tmp/$index.native.jsonl"
+    printf '<testsuite tests="1" failures="1" suite="%s"><testcase name="%s"><failure>%s</failure></testcase></testsuite>\n' "$f" "$id" "$reason" >"$tmp/$index.native.xml"
+    (flock 9; grep -Fxq "$id" "$history" 2>/dev/null || printf '\n%s\n' "$id" >>"$history") 9>"$history.lock"
 }

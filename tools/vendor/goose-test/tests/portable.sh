@@ -81,3 +81,32 @@ grep -q 'aggregate: 2 passed' log
 "$runner" --debug test_cli >log
 grep -q 'aggregate: 1 passed' log
 )
+(
+cd "$project"
+cat >tests/fault.goose <<'GOOSE'
+import os;
+fn test_exit() { exit(0); }
+fn test_assert() { assert(false); }
+fn test_spin() { while clock_ns() > 0 {} }
+fn test_ok() { assert(true); }
+GOOSE
+rc=0
+"$runner" fault --isolation process --jobs 2 --timeout 1 --json results --junit report >log || rc=$?
+test "$rc" = 124
+grep -q 'CRASH fault::test_exit' log
+grep -q 'FAIL fault::test_assert: assert failed' log
+grep -q 'TIMEOUT fault::test_spin' log
+grep -q 'PASS fault::test_ok' log
+grep -q 'aggregate: 1 passed, 3 failed' log
+grep -q 'fault::test_exit' results
+grep -q 'fault::test_spin' report
+"$runner" --failed --list fault >log
+test "$(wc -l <log)" = 3
+rc=0
+"$runner" --failed fault::test_exit --isolation process --retries 1 >log 2>&1 || rc=$?
+test "$rc" = 1
+grep -q 'Retry tests/fault.goose' log
+grep -q 'CRASH fault::test_exit' log
+"$runner" plain --isolation process --jobs 2 --quiet >log
+grep -q 'aggregate: 2 passed' log
+)

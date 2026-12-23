@@ -172,6 +172,17 @@ fn number(xs: Cells&, i: i64) -> f64, bool {
 fn utf16(tail: u8[:], pos: i64&, double_zero: bool, terminated: bool = true) -> u8[>..], bool {
     var out: u8[>..] = [];
     if pos < 0 { return out, false; }
+    // Most DAT identifiers are ASCII. Stop before any zero unit: whether it
+    // is data or a terminator depends on the caller and the following unit.
+    while pos <= tail.len - 8 {
+        let a = binary::u16le(tail, pos);
+        let b = binary::u16le(tail, pos + 2);
+        let c = binary::u16le(tail, pos + 4);
+        let d = binary::u16le(tail, pos + 6);
+        if (a | b | c | d) >= 128 || a == 0 || b == 0 || c == 0 || d == 0 { break; }
+        out.push(a as u8); out.push(b as u8); out.push(c as u8); out.push(d as u8);
+        pos += 8;
+    }
     while pos <= tail.len - 2 {
         let a = binary::u16le(tail, pos);
         if a > 0 && a < 128 { out.push(a as u8); }

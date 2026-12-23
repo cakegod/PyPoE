@@ -24,6 +24,25 @@ fn test_utf16(t: Test&) {
     check_text(t, "\x00\xd8A\x00", true, true, "", 0, false);
 }
 
+fn test_utf16_ascii_boundary(t: Test&) {
+    // Exercise every lane of a four-unit block, including unaligned DAT offsets.
+    for i in 8 {
+        var raw: u8[>..] = [255];
+        var prefix: u8[>..] = [];
+        for j in i {
+            binary::write_u16le(raw, 'A' + (j as u16));
+            prefix.push('A' + (j as u8));
+        }
+        raw.append("\x00\x00Z\x00\x80\x00\x3c\xd8\x39\xdf\x00\x00\x00\x00extra");
+        var pos = 1;
+        let text, ok = game::utf16(raw, pos, true);
+        t.truth(ok);
+        t.equal(text, str(prefix, "\x00Z\xc2\x80🌹"));
+        t.equal(pos, 13 + i * 2);
+        check_text(t, raw[1..], false, true, prefix, 2 * i + 2, true);
+    }
+}
+
 fn test_scalar_layout(t: Test&) {
     let scalars = game::layout("A:byte B:ubyte C:short D:ushort E:int F:uint G:float H:bool", 8);
     var sample_bytes: u8[>..] = [];

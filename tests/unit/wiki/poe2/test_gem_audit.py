@@ -296,6 +296,7 @@ def test_audit_catches_level_floor_and_a_mismatch_not_a_format_difference() -> N
     ]
 
 
+@pytest.mark.ported("gem_audit.goose")
 def test_audit_reports_sparse_source_without_fabricating_levels() -> None:
     assert check_progression(
         {},

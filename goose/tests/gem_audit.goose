@@ -273,3 +273,25 @@ fn test_static_level_fallback(t: Test&) {
         }
     }
 }
+
+fn test_sparse_primary(t: Test&) {
+    var levels = GemLevels {};
+    let _ = levels.primary.put(8, 0);
+    let _ = levels.timing.put(8, 0);
+    levels.count = levels.primary.consecutive();
+    levels.visible = gem_limit(levels.count, levels.support);
+    t.equal(levels.visible, 0);
+    var audit = GemAudit {};
+    audit.check_axes(levels, 8);
+    t.equal(audit.items.len, 2);
+    t.is_false(audit.failed);
+    t.equal(audit.items[0].check, "unprojected_primary_levels");
+    t.equal(audit.details[0].key, "levels");
+    t.same_items(audit.numbers, [8]);
+    t.equal(audit.items[1].check, "engraving_tier_outside_projection");
+    t.equal(audit.details[1].key, "tier");
+    match audit.details[1].value {
+        Number n => { t.equal(n.value, 8); },
+        _ => { t.fail("expected a numeric engraving tier"); },
+    }
+}

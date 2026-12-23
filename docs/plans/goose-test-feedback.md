@@ -1200,8 +1200,11 @@ This batch added 27 ported cases. Python stays runnable as the reference.
 - **Recoverable lookup failures.** `lookup_slots` returns an empty buffer on
   success and a diagnostic on invalid positions, missing required keys,
   ambiguous matches or unknown choices. Discard its scratch buffers on error.
-  The CLI still calls `fail` at the rendering boundary. Missing client tables
-  and malformed choice-family definitions can still terminate the process.
+  The CLI still calls `fail` at the rendering boundary. Missing or mismatched
+  client tables and invalid choice indices now return diagnostics. Retry the
+  same failed family twice: neither attempt may publish a partial label list.
+  Invalid text references and conflicting drop classes can still exit via
+  `fail`. Bind `t.sandbox()` to a local before storing its slice in a fixture.
 - **Fixture ordering matters.** Reverse client row order relative to choice
   IDs and repeat IDs across tiers. Otherwise a direct row lookup can pass
   without resolving the correct affinity or monster modifier.
@@ -1210,3 +1213,17 @@ This batch added 27 ported cases. Python stays runnable as the reference.
   XP row. A level-one stat row may stand in only when it has no scaling data.
   Store an ordinal during the metadata scan rather than rebinding a borrowed
   text slice across Goose scopes (`match` is also a reserved identifier).
+
+### DAT prefixes and sparse gem audits
+
+- Use `checked_dat` to distinguish a missing schema (3000) from an incorrect
+  stride (3002). Prefix reads must opt in and check IDs after the first row:
+  the first row alone cannot reveal an incorrect stride. Prefix detection
+  relies on the DAT separator, so prefer a complete schema when available.
+- An isolated level 8 with no level 1 produces two review findings and no
+  playable levels. Check the tier in `GemDetail.Number`, not in summary text.
+- Native smoke checks (five runs, median wall time / peak RSS in KiB) had
+  byte-identical test output: reader rows 4.08 ms / 2584 → 2.27 ms / 2596,
+  modifier choices 4.61 ms / 7624 → 4.51 ms / 7660, minimal-client item
+  classes 4.50 ms / 7852 → 4.79 ms / 7912. These short runs include startup;
+  they do not establish a performance improvement.

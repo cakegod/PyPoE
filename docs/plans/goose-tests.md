@@ -31,7 +31,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/integration/test_wiki_updates.py | 0 | 0 | 0 | 13 |
 | tests/unit/game/formats/common/test_keyvalues.py | 0 | 18 | 0 | 1 |
 | tests/unit/game/formats/test_common.py | 0 | 8 | 0 | 0 |
-| tests/unit/game/formats/test_dat.py | 0 | 180 | 0 | 47 |
+| tests/unit/game/formats/test_dat.py | 0 | 183 | 0 | 44 |
 | tests/unit/game/formats/test_dat_layouts.py | 0 | 10 | 0 | 0 |
 | tests/unit/game/formats/test_dat_properties.py | 0 | 12 | 0 | 4 |
 | tests/unit/game/formats/test_idl.py | 0 | 15 | 0 | 4 |
@@ -103,7 +103,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_client_index_cache.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/poe2/test_comparison_fields.py | 0 | 37 | 0 | 0 |
 | tests/unit/wiki/poe2/test_comparison_indexes.py | 0 | 0 | 0 | 9 |
-| tests/unit/wiki/poe2/test_gem_audit.py | 0 | 9 | 0 | 19 |
+| tests/unit/wiki/poe2/test_gem_audit.py | 0 | 10 | 0 | 18 |
 | tests/unit/wiki/poe2/test_gem_cache.py | 0 | 0 | 0 | 7 |
 | tests/unit/wiki/poe2/test_gem_cli_projection.py | 0 | 24 | 0 | 4 |
 | tests/unit/wiki/poe2/test_gem_comparison.py | 0 | 14 | 0 | 8 |
@@ -149,4 +149,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 39 | 3086 | 1 | 1995 |
+| Total | 39 | 3090 | 1 | 1991 |

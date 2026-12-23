@@ -103,7 +103,7 @@ fn main() {
                     else if tok == "." && receiver.len > 0 && previous == receiver && !is_generic {
                         var next = i;
                         let member = token(src, next);
-                        if token(src, next) == "(" && find(" fail fail_raw truth equal not_equal skip contains excludes empty nonempty starts_with ends_with approx json_equal bytes_equal file_equal same_file snapshot pending xfail row_return done_row context contains_item excludes_item same_items same_set less greater in_range expect_entries expect_assertions expect_cases record is_some is_none require_some is_false sorted unique same_multiset file_exists dir_exists exists absent sandbox temp_dir fixture make_fixture_dir fixture_path read_fixture copy_fixture write_fixture command capture run expect reject named named_id cases generated ", str(" ", member, " ")) >= 0 {
+                        if token(src, next) == "(" && find(" fail fail_raw truth equal not_equal skip contains excludes empty nonempty starts_with ends_with approx json_equal bytes_equal file_equal same_file snapshot pending xfail row_return done_row context contains_item excludes_item same_items same_set less greater in_range expect_entries expect_assertions expect_cases record is_some is_none require_some is_false sorted unique same_multiset file_exists dir_exists exists absent sandbox temp_dir fixture make_fixture_dir fixture_path read_fixture copy_fixture write_fixture named named_id cases generated ", str(" ", member, " ")) >= 0 {
                             boundary.clear(); boundary.append(member);
                         }
                     }

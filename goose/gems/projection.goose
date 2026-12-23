@@ -33,7 +33,8 @@ fn project_gem(s: SkillData&, pick: GemChoice, resources: GemResources&, page: S
     if !levels.join(s, pick, page.error) { return false; }
     let file = skill_file(s, pick.effect, book);
     if file < 0 { format(page.error, "Missing description file for ", gem_text(s.effects, pick.effect, "Id")); return false; }
-    if !skill_header(page, s, pick, levels, resources.files, links) { return false; }
+    var expected: u8[>..] = [];
+    if !skill_header(page, s, pick, levels, resources.files, links, expected) { return false; }
     var samples = SkillSamples {};
     var evidence = StatEvidence {};
     if !sample_stats(s, levels, samples, evidence, page.error) { return false; }
@@ -45,6 +46,7 @@ fn project_gem(s: SkillData&, pick: GemChoice, resources: GemResources&, page: S
     else if !skill_sections(page, s, pick, levels, book, links, visible) { return false; }
     if !page.pack() { return false; }
     audit.check_skill(s, pick, levels, page);
+    audit.check_description(page.fields, expected);
     audit.check_vectors(evidence);
     return true;
 }

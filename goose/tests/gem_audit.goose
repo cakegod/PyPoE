@@ -125,3 +125,26 @@ fn test_section_evidence(t: Test&) {
         };
     }
 }
+
+fn test_description_contract(t: Test&) {
+    var links = game::Links {};
+    let stats = GemField { "skill_section1_text", "Supported Skills have 10% chance to Freeze" };
+    var valid = GemAudit {};
+    valid.check_description([stats], "");
+    valid.check_description([stats, GemField { "gem_description", "One<br>Two" }], links.keywords("One\r\nTwo", false));
+    valid.check_description([GemField { "gem_description", "A {{!}} B" }], "A | B");
+    t.equal(valid.items.len, 0);
+    var empty = GemAudit {};
+    empty.check_description([GemField { "skill_section1_name", "Support" }, GemField { "skill_section0_text", "invalid" }], "");
+    t.equal(empty.items.len, 1);
+    t.equal(empty.items[0].check, "no_description");
+    t.is_false(empty.items[0].error);
+    var lost = GemAudit {};
+    lost.check_description([stats], "Supports any Skill.");
+    t.equal(lost.items.len, 1);
+    t.equal(lost.items[0].check, "wrong_description");
+    t.truth(lost.items[0].error);
+    t.truth(lost.failed);
+    t.equal(lost.details[0].key, "expected");
+    t.equal(lost.details[1].key, "actual");
+}

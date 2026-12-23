@@ -607,6 +607,7 @@ def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_
     assert level.number == 1
 
 
+@pytest.mark.ported("gem_audit.goose")
 def test_stat_only_gem_needs_text_and_cannot_lose_supplied_prose() -> None:
     fields = {"skill_section1_text": "Supported Skills have 10% chance to Freeze"}
     assert checks.check_description(fields, "") == []

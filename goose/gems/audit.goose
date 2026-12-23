@@ -153,6 +153,28 @@ fn check_evidence(a: GemAudit&, page: SkillPage&, s: SkillData&) {
     stat_review("untranslated_public_stats", unresolved, "Missing translation for public or unresolved stats: ");
 }
 
+fn section_text(key: u8[:]) -> bool {
+    if !starts_with(key, "skill_section") || !ends_with(key, "_text") { return false; }
+    let number = key["skill_section".len..key.len - "_text".len];
+    return number.len > 0 && number[0] != '0' && all(number) { gem_is_digit(it) };
+}
+
+fn check_description(a: GemAudit&, fields: GemField[:], description: u8[:]) {
+    let expected = trim(description);
+    let raw = trim(gem_value(fields, "gem_description"));
+    var decoded: u8[>..] = [];
+    let escaped = find(raw, "{{!}}") >= 0;
+    if escaped { format_replaced(decoded, raw, "{{!}}", "|"); }
+    let actual = if escaped { decoded[..] } else { raw };
+    if actual != expected {
+        a.finding("wrong_description", "", true);
+        a.detail("expected", expected);
+        a.detail("actual", actual);
+    } else if expected.len == 0 && !(any(fields) { section_text(it.key) && trim(it.value).len > 0 }) {
+        a.finding("no_description");
+    }
+}
+
 fn check_tooltip(a: GemAudit&, page: SkillPage&, s: SkillData&, pick: GemChoice) {
     let extra, ok = gem_list(s.variants, pick.variant, "AdditionalGrantedEffects");
     for i in extra.count + 1 {
@@ -163,10 +185,6 @@ fn check_tooltip(a: GemAudit&, page: SkillPage&, s: SkillData&, pick: GemChoice)
         }
     }
     let fields = page.fields[..];
-    if trim(gem_value(fields, "gem_description")).len == 0 &&
-       !(any(fields) { starts_with(it.key, "skill_section") && ends_with(it.key, "_text") && trim(it.value).len > 0 }) {
-        a.finding("no_description");
-    }
     if gem_placeholder(gem_value(fields, "name")) { a.finding("unresolved_name_placeholder"); }
     for f in fields {
         if f.key == "gem_description" || f.key == "active_skill_name" || starts_with(f.key, "skill_section") || starts_with(f.key, "quality_type") {

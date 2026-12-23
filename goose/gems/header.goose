@@ -95,7 +95,7 @@ fn support_fields(page: SkillPage&, s: SkillData&, pick: GemChoice, levels: GemL
     }
 }
 
-fn skill_header(page: SkillPage&, s: SkillData&, pick: GemChoice, levels: GemLevels&, files: storage::Index&, links: game::Links&) -> bool {
+fn skill_header(page: SkillPage&, s: SkillData&, pick: GemChoice, levels: GemLevels&, files: storage::Index&, links: game::Links&, expected: u8[>..]&) -> bool {
     let base = gem_table(s.client, "BaseItemTypes");
     let classes = gem_table(s.client, "ItemClasses");
     let tags = gem_table(s.client, "GemTags");
@@ -173,7 +173,10 @@ fn skill_header(page: SkillPage&, s: SkillData&, pick: GemChoice, levels: GemLev
     if ends_with(description, "\n") { description.pop(); }
     if ends_with(description, "\r") { description.pop(); }
     if description.len == 0 && levels.support { description.append(gem_text(s.variants, pick.variant, "SupportText")); }
-    if description.len > 0 { page.field("gem_description", links.keywords(description, false)); }
+    if description.len > 0 {
+        expected = links.keywords(description, false);
+        page.field("gem_description", expected);
+    }
     skill_equipment(page, s, active, links);
     return page.error.len == 0;
 }

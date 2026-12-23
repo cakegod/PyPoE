@@ -91,6 +91,7 @@ fn type_fixture(raw: u8[:]) {
         b_type:        [], b_root: [],
         r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
     };
+
     lint::parse_source(p);
     lint::resolve_facts(p);
 
@@ -186,6 +187,33 @@ fn type_fixture(raw: u8[:]) {
     eqs("packed name", lint::fact_type_name(p, find_name(p, "packed_val", 0)), "Packed");
     let tempty = btype(p, "empty_val", 0);
     eq("empty struct size", type_size(p, tempty), 1);
+    let tpadslice = btype(p, "pad_slice_val", 0);
+    eq("pad before slice size", type_size(p, tpadslice), 25);
+    let tpadrel = btype(p, "pad_rel_val", 0);
+    eq("pad before relative ref size", type_size(p, tpadrel), 5);
+    let troot = p.t_elem[btype(p, "rootp", 0)];
+    eq("root struct kind", type_kind(p, troot), lint::TK_STRUCT);
+    eq("root struct no packed size", type_size(p, troot), lint::CAP_UNKNOWN);
+    eq("root struct fixed class no", lint::type_is_fixed_class(p, troot), lint::FV_NO);
+    eq("root ref size", type_size(p, btype(p, "rootp", 0)), 8);
+    eq("root ref linear", lint::type_has_linear(p, troot, 0), lint::FV_NO);
+    let tplain = btype(p, "pe", 0);
+    eq("plain enum kind", type_kind(p, tplain), lint::TK_ENUM);
+    eq("plain enum size", type_size(p, tplain), 10);
+    eq("plain enum fixed class", lint::type_is_fixed_class(p, tplain), lint::FV_YES);
+    eq("plain enum linear", lint::type_has_linear(p, tplain, 0), lint::FV_NO);
+    eq("plain enum rel", lint::type_has_relref(p, tplain, 0), lint::FV_NO);
+    eq("plain enum bytes", lint::type_is_bytes(p, tplain, 0), lint::FV_NO);
+    let tvar_enum = p.t_elem[btype(p, "ev", 0)];
+    need((p.t_flags[tvar_enum] & lint::TF_ENUM_VAR) != 0, "variable enum flag");
+    eq("variable enum no size", type_size(p, tvar_enum), lint::CAP_UNKNOWN);
+    eq("variable enum fixed class no", lint::type_is_fixed_class(p, tvar_enum), lint::FV_NO);
+    eq("variable enum linear", lint::type_has_linear(p, tvar_enum, 0), lint::FV_NO);
+    eq("resizable variable enum ref size", type_size(p, btype(p, "ev", 0)), 16);
+    let trelenum = btype(p, "re", 0);
+    eq("rel enum size", type_size(p, trelenum), 5);
+    eq("rel enum rel", lint::type_has_relref(p, trelenum, 0), lint::FV_YES);
+    eq("rel enum linear", lint::type_has_linear(p, trelenum, 0), lint::FV_NO);
     let tlc = btype(p, "lc_val", 0);
     eq("linear struct size", type_size(p, tlc), 8);
     eq("linear struct holds linear", lint::type_has_linear(p, tlc, 0), lint::FV_YES);
@@ -265,6 +293,22 @@ fn type_fixture(raw: u8[:]) {
     let tcs = init_type(p, "const_slice", 0);
     need((p.t_flags[tcs] & lint::TF_CONST) != 0, "const slice qualifier");
     eq("const slice writable", p.f_writable[init_node(p, "const_slice", 0)], lint::FV_NO);
+    let tconst_scalar = btype(p, "const_scalar", 0);
+    need((p.t_flags[tconst_scalar] & lint::TF_CONST) != 0, "const scalar qualifier");
+    let tconst_loaded = lint::load_type(p, tconst_scalar);
+    eq("const scalar load kind", type_kind(p, tconst_loaded), lint::TK_I64);
+    eq("const scalar load clears const", p.t_flags[tconst_loaded] & lint::TF_CONST, 0);
+    let tconst_lin = btype(p, "cl", 0);
+    eq("const linear qualifiers", p.t_flags[tconst_lin] & (lint::TF_CONST | lint::TF_LINEAR), lint::TF_CONST | lint::TF_LINEAR);
+    let tclload = lint::load_type(p, tconst_lin);
+    eq("const linear load kind", type_kind(p, tclload), lint::TK_I64);
+    eq("const linear load clears qualifiers", p.t_flags[tclload] & (lint::TF_CONST | lint::TF_LINEAR), 0);
+    eq("const linear load linear prop", lint::type_has_linear(p, tclload, 0), lint::FV_NO);
+    let tfixed_slice = btype(p, "const_slice", 0);
+    need((p.t_flags[tfixed_slice] & lint::TF_CONST) != 0, "loaded slice keeps const");
+    let tindexload = init_type(p, "const_index", 0);
+    eq("index load kind", type_kind(p, tindexload), lint::TK_I64);
+    eq("index load clears const", p.t_flags[tindexload] & lint::TF_CONST, 0);
 
     // Negative unknown facts: cross-file type, call result, untyped value.
     let tunk = btype(p, "unk_type", 0);
@@ -316,6 +360,7 @@ fn alias_fixture(raw: u8[:]) {
         b_type:        [], b_root: [],
         r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
     };
+
     lint::parse_source(p);
     lint::resolve_facts(p);
 
@@ -410,6 +455,12 @@ struct Outer {
 }
 struct Packed { a: u8, pad, b: i64, pad 4, c: u8 }
 struct Empty {}
+struct PadSlice { a: u8, pad, s: u8[:], b: u8 }
+struct PadRel { a: u8, pad, r: u8&<u16>, b: u8 }
+root struct RootOwner { a: i64[>..], b: i64[>..] }
+enum PlainEnum { A, B { x: i64, y: u8 } }
+enum VarEnum { A { x: i64[>..] }, B }
+enum RelEnum { A { r: i64&<u32> }, B }
 struct LinearCell { h: linear i64? }
 struct RelCell { r: i64&<u32> }
 struct PoolCell { r: i64&<u32 in g_pool> }
@@ -417,8 +468,9 @@ struct BytesCell { s: const u8[:] }
 struct Gen<T> { value: T }
 type Four = i64[4];
 type LinAlias = linear i64;
+type ConstLin = const linear i64;
 var g_pool: i64[4] = [0; 4];
-fn sample(untyped, co: const i64[>..]&, gen: Gen<i64>, outer: Outer&, lin: LinAlias, rel: RelCell, poolv: PoolCell, bytesv: BytesCell) {
+fn sample(untyped, co: const i64[>..]&, gen: Gen<i64>, outer: Outer&, lin: LinAlias, cl: ConstLin, rel: RelCell, poolv: PoolCell, bytesv: BytesCell, rootp: RootOwner&, pe: PlainEnum, ev: VarEnum..&, re: RelEnum) {
     let fixed: i64[3] = [1, 2, 3];
     let four3: Four = [1, 2, 3];
     let vardef: i64[] = [1, 2];
@@ -440,6 +492,8 @@ fn sample(untyped, co: const i64[>..]&, gen: Gen<i64>, outer: Outer&, lin: LinAl
     let packed_val: Packed;
     let packed_use = packed_val;
     let empty_val: Empty;
+    let pad_slice_val: PadSlice;
+    let pad_rel_val: PadRel;
     let lc_val: LinearCell;
     let outer_inner = outer.fi;
     let outer_arr = outer.fa;
@@ -460,6 +514,9 @@ fn sample(untyped, co: const i64[>..]&, gen: Gen<i64>, outer: Outer&, lin: LinAl
     let use_slice = slice;
     const const_arr: i64[4] = [1, 2, 3, 4];
     let const_slice = const_arr[..];
+    let const_scalar: const i64 = 1;
+    let const_elements: (const i64)[2];
+    let const_index = const_elements[0];
     let unk_type: foreign::Thing = foreign::value();
     let callres = make();
     let unknown_name = untyped;
@@ -467,16 +524,17 @@ fn sample(untyped, co: const i64[>..]&, gen: Gen<i64>, outer: Outer&, lin: LinAl
 fn make() -> i64[>..] { var x: i64[>..] = []; return x; }
 """;
     let alias_src = """
-struct Inner { a: i64[>..], b: i64[>..] }
+struct Inner { a: i64[2], b: i64[2] }
+struct Pair { a: i64[2], b: i64[2] }
 struct Holder {
     inner: Inner,
     sl1: i64[:],
     sl2: i64[:],
     arr: i64[4],
+    many: Pair[:],
     grow: i64[>..],
-    many: Inner[:],
 }
-struct Access { let a: i64[>..], const b: i64[>..], c: i64[>..] }
+struct Access { let a: i64[:], const b: i64[:], c: i64[:] }
 var g: i64[>..] = [];
 fn make() -> i64[>..] { var r: i64[>..] = []; return r; }
 fn aliases(p: Holder&, q: Holder&, xs: i64[>..]&, ys: i64[>..]&, acc: Access&, untyped_x) {

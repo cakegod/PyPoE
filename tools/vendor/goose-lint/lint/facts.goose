@@ -873,13 +873,6 @@ fn fact_type_size(p: Program&, node: i64) -> i64 {
     return type_size(p, t, 0);
 }
 
-fn fact_elem_size(p: Program&, node: i64) -> i64 {
-    if node < 0 || node >= p.f_elem.len { return CAP_UNKNOWN; }
-    let t = p.f_elem[node];
-    if t < 0 { return CAP_UNKNOWN; }
-    return type_size(p, t, 0);
-}
-
 fn fact_type_name(p: Program&, node: i64) -> const u8[:] {
     if node < 0 || node >= p.f_type.len { return ""; }
     let t = p.f_type[node];

@@ -917,22 +917,9 @@ fn parse_generic_params(p: Program&, owner: i64) {
     }
 }
 
-recursive fn parse_struct(p: Program&, parent: i64) -> i64 {
-    let start_tok = p.pos;
-    let start = tok_start(p, start_tok);
-    if at(p, "root") { p.pos++; }
-    if at(p, "struct") { p.pos++; }
-    let outer_scope = p.scope;
-    let name_idx = parse_decl_name(p);
-    let node = new_node(p, NK_STRUCT, start, tok_end(p, start_tok));
-    if name_idx >= 0 {
-        add_binding(p, name_idx, BK_STRUCT, p.scopes[outer_scope].start, TY_CUSTOM, -1, -1, node);
-    }
-    let struct_scope = new_scope(p, outer_scope, SK_STRUCT, start);
-    p.scope = struct_scope;
-    if at(p, "<") { parse_generic_params(p, node); }
-    if at(p, "{") { p.pos++; }
+recursive fn parse_field_list(p: Program&, owner: i64) -> i64 {
     var steps = 0;
+    var count = 0;
     while p.pos < p.tokens.len && !at(p, "}") && steps < 1024 {
         steps++;
         if at(p, ",") { p.pos++; continue; }
@@ -948,7 +935,7 @@ recursive fn parse_struct(p: Program&, parent: i64) -> i64 {
             } else if p.pos < p.tokens.len && p.tokens[p.pos].kind == TK_FLOAT { p.pos++; }
             let pad_node = new_node(p, NK_FIELD, field_start, prev_end(p));
             p.nodes[pad_node].aux = pad_size;
-            add_child(p, node, pad_node);
+            add_child(p, owner, pad_node);
             if at(p, ",") { p.pos++; }
             continue;
         }
@@ -981,7 +968,7 @@ recursive fn parse_struct(p: Program&, parent: i64) -> i64 {
         let field = new_node(p, NK_FIELD, field_start, prev_end(p));
         p.nodes[field].aux = field_readonly;
         if field_name >= 0 {
-            let fbi = add_binding(p, field_name, BK_FIELD, start, tkind, tstart, tend, field);
+            let fbi = add_binding(p, field_name, BK_FIELD, p.nodes[owner].start, tkind, tstart, tend, field);
             if fbi >= 0 {
                 p.bindings[fbi].type_id = field_tid;
                 p.bindings[fbi].field_const = field_readonly;
@@ -995,10 +982,32 @@ recursive fn parse_struct(p: Program&, parent: i64) -> i64 {
             p.nodes[field].a = def;
         }
         p.nodes[field].end = prev_end(p);
-        add_child(p, node, field);
+        add_child(p, owner, field);
+        count++;
         if at(p, ",") { p.pos++; }
         if p.pos == field_start_tok { p.pos++; }
     }
+    return count;
+}
+
+recursive fn parse_struct(p: Program&, parent: i64) -> i64 {
+    let start_tok = p.pos;
+    let start = tok_start(p, start_tok);
+    var is_root = 0;
+    if at(p, "root") { is_root = 1; p.pos++; }
+    if at(p, "struct") { p.pos++; }
+    let outer_scope = p.scope;
+    let name_idx = parse_decl_name(p);
+    let node = new_node(p, NK_STRUCT, start, tok_end(p, start_tok));
+    p.nodes[node].aux = is_root;
+    if name_idx >= 0 {
+        add_binding(p, name_idx, BK_STRUCT, p.scopes[outer_scope].start, TY_CUSTOM, -1, -1, node);
+    }
+    let struct_scope = new_scope(p, outer_scope, SK_STRUCT, start);
+    p.scope = struct_scope;
+    if at(p, "<") { parse_generic_params(p, node); }
+    if at(p, "{") { p.pos++; }
+    let _ = parse_field_list(p, node);
     let close_tok = p.pos;
     if at(p, "}") { p.pos++; }
     p.nodes[node].end = tok_end(p, close_tok);
@@ -1022,13 +1031,25 @@ recursive fn parse_enum(p: Program&, parent: i64) -> i64 {
     p.scope = enum_scope;
     if at(p, "<") { parse_generic_params(p, node); }
     if at(p, "{") { p.pos++; }
+    var variants = 0;
     var steps = 0;
     while p.pos < p.tokens.len && !at(p, "}") && steps < 2048 {
         steps++;
         if at(p, ",") { p.pos++; continue; }
         let variant_start = p.pos;
         if word_at(p, p.pos) {
+            let vname = p.pos;
             add_binding(p, p.pos, BK_PATTERN, start, TY_UNKNOWN, -1, -1, node);
+            p.pos++;
+            let marker = new_node(p, NK_VARIANT, tok_start(p, vname), tok_end(p, vname));
+            p.nodes[marker].aux = variants;
+            add_child(p, node, marker);
+            variants++;
+            if at(p, "{") {
+                p.pos++;
+                let _ = parse_field_list(p, node);
+                if at(p, "}") { p.pos++; }
+            }
         }
         var par = 0;
         var br = 0;
@@ -1055,6 +1076,7 @@ recursive fn parse_enum(p: Program&, parent: i64) -> i64 {
     let close_tok = p.pos;
     if at(p, "}") { p.pos++; }
     p.nodes[node].end = tok_end(p, close_tok);
+    p.nodes[node].aux = variants;
     close_scope(p, enum_scope, p.nodes[node].end);
     p.scope = outer_scope;
     add_child(p, parent, node);

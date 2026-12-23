@@ -49,6 +49,7 @@ let NK_CAST = 50;
 let NK_RANGE = 51;
 let NK_PAREN = 52;
 let NK_UNKNOWN = 53;
+let NK_VARIANT = 54;
 let NK_TYPE = 70;
 let NK_PAT = 75;
 let NK_PAT_NAME = 76;

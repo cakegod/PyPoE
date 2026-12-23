@@ -629,8 +629,89 @@ fn pad_align_of(p: Program&, tid: i64) -> i64 {
     if k == TK_I32 || k == TK_U32 || k == TK_F32 { return 4; }
     if k == TK_I64 || k == TK_U64 || k == TK_F64 { return 8; }
     if k == TK_VARINT { return 1; }
-    if k == TK_REF { return 8; }
+    if k == TK_REF {
+        let w = p.t_lenstore[tid];
+        if w == 0 { return 8; }
+        if w == 9 { return 1; }
+        if w == 1 || w == 2 || w == 4 || w == 8 { return w; }
+        return 0;
+    }
+    if k == TK_SLICE { return 8; }
     return 1;
+}
+
+fn struct_is_root(p: Program&, decl_binding: i64) -> bool {
+    let node = struct_decl_node(p, decl_binding);
+    return node >= 0 && p.nodes[node].aux == 1;
+}
+
+fn enum_decl_node(p: Program&, bi: i64) -> i64 {
+    if bi < 0 || bi >= p.bindings.len { return -1; }
+    let d = p.bindings[bi].decl;
+    if d < 0 || d >= p.nodes.len { return -1; }
+    if p.nodes[d].kind != NK_ENUM { return -1; }
+    return d;
+}
+
+recursive fn enum_payload_size(p: Program&, tid: i64, depth: i64) -> i64 {
+    if tid < 0 || tid >= p.t_kind.len || depth > 32 { return CAP_UNKNOWN; }
+    let node = enum_decl_node(p, p.t_decl[tid]);
+    if node < 0 { return CAP_UNKNOWN; }
+    if p.nodes[node].aux <= 0 { return 0; }
+    var maxp: i64 = 0;
+    var off:  i64 = 0;
+    var group_known = true;
+    var saw_group = false;
+    var unknown = false;
+    var c = p.nodes[node].first;
+    var steps = 0;
+    while c >= 0 && steps < 4096 {
+        steps++;
+        let n = p.nodes[c];
+        if n.kind == NK_VARIANT {
+            if saw_group {
+                if !group_known { unknown = true; }
+                else if off > maxp { maxp = off; }
+            }
+            saw_group = true;
+            off = 0;
+            group_known = true;
+        } else if n.kind == NK_FIELD && saw_group {
+            if n.binding < 0 {
+                if n.aux >= 0 { off += n.aux; }
+                else if n.aux == -1 {
+                    var next_tid: i64 = -1;
+                    var d = n.next;
+                    var ds = 0;
+                    while d >= 0 && ds < 2048 {
+                        ds++;
+                        let dn = p.nodes[d];
+                        if dn.kind == NK_VARIANT { break; }
+                        if dn.kind == NK_FIELD && dn.binding >= 0 {
+                            next_tid = struct_field_type(p, dn.binding);
+                            break;
+                        }
+                        d = dn.next;
+                    }
+                    let a = pad_align_of(p, next_tid);
+                    if a <= 0 { group_known = false; }
+                    else if a > 1 { off = ((off + a - 1) / a) * a; }
+                }
+            } else {
+                let fs = type_size(p, struct_field_type(p, n.binding), depth + 1);
+                if fs < 0 { group_known = false; }
+                else if fs > 0 && off > 9223372036854775807 - fs { group_known = false; }
+                else { off += fs; }
+            }
+        }
+        c = n.next;
+    }
+    if saw_group {
+        if !group_known { unknown = true; }
+        else if off > maxp { maxp = off; }
+    }
+    if unknown { return CAP_UNKNOWN; }
+    return maxp;
 }
 
 recursive fn type_resizable(p: Program&, tid: i64, depth: i64) -> i64 {
@@ -645,6 +726,7 @@ recursive fn type_resizable(p: Program&, tid: i64, depth: i64) -> i64 {
     if k == TK_STRUCT {
         let node = struct_decl_node(p, p.t_decl[tid]);
         if node < 0 { return FV_UNKNOWN; }
+        if p.nodes[node].aux == 1 { return FV_NO; }
         var rv = FV_NO;
         var c = p.nodes[node].first;
         var steps = 0;
@@ -661,7 +743,28 @@ recursive fn type_resizable(p: Program&, tid: i64, depth: i64) -> i64 {
         }
         return rv;
     }
-    if k == TK_ENUM || k == TK_GENERIC || k == TK_UNKNOWN || k == TK_NAMED { return FV_UNKNOWN; }
+    if k == TK_ENUM {
+        let node = enum_decl_node(p, p.t_decl[tid]);
+        if node < 0 { return FV_UNKNOWN; }
+        if (p.t_flags[tid] & TF_ENUM_VAR) != 0 {
+            var rv = FV_NO;
+            var c = p.nodes[node].first;
+            var steps = 0;
+            while c >= 0 && steps < 2048 {
+                steps++;
+                let n = p.nodes[c];
+                if n.kind == NK_FIELD && n.binding >= 0 {
+                    let r = type_resizable(p, struct_field_type(p, n.binding), depth + 1);
+                    if r == FV_YES { return FV_YES; }
+                    if r == FV_UNKNOWN { rv = FV_UNKNOWN; }
+                }
+                c = n.next;
+            }
+            return rv;
+        }
+        return FV_NO;
+    }
+    if k == TK_GENERIC || k == TK_UNKNOWN || k == TK_NAMED { return FV_UNKNOWN; }
     return FV_NO;
 }
 
@@ -710,6 +813,7 @@ recursive fn type_size(p: Program&, tid: i64, depth: i64) -> i64 {
     } else if k == TK_STRUCT {
         let node = struct_decl_node(p, p.t_decl[tid]);
         if node < 0 { sz = CAP_UNKNOWN; }
+        else if p.nodes[node].aux == 1 { sz = CAP_UNKNOWN; }
         else {
             var off: i64 = 0;
             var known = true;
@@ -731,7 +835,8 @@ recursive fn type_size(p: Program&, tid: i64, depth: i64) -> i64 {
                             d = dn.next;
                         }
                         let a = pad_align_of(p, next_tid);
-                        if a > 1 { off = ((off + a - 1) / a) * a; }
+                        if a <= 0 { known = false; }
+                        else if a > 1 { off = ((off + a - 1) / a) * a; }
                     }
                 } else if n.kind == NK_FIELD {
                     let es = type_size(p, struct_field_type(p, n.binding), depth + 1);
@@ -745,15 +850,25 @@ recursive fn type_size(p: Program&, tid: i64, depth: i64) -> i64 {
             }
             if known { sz = if off == 0 { 1 } else { off }; }
         }
+    } else if k == TK_ENUM {
+        let node = enum_decl_node(p, p.t_decl[tid]);
+        if node >= 0 && (p.t_flags[tid] & TF_ENUM_VAR) == 0 {
+            let maxp = enum_payload_size(p, tid, depth + 1);
+            if maxp >= 0 {
+                let ts = if p.nodes[node].aux <= 256 { 1 } else { 2 };
+                if maxp > 9223372036854775807 - ts { sz = CAP_UNKNOWN; }
+                else { sz = ts + maxp; }
+            }
+        }
     }
     p.t_size[tid] = sz;
     return sz;
 }
 
-recursive fn type_props(p: Program&, tid: i64, depth: i64) -> i64 {
-    if tid < 0 || tid >= p.t_kind.len { return 0; }
-    if p.t_linear[tid] != -1 { return 0; }
-    if depth > 32 { return 0; }
+recursive fn type_props(p: Program&, tid: i64, depth: i64) {
+    if tid < 0 || tid >= p.t_kind.len { return; }
+    if p.t_linear[tid] != -1 { return; }
+    if depth > 32 { return; }
     let k = p.t_kind[tid];
     let flags = p.t_flags[tid];
     var lin = FV_NO;
@@ -762,7 +877,32 @@ recursive fn type_props(p: Program&, tid: i64, depth: i64) -> i64 {
     if k == TK_UNKNOWN || k == TK_NAMED || k == TK_GENERIC {
         lin = FV_UNKNOWN; rel = FV_UNKNOWN; by = FV_UNKNOWN;
     } else if k == TK_ENUM {
-        lin = FV_UNKNOWN; rel = FV_UNKNOWN; by = FV_NO;
+        // The compiler's HoldsLinear has no enum case: valid enum payloads
+        // cannot hold linear values (BuildVariant rejects them).
+        lin = FV_NO; by = FV_NO;
+        let node = enum_decl_node(p, p.t_decl[tid]);
+        if node < 0 { rel = FV_UNKNOWN; }
+        else {
+            var rv = FV_NO;
+            var c = p.nodes[node].first;
+            var steps = 0;
+            while c >= 0 && steps < 2048 {
+                steps++;
+                let n = p.nodes[c];
+                if n.kind == NK_FIELD && n.binding >= 0 {
+                    let ft = struct_field_type(p, n.binding);
+                    type_props(p, ft, depth + 1);
+                    var fr = FV_UNKNOWN;
+                    if ft >= 0 && ft < p.t_kind.len {
+                        fr = if p.t_relref[ft] < 0 { FV_UNKNOWN } else { p.t_relref[ft] };
+                    }
+                    if fr == FV_YES { rv = FV_YES; }
+                    else if fr == FV_UNKNOWN && rv != FV_YES { rv = FV_UNKNOWN; }
+                }
+                c = n.next;
+            }
+            rel = rv;
+        }
     } else if k == TK_STRUCT {
         let node = struct_decl_node(p, p.t_decl[tid]);
         if node < 0 { lin = FV_UNKNOWN; rel = FV_UNKNOWN; }
@@ -822,7 +962,6 @@ recursive fn type_props(p: Program&, tid: i64, depth: i64) -> i64 {
     p.t_linear[tid] = lin;
     p.t_relref[tid] = rel;
     p.t_bytes[tid] = by;
-    return 0;
 }
 
 fn type_has_linear(p: Program&, tid: i64, depth: i64) -> i64 {
@@ -962,7 +1101,11 @@ fn load_type(p: Program&, tid: i64) -> i64 {
         return t;
     }
     if (p.t_flags[tid] & TF_CONST) != 0 && k != TK_REF && k != TK_SLICE {
-        return type_new_copy(p, tid, 0);
+        // Compiler PlainOf: a const value loads as a plain copy, clearing
+        // the outer const and linear qualifiers (ref/slice keep theirs).
+        let t = type_new_copy(p, tid, 0);
+        p.t_flags[t] = p.t_flags[t] & ~(TF_CONST | TF_LINEAR);
+        return t;
     }
     if k == TK_REF && p.t_lenstore[tid] < 0 { return -1; }
     if k == TK_REF && p.t_lenstore[tid] > 0 {
@@ -973,29 +1116,6 @@ fn load_type(p: Program&, tid: i64) -> i64 {
         return t;
     }
     return tid;
-}
-
-fn unwrap_plain_ref(p: Program&, tid: i64) -> i64 {
-    var t = tid;
-    var steps = 0;
-    while t >= 0 && t < p.t_kind.len && steps < 8 {
-        steps++;
-        if p.t_kind[t] != TK_REF { break; }
-        if (p.t_flags[t] & TF_OPTIONAL) != 0 || p.t_lenstore[t] != 0 { break; }
-        t = p.t_elem[t];
-    }
-    return t;
-}
-
-fn array_kind_of_type(p: Program&, tid: i64) -> i64 {
-    if tid < 0 || tid >= p.t_kind.len { return AK_UNKNOWN; }
-    let k = p.t_kind[tid];
-    if k == TK_SLICE { return AK_SLICE; }
-    if k == TK_UNKNOWN || k == TK_NAMED || k == TK_GENERIC { return AK_UNKNOWN; }
-    if k != TK_ARRAY { return AK_NONE; }
-    let ak = p.t_akind[tid];
-    if ak == AK_UNKNOWN { return AK_UNKNOWN; }
-    return ak;
 }
 
 fn mask_of_akind(ak: i64) -> i64 {
@@ -1009,32 +1129,55 @@ fn mask_of_akind(ak: i64) -> i64 {
 }
 
 fn type_is_fixed_class(p: Program&, tid: i64) -> i64 {
-    if tid < 0 || tid >= p.t_kind.len { return FV_UNKNOWN; }
+    return type_is_fixed_class_depth(p, tid, 0);
+}
+
+recursive fn type_is_fixed_class_depth(p: Program&, tid: i64, depth: i64) -> i64 {
+    if tid < 0 || tid >= p.t_kind.len || depth > 32 { return FV_UNKNOWN; }
     let k = p.t_kind[tid];
-    if k == TK_UNKNOWN || k == TK_NAMED || k == TK_GENERIC || k == TK_ENUM || k == TK_VARINT { return FV_UNKNOWN; }
+    if k == TK_UNKNOWN || k == TK_NAMED || k == TK_GENERIC { return FV_UNKNOWN; }
+    if k == TK_VARINT { return FV_NO; }
+    if k == TK_ENUM {
+        let node = enum_decl_node(p, p.t_decl[tid]);
+        if node < 0 { return FV_UNKNOWN; }
+        if (p.t_flags[tid] & TF_ENUM_VAR) != 0 { return FV_NO; }
+        return FV_YES;
+    }
     if k == TK_ARRAY {
         let ak = p.t_akind[tid];
         if ak == AK_FIXED { return FV_YES; }
         if ak == AK_LIMITED {
             let c = p.t_cap[tid];
-            if c == CAP_DYNAMIC || c == CAP_UNKNOWN { return FV_UNKNOWN; }
+            if c == CAP_DYNAMIC { return FV_NO; }
+            if c == CAP_UNKNOWN { return FV_UNKNOWN; }
             return FV_YES;
         }
-        if ak == AK_VAR { return FV_NO; }
-        if ak == AK_GROW || ak == AK_GROWSHRINK { return FV_NO; }
+        if ak == AK_VAR || ak == AK_GROW || ak == AK_GROWSHRINK { return FV_NO; }
         return FV_UNKNOWN;
     }
     if k == TK_STRUCT {
-        let r = type_resizable(p, tid, 0);
-        if r == FV_UNKNOWN { return FV_UNKNOWN; }
-        if r == FV_YES { return FV_NO; }
-        // A struct with variable-size fields is still fixed-class only when
-        // every field is fixed-class; use size as a conservative witness.
-        return if type_size(p, tid, 0) >= 0 { FV_YES } else { FV_UNKNOWN };
+        let node = struct_decl_node(p, p.t_decl[tid]);
+        if node < 0 { return FV_UNKNOWN; }
+        if p.nodes[node].aux == 1 { return FV_NO; }
+        var unk = false;
+        var c = p.nodes[node].first;
+        var steps = 0;
+        while c >= 0 && steps < 2048 {
+            steps++;
+            let n = p.nodes[c];
+            if n.kind == NK_FIELD && n.binding >= 0 {
+                let r = type_is_fixed_class_depth(p, struct_field_type(p, n.binding), depth + 1);
+                if r == FV_NO { return FV_NO; }
+                if r == FV_UNKNOWN { unk = true; }
+            }
+            c = n.next;
+        }
+        return if unk { FV_UNKNOWN } else { FV_YES };
     }
     if k == TK_REF {
         let w = p.t_lenstore[tid];
-        if w < 0 || w == 9 { return FV_UNKNOWN; }
+        if w < 0 { return FV_UNKNOWN; }
+        if w == 9 { return FV_NO; }
         return FV_YES;
     }
     return FV_YES;

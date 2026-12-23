@@ -158,7 +158,10 @@ pinned grammar and compiler source:
 - resolved type: primitives, arrays, slices, references, structs and enums by
   declaration identity, aliases, `const`/`linear`/optional/in-pool qualifiers,
   generic arguments, and exact `TypeEq` (const and linear flags, array kind and
-  capacity or variable length storage, reference width and pool binding);
+  capacity or variable length storage, reference width and pool binding). Load
+  results follow `PlainOf`: a const non-reference/non-slice value loads as a
+  plain copy with outer `const` and `linear` cleared, a relative reference as a
+  plain reference, and `varint` as `i64`;
 - array kind and constant capacity with receiver masks exactly as
   `builtins.h` defines them (`BR_FIXED`, `BR_VAR`, `BR_LIMITED`, `BR_GROW`,
   `BR_GROWSHRINK`, `BR_SLICE`, plus `BR_GROWABLE`, `BR_INDEXABLE` and
@@ -169,7 +172,11 @@ pinned grammar and compiler source:
 - sizes the compiler knows: primitive widths, fixed and limited arrays
   (including the limited length-prefix width), slices (16), plain references
   (16 or 8 by pointee resizable class, otherwise 8/4/2/1 by width), struct
-  fields with explicit and bare pads, and an empty struct (1);
+  fields with explicit and bare pads (bare `pad` aligns to the next field's
+  `PadAlign`: scalar width, slice 8, relative reference width), an empty struct
+  (1), and fixed-mode enums (tag width plus the largest variant payload).
+  Root structs are `SC_ROOT`: they have no packed size (`CAP_UNKNOWN`) and are
+  not resizable; plain references to them are 8 bytes;
 - writability from the binding (`const`, `let`, `var`, parameter, field
   `let`/`const` flag, receiver writability) and const slice/reference type
   qualifiers;
@@ -183,10 +190,15 @@ pinned grammar and compiler source:
   temporary roots, call results as opaque roots, and conservative
   parameter/global aliasing.
 
-Marked `unknown` and never guessed: cross-file and qualified types, generic or
-untyped parameters, call results, dynamic capacities (`i64[..]`), non-literal
-capacities, enum/generic layout and element properties, varint sizes, and
-fields reached through slices or references. `checkfree` (`f_bce`) is always
+Fixed-mode enums are `SC_FIXED` with exact tag+payload size and self-relative
+properties from their variant fields; enums never hold linear values in the
+compiler's `HoldsLinear` model. Variable-mode enums (`E..`) are never fixed
+class and have no fixed byte image (`CAP_UNKNOWN`); their resizable class comes
+from variant fields. Marked `unknown` and never guessed: cross-file and
+qualified types, generic or untyped parameters, call results, dynamic
+capacities (`i64[..]`), non-literal capacities, generic layout and element
+properties, varint sizes, and fields reached through slices or references.
+`checkfree` (`f_bce`) is always
 `BCE_UNKNOWN`: `goose check --bce-lines` reports per-line kept/elided counts,
 not the proof for one source expression, and the generated C has no exact
 map back to an expression node. The fact is stored explicitly for future use
@@ -268,7 +280,9 @@ follows symlinks.
 - `tests/facts.goose` is the fact-layer fixture harness. It asserts one case
   per array kind, size, mask, element property, storage-root/alias shape and
   explicit `unknown` case (cross-file type, call result, dynamic capacity,
-  untyped parameter, `f_bce`) and runs in debug and native mode.
+  untyped parameter, `f_bce`). It covers bare pads before slices and relative
+  references, load/`PlainOf` stripping, root-struct references, and fixed- and
+  variable-mode enum sizes and properties, and runs in debug and native mode.
 - `tests/rules.goose` uses `tests/support/` to check rule matches, exact
   locations (including BOM, CRLF and UTF-8 byte columns), scopes, bindings,
   aliases, qualified declarations, struct qualifiers, implicit `it`, bounded
@@ -320,13 +334,13 @@ Measured on the whole `goose/` tree (131 files, 21,775 lines) with
 | Before: token scanner | 6.2-9.3 ms | 6.4 ms | 16,792 KiB |
 | Previous: shared syntax front end | 29.5-45.4 ms | 30.2 ms | 20,148 KiB |
 | Previous: shared front end and earlier rules | 29.9-58.0 ms | 30.3 ms | 16,792 KiB |
-| Current: fact layer and all nine rules | 56.9-78.3 ms | 59.2 ms | 16,316 KiB |
+| Current: fact layer and all nine rules | 53.6-71.8 ms | 55.9 ms | 16,488 KiB |
 
 The shared front end and earlier rules previously ran at a 30.3 ms median.
-The fact layer adds about 29 ms for the whole tree (roughly 0.22 ms per file):
+The fact layer adds about 26 ms for the whole tree (roughly 0.19 ms per file):
 parsing annotation types into descriptors, resolving aliases and declarations,
 and evaluating each node once into the flat fact arrays. Peak RSS stays flat
-(16,316 KiB), the median is below the 75 ms budget, and every file is still
+(16,488 KiB), the median is below the 75 ms budget, and every file is still
 analyzed once; rules share the syntax tree and fact set instead of rescanning
 tokens per rule. The current binary exits 0 with empty stdout and stderr on
 this tree (zero findings).

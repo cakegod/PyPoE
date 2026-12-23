@@ -94,27 +94,27 @@ fn main() {
     // Push-loop-to-append: positives per covered destination kind.
     expect("fn f() { var out: i64[>..] = []; let xs = [1, 2]; for x in xs { out.push(x); } }", "push-loop-append");
     expect("fn f() { var out: i64[>..<] = []; let xs = [1, 2]; for x in xs { out.push(x); } }", "push-loop-append");
-    expect("struct S { out: i64[>..], xs: i64[>..] } fn f(s: S&) { for x in s.xs { s.out.push(x); } }", "push-loop-append");
+    expect("root struct S { out: i64[>..], xs: i64[>..] } fn f(s: S&) { for x in s.xs { s.out.push(x); } }", "push-loop-append");
     expect("fn f(out: i64[>..]&) { let xs = [1, 2]; for x in xs { out.push(x); } }", "push-loop-append");
     // Near-misses: every comment names the fact that keeps the rule silent.
     expect("fn f() { var out: i64[>..] = []; for x in out { out.push(x); } } // same array: out and xs share a root", "");
     expect("fn f() { var out: i64[>..] = []; let ys = out; for x in ys { out.push(x); } } // alias binding: ys keeps out root", "");
     expect("fn f() { var out: i64[>..] = []; let ys = out[..]; for x in ys { out.push(x); } } // let ys = out[..]: slice binding keeps out root", "");
-    expect("struct H { a: i64[:], b: i64[:] } fn f(h: H&) { for x in h.a { h.b.push(x); } } // two slice fields of one struct: destination kind is slice and roots are unknown", "");
-    expect("struct I { a: i64[>..], b: i64[>..] } struct H { many: I[:] } fn f(h: H&) { for x in h.many[0].a { h.many[0].b.push(x); } } // distinct inline fields of one struct at inline depth: roots are unknown through a slice", "");
+    expect("struct I { a: i64[2] } struct H { many: I[:] } fn f(h: H&) { var out: i64[>..] = []; for x in h.many[0].a { out.push(x); } } // source root unknown through a slice: destination and source are not proven non-alias", "");
+    expect("root struct S { out: i64[>..], xs: i64[>..] } fn f(a: S&, b: S&) { for x in b.xs { a.out.push(x); } } // two root parameters: a and b may be the same owner", "");
     expect("fn f() { var out: i64[>..] = []; let xs = [1, 2]; for &x in xs { out.push(x); } } // for &x: loop variable is not a plain name binding", "");
     expect("fn f() { var out: i64[>..] = []; let xs = [1, 2]; for x in xs { out.push(x); print(x); } } // second statement: body does not have exactly one statement", "");
     expect("fn f() { var out: i64[>..] = []; let xs = [1, 2]; for x in xs { out.push(x); break; } } // break: body contains a jump keyword", "");
     expect("fn f() { var out: i64[>..] = []; let xs = [1, 2]; for x in xs { out.push(x); continue; } } // continue: body contains a jump keyword", "");
     expect("fn f() { var out: i64[>..] = []; let xs = [1, 2]; for x in xs { if x > 0 { out.push(x); return; } } } // return: body contains a jump keyword", "");
     expect("fn f() { var out: i64[>..] = []; let xs: i8[2] = [1, 2]; for x in xs { out.push(x); } } // implicit i8 to i64 adaptation: element types differ", "");
-    expect("fn f() { var out: (linear i64)[>..] = []; let xs: (linear i64)[2] = [1, 2]; for x in xs { out.push(x); } } // linear elements: element type holds linear values", "");
-    expect("struct R { r: i64&<u32> } fn f() { var out: R[>..] = []; let xs: R[2] = []; for x in xs { out.push(x); } } // self-relative elements: element type holds self-relative references", "");
+    expect("fn f() { var out: (linear i64)[>..] = []; var xs: (linear i64)[>..] = []; for x in xs { out.push(x); } } // linear elements: element type holds linear values (compiler also rejects the borrowed push)", "");
+    expect("struct R { r: i64&<u32> } fn f() { var out: R[>..] = []; var xs: R[>..] = []; for x in xs { out.push(x); } } // self-relative elements: element type holds self-relative references (compiler also requires &x for them)", "");
     expect("fn make() -> i64[>..] { var a: i64[>..] = []; return a; } fn f() { let out = make(); let xs = [1, 2]; for x in xs { out.push(x); } } // out from a call: kind, writability and root are unknown", "");
     expect("fn f(xs) { var out: i64[>..] = []; for x in xs { out.push(x); } } // xs a parameter of unknown kind: source shape is unknown", "");
     expect("fn f() { var out: i64[..8] = [1, 2]; let xs = [1, 2]; for x in xs { out.push(x); } } // limited destination: append capacity failure guarantee differs", "");
-    expect("fn f() { var out: i64[2] = [1, 2]; let xs = [1, 2]; for x in xs { out.push(x); } } // fixed destination: destination kind is not covered", "");
-    expect("fn f() { var out: i64[:] = [1, 2][..]; let xs = [1, 2]; for x in xs { out.push(x); } } // slice destination: destination kind is not growable", "");
+    expect("fn f() { var out: i64[2] = [1, 2]; let xs = [1, 2]; for x in xs { out.push(x); } } // fixed destination: destination kind is not covered (compiler has no push on fixed arrays)", "");
+    expect("fn f() { let xs: i64[2] = [1, 2]; let out: i64[:] = xs[..]; for x in xs { out.push(x); } } // slice destination: destination kind is not growable (compiler has no push on slices)", "");
     expect("fn f(out: const i64[>..]&) { let xs = [1, 2]; for x in xs { out.push(x); } } // out is const: destination is not writable", "");
     expect("fn f(out: i64[>..]&, xs: i64[>..]&) { for x in xs { out.push(x); } } // two parameters: roots may alias", "");
     expect("fn f() { var out: i64[>..] = []; let cap = out; fn nested() { for x in cap { out.push(x); } } } // captured alias: cap keeps the out root", "");

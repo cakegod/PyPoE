@@ -415,6 +415,7 @@ def test_discovery_check_can_see_a_bundle_completed_during_validation(
     assert capsys.readouterr().out == f"cache complete: {root} (2 files)\n"
 
 
+@pytest.mark.ported("source.goose")
 def test_manifest_keeps_valid_entries_when_others_are_malformed(tmp_path: Path) -> None:
     path = tmp_path / "manifest.json"
     entry = {"size": 20, "sha256": "a" * 64}
@@ -1173,6 +1174,7 @@ def test_full_cache_verifies_nested_stat_descriptions(nested_cache: FetchFixture
     assert not cache_manifest.download_needed(root)
 
 
+@pytest.mark.ported("source.goose")
 def test_pinned_index_rejects_mislabeled_build_and_changed_index(
     fetch_fixture: FetchFixture,
 ) -> None:
@@ -1190,6 +1192,7 @@ def test_pinned_index_rejects_mislabeled_build_and_changed_index(
 
 
 @pytest.mark.parametrize("with_manifest", [True, False])
+@pytest.mark.ported("source.goose")
 def test_pinned_export_rejects_mixed_archive_and_loose_index(
     fetch_fixture: FetchFixture,
     tmp_path: Path,
@@ -1221,6 +1224,7 @@ def test_pinned_export_rejects_mixed_archive_and_loose_index(
     assert not folder.exists()
 
 
+@pytest.mark.ported("source.goose")
 def test_explicit_schema_cannot_override_a_versioned_loose_folder(tmp_path: Path) -> None:
     root = tmp_path / "1.2.3"
     assert cache_manifest.poe2_build(root) == PatchVersion("1.2.3")

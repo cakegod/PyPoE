@@ -40,6 +40,7 @@ def _interrupted() -> None:
     raise RuntimeError(f"interrupted {get_language()}")
 
 
+@pytest.mark.ported("source.goose")
 def test_each_operation_owns_its_build_and_language(tmp_path: Path) -> None:
     one = DataContext(str(tmp_path), Language("French"), "3.30.0.9.2", game=1)
     two = DataContext(str(tmp_path), Language("English"), "1.0.0.4.3", game=2)

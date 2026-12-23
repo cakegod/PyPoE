@@ -394,6 +394,7 @@ def test_exports_keep_data_dependent_quantifiers_in_their_own_context(tmp_path: 
     assert handler.handlers[name] is global_quantifier
 
 
+@pytest.mark.ported("source.goose")
 def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path: Path) -> None:
     import json
 

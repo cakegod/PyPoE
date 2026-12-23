@@ -1,6 +1,7 @@
 import std;
 import os;
 import json;
+import source from "./source";
 
 extern fn content_sha256(bytes: const u8[:], out: u8[:]) -> i32;
 extern fn file_sha256(path: const u8[:], out: u8[:], expected: i64) -> i32;
@@ -32,43 +33,12 @@ fn json_object(node: json::Node?) -> bool {
 // Keep the build and digest together. Never identify an archive with a hash of
 // the loose index next to it, or use a manifest's digest without reading it.
 fn pinned_build(root: u8[:], requested: u8[:], digest: u8[>..]&) -> u8[>..] {
-    let path = str(root, "/manifest.json");
-    let relative = "Bundles2/_.index.bin";
-    let index = str(root, "/", relative);
-    var build:    u8[>..] = [];
-    var expected: u8[>..] = [];
-    let pinned = file_exists(path);
-    if pinned {
-        var text:    u8[>..]         = [];
-        var nodes:   json::Node[>..] = [];
-        var decoded: u8[>..]         = [];
-        let invalid = str("Invalid patch manifest: ", path);
-        if !read_file(path, text) { fail(invalid); }
-        let manifest, err = json::parse(text, nodes, decoded);
-        guard manifest else { fail(invalid); return str(""); }
-        let files = json::member(manifest, "files");
-        build.append(field(manifest, "patch"));
-        if !build_number(build) || !json_object(files) || !json_object(json::member(manifest, "tables")) { fail(invalid); }
-        if requested.len > 0 && requested != build { fail(str("Requested build ", requested, ", cache contains ", build)); }
-        let entry = json::member(files, relative);
-        let size, valid = json::as_i64(json::member(entry, "size"));
-        if valid && size >= 0 {
-            let hash, ok = json::as_string(json::member(entry, "sha256"));
-            if ok { expected.append(hash); }
-        }
-    } else {
-        let parts = split(root, '/');
-        let folder = parts[parts.len - 1];
-        if build_number(folder) {
-            if requested.len > 0 && requested != folder { fail(str("Requested build ", requested, ", folder identifies ", folder)); }
-            build.append(folder);
-        } else if requested.len > 0 { build.append(requested); }
-        else { fail(str("Unknown PoE 2 build in ", root, ". Specify --patch BUILD for these files.")); }
-    }
-    if file_exists(str(root, "/Content.ggpk")) && file_exists(index) {
-        fail(str(root, " contains both Content.ggpk and ", relative, "; use a separate cache"));
-    }
-    digest.append(index_digest(index));
-    if pinned && expected != digest { fail(str("Bundle index does not match the manifest for ", build)); }
-    return build;
+    let choice = source::client_build(root, requested);
+    if choice.failed { fail(choice.text); }
+    if !choice.found { fail(str("Unknown PoE 2 build in ", root, ". Specify --patch BUILD for these files.")); }
+    let pinned = source::pinned_index(root, choice.text[..]);
+    if pinned.failed { fail(pinned.text); }
+    digest.clear();
+    digest.append(pinned.text);
+    return source::copy_text(choice.text[..]);
 }

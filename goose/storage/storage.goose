@@ -1,5 +1,6 @@
 namespace storage;
 import .directories;
+import .common;
 import binary;
 import dictionary;
 import std;
@@ -156,15 +157,68 @@ fn cache_chunk(cache: BlockCache&, bundle: i64, start: i64, packed: u8[:], size:
     return true;
 }
 
+// Match FileSystem._bundle: an existing Content.ggpk always owns bundle reads,
+// even when the bundle is absent there and a loose copy exists.
+fn bundle_source(root: u8[:], file: u8[:], region: Region&) -> i64 {
+    let archive = str(root, "/Content.ggpk");
+    if file_exists(archive) {
+        region = archive_file(archive, str("Bundles2/", file));
+        if region.size > 0 { return 2; }
+        region = Region { 0, 0 };
+        return 0;
+    }
+    let loose = str(root, "/Bundles2/", file);
+    if file_exists(loose) {
+        region = Region { 0, 0x7fffffffffffffff };
+        return 1;
+    }
+    region = Region { 0, 0 };
+    return 0;
+}
+
+// Match FileSystem.__init__: the archive owns the index whenever Content.ggpk
+// exists. A missing archive index is None, never a fallback to the loose index.
+fn index_source(root: u8[:], region: Region&) -> i64 {
+    let archive = str(root, "/Content.ggpk");
+    if file_exists(archive) {
+        region = archive_file(archive, "Bundles2/_.index.bin");
+        if region.size > 0 { return 2; }
+        region = Region { 0, 0 };
+        return 0;
+    }
+    let loose = str(root, "/Bundles2/_.index.bin");
+    if file_exists(loose) {
+        region = Region { 0, 0x7fffffffffffffff };
+        return 1;
+    }
+    region = Region { 0, 0 };
+    return 0;
+}
+
+fn index_present(root: u8[:]) -> bool {
+    var region = Region { 0, 0 };
+    return index_source(root, region) > 0;
+}
+
 fn bundle_span(root: u8[:], file: u8[:], entry: Entry&, out: u8[>..]&, index: Index&) -> bool {
     let start = entry.offset;
     let length = entry.size;
-    let cache = index.cache;
-    if cache && cache.root == root && cache.copy_span(entry.bundle, start, length, out) { return true; }
+    {
+        let cache = index.cache;
+        if cache && cache.root == root && cache.copy_span(entry.bundle, start, length, out) { return true; }
+    }
     var b = Bundle {};
+    var region = Region { 0, 0 };
+    let kind = bundle_source(root, file, region);
+    if kind == 0 { return false; }
+    if kind == 2 {
+        let archive = str(root, "/Content.ggpk");
+        return open_bundle(archive, region, b) && read_span(archive, b, start, length, out);
+    }
     let loose = str(root, "/Bundles2/", file);
-    if file_exists(loose) {
-        if !open_bundle(loose, Region { 0, 0x7fffffffffffffff }, b) { return false; }
+    if !open_bundle(loose, region, b) { return false; }
+    {
+        let cache = index.cache;
         if cache && cache.root == root && b.size <= 262144 && length > 0 && start >= 0 && start <= b.total - length {
             let at = (start / b.size) * b.size;
             let n = min(b.size, b.total - at);
@@ -176,11 +230,8 @@ fn bundle_span(root: u8[:], file: u8[:], entry: Entry&, out: u8[>..]&, index: In
                 return cache.cache_chunk(entry.bundle, at, packed, n) && cache.copy_span(entry.bundle, start, length, out);
             }
         }
-        return read_span(loose, b, start, length, out);
     }
-    let archive = str(root, "/Content.ggpk");
-    let region = archive_file(archive, str("Bundles2/", file));
-    return region.size > 0 && open_bundle(archive, region, b) && read_span(archive, b, start, length, out);
+    return read_span(loose, b, start, length, out);
 }
 
 // Chunk offsets are relative to the containing file (loose or GGPK).
@@ -244,12 +295,10 @@ root struct Index {
 }
 
 fn index_data(root: u8[:], paths, idx: Index&, preferred: i64 = -1, scan: DirectoryScan? = null) -> bool {
-    let file = str(root, "/Bundles2/_.index.bin");
-    let archive = str(root, "/Content.ggpk");
-    let loose = file_exists(file);
-    if !loose && !file_exists(archive) { return true; }
-    let path = if loose { file[..] } else { archive[..] };
-    let region = if loose { Region { 0, 0x7fffffffffffffff } } else { archive_file(path, "Bundles2/_.index.bin") };
+    var region = Region { 0, 0 };
+    let source_kind = index_source(root, region);
+    if source_kind == 0 { return true; }
+    let path = if source_kind == 2 { str(root, "/Content.ggpk") } else { str(root, "/Bundles2/_.index.bin") };
     var b = Bundle {};
     if !open_bundle(path, region, b) || b.total > 268435456 { return false; }
     fn prefix(need: i64) -> bool {
@@ -331,6 +380,20 @@ fn load_checked(root: u8[:], path: u8[:], index: Index&, out: u8[>..]&, present:
         let name = index.bundle_name(hit.bundle);
         if name.len == 0 { return false; }
         return bundle_span(root, str(name, ".bundle.bin"), hit, out, index);
+    }
+    // Unindexed fallback: archive first, then loose disk only when the archive
+    // does not contain the file. An archive hit never falls back to disk.
+    let archive = str(root, "/Content.ggpk");
+    if file_exists(archive) {
+        let region = archive_file(archive, path);
+        if region.size > 0 {
+            present = true;
+            var raw: u8[>..] = [];
+            if read_file(archive, region.offset, region.size, raw) != region.size { return false; }
+            if raw.len > 268435456 { return false; }
+            out.append(raw[..]);
+            return true;
+        }
     }
     let file = str(root, "/", path);
     let bytes = read_file(file, 0, 268435457, out);

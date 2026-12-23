@@ -17,9 +17,7 @@ fn indexed_present(index: storage::Index&, path: u8[:]) -> bool {
 fn build_client_catalog(input: BuildInput&, out: Catalog&) -> u8[>..] {
     let invalid = validate_input(input);
     if invalid.len > 0 { return invalid; }
-    let loose = str(input.root, "/Bundles2/_.index.bin");
-    let archive = str(input.root, "/Content.ggpk");
-    if !file_exists(loose) && !file_exists(archive) {
+    if !storage::index_present(input.root) {
         return str("An indexed PoE 2 client is required for table discovery");
     }
     let specs = game::catalog(2, input.build);

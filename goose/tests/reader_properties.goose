@@ -5,11 +5,14 @@ import dictionary;
 import os;
 import storage from "../storage";
 import game from "../game";
+import testing from "../../tools/vendor/goose-test/testing";
+import process from "../../tools/vendor/goose-test/process";
 
 fn word(out: u8[>..]&, width: i64, v: u64) {
     if width == 8 { binary::write_u64le(out, v); } else { binary::write_u32le(out, v as! u32); }
 }
-fn lists(random: rng&) {
+
+fn lists<T>(t: T&, random: rng&) {
     let markers: u64[6] = [0, 0xfefefefe, 0xffffffff, 0xfefefefefefefefe, 0xffffffffffffffff, 0x8000000000000000];
     let excess = [0, 0, 1, 0xffffffff];
     for i in 200 {
@@ -36,18 +39,21 @@ fn lists(random: rng&) {
         let columns = game::layout(if padded { "Values:ref|list|ref|out" } else { "Values:ref|list|uint" }, width);
         let table = game::open_dat(data, columns, width);
         let values, ok = table.list(0, columns[0]);
-        if table.count != 1 || ok != (extra == 0) || table.valid(0, columns[0]) != ok { abort(str("list bounds ", i)); }
+        t.equal(table.count, 1);
+        t.equal(ok, extra == 0);
+        t.equal(table.valid(0, columns[0]), ok);
         if !ok { continue; }
-        if values.count != count { abort(str("padding ", i)); }
+        t.equal(values.count, count);
         for n in count {
             let v = expected[n];
             let missing = v == 0xfefefefe || v == 0xffffffff || v == 0xfefefefefefefefe;
-            if values.missing(n) != missing || (!missing && values.integer(n) as! u64 != v) { abort(str("list ", i, " value ", n)); }
+            t.equal(values.missing(n), missing);
+            if !missing { t.equal(values.integer(n) as! u64, v); }
         }
     }
 }
-fn save_bytes(path: u8[:], data: u8[:]) { if !write_file(path, data) { abort(path); } }
-fn indexes(root: u8[:], i: i64, random: rng&) {
+
+fn indexes<T>(t: T&, root: u8[:], i: i64, random: rng&) {
     let count = 2 + i % 30;
     var rows: u8[>..] = [];
     put(rows, 1); put(rows, 4); rows.append("test"); put(rows, 256); put(rows, count);
@@ -61,14 +67,14 @@ fn indexes(root: u8[:], i: i64, random: rng&) {
     put(rows, 1); binary::write_u64le(rows, 0x07e47507b4a92e53);
     put(rows, 0); put(rows, 5); put(rows, 0); bundle(rows, "paths", false);
     for valid in 2 {
-        let folder = str(root, if valid == 1 { "/valid" } else { "" });
-        if !make_dir(folder) || !make_dir(str(folder, "/Bundles2")) { abort(folder); }
         var raw: u8[>..] = [];
         bundle(raw, rows[..if valid == 1 { rows.len } else { cutoff }]);
-        save_bytes(str(folder, "/Bundles2/_.index.bin"), raw);
+        let relative = if valid == 1 { "valid/Bundles2/_.index.bin" } else { "Bundles2/_.index.bin" };
+        t.write_fixture(root, relative, raw);
     }
 }
-fn duplicate(root: u8[:], payload: u8[:], width: i64) {
+
+fn duplicate<T>(t: T&, root: u8[:], payload: u8[:], width: i64) {
     var data: u8[>..] = [];
     let dir = 28 + 60 + width;
     let first = dir + 72 + 5 * width;
@@ -86,93 +92,92 @@ fn duplicate(root: u8[:], payload: u8[:], width: i64) {
         let body = if n == 0 { "first" } else { payload };
         put(data, 44 + 2 * width + body.len); data.append("FILE"); put(data, 2); data.push_n(0, 32); name("a"); data.append(body);
     }
-    if data.len != end { abort(root); }
+    if data.len != end { t.fail(root); }
     put(data, 16); data.append("FREE"); binary::write_u64le(data, 0);
-    save_bytes(str(root, "/Content.ggpk"), data);
+    t.write_fixture(root, "Content.ggpk", data);
 }
-fn spans(root: u8[:], payload: u8[:], i: i64) {
+
+fn spans<T>(t: T&, root: u8[:], payload: u8[:], i: i64) {
     let path = str(root, "/container");
     var raw: u8[>..] = [];
-    if !read_file(path, raw) { abort(path); }
+    if !read_file(path, raw) { t.fail(path); }
     let length = raw.len - 6 - 9;
     var b = storage::Bundle {};
-    if !storage::open_bundle(path, storage::Region { 6, length }, b) || b.total != payload.len { abort(root); }
+    if !storage::open_bundle(path, storage::Region { 6, length }, b) || b.total != payload.len { t.fail(root); }
     for cut in [59, 62, length - 1, (i * 197) % length] {
         var bad = storage::Bundle {};
-        if storage::open_bundle(path, storage::Region { 6, cut }, bad) { abort(str("borrowed adjacent bytes ", root)); }
+        if storage::open_bundle(path, storage::Region { 6, cut }, bad) { t.fail(str("borrowed adjacent bytes ", root)); }
     }
     var out: u8[>..] = [];
-    if b.offsets.len - 1 != (payload.len + 255) / 256 { abort(root); }
+    if b.offsets.len - 1 != (payload.len + 255) / 256 { t.fail(root); }
     for chunk in b.offsets.len - 1 {
         let start = chunk * 256;
         let size = min(256, b.total - start);
-        if !storage::read_span(path, b, start, size, out) || out[start..] != payload[start..start + size] { abort(str(root, " chunk ", chunk)); }
+        if !storage::read_span(path, b, start, size, out) || out[start..] != payload[start..start + size] { t.fail(str(root, " chunk ", chunk)); }
     }
-    if out != payload { abort(root); }
+    if out != payload { t.fail(root); }
     out.clear();
     let start = 251 - i % 17;
     let size = min(b.total - start, 320);
-    if !storage::read_span(path, b, start, size, out) || out != payload[start..start + size] || storage::read_span(path, b, b.total - 1, 2, out) { abort(str(root, " cross chunk")); }
+    if !storage::read_span(path, b, start, size, out) || out != payload[start..start + size] || storage::read_span(path, b, b.total - 1, 2, out) { t.fail(str(root, " cross chunk")); }
 }
 
-fn archive(root: u8[:], payload: u8[:], i: i64) {
+fn archive<T>(t: T&, root: u8[:], payload: u8[:], i: i64) {
     let path = str(root, "/Content.ggpk");
     let region = storage::archive_file(path, "Data/a");
     var bytes: u8[>..] = [];
-    if region.size != payload.len || read_file(path, region.offset, region.size, bytes) != region.size || bytes != payload { abort(str("duplicate entry ", path)); }
-    if storage::archive_file(path, "Data/b").size > 0 { abort(path); }
+    if region.size != payload.len || read_file(path, region.offset, region.size, bytes) != region.size || bytes != payload { t.fail(str("duplicate entry ", path)); }
+    if storage::archive_file(path, "Data/b").size > 0 { t.fail(path); }
     let valid = str(root, "/valid");
     var control = storage::Index {};
-    if !storage::index_data(valid, ["Data/a"], control) { abort(valid); }
+    if !storage::index_data(valid, ["Data/a"], control) { t.fail(valid); }
     let hit = control.entries.get(storage::key("Data/a", control.seed));
-    if !hit || hit.bundle != 0 || hit.offset != i || hit.size != 2 { abort(str("index duplicate ", valid)); }
+    if !hit || hit.bundle != 0 || hit.offset != i || hit.size != 2 { t.fail(str("index duplicate ", valid)); }
     var index = storage::Index {};
-    if storage::index_data(root, ["Data/a"], index) { abort(str("truncated index ", root)); }
+    if storage::index_data(root, ["Data/a"], index) { t.fail(str("truncated index ", root)); }
 }
 
-fn reread() {
-    let root = ".cache/goose/reader-cases/cache";
+fn reread<T>(t: T&, root: u8[:]) {
     var cache = storage::BlockCache { root };
     var index = storage::Index { cache };
     var data: u8[>..] = [];
     let name = "test.bundle.bin";
     for i in 24 {
         let entry = storage::Entry { 0, i * 256, 256, true };
-        if !storage::bundle_span(root, name, entry, data, index) || !(all(data[i * 256..]) { it == i }) { abort("cached chunk"); }
+        if !storage::bundle_span(root, name, entry, data, index) || !(all(data[i * 256..]) { it == i }) { t.fail("cached chunk"); }
     }
     var out: u8[>..] = [];
-    if cache.copy_span(0, 0, 256, out) || !cache.copy_span(0, 23 * 256, 256, out) { abort("eviction"); }
+    if cache.copy_span(0, 0, 256, out) || !cache.copy_span(0, 23 * 256, 256, out) { t.fail("eviction"); }
     out.clear();
     let first = storage::Entry { 0, 0, 256, true };
-    if !storage::bundle_span(root, name, first, out, index) || out != data[..256] { abort("reread"); }
+    if !storage::bundle_span(root, name, first, out, index) || out != data[..256] { t.fail("reread"); }
     out.clear();
     let full = storage::Entry { 0, 0, 24 * 256, true };
-    if !storage::bundle_span(root, name, full, out, index) || out != data { abort("whole after eviction"); }
+    if !storage::bundle_span(root, name, full, out, index) || out != data { t.fail("whole after eviction"); }
 }
-fn main() {
+
+fn test_reader_properties(t: Test&) {
     var random = rng { 202606 };
-    lists(random);
-    let base = ".cache/goose/reader-cases";
-    if !make_dir(base) { abort(base); }
+    lists(t, random);
     let tails = [0, 1, 17, 255];
     for i in 100 {
-        let root = str(base, "/", i);
-        indexes(root, i, random);
+        let root = t.sandbox();
+        indexes(t, root, i, random);
         var data: u8[>..] = [];
         for j in 256 * (1 + i % 8) + tails[(i / 8) % 4] { data.push(rand_u64(random) as! u8); }
         var raw = str("prefix");
         bundle(raw, data);
         raw.append("following");
-        save_bytes(str(root, "/container"), raw);
-        duplicate(root, data, if i % 2 == 0 { 2 } else { 4 });
-        spans(root, data, i);
-        archive(root, data, i);
+        t.write_fixture(root, "container", raw);
+        duplicate(t, root, data, if i % 2 == 0 { 2 } else { 4 });
+        spans(t, root, data, i);
+        archive(t, root, data, i);
     }
-    if !make_dir(str(base, "/cache")) || !make_dir(str(base, "/cache/Bundles2")) { abort(base); }
+    let cache_base = t.sandbox();
     var bytes: u8[>..] = [];
     for i in 24 { bytes.push_n(i as u8, 256); }
     var raw: u8[>..] = [];
     bundle(raw, bytes);
-    save_bytes(str(base, "/cache/Bundles2/test.bundle.bin"), raw);
-    reread();
+    t.write_fixture(cache_base, "cache/Bundles2/test.bundle.bin", raw);
+    reread(t, str(cache_base, "/cache"));
 }

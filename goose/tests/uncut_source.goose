@@ -5,6 +5,7 @@ import game from "../game";
 import storage from "../storage";
 import gems from "../gems";
 import gems.source_archive;
+import testing from "../../tools/vendor/goose-test/testing";
 
 fn separator(out: u8[>..]&) { for i in 8 { out.push(0xbb); } }
 
@@ -13,7 +14,7 @@ fn text_value(out: u8[>..]&, value: u8[:]) {
     binary::write_u32le(out, 0);
 }
 
-fn independent() {
+fn independent<T>(t: T&) {
     var base: u8[>..] = [];
     binary::write_u32le(base, 1);
     for value in [8, 0, 36] { binary::write_u64le(base, value as u64); }
@@ -48,48 +49,75 @@ fn independent() {
     var plan = GemTablePlan { index };
     var skills_index = SkillIndex {};
     var archive = GemArchive {};
-    if !capture_source(ArchiveReader { plan, gem, archive, skills_index, err }, 0) { abort(err); }
-    if archive.rows.len != 1 || archive.variants.len != 0 || archive.diagnostics.len != 0 { abort("uncut source shape"); }
+    let captured = capture_source(ArchiveReader { plan, gem, archive, skills_index, err }, 0);
+    if !captured { t.fail(err); }
+    t.truth(captured);
+    let shape = archive.rows.len == 1 && archive.variants.len == 0 && archive.diagnostics.len == 0;
+    if !shape { t.fail("uncut source shape"); }
+    t.truth(shape);
     let item .= archive.rows[0];
-    if item.ref.table.name != "BaseItemTypes" || item.ref.row != 0 || item.links.len != 1 { abort("item reference"); }
+    let ref_ok = item.ref.table.name == "BaseItemTypes" && item.ref.row == 0 && item.links.len == 1;
+    if !ref_ok { t.fail("item reference"); }
+    t.truth(ref_ok);
     let cls .= item.links[0];
-    if cls.name != "ItemClass" || cls.target.name != "ItemClasses" || cls.values.integer(0) != 0 { abort("item class reference"); }
-    let t .= item.ref.table.data;
-    let tags, valid = gem_list(t, 0, "Tags");
-    if !valid || tags.count != 2 || tags.integer(0) != 9 || !tags.missing(1) { abort("unfollowed raw list"); }
-    if gem_text(t, 0, "Name") != "Gém" || gem_int(t, 0, "HASH32") != 4294967294 || gem_int(t, 0, "Flag") != 1 { abort("raw DAT values"); }
-    let drop = t.cells(0, t.column("DropLevel"));
-    if !drop.missing(0) { abort("missing raw value"); }
+    let class_ok = cls.name == "ItemClass" && cls.target.name == "ItemClasses" && cls.values.integer(0) == 0;
+    if !class_ok { t.fail("item class reference"); }
+    t.truth(class_ok);
+    let table .= item.ref.table.data;
+    let tags, valid = gem_list(table, 0, "Tags");
+    let tags_ok = valid && tags.count == 2 && tags.integer(0) == 9 && tags.missing(1);
+    if !tags_ok { t.fail("unfollowed raw list"); }
+    t.truth(tags_ok);
+    let values_ok = gem_text(table, 0, "Name") == "Gém" && gem_int(table, 0, "HASH32") == 4294967294 && gem_int(table, 0, "Flag") == 1;
+    if !values_ok { t.fail("raw DAT values"); }
+    t.truth(values_ok);
+    let drop = table.cells(0, table.column("DropLevel"));
+    let missing_ok = drop.missing(0);
+    if !missing_ok { t.fail("missing raw value"); }
+    t.truth(missing_ok);
     gem.tables.insert("SkillGems", game::open_dat(related, scols, 8));
     var more = GemArchive {};
-    if capture_source(ArchiveReader { plan, gem, more, skills_index, err }, 0) || err.len == 0 { abort("accepted a partial archive"); }
+    let accepted = capture_source(ArchiveReader { plan, gem, more, skills_index, err }, 0);
+    let partial_ok = !accepted && err.len > 0;
+    if !partial_ok { t.fail("accepted a partial archive"); }
+    t.truth(partial_ok);
 }
 
-fn check_client(root: u8[:], id: u8[:], records: i64, commands: i64, diagnostics: i64) {
+fn test_independent_source(t: Test&) {
+    independent(t);
+}
+
+fn check_client<T>(t: T&, root: u8[:], id: u8[:], records: i64, commands: i64, diagnostics: i64) {
     var index = storage::Index {};
     var plan = GemTablePlan { index };
     var gem = GemData { root, "1.0.0.5.3", "English" };
     var err:     u8[>..]        = [];
     var choices: GemChoice[>..] = [];
     var skipped = 0;
-    if !plan.gem_catalogue(gem, err, true) || !select_gems(gem, id, "", choices, skipped, err, true) { abort(err); }
+    let setup = plan.gem_catalogue(gem, err, true) && select_gems(gem, id, "", choices, skipped, err, true);
+    if !setup { t.fail(err); }
+    t.truth(setup);
     var skills_index = SkillIndex {};
     var archive = GemArchive {};
-    if !capture_source(ArchiveReader { plan, gem, archive, skills_index, err }, choices[0].base) { abort(err); }
-    if archive.rows.len != records || archive.commands.len != commands || archive.diagnostics.len != diagnostics {
-        print(archive.rows.len, " rows, ", archive.commands.len, " commands, ", archive.diagnostics.len, " diagnostics");
-        abort(id);
-    }
-    if gem.tables.contains("Projectiles") || gem.tables.contains("MonsterVarieties") { abort("unrelated tables retained"); }
+    let captured = capture_source(ArchiveReader { plan, gem, archive, skills_index, err }, choices[0].base);
+    if !captured { t.fail(err); }
+    t.truth(captured);
+    let shape = archive.rows.len == records && archive.commands.len == commands && archive.diagnostics.len == diagnostics;
+    if !shape { t.fail(str(id, ": expected ", records, " rows, ", commands, " commands, ", diagnostics, " diagnostics; got ", archive.rows.len, ", ", archive.commands.len, ", ", archive.diagnostics.len)); }
+    t.truth(shape);
+    let unrelated = gem.tables.contains("Projectiles") || gem.tables.contains("MonsterVarieties");
+    if unrelated { t.fail("unrelated tables retained"); }
+    t.truth(!unrelated);
 }
 
-fn main() {
-    independent();
-    for root in args()[1..] {
-        check_client(root, "Metadata/Items/Gems/SkillGemUncut1", 1, 0, 0);
-        check_client(root, "Metadata/Items/Gems/SkillGemIceNova", 151, 0, 1);
-        check_client(root, "Metadata/Items/Gems/SkillGemSkeletalFrostMage", 235, 1, 4);
-        check_client(root, "Metadata/Items/Gem/SupportGemAbidingHex", 11, 0, 0);
-        check_client(root, "Metadata/Items/Gem/SkillGemHydra", 14, 0, 2);
+fn test_external_client(t: Test&) {
+    var root: u8[>..] = [];
+    if !env("PYPOE_TEST_CLIENT", root) || root.len == 0 {
+        t.skip("set PYPOE_TEST_CLIENT to a PoE 2 client directory to run external root checks");
     }
+    check_client(t, root, "Metadata/Items/Gems/SkillGemUncut1", 1, 0, 0);
+    check_client(t, root, "Metadata/Items/Gems/SkillGemIceNova", 151, 0, 1);
+    check_client(t, root, "Metadata/Items/Gems/SkillGemSkeletalFrostMage", 235, 1, 4);
+    check_client(t, root, "Metadata/Items/Gem/SupportGemAbidingHex", 11, 0, 0);
+    check_client(t, root, "Metadata/Items/Gem/SkillGemHydra", 14, 0, 2);
 }

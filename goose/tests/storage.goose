@@ -1,31 +1,39 @@
 import storage from "../storage";
 import binary;
 import os;
+import testing from "../../tools/vendor/goose-test/testing";
 
-fn cached_slices() {
-    var cache = storage::BlockCache {};
-    var out: u8[>..] = [];
-    fn chunk(bundle: i64, pos: i64, text: u8[:]) {
-        var packed: u8[>..] = [0x4c, 6];
-        packed.append(text);
-        if !cache.cache_chunk(bundle, pos, packed, text.len) { abort("raw block"); }
-    }
-    chunk(3, 10, "abcdef");
-    if !cache.copy_span(3, 12, 3, out) || out != "cde" { abort("cached span"); }
-    if cache.copy_span(4, 12, 3, out) || cache.copy_span(3, 9, 2, out)
-        || cache.copy_span(3, 14, 3, out) || cache.copy_span(3, 11, -1, out)
-        || cache.copy_span(3, 0x7fffffffffffffff, 2, out) || out != "cde" { abort("invalid cached span"); }
-    for i in 1..8 { chunk(3, 10 + i * 6, "uvwxyz"); }
-    if !cache.copy_span(3, 10, 1, out) { abort("first block"); }
-    chunk(4, 0, "last");
-    if cache.copy_span(3, 16, 1, out) || !cache.copy_span(3, 15, 1, out)
-        || !cache.copy_span(4, 0, 4, out) || out != "cdeaflast" { abort("LRU eviction"); }
-    if cache.cache_chunk(5, 0, "x", 262145) || cache.cache_chunk(5, 0, "x", 7) || cache.copy_span(5, 0, 1, out) {
-        abort("invalid block entered the cache");
-    }
+fn put_chunk<T>(t: T&, cache: storage::BlockCache&, bundle: i64, pos: i64, text: u8[:]) {
+    var packed: u8[>..] = [0x4c, 6];
+    packed.append(text);
+    t.truth(cache.cache_chunk(bundle, pos, packed, text.len));
 }
 
-fn directory_paths() {
+fn cached_slices<T>(t: T&) {
+    var cache = storage::BlockCache {};
+    var out: u8[>..] = [];
+    put_chunk(t, cache, 3, 10, "abcdef");
+    t.truth(cache.copy_span(3, 12, 3, out));
+    t.equal(out, "cde");
+    t.truth(!cache.copy_span(4, 12, 3, out));
+    t.truth(!cache.copy_span(3, 9, 2, out));
+    t.truth(!cache.copy_span(3, 14, 3, out));
+    t.truth(!cache.copy_span(3, 11, -1, out));
+    t.truth(!cache.copy_span(3, 0x7fffffffffffffff, 2, out));
+    t.equal(out, "cde");
+    for i in 1..8 { put_chunk(t, cache, 3, 10 + i * 6, "uvwxyz"); }
+    t.truth(cache.copy_span(3, 10, 1, out));
+    put_chunk(t, cache, 4, 0, "last");
+    t.truth(!cache.copy_span(3, 16, 1, out));
+    t.truth(cache.copy_span(3, 15, 1, out));
+    t.truth(cache.copy_span(4, 0, 4, out));
+    t.equal(out, "cdeaflast");
+    t.truth(!cache.cache_chunk(5, 0, "x", 262145));
+    t.truth(!cache.cache_chunk(5, 0, "x", 7));
+    t.truth(!cache.copy_span(5, 0, 1, out));
+}
+
+fn directory_paths<T>(t: T&) {
     var raw: u8[>..] = [];
     fn entry(code: u32, text: u8[:]) {
         binary::write_u32le(raw, code);
@@ -38,33 +46,37 @@ fn directory_paths() {
     entry(2, "alpha.datc64");
     entry(2, "beta.dat64");
     var listing = storage::DirectoryScan { 2 };
-    if !listing.collect_directory(raw) || listing.paths.len != 2 || listing.paths[0] != "data/balance/alpha.datc64" || listing.paths[1] != "data/balance/beta.dat64" { abort("nested index prefixes"); }
+    t.truth(listing.collect_directory(raw));
+    t.equal(listing.paths.len, 2);
+    t.equal(listing.paths[0], "data/balance/alpha.datc64");
+    t.equal(listing.paths[1], "data/balance/beta.dat64");
     raw.pop_n(1);
-    if listing.collect_directory(raw) { abort("unterminated index prefix"); }
+    t.truth(!listing.collect_directory(raw));
     raw.clear();
     entry(1, "metadata/items/armour/body.it");
     entry(1, "metadata/items/armour/ignore.dds");
-    if !listing.collect_directory(raw) || listing.paths[listing.paths.len - 1] != "metadata/items/armour/body.it" { abort("item directory filtering"); }
+    t.truth(listing.collect_directory(raw));
+    t.equal(listing.paths[listing.paths.len - 1], "metadata/items/armour/body.it");
 }
 
-fn main() {
-    directory_paths();
-    cached_slices();
+fn test_cached_slices(t: Test&) { cached_slices(t); }
+fn test_directory_paths(t: Test&) { directory_paths(t); }
+
+fn test_storage_formats(t: Test&) {
     var result: u8[>..] = [];
-    if !storage::extract("tests/fixtures/minimal_data", "Data/ItemClasses.datc64", result) || result.len != 22081 { abort("loose table"); }
+    t.truth(storage::extract("tests/fixtures/minimal_data", "Data/ItemClasses.datc64", result));
+    t.equal(result.len, 22081);
     let encoded: u8[] = [11, 2, 128, 104, 101, 108, 108, 111, 3];
     var plain: u8[>..] = [];
-    if !storage::brotli(encoded, 5, plain) || plain != "hello" { abort("Brotli"); }
+    t.truth(storage::brotli(encoded, 5, plain));
+    t.equal(plain, "hello");
     var chunk: u8[>..] = [];
     let packed: u8[] = [0x4c, 6, 'a', 'b', 'c'];
-    if !storage::unpack(packed, 3, chunk) || chunk != "abc" { abort("raw Kraken"); }
-    if storage::unpack(packed, 0x7fffffff, chunk) { abort("unbounded chunk"); }
-    if storage::key("Data/ItemClasses.datc64", 0x07e47507b4a92e53) != 0xa6871c8ffa4a0449 { abort("legacy path"); }
-    if storage::safe("../bad") || storage::safe("/bad") || storage::safe("a/../b") { abort("bundle traversal"); }
-    if arg_count() == 3 {
-        let argv = args();
-        var data: u8[>..] = [];
-        if !storage::extract(argv[1], argv[2], data) { abort("missing game file"); }
-        write_stdout(data);
-    }
+    t.truth(storage::unpack(packed, 3, chunk));
+    t.equal(chunk, "abc");
+    t.truth(!storage::unpack(packed, 0x7fffffff, chunk));
+    t.equal(storage::key("Data/ItemClasses.datc64", 0x07e47507b4a92e53), 0xa6871c8ffa4a0449);
+    t.truth(!storage::safe("../bad"));
+    t.truth(!storage::safe("/bad"));
+    t.truth(!storage::safe("a/../b"));
 }

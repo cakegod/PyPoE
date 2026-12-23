@@ -204,3 +204,26 @@ Same native timing protocol as the first pass: one warm-up, seven alternating pa
 For PoE 1 Mods, a trace of scalar text references predicted 89,903 refills with one forward 256 KiB window versus 3,982 with 64 directly mapped 4 KiB pages. The exporter now uses a sequential 256 KiB row window and independent page caches for lists and strings. Cross-page values can grow reusable buffers; 768 KiB is not a hard memory cap. The optimization applies to loose JSON inputs of at least 2 MiB without an archive, index hit or integer-pointer column. Parquet and bundled inputs are unchanged.
 
 Native `test_windowed_json` and `test_windowed_payload` cover 32/64-bit references, tiny pages, oversized values and malformed inputs. Five CLI corruptions at or above the threshold (bad magic, invalid offset, unterminated string, lone low and unpaired high surrogate) matched the previous exit status, stderr and empty stdout. These new regressions do not replace Python cases; the migration inventory is unchanged.
+
+## Startup and staged stdout vs `ebc497f2`
+
+Linux `/proc/PID/smaps` on PoE 1 Mods showed about 1.5 MiB anonymous RSS, but 1,032 KiB in libcrypto alone, plus zlib, zstd and the Brotli encoder pulled in by that library. JSON does not hash anything. Deferring system OpenSSL until the first digest request removes these mappings. A loader-only comparison cut median ItemClasses time from 5.82 to 4.92 ms (PoE 1) and 5.88 to 5.08 ms (PoE 2); larger table timings varied, including a 7.7% slowdown on PoE 2 Mods in that run.
+
+The second change keeps transactional staging but publishes validated output with Linux `sendfile`, falling back to buffered copying at the first unsent byte for unsupported destinations. Compared with the loader alone, PoE 1 Stats through a pipe took 35.19 → 29.76 ms; redirected to a regular file it took 33.09 → 34.18 ms. Mods took 289.23 → 174.96 ms through a pipe and 188.91 → 183.97 ms redirected (five alternating pairs after warm-up, exporter on CPU 2, `cat` on CPU 3 draining the pipe). File timings are storage-sensitive; do not assume a universal speedup.
+
+Combined changes, same seven-pair `/dev/null` protocol as above. Resident executable pages varied by up to ~2 MiB between runs; compare within this run, not against absolute memory readings from earlier passes.
+
+| Game | Table / mode | Paged ms | Combined ms | Time saved | Paged peak KiB | Combined peak KiB |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | Mods / pretty | 174.68 | 165.58 | 5.2% | 10784 | 9116 |
+| 1 | Mods / compact | 119.68 | 117.05 | 2.2% | 10712 | 9012 |
+| 1 | Mods / objects | 218.52 | 189.26 | 13.4% | 10748 | 9048 |
+| 1 | Stats / pretty | 29.64 | 27.47 | 7.3% | 10640 | 8700 |
+| 1 | BaseItemTypes / compact objects + metadata | 28.90 | 27.92 | 3.4% | 10656 | 9016 |
+| 2 | Mods / pretty | 75.46 | 72.03 | 4.5% | 10848 | 9024 |
+| 2 | Mods / compact | 52.35 | 50.64 | 3.3% | 10856 | 9092 |
+| 2 | Mods / objects | 95.96 | 88.29 | 8.0% | 10912 | 9040 |
+| 2 | Stats / pretty | 36.25 | 33.63 | 7.2% | 10588 | 8908 |
+| 2 | BaseItemTypes / compact objects + metadata | 33.14 | 30.55 | 7.8% | 10772 | 9120 |
+
+All ten regular-file outputs matched byte for byte. Pipe, append, `/dev/full`, simulated partial transfer and the five corrupt inputs from the previous pass preserved output/error behavior. `test_digest_adapter` checks file and memory digests, including multiple blocks, empty input, wrong size and a short destination. It adds no Python migration cases.

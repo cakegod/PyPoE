@@ -1,5 +1,7 @@
 // POSIX staging for the one export transaction owned by this CLI process.
+#include <cerrno>
 #include <charconv>
+#include <sys/sendfile.h>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -57,7 +59,20 @@ extern "C" int32_t emit(Bytes part) {
 
 extern "C" int32_t finish_tables() {
     if (printing) {
-        if (std::fflush(stream) || std::fseek(stream, 0, SEEK_SET)) return 0;
+        if (std::fflush(stream) || std::fflush(stdout)) return 0;
+        // Publish only after validation. Let the kernel transfer staged bytes
+        // directly, resuming at the first unsent byte for unsupported outputs
+        // (notably append-mode redirection).
+        off_t sent = 0;
+        for (;;) {
+            ssize_t n = sendfile(fileno(stdout), fileno(stream), &sent, 1 << 30);
+            if (n > 0) continue;
+            if (n == 0) return 1;
+            if (errno == EINTR) continue;
+            if (errno != EINVAL && errno != ENOSYS && errno != EOPNOTSUPP && errno != EXDEV) return 0;
+            break;
+        }
+        if (fseeko(stream, sent, SEEK_SET)) return 0;
         char buffer[65536];
         while (size_t n = std::fread(buffer, 1, sizeof buffer, stream)) {
             if (std::fwrite(buffer, 1, n, stdout) != n) return 0;

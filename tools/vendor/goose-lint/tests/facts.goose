@@ -34,7 +34,8 @@ fn fact_type_name(p: lint::Program&, node: i64) -> const u8[:] {
 }
 
 fn prepare_only_fixture(raw: u8[:]) {
-    var p = support::new_program(raw);
+    var p = lint::Program {};
+    support::init_program(p, raw);
     lint::parse_source(p);
     lint::prepare_facts(p);
     for i in 0..p.nodes.len { eq("prepare evaluates no expression node", p.f_done[i], 0); }
@@ -51,7 +52,8 @@ fn prepare_only_fixture(raw: u8[:]) {
 }
 
 fn enum_width_fixture(raw: u8[:]) {
-    var p = support::new_program(raw);
+    var p = lint::Program {};
+    support::init_program(p, raw);
     lint::parse_source(p);
     resolve_facts(p);
     eq("256-variant enum tag width", type_size(p, btype(p, "e256", 0)), 1);
@@ -124,7 +126,8 @@ fn init_type(p: lint::Program&, name: const u8[:], occ: i64) -> i64 {
 }
 
 fn type_fixture(raw: u8[:]) {
-    var p = support::new_program(raw);
+    var p = lint::Program {};
+    support::init_program(p, raw);
 
     lint::parse_source(p);
     resolve_facts(p);
@@ -389,7 +392,8 @@ fn init_of_name(p: lint::Program&, name: const u8[:]) -> i64 {
 }
 
 fn alias_fixture(raw: u8[:]) {
-    var p = support::new_program(raw);
+    var p = lint::Program {};
+    support::init_program(p, raw);
 
     lint::parse_source(p);
     resolve_facts(p);
@@ -475,7 +479,8 @@ fn alias_fixture(raw: u8[:]) {
 }
 
 fn soundness_fixture(raw: u8[:]) {
-    var p = support::new_program(raw);
+    var p = lint::Program {};
+    support::init_program(p, raw);
     lint::parse_source(p);
     resolve_facts(p);
 
@@ -519,7 +524,8 @@ fn soundness_fixture(raw: u8[:]) {
 }
 
 fn int_literal_fixture() {
-    var p = support::new_program("fn f() { let a: u64 = 9223372036854775808; let b: u64 = 0x8000000000000000; let c: i64 = 9223372036854775807; let d: i64 = 0x7fffffffffffffff; let e: u64 = 18446744073709551615; let xs = [9223372036854775808, 1]; let ys = [1, 9223372036854775808]; }\n");
+    var p = lint::Program {};
+    support::init_program(p, "fn f() { let a: u64 = 9223372036854775808; let b: u64 = 0x8000000000000000; let c: i64 = 9223372036854775807; let d: i64 = 0x7fffffffffffffff; let e: u64 = 18446744073709551615; let xs = [9223372036854775808, 1]; let ys = [1, 9223372036854775808]; }\n");
     lint::parse_source(p);
     resolve_facts(p);
     let a = find_node(p, lint::NK_INT, "9223372036854775808", 0);
@@ -538,7 +544,8 @@ fn int_literal_fixture() {
 }
 
 fn limited_copy_fixture() {
-    var p = support::new_program("fn f() { var base: i64[..4] = [1, 2]; let xs: i64[..4] = base; var grow: i64[>..] = [1, 2]; let ys: i64[..4] = grow; }\n");
+    var p = lint::Program {};
+    support::init_program(p, "fn f() { var base: i64[..4] = [1, 2]; let xs: i64[..4] = base; var grow: i64[>..] = [1, 2]; let ys: i64[..4] = grow; }\n");
     lint::parse_source(p);
     resolve_facts(p);
     let rbase = broot(p, "base", 0);
@@ -551,7 +558,8 @@ fn limited_copy_fixture() {
 }
 
 fn shift_assign_fixture() {
-    var p = support::new_program("fn f() { var x: i64 = 1; x <<= 2; x >>= 1; }\n");
+    var p = lint::Program {};
+    support::init_program(p, "fn f() { var x: i64 = 1; x <<= 2; x >>= 1; }\n");
     lint::parse_source(p);
     resolve_facts(p);
     let shl = find_node(p, lint::NK_BINARY, "x <<= 2", 0);
@@ -561,10 +569,49 @@ fn shift_assign_fixture() {
 }
 
 fn enum_linear_fixture() {
-    var p = support::new_program("enum LinEnum { A { x: (linear i64) }, B }\nfn sample(v: LinEnum) {}\n");
+    var p = lint::Program {};
+    support::init_program(p, "enum LinEnum { A { x: (linear i64) }, B }\nfn sample(v: LinEnum) {}\n");
     lint::parse_source(p);
     resolve_facts(p);
     eq("linear enum payload has linear property", lint::type_has_linear(p, btype(p, "v", 0), 0), lint::FV_YES);
+}
+
+fn unary_literal_fixture() {
+    var p = lint::Program {};
+    support::init_program(p, "fn f() { let a = -9223372036854775808; let b = -0x8000000000000000; let c = -9223372036854775807; let d = -18446744073709551615; let e = ~9223372036854775808; let f = 9223372036854775808; let g = [-9223372036854775808, 1]; }\n");
+    lint::parse_source(p);
+    resolve_facts(p);
+    let a = find_node(p, lint::NK_UNARY, "-9223372036854775808", 0);
+    let b = find_node(p, lint::NK_UNARY, "-0x8000000000000000", 0);
+    let c = find_node(p, lint::NK_UNARY, "-9223372036854775807", 0);
+    let d = find_node(p, lint::NK_UNARY, "-18446744073709551615", 0);
+    let e = find_node(p, lint::NK_UNARY, "~9223372036854775808", 0);
+    let f = find_node(p, lint::NK_INT, "9223372036854775808", 0);
+    eq("decimal i64.min unary is i64", type_kind(p, p.f_type[a]), lint::TK_I64);
+    eq("hex i64.min unary is i64", type_kind(p, p.f_type[b]), lint::TK_I64);
+    eq("signed unary stays i64", type_kind(p, p.f_type[c]), lint::TK_I64);
+    eq("oversized u64 negation is unknown", p.f_type[d], -1);
+    eq("bitnot u64 stays u64", type_kind(p, p.f_type[e]), lint::TK_U64);
+    eq("plain boundary literal stays u64", type_kind(p, p.f_type[f]), lint::TK_U64);
+    let g_t = p.f_type[init_node(p, "g", 0)];
+    eq("unary i64.min array element is i64", if g_t >= 0 && g_t < p.t_kind.len { type_kind(p, p.t_elem[g_t]) } else { -1 }, lint::TK_I64);
+}
+
+fn independence_fixture() {
+    var p1 = lint::Program {};
+    support::init_program(p1, "fn one() { let x = 1; }\n");
+    var p2 = lint::Program {};
+    support::init_program(p2, "fn two() { let y = 2; let z = 3; }\n");
+    lint::parse_source(p1);
+    lint::parse_source(p2);
+    need(p1.source == "fn one() { let x = 1; }\n", "first program source preserved");
+    eq("first program bindings preserved", p1.bindings.len, 2);
+    eq("second program bindings parsed", p2.bindings.len, 3);
+    let p1_nodes = p1.nodes.len;
+    support::init_program(p1, "fn one() { let x = 1; }\n");
+    lint::parse_source(p1);
+    eq("first program nodes stay independent", p1.nodes.len, p1_nodes);
+    eq("second program bindings stay independent", p2.bindings.len, 3);
 }
 
 fn main() {
@@ -756,4 +803,6 @@ fn aliases(p: Holder&, q: Holder&, xs: i64[>..]&, ys: i64[>..]&, acc: Access&, u
     limited_copy_fixture();
     shift_assign_fixture();
     enum_linear_fixture();
+    unary_literal_fixture();
+    independence_fixture();
 }

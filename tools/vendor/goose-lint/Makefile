@@ -23,6 +23,8 @@ test: check build
 	$(GOOSE) run tests/rules.goose --offline --debug
 	$(GOOSE) build tests/rules.goose --offline -o .cache/goose/tests
 	.cache/goose/tests
+	bash tests/rules_compile.sh
+	bash tests/unary_minus_probe.sh $(BIN)
 	bash tests/cli.sh $(BIN)
 	bash tests/push_loop_output.sh
 	bash tests/compiler.sh $(BIN)

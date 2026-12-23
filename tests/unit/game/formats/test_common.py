@@ -16,6 +16,7 @@ class MemoryNode(common.AbstractFileSystemNode):
 
 
 @pytest.mark.parametrize("name", ["../escape", "dir/file", "dir\\file", ".", "..", ""])
+@pytest.mark.ported("common.goose")
 def test_extract_to_rejects_unsafe_node_names(tmp_path: Path, name: str) -> None:
     node = MemoryNode(
         parent=None, file_system_type=common.FileSystemTypes.DISK, is_file=True, name=name
@@ -26,6 +27,7 @@ def test_extract_to_rejects_unsafe_node_names(tmp_path: Path, name: str) -> None
     assert not (tmp_path / "escape").exists()
 
 
+@pytest.mark.ported("common.goose")
 def test_extract_to_rejects_absolute_node_name(tmp_path: Path) -> None:
     node = MemoryNode(
         parent=None,
@@ -39,6 +41,7 @@ def test_extract_to_rejects_absolute_node_name(tmp_path: Path) -> None:
     assert not (tmp_path / "escape").exists()
 
 
+@pytest.mark.ported("common.goose")
 def test_extract_to_writes_a_safe_tree(tmp_path: Path) -> None:
     root = MemoryNode(
         parent=None, file_system_type=common.FileSystemTypes.DISK, is_file=False, name="root"

@@ -11,6 +11,7 @@ from pypoe.game.source import steam as steam_source
 from pypoe.game.storage.bundle import Index
 
 
+@pytest.mark.ported("installation.goose")
 def test_standalone_client_is_found_with_default_schema(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -25,6 +26,7 @@ def test_standalone_client_is_found_with_default_schema(
     assert installation.poe1_installation(DISTRIBUTOR.GARENA) == tmp_path
 
 
+@pytest.mark.ported("installation.goose")
 def test_steam_uses_extra_libraries_and_skips_empty_installs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -49,6 +51,7 @@ def test_steam_uses_extra_libraries_and_skips_empty_installs(
     assert installation.poe1_installation(DISTRIBUTOR.GGG) is None
 
 
+@pytest.mark.ported("installation.goose")
 def test_malformed_steam_configuration_is_ignored(tmp_path: Path) -> None:
     folders = tmp_path / "steamapps/libraryfolders.vdf"
     folders.parent.mkdir()
@@ -56,6 +59,7 @@ def test_malformed_steam_configuration_is_ignored(tmp_path: Path) -> None:
     assert list(installation.steam_libraries(tmp_path)) == [tmp_path]
 
 
+@pytest.mark.ported("installation.goose")
 def test_texture_fallback_requires_the_same_game_and_exact_bundle_index(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

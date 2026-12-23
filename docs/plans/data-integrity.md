@@ -393,3 +393,31 @@ Only complete, unique, declared scalar `Id` joins on both builds qualify. `overl
 **PoE 2 1.0.0.5.3 → 1.0.1.1.** 355 aligned tables, 741 without a safe join, 302 unavailable, two outside the prior catalog. 718 IDs added, 83 removed, 112,361 moved and 491 edited (514 named value and 281 relationship changes). 268 unresolved columns. `Mods.SpellDamage1` changed from 9–14 to 14–18. `Runemastered Torment Jacket` became `Runemastered Reckoner Jacket` under the same ID. 23,174 of 23,314 opaque changes were 5029 → 5031. Seeding opaque changes too produced 5,861 item candidates; excluding them left 39: 36 additions, one rename and two indirect candidates (Artificer's Shard and Coalesced Essence, both via inventory sound effects). Across all tables 3,134 other rows were one hop away and 7,159 two hops away.
 
 Native `measure.c`: 4.23 and 4.48 s, peak 365,400 and 365,392 KiB (initial unfiltered prototype 4.73 s / 365,456 KiB; different output, not a speed comparison). Repeated non-timing rows matched, as did existing `investigate` output. Reconciled added, removed and moved totals against historical `identity` rows restricted to the same 355 tables. Checked every emitted JSON field and predecessor distance. `goose/tests/history.goose` covers moved, replaced and invalid targets, string relocation, ordered lists and placeholders; `goose/tests/graph.goose` covers multiple overlapping seeds.
+
+## Phase 3.10: trace an ordinal hypothesis across builds
+
+```bash
+"$out/profile" 2 1.0.1.1 "$new" trace 1.0.0.5.3 .cache/pypoe2/1.0.0.5.3 5029 5031 > "$out/trace.tsv"
+awk -F '\t' '$1=="trace" || $1=="structural_control"' "$out/trace.tsv"
+```
+
+`trace` tests the hypothesis that two nonnegative zero-based numbers identify the same target row. It lists every readable current table large enough for the new ordinal: table, proposed old and new row, status and actual new row (−1 if unavailable). `match` is necessary, not sufficient. `different`, `outside` and `removed` contradict that continuity; `unresolved` lacks a usable map. Consult `overlap` and `alternate_id` for anchor provenance. The query checks both builds but skips the ordinary column audit. It does not infer a key, offset, missing-value convention or meaning from frequency.
+
+The 23,174 identical transitions came from **12 columns in 10 strictly aligned tables**, not 23,174 independent confirmations. The dominant `PassiveSkills` values across five local builds were 4839, 5029, 5029, 5029 and 5031. Repeating the query on each adjacent build gave:
+
+| Current build | Proposed shift | Match | Different | Unresolved | Native s / peak KiB |
+|---|---|---:|---:|---:|---:|
+| 1.0.0.4.3 (from 0.5.5.10) | 4839 → 5029 | 0 | 16 | 6 | 2.47 / 347,008 |
+| 1.0.0.5.2 | 5029 → 5029 | 13 | 4 | 5 | 2.66 / 355,096 |
+| 1.0.0.5.3 | 5029 → 5029 | 17 | 0 | 5 | 2.75 / 355,100 |
+| 1.0.1.1 | 5029 → 5031 | 1 | 16 | 5 | 2.76 / 357,856 |
+
+Only `ModFamily` matched the latest shift; its earlier 4839 became **4930**, not 5029. `QuestFlags` stayed at 5029 on the latest transition. No consistent direct target emerged. A shared default, indirect index or different representation remains possible. **No schema change.** Before structural trials the same four queries took 4.47/3.06/2.64/2.57 s and 342,412/352,504/352,652/356,812 KiB. Non-structural rows matched byte-for-byte; caches varied.
+
+### Structural controls, not automatic joins
+
+Test one alternative per table without looking at the proposed row pair: first eligible named scalar integer, or first eligible declared-Id-backed foreign key plus the next eligible integer or foreign key. Skip `Id`, placeholders, incompatible layouts, missing anchors, nulls, invalid targets, duplicate keys and low overlap. Pack bounded pairs without hashing away equality; translate foreign components independently. `structural` reports table, fields (`-` for a single integer), retained count, old and new sizes, trace status and translated row. It can coexist with an ordinary join. It is never fed back into the graph, diff, or other hypotheses.
+
+On 1.0.1.1, 103 otherwise unjoined tables yielded proposals (59 pairs, 44 single fields; 143,326 correspondences). The five unresolved in-range tables all translated 5029 to 5029 under these hypotheses: `CharacterEventTextAudio` event/character, `DelveLevelScaling` depth, `GrantedEffectStatSetsPerLevel` stat set/gem level, `GrantedEffectsPerLevel` effect/level and `NPCTalkDialogueSteps` dialogue/step. These are diagnostic counterexamples, not independently verified identities.
+
+`structural_control` hides the source Id and scores against it: table, fields, predicted, correct, moved and recovered moved. Across the four transitions, single fields agreed on 4,407/4,407 predictions including 522/522 moved rows. Pairs agreed on 1,479/1,479 predictions but **zero moved control rows**. The trials overlap across builds. Neither score justifies promoting new keys. Native coverage: `goose/tests/history.goose` and `goose/tests/identity.goose`.

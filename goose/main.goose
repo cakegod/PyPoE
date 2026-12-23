@@ -437,7 +437,10 @@ fn run_cli<Dispatch>(input) {
     if latest && cache.patch.len > 0 { command_error(command, "Choose --latest or --patch."); }
     if route == "tui table" && folder_opt.len == 0 { command_error(command, "missing --data-dir"); }
     if (route == "batch export" || route == "gem package") && !folder { command_error(command, "missing --output-dir"); }
-    if route == "table catalog" && !folder { usage("table catalog", "Choose --output-dir DIR for the catalog."); }
+    if route == "table catalog" {
+        if operands.len > 2 { usage("table catalog", str("unrecognized arguments: ", operands[2])); }
+        if !folder { usage("table catalog", "Choose --output-dir DIR for the catalog."); }
+    }
     if wiki == "gem" || route == "gem inspect" || route == "gem package" { let query = gem.gem_query(route); }
     if !Dispatch(ParsedCommand { command.program, operands[..], ids[..], quiet, route == "wiki publish", english_links, folder_opt, raw_target, state, cache.directory, gem }) { return; }
     if route == "build verify" { verify_cache(cache); return; }

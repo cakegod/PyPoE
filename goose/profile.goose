@@ -49,24 +49,17 @@ fn default_source(optional: bool) -> u8[>..] {
 
 fn steam_install(game_id: i64, optional: bool = false) -> u8[>..] {
     let client = if game_id == 1 { "Path of Exile" } else { "Path of Exile 2" };
-    fn candidate(library: u8[:]) -> u8[>..] {
-        let folder = str(library, "/steamapps/common/", client);
-        if file_exists(str(folder, "/Bundles2/_.index.bin")) || file_exists(str(folder, "/Content.ggpk")) || file_exists(str(folder, "/Data/Balance/BaseItemTypes.datc64")) {
-            return folder;
-        }
-        return str("");
-    }
     for prefix in ["~/.local/share/Steam", "~/.steam/steam", "~/.var/app/com.valvesoftware.Steam/.local/share/Steam"] {
         let root = local_path(prefix);
-        let direct = candidate(root);
-        if direct.len > 0 { return direct; }
-        var folders: u8[>..] = [];
-        if !read_file(str(root, "/steamapps/libraryfolders.vdf"), folders) { continue; }
-        for line in split(folders, '\n') {
-            let fields = split(line, '"');
-            if fields.len < 5 || fields[1] != "path" || !starts_with(fields[3], "/") { continue; }
-            let other = candidate(fields[3]);
-            if other.len > 0 { return other; }
+        if !is_dir(root) { continue; }
+        var arena:     u8[>..]          = [];
+        var libraries: const u8[:][>..] = [];
+        source::steam_libraries(root[..], arena, libraries);
+        for library in libraries {
+            let folder = str(library, "/steamapps/common/", client);
+            if file_exists(str(folder, "/Bundles2/_.index.bin")) || file_exists(str(folder, "/Content.ggpk")) || (game_id == 2 && file_exists(str(folder, "/Data/Balance/BaseItemTypes.datc64"))) {
+                return source::copy_text(folder[..]);
+            }
         }
     }
     if optional { return str(""); }

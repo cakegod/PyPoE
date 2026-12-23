@@ -33,12 +33,7 @@ fn json_object(node: json::Node?) -> bool {
 // Keep the build and digest together. Never identify an archive with a hash of
 // the loose index next to it, or use a manifest's digest without reading it.
 fn pinned_build(root: u8[:], requested: u8[:], digest: u8[>..]&) -> u8[>..] {
-    let choice = source::client_build(root, requested);
+    let choice = source::resolve_pinned(root, requested, digest);
     if choice.failed { fail(choice.text); }
-    if !choice.found { fail(str("Unknown PoE 2 build in ", root, ". Specify --patch BUILD for these files.")); }
-    let pinned = source::pinned_index(root, choice.text[..]);
-    if pinned.failed { fail(pinned.text); }
-    digest.clear();
-    digest.append(pinned.text);
     return source::copy_text(choice.text[..]);
 }

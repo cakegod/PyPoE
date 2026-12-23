@@ -130,6 +130,15 @@ fn pinned_test<T>(t: T&, root: u8[:]) {
     let invalid = source::pinned_index(broken, "0.0.0");
     t.equal(invalid.failed, true);
     t.equal(invalid.text, str("Invalid patch manifest: ", broken, "/manifest.json"));
+    // resolve_pinned checks the mixed archive/loose index before the manifest.
+    t.write_fixture(broken, "Content.ggpk", "archive");
+    var mixed_digest: u8[>..] = [];
+    let mixed_first = source::resolve_pinned(broken, "0.0.0", mixed_digest);
+    t.equal(mixed_first.failed, true);
+    t.equal(mixed_first.text, str(broken, " contains both Content.ggpk and Bundles2/_.index.bin; use a separate cache"));
+    var ok_digest: u8[>..] = [];
+    let resolved = source::resolve_pinned(root, "0.0.0", ok_digest);
+    t.equal(resolved.failed, true);
     // Explicit schema flags cannot override a versioned loose folder.
     let loose = str(root, "/loose-root");
     t.truth(make_dir(loose));
@@ -255,6 +264,22 @@ fn put_file(out: u8[>..]&, name: u8[:], body: u8[:]) {
 }
 
 // Builds a version 2 GGPK with Bundles2 entries and duplicate root files.
+// Builds a version 2 GGPK with case-distinct duplicate names: File.txt then file.txt.
+fn make_case_archive(t, root: u8[:]) {
+    let root_dir = 28;
+    let first_at = root_dir + dir_size("", 2);
+    let second_at = first_at + file_size("File.txt", "upper");
+    let total = second_at + file_size("file.txt", "lower");
+    var data: u8[>..] = [];
+    put_u32(data, 28); data.append("GGPK"); put_u32(data, 2); put_i64(data, root_dir); put_i64(data, total);
+    put_dir(data, "", 2);
+    put_link(data, first_at); put_link(data, second_at);
+    put_file(data, "File.txt", "upper");
+    put_file(data, "file.txt", "lower");
+    if data.len != total { t.fail(str("synthetic archive size ", data.len, " != ", total)); }
+    t.write_fixture(root, "Content.ggpk", data);
+}
+
 fn make_archive(t, root: u8[:], with_index: bool, with_bundle: bool, index_body: u8[:] = "loose-index", bundle_body: u8[:] = "archive-bundle", duplicate_index: bool = false) {
     let first = "first";
     let second = "second";
@@ -350,6 +375,15 @@ fn archive_test<T>(t: T&, base: u8[:]) {
     t.equal(read_region(dup_path, duplicate_file), "second");
     t.equal(storage::index_source(dup, region), 2);
     t.equal(read_region(dup_path, region), "second-index");
+
+    // Exact case wins over a different-cased duplicate; folded lookup keeps the last entry.
+    let cases = str(base, "/case_tie");
+    t.truth(make_dir(cases));
+    make_case_archive(t, cases);
+    let case_path = str(cases, "/Content.ggpk");
+    t.equal(read_region(case_path, storage::archive_file(case_path, "File.txt")), "upper");
+    t.equal(read_region(case_path, storage::archive_file(case_path, "file.txt")), "lower");
+    t.equal(read_region(case_path, storage::archive_file(case_path, "FILE.TXT")), "lower");
 
     // Empty archive still owns lookup and never falls back to loose files.
     let empty = str(base, "/empty");

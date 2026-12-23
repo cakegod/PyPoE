@@ -931,9 +931,6 @@ The IDs below are used in the summary table; each entry has the required fields.
 
 ### m8. Root test suites must import every transitive package
 
-- **Follow-up:** The new `source` package imports `game`; `goose/tests/installation.goose` failed with `source needs the package game` until it repeated `import game from "../game";` even though the suite only calls `source` helpers. The error is clear, but the boilerplate grows with every new producer package.
-
-
 - **Severity:** minor
 - **Category:** awkward APIs / imports
 - **What I tried:** Port the catalog builder into `release`, which imports
@@ -961,7 +958,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Proposed fix:** Let root suites resolve imports from imported packages, or
   report all missing package declarations together with a generated import
   block.
-- **Follow-up:** - **Follow-up:** The new `source` package imports `game`; `goose/tests/installation.goose` failed with `source needs the package game` until it repeated `import game from "../game";` even though the suite only calls `source` helpers. The error is clear, but the boilerplate grows with every new producer package.
+- **Follow-up:** The new `source` package imports `game`; `goose/tests/installation.goose` failed with `source needs the package game` until it repeated `import game from "../game";` even though the suite only calls `source` helpers. The error is clear, but the boilerplate grows with every new producer package.
 
 ### m9. `t.truth` has no optional-value truthiness
 

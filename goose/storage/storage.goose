@@ -86,6 +86,9 @@ fn archive_file(path: u8[:], entry: u8[:]) -> Region {
         var entries: u8[>..] = [];
         if read_file(path, directory + start, n * 12, entries) != n * 12 { return bad; }
         var next = -1;
+        var folded_next = -1;
+        var folded = bad;
+        var has_folded = false;
         let leaf = depth + 1 == parts.len;
         let fixed = if leaf { 44 } else { 48 };
         let bytes = (component.len + 1) * width;
@@ -99,18 +102,34 @@ fn archive_file(path: u8[:], entry: u8[:]) -> Region {
             if record[4..8] != (if leaf { "FILE" } else { "PDIR" }) || binary::u32le(record, 8) != component.len + 1 { continue; }
             let size: i64 = binary::u32le(record, 0);
             if size < fixed + bytes || record.len < fixed + bytes { return bad; }
-            var match_name = true;
+            var exact_match = true;
+            var folded_match = true;
             for i in component.len + 1 {
                 let offset = fixed + i * width;
                 let c = if width == 4 { binary::u32le(record, offset) } else { binary::u16le(record, offset) as u32 };
+                if c != (if i == component.len { 0 } else { component[i] as i64 }) { exact_match = false; }
                 let lower = if c >= 'A' && c <= 'Z' { c + 32 } else { c };
-                if lower != (if i == component.len { 0 } else { needle[i] as i64 }) { match_name = false; break; }
+                if lower != (if i == component.len { 0 } else { needle[i] as i64 }) { folded_match = false; }
+                if !exact_match && !folded_match { break; }
             }
-            if !match_name { continue; }
-            if leaf { return Region { at + fixed + bytes, size - fixed - bytes }; }
-            next = at;
-            break;
+            // Python resolves an exact case-sensitive match before a folded one,
+            // while each map keeps the last disk duplicate in reverse scan order.
+            if exact_match {
+                if leaf { return Region { at + fixed + bytes, size - fixed - bytes }; }
+                next = at;
+                break;
+            }
+            if folded_match && !has_folded {
+                has_folded = true;
+                if leaf { folded = Region { at + fixed + bytes, size - fixed - bytes }; }
+                else { folded_next = at; }
+            }
         }
+        if leaf {
+            if has_folded { return folded; }
+            return bad;
+        }
+        if next < 0 { next = folded_next; }
         if next < 0 { return bad; }
         directory = next;
     }

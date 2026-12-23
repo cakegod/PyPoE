@@ -318,14 +318,39 @@ fn gem_source(root: u8[:], requested: u8[:]) -> BuildChoice {
 
 struct PinnedResult { failed: bool = false, text: u8[>..] = [] }
 
+fn mixed_archive_error(root: u8[:]) -> u8[>..] {
+    if file_exists(str(root, "/Content.ggpk")) && file_exists(str(root, "/Bundles2/_.index.bin")) {
+        return str(root, " contains both Content.ggpk and Bundles2/_.index.bin; use a separate cache");
+    }
+    return str("");
+}
+
+// Select the build and pinned index together, checking the mixed cache first as
+// pinned_index_sha256 does before manifest validation.
+fn resolve_pinned(root: u8[:], requested: u8[:], digest: u8[>..]&) -> BuildChoice {
+    let mixed = mixed_archive_error(root);
+    if mixed.len > 0 { return BuildChoice { found: false, failed: true, text: mixed }; }
+    let choice = client_build(root, requested);
+    if choice.failed { return choice; }
+    if !choice.found {
+        return BuildChoice {
+            found: false, failed: true,
+            text:  str("Unknown PoE 2 build in ", root, ". Specify --patch BUILD for these files."),
+        };
+    }
+    let pinned = pinned_index(root, choice.text[..]);
+    if pinned.failed { return BuildChoice { found: false, failed: true, text: copy_text(pinned.text[..]) }; }
+    digest.clear();
+    digest.append(pinned.text[..]);
+    return choice;
+}
+
 fn pinned_index(root: u8[:], patch: u8[:]) -> PinnedResult {
     let archive = str(root, "/Content.ggpk");
     let index = str(root, "/Bundles2/_.index.bin");
-    if file_exists(archive) && file_exists(index) {
-        return PinnedResult {
-            failed: true,
-            text:   str(root, " contains both Content.ggpk and Bundles2/_.index.bin; use a separate cache"),
-        };
+    let mixed = mixed_archive_error(root);
+    if mixed.len > 0 {
+        return PinnedResult { failed: true, text: mixed };
     }
     var arena: u8[>..] = [];
     var manifest = CacheManifest {};

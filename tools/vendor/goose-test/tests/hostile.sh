@@ -75,3 +75,44 @@ reject run tests/deadline.goose --timeout 1
 grep -q 'timed out' "$out/log"
 sleep 0.6
 test ! -e "$GT_MARKER"
+for backend in --debug --native; do
+    reject run tests/guards.goose "$backend" --strict
+    grep -q '4 failed' "$out/log"
+    ./goose-test run tests/guards.goose "$backend" --filter property --case 0
+    reject run tests/guards.goose "$backend" --failed --filter property
+    grep -q -- '--case 1' "$out/log"
+    reject run tests/callbacks.goose "$backend"
+    grep -q '1 passed, 5 failed, 1 skipped' "$out/log"
+    grep -q 'incomplete callback' "$out/log"
+    ./goose-test run tests/callbacks.goose "$backend" --filter legit_pass --strict
+    reject run tests/callbacks.goose "$backend" --filter legit_fail
+    grep -q '0 passed, 1 failed, 1 skipped' "$out/log"
+    reject run tests/json_compare.goose "$backend" --strict
+    grep -q '3 passed, 10 failed' "$out/log"
+    grep -q 'invalid JSON' "$out/log"
+    for name in reordered escaped large_equal; do
+        ./goose-test run tests/json_compare.goose "$backend" --filter "$name" --strict --quiet
+    done
+    history=.cache/goose/history/tests/property_history.goose.failed
+    rm -f "$history"
+    reject run tests/property_history.goose "$backend" --seed 1
+    grep -q 'property_history::test_property\[seed=1,case=1\]' "$out/log"
+    grep -Fqx 'property_history::test_property[seed=1,case=1]' "$history"
+    reject run tests/property_history.goose "$backend" --seed 2
+    grep -Fqx 'property_history::test_property[seed=2,case=2]' "$history"
+    ./goose-test run tests/property_history.goose "$backend" --seed 1 --case 0
+    grep -Fqx 'property_history::test_property[seed=1,case=1]' "$history"
+    grep -Fqx 'property_history::test_property[seed=2,case=2]' "$history"
+    GT_PROPERTY_FIX=1 ./goose-test run tests/property_history.goose "$backend" --seed 1
+    ! grep -q 'seed=1' "$history"
+    grep -Fqx 'property_history::test_property[seed=2,case=2]' "$history"
+    reject run tests/property_history.goose "$backend" --failed --filter property
+    grep -q -- '--seed 2 --case 2' "$out/log"
+    GT_PROPERTY_FIX=2 ./goose-test run tests/property_history.goose "$backend" --seed 2 --case 2
+    ! grep -q 'seed=2' "$history"
+    reject run tests/property_history.goose "$backend" --seed 1
+    reject run tests/property_history.goose "$backend" --seed 2
+    GT_PROPERTY_FIX=12 ./goose-test run tests/property_history.goose "$backend" --failed --filter property
+    ! grep -q 'test_property' "$history"
+    rm -f "$history"
+done

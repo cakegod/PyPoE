@@ -23,6 +23,12 @@ fn test_streams(t: Test&) {
     let late, _, _ = t.command(["/bin/sh", "-c", "exec 1>&- 2>&-; sleep 2"], "", "", 30);
     t.equal(late, -2);
 }
+fn test_exit_status(t: Test&) {
+    let code, out, err = t.run(["/bin/sh", "-c", "kill -TERM $$"], Command {});
+    t.equal(code, -143); t.empty(out); t.empty(err);
+    let normal, normal_err = t.expect(["/bin/sh", "-c", "exit 143"], Command {}, 143);
+    t.empty(normal); t.empty(normal_err);
+}
 fn test_options(t: Test&) {
     let tmp = t.sandbox();
     let second = t.sandbox();

@@ -39,25 +39,38 @@ cached under `.cache/goose`. See `examples` and `tests` for passing and negative
   and read-only `snapshot(actual, path)` return through a statically checked
   boundary. Framework assertion failure runs deferred cleanup. Test helpers
   that propagate assertions should be generic in `t`.
-* `generated(n)` and seeded `property(n)` stop at the first failure. Reproduce
-  with `--filter`, `--seed` and `--case`. `integer_property(n, upper)` shrinks
-  nonnegative integers by binary search for **monotone** predicates only.
+* Bare `return` inside a `named`, `cases`, `context` or `generated` callback
+  is rejected as an incomplete case; it cannot silently end the test. Legitimate
+  `t.fail`, `t.skip` and context returns propagate with their reasons intact.
+* `generated(n)` and seeded `property(n)` stop at the first failure. History
+  labels include seed and index (`test[seed=S,case=I]`); `--failed` replays
+  recorded seed/case failures. A partial `--case` or single-seed pass leaves
+  unrelated history; a full pass clears only counterexamples verified for its
+  seed, and a passing replay clears the exact verified entry.
+  `integer_property(n, upper)` shrinks nonnegative integers by binary search
+  for **monotone** predicates only.
 * `import process from "../process";` adds `t.temp_dir()` and
   `t.command(argv, input, cwd, timeout_ms, per_stream_limit, environment)`.
   Defaults: empty input, inherited cwd, 10000 ms, 65536 bytes, inherited env.
   Nonempty environment **replaces** the process environment. Use absolute
   executables for predictable resolution. Returns status, stdout, stderr;
-  timeout -2, overflow -3, signal 128+signal. No shell is added. Scratch
-  directories are scoped to a test ID; launchers remove them on exit.
+  timeout -2, overflow -3. `t.command` keeps the legacy `128+signal` encoding;
+  `t.capture`, `t.run` and `t.expect` distinguish signals as `-128-signal`.
+  `t.expect` rejects a signaled process even when `expected` is `143`, while a
+  real `exit 143` matches. No shell is added. Scratch directories are scoped to
+  a test ID; launchers remove them on exit.
 * Native workers run independent stripes of tests. Expected assertion failures
   return normally. On contained abort the supervisor reports that ID and
   reschedules only unfinished cases. Debug runs serially; an actual abort there
   stops execution. A suite exit without a matching completion record fails,
   even with status zero. The watchdog stops hangs but cannot resume a killed suite. Use `command` for those cases. Keep test stdout quiet when
   order matters. `verify` writes the native report last.
-* `make bench` runs three fresh processes on the same million values and
-  prints medians, range, Linux peak RSS and a checksum. Compare locally; timings
-  are not portable promises.
+* `make bench` runs the assertion microbenchmark and `benchmarks/runner.sh`:
+  named/indexed/generated scaling, failed-row replay, worker success/crash
+  loads, cold/warm builds, large JSON/binary failures and tiny process capture
+  with default versus small buffers. It prints elapsed time and peak RSS. Use
+  `BENCH_RUNS=1` for a quick pass. Compare locally; timings are not portable
+  promises.
 
 The [implementation plan](docs/plan.md) includes future work, including user-defined
 shrink strategies, benchmark APIs, snapshot approval and packs.
@@ -84,9 +97,10 @@ fn test_file(t: Test&) {
 ```
 
 `t.expect(argv, options, expected_exit)` checks the exit code (default 0) and
-returns both streams. Use `t.run(argv, options)` to check status yourself.
-Test history keys omit source lines, so editing comments won't change a rerun.
-A selected `--case` jumps directly to one index; nested ranges are rejected.
+returns both streams. Use `t.run(argv, options)` to check status yourself;
+normal exits are nonnegative and signals are `-128-signal`. Test history keys
+omit source lines, so editing comments won't change a rerun. A selected
+`--case` jumps directly to one index; nested ranges are rejected.
 
 ## Independent rows and diagnostics
 
@@ -113,10 +127,16 @@ records. `check_bytes(input)` shrinks by deletion within a predicate budget.
 runs only. Use `context(key, value) { ... };` for lazy diagnostic context.
 `bytes_equal`, `file_equal`, `unchanged(path, expected)` and `snapshot` give
 first-difference offsets and hex windows. `json_equal` compares parsed JSON,
-ignoring object order but preserving array order and numeric variants. It
-rejects duplicate keys and nesting beyond 256. See `examples/helpers.goose`
-for scoped `in_sandbox`, `preserve`, `reject`, `invoke_in`, sibling links and
-`expect_files` (exact immediate entries, including directories).
+ignoring object order and preserving array order, while comparing numeric
+**tokens** exactly: `1`, `1.0` and `1e0` differ, as do `-0` and `0`, and large
+integers or adjacent decimals are not rounded through `f64`. It validates
+original number syntax, rejects duplicate keys and nesting beyond 256, and
+normalizes escaped strings. Use explicit numeric assertions or `approx` for a
+tolerance. Rows store compact identities and outcomes; per-row clocks are
+omitted unless `--timings`, `--verbose` or a structured report needs them.
+See `examples/helpers.goose` for scoped `in_sandbox`, `preserve`, `reject`,
+`invoke_in`, sibling links and `expect_files` (exact immediate entries,
+including directories).
 
 ## Runner controls
 

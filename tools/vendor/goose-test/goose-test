@@ -46,6 +46,8 @@ mkdir -p "$(dirname "$history")"
 if ((failed)); then
     [[ -f $history ]] || { echo "No previous run of $source_file" >&2; exit 2; }
     cp "$history" "$scratch/previous"
+elif [[ -f $history ]]; then
+    cp "$history" "$scratch/previous"
 fi
 if [[ $flags == *--fail-fast* ]]; then jobs=1; fi
 if [[ $flags == *--verbose* ]]; then export GT_VERBOSE=1; fi

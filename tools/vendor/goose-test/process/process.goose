@@ -18,8 +18,14 @@ fn packed_strings(t, strings: const (const u8[:])[:]) -> u8[>..] {
     }
     return result;
 }
+// Low-level compatibility boundary: signals use legacy 128+signal encoding.
 // Returns status, stdout, stderr. -2 means timeout, -3 output limit.
 fn command(t, argv: const (const u8[:])[:], input: u8[:] = "", cwd: u8[:] = "", timeout_ms: i64 = 10000, limit: i64 = 65536, environment: const (const u8[:])[:] = []) -> i64, u8[>..], u8[>..] {
+    let status, out, err = t.capture(argv, input, cwd, timeout_ms, limit, environment);
+    return if status < -128 { -status } else { status }, out, err;
+}
+// Distinguishes signaled status (-128-signal) from normal exit and -2/-3 errors.
+fn capture(t, argv: const (const u8[:])[:], input: u8[:] = "", cwd: u8[:] = "", timeout_ms: i64 = 10000, limit: i64 = 65536, environment: const (const u8[:])[:] = []) -> i64, u8[>..], u8[>..] {
     if argv.len == 0 || argv[0].len == 0 || timeout_ms < 1 || timeout_ms > 86400000 || limit < 1 || find(cwd, "\0") >= 0 { t.fail("invalid command arguments"); }
     var out: u8[>..] = []; var err: u8[>..] = [];
     out.resize(limit, 0); err.resize(limit, 0);
@@ -39,11 +45,12 @@ struct Command {
     environment: const (const u8[:])[:] = [],
 }
 fn run(t, argv: const (const u8[:])[:], opts: Command) -> i64, u8[>..], u8[>..] {
-    return t.command(argv, opts.input, opts.cwd, opts.timeout_ms, opts.limit, opts.environment);
+    return t.capture(argv, opts.input, opts.cwd, opts.timeout_ms, opts.limit, opts.environment);
 }
 fn expect(t, argv: const (const u8[:])[:], opts: Command, expected: i64 = 0, file: u8[:] = src_file(), line: i64 = src_line()) -> u8[>..], u8[>..] {
     record(t);
-    let status, out, err = t.run(argv, opts);
+    let status, out, err = t.capture(argv, opts.input, opts.cwd, opts.timeout_ms, opts.limit, opts.environment);
+    if status < -128 { t.fail(str(argv[0], ": terminated by signal ", -128 - status), file, line); }
     if status == -2 { t.fail(str(argv[0], ": timed out after ", opts.timeout_ms, " ms"), file, line); }
     if status == -3 { t.fail(str(argv[0], ": output exceeded ", opts.limit, " bytes per stream"), file, line); }
     if status != expected { t.fail(str(argv[0], ": expected exit ", expected, ", got ", status, ": ", err), file, line); }

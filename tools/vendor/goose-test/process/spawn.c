@@ -99,7 +99,7 @@ stop:
     // A background descendant may already have closed both streams.
     kill(-pid,SIGKILL);
     while (waitpid(pid,&status,0)<0) if (errno!=EINTR) {rc=-1;break;}
-    if (!rc) rc = WIFEXITED(status) ? WEXITSTATUS(status) : 128+WTERMSIG(status);
+    if (!rc) rc = WIFEXITED(status) ? WEXITSTATUS(status) : -128-WTERMSIG(status);
 cleanup:
     posix_spawnattr_destroy(&attr);
 free_actions:

@@ -436,7 +436,7 @@ fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: In
     var anchors = History {};
     var patch = Patch {};
     if graph { patch.bases.append(graph.bases); }
-    if graph || a[4] == "identify" || a[4] == "suggest" || a[4] == "investigate" {
+    if graph || a[4] == "trace" || a[4] == "identify" || a[4] == "suggest" || a[4] == "investigate" {
         var from = 0;
         for spec, i in specs {
             let pos = positions.get(spec.name);
@@ -677,13 +677,14 @@ fn main() {
     let a = args();
     let evolve = a.len == 7 && a[4] == "evolve";
     let diff = a.len == 7 && a[4] == "diff";
-    let historical = a.len == 7 && (diff || evolve || a[4] == "history" || a[4] == "identify" || a[4] == "suggest" || a[4] == "investigate");
+    let trace = a.len == 9 && a[4] == "trace";
+    let historical = trace || (a.len == 7 && (diff || evolve || a[4] == "history" || a[4] == "identify" || a[4] == "suggest" || a[4] == "investigate"));
     let investigate = historical && a[4] == "investigate";
     let payload = a.len == 5 && a[4] == "payload";
     let mode_ok = payload || historical || a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover" || a[4] == "suggest")) ||
         (a.len == 7 && a[4] == "references") || (a.len == 8 && a[4] == "impact");
     if !mode_ok || (a[1] != "1" && a[1] != "2") || !source::valid_patch(a[2]) || !is_dir(a[3]) {
-        abort("expected GAME (1 or 2), PATCH and existing client directory [payload|graph|edges|recover|evolve OLD_PATCH OLD_ROOT|diff OLD_PATCH OLD_ROOT|investigate OLD_PATCH OLD_ROOT|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
+        abort("expected GAME (1 or 2), PATCH and existing client directory [payload|graph|edges|recover|evolve OLD_PATCH OLD_ROOT|trace OLD_PATCH OLD_ROOT OLD_ROW NEW_ROW|diff OLD_PATCH OLD_ROOT|investigate OLD_PATCH OLD_ROOT|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
     }
     let id = if a[1] == "1" { 1 } else { 2 };
     let root = a[3];
@@ -722,6 +723,21 @@ fn main() {
         positions.insert(spec.name, i);
         start = ends[i];
         print("table\t", spec.name, "\t", input.status, "\t", input.path, "\t", input.rows);
+    }
+    if trace {
+        let before, left = parse_int(a[7]); let after, right = parse_int(a[8]);
+        if !left || !right || before < 0 || after < 0 { abort("expected non-negative row numbers"); }
+        var h = History {};
+        var empty: profiling::Example[>..] = [];
+        history(h, id, a, index, inputs, specs, paths, ends, empty);
+        for spec, i in specs {
+            if inputs[i].rows <= after { continue; }
+            let map = h.mapping[h.anchor_start(i)..h.ends[i]];
+            let status = if map.len == 0 { "unresolved" } else { profiling::trace_row(map, before, after) };
+            let actual = if before < map.len { map[before] as i64 } else { -1 };
+            print("trace\t", spec.name, "\t", before, "\t", after, "\t", status, "\t", actual);
+        }
+        return;
     }
     let recover = historical || (a.len == 5 && (a[4] == "recover" || a[4] == "suggest"));
     let indexed = diff || investigate || (a.len > 4 && !recover && !payload);

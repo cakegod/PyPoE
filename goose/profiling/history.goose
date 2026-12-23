@@ -191,3 +191,10 @@ fn placeholder(name: u8[:]) -> bool {
     }
     return false;
 }
+
+// A single matching pair is a necessary condition, not a prediction.
+fn trace_row(map: const i32[:], before: i64, after: i64) -> const u8[:] {
+    if before < 0 || before >= map.len { return "outside"; }
+    if map[before] < 0 { return "removed"; }
+    return if map[before] == after { "match" } else { "different" };
+}

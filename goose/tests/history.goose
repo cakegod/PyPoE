@@ -134,3 +134,13 @@ fn test_patch_lists(t: Test&) {
     t.truth(profiling::placeholder("Unknown42")); t.truth(profiling::placeholder("Flag0"));
     t.truth(profiling::placeholder("Data1")); t.is_false(profiling::placeholder("DataVersion"));
 }
+
+fn test_trace_row(t: Test&) {
+    let rows: i32[4] = [2, 1, -1, 0];
+    t.equal(profiling::trace_row(rows, 0, 2), "match");
+    t.equal(profiling::trace_row(rows, 0, 0), "different");
+    t.equal(profiling::trace_row(rows, 1, 1), "match");
+    t.equal(profiling::trace_row(rows, 2, 2), "removed");
+    t.equal(profiling::trace_row(rows, 4, 1), "outside");
+    t.equal(profiling::trace_row(rows, -1, 1), "outside");
+}

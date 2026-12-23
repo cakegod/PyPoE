@@ -52,8 +52,8 @@ fn main() {
     expect("fn f<T: Foo<Bar>, U: Baz<Qux>>(xs: T[:]) { print(xs[xs.len]); }", "index-len");
     expect("fn f<T: Foo<Bar>>(xs: T[:]) { for i in xs.len { print(xs[i - 1]); } if xs.len > 0 { print(xs[xs.len - 1]); } let x = 7 as u8; print(x); }", "");
     expect("xs[-1]", "negative-index");
-    expect("xs[-42]; xs[-0x2]; xs[-1_0]; xs[- 7];", "negative-index negative-index negative-index negative-index");
-    expect("xs[-0]; xs[-0x0]; xs[0]; xs[xs.len - 1]; xs[n]; xs[-n]; xs[-1 + 1]; xs[(-1)];", "");
+    expect("xs[-42]; xs[-0x2]; xs[-1_0]; xs[- 7]; xs[-9223372036854775808];", "negative-index negative-index negative-index negative-index negative-index");
+    expect("xs[-0]; xs[-0x0]; xs[0]; xs[xs.len - 1]; let n = 1; xs[n]; let offset = -2; xs[-offset]; xs[-1 + 1]; xs[(-1 + 2)];", "");
     expect("xs[-1]; // xs[-1]\nlet s = \"xs[-1]\"; let r = \"\"\"xs[-1]\"\"\"; /* xs[-1] */", "negative-index");
     expect("// xs[-1]\n/* outer /* xs[-1] */ */\nlet s = \"xs[-1]\"; let r = \"\"\"\nxs[-1]\n\"\"\";", "");
     expect("xs[3..1]", "reversed-slice");
@@ -61,8 +61,8 @@ fn main() {
     expect("xs[1..3]; xs[3..3]; xs[1..1]; xs[1_0..2_0]; xs[..]; xs[..3]; xs[3..]; xs[n..m]; xs[3..1 + 0]; xs[1 + 0..3]; xs[-1..-3];", "negative-slice");
     expect("xs[3..1]; // xs[3..1]\nlet s = \"xs[3..1]\"; let r = \"\"\"xs[3..1]\"\"\"; /* xs[3..1] */", "reversed-slice");
     expect("// xs[3..1]\nlet s = \"xs[3..1]\"; let r = \"\"\"\nxs[3..1]\n\"\"\"; /* outer /* xs[3..1] */ */", "");
-    expect("xs[-1..]; xs[..-1]; xs[-2..-1]; xs[..-0x1]; xs[-1..-3];", "negative-slice negative-slice negative-slice negative-slice negative-slice");
-    expect("xs[..^1]; xs[^1..]; xs[..-0]; xs[..0]; xs[0..xs.len - 1]; xs[..xs.len - 1]; xs[-1 + 1..3]; xs[n..m]; xs[..-n]; xs[-n..];", "");
+    expect("xs[-1..]; xs[..-1]; xs[-2..-1]; xs[..-0x1]; xs[-1..-3]; xs[..-9223372036854775808]; xs[-9223372036854775808..];", "negative-slice negative-slice negative-slice negative-slice negative-slice negative-slice negative-slice");
+    expect("xs[..^1]; xs[^1..]; xs[..-0]; xs[..0]; xs[0..xs.len - 1]; xs[..xs.len - 1]; xs[-1 + 1..3]; let offset = -2; xs[..-offset]; xs[-offset..3]; xs[n..m];", "");
     expect("xs[..-1]; // xs[..-1]\nlet s = \"xs[..-1]\"; let r = \"\"\"xs[..-1]\"\"\"; /* xs[..-1] */", "negative-slice");
     expect("// xs[..-1]\n/* outer /* xs[..-1] */ */\nlet s = \"xs[..-1]\"; let r = \"\"\"\nxs[..-1]\n\"\"\";", "");
     expect("{ var x = 1; x = x; }", "self-assignment");

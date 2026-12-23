@@ -14,3 +14,7 @@ tests/ui/negative_slice.goose:6:16: error[negative-slice]: negative constant sli
   |     print(xs[..-0x1]);
   |                ^^^^
   = help: use a non-negative bound, or ^k to count from the end
+tests/ui/negative_slice.goose:7:16: error[negative-slice]: negative constant slice bound is always out of bounds
+  |     print(xs[..-9223372036854775808]);
+  |                ^^^^^^^^^^^^^^^^^^^^
+  = help: use a non-negative bound, or ^k to count from the end

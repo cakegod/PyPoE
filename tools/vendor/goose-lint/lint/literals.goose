@@ -38,13 +38,41 @@ fn int_literal_value(p: Program&, node: i64) -> i64 {
     return value;
 }
 
+// True for a syntactic integer literal with at least one nonzero digit.
+// This accepts -9223372036854775808 (i64.min) even though its magnitude does
+// not fit a non-negative i64. Zero literals return false.
+fn literal_nonzero(p: Program&, node: i64) -> bool {
+    if node < 0 || node >= p.nodes.len || p.nodes[node].kind != NK_INT { return false; }
+    let raw = node_text(p, node);
+    if raw.len == 0 { return false; }
+    var i = 0;
+    var base: i64 = 10;
+    if raw.len >= 2 && raw[0] == '0' && (raw[1] == 'x' || raw[1] == 'X') {
+        base = 16;
+        i = 2;
+    }
+    var digits = 0;
+    var nonzero = false;
+    while i < raw.len {
+        let c = raw[i];
+        i++;
+        if c == '_' { continue; }
+        let d = lit_digit(c);
+        if d < 0 || d >= base { return false; }
+        digits++;
+        if d > 0 { nonzero = true; }
+    }
+    return digits > 0 && nonzero;
+}
+
 // True only for a unary minus directly on a nonzero integer literal, such as
-// -1, - 2, or -0x10. Zero (-0) and expressions are not negative literals.
+// -1, - 2, -0x10, or i64.min. Zero (-0) and expressions are not negative literals.
 fn negative_literal_node(p: Program&, node: i64) -> bool {
     if node < 0 || node >= p.nodes.len { return false; }
-    let n = p.nodes[node];
-    if n.kind != NK_UNARY || n.a < 0 || n.a >= p.nodes.len { return false; }
-    if n.b < 0 || n.b >= p.source.len || n.start != n.b || p.source[n.b] != '-' { return false; }
-    if p.nodes[n.a].kind != NK_INT { return false; }
-    return int_literal_value(p, n.a) > 0;
+    if p.nodes[node].kind != NK_UNARY || p.nodes[node].a < 0 || p.nodes[node].a >= p.nodes.len { return false; }
+    let op_start = p.nodes[node].b;
+    if op_start < 0 || op_start >= p.source.len || p.nodes[node].start != op_start || p.source[op_start] != '-' { return false; }
+    let operand = p.nodes[node].a;
+    if p.nodes[operand].kind != NK_INT { return false; }
+    return literal_nonzero(p, operand);
 }

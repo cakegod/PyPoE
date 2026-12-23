@@ -411,7 +411,7 @@ recursive fn parse_block(p: Program&) -> i64 {
     let start = tok_start(p, open_tok);
     let is_lambda = brace_has_arrow(p);
     let old_scope = p.scope;
-    let s = new_scope(p, old_scope, 1, start);
+    let s = new_scope(p, old_scope, SK_BLOCK, start);
     p.scope = s;
     p.pos++;
     let n = new_node(p, NK_BLOCK, start, tok_end(p, open_tok));
@@ -536,7 +536,7 @@ recursive fn parse_for(p: Program&) -> i64 {
         iterable = r;
     }
     let old_scope = p.scope;
-    let loop_scope = new_scope(p, old_scope, 3, if iterable >= 0 { p.nodes[iterable].end } else { start });
+    let loop_scope = new_scope(p, old_scope, SK_LOOP, if iterable >= 0 { p.nodes[iterable].end } else { start });
     p.scope = loop_scope;
     add_pattern_bindings(p, pat_start, pat_end, BK_LOOP, if iterable >= 0 { p.nodes[iterable].end } else { start }, pat_node, TY_UNKNOWN, -1, -1);
     var body = -1;
@@ -563,7 +563,7 @@ recursive fn parse_match(p: Program&) -> i64 {
     p.nodes[n].a = scrutinee;
     add_child(p, n, scrutinee);
     let old_scope = p.scope;
-    let match_scope = new_scope(p, old_scope, 4, if scrutinee >= 0 { p.nodes[scrutinee].end } else { start });
+    let match_scope = new_scope(p, old_scope, SK_MATCH, if scrutinee >= 0 { p.nodes[scrutinee].end } else { start });
     p.scope = match_scope;
     if at(p, "{") { p.pos++; }
     var steps = 0;
@@ -572,7 +572,7 @@ recursive fn parse_match(p: Program&) -> i64 {
         if at(p, ",") { p.pos++; continue; }
         let arm_start_tok = p.pos;
         let arm_start = tok_start(p, arm_start_tok);
-        let arm_scope = new_scope(p, match_scope, 5, arm_start);
+        let arm_scope = new_scope(p, match_scope, SK_ARM, arm_start);
         p.scope = arm_scope;
         var seen_variant = false;
         var par = 0;
@@ -773,7 +773,7 @@ recursive fn parse_fn(p: Program&, parent: i64) -> i64 {
     if name_idx >= 0 {
         add_binding(p, name_idx, BK_FN, p.scopes[outer_scope].start, TY_FN, -1, -1, fn_node);
     }
-    let fn_scope = new_scope(p, outer_scope, 2, start);
+    let fn_scope = new_scope(p, outer_scope, SK_FN, start);
     p.scope = fn_scope;
     if at(p, "<") { parse_generic_params(p, fn_node); }
     if at(p, "(") {
@@ -915,7 +915,7 @@ recursive fn parse_struct(p: Program&, parent: i64) -> i64 {
     if name_idx >= 0 {
         add_binding(p, name_idx, BK_STRUCT, p.scopes[outer_scope].start, TY_CUSTOM, -1, -1, node);
     }
-    let struct_scope = new_scope(p, outer_scope, 6, start);
+    let struct_scope = new_scope(p, outer_scope, SK_STRUCT, start);
     p.scope = struct_scope;
     if at(p, "<") { parse_generic_params(p, node); }
     if at(p, "{") { p.pos++; }
@@ -984,7 +984,7 @@ recursive fn parse_enum(p: Program&, parent: i64) -> i64 {
     if name_idx >= 0 {
         add_binding(p, name_idx, BK_ENUM, p.scopes[outer_scope].start, TY_CUSTOM, -1, -1, node);
     }
-    let enum_scope = new_scope(p, outer_scope, 7, start);
+    let enum_scope = new_scope(p, outer_scope, SK_ENUM, start);
     p.scope = enum_scope;
     if at(p, "<") { parse_generic_params(p, node); }
     if at(p, "{") { p.pos++; }
@@ -1200,7 +1200,7 @@ fn parse_program(p: Program&) {
     p.lines.clear();
     build_lines(p.source, p.bom, p.lines);
     tokenize(p.source, p.bom, p.tokens, p.comments);
-    let root_scope = new_scope(p, -1, 0, p.bom);
+    let root_scope = new_scope(p, -1, SK_ROOT, p.bom);
     p.scope = root_scope;
     let root = new_node(p, NK_ROOT, p.bom, p.source.len);
     p.nodes[root].scope = root_scope;

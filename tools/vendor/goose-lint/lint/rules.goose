@@ -52,7 +52,7 @@ let rules = [
         FACT_SYNTAX },
     Rule { Id.SelfAssignment, "self-assignment", "suspicious", Level.Warn,
         "self-assignment has no effect", "remove the assignment or assign a different value",
-        "Assigning a plain local variable to itself stores the same value back into the same location. A plain name has no index, field or call that could run code or alias a different location, so the statement has no effect.",
+        "Both sides resolve to the same plain local binding. A plain name has no index, field or call that could run code; the store writes the value already at that location back to it, so the statement has no effect.",
         "{ var x = 1; x = x; print(x); }", "{ var x = 1; print(x); }",
         FACT_SYNTAX | FACT_SCOPES | FACT_BINDINGS },
     Rule { Id.UnmetExpectation, "unmet-expectation", "suspicious", Level.Warn,

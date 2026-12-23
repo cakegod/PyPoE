@@ -53,6 +53,16 @@ let NK_TYPE = 70;
 let NK_PAT = 75;
 let NK_PAT_NAME = 76;
 
+// Scope kinds.
+let SK_ROOT = 0;
+let SK_BLOCK = 1;
+let SK_FN = 2;
+let SK_LOOP = 3;
+let SK_MATCH = 4;
+let SK_ARM = 5;
+let SK_STRUCT = 6;
+let SK_ENUM = 7;
+
 // Binding kinds.
 let BK_LET = 0;
 let BK_VAR = 1;

@@ -10,3 +10,7 @@ tests/ui/negative_index.goose:5:14: error[negative-index]: negative constant ind
   |     print(xs[-2]);
   |              ^^
   = help: use a non-negative index and check the array length
+tests/ui/negative_index.goose:6:14: error[negative-index]: negative constant index is always out of bounds
+  |     print(xs[-9223372036854775808]);
+  |              ^^^^^^^^^^^^^^^^^^^^
+  = help: use a non-negative index and check the array length

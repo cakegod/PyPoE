@@ -20,7 +20,7 @@ fn main() {
     let shelf = Shelf { slots: 2 };
     print(xs[shelf.len() - 1]);
     let signed:   i64 = -1;
-    let unsigned: u64 = 4;
+    let unsigned: u64 = 3;
     print(xs[unsigned as i64 - 1] + signed);
     let grid: Grid = [[1, 2], [3, 4]];
     print(first(grid), " ", last(xs));

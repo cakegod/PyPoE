@@ -1156,10 +1156,10 @@ This batch added 27 ported cases. Python stays runnable as the reference.
 - **Exact bytes vs. failure readability.** The Python JSON test builds virtual
   fields not present in the shipped schema and uses zero physical record length.
   The native writer now accepts resolved metadata separately. `goose-fixtures.sh`
-  derives headers and SHA-256 expectations from Python (0/1/512/513 rows).
-  Digests avoid checking in large outputs but don't show the first differing
-  byte. Use the named option row and compare the retained batch file against
-  `json.dumps` when debugging. The output transaction is process-global: keep
+  now stores the Python headers and exact JSON bytes (0/1/512/513 rows) in a
+  Brotli fixture instead of comparing hashes. `t.file_equal` reports the first
+  differing byte, line and byte column. Columns count bytes, not Unicode glyphs.
+  The output transaction is process-global: keep
   these variants in serial rows, not parallel functions.
 - **Partial parity isn't a port.** `open_dat` returns `base == 0` for several
   malformed inputs. The reader and localized corruption regressions cover
@@ -1170,3 +1170,14 @@ This batch added 27 ported cases. Python stays runnable as the reference.
   launch. An executable rejecting similar arguments is not equivalent coverage.
   TUI interactions and live publication workflows also need corresponding
   native behavior, not a Goose wrapper around pytest.
+
+### Translation and export selection follow-up
+
+- Ported two explicit-path selection cases and three translation cases. For the
+  keystone lookup, use the DAT fixture builder and register the table in the
+  quantifier cache. This tests that `double` affects display only, not the tree
+  used to look up a name, and keeps revisions and ranged inputs distinct.
+- The numeric reader index still buckets raw unsigned values: `0xfefefefe` and
+  `0xffffffff` are both missing in cells, but aren't one ordered null bucket.
+  Keep the Python read-only relation index test pending until the native index
+  distinguishes relation semantics from raw integer lookup.

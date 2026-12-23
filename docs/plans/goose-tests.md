@@ -38,7 +38,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/game/formats/test_passive_graph.py | 0 | 6 | 0 | 2 |
 | tests/unit/game/formats/test_stat_filters.py | 0 | 12 | 0 | 0 |
 | tests/unit/game/formats/test_table_paths.py | 0 | 2 | 0 | 0 |
-| tests/unit/game/formats/test_translations.py | 0 | 75 | 0 | 31 |
+| tests/unit/game/formats/test_translations.py | 0 | 78 | 0 | 28 |
 | tests/unit/game/simulation/test_formula.py | 0 | 128 | 1 | 0 |
 | tests/unit/game/storage/test_bundle_properties.py | 0 | 7 | 0 | 14 |
 | tests/unit/game/storage/test_filesystem_images.py | 0 | 4 | 0 | 0 |
@@ -53,7 +53,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/support/test_murmur2.py | 0 | 1 | 0 | 0 |
 | tests/unit/support/test_names.py | 0 | 5 | 0 | 2 |
 | tests/unit/table_export/test_json.py | 0 | 8 | 0 | 0 |
-| tests/unit/table_export/test_table_lookup.py | 0 | 4 | 0 | 5 |
+| tests/unit/table_export/test_table_lookup.py | 0 | 6 | 0 | 3 |
 | tests/unit/test_atomic_output.py | 0 | 0 | 0 | 6 |
 | tests/unit/test_cli_contract.py | 0 | 62 | 0 | 93 |
 | tests/unit/test_cli_help.py | 0 | 179 | 0 | 4 |
@@ -149,4 +149,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 39 | 3066 | 1 | 2015 |
+| Total | 39 | 3071 | 1 | 2010 |

@@ -379,11 +379,6 @@ must_grep m7_project_pending '0 passed, 0 failed, 0 skipped; 0 iterations; funct
 run_status m7_project_allow 0 env PYPOE_DECIMAL_FORMAT=1 ../../goose-test run goose/tests/translation_cases.goose --native --filter test_decimal_format --quiet --allow-skipped
 must_grep m7_project_allow '0 passed, 0 failed, 0 skipped; 0 iterations; functions=1, assertions=1, pending=1'
 
-if (( failures > 0 )); then
-    echo "feedback: $failures check(s) failed" >&2
-    exit 1
-fi
-echo 'feedback: all migration feedback checks passed'
 run_status api 0 ./goose-test verify tests/feedback/api.goose --strict
 must_grep_count api '3 passed, 0 failed' 2
 run_status api_fail 1 ./goose-test verify tests/feedback/api_fail.goose
@@ -391,3 +386,11 @@ must_grep_count api_fail '0 passed, 9 failed' 2
 must_grep_count api_fail 'duplicate at indices 0 and 2: 1' 2
 must_grep_count api_fail 'missing occurrence at expected index 1' 2
 must_grep_count api_fail 'expected present reference [required]' 2
+run_status helper_sandbox 3 ./goose-test check tests/feedback/helper_sandbox.goose
+must_grep helper_sandbox 'takes Test& and calls ctx.sandbox; make it generic in ctx'
+
+if (( failures > 0 )); then
+    echo "feedback: $failures check(s) failed" >&2
+    exit 1
+fi
+echo 'feedback: all migration feedback checks passed'

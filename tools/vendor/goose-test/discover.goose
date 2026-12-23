@@ -79,18 +79,20 @@ fn main() {
                 // boundary assertion; report the fix before the compiler's
                 // internal "return from execute" error obscures it.
                 var is_generic = false;
-                var takes_test_ref = false;
+                var receiver: const u8[:] = src[..0];
                 var in_params = 0;
-                var saw_test = false;
+                var previous: const u8[:] = src[..0];
                 while i < src.len {
                     let tok = token(src, i);
                     if tok == "" || tok == "{" || tok == ";" { break; }
-                    if tok == "(" { in_params++; saw_test = false; }
-                    else if tok == ")" { if in_params > 0 { in_params--; } saw_test = false; }
+                    if tok == "(" { in_params++; }
+                    else if tok == ")" && in_params > 0 { in_params--; }
                     else if tok == "<" && in_params == 0 { is_generic = true; }
-                    else if tok == "Test" && in_params > 0 { saw_test = true; }
-                    else if tok == "&" && saw_test { takes_test_ref = true; saw_test = false; }
-                    else { saw_test = false; }
+                    else if tok == ":" && in_params == 1 {
+                        var next = i;
+                        if token(src, next) == "Test" && token(src, next) == "&" { receiver = previous; }
+                    }
+                    previous = tok;
                 }
                 var body_depth = if i > 0 && src[i - 1] == '{' { 1 } else { 0 };
                 var boundary: u8[>..] = [];
@@ -98,17 +100,19 @@ fn main() {
                     let tok = token(src, i);
                     if tok == "{" { body_depth++; }
                     else if tok == "}" { body_depth--; }
-                    else if tok == "." && takes_test_ref && !is_generic {
-                        let member = token(src, i);
-                        if member == "fail" || member == "fail_raw" || member == "truth" || member == "equal" || member == "not_equal" || member == "skip" || member == "contains" || member == "excludes" || member == "empty" || member == "nonempty" || member == "starts_with" || member == "ends_with" || member == "approx" || member == "json_equal" || member == "bytes_equal" || member == "file_equal" || member == "same_file" || member == "snapshot" || member == "pending" || member == "xfail" || member == "row_return" || member == "done_row" || member == "context" || member == "contains_item" || member == "excludes_item" || member == "same_items" || member == "same_set" || member == "less" || member == "greater" || member == "in_range" || member == "expect_entries" || member == "expect_assertions" || member == "expect_cases" || member == "record" {
+                    else if tok == "." && receiver.len > 0 && previous == receiver && !is_generic {
+                        var next = i;
+                        let member = token(src, next);
+                        if token(src, next) == "(" && find(" fail fail_raw truth equal not_equal skip contains excludes empty nonempty starts_with ends_with approx json_equal bytes_equal file_equal same_file snapshot pending xfail row_return done_row context contains_item excludes_item same_items same_set less greater in_range expect_entries expect_assertions expect_cases record is_some is_none require_some is_false sorted unique same_multiset file_exists dir_exists exists absent sandbox temp_dir fixture make_fixture_dir fixture_path read_fixture copy_fixture write_fixture command capture run expect reject named named_id cases generated ", str(" ", member, " ")) >= 0 {
                             boundary.clear(); boundary.append(member);
                         }
                     }
+                    previous = tok;
                 }
                 if boundary.len > 0 {
                     var line_no = 1;
                     for c in src[..f_pos] { if c == '\n' { line_no++; } }
-                    abort(str("helper ", f, " at ", a[1], ":", line_no, " takes Test& and calls t.", boundary, "; make it generic in t: fn ", f, "<T>(t: T&, ...)"));
+                    abort(str("helper ", f, " at ", a[1], ":", line_no, " takes Test& and calls ", receiver, ".", boundary, "; make it generic in ", receiver, ": fn ", f, "<T>(", receiver, ": T&, ...)"));
                 }
                 continue;
             }

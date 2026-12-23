@@ -1362,7 +1362,8 @@ def _schema_at(patch: tuple[int, ...] | None) -> Specification:
             ("ref|string", "Unknown1"),
             ("ref", "CraftingBenchSortCategories", "SortCategory"),
             ("int", "Unknown2"),
-            ("ref|list|ref|out", "Keys0", "Keys1"),
+            ("ref|list|ref|out", "Keys0"),
+            ("ref|list|int", "Keys1"),
             ("refs", "CraftingItemClassCategories", "CraftingCategory"),
             ("ref|list|byte", "Data1", "Data2"),
             ("bool", "Flag0"),
@@ -2089,7 +2090,7 @@ def _schema_at(patch: tuple[int, ...] | None) -> Specification:
             ("ref|string", "TomeArt", "RemnantArt"),
             ("ref", "Mods", "Mod"),
             ("ref|string", "EnemyArt", "TomeArt2"),
-            ("ref|out", "Key1"),
+            ("ref", "Mods", "Key1"),
             ("int", "Unknown0"),
         ),
         "Expedition2RunesWeights.dat": table(
@@ -4172,7 +4173,7 @@ def _schema_at(patch: tuple[int, ...] | None) -> Specification:
             ("ref|list|int", "Data4"),
             ("ref|list|byte", "Data5"),
             ("ref|string", "Unknown42"),
-            ("ref|list|ref|out", "Keys3"),
+            ("refs", "Mods", "Keys3"),
             virtual_fields=(
                 Alias("MonsterTypesKey", "MonsterType"),
                 Alias("ModsKeys", "Mods"),
@@ -6493,7 +6494,7 @@ def _schema_at(patch: tuple[int, ...] | None) -> Specification:
             ("ref|list|ref|out", "Keys0"),
             ("int", "Unknown1"),
             UNIQUE_ID,
-            ("ref|list|ref|out", "Keys1"),
+            ("refs", "Mods", "Keys1"),
         ),
         "VeiledModArt.dat": table(
             UNIQUE_ID,
@@ -6719,7 +6720,7 @@ def _schema_at(patch: tuple[int, ...] | None) -> Specification:
         edit("EndgameQuickTravelHubs.dat", 8, (("bool", "Flag0"),))
         edit("EssenceMods.dat", 6, (("bool", "Flag0"),))
         edit("Expedition2OlrothsLegacyRuneClient.dat", 3, (("ref|list|ref|out", "Keys0"),))
-        edit("Expedition2Runes.dat", 6, (("ref|out", "Key1"), ("int", "Unknown0")))
+        edit("Expedition2Runes.dat", 6, (("ref", "Mods", "Key1"), ("int", "Unknown0")))
         edit("FixedHideoutDoodadTypes.dat", 7, (("bool", "Flag1"),))
         edit(
             "GameObjectTasksFromStats.dat",
@@ -6861,7 +6862,7 @@ def _schema_at(patch: tuple[int, ...] | None) -> Specification:
             (("int", "Domain", {"enum": "MOD_DOMAIN"}),),
             (("int", "Domain", {"enum": "MOD_DOMAIN_0_5"}),),
         )
-        edit("MonsterVarieties.dat", 91, (("ref|list|ref|out", "Keys3"),))
+        edit("MonsterVarieties.dat", 91, (("refs", "Mods", "Keys3"),))
         edit(
             "MysteryBoxes.dat",
             2,

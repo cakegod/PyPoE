@@ -47,15 +47,15 @@ fn test_legacy_schema_absent(t: Test&) {
     t.equal(legacy.len, 0);
 }
 
-fn header_for(patch: u8[:], name: u8[:]) -> u8[>..] {
-    for spec in game::catalog(2, patch) {
+fn header_for(patch: u8[:], name: u8[:], game_id: i64 = 2) -> u8[>..] {
+    for spec in game::catalog(game_id, patch) {
         if spec.name == name { return storage::headers(spec.header); }
     }
     return str("");
 }
 
-fn check_keys<T>(t: T&, patch: u8[:], name: u8[:], keys: const u8[:][:], target: u8[:]) {
-    let raw = header_for(patch, name);
+fn check_keys<T>(t: T&, patch: u8[:], name: u8[:], keys: const u8[:][:], target: u8[:], game_id: i64 = 2) {
+    let raw = header_for(patch, name, game_id);
     let headers = split(raw, 0);
     t.truth(headers.len >= 3);
     var nodes: json::Node[>..] = [];
@@ -68,6 +68,39 @@ fn check_keys<T>(t: T&, patch: u8[:], name: u8[:], keys: const u8[:][:], target:
         let value, ok = json::as_string(json::member(field, "key"));
         t.truth(ok, key);
         t.equal(value, target, key);
+    }
+}
+
+fn test_reviewed_targets(t: Test&) {
+    check_keys(t, "", "EnvironmentTransitions.dat", ["Environment"], "MiscObjects.dat", 1);
+    for patch in ["0.5.5.10", "1.0.0.4.3", "1.0.0.5.3"] {
+        check_keys(t, patch, "EnvironmentTransitions.dat", ["Environment"], "MiscObjects.dat");
+        if patch == "0.5.5.10" { continue; }
+        check_keys(t, patch, "Expedition2Runes.dat", ["Key1"], "Mods.dat");
+        check_keys(t, patch, "MonsterVarieties.dat", ["Keys3"], "Mods.dat");
+        check_keys(t, patch, "UniqueSoulEntrapment.dat", ["Keys1"], "Mods.dat");
+    }
+}
+
+fn test_crafting_list_boundary(t: Test&) {
+    // One four-byte value immediately followed by a foreign row, not a single 64-bit key.
+    var raw: u8[>..] = [];
+    binary::write_u32le(raw, 1);
+    raw.resize(4 + 76, 0);
+    for value in [1, 8, 1, 12] { binary::write_i64le(raw, value); }
+    raw.resize(4 + 206, 0);
+    raw.push_n(0xbb, 8);
+    binary::write_i32le(raw, 1);
+    binary::write_i64le(raw, 6);
+    raw.push_n(0, 8);
+    for patch in ["0.5.5.10", "1.0.0.5.3"] {
+        let cols = game::schema(2, patch, "CraftingBenchOptions");
+        let table = game::open_dat(raw, cols, 8);
+        let values, valid = table.list(0, table.column("Keys1"));
+        let categories, ok = table.list(0, table.column("CraftingCategory"));
+        t.truth(valid && ok);
+        t.equal(values.integer(0), 1);
+        t.equal(categories.integer(0), 6);
     }
 }
 
@@ -224,8 +257,8 @@ fn bundled_catalog<T>(t: T&, game_id: i64, patch: u8[:], count: i64) {
     t.equal(reload.len, count);
     let digest = game::layout_digest_for(game_id, patch);
     t.equal(digest.len, 64);
-    let expected = if game_id == 1 { "f3145df057851779cd45858ad3638a6c18950ed66e6409e3fea108dfafde59ef" }
-        else { "6d1d5dbdc186ffdd393a39839fb0631960a761241ced62d9ab407c6d27096bd0" };
+    let expected = if game_id == 1 { "6bb76ede5bf3daaa7bbc2fd5080ef13b7b3dff63cf751e2d395e04645c6b0a24" }
+        else { "ccdde1bc5a77396e20c15a100cb6cdbff86b9a32635143ae0e63f21d79746731" };
     t.equal(digest, expected);
     var layouts = dictionary<const u8[:], const u8[:]> {};
     for spec in tables { t.truth(layouts.insert(spec.name, spec.description), spec.name); }

@@ -1311,7 +1311,7 @@ def shared_tables() -> dict[str, TableSpec]:
             ID,
             ("ref|list|ref|string", "OTFiles", {"file_path": True, "file_ext": ".ot"}),
             ("int", "Unknown0"),
-            ("refs", "Environments", "Environment"),
+            ("refs", "MiscObjects", "Environment"),
             ("ref|list|ref|string", "Data0"),
             ("float", "Unknown1"),
         ),

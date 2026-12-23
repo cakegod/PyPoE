@@ -1284,7 +1284,7 @@
 2		CostTypes	Id:ref|string Stat:ref|out FormatText:ref|string Divisor:int PerMinute:bool
 2		CountdownTimers	Id:ref|string BackgroundArt:ref|string Text:ref|string FightCountdown:ref|out Countdown:ref|list|ref|out Unknown0:int Unknown1:int Unknown2:int Unknown3:float Unknown4:int Unknown5:float
 2		CraftableModTypes	ModType:ref|out HASH16:ushort
-2		CraftingBenchOptions	Id:ref|string Unknown0:ref|string Data0:ref|list|byte Unknown1:ref|string SortCategory:ref|out Unknown2:int Keys0:ref|list|ref|out Keys1:ref|list|ref|out CraftingCategory:ref|list|ref|out Data1:ref|list|byte Data2:ref|list|byte Flag0:bool Data3:ref|list|byte Data4:ref|list|byte Key0:ref|out Key1:ref|out Flag1:bool
+2		CraftingBenchOptions	Id:ref|string Unknown0:ref|string Data0:ref|list|byte Unknown1:ref|string SortCategory:ref|out Unknown2:int Keys0:ref|list|ref|out Keys1:ref|list|int CraftingCategory:ref|list|ref|out Data1:ref|list|byte Data2:ref|list|byte Flag0:bool Data3:ref|list|byte Data4:ref|list|byte Key0:ref|out Key1:ref|out Flag1:bool
 2		CraftingBenchSortCategories	Id:ref|string Name:ref|out IsVisible:bool
 2		CraftingBenchSpecificOptionId	Unknown0:ref|string Key0:ref|out
 2		CraftingBenchTypes	Id:ref|string HideoutDoodad:ref|out Flag0:bool

@@ -15,7 +15,7 @@ fn table(g: Graph&, rows: i64) {
     if rows < 0 || rows > 2147483647 - g.heads.len { abort("graph row limit"); }
     if g.bases.len >= 2147483647 { abort("graph table limit"); }
     g.bases.push(g.heads.len as i32);
-    g.heads.resize(g.heads.len + rows, Heads {});
+    g.heads.push_n(Heads {}, rows);
 }
 
 fn owner(g: Graph&, node: i64) -> i64 {

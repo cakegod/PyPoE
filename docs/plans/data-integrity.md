@@ -98,3 +98,41 @@ Single local runs with the same measurement wrapper; not evidence of a speedup. 
 **Coverage.** Joining `table` records by name across the reports: 10 PoE 1 and 266 PoE 2 missing names open in the other game, 21 shared names are absent in both (42 candidates), and 15 missing PoE 2 names have no PoE 1 declaration. This accounts for all 333, not why the client omitted them. Of 26 extra paths, 18 are empty; `mat_table.dat` and `languages.dat` in each game do not show standard row framing. Four PoE 1 candidates have data (rows × apparent stride): `LeaderboardMapDeviceLabel` 12×88, `LeaderboardMapDevice` 3×100, `GraphicalItemReceptacleSlot` 4×96, `BetrayalJobMonsterVarieties` 4×32. Keep them outside the graph pending field verification.
 
 **Named-key exceptions.** Keep these as unresolved observations, not edges. Python on independently extracted PoE 1 bytes confirmed all 1,664 `WorldAreas.FirstEntry_NPCsKey` misses are empty strings, not null pointers. `ComponentAttributeRequirements.BaseItemTypesKey` has 15 nonblank misses (11 test effect paths and four weapon paths ending in 0). Both `Achievements.SetId` and `AchievementSetRewards.SetId` miss 10 times each against `AchievementSetsDisplay.Id` (51, 65, 70, 73, 74, 77, 78); PoE 2 misses twice per column starting with 4. Do not silently substitute row numbers. Before including these relationships in phase 2, review optional-key semantics and historical data. No graph or exporter behavior is inferred from frequency alone.
+
+## Phase 2: checked reference graph
+
+Use the same native profiler and setup above. No extra argument means no graph and the original TSV. Each graph command builds a fresh in-memory index and appends records before `end`. Keep the complete report for provenance; use filters only for display. Check exit status (including with pipelines) and `end` before consuming a report.
+
+```bash
+set -o pipefail
+out=.cache/goose/integrity
+client=.cache/pypoe/3.30.0.9.2
+"$out/profile" 1 3.30.0.9.2 "$client" graph > "$out/graph.tsv"
+"$out/profile" 1 3.30.0.9.2 "$client" references BaseItemTypes.dat 0 | awk -F '\t' '$1=="reference"'
+"$out/profile" 1 3.30.0.9.2 "$client" impact BaseItemTypes.dat 0 3 | awk -F '\t' '$1=="impact"'
+"$out/profile" 1 3.30.0.9.2 "$client" edges > "$out/edges.tsv"
+tools/goose-test verify goose/tests/graph.goose
+```
+
+**Contract.** Nodes are all opened rows. Edges are matched declared `row`, `offset` or `named` occurrences, not assertions of semantic correctness. A target key must yield a unique index. Missing keys, invalid indices, unavailable targets, unbound columns, nulls and malformed reads create no edges; the original column findings remain in the report. No inferred relationships. There is no separate per-edge confidence score or corroboration flag. The build, layout digest, table path and physical column records identify each declaration and its check. IDs are deterministic for the same catalog and inputs only; never join numeric IDs across snapshots.
+
+- `graph`: nodes, matched occurrences, logical array bytes, scan/build ns, verification ns. `graph` mode adds `lookup`: direction, rows queried, sum of opposite node IDs plus one per occurrence, elapsed ns. This measures a full in-memory sweep, not command startup or random-access latency.
+- `query`: mode, seed table (exact name), zero-based row, optional maximum hops. `reference`: direction relative to seed, source table, row, column name, element, target table, row. Scalars have element 0. Both directions use newest occurrence first. Duplicates are retained; a self-reference appears in both directions.
+- `impact`: shortest reverse distance, table, row. Breadth-first traversal reports each reachable dependent once up to the requested hop limit, excluding the seed even in cycles. This is potential data dependency, not proof a wiki page changes.
+- `edges` mode emits `relation`: ID, source table ID, physical column ordinal, target table ID; `edge`: global source node, global destination node, relation ID, element. Table IDs follow `table` record order, column ordinals follow `column` order within that table. Add the row to the sum of preceding nonnegative table counts for a global node. All indices start at zero.
+
+Two 32-bit heads per node and a single 24-byte record per occurrence (source, destination, relation, element, next outgoing, next incoming) avoid a second copy of the payload. Storage totals include the 12-byte relation records and 4-byte table bases, not spare capacity, catalog or reader scratch. Each chain must descend strictly in edge ID and have the correct node and table owner. Counts must cover every edge once in each direction and equal checked minus invalid. A failed invariant aborts instead of returning query results.
+
+### Local measurements, same builds as phase 1
+
+| Metric | PoE 1 | PoE 2 |
+|---|---:|---:|
+| Nodes / matched occurrences | 578,289 / 1,758,673 | 544,273 / 1,123,997 |
+| Logical index bytes | 46,864,380 | 31,365,644 |
+| Scan + build / verify | 2.242 s / 29.3 ms | 2.251 s / 18.2 ms |
+| Outgoing / incoming sweep | 5.28 / 16.01 ms | 3.66 / 10.31 ms |
+| Whole graph command / peak RSS (KiB) | 2.30 s / 222,744 | 2.29 s / 311,048 |
+| Plain profiler before change / peak RSS (KiB) | 2.47 s / 180,112 | 2.22 s / 281,316 |
+| Plain profiler after change / peak RSS (KiB) | 2.27 s / 180,784 | 2.08 s / 285,472 |
+
+Single warm local runs with `measure.c`; small differences are noise. Plain reports matched byte for byte. Directory scratch is scoped before graph construction. As an independent query check, Python replayed `edges` into outgoing and incoming lists sharing `(src,dst,relation,element)` tuples. Summing `e[1]+1` over every outgoing list and `e[0]+1` over every incoming list matched both native digests (124/254 ms and 80/157 ms respectively). This compares traversals only, not Python DAT loading. Replaying newest first also reproduced all 160/13 reference records and 19/11 three-hop dependents for `BaseItemTypes.dat` row 0. Replay checks indexing and traversal, not the original schema interpretation. The native tests add cases, not migrated Python coverage; inventory is unchanged.

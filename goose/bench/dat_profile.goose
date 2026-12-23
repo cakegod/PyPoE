@@ -53,7 +53,7 @@ fn named_index(root: u8[:], index: storage::Index&, input: Input, spec: game::Ta
     return !c.many && (c.kind == game::Kind.Text) == (kind == game::Kind.Text) && keys.build(table, c);
 }
 
-fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game::TableSpec[:], pos: i64, positions: dictionary<const u8[:], i64>&, totals: Totals&) {
+fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game::TableSpec[:], pos: i64, positions: dictionary<const u8[:], i64>&, totals: Totals&, graph: profiling::Graph?) {
     let input = inputs[pos];
     let spec = specs[pos];
     var bytes: u8[>..] = [];
@@ -88,12 +88,15 @@ fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game
             if dest && inputs[dest].rows >= 0 && ok {
                 if key.len == 0 { link = if offset == 0 { "row" } else { "offset" }; }
                 else if named_index(root, index, inputs[dest], specs[dest], key, c.kind, keys) { link = "named"; }
-                if link != "unavailable" { rows = inputs[dest].rows; }
+                if link != "unavailable" {
+                    rows = inputs[dest].rows;
+                    if graph { graph.relation(pos, dest, i - 1); }
+                }
             }
             if rows < 0 { totals.unavailable++; }
         } else if c.kind == game::Kind.Ref { link = "unbound"; }
-        let p = if link == "named" { profiling::profile(t, c, rows, 0, keys) }
-                else { profiling::profile(t, c, rows, offset) };
+        let p = if link == "named" { profiling::profile(t, c, rows, 0, keys, graph) }
+                else { profiling::profile(t, c, rows, offset, null, graph) };
         if starts_with(c.name, "Unknown") { totals.unknown++; }
         if c.many { totals.elements += p.values + p.nulls; }
         totals.values += p.values;
@@ -109,10 +112,92 @@ fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game
     if i != t.columns.len { abort(spec.name); }
 }
 
+// Time exhaustive, in-memory lookups separately from client I/O and TSV output.
+fn benchmark(g: profiling::Graph&, reverse: bool) {
+    var digest: u64 = 0;
+    let before = clock_ns();
+    for node in g.heads.len {
+        g.each(node, reverse) { e =>
+            digest += (if reverse { e.src } else { e.dst }) as u64 + 1;
+        };
+    }
+    let elapsed = clock_ns() - before;
+    print("lookup\t", if reverse { "incoming" } else { "outgoing" }, "\t", g.heads.len, "\t", digest, "\t", elapsed);
+}
+
+fn query(g: profiling::Graph&, specs: game::TableSpec[:], inputs: Input[:], a: u8[:][:]) {
+    if a[4] == "graph" {
+        benchmark(g, false);
+        benchmark(g, true);
+        return;
+    }
+    if a[4] == "edges" {
+        for r, id in g.relations { print("relation\t", id, "\t", r.source, "\t", r.column, "\t", r.target); }
+        for e in g.edges { print("edge\t", e.src, "\t", e.dst, "\t", e.rel, "\t", e.element); }
+        return;
+    }
+    let row, ok = parse_int(a[6]);
+    for spec, i in specs {
+        if spec.name != a[5] { continue; }
+        if !ok || row < 0 || row >= inputs[i].rows { abort("unavailable graph row"); }
+        let node = g.bases[i] + row;
+        if a[4] == "impact" {
+            let hops, valid = parse_int(a[7]);
+            if !valid || hops < 1 { abort("expected positive hop count"); }
+            print("query\timpact\t", spec.name, "\t", row, "\t", hops);
+            g.impact(node, hops) { hit, depth =>
+                let owner = g.owner(hit);
+                print("impact\t", depth, "\t", specs[owner].name, "\t", hit - g.bases[owner]);
+            };
+        } else {
+            print("query\treferences\t", spec.name, "\t", row);
+            // High-fan-in targets often repeat a source relation thousands of times.
+            var labels: const u8[:][>..] = [];
+            labels.resize(g.relations.len, "");
+            for reverse in [false, true] {
+                g.each(node, reverse) { e =>
+                    let r = g.relations[e.rel];
+                    if labels[e.rel].len == 0 {
+                        let tokens = words(specs[r.source].description);
+                        let name, encoding, found = split_once(tokens[r.column], ':');
+                        labels[e.rel] = name;
+                    }
+                    print("reference\t", if reverse { "incoming" } else { "outgoing" }, "\t",
+                        specs[r.source].name, "\t", e.src - g.bases[r.source], "\t", labels[e.rel], "\t", e.element,
+                        "\t", specs[r.target].name, "\t", e.dst - g.bases[r.target]);
+                };
+            }
+        }
+        return;
+    }
+    abort("unknown graph table (use full catalog name including .dat)");
+}
+
+// Do not retain directory paths and uncatalogued payloads during the DAT scan.
+fn discover(root: u8[:], id: i64, patch: u8[:], paths: const u8[:][:], index: storage::Index&) {
+    var scan = storage::DirectoryScan { id };
+    if !storage::index_data(root, paths, index, -1, scan) { abort("invalid bundle index"); }
+    print("build\t", id, "\t", patch, "\t", game::layout_digest_for(id, patch));
+    var known = dictionary<u64, bool> {};
+    for path in paths { known.insert(storage::key(path, index.seed), true); }
+    for path in scan.paths {
+        if (ends_with(path, ".datc64") || ends_with(path, ".dat64") || ends_with(path, ".dat")) && !known.contains(storage::key(path, index.seed)) {
+            var data: u8[>..] = [];
+            if storage::load(root, path, index, data) {
+                let rows, width = profiling::shape(data);
+                print("uncatalogued\t", path, "\t", data.len, "\t", rows, "\t", width);
+            } else { print("uncatalogued\t", path, "\t-1\t-1\t-1"); }
+        }
+    }
+}
+
 fn main() {
+    let begin = clock_ns();
     let a = args();
-    if a.len != 4 || (a[1] != "1" && a[1] != "2") || !source::valid_patch(a[2]) || !is_dir(a[3]) {
-        abort("expected GAME (1 or 2), PATCH and existing client directory");
+    let mode_ok = a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges")) ||
+        (a.len == 7 && a[4] == "references") || (a.len == 8 && a[4] == "impact");
+    if !mode_ok || (a[1] != "1" && a[1] != "2") || !source::valid_patch(a[2]) || !is_dir(a[3]) {
+        abort("expected GAME (1 or 2), PATCH and existing client directory [graph|edges|references TABLE ROW|impact TABLE ROW HOPS]");
     }
     let id = if a[1] == "1" { 1 } else { 2 };
     let root = a[3];
@@ -131,20 +216,7 @@ fn main() {
         ends.push(paths.len);
     }
     var index = storage::Index {};
-    var scan = storage::DirectoryScan { id };
-    if !storage::index_data(root, paths[..], index, -1, scan) { abort("invalid bundle index"); }
-    print("build\t", id, "\t", a[2], "\t", game::layout_digest_for(id, a[2]));
-    var known = dictionary<u64, bool> {};
-    for path in paths { known.insert(storage::key(path, index.seed), true); }
-    for path in scan.paths {
-        if (ends_with(path, ".datc64") || ends_with(path, ".dat64") || ends_with(path, ".dat")) && !known.contains(storage::key(path, index.seed)) {
-            var data: u8[>..] = [];
-            if storage::load(root, path, index, data) {
-                let rows, width = profiling::shape(data);
-                print("uncatalogued\t", path, "\t", data.len, "\t", rows, "\t", width);
-            } else { print("uncatalogued\t", path, "\t-1\t-1\t-1"); }
-        }
-    }
+    discover(root, id, a[2], paths, index);
     var inputs: Input[>..] = [];
     var positions = dictionary<const u8[:], i64> {};
     var start = 0;
@@ -155,16 +227,29 @@ fn main() {
         start = ends[i];
         print("table\t", spec.name, "\t", input.status, "\t", input.path, "\t", input.rows);
     }
+    var graph = profiling::Graph {};
+    if a.len > 4 {
+        for input in inputs { graph.table(max(input.rows, 0)); }
+    }
     var totals = Totals {};
     var count = 0;
     for input, i in inputs {
         if input.rows < 0 { continue; }
-        scan_input(root, inputs, index, specs, i, positions, totals);
+        if a.len > 4 { scan_input(root, inputs, index, specs, i, positions, totals, graph); }
+        else { scan_input(root, inputs, index, specs, i, positions, totals, null); }
         count++;
     }
     print("summary\trecords\t", totals.records, "\tcolumns\t", totals.columns, "\tunknown\t", totals.unknown,
         "\tcells\t", totals.cells, "\tvalues\t", totals.values, "\tnulls\t", totals.nulls, "\telements\t", totals.elements,
         "\tmalformed\t", totals.malformed, "\tdeclared\t", totals.declared, "\tunavailable\t", totals.unavailable,
         "\tchecked\t", totals.checked, "\tinvalid\t", totals.invalid);
+    if a.len > 4 {
+        let built = clock_ns();
+        if graph.edges.len != totals.checked - totals.invalid || !graph.valid() { abort("inconsistent reference graph"); }
+        let verified = clock_ns();
+        let bytes = bytes_of(graph.bases).len + bytes_of(graph.heads).len + bytes_of(graph.relations).len + bytes_of(graph.edges).len;
+        print("graph\t", graph.heads.len, "\t", graph.edges.len, "\t", bytes, "\t", built - begin, "\t", verified - built);
+        query(graph, specs, inputs, a);
+    }
     print("end\t", count, "\t", specs.len);
 }

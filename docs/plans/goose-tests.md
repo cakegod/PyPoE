@@ -50,7 +50,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/game/test_text.py | 0 | 22 | 0 | 0 |
 | tests/unit/support/test_decorators.py | 0 | 0 | 0 | 6 |
 | tests/unit/support/test_mixins.py | 0 | 0 | 0 | 6 |
-| tests/unit/support/test_murmur2.py | 0 | 0 | 0 | 1 |
+| tests/unit/support/test_murmur2.py | 0 | 1 | 0 | 0 |
 | tests/unit/support/test_names.py | 0 | 0 | 0 | 7 |
 | tests/unit/table_export/test_json.py | 0 | 0 | 0 | 8 |
 | tests/unit/table_export/test_table_lookup.py | 0 | 0 | 0 | 9 |
@@ -149,4 +149,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 39 | 2999 | 1 | 2082 |
+| Total | 39 | 3000 | 1 | 2081 |

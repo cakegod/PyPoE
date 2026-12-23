@@ -1,6 +1,9 @@
+import pytest
+
 from pypoe.support.murmur2 import murmur2_64a
 
 
+@pytest.mark.ported("murmur2.goose")
 def test_murmur64a_complete_words_and_every_tail_length() -> None:
     # Fixed unsigned reference vectors for one full word plus zero to eight bytes.
     data = bytes(range(0xF0, 0x100))

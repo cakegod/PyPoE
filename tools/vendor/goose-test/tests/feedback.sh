@@ -167,7 +167,17 @@ for filter in 'Ice Nova' 'Ice%20Nova'; do
     must_grep "$label" '1 passed, 0 failed, 0 skipped; 1 iterations'
 done
 run_status M8_filter_dup 0 ./goose-test run tests/feedback/labels.goose --native --quiet --filter 'labels::test_labels[dup]'
-must_grep M8_filter_dup '2 passed, 0 failed, 0 skipped; 2 iterations'
+must_grep M8_filter_dup '1 passed, 0 failed, 0 skipped; 1 iterations'
+run_status property_id 1 ./goose-test run tests/guards.goose --debug --filter 'guards::test_property[seed=12,case=1]'
+must_grep property_id 'FAIL guards::test_property[seed=12,case=1]'
+run_status mixed_rows 0 ./goose-test list tests/feedback/identity.goose --rows
+for id in @1 1 1a same 'same#2'; do
+    must_grep_count mixed_rows "identity::test_mixed[$id]" 1
+    run_status exact 0 ./goose-test run tests/feedback/identity.goose --debug --filter "identity::test_mixed[$id]"
+    must_grep exact '1 passed, 0 failed'
+done
+run_status display 0 ./goose-test verify tests/feedback/identity.goose --filter 'test_mixed[=same]'
+must_grep_count display '3 passed, 0 failed' 2
 run_status M8_filter_dup2 0 ./goose-test run tests/feedback/labels.goose --native --quiet --filter 'labels::test_labels[dup#2]'
 must_grep M8_filter_dup2 '1 passed, 0 failed, 0 skipped; 1 iterations'
 run_status M8_filter_numeric 0 ./goose-test run tests/feedback/labels.goose --native --quiet --filter 'labels::test_labels[3]'

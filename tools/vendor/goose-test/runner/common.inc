@@ -77,11 +77,12 @@ fn start_suite(){
     xml(suite_xml,suite_name);
     let rows_mode=a[1]=="list" && enabled("--rows");
     var ids:i64[>..]=[];
-    let bracket=find(a[2],"["); let case_filter=find(a[2],"]");
+    let bracket=find(a[2],"["); let case_filter=a[2].len-1;
     if bracket>=0 && (!ends_with(a[2],"]") || bracket+2>=a[2].len) {abort("invalid case filter");}
     let pattern=if bracket<0 {a[2]} else {a[2][..bracket]};
     for i in total_tests {
-        if pattern.len>0 && find(key(i),pattern)<0 {continue;}
+        if find(pattern,"::")>=0 {if key(i)!=pattern {continue;}}
+        else if pattern.len>0 && find(key(i),pattern)<0 {continue;}
         if retry_mode && find(prior,str("\n",key(i),"\n"))<0 && find(prior,str("\n",key(i),"["))<0 {continue;}
         ids.push(i);
         if a[1]=="list" && !rows_mode {print(name(i));}

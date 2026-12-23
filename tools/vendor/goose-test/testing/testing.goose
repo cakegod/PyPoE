@@ -11,6 +11,7 @@ enum Outcome { Pass, Skip { message: u8[] }, Fail { message: u8[] }, Pending { m
 struct Row { id: RowId.., outcome: Outcome.., ns: i64 = 0 }
 struct RetryCase { seed: i64, index: i64 }
 root struct Test {
+    label_counts:        dictionary<const u8[:], i64>  = dictionary<const u8[:], i64> {},
     reserved_labels:     u8[>..]                       = [],
     retries:             dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
     retry_rows:          bool                          = false,
@@ -616,30 +617,34 @@ fn generated_label(seed: i64, index: i64) -> u8[>..] { return str("seed=", seed,
 fn require_iteration_assertion(t: Test&, before: i64) {
     if t.strict && before == t.assertions { return "no assertions" from execute; }
 }
-fn label_reserved(t, id: u8[:]) -> bool {
-    return find(t.reserved_labels, str("\0", id, "\0")) >= 0;
-}
-fn reserve_label(t, id: u8[:]) {
-    t.reserved_labels.push(0); t.reserved_labels.append(id); t.reserved_labels.push(0);
-}
-fn unique_label(t, label: u8[:]) -> u8[>..] {
-    let base = encode_label(label);
-    if base.len == 0 { fail_raw(t, "invalid case label: display label is empty"); }
-    var id = copy(base);
-    var suffix = 2;
-    while t.label_reserved(id) {
-        id = str(base, "#", suffix);
-        suffix++;
+// Encoded labels never contain literal @ or #. Reserve decimal IDs for cases
+// and keep only unsuffixed bases in the index, including on filtered runs.
+fn unique_label(t, label: u8[:], explicit: bool = false) -> u8[>..] {
+    if label.len == 0 { fail_raw(t, "invalid case label: empty id"); }
+    var numeric = true;
+    for c in label { if c < '0' || c > '9' { numeric = false; break; } }
+    var base = if numeric { str("@", label) } else { encode_label(label) };
+    let count = t.label_counts.get(base[..]);
+    if count {
+        if explicit { fail_raw(t, str("duplicate case id: ", label)); }
+        count++;
+        format(base, "#", count);
+    } else {
+        let start = t.reserved_labels.len;
+        t.reserved_labels.append(base);
+        t.label_counts.insert(t.reserved_labels[start..], 1);
     }
-    t.reserve_label(id);
-    return id;
+    return base;
 }
 fn run_row<Body>(t, id: u8[:], label: u8[:], number: i64, numeric: bool) {
     if t.iteration >= 0 { t.fail("nested case ranges are ambiguous"); }
     let i = t.seen; t.seen++;
     var allowed = t.selected < 0 || t.selected == i;
     if allowed && t.row_filter.len > 0 {
-        allowed = if numeric { t.row_filter == str(number) } else { t.row_filter == id || t.row_filter == label };
+        let filter = t.row_filter;
+        if filter[0] == '=' { allowed = if numeric { filter[1..] == str(number) } else { filter[1..] == label }; }
+        else if numeric { allowed = filter == str(number); }
+        else { allowed = filter == id || (find(filter, " ") >= 0 && filter == label); }
     }
     if !allowed || (t.failed && t.fail_fast) { return; }
     if t.retry_rows {
@@ -664,16 +669,16 @@ fn run_row<Body>(t, id: u8[:], label: u8[:], number: i64, numeric: bool) {
         else if message.len > 0 { t.rows.push(Row { id: RowId.Number { value: number }, outcome: Outcome.Fail { message: copy(message) }, ns: ns }); }
         else { t.rows.push(Row { id: RowId.Number { value: number }, outcome: Outcome.Pass, ns: ns }); }
     } else {
-        let row_id_value = if id.len > 0 { str(id) } else { t.unique_label(label) };
-        let row_display = if label.len > 0 { str(label) } else { str(row_id_value) };
+        let row_id_value = id;
+        let row_display = if label.len > 0 { label } else { row_id_value };
         if t.pending_outcome {
-            t.rows.push(Row { id: RowId.Named { id: copy(row_id_value), label: copy(row_display) }, outcome: Outcome.Pending { message: copy(message) }, ns: ns });
+            t.rows.push(Row { id: RowId.Named { id: str(row_id_value), label: str(row_display) }, outcome: Outcome.Pending { message: copy(message) }, ns: ns });
         } else if t.skipped {
-            t.rows.push(Row { id: RowId.Named { id: copy(row_id_value), label: copy(row_display) }, outcome: Outcome.Skip { message: copy(message) }, ns: ns });
+            t.rows.push(Row { id: RowId.Named { id: str(row_id_value), label: str(row_display) }, outcome: Outcome.Skip { message: copy(message) }, ns: ns });
         } else if message.len > 0 {
-            t.rows.push(Row { id: RowId.Named { id: copy(row_id_value), label: copy(row_display) }, outcome: Outcome.Fail { message: copy(message) }, ns: ns });
+            t.rows.push(Row { id: RowId.Named { id: str(row_id_value), label: str(row_display) }, outcome: Outcome.Fail { message: copy(message) }, ns: ns });
         } else {
-            t.rows.push(Row { id: RowId.Named { id: copy(row_id_value), label: copy(row_display) }, outcome: Outcome.Pass, ns: ns });
+            t.rows.push(Row { id: RowId.Named { id: str(row_id_value), label: str(row_display) }, outcome: Outcome.Pass, ns: ns });
         }
     }
     if message.len > 0 && !t.skipped && !t.pending_outcome { t.failed = true; }
@@ -684,11 +689,7 @@ fn named<Body>(t, label: u8[:]) {
     t.run_row(id, label, -1, false) { Body(); };
 }
 fn named_id<Body>(t, id: u8[:], label: u8[:]) {
-    let encoded = encode_label(id);
-    if encoded.len == 0 { t.fail_raw("invalid case label: explicit id is empty"); }
-    var value = copy(encoded);
-    if t.label_reserved(value) { t.fail_raw(str("duplicate case id: ", id)); }
-    t.reserve_label(value);
+    let value = t.unique_label(id, true);
     t.run_row(value, label, -1, false) { Body(); };
 }
 fn cases<Body>(t, n: i64) {

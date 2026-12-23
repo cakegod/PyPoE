@@ -153,6 +153,23 @@ fn empty_gem_level(t: game::Table&, row: i64) -> bool {
     return true;
 }
 
+fn select_fixed(levels: GemLevels&, rows: game::Table&, kind: u8[:]) {
+    let n = levels.requirements.first;
+    if n <= 20 && levels.timing.get(n) >= 0 {
+        if n == 1 && kind == "GemProgressionSingleLevel" && levels.primary.get(1) >= 0 { levels.fixed = 1; }
+        if kind == str("FixedLevel", n) && levels.timing.count == 1 && levels.primary.count == 1 {
+            if levels.primary.get(n) >= 0 { levels.fixed = n; }
+            // Hydra's only row is a level-one placeholder without scaling data.
+            else if levels.primary.first == 1 && empty_gem_level(rows, levels.primary.get(1)) {
+                levels.primary.rows[n] = levels.primary.rows[1];
+                levels.primary.rows[1] = -1;
+                levels.primary.first = n;
+                levels.fixed = n;
+            }
+        }
+    }
+}
+
 fn join(levels: GemLevels&, s: SkillData&, pick: GemChoice, err: u8[>..]&) -> bool {
     let effect = pick.effect;
     let xp = gem_ref(s.skills, pick.gem, "ItemExperienceType");
@@ -164,19 +181,8 @@ fn join(levels: GemLevels&, s: SkillData&, pick: GemChoice, err: u8[>..]&) -> bo
     if !levels.timing.collect(s.index.timings, s.timing, effect, "Level", err)
         || !levels.primary.collect(s.index.levels, s.rows, levels.stat_set, "GemLevel", err)
         || !levels.requirements.collect(s.index.experience, s.xp, xp, "ItemCurrentLevel", err) { return false; }
-    let n = levels.requirements.first;
-    if !levels.support && levels.requirements.count == 1 && n <= 20 && levels.timing.get(n) >= 0 {
-        let kind = gem_text(s.types, xp, "Id");
-        if n == 1 && kind == "GemProgressionSingleLevel" && levels.primary.get(1) >= 0 { levels.fixed = 1; }
-        if kind == str("FixedLevel", n) && levels.timing.count == 1 && levels.primary.count == 1 {
-            if levels.primary.get(n) >= 0 { levels.fixed = n; }
-            // Hydra's only row is a level-one placeholder without scaling data.
-            else if levels.primary.first == 1 && empty_gem_level(s.rows, levels.primary.get(1)) {
-                levels.primary.rows[n] = levels.primary.rows[1];
-                levels.primary.rows[1] = -1;
-                levels.fixed = n;
-            }
-        }
+    if !levels.support && levels.requirements.count == 1 {
+        levels.select_fixed(s.rows, gem_text(s.types, xp, "Id"));
     }
     levels.count = if levels.fixed > 0 { 1 } else { levels.primary.consecutive() };
     levels.visible = gem_limit(levels.count, levels.support);

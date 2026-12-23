@@ -197,3 +197,79 @@ fn test_primary_internal_status(t: Test&) {
         t.equal(audit.internal, if effect == 0 { "" } else { "Primary description marked internal by the client" });
     }
 }
+
+fn test_fixed_projection(t: Test&) {
+    var data = Fake {};
+    data.fake_init(4);
+    data.fake_row();
+    data.fake_int(0, 0, 58);
+    data.fake_finish();
+    let fields = game::layout("Level:int", 8);
+    let xp = game::open_dat(data.data, fields, 8);
+    t.each([0, 2, 14, 16]) { tier =>
+        var levels = GemLevels { fixed: 14, count: 1, visible: 1 };
+        let _ = levels.primary.put(14, 0);
+        let _ = levels.timing.put(14, 0);
+        let _ = levels.requirements.put(14, 0);
+        var page = SkillPage {};
+        page.progression.count = 1;
+        page.progression.fixed = 14;
+        page.progression.gem_property(page.bytes, 0, "spirit_reservation_flat", "100");
+        page.progression.gem_property(page.bytes, 14, "level_requirement", "58");
+        t.truth(page.pack());
+        var valid = GemAudit {};
+        valid.check_axes(levels, tier);
+        valid.check_fixed(levels, xp, page.fields);
+        t.equal(valid.items.len, 0);
+        for &field in page.fields {
+            if field.key == "gem_levels" { field.value = "level;field;value\n14;level_requirement;57"; }
+        }
+        var wrong = GemAudit {};
+        wrong.check_fixed(levels, xp, page.fields);
+        t.truth(wrong.failed);
+        t.equal(wrong.items[0].check, "wrong_progression_value");
+        t.equal(wrong.details[0].key, "field");
+        for &field in page.fields { if field.key == "gem_fixed_level" { field.value = "1"; } }
+        var marker = GemAudit {};
+        marker.check_fixed(levels, xp, page.fields);
+        t.equal(marker.items[0].check, "wrong_fixed_level");
+        for &field in page.fields { if field.key == "gem_fixed_level" { field.value = "14"; } }
+        levels.primary = GemAxis {};
+        var absent = GemAudit {};
+        absent.check_fixed(levels, xp, page.fields);
+        t.equal(absent.items[0].check, "missing_fixed_level");
+        t.truth(absent.failed);
+    };
+}
+
+fn test_static_level_fallback(t: Test&) {
+    var data = Fake {};
+    data.fake_init(60);
+    data.fake_row();
+    data.fake_row();
+    data.fake_ref(1, 0, 1);
+    data.fake_ref(1, 8, 8);
+    binary::write_u64le(data.payload, 1);
+    binary::write_u64le(data.payload, 0);
+    data.fake_finish();
+    let fields = game::layout("FloatStats:ref|list|ref|out AdditionalStats:ref|list|ref|out AdditionalFlags:ref|list|ref|out BaseMultiplier:int SpellCritChance:int AttackCritChance:int", 8);
+    let rows = game::open_dat(data.data, fields, 8);
+    t.equal(rows.count, 2);
+    for kind, i in ["FixedLevel8", "FixedLevel8", "Normal", "FixedLevel8", "GemProgressionSingleLevel"] {
+        var levels = GemLevels {};
+        let _ = levels.requirements.put(if i == 4 { 1 } else { 8 }, 0);
+        let _ = levels.timing.put(if i == 1 || i == 4 { 1 } else { 8 }, 0);
+        let _ = levels.primary.put(if i == 2 { 8 } else { 1 }, if i >= 3 { 1 } else { 0 });
+        if i == 4 {
+            let _ = levels.timing.put(2, 1);
+            let _ = levels.primary.put(2, 1);
+        }
+        levels.select_fixed(rows, kind);
+        t.equal(levels.fixed, [8, 0, 0, 0, 1][i]);
+        if i == 0 {
+            t.equal(levels.primary.get(8), 0);
+            t.equal(levels.primary.get(1), -1);
+            t.equal(levels.timing.get(8), 0);
+        }
+    }
+}

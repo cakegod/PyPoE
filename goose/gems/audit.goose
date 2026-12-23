@@ -92,6 +92,47 @@ fn level_finding(a: GemAudit&, check: const u8[:], levels: i64[:], owner: u8[:] 
     }
 }
 
+// A fixed gem has one packed level, keyed by its DAT level, not by tier.
+fn check_fixed(a: GemAudit&, levels: GemLevels&, xp: game::Table&, fields: GemField[:]) {
+    let n = levels.fixed;
+    if n == 0 { return; }
+    if levels.primary.get(n) < 0 {
+        a.finding("missing_fixed_level", "", true);
+        a.detail("level", n);
+        return;
+    }
+    let marker = gem_value(fields, "gem_fixed_level");
+    if (n == 1 && marker.len > 0) || (n > 1 && gem_index(marker) != n) {
+        a.finding("wrong_fixed_level", "", true);
+        a.detail("expected", n);
+        a.detail("actual", marker);
+        return;
+    }
+    var packed = GemProgression {};
+    if decode_gem(fields, packed).len > 0 || packed.count != 1 {
+        a.finding("wrong_level_keys", "", true);
+        return;
+    }
+    let row = levels.requirements.get(n);
+    if row < 0 { return; } // check_axes reports missing experience rows.
+    let expected = gem_int(xp, row, "Level");
+    var position = -1;
+    for r, i in packed.rows {
+        if r.key != "level_requirement" { continue; }
+        if r.table == "gem_static" { position = i; }
+        if r.table == "gem_levels" && r.group == n { position = i; break; }
+    }
+    let actual = if position >= 0 { packed.rows[position].value } else { "" };
+    let number, ok = parse_int(actual);
+    if !ok || number != expected {
+        a.finding("wrong_progression_value", "", true);
+        a.detail("field", "level_requirement");
+        a.detail("level", n);
+        a.detail("expected", expected);
+        a.detail("actual", actual);
+    }
+}
+
 fn check_axes(a: GemAudit&, levels: GemLevels&, tier: i64) {
     // All axes use DAT keys. The first engraving tier does not hide holes in
     // the primary projection, and a fixed gem keeps its original level.
@@ -244,6 +285,7 @@ fn check_skill(a: GemAudit&, s: SkillData&, pick: GemChoice, levels: GemLevels&,
     a.internal = internal_gem(gem_value(page.fields, "skill_id"), description);
     a.reasons.append(a.internal);
     let tier = gem_int(s.skills, pick.gem, "CraftingLevel");
+    a.check_fixed(levels, s.xp, page.fields);
     a.check_axes(levels, tier);
     a.check_mechanics(s, pick, levels, tier);
     for gap, i in page.gaps {

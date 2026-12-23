@@ -549,6 +549,7 @@ def test_internal_status_uses_client_identity_and_primary_text_only() -> None:
 
 
 @pytest.mark.parametrize("tier", [0, 2, 14, 16])
+@pytest.mark.ported("gem_audit.goose")
 def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values(tier: int) -> None:
     fields = {
         "gem_fixed_level": "14",
@@ -581,6 +582,7 @@ def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values(ti
     assert check()[0] == {"severity": "error", "check": "missing_fixed_level", "level": 14}
 
 
+@pytest.mark.ported("gem_audit.goose")
 def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_stats() -> None:
     from pypoe.wiki.poe2.skill_stats import single_gem_level
 

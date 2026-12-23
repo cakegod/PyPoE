@@ -242,9 +242,7 @@ fn snapshot(t, actual: u8[:], path: u8[:], reason: u8[:] = "", file: u8[:] = src
         return;
     }
     if actual == expected { return; }
-    var i = 0;
-    while i < actual.len && i < expected.len && actual[i] == expected[i] { i++; }
-    let difference = str(path, ": first difference at byte ", i, " (expected ", expected.len, " bytes, got ", actual.len, ")\nexpected:", hex_window(expected, i), "\nactual:  ", hex_window(actual, i), note(reason));
+    let difference = byte_difference(actual, expected, path, reason);
     if approving && write_file_atomic(path, actual) {
         t.approvals.append(path); t.approvals.push('\n');
         print("SNAPSHOT UPDATED ", difference);
@@ -262,9 +260,18 @@ fn hex_window(bytes: u8[:], offset: i64) -> u8[>..] {
 }
 fn compare_bytes(t, actual: u8[:], expected: u8[:], path: u8[:], file: u8[:], line: i64, reason: u8[:] = "") {
     if actual == expected { return; }
+    fail_raw(t, byte_difference(actual, expected, path, reason), file, line);
+}
+fn byte_difference(actual: u8[:], expected: u8[:], path: u8[:], reason: u8[:]) -> u8[>..] {
     var i = 0;
-    while i < actual.len && i < expected.len && actual[i] == expected[i] { i++; }
-    fail_raw(t, str(path, ": first difference at byte ", i, " (expected ", expected.len, " bytes, got ", actual.len, ")\nexpected:", hex_window(expected, i), "\nactual:  ", hex_window(actual, i), note(reason)), file, line);
+    var line = 1;
+    var start = 0;
+    while i < actual.len && i < expected.len && actual[i] == expected[i] {
+        if actual[i] == '\n' { line++; start = i + 1; }
+        i++;
+    }
+    return str(path, ": first difference at byte ", i, " (expected ", expected.len, " bytes, got ", actual.len,
+        ") line ", line, ", byte column ", i - start + 1, "\nexpected:", hex_window(expected, i), "\nactual:  ", hex_window(actual, i), note(reason));
 }
 fn file_equal(t, path: u8[:], expected: u8[:], reason: u8[:] = "", file: u8[:] = src_file(), line: i64 = src_line()) {
     record(t);

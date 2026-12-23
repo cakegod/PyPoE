@@ -43,6 +43,7 @@ done
 ./goose-test run "$out/many.goose" --native --fail-fast --quiet | grep -q '130 passed, 0 failed'
 ./goose-test verify examples/helpers.goose --strict --jobs 2
 reject run tests/hostile.goose --filter test_binary
+grep -q "first difference at byte 4 .*line 2, byte column 3" "$out/log"
 grep -q 'expected: bb' "$out/log"
 grep -q 'actual:   ff' "$out/log"
 reject run tests/hostile.goose --filter count

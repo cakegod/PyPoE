@@ -84,3 +84,5 @@ inherits by default and overlays supplied entries. `clear_environment: true`
 replaces the environment, even with no entries. Diagnostics show variable names,
 not their values; argv and captured output can still contain sensitive text.
 Use `--keep-failed` to retain failed scratch directories.
+
+`bytes_equal`, `file_equal` and snapshot mismatches show a zero-based byte offset, one-based line and byte column (LF boundaries), and bounded hex previews.

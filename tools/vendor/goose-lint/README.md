@@ -43,8 +43,8 @@ echo 'for i in 0..items.len { print(i); }' | .cache/goose/goose-lint -
 
 | Group | Default | Rules |
 | --- | --- | --- |
-| correctness | deny | `index-len` |
-| suspicious | warn | `unmet-expectation` |
+| correctness | deny | `index-len`, `negative-index`, `reversed-slice`, `negative-slice` |
+| suspicious | warn | `self-assignment`, `unmet-expectation` |
 | style | warn | `counted-loop` |
 | restriction | allow | `unchecked-cast` |
 
@@ -93,7 +93,10 @@ The front end and the rule engine are separate layers:
   create value nodes; cast targets recognize nested generic types without
   turning array lengths such as `T[T.len]` into value expressions.
 - `lint/parse_util.goose` contains declaration predicates, pattern binding,
-  generic lookahead and operator precedence. `lint/parser.goose` parses
+  generic lookahead and operator precedence. `lint/literals.goose` decodes
+  decimal and hexadecimal integer literals with underscores for the
+  constant-bound rules and skips overflowing or non-literal expressions.
+  `lint/parser.goose` parses
   qualified declarations, bounded generics with nested `>>` closes, struct
   `let`/`const` fields and `pad` entries, statements, patterns, expressions,
   calls, trailing function blocks with explicit or implicit `it` bindings,
@@ -119,15 +122,19 @@ Rules declare their facts explicitly:
 | --- | --- |
 | `counted-loop` | syntax |
 | `index-len` | syntax, scopes, bindings |
+| `negative-index` | syntax |
+| `reversed-slice` | syntax |
+| `negative-slice` | syntax |
 | `unchecked-cast` | syntax |
+| `self-assignment` | syntax, scopes, bindings |
 | `unmet-expectation` | comments, lines |
 
 ## Compiler facts
 
 The linter never guesses types, element types, aliases or overloads from
-identifier names. The four current rules need only syntax, scopes and
-bindings, so the built binary stays standalone and does not spawn the
-compiler. Where the language needs semantic facts, tests and future rules use
+identifier names. The eight current rules need only syntax, scopes, bindings
+and line comments, so the built binary stays standalone and does not spawn
+the compiler. Where the language needs semantic facts, tests and future rules use
 the pinned compiler:
 
 - Every UI fixture is checked with
@@ -147,7 +154,7 @@ the pinned compiler:
 - Type-sensitive rules added later must obtain compiler facts from these
   interfaces (`check --diagnostics json`, `lsp`, `--bce-lines`, generated C)
   instead of inferring aliases or overloads from names. The built linter and
-  none of the current four rules need to spawn the compiler or LSP at run
+  none of the current eight rules need to spawn the compiler or LSP at run
   time.
 
 ## Scope
@@ -164,8 +171,22 @@ slices, empty arrays, different element types and signed/unsigned cases are
 covered by UI tests. Bounded generic functions with nested `Foo<Bar>` bounds,
 qualified declarations, struct qualifiers/padding and trailing-block `it`
 bindings are covered in the internal and clean-case suites.
-`unchecked-cast` only matches an explicit `as!` expression; checked `as`
-casts stay clean. `unmet-expectation` only considers real line comments.
+`negative-index` matches a direct unary minus on a nonzero integer literal
+(decimal or hexadecimal, optional underscores) in an index. `xs[-0]`,
+`xs[-1 + 1]`, dynamic `xs[-n]`, comments, strings and raw strings are not
+reported. `reversed-slice` matches a slice only when both bounds are plain
+nonnegative integer literals and the start is greater than the end. Equal
+bounds, open bounds, dynamic or computed bounds and negative bounds (handled
+by `negative-slice`) stay clean. `negative-slice` matches a direct unary
+minus on a nonzero integer literal in either bound and reports the slice
+once, preferring the lower bound. `^k` bounds, `-0`, dynamic bounds,
+comments and strings stay clean. `self-assignment` matches plain `x = x`
+with the `=` operator only, when both names resolve to the same local `var`
+or parameter binding (unresolved standalone fragments also match). Fields,
+indexes, calls, compound assignments, different names, globals, comments
+and strings stay clean. `unchecked-cast` only matches an explicit `as!`
+expression; checked `as` casts stay clean. `unmet-expectation` only considers
+real line comments.
 No copy or append rewrites are recommended based on names alone. It never
 rewrites sources. Use `goose check` and `goose format --check` alongside it.
 Directory discovery uses glibc's `readlink` because Goose v2026.6's `os.is_dir`
@@ -176,7 +197,9 @@ follows symlinks.
 - `tests/rules.goose` uses `tests/support/` to check rule matches, exact
   locations (including BOM, CRLF and UTF-8 byte columns), scopes, bindings,
   aliases, qualified declarations, struct qualifiers, implicit `it`, bounded
-  generic functions and compiler-aligned spans in debug and native mode.
+  generic functions, constant bounds (hex, underscores, unary precedence,
+  comments, strings and near misses), self-assignment bindings and
+  compiler-aligned spans in debug and native mode.
 - `tests/cli.sh` checks policy, output formats, exit codes, traversal,
   expectations and stable JSON Lines keys. Its self-clean pass checks the
   linter sources and clean cases, not the intentionally bad UI fixtures.
@@ -185,35 +208,43 @@ follows symlinks.
   helper, not part of the linter build.
 - `tests/compiler.sh` compiles and runs every `tests/cases/*.goose` in debug
   and native mode, then compiles and runs every rule's before/after
-  explanation examples in both modes (expecting the debug bounds trap for
-  `index-len`'s before example).
+  explanation examples in both modes (expecting bounds traps in both modes
+  for `index-len`, `negative-index`, `reversed-slice` and `negative-slice`
+  before examples).
 - `tests/ui/*.goose` are exact-output Clippy-style UI tests. Each has an exact
   `.stderr` (text format) and `.jsonl` expectation, and an optional `.args`
   file. Clean cases have empty expectation files. `tests/ui.sh` compares both
   outputs and exit status exactly, validates every fixture with the compiler,
   and verifies the compiler span, LSP definition, BCE and generated-C facts
-  above. `generic_bounds.goose` covers all three rules inside a nested-bound
-  generic function; `lsp_binding.goose` is the clean LSP definition case.
+  above. `generic_bounds.goose` covers `counted-loop`, `index-len` and
+  `unchecked-cast` inside a nested-bound generic function; `lsp_binding.goose` is the clean LSP definition case.
+  `negative_index*`, `reversed_slice*`, `negative_slice*` and
+  `self_assignment*` add exact bad and clean near-miss cases for the new
+  correctness and suspicious rules.
 - `tests/cases/` holds valid near-miss counterexamples, including custom
   `.len()` methods, generic slices, bounded generic functions, struct
-  qualifiers/padding, nested scopes, checked casts and empty arrays, which
-  must stay lint-clean and produce identical debug/native output.
+  qualifiers/padding, nested scopes, checked casts, empty arrays,
+  `array_bounds_clean.goose` and `self_assignment_clean.goose`, which must
+  stay lint-clean and produce identical debug/native output.
 
 ### Performance
 
-Measured on the whole `goose/` tree (130 files, 20,160 lines) with
-`--deny-warnings`, 12 alternating runs each after a warm-up, on the cloud
+Measured on the whole `goose/` tree (130 files, 20,330 lines) with
+`--deny-warnings`, 16 alternating runs each after a warm-up, on the cloud
 checkout:
 
 | Version | Wall time per full-tree run | Median | Peak RSS |
 | --- | --- | --- | --- |
-| Before: token scanner | 6.2-8.6 ms | 6.4 ms | 20,148 KiB |
-| After: shared syntax front end | 29.5-45.4 ms | 30.2 ms | 20,148 KiB |
+| Before: token scanner | 5.9-9.0 ms | 6.2 ms | 16,828 KiB |
+| Previous: shared syntax front end | 29.5-45.4 ms | 30.2 ms | 20,148 KiB |
+| Current: shared front end and new rules | 30.6-37.9 ms | 31.6 ms | 16,828 KiB |
 
-The new front end pays about 0.23 ms per file for lexing, parsing, scopes,
-bindings and matching. Each file is analyzed once; rules share the syntax
-tree and fact set instead of rescanning tokens per rule. Both versions exit 0
-with identical empty stdout/stderr on this tree (the tree has no findings).
+The shared front end pays about 0.23 ms per file for lexing, parsing, scopes,
+bindings and matching. The four added rules share the same single node pass
+and add about 1.4 ms to the 30.2 ms median baseline. Each file is analyzed
+once; rules share the syntax tree and fact set instead of rescanning tokens
+per rule. Both current and before binaries exit 0 with identical empty
+stdout/stderr on this tree (the tree has no findings).
 
 ### Before committing
 

@@ -55,6 +55,7 @@ def test_export_plan_keeps_explicit_path_over_logical_name(
     assert not ExportPlan.select(spec, None, Language("English")).require_all_tables
 
 
+@pytest.mark.ported("table_paths.goose")
 def test_read_dat_files_keeps_zero_row_table(data_root: Path, spec: Specification) -> None:
     plan = ExportPlan.select(spec, ["TestSpec.dat"], Language("English"))
     (table,) = iter_dat_files(plan, data_root)
@@ -88,6 +89,7 @@ def test_missing_table_raises_with_candidates(data_root: Path, spec: Specificati
         _FormatCase(".datc64", x64=True),
     ],
 )
+@pytest.mark.ported("table_paths.goose")
 def test_relational_reader_resolves_format_and_falls_back_to_unlocalized(
     tmp_path: Path, case: _FormatCase
 ) -> None:

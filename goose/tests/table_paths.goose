@@ -1,3 +1,5 @@
+import os;
+import game from "../game";
 import formats from "../formats";
 import std;
 import testing from "../../tools/vendor/goose-test/testing";
@@ -53,4 +55,53 @@ fn test_table_paths(t: Test&) {
         t.equal(one[0], client);
         t.equal(two[0], client);
     };
+}
+
+fn test_unlocalized_fallback(t: Test&) {
+    for suffix in [".dat", ".dat64", ".datc64"] {
+        t.named(suffix) {
+            let root = t.sandbox();
+            let path = str("Data/Balance/TestSpec", suffix);
+            let raw: u8[16] = [1, 0, 0, 0, 42, 0, 0, 0, 187, 187, 187, 187, 187, 187, 187, 187];
+            t.write_fixture(root, path, raw);
+            var arena: u8[>..] = [];
+            var tried: const u8[:][>..] = [];
+            var bytes: u8[>..] = [];
+            let found = formats::find_table("TestSpec.dat", 2, "French", -1, arena, tried) { p => read_file(str(root, "/", p), bytes) };
+            t.equal(found, path);
+            t.equal(tried[0], "Data/Balance/French/TestSpec.datc64");
+            let word = if formats::table_is_64bit(found) { 8 } else { 4 };
+            let columns = game::layout("Value:int", word);
+            let table = game::open_dat(bytes, columns, word);
+            t.equal(table.word, if suffix == ".dat" { 4 } else { 8 });
+            t.equal(table.count, 1);
+            let cell = table.cells(0, columns[0]);
+            t.equal(cell.integer(0), 42);
+        };
+    }
+}
+
+fn test_localized_corruption(t: Test&) {
+    let root = t.sandbox();
+    let path = "Data/French/TestSpec.datc64";
+    let empty: u8[12] = [0, 0, 0, 0, 187, 187, 187, 187, 187, 187, 187, 187];
+    t.write_fixture(root, path, "\0\0\0\0bad header");
+    t.write_fixture(root, "Data/TestSpec.datc64", empty);
+    let columns = game::layout("Value:int", 8);
+    for lang in ["English", "French"] {
+        var arena: u8[>..] = [];
+        var tried: const u8[:][>..] = [];
+        var bytes: u8[>..] = [];
+        let found = formats::find_table("TestSpec.dat64", 1, lang, -1, arena, tried) { p => read_file(str(root, "/", p), bytes) };
+        let table = game::open_dat(bytes, columns, 8);
+        if lang == "French" {
+            t.equal(found, path);
+            t.equal(table.base, 0);
+        } else {
+            t.equal(formats::table_key(found), "TestSpec.dat");
+            t.equal(table.count, 0);
+            t.equal(table.data.len, 12);
+            t.equal(table.base, 4);
+        }
+    }
 }

@@ -41,21 +41,16 @@ fn table_candidates(name: u8[:], sequel: i64, language: u8[:], prefer_x64: i64, 
     var roots: const u8[:][>..] = [];
     if sequel == 2 { roots.push("Data/Balance"); roots.push("Data"); }
     else { roots.push("Data"); }
-    if language.len > 0 && language != "English" {
+    let localized = language.len > 0 && language != "English";
+    for pass in (if localized { 2 } else { 1 }) {
+        let local = localized && pass == 0;
         for root in roots {
-            let start = arena.len;
-            format(arena, root, "/", language);
-            out.push(arena[start..]);
-        }
-    }
-    for root in roots {
-        let start = arena.len;
-        arena.append(root);
-        let full = arena[start..];
-        for suffix in suffixes {
-            let s = arena.len;
-            format(arena, full, "/", stem, suffix);
-            out.push(arena[s..]);
+            for suffix in suffixes {
+                let start = arena.len;
+                if local { format(arena, root, "/", language, "/", stem, suffix); }
+                else { format(arena, root, "/", stem, suffix); }
+                out.push(arena[start..]);
+            }
         }
     }
 }

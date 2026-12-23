@@ -244,8 +244,13 @@ compiler_path=$("$compiler" compiler-path)
 digest=$(sha256sum "$compiler_path" "$here/discover.goose" "$here"/runner/*.inc "$(dirname "$compiler_path")"/stdlib/*.goose | sha256sum)
 scanner="$cache/discover-${digest%% *}"
 if [[ ! -x $scanner ]]; then
+  # Goose writes a shared discover.c even when the output binaries differ.
+  (
+    flock 9
+    [[ ! -x $scanner ]] || exit 0
     "$compiler" build "$here/discover.goose" --offline -o "$scratch/scanner" >&2
     mv "$scratch/scanner" "$scanner"
+  ) 9>"$cache/discover.lock"
 fi
 run_completed=0
 prepare_wrap() {

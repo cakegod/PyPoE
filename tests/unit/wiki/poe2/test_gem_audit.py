@@ -530,6 +530,7 @@ def test_audit_can_pipe_json_and_still_signal_errors(
     assert not (tmp_path / "-").exists()
 
 
+@pytest.mark.ported("gem_audit.goose")
 def test_internal_status_uses_client_identity_and_primary_text_only() -> None:
     def variant(effect: str = "Normal", description: str = "", support_text: str = "") -> DatRecord:
         active = row(Description=description) if description else None

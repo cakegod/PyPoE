@@ -1,3 +1,5 @@
+import fixtures_dat from "./fixtures_dat";
+import binary;
 import std;
 import game from "../game";
 import storage from "../storage";
@@ -147,4 +149,51 @@ fn test_description_contract(t: Test&) {
     t.truth(lost.failed);
     t.equal(lost.details[0].key, "expected");
     t.equal(lost.details[1].key, "actual");
+}
+
+fn test_primary_internal_status(t: Test&) {
+    var client = GemData { "", "", "English" };
+    var index = SkillIndex {};
+    var active = Fake {};
+    active.fake_init(8);
+    for description, i in ["Trigger a spell", "[DNT-UNUSED] Internal", "[DNT-UNUSED]"] {
+        active.fake_row();
+        active.fake_text(i, 0, description);
+    }
+    active.fake_finish();
+    let descriptions = game::layout("Description:ref|string", 8);
+    client.tables.insert("ActiveSkills", game::open_dat(active.data, descriptions, 8));
+    var effects = Fake {};
+    effects.fake_init(16);
+    for row, i in [0, 1, 2, 0xfefefefe] {
+        effects.fake_row();
+        effects.fake_ref(i, 0, row);
+    }
+    effects.fake_finish();
+    let refs = game::layout("ActiveSkill:ref|out", 8);
+    client.tables.insert("GrantedEffects", game::open_dat(effects.data, refs, 8));
+    // Every variant has an internal secondary effect. Only primary text counts.
+    var variant = Fake {};
+    variant.fake_init(24);
+    variant.fake_row();
+    variant.fake_ref(0, 0, 1);
+    variant.fake_ref(0, 8, variant.payload.len);
+    binary::write_u64le(variant.payload, 2);
+    binary::write_u64le(variant.payload, 0);
+    variant.fake_text(0, 16, "[DNT] Description");
+    variant.fake_finish();
+    let fields = game::layout("AdditionalGrantedEffects:ref|list|ref|out SupportText:ref|string", 8);
+    client.tables.insert("GemEffects", game::open_dat(variant.data, fields, 8));
+    let skills = skill_data(client, index);
+    let extra, ok = gem_list(skills.variants, 0, "AdditionalGrantedEffects");
+    t.truth(ok);
+    t.equal(extra.integer(0), 2);
+    for effect in [0, 1, 3] {
+        var audit = GemAudit {};
+        var page = SkillPage {};
+        page.field("skill_id", "Normal");
+        var levels = GemLevels {};
+        audit.check_skill(skills, GemChoice { 0, 0, 0, effect }, levels, page);
+        t.equal(audit.internal, if effect == 0 { "" } else { "Primary description marked internal by the client" });
+    }
 }

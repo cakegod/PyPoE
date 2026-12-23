@@ -713,3 +713,18 @@ fn test_protect_files(t: Test&) {
     var s = Suite { test: t, repo: repo[..] };
     protect_files(s, repo);
 }
+
+fn test_find_and_exact_export(t: Test&) {
+    let repo = project_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    s.setup("names.json", snapshot("Bleed I|Bleed II|Bleeding Concoction|Old Mjölner|Mjölner|Ice Nova|Fire Nova|New|Old Name II", "{\"Old Name\":\"New\",\"Old Names\":\"New\"}"));
+    let option = str("|--unique-snapshot|", s.folder(), "/names.json");
+    let expected = ["Bleed I\nBleeding Concoction\n", "Bleed I\nBleed II\nBleeding Concoction\n", "Mjölner\nOld Mjölner\n", "Ice Nova\n", "New\nOld Name II\n"];
+    for query, i in ["BleedI", "bleed-i", "  MJOLNER ", "nova ice", "old name"] {
+        let out, err = s.run(str("unique|find|", query, option));
+        t.equal(out, expected[i], query);
+    }
+    for query in ["BleedI", "Mjolner"] {
+        s.failure(str("unique|export|", query, option), 1, "No matching export");
+    }
+}

@@ -350,3 +350,38 @@ fn test_modifiers(t: Test&) {
         };
     }
 }
+
+// Search accepts normalized spellings. Export lookup uses the stricter folded key.
+fn check_search<T>(t: T&, choices: Choice[:], count: i64, query: u8[:], expected: const u8[:][:]) {
+    t.named(query) {
+        let hits = search(choices, count, query);
+        t.equal(hits.len, expected.len);
+        for hit, i in hits { t.equal(choices[hit.index].name, expected[i]); }
+    };
+}
+
+fn test_name_search(t: Test&) {
+    let levels = [Choice { "Level 10", 0, "level 10" }, Choice { "Level 2", 1, "level 2" }, Choice { "Spark", 2, "spark" }];
+    check_search(t, levels, 3, "lev", ["Level 2", "Level 10"]);
+    t.named("sparc") {
+        t.equal(search(levels, 3, "sparc").len, 0);
+        t.contains(suggestion(levels, "sparc"), "Did you mean Spark");
+    };
+    let items = [Choice { "Shortbow", 0, "shortbow" }, Choice { "Two-Stone Ring", 1, "two-stone ring" }, Choice { "Prospero's Coin", 2, "prospero's coin" }];
+    check_search(t, items, 3, "short bow", ["Shortbow"]);
+    check_search(t, items, 3, "two stone", ["Two-Stone Ring"]);
+    check_search(t, items, 3, "prosperos", ["Prospero's Coin"]);
+    let bows = [Choice { "Got Short Bow", 0, "got short bow" }, Choice { "Short-Bow", 1, "short-bow" }, Choice { "Shortbow Ring", 2, "shortbow ring" }];
+    check_search(t, bows, 3, "Short Bow", ["Short-Bow", "Got Short Bow"]);
+    let aliases = [Choice { "Old Name II", 0, "old name ii" }, Choice { "New", 1, "new" }, Choice { "Old-Name", 1, "old-name" }];
+    check_search(t, aliases, 2, "Old Name", ["New", "Old Name II"]);
+}
+
+fn test_table_search(t: Test&) {
+    let choices = [Choice { "BaseItems.dat", 0, "baseitems.dat" }, Choice { "Items.dat", 1, "items.dat" }];
+    let hits = search(choices, 2, "items", true);
+    t.equal(hits.len, 2);
+    t.equal(hits[0].index, 1);
+    t.equal(hits[1].index, 0);
+    t.equal(search(choices, 2, "items")[0].index, 0, "non-table search keeps natural order");
+}

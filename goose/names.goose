@@ -50,7 +50,7 @@ fn natural(a: u8[:], b: u8[:]) -> i64 {
     return (a.len - i) - (b.len - j);
 }
 
-fn search(choices: Choice[:], count: i64, query: u8[:]) -> Hit[>..] {
+fn search(choices: Choice[:], count: i64, query: u8[:], table: bool = false) -> Hit[>..] {
     let needle = folded(trim(query), 1);
     let plain = folded(trim(query), 2);
     let terms = words(needle);
@@ -66,7 +66,7 @@ fn search(choices: Choice[:], count: i64, query: u8[:]) -> Hit[>..] {
             let text = folded(choice.name, 1);
             let key = folded(choice.name, 2);
             var kind = 4;
-            if text == needle { kind = 0; }
+            if text == needle || (table && ends_with(text, ".dat") && text[..text.len - 4] == needle) { kind = 0; }
             else if find(text, needle) >= 0 { kind = 1; }
             else if plain.len > 0 && find(key, plain) >= 0 { kind = 2; }
             else if terms.len > 1 && (all(terms) { word => find(text, word) >= 0 }) { kind = 3; }

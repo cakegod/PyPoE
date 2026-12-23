@@ -17,7 +17,7 @@ fn find_tables(opts: TableOptions&, patch: u8[:], args: const u8[:][:]) {
     var choices: Choice[>..] = [];
     var keys:    u8[>..]     = [];
     table_choices(tables, keys, choices);
-    let hits = search(choices, choices.len, if args.len == 1 { args[0] } else { "" });
+    let hits = search(choices, choices.len, if args.len == 1 { args[0] } else { "" }, true);
     for hit in hits { print(choices[hit.index].name); }
 }
 

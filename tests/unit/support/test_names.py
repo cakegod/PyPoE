@@ -3,6 +3,7 @@ import pytest
 from pypoe.support.names import exact_names, matching_names
 
 
+@pytest.mark.ported("arguments.goose")
 def test_search_orders_level_numbers_and_suggests_near_misses() -> None:
     names = {"Level 10", "Level 2", "Spark"}
     assert matching_names(names, "lev", "gem") == ["Level 2", "Level 10"]
@@ -18,6 +19,7 @@ def test_exact_names_prefer_multiple_valid_terms_and_keep_their_order() -> None:
         assert not exact_names(["Short", "Bow"], names, "")
 
 
+@pytest.mark.ported("arguments.goose")
 def test_search_ignores_punctuation_and_spaces_when_needed() -> None:
     names = {"Shortbow", "Two-Stone Ring", "Prospero's Coin"}
     assert matching_names(names, "short bow", "item") == ["Shortbow"]
@@ -25,6 +27,7 @@ def test_search_ignores_punctuation_and_spaces_when_needed() -> None:
     assert matching_names(names, "prosperos", "item") == ["Prospero's Coin"]
 
 
+@pytest.mark.ported("validation.goose")
 def test_full_name_without_spaces_is_not_hidden_by_unrelated_substrings() -> None:
     names = {"Bleed I", "Bleed II", "Bleeding Concoction"}
     assert matching_names(names, "BleedI", "gem") == ["Bleed I", "Bleeding Concoction"]
@@ -34,6 +37,7 @@ def test_full_name_without_spaces_is_not_hidden_by_unrelated_substrings() -> Non
         assert not exact_names(["BleedI"], names, "")
 
 
+@pytest.mark.ported("arguments.goose")
 def test_punctuation_insensitive_exact_matches_outrank_substring_hits() -> None:
     names = {"Got Short Bow", "Short-Bow", "Shortbow Ring"}
     assert matching_names(names, "Short Bow", "item") == ["Short-Bow", "Got Short Bow"]
@@ -57,6 +61,7 @@ def test_case_insensitive_lookup_never_guesses_between_variants() -> None:
         assert not exact_names(["first"], names, "")
 
 
+@pytest.mark.ported("validation.goose")
 def test_find_ranks_exact_names_and_keeps_original_spelling() -> None:
     assert matching_names(["Old Mjölner", "Mjölner"], "  MJOLNER ", "unique item") == [
         "Mjölner",

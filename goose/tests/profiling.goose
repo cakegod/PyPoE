@@ -14,7 +14,15 @@ fn test_reference_profile(t: Test&) {
         binary::write_u32le(data, data.len as u32);
     }
     let table = game::open_dat(data, fields, 4);
-    let p = profiling::profile(table, fields[0], 2);
+    var g = profiling::Graph {};
+    g.table(3);
+    g.table(2);
+    g.relation(0, 1, 0);
+    let p = profiling::profile(table, fields[0], 2, 0, null, g);
+    t.equal(g.edges.len, 3);
+    t.equal(g.edges[2].dst, 4);
+    t.equal(g.edges[2].element, 2);
+    t.truth(g.valid());
     t.equal(p.values, 4);
     t.equal(p.nulls, 1);
     t.equal(p.distinct, 3);
@@ -66,7 +74,12 @@ fn test_named_and_offset_profile(t: Test&) {
     var keys = game::RowIndex {};
     keys.names.insert("🌹", 0);
     keys.numbers.insert(2, 0);
-    let text = profiling::profile(table, fields[0], 1, 0, keys);
+    var g = profiling::Graph {};
+    g.table(3);
+    g.relation(0, 0, 0);
+    let text = profiling::profile(table, fields[0], 1, 0, keys, g);
+    t.equal(g.edges.len, 2);
+    t.equal(g.edges[1].dst, 0);
     t.equal(text.checked, 3);
     t.equal(text.invalid, 1);
     t.equal(text.first_invalid, 2);
@@ -76,7 +89,10 @@ fn test_named_and_offset_profile(t: Test&) {
     t.equal(numbers.invalid, 2);
     t.equal(numbers.low, 1);
     t.equal(numbers.high, 3);
-    t.equal(profiling::profile(table, fields[1], 3, 1).invalid, 0);
+    g.relation(0, 0, 1);
+    t.equal(profiling::profile(table, fields[1], 3, 1, null, g).invalid, 0);
+    t.equal(g.edges.len, 5);
+    t.equal(g.edges[4].dst, 2);
     t.equal(profiling::profile(table, fields[1], 2, 2).first_invalid, 0);
     t.equal(profiling::profile(table, fields[1], 2, -1).invalid, 3);
 }

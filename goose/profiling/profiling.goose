@@ -1,4 +1,5 @@
 namespace profiling;
+import .graph;
 import game from "../game";
 import dictionary;
 import std;
@@ -14,7 +15,7 @@ struct Profile {
 
 // A negative bound means no known row-index target. Zero is a real empty
 // target. Borrow distinct keys from the DAT; discard the set after each field.
-fn profile(t: game::Table&, c: game::Column, target_rows: i64, origin: i64 = 0, keys: game::RowIndex? = null) -> Profile {
+fn profile(t: game::Table&, c: game::Column, target_rows: i64, origin: i64 = 0, keys: game::RowIndex? = null, graph: Graph? = null) -> Profile {
     var result = Profile {};
     var seen = dictionary<const u8[:], i64> {};
     for row in t.count {
@@ -22,6 +23,7 @@ fn profile(t: game::Table&, c: game::Column, target_rows: i64, origin: i64 = 0, 
         if !valid { result.malformed++; continue; }
         if cells.count == 0 { result.empty_lists++; }
         for i in cells.count {
+            var match_row = -1;
             var bad = false;
             var n = -1;
             if cells.kind == game::Kind.Text {
@@ -33,7 +35,7 @@ fn profile(t: game::Table&, c: game::Column, target_rows: i64, origin: i64 = 0, 
                 if !ok { result.malformed++; continue; }
                 if text.len == 0 { result.blank++; }
                 seen.update(t.data[start..end], 0) { count => count++; result.peak = max(result.peak, count); };
-                if keys { result.checked++; bad = keys.lookup(text) < 0; }
+                if keys { result.checked++; match_row = keys.lookup(text); bad = match_row < 0; }
             } else {
                 if cells.missing(i) { result.nulls++; continue; }
                 let at = i * cells.size;
@@ -51,11 +53,12 @@ fn profile(t: game::Table&, c: game::Column, target_rows: i64, origin: i64 = 0, 
                     if result.values == 0 || n > result.high { result.high = n; }
                     if n == 0 { result.zeros++; }
                     if n == -1 { result.minus_ones++; }
-                    if keys { result.checked++; bad = keys.lookup(n) < 0; }
+                    if keys { result.checked++; match_row = keys.lookup(n); bad = match_row < 0; }
                     else if target_rows >= 0 {
                         result.checked++;
                         // Compare before subtracting; the difference may exceed signed i64.
                         bad = n < origin || (n as! u64) - (origin as! u64) >= target_rows as u64;
+                        if !bad { match_row = n - origin; }
                     }
                 }
             }
@@ -63,6 +66,7 @@ fn profile(t: game::Table&, c: game::Column, target_rows: i64, origin: i64 = 0, 
                 if result.invalid == 0 { result.first_invalid = row; result.first_element = i; result.first_value = n; }
                 result.invalid++;
             }
+            if graph && match_row >= 0 { graph.add(row, match_row, i); }
             result.values++;
         }
     }

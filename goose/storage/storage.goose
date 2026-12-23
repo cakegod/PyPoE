@@ -239,14 +239,25 @@ fn bundle_span(root: u8[:], file: u8[:], entry: Entry&, out: u8[>..]&, index: In
     {
         let cache = index.cache;
         if cache && cache.root == root && b.size <= 262144 && length > 0 && start >= 0 && start <= b.total - length {
-            let at = (start / b.size) * b.size;
-            let n = min(b.size, b.total - at);
-            if start - at <= n - length {
-                let i = start / b.size;
-                let size = b.offsets[i + 1] - b.offsets[i];
-                var packed: u8[>..] = [];
-                if read_file(loose, b.offsets[i], size, packed) != size { return false; }
-                return cache.cache_chunk(entry.bundle, at, packed, n) && cache.copy_span(entry.bundle, start, length, out);
+            let end = start + length;
+            let first = start / b.size;
+            let last = (end - 1) / b.size;
+            // Avoid evicting the entire working set on large streaming reads.
+            if last - first < cache.blocks.len {
+                for j in last - first + 1 {
+                    let i = first + j;
+                    let at = i * b.size;
+                    let n = min(b.size, b.total - at);
+                    let from_pos = max(start, at);
+                    let take = min(end, at + n) - from_pos;
+                    if first != last && cache.copy_span(entry.bundle, from_pos, take, out) { continue; }
+                    let size = b.offsets[i + 1] - b.offsets[i];
+                    var packed: u8[>..] = [];
+                    if read_file(loose, b.offsets[i], size, packed) != size ||
+                        !cache.cache_chunk(entry.bundle, at, packed, n) ||
+                        !cache.copy_span(entry.bundle, from_pos, take, out) { return false; }
+                }
+                return true;
             }
         }
     }

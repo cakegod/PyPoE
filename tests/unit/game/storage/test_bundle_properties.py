@@ -170,6 +170,7 @@ def test_full_final_chunk_uses_the_full_chunk_size(monkeypatch: pytest.MonkeyPat
     assert bundle.payload == block * 2
 
 
+@pytest.mark.ported("reader_properties.goose")
 def test_extract_decodes_overlapping_chunks_once(monkeypatch: pytest.MonkeyPatch) -> None:
     chunks = [b"a" * 256, b"b" * 256, b"c" * 8]
     bundle = Bundle()
@@ -307,6 +308,7 @@ def test_directory_name_does_not_expand_or_retain_its_whole_file_list(
     assert index.files[5].file_offset == _KNOWN_FILE_OFFSET
 
 
+@pytest.mark.ported("reader_properties.goose")
 def test_local_bundle_retains_only_requested_chunks(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

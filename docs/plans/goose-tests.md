@@ -40,8 +40,8 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/game/formats/test_table_paths.py | 0 | 2 | 0 | 0 |
 | tests/unit/game/formats/test_translations.py | 0 | 75 | 0 | 31 |
 | tests/unit/game/simulation/test_formula.py | 0 | 128 | 1 | 0 |
-| tests/unit/game/storage/test_bundle_properties.py | 0 | 5 | 0 | 16 |
-| tests/unit/game/storage/test_filesystem_images.py | 0 | 0 | 0 | 4 |
+| tests/unit/game/storage/test_bundle_properties.py | 0 | 7 | 0 | 14 |
+| tests/unit/game/storage/test_filesystem_images.py | 0 | 4 | 0 | 0 |
 | tests/unit/game/storage/test_ggpk_tree.py | 0 | 1 | 0 | 19 |
 | tests/unit/game/test_installation.py | 0 | 4 | 0 | 0 |
 | tests/unit/game/test_language_records.py | 0 | 1 | 0 | 0 |
@@ -149,4 +149,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 39 | 3039 | 1 | 2042 |
+| Total | 39 | 3045 | 1 | 2036 |

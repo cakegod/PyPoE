@@ -3,7 +3,7 @@
 lazy from pathlib import Path
 
 import brotli
-lazy import pytest
+import pytest
 
 from pypoe.game.storage.filesystem import FileSystem
 
@@ -16,6 +16,7 @@ DDS_COMPRESSED = "Art/2DArt/BuffIcons/AssassinsMark.dds"
 DDS_STUB = b"DDS " + (b"\0" * 124)
 
 
+@pytest.mark.ported("textures.goose")
 class TestDDSExtract:
     @staticmethod
     def test_uncompressed(tmp_path: Path) -> None:

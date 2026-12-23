@@ -184,3 +184,56 @@ fn test_reader_properties(t: Test&) {
     t.write_fixture(cache_base, "cache/Bundles2/test.bundle.bin", raw);
     reread(t, str(cache_base, "/cache"));
 }
+
+fn test_overlapping_bundle_reads(t: Test&) {
+    let root = t.sandbox();
+    let name = "test.bundle.bin";
+    for tail in [8, 10, 256] {
+        var payload: u8[>..] = [];
+        payload.push_n('a', 256);
+        payload.push_n('b', 256);
+        if tail != 256 { payload.push_n('c', tail); }
+        var raw: u8[>..] = [];
+        bundle(raw, payload);
+        let file = t.fixture(root, "Bundles2/test.bundle.bin", raw);
+        var cache = storage::BlockCache { root };
+        var index = storage::Index { cache };
+        var out: u8[>..] = [];
+        if tail != 256 {
+            let cross = storage::Entry { 0, 510, 5, true };
+            t.truth(storage::bundle_span(root, name, cross, out, index));
+            t.equal(out, "bbccc");
+            t.equal(cache.blocks[0].start, 256);
+            t.equal(cache.blocks[0].size, 256);
+            t.equal(cache.blocks[1].start, 512);
+            t.equal(cache.blocks[1].size, tail);
+            t.equal(cache.blocks[2].bundle, -1);
+            let again = storage::Entry { 0, 512, 3, true };
+            t.truth(storage::bundle_span(root, name, again, out, index));
+            t.equal(out, "bbcccccc");
+            let empty = storage::Entry { 0, payload.len, 0, true };
+            t.truth(storage::bundle_span(root, name, empty, out, index));
+            let past = storage::Entry { 0, payload.len - 1, 2, true };
+            t.is_false(storage::bundle_span(root, name, past, out, index));
+            t.equal(out, "bbcccccc");
+            // Make a second decode of either cached chunk fail, preserving lengths.
+            raw[72 + 258] = 0;
+            raw[72 + 516] = 0;
+            t.write_fixture(root, "Bundles2/test.bundle.bin", raw);
+            out.clear();
+        }
+        let full = storage::Entry { 0, 0, payload.len, true };
+        t.truth(storage::bundle_span(root, name, full, out, index));
+        t.equal(out, payload);
+        if tail == 256 {
+            t.equal(cache.blocks[0].size, 256);
+            t.equal(cache.blocks[1].size, 256);
+        } else {
+            t.equal(cache.blocks[2].start, 0);
+            t.equal(cache.blocks[3].bundle, -1);
+        }
+        t.write_fixture(root, "Bundles2/test.bundle.bin", raw[..raw.len - 1]);
+        var bad = storage::Bundle {};
+        t.is_false(storage::open_bundle(file, storage::Region { 0, raw.len - 1 }, bad));
+    }
+}

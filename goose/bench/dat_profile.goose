@@ -53,7 +53,7 @@ fn named_index(root: u8[:], index: storage::Index&, input: Input, spec: game::Ta
     return !c.many && (c.kind == game::Kind.Text) == (kind == game::Kind.Text) && keys.build(table, c);
 }
 
-fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game::TableSpec[:], pos: i64, positions: dictionary<const u8[:], i64>&, totals: Totals&, graph: profiling::Graph?) {
+fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game::TableSpec[:], pos: i64, positions: dictionary<const u8[:], i64>&, totals: Totals&, graph: profiling::Graph?, examples: profiling::Example[>..]?) {
     let input = inputs[pos];
     let spec = specs[pos];
     var bytes: u8[>..] = [];
@@ -97,6 +97,11 @@ fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game
         } else if c.kind == game::Kind.Ref { link = "unbound"; }
         let p = if link == "named" { profiling::profile(t, c, rows, 0, keys, graph) }
                 else { profiling::profile(t, c, rows, offset, null, graph) };
+        if examples && link == "row" && c.kind == game::Kind.Ref {
+            let dest = positions.get(target);
+            guard dest else { abort(target); }
+            examples.push(profiling::Example { pos, i - 1, dest, c.element == word, p.low, p.high, p.distinct, p.malformed });
+        }
         if starts_with(c.name, "Unknown") { totals.unknown++; }
         if c.many { totals.elements += p.values + p.nulls; }
         totals.values += p.values;
@@ -110,6 +115,42 @@ fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game
             "\t", key, "\t", offset, "\t", p.peak, "\t", p.low, "\t", p.high, "\t", p.zeros, "\t", p.minus_ones, "\t", p.blank, "\t", p.normal_f32);
     };
     if i != t.columns.len { abort(spec.name); }
+}
+
+fn metrics(kind: u8[:], m: profiling::Metrics&) {
+    print("recovery_summary\t", kind, "\tskipped\t", m.skipped, "\ttested\t", m.tested,
+        "\ttightest\t", m.baseline, "\ttop1\t", m.first, "\ttop5\t", m.five,
+        "\taccepted\t", m.accepted, "\twrong\t", m.wrong, "\tabstained\t", m.tested - m.accepted);
+}
+
+fn evaluate(examples: profiling::Example[:], specs: game::TableSpec[:], inputs: Input[:]) {
+    var rows: i64[>..] = [];
+    for input in inputs { rows.push(input.rows); }
+    var external = profiling::Metrics {};
+    var local = profiling::Metrics {};
+    var at = 0;
+    // Examples arrive grouped by source. Rebuild priors only once per fold.
+    while at < examples.len {
+        let source = examples[at].source;
+        let prior = profiling::train(rows.len, examples, source);
+        let fields = words(specs[source].description);
+        while at < examples.len && examples[at].source == source {
+            let x = examples[at]; at++;
+            let g = if x.malformed != 0 { profiling::Guess {} }
+                    else { profiling::predict(rows, prior, source, x.local, x.low, x.high, x.distinct) };
+            if x.local { local.record(x, g); } else { external.record(x, g); }
+            let name, kind, ok = split_once(fields[x.column], ':');
+            let decision = if x.malformed != 0 { "malformed" } else if x.distinct == 0 { "empty" }
+                else if !g.accept { "abstain" } else if g.hit(x.target, 1) { "match" } else { "miss" };
+            var names: const u8[:][5] = ["-"; 5];
+            for i in min(g.candidates, 5) { names[i] = specs[g.top[i].id].name; }
+            print("recovery\t", specs[source].name, "\t", name, "\t", specs[x.target].name,
+                "\t", decision, "\t", g.candidates, "\t", g.hit(x.target, 1), "\t", g.hit(x.target, 5),
+                "\t", names[0], "\t", names[1], "\t", names[2], "\t", names[3], "\t", names[4]);
+        }
+    }
+    metrics("external", external);
+    metrics("self", local);
 }
 
 // Time exhaustive, in-memory lookups separately from client I/O and TSV output.
@@ -194,10 +235,10 @@ fn discover(root: u8[:], id: i64, patch: u8[:], paths: const u8[:][:], index: st
 fn main() {
     let begin = clock_ns();
     let a = args();
-    let mode_ok = a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges")) ||
+    let mode_ok = a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover")) ||
         (a.len == 7 && a[4] == "references") || (a.len == 8 && a[4] == "impact");
     if !mode_ok || (a[1] != "1" && a[1] != "2") || !source::valid_patch(a[2]) || !is_dir(a[3]) {
-        abort("expected GAME (1 or 2), PATCH and existing client directory [graph|edges|references TABLE ROW|impact TABLE ROW HOPS]");
+        abort("expected GAME (1 or 2), PATCH and existing client directory [graph|edges|recover|references TABLE ROW|impact TABLE ROW HOPS]");
     }
     let id = if a[1] == "1" { 1 } else { 2 };
     let root = a[3];
@@ -227,23 +268,27 @@ fn main() {
         start = ends[i];
         print("table\t", spec.name, "\t", input.status, "\t", input.path, "\t", input.rows);
     }
+    let recover = a.len == 5 && a[4] == "recover";
+    let indexed = a.len > 4 && !recover;
+    var examples: profiling::Example[>..] = [];
     var graph = profiling::Graph {};
-    if a.len > 4 {
+    if indexed {
         for input in inputs { graph.table(max(input.rows, 0)); }
     }
     var totals = Totals {};
     var count = 0;
     for input, i in inputs {
         if input.rows < 0 { continue; }
-        if a.len > 4 { scan_input(root, inputs, index, specs, i, positions, totals, graph); }
-        else { scan_input(root, inputs, index, specs, i, positions, totals, null); }
+        if indexed { scan_input(root, inputs, index, specs, i, positions, totals, graph, null); }
+        else if recover { scan_input(root, inputs, index, specs, i, positions, totals, null, examples); }
+        else { scan_input(root, inputs, index, specs, i, positions, totals, null, null); }
         count++;
     }
     print("summary\trecords\t", totals.records, "\tcolumns\t", totals.columns, "\tunknown\t", totals.unknown,
         "\tcells\t", totals.cells, "\tvalues\t", totals.values, "\tnulls\t", totals.nulls, "\telements\t", totals.elements,
         "\tmalformed\t", totals.malformed, "\tdeclared\t", totals.declared, "\tunavailable\t", totals.unavailable,
         "\tchecked\t", totals.checked, "\tinvalid\t", totals.invalid);
-    if a.len > 4 {
+    if indexed {
         let built = clock_ns();
         if graph.edges.len != totals.checked - totals.invalid || !graph.valid() { abort("inconsistent reference graph"); }
         let verified = clock_ns();
@@ -251,5 +296,6 @@ fn main() {
         print("graph\t", graph.heads.len, "\t", graph.edges.len, "\t", bytes, "\t", built - begin, "\t", verified - built);
         query(graph, specs, inputs, a);
     }
+    if recover { evaluate(examples, specs, inputs); }
     print("end\t", count, "\t", specs.len);
 }

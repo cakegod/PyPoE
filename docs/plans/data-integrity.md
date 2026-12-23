@@ -136,3 +136,38 @@ Two 32-bit heads per node and a single 24-byte record per occurrence (source, de
 | Plain profiler after change / peak RSS (KiB) | 2.27 s / 180,784 | 2.08 s / 285,472 |
 
 Single warm local runs with `measure.c`; small differences are noise. Plain reports matched byte for byte. Directory scratch is scoped before graph construction. As an independent query check, Python replayed `edges` into outgoing and incoming lists sharing `(src,dst,relation,element)` tuples. Summing `e[1]+1` over every outgoing list and `e[0]+1` over every incoming list matched both native digests (124/254 ms and 80/157 ms respectively). This compares traversals only, not Python DAT loading. Replaying newest first also reproduced all 160/13 reference records and 19/11 three-hop dependents for `BaseItemTypes.dat` row 0. Replay checks indexing and traversal, not the original schema interpretation. The native tests add cases, not migrated Python coverage; inventory is unchanged.
+
+## Phase 3.1: blind relationship recovery
+
+Run `recover` instead of `graph` with the same executable. This is a benchmark, not a schema generator. The unit of evaluation is one physical direct-reference column with an available declared target, not one row. Named and offset links, unbound fields and unavailable targets are outside this experiment. Keep self references separate: the one-word encoding already identifies the source table. No graph or schema is modified.
+
+```bash
+out=.cache/goose/integrity
+"$out/profile" 1 3.30.0.9.2 .cache/pypoe/3.30.0.9.2 recover > "$out/recover1.tsv"
+"$out/profile" 2 1.0.0.5.3 .cache/pypoe2/1.0.0.5.3 recover > "$out/recover2.tsv"
+grep '^recovery_summary' "$out"/recover{1,2}.tsv
+tools/goose-test verify goose/tests/recovery.goose
+```
+
+**Holdout.** For each source table, omit **all** its outgoing declarations from the training counts. The predictor uses physical reference width, raw integer range and distinct count, table sizes and other sources' populated direct declarations. No column names, destination IDs for the held source, checked/invalid counts or resolved edges enter prediction. This tests single-build agreement with existing declarations, not semantic truth or generalization to unknown columns. The TSV includes declarations for auditing **after** prediction; it is not itself a blinded training set.
+
+For external links discard self and sizes that cannot hold every raw index. The baseline picks the unique smallest fit. Rank candidates by `(1 + incoming columns) × reciprocal × ((max + 1) / rows)^min(distinct, 8)`, with reciprocal 4 if the candidate references the held table, 1 otherwise. These are heuristics, not probabilities. Abstain unless exactly one candidate fits or at least four distinct values give a winner with at least four times the runner-up score. Count ties spanning a rank cutoff as misses, irrespective of display order. Empty or malformed columns are skipped, not abstentions.
+
+`recovery`: table, column, declared target, decision (`match`, `miss`, `abstain`, `empty`, `malformed`), compatible count, top-one hit, top-five hit, five candidate names (`-` pads missing ranks). `recovery_summary`: type and counts. Top-k includes abstentions; `wrong` counts only accepted disagreements. Always require successful exit and `end`.
+
+| External links, same builds | PoE 1 | PoE 2 |
+|---|---:|---:|
+| Tested / skipped | 2,027 / 76 | 1,989 / 438 |
+| Median compatible tables | 42 | 49 |
+| Smallest-fit baseline | 476 (23.5%) | 408 (20.5%) |
+| Top one | 664 (32.8%) | 733 (36.9%) |
+| Top five | 1,242 (61.3%) | 1,225 (61.6%) |
+| Accepted / disagreements / abstained | 473 / 181 / 1,554 | 520 / 120 / 1,469 |
+| Agreement among accepted | 61.7% | 76.9% |
+| Top five with ≥32 distinct IDs | 70.8% (657 columns) | 77.7% (547 columns) |
+
+All 47 and 53 populated self references matched by encoding; 3 and 11 were empty. An independent Python replay from plain TSV reproduced candidate order and decision counts. Profiling-only reports were byte-identical and graph counts and lookup checksums unchanged. New fixtures are additional research coverage, not Python ports.
+
+**Decision:** 301 of 993 accepted external guesses disagree with declarations. Even a wide score margin is insufficient to promote a relationship. Keep unknowns unbound. Before applying the ranker to unknowns, test additional independent evidence, especially row movement across historical builds using stable identifiers, on held-out data. Do not tune and report accuracy on the same labels.
+
+Native `measure.c` time / peak KiB (PoE 1, PoE 2): previous plain scan 2.28 s / 180,888 and 2.09 s / 285,444; final plain scan 2.93 s / 179,796 and 2.58 s / 283,852; final recovery 2.61 s / 179,644 and 2.51 s / 283,440. Single runs include I/O and variable host load; do not infer a speedup. Recovery needs column summaries rather than an occurrence graph.

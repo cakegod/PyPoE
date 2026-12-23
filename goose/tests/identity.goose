@@ -95,12 +95,27 @@ fn test_requirement_owners(t: Test&) {
     let rows: i32[4] = [0, 3, 1, 2];
     let base = profiling::Anchor { rows, 4 };
     var owners: i32[>..] = [];
-    t.truth(profiling::requirement_owners(table, table, base, owners));
+    t.truth(profiling::component_owners("AttributeRequirements.dat", table, table, base, owners));
     t.equal(owners.len, 3);
     t.equal(owners[0], 3); // removed requirements, retained item
     t.equal(owners[1], 1); // different strength
     t.equal(owners[2], 2); // new requirements
     let short = profiling::Anchor { rows[..2], 4 };
-    t.is_false(profiling::requirement_owners(table, table, short, owners));
+    t.is_false(profiling::component_owners("AttributeRequirements.dat", table, table, short, owners));
     t.equal(owners.len, 3);
+}
+
+fn test_weapon_owner(t: Test&) {
+    let fields = game::layout("BaseItemType:ref|out DamageMin:int DamageMax:int RangeMax:int Speed:int CritChance:int ReloadTime:int", 8);
+    var f = Fake {}; f.fake_init(40);
+    for i in 2 { f.fake_row(); f.fake_ref(i, 0, i); f.fake_int(i, 16, 10 + i); }
+    f.fake_finish();
+    let table = game::open_dat(f.data, fields, 8);
+    let rows: i32[2] = [1, 0];
+    let base = profiling::Anchor { rows, 2 };
+    var owners: i32[>..] = [];
+    t.is_false(profiling::component_owners("ShieldTypes.dat", table, table, base, owners));
+    t.truth(profiling::component_owners("WeaponTypes.dat", table, table, base, owners));
+    t.equal(owners.len, 2);
+    t.equal(owners[0], 1); t.equal(owners[1], 0);
 }

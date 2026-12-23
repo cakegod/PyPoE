@@ -28,13 +28,26 @@ fn index_items(d: ItemDrafts&, text: u8[:]) -> bool {
     return d.ids.len > 0;
 }
 
-// The item renderer reads requirements by owner, against the DAT edge.
+// Integer components consumed by equipment.goose in PoE 2, by owner.
+fn component_fields(table: u8[:]) -> const u8[:] {
+    if table == "AttributeRequirements.dat" { return "ReqStr ReqDex ReqInt"; }
+    if table == "WeaponTypes.dat" { return "DamageMin DamageMax RangeMax Speed CritChance ReloadTime"; }
+    if table == "ArmourTypes.dat" { return "Armour Evasion EnergyShield Ward IncreasedMovementSpeed"; }
+    if table == "ShieldTypes.dat" { return "Block"; }
+    if table == "Flasks.dat" { return "LifePerUse ManaPerUse RecoveryTime"; }
+    return "";
+}
+
 // Compare this component without promoting its key into the generic graph.
-fn requirement_owners(old: game::Table&, now: game::Table&, base: Anchor&, owners: i32[>..]&) -> bool {
+fn component_owners(table: u8[:], old: game::Table&, now: game::Table&, base: Anchor&, owners: i32[>..]&) -> bool {
     let key = "BaseItemType";
-    let fields = ["ReqStr", "ReqDex", "ReqInt"];
+    let fields = words(component_fields(table));
+    if fields.len == 0 { return false; }
+    var left: game::Column[>..] = []; var right: game::Column[>..] = [];
     for name in fields {
-        if old.column(name).encoding != "int" || now.column(name).encoding != "int" { return false; }
+        let a = old.column(name); let b = now.column(name);
+        if a.encoding != "int" || b.encoding != "int" { return false; }
+        left.push(a); right.push(b);
     }
     var map: i32[>..] = [];
     if !align(old, now, map, key, base).valid { return false; }
@@ -46,8 +59,8 @@ fn requirement_owners(old: game::Table&, now: game::Table&, base: Anchor&, owner
         if owner < 0 { continue; }
         if hit < 0 { owners.push(owner); continue; }
         retained[hit] = true;
-        for name in fields {
-            if compare_cell(old, row, old.column(name), now, hit, now.column(name), null) != Delta.Same {
+        for a, i in left {
+            if compare_cell(old, row, a, now, hit, right[i], null) != Delta.Same {
                 owners.push(owner); break;
             }
         }

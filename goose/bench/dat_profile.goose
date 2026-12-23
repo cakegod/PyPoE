@@ -242,7 +242,7 @@ fn alternative(h: History&, anchors: History&, pos: i64, specs: game::TableSpec[
 
 // Only declared, independently validated Id joins can seed a semantic diff.
 root struct Patch {
-    requirements: i32[>..] = [],
+    owners: i32[>..] = [],
     ready: bool[>..] = [], seeds: i32[>..] = [], bases: i32[>..] = [],
     added: i64 = 0, removed: i64 = 0, edited: i64 = 0, moved: i64 = 0,
     values: i64 = 0, links: i64 = 0, opaque: i64 = 0, skipped: i64 = 0,
@@ -362,8 +362,7 @@ fn review(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: In
         let fields = game::layout(spec.description, word);
         let t = game::open_dat(bytes, fields, word);
         if t.width == 0 || t.count != inputs[i].rows { abort(inputs[i].path); }
-        for owner in p.requirements {
-            print("requirement_owner\t", owner);
+        for owner in p.owners {
             let node = g.bases[i] + owner;
             if depth[node] < 0 { depth[node] = 1; }
         }
@@ -456,7 +455,8 @@ fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input,
         if now.width == 0 || now.count != input.rows { abort(input.path); }
         if probe && anchors { structural_trace(probe, anchors, pos, specs, inputs, previous, old, now); }
         if patch && anchors {
-            if spec.name == "AttributeRequirements.dat" {
+            if profiling::component_fields(spec.name).len > 0 {
+                let start_owner = patch.owners.len;
                 let left = identities(previous, specs); let right = identities(spec, specs);
                 var owner = -1;
                 for c, i in old.columns { if c.name == "BaseItemType" { owner = left[i].target; } }
@@ -465,9 +465,10 @@ fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input,
                     for c, i in now.columns {
                         if c.name != "BaseItemType" || right[i].target != owner { continue; }
                         let base = profiling::Anchor { anchors.mapping[anchors.anchor_start(owner)..anchors.ends[owner]], inputs[owner].rows };
-                        valid = profiling::requirement_owners(old, now, base, patch.requirements);
+                        valid = profiling::component_owners(spec.name, old, now, base, patch.owners);
                     }
                 }
+                for owner in patch.owners[start_owner..] { print("component_owner\t", spec.name, "\t", owner); }
                 if !valid { print("unresolved_component\t", spec.name); }
             }
             if !patch.ready[pos] { return "no_safe_key"; }
@@ -538,7 +539,7 @@ fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: In
         else if pos && graph {
             schema_changes(old[pos], spec);
             status = "no_safe_key";
-            if patch.ready[i] || (id == 2 && spec.name == "AttributeRequirements.dat") { status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at, i, specs, inputs, anchors, false, patch); }
+            if patch.ready[i] || (id == 2 && profiling::component_fields(spec.name).len > 0) { status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at, i, specs, inputs, anchors, false, patch); }
         } else if pos {
             status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at, i, specs, inputs, anchors, false, null, probe);
         }

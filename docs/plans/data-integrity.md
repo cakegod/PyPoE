@@ -421,3 +421,31 @@ Test one alternative per table without looking at the proposed row pair: first e
 On 1.0.1.1, 103 otherwise unjoined tables yielded proposals (59 pairs, 44 single fields; 143,326 correspondences). The five unresolved in-range tables all translated 5029 to 5029 under these hypotheses: `CharacterEventTextAudio` event/character, `DelveLevelScaling` depth, `GrantedEffectStatSetsPerLevel` stat set/gem level, `GrantedEffectsPerLevel` effect/level and `NPCTalkDialogueSteps` dialogue/step. These are diagnostic counterexamples, not independently verified identities.
 
 `structural_control` hides the source Id and scores against it: table, fields, predicted, correct, moved and recovered moved. Across the four transitions, single fields agreed on 4,407/4,407 predictions including 522/522 moved rows. Pairs agreed on 1,479/1,479 predictions but **zero moved control rows**. The trials overlap across builds. Neither score justifies promoting new keys. Native coverage: `goose/tests/history.goose` and `goose/tests/identity.goose`.
+
+## Phase 3.11: check review candidates against rendered drafts
+
+Build the native CLI and profiler, then compare complete English PoE 2 item exports, not just predicted rows. Use the same CLI for both roots. Keep shell error checking enabled so a failed export cannot masquerade as removed drafts.
+
+```bash
+set -e
+old="$PWD/.cache/pypoe2/1.0.0.5.3"
+new="$PWD/.cache/goose/bounds/client/1.0.1.1"
+tools/goose build goose/bench/item_diff.goose --offline -o "$out/item_diff"
+"$out/profile" 2 1.0.1.1 "$new" diff 1.0.0.5.3 "$old" > "$out/diff.tsv"
+.cache/goose/pypoe --offline --quiet item export --data-dir "$old" --all > "$out/old.wiki"
+.cache/goose/pypoe --offline --quiet item export --data-dir "$new" --all > "$out/new.wiki"
+"$out/item_diff" "$out/diff.tsv" "$out/old.wiki" "$out/new.wiki" > "$out/impact.tsv"
+```
+
+`draft` gives added/edited/removed, predicted/missed (− for removed), metadata ID, old and new rendered bodies (last three JSON, absent body `null`). Compare bytes by metadata ID, not display name, filename or position. `render_summary` counts missed additions and edits, predicted but unchanged drafts and candidates absent from the current export. This parser is for native PoE 2 `item export --all` stdout only. It rejects duplicate IDs and malformed envelopes but cannot detect a missing whole page, a wrong snapshot or filtered input. No live wiki pages are read or edited. Rendered changes are review material, not proof of a release or publication decision.
+
+**Reverse ownership.** The renderer looks up component rows by `BaseItemType`, opposite to the normal dependency traversal. `diff` now checks a declared unique owner reference on both sides against the strict `BaseItemTypes.Id` translation. It compares the integer fields the renderer reads from attribute requirements, armour, weapons, shields and flasks, including component additions/removals. `component_owner` reports component table and current base row. These contribute distance 1 to `review_item` unless already seeded; they do not change graph edges, `affected` or generic identity counts. `unresolved_component` indicates a failed component check; consult table and overlap status too. This is not exhaustive renderer dependency tracking.
+
+| PoE 2 builds | Drafts before → after | Added | Edited | Removed | Missed before → after ownership | Predicted unchanged | Not rendered now |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1.0.0.5.3 → 1.0.1.1 | 1,772 → 1,779 | 7 | 5 | 0 | 5 → 0 | 2 | 55 |
+| 0.5.5.10 → 1.0.0.4.3 | 1,678 → 1,772 | 94 | 330 | 0 | 87 → 0 | 774 | 3,360 |
+
+The five latest edits are reduced attribute requirements for Conqueror Plate, Havoc Raiment, Arcane Raiment, Heroic Armour and Corvus Mantle. The original 39 candidates included two unchanged sound-related items and 30 absent drafts. Ownership expanded that list to 69; full rendering narrowed it to 12 actual changes. The larger comparison exposed weapon damage, attack speed and defence misses. **Both comparisons informed the implementation**, not independent holdouts. Still compare all drafts: predicting every observed edit here does not guarantee future coverage.
+
+Native `measure.c`: latest `diff` before ownership 4.31 s / 354,732 KiB, after 4.23 s / 362,400 KiB; earlier pair 12.51 s / 344,980 KiB vs 5.46 s / 356,448 KiB (cache-sensitive). Non-review records matched excluding timing. Latest old/new exports took 4.93/4.56 s, 76,328/77,564 KiB. Comparing those files alone took 10.96/10.84 ms, 8,944/8,932 KiB in two runs. All 436 changed bodies and IDs were independently compared with the export streams and stayed identical after the prediction update. Native suites: `identity`, `history`, `graph`, `item_diff`.

@@ -326,3 +326,32 @@ The 1.0.1.1 snapshot is **not fully supported**. Compared raw record strides wit
 PoE 1 `DelveFeatures` at 1044 and PoE 2 `GeometryAttack` at 2220 and 5548 have equal starts but different ends. Review sharing before concluding overread. Post-review 1.0.1.1 checks increased by 31 to 1,129,425 without changing the four invalid references. Movement agreement 305/305 now includes two in-sample corrections; 113 unbound fields abstained, 108 were empty.
 
 Single native runs (seconds / peak KiB, `measure.c`), original ordinary → final ordinary → final warm payload: PoE 1 2.40 / 179,772 → 2.37 / 179,856 → 2.59 / 215,544; PoE 2 1.0.0.5.3 2.21 / 284,268 → 2.69 / 284,648 → 3.11 / 309,936. Timing is cache-sensitive (first final PoE 2 payload run 12.51 s). Both repeat audits were byte-identical. Removing the three extra record types reproduced ordinary output exactly, compared within the same schema revision. New 1.0.1.1 payload 8.69 s / 314,356 KiB, historical suggestions 4.67 s / 355,048 KiB.
+
+## Phase 3.7: blind contiguous layout comparison and 1.0.1.1 support
+
+Rebuild `dat_profile` as above. `evolve` probes the **old** catalog against the newer files even when a reviewed schema is available. `build` identifies the requested build, `baseline` the catalog used. `uncatalogued` is relative to that baseline. Run ordinary `payload` and `suggest` separately for post-review checks.
+
+```bash
+"$out/profile" 2 1.0.1.1 "$new" evolve 1.0.0.5.3 .cache/pypoe2/1.0.0.5.3 > "$out/evolve.tsv"
+"$out/profile" 2 1.0.0.5.2 .cache/pypoe2/1.0.0.5.2 evolve 1.0.0.4.3 .cache/pypoe2/1.0.0.4.3 > "$out/control.tsv"
+awk -F '\t' '$1=="candidate" || $1=="stride" || $1=="unpaired"' "$out/evolve.tsv"
+```
+
+`stride` reports table, old width, tentative new width, rows and number of surviving hypotheses. `unpaired` means the old path couldn't be read. `candidate` gives table, zero-based old byte offset, edit kind, matched IDs, equal scalar observations and compared scalar observations (including the ID itself). Enumerate whole-column removals or a small menu of insertions at column boundaries. Check the marker, payload reads, boolean range and foreign second-word convention on every row. Compare scalar bytes and decoded strings only on complete unique `Id` joins, never raw foreign ordinals or pointer bytes. Zero matches is not a positional fallback. Report alternatives, not automatic changes. Missing tables, same-width substitutions, arbitrary combinations of edits and markers obscured by earlier marker-like bytes are not solved. Candidate list widths are hypotheses, not element-type guarantees.
+
+Control: 1.0.0.4.3 → 1.0.0.5.2 recovered `MapPins` 226→258 at byte 226, one candidate, 803 aligned rows, 10,439/10,439 compared observations preserved. The real 1.0.1.1 comparison found six stride changes. All reviewed positions were present, but only three had a single candidate. This is a retrospective check of a limited edit menu, not an accuracy estimate on unseen patches.
+
+| Table | Candidates | Reviewed change and evidence |
+|---|---:|---|
+| GraphicalItemExchange | 1 | At 76, `Confirmation` → `ClientStrings2`. Six nulls, `UniqueExchange6` points to `UniqueExchange6Confirm` (1449). |
+| PassiveJewelArt | 1 | At 48, `FilledSocketImage` strings: diamond, red, green and blue art paths. |
+| RogueExiles | 7 | At 256, `VampireName` → `Words`. Resolve via monster IDs and word text: 17 vampire names, existing `Name` still Abyss. The old Monk2 → AbyssMonk1 naming anomaly persists. Raw ordinal equality would favor the wrong column. |
+| ConquerorsTroopVeterancy | 3 | At 16, description string, 6/6 preserved scalar observations; Veteran and Elite describe 50% and 100% more life and damage. |
+| DuplicantType | 4 | Remove `Flag3` at 11 (24/24 compared observations preserved versus 21/24 for each alternative). Keep `Flag4` named as before. |
+| EndgameQuickActionButtons | 1 | At 81, boolean and label, including `Fire Weapon` and `Destroy Castle`. |
+
+New tables: `AzmeriArtVariations` has Default and Vampire IDs with four `MiscAnimated` references each (9356–9363: portal, burning aura, fog, final nova). `RogueExileVisualArmourOverride` has 85 distinct exile/slot pairs: five per exile, slots 6–10 and `ItemVisualIdentity` 7168–7172 with corresponding Bloodreaver pieces. The override references `RogueExiles`, not the reverse. All eight tables were independently extracted and read in Python and checked by the native profiler. Layout selection starts at **1.0.1.1**; the pinned download is unchanged.
+
+The initial versioned update preserved the 1.0.0.5.3 payload report byte-for-byte. The audit then exposed a separate existing `DuplicantType.Data0` under-read: counts 1, 1, 2, 2 at offsets 56, 56, 172, 240 leave 15 bytes unclaimed. Signed 32-bit entries give `[-50]`, `[-50]`, `[-50,1]`, `[100,1]` on both builds. Corrected for all layouts containing the table. Both payload reports and the new historical report remained identical apart from digests and that field's coverage and values. All eight tables now have zero unclaimed bytes or collisions.
+
+Final 1.0.1.1: 1,098 readable / 1,400 catalogued, 302 missing, zero width failures, 11 uncatalogued files. 545,873 records, 1,129,776 checked references, four existing `SetId` failures, no malformed values. 307/307 accepted movement predictions agreed (two additional `DuplicantType` stat links); post-review, not another holdout. Native `measure.c` seconds / peak KiB: 1.0.1.1 payload 2.69 / 314,496, suggest 4.06 / 355,320, evolve 1.21 / 276,244. Initial evolution scan 4.60 / 275,836; identical candidate and stride rows before and after the new schemas. Cache state varies; no speedup claimed.

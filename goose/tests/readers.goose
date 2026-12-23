@@ -274,11 +274,28 @@ fn test_reject_missing_and_mismatched_layouts(t: Test&) {
     let valid = game::layout("Id:int Value:int", 4);
     t.equal(game::open_dat(raw, valid, 4).count, 3);
     let missing = game::layout("", 4);
-    t.equal(game::open_dat(raw, missing, 4).width, 0);
+    let absent, schema_error = game::checked_dat(raw, missing, 4);
+    t.equal(schema_error, 3000);
+    t.equal(absent.width, 0);
     let longer = game::layout("a:int b:int c:int d:int e:int f:int g:int", 4);
-    t.equal(game::open_dat(raw, longer, 4).width, 0);
+    let wide, width_error = game::checked_dat(raw, longer, 4);
+    t.equal(width_error, 3002);
+    t.equal(wide.width, 0);
     let prefix = game::layout("Id:int", 4);
-    t.equal(game::open_dat(raw, prefix, 4).width, 0);
+    let strict, prefix_error = game::checked_dat(raw, prefix, 4);
+    t.equal(prefix_error, 3002);
+    t.equal(strict.width, 0);
+    let partial, ok = game::checked_dat(raw, prefix, 4, true);
+    t.equal(ok, 0);
+    t.equal(partial.width, 8);
+    t.equal(partial.count, 3);
+    for i in 3 {
+        let id = partial.cells(i, prefix[0]);
+        t.equal(id.integer(0), i);
+    }
+    let truncated, invalid = game::checked_dat(raw[..raw.len - 1], prefix, 4, true);
+    t.equal(truncated.width, 0);
+    t.not_equal(invalid, 0);
 }
 
 fn test_null_relation_order(t: Test&) {

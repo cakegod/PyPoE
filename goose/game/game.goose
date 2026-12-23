@@ -66,15 +66,30 @@ fn at_least(patch: u8[:], version: u8[:]) -> bool {
 
 // A zero width denotes a failed open, not an empty but well-formed table.
 fn open_dat(data: u8[:], columns: Column[:], word: i64) -> Table {
+    let table, error = checked_dat(data, columns, word);
+    return table;
+}
+
+// Schema error codes match Python. Invalid input without a readable header
+// is not a schema error. Only prefix reads search beyond the expected stride.
+fn checked_dat(data: u8[:], columns: Column[:], word: i64, allow_trailing: bool = false) -> Table, i64 {
     let bad = Table { data, columns, word, 0, 0, 0 };
-    if columns.len == 0 || data.len < 12 || (word != 4 && word != 8) { return bad; }
+    if columns.len == 0 { return bad, 3000; }
+    if data.len < 12 || (word != 4 && word != 8) { return bad, -1; }
     let last = columns[columns.len - 1];
-    let width = last.offset + last.size;
     let n, ok = binary::read_u32le(data, 0);
-    if !ok || width <= 0 || n > (data.len - 12) / width { return bad; }
-    let base = 4 + width * n;
-    for b in data[base..base + 8] { if b != 0xbb { return bad; } }
-    return Table { data, columns, word, n, width, base };
+    var width = last.offset + last.size;
+    if !ok || width <= 0 || n > (data.len - 12) / width { return bad, 3002; }
+    var base = 4 + width * n;
+    let magic = "\xbb\xbb\xbb\xbb\xbb\xbb\xbb\xbb";
+    if data[base..base + 8] != magic {
+        if !allow_trailing || n == 0 { return bad, 3002; }
+        let extra = find(data[base..], magic);
+        if extra < 0 || extra % n != 0 { return bad, 3002; }
+        width += extra / n;
+        base += extra;
+    }
+    return Table { data, columns, word, n, width, base }, 0;
 }
 
 fn column(t: Table&, name: u8[:]) -> Column {

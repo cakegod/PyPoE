@@ -451,12 +451,14 @@ def test_local_schema_validates_by_default(tmp_path: Path) -> None:
     assert "Main.dat" in load(module, validate=False)
 
 
+@pytest.mark.ported("readers.goose")
 def test_runtime_missing_specification(testspec_dat_file: bytes) -> None:
     with pytest.raises(SpecificationError) as exc:
         assert dat.DatFile("TestSpec.dat", specification=None).read(testspec_dat_file) is not None
     assert exc.value.code == Errors.RUNTIME_MISSING_SPECIFICATION
 
 
+@pytest.mark.ported("readers.goose")
 def test_runtime_rowsize_mismatch(rr_temp_dir: str) -> None:
     table = TableSpec([Field("int", name=str(index)) for index in range(7)])
     df = dat.DatFile("Main.dat", Specification(1, {"Main.dat": table}))
@@ -465,6 +467,7 @@ def test_runtime_rowsize_mismatch(rr_temp_dir: str) -> None:
     assert exc.value.code == Errors.RUNTIME_ROWSIZE_MISMATCH
 
 
+@pytest.mark.ported("readers.goose")
 def test_reading_only_a_prefix_requires_explicit_opt_in(rr_temp_dir: str) -> None:
     table = TableSpec([Field("int", name="One")])
     df = dat.DatFile("Main.dat", Specification(1, {"Main.dat": table}))

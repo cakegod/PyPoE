@@ -18,6 +18,9 @@ class _Options(argparse.Namespace):
     candidate: Path = Path(".cache/goose/pypoe")
     runs: int = 6
     parquet: bool = False
+    json_table: str | None = None
+    game: int | None = None
+    patch: str | None = None
 
 
 def _measure(exe: Path, root: Path, case: str, dest: Path) -> tuple[float, float]:
@@ -45,23 +48,45 @@ def _verify(case: str, a: Path, b: Path) -> None:
         raise ValueError(case)
 
 
+def _cases(args: _Options, parser: argparse.ArgumentParser) -> list[str]:
+    tables = "table export --quiet ItemClasses BaseItemTypes "
+    cases = ["item find", "gem find", tables + "--compact"]
+    if args.json_table is not None:
+        if not args.json_table.isidentifier():
+            parser.error("expected one table name")
+        if args.patch is not None and not all(s.isdecimal() for s in args.patch.split(".")):
+            parser.error("expected a dotted patch number")
+        cmd = f"table export --quiet {args.json_table} --game {args.game or 2}"
+        if args.patch:
+            cmd += f" --patch {args.patch}"
+        cases = [cmd, cmd + " --compact", cmd + " --objects"]
+    elif args.game is not None or args.patch is not None:
+        parser.error("--game and --patch require --json-table")
+    if args.parquet:
+        cases.append(tables + "--format parquet")
+    return cases
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     _ = parser.add_argument("baseline", type=Path)
-    _ = parser.add_argument("root", type=Path, help="PoE 2 game root")
+    _ = parser.add_argument("root", type=Path, help="Game root or loose DAT directory")
     _ = parser.add_argument("--candidate", type=Path)
     _ = parser.add_argument("--runs", type=int)
-    _ = parser.add_argument("--parquet", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    _ = mode.add_argument("--parquet", action="store_true")
+    _ = mode.add_argument(
+        "--json-table", help="Compare pretty, compact and object exports of TABLE"
+    )
+    _ = parser.add_argument("--game", type=int, choices=(1, 2))
+    _ = parser.add_argument("--patch")
     args = parser.parse_args(namespace=_Options())
     if args.runs < 1:
         parser.error("expected a positive run count")
+    cases = _cases(args, parser)
     _WORK.mkdir(exist_ok=True, parents=True)
     os.environ["TMPDIR"] = str(_WORK.resolve())
     _ = check_output(["cc", "goose/bench/measure.c", "-o", str(_TIMER)])
-    tables = "table export --quiet ItemClasses BaseItemTypes "
-    cases = ["item find", "gem find", tables + "--compact"]
-    if args.parquet:
-        cases.append(tables + "--format parquet")
     builds = (args.baseline, args.candidate)
     for case in cases:
         samples: list[list[tuple[float, float]]] = [[], []]

@@ -319,6 +319,11 @@ root=.cache/pypoe2/1.0.0.5.2
 .venv/bin/python -m tools.goose_benchmark .cache/goose/baseline/pypoe "$root" --runs 8 --parquet
 ```
 
+For a single table, replace `--parquet` with `--json-table Mods --game 2
+--patch 1.0.0.5.3` and point `root` at the matching build. This runs pretty,
+compact and object JSON and checks each output against the baseline. For
+upstream Python comparisons see [the paired client results](goose-upstream-benchmark.md).
+
 Omit `--parquet` without Arrow. Use the same command with an extracted root to
 isolate catalogue and writer costs. Linux `wait4` reports peak RSS per process;
 wall time includes startup. The runner discards one warmup, alternates order,

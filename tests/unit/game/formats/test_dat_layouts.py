@@ -64,7 +64,7 @@ def layout_cases(
 
 @pytest.mark.ported("layouts.goose")
 @pytest.mark.slow
-@pytest.mark.parametrize("build", ["poe1", None, "1.0.0.1", "1.0.0.4.3", "1.0.0.5.2"])
+@pytest.mark.parametrize("build", ["poe1", None, "1.0.0.1", "1.0.0.4.3", "1.0.0.5.2", "1.0.1.1"])
 @pytest.mark.parametrize("x64", [False, True])
 def test_every_physical_column_in_all_reader_modes(build: str | None, *, x64: bool) -> None:
     schema = load() if build == "poe1" else load_for_poe2_patch(build)

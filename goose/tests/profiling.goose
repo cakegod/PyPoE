@@ -1,3 +1,4 @@
+import std;
 import profiling from "../profiling";
 import game from "../game";
 import fixtures_dat from "./fixtures_dat";
@@ -124,4 +125,67 @@ fn test_integer_bits(t: Test&) {
     t.equal(p.normal_f32, 1);
     t.equal(p.zeros, 1);
     t.equal(p.minus_ones, 1);
+}
+
+fn test_payload_overread(t: Test&) {
+    var data: u8[>..] = [];
+    binary::write_u32le(data, 1);
+    for value in [1, 8, 1, 12] { binary::write_i64le(data, value); }
+    data.push_n(0xbb, 8);
+    binary::write_i32le(data, 1);
+    binary::write_i64le(data, 6);
+    binary::write_i64le(data, 0);
+    for kind, i in ["ref|out", "int"] {
+        let description = str("Keys:ref|list|", kind, " Category:ref|list|ref|out");
+        let fields = game::layout(description, 8);
+        let table = game::open_dat(data, fields, 8);
+        var spans: profiling::Payload[>..] = [];
+        for c, j in fields {
+            let p = profiling::profile(table, c, -1, 0, null, null, spans, j);
+            t.equal(p.malformed, 0);
+        }
+        let result = profiling::audit(spans, 28) { left, right =>
+            t.equal(left.start, 8);
+            t.equal(left.end, 24);
+            t.equal(right.start, 12);
+        };
+        t.equal(result.overlaps, 1 - i);
+        t.equal(result.unclaimed, 0);
+    }
+}
+
+fn test_payload_sharing(t: Test&) {
+    // Two list entries and a scalar share the same double-terminated string.
+    let fields = game::layout("Names:ref|list|ref|string Name:ref|string Empty:ref|list|int Bad:ref|int", 4);
+    var data: u8[>..] = [];
+    for n in [1, 2, 8, 16, 0, 999, 999] { binary::write_u32le(data, n as u32); }
+    data.push_n(0xbb, 8);
+    for n in [16, 16, 65, 0] { binary::write_u32le(data, n as u32); }
+    let table = game::open_dat(data, fields, 4);
+    var spans: profiling::Payload[>..] = [];
+    for c, j in fields {
+        let p = profiling::profile(table, c, -1, 0, null, null, spans, j);
+        t.equal(p.malformed, if j == 3 { 1 } else { 0 });
+    }
+    t.equal(spans.len, 4);
+    let result = profiling::audit(spans, 24) { left, right =>
+        t.equal(left.end, 22);
+        t.equal(right.start, 24);
+    };
+    t.equal(result.shared, 2);
+    t.equal(result.unclaimed, 2);
+    t.equal(result.overlaps, 0);
+}
+
+fn test_payload_frontier(t: Test&) {
+    var spans: profiling::Payload[>..] = [];
+    for offset in [18, 12, 10] {
+        spans.push(profiling::Payload { offset, if offset == 10 { 22 } else { offset + 2 }, 0, 0, -1 });
+    }
+    let result = profiling::audit(spans, 22) { left, right =>
+        if right.start == 10 { t.equal(left.end, 8); }
+        else { t.equal(left.start, 10); }
+    };
+    t.equal(result.overlaps, 2);
+    t.equal(result.unclaimed, 2);
 }

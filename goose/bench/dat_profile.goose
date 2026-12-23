@@ -53,7 +53,7 @@ fn named_index(root: u8[:], index: storage::Index&, input: Input, spec: game::Ta
     return !c.many && (c.kind == game::Kind.Text) == (kind == game::Kind.Text) && keys.build(table, c);
 }
 
-fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game::TableSpec[:], pos: i64, positions: dictionary<const u8[:], i64>&, totals: Totals&, graph: profiling::Graph?, examples: profiling::Example[>..]?, suggest: bool = false) {
+fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game::TableSpec[:], pos: i64, positions: dictionary<const u8[:], i64>&, totals: Totals&, graph: profiling::Graph?, examples: profiling::Example[>..]?, suggest: bool = false, spans: profiling::Payload[>..]? = null) {
     let input = inputs[pos];
     let spec = specs[pos];
     var bytes: u8[>..] = [];
@@ -95,8 +95,8 @@ fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game
             }
             if rows < 0 { totals.unavailable++; }
         } else if c.kind == game::Kind.Ref { link = "unbound"; }
-        let p = if link == "named" { profiling::profile(t, c, rows, 0, keys, graph) }
-                else { profiling::profile(t, c, rows, offset, null, graph) };
+        let p = if link == "named" { profiling::profile(t, c, rows, 0, keys, graph, spans, i - 1) }
+                else { profiling::profile(t, c, rows, offset, null, graph, spans, i - 1) };
         if examples && link == "row" && c.kind == game::Kind.Ref {
             let dest = positions.get(target);
             guard dest else { abort(target); }
@@ -118,6 +118,17 @@ fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game
             "\t", key, "\t", offset, "\t", p.peak, "\t", p.low, "\t", p.high, "\t", p.zeros, "\t", p.minus_ones, "\t", p.blank, "\t", p.normal_f32);
     };
     if i != t.columns.len { abort(spec.name); }
+    if spans {
+        let limit = t.data.len - t.base;
+        let coverage = profiling::audit(spans, limit) { left, right =>
+            let label = if left.end > right.start { "collision" } else { "gap" };
+            print(label, "\t", spec.name, "\t", if left.column < 0 { "-" } else { columns[left.column].name }, "\t", left.row, "\t", left.element,
+                "\t", left.start, "\t", left.end, "\t", if right.column < 0 { "-" } else { columns[right.column].name }, "\t", right.row, "\t", right.element,
+                "\t", right.start, "\t", right.end);
+        };
+        print("payload\t", spec.name, "\t", limit - 8, "\t", spans.len, "\t", coverage.shared,
+            "\t", coverage.overlaps, "\t", coverage.unclaimed);
+    }
 }
 
 // Use only scalar Id fields explicitly declared unique, not schema_key's
@@ -474,10 +485,11 @@ fn main() {
     let begin = clock_ns();
     let a = args();
     let historical = a.len == 7 && (a[4] == "history" || a[4] == "identify" || a[4] == "suggest");
-    let mode_ok = historical || a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover" || a[4] == "suggest")) ||
+    let payload = a.len == 5 && a[4] == "payload";
+    let mode_ok = payload || historical || a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover" || a[4] == "suggest")) ||
         (a.len == 7 && a[4] == "references") || (a.len == 8 && a[4] == "impact");
     if !mode_ok || (a[1] != "1" && a[1] != "2") || !source::valid_patch(a[2]) || !is_dir(a[3]) {
-        abort("expected GAME (1 or 2), PATCH and existing client directory [graph|edges|recover|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
+        abort("expected GAME (1 or 2), PATCH and existing client directory [payload|graph|edges|recover|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
     }
     let id = if a[1] == "1" { 1 } else { 2 };
     let root = a[3];
@@ -513,7 +525,7 @@ fn main() {
         print("table\t", spec.name, "\t", input.status, "\t", input.path, "\t", input.rows);
     }
     let recover = historical || (a.len == 5 && (a[4] == "recover" || a[4] == "suggest"));
-    let indexed = a.len > 4 && !recover;
+    let indexed = a.len > 4 && !recover && !payload;
     var examples: profiling::Example[>..] = [];
     var graph = profiling::Graph {};
     if indexed {
@@ -524,6 +536,10 @@ fn main() {
     for input, i in inputs {
         if input.rows < 0 { continue; }
         if indexed { scan_input(root, inputs, index, specs, i, positions, totals, graph, null); }
+        else if payload {
+            var spans: profiling::Payload[>..] = [];
+            scan_input(root, inputs, index, specs, i, positions, totals, null, null, false, spans);
+        }
         else if recover { scan_input(root, inputs, index, specs, i, positions, totals, null, examples, a[4] == "suggest"); }
         else { scan_input(root, inputs, index, specs, i, positions, totals, null, null); }
         count++;

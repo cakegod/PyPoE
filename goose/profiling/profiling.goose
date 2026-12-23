@@ -1,5 +1,6 @@
 namespace profiling;
 import .graph;
+import .payload;
 import .recovery;
 import .history;
 import game from "../game";
@@ -17,13 +18,18 @@ struct Profile {
 
 // A negative bound means no known row-index target. Zero is a real empty
 // target. Borrow distinct keys from the DAT; discard the set after each field.
-fn profile(t: game::Table&, c: game::Column, target_rows: i64, origin: i64 = 0, keys: game::RowIndex? = null, graph: Graph? = null) -> Profile {
+fn profile(t: game::Table&, c: game::Column, target_rows: i64, origin: i64 = 0, keys: game::RowIndex? = null, graph: Graph? = null, spans: Payload[>..]? = null, column: i64 = 0) -> Profile {
     var result = Profile {};
     var seen = dictionary<const u8[:], i64> {};
     for row in t.count {
         let cells, valid = t.values(row, c);
         if !valid { result.malformed++; continue; }
         if cells.count == 0 { result.empty_lists++; }
+        if spans && cells.count > 0 && (c.many || c.kind == game::Kind.IntPointer) {
+            let at = 4 + row * t.width + c.offset + (if c.many { t.word } else { 0 });
+            let start = game::pointer(t.data, at, t.word);
+            spans.push(Payload { start, start + cells.data.len, column as i32, row as i32, -1 });
+        }
         for i in cells.count {
             var match_row = -1;
             var bad = false;
@@ -35,6 +41,10 @@ fn profile(t: game::Table&, c: game::Column, target_rows: i64, origin: i64 = 0, 
                 var end = start;
                 let text, ok = game::utf16(t.data, end, true);
                 if !ok { result.malformed++; continue; }
+                // utf16 leaves the cursor on the second zero unit.
+                if spans {
+                    spans.push(Payload { offset, end + 2 - t.base, column as i32, row as i32, if c.many { i as i32 } else { -1 } });
+                }
                 if text.len == 0 { result.blank++; }
                 seen.update(t.data[start..end], 0) { count => count++; result.peak = max(result.peak, count); };
                 if keys { result.checked++; match_row = keys.lookup(text); bad = match_row < 0; }

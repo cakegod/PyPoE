@@ -31,7 +31,7 @@ HELP
     if [[ $cmd != verify-many ]]; then
         echo '  --failed intersects the filter with prior failures; --approve writes snapshots; -- ARGS... forwards suite arguments.'
     else
-        echo 'No snapshot approval, retries or suite arguments.'
+        echo '  --suite-jobs N   Concurrent suites (default 1). No snapshot approval, retries or suite arguments.'
     fi
 }
 case $action in
@@ -46,9 +46,10 @@ case $action in
     *) usage >&2; exit 2;;
 esac
 if [[ $action == verify-many ]]; then
-    files=(); opts=(); agg_json=; agg_junit=; seed_value=1
+    files=(); opts=(); suite_jobs=1; agg_json=; agg_junit=; seed_value=1
     while (($#)); do
       case $1 in
+        --suite-jobs) [[ ${2:-} =~ ^[1-9][0-9]{0,2}$ ]] || { echo 'Invalid --suite-jobs' >&2; exit 2; }; suite_jobs=$2; shift;;
         --json) (( $# >= 2 )) && [[ -n ${2:-} && $2 != --* ]] || { echo 'Missing value for --json' >&2; exit 2; }; agg_json=$2; shift;;
         --junit) (( $# >= 2 )) && [[ -n ${2:-} && $2 != --* ]] || { echo 'Missing value for --junit' >&2; exit 2; }; agg_junit=$2; shift;;
         --jobs|--timeout|--filter|--seed|--case) (( $# >= 2 )) && [[ -n ${2:-} && $2 != --* ]] || { echo "Missing value for $1" >&2; exit 2; }; opts+=("$1" "$2"); [[ $1 == --seed ]] && seed_value=$2; shift;;
@@ -82,12 +83,26 @@ if [[ $action == verify-many ]]; then
       elif (( status == 0 )); then status=$r
       fi
     }
+    run_suite() {
+      local index=$1 f=${files[$1]} backend modeopt rc
+      for backend in debug native; do
+        rc=0; modeopt=--$backend
+        GOOSE_TEST_LABEL_OVERRIDE=$backend "$0" run "$f" "$modeopt" "${opts[@]}" --json "$tmp/$index.$backend.jsonl" --junit "$tmp/$index.$backend.xml" >"$tmp/$index.$backend.log" 2>&1 || rc=$?
+        echo "$rc" >"$tmp/$index.$backend.rc"
+      done
+    }
+    # Only the parent merges reports/status, in input order.
+    active=0
+    for i in "${!files[@]}"; do
+      if (( active >= suite_jobs )); then wait -n || { wait; exit 1; }; active=$((active-1)); fi
+      run_suite "$i" &
+      active=$((active+1))
+    done
+    wait
     for f in "${files[@]}"; do
       for backend in debug native; do
         suffix=$backend
-        modeopt=--debug; [[ $backend == native ]] && modeopt=--native
-        rc=0
-        GOOSE_TEST_LABEL_OVERRIDE=$backend "$0" run "$f" "$modeopt" "${opts[@]}" --json "$tmp/$index.$suffix.jsonl" --junit "$tmp/$index.$suffix.xml" >"$tmp/$index.$suffix.log" 2>&1 || rc=$?
+        rc=$(<"$tmp/$index.$backend.rc")
         while IFS= read -r line || [[ -n $line ]]; do
           case $line in
             "[$backend] "*) printf '%s\n' "$line" ;;

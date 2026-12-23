@@ -206,14 +206,14 @@ grep -Fq '"label":"native"' "$out/verify.jsonl" || fail 'M9 verify JSON missing 
 must_line_count M9_verify_json "$out/verify.jsonl" 10
 file_count M9_verify_xml "$out/verify.xml" 'label="debug"' 1
 file_count M9_verify_xml "$out/verify.xml" 'label="native"' 1
-run_status M9_verify_many 0 ./goose-test verify-many tests/feedback/counts.goose tests/feedback/labels.goose --jobs 2 --quiet --json "$out/many.jsonl" --junit "$out/many.xml"
+run_status M9_verify_many 0 ./goose-test verify-many tests/feedback/counts.goose tests/feedback/labels.goose --suite-jobs 2 --jobs 2 --quiet --json "$out/many.jsonl" --junit "$out/many.xml"
 must_grep M9_verify_many 'aggregate: 22 passed, 0 failed, 0 skipped; 20 iterations; functions=6, assertions=22, pending=0, approved=0, suites=2'
 must_line_count M9_many_json "$out/many.jsonl" 26
 file_count M9_many_xml "$out/many.xml" '<testsuite ' 4
 file_count M9_many_xml "$out/many.xml" '<testsuites>' 1
 grep -Fq '<testsuite tests="4" failures="0" skipped="0" pending="0" approved="0" functions="2" iterations="3" assertions="4" suite="tests/feedback/counts.goose" label="debug">' "$out/many.xml" || fail 'M9 verify-many XML missing debug suite'
 grep -Fq '<testsuite tests="7" failures="0" skipped="0" pending="0" approved="0" functions="1" iterations="7" assertions="7" suite="tests/feedback/labels.goose" label="native">' "$out/many.xml" || fail 'M9 verify-many XML missing native suite'
-run_status M9_verify_many_fail 3 ./goose-test verify-many tests/feedback/counts.goose tests/feedback/helper_bad.goose --jobs 2 --quiet --json "$out/many_fail.jsonl" --junit "$out/many_fail.xml"
+run_status M9_verify_many_fail 3 ./goose-test verify-many tests/feedback/counts.goose tests/feedback/helper_bad.goose --suite-jobs 2 --jobs 2 --quiet --json "$out/many_fail.jsonl" --junit "$out/many_fail.xml"
 must_grep M9_verify_many_fail '[debug] FAIL tests/feedback/helper_bad.goose: suite failed before running (exit 3)'
 must_grep M9_verify_many_fail '[native] FAIL tests/feedback/helper_bad.goose: suite failed before running (exit 3)'
 must_grep M9_verify_many_fail '[debug] goose runtime error: helper helper at tests/feedback/helper_bad.goose:2'

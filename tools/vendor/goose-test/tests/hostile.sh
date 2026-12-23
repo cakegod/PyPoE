@@ -132,12 +132,12 @@ for backend in --debug --native; do
     reject run tests/property_history.goose "$backend" --seed 2
     GT_PROPERTY_FIX=12 ./goose-test run tests/property_history.goose "$backend" --failed --filter property
     ! grep -q 'test_property' "$history"
-    reject run tests/property_history.goose "$backend" --seed 2
+    reject run tests/property_history.goose "$backend" --seed 2 --strict
     grep -Fqx 'property_history::test_property[seed=2,case=2]' "$history"
-    GT_PROPERTY_SMALL=1 ./goose-test run tests/property_history.goose "$backend" --seed 2 --quiet
+    GT_PROPERTY_SMALL=1 ./goose-test run tests/property_history.goose "$backend" --seed 2 --strict --quiet
     ! grep -q 'seed=2' "$history"
-    reject run tests/property_history.goose "$backend" --seed 2
-    GT_PROPERTY_SMALL=1 ./goose-test run tests/property_history.goose "$backend" --failed --quiet
+    reject run tests/property_history.goose "$backend" --seed 2 --strict
+    GT_PROPERTY_SMALL=1 ./goose-test run tests/property_history.goose "$backend" --failed --strict --quiet
     ! grep -q 'seed=2' "$history"
     rm -f "$history"
 done
@@ -147,6 +147,19 @@ fn test_fail(t: Test&) { t.truth(false); }
 SUITE
 reject verify "$out/verify_fail.goose" --strict --quiet
 [[ $(grep -c 'passed, ' "$out/log") == 2 ]] || { echo "verify did not run both backends" >&2; exit 1; }
+cat >"$out/verify_compile.goose" <<'SUITE'
+import testing from "../../../testing";
+fn test_ok(t: Test&) { t.truth(true); }
+SUITE
+./goose-test verify "$out/verify_compile.goose" --quiet
+cat >"$out/verify_compile.goose" <<'SUITE'
+import testing from "../../../testing";
+fn test_ok(t: Test&) { t.truth(true); }
+fn test_ok(t: Test&) { t.truth(true); }
+SUITE
+reject verify "$out/verify_compile.goose" --quiet
+[[ $(grep -c 'duplicate test: test_ok' "$out/log") == 1 ]] || { echo "verify repeated setup failure" >&2; exit 1; }
+! grep -q 'No such file or directory' "$out/log"
 cat >"$out/sparse.goose" <<'SUITE'
 import testing from "../../../testing";
 fn test_sparse(t: Test&) { t.generated(3) { i => if i == 0 { t.truth(true); } }; }

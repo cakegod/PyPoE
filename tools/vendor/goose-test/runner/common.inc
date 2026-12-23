@@ -53,7 +53,7 @@ fn run_one(id:i64,opts:Options&) -> Result {
         }
         t.incomplete=false; t.iteration=-1; message.clear();
     }
-    if t.strict && (t.skipped || (message.len==0 && t.assertions==0 && t.rows.len==0)) {
+    if t.strict && (t.skipped || (message.len==0 && t.assertions==0 && t.rows.len==0 && t.verified.len==0)) {
         return Result {id:id,failed:true,skipped:false,partial:partial,cases:t.checks,ns:ns,message:diagnostic(str(if t.skipped {"unexpected skip: "} else {"no assertions"},message)),rows:copy(t.rows),verified:copy(t.verified)};
     }
     return Result {id:id,failed:t.failed || (message.len!=0 && !t.skipped),skipped:t.skipped,partial:partial,cases:t.checks,ns:ns,message:diagnostic(message),rows:copy(t.rows),verified:copy(t.verified)};

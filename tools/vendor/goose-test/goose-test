@@ -73,29 +73,31 @@ if [[ ! -x $scanner ]]; then
     "$compiler" build "$here/discover.goose" --offline -o "$scratch/scanner" >&2
     mv "$scratch/scanner" "$scanner"
 fi
+run_completed=0
 run() {
     local backend=$1
+    run_completed=0
     export GOOSE_TEST_TMP="$PWD/$scratch/$backend"
-    mkdir "$GOOSE_TEST_TMP"
+    mkdir "$GOOSE_TEST_TMP" || return $?
     local hash
-    hash=$(printf '%s' "$source_file/$backend" | sha256sum)
+    hash=$(printf '%s' "$source_file/$backend" | sha256sum) || return $?
     export GT_BUILD="$PWD/$cache/gt-${hash%% *}"
-    mkdir -p "$GT_BUILD"
-    exec 8>"$GT_BUILD/build.lock"
-    flock 8
-    "$scanner" "$source_file" "$module" "../../../$(dirname "$source_file")" "$backend" "$GT_BUILD/main.goose"
+    mkdir -p "$GT_BUILD" || return $?
+    exec 8>"$GT_BUILD/build.lock" || return $?
+    flock 8 || return $?
+    "$scanner" "$source_file" "$module" "../../../$(dirname "$source_file")" "$backend" "$GT_BUILD/main.goose" || return $?
     local record=$scratch/$backend.record
-    if [[ -f $GT_BUILD/times ]]; then cp "$GT_BUILD/times" "$record.durations"; fi
+    if [[ -f $GT_BUILD/times ]]; then cp "$GT_BUILD/times" "$record.durations" || return $?; fi
     local args=("$action" "$filter" "$seed" "$selected" "$jobs" "$json" "$junit" "$record" "$failed" "$scratch/previous" "$flags")
     local cmd rc=0
     if [[ $action == check ]]; then
-        "$compiler" check "$GT_BUILD/main.goose" --offline
+        "$compiler" check "$GT_BUILD/main.goose" --offline || return $?
     elif [[ $backend == serial ]]; then
         cmd=("$compiler" run "$GT_BUILD/main.goose" --offline --debug --)
     else
         local cc=()
         if [[ -z ${GOOSE_CC:-} && ${GOOSE_TEST_CACHE:-1} == 1 ]]; then cc=(--cc "$here/tools/cc"); fi
-        "$compiler" build "${cc[@]}" "$GT_BUILD/main.goose" --offline -o "$scratch/tests" >&2
+        "$compiler" build "${cc[@]}" "$GT_BUILD/main.goose" --offline -o "$scratch/tests" >&2 || return $?
         exec 8>&-
         cmd=("$scratch/tests")
     fi
@@ -107,15 +109,16 @@ run() {
     if (( rc == 124 || rc == 137 )); then echo "Suite timed out after ${deadline}s" >&2; return "$rc"; fi
     if [[ $action != list ]]; then
         if [[ ! -s $record || $(tail -n1 "$record") != "complete $rc" ]]; then echo "Suite exited without completing: $source_file ($backend)" >&2; return 1; fi
-        if [[ -s $record.durations ]]; then mv "$record.durations" "$GT_BUILD/times"; fi
+        if [[ -s $record.durations ]]; then mv "$record.durations" "$GT_BUILD/times" || return $?; fi
         (
-            flock 9
-            touch "$history"
-            awk 'NR==FNR && $1=="complete" {next} NR==FNR {done[$2]=1; if ($1=="fail")print $2; next} NF && !($1 in done){print $1}' "$record" "$history" >"$scratch/next"
-            { echo; sort -u "$scratch/next"; } >"$scratch/history"
-            mv "$scratch/history" "$history"
-        ) 9>"$history.lock"
+            flock 9 || exit $?
+            touch "$history" || exit $?
+            awk 'NR==FNR && $1=="complete" {next} NR==FNR {done[$2]=1; if ($1=="fail")print $2; next} NF && !($1 in done){print $1}' "$record" "$history" >"$scratch/next" || exit $?
+            { echo; sort -u "$scratch/next"; } >"$scratch/history" || exit $?
+            mv "$scratch/history" "$history" || exit $?
+        ) 9>"$history.lock" || return $?
     fi
+    run_completed=1
     return "$rc"
 }
 case $action in
@@ -123,7 +126,7 @@ case $action in
   verify)
     rc=0
     run serial || rc=$?
-    if (( rc == 124 || rc == 137 )); then exit "$rc"; fi
+    if (( rc == 124 || rc == 137 || ( rc != 0 && !run_completed ) )); then exit "$rc"; fi
     run parallel || rc=$?
     exit "$rc";;
   check) run serial; run parallel;;

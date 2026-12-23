@@ -372,3 +372,24 @@ awk -F '\t' '$1=="dependency" && ($2=="RogueExiles.dat" || $4=="RogueExiles.dat"
 Native `measure.c` runs: 4.65 s / 386,360 KiB and 4.54 s / 386,356 KiB peak RSS. Non-timing output repeated exactly. Selecting the standalone record types reproduced all 11,500 `payload` and 16,417 historical `suggest` lines byte-for-byte. The combined run needs more memory than either separate scan (phase 3.7); use individual modes for narrower questions. Native `test_review_dependencies` covers duplicate elements, empty relations and global node numbering across an empty table.
 
 Downstream check: rebuild the native CLI, then run `bash tools/ci/goose-wiki.sh "$new"` with the absolute 1.0.1.1 root. The PoE 2 suite matched this checkout's Python output for ascendancies, tags, gem tags, gem inspection, full gem export and both check formats, OT, monster and minimap modules, modifier rows 0–20, bows and life/mana flasks. All 1,385 exported gem round trips passed (2,770 assertions). This tests output agreement, not independent validation of shared schema assumptions or every item and modifier.
+
+## Phase 3.9: semantic patch diff and item review
+
+Rebuild `dat_profile` as above. Use `diff` for changes to matched entities, `investigate` for payload and discovery evidence, and `evolve` for blind layout work.
+
+```bash
+"$out/profile" 2 1.0.1.1 "$new" diff 1.0.0.5.3 .cache/pypoe2/1.0.0.5.3 > "$out/diff.tsv"
+awk -F '\t' '$1=="diff_summary" || $1=="review_item"' "$out/diff.tsv"
+awk -F '\t' '$1=="opaque" {print $8, $9}' "$out/diff.tsv" | sort | uniq -c | sort -rn | head
+```
+
+Only complete, unique, declared scalar `Id` joins on both builds qualify. `overlap` reports coverage; an unmatched table is **not** unchanged. `schema` reports field name and old/new encoding for added, removed or retyped columns in paired catalog entries with readable current data, even without a row join. It does not infer a rename or detect a pure reorder. `not_catalogued` means absent from the old catalog, not proof of new content.
+
+- `added`, `edited`, `removed`: table, local row (old for removals), JSON ID. `moved` in `diff_summary` counts retained IDs at different ordinals and can overlap edits. Only additions and named edits seed current graph traversal. Removed entities are reported but have no current node.
+- `change`: table, column, old row, new row, target table or `-`, ID, old value, new value. The last three fields are JSON. Compare decoded strings, ordered list contents and stored numeric values (floats bitwise). Direct zero-offset relationships compare translated target IDs, **not** the displayed build-local ordinals. `links` counts changed cells, not list elements. Named-key, offset, unbound and unaligned links are `unresolved`; invalid comparisons are `uncertain`. No inferred joins.
+- `opaque`: same fields as `change`, but numbered `Unknown`, `Flag` and `Data` placeholders do not seed impact on their own. They may be real changes; review separately. A dominant transition across unrelated tables is a schema investigation lead, not proof of a reference.
+- `affected`: shortest reverse distance (1–2), dependent table and row, then one next table and row toward a seed. Follow the latter until `edited` or `added`. Multi-source traversal deduplicates cycles, repeated elements and shared dependencies. `review_item`: distance (0 for a seed), current `BaseItemTypes` row, JSON metadata ID and display name. Candidates are not canonical wiki titles or proof that rendered text changes. This is not a full article dependency model.
+
+**PoE 2 1.0.0.5.3 → 1.0.1.1.** 355 aligned tables, 741 without a safe join, 302 unavailable, two outside the prior catalog. 718 IDs added, 83 removed, 112,361 moved and 491 edited (514 named value and 281 relationship changes). 268 unresolved columns. `Mods.SpellDamage1` changed from 9–14 to 14–18. `Runemastered Torment Jacket` became `Runemastered Reckoner Jacket` under the same ID. 23,174 of 23,314 opaque changes were 5029 → 5031. Seeding opaque changes too produced 5,861 item candidates; excluding them left 39: 36 additions, one rename and two indirect candidates (Artificer's Shard and Coalesced Essence, both via inventory sound effects). Across all tables 3,134 other rows were one hop away and 7,159 two hops away.
+
+Native `measure.c`: 4.23 and 4.48 s, peak 365,400 and 365,392 KiB (initial unfiltered prototype 4.73 s / 365,456 KiB; different output, not a speed comparison). Repeated non-timing rows matched, as did existing `investigate` output. Reconciled added, removed and moved totals against historical `identity` rows restricted to the same 355 tables. Checked every emitted JSON field and predecessor distance. `goose/tests/history.goose` covers moved, replaced and invalid targets, string relocation, ordered lists and placeholders; `goose/tests/graph.goose` covers multiple overlapping seeds.

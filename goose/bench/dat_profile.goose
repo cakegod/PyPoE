@@ -158,7 +158,7 @@ root struct History {
 
 // A negative target means a scalar (-1) or an unsupported key (-2).
 struct IdentityField { unique: bool, target: i64 }
-fn identities(spec: game::TableSpec, specs: game::TableSpec[:]) -> IdentityField[>..] {
+fn identities(spec: game::TableSpec, specs: game::TableSpec[:], only_unique: bool = true) -> IdentityField[>..] {
     let raw = storage::headers(spec.header);
     let parts = split(raw, 0);
     var nodes: json::Node[>..] = [];
@@ -173,7 +173,7 @@ fn identities(spec: game::TableSpec, specs: game::TableSpec[:]) -> IdentityField
         if key.len > 0 {
             target = -2;
             let offset, valid = json::as_i64(json::member(field, "key_offset"));
-            if unique && valid && offset == 0 && prop(field, "key_id").len == 0 {
+            if (unique || !only_unique) && valid && offset == 0 && prop(field, "key_id").len == 0 {
                 for s, i in specs { if s.name == key { target = i; break; } }
             }
         }
@@ -240,10 +240,140 @@ fn alternative(h: History&, anchors: History&, pos: i64, specs: game::TableSpec[
     return best, strategy == "foreign";
 }
 
+// Only declared, independently validated Id joins can seed a semantic diff.
+root struct Patch {
+    ready: bool[>..] = [], seeds: i32[>..] = [], bases: i32[>..] = [],
+    added: i64 = 0, removed: i64 = 0, edited: i64 = 0, moved: i64 = 0,
+    values: i64 = 0, links: i64 = 0, opaque: i64 = 0, skipped: i64 = 0,
+}
+
+fn cell_json(t: game::Table&, row: i64, c: game::Column) -> u8[>..] {
+    var out: u8[>..] = [];
+    let cells, ok = t.values(row, c);
+    if !ok { out.append("null"); return out; }
+    if c.many { out.push('['); }
+    for i in cells.count {
+        if i > 0 { out.push(','); }
+        if cells.kind == game::Kind.Text {
+            let text, valid = t.string_at(cells.integer(i));
+            if valid { json::format_string(out, text); } else { out.append("null"); }
+        } else if cells.missing(i) { out.append("null"); }
+        else if cells.kind == game::Kind.Float {
+            let n, valid = cells.number(i);
+            json::format_number(out, n);
+        } else if cells.kind == game::Kind.Unsigned { format(out, cells.integer(i) as! u64); }
+        else { format(out, cells.integer(i)); }
+    }
+    if c.many { out.push(']'); }
+    return out;
+}
+
+fn schema_changes(previous: game::TableSpec, spec: game::TableSpec) {
+    if previous.description == spec.description { return; }
+    let before = game::layout(previous.description, 8);
+    let after = game::layout(spec.description, 8);
+    for c in after {
+        var prior: const u8[:] = "";
+        for field in before { if field.name == c.name { prior = field.encoding; break; } }
+        if prior != c.encoding { print("schema\t", spec.name, "\t", c.name, "\t", prior, "\t", c.encoding); }
+    }
+    for c in before {
+        var found = false;
+        for field in after { if field.name == c.name { found = true; break; } }
+        if !found { print("schema\t", spec.name, "\t", c.name, "\t", c.encoding, "\t"); }
+    }
+}
+
+fn diff_table(p: Patch&, anchors: History&, pos: i64, specs: game::TableSpec[:], inputs: Input[:],
+              previous: game::TableSpec, old: game::Table&, now: game::Table&) {
+    let spec = specs[pos];
+    let map = anchors.mapping[anchors.anchor_start(pos)..anchors.ends[pos]];
+    if map.len != old.count { abort("historical row count changed"); }
+    var matched: bool[>..] = []; matched.resize(now.count, false);
+    var edited: bool[>..] = []; edited.resize(now.count, false);
+    for hit, row in map {
+        if hit < 0 {
+            p.removed++;
+            print("removed\t", spec.name, "\t", row, "\t", cell_json(old, row, old.column("Id")));
+        } else {
+            matched[hit] = true;
+            if row != hit { p.moved++; }
+        }
+    }
+    let left = identities(previous, specs, false);
+    let right = identities(spec, specs, false);
+    for c, i in now.columns {
+        var j = 0;
+        while j < old.columns.len && old.columns[j].name != c.name { j++; }
+        if j == old.columns.len || old.columns[j].encoding != c.encoding { continue; }
+        let prior = old.columns[j];
+        let opaque = profiling::placeholder(c.name);
+        let dest = right[i].target;
+        if dest != left[j].target || dest == -2 || (dest == -1 && c.kind == game::Kind.Ref) ||
+            (dest >= 0 && !p.ready[dest]) {
+            print("unresolved\t", spec.name, "\t", c.name);
+            p.skipped++; continue;
+        }
+        var target = profiling::Anchor { map, 0 };
+        if dest >= 0 {
+            target = profiling::Anchor { anchors.mapping[anchors.anchor_start(dest)..anchors.ends[dest]], inputs[dest].rows };
+        }
+        for hit, row in map {
+            if hit < 0 { continue; }
+            let delta = if dest >= 0 { profiling::compare_cell(old, row, prior, now, hit, c, target) }
+                        else { profiling::compare_cell(old, row, prior, now, hit, c, null) };
+            if delta == profiling::Delta.Same { continue; }
+            if delta == profiling::Delta.Unknown {
+                print("uncertain\t", spec.name, "\t", c.name, "\t", row, "\t", hit); continue;
+            }
+            if opaque { p.opaque++; }
+            else {
+                edited[hit] = true;
+                if dest >= 0 { p.links++; } else { p.values++; }
+            }
+            print(if opaque { "opaque" } else { "change" }, "\t", spec.name, "\t", c.name, "\t", row, "\t", hit, "\t",
+                if dest >= 0 { specs[dest].name } else { "-" }, "\t", cell_json(now, hit, now.column("Id")),
+                "\t", cell_json(old, row, prior), "\t", cell_json(now, hit, c));
+        }
+    }
+    for found, row in matched {
+        if found && !edited[row] { continue; }
+        if found { p.edited++; } else { p.added++; }
+        p.seeds.push(p.bases[pos] + row as i32);
+        print(if found { "edited" } else { "added" }, "\t", spec.name, "\t", row, "\t", cell_json(now, row, now.column("Id")));
+    }
+}
+
+fn review(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: Input[:], root: u8[:], index: storage::Index&) {
+    var depth: i32[>..] = []; depth.resize(g.heads.len, -1);
+    for node in p.seeds { depth[node] = 0; }
+    var reached = 0;
+    g.impact_many(p.seeds, 2) { node, distance, via =>
+        depth[node] = distance as i32; reached++;
+        let i = g.owner(node); let j = g.owner(via);
+        print("affected\t", distance, "\t", specs[i].name, "\t", node - g.bases[i], "\t", specs[j].name, "\t", via - g.bases[j]);
+    };
+    for spec, i in specs {
+        if spec.name != "BaseItemTypes.dat" || inputs[i].rows < 0 { continue; }
+        var bytes: u8[>..] = [];
+        if !storage::load(root, inputs[i].path, index, bytes) { abort(inputs[i].path); }
+        let word = if ends_with(inputs[i].path, ".dat") { 4 } else { 8 };
+        let fields = game::layout(spec.description, word);
+        let t = game::open_dat(bytes, fields, word);
+        if t.width == 0 || t.count != inputs[i].rows { abort(inputs[i].path); }
+        for row in t.count {
+            let d = depth[g.bases[i] + row];
+            if d >= 0 { print("review_item\t", d, "\t", row, "\t", cell_json(t, row, t.column("Id")), "\t", cell_json(t, row, t.column("Name"))); }
+        }
+    }
+    print("diff_summary\tadded\t", p.added, "\tremoved\t", p.removed, "\tedited\t", p.edited, "\tmoved\t", p.moved,
+        "\tvalues\t", p.values, "\tlinks\t", p.links, "\topaque\t", p.opaque, "\tunresolved_columns\t", p.skipped, "\taffected\t", reached);
+}
+
 fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input, spec: game::TableSpec,
                  old_root: u8[:], old_index: storage::Index&, previous: game::TableSpec, paths: const u8[:][:],
                  examples: profiling::Example[:], start: i64, end: i64, pos: i64, specs: game::TableSpec[:],
-                 inputs: Input[:], anchors: History?, quiet: bool) -> const u8[:] {
+                 inputs: Input[:], anchors: History?, quiet: bool, patch: Patch? = null) -> const u8[:] {
     var data: u8[>..] = [];
     for path in paths {
         var present = false;
@@ -263,6 +393,10 @@ fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input,
         let fields = game::layout(spec.description, width);
         let now = game::open_dat(bytes, fields, width);
         if now.width == 0 || now.count != input.rows { abort(input.path); }
+        if patch && anchors {
+            diff_table(patch, anchors, pos, specs, inputs, previous, old, now);
+            return "aligned";
+        }
         let base = h.mapping.len;
         var joined = profiling::Alignment {};
         var target_only = false;
@@ -292,7 +426,7 @@ fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input,
 }
 
 fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: Input[:], specs: game::TableSpec[:],
-           paths: const u8[:][:], ends: i64[:], examples: profiling::Example[:]) {
+           paths: const u8[:][:], ends: i64[:], examples: profiling::Example[:], graph: profiling::Graph? = null) {
     let old = game::catalog(id, a[5]);
     var positions = dictionary<const u8[:], i64> {};
     for s, i in old { positions.insert(s.name, i); }
@@ -300,12 +434,16 @@ fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: In
     if !storage::index_data(a[6], paths, previous) { abort("invalid historical index"); }
     print("previous\t", id, "\t", a[5], "\t", game::layout_digest_for(id, a[5]));
     var anchors = History {};
-    if a[4] == "identify" || a[4] == "suggest" || a[4] == "investigate" {
+    var patch = Patch {};
+    if graph { patch.bases.append(graph.bases); }
+    if graph || a[4] == "identify" || a[4] == "suggest" || a[4] == "investigate" {
         var from = 0;
         for spec, i in specs {
             let pos = positions.get(spec.name);
+            patch.ready.push(false);
             if pos && inputs[i].rows >= 0 && unique_id(spec) && unique_id(old[pos]) {
-                compare_table(anchors, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[from..ends[i]], examples, 0, 0, i, specs, inputs, null, true);
+                let status = compare_table(anchors, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[from..ends[i]], examples, 0, 0, i, specs, inputs, null, true);
+                patch.ready[i] = status == "aligned";
             }
             anchors.ends.push(anchors.mapping.len);
             from = ends[i];
@@ -320,13 +458,18 @@ fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: In
         let pos = positions.get(spec.name);
         var status: const u8[:] = "not_catalogued";
         if inputs[i].rows < 0 { status = "current_unavailable"; }
-        else if pos {
+        else if pos && graph {
+            schema_changes(old[pos], spec);
+            status = "no_safe_key";
+            if patch.ready[i] { status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at, i, specs, inputs, anchors, false, patch); }
+        } else if pos {
             status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at, i, specs, inputs, anchors, false);
         }
         print("overlap\t", spec.name, "\t", status);
         h.ends.push(h.mapping.len);
         first = ends[i];
     }
+    if graph { review(patch, graph, specs, inputs, a[3], index); }
 }
 
 fn metrics(kind: u8[:], m: profiling::Metrics&) {
@@ -533,13 +676,14 @@ fn main() {
     let begin = clock_ns();
     let a = args();
     let evolve = a.len == 7 && a[4] == "evolve";
-    let historical = a.len == 7 && (evolve || a[4] == "history" || a[4] == "identify" || a[4] == "suggest" || a[4] == "investigate");
+    let diff = a.len == 7 && a[4] == "diff";
+    let historical = a.len == 7 && (diff || evolve || a[4] == "history" || a[4] == "identify" || a[4] == "suggest" || a[4] == "investigate");
     let investigate = historical && a[4] == "investigate";
     let payload = a.len == 5 && a[4] == "payload";
     let mode_ok = payload || historical || a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover" || a[4] == "suggest")) ||
         (a.len == 7 && a[4] == "references") || (a.len == 8 && a[4] == "impact");
     if !mode_ok || (a[1] != "1" && a[1] != "2") || !source::valid_patch(a[2]) || !is_dir(a[3]) {
-        abort("expected GAME (1 or 2), PATCH and existing client directory [payload|graph|edges|recover|evolve OLD_PATCH OLD_ROOT|investigate OLD_PATCH OLD_ROOT|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
+        abort("expected GAME (1 or 2), PATCH and existing client directory [payload|graph|edges|recover|evolve OLD_PATCH OLD_ROOT|diff OLD_PATCH OLD_ROOT|investigate OLD_PATCH OLD_ROOT|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
     }
     let id = if a[1] == "1" { 1 } else { 2 };
     let root = a[3];
@@ -580,7 +724,7 @@ fn main() {
         print("table\t", spec.name, "\t", input.status, "\t", input.path, "\t", input.rows);
     }
     let recover = historical || (a.len == 5 && (a[4] == "recover" || a[4] == "suggest"));
-    let indexed = investigate || (a.len > 4 && !recover && !payload);
+    let indexed = diff || investigate || (a.len > 4 && !recover && !payload);
     var examples: profiling::Example[>..] = [];
     var graph = profiling::Graph {};
     if indexed {
@@ -612,9 +756,12 @@ fn main() {
         let verified = clock_ns();
         let bytes = bytes_of(graph.bases).len + bytes_of(graph.heads).len + bytes_of(graph.relations).len + bytes_of(graph.edges).len;
         print("graph\t", graph.heads.len, "\t", graph.edges.len, "\t", bytes, "\t", built - begin, "\t", verified - built);
-        query(graph, specs, inputs, a);
+        if diff {
+            var h = History {};
+            history(h, id, a, index, inputs, specs, paths, ends, examples, graph);
+        } else { query(graph, specs, inputs, a); }
     }
-    if recover {
+    if recover && !diff {
         var h = History {};
         if historical { history(h, id, a, index, inputs, specs, paths, ends, examples); }
         evaluate(examples, specs, inputs, h);

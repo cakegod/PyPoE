@@ -46,7 +46,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/game/test_installation.py | 0 | 4 | 0 | 0 |
 | tests/unit/game/test_language_records.py | 0 | 1 | 0 | 0 |
 | tests/unit/game/test_mat_table.py | 0 | 9 | 0 | 0 |
-| tests/unit/game/test_schemas.py | 0 | 4 | 0 | 28 |
+| tests/unit/game/test_schemas.py | 0 | 6 | 0 | 26 |
 | tests/unit/game/test_text.py | 0 | 22 | 0 | 0 |
 | tests/unit/support/test_decorators.py | 0 | 0 | 0 | 6 |
 | tests/unit/support/test_mixins.py | 0 | 0 | 0 | 6 |
@@ -139,7 +139,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_columns.py | 0 | 0 | 0 | 3 |
 | tests/unit/wiki/test_domain_model.py | 0 | 0 | 0 | 16 |
 | tests/unit/wiki/test_export_context.py | 0 | 11 | 0 | 22 |
-| tests/unit/wiki/test_export_routing.py | 0 | 7 | 0 | 34 |
+| tests/unit/wiki/test_export_routing.py | 0 | 14 | 0 | 27 |
 | tests/unit/wiki/test_game_id.py | 0 | 0 | 0 | 5 |
 | tests/unit/wiki/test_image_export.py | 0 | 0 | 0 | 16 |
 | tests/unit/wiki/test_item_arguments.py | 0 | 0 | 0 | 2 |
@@ -149,4 +149,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 39 | 3090 | 1 | 1991 |
+| Total | 39 | 3099 | 1 | 1982 |

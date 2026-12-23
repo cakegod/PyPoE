@@ -77,3 +77,4 @@ pypoe gem inspect: --base-revision requires --article	--offline|--quiet|gem|insp
 pypoe gem inspect: --base-revision must be positive	--offline|--quiet|gem|inspect|Prism|--article|missing|--base-revision|0
 pypoe gem inspect: unrecognized arguments: --effect	--offline|--quiet|gem|inspect|Prism|--effect|Cold
 pypoe gem inspect: unrecognized arguments: --all	--offline|--quiet|gem|inspect|--all
+pypoe gem export NAME	skill|export|--gem|Falling Thunder

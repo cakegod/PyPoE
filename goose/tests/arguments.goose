@@ -441,3 +441,47 @@ fn test_table_selection(t: Test&) {
     t.equal(all_tables.len, 2);
     for table, i in all_tables { t.equal(table.path, specs[i].name); }
 }
+
+fn test_common_selections(t: Test&) {
+    for topic in ["mod", "area", "mastery"] {
+        for selector, i in ["Exact Name", "--id|ExampleId", "--rows|5|10", "--all"] {
+            t.named(str(topic, "_", i)) {
+                let args = str("pypoe|", topic, "|export|", selector);
+                var visited = false;
+                run_cli(split(args, '|')) { r =>
+                    t.equal(r.program, str("pypoe ", topic, " export"));
+                    t.equal(r.topic, topic);
+                    t.equal(r.game_id, if topic == "mastery" { 1 } else { 2 });
+                    t.equal(r.operands.len, if i == 0 { 3 } else { 2 });
+                    if i == 0 { t.equal(r.operands[2], "Exact Name"); }
+                    t.equal(r.ids.len, if i == 1 { 1 } else { 0 });
+                    if i == 1 { t.equal(r.ids[0], "ExampleId"); }
+                    t.equal(r.rows.start, if i == 2 { 5 } else { 0 });
+                    t.equal(r.rows.stop, if i == 2 { 10 } else { 0 });
+                    t.equal(r.every, i == 3);
+                    visited = true;
+                    false
+                };
+                t.truth(visited);
+            };
+        }
+    }
+}
+
+fn test_gem_source_defaults(t: Test&) {
+    for action in ["check", "inspect", "export"] {
+        t.named(action) {
+            for explicit in [false, true] {
+                let args = str("pypoe|gem|", action, if action == "check" { "" } else { "|Ice Nova" }, if explicit { "|--patch|2.0.0.1|-o|target" } else { "" });
+                var visited = false;
+                run_cli(split(args, '|')) { r =>
+                    t.equal(r.patch, if explicit { "2.0.0.1" } else { "" });
+                    t.equal(r.output, if explicit { "target" } else { "-" });
+                    visited = true;
+                    false
+                };
+                t.truth(visited);
+            }
+        };
+    }
+}

@@ -1227,3 +1227,16 @@ This batch added 27 ported cases. Python stays runnable as the reference.
   modifier choices 4.61 ms / 7624 → 4.51 ms / 7660, minimal-client item
   classes 4.50 ms / 7852 → 4.79 ms / 7912. These short runs include startup;
   they do not establish a performance improvement.
+
+### Large schema batches and routing
+
+- The two bundled-schema pytest cases loop over 999 PoE 1 and 1,398 PoE 2
+  tables. A named Goose row per table pinpoints failures, but the runner
+  prints thousands of pass lines. Keep detailed logs in the cache and show
+  failures and totals. Count the two Python cases only once in the inventory.
+- Build the reference lookup once per catalogue. Compare the ordered header
+  fields with the selected layout and use that same catalogue for named keys.
+- The CLI option catalogue lists routes without native exporters. Parser
+  acceptance alone cannot establish routing parity. Check the dispatched
+  topic, game, selection and source defaults, and leave unsupported routes
+  pending. In particular, item and ascendancy still lack row-range dispatch.

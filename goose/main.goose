@@ -65,6 +65,11 @@ struct ParsedCommand {
     state:         const u8[:],
     cache:         const u8[:],
     gem:           GemArguments,
+    topic:         const u8[:],
+    game_id:       i64,
+    rows:          RowOptions,
+    every:         bool,
+    patch:         const u8[:],
 }
 
 fn main() { run_cli(args()) { request => true }; }
@@ -442,7 +447,7 @@ fn run_cli<Dispatch>(input) {
         if !folder { usage("table catalog", "Choose --output-dir DIR for the catalog."); }
     }
     if wiki == "gem" || route == "gem inspect" || route == "gem package" { let query = gem.gem_query(route); }
-    if !Dispatch(ParsedCommand { command.program, operands[..], ids[..], quiet, route == "wiki publish", english_links, folder_opt, raw_target, state, cache.directory, gem }) { return; }
+    if !Dispatch(ParsedCommand { command.program, operands[..], ids[..], quiet, route == "wiki publish", english_links, folder_opt, raw_target, state, cache.directory, gem, wiki, opts.game_id, rows, every, patch_opt }) { return; }
     if route == "build verify" { verify_cache(cache); return; }
     if route == "tui" || route == "tui table" {
         if folder_opt.len > 0 && !is_dir(local_path(folder_opt)) { fail(str("Cannot read data directory: ", folder_opt)); }

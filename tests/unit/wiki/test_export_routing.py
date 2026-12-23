@@ -107,7 +107,15 @@ def _mod_constants(value: object) -> _ModConstants:
     return cast("_ModConstants", value)
 
 
-@pytest.mark.parametrize("kind", SELECTORS)
+@pytest.mark.parametrize(
+    "kind",
+    [
+        pytest.param(kind, marks=pytest.mark.ported("arguments.goose"))
+        if kind in {"mod", "area", "mastery"}
+        else kind
+        for kind in SELECTORS
+    ],
+)
 def test_common_selections(kind: str) -> None:
     parser = _root_parser()
     for selection, action in (
@@ -295,12 +303,14 @@ def test_export_only_shows_routine_data_warnings_in_debug(
 
 
 @pytest.mark.parametrize("selection", [["--gem", "Falling Thunder"]])
+@pytest.mark.ported("cli.goose")
 def test_poe2_gems_use_the_compact_item_export(selection: list[str]) -> None:
     with pytest.raises(ValueError, match="pypoe gem export NAME"):
         pytest.fail(str(_command_for(_root_parser().parse_args(["skill", "export", *selection]))))
 
 
 @pytest.mark.parametrize("words", [["check"], ["inspect", "Ice Nova"], ["export", "Ice Nova"]])
+@pytest.mark.ported("arguments.goose")
 def test_gem_tasks_do_not_mask_configured_sources_with_a_default_patch(words: list[str]) -> None:
     parser = _root_parser()
     args = parser.parse_args(["gem", *words])

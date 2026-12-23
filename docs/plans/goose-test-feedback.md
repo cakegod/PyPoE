@@ -28,22 +28,27 @@ expected value and fixture. Production code was not changed to fit the tests.
     built `.cache/goose/pypoe`; `make build` fails on `unicode/ustring.h`.
     `cli` `@parse` rows and `validation` narrow help also require
     `.cache/goose/arguments`; the helper source compiles but the executable is
-    absent because the build is blocked. `workflows::test_local_items` was run
-    and skipped with its exact reason (`PYPOE_TEST_CLIENT` unset; covers 45
-    local item exports). The other 30 tests were not run.
-- `make check`: passed (all 48 suites + `support/arguments_cli.goose` helper).
+    absent because the build is blocked. All 31 functions are unverified in this
+    cloud workspace; an opt-in `workflows::test_local_items` invocation with
+    `PYPOE_TEST_CLIENT=/games/poe1` failed when launching the absent
+    `.cache/goose/pypoe` process, not with a skip.
+- `make check`: format check passed and 36 suites plus the
+  `support/arguments_cli.goose` helper checked cleanly. The 12 C-linked suites
+  failed native compile/link with exit 3 for the missing ICU/Brotli headers, so
+  the target fails as M11 requires.
 - Dead legacy `tools/ci/goose-cli-tests.sh` retired; `goose/tests/runner/runner.goose`
   is retained and used by the pre-existing `local_client.goose` helper calls.
 - `make lint`: passed.
 - Vendored `make -C tools/vendor/goose-test test`: passed.
-- `make test`: stopped at `make build` with missing `unicode/ustring.h`.
+- `make test`: stopped at `make check` on the same 12 native compile/link
+  failures, before `make build`.
 - `goose/tests/support/arguments_cli.goose`: compile-checked only.
 
 ## Framework fixes made in separate commits
 
-Two framework gaps blocked parts of the port and needed the smallest fix, each
-committed separately and logged below as blockers. A follow-up commit tightened
-the first fix:
+Three early framework fixes unblocked the port, each committed separately and
+logged below as blockers. Later commits close every B/M/m feedback point and
+are recorded in each point's Fixed line.
 
 1. `fix(goose-test): avoid suite and helper name collisions` — safe mirrored
    wrapper for suites whose basename matches an imported package/module, and
@@ -56,7 +61,8 @@ the first fix:
    `goose_test_suite`; a `tests/collision.goose` regression checks relative
    imports and `embed_file` fixtures through the wrapper.
 
-No other framework behavior was changed during this migration.
+Those early fixes were followed by the full set of feedback fixes recorded in
+the entries below.
 
 ## Pain points by severity
 
@@ -251,7 +257,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   `t.raw_args()` API), and document env-gated opt-in conventions. At minimum,
   document that non-test harnesses belong under `goose/tests/support/` and make
   that target part of the normal project test command.
-- **Fixed:** 3ded9f8e adds `t.raw_args()`/`t.first_raw_arg()` after the runner `--` separator; 3008e0f5 covers both backends in `tests/feedback/args.goose`.
+- **Fixed:** 3ded9f8e adds `t.raw_args()`/`t.first_raw_arg()` after the runner `--` separator; 3008e0f5 covers both backends in `tests/feedback/args.goose`; 98573f1b passes the trailing count in `GOOSE_TEST_SUITE_ARGC` and adds `args_empty.goose` for zero-argument selection.
 
 ### M2. `t.fail` is not counted as an assertion
 
@@ -487,7 +493,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   `assertions`, `skipped`, `failed`) in human and JSON/JUnit outputs, add a
   row-listing option or counts per function, and add a multi-suite runner mode
   or documented aggregator that preserves per-suite boundaries.
-- **Fixed:** 3ded9f8e separates `functions`, `iterations`, `assertions` and outcome counts in summaries, JSONL and JUnit, adds `list --rows`, `verify-many`, and keeps one count per run; 3008e0f5 checks exact agreement in `tests/feedback/counts.goose` and `feedback.sh`.
+- **Fixed:** 3ded9f8e separates `functions`, `iterations`, `assertions` and outcome counts in summaries, JSONL and JUnit, adds `list --rows`, `verify-many`, and keeps one count per run; 3008e0f5 checks exact agreement in `tests/feedback/counts.goose` and `feedback.sh`; 98573f1b keeps requested order in `verify-many` and adds labeled failed boundaries, failed counts and matching report entries when a suite cannot run.
 
 ### M10. `verify` prints two unlabeled runs
 
@@ -660,7 +666,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   multi-variable combinators. Until then, clearly document the monotonicity
   constraint and recommend deterministic cases or `check_bytes` for non-monotone
   predicates.
-- **Fixed:** 3ded9f8e adds deterministic seed/case shrinking for bounded integers (exhaustive within budget for non-monotone predicates), multi-variable integer pairs, boundary values and string/byte deletion, with seed/case in failures; 3008e0f5 covers pass and minimal counterexamples in `tests/feedback/properties.goose` and `shrink_fail.goose`.
+- **Fixed:** 3ded9f8e adds deterministic seed/case shrinking for bounded integers (exhaustive within budget for non-monotone predicates), multi-variable integer pairs, boundary values and string/byte deletion, with seed/case in failures; 3008e0f5 covers pass and minimal counterexamples in `tests/feedback/properties.goose` and `shrink_fail.goose`; 98573f1b adds `check_shrink` compile-time custom shrinker chains, `property_bytes` structured generation, shared deletion shrinking and their M15 fixtures.
 
 ### M16. Docs path mismatch and missing project prerequisite docs
 
@@ -860,7 +866,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Proposed fix:** Define row-level sharding for independent named/numeric rows
   (preserving deterministic reporting), or document a recommended function
   partitioning convention and measure row-parallel workloads.
-- **Fixed:** 3008e0f5 adds `bench/rows.goose`, `bench/split.goose` and `tools/benchmark.sh`; 0a8a85b3 documents the function-partition convention and measured row-vs-function numbers. Row-level sharding remains future work, not an open migration point.
+- **Fixed:** 3008e0f5 adds `bench/rows.goose`, `bench/split.goose` and `tools/benchmark.sh`; 0a8a85b3 documents the function-partition convention and measured row-vs-function numbers. Rows in one test stay serial by design; the documented function-partition convention is the supported way to use multiple native workers, which satisfies this point's proposed alternative.
 
 ### m6. Per-suite verification repeats build work and PASS output
 
@@ -886,7 +892,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Proposed fix:** Add an aggregate multi-suite runner, default CI to summary
   or `--quiet` output while retaining structured reports, and publish measured
   cold/warm build guidance rather than guessing about speed.
-- **Fixed:** 3ded9f8e adds `verify-many` aggregate reports and quiet summaries; 3008e0f5 adds measured cold/warm and row-vs-function benchmarks in `tools/benchmark.sh`; 0a8a85b3 publishes the measured numbers and usage.
+- **Fixed:** 3ded9f8e adds `verify-many` aggregate reports and quiet summaries; 3008e0f5 adds measured cold/warm and row-vs-function benchmarks in `tools/benchmark.sh`; 0a8a85b3 publishes the measured numbers and usage; 98573f1b orders `verify-many` output/reports and removes its no-op lock.
 
 ### m7. No pending/xfail status for the legacy decimal case
 

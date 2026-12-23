@@ -65,7 +65,9 @@ tools/goose-test verify-many goose/tests/description.goose goose/tests/table_pat
 `[native]`. `--quiet` hides PASS/SKIP lines but keeps failures and both
 summaries. `list` lists `test_*` functions; `list --rows` lists emitted row
 outcomes (canonical row IDs) plus function-only outcomes. `verify-many` keeps
-per-suite reports and prints one aggregate line.
+per-suite reports in requested order and prints one aggregate line; a backend
+that fails before running gets a labeled failed boundary, one failed count and a
+matching summary JSON line and JUnit testcase.
 
 Optional modes and diagnostics:
 
@@ -236,4 +238,10 @@ cannot link, and the 7 process-dependent suites cannot run because
 `.cache/goose/pypoe` is absent. Any environment-gated command that depends on
 those suites or on real game roots is reported as not verified in the cloud; the
 synthetic `env_gate.goose` and `translation_cases` checks cover the framework
-and legacy pending contract without game data.
+and legacy pending contract without game data. Attempts on 2026-12-23:
+`workflows` with `PYPOE_TEST_CLIENT` failed at process launch (missing
+`.cache/goose/pypoe`), `skills` and `arguments` failed native compile for the
+missing headers, `local_client` failed at process launch, the helper build
+failed for `unicode/ustring.h`, and `make verify` passed lint/test-lint/
+test-framework then stopped at `make check` in `make test` on the 12 native
+link failures.

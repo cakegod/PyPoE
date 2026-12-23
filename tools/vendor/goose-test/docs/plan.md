@@ -4,9 +4,9 @@ Target Goose v2026.6 first. Keep a reusable standalone project and import a squa
 Git subtree at `tools/vendor/goose-test` in PyPoE-C. A plain clone must work without
 sibling checkouts, Python, submodules or a globally installed Goose. Pin and verify
 the compiler; respect GOOSE_BIN. Keep all generated code, binaries, caches and
-benchmark artifacts in `.cache/goose`. The README describes what ships today;
-this document includes implementation status and remaining future work; the
-README states what ships today. The migration feedback log
+benchmark artifacts in `.cache/goose`. The README states what ships today; this
+document records the implementation status, design boundaries and measurements.
+The migration feedback log
 `docs/plans/goose-test-feedback.md` in the PyPoE checkout and `tests/feedback.sh`
 name the completed fixes.
 
@@ -36,15 +36,16 @@ Do not treat language benchmark claims as framework measurements.
    expected/actual, source file, line, expression where available, reproduction
    command, grouped totals and skips. Explicit skip reasons, last-failure reruns,
    stable ordering and cached builds. Record parameter cases separately from
-   property iterations. Provide `run`, `list`, `verify`, and eventually `--failed`.
+   property iterations. Provide `run`, `list`, `verify`, `verify-many` and
+   `--failed`.
 3. **Fixtures and processes.** Construct fixtures in lexical scopes, pass expensive
    immutable inputs by reference within a suite or worker, scope mutable data per
    case. Supervisor owns scratch directories and removes them even after failure.
    Use argv, stdin, captured separate stdout/stderr, per-child cwd/environment,
    offline defaults, limits, timeout and process-group termination. Test empty and
    quoted arguments, Unicode, binary output, simultaneous large streams, exits,
-   signals and leaked children. Keep OS calls behind a minimal adapter (POSIX,
-   then Windows); no shell interpretation of test arguments. No Python. Provide
+   signals and leaked children. Keep OS calls behind a minimal POSIX adapter for
+   the Linux x86-64 CI target; no shell interpretation of test arguments. No Python. Provide
    file/tree assertions and readable diffs. Migrate a real PyPoE-C suite early;
    then migrate validation, workflows and local_client, eliminating `emit` branches.
    Game fixtures and codecs stay in PyPoE-C. Test goose-lint as a second consumer.
@@ -59,21 +60,20 @@ Do not treat language benchmark claims as framework measurements.
    overflow, exit, FFI crashes, leaked handles and hangs require process isolation,
    not contained threads. Debug in-process aborts also need process isolation.
 5. **Properties.** Deterministic independent case seeds, `--seed` and `--case`,
-   boundary strategies and indexed generation without building whole matrices
-   are implemented. Shrinking covers monotone integers, non-monotone bounded
-   integers (exhaustive within a budget, otherwise halving), two-variable bounded
-   integers, and string/byte deletion; failures include seed/case and minimal
-   values. **Future:** arbitrary user shrinker callbacks, structured/type-specific
-   generators beyond bytes/strings/integers, and long-run RSS measurements.
-   Existing tests verify identical seeds across repeated runs and `--failed`
-   replay.
-6. **Snapshots.** Text and byte comparisons with first difference and explicit
-   review/approval; no automatic overwrite are implemented for file snapshots
-   (`--approve`, diff review, approval history). **Future:** directory snapshots
-   must catch missing, changed and unexpected paths; deduplicated verified binary
-   packs still need evaluation against Base64 for load time, size and peak RSS,
-   with rejection of malformed/truncated packs. Keep plain-text goldens diffable.
-   Never derive expectations from the code tested.
+   boundary strategies, indexed generation and custom shrinking are implemented.
+   Shrinking covers monotone integers, non-monotone bounded integers (exhaustive
+   within a budget, otherwise halving), two-variable bounded integers,
+   string/byte deletion, and `check_shrink` compile-time custom shrinker chains.
+   `property_bytes` provides a structured byte-string generator. Failures include
+   seed/case and minimal values. Existing tests verify identical seeds across
+   repeated runs, `--failed` replay, `check_shrink` minimal counterexamples and
+   `property_bytes` bounds.
+6. **Snapshots.** Text and byte file comparisons with first difference and
+   explicit review/approval are implemented (`--approve`, diff review, approval
+   history); there is no automatic overwrite. Plain files stay diffable and are
+   never derived from the code tested. Directory checks use `expect_entries`,
+   `entry_names` and `same_file` on explicit paths; binary packs are not part of
+   the snapshot format. Never derive expectations from the code tested.
 7. **Benchmarks.** Optimized serial native samples only. Separate setup, warmup and
    measurement; consume outputs and inspect generated C to avoid dead-code removal.
    Record compiler/flags, input size, median/min, variance, throughput and peak RSS
@@ -82,9 +82,9 @@ Do not treat language benchmark claims as framework measurements.
    success/failure paths and real PyPoE-C data. Verify identical outputs. Keep
    changes on measured wins, not speculative optimizations. **Implemented:**
    `make bench` microbenchmarks and `tools/benchmark.sh` cold/warm plus row-vs-
-   function partition measurements (numbers in the project plan). **Future:**
-   versioned baselines and explicit regression thresholds; do not time TinyCC as
-   a production build.
+   function partition measurements (numbers in the project plan). Results are
+   local observations compared by hand; they are not portable thresholds. Do not
+   time TinyCC as a production build.
 8. **Integration and reporting.** Human and machine reports (JSON Lines, JUnit XML),
    editor-friendly locations, CI gates, optional benchmark comparisons, filters,
    failed-case reruns and coverage only where supported. Test escaping, zero tests,
@@ -116,14 +116,15 @@ instead of copying populated prefixes measured 0.8323 s versus 0.8168 s median,
 both 15,636 KiB peak RSS. Do not retain that change. These measurements exclude
 compilation, describe one machine and are not an assertion of significance.
 
-Remaining experiments: measure reusable bounded buffers and streaming output
-against this baseline before changing the FFI. Consider dynamic work stealing
-only if timed stripes underutilize workers. Row-level sharding is not implemented:
-rows in one test share state and run serially; split independent tables into
-`test_*` functions and use native `--jobs` (measured in `tools/benchmark.sh`).
-Track the cost of retaining row records and duplicate checks for large named
-tables. Prefer explicit output manifests to guessing which files or snapshots
-were intended. Evaluate whole executable reuse only with a complete link-input
-manifest; don't skip the frontend on a guess about dependencies. Test process
-isolation separately from contained worker recovery, particularly detached
-processes and abrupt exits. Non-POSIX process adapters remain future work.
+Design boundaries and measurements: rows in one test share state and run
+serially; split independent tables into `test_*` functions and use native
+`--jobs` (measured in `tools/benchmark.sh`). Shrinking uses deterministic bounded
+generators, boundary values, integer pair scans and deletion shrinking; custom
+strategies use compile-time callback chains (`check_shrink`) and structured byte
+inputs use `property_bytes`. Goose compile-time function values replace stored
+callbacks, so there are no runtime callback objects. Reports are explicit JSONL
+and JUnit files, and `verify-many` preserves one ordered boundary per requested
+suite/backend, including a synthetic failed summary/testcase when a suite fails
+before running. Process adaptation targets Linux POSIX x86-64, matching the
+project CI; isolation is tested separately from contained worker recovery for
+detached processes and abrupt exits.

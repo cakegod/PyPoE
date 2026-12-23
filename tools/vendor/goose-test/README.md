@@ -142,12 +142,11 @@ typed values.
 
 Rows inside one test run serially and share test-local state; workers
 parallelize test functions. For large independent tables, split rows into
-separate `test_*` functions and use native `--jobs`. `tools/benchmark.sh`
-measures this convention (measured on the Linux x86-64 development VM with
-`/bin/sleep 0.25` rows: one function with 4 rows under `--jobs 4` = 1411 ms;
-four functions under `--jobs 4` = 950 ms; four functions under `--jobs 1` =
-1392 ms). Row-level sharding is not implemented; the function partition
-convention is the supported way to use multiple native workers.
+separate `test_*` functions and use native `--jobs`. This function-partition
+convention is the supported parallel model and is measured by
+`tools/benchmark.sh` (Linux x86-64 development VM with `/bin/sleep 0.25` rows:
+one function with 4 rows under `--jobs 4` = 1411 ms; four functions under
+`--jobs 4` = 950 ms; four functions under `--jobs 1` = 1392 ms).
 
 ## Properties and shrinking
 
@@ -173,13 +172,21 @@ Shrinking helpers:
   failing `(a, b)`; larger domains shrink each coordinate toward its low bound.
 - `check_bytes(input, budget)` and `check_string(input, budget)` delete chunks
   then bytes for non-monotone predicates; failures report the input size,
-  minimal size and shrunk bytes.
+  minimal size and shrunk bytes. Both use the same deletion shrinker.
+- `property_bytes(n, alphabet, max_len)` deterministically generates byte
+  strings of length `0..max_len` from `alphabet` for parser/format properties;
+  combine it with `check_bytes` to shrink a failing input.
+- `check_shrink(input, budget = 256)` takes a named custom shrinker
+  `Shrink(value) -> Value, bool` before the trailing predicate; it walks only
+  failing candidates along that chain within the budget and reports the seed,
+  original input and shrunk value. The shrinker returns the next candidate and
+  whether to continue. Example:
+  `fn toward_zero(n: i64) -> i64, bool { if n == 0 { return 0, false; } return n - 1, true; }`
+  then `t.check_shrink(9, 20, toward_zero) { n => n != 9 && n != 4 };`.
 
 All generated/range/byte failure messages include the seed where applicable
 (`--seed S --case I` or `--seed S:`), and are deterministic for the same seed
-and selection. There is no arbitrary user shrinker callback or structured
-generator yet; use deterministic cases or `check_string`/`check_bytes` for
-other input families.
+and selection.
 
 ## Processes, sandbox and diagnostics
 
@@ -208,7 +215,9 @@ other input families.
   `--keep-failed` prints `preserved scratch: <path>` in the failure and retains
   the scratch directory; the wrapper also reports `Preserved fixtures: <path>`.
 - `t.raw_args()` returns suite arguments after the runner's `--` separator and
-  `t.first_raw_arg()` returns the first or an empty string.
+  `t.first_raw_arg()` returns the first or an empty string. The runner exports
+  `GOOSE_TEST_SUITE_ARGC`, so `raw_args` uses the trailing count and never
+  depends on the fixed runner argument layout.
 
 Sandbox lifetime and link helpers are described under fixtures above.
 `examples/helpers.goose` shows scoped `in_sandbox`, `preserve`, `reject`,
@@ -242,8 +251,11 @@ Sandbox lifetime and link helpers are described under fixtures above.
   counts), `<testsuite tests=... failures=... skipped=... pending=... approved=...
   functions=... iterations=... assertions=... suite=... label=...>`. `verify`
   writes both labeled backends into JSONL and a `<testsuites>` wrapper in JUnit.
-  `verify-many` writes all per-suite/per-backend reports and prints one
-  `aggregate:` line; per-suite boundaries remain in each summary/suite element.
+  `verify-many` writes all per-suite/per-backend reports in requested suite
+  order and prints one `aggregate:` line. If a backend fails before running
+  (compile, preflight or timeout), it prints a labeled failed boundary, counts
+  one failure, and adds a matching summary JSON line and JUnit testcase so
+  aggregate counts still equal the per-suite boundaries.
 - Count meanings: `functions` is the number of `test_*` functions and equals
   plain `list` lines; emitted outcomes (`passed + failed + skipped + pending`)
   equal `list --rows` lines; `iterations` counts row/check/property iterations
@@ -266,7 +278,7 @@ Sandbox lifetime and link helpers are described under fixtures above.
   runs = 389/369/403 ms on this VM. Timings are local observations, not portable
   promises.
 
-## Benchmarks and future work
+## Benchmarks
 
 `make bench` runs the assertion microbenchmark and `benchmarks/runner.sh`:
 named/indexed/generated scaling, failed-row replay, worker success/crash loads,
@@ -275,7 +287,9 @@ present), large JSON/binary failures and tiny process capture with default
 versus small buffers. Use `BENCH_RUNS=1` for a quick pass. `make bench` is not
 part of `make test`; compare locally, timings are not promises.
 
-The [implementation plan](docs/plan.md) lists remaining future work: arbitrary
-user shrink strategies and structured generators, directory snapshots and
-verified binary packs, versioned benchmark comparisons, row-level sharding, and
-non-POSIX adapters. None of those are claimed as completed.
+Design boundaries: rows in one test share state and run serially (use the
+function-partition convention for workers); Goose function values are
+compile-time only, so custom shrinking uses compile-time callback chains
+(`check_shrink`, `property_bytes`) rather than stored callbacks; process and
+runner support target Linux/POSIX x86-64. Measured snapshots, build timings and
+benchmark rows are recorded in [docs/plan.md](docs/plan.md).

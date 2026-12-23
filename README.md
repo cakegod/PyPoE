@@ -162,7 +162,7 @@ emitted outcomes (`passed`/`failed`/`skipped`/`pending`), not the original
 pytest cases tracked in the migration inventory. See the
 [project test plan](docs/plans/goose-test.md) for prerequisites, commands,
 environment gates, the embed rule, migration counts and cloud limits; see the
-[framework plan](tools/vendor/goose-test/docs/plan.md) for design and future work.
+[framework plan](tools/vendor/goose-test/docs/plan.md) for design, verification notes and measured boundaries.
 
 Game-data checks are opt-in and skip with a reason naming the game and variable
 when unset. `PYPOE_TEST_CLIENT` selects a PoE 1 client for the workflow and

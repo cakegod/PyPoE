@@ -1,4 +1,7 @@
 import release from "../release";
+import game from "../game";
+import formats from "../formats";
+import storage from "../storage";
 import json;
 import std;
 import testing from "../../tools/vendor/goose-test/testing";

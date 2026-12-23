@@ -82,10 +82,14 @@ root = Path('.cache/goose')
 (root/"default-build1").write_text(DEFAULT_BUILD_POE1.value)
 (root/'pypoe-version').write_text(__version__)
 seen = {}
-with (root/'headers.bin').open('wb') as blob, (root/'tables.tsv').open('w') as catalog:
+with (root/'headers.bin').open('wb') as blob, (root/'tables.tsv').open('w') as catalog, \
+     (root/'layout-digests.tsv').open('w', encoding='utf-8') as digests, \
+     (root/'schema-keys.tsv').open('w', encoding='utf-8') as keys:
     for game, versions in [(1, [None]), (2, [None, *reversed(_LAYOUTS)])]:
         for version in versions:
             spec = load() if game == 1 else load_for_poe2_patch(version)
+            label = '.'.join(map(str, version or ()))
+            print(game, label, spec.layout_digest(), sep='\t', file=digests)
             for key, entry in spec.items():
                 fields = [entry.fields, entry.virtual_fields]
                 headers = [_header(group, by_name=objects) for objects in (False, True) for group in fields]
@@ -94,7 +98,9 @@ with (root/'headers.bin').open('wb') as blob, (root/'tables.tsv').open('w') as c
                     seen[raw] = blob.tell()
                     packed = brotli.compress(raw, quality=3)
                     blob.write(struct.pack('<II', len(raw), len(packed)) + packed)
-                print(game, '.'.join(map(str, version or ())), key, seen[raw], sep='\t', file=catalog)
+                print(game, label, key, seen[raw], sep='\t', file=catalog)
+                selected = 'Id' if 'Id' in entry.fields else next(iter(entry.columns_unique), '')
+                print(game, label, key.removesuffix('.dat'), selected or '-', sep='\t', file=keys)
 PY
 
 # Share the CLI vocabulary with the reference build. The native executable

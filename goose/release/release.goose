@@ -1,5 +1,7 @@
 namespace release;
 import catalog;
+import builder;
+import client;
 import std;
 import json;
 

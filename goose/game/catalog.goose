@@ -46,6 +46,36 @@ fn catalog(game_id: i64, patch: u8[:]) -> TableSpec[>..] {
     return result;
 }
 
+fn layout_digest_for(game_id: i64, patch: u8[:]) -> const u8[:] {
+    let source = embed_file("../data/layout-digests.tsv");
+    var selected_version: const u8[:] = "-";
+    var selected_digest:  const u8[:] = "";
+    for line in split(source, '\n') {
+        if line.len < 3 || line[0] != '0' + game_id || line[1] != '\t' { continue; }
+        let version, digest, ok = split_once(line[2..], '\t');
+        if !ok || !at_least(patch, version) { continue; }
+        if selected_version != version { selected_version = version; selected_digest = ""; }
+        selected_digest = digest;
+    }
+    return selected_digest;
+}
+
+fn schema_key(game_id: i64, patch: u8[:], table: u8[:]) -> const u8[:] {
+    let source = embed_file("../data/schema-keys.tsv");
+    var selected_version: const u8[:] = "-";
+    var selected_key:     const u8[:] = "-";
+    for line in split(source, '\n') {
+        if line.len < 3 || line[0] != '0' + game_id || line[1] != '\t' { continue; }
+        let version, rest, ok = split_once(line[2..], '\t');
+        if !ok || !at_least(patch, version) { continue; }
+        if selected_version != version { selected_version = version; selected_key = "-"; }
+        let name, key, found = split_once(rest, '\t');
+        if found && name == table { selected_key = key; }
+    }
+    if selected_key == "-" { return ""; }
+    return selected_key;
+}
+
 fn candidates(name: u8[:], path: u8[:], id: i64, language: u8[:], prefer64: bool = true) -> u8[][>..] {
     var paths: u8[][>..] = [];
     if contains(path, '/') { paths.push(str(path)); return paths; }

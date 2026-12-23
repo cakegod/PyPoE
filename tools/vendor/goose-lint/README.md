@@ -88,16 +88,22 @@ The front end and the rule engine are separate layers:
   span, parent/child links, its lexical scope and rule-neutral child fields.
   Location helpers return 1-based lines and byte columns; end columns point
   one past the last byte like `goose check --diagnostics json`.
-- `lint/parser.goose` parses declarations, types, statements, patterns,
-  expressions, calls, trailing function blocks, match arms, generics and
-  nested functions into that tree. Type positions are parsed by a separate
-  path and never create value nodes. Unknown fragments recover to an error
-  node instead of rescanning or hanging.
+- `lint/tokens.goose` and `lint/types.goose` hold token accessors and the
+  type-only parser. Type positions are parsed by a separate path and never
+  create value nodes; cast targets recognize nested generic types without
+  turning array lengths such as `T[T.len]` into value expressions.
+- `lint/parse_util.goose` contains declaration predicates, pattern binding,
+  generic lookahead and operator precedence. `lint/parser.goose` parses
+  qualified declarations, bounded generics with nested `>>` closes, struct
+  `let`/`const` fields and `pad` entries, statements, patterns, expressions,
+  calls, trailing function blocks with explicit or implicit `it` bindings,
+  match arms, generics and nested functions into the tree. Unknown fragments
+  recover to an error node instead of rescanning or hanging.
 - `lint/facts.goose` resolves declarations by lexical scope and visibility:
-  `let`/`var`/`const`, parameters, loop and pattern bindings, nested scopes,
-  lambdas, fields, functions, types and aliases. Alias chains are resolved by
-  declaration, never by spelling. It exposes `inspect` for parser facts and
-  `node_span` for compiler-span checks.
+  `let`/`var`/`const`, parameters, loop, pattern, lambda and implicit `it`
+  bindings, nested scopes, fields, functions, types and aliases. Alias chains
+  are resolved by declaration, never by spelling. Test inspection and span
+  helpers live under `tests/support/`, outside the production lint package.
 - `lint/matcher.goose` matches all rules in one pass over the shared tree and
   sorts findings deterministically by source offset and rule order. Each rule
   declares its id, group, default level, message, help, why, before/after
@@ -127,17 +133,22 @@ the pinned compiler:
 - Every UI fixture is checked with
   `tools/goose check --offline --diagnostics json`; the harness requires `[]`
   and rejects fixtures with compiler diagnostics.
-- `node_span` tests compare the parser's line, byte column and one-past-last
-  end positions with the exact fields the compiler reports in
-  `--diagnostics json`.
+- `tests/ui.sh` compiles `tests/span_probe.goose` and compares `node_span`
+  live with the compiler's `severity`, `file`, `line`, `col`, `endLine` and
+  `endCol` fields for an out-of-range integer and a mismatched string.
+- `tests/ui.sh` also sends `initialize`, `didOpen` and
+  `textDocument/definition` to `tools/goose lsp --stdio` and checks that the
+  definition range for `value` matches the linter's binding span, with an
+  empty diagnostics list.
 - `--bce-lines` verifies that every `index_len` finding line keeps exactly one
   bounds check, while safe near-miss lines elide theirs.
 - The generated C verifies a `GS_IDX` check at the exact source line of every
   `index-len` finding.
 - Type-sensitive rules added later must obtain compiler facts from these
   interfaces (`check --diagnostics json`, `lsp`, `--bce-lines`, generated C)
-  instead of inferring aliases or overloads from names. None of the current
-  four rules needs the LSP.
+  instead of inferring aliases or overloads from names. The built linter and
+  none of the current four rules need to spawn the compiler or LSP at run
+  time.
 
 ## Scope
 
@@ -145,10 +156,14 @@ This is a syntactic and scope-aware linter, not a type checker. It skips
 nested comments, strings, character literals and raw strings. `counted-loop`
 matches `for name in 0..name.len` with a block body. `index-len` matches
 explicit `name[name.len]` index expressions in value positions, including
-initializers, calls, arithmetic, returns, match arms, lambdas and nested
-scopes; type positions such as `T[T.len]` stay clean. `xs[xs.len - 1]`,
-slices `xs[..xs.len]`, a different index owner, custom `.len()` methods,
-generic slices and empty/signed/unsigned cases are covered by UI tests.
+initializers, calls, arithmetic, returns, match arms, lambdas, generic
+function bodies and nested scopes; type positions such as `T[T.len]`, generic
+cast targets, aliases and slices stay clean. `xs[xs.len - 1]`, slices
+`xs[..xs.len]`, a different index owner, custom `.len()` methods, generic
+slices, empty arrays, different element types and signed/unsigned cases are
+covered by UI tests. Bounded generic functions with nested `Foo<Bar>` bounds,
+qualified declarations, struct qualifiers/padding and trailing-block `it`
+bindings are covered in the internal and clean-case suites.
 `unchecked-cast` only matches an explicit `as!` expression; checked `as`
 casts stay clean. `unmet-expectation` only considers real line comments.
 No copy or append rewrites are recommended based on names alone. It never
@@ -158,12 +173,16 @@ follows symlinks.
 
 ## Testing
 
-- `tests/rules.goose` checks rule matches, exact locations (including BOM,
-  CRLF and UTF-8 byte columns), scopes, bindings, aliases and compiler-aligned
-  node spans in debug and native mode.
+- `tests/rules.goose` uses `tests/support/` to check rule matches, exact
+  locations (including BOM, CRLF and UTF-8 byte columns), scopes, bindings,
+  aliases, qualified declarations, struct qualifiers, implicit `it`, bounded
+  generic functions and compiler-aligned spans in debug and native mode.
 - `tests/cli.sh` checks policy, output formats, exit codes, traversal,
   expectations and stable JSON Lines keys. Its self-clean pass checks the
   linter sources and clean cases, not the intentionally bad UI fixtures.
+- `tests/span_probe.goose` exposes `node_span` and `binding_span` for the
+  live compiler `check` and LSP comparisons in `tests/ui.sh`; it is a test
+  helper, not part of the linter build.
 - `tests/compiler.sh` compiles and runs every `tests/cases/*.goose` in debug
   and native mode, then compiles and runs every rule's before/after
   explanation examples in both modes (expecting the debug bounds trap for
@@ -172,24 +191,29 @@ follows symlinks.
   `.stderr` (text format) and `.jsonl` expectation, and an optional `.args`
   file. Clean cases have empty expectation files. `tests/ui.sh` compares both
   outputs and exit status exactly, validates every fixture with the compiler,
-  and verifies the BCE and generated-C facts above.
+  and verifies the compiler span, LSP definition, BCE and generated-C facts
+  above. `generic_bounds.goose` covers all three rules inside a nested-bound
+  generic function; `lsp_binding.goose` is the clean LSP definition case.
 - `tests/cases/` holds valid near-miss counterexamples, including custom
-  `.len()` methods, generic slices, nested scopes, checked casts and empty
-  arrays, which must stay lint-clean and produce identical debug/native output.
+  `.len()` methods, generic slices, bounded generic functions, struct
+  qualifiers/padding, nested scopes, checked casts and empty arrays, which
+  must stay lint-clean and produce identical debug/native output.
 
 ### Performance
 
 Measured on the whole `goose/` tree (130 files, 20,160 lines) with
-`--deny-warnings`, eight runs each, on the cloud checkout:
+`--deny-warnings`, 12 alternating runs each after a warm-up, on the cloud
+checkout:
 
-| Version | Wall time per full-tree run | Median |
-| --- | --- | --- |
-| Before: token scanner | 6-12 ms | 9.5 ms |
-| After: shared syntax front end | 33-47 ms | 36 ms |
+| Version | Wall time per full-tree run | Median | Peak RSS |
+| --- | --- | --- | --- |
+| Before: token scanner | 6.2-8.6 ms | 6.4 ms | 20,148 KiB |
+| After: shared syntax front end | 29.5-45.4 ms | 30.2 ms | 20,148 KiB |
 
-The new front end pays about 0.28 ms per file for lexing, parsing, scopes,
+The new front end pays about 0.23 ms per file for lexing, parsing, scopes,
 bindings and matching. Each file is analyzed once; rules share the syntax
-tree and fact set instead of rescanning tokens per rule.
+tree and fact set instead of rescanning tokens per rule. Both versions exit 0
+with identical empty stdout/stderr on this tree (the tree has no findings).
 
 ### Before committing
 

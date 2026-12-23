@@ -255,3 +255,19 @@ missing headers, `local_client` failed at process launch, the helper build
 failed for `unicode/ustring.h`, and `make verify` passed lint/test-lint/
 test-framework then stopped at `make check` in `make test` on the 12 native
 link failures.
+
+## Using the standalone project interface
+
+After preparing the same native dependencies, CLI and arguments helper as CI,
+`tools/goose-test` discovers `goose/tests` using the root `goose-test.conf`.
+Use `tools/goose-test --list --format json` for the index, `tools/goose-test
+catalog --debug` for a subset, or `tools/goose-test --profile ci` for both
+backends and aggregate reports. The CI script still builds its helper and uses
+explicit suite paths. Standalone projects need none of PyPoE's environment
+variables. See the [portable contract](../../tools/vendor/goose-test/README.md).
+
+Goose v2026.6 does not provide compiler declaration JSON, call expression capture
+or a general test macro facility. The harness resolves bare framework imports,
+lexes top-level declarations, and reads the failing suite line. Compiler-level
+source spans, typed declaration discovery and propagation across non-generic
+helpers remain upstream requests, not features of the runner.

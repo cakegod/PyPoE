@@ -24,6 +24,27 @@ they take quadratic time and don't require a hash function. `require_some`
 returns a borrowed reference, not a copy. Use `let field .= t.require_some(json::member(row, "fields"));`
 for self-referential nodes. A present JSON null is still a present reference.
 
+## Tables, files and applications
+
+```goose
+import testing;
+import process;
+
+fn test_upper(t: Test&) {
+    t.each(["A", "B"]) { text => t.nonempty(text); };
+    let input = t.fixture("data/input", "hello");
+    let out, _ = t.expect([t.binary("app"), input]);
+    t.equal(out, "HELLO\n");
+}
+```
+
+`t.each(values)` uses numbered rows just like `cases` (`each_case` remains
+compatible). `t.fixture(relative, data)` and `t.temp_dir(relative)` share the
+per-test directory. Use explicit roots or `sandbox()` for fresh state per row.
+`t.read_fixture(relative)` defaults to the suite directory unless `fixtures=`
+is configured. `t.binary("app")` resolves `binary.app=` or `GOOSE_TEST_BINARY_app`;
+it does not build the application. See [project mode](README.md#start-a-project).
+
 ## Share assertions
 
 Use a generic helper throughout the call chain. Forward the caller's source

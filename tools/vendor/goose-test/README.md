@@ -2,14 +2,110 @@
 
 A small Goose v2026.6 test runner. Linux x86-64, Bash, GCC and a recent glibc;
 use GNU coreutils, findutils, flock and Linux 5.3+ with pidfd_open. No Python
-dependencies. Project-specific prerequisites and the PyPoE wrapper contract are
-in [`docs/plans/goose-test.md`](../../../docs/plans/goose-test.md).
+dependencies. Use `make setup` in the framework checkout or set `GOOSE_BIN`
+to a v2026.6 compiler. `GOOSE_WRAPPER` can instead point to a compatible host
+wrapper (including its `compiler-path` command). Run from your project root.
 
-Run commands from the project root with one relative suite path per invocation.
-The PyPoE wrapper (`tools/goose-test`) sets `GOOSE_WRAPPER`, `PYPOE_TEST_REPO`
-and `PYPOE_TEST_PARQUET`, then changes to the repository root. In another
-subtree, set `GOOSE_WRAPPER` to the host project's compiler wrapper. Use
-`GOOSE_BIN` for an installed compiler.
+## Start a project
+
+Save this as `tests/math_checks.goose`:
+
+```goose
+import testing;
+
+fn test_double(t: Test&) {
+    t.each([0, 1, 42]) { n => t.equal(n + n, 2 * n); };
+}
+```
+
+Run the launcher by path or put its directory on PATH. No config, test
+registration, generated files in `tests/`, or project-specific imports needed.
+
+```sh
+goose-test                         # native, tests/*.goose
+goose-test --list --format json    # lexical index, does not execute suites
+goose-test double --both           # substring of suite::function
+goose-test 'math_checks::test_double[2]'  # exact name and one-based row
+goose-test --failed                # previously failing functions/rows
+goose-test --isolation process --jobs 4 --timeout 10 --retries 1
+```
+
+The harness supplies `import testing;` and optional `import process;` package
+paths. Explicit relative imports still work. `fn test_simple() { assert(true); }`
+requires neither import. Built-in asserts are not counted: use `Test&` for
+`--strict` (zero assertions fails), detailed comparisons, rows and fixtures.
+Use process isolation for code that can abort or exit. For ordinary assertion
+failures the launcher shows the matching suite source line if available (up to
+240 bytes); this is not macro expansion or expression evaluation.
+
+### Optional goose-test.conf
+
+One literal `key=value` per line, no quoting, substitution or surrounding spaces.
+Lines beginning with `#` are comments. Write defaults first, then profile
+settings; later assignments win and CLI options override settings. Select
+`profile.ci.*` with `--profile ci`.
+
+```ini
+path=tests
+fixtures=tests/fixtures
+binary.app=build/app
+group.integration=database
+group.migrations=database
+backend=native
+jobs=auto
+suite-jobs=2
+timeout=300
+retries=0
+isolation=thread
+profile.ci.backend=both
+profile.ci.strict=true
+profile.ci.json=events.jsonl
+profile.ci.junit=results.xml
+```
+
+Repeat `path` for additional **relative**, non-recursive directories. Module
+basenames must be unique. Helper-only files are ignored. `--list` reports
+functions, not runtime rows; compilation validates signatures. `group.SUITE`
+serializes tasks sharing a resource name via a project-local lock. Use `suite`
+or `process` for groups that also need to prevent concurrent functions inside
+one suite. Reports replace the named files. The explicit commands below do not
+read project config.
+
+| isolation | Work unit for timeout and retries | Concurrency |
+| --- | --- | --- |
+| `thread` (default) | suite per backend | `suite-jobs` suites × `jobs` native workers |
+| `suite` | suite per backend | `suite-jobs` suites, one worker each |
+| `serial` | suite per backend | one at a time |
+| `process` | native function, including all its rows | `jobs` separate processes |
+
+Both counts default to 1. Debug runs serially within a suite. `process` builds
+once per selected suite, then runs each function with private scratch space.
+An incomplete exit is a `CRASH`, deadline expiry a `TIMEOUT`; both are failures
+in reports and replay history. The timeout is in seconds, not a build deadline.
+`--retries N` retries failed or timed-out work up to N extra times; only final
+attempts enter reports. Rows never run concurrently within one function.
+
+### Compiled test interface (v1)
+
+```sh
+bin=$(goose-test build tests/math_checks.goose)
+"$bin" --list
+"$bin" --list --format json
+"$bin" --exact math_checks::test_double
+"$bin"                             # all functions, serially
+```
+
+`build` prints a persistent, content-addressed native executable path below
+`.cache/goose`. Rebuild after edits; direct execution does not check freshness.
+JSON discovery returns `version: 1` and a `tests` array of objects with `name`
+(`suite::function`) and `source` (display location; project discovery supplies
+`suite` path instead). Other runners should supply a fresh `GOOSE_TEST_TMP`
+directory and clean it up for fixture users. Set `GOOSE_TEST_SOURCE_DIR`,
+`GOOSE_TEST_SOURCE_FILE`, `GOOSE_TEST_BINARY_NAME` and `GOOSE_TEST_FIXTURES`
+as needed. Direct execution does not load project configuration, supervise
+crashes, enforce deadlines or update replay history.
+
+## Explicit commands (from the framework checkout)
 
 ```sh
 make setup
@@ -41,7 +137,7 @@ same suite concurrently if using failure history.
 ## Writing a suite
 
 ```goose
-import testing from "../testing";
+import testing;
 fn test_double(t: Test&) {
     t.cases(10) { i => t.equal(i + i, 2 * i, "doubling"); };
 }

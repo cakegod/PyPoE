@@ -876,6 +876,7 @@ def test_relational_reader_defers_foreign_keys_and_enums(
 
 
 @pytest.mark.parametrize("build", ["1.0.0.1", "1.0.0.2.8"])
+@pytest.mark.ported("schemas.goose")
 def test_affinity_stat_slots_keep_their_keys_and_adjacent_values(build: str) -> None:
     schema = load_for_poe2_patch(build)
     table = dat.Table("Affinities.dat", specification=schema, x64=True)
@@ -895,6 +896,7 @@ def test_affinity_stat_slots_keep_their_keys_and_adjacent_values(build: str) -> 
         assert record[f"Unknown{i}"] == -i
 
 
+@pytest.mark.ported("schemas.goose")
 def test_poe2_visual_identity_tail_keeps_its_physical_column_numbers() -> None:
     fields = load_for_poe2_patch("1.0.0.2.8")["ItemVisualIdentity.dat"].fields
     assert list(fields)[-7:] == ["Key0", *(f"Unknown{i}" for i in range(29, 35))]

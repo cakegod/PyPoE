@@ -124,6 +124,7 @@ def test_shared_layouts_have_read_only_fields() -> None:
     assert first.as_dict() == second.as_dict()
 
 
+@pytest.mark.ported("schemas.goose")
 def test_map_pins_select_the_new_passive_lists_only_for_the_new_build() -> None:
     old = load_for_poe2_patch("1.0.0.4.3")
     updated = load_for_poe2_patch("1.0.0.5.2")

@@ -1,4 +1,4 @@
-// Cross-check the graph against full PoE 2 item exports, not a filtered sample.
+// Cross-check the graph against full PoE 2 draft exports, not a filtered sample.
 import game from "../game";
 import profiling from "../profiling";
 import std;
@@ -8,25 +8,93 @@ import os;
 
 fn quoted(text: u8[:]) -> u8[>..] {
     var result: u8[>..] = [];
-    if text.len == 0 { result.append("null"); } else { json::format_string(result, text); }
+    json::format_string(result, text);
     return result;
+}
+
+struct Fact { table: const u8[:], column: const u8[:], before: const u8[:], after: const u8[:], key: const u8[:], left: const u8[:], right: const u8[:] }
+
+fn primary(topic: u8[:]) -> const u8[:] {
+    if topic == "mod" { return "Mods.dat"; }
+    if topic == "passive" { return "PassiveSkills.dat"; }
+    if topic == "gem" { return "GemEffects.dat"; }
+    return "BaseItemTypes.dat";
+}
+
+fn gem_key(page: u8[:], field: u8[:]) -> u8[>..] {
+    let prefix, rest, found = split_once(page, str("\n|", field, " = "));
+    if !found { return []; }
+    let value, tail, ok = split_once(rest, '\n');
+    return quoted(value);
+}
+
+fn field_diff(topic: u8[:], key: u8[:], old: u8[:], now: u8[:], facts: Fact[:], row: const u8[:]?) {
+    var a = profiling::DraftFields {}; var b = profiling::DraftFields {};
+    if !a.parse_fields(old) || !b.parse_fields(now) { abort("invalid draft fields"); }
+    let effect = gem_key(now, "gem_effect_id"); let skill = gem_key(now, "skill_id");
+    for names, pass in [a.names[..], b.names[..]] {
+        for name in names {
+            let x = a.values.get(name); let y = b.values.get(name);
+            if (pass == 1 && x) || (x && y && x == y) { continue; }
+            let left = if x { quoted(x) } else { str("null") };
+            let right = if y { quoted(y) } else { str("null") };
+            let column = profiling::source_column(topic, name);
+            var traced = false;
+            if column.len > 0 {
+                for f in facts {
+                    if f.column != column[..] { continue; }
+                    if topic == "gem" {
+                        if f.key != (if f.table == "GemEffects.dat" { effect[..] } else { skill[..] }) { continue; }
+                    } else if f.table == primary(topic) {
+                        if f.key != key { continue; }
+                    } else if !row || row != f.key { continue; }
+                    print("field\t", key, "\t", name, "\t", left, "\t", right, "\t", f.table, "\t", f.column,
+                        "\t", f.before, "\t", f.after, "\t", f.left, "\t", f.right);
+                    traced = true; break;
+                }
+            }
+            if !traced { print("field\t", key, "\t", name, "\t", left, "\t", right, "\tunresolved"); }
+        }
+    }
 }
 
 fn main() {
     let a = args();
-    if a.len != 4 { abort("expected DIFF_TSV OLD_ITEM_EXPORT NEW_ITEM_EXPORT"); }
+    if a.len != 4 && a.len != 5 { abort("expected DIFF_TSV OLD_EXPORT NEW_EXPORT [item|gem|mod|passive]"); }
+    let topic = if a.len == 5 { a[4] } else { "item" };
+    if topic != "item" && topic != "mod" && topic != "passive" && topic != "gem" { abort("unknown topic"); }
     var report: u8[>..] = []; var left: u8[>..] = []; var right: u8[>..] = [];
     if !read_file(a[1], report) || !read_file(a[2], left) || !read_file(a[3], right) { abort("cannot read item comparison inputs"); }
     var old = profiling::ItemDrafts {}; var now = profiling::ItemDrafts {};
-    if !old.index_items(left) || !now.index_items(right) { abort("invalid or duplicate PoE 2 item drafts"); }
+    if !old.index_items(left, topic) || !now.index_items(right, topic) { abort("invalid or duplicate PoE 2 drafts"); }
     // The profiler writes canonical JSON strings. Compare in that encoding.
-    var candidates = dictionary<const u8[:], bool> {};
+    var candidates = dictionary<const u8[:], const u8[:]> {};
+    var skills = dictionary<const u8[:], bool> {};
+    var bases = dictionary<const u8[:], bool> {};
+    var facts: Fact[>..] = [];
     var complete = false;
     for line in split(report, '\n') {
         if starts_with(line, "diff_summary\t") { complete = true; }
-        if !starts_with(line, "review_item\t") { continue; }
-        let fields = split(line, '\t');
-        if fields.len != 5 || !candidates.insert(fields[3], true) { abort("invalid or duplicate review item"); }
+        if starts_with(line, "review_item\t") || starts_with(line, "review_source\t") {
+            let f = split(line, '\t');
+            if f.len != 5 { abort("invalid review row"); }
+            if f[0] == "review_item" {
+                if topic == "item" && !candidates.insert(f[3], f[2]) { abort("duplicate item"); }
+                if topic == "gem" { bases.insert(f[3], true); }
+            } else if f[1] == primary(topic) {
+                if !candidates.insert(f[4], f[3]) { abort("duplicate source"); }
+            } else if topic == "gem" && f[1] == "GrantedEffects.dat" { skills.insert(f[4], true); }
+        } else if starts_with(line, "change\t") {
+            let f = split(line, '\t');
+            if f.len != 9 { abort("invalid change"); }
+            if f[1] == primary(topic) || (topic == "gem" && f[1] == "GrantedEffects.dat") {
+                facts.push(Fact { f[1], f[2], f[3], f[4], f[6], f[7], f[8] });
+            }
+        } else if topic == "item" && starts_with(line, "component_change\t") {
+            let f = split(line, '\t');
+            if f.len != 8 { abort("invalid component change"); }
+            facts.push(Fact { f[1], f[2], f[3], f[4], f[5], f[6], f[7] });
+        }
     }
     if !complete { abort("missing diff summary"); }
     var added = 0; var edited = 0; var removed = 0; var missed = 0; var unchanged = 0;
@@ -35,13 +103,18 @@ fn main() {
         guard current else { abort("missing current draft"); }
         let previous = old.pages.get(id);
         let key = quoted(id);
-        let predicted = candidates.contains(key);
+        let predicted = if topic == "gem" {
+            candidates.contains(gem_key(current, "gem_effect_id")) || skills.contains(gem_key(current, "skill_id")) || bases.contains(gem_key(current, "metadata_id"))
+        } else { candidates.contains(key) };
         if previous && previous == current {
             if predicted { unchanged++; }
             continue;
         }
         if !predicted { missed++; }
-        if previous { edited++; } else { added++; }
+        if previous {
+            edited++;
+            if a.len == 5 { field_diff(topic, key, previous, current, facts, candidates.get(key)); }
+        } else { added++; }
         print("draft\t", if previous { "edited" } else { "added" }, "\t", if predicted { "predicted" } else { "missed" },
               "\t", key, "\t", if previous { quoted(previous) } else { str("null") }, "\t", quoted(current));
     }
@@ -54,5 +127,5 @@ fn main() {
     }
     print("render_summary\told\t", old.ids.len, "\tnew\t", now.ids.len, "\tadded\t", added, "\tedited\t", edited,
           "\tremoved\t", removed, "\tmissed\t", missed, "\tpredicted_unchanged\t", unchanged,
-          "\tnot_rendered\t", candidates.count - unchanged - added - edited + missed);
+          "\tnot_rendered\t", if topic == "gem" { -1 } else { candidates.count - unchanged - added - edited + missed });
 }

@@ -38,6 +38,9 @@ fn test_render_topics(t: Test&) {
     let stream = "{{Item\n|metadata_id = Metadata/Items/Gems/A\n|gem_effect_id = X\n|gem_stats =\nlevel ; value\n1 ; 5\n}}\n\n{{Item\n|metadata_id = Metadata/Items/Gems/A\n|gem_effect_id = Y\n}}";
     t.truth(gems.index_items(stream, "gem"));
     t.equal(gems.ids.len, 2);
+    var staff = profiling::ItemDrafts {};
+    t.truth(staff.index_items("{{Item\n|metadata_id = Metadata/items/Gems/Staff\n}}", "gem"));
+    t.equal(staff.ids[0], "Metadata/items/Gems/Staff");
     t.equal(gems.ids[1], "Metadata/Items/Gems/A#Y");
     var fields = profiling::DraftFields {};
     let page = gems.pages.get(gems.ids[0]);
@@ -48,4 +51,22 @@ fn test_render_topics(t: Test&) {
     t.equal(stats, "level ; value\n1 ; 5");
     var bad = profiling::DraftFields {};
     t.is_false(bad.parse_fields("{{Mod\n|id = A\n|id = B\n}}"));
+}
+
+fn test_field_sources(t: Test&) {
+    t.equal(profiling::source_column("mod", "stat1_min")[..], "Stat1Min");
+    t.equal(profiling::source_column("passive", "stat2_value")[..], "Stat2Value");
+    t.equal(profiling::source_column("item", "required_strength")[..], "ReqStr");
+    t.equal(profiling::source_column("gem", "cast_time")[..], "CastTime");
+    t.equal(profiling::source_column("mod", "stat_text").len, 0);
+    t.equal(profiling::source_column("passive", "connections").len, 0);
+}
+
+fn test_empty_render_field(t: Test&) {
+    var f = profiling::DraftFields {};
+    t.truth(f.parse_fields("{{Mod\n|id = A\n|stat_text = \n}}"));
+    let value = f.values.get("stat_text");
+    guard value else { t.truth(false); return; }
+    t.equal(value.len, 0);
+    t.is_false(f.values.contains("name"));
 }

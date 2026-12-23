@@ -42,7 +42,7 @@ fn index_items(d: ItemDrafts&, text: u8[:], topic: u8[:] = "item") -> bool {
         if !fields.parse_fields(page) { return false; }
         let id = fields.values.get(if metadata { "metadata_id" } else { "id" });
         guard id else { return false; }
-        if id.len == 0 || contains(id, '\n') || (metadata && !starts_with(id, "Metadata/Items/")) { return false; }
+        if id.len == 0 || contains(id, '\n') || (metadata && !starts_with(id, "Metadata/Items/") && !(topic == "gem" && starts_with(id, "Metadata/items/"))) { return false; }
         if topic == "gem" {
             let variant = fields.values.get("gem_effect_id");
             if contains(id, '#') { return false; }
@@ -106,4 +106,42 @@ fn component_owners(table: u8[:], old: game::Table&, now: game::Table&, base: An
         if !found { let dest = now.cells(row, current); owners.push(dest.integer(0) as i32); }
     }
     return true;
+}
+
+// Only link a field when the renderer reads a known column. In particular,
+// derived stat text and passive tree connections need independent evidence.
+fn source_column(topic: u8[:], field: u8[:]) -> u8[>..] {
+    if topic == "gem" {
+        if field == "cast_time" { return str("CastTime"); }
+        if field == "gem_tags" { return str("GemTags"); }
+        if field == "gem_description" { return str("SupportText"); }
+        if field == "additional_skill_ids" { return str("AdditionalGrantedEffects"); }
+        return [];
+    }
+    if field == "name" { return str("Name"); }
+    if topic == "item" {
+        let fields = ["required_strength", "required_dexterity", "required_intelligence", "physical_damage_min", "physical_damage_max", "attack_speed", "critical_strike_chance", "reload_time", "weapon_range", "block", "movement_speed"];
+        let columns = ["ReqStr", "ReqDex", "ReqInt", "DamageMin", "DamageMax", "Speed", "CritChance", "ReloadTime", "RangeMax", "Block", "IncreasedMovementSpeed"];
+        for key, i in fields { if key == field { return str(columns[i]); } }
+        return [];
+    }
+    if topic == "mod" {
+        if field == "tags" { return str("ImplicitTags"); }
+        if field == "mod_groups" { return str("Families"); }
+    } else {
+        if field == "is_keystone" { return str("IsKeystone"); }
+        if field == "is_notable" { return str("IsNotable"); }
+    }
+    if starts_with(field, "stat") && field.len > 6 && field[4] >= '1' && field[4] <= '8' {
+        let suffix = field[5..];
+        if topic == "mod" {
+            if suffix == "_min" { return str("Stat", field[4..5], "Min"); }
+            if suffix == "_max" { return str("Stat", field[4..5], "Max"); }
+            if suffix == "_id" { return str("Stat", field[4..5]); }
+        } else {
+            if suffix == "_value" { return str("Stat", field[4..5], "Value"); }
+            if suffix == "_id" { return str("Stats"); }
+        }
+    }
+    return [];
 }

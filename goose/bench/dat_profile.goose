@@ -1,4 +1,5 @@
 // Offline developer tool. See docs/plans/data-integrity.md for the report contract.
+import formats from "../formats";
 import game from "../game";
 import storage from "../storage";
 import source from "../source";
@@ -35,8 +36,8 @@ fn prop(field: json::Node&, key: u8[:]) -> const u8[:] {
 }
 
 struct Totals {
-    records: i64 = 0, columns: i64 = 0, unknown: i64 = 0, cells: i64 = 0,
-    values: i64 = 0, nulls: i64 = 0, elements: i64 = 0, malformed: i64 = 0,
+    records:  i64 = 0, columns: i64 = 0, unknown: i64 = 0, cells: i64 = 0,
+    values:   i64 = 0, nulls: i64 = 0, elements: i64 = 0, malformed: i64 = 0,
     declared: i64 = 0, unavailable: i64 = 0, checked: i64 = 0, invalid: i64 = 0,
 }
 
@@ -67,8 +68,8 @@ fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game
     totals.cells += t.count * t.columns.len;
     let raw = storage::headers(spec.header);
     let headers = split(raw, 0);
-    var nodes: json::Node[>..] = [];
-    var decoded: u8[>..] = [];
+    var nodes:   json::Node[>..] = [];
+    var decoded: u8[>..]         = [];
     let fields, err = json::parse(headers[0], nodes, decoded);
     guard fields else { abort(err); }
     var i = 0;
@@ -136,8 +137,8 @@ fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game
 fn unique_id(spec: game::TableSpec) -> bool {
     let raw = storage::headers(spec.header);
     let parts = split(raw, 0);
-    var nodes: json::Node[>..] = [];
-    var decoded: u8[>..] = [];
+    var nodes:   json::Node[>..] = [];
+    var decoded: u8[>..]         = [];
     let fields, err = json::parse(parts[0], nodes, decoded);
     guard fields else { abort(err); }
     var unique = false;
@@ -152,8 +153,8 @@ fn unique_id(spec: game::TableSpec) -> bool {
 
 struct Span { start: i64 = 0, end: i64 = 0, same: i64 = -1 }
 root struct History {
-    mapping: i32[>..] = [], ends: i64[>..] = [],
-    moves: profiling::Move[>..] = [], spans: Span[>..] = [],
+    mapping: i32[>..]             = [], ends: i64[>..] = [],
+    moves:   profiling::Move[>..] = [], spans: Span[>..] = [],
 }
 
 // A negative target means a scalar (-1) or an unsupported key (-2).
@@ -161,8 +162,8 @@ struct IdentityField { unique: bool, target: i64 }
 fn identities(spec: game::TableSpec, specs: game::TableSpec[:], only_unique: bool = true) -> IdentityField[>..] {
     let raw = storage::headers(spec.header);
     let parts = split(raw, 0);
-    var nodes: json::Node[>..] = [];
-    var decoded: u8[>..] = [];
+    var nodes:   json::Node[>..] = [];
+    var decoded: u8[>..]         = [];
     let fields, err = json::parse(parts[0], nodes, decoded);
     guard fields else { abort(err); }
     var out: IdentityField[>..] = [];
@@ -242,10 +243,11 @@ fn alternative(h: History&, anchors: History&, pos: i64, specs: game::TableSpec[
 
 // Only declared, independently validated Id joins can seed a semantic diff.
 root struct Patch {
-    owners: i32[>..] = [],
-    ready: bool[>..] = [], seeds: i32[>..] = [], bases: i32[>..] = [],
-    added: i64 = 0, removed: i64 = 0, edited: i64 = 0, moved: i64 = 0,
-    values: i64 = 0, links: i64 = 0, opaque: i64 = 0, skipped: i64 = 0,
+    poe2:   bool      = false, nodes: dictionary<u32, bool> = dictionary<u32, bool> {}, levels: bool[>..] = [], sets: bool[>..] = [],
+    owners: i32[>..]  = [],
+    ready:  bool[>..] = [], seeds: i32[>..] = [], bases: i32[>..] = [],
+    added:  i64       = 0, removed: i64 = 0, edited: i64 = 0, moved: i64 = 0,
+    values: i64       = 0, links: i64 = 0, opaque: i64 = 0, skipped: i64 = 0,
 }
 
 fn cell_json(t: game::Table&, row: i64, c: game::Column) -> u8[>..] {
@@ -291,7 +293,7 @@ fn diff_table(p: Patch&, anchors: History&, pos: i64, specs: game::TableSpec[:],
     let map = anchors.mapping[anchors.anchor_start(pos)..anchors.ends[pos]];
     if map.len != old.count { abort("historical row count changed"); }
     var matched: bool[>..] = []; matched.resize(now.count, false);
-    var edited: bool[>..] = []; edited.resize(now.count, false);
+    var edited:  bool[>..] = []; edited.resize(now.count, false);
     for hit, row in map {
         if hit < 0 {
             p.removed++;
@@ -345,7 +347,7 @@ fn diff_table(p: Patch&, anchors: History&, pos: i64, specs: game::TableSpec[:],
     }
 }
 
-fn review(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: Input[:], root: u8[:], index: storage::Index&) {
+fn review(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: Input[:], root: u8[:], index: storage::Index&, before: u8[:], previous: storage::Index&) {
     var depth: i32[>..] = []; depth.resize(g.heads.len, -1);
     for node in p.seeds { depth[node] = 0; }
     var reached = 0;
@@ -354,6 +356,19 @@ fn review(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: In
         let i = g.owner(node); let j = g.owner(via);
         print("affected\t", distance, "\t", specs[i].name, "\t", node - g.bases[i], "\t", specs[j].name, "\t", via - g.bases[j]);
     };
+    if p.poe2 {
+        for spec, i in specs {
+            if spec.name != "Stats.dat" || inputs[i].rows < 0 { continue; }
+            var bytes: u8[>..] = [];
+            if !storage::load(root, inputs[i].path, index, bytes) { abort(inputs[i].path); }
+            let word = if ends_with(inputs[i].path, ".dat") { 4 } else { 8 };
+            let fields = game::layout(spec.description, word);
+            let t = game::open_dat(bytes, fields, word);
+            if t.width == 0 || t.count != inputs[i].rows { abort(inputs[i].path); }
+            rule_inputs(g, specs, t, g.bases[i], depth, before, previous, root, index);
+        }
+        level_inputs(p, g, specs, inputs, depth);
+    }
     for spec, i in specs {
         let items = spec.name == "BaseItemTypes.dat";
         if inputs[i].rows < 0 || (!items && spec.name != "PassiveSkills.dat" && spec.name != "Mods.dat" &&
@@ -366,8 +381,13 @@ fn review(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: In
         if t.width == 0 || t.count != inputs[i].rows { abort(inputs[i].path); }
         let key = t.column("Id");
         if !items {
+            let graph_id = t.column("PassiveSkillGraphId");
             for row in t.count {
-                let d = depth[g.bases[i] + row];
+                var d = depth[g.bases[i] + row];
+                if d < 0 && spec.name == "PassiveSkills.dat" && graph_id.encoding == "ushort" {
+                    let cell = t.cells(row, graph_id);
+                    if p.nodes.contains(cell.integer(0) as u32) { d = 1; }
+                }
                 if d >= 0 { print("review_source\t", spec.name, "\t", d, "\t", row, "\t", cell_json(t, row, key)); }
             }
             continue;
@@ -465,6 +485,24 @@ fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input,
         if now.width == 0 || now.count != input.rows { abort(input.path); }
         if probe && anchors { structural_trace(probe, anchors, pos, specs, inputs, previous, old, now); }
         if patch && anchors {
+            if patch.poe2 && spec.name == "PassiveSkillTrees.dat" { tree_inputs(patch, old, now, old_root, root); }
+            let sets = spec.name == "GrantedEffectStatSetsPerLevel.dat";
+            if patch.poe2 && (sets || spec.name == "GrantedEffectsPerLevel.dat") {
+                let field = if sets { "StatSet" } else { "GrantedEffect" };
+                let target = if sets { "GrantedEffectStatSets.dat" } else { "GrantedEffects.dat" };
+                let left = identities(previous, specs, false); let right = identities(spec, specs, false);
+                var owner = -1; var valid = false;
+                for c, i in old.columns { if c.name == field { owner = left[i].target; } }
+                if owner >= 0 && specs[owner].name == target && patch.ready[owner] {
+                    for c, i in now.columns {
+                        if c.name != field || right[i].target != owner { continue; }
+                        let base = profiling::Anchor { anchors.mapping[anchors.anchor_start(owner)..anchors.ends[owner]], inputs[owner].rows };
+                        if sets { valid = profiling::level_owners(old, now, base, patch.sets, true); }
+                        else { valid = profiling::level_owners(old, now, base, patch.levels); }
+                    }
+                }
+                if !valid { if sets { patch.sets.clear(); } else { patch.levels.clear(); } print("unresolved_input\t", spec.name); }
+            }
             if profiling::component_fields(spec.name).len > 0 {
                 let start_owner = patch.owners.len;
                 let left = identities(previous, specs); let right = identities(spec, specs);
@@ -529,7 +567,7 @@ fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: In
     if !storage::index_data(a[6], paths, previous) { abort("invalid historical index"); }
     print("previous\t", id, "\t", a[5], "\t", game::layout_digest_for(id, a[5]));
     var anchors = History {};
-    var patch = Patch {};
+    var patch = Patch { poe2: id == 2 };
     if graph { patch.bases.append(graph.bases); }
     if graph || a[4] == "trace" || a[4] == "identify" || a[4] == "suggest" || a[4] == "investigate" {
         var from = 0;
@@ -556,7 +594,11 @@ fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: In
         else if pos && graph {
             schema_changes(old[pos], spec);
             status = "no_safe_key";
-            if patch.ready[i] || (id == 2 && profiling::component_fields(spec.name).len > 0) { status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at, i, specs, inputs, anchors, false, patch); }
+            let supplemental = id == 2 && (profiling::component_fields(spec.name).len > 0 || spec.name == "PassiveSkillTrees.dat" ||
+                spec.name == "GrantedEffectsPerLevel.dat" || spec.name == "GrantedEffectStatSetsPerLevel.dat");
+            if patch.ready[i] || supplemental {
+                status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at, i, specs, inputs, anchors, false, patch);
+            }
         } else if pos {
             status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at, i, specs, inputs, anchors, false, null, probe);
         }
@@ -564,7 +606,7 @@ fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: In
         h.ends.push(h.mapping.len);
         first = ends[i];
     }
-    if graph { review(patch, graph, specs, inputs, a[3], index); }
+    if graph { review(patch, graph, specs, inputs, a[3], index, a[6], previous); }
 }
 
 fn metrics(kind: u8[:], m: profiling::Metrics&) {
@@ -747,7 +789,7 @@ fn evolution(a: u8[:][:], specs: game::TableSpec[:], paths: const u8[:][:], ends
         first = ends[i];
         if input.status != "bad_layout" { continue; }
         var before: u8[>..] = [];
-        var after: u8[>..] = [];
+        var after:  u8[>..] = [];
         if !storage::load(a[3], input.path, index, after) { abort(input.path); }
         let rows, width = profiling::shape(after);
         if !storage::load(a[6], input.path, prior, before) {
@@ -792,8 +834,8 @@ fn main() {
     }
     let specs = game::catalog(id, if evolve { a[5] } else { a[2] });
     var paths: const u8[:][>..] = [];
-    var names: u8[>..] = [];
-    var ends: i64[>..] = [];
+    var names: u8[>..]          = [];
+    var ends:  i64[>..]         = [];
     for spec in specs {
         for path in game::candidates(spec.name, spec.name, id, "English") {
             let pos = names.len;
@@ -803,6 +845,7 @@ fn main() {
         ends.push(paths.len);
     }
     var index = storage::Index {};
+    if diff && id == 2 { paths.append(rule_paths()); }
     discover(root, id, a[2], paths, index);
     if evolve {
         print("baseline\t", a[5], "\t", game::layout_digest_for(id, a[5]));
@@ -879,4 +922,113 @@ fn main() {
         evaluate(examples, specs, inputs, h);
     }
     print("end\t", count, "\t", specs.len);
+}
+
+fn read_tree(t: profiling::Tree&, bytes: u8[:]) -> bool {
+    var warnings: u8[>..] = [];
+    fn group(id: i64, data: formats::PassiveGroup) {}
+    let graph, error = formats::visit_passive_graph(bytes, warnings, group) { g, n =>
+        let duplicate = t.ids.contains(n.skill);
+        let links = t.node(n.skill);
+        formats::psg_edges(n) { e => t.connect(links, e.target, duplicate); };
+    };
+    if error.len != 0 || warnings.len != 0 { return false; }
+    t.complete();
+    return true;
+}
+
+fn tree_inputs(p: Patch&, old: game::Table&, now: game::Table&, before: u8[:], after: u8[:]) {
+    var map: i32[>..] = [];
+    let joined = profiling::align(old, now, map);
+    if !joined.valid { print("unresolved_input\tPassiveSkillTrees.dat"); return; }
+    if joined.added + joined.removed + joined.moved > 0 { print("unresolved_input\ttree_membership_or_order"); }
+    var store: u8[>..] = [];
+    fn paths(t: game::Table&, idx: storage::Index&, root: u8[:]) -> const u8[:][>..] {
+        var names: const u8[:][>..] = [];
+        let graph = t.column("PassiveSkillGraph");
+        for row in t.count {
+            let name, ok = t.text(row, graph);
+            if !ok || name.len == 0 { return []; }
+            let at = store.len; store.append(name); store.append(".psg"); names.push(store[at..]);
+        }
+        if !storage::index_data(root, names, idx) { return []; }
+        return names;
+    }
+    var prior = storage::Index {}; var current = storage::Index {};
+    let a = paths(old, prior, before); let b = paths(now, current, after);
+    if a.len != old.count || b.len != now.count { print("unresolved_input\tPassiveSkillGraph"); return; }
+    for hit, row in map {
+        if hit < 0 { continue; }
+        var x: u8[>..] = []; var y: u8[>..] = [];
+        var left = profiling::Tree {}; var right = profiling::Tree {};
+        if !storage::load(before, a[row], prior, x) || !storage::load(after, b[hit], current, y) ||
+           !read_tree(left, x) || !read_tree(right, y) {
+            print("unresolved_input\tPassiveSkillTrees.dat\t", hit); continue;
+        }
+        fn check(id: u32) {
+            let first = left.connections(id); let second = right.connections(id);
+            if first[..] == second[..] { return; }
+            p.nodes.insert(id, true);
+            print("tree_input\t", row, "\t", hit, "\t", id);
+        }
+        for branch in left.rows { check(branch.id); }
+        for branch in right.rows { if !left.ids.contains(branch.id) { check(branch.id); } }
+    }
+}
+
+// Drop the large UTF-16 source before opening the other snapshot.
+fn read_rules(root: u8[:], path: u8[:], index: storage::Index&, book: game::Descriptions&) -> bool {
+    var raw: u8[>..] = [];
+    return storage::load(root, path, index, raw) && book.index_utf16(path, raw, "English");
+}
+
+fn rule_inputs(g: profiling::Graph&, specs: game::TableSpec[:], t: game::Table&, base: i32, depth: i32[:],
+               before: u8[:], previous: storage::Index&, after: u8[:], index: storage::Index&) {
+    let key = t.column("Id");
+    for path in rule_paths() {
+        var a = game::Descriptions {}; var b = game::Descriptions {};
+        if !read_rules(before, path, previous, a) || !read_rules(after, path, index, b) {
+            print("unresolved_input\t", path); continue;
+        }
+        for row in t.count {
+            let id, ok = t.text(row, key);
+            if !ok { print("unresolved_input\tStats.dat\t", row); continue; }
+            if profiling::same_rules(a, b, game::stat_alias(id)) { continue; }
+            g.each(base + row, true) { e =>
+                let i = g.relations[e.rel].source;
+                let table = specs[i].name;
+                if table == "Mods.dat" || table == "PassiveSkills.dat" || table == "GrantedEffectStatSets.dat" {
+                    if depth[e.src] < 0 { depth[e.src] = 1; }
+                    print("rule_input\t", path, "\t", row, "\t", table, "\t", e.src - g.bases[i]);
+                }
+            };
+        }
+    }
+}
+fn rule_paths() -> const u8[:][7] {
+    return ["Data/StatDescriptions/gem_stat_descriptions.csd", "Data/StatDescriptions/meta_gem_stat_descriptions.csd",
+            "Data/StatDescriptions/atlas_stat_descriptions.csd", "Data/StatDescriptions/stat_descriptions.csd", "Data/StatDescriptions/passive_skill_stat_descriptions.csd",
+            "Data/StatDescriptions/map_stat_descriptions.csd", "Data/StatDescriptions/monster_stat_descriptions.csd"];
+}
+
+// Follow only the two ownership steps, not arbitrary dependencies of effects.
+fn level_inputs(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: Input[:], depth: i32[:]) {
+    fn propagate(table: u8[:], target: u8[:], changed: bool[:]) {
+        for spec, i in specs {
+            if spec.name != table || inputs[i].rows < 0 { continue; }
+            for row in inputs[i].rows {
+                let node = g.bases[i] + row;
+                if row < changed.len && changed[row] {
+                    print("level_input\t", table, "\t", row);
+                    if depth[node] < 0 { depth[node] = 1; }
+                }
+                if depth[node] < 0 { continue; }
+                g.each(node, true) { e =>
+                    if specs[g.relations[e.rel].source].name == target && depth[e.src] < 0 { depth[e.src] = depth[node] + 1; }
+                };
+            }
+        }
+    }
+    propagate("GrantedEffectStatSets.dat", "GrantedEffects.dat", p.sets);
+    propagate("GrantedEffects.dat", "GemEffects.dat", p.levels);
 }

@@ -5,6 +5,7 @@ import .evolution;
 import .recovery;
 import .history;
 import .items;
+import .render_inputs;
 import game from "../game";
 import dictionary;
 import std;

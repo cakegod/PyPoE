@@ -9,15 +9,15 @@ expected value and fixture. Production code was not changed to fit the tests.
 
 - Ported: 44 legacy `main` suites (all root suites now use `testing`; 48 suite
   files total, including the 4 that already used `testing`).
-- Test functions after port: 148 across the 48 suites.
-- Legacy checks before port: 44 legacy `main` entry points; 771 `abort(` assertion
+- Test functions after port: 149 across the 48 suites.
+- Legacy checks before port: 44 legacy `main` entry points; 744 `abort(` assertion
   sites across those files. These were imperative checks without framework rows.
 - Verified runnable suites: 29 suites, 82 test functions, both debug and native
   backends: **889 passed, 0 failed, 3 skipped, 827 iterations per backend**.
   Skipped are env-gated legacy modes: `gem_format::test_roundtrip_paths`,
   `translation_cases::test_decimal_format`, `translations::test_external_paths`.
 - Environment-blocked, compile-checked only:
-  - 12 C-linked suites / 35 test functions: `arguments`, `articles`, `client`,
+  - 12 C-linked suites / 36 test functions: `arguments`, `articles`, `client`,
     `gems`, `item_rules`, `reader_properties`, `removals`, `review`, `skills`,
     `stat_render`, `storage`, `uncut_source`. `list`/`verify` fail because
     `/usr/include/unicode/ustring.h` and `/usr/include/brotli/decode.h` are
@@ -26,12 +26,14 @@ expected value and fixture. Production code was not changed to fit the tests.
   - 7 process-dependent suites / 31 test functions: `cli`, `local_client`,
     `replay`, `tables`, `unique`, `validation`, `workflows`. They require the
     built `.cache/goose/pypoe`; `make build` fails on `unicode/ustring.h`.
-    `validation` narrow help also requires `.cache/goose/arguments`; the helper
-    source compiles but the executable is absent because the build is blocked.
-    `workflows::test_local_items` was run and skipped with its exact reason
-    (`PYPOE_TEST_CLIENT` unset; covers 45 local item exports). The other 30
-    tests were not run.
-- `make check`: passed (all 48 suites + helper check).
+    `cli` `@parse` rows and `validation` narrow help also require
+    `.cache/goose/arguments`; the helper source compiles but the executable is
+    absent because the build is blocked. `workflows::test_local_items` was run
+    and skipped with its exact reason (`PYPOE_TEST_CLIENT` unset; covers 45
+    local item exports). The other 30 tests were not run.
+- `make check`: passed (all 48 suites + `support/arguments_cli.goose` helper).
+- Dead legacy `tools/ci/goose-cli-tests.sh` retired; `goose/tests/runner/runner.goose`
+  is retained and used by the pre-existing `local_client.goose` helper calls.
 - `make lint`: passed.
 - Vendored `make -C tools/vendor/goose-test test`: passed.
 - `make test`: stopped at `make build` with missing `unicode/ustring.h`.
@@ -40,7 +42,8 @@ expected value and fixture. Production code was not changed to fit the tests.
 ## Framework fixes made in separate commits
 
 Two framework gaps blocked parts of the port and needed the smallest fix, each
-committed separately and logged below as blockers:
+committed separately and logged below as blockers. A follow-up commit tightened
+the first fix:
 
 1. `fix(goose-test): avoid suite and helper name collisions` — safe mirrored
    wrapper for suites whose basename matches an imported package/module, and
@@ -48,6 +51,10 @@ committed separately and logged below as blockers:
 2. `fix(goose-test): avoid process API name collisions` — rename `Command` to
    `ProcessOptions` and `put` to `put_fixture`; vendored README/examples/tests
    updated.
+3. `fix(goose-test): only prepare wrapper for colliding suites` — scanner runs
+   first and the wrapper is created only when the generated harness imports
+   `goose_test_suite`; a `tests/collision.goose` regression checks relative
+   imports and `embed_file` fixtures through the wrapper.
 
 No other framework behavior was changed during this migration.
 
@@ -77,6 +84,7 @@ The IDs below are used in the summary table; each entry has the required fields.
 | M14 | major | awkward APIs / bad failure messages | Test helpers must be generic in `t`, with an opaque error |
 | M15 | major | property and shrinking gaps | Only monotone integer and byte shrinking exist |
 | M16 | major | docs | Missing named plan and missing project prerequisite docs |
+| M17 | major | process and sandbox gaps / docs | Env gates overloaded PoE 1/PoE 2 clients and lost multi-root/argv modes |
 | m1 | minor | awkward APIs | One `t.cases` table per test |
 | m2 | minor | fixture and embed handling | `t.snapshot` is read-only with no approval flow |
 | m3 | minor | process and sandbox gaps | Link/same-file helpers cannot serve arbitrary paths |
@@ -113,7 +121,10 @@ The IDs below are used in the summary table; each entry has the required fields.
   distinct from the suite filename (or explicitly allow an import alias in the
   suite declaration). The smallest fix is already committed in
   `fix(goose-test): avoid suite and helper name collisions`; remove the wrapper
-  workaround once the harness can bind both names natively.
+  workaround once the harness can bind both names natively. The follow-up
+  gating commit only builds the wrapper when the generated harness needs it and
+  adds `tests/collision.goose` as a wrapped-suite regression with relative
+  imports and `embed_file` fixtures.
 
 ### B2. Private `same_json` helper collides with the project's helper
 
@@ -203,18 +214,21 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **Severity:** major
 - **Category:** awkward APIs
 - **What I tried:** Keep legacy opt-in modes and harness behavior for
-  `arguments.goose` (`--parse-only`, `--examples`, `--modifiers`), `client.goose`
-  (`GAME ROOT PATCH [core]`), `translations.goose` (file paths), `storage.goose`
-  (`ROOT PATH` extract to stdout), `replay.goose` (`--blob`) and
-  `gem_format.goose` (paths).
+  `arguments.goose` (`--parse-only`, `--examples`, `--modifiers`, arbitrary
+  `<topic...>` indexed selection), `client.goose` (`GAME ROOT PATCH [core]`),
+  `translations.goose` (file paths), `storage.goose` (`ROOT PATH` extract to
+  stdout), `replay.goose` (`--blob`) and `gem_format.goose` (paths).
 - **What happened:** A testing suite has `test_*` functions and cannot define its
   own `main` or read command arguments. The framework owns the executable and
   exposes no CLI argument API. I moved the non-test parser driver to
   `goose/tests/support/arguments_cli.goose` (a standalone `fn main` program),
   added env-gated tests for external client validation, external translation
-  paths and external `gem_format` paths, and updated CI/Makefile to use the
+  paths, external `gem_format` paths, arbitrary argument topics
+  (`PYPOE_ARGUMENT_TOPICS`) and modifiers, and updated CI/Makefile to use the
   helper and env variables. The standalone extract/blob modes are utility modes,
-  not assertion cases, and are no longer CLI entry points.
+  not assertion cases, and are no longer CLI entry points; the replay fixture
+  README now documents the new command and the retired `--blob` inspector.
+  Single-root/multi-root and PoE 1/PoE 2 env issues are recorded in M17.
 - **Minimal example:**
   ```goose
   // Legacy arguments.goose shape, not accepted by testing discovery.
@@ -227,7 +241,7 @@ The IDs below are used in the summary table; each entry has the required fields.
   small CLI harnesses for fixtures, debugging or parse-only checks. Authors must
   create a second executable, duplicate imports/embed paths, and invent env
   variables for every mode. There is no standard place to document or discover
-  those modes.
+  those modes; the env gates then need their own game/root contract (M17).
 - **Proposed fix:** Define a supported entry-point contract for suites that need
   arguments (for example a separate generated CLI helper target or an explicit
   `t.raw_args()` API), and document env-gated opt-in conventions. At minimum,
@@ -301,9 +315,11 @@ The IDs below are used in the summary table; each entry has the required fields.
 - **What happened:** `contains` and `excludes` accept byte strings (`u8[:]`) only;
   there are no generic item/set/order assertions, no `less`/`greater`/`in_range`
   helpers, and no `same_file` assertion. Suites hand-write boolean loops and
-  `t.truth(ok)` blocks. `expect_files` exists as an example-local helper, so
-  validation and workflows each carry their own `entries`/`load` helpers.
-  Validation shells out to `/usr/bin/stat -Lc %d:%i` to compare file identity.
+  `t.truth(ok)` blocks. `expect_files` exists as a `Sandbox` method in
+  `process`, while validation and workflows wrap a plain `Test&` and arbitrary
+  directories in their own `Suite` struct, so each carries its own
+  `entries`/`load` helpers. Validation shells out to `/usr/bin/stat -Lc
+  %d:%i` to compare file identity.
 - **Minimal example:**
   ```goose
   let actual = [1, 2, 3];
@@ -327,8 +343,11 @@ The IDs below are used in the summary table; each entry has the required fields.
   temporary inputs.
 - **What happened:** `t.temp_dir`, `t.sandbox`, `t.write_fixture` and `t.fixture`
   are only available after importing `process`, even when no child process is
-  used. `write_fixture` writes files and creates parents, but cannot create an
-  empty directory, copy an existing repository fixture, or read a fixture by a
+  used. Pure unit suites such as `keyvalues` import `process` and verify fine
+  (the cost is the extra import/helper namespace, not C linkage), but test files
+  acquire process-facing API surface just to create temporary files.
+  `write_fixture` writes files and creates parents, but cannot create an empty
+  directory, copy an existing repository fixture, or read a fixture by a
   suite-relative path; suites call `make_dir` and read `tests/fixtures/...`
   manually. `t.temp_dir()` reuses one directory per test while `t.sandbox()` is
   fresh per call, which is easy to confuse.
@@ -342,8 +361,8 @@ The IDs below are used in the summary table; each entry has the required fields.
   }
   ```
 - **Why it hurts a real test author:** Pure unit tests acquire a process import
-  and its C/link dependencies just to get a temporary directory. Fixture setup
-  is repeated in every suite, and empty directories need sentinel files or raw
+  and its helper namespace just to get a temporary directory. Fixture setup is
+  repeated in every suite, and empty directories need sentinel files or raw
   `make_dir`.
 - **Proposed fix:** Move `temp_dir`/`sandbox`/fixture helpers into `testing` (or
   re-export them there), add `make_fixture_dir`, `copy_fixture`, `read_fixture`
@@ -635,12 +654,14 @@ The IDs below are used in the summary table; each entry has the required fields.
   has `docs/plans/goose-tests.md` (Python inventory) and
   `docs/plans/goose-test-review.md` (review notes), while the vendor README links
   to `docs/plan.md`. The root README documents basic `goose-test` commands, but
-  not the project-specific `PYPOE_TEST_REPO`/`PYPOE_TEST_PARQUET` wrapper
-  contract, `PYPOE_TEST_CLIENT`/`PYPOE_DATA_DIR`, the helper
-  `.cache/goose/arguments`, or C prerequisites (`unicode/ustring.h`,
-  `brotli/decode.h`). `docs/plans/goose.md` also still described legacy
-  `fn main`/`arguments.goose --parse-only` behavior; those stale paragraphs were
-  updated with this change.
+  originally omitted the project-specific `PYPOE_TEST_REPO`/`PYPOE_TEST_PARQUET`
+  wrapper contract, `PYPOE_TEST_CLIENT`/`PYPOE_DATA_DIR`,
+  `PYPOE_TEST_POE2_CLIENT`, the helper `.cache/goose/arguments`, and C
+  prerequisites (`unicode/ustring.h`, `brotli/decode.h`). `docs/plans/goose.md`
+  also described legacy `fn main`/`arguments.goose --parse-only` behavior and
+  an old table-test shell flow; those stale paragraphs, the replay fixture
+  README, and the env documentation were updated with this change, and the dead
+  `tools/ci/goose-cli-tests.sh` script was retired.
 - **Minimal example:**
   ```text
   docs/plans/goose-test.md: No such file or directory
@@ -654,6 +675,41 @@ The IDs below are used in the summary table; each entry has the required fields.
   update references to existing docs), add a project integration/prerequisite
   section to the root README and vendor README, and document which suites are
   env-gated and which modes are opt-in.
+
+### M17. Env gates overloaded PoE 1/PoE 2 clients and lost multi-root/argv modes
+
+- **Severity:** major
+- **Category:** process and sandbox gaps / docs
+- **What I tried:** Replace legacy `args()[1..]` roots for `skills` and
+  `uncut_source`, and PoE 1 client arguments for `workflows` and `arguments`,
+  with environment variables so the migrated suites still run under optional
+  game-data setups.
+- **What happened:** The first port sent both games through
+  `PYPOE_TEST_CLIENT`. `goose-tests.sh` maps the documented `PYPOE_DATA_DIR`
+  (PoE 1) to `PYPOE_TEST_CLIENT`, while `skills` and `uncut_source` require a
+  PoE 2 client at `1.0.0.5.3`; a single variable would make `make test` run
+  PoE 2 checks against PoE 1 data. The old `args()[1..]` loops also accepted
+  multiple roots, which a single path variable lost. The fixed contract uses
+  `PYPOE_TEST_CLIENT`/`PYPOE_DATA_DIR` only for PoE 1 (`workflows`,
+  `arguments`) and `PYPOE_TEST_POE2_CLIENT` for newline-separated PoE 2 roots
+  (`skills`, `uncut_source`); `PYPOE_ARGUMENT_TOPICS` covers arbitrary topic
+  selection. Documentation and skip messages now name the game and variable.
+- **Minimal example:**
+  ```sh
+  # Old usage supported several explicit roots and distinct games:
+  # skills.goose /root/poe2-a /root/poe2-b
+  # arguments.goose item map
+  PYPOE_DATA_DIR=/games/poe1 make test                  # PoE 1 only
+  PYPOE_TEST_POE2_CLIENT=$'/games/poe2-a\n/games/poe2-b' tools/goose-test run goose/tests/skills.goose
+  ```
+- **Why it hurts a real test author:** One env name with two incompatible game
+  layouts is worse than no default: a documented PoE 1 setup makes unrelated
+  PoE 2 suites fail, while a PoE 2 setup breaks PoE 1 workflows. Single-path
+  env gates also silently drop multi-root coverage that argv modes provided.
+- **Proposed fix:** Keep one variable per game layout, validate/document whether
+  it accepts a list, and add env prerequisites to the runner report so an unset
+  root is visibly unrun. A real suite argv API (M1) would let opt-in roots stay
+  explicit instead of reconstructed through environment strings.
 
 ### m1. One `t.cases` table per test
 

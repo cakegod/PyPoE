@@ -98,8 +98,14 @@ fn main() {
     if !support::for_body_has_keyword("fn f(xs: i64[2]) { var out: i64[>..] = []; for x in xs { out.push(x); return; } }") { abort("body guard: return"); }
     if !support::for_body_has_keyword("fn f(xs: i64[2]) { var out: i64[>..] = []; for x in xs { out.push(x); const y = 1; } }") { abort("body guard: const"); }
     if support::for_body_has_keyword("fn f(xs: i64[2]) { var out: i64[>..] = []; for x in xs { out.push(x); } return; }") { abort("body guard: keyword outside loop body"); }
+    // Keyword guard rejection: body is one bare push call and all other facts
+    // hold, but the iterable slice bound contains `const`.
+    expect("fn f() { var out: i64[>..] = []; let xs = [1, 2]; for x in xs[(0 as const i64)..] { out.push(x); } } // keyword guard: const in slice bound", "");
     // Push-loop-to-append: positives per covered destination kind.
     expect("fn f() { var out: i64[>..] = []; let xs = [1, 2]; for x in xs { out.push(x); } }", "push-loop-append");
+    expect("fn f() { var out: u64[>..] = []; let xs = [9223372036854775808]; for x in xs { out.push(x); } } // large unsigned literal source has u64 element type", "push-loop-append");
+    expect("fn f() { var out: u64[>..] = []; let xs = [9223372036854775808, 1]; for x in xs { out.push(x); } } // u64 destination: compiler accepts source u64 array", "push-loop-append");
+    expect("fn f() { var out: i64[>..] = [1, 2]; let xs: i64[..4] = out; for x in xs { out.push(x); } } // static limited array copy from grow array has fresh root", "push-loop-append");
     expect("fn f() { var out: i64[>..<] = []; let xs = [1, 2]; for x in xs { out.push(x); } }", "push-loop-append");
     expect("root struct S { out: i64[>..], xs: i64[>..] } fn f(s: S&) { for x in s.xs { s.out.push(x); } }", "push-loop-append");
     expect("fn f(out: i64[>..]&) { let xs = [1, 2]; for x in xs { out.push(x); } }", "push-loop-append");
@@ -170,7 +176,14 @@ fn main() {
     expect("struct G<T> { x: T } fn f<T>(out: G<T>[>..], xs: G<T>[>..]) { for x in xs { out.push(x); } } // generic element type, fixed class, linear and self-relative facts unknown", "");
     expect("fn make() -> i64[>..] { var a: i64[>..] = [1, 2]; return a; } fn f() { var out: i64[>..] = []; let xs = make(); for x in xs { out.push(x); } } // source from a call: iterable kind and element are unknown", "");
     expect("fn f() { var out: i64[>..] = []; var other: i64[>..] = [1, 2]; out = copy(other); let xs = [1, 2]; for x in xs { out.push(x); } } // destination reassigned: root unknown after mutation", "");
+    expect("fn f() { var out: i64[>..] = []; let xs = [9223372036854775808]; for x in xs { out.push(x); } } // large unsigned literal source versus i64 destination: element types differ", "");
+    expect("fn f() { var out: i64[>..] = []; let xs = [9223372036854775808, 1]; for x in xs { out.push(x); } } // i64 destination: compiler rejects source u64 element", "");
+    expect("fn f() { var out: u64[>..] = []; let xs = [1, 2]; for x in xs { out.push(x); } } // u64 destination with i64 source: compiler rejects sign change", "");
+    expect("enum E { A { x: (linear i64) } } fn f() { var out: E[>..] = []; var xs: E[>..] = []; for x in xs { out.push(x); } } // enum payload holds a linear value", "");
+    expect("fn f() { var out: i64[>..] = []; let xs = [1, 2]; for x, i in xs { out.push(x); } } // index binder is not a plain loop variable", "");
+    expect("fn f<T>(xs: T) { const out: i64[>..] = []; let ys = [1, 2]; for x in ys { out.push(x); } } // destination const local grow array: writability NO (uninstantiated generic keeps the compiler-valid program form)", "");
+    expect("fn f() { var out: i64[>..] = []; let xs: i64[] = [1, 2, 3]; for x in xs { out.push(x); } } // source variable array kind is not covered", "");
     expect("fn f() { var a1: i64[>..] = []; var a2: i64[>..] = [1, 2]; var rr: i64[>..]& = a1; let alias = rr; print(alias); rr .= a2; for x in a2 { rr.push(x); } } // reassigned reference root: mutation marking must not cache a root before all writes", "");
-    expect("fn f() { var a2: i64[>..] = [1, 2]; var g: i64[>..] = []; let alias = g; print(alias); g = a2; for x in a2 { g.push(x); } } // reassigned grow array root: mutation marking must not cache a root before all writes", "");
+    expect("fn f() { var a2: i64[>..] = [1, 2]; var g: i64[>..] = []; let alias = g; print(alias); g = copy(a2); for x in a2 { g.push(x); } } // reassigned grow array root: mutation marking must not cache a root before all writes", "");
     expect("struct Box<T> { x: i64 } fn f<T>(xs: Box<i64>[>..]) { var out: Box<T>[>..] = []; for x in xs { out.push(x); } } // generic argument versus concrete element: equality unknown", "");
 }

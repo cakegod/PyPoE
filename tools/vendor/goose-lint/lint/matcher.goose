@@ -4,8 +4,10 @@ import .lexer;
 import .syntax;
 import .rules;
 import .literals;
-import .types;
-import .facts;
+import .type_parse;
+import .type_layout;
+import .expr_facts;
+import .roots;
 
 fn add_hit(p: Program&, code: Id, offset: i64, width: i64, hits: Hit[>..]&) {
     let idx = rule_index(code);
@@ -208,7 +210,7 @@ fn match_push_loop(p: Program&, for_idx: i64, hits: Hit[>..]&) {
     if p.f_writable[recv] != FV_YES { return; }
     // Source shape: direct array/slice or plain reference known to be iterable.
     let src_ak = p.f_akind[iter];
-    if src_ak == AK_UNKNOWN || src_ak == AK_NONE { return; }
+    if src_ak == AK_UNKNOWN || src_ak == AK_NONE || src_ak == AK_VAR { return; }
     if p.f_mask[iter] == 0 { return; }
     // Exact element type equality, fixed-size by-value loop binding, and no
     // linear or self-relative element contents. Unknown stays silent.

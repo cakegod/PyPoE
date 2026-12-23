@@ -1,5 +1,6 @@
 import std;
 import lint from "../lint";
+import support from "./support";
 
 fn append_text(dest: u8[>..]&, text: const u8[:]) {
     for b in text { dest.push(b); }
@@ -33,20 +34,7 @@ fn fact_type_name(p: lint::Program&, node: i64) -> const u8[:] {
 }
 
 fn prepare_only_fixture(raw: u8[:]) {
-    let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
-    var p = lint::Program {
-        source:        raw, bom: bom,
-        tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
-        pos:           0, scope: -1,
-        t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
-        t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
-        t_args_start:  [], t_args_len: [], t_args: [],
-        t_size:        [], t_linear: [], t_relref: [],
-        f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
-        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
-        b_type:        [], b_root: [], b_mut: [],
-        r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
-    };
+    var p = support::new_program(raw);
     lint::parse_source(p);
     lint::prepare_facts(p);
     for i in 0..p.nodes.len { eq("prepare evaluates no expression node", p.f_done[i], 0); }
@@ -63,20 +51,7 @@ fn prepare_only_fixture(raw: u8[:]) {
 }
 
 fn enum_width_fixture(raw: u8[:]) {
-    let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
-    var p = lint::Program {
-        source:        raw, bom: bom,
-        tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
-        pos:           0, scope: -1,
-        t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
-        t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
-        t_args_start:  [], t_args_len: [], t_args: [],
-        t_size:        [], t_linear: [], t_relref: [],
-        f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
-        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
-        b_type:        [], b_root: [], b_mut: [],
-        r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
-    };
+    var p = support::new_program(raw);
     lint::parse_source(p);
     resolve_facts(p);
     eq("256-variant enum tag width", type_size(p, btype(p, "e256", 0)), 1);
@@ -149,20 +124,7 @@ fn init_type(p: lint::Program&, name: const u8[:], occ: i64) -> i64 {
 }
 
 fn type_fixture(raw: u8[:]) {
-    let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
-    var p = lint::Program {
-        source:        raw, bom: bom,
-        tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
-        pos:           0, scope: -1,
-        t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
-        t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
-        t_args_start:  [], t_args_len: [], t_args: [],
-        t_size:        [], t_linear: [], t_relref: [],
-        f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
-        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
-        b_type:        [], b_root: [], b_mut: [],
-        r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
-    };
+    var p = support::new_program(raw);
 
     lint::parse_source(p);
     resolve_facts(p);
@@ -427,20 +389,7 @@ fn init_of_name(p: lint::Program&, name: const u8[:]) -> i64 {
 }
 
 fn alias_fixture(raw: u8[:]) {
-    let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
-    var p = lint::Program {
-        source:        raw, bom: bom,
-        tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
-        pos:           0, scope: -1,
-        t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
-        t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
-        t_args_start:  [], t_args_len: [], t_args: [],
-        t_size:        [], t_linear: [], t_relref: [],
-        f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
-        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
-        b_type:        [], b_root: [], b_mut: [],
-        r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
-    };
+    var p = support::new_program(raw);
 
     lint::parse_source(p);
     resolve_facts(p);
@@ -526,20 +475,7 @@ fn alias_fixture(raw: u8[:]) {
 }
 
 fn soundness_fixture(raw: u8[:]) {
-    let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
-    var p = lint::Program {
-        source:        raw, bom: bom,
-        tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
-        pos:           0, scope: -1,
-        t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
-        t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
-        t_args_start:  [], t_args_len: [], t_args: [],
-        t_size:        [], t_linear: [], t_relref: [],
-        f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
-        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
-        b_type:        [], b_root: [], b_mut: [],
-        r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
-    };
+    var p = support::new_program(raw);
     lint::parse_source(p);
     resolve_facts(p);
 
@@ -580,6 +516,55 @@ fn soundness_fixture(raw: u8[:]) {
     let rloc = p.f_root[find_name(p, "inner_local", 0)];
     eq("nested param vs outer local maybe", lint::roots_alias(p, rin, rout), lint::ALIAS_MAYBE);
     eq("nested param vs own local distinct", lint::roots_alias(p, rin, rloc), lint::ALIAS_NO);
+}
+
+fn int_literal_fixture() {
+    var p = support::new_program("fn f() { let a: u64 = 9223372036854775808; let b: u64 = 0x8000000000000000; let c: i64 = 9223372036854775807; let d: i64 = 0x7fffffffffffffff; let e: u64 = 18446744073709551615; let xs = [9223372036854775808, 1]; let ys = [1, 9223372036854775808]; }\n");
+    lint::parse_source(p);
+    resolve_facts(p);
+    let a = find_node(p, lint::NK_INT, "9223372036854775808", 0);
+    let b = find_node(p, lint::NK_INT, "0x8000000000000000", 0);
+    let c = find_node(p, lint::NK_INT, "9223372036854775807", 0);
+    let d = find_node(p, lint::NK_INT, "0x7fffffffffffffff", 0);
+    let e = find_node(p, lint::NK_INT, "18446744073709551615", 0);
+    eq("decimal above i64.max is u64", type_kind(p, p.f_type[a]), lint::TK_U64);
+    eq("hex above i64.max is u64", type_kind(p, p.f_type[b]), lint::TK_U64);
+    eq("decimal i64.max is i64", type_kind(p, p.f_type[c]), lint::TK_I64);
+    eq("hex i64.max is i64", type_kind(p, p.f_type[d]), lint::TK_I64);
+    eq("decimal u64.max is u64", type_kind(p, p.f_type[e]), lint::TK_U64);
+    let xs_t = p.f_type[init_node(p, "xs", 0)];
+    eq("later small literal adapts to first u64 element", if xs_t >= 0 && xs_t < p.t_kind.len { type_kind(p, p.t_elem[xs_t]) } else { -1 }, lint::TK_U64);
+    eq("later large literal does not adapt to first i64 element", p.f_type[init_node(p, "ys", 0)], -1);
+}
+
+fn limited_copy_fixture() {
+    var p = support::new_program("fn f() { var base: i64[..4] = [1, 2]; let xs: i64[..4] = base; var grow: i64[>..] = [1, 2]; let ys: i64[..4] = grow; }\n");
+    lint::parse_source(p);
+    resolve_facts(p);
+    let rbase = broot(p, "base", 0);
+    let rxs = broot(p, "xs", 0);
+    let rgrow = broot(p, "grow", 0);
+    let rys = broot(p, "ys", 0);
+    need(rbase >= 0 && rxs >= 0 && rgrow >= 0 && rys >= 0, "limited copy roots must be known");
+    eq("limited copy from limited is fresh storage", lint::roots_alias(p, rbase, rxs), lint::ALIAS_NO);
+    eq("limited copy from grow is fresh storage", lint::roots_alias(p, rgrow, rys), lint::ALIAS_NO);
+}
+
+fn shift_assign_fixture() {
+    var p = support::new_program("fn f() { var x: i64 = 1; x <<= 2; x >>= 1; }\n");
+    lint::parse_source(p);
+    resolve_facts(p);
+    let shl = find_node(p, lint::NK_BINARY, "x <<= 2", 0);
+    let shr = find_node(p, lint::NK_BINARY, "x >>= 1", 0);
+    eq("left shift assignment type unknown", p.f_type[shl], -1);
+    eq("right shift assignment type unknown", p.f_type[shr], -1);
+}
+
+fn enum_linear_fixture() {
+    var p = support::new_program("enum LinEnum { A { x: (linear i64) }, B }\nfn sample(v: LinEnum) {}\n");
+    lint::parse_source(p);
+    resolve_facts(p);
+    eq("linear enum payload has linear property", lint::type_has_linear(p, btype(p, "v", 0), 0), lint::FV_YES);
 }
 
 fn main() {
@@ -767,4 +752,8 @@ fn aliases(p: Holder&, q: Holder&, xs: i64[>..]&, ys: i64[>..]&, acc: Access&, u
     for i in 0..257 { if i > 0 { append_text(widths, ", "); } append_text(widths, str("V", i)); }
     append_text(widths, " }\nfn sample(e256: Enum256, e257: Enum257) {}\n");
     enum_width_fixture(widths[..]);
+    int_literal_fixture();
+    limited_copy_fixture();
+    shift_assign_fixture();
+    enum_linear_fixture();
 }

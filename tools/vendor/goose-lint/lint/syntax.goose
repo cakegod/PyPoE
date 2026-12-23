@@ -191,7 +191,7 @@ struct Binding {
 struct AliasDecl { name_start: i64, name_end: i64, scope: i64, type_start: i64, type_end: i64, type_id: i64 }
 
 root struct Program {
-    source:   const u8[:],
+    source:   u8[>..],
     bom:      i64,
     tokens:   Token[>..],
     comments: Comment[>..],
@@ -244,11 +244,6 @@ root struct Program {
     r_field:  i64[>..],
     r_kind:   i64[>..],
     r_scope:  i64[>..],
-}
-
-fn scope_depth(p: Program&, scope: i64) -> i64 {
-    if scope < 0 || scope >= p.scopes.len { return 0; }
-    return p.scopes[scope].depth;
 }
 
 fn new_scope(p: Program&, parent: i64, kind: i64, start: i64) -> i64 {

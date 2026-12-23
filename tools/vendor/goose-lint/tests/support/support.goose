@@ -22,21 +22,79 @@ struct SyntaxStats {
     aliases:  i64,
 }
 
+var test_program = lint::Program {
+    source:        [],
+    bom:           0,
+    tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
+    pos:           0, scope: -1,
+    t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
+    t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
+    t_args_start:  [], t_args_len: [], t_args: [],
+    t_size:        [], t_linear: [], t_relref: [],
+    f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
+    f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
+    b_type:        [], b_root: [], b_mut: [],
+    r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
+};
+
+// One Program shape shared by all tests; each call resets it to an empty
+// program over `raw`. Tests use one program at a time.
+fn new_program(raw: const u8[:]) -> lint::Program& {
+    test_program.source.clear();
+    test_program.source.append(raw);
+    test_program.bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
+    test_program.pos = 0;
+    test_program.scope = -1;
+    test_program.tokens.clear();
+    test_program.comments.clear();
+    test_program.lines.clear();
+    test_program.nodes.clear();
+    test_program.scopes.clear();
+    test_program.bindings.clear();
+    test_program.aliases.clear();
+    test_program.t_kind.clear();
+    test_program.t_elem.clear();
+    test_program.t_akind.clear();
+    test_program.t_cap.clear();
+    test_program.t_lenstore.clear();
+    test_program.t_decl.clear();
+    test_program.t_scope.clear();
+    test_program.t_use.clear();
+    test_program.t_name_start.clear();
+    test_program.t_name_end.clear();
+    test_program.t_flags.clear();
+    test_program.t_pool_start.clear();
+    test_program.t_pool_end.clear();
+    test_program.t_args_start.clear();
+    test_program.t_args_len.clear();
+    test_program.t_args.clear();
+    test_program.t_size.clear();
+    test_program.t_linear.clear();
+    test_program.t_relref.clear();
+    test_program.f_type.clear();
+    test_program.f_elem.clear();
+    test_program.f_akind.clear();
+    test_program.f_cap.clear();
+    test_program.f_mask.clear();
+    test_program.f_writable.clear();
+    test_program.f_elem_linear.clear();
+    test_program.f_elem_relref.clear();
+    test_program.f_root.clear();
+    test_program.f_bce.clear();
+    test_program.f_done.clear();
+    test_program.b_type.clear();
+    test_program.b_root.clear();
+    test_program.b_mut.clear();
+    test_program.r_base.clear();
+    test_program.r_parent.clear();
+    test_program.r_field.clear();
+    test_program.r_kind.clear();
+    test_program.r_scope.clear();
+    return test_program;
+}
+
 fn inspect(raw: u8[:]) -> SyntaxStats {
-    let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
-    var p = lint::Program {
-        source:        raw, bom: bom,
-        tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
-        pos:           0, scope: -1,
-        t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
-        t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
-        t_args_start:  [], t_args_len: [], t_args: [],
-        t_size:        [], t_linear: [], t_relref: [],
-        f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
-        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
-        b_type:        [], b_root: [], b_mut: [],
-        r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
-    };
+    var p = new_program(raw);
     lint::parse_source(p);
     var names = 0;
     var resolved = 0;
@@ -53,20 +111,7 @@ fn inspect(raw: u8[:]) -> SyntaxStats {
 // end_line/end_column point one past the last byte, matching
 // `goose check --diagnostics json`.
 fn node_span(raw: u8[:], kind: i64, occurrence: i64) -> Span {
-    let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
-    var p = lint::Program {
-        source:        raw, bom: bom,
-        tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
-        pos:           0, scope: -1,
-        t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
-        t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
-        t_args_start:  [], t_args_len: [], t_args: [],
-        t_size:        [], t_linear: [], t_relref: [],
-        f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
-        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
-        b_type:        [], b_root: [], b_mut: [],
-        r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
-    };
+    var p = new_program(raw);
     lint::parse_source(p);
     var seen = 0;
     for n in p.nodes {
@@ -87,20 +132,7 @@ fn node_span(raw: u8[:], kind: i64, occurrence: i64) -> Span {
 
 // Return one declaration binding's 1-based line and byte columns.
 fn binding_span(raw: u8[:], name: u8[:], occurrence: i64) -> Span {
-    let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
-    var p = lint::Program {
-        source:        raw, bom: bom,
-        tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
-        pos:           0, scope: -1,
-        t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
-        t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
-        t_args_start:  [], t_args_len: [], t_args: [],
-        t_size:        [], t_linear: [], t_relref: [],
-        f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
-        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
-        b_type:        [], b_root: [], b_mut: [],
-        r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
-    };
+    var p = new_program(raw);
     lint::parse_source(p);
     var seen = 0;
     for b in p.bindings {
@@ -123,20 +155,7 @@ fn binding_span(raw: u8[:], name: u8[:], occurrence: i64) -> Span {
 // Return whether the first for-loop body contains a jump or single-definition
 // keyword, using the production matcher's keyword guard.
 fn for_body_has_keyword(raw: u8[:]) -> bool {
-    let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
-    var p = lint::Program {
-        source:        raw, bom: bom,
-        tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
-        pos:           0, scope: -1,
-        t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
-        t_name_start:  [], t_name_end: [], t_flags: [], t_pool_start: [], t_pool_end: [],
-        t_args_start:  [], t_args_len: [], t_args: [],
-        t_size:        [], t_linear: [], t_relref: [],
-        f_type:        [], f_elem: [], f_akind: [], f_cap: [], f_mask: [], f_writable: [],
-        f_elem_linear: [], f_elem_relref: [], f_root: [], f_bce: [], f_done: [],
-        b_type:        [], b_root: [], b_mut: [],
-        r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
-    };
+    var p = new_program(raw);
     lint::parse_source(p);
     for n in p.nodes {
         if n.kind == lint::NK_FOR && n.c >= 0 {

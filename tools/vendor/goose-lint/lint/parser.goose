@@ -3,7 +3,7 @@ import std;
 import .lexer;
 import .syntax;
 import .tokens;
-import .types;
+import .type_parse;
 import .parse_util;
 
 recursive fn parse_expr(p: Program&, allow_lit: bool) -> i64 {

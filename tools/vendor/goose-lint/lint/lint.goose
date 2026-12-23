@@ -4,7 +4,12 @@ import .rules;
 import .lexer;
 import .syntax;
 import .parser;
-import .facts;
+import .type_parse;
+import .type_resolve;
+import .type_layout;
+import .roots;
+import .mutation;
+import .expr_facts;
 import .matcher;
 import .diagnostic;
 
@@ -50,7 +55,7 @@ fn apply_expectations(raw: u8[:], p: Program&, found: Hit[:], hits: Hit[>..]&) {
 fn scan(raw: u8[:], hits: Hit[>..]&) {
     let bom = if starts_with(raw, "\xef\xbb\xbf") { 3 } else { 0 };
     var p = Program {
-        source:        raw, bom: bom,
+        source:        [], bom: bom,
         tokens:        [], comments: [], lines: [], nodes: [], scopes: [], bindings: [], aliases: [],
         pos:           0, scope: -1,
         t_kind:        [], t_elem: [], t_akind: [], t_cap: [], t_lenstore: [], t_decl: [], t_scope: [], t_use: [],
@@ -62,6 +67,7 @@ fn scan(raw: u8[:], hits: Hit[>..]&) {
         b_type:        [], b_root: [], b_mut: [],
         r_base:        [], r_parent: [], r_field: [], r_kind: [], r_scope: [],
     };
+    p.source.append(raw);
     parse_source(p);
     prepare_facts(p);
     var found: Hit[>..] = [];

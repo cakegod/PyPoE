@@ -150,6 +150,7 @@ if ! [[ $seed =~ ^[0-9]{1,18}$ ]]; then echo 'Invalid value for --seed' >&2; exi
 if (( case_set )) && ! [[ $selected =~ ^[0-9]{1,18}$ ]]; then echo 'Invalid value for --case' >&2; exit 2; fi
 if [[ $filter == *'['* && $selected != -1 ]]; then echo 'Choose either a row label or --case' >&2; exit 2; fi
 if [[ $flags == *--rows* && $action != list ]]; then echo '--rows is only valid with list' >&2; exit 2; fi
+if (( approve )) && [[ $action != run && $action != verify ]]; then echo '--approve requires run or verify' >&2; exit 2; fi
 export GOOSE_TEST_SUITE_ARGC=${#suite_args[@]}
 canonical() { realpath -m -- "$1" 2>/dev/null || printf '%s\n' "$1"; }
 if [[ -n $json && -n $junit ]]; then

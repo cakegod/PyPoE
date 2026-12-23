@@ -297,6 +297,8 @@ must_grep m1_case2 '1 passed, 0 failed, 0 skipped; 1 iterations'
 run_status m1_case3 1 ./goose-test run tests/feedback/cases.goose --native --quiet --case 3
 must_grep m1_case3 'FAIL cases::test_two_tables[3]: cases.goose:6: --seed 1 --case 3: row '\''3'\'': expected 0, got 1'
 
+run_status no_list_approve 2 ./goose-test list tests/feedback/snapshot.goose --rows --approve
+run_status no_check_approve 2 ./goose-test check tests/feedback/snapshot.goose --approve
 # m2: snapshot approval flow; missing snapshot fails without writing, --approve
 # creates/updates with visible diff and reports approvals.
 rm -rf .cache/goose/feedback-snapshot .cache/goose/history/tests/feedback/snapshot.goose.*

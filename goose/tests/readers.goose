@@ -268,3 +268,15 @@ fn test_relations(t: Test&) {
     t.equal(source.peek_int(row, 0), 1);
     t.equal(source.peek_int(row, 1), 2);
 }
+
+fn test_reject_missing_and_mismatched_layouts(t: Test&) {
+    let raw = ints(2, [0, 10, 1, 11, 2, 12]);
+    let valid = game::layout("Id:int Value:int", 4);
+    t.equal(game::open_dat(raw, valid, 4).count, 3);
+    let missing = game::layout("", 4);
+    t.equal(game::open_dat(raw, missing, 4).width, 0);
+    let longer = game::layout("a:int b:int c:int d:int e:int f:int g:int", 4);
+    t.equal(game::open_dat(raw, longer, 4).width, 0);
+    let prefix = game::layout("Id:int", 4);
+    t.equal(game::open_dat(raw, prefix, 4).width, 0);
+}

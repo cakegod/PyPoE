@@ -38,16 +38,12 @@ fn escaped(text: u8[:], ascii_only: bool) {
     output(result);
 }
 
-fn indent_row(out: u8[>..]&, depth: i64, compact: bool) {
-    if !compact { out.push('\n'); for i in depth { out.append("    "); } }
-}
-
 fn json_value(out: u8[>..]&, t: game::Table&, cells: game::Cells, pos: i64, label: u8[:], row: i64, name: u8[:]) {
     if cells.kind == game::Kind.Text {
         let text, ok = t.string_at(cells.integer(pos));
         if !ok { fail(str("Cannot decode ", label, ": invalid string at row ", row, ", column ", name)); }
         json::format_string(out, text);
-    } else if cells.missing(pos) { out.append("null"); }
+    } else if pos >= cells.count { out.append("null"); }
     else if cells.kind == game::Kind.Float {
         let number, ok = cells.number(pos);
         if !ok || !is_finite(number) { fail(str(label, ": row ", row, ", column ", name, " contains a non-finite number. JSON cannot represent NaN or infinity. Use --format parquet -o DIR to preserve these values.")); }
@@ -56,9 +52,14 @@ fn json_value(out: u8[>..]&, t: game::Table&, cells: game::Cells, pos: i64, labe
         if n == 0 { fail("Cannot format DAT number."); }
         out.append(buffer[..n]);
         if !contains(buffer[..n], '.') && !contains(buffer[..n], 'e') { out.append(".0"); }
-    } else if cells.kind == game::Kind.Flag { json::format_bool(out, cells.integer(pos) != 0); }
-    else if cells.kind == game::Kind.Ref || cells.kind == game::Kind.Unsigned { format(out, cells.integer(pos) as! u64); }
-    else { format(out, cells.integer(pos)); }
+    } else {
+        let value = cells.integer(pos);
+        if cells.size >= 4 && game::missing_integer(cells.kind, value) { out.append("null"); }
+        else if cells.kind == game::Kind.Flag { json::format_bool(out, value != 0); }
+        else if value >= 0 && value <= 9 { out.push('0' + (value as u8)); }
+        else if cells.kind == game::Kind.Ref || cells.kind == game::Kind.Unsigned { format(out, value as! u64); }
+        else { format(out, value); }
+    }
 }
 
 fn write_json(t: game::Table&, spec: game::TableSpec&, opts: TableOptions&, first: bool) {
@@ -75,14 +76,18 @@ fn write_json_table(t: game::Table&, name: u8[:], header: u8[:], virtual_header:
     output(str(if first { "[" } else { "," }, line, "{", indent, "\"filename\"", colon, "\"", name, "\",", indent, "\"header\"", colon));
     escaped(header, opts.ascii_only);
     output(str(",", indent, "\"data\"", colon, "["));
-    // Escape each schema key once, not once per record.
-    var keys:     u8[>..]    = [];
+    // Each column has the same separator, indentation and optional key in every row.
+    let row_indent = if opts.compact { "" } else { "\n            " };
+    let field_indent = if opts.compact { "" } else { "\n                " };
+    let element = if opts.compact { "," } else { ",\n                    " };
+    var keys: u8[>..] = [];
     var prefixes: u8[:][>..] = [];
-    if opts.objects && t.count > 0 {
-        for c in t.columns {
+    if t.count > 0 {
+        for c, i in t.columns {
             let start = keys.len;
-            json::format_string(keys, c.name);
-            keys.append(colon);
+            if i > 0 { keys.push(','); }
+            keys.append(field_indent);
+            if opts.objects { json::format_string(keys, c.name); keys.append(colon); }
             prefixes.push(keys[start..]);
         }
     }
@@ -93,26 +98,23 @@ fn write_json_table(t: game::Table&, name: u8[:], header: u8[:], virtual_header:
     for row in t.count {
         var out: u8[>..] = [];
         if row > 0 { out.push(','); }
-        indent_row(out, 3, opts.compact);
+        out.append(row_indent);
         out.push(if opts.objects { '{' } else { '[' });
         for c, i in t.columns {
-            if i > 0 { out.push(','); }
-            indent_row(out, 4, opts.compact);
-            if opts.objects { out.append(prefixes[i]); }
+            out.append(prefixes[i]);
             if c.many {
                 let xs, ok = t.list(row, c);
                 if !ok { fail(str("Cannot decode ", name, ": invalid list at row ", row, ", column ", c.name)); }
                 out.push('[');
                 for j in xs.count {
-                    if j > 0 { out.push(','); }
-                    indent_row(out, 5, opts.compact);
+                    out.append(element[if j == 0 { 1 } else { 0 }..]);
                     json_value(out, t, xs, j, name, row, c.name);
                 }
-                if xs.count > 0 { indent_row(out, 4, opts.compact); }
+                if xs.count > 0 { out.append(field_indent); }
                 out.push(']');
             } else { json_value(out, t, t.cells(row, c), 0, name, row, c.name); }
         }
-        indent_row(out, 3, opts.compact);
+        out.append(row_indent);
         out.push(if opts.objects { '}' } else { ']' });
         escaped(out, escape_rows);
     }

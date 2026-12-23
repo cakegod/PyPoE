@@ -155,3 +155,29 @@ Times in ms, excluding warm-up; each column is in trial order. `1` and `2` denot
 | bundle2-ItemClasses | 14934.97, 14694.26, 14659.81 | 119.59, 118.04, 117.11 |
 | json1-Batch | 2015.04, 1973.42, 1956.57, 1930.76, 1919.81 | 55.60, 56.85, 56.88, 56.49, 56.74 |
 | json2-Batch | 2173.91, 2184.64, 2198.41, 2177.80, 2187.93 | 67.88, 65.92, 66.30, 69.27, 70.61 |
+
+## First optimization pass vs the Goose baseline
+
+These numbers compare **two native builds**, not Goose against Python. The baseline is the original `e8f96fd3` executable above. The candidate reads four ASCII UTF-16 units at a time, precomputes the JSON column prefixes and decodes each integer once. It still validates terminators, surrogate pairs and null markers.
+
+Each real export was first checked byte for byte against the prior build in five alternating pairs writing regular files. Separate timings below use seven alternating pairs on CPU 2 after one warm-up, with stdout redirected to `/dev/null` to limit HDD contention. The CLI still stages the whole JSON transaction on disk before emitting it. Do not compare these numbers directly to the upstream timings above.
+
+| Game | Table / mode | Baseline ms | Candidate ms | Time saved | Baseline peak MiB | Candidate peak MiB |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | Mods / pretty | 254.39 | 221.67 | 12.9% | 44.4 | 44.9 |
+| 1 | Mods / compact | 192.97 | 165.96 | 14.0% | 44.2 | 44.8 |
+| 1 | Mods / objects | 304.11 | 271.97 | 10.6% | 44.6 | 44.9 |
+| 1 | Stats / pretty | 39.44 | 37.42 | 5.1% | 15.9 | 16.5 |
+| 1 | BaseItemTypes / compact objects + metadata¹ | 32.29 | 30.89 | 4.3% | 14.3 | 14.5 |
+| 2 | Mods / pretty | 109.66 | 99.58 | 9.2% | 26.7 | 26.6 |
+| 2 | Mods / compact | 85.62 | 75.67 | 11.6% | 26.5 | 26.3 |
+| 2 | Mods / objects | 129.13 | 120.05 | 7.0% | 26.7 | 26.5 |
+| 2 | Stats / pretty | 45.64 | 44.12 | 3.3% | 16.5 | 16.3 |
+| 2 | BaseItemTypes / compact objects + metadata¹ | 32.40 | 31.32 | 3.3% | 15.1 | 14.5 |
+
+¹ `--compact --objects --ascii --record-length --virtual-fields`. All figures are medians. Small RSS differences are not evidence of memory savings.
+
+- PoE 1 resident Stats ID traversal: 3.278 → 2.701 ms (17.6% less time), peak RSS 12.66 → 12.66 MiB.
+- PoE 2 resident Stats ID traversal: 4.512 → 3.554 ms (21.2% less time), peak RSS 13.29 → 13.29 MiB.
+
+Resident figures are medians of nine alternating process pairs, each reporting the median of nine warm scans. Projected IDs for the eight tables and both reverse index outputs matched in full. Malformed DAT cases (truncated header, invalid offset, unterminated text, isolated low surrogate and unpaired high surrogate) retained the same exit status, diagnostic and empty stdout.

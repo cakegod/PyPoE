@@ -65,11 +65,15 @@ fn write_json(t: game::Table&, spec: game::TableSpec&, opts: TableOptions&, firs
     let raw = storage::headers(spec.header);
     let headers = split(raw, 0);
     let offset = (if opts.compact { 0 } else { 4 }) + (if opts.objects { 2 } else { 0 });
+    write_json_table(t, spec.name, headers[offset], headers[offset + 1], if t.count == 0 { 0 } else { t.width }, opts, first);
+}
+
+fn write_json_table(t: game::Table&, name: u8[:], header: u8[:], virtual_header: u8[:], record_length: i64, opts: TableOptions&, first: bool) {
     let line = if opts.compact { "" } else { "\n    " };
     let indent = if opts.compact { "" } else { "\n        " };
     let colon = if opts.compact { ":" } else { ": " };
-    output(str(if first { "[" } else { "," }, line, "{", indent, "\"filename\"", colon, "\"", spec.name, "\",", indent, "\"header\"", colon));
-    escaped(headers[offset], opts.ascii_only);
+    output(str(if first { "[" } else { "," }, line, "{", indent, "\"filename\"", colon, "\"", name, "\",", indent, "\"header\"", colon));
+    escaped(header, opts.ascii_only);
     output(str(",", indent, "\"data\"", colon, "["));
     // Escape each schema key once, not once per record.
     var keys:     u8[>..]    = [];
@@ -97,16 +101,16 @@ fn write_json(t: game::Table&, spec: game::TableSpec&, opts: TableOptions&, firs
             if opts.objects { out.append(prefixes[i]); }
             if c.many {
                 let xs, ok = t.list(row, c);
-                if !ok { fail(str("Cannot decode ", spec.name, ": invalid list at row ", row, ", column ", c.name)); }
+                if !ok { fail(str("Cannot decode ", name, ": invalid list at row ", row, ", column ", c.name)); }
                 out.push('[');
                 for j in xs.count {
                     if j > 0 { out.push(','); }
                     indent_row(out, 5, opts.compact);
-                    json_value(out, t, xs, j, spec.name, row, c.name);
+                    json_value(out, t, xs, j, name, row, c.name);
                 }
                 if xs.count > 0 { indent_row(out, 4, opts.compact); }
                 out.push(']');
-            } else { json_value(out, t, t.cells(row, c), 0, spec.name, row, c.name); }
+            } else { json_value(out, t, t.cells(row, c), 0, name, row, c.name); }
         }
         indent_row(out, 3, opts.compact);
         out.push(if opts.objects { '}' } else { ']' });
@@ -114,7 +118,7 @@ fn write_json(t: game::Table&, spec: game::TableSpec&, opts: TableOptions&, firs
     }
     if t.count > 0 { output(indent); }
     output("]");
-    if opts.virtual { output(str(",", indent, "\"virtual_header\"", colon)); escaped(headers[offset + 1], opts.ascii_only); }
-    if opts.lengths { output(str(",", indent, "\"record_length\"", colon, if t.count == 0 { 0 } else { t.width })); }
+    if opts.virtual { output(str(",", indent, "\"virtual_header\"", colon)); escaped(virtual_header, opts.ascii_only); }
+    if opts.lengths { output(str(",", indent, "\"record_length\"", colon, record_length)); }
     output(str(line, "}"));
 }

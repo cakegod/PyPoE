@@ -175,9 +175,24 @@ with (root/'route-cases.tsv').open('w', encoding='utf-8') as out:
     options = '-h/--help:0 --config --debug:0 -q/--quiet:0 --mem --offline:0 -V/--version:0 --completion'
     for route, flags in {'':options, **_ROUTES}.items():
         print(('pypoe ' + route).rstrip(), ' '.join(sorted(flags.split())), sep='\t', file=out)
+from hashlib import sha256
+from tests.unit.table_export.test_json import _table_case, BATCH_ROWS
+
+with (root/'json-batches.txt').open('w', encoding='utf-8') as out:
+    for compact in (True, False):
+        for named in (False, True):
+            docs = [_table_case(n, by_name=named)[1] for n in (0, 1, BATCH_ROWS, BATCH_ROWS + 1)]
+            style = dict(indent=None if compact else 4, separators=(',', ':') if compact else None)
+            for field in ('header', 'virtual_header'):
+                print(json.dumps(docs[0][field], **style).replace('\n', '\n        '), file=out)
+                print('---', file=out)
+            for ascii_only in (False, True):
+                content = json.dumps(docs, ensure_ascii=ascii_only, **style)
+                print(sha256(content.encode()).hexdigest(), file=out)
+                print('---', file=out)
 PYTHON
 
-for fixture in goose/tests/fixtures/{articles,catalog,gem-fields,removals,reports,review}.jsonl \
+for fixture in goose/tests/fixtures/json-batches.txt goose/tests/fixtures/{articles,catalog,gem-fields,removals,reports,review}.jsonl \
                goose/tests/fixtures/{descriptions,guide-cases,item-selection,route-cases,translations}.tsv; do
     cmp "$fixture" ".cache/goose/${fixture##*/}"
 done

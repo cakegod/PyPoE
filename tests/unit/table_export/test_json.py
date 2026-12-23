@@ -35,6 +35,7 @@ def _table_case(size: int, *, by_name: bool) -> tuple[LoadedTable, dict[str, obj
     }
 
 
+@pytest.mark.ported("arguments.goose")
 @pytest.mark.parametrize("by_name", [False, True])
 @pytest.mark.parametrize("ascii_only", [False, True])
 @pytest.mark.parametrize("compact", [False, True])

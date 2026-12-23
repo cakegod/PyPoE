@@ -385,3 +385,41 @@ fn test_table_search(t: Test&) {
     t.equal(hits[1].index, 0);
     t.equal(search(choices, 2, "items")[0].index, 0, "non-table search keeps natural order");
 }
+
+// The CLI owns one output transaction per process, so the matrix is serial.
+fn test_json_batches(t: Test&) {
+    let parts = split(embed_file("fixtures/json-batches.txt"), "\n---\n");
+    let columns = game::layout("Name:ref|string", 4);
+    for variant in 8 {
+        let compact = variant < 4;
+        let named = variant % 4 >= 2;
+        let ascii = variant % 2 == 1;
+        let label = str("compact=", compact, ",objects=", named, ",ascii=", ascii);
+        t.named(label) {
+            let opts = TableOptions { game_id: 1, parquet: false, compact: compact, objects: named, ascii_only: ascii, virtual: true, lengths: true };
+            let path = str(t.sandbox(), "/batch", variant, ".json");
+            t.equal(begin_tables(terminated(path), 0), 1);
+            let slot = variant / 2 * 4;
+            for size in [0, 1, 512, 513] {
+                var raw: u8[>..] = [];
+                var tail: u8[>..] = [0xbb; 8];
+                binary::write_u32le(raw, size as u32);
+                for i in size {
+                    binary::write_u32le(raw, tail.len as u32);
+                    each_utf8(str("\"波\" \\ ", i, "\nÅ")) { cp => binary::write_u16le(tail, cp as u16); };
+                    binary::write_u32le(tail, 0);
+                }
+                raw.append(tail);
+                let table = game::open_dat(raw, columns, 4);
+                t.equal(table.count, size);
+                // The in-memory Python fixtures have no physical record length.
+                write_json_table(table, str("Rows", size, ".dat"), parts[slot], parts[slot + 1], 0, opts, size == 0);
+            }
+            output(if compact { "]" } else { "\n]" });
+            t.equal(finish_tables(), 1);
+            var actual: u8[>..] = [];
+            t.truth(read_file(path, actual));
+            t.equal(source::sha256_hex(actual), parts[slot + 2 + variant % 2]);
+        };
+    }
+}

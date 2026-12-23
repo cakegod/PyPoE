@@ -56,13 +56,7 @@ fn test_escaped_reforge_placeholder(t: Test&) {
     var paths: const u8[:][>..] = [];
     q.register(paths);
     q.tables.insert("ConquerorsCurrencyTypes", default<game::Table>());
-    var labels: game::StatLabel[>..] = [];
-    var bytes: u8[>..] = [];
-    var numeric: u8[>..] = [];
-    q.lookup_slots("conquerors_reforge_currency_hash_index 1", [1], [1], labels, bytes, numeric);
-    let text, ok = game::render_stat("Using {0}", numeric, [1], [], false, 0, false, labels);
-    t.truth(ok);
-    t.equal(text, "Using &lt;Reforge Currency&gt;");
+    check_lookup(t, q, "Using {0}", "conquerors_reforge_currency_hash_index 1", [1], "Using &lt;Reforge Currency&gt;");
 }
 
 fn test_keystone_identity(t: Test&) {
@@ -98,4 +92,60 @@ fn test_keystone_identity(t: Test&) {
             t.equal(text, expected);
         };
     }
+}
+
+fn check_lookup<T>(t: T&, q: Quantifiers&, template: u8[:], modifiers: u8[:], values: i64[:], expected: u8[:]) {
+    var labels: game::StatLabel[>..] = [];
+    var bytes: u8[>..] = [];
+    var numeric: u8[>..] = [];
+    q.lookup_slots(modifiers, values, values, labels, bytes, numeric);
+    let text, ok = game::render_stat(template, numeric, values, [], false, 0, false, labels);
+    t.truth(ok);
+    t.equal(text, expected);
+}
+
+fn test_lazy_item_class(t: Test&) {
+    var index = storage::Index {};
+    let q = Quantifiers { "tests/fixtures/minimal_data", "", "English", 1, index };
+    var paths: const u8[:][>..] = [];
+    q.register(paths);
+    t.equal(q.tables.count, 0);
+    check_lookup(t, q, "Class: {0}", "mod_value_to_item_class 1", [5], "Class: Rings");
+    t.equal(q.tables.count, 1);
+    t.truth(q.tables.contains("ItemClasses"));
+}
+
+fn test_drop_choices(t: Test&) {
+    var index = storage::Index {};
+    let q = Quantifiers { "", "1.0.0.1", "English", 2, index };
+    var paths: const u8[:][>..] = [];
+    q.register(paths);
+    var classes = Fake {};
+    classes.fake_init(16);
+    classes.fake_row();
+    classes.fake_text(0, 0, "LifeFlask");
+    classes.fake_text(0, 8, "Life Flasks");
+    classes.fake_finish();
+    let fields = game::layout("Id:ref|string Name:ref|string", 8);
+    q.tables.insert("ItemClasses", game::open_dat(classes.data, fields, 8));
+    var stats = Fake {};
+    stats.fake_init(8);
+    stats.fake_row();
+    stats.fake_text(0, 0, "unique_map_boss_class_of_rare_items_to_drop");
+    stats.fake_finish();
+    let ids = game::layout("Id:ref|string", 8);
+    q.tables.insert("Stats", game::open_dat(stats.data, ids, 8));
+    var mods = Fake {};
+    mods.fake_init(32);
+    for suffix, i in ["Amulets_", "Rings", "Wands"] {
+        mods.fake_row();
+        mods.fake_text(i, 0, str("DarkshrineDrop5Rare", suffix));
+        if i == 1 { mods.fake_int(i, 12, 23); }
+        if i == 2 { mods.fake_ref(i, 16, 0xfefefefe); }
+    }
+    mods.fake_finish();
+    let columns = game::layout("Id:ref|string Stat2Min:int Stat2Max:int Stat2:ref|out", 8);
+    q.tables.insert("Mods", game::open_dat(mods.data, columns, 8));
+    check_lookup(t, q, "{0} Rare {1}", "mod_value_to_item_class 2", [5, 0], "5 Rare Amulets");
+    check_lookup(t, q, "{0} Rare {1}", "mod_value_to_item_class 2", [5, 1], "5 Rare &lt;item class 1&gt;");
 }

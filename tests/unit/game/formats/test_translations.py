@@ -955,6 +955,7 @@ def test_client_lookup_uses_unsigned_wager_hash_and_soul_index() -> None:
             assert file.get_translation(["a"], [234]) is not None
 
 
+@pytest.mark.ported("stat_render.goose")
 def test_poe2_drop_choices_are_not_item_class_rows() -> None:
     class Reader(UserDict[str, object]):
         specification: Specification = Specification(2)
@@ -1021,6 +1022,7 @@ def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows() ->
             assert file.get_translation(["a"], [3]) is not None
 
 
+@pytest.mark.ported("stat_render.goose")
 def test_reader_quantifier_resolves_a_real_item_class_only_when_used() -> None:
     root = Path(__file__).resolve().parents[3] / "fixtures" / "minimal_data"
     reader = RelationalReader(path_or_file_system=str(root), relation_columns={})

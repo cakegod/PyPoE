@@ -273,7 +273,7 @@ fn unchanged(t, path: u8[:], expected: u8[:], file: u8[:] = src_file(), line: i6
 fn bytes_equal(t, actual: u8[:], expected: u8[:], file: u8[:] = src_file(), line: i64 = src_line()) { record(t); compare_bytes(t, actual, expected, "bytes", file, line); }
 // Object order is irrelevant, arrays are ordered, and numbers compare by exact
 // JSON token: 1, 1.0 and 1e0 differ. Use numeric assertions for tolerance.
-recursive fn same_json(a: json::Node&, b: json::Node&, depth: i64) -> bool {
+recursive fn gt_same_json(a: json::Node&, b: json::Node&, depth: i64) -> bool {
     if depth > 256 { return false; }
     match a.val {
         Obj x => {
@@ -283,7 +283,7 @@ recursive fn same_json(a: json::Node&, b: json::Node&, depth: i64) -> bool {
                 let other = json::member(b, child.key);
                 // Every sibling has a distinct successor link (including the unique tail).
                 let first = json::member(a, child.key);
-                if !first || !other || first.next != child.next || !same_json(child, other, depth + 1) { return false; }
+                if !first || !other || first.next != child.next || !gt_same_json(child, other, depth + 1) { return false; }
                 child .= child.next;
             }
             return true;
@@ -292,7 +292,7 @@ recursive fn same_json(a: json::Node&, b: json::Node&, depth: i64) -> bool {
             var left = a.first; var right = b.first;
             match b.val { Arr y => { if x.count != y.count { return false; } }, _ => { return false; }, }
             while left && right {
-                if !same_json(left, right, depth + 1) { return false; }
+                if !gt_same_json(left, right, depth + 1) { return false; }
                 left .= left.next; right .= right.next;
             }
             return !left && !right;
@@ -362,7 +362,7 @@ fn json_equal(t, actual: u8[:], expected: u8[:], file: u8[:] = src_file(), line:
     var bd: json::Node[>..] = []; var bb: u8[>..] = [];
     let l, le = json::parse(left_tokens, ad, ab); let r, re = json::parse(right_tokens, bd, bb);
     if !l || !r { t.fail(str("invalid JSON: ", le, re), file, line); return; }
-    if !same_json(l, r, 0) { t.fail("JSON differs or exceeds depth 256", file, line); }
+    if !gt_same_json(l, r, 0) { t.fail("JSON differs or exceeds depth 256", file, line); }
 }
 // Delete chunks, then individual bytes. The budget bounds expensive predicates.
 // This also works for non-monotone parsers. Never report a passing candidate.

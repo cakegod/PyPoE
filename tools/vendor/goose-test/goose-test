@@ -74,6 +74,39 @@ if [[ ! -x $scanner ]]; then
     mv "$scratch/scanner" "$scanner"
 fi
 run_completed=0
+prepare_wrap() {
+    local wrap="$GT_BUILD/wrap"
+    rm -rf -- "$wrap"
+    mkdir -p "$wrap" || return $?
+    local root="$PWD" dir_path cur_root="$PWD" cur_wrap="$wrap"
+    dir_path=$(dirname "$source_file")
+    local -a parts=()
+    if [[ $dir_path != . ]]; then
+        local IFS=/
+        read -r -a parts <<< "$dir_path"
+    fi
+    local comp entry name
+    for comp in "${parts[@]}"; do
+        for entry in "$cur_root"/* "$cur_root"/.[!.]*; do
+            [[ -e $entry || -L $entry ]] || continue
+            name=${entry##*/}
+            [[ $name == "$comp" || $name == .cache || $name == .git ]] && continue
+            ln -s -- "$entry" "$cur_wrap/$name" || return $?
+        done
+        cur_root="$cur_root/$comp"
+        cur_wrap="$cur_wrap/$comp"
+        mkdir -p "$cur_wrap" || return $?
+    done
+    local base
+    base=$(basename "$source_file")
+    for entry in "$cur_root"/* "$cur_root"/.[!.]*; do
+        [[ -e $entry || -L $entry ]] || continue
+        name=${entry##*/}
+        [[ $name == "$base" ]] && continue
+        ln -s -- "$entry" "$cur_wrap/$name" || return $?
+    done
+    ln -s -- "$root/$source_file" "$cur_wrap/goose_test_suite.goose" || return $?
+}
 run() {
     local backend=$1
     run_completed=0
@@ -85,6 +118,7 @@ run() {
     mkdir -p "$GT_BUILD" || return $?
     exec 8>"$GT_BUILD/build.lock" || return $?
     flock 8 || return $?
+    prepare_wrap || return $?
     "$scanner" "$source_file" "$module" "../../../$(dirname "$source_file")" "$backend" "$GT_BUILD/main.goose" || return $?
     local record=$scratch/$backend.record
     if [[ -f $GT_BUILD/times ]]; then cp "$GT_BUILD/times" "$record.durations" || return $?; fi

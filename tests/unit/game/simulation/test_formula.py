@@ -27,6 +27,7 @@ def test_stat_requirement(
     assert result == expected
 
 
+@pytest.mark.obsolete("Native gem requirement selection uses an explicit stat weight and support flag; there is no numeric gem-type enum to validate")
 def test_stat_requirement_invalid_gtype() -> None:
     invalid_gtype: object = 5
     with pytest.raises(ValueError, match="Invalid gtype") as caught:

@@ -11,7 +11,7 @@ enum Outcome { Pass, Skip { message: u8[] }, Fail { message: u8[] }, Pending { m
 struct Row { id: RowId.., outcome: Outcome.., ns: i64 = 0 }
 struct RetryCase { seed: i64, index: i64 }
 root struct Test {
-    binary_paths: u8[>..] = [],
+    binary_paths:        u8[>..]                       = [],
     label_counts:        dictionary<const u8[:], i64>  = dictionary<const u8[:], i64> {},
     reserved_labels:     u8[>..]                       = [],
     retries:             dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
@@ -89,18 +89,35 @@ fn note(reason: u8[:]) -> u8[>..] {
     if reason.len == 0 { return []; }
     return str(" [", reason, "]");
 }
+// Never guess a helper path from a basename, or read an arbitrary caller path.
+fn failure_source(file: u8[:], line: i64) -> u8[>..] {
+    var path: u8[>..] = [];
+    if line < 1 || !env("GOOSE_TEST_SOURCE_FILE", path) || !(path == file || ends_with(path, str("/", file))) { return []; }
+    var source: u8[>..] = [];
+    if !read_file(path, source) { return []; }
+    var index = 1;
+    for row in split(source, '\n') {
+        if line == index {
+            let text = trim(row);
+            if text.len > 0 && text.len <= 240 { return str("\n    ", text); }
+            break;
+        }
+        index++;
+    }
+    return [];
+}
 fn fail_raw(t, reason: u8[:], file: u8[:] = src_file(), line: i64 = src_line()) {
     let current = t.current_label[t.current_start..];
     if t.iteration >= 0 {
         var prefix: u8[>..] = [];
         format(prefix, file, ":", line, ": --seed ", t.seed, " --case ", t.iteration, ": ");
         if current.len > 0 { format(prefix, "row '", current, "': "); }
-        return str(prefix, reason) from execute;
+        return str(prefix, reason, failure_source(file, line)) from execute;
     }
     if current.len > 0 {
-        return str(file, ":", line, ": failure in row '", current, "': ", reason) from execute;
+        return str(file, ":", line, ": failure in row '", current, "': ", reason, failure_source(file, line)) from execute;
     }
-    return str(file, ":", line, ": failure: ", reason) from execute;
+    return str(file, ":", line, ": failure: ", reason, failure_source(file, line)) from execute;
 }
 // Explicit failure is one assertion. Framework assertions use fail_raw after
 // incrementing the counter once, so a failed assertion is still counted once.

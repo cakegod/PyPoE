@@ -30,3 +30,14 @@ export GOOSE_TEST_BINARY_echo=/bin/echo
 "$runner" verify tests/basic.goose --strict >log
 grep -q '7 passed, 0 failed' log
 )
+(
+cd "$project"
+cat >tests/bad.goose <<'GOOSE'
+import testing;
+fn test_wrong(t: Test&) {
+    t.equal(17, 18);
+}
+GOOSE
+if "$runner" run tests/bad.goose >log; then exit 1; fi
+grep -Fq 't.equal(17, 18);' log
+)

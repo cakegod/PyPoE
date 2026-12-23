@@ -223,6 +223,7 @@ def test_sorted_key_shards_retain_the_original_row_numbers_across_blocks(tmp_pat
     assert all(digest in catalog.shards for _, digest in expected)
 
 
+@pytest.mark.ported("catalog.goose")
 def test_late_decode_failure_discards_only_the_incomplete_table(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

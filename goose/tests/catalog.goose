@@ -1,4 +1,8 @@
 import release from "../release";
+import game from "../game";
+import formats from "../formats";
+import storage from "../storage";
+import binary;
 import json;
 import std;
 import testing from "../../tools/vendor/goose-test/testing";
@@ -639,4 +643,506 @@ fn test_partial_table_cannot_claim_a_complete_dataset(t: Test&) {
     var ds = release::Dataset {};
     let err = release::add_rows(&catalog, "Records", fields[..], types[..], "Id", data.cells[..], 120, &ds);
     t.contains(err, "row count");
+}
+
+// ---------------------------------------------------------------------------
+// Native catalog builder tests ported from catalog_builder.py and added for
+// the discovery, materialization, rollback and output paths.
+// ---------------------------------------------------------------------------
+
+fn has_json_member(node: json::Node?, key: u8[:]) -> bool {
+    let field = json::member(node, key);
+    if field { return true; }
+    return false;
+}
+
+fn empty_marker() -> u8[>..] {
+    var raw: u8[4]   = [0; 4];
+    var out: u8[>..] = [];
+    out.append(raw[..]);
+    for i in 8 { out.push(0xbb); }
+    return out;
+}
+
+fn builder_file<T>(t: T&, path: u8[:]) -> u8[>..] {
+    var raw: u8[>..] = [];
+    if !read_file(path, raw) { t.fail(str("cannot read file: ", path)); }
+    return raw;
+}
+
+fn outcome_at<T>(t: T&, cat: release::Catalog&, name: u8[:]) -> i64 {
+    for o, i in cat.outcomes { if o.name == name { return i; } }
+    t.fail(str("missing outcome: ", name));
+    return -1;
+}
+
+fn append_utf16_string(out: u8[>..]&, text: u8[:], double_zero: bool) {
+    each_utf8(text) { cp => binary::write_u16le(out, cp as u16); };
+    binary::write_u16le(out, 0);
+    if double_zero { binary::write_u16le(out, 0); }
+}
+
+fn language_fixture() -> u8[>..] {
+    var raw: u8[>..] = [];
+    binary::write_u32le(raw, 2);
+    let names = [
+        ["English", "English", "en-US", "en"],
+        ["Français", "Français", "fr-FR", "fr"],
+    ];
+    for row, i in names {
+        binary::write_u32le(raw, i as u32);
+        for value in row { append_utf16_string(raw, value, false); }
+        binary::write_u32le(raw, 1);
+        binary::write_u32le(raw, 0);
+        binary::write_u32le(raw, 2);
+    }
+    return raw;
+}
+
+fn mat_fixture() -> u8[>..] {
+    var raw: u8[>..] = [];
+    binary::write_u32le(raw, 2);
+    binary::write_u32le(raw, 1);
+    binary::write_u64le(raw, 10);
+    binary::write_u64le(raw, 0xffffffffffffffff);
+    binary::write_u32le(raw, 1);
+    binary::write_u64le(raw, 20);
+    binary::write_u32le(raw, 0);
+    binary::write_u16le(raw, 2);
+    binary::write_u32le(raw, 2);
+    binary::write_u16le(raw, 0);
+    binary::write_u16le(raw, 65535);
+    return raw;
+}
+
+fn int_pairs_dat(first: i64[:], second: i64[:]) -> u8[>..] {
+    var raw: u8[>..] = [];
+    binary::write_u32le(raw, first.len as u32);
+    for i in first.len {
+        binary::write_i32le(raw, first[i] as i32);
+        binary::write_i32le(raw, second[i] as i32);
+    }
+    for i in 8 { raw.push(0xbb); }
+    return raw;
+}
+
+fn ballistic_dat() -> u8[>..] {
+    var raw: u8[>..] = [];
+    binary::write_u32le(raw, 2);
+    binary::write_u64le(raw, 8);
+    binary::write_f32le(raw, 0.0);
+    binary::write_f32le(raw, 1.5);
+    binary::write_i32le(raw, 42);
+    raw.push(1);
+    binary::write_i32le(raw, 0);
+    raw.push(0);
+    binary::write_u64le(raw, 18);
+    binary::write_f32le(raw, -2.5);
+    binary::write_f32le(raw, 0.0);
+    binary::write_u32le(raw, 0xfefefefe);
+    raw.push(0);
+    binary::write_i32le(raw, -1);
+    raw.push(2);
+    for i in 8 { raw.push(0xbb); }
+    append_utf16_string(raw, "IdA", true);
+    append_utf16_string(raw, "IdB", true);
+    return raw;
+}
+
+fn test_builder_rejects_unpinned_or_unindexed_clients(t: Test&) {
+    let root = t.sandbox();
+    var catalog = release::Catalog {};
+    var entries: release::TableFile[>..] = [];
+    let pinned = "A pinned English PoE 2 client is required for catalog data";
+    let unindexed = "An indexed PoE 2 client is required for table discovery";
+    let wrong_game = release::BuildInput { root: root, output: root, build: "1.0.0.4.3", game_id: 1, language: "English", indexed: true };
+    let missing_build = release::BuildInput { root: root, output: root, build: "", game_id: 2, language: "English", indexed: true };
+    let bad_build = release::BuildInput { root: root, output: root, build: "not-a-patch", game_id: 2, language: "English", indexed: true };
+    let wrong_language = release::BuildInput { root: root, output: root, build: "1.0.0.4.3", game_id: 2, language: "French", indexed: true };
+    let no_index = release::BuildInput { root: root, output: root, build: "1.0.0.4.3", game_id: 2, language: "English", indexed: false };
+    t.equal(release::build_catalog_with(wrong_game, entries[..], &catalog) { path, raw => path.len < 0 }, pinned);
+    t.equal(release::build_catalog_with(missing_build, entries[..], &catalog) { path, raw => path.len < 0 }, pinned);
+    t.equal(release::build_catalog_with(bad_build, entries[..], &catalog) { path, raw => path.len < 0 }, pinned);
+    t.equal(release::build_catalog_with(wrong_language, entries[..], &catalog) { path, raw => path.len < 0 }, pinned);
+    t.equal(release::build_catalog_with(no_index, entries[..], &catalog) { path, raw => path.len < 0 }, unindexed);
+    let valid = release::BuildInput { root: root, output: root, build: "1.0.0.4.3", game_id: 2, language: "English", indexed: true };
+    let err = release::build_catalog_with(valid, entries[..], &catalog) { path, raw => path.len < 0 };
+    t.equal(err, "");
+    t.equal(catalog.outcomes.len, 0);
+    t.equal(builder_file(t, str(root, "/tables.json")), "{}\n");
+    var none = release::Manifest {};
+    t.equal(builder_file(t, str(root, "/catalog.lua")), release::manifest(&catalog, &none));
+}
+
+fn test_builder_discovers_tables_in_casefold_order(t: Test&) {
+    var specs: game::TableSpec[>..] = [];
+    specs.push(game::TableSpec { "Alpha.dat", 0, "" });
+    specs.push(game::TableSpec { "MissingKnown.dat", 0, "" });
+    let directories: const u8[:][] = [
+        "data/balance/alpha.datc64",
+        "data/balance/Extra.dat64",
+        "data/balance/extra.datc64",
+        "data/balance/nested/Nested.dat",
+        "Data/Other.dat",
+        "data/balance/Wrong.dat.bin",
+        "data/balance/NoExt",
+        "data/not-a-table/ignored.dat",
+    ];
+    let present: const u8[:][] = [
+        "Data/Balance/Alpha.datc64",
+        "Data/Balance/Extra.datc64",
+        "Data/Balance/Extra.dat64",
+        "Data/Other.dat",
+    ];
+    var arena:   u8[>..]                 = [];
+    var entries: release::TableFile[>..] = [];
+    release::discover_tables(specs[..], directories[..], arena, entries) { path =>
+        any(present) { it == path }
+    };
+    t.equal(entries.len, 4);
+    let expected_keys: const u8[:][] = ["Alpha.dat", "Extra.dat", "MissingKnown.dat", "Other.dat"];
+    let expected_paths: const u8[:][] = [
+        "Data/Balance/Alpha.datc64", "Data/Balance/Extra.datc64", "", "Data/Other.dat",
+    ];
+    let expected_known = [true, false, true, false];
+    for entry, i in entries {
+        t.equal(entry.key, expected_keys[i]);
+        t.equal(entry.path, expected_paths[i]);
+        t.equal(entry.known, expected_known[i]);
+    }
+}
+
+fn test_builder_materializes_inline_languages_mat_table_empty_and_unknown(t: Test&) {
+    let root = t.sandbox();
+    let languages_raw = language_fixture();
+    let mat_raw = mat_fixture();
+    let empty_raw = empty_marker();
+    t.write_fixture(root, "Data/Balance/Languages.dat", languages_raw[..]);
+    t.write_fixture(root, "Data/mat_table.dat", mat_raw[..]);
+    t.write_fixture(root, "Empty.dat", empty_raw[..]);
+    t.write_fixture(root, "Data/Balance/Unknown.dat64", "abc");
+    t.write_fixture(root, "Data/MAT_TABLE.dat", "bad");
+    var entries: release::TableFile[>..] = [];
+    entries.push(release::TableFile { "Languages.dat", "Data/Balance/Languages.dat", false });
+    entries.push(release::TableFile { "mat_table.dat", "Data/mat_table.dat", false });
+    entries.push(release::TableFile { "Empty.dat", "Empty.dat", false });
+    entries.push(release::TableFile { "Unknown.dat", "Data/Balance/Unknown.dat64", false });
+    entries.push(release::TableFile { "BadMat.dat", "Data/MAT_TABLE.dat", false });
+    entries.push(release::TableFile { "Unreadable.dat", "Data/Unreadable.dat", false });
+    entries.push(release::TableFile { "Missing.dat", "", true });
+    var catalog = release::Catalog {};
+    let input = release::BuildInput { root: root, output: root, build: "1.0.0.4.3", game_id: 2, language: "English", indexed: true };
+    let err = release::build_catalog_with(input, entries[..], &catalog) { path, raw =>
+        read_file(str(root, "/", path), raw)
+    };
+    t.equal(err, "");
+    t.equal(catalog.outcomes.len, entries.len);
+    let languages_at = outcome_at(t, &catalog, "Languages");
+    let mat_at = outcome_at(t, &catalog, "mat_table");
+    let empty_at = outcome_at(t, &catalog, "Empty");
+    let unknown_at = outcome_at(t, &catalog, "Unknown");
+    let badmat_at = outcome_at(t, &catalog, "BadMat");
+    let unreadable_at = outcome_at(t, &catalog, "Unreadable");
+    let missing_at = outcome_at(t, &catalog, "Missing");
+    t.equal(catalog.outcomes[languages_at].issue, 0);
+    t.equal(catalog.outcomes[mat_at].issue, 0);
+    t.equal(catalog.outcomes[empty_at].issue, 0);
+    t.equal(catalog.outcomes[unknown_at].issue, 2);
+    t.equal(catalog.outcomes[badmat_at].issue, 3);
+    t.equal(catalog.outcomes[unreadable_at].issue, 3);
+    t.equal(catalog.outcomes[missing_at].issue, 1);
+    let lang_ds = catalog.outcomes[languages_at].dataset;
+    let mat_ds = catalog.outcomes[mat_at].dataset;
+    let empty_ds = catalog.outcomes[empty_at].dataset;
+    t.equal(lang_ds.name, "Languages");
+    t.equal(lang_ds.count, 2);
+    t.equal(lang_ds.key, "Id");
+    t.equal(lang_ds.build, "1.0.0.4.3");
+    t.equal(mat_ds.name, "mat_table");
+    t.equal(mat_ds.count, 2);
+    t.equal(mat_ds.key, "");
+    t.equal(empty_ds.name, "Empty");
+    t.equal(empty_ds.count, 0);
+    t.equal(empty_ds.key, "");
+    t.equal(catalog.shards.len, 3);
+    let lang_shard = shard_text(&catalog, lang_ds.digest);
+    t.contains(lang_shard[..], "[\"fields\"]={\"Id\",\"Name\",\"NativeName\",\"Locale\",\"ShortCode\",\"Unknown0\",\"Unknown1\",\"Unknown2\"}");
+    t.contains(lang_shard[..], "[\"types\"]={\"uint\",\"ref|string\",\"ref|string\",\"ref|string\",\"ref|string\",\"uint\",\"uint\",\"uint\"}");
+    t.contains(lang_shard[..], "{0,\"English\",\"English\",\"en-US\",\"en\",1,0,2}");
+    t.contains(lang_shard[..], "{1,\"Français\",\"Français\",\"fr-FR\",\"fr\",1,0,2}");
+    let mat_shard = shard_text(&catalog, mat_ds.digest);
+    t.contains(mat_shard[..], "[\"fields\"]={\"Section\",\"Key\",\"Unknown0\",\"Offset\",\"Words\"}");
+    t.contains(mat_shard[..], "[\"types\"]={\"uint\",\"ulong\",\"ulong\",\"uint\",\"ref|list|ushort\"}");
+    t.contains(mat_shard[..], "{1,10,\"18446744073709551615\",nil,nil}");
+    t.contains(mat_shard[..], "{2,20,nil,0,{0,65535}}");
+    let empty_shard = shard_text(&catalog, empty_ds.digest);
+    t.contains(empty_shard[..], "[\"fields\"]={}");
+    t.contains(empty_shard[..], "[\"count\"]=0");
+    var names: u8[>..] = [];
+    t.truth(list_dir(str(root, "/data"), names));
+    for shard in catalog.shards { t.truth(find(names[..], str(shard.digest, ".lua")) >= 0); }
+    t.equal(names.len, 3 * (64 + 5));
+    var doc:     json::Node[>..] = [];
+    var decoded: u8[>..]         = [];
+    let tables_text = builder_file(t, str(root, "/tables.json"));
+    let document, parse_error = json::parse(tables_text[..], doc, decoded);
+    guard document else { t.fail(parse_error); }
+    let lang_row = json::member(document, "Languages");
+    let lang_status, lang_status_ok = json::as_string(json::member(lang_row, "status"));
+    t.truth(lang_status_ok);
+    t.equal(lang_status, "ready");
+    let lang_layout, lang_layout_ok = json::as_string(json::member(lang_row, "layout"));
+    t.truth(lang_layout_ok);
+    t.equal(lang_layout, "languages");
+    let lang_path, lang_path_ok = json::as_string(json::member(lang_row, "path"));
+    t.truth(lang_path_ok);
+    t.equal(lang_path, "Data/Balance/Languages.dat");
+    let lang_sha, lang_sha_ok = json::as_string(json::member(lang_row, "sha256"));
+    t.truth(lang_sha_ok);
+    t.equal(lang_sha, release::catalog_digest(languages_raw[..]));
+    let lang_name, lang_name_ok = json::as_string(json::member(lang_row, "name"));
+    t.truth(lang_name_ok);
+    t.equal(lang_name, "Languages");
+    let lang_key, lang_key_ok = json::as_string(json::member(lang_row, "key"));
+    t.truth(lang_key_ok);
+    t.equal(lang_key, "Id");
+    let lang_count, lang_count_ok = json::as_i64(json::member(lang_row, "count"));
+    t.truth(lang_count_ok);
+    t.equal(lang_count, 2);
+    let lang_digest, lang_digest_ok = json::as_string(json::member(lang_row, "digest"));
+    t.truth(lang_digest_ok);
+    t.equal(lang_digest, lang_ds.digest);
+    var lang_fields = 0;
+    let fields_node = json::member(lang_row, "fields");
+    guard fields_node else { t.fail("missing Languages fields"); }
+    json::each(fields_node) { node => lang_fields++; };
+    t.equal(lang_fields, 8);
+    let mat_row = json::member(document, "mat_table");
+    let mat_layout, mat_layout_ok = json::as_string(json::member(mat_row, "layout"));
+    t.truth(mat_layout_ok);
+    t.equal(mat_layout, "mat_table");
+    let mat_count, mat_count_ok = json::as_i64(json::member(mat_row, "count"));
+    t.truth(mat_count_ok);
+    t.equal(mat_count, 2);
+    let empty_row = json::member(document, "Empty");
+    let empty_layout, empty_layout_ok = json::as_string(json::member(empty_row, "layout"));
+    t.truth(empty_layout_ok);
+    t.equal(empty_layout, "empty");
+    var empty_fields = 0;
+    let empty_fields_node = json::member(empty_row, "fields");
+    guard empty_fields_node else { t.fail("missing Empty fields"); }
+    json::each(empty_fields_node) { node => empty_fields++; };
+    t.equal(empty_fields, 0);
+    let unknown_row = json::member(document, "Unknown");
+    let unknown_status, unknown_status_ok = json::as_string(json::member(unknown_row, "status"));
+    t.truth(unknown_status_ok);
+    t.equal(unknown_status, "unknown");
+    let unknown_reason, unknown_reason_ok = json::as_string(json::member(unknown_row, "reason"));
+    t.truth(unknown_reason_ok);
+    t.equal(unknown_reason, "_UnknownLayoutError: ");
+    let unknown_size, unknown_size_ok = json::as_i64(json::member(unknown_row, "size"));
+    t.truth(unknown_size_ok);
+    t.equal(unknown_size, 3);
+    let badmat_row = json::member(document, "BadMat");
+    let badmat_status, badmat_status_ok = json::as_string(json::member(badmat_row, "status"));
+    t.truth(badmat_status_ok);
+    t.equal(badmat_status, "error");
+    let badmat_reason, badmat_reason_ok = json::as_string(json::member(badmat_row, "reason"));
+    t.truth(badmat_reason_ok);
+    t.equal(badmat_reason, "ValueError: Truncated mat_table header");
+    let badmat_layout, badmat_layout_ok = json::as_string(json::member(badmat_row, "layout"));
+    t.truth(badmat_layout_ok);
+    t.equal(badmat_layout, "mat_table");
+    t.truth(!has_json_member(badmat_row, "name"));
+    let unreadable_row = json::member(document, "Unreadable");
+    let unreadable_status, unreadable_status_ok = json::as_string(json::member(unreadable_row, "status"));
+    t.truth(unreadable_status_ok);
+    t.equal(unreadable_status, "error");
+    let unreadable_reason, unreadable_reason_ok = json::as_string(json::member(unreadable_row, "reason"));
+    t.truth(unreadable_reason_ok);
+    t.contains(unreadable_reason, "OSError: Specified file 'Data/Unreadable.dat' can not be found");
+    t.truth(!has_json_member(unreadable_row, "sha256"));
+    let missing_row = json::member(document, "Missing");
+    let missing_status, missing_status_ok = json::as_string(json::member(missing_row, "status"));
+    t.truth(missing_status_ok);
+    t.equal(missing_status, "absent");
+    let missing_path, missing_path_text = json::as_string(json::member(missing_row, "path"));
+    t.truth(!missing_path_text);
+    t.truth(!has_json_member(missing_row, "sha256"));
+}
+
+fn test_builder_decodes_known_tables_and_writes_outputs(t: Test&) {
+    let root = t.sandbox();
+    let ballistic_raw = ballistic_dat();
+    let village_raw = int_pairs_dat([5, 5, 0, 0, -16843010], [10, 20, 30, 40, 50]);
+    let gold_raw = int_pairs_dat([1, 1, 2], [10, 12, 20]);
+    t.write_fixture(root, "Data/Balance/BallisticBounceBehaviour.dat64", ballistic_raw[..]);
+    t.write_fixture(root, "Data/Balance/VillageRecruitBalancePerTier.dat64", village_raw[..]);
+    t.write_fixture(root, "Data/Balance/GoldRespecPrices.dat64", gold_raw[..]);
+    var entries: release::TableFile[>..] = [];
+    entries.push(release::TableFile { "BallisticBounceBehaviour.dat", "Data/Balance/BallisticBounceBehaviour.dat64", true });
+    entries.push(release::TableFile { "VillageRecruitBalancePerTier.dat", "Data/Balance/VillageRecruitBalancePerTier.dat64", true });
+    entries.push(release::TableFile { "GoldRespecPrices.dat", "Data/Balance/GoldRespecPrices.dat64", true });
+    var catalog = release::Catalog {};
+    let input = release::BuildInput { root: root, output: root, build: "1.0.0.4.3", game_id: 2, language: "English", indexed: true };
+    let err = release::build_catalog_with(input, entries[..], &catalog) { path, raw =>
+        read_file(str(root, "/", path), raw)
+    };
+    t.equal(err, "");
+    t.equal(catalog.layout_digest[..], AUDIT_043_LAYOUT);
+    let ballistic_at = outcome_at(t, &catalog, "BallisticBounceBehaviour");
+    let village_at = outcome_at(t, &catalog, "VillageRecruitBalancePerTier");
+    let gold_at = outcome_at(t, &catalog, "GoldRespecPrices");
+    t.equal(catalog.outcomes[ballistic_at].issue, 0);
+    t.equal(catalog.outcomes[village_at].issue, 0);
+    t.equal(catalog.outcomes[gold_at].issue, 0);
+    let ballistic_ds = catalog.outcomes[ballistic_at].dataset;
+    let village_ds = catalog.outcomes[village_at].dataset;
+    let gold_ds = catalog.outcomes[gold_at].dataset;
+    t.equal(ballistic_ds.name, "BallisticBounceBehaviour");
+    t.equal(ballistic_ds.count, 2);
+    t.equal(ballistic_ds.key, "Id");
+    t.equal(village_ds.name, "VillageRecruitBalancePerTier");
+    t.equal(village_ds.count, 5);
+    t.equal(village_ds.key, "Id");
+    t.equal(gold_ds.name, "GoldRespecPrices");
+    t.equal(gold_ds.count, 3);
+    t.equal(gold_ds.key, "Level");
+    let ballistic_shard = shard_text(&catalog, ballistic_ds.digest);
+    t.contains(ballistic_shard[..], "[\"fields\"]={\"Id\",\"Unknown0\",\"Unknown1\",\"Unknown2\",\"Flag0\",\"Unknown3\",\"Flag1\"}");
+    t.contains(ballistic_shard[..], "[\"types\"]={\"ref|string\",\"float\",\"float\",\"int\",\"bool\",\"int\",\"bool\"}");
+    t.contains(ballistic_shard[..], "{\"IdA\",0.0,1.5,42,true,0,false}");
+    t.contains(ballistic_shard[..], "{\"IdB\",-2.5,0.0,nil,false,-1,true}");
+    let village_shard = shard_text(&catalog, village_ds.digest);
+    t.contains(village_shard[..], "{5,10}");
+    t.contains(village_shard[..], "{nil,50}");
+    t.contains(village_shard[..], "[\"unindexed\"]={[\"5\"]={0,1},[\"0\"]={2,3},[\"\"]={4}}");
+    let five_rows = release::unindexed_rows(&catalog, "VillageRecruitBalancePerTier", "5");
+    t.equal(five_rows.len, 2);
+    t.equal(five_rows[0], 0);
+    t.equal(five_rows[1], 1);
+    let zero_rows = release::unindexed_rows(&catalog, "VillageRecruitBalancePerTier", "0");
+    t.equal(zero_rows.len, 2);
+    t.equal(zero_rows[0], 2);
+    t.equal(zero_rows[1], 3);
+    let blank_rows = release::unindexed_rows(&catalog, "VillageRecruitBalancePerTier", "");
+    t.equal(blank_rows.len, 1);
+    t.equal(blank_rows[0], 4);
+    let gold_shard = shard_text(&catalog, gold_ds.digest);
+    t.contains(gold_shard[..], "[\"key\"]=\"Level\"");
+    t.contains(gold_shard[..], "[\"unindexed\"]={[\"1\"]={0,1}}");
+    let tables_text = builder_file(t, str(root, "/tables.json"));
+    t.truth(ends_with(tables_text[..], "\n"));
+    t.contains(tables_text[..], "\"unindexed\": {\n      \"5\": [\n        0,\n        1\n      ],\n      \"0\": [\n        2,\n        3\n      ],\n      \"\": [\n        4\n      ]\n    },\n    \"status\": \"ready\"");
+    var none = release::Manifest {};
+    t.equal(builder_file(t, str(root, "/catalog.lua")), release::manifest(&catalog, &none));
+    var doc:     json::Node[>..] = [];
+    var decoded: u8[>..]         = [];
+    let document, parse_error = json::parse(tables_text[..], doc, decoded);
+    guard document else { t.fail(parse_error); }
+    let ballistic_row = json::member(document, "BallisticBounceBehaviour");
+    let ballistic_path, path_ok = json::as_string(json::member(ballistic_row, "path"));
+    t.truth(path_ok);
+    t.equal(ballistic_path, "Data/Balance/BallisticBounceBehaviour.dat64");
+    let ballistic_status, status_ok = json::as_string(json::member(ballistic_row, "status"));
+    t.truth(status_ok);
+    t.equal(ballistic_status, "ready");
+    t.truth(has_json_member(ballistic_row, "fields"));
+    t.truth(!has_json_member(ballistic_row, "layout"));
+    let gold_row = json::member(document, "GoldRespecPrices");
+    let gold_key, key_ok = json::as_string(json::member(gold_row, "key"));
+    t.truth(key_ok);
+    t.equal(gold_key, "Level");
+    let exact = t.sandbox();
+    let exact_empty_raw = empty_marker();
+    t.write_fixture(exact, "Empty.dat", exact_empty_raw[..]);
+    var exact_entries: release::TableFile[>..] = [];
+    exact_entries.push(release::TableFile { "Empty.dat", "Empty.dat", false });
+    exact_entries.push(release::TableFile { "Missing.dat", "", true });
+    var exact_catalog = release::Catalog {};
+    let exact_input = release::BuildInput { root: exact, output: exact, build: "1.0.0.4.3", game_id: 2, language: "English", indexed: true };
+    let exact_err = release::build_catalog_with(exact_input, exact_entries[..], &exact_catalog) { path, raw =>
+        read_file(str(exact, "/", path), raw)
+    };
+    t.equal(exact_err, "");
+    let exact_empty_at = outcome_at(t, &exact_catalog, "Empty");
+    let exact_empty_ds = exact_catalog.outcomes[exact_empty_at].dataset;
+    var expected_json: u8[>..] = [];
+    expected_json.append("{\n  \"Empty\": {\n    \"path\": \"Empty.dat\",\n    \"sha256\": \"");
+    expected_json.append(release::catalog_digest(exact_empty_raw[..]));
+    expected_json.append("\",\n    \"layout\": \"empty\",\n    \"fields\": [],\n    \"name\": \"Empty\",\n    \"digest\": \"");
+    expected_json.append(exact_empty_ds.digest);
+    expected_json.append("\",\n    \"count\": 0,\n    \"key\": \"\",\n    \"build\": \"1.0.0.4.3\",\n    \"status\": \"ready\"\n  },\n  \"Missing\": {\n    \"path\": null,\n    \"status\": \"absent\"\n  }\n}\n");
+    t.equal(builder_file(t, str(exact, "/tables.json")), expected_json);
+    var exact_none = release::Manifest {};
+    t.equal(builder_file(t, str(exact, "/catalog.lua")), release::manifest(&exact_catalog, &exact_none));
+}
+
+fn test_late_decode_failure_discards_only_the_incomplete_table(t: Test&) {
+    let root = t.sandbox();
+    let empty_raw = empty_marker();
+    t.write_fixture(root, "Empty.dat", empty_raw[..]);
+    let count = 16384;
+    var raw: u8[>..] = [];
+    binary::write_u32le(raw, 2);
+    binary::write_u32le(raw, (count + 1) as u32);
+    for i in count {
+        binary::write_u64le(raw, i as u64);
+        binary::write_u64le(raw, i as u64);
+    }
+    binary::write_u64le(raw, (count - 1) as u64);
+    binary::write_u64le(raw, (count - 1) as u64);
+    binary::write_u32le(raw, 0);
+    binary::write_u32le(raw, 0);
+    t.write_fixture(root, "Data/mat_table.dat", raw[..]);
+    var entries: release::TableFile[>..] = [];
+    entries.push(release::TableFile { "Empty.dat", "Empty.dat", false });
+    entries.push(release::TableFile { "mat_table.dat", "Data/mat_table.dat", false });
+    var catalog = release::Catalog {};
+    let input = release::BuildInput { root: root, output: root, build: "1.0.0.4.3", game_id: 2, language: "English", indexed: true };
+    let err = release::build_catalog_with(input, entries[..], &catalog) { path, raw =>
+        read_file(str(root, "/", path), raw)
+    };
+    t.equal(err, "");
+    let empty_at = outcome_at(t, &catalog, "Empty");
+    let mat_at = outcome_at(t, &catalog, "mat_table");
+    t.equal(catalog.outcomes[empty_at].issue, 0);
+    t.equal(catalog.outcomes[mat_at].issue, 3);
+    let empty_digest = catalog.outcomes[empty_at].dataset.digest;
+    t.equal(catalog.shards.len, 1);
+    t.equal(catalog.shards[0].digest, empty_digest);
+    var names: u8[>..] = [];
+    t.truth(list_dir(str(root, "/data"), names));
+    t.equal(names, str(empty_digest, ".lua\n"));
+    var doc:     json::Node[>..] = [];
+    var decoded: u8[>..]         = [];
+    let tables_text = builder_file(t, str(root, "/tables.json"));
+    let document, parse_error = json::parse(tables_text[..], doc, decoded);
+    guard document else { t.fail(parse_error); }
+    let mat_row = json::member(document, "mat_table");
+    let mat_status, status_ok = json::as_string(json::member(mat_row, "status"));
+    t.truth(status_ok);
+    t.equal(mat_status, "error");
+    let mat_reason, reason_ok = json::as_string(json::member(mat_row, "reason"));
+    t.truth(reason_ok);
+    t.equal(mat_reason, "ValueError: Unordered mat_table pair keys");
+    let mat_layout, layout_ok = json::as_string(json::member(mat_row, "layout"));
+    t.truth(layout_ok);
+    t.equal(mat_layout, "mat_table");
+    t.truth(has_json_member(mat_row, "fields"));
+    t.truth(!has_json_member(mat_row, "name"));
+    t.truth(!has_json_member(mat_row, "digest"));
+    let mat_path, path_ok = json::as_string(json::member(mat_row, "path"));
+    t.truth(path_ok);
+    t.equal(mat_path, "Data/mat_table.dat");
+    let mat_sha, sha_ok = json::as_string(json::member(mat_row, "sha256"));
+    t.truth(sha_ok);
+    t.equal(mat_sha, release::catalog_digest(raw[..]));
+    let empty_row = json::member(document, "Empty");
+    let empty_status, empty_status_ok = json::as_string(json::member(empty_row, "status"));
+    t.truth(empty_status_ok);
+    t.equal(empty_status, "ready");
+    let empty_row_digest, empty_digest_ok = json::as_string(json::member(empty_row, "digest"));
+    t.truth(empty_digest_ok);
+    t.equal(empty_row_digest, empty_digest);
 }

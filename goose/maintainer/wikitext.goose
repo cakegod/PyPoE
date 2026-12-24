@@ -15,6 +15,7 @@ struct WikiFrame {
     kind: WikiKind, start: i64, head_start: i64, head_end: i64 = -1,
     line: i64, dynamic: bool                                   = false, ambiguous: bool = false, top: bool = false,
 }
+struct WikiScope { name: const u8[:], line: i64 }
 struct WikiArgument {
     start: i64, end: i64, key_start: i64, key_end: i64, value_start: i64, value_end: i64,
     line:  i64, named: bool,
@@ -175,7 +176,7 @@ fn wiki_walk<F, S>(text: u8[:], locate_redirect: bool, identity_only: bool, malf
     var line = 1;
     var html: const u8[:][>..<] = [];
     var table_depth = 0;
-    var doc_depth = 0;
+    var scopes: WikiScope[>..<] = [];
     var leading = true;
     var wrapped_line = false;
     fn skip_region(end: i64, comment: bool) {
@@ -190,7 +191,7 @@ fn wiki_walk<F, S>(text: u8[:], locate_redirect: bool, identity_only: bool, malf
             if outer.head_end < 0 { outer.dynamic = true; }
         }
         let width = wiki_width(kind);
-        frames.push(WikiFrame { kind: kind, start: at, head_start: at + width, line: line, ambiguous: ambiguous || doc_depth > 0, top: frames.len == 0 && html.len == 0 && table_depth == 0 && !wrapped_line });
+        frames.push(WikiFrame { kind: kind, start: at, head_start: at + width, line: line, ambiguous: ambiguous || scopes.len > 0, top: frames.len == 0 && html.len == 0 && table_depth == 0 && !wrapped_line });
         at += width;
     }
     while at < text.len {
@@ -218,12 +219,19 @@ fn wiki_walk<F, S>(text: u8[:], locate_redirect: bool, identity_only: bool, malf
                 if frames.len > 0 && frames[frames.len - 1].head_end < 0 && (identity_only || !starts_with(rest, "<!--")) { frames[frames.len - 1].dynamic = true; }
                 skip_region(end, starts_with(rest, "<!--")); continue;
             }
-            if identity_only || wiki_prefix_ci(rest, "<noinclude") || wiki_prefix_ci(rest, "</noinclude") {
+            if identity_only || wiki_prefix_ci(rest, "<noinclude") || wiki_prefix_ci(rest, "</noinclude") || wiki_prefix_ci(rest, "<includeonly") || wiki_prefix_ci(rest, "</includeonly") || wiki_prefix_ci(rest, "<onlyinclude") || wiki_prefix_ci(rest, "</onlyinclude") {
                 let tag_end, change, tag = wiki_html(text, at);
                 if tag_end > text.len { malformed_line = if frames.len > 0 { frames[0].line } else { line }; return false; }
-                if tag_end >= 0 && (identity_only || wiki_equal_ci(tag, "noinclude")) {
+                let inclusion = wiki_equal_ci(tag, "noinclude") || wiki_equal_ci(tag, "includeonly") || wiki_equal_ci(tag, "onlyinclude");
+                if tag_end >= 0 && (identity_only || inclusion) {
                     if frames.len > 0 && frames[frames.len - 1].head_end < 0 { frames[frames.len - 1].dynamic = true; }
-                    if wiki_equal_ci(tag, "noinclude") { doc_depth = max(0, doc_depth + change); }
+                    if inclusion {
+                        if change > 0 { scopes.push(WikiScope { tag, line }); }
+                        if change < 0 {
+                            if scopes.len == 0 || !wiki_equal_ci(scopes[scopes.len - 1].name, tag) { malformed_line = line; return false; }
+                            scopes.pop();
+                        }
+                    }
                     if identity_only {
                         if change > 0 { html.push(tag); }
                         if change < 0 {
@@ -279,6 +287,7 @@ fn wiki_walk<F, S>(text: u8[:], locate_redirect: bool, identity_only: bool, malf
         at++;
     }
     if frames.len > 0 { malformed_line = frames[0].line; return false; }
+    if scopes.len > 0 { malformed_line = scopes[0].line; return false; }
     if identity_only && (html.len > 0 || table_depth > 0) { malformed_line = line; return false; }
     return true;
 }
@@ -413,8 +422,21 @@ fn wiki_unresolved(kind: u8[:], raw: u8[:]) -> u8[>..] {
     return out;
 }
 
-fn wiki_template_parameters<F>(raw: u8[:]) -> bool {
-    if raw.len > 1048576 { return false; }
+fn wiki_contract_key(key: u8[:]) -> bool {
+    if key.len == 0 || key.len > 1024 { return false; }
+    for c in key { if c < 32 || c == 127 { return false; } }
+    return true;
+}
+fn wiki_static_key(key: u8[:]) -> bool {
+    if !wiki_contract_key(key) { return false; }
+    for c in key { if contains("<>[]{}|=&", c) { return false; } }
+    return true;
+}
+
+// Names and aliases are explicit JSON keys, not guessed from prose. A
+// conflicting alias does not erase otherwise valid parameter declarations.
+fn wiki_template_parameters<F, A>(raw: u8[:]) -> bool, bool {
+    if raw.len > 1048576 { return false, false; }
     var quoted = false; var escaped = false; var depth = 0;
     for c in raw {
         if quoted {
@@ -422,35 +444,61 @@ fn wiki_template_parameters<F>(raw: u8[:]) -> bool {
             else if c == '\\' { escaped = true; }
             else if c == '"' { quoted = false; }
         } else if c == '"' { quoted = true; }
-        else if c == '{' || c == '[' { depth++; if depth > 64 { return false; } }
-        else if c == '}' || c == ']' { depth--; if depth < 0 { return false; } }
+        else if c == '{' || c == '[' { depth++; if depth > 64 { return false, false; } }
+        else if c == '}' || c == ']' { depth--; if depth < 0 { return false, false; } }
     }
     var nodes: json::Node[>..] = [];
     var decoded = str("");
     let root, error = json::parse(raw, nodes, decoded);
-    guard root else { return false; }
-    if !(match root.val { Obj => true, _ => false }) { return false; }
+    guard root else { return false, false; }
+    if !(match root.val { Obj => true, _ => false }) { return false, false; }
     var keys = dictionary<const u8[:], bool> {};
     var valid = true;
     json::each(root) { child =>
         if keys.contains(child.key) { valid = false; }
         else { keys.insert(child.key, true); }
     };
-    if !valid { return false; }
+    if !valid { return false, false; }
     let params = json::member(root, "params");
-    guard params else { return true; }
-    if !(match params.val { Obj => true, _ => false }) { return false; }
+    guard params else { return true, true; }
+    if !(match params.val { Obj => true, _ => false }) { return false, false; }
     keys.clear();
     json::each(params) { child =>
-        if child.key.len == 0 || !(match child.val { Obj => true, _ => false }) || keys.contains(child.key) { valid = false; }
-        for c in child.key { if c < 32 || c == 127 { valid = false; } }
+        if !wiki_contract_key(child.key) || !(match child.val { Obj => true, _ => false }) || keys.contains(child.key) { valid = false; }
         if valid { keys.insert(child.key, true); }
     };
-    if !valid { return false; }
-    json::each(params) { child => F(child.key); };
-    return true;
+    if !valid { return false, false; }
+    var aliases = dictionary<const u8[:], bool> {};
+    var alias_valid = true;
+    json::each(params) { child =>
+        var fields = 0;
+        json::each(child) { field => if field.key == "aliases" { fields++; } };
+        if fields > 1 { alias_valid = false; }
+        let list = json::member(child, "aliases");
+        if list {
+            if !(match list.val { Arr => true, _ => false }) { alias_valid = false; }
+            else {
+                json::each(list) { a =>
+                    let alias, ok = json::as_string(a);
+                    if !ok || !wiki_contract_key(alias) || keys.contains(alias) || aliases.contains(alias) { alias_valid = false; }
+                    else { aliases.insert(alias, true); }
+                };
+            }
+        }
+    };
+    json::each(params) { child =>
+        F(child.key);
+        if alias_valid {
+            let list = json::member(child, "aliases");
+            if list { json::each(list) { a => let alias, ok = json::as_string(a); A(child.key, alias); }; }
+        }
+    };
+    return true, alias_valid;
 }
 
+// A borrowed key and source line are all the call contract needs; argument
+// values and positional spans never enter the index.
+struct CallKey { name: const u8[:], line: i64, valid: bool }
 fn scan_wikitext(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revision: i64, text: u8[:]) -> bool {
     if revision <= 0 || title.len == 0 || contains(title, '\t') || contains(title, '\r') || contains(title, '\n') { return false; }
     let origin = wiki_title(title);
@@ -460,10 +508,12 @@ fn scan_wikitext(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revisio
         // cannot diverge between graph records and provenance.
         format(evidence, f.rows[start..f.rows.len - 1], "\t", origin, "\t", revision, "\t", line, "\t", certainty, "\n");
     }
-    fn link(rel: u8[:], target: u8[:], span: WikiSpan) {
+    fn edge(from_kind: u8[:], from: u8[:], rel: u8[:], to_kind: u8[:], to: u8[:], line: i64, certainty: u8[:]) {
         let start = f.rows.len;
-        f.fact_link("Page", origin, rel, "Page", target);
-        proof(start, span.line, if span.ambiguous { "candidate" } else { "direct" });
+        f.fact_link(from_kind, from, rel, to_kind, to); proof(start, line, certainty);
+    }
+    fn link(rel: u8[:], target: u8[:], span: WikiSpan) {
+        edge("Page", origin, rel, "Page", target, span.line, if span.ambiguous { "candidate" } else { "direct" });
     }
     fn literal(rel: u8[:], value: u8[:], line: i64, certainty: u8[:]) {
         if value.len == 0 { return; }
@@ -473,22 +523,106 @@ fn scan_wikitext(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revisio
     fn unresolved(kind: u8[:], raw: u8[:], line: i64) {
         literal("unresolved", wiki_unresolved(kind, raw), line, "unresolved");
     }
+    // A deeply nested page can otherwise make repeated argument scans
+    // quadratic. Bound total rescanned bytes, reporting incomplete coverage.
+    var budget = text.len * 8 + 4096;
+    var budget_reported = false;
+    fn call_line(arg: WikiArgument, start: i64, end: i64) -> i64 {
+        var at = start;
+        while at < end && is_space(text[at]) { at++; }
+        return arg.line + wiki_lines(text[arg.start..at]);
+    }
+    fn calls(span: WikiSpan, target: u8[:], invoke: bool) {
+        if span.head_end >= span.end - 2 {
+            if invoke { unresolved("invoke function", "missing function", span.line); }
+            return;
+        }
+        let cost = span.end - span.start;
+        if cost > budget {
+            if !budget_reported { unresolved("call arguments", "scan budget exceeded", span.line); budget_reported = true; }
+            return;
+        }
+        budget -= cost;
+        if !invoke && !contains(text[span.head_end + 1..span.end - 2], '=') { return; }
+        var keys:          CallKey[>..] = [];
+        var function_name: const u8[:]  = text[..0];
+        var function_line = span.line;
+        var got_function = false;
+        var dynamic = false;
+        var positional = 0;
+        let complete = each_argument(text, span) { arg =>
+            if invoke && !got_function {
+                got_function = true;
+                function_name = trim(text[arg.start..arg.end]);
+                function_line = call_line(arg, arg.start, arg.end);
+            } else if arg.named {
+                let key = trim(text[arg.key_start..arg.key_end]);
+                let valid = wiki_static_key(key);
+                keys.push(CallKey { key, call_line(arg, arg.key_start, arg.key_end), valid });
+                if !valid { dynamic = true; }
+            } else { positional++; }
+        };
+        if !complete {
+            unresolved("call arguments", "incomplete or ambiguous syntax", span.line); return;
+        }
+        let conditional = span.ambiguous || !span.top;
+        var function_id = str("");
+        if invoke {
+            if !got_function { unresolved("invoke function", "missing function", span.line); return; }
+            if !wiki_static_key(function_name) { unresolved("invoke function", function_name, function_line); return; }
+            format(function_id, target, "#", function_name);
+            edge("Page", origin, "calls function", "LuaFunction", function_id, function_line, if conditional { "candidate" } else { "direct" });
+        }
+        var counts = dictionary<const u8[:], i64> {};
+        let shared_candidate = conditional || dynamic;
+        if !shared_candidate && keys.len > 1 {
+            for key in keys { let n: i64& = counts.get_or_insert(key.name, 0); n++; }
+        }
+        for key in keys {
+            if !key.valid { unresolved("call argument key", key.name, key.line); continue; }
+            var candidate = shared_candidate;
+            if !candidate && keys.len > 1 {
+                let count = counts.get(key.name); guard count else { abort("missing call argument"); }
+                candidate = count > 1;
+            }
+            if !candidate && positional > 0 && ascii::is_digit(key.name[0]) {
+                let number, numeric = parse_int(key.name);
+                candidate = numeric && number > 0 && number <= positional;
+            }
+            let cert = if candidate { "candidate" } else { "direct" };
+            if invoke {
+                edge("Page", origin, str("passes function argument:", key.name), "LuaFunction", function_id, key.line, cert);
+            } else {
+                edge("Page", origin, "passes parameter", "TemplateParam", str(target, "#", key.name), key.line, cert);
+            }
+        }
+    }
+
     fn extract_raw(span: WikiSpan, raw: u8[:]) {
         if span.kind == WikiKind.External { return; }
         if span.kind == WikiKind.TemplateData {
             if !starts_with(origin, "Template:") { return; }
-            let valid = wiki_template_parameters(raw) { name => literal("parameter declaration", name, span.line, "direct"); };
+            fn declare(name: u8[:]) {
+                literal("parameter declaration", name, span.line, "direct");
+                edge("TemplateParam", str(origin, "#", name), "declared_by", "Page", origin, span.line, "direct");
+            }
+            let valid, aliases = wiki_template_parameters(raw, declare) { name, alias =>
+                edge("TemplateParam", str(origin, "#", alias), "aliases", "TemplateParam", str(origin, "#", name), span.line, "direct");
+            };
             if !valid { unresolved("templatedata", "invalid or oversized parameter declarations", span.line); }
+            else if !aliases { unresolved("templatedata aliases", "invalid or conflicting aliases", span.line); }
             return;
         }
         if span.kind == WikiKind.Parameter {
             // A literal triple-brace name in a template is evidence of a
             // parameter reference, not a formal TemplateData declaration.
             if !starts_with(origin, "Template:") || ends_with(origin, "/doc") || ends_with(origin, "/testcases") { return; }
-            if span.dynamic || raw.len == 0 || contains(raw, '\t') || contains(raw, '\r') || contains(raw, '\n')
-                || contains(raw, '{') || contains(raw, '}') || contains(raw, '<') || contains(raw, '>') {
+            if span.dynamic || !wiki_static_key(raw) {
                 unresolved("parameter", raw, span.line);
-            } else { literal("parameter", raw, span.line, "candidate"); }
+            } else {
+                literal("parameter", raw, span.line, "candidate");
+                edge("Page", origin, "uses parameter", "TemplateParam", str(origin, "#", raw), span.line, "candidate");
+            }
             return;
         }
         if span.kind == WikiKind.Link {
@@ -507,7 +641,10 @@ fn scan_wikitext(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revisio
             // argument requires server-specific resolution and isn't guessed.
             if span.dynamic || !wiki_static_title(module) || contains(module, ':') {
                 unresolved("invokes", raw, span.line);
-            } else { link("invokes", wiki_title(str("Module:", module)), span); }
+            } else {
+                let target = wiki_title(str("Module:", module));
+                link("invokes", target, span); calls(span, target, true);
+            }
             return;
         }
         if wiki_magic(raw) { return; }
@@ -516,7 +653,10 @@ fn scan_wikitext(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revisio
         }
         let target = wiki_destination(raw, true);
         if span.dynamic || target.len == 0 { unresolved("transcludes", raw, span.line); }
-        else { link("transcludes", target, span); }
+        else {
+            link("transcludes", target, span);
+            if starts_with(target, "Template:") { calls(span, target, false); }
+        }
     }
     fn extract(span: WikiSpan) {
         let head = text[span.head_start..span.head_end];

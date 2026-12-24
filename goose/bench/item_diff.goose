@@ -12,6 +12,7 @@ fn quoted(text: u8[:]) -> u8[>..] {
     return result;
 }
 
+struct Context { row: const u8[:], source: const u8[:], id: const u8[:] }
 struct Fact { table: const u8[:], column: const u8[:], before: const u8[:], after: const u8[:], key: const u8[:], left: const u8[:], right: const u8[:] }
 
 fn primary(topic: u8[:]) -> const u8[:] {
@@ -28,7 +29,7 @@ fn gem_key(page: u8[:], field: u8[:]) -> u8[>..] {
     return quoted(value);
 }
 
-fn field_diff(topic: u8[:], key: u8[:], old: u8[:], now: u8[:], facts: Fact[:], row: const u8[:]?, skills: dictionary<const u8[:], const u8[:]>&) {
+fn field_diff(topic: u8[:], key: u8[:], old: u8[:], now: u8[:], facts: Fact[:], context: Context[:], row: const u8[:]?, skills: dictionary<const u8[:], const u8[:]>&) {
     var a = profiling::DraftFields {}; var b = profiling::DraftFields {};
     if !a.parse_fields(old) || !b.parse_fields(now) { abort("invalid draft fields"); }
     let effect = gem_key(now, "gem_effect_id"); let skill = gem_key(now, "skill_id");
@@ -68,6 +69,13 @@ fn field_diff(topic: u8[:], key: u8[:], old: u8[:], now: u8[:], facts: Fact[:], 
                     traced = true; break;
                 }
             }
+            if row && (name == "stat_text" || profiling::tree_field(name)) {
+                for c in context {
+                    if c.row == row && (c.source == "PSG") == profiling::tree_field(name) {
+                        print("field_context\t", key, "\t", name, "\t", c.source, "\t", c.id);
+                    }
+                }
+            }
             if !traced { print("field\t", key, "\t", name, "\t", left, "\t", right, "\tunresolved"); }
         }
     }
@@ -86,7 +94,8 @@ fn main() {
     var candidates = dictionary<const u8[:], const u8[:]> {};
     var skills = dictionary<const u8[:], const u8[:]> {};
     var bases = dictionary<const u8[:], bool> {};
-    var facts: Fact[>..] = [];
+    var context: Context[>..] = [];
+    var facts:   Fact[>..]    = [];
     var complete = false;
     for line in split(report, '\n') {
         if starts_with(line, "diff_summary\t") { complete = true; }
@@ -99,6 +108,14 @@ fn main() {
             } else if f[1] == primary(topic) {
                 if !candidates.insert(f[4], f[3]) { abort("duplicate source"); }
             } else if topic == "gem" && f[1] == "GrantedEffects.dat" { skills.insert(f[4], f[3]); }
+        } else if topic == "passive" && starts_with(line, "tree_source\t") {
+            let f = split(line, '\t');
+            if f.len != 3 { abort("invalid tree source"); }
+            context.push(Context { f[1], "PSG", f[2] });
+        } else if (topic == "mod" || topic == "passive") && starts_with(line, "rule_input\t") {
+            let f = split(line, '\t');
+            if f.len != 5 { abort("invalid rule input"); }
+            if f[3] == primary(topic) { context.push(Context { f[4], f[1], f[2] }); }
         } else if topic == "gem" && starts_with(line, "quality_change\t") {
             let f = split(line, '\t');
             if f.len != 7 { abort("invalid quality change"); }
@@ -126,13 +143,16 @@ fn main() {
             candidates.contains(gem_key(current, "gem_effect_id")) || skills.contains(gem_key(current, "skill_id")) || bases.contains(gem_key(current, "metadata_id"))
         } else { candidates.contains(key) };
         if previous && previous == current {
-            if predicted { unchanged++; }
+            if predicted {
+                unchanged++;
+                if a.len == 5 { print("unchanged\t", key); }
+            }
             continue;
         }
         if !predicted { missed++; }
         if previous {
             edited++;
-            if a.len == 5 { field_diff(topic, key, previous, current, facts, candidates.get(key), skills); }
+            if a.len == 5 { field_diff(topic, key, previous, current, facts, context, candidates.get(key), skills); }
         } else { added++; }
         print("draft\t", if previous { "edited" } else { "added" }, "\t", if predicted { "predicted" } else { "missed" },
               "\t", key, "\t", if previous { quoted(previous) } else { str("null") }, "\t", quoted(current));

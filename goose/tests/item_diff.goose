@@ -80,3 +80,12 @@ fn test_derived_stat_inputs(t: Test&) {
     t.is_false(profiling::stat_text_input(a, b, "name"));
     t.is_false(profiling::stat_text_input(a, a, "stat1_min"));
 }
+
+fn test_source_context(t: Test&) {
+    t.truth(profiling::tree_field("connections"));
+    t.truth(profiling::tree_field("tree1_connections"));
+    t.truth(profiling::tree_field("tree12_id"));
+    t.is_false(profiling::tree_field("tree_id"));
+    t.is_false(profiling::tree_field("tree1_icon"));
+    t.is_false(profiling::tree_field("stat_text"));
+}

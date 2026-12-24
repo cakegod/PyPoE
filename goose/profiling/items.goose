@@ -157,3 +157,11 @@ fn stat_text_input(old: DraftFields&, now: DraftFields&, slot: u8[:]) -> bool {
     let a = old.values.get("stat_text"); let b = now.values.get("stat_text");
     return (a || b) && !(a && b && a == b);
 }
+
+fn tree_field(name: u8[:]) -> bool {
+    if name == "connections" { return true; }
+    if !starts_with(name, "tree") { return false; }
+    var i = 4;
+    while i < name.len && name[i] >= '0' && name[i] <= '9' { i++; }
+    return i > 4 && (name[i..] == "_connections" || name[i..] == "_id");
+}

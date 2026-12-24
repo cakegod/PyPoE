@@ -401,9 +401,12 @@ fn review(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: In
             let graph_id = t.column("PassiveSkillGraphId");
             for row in t.count {
                 var d = depth[g.bases[i] + row];
-                if d < 0 && spec.name == "PassiveSkills.dat" && graph_id.encoding == "ushort" {
+                if p.poe2 && spec.name == "PassiveSkills.dat" && graph_id.encoding == "ushort" {
                     let cell = t.cells(row, graph_id);
-                    if p.nodes.contains(cell.integer(0) as u32) { d = 1; }
+                    if p.nodes.contains(cell.integer(0) as u32) {
+                        if d < 0 { d = 1; }
+                        print("tree_source\t", row, "\t", cell.integer(0));
+                    }
                 }
                 if d >= 0 { print("review_source\t", spec.name, "\t", d, "\t", row, "\t", cell_json(t, row, key)); }
             }

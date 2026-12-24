@@ -120,3 +120,39 @@ fn test_wiki_titles_and_fragments(t: Test&) {
     t.truth(maintainer::scan_wikitext(facts, evidence, "A", 6, "#REDIRECT <!--x--> [[foo]]"));
     t.equal(facts.rows[..], "Page:A\tredirects\tPage:Foo\n");
 }
+
+fn test_wiki_nested_html_argument_separators(t: Test&) {
+    let source = "{{Item|class_id=Ring|notes=<span>x|metadata_id=Metadata/Items/Fake|tail=x</span>}}";
+    var fields = str("");
+    var arguments = false;
+    t.truth(maintainer::each_construct(source, true) { span =>
+        if span.kind == maintainer::WikiKind.Template && span.top {
+            arguments = maintainer::each_argument(source, span) { arg =>
+                format(fields, source[arg.key_start..arg.key_end], "=", source[arg.value_start..arg.value_end], ";");
+            };
+        }
+    });
+    t.truth(arguments);
+    t.equal(fields[..], "class_id=Ring;notes=<span>x|metadata_id=Metadata/Items/Fake|tail=x</span>;");
+    let wrapped = "<noinclude>{{Item}}</noinclude>\n== {{Item}} ==\n* {{Item}}\n{| class=\"wikitable\"\n| {{Item}}\n|}\n<custom-tag>{{Item}}</custom-tag>\n{{Item}}";
+    var top = 0;
+    var nested = 0;
+    t.truth(maintainer::each_construct(wrapped, true) { span =>
+        if span.kind == maintainer::WikiKind.Template {
+            if span.top { top++; } else { nested++; }
+        }
+    });
+    t.equal(top, 1); t.equal(nested, 5);
+    t.is_false(maintainer::each_construct("<span>{{Item}}</div>", true) { span => });
+}
+
+fn test_wiki_custom_namespaces_and_documentation(t: Test&) {
+    var f = profiling::Facts {}; var e = str("");
+    t.equal(maintainer::wiki_title("passive_skill:foo_bar"), "Passive Skill:Foo bar");
+    t.equal(maintainer::wiki_title("path_of_exile_2_wiki:notice"), "Path of Exile 2 Wiki:Notice");
+    t.truth(maintainer::scan_wikitext(f, e, "Template:Example", 11, "{{modifier:damage}} <noinclude>{{Documentation}}</noinclude> [[area:riverbank]] [[w:Other]]"));
+    t.truth(find(f.rows, "\ttranscludes\tPage:Modifier:Damage\n") >= 0);
+    t.truth(find(f.rows, "\tlinks\tPage:Area:Riverbank\n") >= 0);
+    t.truth(find(e, "\ttranscludes\tPage:Template:Documentation\tTemplate:Example\t11\t1\tcandidate\n") >= 0);
+    t.truth(find(f.rows, "\tlinks\tPage:w:Other\n") < 0);
+}

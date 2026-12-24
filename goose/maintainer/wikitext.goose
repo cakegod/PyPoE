@@ -31,7 +31,7 @@ fn wiki_equal_ci(a: u8[:], b: u8[:]) -> bool { return a.len == b.len && wiki_pre
 fn wiki_namespace(name: u8[:]) -> const u8[:] {
     for ns in ["Talk", "User", "User talk", "File", "File talk", "MediaWiki", "MediaWiki talk",
                "Template", "Template talk", "Help", "Help talk", "Category", "Category talk",
-               "Module", "Module talk", "Special", "Media"] {
+               "Module", "Module talk", "Special", "Media", "Path of Exile 2 Wiki", "Path of Exile 2 Wiki talk", "Widget", "Buff", "Passive Skill", "Modifier", "Monster", "Stat", "Skill", "Area", "Guide", "Map"] {
         if wiki_equal_ci(name, ns) { return ns; }
     }
     if wiki_equal_ci(name, "Image") { return "File"; }
@@ -140,32 +140,30 @@ fn wiki_close(k: WikiKind) -> const u8[:] { return match k { Template => "}}", P
 // In identity mode an apparent infobox inside ordinary HTML markup is not
 // a top-level article template. This is intentionally conservative about
 // omitted HTML closing tags; the generic reference scanner still scans them.
-fn wiki_html(text: u8[:], start: i64) -> i64, i64 {
+fn wiki_html(text: u8[:], start: i64) -> i64, i64, const u8[:] {
     var at = start + 1;
     let closing = at < text.len && text[at] == '/';
     if closing { at++; }
     let from = at;
-    while at < text.len && ascii::is_alpha(text[at]) { at++; }
-    if at == from || at == text.len || !(is_space(text[at]) || text[at] == '>' || text[at] == '/') { return -1, 0; }
+    if at == text.len || !ascii::is_alpha(text[at]) { return -1, 0, ""; }
+    while at < text.len && (ascii::is_alnum(text[at]) || text[at] == '-' || text[at] == ':') { at++; }
+    if at == text.len || !(is_space(text[at]) || text[at] == '>' || text[at] == '/') { return -1, 0, ""; }
     let tag = text[from..at];
-    var known = false; var empty = false;
-    for name in ["div", "span", "p", "table", "tbody", "thead", "tfoot", "tr", "td", "th", "ul", "ol", "li", "dl", "dt", "dd",
-                 "b", "i", "em", "strong", "small", "big", "blockquote", "center", "section", "font", "caption"] {
-        if wiki_equal_ci(tag, name) { known = true; break; }
+    var empty = false;
+    for name in ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"] {
+        if wiki_equal_ci(tag, name) { empty = true; break; }
     }
-    for name in ["br", "hr", "img", "wbr", "input", "meta", "link"] {
-        if wiki_equal_ci(tag, name) { known = true; empty = true; break; }
-    }
-    if !known { return -1, 0; }
+    // Unknown but syntactically valid tags are wrappers in identity mode:
+    // treating them as text could manufacture a direct top-level identity.
     var quote: u8 = 0;
     while at < text.len {
         let c = text[at];
         if quote != 0 { if c == quote { quote = 0; } }
         else if c == '"' || c == '\'' { quote = c; }
-        else if c == '>' { return at + 1, if empty || ends_with(trim_end(text[start..at]), "/") { 0 } else if closing { -1 } else { 1 }; }
+        else if c == '>' { return at + 1, if empty || ends_with(trim_end(text[start..at]), "/") { 0 } else if closing { -1 } else { 1 }, tag; }
         at++;
     }
-    return text.len + 1, 0;
+    return text.len + 1, 0, tag;
 }
 
 // One iterative lexical walk. Separators belong only to the current frame;
@@ -175,14 +173,24 @@ fn wiki_walk<F, S>(text: u8[:], locate_redirect: bool, identity_only: bool, malf
     let redirect = if locate_redirect { wiki_redirect(text) } else { -1 };
     var at = 0;
     var line = 1;
-    var html_depth = 0;
+    var html: const u8[:][>..<] = [];
+    var table_depth = 0;
+    var doc_depth = 0;
+    var leading = true;
+    var wrapped_line = false;
+    fn skip_region(end: i64, comment: bool) {
+        let lines = wiki_lines(text[at..end]);
+        if lines > 0 { line += lines; leading = comment; wrapped_line = false; }
+        else if !comment { leading = false; }
+        at = end;
+    }
     fn push(kind: WikiKind, ambiguous: bool = false) {
         if frames.len > 0 {
             let outer = &frames[frames.len - 1];
             if outer.head_end < 0 { outer.dynamic = true; }
         }
         let width = wiki_width(kind);
-        frames.push(WikiFrame { kind: kind, start: at, head_start: at + width, line: line, ambiguous: ambiguous, top: frames.len == 0 && html_depth == 0 });
+        frames.push(WikiFrame { kind: kind, start: at, head_start: at + width, line: line, ambiguous: ambiguous || doc_depth > 0, top: frames.len == 0 && html.len == 0 && table_depth == 0 && !wrapped_line });
         at += width;
     }
     while at < text.len {
@@ -208,16 +216,34 @@ fn wiki_walk<F, S>(text: u8[:], locate_redirect: bool, identity_only: bool, malf
                     }
                 }
                 if frames.len > 0 && frames[frames.len - 1].head_end < 0 && (identity_only || !starts_with(rest, "<!--")) { frames[frames.len - 1].dynamic = true; }
-                line += wiki_lines(text[at..end]); at = end; continue;
+                skip_region(end, starts_with(rest, "<!--")); continue;
             }
-            if identity_only {
-                let tag_end, change = wiki_html(text, at);
+            if identity_only || wiki_prefix_ci(rest, "<noinclude") || wiki_prefix_ci(rest, "</noinclude") {
+                let tag_end, change, tag = wiki_html(text, at);
                 if tag_end > text.len { malformed_line = if frames.len > 0 { frames[0].line } else { line }; return false; }
-                if tag_end >= 0 {
+                if tag_end >= 0 && (identity_only || wiki_equal_ci(tag, "noinclude")) {
                     if frames.len > 0 && frames[frames.len - 1].head_end < 0 { frames[frames.len - 1].dynamic = true; }
-                    html_depth = max(0, html_depth + change);
-                    line += wiki_lines(text[at..tag_end]); at = tag_end; continue;
+                    if wiki_equal_ci(tag, "noinclude") { doc_depth = max(0, doc_depth + change); }
+                    if identity_only {
+                        if change > 0 { html.push(tag); }
+                        if change < 0 {
+                            if html.len == 0 || !wiki_equal_ci(html[html.len - 1], tag) { malformed_line = line; return false; }
+                            html.pop();
+                        }
+                    }
+                    skip_region(tag_end, false); continue;
                 }
+            }
+        }
+        if identity_only && leading && !is_space(c) {
+            leading = false;
+            if frames.len == 0 {
+                if starts_with(rest, "{|") { table_depth++; at += 2; continue; }
+                if starts_with(rest, "|}") {
+                    if table_depth == 0 { malformed_line = line; return false; }
+                    table_depth--; at += 2; continue;
+                }
+                wrapped_line = c == '*' || c == '#' || c == ';' || c == ':' || c == '=';
             }
         }
         if c == '{' && starts_with(rest, "{{") {
@@ -248,11 +274,12 @@ fn wiki_walk<F, S>(text: u8[:], locate_redirect: bool, identity_only: bool, malf
                 at = end; continue;
             }
             if c == '|' && top.head_end < 0 { frames[frames.len - 1].head_end = at; }
-        } else if c == '|' || c == '=' { S(at, line, c); }
-        if c == '\n' { line++; }
+        } else if (c == '|' || c == '=') && (!identity_only || (html.len == 0 && table_depth == 0 && !wrapped_line)) { S(at, line, c); }
+        if c == '\n' { line++; leading = true; wrapped_line = false; }
         at++;
     }
     if frames.len > 0 { malformed_line = frames[0].line; return false; }
+    if identity_only && (html.len > 0 || table_depth > 0) { malformed_line = line; return false; }
     return true;
 }
 fn each_construct<F>(text: u8[:], identity_only: bool = false) -> bool {

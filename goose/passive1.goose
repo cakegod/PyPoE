@@ -3,6 +3,14 @@ import std;
 // PoE 1 supports two fixed stat slots for timeless passives, five normal
 // slots, and a separate Ruthless block. They are not PoE 2's gem stat slots.
 fn passive1_batch(root: u8[:], build: u8[:], lang: u8[:], alt: bool, job: BatchPages&) {
+    var none: const u8[:][>..] = [];
+    let r = WikiRequest { "passive", 1, none[..], none[..], none[..], none[..], "", true };
+    let rows = RowOptions { alternate: alt }; var out = Drafts { [], [] };
+    passive1_export(root, build, lang, r, rows, false, out, job);
+}
+
+fn passive1_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, job: BatchPages? = null, art: Drafts? = null) {
+    let alt = rows.alternate;
     var names: const u8[:][>..] = ["Stats", "ClientStrings"];
     if alt { names.append(["AlternatePassiveSkills", "AlternateTreeVersions"]); }
     else { names.append(["PassiveSkills", "PassiveSkillTrees", "ReminderText", "Ascendancy", "PassiveSkillMasteryGroups", "BuffTemplates", "BuffDefinitions", "Descendancy", "BrequelPassiveSubTrees"]); }
@@ -24,14 +32,16 @@ fn passive1_batch(root: u8[:], build: u8[:], lang: u8[:], alt: bool, job: BatchP
         let _, graph, offsets, sorted, _ = passive_graph_index(root, p, t[3], false);
         edges.append(graph); starts.append(offsets); order.append(sorted);
     }
-    for row in p.count {
+    var images = dictionary<const u8[:], const u8[:]> {};
+    let selected = select_rows(p, r, rows, build);
+    for row in selected {
         let id = text_at(p, row, "Id"); let name = text_at(p, row, "Name");
         if !alt {
-            if id.len == 0 || name.len == 0 { job.skipped++; continue; }
+            if id.len == 0 || name.len == 0 { if job { job.skipped++; } continue; }
             if starts_with(id, "royale") || starts_with(name, "[DNT") || starts_with(name, "[UNUSED") || integer_at(p, row, "IsProxyPassive") != 0 { continue; }
         }
         var invalid = false;
-        var box = box("Passive skill", 27, false, false);
+        var box = box("Passive skill", 27, lua, false);
         fn value(key: u8[:], v: u8[:]) { if v.len > 0 { box.put(key, v); } }
         fn num(col: u8[:]) -> i64 { return integer_at(p, row, col); }
         fn positive(col: u8[:], key: u8[:]) { let n = num(col); if n > 0 { box.put(key, n); } }
@@ -58,7 +68,7 @@ fn passive1_batch(root: u8[:], build: u8[:], lang: u8[:], alt: bool, job: BatchP
                 if key.len == 0 { invalid = true; break; }
                 if i > 0 { ids.push(','); } ids.append(key);
             }
-            if invalid { job.skipped++; continue; }
+            if invalid { if job { job.skipped++; } continue; }
             value("buff_id", ids);
             positive("SkillPointsGranted", "skill_points"); linked_field("AscendancyKey", "ascendancy_class", 5, "Name");
             let keys = ["is_keystone", "is_notable", "is_multiple_choice_option", "is_multiple_choice", "is_icon_only", "is_jewel_socket", "is_ascendancy_starting_node", "is_anointment_only", "is_expansion"];
@@ -69,7 +79,8 @@ fn passive1_batch(root: u8[:], build: u8[:], lang: u8[:], alt: bool, job: BatchP
             linked_field("BrequelSubTree", "genesis_branch", 10, "Id"); flag("IsBrequelStartingNode", "is_genesis_starting_node"); flag("IsBrequelWomb", "is_genesis_womb");
             let kind = num("SkillType"); if kind == 1 { box.put("is_atlas_passive", "True"); } else if kind == 2 { box.put("is_genesis_passive", "True"); }
         }
-        value("icon", game::passive_icon(text_at(p, row, if alt { "DDSIcon" } else { "Icon_DDSFile" })));
+        let icon = text_at(p, row, if alt { "DDSIcon" } else { "Icon_DDSFile" });
+        let icon_name = game::passive_icon(icon); value("icon", icon_name);
         for version in (if alt { 1 } else { 2 }) {
             let suffix = if version == 0 { "" } else { "Hardmode" }; let prefix = if version == 0 { "" } else { "ruthless_" };
             let slots = list_at(p, row, if alt { "StatsKeys" } else if version == 0 { "Stats" } else { "StatsHardmode" });
@@ -106,7 +117,7 @@ fn passive1_batch(root: u8[:], build: u8[:], lang: u8[:], alt: bool, job: BatchP
             }
             value(str(prefix, "stat_text"), text);
         }
-        if invalid { job.skipped++; continue; }
+        if invalid { if job { job.skipped++; } continue; }
         if !alt {
             var k = starts[row]; var n = 0; var first = str("");
             while k < starts[row + 1] {
@@ -119,7 +130,9 @@ fn passive1_batch(root: u8[:], build: u8[:], lang: u8[:], alt: bool, job: BatchP
             }
             value("connections", first);
         }
-        box.close_box(); job.add_batch_page("Passive Skill:", id, box.body, "", false);
+        if art && icon_name.len > 0 { passive_artwork(art, images, icon_name, icon); }
+        if job { box.close_box(); job.add_batch_page("Passive Skill:", id, box.body, "", false); }
+        else { box.finish(out, "passive_skill", id); }
     }
 }
 // Infobox slots retain duplicates, but the translator receives one amount per

@@ -76,7 +76,8 @@ fn passive_graph_index(root: u8[:], passives: game::Table&, graphs: game::Table&
     return present, edges, starts, order, genesis;
 }
 
-fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false, job: BatchPages? = null) {
+fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false, job: BatchPages? = null, art: Drafts? = null) {
+    var images = dictionary<const u8[:], const u8[:]> {};
     let names = ["PassiveSkills", "AlternatePassiveSkills", "PassiveSkillTrees", "Stats", "Ascendancy", "AtlasPassiveSkillSubTrees", "SkillGems", "GemEffects", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "AlternateTreeVersions", "KeywordPopups", "BaseItemTypes", "ClientStrings", "Characters", "ClassPassiveSkillOverrides", "AscendancyPassiveSkillOverrides", "PassiveSkillVariants"];
     var bytes: u8[>..] = []; var cols: game::Column[>..] = []; var t: game::Table[>..] = [];
     wiki_tables(root, build, lang, 2, names, 16, bytes, cols, t);
@@ -170,7 +171,8 @@ fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
                 if num("SkillType") == 1 { field("is_atlas_passive", "True"); }
                 if num("IsAttribute") != 0 { field("is_attribute", "True"); }
             }
-            field("icon", game::passive_icon(icon));
+            let icon_name = game::passive_icon(icon); field("icon", icon_name);
+            if art && icon_name.len > 0 { passive_artwork(art, images, icon_name, icon); }
             let slots, ok = gem_list(p, row, "Stats"); if !ok || slots.count > (if alt { 6 } else { 7 }) { fail(id); }
             var stats: game::Stat[>..] = []; var keys = str("");
             for i in slots.count {
@@ -250,6 +252,42 @@ fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
                 b.close_box();
                 draft_record(row, id, b.body, issues);
             } else { b.finish(out, "passive_skill", id, issues); }
+        }
+    }
+    if art { passive_artwork_4k(root, art); }
+}
+
+// Reused icons are emitted once. Two different source textures that would
+// overwrite each other are ambiguous, not a license to pick the first one.
+fn passive_artwork(art: Drafts&, seen: dictionary<const u8[:], const u8[:]>&, stem: u8[:], path: u8[:]) {
+    let name = str(stem, " passive skill icon.dds");
+    let existing = seen.get(name[..]);
+    if existing {
+        if existing != path { fail(str("Different passive artwork maps to ", name)); }
+        return;
+    }
+    page(art, name, path);
+    let next = art.pages[art.pages.len - 1];
+    seen.insert(next.label, next.body);
+}
+
+// PoE 2's icon exporter prefers the 4k sibling only when it exists in the
+// requested client. Missing bundle bytes are an error, not a lower-res choice.
+fn passive_artwork_4k(root: u8[:], art: Drafts&) {
+    if art.pages.len == 0 { return; }
+    var paths: u8[][>..] = [];
+    for image in art.pages {
+        let i = slash_after(image.body);
+        paths.push(str(image.body[..i], "4k/", image.body[i..]));
+    }
+    var index = storage::Index {};
+    if !storage::index_data(root, paths[..], index) { fail("Cannot read passive artwork index."); }
+    let archive = str(root, "/Content.ggpk");
+    let ggpk = file_exists(archive);
+    for candidate, i in paths {
+        let hit = index.entries.get(storage::key(candidate, index.seed));
+        if (hit && hit.bundle >= 0) || file_exists(str(root, "/", candidate)) || (ggpk && storage::archive_file(archive, candidate).size > 0) {
+            art.pages[i].body = retain(art.text, candidate);
         }
     }
 }

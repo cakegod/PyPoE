@@ -156,8 +156,8 @@ fn triage_cites(w:PlanWiki&,row:u8[:],b:VariantBinding,line:i64,kind:PlanEvidenc
     return false;
 }
 fn triage_binding_page(w:PlanWiki&,b:VariantBinding)->bool {
-    let page=str("Page:",b.page); let revision=w.revisions.get(b.page);
-    if !revision || revision!=b.revision || !w.confirmed.contains(b.page) || w.conflicts.contains(b.page) || w.unverified.contains(b.page) || w.identities.contains(page) {return false;}
+    let page=str("Page:",b.page);let claim=revision_at(w,b.page);
+    if claim.observed!=b.revision||!revision_verified(claim)||w.identities.contains(page){return false;}
     let head=w.identity_heads.get(page); var cursor=if head {head}else{-1}; var missing=false;
     while cursor>=0 {
         let row=w.facts[cursor].row; let _,role,target,ok=plan_triple(row);

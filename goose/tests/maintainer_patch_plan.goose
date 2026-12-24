@@ -374,3 +374,39 @@ fn test_surviving_typed_symbol_and_reference_dedup(t: Test&) {
         t.truth(find(result, str("\"symbol\":\"", symbol, "\"")) >= 0);
     }
 }
+
+fn test_distinct_unwitnessed_revision_facts(t: Test&) {
+    let identity = "Page:Alpha\tgame identity\tItem:A\n";
+    let revision41 = "Page:Alpha\trevision\t=41\n";
+    let revision42 = "Page:Alpha\trevision\t=42\n";
+    let witness41 = "Page:Alpha\trevision\t=41\tAlpha\t41\t0\tdirect\n";
+    let witness42 = "Page:Alpha\trevision\t=42\tAlpha\t42\t0\tdirect\n";
+    let citation41 = "Page:Alpha\tgame identity\tItem:A\tAlpha\t41\t1\tdirect\n";
+    let citation42 = "Page:Alpha\tgame identity\tItem:A\tAlpha\t42\t1\tdirect\n";
+    let facts = str(identity, revision41, revision41, revision42);
+    // Duplicate facts and repeated witnesses satisfy only the same metadata
+    // declaration; an alternative without evidence remains separately held.
+    var partial = maintainer::PlanWiki {};
+    let evidence = str(witness41, witness41, citation41);
+    t.truth(maintainer::plan_load_wiki(partial, facts, evidence));
+    var result = str("");
+    maintainer::plan_write_page(result, partial, "Page:Alpha");
+    t.truth(find(result, "\"page_revision\":null,\"page_revision_conflict\":true,\"page_revision_unverified\":true") >= 0);
+    let complete_evidence = str(evidence, witness42);
+    var complete = maintainer::PlanWiki {};
+    t.truth(maintainer::plan_load_wiki(complete, facts, complete_evidence));
+    result.clear();
+    maintainer::plan_write_page(result, complete, "Page:Alpha");
+    t.truth(find(result, "\"page_revision\":null,\"page_revision_conflict\":true") >= 0);
+    t.is_false(find(result, "\"page_revision_unverified\":true") >= 0);
+    // The first observed revision remains the reported raw observation,
+    // not the last citation or a guess from absent metadata.
+    for a_first in [true, false] {
+        let citations = if a_first { str(citation41, citation42) } else { str(citation42, citation41) };
+        var observed = maintainer::PlanWiki {};
+        t.truth(maintainer::plan_load_wiki(observed, identity, citations));
+        result.clear();
+        maintainer::plan_write_page(result, observed, "Page:Alpha");
+        t.truth(find(result, str("\"observed_revision\":", if a_first { 41 } else { 42 }, ",\"page_revision_unconfirmed\":true")) >= 0);
+    }
+}

@@ -104,7 +104,6 @@ struct Citations {
     direct: i32 = -1, second: i32 = -1, candidate: i32 = -1, unresolved: i32 = -1,
     omitted: bool = false, confidence: u8 = 0, revision_status: u8 = 0,
 }
-struct RetrievedRevision { metadata: i64 = 0, observed: i64 = 0, witnessed: bool = false, conflict: bool = false }
 const confidence_labels = ["direct", "candidate", "unresolved"];
 const revision_labels = ["verified", "missing", "unverified", "conflict"];
 root struct Retrieval {
@@ -115,7 +114,7 @@ root struct Retrieval {
     aliases: Alias[>..] = [],
     citation_of: i32[>..] = [], citations: Citations[>..] = [],
     evidence: const u8[:][>..] = [],
-    revisions: dictionary<const u8[:], RetrievedRevision> = dictionary<const u8[:], RetrievedRevision> {},
+    revisions: dictionary<const u8[:], PageRevision> = dictionary<const u8[:], PageRevision> {},
 }
 
 fn clean_field(text: u8[:]) -> bool {
@@ -132,12 +131,6 @@ fn entity_id(text: u8[:]) -> bool {
     return true;
 }
 
-fn wiki_only_node(entity: u8[:]) -> bool {
-    for kind in ["Page:", "CargoTable:", "CargoField:", "CSSClass:", "CSSId:", "ResourceLoader:", "TemplateParam:", "LuaFunction:", "Article:"] {
-        if starts_with(entity, kind) { return true; }
-    }
-    return false;
-}
 fn canonical_natural(text: u8[:]) -> i64 {
     if text.len == 0 || (text.len > 1 && text[0] == '0') { return -1; }
     for c in text { if c < '0' || c > '9' { return -1; } }
@@ -179,9 +172,7 @@ fn scan_facts(ix: Retrieval&, s: profiling::Snapshot&, input: u8[:], origin: u8,
         if origin == 2 && starts_with(entity, "Page:") && predicate == "revision" {
             if !literal { return false; }
             let rev = canonical_natural(target[1..]); if rev <= 0 { return false; }
-            let claim: RetrievedRevision& = ix.revisions.get_or_insert(entity[5..], RetrievedRevision {});
-            if claim.metadata != 0 && claim.metadata != rev { claim.conflict = true; }
-            claim.metadata = rev;
+            revision_claim(ix.revisions, entity[5..], rev, true);
         }
         let id = s.records.len as i32;
         if !s.counts.record(s.records, s.occurrences, row) {
@@ -207,13 +198,6 @@ fn scan_facts(ix: Retrieval&, s: profiling::Snapshot&, input: u8[:], origin: u8,
     }
     ix.literal_head.resize(s.names.len, profiling::Heads {});
     return true;
-}
-
-fn observe_revision(revisions: dictionary<const u8[:], RetrievedRevision>&, page: u8[:], rev: i64, metadata: bool) {
-    let claim: RetrievedRevision& = revisions.get_or_insert(page, RetrievedRevision {});
-    if (claim.observed != 0 && claim.observed != rev) || (claim.metadata != 0 && claim.metadata != rev) { claim.conflict = true; }
-    claim.observed = rev;
-    if metadata { claim.witnessed = true; }
 }
 
 // A citation must refer to an exact wiki fact with a positive revision and
@@ -269,13 +253,14 @@ fn scan_evidence(ix: Retrieval&, s: profiling::Snapshot&, input: u8[:]) -> bool 
 
 // Observe the complete validated evidence stream before deriving any
 // certainty. Keep this pass separate from citation-table growth.
-fn observe_evidence(revisions: dictionary<const u8[:], RetrievedRevision>&, input: u8[:]) {
+fn observe_evidence(revisions: dictionary<const u8[:], PageRevision>&, input: u8[:]) {
     var tail: const u8[:] = input;
     while tail.len > 0 {
         let row, rest, more = split_once(tail, '\n'); tail = rest;
         if row.len == 0 || row == evidence_header { continue; }
         let fields = split(row, '\t');
-        observe_revision(revisions, fields[3], canonical_natural(fields[4]), fields[5] == "0");
+        let claim: PageRevision& = revision_claim(revisions, fields[3], canonical_natural(fields[4]), false);
+        if fields[5] == "0" { claim.witnessed = true; }
     }
 }
 

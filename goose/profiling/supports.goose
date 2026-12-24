@@ -26,13 +26,13 @@ fn accepts(r: TypeRule&, types: bool[:]) -> bool, bool {
 }
 struct SupportGate {
     allow: TypeRule = TypeRule {}, exclude: TypeRule = TypeRule {},
-    weapon: bool = false, ignores_minions: bool = false,
+    weapon: bool = false, gems_only: bool = false, ignores_minions: bool = false,
 }
 fn flag(s: Snapshot&, id: i32, key: u8[:]) -> bool {
     return s.counts.contains(str(s.names[id], "\t", key, "\t=true"));
 }
 fn gate(s: Snapshot&, id: i32) -> SupportGate {
-    var r = SupportGate { ignores_minions: s.flag(id, "IgnoreMinionTypes") };
+    var r = SupportGate { gems_only: s.flag(id, "SupportsGemsOnly"), ignores_minions: s.flag(id, "IgnoreMinionTypes") };
     s.graph.each(id, false) { e =>
         let key, pos, numbered = split_once(s.edge_field(e), ' ');
         if key == "SupportWeaponRestrictions" { r.weapon = true; }

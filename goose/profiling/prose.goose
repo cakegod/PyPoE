@@ -5,7 +5,7 @@ fn evidence_header() -> const u8[:] { return "article\trevision\tdraft\thold\tli
 
 // Only a single literal target, never a link label or an inferred tier.
 fn named_support(text: u8[:]) -> const u8[:] {
-    var target = text;
+    var target: const u8[:] = text;
     if (starts_with(text, "{{il|") || starts_with(text, "{{sl|")) && ends_with(text, "}}") {
         let title, alias, ok = split_once(text[5..text.len-2], '|'); target = trim(title);
     } else if starts_with(text, "[[") && ends_with(text, "]]") {

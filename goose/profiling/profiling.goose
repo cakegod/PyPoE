@@ -16,6 +16,7 @@ import .patterns;
 import .claims;
 import .prose;
 import .supports;
+import .contexts;
 import .revisions;
 import game from "../game";
 import dictionary;

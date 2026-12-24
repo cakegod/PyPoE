@@ -8,13 +8,13 @@ import std;
 
 fn main() {
     let a = args();
-    if a.len < 6 || a.len > 8 { abort("explore OLD_PATCH OLD_FACTS NEW_PATCH NEW_FACTS OUTPUT_PREFIX [ARTICLES_TSV [VERSION_SNAPSHOT_JSON]]"); }
+    if a.len < 6 || a.len > 9 { abort("explore OLD_PATCH OLD_FACTS NEW_PATCH NEW_FACTS OUTPUT_PREFIX [ARTICLES_TSV [VERSION_SNAPSHOT_JSON [OBSERVATIONS_TSV]]] (use - to omit optional inputs)"); }
     var left = str(""); var right = str("");
     var g = profiling::Graph {}; var h = profiling::Graph {};
     var old = profiling::Snapshot { g }; var now = profiling::Snapshot { h };
     if !read_file(a[2], left) || !read_file(a[4], right) { abort("snapshot"); }
     var articles = str("");
-    if a.len >= 7 {
+    if a.len >= 7 && a[6] != "-" {
         var overlay = profiling::Facts {};
         if !read_file(a[6], articles) || !overlay.article_facts(articles) { abort(a[6]); }
         left.push('\n'); right.push('\n'); left.append(overlay.rows); right.append(overlay.rows);
@@ -27,7 +27,7 @@ fn main() {
     now.differences(old, "added", delta, impact, focus);
     var patterns = str(""); profiling::change_groups(old, now, delta, patterns);
     var bullets = str(""); var rev: i64 = 0;
-    if a.len == 8 {
+    if a.len >= 8 && a[7] != "-" {
         var raw = str(""); if !read_file(a[7], raw) { abort(a[7]); }
         rev = profiling::version_bullets(raw, a[3], bullets);
         if rev <= 0 { abort("missing or mismatched release notes"); }
@@ -37,11 +37,18 @@ fn main() {
     var before = profiling::SupportMatrix {}; var current = profiling::SupportMatrix {};
     before.build_matrix(old); current.build_matrix(now);
     var pairs = str(""); var roster = str(""); profiling::support_changes(old, before, now, current, pairs, roster);
+    var actors = profiling::SupportContexts {}; actors.index_contexts(now);
+    var plan = str(""); profiling::playtest_plan(a[3], pairs, plan);
+    var tests = str(""); var observations = str("");
+    if a.len >= 9 && a[8] != "-" && (!read_file(a[8], tests) || tests.len == 0) { abort(a[8]); }
+    if !actors.observations(now, a[3], tests, observations) { abort("Invalid observations: check patch, skill and support IDs, context and evidence"); }
     var matrix = str(""); before.matrix_tsv(old, matrix);
     fn save(suffix: u8[:], contents: u8[:]) {
         if !write_file(str(a[5], suffix), contents) { abort(suffix); }
     }
+    save(".playtest.tsv", plan); save(".observations.tsv", observations);
     save(".supports-old.tsv", matrix);
+    matrix.clear(); actors.context_matrix(now, matrix); save(".contexts.tsv", matrix);
     matrix.clear(); current.matrix_tsv(now, matrix); save(".supports-new.tsv", matrix);
     save(".supports.tsv", pairs); save(".patterns.tsv", patterns); save(".articles.tsv", report);
     save(".supports-roster.tsv", roster);

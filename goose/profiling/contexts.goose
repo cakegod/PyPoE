@@ -1,0 +1,137 @@
+namespace profiling;
+import std;
+
+// Evaluate separate actors. A union of two effects' types can satisfy an AND
+// that neither effect satisfies. Reuse one sparse membership buffer per build.
+struct Actor { skill: i32, minion: bool }
+root struct SupportContexts {
+    support: i32[>..] = [], gates: SupportGate[>..] = [], column: i32[>..] = [],
+    actors: Actor[>..] = [], row: i32[>..] = [], codes: u8[>..] = [],
+    present: bool[>..] = [], touched: i32[>..] = [], weapons: i32[>..] = [],
+}
+fn prepare(c: SupportContexts&, s: Snapshot&, a: Actor, quality: u8[:], linked: i32 = -1) -> BaseTypes {
+    for id in c.touched { c.present[id] = false; }
+    c.touched.clear(); c.weapons.clear();
+    var base = BaseTypes { blocked: s.flag(a.skill, "CannotBeSupported") };
+    fn add(t: i32) { if !c.present[t] { c.touched.push(t); c.present[t] = true; } }
+    s.graph.each(a.skill, false) { e =>
+        let role, pos, ok = split_once(s.edge_field(e), ' ');
+        if role == "primary" && s.counts.contains(str(s.names[e.dst], "\tImplicitStats\tStat:display_no_sockets")) { base.socketless = true; }
+        if role == "WieldableClasses" { c.weapons.push(e.dst); }
+        if role == (if a.minion { "MinionActiveSkillTypes" } else { "ActiveSkillTypes" }) { add(e.dst); base.count++; }
+        if role == (if a.minion { "AddMinionTypes" } else { "AddTypes" }) {
+            if quality == "on" { add(e.dst); }
+            else if quality != "off" { base.conditional = true; }
+        }
+    };
+    if linked >= 0 {
+        s.graph.each(linked, false) { e =>
+            let role, pos, ok = split_once(s.edge_field(e), ' ');
+            if role == (if a.minion { "AddedMinionActiveSkillTypes" } else { "AddedActiveSkillTypes" }) { add(e.dst); }
+        };
+    }
+    return base;
+}
+fn context_code(c: SupportContexts&, s: Snapshot&, base: BaseTypes, minion: bool, j: i64, origin: u8[:], weapon: i32) -> u8 {
+    let rule = &c.gates[j];
+    if minion && rule.ignores_minions { return 'I'; }
+    if weapon >= 0 && c.weapons.len > 0 && !contains(c.weapons, weapon) { return 'D'; }
+    let result = support_code(rule, base, c.present);
+    if result != 'W' && result != 'P' { return result; }
+    if rule.gems_only && origin != "gem" { return if origin == "" { '?' } else { 'G' }; }
+    if result != 'W' { return result; }
+    if weapon < 0 && c.weapons.len == 0 { return 'W'; }
+    var overlap = 0;
+    s.graph.each(c.support[j], false) { e =>
+        if s.edge_field(e) == "SupportWeaponRestrictions" {
+            if (weapon >= 0 && weapon == e.dst) || (weapon < 0 && contains(c.weapons, e.dst)) { overlap++; }
+        }
+    };
+    if overlap == 0 { return 'D'; }
+    return if weapon >= 0 || overlap == c.weapons.len { 'P' } else { 'W' };
+}
+fn index_contexts(c: SupportContexts&, s: Snapshot&) {
+    c.column.resize(s.names.len, -1); c.row.resize(s.names.len, -1); c.present.resize(s.names.len, false);
+    for e in s.graph.edges {
+        if !starts_with(s.names[e.dst], "Skill:") { continue; }
+        let role = s.edge_field(e);
+        if role != "grants" && !(starts_with(s.names[e.src], "Gem:") && (role == "primary" || role == "additional effect" || role == "minion command")) { continue; }
+        if s.flag(e.dst, "IsSupport") {
+            if role == "primary" && c.column[e.dst] < 0 {
+                c.column[e.dst] = c.support.len as i32; c.support.push(e.dst); c.gates.push(s.gate(e.dst));
+            }
+        } else if c.row[e.dst] < 0 {
+            c.row[e.dst] = c.actors.len as i32; c.actors.push(Actor { e.dst, false });
+            var minion = false;
+            s.graph.each(e.dst, false) { t => if starts_with(s.edge_field(t), "MinionActiveSkillTypes ") { minion = true; } };
+            if minion { c.actors.push(Actor { e.dst, true }); }
+        }
+    }
+    for actor in c.actors {
+        let base = c.prepare(s, actor, "");
+        for j in c.support.len { c.codes.push(c.context_code(s, base, actor.minion, j, "", -1)); }
+    }
+}
+fn actor_row(c: SupportContexts&, id: i32, minion: bool) -> i64 {
+    let r = c.row[id] as i64;
+    if !minion { return r; }
+    if r < 0 || r+1 >= c.actors.len || c.actors[r+1].skill != id { return -1; }
+    return r+1;
+}
+fn predict(c: SupportContexts&, s: Snapshot&, id: i32, support: i32, minion: bool, origin: u8[:], weapon: u8[:], quality: u8[:], linked: i32) -> u8 {
+    if id < 0 || support < 0 || support == linked || c.actor_row(id, minion) < 0 || c.column[support] < 0 { return '?'; }
+    var weapon_id: i32 = -1;
+    if weapon.len > 0 { let w = s.nodes.get(str("WeaponClass:", weapon)); guard w else { return '?'; } weapon_id = w; }
+    if linked >= 0 {
+        if c.column[linked] < 0 { return '?'; }
+        // A linked support cannot bootstrap itself. Minion type additions
+        // come from the summoner; active additions stay on the tested actor.
+        let plain = c.prepare(s, Actor { id, false }, quality);
+        if c.context_code(s, plain, false, c.column[linked], origin, weapon_id) != 'P' { return '?'; }
+    }
+    let base = c.prepare(s, Actor { id, minion }, quality, linked);
+    return c.context_code(s, base, minion, c.column[support], origin, weapon_id);
+}
+fn context_matrix(c: SupportContexts&, s: Snapshot&, out: u8[>..]&) {
+    out.append("effect\tactor"); for id in c.support { format(out, "\t", s.names[id]); } out.push('\n');
+    for a, i in c.actors {
+        format(out, s.names[a.skill], if a.minion { "\tminion" } else { "\teffect" });
+        for j in c.support.len { out.push('\t'); out.push(c.codes[i*c.support.len + j]); } out.push('\n');
+    }
+}
+
+fn observation_header() -> const u8[:] {
+    return "patch\teffect\tsupport\tactor\tsource\tweapon\tquality_types\tlinked_support\tobserved\tevidence\n";
+}
+fn playtest_plan(patch: u8[:], changes: u8[:], plan: u8[>..]&) {
+    plan.append(observation_header());
+    for line, i in split(changes, '\n') {
+        if i == 0 || line.len == 0 { continue; }
+        let fields = split(line, '\t'); format(plan, patch, "\t", fields[0], "\t", fields[1], "\teffect\t\t\t\t\t\t\n");
+    }
+}
+fn node_id(s: Snapshot&, name: u8[:]) -> i32 {
+    let id = s.nodes.get(name); if id { return id; } return -1;
+}
+fn observations(c: SupportContexts&, s: Snapshot&, patch: u8[:], text: u8[:], out: u8[>..]&) -> bool {
+    let header = observation_header(); format(out, header[..header.len-1], "\twithout_link\tpredicted\tresult\n");
+    if text.len == 0 { return true; }
+    if !starts_with(text, header) { return false; }
+    for row in split(text[header.len..], '\n') {
+        if row.len == 0 { continue; }
+        let f = split(row, '\t');
+        if f.len != 10 || f[0] != patch || (f[3] != "effect" && f[3] != "minion") || contains(row, '\r') { return false; }
+        if f[8].len == 0 && f[9].len == 0 { continue; }
+        if (f[8] != "pass" && f[8] != "fail") || trim(f[9]).len == 0 { return false; }
+        if f[4] != "gem" && f[4] != "item" && f[4] != "passive" { return false; }
+        if f[6] != "" && f[6] != "off" && f[6] != "on" { return false; }
+        let id = s.node_id(f[1]); let sup = s.node_id(f[2]); let linked = s.node_id(f[7]);
+        if id < 0 || sup < 0 || c.actor_row(id, f[3] == "minion") < 0 || c.column[sup] < 0 { return false; }
+        if f[7].len > 0 && (linked < 0 || c.column[linked] < 0 || linked == sup) { return false; }
+        let without = c.predict(s, id, sup, f[3] == "minion", f[4], f[5], f[6], -1);
+        let code = if linked < 0 { without } else { c.predict(s, id, sup, f[3] == "minion", f[4], f[5], f[6], linked) };
+        let result = if contains("?WQ", code) { "Unresolved" } else if (code == 'P') == (f[8] == "pass") { "Consistent" } else { "Review" };
+        format(out, row, "\t"); out.push(without); out.push('\t'); out.push(code); format(out, "\t", result, "\n");
+    }
+    return true;
+}

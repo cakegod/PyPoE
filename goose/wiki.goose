@@ -220,10 +220,15 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     if folder || target != "-" { check_output(target); }
     let images = local_path(m.images);
     var staged_art: u8[>..] = [];
-    if art.pages.len > 0 {
-        if (folder || target != "-") && (images == target || starts_with(images, str(target, "/")) || starts_with(target, str(images, "/"))) { fail("Choose separate draft and image destinations."); }
+    if m.images.len > 0 {
+        if (folder || target != "-") && shadow(terminated(target), terminated(images), 0) != 0 { fail("Choose separate draft and image destinations."); }
         check_output(images);
+    }
+    if art.pages.len > 0 {
         staged_art = prepare_art(root, art, images, if m.image_format.len == 0 { "dds" } else { m.image_format });
+    } else if m.images.len > 0 && r.topic == "passive" {
+        // Passive exporters publish an empty image directory when the selected rows have no icon.
+        staged_art = stage_root(images);
     }
     publish(out.pages[..], target, folder, quiet) { p, label, draft =>
         if p.hold.len > 0 { label.append(review_filename(p.label)); } else { label.append(p.label); }

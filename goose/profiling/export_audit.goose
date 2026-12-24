@@ -84,12 +84,24 @@ struct StatCoverage {
 
 // Iterate physical links, not draft fields. The wiki packs populated modifier
 // slots in order; buff definitions supply IDs, templates supply amounts.
-fn check_slots(counts: StatCoverage&, topic: u8[:], tables: game::Table[:], row: i64, id: u8[:], fields: DraftFields&) {
+fn check_slots(counts: StatCoverage&, topic: u8[:], tables: game::Table[:], row: i64, id: u8[:], fields: DraftFields&, book: game::Descriptions? = null, file: i64 = -1) {
     let source = tables[0]; let stats = tables[tables.len - 1];
     let key = stats.column("Id"); var slot = 0;
     let public = stats.column("IsPublic");
     let text = fields.values.get("stat_text");
-    var unexplained = -1;
+    var blank = false;
+    var inputs: game::Stat[>..] = []; var names: u8[>..] = [];
+    if topic == "mod" && (!text || text.len == 0) {
+        for i in 1..9 {
+            let link = source.cells(row, source.column(str("Stat", i)));
+            if link.missing(0) { continue; }
+            let name, ok = stats.text(link.integer(0), key); if !ok { abort(id); }
+            let start = names.len; names.append(name);
+            let low = source.cells(row, source.column(str("Stat", i, "Min")));
+            let high = source.cells(row, source.column(str("Stat", i, "Max")));
+            inputs.push(game::Stat { names[start..], low.integer(0), high.integer(0) });
+        }
+    }
     fn identity(n: i64) {
         if n < 0 || n >= stats.count { abort(id); }
         let expected, ok = stats.text(n, key); if !ok || expected.len == 0 { abort(id); }
@@ -97,7 +109,12 @@ fn check_slots(counts: StatCoverage&, topic: u8[:], tables: game::Table[:], row:
         if !text || text.len == 0 {
             let flag = stats.cells(n, public);
             if flag.count != 1 { abort(id); }
-            if flag.integer(0) != 0 && unexplained < 0 { unexplained = n; }
+            if flag.integer(0) != 0 {
+                blank = true;
+                let linked = topic == "mod" && buff_linked(source, tables[1], row, n);
+                let status = if linked { "buff_linked" } else if book { rule_status(book, file, expected, inputs) } else { "unchecked" };
+                print("public_without_text\t", topic, "\t", id, "\t", row, "\t", expected, "\t", slot, "\t", status);
+            }
         }
         let status = identity_status(fields, slot, expected);
         if status == "matched" { counts.matched++; return; }
@@ -150,15 +167,40 @@ fn check_slots(counts: StatCoverage&, topic: u8[:], tables: game::Table[:], row:
             for j in links.count { identity(links.integer(j)); amount("_value", amounts, j); }
         }
     }
-    // A public flag alone does not establish a missing tooltip. Report one
-    // lead per draft rather than assuming a sentence per stat.
-    if unexplained >= 0 {
-        let stat, ok = stats.text(unexplained, key);
-        counts.no_text++; print("public_without_text\t", topic, "\t", id, "\t", row, "\t", stat);
-    }
+    if blank { counts.no_text++; }
     for name in fields.names {
         if !starts_with(name, "stat") || !ends_with(name, "_id") || name.len < 8 { continue; }
         let n, ok = parse_int(name[4..name.len - 3]);
         if ok && (n <= 0 || n > slot) { counts.extra++; print("extra_stat\t", topic, "\t", id, "\t", row, "\t", n); }
     }
+}
+
+fn rule_status(book: game::Descriptions&, file: i64, stat: u8[:], inputs: game::Stat[:]) -> const u8[:] {
+    if file < 0 { return "unchecked"; }
+    var hits: i64[>..] = [];
+    if book.lookup_groups(file, game::stat_alias(stat), false, hits) { return "suppressed"; }
+    if hits.len == 0 { return "no_rule"; }
+    var partial = false;
+    for hit in hits {
+        var low: i64[>..] = []; var high: i64[>..] = [];
+        let rule, missing = game::select_rule(book.groups[hit], inputs, false, low, high);
+        if rule.template.len == 0 { continue; }
+        if missing == 0 { return "matching_rule"; }
+        partial = true;
+    }
+    return if partial { "partial_inputs" } else { "no_matching_text" };
+}
+
+fn buff_linked(mods: game::Table&, buffs: game::Table&, row: i64, stat: i64) -> bool {
+    let first = mods.cells(row, mods.column("BuffTemplate"));
+    let others, valid = mods.list(row, mods.column("BuffTemplate2"));
+    if !valid { abort("invalid modifier buff list"); }
+    for i in others.count + 1 {
+        if i == 0 && first.missing(0) { continue; }
+        let owner = if i == 0 { first.integer(0) } else { others.integer(i - 1) };
+        let stats, ok = buffs.list(owner, buffs.column("Stats"));
+        if !ok { abort("invalid buff stats"); }
+        for j in stats.count { if stats.integer(j) == stat { return true; } }
+    }
+    return false;
 }

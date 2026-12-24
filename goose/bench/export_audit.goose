@@ -1,4 +1,5 @@
 // Independent of the renderers and of patch predictions. English PoE 2 only.
+import gems from "../gems";
 import game from "../game";
 import profiling from "../profiling";
 import storage from "../storage";
@@ -117,6 +118,14 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
         property("spirit_reservation_flat", 3, "Reservation"); property("attack_speed_multiplier", 3, "AttackSpeedMultiplier", 1, 100);
         property("damage_multiplier", 4, "BaseMultiplier", 100, 10000); property("level_requirement", 5, "Level");
     }
+    var book = game::Descriptions {};
+    let domains = game::mod_domains(false, build);
+    var csds: u8[][>..] = [];
+    var client = storage::Index {};
+    if topic == "mod" {
+        for domain in domains { csds.push(str("Data/StatDescriptions/", game::mod_csd(false, domain, 0))); }
+        if !storage::index_data(root, csds[..], client) { abort("description index"); }
+    }
     var text: u8[>..] = []; var drafts = profiling::ItemDrafts {};
     if !read_file(path, text) || !drafts.index_items(text, topic) { abort(path); }
     var passed = 0; var failed = 0; var missing = 0; var covered = 0;
@@ -131,7 +140,22 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
         if reverse {
             if base < 0 { extra++; print("extra_draft\t", topic, "\t", id); }
             else if alt { seen[tables[0].count + base] = true; counts.check_slots("alternate", tables[3..], base, id, f); }
-            else { seen[base] = true; counts.check_slots(topic, tables, base, id, f); }
+            else {
+                seen[base] = true;
+                var file = -1;
+                let description = f.values.get("stat_text");
+                if topic == "mod" && (!description || description.len == 0) {
+                    let cell = tables[0].cells(base, tables[0].column("Domain"));
+                    let domain = cell.integer(0);
+                    if domain > 0 && domain <= domains.len {
+                        let path = str("Data/StatDescriptions/", game::mod_csd(false, domains[domain - 1], 0));
+                        var err: u8[>..] = [];
+                        file = read_stat_file(book, root, path, "English", client, err, true);
+                        if err.len > 0 { abort(err); }
+                    }
+                }
+                counts.check_slots(topic, tables, base, id, f, book, file);
+            }
         }
         let prior = passed + failed + missing;
         for key in f.names {
@@ -235,7 +259,7 @@ fn main() {
     let build = source::client_build(a[2], a[1]); if build.failed { abort(build.text); }
     print("audit_build\t", a[1]);
     audit(a[1], a[2], "item", a[3], ["BaseItemTypes", "AttributeRequirements", "WeaponTypes", "ArmourTypes", "ShieldTypes", "Flasks"]);
-    audit(a[1], a[2], "mod", a[4], ["Mods", "Stats"]);
+    audit(a[1], a[2], "mod", a[4], ["Mods", "BuffTemplates", "Stats"]);
     audit(a[1], a[2], "passive", a[5], ["PassiveSkills", "BuffTemplates", "BuffDefinitions", "AlternatePassiveSkills", "Stats"]);
     audit(a[1], a[2], "gem", a[6], ["BaseItemTypes", "SkillGems", "GrantedEffects", "GrantedEffectsPerLevel", "GrantedEffectStatSetsPerLevel", "ItemExperiencePerLevel"]);
 }

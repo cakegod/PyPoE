@@ -83,3 +83,13 @@ fn test_alternate_range(t: Test&) {
     t.is_false(profiling::excluded_alternate("kalguur_notable1"));
     t.truth(profiling::excluded_alternate("vaal_test"));
 }
+
+fn test_primary_rule(t: Test&) {
+    var book = game::Descriptions {};
+    t.truth(book.index_text("x", "description\n1 damage\n1\n# \"Damage\"\nno_description hidden", "English"));
+    let values = [game::Stat { "damage", 1, 1 }];
+    t.equal(profiling::rule_status(book, 0, "damage", values), "matching_rule");
+    t.equal(profiling::rule_status(book, 0, "hidden", values), "suppressed");
+    t.equal(profiling::rule_status(book, 0, "other", values), "no_rule");
+    t.equal(profiling::rule_status(book, -1, "hidden", values), "unchecked");
+}

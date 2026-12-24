@@ -4,6 +4,7 @@ import source from "../source";
 import maintainer from "../maintainer";
 import profiling from "../profiling";
 import dictionary;
+import json;
 import os;
 import std;
 
@@ -98,33 +99,180 @@ fn index(args: u8[:][:]) {
         abort("Cannot save the wiki index");
     }
 }
-fn context(args: u8[:][:]) {
-    if args.len < 3 || args.len > 4098 { abort("Expected retrieval TSV, byte limit and 1 to 4096 API snapshots"); }
-    let limit = bounded_number(args[1], 256, 16 * 1024 * 1024);
-    var retrieval = str(""); read_bounded(args[0], maintainer::max_fact_bytes, retrieval);
+fn json_fields(obj: json::Node?, allowed: const u8[:][:], minimum: i64) -> bool {
+    if !profiling::snapshot_object(obj) { return false; }
+    guard obj else { return false; }
+    var n = 0; var valid = true;
+    json::each(obj) { member => n++; if !contains(allowed, member.key) { valid = false; } };
+    return valid && n >= minimum && n <= allowed.len;
+}
+fn json_string(obj: json::Node&, key: u8[:]) -> const u8[:] {
+    let value, ok = json::as_string(json::member(obj, key));
+    if !ok { abort(str("Expected string JSON field: ", key)); }
+    return value;
+}
+fn json_int(obj: json::Node&, key: u8[:]) -> i64 {
+    let value, ok = json::as_i64(json::member(obj, key));
+    if !ok { abort(str("Expected integer JSON field: ", key)); }
+    return value;
+}
+fn parse_document(path: u8[:], limit: i64, raw: u8[>..]&, nodes: json::Node[>..]&, decoded: u8[>..]&) -> json::Node& {
+    read_bounded(path, limit, raw);
+    if !source::valid_utf8(raw) { abort("Invalid UTF-8 JSON input"); }
+    let root, error = json::parse(raw, nodes, decoded);
+    guard root else { abort(str("Invalid JSON: ", path)); }
+    return root;
+}
+fn with_snapshots<F>(paths: u8[:][:]) {
+    if paths.len < 1 || paths.len > 4096 { abort("Expected 1 to 4096 API snapshots"); }
     var raw = str(""); var snapshots: const u8[:][>..] = [];
-    for path in args[2..] {
+    for path in paths {
         let start = raw.len;
         read_bounded(path, min(MAX_SNAPSHOT, MAX_BATCH - start), raw);
         snapshots.push(raw[start..]);
     }
+    F(snapshots[..]);
+}
+fn context(args: u8[:][:]) {
+    let limit = bounded_number(args[1], 256, 16 * 1024 * 1024);
+    var retrieval = str(""); read_bounded(args[0], maintainer::max_fact_bytes, retrieval);
     var out = str("");
-    if !maintainer::pack_context(retrieval, snapshots, limit, out) { abort("Invalid retrieval or source snapshots"); }
+    with_snapshots(args[2..]) { snapshots =>
+        if !maintainer::pack_context(retrieval, snapshots, limit, out) { abort("Invalid retrieval or source snapshots"); }
+    };
     if out.len > limit { abort("Context exceeds byte budget"); }
     write_stdout(out);
+}
+fn prose(args: u8[:][:]) {
+    let limit = bounded_number(args[2], 1, 1000); let bytes = bounded_number(args[3], 256, 16 * 1024 * 1024);
+    if args[1].len == 0 || args[1].len > 256 { abort("Expected a nonempty QUERY of at most 256 bytes"); }
+    var retrieval = str("");
+    if args[0] != "-" { read_bounded(args[0], maintainer::max_fact_bytes, retrieval); }
+    var out = str("");
+    with_snapshots(args[4..]) { snapshots =>
+        if !maintainer::search_prose(snapshots, args[1], retrieval, limit, bytes, out) { abort("Invalid prose search inputs"); }
+    };
+    if out.len > bytes { abort("Prose search exceeds byte budget"); }
+    write_stdout(out);
+}
+fn read_retrieval_inputs(args: u8[:][:], game: u8[>..]&, wiki: u8[>..]&, evidence: u8[>..]&) {
+    read_bounded(args[0], maintainer::max_fact_bytes, game);
+    read_bounded(args[1], maintainer::max_fact_bytes - game.len, wiki);
+    read_bounded(args[2], maintainer::max_fact_bytes, evidence);
+}
+fn query_batch(args: u8[:][:]) {
+    var raw = str(""); var nodes: json::Node[>..] = []; var decoded = str("");
+    let requests .= parse_document(args[3], 256 * 1024, raw, nodes, decoded);
+    if !profiling::snapshot_array(requests) { abort("Expected JSON array of query requests"); }
+    var queries: maintainer::RetrievalQuery[>..] = [];
+    json::each(requests) { row =>
+        if queries.len >= maintainer::max_queries || !json_fields(row, ["query", "limit"], 2) {
+            abort("Expected 1 to 100 query objects with query and limit fields");
+        }
+        queries.push(maintainer::RetrievalQuery { json_string(row, "query"), json_int(row, "limit") });
+    };
+    if queries.len == 0 { abort("Expected at least one query request"); }
+    var game = str(""); var wiki = str(""); var evidence = str("");
+    read_retrieval_inputs(args, game, wiki, evidence);
+    var line = str("");
+    // The native API validates the shared corpus and aggregate row allowance
+    // before invoking any callback. Individual query failures remain local.
+    let ok = maintainer::retrieve_many(game, wiki, evidence, queries) { i, valid, result =>
+        line.clear();
+        format(line, "{\"index\":", i+1, ",\"query\":"); json::format_string(line, queries[i].query);
+        format(line, ",\"limit\":", queries[i].limit, ",\"ok\":", if valid { "true" } else { "false" }, ",\"tsv\":");
+        if valid { json::format_string(line, result); } else { line.append("null"); }
+        line.append("}\n"); write_stdout(line);
+    };
+    if !ok { abort("Invalid batch retrieval corpus or aggregate limit"); }
+}
+fn load_corpus(c: maintainer::Corpus&, path: u8[:], prior: maintainer::Corpus? = null) {
+    var spec = str(""); var nodes: json::Node[>..] = []; var decoded = str("");
+    let root .= parse_document(path, 4 * 1024 * 1024, spec, nodes, decoded);
+    if !json_fields(root, ["site", "batches", "inventory"], 2) { abort("Invalid corpus specification"); }
+    let site = json_string(root, "site");
+    let batches = json::member(root, "batches"); guard batches else { abort("Expected corpus batches array"); }
+    if !profiling::snapshot_array(batches) { abort("Expected corpus batches array"); }
+    var count = 0;
+    json::each(batches) { batch =>
+        count++; if count > maintainer::corpus_max_batches || !json_fields(batch, ["path", "format"], 2) { abort("Invalid corpus batch"); }
+        let name = json_string(batch, "path"); let kind = json_string(batch, "format");
+        if name.len == 0 || contains(name, 0) { abort("Invalid corpus batch path"); }
+        let format = if kind == "api" { maintainer::CorpusFormat.Api } else if kind == "jsonl" { maintainer::CorpusFormat.JsonLines }
+                     else { abort("Unsupported corpus batch format"); };
+        var raw = str(""); read_bounded(name, maintainer::corpus_max_batch, raw);
+        let result = maintainer::corpus_add(c, site, raw, format, prior);
+        if result != maintainer::CorpusResult.Added && result != maintainer::CorpusResult.Reused { abort(str("Corpus batch rejected: ", result, " (", name, ")")); }
+    };
+    if count == 0 { abort("Expected at least one corpus batch"); }
+    let inventory = json::member(root, "inventory");
+    if inventory {
+        if !json_fields(inventory, ["path", "complete_namespaces"], 2) { abort("Invalid inventory specification"); }
+        let name = json_string(inventory, "path");
+        if name.len == 0 || contains(name, 0) { abort("Invalid inventory path"); }
+        let scope = json::member(inventory, "complete_namespaces"); guard scope else { abort("Invalid complete namespace list"); }
+        if !profiling::snapshot_array(scope) { abort("Invalid complete namespace list"); }
+        var namespaces: i64[>..] = [];
+        json::each(scope) { n =>
+            let id, ok = json::as_i64(n);
+            if !ok || namespaces.len >= 128 { abort("Invalid complete namespace ID"); }
+            namespaces.push(id);
+        };
+        var raw = str(""); read_bounded(name, maintainer::corpus_max_batch, raw);
+        let result = maintainer::corpus_verify_inventory(c, site, raw, namespaces);
+        if result != maintainer::CorpusResult.Complete && result != maintainer::CorpusResult.Incomplete { abort(str("Inventory rejected: ", result)); }
+    }
+}
+fn corpus(args: u8[:][:]) {
+    var before = maintainer::Corpus {};
+    load_corpus(before, args[0]); var out = str("");
+    if args.len == 2 {
+        var after = maintainer::Corpus {};
+        load_corpus(after, args[1], before);
+        maintainer::corpus_delta(before, after, out);
+    } else { maintainer::corpus_manifest(before, out); }
+    write_stdout(out);
+}
+fn observe(args: u8[:][:]) {
+    var spec = str(""); var nodes: json::Node[>..] = []; var decoded = str("");
+    let root .= parse_document(args[0], 64 * 1024, spec, nodes, decoded);
+    if !json_fields(root, ["title", "ns", "pageid", "revid", "captured_at", "sha256", "site"], 7) { abort("Invalid parse capture metadata"); }
+    let capture = maintainer::ParseCapture {
+        title: json_string(root, "title"), ns: json_int(root, "ns"), pageid: json_int(root, "pageid"),
+        revid: json_int(root, "revid"), captured_at: json_string(root, "captured_at"),
+        sha256: json_string(root, "sha256"), site: json_string(root, "site"),
+    };
+    var raw = str(""); var wiki = str(""); var evidence = str("");
+    read_bounded(args[1], MAX_SNAPSHOT, raw); read_bounded(args[2], MAX_TSV, wiki); read_bounded(args[3], MAX_TSV, evidence);
+    var observations = str(""); var coverage = str(""); var comparison = str("");
+    if !maintainer::compare_observed(raw, capture, wiki, evidence, observations, coverage, comparison, source::sha256_hex) {
+        abort("Invalid parse capture or static index");
+    }
+    fn save(suffix: u8[:], bytes: u8[:]) {
+        let path = str(args[4], suffix);
+        if contains(args[..4], path[..]) || !write_file_atomic(path, bytes) { abort(str("Cannot save ", path)); }
+    }
+    if args[4].len == 0 { abort("Expected nonempty observed output prefix"); }
+    // Validate all output paths before replacing any file.
+    for suffix in [".observed.tsv", ".coverage.tsv", ".comparison.tsv"] {
+        if contains(args[..4], str(args[4], suffix)[..]) { abort("Input and output paths overlap"); }
+    }
+    save(".observed.tsv", observations); save(".coverage.tsv", coverage); save(".comparison.tsv", comparison);
 }
 fn main() {
     let a = args();
     if a.len >= 4 && a[1] == "index" { index(a[2..]); return; }
     if a.len >= 5 && a[1] == "context" { context(a[2..]); return; }
+    if a.len >= 7 && a[1] == "prose" { prose(a[2..]); return; }
+    if a.len == 6 && a[1] == "query-batch" { query_batch(a[2..]); return; }
+    if (a.len == 3 && a[1] == "corpus-manifest") || (a.len == 4 && a[1] == "corpus-delta") { corpus(a[2..]); return; }
+    if a.len == 7 && a[1] == "observe" { observe(a[2..]); return; }
     if a.len == 7 && (a[1] == "query" || a[1] == "patch" || a[1] == "wiki-impact") {
         let limit = bounded_number(a[6], 1, 1000);
         var old = str(""); var game = str(""); var wiki = str(""); var evidence = str(""); var result = str("");
         if a[1] == "query" {
             if a[5].len == 0 || a[5].len > 256 { abort("Expected a nonempty QUERY of at most 256 bytes"); }
-            read_bounded(a[2], maintainer::max_fact_bytes, game);
-            read_bounded(a[3], maintainer::max_fact_bytes - game.len, wiki);
-            read_bounded(a[4], maintainer::max_fact_bytes, evidence);
+            read_retrieval_inputs(a[2..5], game, wiki, evidence);
             if !maintainer::retrieve(game, wiki, evidence, a[5], limit, result) { abort("Invalid retrieval inputs"); }
         } else {
             read_bounded(a[2], MAX_TSV, old); read_bounded(a[3], MAX_TSV, game);
@@ -135,5 +283,5 @@ fn main() {
         }
         write_stdout(result); return;
     }
-    abort("maintainer index OUTPUT_PREFIX API_JSON... | maintainer query GAME_FACTS WIKI_FACTS EVIDENCE QUERY LIMIT | maintainer patch OLD_FACTS NEW_FACTS WIKI_FACTS EVIDENCE LIMIT | maintainer context RETRIEVAL_TSV BYTE_LIMIT API_JSON... | maintainer wiki-impact OLD_WIKI OLD_EVIDENCE NEW_WIKI NEW_EVIDENCE LIMIT");
+    abort("maintainer index OUTPUT_PREFIX API_JSON... | maintainer query GAME_FACTS WIKI_FACTS EVIDENCE QUERY LIMIT | maintainer patch OLD_FACTS NEW_FACTS WIKI_FACTS EVIDENCE LIMIT | maintainer context RETRIEVAL_TSV BYTE_LIMIT API_JSON... | maintainer wiki-impact OLD_WIKI OLD_EVIDENCE NEW_WIKI NEW_EVIDENCE LIMIT | maintainer query-batch GAME_FACTS WIKI_FACTS EVIDENCE REQUESTS_JSON | maintainer prose TSV_OR_DASH QUERY LIMIT BYTE_LIMIT API_JSON... | maintainer corpus-manifest SPEC_JSON | maintainer corpus-delta OLD_SPEC NEW_SPEC | maintainer observe CAPTURE_JSON PARSE_JSON WIKI_FACTS WIKI_EVIDENCE OUTPUT_PREFIX");
 }

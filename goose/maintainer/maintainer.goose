@@ -7,3 +7,6 @@ import .game_page;
 import .retrieval;
 import .patch_plan;
 import .passages;
+import .corpus;
+import .prose;
+import .observed;

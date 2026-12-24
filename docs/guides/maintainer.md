@@ -14,6 +14,11 @@ tools/goose build goose/bench/maintainer.goose --offline -o .cache/goose/maintai
 .cache/goose/maintainer query game.facts.tsv .cache/goose/wiki.facts.tsv .cache/goose/wiki.evidence.tsv 'CargoTable:skill | cargo' 64 > ranked.tsv
 .cache/goose/maintainer context ranked.tsv 32768 snapshot-1.json snapshot-2.json
 .cache/goose/maintainer wiki-impact old-wiki.facts.tsv old-wiki.evidence.tsv new-wiki.facts.tsv new-wiki.evidence.tsv 100
+.cache/goose/maintainer query-batch game.facts.tsv .cache/goose/wiki.facts.tsv .cache/goose/wiki.evidence.tsv requests.json
+.cache/goose/maintainer prose ranked.tsv "projectile explosion" 20 32768 snapshot-1.json snapshot-2.json
+.cache/goose/maintainer corpus-manifest corpus-spec.json
+.cache/goose/maintainer corpus-delta old-spec.json new-spec.json
+.cache/goose/maintainer observe capture.json parse.json .cache/goose/wiki.facts.tsv .cache/goose/wiki.evidence.tsv .cache/goose/observed
 ```
 
 Supply saved MediaWiki `action=query` responses with `formatversion=2`,
@@ -72,6 +77,78 @@ missing, conflicting or unavailable citations are reported instead of
 silently attached to a valid source line. Revision metadata is not a content
 excerpt. No claim is promoted by packing.
 
+### Reusable retrieval, prose and captured corpus
+
+`query-batch` validates the shared graph/evidence once, then executes each
+request independently in order. Supply a JSON array, for example:
+
+```json
+[
+  {"query": "Skill:FireballPlayer | game", "limit": 50},
+  {"query": "CargoTable:skill | cargo", "limit": 20}
+]
+```
+
+Only `query` (string) and `limit` (integer) are accepted. Each JSONL
+response contains the one-based `index`, original query and limit, `ok`
+and a `tsv` string (exact one-shot query result, or null on query failure).
+Malformed shared input, malformed request-file shape, and aggregate budget
+violations fail before emitting rows. A failed individual query does not
+abort later requests. Results stream one at a time; a consumer should still
+check process exit status.
+
+`prose TSV_OR_DASH QUERY LIMIT BYTE_LIMIT API_JSON...` searches article
+source passages rather than treating game or wiki graph edges as all of the
+available knowledge. Use `-` for lexical-only ranking; a retrieval TSV adds
+a bounded hint from matching page/revision evidence. Returned excerpts are
+literal source ranges (byte offsets are zero-based, end-exclusive; line
+numbers are one-based), not rendered content or validated mechanic claims.
+The confidence remains lexical candidate even with a graph hint. Query
+terms, omitted passages, and limits are reported in the JSON envelope;
+budget exhaustion is not evidence that an answer is absent.
+
+`corpus-manifest` and `corpus-delta` operate on saved captures, not network
+requests. The corpus specification contains paths relative to the process
+working directory, an explicitly declared site and an optional independent
+inventory of current page identities:
+
+```json
+{
+  "site": "https://www.poe2wiki.net/api.php",
+  "batches": [
+    {"path": "snapshot-1.json", "format": "api"},
+    {"path": "snapshot-2.jsonl", "format": "jsonl"}
+  ],
+  "inventory": {
+    "path": "inventory.json",
+    "complete_namespaces": [0, 10, 828]
+  }
+}
+```
+
+The `api` format requires page IDs and exact revision content; `jsonl`
+accepts decompressed Python snapshot rows. An inventory is a consolidated
+saved `query.pages` response containing pageid, ns, title and lastrevid,
+without continuation. A missing page in a partial corpus is unobserved, not
+removed; removal from scope requires independently verified complete
+namespace membership. The manifest binds batch bytes, source ordinals and
+content digests; it does not authenticate the declared site. Exact unchanged
+batch bytes can reuse parsed metadata when comparing two corpora.
+
+`observe` compares static extraction with a separately captured MediaWiki
+parse response. Supply exact saved formatversion=2 parse JSON, and a capture
+metadata JSON object with `site` (exactly `https://www.poe2wiki.net`),
+`title`, `ns`, positive `pageid` and `revid`, UTC ISO-second
+`captured_at`, and the lowercase SHA-256 `sha256` of the untouched
+response bytes. The captured page identity and revision must match the
+response. Outputs are `PREFIX.observed.tsv`, `PREFIX.coverage.tsv` and
+`PREFIX.comparison.tsv`. An observed dependency is not a source line or
+proof of the revisions of transcluded pages. Missing properties, warnings
+and continuation cannot establish absence. Pass two empty static files
+for ingestion without a static comparison. All inputs are validated
+before output; the three individual atomic file replacements are not a
+single filesystem transaction.
+
 Patch emits a
 JSON report of changed game facts and bounded wiki review candidates, applying
 the same wiki snapshot on both sides. `wiki-impact` compares two independent wiki fact/evidence snapshots and
@@ -90,9 +167,17 @@ Limits:
   128 MiB of evidence, up to 2 million fact rows and 2 million evidence rows
   (64 KiB maximum row size). Lexical matching uses up to 8 distinct terms
   of at most 128 bytes.
-- Context: 256–16 MiB output byte budget (an envelope that cannot fit fails),
+- Batch: maximum 100 requests, 256 KiB strict JSON input, 10,000 total
+  requested rows across valid request limits. Invalid individual queries retain
+  independent status.
+- Context and prose: 256 bytes–16 MiB output byte budget (an envelope that cannot fit fails),
   1–4096 supplied snapshots with the index input limits, and at most
-  1,000 previously ranked rows. 32 KiB is a practical initial context budget.
+  1,000 previously ranked rows. Prose limits 1–1,000 results and up to 256
+  query bytes. 32 KiB is a practical initial context budget.
+- Corpus: 4 MiB spec, up to 4096 batches of 64 MiB apiece, 4 MiB page
+  content, 2 million pages, optional 64 MiB inventory and 128 namespace IDs.
+- Observe: 64 KiB capture metadata, 64 MiB raw response and 256 MiB per
+  static TSV; missing or warning-marked property coverage is explicit.
 - Patch and wiki-impact: 256 MiB per input TSV.
 - Query, patch and wiki-impact: a result/candidate limit of 1–1000.
 
@@ -103,11 +188,13 @@ whole-wiki indexing strategy.
 
 ## Verification
 
-Run `tools/ci/goose-maintainer.sh` after building the five scanners/retrieval/
-planner modules. It uses synthetic revisions (Template:Item, Module:Skill,
+Run `tools/ci/goose-maintainer.sh` to build and verify the native maintainer
+entry point. It uses synthetic revisions (Template:Item, Module:Skill,
 a gem article and empty CSS) and two synthetic game snapshots. It verifies
 exact citation coverage, repeatability, retrieval and a patch witness, and
-fail-closed handling of partial, malformed and conflicting inputs. No live
+fail-closed handling of partial, malformed and conflicting inputs, batch
+parity, exact prose byte spans, corpus completeness and revision identity,
+and pinned parse capture comparisons. No live
 wiki content is embedded in the fixture; no wiki access is required.
 
 ### Retrieval and source-context evaluation
@@ -146,3 +233,28 @@ promotion, rank order, and retained gold wiki proof passages.
 make the ranking inspectable. This is a small reproducible retrieval and
 source grounding comparison, not an evaluation of generated answers,
 installed-game behavior, or state-of-the-art systems.
+
+
+### Batch throughput and source-passage evaluation
+
+Use the same built candidate for a fresh-process comparison of 32 queries
+vs one reusable batch, checking the exact TSV of every query in every
+repeat:
+
+```sh
+tools/ci/goose-maintainer-batch-bench.sh --binary .cache/goose/maintainer \
+  --output .cache/goose/maintainer-batch-bench --repeats 5
+tools/ci/goose-maintainer-prose-eval.sh --binary .cache/goose/maintainer \
+  --output .cache/goose/maintainer-prose-eval
+```
+
+The batch harness defaults to 70,000 synthetic graph nodes; optional
+`--game-facts`, `--cpu` and pinned `--real-json` override the generated
+fixture, pin CPU affinity and use the exact saved wiki sample, respectively.
+The measured interval includes startup and input loading; single-query
+mode reports total time and maximum per-process RSS, not summed memory.
+The prose harness checks literal byte spans, provenance, fixed mechanics
+and negative queries at 2 KiB and 8 KiB with and without graph hints.
+Optional `--real-json` adds two questions on the one article in the
+ten-revision real sample. This small, manually labeled evaluation does not
+establish whole-wiki recall, gameplay correctness, or answer quality.

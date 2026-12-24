@@ -6,6 +6,7 @@ tools/goose build goose/bench/maintainer.goose --offline -o "$out/maintainer"
 python3 - "$out/maintainer" "$out" <<'PY'
 import copy
 import csv
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -289,5 +290,155 @@ for candidate in fireball_candidates:
     assert (side, trigger["source"], trigger["relation"], trigger["target"]) in changes
 run("wiki-impact", facts, bad_cite, updated.with_suffix(".facts.tsv"), updated.with_suffix(".evidence.tsv"), 10, success=False)
 run("wiki-impact", facts, evidence, updated.with_suffix(".facts.tsv"), updated.with_suffix(".evidence.tsv"), 0, success=False)
-print(f"maintainer acceptance: {len(triples)} unique wiki facts, {len(cites)} citations; indexed, queried, planned, validated")
+# Batch queries reuse one validated corpus without changing any individual
+# ranking, provenance, or empty-result semantics. Invalid requests are local.
+requests = [dict(query=gem_id + " | game", limit=20),
+            dict(query="CargoTable:skills | cargo", limit=20),
+            dict(query="Unknown:NoSuchRecord", limit=10),
+            dict(query="Fireball | nonsense", limit=10),
+            dict(query="Fireball", limit=0),
+            dict(query=gem_id + " | game", limit=20),
+            dict(query="Fireball\x00", limit=10),
+            dict(query="x"*257, limit=10),
+            dict(query="Fireball", limit=-1),
+            dict(query="Fireball", limit=1001)]
+request_file = save("batch-requests.json", requests)
+batch = list(map(json.loads, run("query-batch", game, facts, evidence, request_file).splitlines()))
+assert len(batch) == len(requests)
+for i, (request, entry) in enumerate(zip(requests, batch)):
+    assert entry["index"] == i + 1 and entry["query"] == request["query"] and entry["limit"] == request["limit"]
+    if i in (3, 4, 6, 7, 8, 9):
+        assert entry["ok"] is False and entry["tsv"] is None
+    else:
+        assert entry["ok"] is True
+        assert entry["tsv"].encode() == run("query", game, facts, evidence, request["query"], request["limit"])
+assert batch[0]["tsv"] == batch[5]["tsv"]
+run("query-batch", game, facts, bad_cite, request_file, success=False)
+for bad_requests in [[], {}, [{"query": "Fireball", "limit": 1.5}],
+                     [{"query": "Fireball", "limit": 1, "extra": True}],
+                     [{"query": "Fireball", "limit": 1000}] * 11,
+                     [{"query": "Fireball", "limit": 1}] * 101]:
+    run("query-batch", game, facts, evidence, save("bad-requests.json", bad_requests), success=False)
+bad_requests = root / "bad-requests.json"
+for invalid_json in ['[{"query":"Fireball","query":"Other","limit":1}]',
+                     '[{"query":"Fireball","qu\\u0065ry":"Other","limit":1}]',
+                     '[{"query":"Fireball","limit":1.0}]',
+                     '[{"query":"Fireball","limit":1e2}]',
+                     '[{"query":"Fireball","limit":1}]trailing']:
+    bad_requests.write_text(invalid_json)
+    run("query-batch", game, facts, evidence, bad_requests, success=False)
+
+# Prose passages retrieve mechanics from saved source, not invented graph edges.
+prose_text = "== Mechanics ==\nA fireball projectile explodes on impact, igniting nearby foes. β\n\nThe projectiles travel toward the target.\n"
+prose_pages = [page("Fireball", 0, 103, prose_text),
+               page("Unrelated", 0, 2002, "== Description ==\nCold damage chills the opponent.\n"),
+               page("Template:Hidden", 10, 2003, "A fireball projectile explodes on impact.\n")]
+prose_api = save("prose-api.json", response(prose_pages))
+raw_prose = run("prose", "-", "projectile explodes impact", 10, 4096, prose_api)
+prose = json.loads(raw_prose)
+assert len(raw_prose) <= 4096 and prose["format"] == "maintainer.prose.v1"
+assert prose["results"] and prose["results"][0]["page"] == "Fireball", prose
+for result in prose["results"]:
+    assert result["page"] == "Fireball" and result["revision"] == 103
+    lo, hi = result["start_byte"], result["end_byte"]
+    assert prose_text.encode()[lo:hi].decode() == result["text"]
+    assert prose_text.encode()[:lo].count(b"\n") + 1 == result["first_line"]
+    assert result["confidence"] == "lexical_candidate" and result["untrusted_data"] is True
+    assert result["graph_boost_milli"] == 0
+assert prose["coverage"]["included"] == len(prose["results"])
+# A graph hint can rank a passage only when the page/revision is matched.
+hinted = json.loads(run("prose", retrieved, "projectile explodes impact", 10, 4096, prose_api))
+assert all(row["confidence"] == "lexical_candidate" for row in hinted["results"])
+assert any(row["graph_boost_milli"] > 0 for row in hinted["results"]), hinted
+stale_prose = copy.deepcopy(prose_pages)
+stale_prose[0]["revisions"][0]["revid"] = 4000
+stale_prose_api = save("stale-prose.json", response(stale_prose))
+stale_hints = json.loads(run("prose", retrieved, "projectile explodes impact", 10, 4096, stale_prose_api))
+assert all(row["graph_boost_milli"] == 0 for row in stale_hints["results"]), stale_hints
+assert json.loads(run("prose", "-", "impossibleword", 10, 4096, prose_api))["results"] == []
+run("prose", "-", "projectile", 10, 4096, prose_api, prose_api, success=False)
+run("prose", "-", "projectile", 0, 4096, prose_api, success=False)
+
+# A corpus inventory proves complete *supplied namespace scope*, never site
+# coverage or ownership. Preserve exact content/batch digests and page IDs.
+site = "https://www.poe2wiki.net/api.php"
+def corpus_page(id_, title, revision, content):
+    return dict(page(title, 0, revision, content), pageid=id_, lastrevid=revision)
+
+alpha = corpus_page(1, "Alpha", 3001, "Unicode β\n")
+beta = corpus_page(2, "Beta", 3002, "A second page")
+old_batch = save("corpus-old.json", response([alpha]))
+beta_batch = save("corpus-beta.json", response([beta]))
+new_alpha = corpus_page(1, "Alpha", 4001, "Unicode β\n")
+new_batch = save("corpus-new.json", response([new_alpha]))
+moved_alpha = corpus_page(1, "Alpha moved", 3001, "Unicode β\n")
+moved_batch = save("corpus-moved.json", response([moved_alpha]))
+def inventory(name, items):
+    return save(name, response([{k: row[k] for k in ("pageid", "ns", "title", "lastrevid")} for row in items]))
+old_inventory = inventory("corpus-old-inventory.json", [alpha, beta])
+new_inventory = inventory("corpus-new-inventory.json", [new_alpha])
+def corpus_spec(name, batches, inventory_path=None, scope=(0,), site=site, format_="api"):
+    value = {"site": site, "batches": [dict(path=str(path), format=format_) for path in batches]}
+    if inventory_path is not None:
+        value["inventory"] = dict(path=str(inventory_path), complete_namespaces=list(scope))
+    return save(name, value)
+
+spec = corpus_spec("old-spec.json", [old_batch, beta_batch], old_inventory)
+manifest_raw = run("corpus-manifest", spec)
+manifest = json.loads(manifest_raw)
+assert manifest["format"] == "maintainer.corpus.v1" and manifest["site"] == site
+assert manifest["complete_namespaces"] == [0] and len(manifest["pages"]) == 2, manifest
+assert manifest["pages"][0]["content_sha256"] == hashlib.sha256("Unicode β\n".encode()).hexdigest()
+assert manifest_raw == run("corpus-manifest", corpus_spec("reordered-spec.json", [beta_batch, old_batch], old_inventory))
+assert len(run("corpus-delta", spec, spec).splitlines()) == 1
+def delta(spec_after):
+    return {int(row["pageid"]): row["change"] for row in csv.DictReader(
+        run("corpus-delta", spec, spec_after).decode().splitlines(), delimiter="\t")}
+assert delta(corpus_spec("incomplete-spec.json", [new_batch])) == {1: "revision_only", 2: "unobserved"}
+assert delta(corpus_spec("complete-spec.json", [new_batch], new_inventory)) == {1: "revision_only", 2: "removed_from_scope"}
+assert delta(corpus_spec("moved-spec.json", [moved_batch, beta_batch])) == {1: "moved"}
+assert json.loads(run("corpus-manifest", corpus_spec("unmatched-spec.json", [new_batch], old_inventory)))["complete_namespaces"] == []
+run("corpus-manifest", corpus_spec("wrong-site.json", [new_batch], site="https://www.poewiki.net/api.php"), success=False)
+run("corpus-manifest", corpus_spec("duplicate-batch.json", [old_batch, old_batch]), success=False)
+run("corpus-manifest", corpus_spec("overlap-batch.json", [old_batch, new_batch]), success=False)
+jsonl = root / "corpus-raw.jsonl"
+jsonl.write_text(json.dumps(dict(page_id=1, namespace=0, title="Alpha", revision=3001,
+    model="wikitext", text="Unicode β\n", server_time="2026-01-01T00:00:00Z"))+"\n")
+jl_manifest = json.loads(run("corpus-manifest", corpus_spec("jsonl-spec.json", [jsonl], format_="jsonl")))
+assert jl_manifest["pages"][0]["content_sha256"] == manifest["pages"][0]["content_sha256"]
+
+# Observed parse output is a separately hashed capture of one page revision;
+# it is not silently treated as a direct source-line or transclusion revision.
+parse = {"parse": {"title": "Fireball", "ns": 0, "pageid": 1234, "revid": 103,
+                   "templates": [{"ns": 10, "title": "Template:Item", "exists": True}], "links": []}}
+def capture_spec(value):
+    raw = save("parse.json", value)
+    capture = dict(site="https://www.poe2wiki.net", title="Fireball", ns=0, pageid=1234,
+                   revid=103, captured_at="2026-12-24T05:00:00Z",
+                   sha256=hashlib.sha256(raw.read_bytes()).hexdigest())
+    return raw, capture
+
+observed = root / "observed"
+def observe(value):
+    raw, capture = capture_spec(value)
+    run("observe", save("capture.json", capture), raw, facts, evidence, observed)
+    return [list(csv.DictReader(observed.with_suffix(suffix).read_text().splitlines(), delimiter="\t"))
+            for suffix in (".observed.tsv", ".coverage.tsv", ".comparison.tsv")]
+obs, cov, comp = observe(parse)
+assert any(row["property"] == "templates" and row["target"] == "Page:Template:Item" and
+           row["page_revision"] == "103" for row in obs), obs
+assert any(row["target"] == "Page:Template:Item" and row["status"] == "both" for row in comp), comp
+assert any(row["property"] == "links" and row["coverage"] == "provided" for row in cov), cov
+warned = dict(parse, warnings={"parse": {"warnings": "sample"}})
+warned["parse"] = dict(parse["parse"], templates=[])
+_, _, comp = observe(warned)
+assert any(row["target"] == "Page:Template:Item" and row["status"] == "static_unconfirmed" for row in comp), comp
+prior_observed = [observed.with_suffix(suffix).read_bytes() for suffix in
+                  (".observed.tsv", ".coverage.tsv", ".comparison.tsv")]
+raw, capture = capture_spec(parse)
+capture["sha256"] = "0"*64
+run("observe", save("bad-capture.json", capture), raw, facts, evidence, observed, success=False)
+assert prior_observed == [observed.with_suffix(suffix).read_bytes() for suffix in
+                          (".observed.tsv", ".coverage.tsv", ".comparison.tsv")]
+print(f"maintainer acceptance: {len(triples)} unique wiki facts, {len(cites)} citations; indexed, queried, planned, packed, batch/prose/corpus/observed validated")
 PY

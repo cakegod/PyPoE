@@ -179,7 +179,7 @@ fn display_grant(ctx: StatContext&, stats: game::Stat[:], refs: game::Cells, lev
     return result;
 }
 
-fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false, job: BatchPages? = null) {
+fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false, job: BatchPages? = null, explicit_rows: const i64[:] = []) {
     let first = r.game_id == 1;
     let domains = game::mod_domains(first, build);
     let common = ["Mods", "Stats", "ModType", "ModFamily", "Tags", "GrantedEffectsPerLevel", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "ClientStrings", "KeywordPopups"];
@@ -191,7 +191,14 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
     wiki_tables(root, build, lang, r.game_id, tables[..], 1, data, fields, t);
     let mods = t[0]; let stats = t[1]; let types = t[2]; let families = t[3]; let tags = t[4];
     let levels = t[5]; let effects = t[6];
-    let selected = select_rows(mods, r, rows, build);
+    var selected: i64[>..] = [];
+    if explicit_rows.len == 0 { selected.append(select_rows(mods, r, rows, build)); }
+    else {
+        for row in explicit_rows {
+            if row < 0 || row >= mods.count { fail(str("Modifier row out of range: ", row)); }
+            selected.push(row);
+        }
+    }
     if selected.len == 0 { fail("No modifiers found."); }
     let slots = stat_slots(mods, first);
     let domain_col = mods.column("Domain"); let gen_col = mods.column("GenerationType");

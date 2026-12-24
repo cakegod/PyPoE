@@ -13,9 +13,7 @@ from pypoe.game.text import parse_description_tags
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe1 import incursion, inter_wiki, parser
 from pypoe.wiki.poe1.incursion import IncursionRoomParser
-from pypoe.wiki.poe1.mods import ModParser
 from pypoe.wiki.poe1.skills import SkillParser
-from pypoe.wiki.wikitext import find_template
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -222,87 +220,6 @@ def test_poe1_quality_combines_rows_and_rejects_malformed_stats(
     ]
     with pytest.raises(ValueError, match="conflicting quality Stats"):
         source.write_quality({}, effect, Translations())
-
-
-@pytest.mark.ported("mod_prices.goose")
-def test_mod_export_only_looks_up_known_prices_once(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    parser = object.__new__(ModParser)
-    lookups: list[tuple[str, str]] = []
-
-    def item_index(table: str, column: str) -> dict[str, dict[str, str]]:
-        lookups.append((table, column))
-        return {"Metadata/Items/Currency/CurrencyRerollMagicShard": {"Name": "Localized shard"}}
-
-    monkeypatch.setattr(parser, "_index_for", item_index)
-
-    def get_stats(*_args: object, **_kwargs: object) -> list[str]:
-        return []
-
-    monkeypatch.setattr(parser, "_get_stats", get_stats)
-    mod: dict[str, object] = {
-        "Id": "Test",
-        "BuffTemplate": None,
-        "GrantedEffectsPerLevelKeys": [],
-        "SpawnWeight_TagsKeys": [{"Id": "ring"}],
-        "SpawnWeight_Values": [0],
-        "GenerationWeight_TagsKeys": [],
-        "GenerationWeight_Values": [],
-        "ModTypeKey": None,
-    }
-    args = BuilderOptions()
-    assert (
-        "sell_price1_name"
-        not in parser.export(args, [cast("DatRecord", cast("object", mod))])[0].text
-    )
-    assert not lookups
-
-    mod["ModTypeKey"] = {"Name": "Strength", "ModSellPriceTypesKeys": [{"Id": "Medium"}]}
-    pages = parser.export(
-        args, [cast("DatRecord", cast("object", mod)), cast("DatRecord", cast("object", mod))]
-    )
-    assert lookups == [("BaseItemTypes.dat64", "Id")]
-    for page in pages:
-        fields = find_template(page.text, "Mod")["kwargs"]
-        assert fields["sell_price1_name"] == "Localized shard"
-        assert fields["sell_price1_amount"] == "3"
-        assert fields["spawn_weight1_tag"] == "ring"
-        assert fields["spawn_weight1_value"] == "0"
-
-
-def test_poe1_mod_export_holds_multiple_granted_buffs(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    parser = object.__new__(ModParser)
-
-    def get_stats(*_args: object, **_kwargs: object) -> list[str]:
-        return []
-
-    monkeypatch.setattr(parser, "_get_stats", get_stats)
-    buff: dict[str, object] = {
-        "BuffDefinitionsKey": {"Id": "BuffA"},
-        "StatsKey": [],
-        "AuraRadius": 10,
-    }
-    mod: dict[str, object] = {
-        "Id": "Test",
-        "BuffTemplate": buff,
-        "BuffTemplate2": [buff],
-        "GrantedEffectsPerLevelKeys": [],
-        "SpawnWeight_TagsKeys": [],
-        "SpawnWeight_Values": [],
-        "GenerationWeight_TagsKeys": [],
-        "GenerationWeight_Values": [],
-        "ModTypeKey": None,
-        "Domain": None,
-        "GenerationType": None,
-        "GameMode": None,
-    }
-    [page] = parser.export(BuilderOptions(game=1), [cast("DatRecord", cast("object", mod))])
-    assert "Multiple granted buffs" in page.hold
-    fields = find_template(page.text, "Mod")["kwargs"]
-    assert fields["granted_buff_id"] == "BuffA"
 
 
 @pytest.fixture(scope="module")

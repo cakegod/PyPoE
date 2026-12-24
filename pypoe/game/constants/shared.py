@@ -11,7 +11,6 @@ __all__ = [
     "DELVE_UPGRADE_TYPE",
     "GAME_MODES",
     "MOD_MAX_STATS",
-    "MOD_SELL_PRICES",
     "MOD_STATS_RANGE",
     "MOD_STAT_COLUMNS",
     "PASSIVE_SKILL_TYPES",
@@ -145,78 +144,6 @@ COMMON_MOD_TRANSLATIONS = {
     "CRAFTED": "map_stat_descriptions.csd",
     "HEIST_NPC": "heist_equipment_stat_descriptions.csd",
     "SENTINEL": "sentinel_stat_descriptions.csd",
-}
-
-
-def _price(quantity: int, *currencies: str) -> dict[str, int]:
-    return {f"Metadata/Items/Currency/{name}": quantity for name in currencies}
-
-
-# Vendor prices stopped shipping with the client in 3.5.0.
-MOD_SELL_PRICES = {
-    "Low": _price(1, "CurrencyRerollMagicShard"),
-    "Medium": _price(3, "CurrencyRerollMagicShard"),
-    "High": _price(5, "CurrencyRerollMagicShard"),
-    "VeryHigh": _price(7, "CurrencyRerollMagicShard"),
-    "Special": _price(1, "CurrencyUpgradeToRareShard"),
-    "UniqueLow": _price(2, "CurrencyUpgradeToRareShard"),
-    "UniqueMedium": _price(4, "CurrencyUpgradeToRareShard"),
-    "UniqueHigh": _price(6, "CurrencyUpgradeToRareShard"),
-    "UniqueVeryHigh": _price(8, "CurrencyUpgradeToRareShard"),
-    "Kingmaker": _price(1, "CurrencyUpgradeMagicToRare"),
-    "BreachFire": _price(3, "CurrencyBreachFireShard"),
-    "BreachCold": _price(3, "CurrencyBreachColdShard"),
-    "BreachLightning": _price(3, "CurrencyBreachLightningShard"),
-    "BreachPhysical": _price(3, "CurrencyBreachPhysicalShard"),
-    "BreachChaos": _price(3, "CurrencyBreachChaosShard"),
-    "BreachFireUnleashed": _price(10, "CurrencyBreachFireShard"),
-    "BreachColdUnleashed": _price(10, "CurrencyBreachColdShard"),
-    "BreachLightningUnleashed": _price(10, "CurrencyBreachLightningShard"),
-    "BreachPhysicalUnleashed": _price(10, "CurrencyBreachPhysicalShard"),
-    # The client spells this entry "Breash".
-    "BreashChaosUnleashed": _price(10, "CurrencyBreachChaosShard"),
-    "DelveFossilSellPrice1": _price(3, "CurrencyRerollRare"),
-    "DelveFossilSellPrice2": _price(1, "CurrencyAddModToRare"),
-    "DelveFossilSellPrice3": _price(5, "CurrencyUpgradeToRare"),
-    "DelveFossilSellPrice4": {"Metadata/Items/DivinationCards/DivinationCardDeck": 3},
-    "DelveFossilSellPrice5": _price(
-        5,
-        "CurrencyIdentification",
-        "CurrencyUpgradeToRare",
-        "CurrencyUpgradeRandomly",
-        "CurrencyUpgradeToMagic",
-        "CurrencyRerollMagic",
-    ),
-    "DelveFossilSellPrice6": _price(5, "CurrencyRhoaFeather"),
-    "DelveFossilSellPrice7": _price(
-        1,
-        "CurrencyWeaponQuality",
-        "CurrencyIdentification",
-        "CurrencyRerollRare",
-        "CurrencyArmourQuality",
-        "CurrencyUpgradeToRare",
-        "CurrencyUpgradeRandomly",
-        "CurrencyPassiveRefund",
-        "CurrencyUpgradeToMagic",
-        "CurrencyRerollMagic",
-        "CurrencyConvertToNormal",
-        "CurrencyAddModToMagic",
-        "CurrencyPortal",
-        "CurrencyFlaskQuality",
-        "CurrencyGemQuality",
-        "CurrencyRerollSocketColours",
-        "CurrencyRerollSocketLinks",
-        "CurrencyRerollSocketNumbers",
-        "CurrencyMapQuality",
-        "CurrencyCorrupt",
-    ),
-    "DelveFossilSellPrice8": _price(2, "CurrencyDuplicateShard"),
-    "DelveFossilSellPrice9": _price(5, "CurrencyCorruptMonolith"),
-    "VaalLegionJewel": {},
-    "KaruiLegionJewel": {},
-    "MarakethLegionJewel": {},
-    "TemplarLegionJewel": {},
-    "EternalEmpireLegionJewel": {},
 }
 
 

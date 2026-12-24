@@ -9,6 +9,7 @@ from pypoe.export.draft import Draft
 from pypoe.export.result import ExporterResult
 from pypoe.game.source import native
 from pypoe.wiki.game_id import data_title
+from pypoe.wiki.native_records import DraftRecord
 from pypoe.wiki.poe2 import parser
 from pypoe.wiki.selection import TableSelection, filter_ids
 
@@ -19,24 +20,14 @@ if TYPE_CHECKING:
     from pypoe.wiki.selection import Row
 
 
-class _Record(msgspec.Struct, array_like=True):
-    row: int
-    key: str
-    text: str
-    reason: str
-    unused: bool
-    placeholder: bool
-    ranges: list[tuple[int, int, int]]
-
-
 class NativeRows(TableSelection, parser.BaseParser):
     kind: ClassVar[str]
-    _records: dict[int, _Record] | None = None
+    _records: dict[int, DraftRecord] | None = None
     _format: str = ""
     inactive_ranges: dict[str, dict[str, tuple[int, int]]]
     placeholder_names: list[str]
 
-    def _render(self, output_format: str) -> dict[int, _Record]:
+    def _render(self, output_format: str) -> dict[int, DraftRecord]:
         data = self.data_context
         result = native.run(
             "draft-worker",
@@ -48,7 +39,7 @@ class NativeRows(TableSelection, parser.BaseParser):
         )
         if result.returncode:
             raise RuntimeError(result.stderr.strip())
-        decoder = msgspec.json.Decoder(_Record)
+        decoder = msgspec.json.Decoder(DraftRecord)
         records = {record.row: record for record in decoder.decode_lines(result.stdout)}
         if self.kind == "mod" and len(records) != self.rr[self.table_name].table_rows:
             raise RuntimeError("Incomplete modifier export")

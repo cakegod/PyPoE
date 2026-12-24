@@ -98,3 +98,13 @@ fn test_quality_ownership(t: Test&) {
     f.fake_ref(1, 0, 0);
     t.is_false(profiling::quality_edits(table, table, moved, stable, edits));
 }
+
+fn test_non_render_columns(t: Test&) {
+    t.truth(profiling::non_render_column("ActiveSkills.dat", "AiScript"));
+    t.truth(profiling::non_render_column("ActiveSkills.dat", "AIFile"));
+    t.truth(profiling::non_render_column("ItemVisualIdentity.dat", "InventorySoundEffect"));
+    t.truth(profiling::non_render_column("Stats.dat", "Category"));
+    t.is_false(profiling::non_render_column("ActiveSkills.dat", "Description"));
+    t.is_false(profiling::non_render_column("Stats.dat", "Id"));
+    t.is_false(profiling::non_render_column("Other.dat", "Category"));
+}

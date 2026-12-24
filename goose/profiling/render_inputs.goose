@@ -153,3 +153,10 @@ fn quality_edits(old: game::Table&, now: game::Table&, effects: Anchor&, stats: 
     }
     return true;
 }
+
+// Only for the four PoE 2 wiki exports, not for general graph impact.
+fn non_render_column(table: u8[:], column: u8[:]) -> bool {
+    return (table == "ActiveSkills.dat" && (column == "AiScript" || column == "AIFile")) ||
+           (table == "ItemVisualIdentity.dat" && column == "InventorySoundEffect") ||
+           (table == "Stats.dat" && column == "Category");
+}

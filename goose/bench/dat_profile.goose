@@ -243,12 +243,13 @@ fn alternative(h: History&, anchors: History&, pos: i64, specs: game::TableSpec[
 
 // Only declared, independently validated Id joins can seed a semantic diff.
 root struct Patch {
-    quality_ok: bool      = false, quality: i32[>..] = [],
-    poe2:       bool      = false, nodes: dictionary<u32, bool> = dictionary<u32, bool> {}, levels: bool[>..] = [], sets: bool[>..] = [],
-    owners:     i32[>..]  = [],
-    ready:      bool[>..] = [], seeds: i32[>..] = [], bases: i32[>..] = [],
-    added:      i64       = 0, removed: i64 = 0, edited: i64 = 0, moved: i64 = 0,
-    values:     i64       = 0, links: i64 = 0, opaque: i64 = 0, skipped: i64 = 0,
+    review_seeds: i32[>..]  = [],
+    quality_ok:   bool      = false, quality: i32[>..] = [],
+    poe2:         bool      = false, nodes: dictionary<u32, bool> = dictionary<u32, bool> {}, levels: bool[>..] = [], sets: bool[>..] = [],
+    owners:       i32[>..]  = [],
+    ready:        bool[>..] = [], seeds: i32[>..] = [], bases: i32[>..] = [],
+    added:        i64       = 0, removed: i64 = 0, edited: i64 = 0, moved: i64 = 0,
+    values:       i64       = 0, links: i64 = 0, opaque: i64 = 0, skipped: i64 = 0,
 }
 
 fn cell_json(t: game::Table&, row: i64, c: game::Column) -> u8[>..] {
@@ -295,6 +296,7 @@ fn diff_table(p: Patch&, anchors: History&, pos: i64, specs: game::TableSpec[:],
     if map.len != old.count { abort("historical row count changed"); }
     var matched: bool[>..] = []; matched.resize(now.count, false);
     var edited:  bool[>..] = []; edited.resize(now.count, false);
+    var visible: bool[>..] = []; visible.resize(now.count, false);
     for hit, row in map {
         if hit < 0 {
             p.removed++;
@@ -312,6 +314,7 @@ fn diff_table(p: Patch&, anchors: History&, pos: i64, specs: game::TableSpec[:],
         if j == old.columns.len || old.columns[j].encoding != c.encoding { continue; }
         let prior = old.columns[j];
         let opaque = profiling::placeholder(c.name);
+        let relevant = !p.poe2 || !profiling::non_render_column(spec.name, c.name);
         let dest = right[i].target;
         if dest != left[j].target || dest == -2 || (dest == -1 && c.kind == game::Kind.Ref) ||
             (dest >= 0 && !p.ready[dest]) {
@@ -333,6 +336,7 @@ fn diff_table(p: Patch&, anchors: History&, pos: i64, specs: game::TableSpec[:],
             if opaque { p.opaque++; }
             else {
                 edited[hit] = true;
+                if relevant { visible[hit] = true; }
                 if dest >= 0 { p.links++; } else { p.values++; }
             }
             print(if opaque { "opaque" } else { "change" }, "\t", spec.name, "\t", c.name, "\t", row, "\t", hit, "\t",
@@ -343,20 +347,29 @@ fn diff_table(p: Patch&, anchors: History&, pos: i64, specs: game::TableSpec[:],
     for found, row in matched {
         if found && !edited[row] { continue; }
         if found { p.edited++; } else { p.added++; }
-        p.seeds.push(p.bases[pos] + row as i32);
+        let node = p.bases[pos] + row as i32;
+        p.seeds.push(node);
+        if !found || visible[row] { p.review_seeds.push(node); }
+        else { print("non_render_edit\t", spec.name, "\t", row); }
         print(if found { "edited" } else { "added" }, "\t", spec.name, "\t", row, "\t", cell_json(now, row, now.column("Id")));
     }
 }
 
 fn review(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: Input[:], root: u8[:], index: storage::Index&, before: u8[:], previous: storage::Index&) {
     var depth: i32[>..] = []; depth.resize(g.heads.len, -1);
-    for node in p.seeds { depth[node] = 0; }
+    for node in p.review_seeds { depth[node] = 0; }
     var reached = 0;
     g.impact_many(p.seeds, 2) { node, distance, via =>
-        depth[node] = distance as i32; reached++;
+        if p.review_seeds.len == p.seeds.len { depth[node] = distance as i32; }
+        reached++;
         let i = g.owner(node); let j = g.owner(via);
         print("affected\t", distance, "\t", specs[i].name, "\t", node - g.bases[i], "\t", specs[j].name, "\t", via - g.bases[j]);
     };
+    // A second traversal preserves alternate paths from relevant seeds even
+    // when the first graph predecessor is a non-rendering edit.
+    if p.review_seeds.len != p.seeds.len {
+        g.impact_many(p.review_seeds, 2) { node, distance, via => depth[node] = distance as i32; };
+    }
     if p.poe2 {
         for spec, i in specs {
             if spec.name != "Stats.dat" || inputs[i].rows < 0 { continue; }

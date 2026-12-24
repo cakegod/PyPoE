@@ -36,7 +36,7 @@ fn main() {
     var claims = str(""); profiling::note_checks(old, now, bullets, rev, claims);
     var before = profiling::SupportMatrix {}; var current = profiling::SupportMatrix {};
     before.build_matrix(old); current.build_matrix(now);
-    var pairs = str(""); profiling::support_changes(old, before, now, current, pairs);
+    var pairs = str(""); var roster = str(""); profiling::support_changes(old, before, now, current, pairs, roster);
     var matrix = str(""); before.matrix_tsv(old, matrix);
     fn save(suffix: u8[:], contents: u8[:]) {
         if !write_file(str(a[5], suffix), contents) { abort(suffix); }
@@ -44,6 +44,7 @@ fn main() {
     save(".supports-old.tsv", matrix);
     matrix.clear(); current.matrix_tsv(now, matrix); save(".supports-new.tsv", matrix);
     save(".supports.tsv", pairs); save(".patterns.tsv", patterns); save(".articles.tsv", report);
+    save(".supports-roster.tsv", roster);
     save(".claims.tsv", claims);
     let head, tail, found = split_once(embed_file("explore.html"), "<!--graph-->"); if !found { abort("template"); }
     var html = str(head);
@@ -56,6 +57,7 @@ fn main() {
     html.append("</pre><pre hidden id=patterns>"); patch_report::escape(html, patterns);
     html.append("</pre><pre hidden id=matrix>"); patch_report::escape(html, matrix);
     html.append("</pre><pre hidden id=pairs>"); patch_report::escape(html, pairs);
+    html.append("</pre><pre hidden id=roster>"); patch_report::escape(html, roster);
     html.append("</pre>"); html.append(tail);
     save(".changes.tsv", delta); save(".impact.tsv", impact); save(".html", html);
     print("prior nodes ", old.names.len, " links ", g.edges.len, "; current nodes ", now.names.len, " links ", h.edges.len);

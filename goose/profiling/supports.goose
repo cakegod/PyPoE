@@ -89,21 +89,30 @@ fn matrix_tsv(m: SupportMatrix&, s: Snapshot&, out: u8[>..]&) {
         out.push('\n');
     }
 }
-fn support_changes(old: Snapshot&, a: SupportMatrix&, now: Snapshot&, b: SupportMatrix&, out: u8[>..]&) {
+// A missing primary effect isn't a failed rule. Report passing pairs unique
+// to one roster separately, never as a change between two comparable checks.
+fn support_changes(old: Snapshot&, a: SupportMatrix&, now: Snapshot&, b: SupportMatrix&, out: u8[>..]&, roster: u8[>..]&) {
     out.append("active\tsupport\tprevious\tcurrent\n");
-    // Resolve ID order once per axis. Missing records aren't transitions.
-    var index: i64[>..] = []; index.resize(now.names.len, -1);
-    for id, i in a.active { let key = now.nodes.get(old.names[id]); if key { index[key] = i; } }
-    var columns: i64[>..] = []; columns.resize(now.names.len, -1);
-    for id, i in a.supports { let key = now.nodes.get(old.names[id]); if key { columns[key] = i; } }
-    for id, i in b.active {
-        if index[id] < 0 { continue; }
-        for support, j in b.supports {
-            if columns[support] < 0 { continue; }
-            let left = a.cells[index[id]*a.supports.len + columns[support]]; let right = b.cells[i*b.supports.len + j];
-            if left != right {
-                format(out, now.names[id], "\t", now.names[support], "\t"); out.push(left); out.push('\t'); out.push(right); out.push('\n');
+    roster.append("side\tactive\tsupport\n");
+    fn side(source: Snapshot&, m: SupportMatrix&, other: Snapshot&, comparison: SupportMatrix&, added: bool) {
+        var rows: i32[>..] = []; rows.resize(source.names.len, -1);
+        var columns: i32[>..] = []; columns.resize(source.names.len, -1);
+        for id, i in comparison.active { let key = source.nodes.get(other.names[id]); if key { rows[key] = i as i32; } }
+        for id, i in comparison.supports { let key = source.nodes.get(other.names[id]); if key { columns[key] = i as i32; } }
+        for id, i in m.active {
+            for support, j in m.supports {
+                let code = m.cells[i*m.supports.len + j];
+                if rows[id] < 0 || columns[support] < 0 {
+                    if code == 'P' { format(roster, if added { "added" } else { "removed" }, "\t", source.names[id], "\t", source.names[support], "\n"); }
+                } else if added {
+                    let before = comparison.cells[rows[id]*comparison.supports.len + columns[support]];
+                    if before != code {
+                        format(out, source.names[id], "\t", source.names[support], "\t"); out.push(before); out.push('\t'); out.push(code); out.push('\n');
+                    }
+                }
             }
         }
     }
+    side(now, b, old, a, true);
+    side(old, a, now, b, false);
 }

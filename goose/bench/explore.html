@@ -7,7 +7,7 @@
 <main><aside>
 <input id=q type=search aria-label="Search by name or ID" placeholder="Name or game ID">
 <select id=kind aria-label="Entity type"><option value="">All types</option></select>
-<select id=status aria-label="Patch filter"><option value="">All records</option><option value=direct>Direct changes</option><option value=via>Possible impact</option><option value=candidate>Review articles</option><option value=pattern>Repeated changes</option><option value=pairs>Support changes</option><option value=checks>Numeric note checks</option></select>
+<select id=status aria-label="Patch filter"><option value="">All records</option><option value=direct>Direct changes</option><option value=via>Possible impact</option><option value=candidate>Review articles</option><option value=pattern>Repeated changes</option><option value=pairs>Support changes</option><option value=roster>New / removed support pairs</option><option value=checks>Numeric note checks</option></select>
 <small id=count></small><ul id=results></ul></aside>
 <article id=detail></article></main>
 <script>
@@ -73,15 +73,21 @@ rows('pairs',1,(active,support,old,now)=>{
   transitions++;
   for(const [id,other] of [[active,support],[support,active]])(get(id).pairs??=[]).push([other,reasons[old]+' → '+reasons[now]]);
 });
+let introduced=0,retired=0;
+rows('roster',1,(side,active,support)=>{
+  if(side==='added')introduced++;else retired++;
+  const explanation=side==='added'?'Current only · passed type rules':'Previous only · passed type rules';
+  for(const [id,other] of [[active,support],[support,active]])(get(id).roster??=[]).push([other,explanation]);
+});
 function supports(panel,n){
   const row=matrix.get(n.id),col=columns.indexOf(n.id);
-  if(row===undefined&&col<0)return;
+  if(row===undefined&&col<0&&!n.roster)return;
   add(panel,'h2','Primary skill · support checks');
   add(panel,'p','Base types only, without other supports or secondary effects. A pass does not establish in-game availability or a benefit.');
   const buckets=new Map();
   function bucket(code,id){if(!buckets.has(code))buckets.set(code,[]);buckets.get(code).push([id,''])}
   if(row!==undefined)columns.forEach((id,i)=>bucket(row[i],id));
-  else for(const [id,values] of matrix)bucket(values[col],id);
+  else if(col>=0)for(const [id,values] of matrix)bucket(values[col],id);
   function options(label,entries){
     const d=add(panel,'details','');add(d,'summary',label+' · '+entries.length);
     d.ontoggle=()=>{
@@ -93,6 +99,7 @@ function supports(panel,n){
       });
     };
   }
+  if(n.roster)options('Skill or support present in only one patch',n.roster);
   if(n.pairs)options('Changed since previous patch',n.pairs);
   for(const [code,label] of Object.entries(reasons))if(buckets.has(code))options(label,buckets.get(code));
 }
@@ -141,9 +148,10 @@ function show(){
     add(panel,'h1',id?'Unknown record':'Trace a change');
     add(panel,'p','Search for an entity or choose a patch filter. Follow links in either direction. Your browser’s Back button retraces your steps.');
     add(panel,'p','Direct changes compare stored values and relationship counts. Possible impacts follow references, not proof of gameplay or wiki changes. Each patch shows one shortest path to a changed record.');
-    if(!id&&matrix.size&&columns.length){
+    if(!id&&(matrix.size&&columns.length||introduced||retired)){
       add(panel,'h2','Support checks');
       add(panel,'p',matrix.size+' primary skills × '+columns.length+' supports · '+transitions+' changed checks. Filter by Support changes or open a primary Skill to see its current type rules.');
+      if(introduced||retired)add(panel,'p','Passing pairs with a skill or support present in only one patch: '+introduced+' new, '+retired+' removed. These are separate from changed checks.');
     }
     if(!id&&checks.length){
       const d=add(panel,'details','');add(d,'summary','Numeric note checks · '+checks.length+' ('+checks.filter(c=>c.result==='Discrepancy').length+' discrepancies)');

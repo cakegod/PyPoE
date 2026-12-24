@@ -63,7 +63,7 @@ fn test_support_matrix_changes(t: Test&) {
     t.truth(old.load_facts(links)); t.truth(now.load_facts(current));
     var a = profiling::SupportMatrix {}; var b = profiling::SupportMatrix {};
     a.build_matrix(old); b.build_matrix(now);
-    var changes = str(""); profiling::support_changes(old, a, now, b, changes);
+    var changes = str(""); var roster = str(""); profiling::support_changes(old, a, now, b, changes, roster);
     t.equal(changes[..], "active\tsupport\tprevious\tcurrent\nSkill:G\tSkill:A\tN\tP\n");
 }
 
@@ -114,4 +114,17 @@ fn test_topic_links(t: Test&) {
     topics.topic_link(f, "Mechanic", "UsableWhileMoving");
     t.equal(f.rows[..], "Stat:base_chance_to_poison_on_hit_%\tcurated topic\tTopic:Poison\nStat:can_perform_skill_while_moving\tcurated topic\tTopic:Movement while using skills\nMechanic:UsableWhileMoving\tcurated topic\tTopic:Movement while using skills\n");
     t.truth(topics.mechanics.contains("Triggered")); t.truth(topics.stats.contains("companion_maximum_life_+%"));
+}
+
+fn test_support_roster(t: Test&) {
+    let links = "Gem:G\tprimary\tSkill:G\nGem:A\tprimary\tSkill:A\nSkill:A\tIsSupport\t=true\nSkill:A\tAllowedActiveSkillTypes 1\tMechanic:Fire\nSkill:G\tActiveSkillTypes 1\tMechanic:Fire\n";
+    let previous = str(links, "Gem:Old\tprimary\tSkill:Old\nSkill:Old\tActiveSkillTypes 1\tMechanic:Fire\n");
+    let current = str(links, "Gem:B\tprimary\tSkill:B\nSkill:B\tIsSupport\t=true\nSkill:B\tAllowedActiveSkillTypes 1\tMechanic:Fire\nGem:No\tprimary\tSkill:No\nSkill:No\tActiveSkillTypes 1\tMechanic:Cold\n");
+    var g = profiling::Graph {}; var h = profiling::Graph {};
+    var old = profiling::Snapshot { g }; var now = profiling::Snapshot { h };
+    t.truth(old.load_facts(previous)); t.truth(now.load_facts(current));
+    var a = profiling::SupportMatrix {}; var b = profiling::SupportMatrix {}; a.build_matrix(old); b.build_matrix(now);
+    var changes = str(""); var roster = str(""); profiling::support_changes(old, a, now, b, changes, roster);
+    t.equal(changes[..], "active\tsupport\tprevious\tcurrent\n");
+    t.equal(roster[..], "side\tactive\tsupport\nadded\tSkill:G\tSkill:B\nremoved\tSkill:Old\tSkill:A\n");
 }

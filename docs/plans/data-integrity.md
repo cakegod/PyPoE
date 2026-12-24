@@ -1114,3 +1114,75 @@ or an evaluation of LLM answer quality. Lexical extraction and bounded
 retrieval omit unknown/dynamic behavior; CSS relationships are candidates,
 not a resolved cascade. No SOTA or comprehensive coverage claim. No Python
 cases reclassified.
+
+## Phase 3.36 — Intent-aware retrieval and verified source context, wave 2
+
+The maintainer command now distinguishes template arguments/function calls,
+scope-safe Cargo and Lua definitions, semantic wiki fact changes, and
+game-side relationship recipient reviews. It can pack bounded ranked facts
+and exact saved-revision source excerpts into a data envelope.
+A context claim must be reproduced by the shared source extractor; a
+matching revision/line alone cannot certify a fabricated triple. Original
+and effective confidence remain separate and excerpts are untrusted data.
+No live rendering, wiki mutation, or automatic publishing is involved.
+
+Exact gate on `ca51373`: 76 native suite files / 424 test functions
+(was 75 / 397); 128 new-suite debug/native runs and 6,234 assertions passed,
+plus the existing compatibility case on both backends (20 assertions).
+CLI acceptance passed 44 distinct synthetic facts/citations and provenance,
+source substitution, mixed revisions, metadata, change witnesses and limit
+checks. No Python cases reclassified.
+
+The same ten pinned real wiki revisions yielded 2,444 occurrences/citations
+and 1,348 distinct triples (378 direct, 2,031 candidate, 35 unresolved).
+Nine paired native index runs: 23.057 / 30.706 ms elapsed and 18.268 /
+26.108 ms process CPU from wave 1 to wave 2; 7,720 KiB median peak RSS
+unchanged. This is increased coverage with measured additional work, not an
+indexing speedup.
+
+The fixed evaluation corpus has 12 disclosed development and seven
+independently reserved held-out questions, split between the real sample
+and synthetic sources. Gold includes exact fact/source revision/line
+coordinates. Plain candidate and explicit-intent candidate initially use
+the same wave-1 indexed corpus; pipeline mode also uses the candidate
+extractors. Seven alternating fresh-process samples per question/mode,
+CPU-pinned, with deterministic outputs:
+
+| Question set | Wave 1 proofs | Wave 2 plain | Wave 2 intent | Wave 2 pipeline |
+| --- | ---: | ---: | ---: | ---: |
+| Real development | 10/21 | 21/21 | 21/21 | 21/21 |
+| Real held-out | 6/11 | 11/11 | 11/11 | 11/11 |
+| Synthetic development | 10/15 | 13/15 | 15/15 | 15/15 |
+| Synthetic held-out | 10/10 | 10/10 | 10/10 | 10/10 |
+| Total | 36/57 | 55/57 | 57/57 | 57/57 |
+
+All 57 gold proofs were available in the final candidate corpus. Mean
+gold precision lower bounds (unjudged facts penalized, not exhaustive
+relevance judgments) were .374 / .468 / .492 / .486 across the four modes.
+Synthetic held-out precision decreased .652 to .577 for intent and .550
+for pipeline despite equal proof recall. All 120 returned rows per mode
+were corpus-connected, with zero disconnected returned paths or unsupported
+citations. Median of per-question process medians was 3.309 / 3.688 /
+3.152 / 3.328 ms, and median peak RSS 1,180 / 1,444 / 1,444 / 1,444 KiB.
+These small-corpus, fresh-process measurements include startup and input
+reading; concurrent-worker effects limit latency comparisons.
+
+The pipeline's context validation reproduced verified source slices for
+26/55 wiki gold proofs at a 2 KiB budget (25 passages) and 55/55 at 8 KiB
+(61 passages), including byte equality to the corresponding saved ranges.
+Worker example complete JSON envelopes, versus the same fact rows and
+full cited pages, were Fireball 26,319 to 14,365 bytes (45.4% smaller)
+and Cargo 68,208 to 17,317 bytes (74.6% smaller); these are bounded excerpt
+reduction measurements, not lossless source compression or a speed claim.
+
+Worker planner benchmark, same ~9.81 MB old/new synthetic game snapshots
+and 4,308 wiki facts/evidence as wave 1: unchanged 350 review candidates,
+411.33 / 438.09 ms median and 60,200 / 60,324 KiB peak. Adding 250 explicitly
+removed and 250 explicitly added grants to unchanged skills yielded 350 /
+811 review candidates (461 additional deduplicated recipient-side reviews),
+412.33 / 451.81 ms and 60,452 / 60,712 KiB peak on seven interleaved pinned
+runs. These are synthetic dependency reviews, not confirmed needed edits.
+
+See `tools/ci/goose-maintainer-eval.sh` for reproduction with saved baseline
+and candidate binaries. No full-client parity, whole-wiki relevance,
+generated-answer quality or SOTA claim is established by this evaluation.

@@ -1,3 +1,4 @@
+import passive1;
 import std;
 import dictionary;
 
@@ -33,6 +34,48 @@ fn passive_replacements(t: game::Table[:], present: bool[:]) -> bool[>..] {
     return result;
 }
 
+// The same PSG node can be shared by multiple passives. Build its stable
+// per-row adjacency index once, including reverse edges and duplicate nodes.
+fn passive_graph_index(root: u8[:], passives: game::Table&, graphs: game::Table&, allow_missing_league: bool) -> bool[>..], PassiveEdge[>..], i64[>..], i64[>..], bool {
+    var present: bool[>..] = []; present.resize(passives.count, false);
+    var genesis = false;
+    var edges: PassiveEdge[>..] = []; var owners: i64[>..] = [];
+    var files: u8[][>..] = [];
+    for row in graphs.count { files.push(str(gem_text(graphs, row, "PassiveSkillGraph"), ".psg")); }
+    var trees = storage::Index {}; if !storage::index_data(root, files[..], trees) { fail(root); }
+    for file, j in files {
+        var raw = str(""); if !storage::load(root, file, trees, raw) {
+            if allow_missing_league && find(file, "LeagueSkillGraphs") >= 0 { continue; }
+            fail(file);
+        }
+        var warnings = str(""); var tree = game::PassiveTree {}; var requested: u32[>..] = [];
+        fn group(id: i64, data: formats::PassiveGroup) {}
+        let graph, error = formats::visit_passive_graph(raw, warnings, group) { g, n =>
+            let duplicate = tree.ids.contains(n.skill); let node = tree.node(n.skill); requested.push(n.skill);
+            formats::psg_edges(n) { e => tree.connect(node, e.target, duplicate); };
+        };
+        if error.len != 0 || warnings.len != 0 { fail(file); } tree.complete();
+        var mapping = game::PassiveRows {}; let issue = game::select_passive_rows(passives, requested, mapping);
+        if issue.len > 0 { fail(issue); }
+        if tree.rows.len > 0 && gem_text(graphs, j, "Id") == "BrequelTree" { genesis = true; }
+        let graph_id = passives.column("PassiveSkillGraphId");
+        for row in passives.count {
+            let cell = passives.cells(row, graph_id); let key = cell.integer(0) as u32;
+            if !tree.ids.contains(key) { continue; }
+            present[row] = true;
+            for target in tree.connections(key) {
+                let dest = mapping.passive_row(target); if dest < 0 { continue; }
+                edges.push(PassiveEdge { j, dest }); owners.push(row);
+            }
+        }
+    }
+    var starts: i64[>..] = []; var order: i64[>..] = []; starts.resize(passives.count+1, 0); order.resize(edges.len, 0);
+    for row in owners { starts[row]++; }
+    for j in 1..starts.len { starts[j] += starts[j-1]; }
+    for j in edges.len { let k = edges.len-1-j; starts[owners[k]]--; order[starts[owners[k]]] = k; }
+    return present, edges, starts, order, genesis;
+}
+
 fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false, job: BatchPages? = null) {
     let names = ["PassiveSkills", "AlternatePassiveSkills", "PassiveSkillTrees", "Stats", "Ascendancy", "AtlasPassiveSkillSubTrees", "SkillGems", "GemEffects", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "AlternateTreeVersions", "KeywordPopups", "BaseItemTypes", "ClientStrings", "Characters", "ClassPassiveSkillOverrides", "AscendancyPassiveSkillOverrides", "PassiveSkillVariants"];
     var bytes: u8[>..] = []; var cols: game::Column[>..] = []; var t: game::Table[>..] = [];
@@ -50,42 +93,7 @@ fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
     var strings = game::RowIndex {};
     var lookups = Quantifiers { root, build, lang, 2, index };
     var ctx = StatContext { false, book, links, t[14], strings, lookups };
-    var present: bool[>..] = []; present.resize(t[0].count, false);
-    var genesis = false;
-    var edges: PassiveEdge[>..] = []; var owners: i64[>..] = [];
-    var files: u8[][>..] = [];
-    for row in t[2].count { files.push(str(gem_text(t[2], row, "PassiveSkillGraph"), ".psg")); }
-    var trees = storage::Index {}; if !storage::index_data(root, files[..], trees) { fail(root); }
-    for file, j in files {
-        var raw = str(""); if !storage::load(root, file, trees, raw) {
-            if find(file, "LeagueSkillGraphs") >= 0 { continue; }
-            fail(file);
-        }
-        var warnings = str(""); var tree = game::PassiveTree {}; var requested: u32[>..] = [];
-        fn group(id: i64, data: formats::PassiveGroup) {}
-        let graph, error = formats::visit_passive_graph(raw, warnings, group) { g, n =>
-            let duplicate = tree.ids.contains(n.skill); let node = tree.node(n.skill); requested.push(n.skill);
-            formats::psg_edges(n) { e => tree.connect(node, e.target, duplicate); };
-        };
-        if error.len != 0 || warnings.len != 0 { fail(file); } tree.complete();
-        var mapping = game::PassiveRows {}; let issue = game::select_passive_rows(t[0], requested, mapping);
-        if issue.len > 0 { fail(issue); }
-        if tree.rows.len > 0 && gem_text(t[2], j, "Id") == "BrequelTree" { genesis = true; }
-        let graph_id = t[0].column("PassiveSkillGraphId");
-        for row in t[0].count {
-            let cell = t[0].cells(row, graph_id); let key = cell.integer(0) as u32;
-            if !tree.ids.contains(key) { continue; }
-            present[row] = true;
-            for target in tree.connections(key) {
-                let dest = mapping.passive_row(target); if dest < 0 { continue; }
-                edges.push(PassiveEdge { j, dest }); owners.push(row);
-            }
-        }
-    }
-    var starts: i64[>..] = []; var order: i64[>..] = []; starts.resize(t[0].count+1, 0); order.resize(edges.len, 0);
-    for row in owners { starts[row]++; }
-    for j in 1..starts.len { starts[j] += starts[j-1]; }
-    for j in edges.len { let k = edges.len-1-j; starts[owners[k]]--; order[starts[owners[k]]] = k; }
+    let present, edges, starts, order, genesis = passive_graph_index(root, t[0], t[2], true);
     let replacements = passive_replacements(t[..], present[..]);
     for which in 2 {
         let p = &t[which]; let alt = which == 1;

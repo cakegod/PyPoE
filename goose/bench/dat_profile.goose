@@ -810,7 +810,7 @@ fn query(g: profiling::Graph&, specs: game::TableSpec[:], inputs: Input[:], a: u
 
 // Do not retain directory paths and uncatalogued payloads during the DAT scan.
 fn discover(root: u8[:], id: i64, patch: u8[:], paths: const u8[:][:], index: storage::Index&) {
-    var scan = storage::DirectoryScan { id };
+    var scan = storage::DirectoryScan { game_id: id, tables_only: true };
     if !storage::index_data(root, paths, index, -1, scan) { abort("invalid bundle index"); }
     print("build\t", id, "\t", patch, "\t", game::layout_digest_for(id, patch));
     var known = dictionary<u64, bool> {};

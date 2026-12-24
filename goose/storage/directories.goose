@@ -9,6 +9,8 @@ root struct DirectoryScan {
     data:    u8[>..]          = [],
     paths:   const u8[:][>..] = [],
     bytes:   i64              = 0,
+    matched: i64              = 0,
+    tables_only: bool         = false,
 }
 
 fn collect_directory(scan: DirectoryScan&, raw: u8[:]) -> bool {
@@ -51,43 +53,141 @@ fn collect_directory(scan: DirectoryScan&, raw: u8[:]) -> bool {
             graphs = scan.game_id == 1 && starts_with(folder, "metadata/");
             if !tables && !descriptions && !items && !graphs { return true; }
         }
-        if descriptions || (items && ends_with(name, ".it")) || (graphs && ends_with(name, ".psg"))
-            || (tables && (ends_with(name, ".datc64") || ends_with(name, ".dat64") || ends_with(name, ".dat"))) {
+        let table = tables && (ends_with(name, ".datc64") || ends_with(name, ".dat64") || ends_with(name, ".dat"));
+        if descriptions || (items && ends_with(name, ".it")) || (graphs && ends_with(name, ".psg")) || table {
             scan.bytes += name.len;
-            if scan.bytes > 134217728 || scan.paths.len >= 1048576 || !safe(name) { return false; }
+            if scan.bytes > 134217728 || scan.matched >= 1048576 || !safe(name) { return false; }
+            scan.matched++;
+            if scan.tables_only && !table { continue; }
             let first_byte = scan.data.len; scan.data.append(name); scan.paths.push(scan.data[first_byte..]);
         }
     }
     return at == raw.len;
 }
 
+// Two page readers reuse scratch across the nested bundle. Every chunk is
+// validated, even if directory descriptors omit it or are out of file order.
+root struct DirectoryPages {
+    size: i64, current: i64 = -1,
+    bytes: u8[>..] = [], seen: bool[>..] = [],
+}
+
+fn page<Read>(p: DirectoryPages&, id: i64) -> bool {
+    if id < 0 || id >= p.seen.len { return false; }
+    if p.current == id { return true; }
+    p.bytes.clear();
+    if !Read(id, p.bytes) { return false; }
+    p.current = id;
+    p.seen[id] = true;
+    return true;
+}
+
+fn read_pages<Read>(p: DirectoryPages&, start: i64, length: i64, out: u8[>..]&) -> bool {
+    var at = start;
+    let end = start + length;
+    while at < end {
+        if !p.page(at / p.size, Read) { return false; }
+        let offset = at % p.size;
+        let n = min(p.bytes.len - offset, end - at);
+        if n <= 0 { return false; }
+        out.append(p.bytes[offset..offset + n]);
+        at += n;
+    }
+    return true;
+}
+
 fn read_directories(scan: DirectoryScan&, path: u8[:], b: Bundle&, start: i64, count: i64) -> bool {
     let size = count * 20;
+    let limit = b.total - start;
+    if size > limit - 60 || limit > 268435456 { return false; }
+
+    var outer = DirectoryPages { b.size };
+    outer.seen.resize((b.total + b.size - 1) / b.size, false);
+    fn outer_page(id: i64, out: u8[>..]&) -> bool {
+        let pos = id * b.size;
+        return read_span(path, b, pos, min(b.size, b.total - pos), out);
+    }
+
     var raw: u8[>..] = [];
-    if !read_span(path, b, start, b.total - start, raw) || size > raw.len - 60 { return false; }
-    let stream = raw[size..];
-    let length = binary::u64le(stream, 20);
-    let chunks:     i64 = binary::u32le(stream, 36);
-    let chunk_size: i64 = binary::u32le(stream, 40);
+    if !outer.read_pages(start, size + 60, raw, outer_page) { return false; }
+    let length = binary::u64le(raw, size + 20);
+    let chunks:     i64 = binary::u32le(raw, size + 36);
+    let chunk_size: i64 = binary::u32le(raw, size + 40);
     if length > 268435456 || chunk_size == 0 || chunk_size > 4194304 || chunks > 1048576 { return false; }
     let total = length as i64;
-    if chunks != (total + chunk_size - 1) / chunk_size || chunks > (stream.len - 60) / 4 { return false; }
-    var payload: u8[>..] = [];
-    payload.resize(total + 64, 0);
-    var offset = 60 + 4 * chunks;
+    if chunks != (total + chunk_size - 1) / chunk_size || chunks > (limit - size - 60) / 4 { return false; }
+    var lens: u8[>..] = [];
+    var offset = start + size + 60 + 4 * chunks;
+    if !outer.read_pages(start + size + 60, 4 * chunks, lens, outer_page) { return false; }
+    var offsets: i64[>..] = [offset];
     for i in chunks {
-        let n: i64 = binary::u32le(stream, 60 + 4 * i);
-        if n < 2 || n > 8388608 || n > stream.len - offset { return false; }
-        let pos = i * chunk_size;
-        let end = min(total, pos + chunk_size);
-        if decode_block(stream[offset..offset + n], payload[pos..end + 64], 0) != 1 { return false; }
+        let n: i64 = binary::u32le(lens, 4 * i);
+        if n < 2 || n > 8388608 || n > b.total - offset { return false; }
         offset += n;
+        offsets.push(offset);
     }
+
+    var inner = DirectoryPages { chunk_size };
+    inner.seen.resize(chunks, false);
+    fn inner_page(id: i64, out: u8[>..]&) -> bool {
+        var packed: u8[>..] = [];
+        if !outer.read_pages(offsets[id], offsets[id + 1] - offsets[id], packed, outer_page) { return false; }
+        let n = min(chunk_size, total - id * chunk_size);
+        out.resize(n + 64, 0);
+        if decode_block(packed, out[..], 0) != 1 { return false; }
+        out.pop_n(64);
+        return true;
+    }
+
+    // A weird but valid index may repeatedly refer to the same overlapping
+    // ranges in a different order. Bound redundant page decodes: only when
+    // the recorded traversal would exceed two complete passes, materialize
+    // the inner payload once. This never retains the packed directory archive.
+    var visits = 0; var last = -1;
+    var outer_visits = 0; var outer_last = outer.current;
     for i in count {
         let pos: i64 = binary::u32le(raw, 20 * i + 8);
         let len: i64 = binary::u32le(raw, 20 * i + 12);
-        if len > total - pos || !scan.collect_directory(payload[pos..pos + len]) { return false; }
+        if len > total - pos { return false; }
+        if len == 0 { continue; }
+        let first = pos / chunk_size;
+        let end = (pos + len - 1) / chunk_size;
+        let next = if last == first { first + 1 } else { first };
+        if next <= end {
+            visits += end - next + 1;
+            let begin_outer = offsets[next] / b.size;
+            let end_outer = (offsets[end + 1] - 1) / b.size;
+            outer_visits += end_outer - begin_outer + (if outer_last == begin_outer { 0 } else { 1 });
+            outer_last = end_outer;
+        }
+        last = end;
     }
+    var expanded: u8[>..] = [];
+    let random_reads = visits > 2 * chunks + 16 || outer_visits > 2 * (outer.seen.len - start / b.size) + 16;
+    if random_reads && !inner.read_pages(0, total, expanded, inner_page) { return false; }
+
+    for i in count {
+        let pos: i64 = binary::u32le(raw, 20 * i + 8);
+        let len: i64 = binary::u32le(raw, 20 * i + 12);
+        if len == 0 { continue; }
+        if expanded.len > 0 {
+            if !scan.collect_directory(expanded[pos..pos + len]) { return false; }
+            continue;
+        }
+        if !inner.page(pos / chunk_size, inner_page) { return false; }
+        let at = pos % chunk_size;
+        if len <= inner.bytes.len - at {
+            if !scan.collect_directory(inner.bytes[at..at + len]) { return false; }
+        } else {
+            var directory: u8[>..] = [];
+            if !inner.read_pages(pos, len, directory, inner_page) || !scan.collect_directory(directory) { return false; }
+        }
+    }
+
+    // Preserve failure on unreadable compressed data outside all descriptors,
+    // including the outer bundle's unused trailing bytes.
+    for i in chunks { if !inner.seen[i] && !inner.page(i, inner_page) { return false; } }
+    for i in start / b.size..outer.seen.len { if !outer.seen[i] && !outer.page(i, outer_page) { return false; } }
     return true;
 }
 

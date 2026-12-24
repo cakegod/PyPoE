@@ -108,3 +108,48 @@ fn level_owners(old: game::Table&, now: game::Table&, anchor: Anchor, changed: b
     }
     return true;
 }
+
+// A gem header reads the tag name, not the stats referenced by the tag.
+// Check every shortest path: the BFS predecessor alone can hide a skill edit.
+fn indirect_tag_only(g: Graph&, depth: i32[:], node: i64, tags: i64) -> bool {
+    if depth[node] != 2 { return false; }
+    var indirect = false; var other = false;
+    g.each(node, false) { e =>
+        let d = depth[e.dst];
+        if d == 1 && g.relations[e.rel].target == tags { indirect = true; }
+        else if d == 0 || d == 1 { other = true; }
+    };
+    return indirect && !other;
+}
+
+// Only publish results after both owner indexes and all four lists validate.
+fn quality_edits(old: game::Table&, now: game::Table&, effects: Anchor&, stats: Anchor&, edits: ComponentEdit[>..]&) -> bool {
+    var map: i32[>..] = [];
+    let joined = align(old, now, map, "GrantedEffect", effects);
+    if !joined.valid { return false; }
+    let prior = old.column("GrantedEffect"); let current = now.column("GrantedEffect");
+    var matched: bool[>..] = []; matched.resize(now.count, false);
+    for row in now.count {
+        let cell = now.cells(row, current);
+        if cell.integer(0) < 0 || cell.integer(0) >= effects.current { return false; }
+    }
+    for hit, row in map {
+        let cell = old.cells(row, prior);
+        let owner = effects.map[cell.integer(0)];
+        if owner < 0 { continue; }
+        if hit < 0 { edits.push(ComponentEdit { owner, row as i32, -1, -1 }); continue; }
+        matched[hit] = true;
+        for c, i in now.columns {
+            let refs = c.name == "Stats" || c.name == "AltStats";
+            if !refs && c.name != "StatsValuesPermille" && c.name != "AltStatValuesPermille" { continue; }
+            let before = old.column(c.name);
+            let delta = if refs { compare_cell(old, row, before, now, hit, c, stats) } else { compare_cell(old, row, before, now, hit, c, null) };
+            if delta == Delta.Unknown { return false; }
+            if delta == Delta.Changed { edits.push(ComponentEdit { owner, row as i32, hit, i as i32 }); }
+        }
+    }
+    for found, row in matched {
+        if !found { let cell = now.cells(row, current); edits.push(ComponentEdit { cell.integer(0) as i32, -1, row as i32, -1 }); }
+    }
+    return true;
+}

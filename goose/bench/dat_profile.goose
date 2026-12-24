@@ -243,11 +243,12 @@ fn alternative(h: History&, anchors: History&, pos: i64, specs: game::TableSpec[
 
 // Only declared, independently validated Id joins can seed a semantic diff.
 root struct Patch {
-    poe2:   bool      = false, nodes: dictionary<u32, bool> = dictionary<u32, bool> {}, levels: bool[>..] = [], sets: bool[>..] = [],
-    owners: i32[>..]  = [],
-    ready:  bool[>..] = [], seeds: i32[>..] = [], bases: i32[>..] = [],
-    added:  i64       = 0, removed: i64 = 0, edited: i64 = 0, moved: i64 = 0,
-    values: i64       = 0, links: i64 = 0, opaque: i64 = 0, skipped: i64 = 0,
+    quality_ok: bool      = false, quality: i32[>..] = [],
+    poe2:       bool      = false, nodes: dictionary<u32, bool> = dictionary<u32, bool> {}, levels: bool[>..] = [], sets: bool[>..] = [],
+    owners:     i32[>..]  = [],
+    ready:      bool[>..] = [], seeds: i32[>..] = [], bases: i32[>..] = [],
+    added:      i64       = 0, removed: i64 = 0, edited: i64 = 0, moved: i64 = 0,
+    values:     i64       = 0, links: i64 = 0, opaque: i64 = 0, skipped: i64 = 0,
 }
 
 fn cell_json(t: game::Table&, row: i64, c: game::Column) -> u8[>..] {
@@ -367,6 +368,22 @@ fn review(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: In
             if t.width == 0 || t.count != inputs[i].rows { abort(inputs[i].path); }
             rule_inputs(g, specs, t, g.bases[i], depth, before, previous, root, index);
         }
+        // Filter before supplemental ownership so a level or rule change
+        // can still nominate the same variant through a different path.
+        var tags = -1;
+        for spec, i in specs { if spec.name == "GemTags.dat" { tags = i; } }
+        for spec, i in specs {
+            if spec.name != "GemEffects.dat" || inputs[i].rows <= 0 { continue; }
+            for row in inputs[i].rows {
+                let node = g.bases[i] + row;
+                if p.quality_ok && profiling::indirect_tag_only(g, depth, node, tags) {
+                    depth[node] = -1;
+                    print("ignored_path\tGemEffects.dat\t", row, "\tGemTags.dat");
+                }
+            }
+        }
+        if !p.quality_ok { print("unresolved_input\tGrantedEffectQualityStats.dat"); }
+        for node in p.quality { if depth[node] < 0 { depth[node] = 1; } }
         level_inputs(p, g, specs, inputs, depth);
     }
     for spec, i in specs {
@@ -485,6 +502,9 @@ fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input,
         if now.width == 0 || now.count != input.rows { abort(input.path); }
         if probe && anchors { structural_trace(probe, anchors, pos, specs, inputs, previous, old, now); }
         if patch && anchors {
+            if patch.poe2 && spec.name == "GrantedEffectQualityStats.dat" {
+                patch.quality_ok = quality_inputs(patch, anchors, specs, inputs, previous, spec, old, now);
+            }
             if patch.poe2 && spec.name == "PassiveSkillTrees.dat" { tree_inputs(patch, old, now, old_root, root); }
             let sets = spec.name == "GrantedEffectStatSetsPerLevel.dat";
             if patch.poe2 && (sets || spec.name == "GrantedEffectsPerLevel.dat") {
@@ -595,7 +615,7 @@ fn history(h: History&, id: i64, a: u8[:][:], index: storage::Index&, inputs: In
             schema_changes(old[pos], spec);
             status = "no_safe_key";
             let supplemental = id == 2 && (profiling::component_fields(spec.name).len > 0 || spec.name == "PassiveSkillTrees.dat" ||
-                spec.name == "GrantedEffectsPerLevel.dat" || spec.name == "GrantedEffectStatSetsPerLevel.dat");
+                spec.name == "GrantedEffectsPerLevel.dat" || spec.name == "GrantedEffectStatSetsPerLevel.dat" || spec.name == "GrantedEffectQualityStats.dat");
             if patch.ready[i] || supplemental {
                 status = compare_table(h, a[3], index, inputs[i], spec, a[6], previous, old[pos], paths[first..ends[i]], examples, start, at, i, specs, inputs, anchors, false, patch);
             }
@@ -1031,4 +1051,35 @@ fn level_inputs(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inpu
     }
     propagate("GrantedEffectStatSets.dat", "GrantedEffects.dat", p.sets);
     propagate("GrantedEffects.dat", "GemEffects.dat", p.levels);
+}
+
+fn quality_inputs(p: Patch&, h: History&, specs: game::TableSpec[:], inputs: Input[:], previous: game::TableSpec, spec: game::TableSpec, old: game::Table&, now: game::Table&) -> bool {
+    var effects = -1; var stats = -1;
+    for s, i in specs {
+        if !p.ready[i] { continue; }
+        if s.name == "GrantedEffects.dat" { effects = i; }
+        if s.name == "Stats.dat" { stats = i; }
+    }
+    if effects < 0 || stats < 0 { return false; }
+    for table, side in [old, now] {
+        let fields = identities(if side == 0 { previous } else { spec }, specs, false);
+        var checked = 0;
+        for c, i in table.columns {
+            if c.name == "GrantedEffect" && c.encoding == "ref|out" && fields[i].target == effects { checked++; }
+            if (c.name == "Stats" || c.name == "AltStats") && c.encoding == "ref|list|ref|out" && fields[i].target == stats { checked++; }
+            if (c.name == "StatsValuesPermille" || c.name == "AltStatValuesPermille") && c.encoding == "ref|list|int" { checked++; }
+        }
+        if checked != 5 { return false; }
+    }
+    let owners = profiling::Anchor { h.mapping[h.anchor_start(effects)..h.ends[effects]], inputs[effects].rows };
+    let refs = profiling::Anchor { h.mapping[h.anchor_start(stats)..h.ends[stats]], inputs[stats].rows };
+    var edits: profiling::ComponentEdit[>..] = [];
+    if !profiling::quality_edits(old, now, owners, refs, edits) { return false; }
+    for e in edits {
+        p.quality.push(p.bases[effects] + e.owner);
+        if e.field < 0 { print("quality_input\t", e.owner, "\t", e.before, "\t", e.after); continue; }
+        let c = now.columns[e.field];
+        print("quality_change\t", e.owner, "\t", e.before, "\t", e.after, "\t", c.name, "\t", cell_json(old, e.before, old.column(c.name)), "\t", cell_json(now, e.after, c));
+    }
+    return true;
 }

@@ -61,3 +61,40 @@ fn test_stat_set_levels(t: Test&) {
     f.fake_int(1, 16, 1);
     t.is_false(profiling::level_owners(table, shorter, anchor, changed, true));
 }
+
+fn test_indirect_tag_only(t: Test&) {
+    var g = profiling::Graph {};
+    g.table(3); g.table(1); g.table(1);
+    g.relation(0, 1, 0);
+    g.add(0, 0, 0); g.add(1, 0, 0);
+    g.relation(0, 2, 1);
+    g.add(1, 0, 0);
+    var depth: i32[5] = [2, 2, 2, 1, 1];
+    t.truth(profiling::indirect_tag_only(g, depth, 0, 1));
+    t.is_false(profiling::indirect_tag_only(g, depth, 1, 1));
+    t.is_false(profiling::indirect_tag_only(g, depth, 2, 1));
+    depth[3] = 0;
+    t.is_false(profiling::indirect_tag_only(g, depth, 0, 1));
+    depth[3] = 1; depth[0] = 0;
+    t.is_false(profiling::indirect_tag_only(g, depth, 0, 1));
+}
+
+fn test_quality_ownership(t: Test&) {
+    let fields = game::layout("GrantedEffect:ref|out Stats:ref|list|ref|out StatsValuesPermille:ref|list|int AltStats:ref|list|ref|out AltStatValuesPermille:ref|list|int", 8);
+    var f = Fake {}; f.fake_init(80);
+    for i in 2 {
+        f.fake_row(); f.fake_ref(i, 0, i); f.fake_ref(i, 16, 1); f.fake_ref(i, 24, 8 + 16 * i);
+        for offset in [32, 48, 64] { f.fake_ref(i, offset, 0); f.fake_ref(i, offset + 8, 8); }
+    }
+    f.payload.resize(40, 0); put_u64(f.payload[..], 24, 1); f.fake_finish();
+    let table = game::open_dat(f.data, fields, 8);
+    let swap: i32[2] = [1, 0]; let same: i32[2] = [0, 1];
+    let moved = profiling::Anchor { swap, 2 }; let stable = profiling::Anchor { same, 2 };
+    var edits: profiling::ComponentEdit[>..] = [];
+    t.truth(profiling::quality_edits(table, table, moved, moved, edits));
+    t.equal(edits.len, 0);
+    t.truth(profiling::quality_edits(table, table, moved, stable, edits));
+    t.equal(edits.len, 2); t.equal(edits[0].owner, 1);
+    f.fake_ref(1, 0, 0);
+    t.is_false(profiling::quality_edits(table, table, moved, stable, edits));
+}

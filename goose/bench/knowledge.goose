@@ -81,12 +81,13 @@ fn with_table<F>(v: View&, i: i64) {
     if t.width == 0 || t.count != input.rows { abort(input.path); }
     F(t);
 }
-fn investigate_entity(v: View&, a: u8[:][:]) {
+fn investigate_entity(v: View&, a: u8[:][:], timeline: profiling::Timeline?) {
     let mode = a[5];
     if mode == "motifs" { v.motif_report(v.required_table(a[6]), v.required_table(a[7])); return; }
     let node = v.entity(a[6], mode == "history" || mode == "compare"); if node < 0 { return; }
     let table = v.g.owner(node);
     print("entity\t", v.label(node), "\t", v.inputs[table].path);
+    if timeline { v.observe_entity(node, timeline); }
     if mode == "rank" { v.rank_related(node, v.required_table(a[7])); return; }
     if mode == "assets" { v.assets(node); return; }
     if mode == "route" { v.passive_route(node, v.entity(a[7])); return; }
@@ -294,7 +295,8 @@ fn series(a: u8[:][:]) {
     let kind, key, ok = split_once(a[6], ':');
     if !ok || key.len == 0 || key[0] == '#' { abort("multi-build lookup requires a stable Id"); }
     var current: u8[:][>..] = []; current.append(a[..7]);
-    run_profile(current);
+    var timeline = profiling::Timeline {};
+    if compare { run_profile(current); } else { run_profile(current, timeline); }
     if compare {
         if a[7] == a[1] { abort("expected a different game"); }
         current[1] = a[7]; current[2] = a[8]; current[3] = a[9];
@@ -305,8 +307,11 @@ fn series(a: u8[:][:]) {
         while next < a.len {
             if !game::at_least(a[next], current[2]) || game::at_least(current[2], a[next]) { abort("expected patches in ascending order"); }
             current[2] = a[next]; current[3] = a[next + 1]; next += 2;
-            run_profile(current);
+            timeline.build++; run_profile(current, timeline);
         }
+        fn version(i: i64) -> const u8[:] { return if i == 0 { a[2] } else { a[5 + 2 * i] }; }
+        for run in timeline.runs { print("interval\t", version(run.start), "\t", version(run.stop), "\t", run.stop - run.start + 1, "\t", run.fact); }
+        print("series_end\t", timeline.build + 1);
     }
 }
 
@@ -465,4 +470,32 @@ fn rank_related(v: View&, seed: i32, target: i64) {
         if entry.id < 0 { break; }
         print("related\t", v.label(entry.id as i32), "\t", entry.score, "\t", scores[entry.id], "\t", r.degree[entry.id]);
     }
+}
+
+fn observe_entity(v: View&, node: i32, timeline: profiling::Timeline&) {
+    let table = v.g.owner(node); let spec = v.specs[table];
+    v.with_table(table) { t =>
+        let raw = storage::headers(spec.header); let parts = split(raw, 0);
+        var nodes: json::Node[>..] = []; var decoded = str("");
+        let fields, err = json::parse(parts[0], nodes, decoded); guard fields else { abort(err); }
+        var column = 0;
+        json::each(fields) { field =>
+            let c = t.columns[column]; let row = node - v.g.bases[table];
+            if prop(field, "key").len == 0 && c.kind != game::Kind.Ref && t.valid(row, c) {
+                timeline.observe(str(c.name, "\t", c.encoding, "\t=", cell_json(t, row, c)));
+            }
+            column++;
+        };
+        var keyed:   bool[>..] = []; keyed.resize(v.g.heads.len, false);
+        var checked: bool[>..] = []; checked.resize(v.inputs.len, false);
+        v.g.each(node, false) { e =>
+            let r = v.g.relations[e.rel]; let target = r.target;
+            if !checked[target] {
+                v.ids.mark_keys(keyed, v.g.bases[target], v.inputs[target].rows); checked[target] = true;
+            }
+            let c = t.columns[r.column];
+            if keyed[e.dst] { timeline.observe(str(c.name, "\t", e.element, "\t", v.specs[target].name, ":", quoted(v.ids.identity(e.dst)))); }
+            else { print("unresolved_history\t", c.name, "\t", e.element); }
+        };
+    };
 }

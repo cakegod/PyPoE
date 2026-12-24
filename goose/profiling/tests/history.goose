@@ -154,3 +154,13 @@ fn test_unmoved_counterexamples(t: Test&) {
     t.equal(audit.agree, 2); t.equal(audit.unknown, 2); t.equal(audit.disagree, 1);
     t.equal(audit.first, 1); t.equal(audit.expected, 3);
 }
+
+fn test_disjoint_intervals(t: Test&) {
+    var s = profiling::Timeline {};
+    s.observe("Level\t=4"); s.observe("Stat1\tStat:A");
+    s.build++; s.observe("Level\t=4"); s.observe("Stat1\tStat:B");
+    s.build++; s.build++; s.observe("Level\t=4"); s.build++; s.observe("Level\t=4");
+    t.equal(s.runs.len, 4); t.equal(s.runs[0].start, 0); t.equal(s.runs[0].stop, 1);
+    t.equal(s.runs[1].stop, 0); t.equal(s.runs[2].start, 1); t.equal(s.runs[3].start, 3);
+    t.equal(s.runs[3].stop, 4); t.equal(s.runs[3].fact, "Level\t=4");
+}

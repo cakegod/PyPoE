@@ -881,7 +881,7 @@ fn main() {
     else { run_profile(a); }
 }
 
-fn run_profile(a: u8[:][:]) {
+fn run_profile(a: u8[:][:], timeline: profiling::Timeline? = null) {
     let begin = clock_ns();
     let evolve = a.len == 7 && a[4] == "evolve";
     let diff = a.len == 7 && a[4] == "diff";
@@ -1005,7 +1005,7 @@ fn run_profile(a: u8[:][:]) {
             var view = View { graph, ids, specs, inputs, root, index };
             if report == "facts" { view.export_facts(""); }
             else if report == "snapshot" { view.export_facts(str(id, "@", a[2])); }
-            else { view.investigate_entity(a); }
+            else { view.investigate_entity(a, timeline); }
         } else { query(graph, specs, inputs, a); }
     }
     if recover && !diff {

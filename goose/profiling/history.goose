@@ -255,3 +255,23 @@ fn counterexamples(mapping: i32[:], stable: i32[:]) -> Counterexamples {
     }
     return result;
 }
+
+// Runs cover adjacent supplied observations, not the unobserved time between
+// releases. Store the key once even if it disappears and later returns.
+struct FactRun { fact: const u8[:], start: i64, stop: i64 }
+root struct Timeline {
+    build:  i64                          = 0, bytes: u8[>..] = [], runs: FactRun[>..] = [],
+    latest: dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+}
+fn observe(s: Timeline&, fact: u8[:]) {
+    let last = s.latest.get(fact);
+    if last {
+        if s.runs[last].stop >= s.build - 1 { s.runs[last].stop = s.build; return; }
+        let prior = s.runs[last];
+        s.latest.insert(prior.fact, s.runs.len);
+        s.runs.push(FactRun { prior.fact, s.build, s.build });
+    } else {
+        let start = s.bytes.len; s.bytes.append(fact); let key = s.bytes[start..];
+        s.latest.insert(key, s.runs.len); s.runs.push(FactRun { key, s.build, s.build });
+    }
+}

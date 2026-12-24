@@ -15,7 +15,11 @@ case-sensitive `Kind:identity` strings (ASCII alphanumeric/underscore kind
 of up to 64 bytes, and nonempty identity); a target beginning with `=`
 is a nonempty literal rather than another entity. The input corpus is the
 union of game and wiki records; repeated triples do not duplicate
-relationships.
+relationships. A game input cannot contain wiki-only typed nodes
+(`Page`, `CargoTable`, `CargoField`, `CSSClass`, `CSSId`, `ResourceLoader`,
+or the previous `Article` overlay), as either a source or nonliteral target.
+This prevents a wiki relationship from acquiring game provenance just by
+being copied into the game file.
 
 A wiki evidence row is exactly seven tab-separated fields:
 
@@ -26,10 +30,19 @@ source    relation    target    page    revision    line    confidence
 The exact header using tabs is optional. Every row must refer to an existing
 wiki triple, with a nonempty page, positive numeric revision and positive
 1-based source line. Line 0 is accepted only for a direct, exact
-`Page:<page>    revision    =<revision>` metadata fact. Confidence is one of
-`direct`, `candidate`, or `unresolved` and is preserved, not reclassified.
-Citations are the supplied observations, not independent confirmation that
-the page revision or the game interpretation is still current.
+`Page:<page>    revision    =<revision>` metadata fact. A metadata fact must
+use a positive canonical revision literal and any witness of that fact must
+be an exact direct line-zero witness of the same page and revision.
+Confidence claims are one of `direct`, `candidate`, or `unresolved`.
+They are preserved separately from derived confidence. A direct claim is
+certified only against matching wiki revision metadata with an exact
+direct line-zero witness. Missing metadata downgrades a direct claim to
+candidate; mismatching, conflicting or unverified metadata makes it
+unresolved. Derived confidence uses the weakest claim and revision state
+of all witnesses on the triple, including those omitted by the output cap.
+A claim sourced from a different page than the source page cannot certify
+direct confidence. Citations remain supplied observations, not independent
+confirmation that the page revision or the game interpretation is current.
 
 Limits: 128 MiB combined game/wiki facts and 128 MiB evidence, up to 2 million
 fact occurrences and 2 million evidence rows, maximum 64 KiB per row and
@@ -37,6 +50,10 @@ fact occurrences and 2 million evidence rows, maximum 64 KiB per row and
 inside fields, orphan evidence, and invalid confidence are rejected.
 
 ## Matching and bounded expansion
+
+Validation and lexical matching scan the entire size-limited corpus and
+all supplied evidence before expansion; output/traversal limits are not
+limits on input indexing or validation work.
 
 - A typed query is an exact ID lookup without fuzzy fallback.
 - Otherwise, match entity ID suffixes and literal `name`, `title`, and
@@ -64,10 +81,10 @@ inside fields, orphan evidence, and invalid confidence are rejected.
 
 ## Result format
 
-The header is exactly these fourteen tab-separated columns:
+The header is exactly these sixteen tab-separated columns:
 
 ```text
-rank    distance    matched_entity    match_kind    match_count    source    predicate    target    origin    page    revision    line    confidence    coverage
+rank    distance    matched_entity    match_kind    match_count    source    predicate    target    origin    page    revision    line    claim_confidence    confidence    revision_status    coverage
 ```
 
 - **rank:** one-based output row number. `limit` must be 1–1,000, excluding
@@ -80,11 +97,17 @@ rank    distance    matched_entity    match_kind    match_count    source    pre
   can remain unseen; use `match_count` and narrower exact typed queries.
 - **source / predicate / target:** unchanged fact triple, including literal
   marker, regardless of traversal direction.
-- **origin / page / revision / line / confidence:** `game` with three empty
-  citation fields and `game_fact` confidence means a supplied game-data
-  fact (not a wiki confirmation). `wiki` rows keep the supplied citation and
-  confidence; missing evidence is explicitly `unresolved` with empty
-  citation fields, never direct proof.
+- **origin / page / revision / line / claim_confidence:** `game` with three
+  empty citation fields and `game_fact` claim means a supplied game-data
+  fact (not a wiki confirmation). `wiki` rows keep each supplied citation
+  and its original claimed confidence; missing evidence has an empty
+  citation and an unresolved claim.
+- **confidence / revision_status:** the conservative triple-wide derived
+  confidence and weakest revision state across all its wiki witnesses:
+  `verified`, `missing`, `unverified`, or `conflict`. For game facts the
+  derived confidence is `game_fact` and revision status is `not_applicable`.
+  Even verified direct evidence establishes only what the supplied revision
+  says, never that a page is current or an edit is approved.
 - **coverage:** `within_bounds` means no cutoff was detected in the
   selected, indexed neighborhood; `truncated` means root ties, long labels,
   visit/depth, adjacency, citation or row budgets conservatively limited
@@ -102,5 +125,6 @@ retrieval stage performs no edit recommendation, write, or publication.
 `tools/goose-test verify goose/tests/maintainer_retrieval.goose` checks
 typed and lexical matching, tied labels, reverse/forward graph traversal,
 determinism, hub/cycle limits, exact witness association, malformed input
-rejection, and the narrow metadata line-zero exception in debug and native
+rejection, and the narrow metadata line-zero exception, missing/unverified and conflicting metadata
+(including omitted witnesses), and wiki-origin forgery in debug and native
 builds.

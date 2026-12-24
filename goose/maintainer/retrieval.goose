@@ -13,18 +13,25 @@ const max_seeds = 8;
 const max_visits = 64;
 const max_links = 16;
 const max_literals = 8;
-const retrieval_header = "rank\tdistance\tmatched_entity\tmatch_kind\tmatch_count\tsource\tpredicate\ttarget\torigin\tpage\trevision\tline\tconfidence\tcoverage\n";
+const retrieval_header = "rank\tdistance\tmatched_entity\tmatch_kind\tmatch_count\tsource\tpredicate\ttarget\torigin\tpage\trevision\tline\tclaim_confidence\tconfidence\trevision_status\tcoverage\n";
 const evidence_header = "source\trelation\ttarget\tpage\trevision\tline\tconfidence";
 
 struct Alias { node: i32, text: const u8[:] }
-struct Citations { direct: i32 = -1, second: i32 = -1, candidate: i32 = -1, unresolved: i32 = -1, omitted: bool = false }
+struct Citations {
+    direct: i32 = -1, second: i32 = -1, candidate: i32 = -1, unresolved: i32 = -1,
+    omitted: bool = false, confidence: u8 = 0, revision_status: u8 = 0,
+}
+struct RetrievedRevision { metadata: i64 = 0, observed: i64 = 0, witnessed: bool = false, conflict: bool = false }
+const confidence_labels = ["direct", "candidate", "unresolved"];
+const revision_labels = ["verified", "missing", "unverified", "conflict"];
 root struct Retrieval {
     input_rows: i64 = 0,
     origins: u8[>..] = [],
     literal_head: i32[>..] = [], literal_next: i32[>..] = [],
     aliases: Alias[>..] = [],
-    citations: dictionary<i32, Citations> = dictionary<i32, Citations> {},
+    citation_of: i32[>..] = [], citations: Citations[>..] = [],
     evidence: const u8[:][>..] = [],
+    revisions: dictionary<const u8[:], RetrievedRevision> = dictionary<const u8[:], RetrievedRevision> {},
 }
 
 fn clean_field(text: u8[:]) -> bool {
@@ -34,11 +41,30 @@ fn clean_field(text: u8[:]) -> bool {
 }
 fn entity_id(text: u8[:]) -> bool {
     let kind, id, valid = split_once(text, ':');
-    if !valid || kind.len == 0 || kind.len > 64 || id.len == 0 || !clean_field(id) { return false; }
+    if !valid || kind.len == 0 || kind.len > 64 || id.len == 0 || trim(text) != text || !clean_field(id) { return false; }
     for c in kind {
         if !(c >= 'A' && c <= 'Z') && !(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '_' { return false; }
     }
     return true;
+}
+
+fn wiki_only_node(entity: u8[:]) -> bool {
+    for kind in ["Page:", "CargoTable:", "CargoField:", "CSSClass:", "CSSId:", "ResourceLoader:", "Article:"] {
+        if starts_with(entity, kind) { return true; }
+    }
+    return false;
+}
+fn canonical_natural(text: u8[:]) -> i64 {
+    if text.len == 0 || (text.len > 1 && text[0] == '0') { return -1; }
+    for c in text { if c < '0' || c > '9' { return -1; } }
+    let n, ok = parse_int(text); return if ok { n } else { -1 };
+}
+fn retrieved_revision(ix: Retrieval&, page: u8[:]) -> u8 {
+    let claim = ix.revisions.get(page);
+    if !claim { return 1; }
+    if claim.conflict { return 3; }
+    if claim.metadata == 0 { return 1; }
+    return if claim.witnessed { 0 } else { 2 };
 }
 
 // Reuse the compact snapshot indexes. Store literals in a separate adjacency
@@ -53,8 +79,16 @@ fn scan_facts(ix: Retrieval&, s: profiling::Snapshot&, input: u8[:], origin: u8)
         let entity, suffix, ok = split_once(row, '\t');
         let predicate, target, valid = split_once(suffix, '\t');
         let literal = starts_with(target, "=");
-        if !ok || !valid || !entity_id(entity) || !clean_field(predicate) ||
+        if !ok || !valid || !entity_id(entity) || !clean_field(predicate) || trim(predicate) != predicate ||
             !clean_field(target) || target.len < 2 || (!literal && !entity_id(target)) { return false; }
+        if origin == 1 && (wiki_only_node(entity) || (!literal && wiki_only_node(target))) { return false; }
+        if origin == 2 && starts_with(entity, "Page:") && predicate == "revision" {
+            if !literal { return false; }
+            let rev = canonical_natural(target[1..]); if rev <= 0 { return false; }
+            let claim: RetrievedRevision& = ix.revisions.get_or_insert(entity[5..], RetrievedRevision {});
+            if claim.metadata != 0 && claim.metadata != rev { claim.conflict = true; }
+            claim.metadata = rev;
+        }
         let id = s.records.len as i32;
         if !s.counts.record(s.records, s.occurrences, row) {
             let existing = s.counts.rows.get(row); guard existing else { return false; }
@@ -78,10 +112,19 @@ fn scan_facts(ix: Retrieval&, s: profiling::Snapshot&, input: u8[:], origin: u8)
     return true;
 }
 
+fn observe_revision(revisions: dictionary<const u8[:], RetrievedRevision>&, page: u8[:], rev: i64, metadata: bool) {
+    let claim: RetrievedRevision& = revisions.get_or_insert(page, RetrievedRevision {});
+    if (claim.observed != 0 && claim.observed != rev) || (claim.metadata != 0 && claim.metadata != rev) { claim.conflict = true; }
+    claim.observed = rev;
+    if metadata { claim.witnessed = true; }
+}
+
 // A citation must refer to an exact wiki fact with a positive revision and
-// source line (zero only for exact page-revision metadata). Retain the first two distinct direct witnesses and one first
-// candidate and unresolved witness per triple; never relabel confidence.
+// source line (zero only for exact page-revision metadata). Retain the first
+// two distinct direct claims, first candidate and first unresolved claim per
+// triple. Validate all witnesses, including those omitted from the output.
 fn scan_evidence(ix: Retrieval&, s: profiling::Snapshot&, input: u8[:]) -> bool {
+    ix.citation_of.resize(s.records.len, -1);
     var tail: const u8[:] = input;
     var rows = 0;
     while tail.len > 0 {
@@ -91,16 +134,22 @@ fn scan_evidence(ix: Retrieval&, s: profiling::Snapshot&, input: u8[:]) -> bool 
         rows++;
         if row.len > max_row_bytes || rows > max_fact_rows { return false; }
         let fields = split(row, '\t');
-        if fields.len != 7 || !clean_field(fields[3]) || fields[3].len > 1024 { return false; }
-        let rev, a = parse_int(fields[4]); let line, b = parse_int(fields[5]);
-        if !a || !b || rev <= 0 || line < 0 { return false; }
-        if line == 0 && (fields[0] != str("Page:", fields[3]) || fields[1] != "revision" ||
+        if fields.len != 7 || !clean_field(fields[3]) || trim(fields[3]) != fields[3] || fields[3].len > 1024 { return false; }
+        let rev = canonical_natural(fields[4]); let line = canonical_natural(fields[5]);
+        if rev <= 0 || line < 0 { return false; }
+        let metadata = starts_with(fields[0], "Page:") && fields[1] == "revision";
+        if (metadata || line == 0) && (!metadata || line != 0 || fields[0] != str("Page:", fields[3]) ||
             fields[2] != str("=", fields[4]) || fields[6] != "direct") { return false; }
         let size = fields[0].len + fields[1].len + fields[2].len + 2;
         let found = s.counts.rows.get(row[..size]); guard found else { return false; }
         if (ix.origins[found] & 2) == 0 { return false; }
         let citation = row[size+1..];
-        let slots: Citations& = ix.citations.get_or_insert(found, Citations {});
+        var id = ix.citation_of[found];
+        if id < 0 {
+            id = ix.citations.len as i32;
+            ix.citation_of[found] = id; ix.citations.push(Citations {});
+        }
+        let slots = &ix.citations[id];
         let next = ix.evidence.len as i32;
         if fields[6] == "direct" {
             if slots.direct < 0 { slots.direct = next; }
@@ -119,6 +168,39 @@ fn scan_evidence(ix: Retrieval&, s: profiling::Snapshot&, input: u8[:]) -> bool 
         ix.evidence.push(citation);
     }
     return true;
+}
+
+// Observe the complete validated evidence stream before deriving any
+// certainty. Keep this pass separate from citation-table growth.
+fn observe_evidence(revisions: dictionary<const u8[:], RetrievedRevision>&, input: u8[:]) {
+    var tail: const u8[:] = input;
+    while tail.len > 0 {
+        let row, rest, more = split_once(tail, '\n'); tail = rest;
+        if row.len == 0 || row == evidence_header { continue; }
+        let fields = split(row, '\t');
+        observe_revision(revisions, fields[3], canonical_natural(fields[4]), fields[5] == "0");
+    }
+}
+
+// Claim fields are retained verbatim; derived confidence uses the weakest
+// witness on the triple, even one omitted by the citation display cap.
+fn review_citations(ix: Retrieval&, s: profiling::Snapshot&, input: u8[:]) {
+    var tail: const u8[:] = input;
+    while tail.len > 0 {
+        let row, rest, more = split_once(tail, '\n'); tail = rest;
+        if row.len == 0 || row == evidence_header { continue; }
+        let fields = split(row, '\t');
+        let size = fields[0].len + fields[1].len + fields[2].len + 2;
+        let found = s.counts.rows.get(row[..size]); guard found else { abort("validated citation lost"); }
+        let id = ix.citation_of[found]; if id < 0 { abort("validated citation lost"); }
+        let slots = &ix.citations[id];
+        let status = retrieved_revision(ix, fields[3]);
+        slots.revision_status = max(slots.revision_status, status);
+        let claim: u8 = if fields[6] == "direct" { 0 } else if fields[6] == "candidate" { 1 } else { 2 };
+        let wrong_origin = starts_with(fields[0], "Page:") && fields[0][5..] != fields[3];
+        let derived: u8 = if status >= 2 { 2 } else if status == 1 || wrong_origin { max(claim, 1) } else { claim };
+        slots.confidence = max(slots.confidence, derived);
+    }
 }
 
 fn token_byte(c: u8) -> bool {
@@ -182,6 +264,8 @@ fn retrieve(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], query: u8[:],
     graph.table(0); graph.relation(0, 0, 0);
     if !scan_facts(ix, snapshot, game_facts, 1) || !scan_facts(ix, snapshot, wiki_facts, 2) ||
         snapshot.names.len == 0 || !graph.valid() || !scan_evidence(ix, snapshot, evidence) { return false; }
+    observe_evidence(ix.revisions, evidence);
+    review_citations(ix, snapshot, evidence);
 
     var seeds: i32[>..] = [];
     var match_count = 0;
@@ -235,8 +319,9 @@ fn retrieve(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], query: u8[:],
         let origins = ix.origins[id];
         if (origins & 1) != 0 { emit_row(id, v, distance, 1); }
         if (origins & 2) == 0 { return; }
-        let citations = ix.citations.get(id);
-        if !citations { emit_row(id, v, distance, 2); return; }
+        let cite_id = ix.citation_of[id];
+        if cite_id < 0 { emit_row(id, v, distance, 2); return; }
+        let citations = &ix.citations[cite_id];
         if citations.omitted { truncated = true; }
         for cite in [citations.direct, citations.second, citations.candidate, citations.unresolved] {
             if cite >= 0 { emit_row(id, v, distance, 2, cite); }
@@ -276,8 +361,15 @@ fn retrieve(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], query: u8[:],
         let origin = if hit.origin == 1 { "game" } else { "wiki" };
         let citation = if hit.citation >= 0 { ix.evidence[hit.citation] }
             else if hit.origin == 1 { "\t\t\tgame_fact" } else { "\t\t\tunresolved" };
+        let cite_id = ix.citation_of[hit.fact];
+        var confidence: const u8[:] = "unresolved"; var revision_status: const u8[:] = "missing";
+        if hit.origin == 1 { confidence = "game_fact"; revision_status = "not_applicable"; }
+        else if cite_id >= 0 {
+            let witnesses = ix.citations[cite_id];
+            confidence = confidence_labels[witnesses.confidence]; revision_status = revision_labels[witnesses.revision_status];
+        }
         format(out, i+1, "\t", hit.distance, "\t", snapshot.names[hit.seed], "\t", match_kind, "\t", match_count, "\t",
-            snapshot.records[hit.fact], "\t", origin, "\t", citation, "\t", coverage, "\n");
+            snapshot.records[hit.fact], "\t", origin, "\t", citation, "\t", confidence, "\t", revision_status, "\t", coverage, "\n");
     }
     return true;
 }

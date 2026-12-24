@@ -1,5 +1,6 @@
 import std;
 import os;
+import gem_package;
 
 extern fn valid_utf8_bytes(bytes: const u8[:]) -> i32;
 
@@ -54,7 +55,9 @@ fn gem_query(g: GemArguments&, route: u8[:]) -> const u8[:] {
         },
         All => { return ""; },
         Unset => {
-            if route == "gem inspect" {
+            if route == "gem package" {
+                usage(route,"Give a gem name or --id Metadata/….");
+            } else if route == "gem inspect" {
                 write_stderr("pypoe gem inspect: one of the arguments NAME --id is required\nExample: pypoe gem inspect \"Ice Nova\"\n");
             } else {
                 write_stderr("pypoe gem export: one of the arguments NAME --id --all is required\nExample: pypoe gem export -o ice.wiki \"Ice Nova\"\n");
@@ -68,12 +71,14 @@ fn gem_query(g: GemArguments&, route: u8[:]) -> const u8[:] {
 // directory and an explicit language the ambient profile is never consulted.
 struct GemBuild { root: const u8[:], build: const u8[:], lang: const u8[:], digest: const u8[:] }
 
-fn gem_command(options: Selection&, g: GemArguments&, route: u8[:], target: u8[:], folder: bool, quiet: bool) {
+fn gem_command(options: Selection&, g: GemArguments&, route: u8[:], target: u8[:], folder: bool, quiet: bool, download: bool = false) {
     let query = g.gem_query(route);
     let every = query.len == 0;
+    let package = route == "gem package";
+    if package && (every || !folder) { usage(route,"Choose one gem and --output-dir DIR."); }
     if every && (!folder || g.effect.len > 0) { usage(route, "Use --all with --output-dir DIR and no --effect."); }
-    if !every && folder { usage(route, "--output-dir requires --all. For one gem, use -o FILE."); }
-    if !every && target != "-" && is_dir(target) { fail(str("Expected an output file, found a directory: ", target)); }
+    if !package && !every && folder { usage(route, "--output-dir requires --all. For one gem, use -o FILE."); }
+    if !package && !every && target != "-" && is_dir(target) { fail(str("Expected an output file, found a directory: ", target)); }
     if every && destination_state(terminated(target), terminated("")) == 1 { fail(str("Gem output already exists: ", target)); }
     var article: u8[>..] = [];
     if route == "gem inspect" {
@@ -101,7 +106,8 @@ fn gem_command(options: Selection&, g: GemArguments&, route: u8[:], target: u8[:
     let build = pinned_build(root, options.patch, digest);
     let language = language_name(if options.language.len > 0 { options.language } else { setting(config, "language") });
     let client = GemBuild { root, build, language, digest };
-    if route == "gem inspect" { gem_inspect(client, query, g, article, target, quiet); }
+    if package { gem_package(client,query,g.effect,target,quiet,options.debug,download); }
+    else if route == "gem inspect" { gem_inspect(client, query, g, article, target, quiet); }
     else if every { export_all_gems(client, target, quiet, options.debug); }
     else { gem_export(client, query, g.effect, target, quiet, options.debug); }
 }

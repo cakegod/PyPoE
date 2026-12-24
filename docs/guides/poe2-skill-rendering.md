@@ -73,8 +73,14 @@ pypoe gem package "Ice Nova" --patch BUILD --output-dir ice-nova
 ```
 
 Choose a new directory. The package includes an infobox per selected variant,
-PNGs and a manifest of source assets. Missing artwork fails the package unless
-you explicitly add `--allow-download` to fetch it from GGG's CDN. Use
+PNGs and a manifest of source assets. The native CLI loads the ImageMagick 7
+MagickWand shared library only when it needs to write a PNG. Use a build with
+DDS (including BC7) and PNG support; the native codec fixtures were checked on
+ImageMagick 7.1.2-38. No Python or ImageMagick executable is invoked, and
+ordinary text exports do not need this optional library. An image not listed in
+the pinned build’s index is omitted. If a listed image’s bundle is absent
+locally, packaging stops without publishing partial output; explicitly add
+`--allow-download` to permit fetching that build’s bundle from GGG’s CDN. Use
 `gem export` to print the wikitext offline. Preserve article prose,
 navigation, release information, quality metadata and icon overrides when
 merging an infobox. For batch review, use the [release workflow](release.md).

@@ -1,0 +1,35 @@
+{{Item
+|name                                    = Prism
+|class_id                                = Active Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SkillGemPrism
+|gem_effect_id                           = PrismFire
+|skill_id                                = Fire
+|active_skill_name                       = Fire
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = gem
+|skill_card_cover                        = Prism skill cover.png
+|gem_tags                                = Spell
+|gem_tier                                = 1
+|intelligence_percent                    = 100
+|cast_time                               = 0.65
+|gem_description                         = A flame.
+|stat_text                               = Power (3-6)
+|static_cost_types                       = Mana
+|static_damage_multiplier                = 100
+|level1                                  = 1
+|level1_level_requirement                = 0
+|level1_intelligence_requirement         = 0
+|level1_cost_amounts                     = 1
+|level1_attack_speed_multiplier          = 100
+|level1_stat_text                        = Power 3
+|level1_stat1_id                         = prism_power
+|level1_stat1_value                      = 3
+|level2                                  = 2
+|level2_level_requirement                = 9
+|level2_intelligence_requirement         = 19
+|level2_stat_text                        = Power 6
+|level2_stat1_id                         = prism_power
+|level2_stat1_value                      = 6
+}}

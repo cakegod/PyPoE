@@ -254,7 +254,7 @@ fn run_cli<Dispatch>(input) {
         if option == "--allow-download" { allow_download = true; continue; }
         let dest = short || option == "--output" || option == "--output-dir";
         let format_option = exporting && option == "--format" && wiki != "gem";
-        let image_option = (wiki == "map" || wiki == "item" || wiki == "mastery") && (option == "--images-dir" || option == "--image-format");
+        let image_option = (wiki == "map" || wiki == "item" || wiki == "mastery" || wiki == "module") && (option == "--images-dir" || option == "--image-format");
         let map_option = wiki == "map" && (option == "--images-dir" || option == "--image-format" || option == "--kind" || option == "--series" || option == "--series-id");
         let rows_option = (wiki == "mod" || wiki == "monster" || wiki == "area" || wiki == "passive" || wiki == "mastery") && option == "--rows";
         if rows_option {
@@ -495,18 +495,16 @@ fn run_cli<Dispatch>(input) {
         let example = if route == "tui" { str("pypoe unique find hail") } else { str("pypoe table find Item --game ", opts.game_id) };
         fail(str("The browser requires an interactive terminal. Try: ", example));
     }
-    if route == "batch export" || route == "gem package" {
+    if route == "batch export" {
         var document: u8[>..] = [];
         let config = load_profile(profile, document);
         let selection = Selection { folder_opt, language_opt, patch_opt, profile, debug };
         let root = table_root(opts.game_id, selection, config);
         if !is_dir(root) { fail(str("Cannot read game data from ", root)); }
-        if route == "batch export" {
-            if operands.len != 2 { usage(route, "Unexpected batch operand."); }
-            let batch_dir: u8[>..] = if folder { local_path(raw_target) } else { str("") };
-            let rc = batch_export(root, table_build(root, patch_opt), language_name(setting(config, "language")), opts.game_id, batch_dir, title_snapshot, fail_fast, quiet);
-            if rc != 0 { exit(rc); } return;
-        }
+        if operands.len != 2 { usage(route, "Unexpected batch operand."); }
+        let batch_dir: u8[>..] = if folder { local_path(raw_target) } else { str("") };
+        let rc = batch_export(root, table_build(root, patch_opt), language_name(setting(config, "language")), opts.game_id, batch_dir, title_snapshot, fail_fast, quiet);
+        if rc != 0 { exit(rc); } return;
     }
     if wiki == "module" && operands.len == 3 {
         let options = "minimap monster ot packs gemtags keywords tags bestiary blight crafting-bench delve harvest heist mercenaries pantheon synthesis";
@@ -520,7 +518,7 @@ fn run_cli<Dispatch>(input) {
         }
         schema_generate(opts.game_id, operands[2], local_path(raw_target)); return;
     }
-    if route == "gem package" || route == "site export" || starts_with(route, "wiki ") {
+    if route == "site export" || starts_with(route, "wiki ") {
         fail(str(command.program, " is unavailable in this native build."));
     }
     if route == "config" { config_command(operands[1..], profile); return; }
@@ -531,8 +529,8 @@ fn run_cli<Dispatch>(input) {
     let source = Selection { folder_opt, language_opt, patch_opt, profile, debug };
     if route == "table catalog" { catalog_tables(source, quiet, local_path(raw_target)); return; }
     if route == "gem check" { gem_check(source, audit, local_path(raw_target), quiet); return; }
-    if wiki == "gem" || route == "gem inspect" {
-        gem_command(source, gem, route, local_path(raw_target), folder, quiet);
+    if wiki == "gem" || route == "gem inspect" || route == "gem package" {
+        gem_command(source, gem, route, local_path(raw_target), folder, quiet, allow_download);
         return;
     }
     if wiki.len > 0 {

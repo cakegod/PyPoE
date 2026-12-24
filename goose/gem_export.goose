@@ -174,7 +174,7 @@ fn export_all_gems(client: GemBuild&, target: u8[:], quiet: bool, debug: bool) {
     }
 }
 
-fn gem_export(client: GemBuild&, query: u8[:], effect: u8[:], target: u8[:], quiet: bool, debug: bool) {
+fn selected_gem_pages<Visit>(client: GemBuild&, query: u8[:], effect: u8[:], quiet: bool, debug: bool) {
     var err:     u8[>..]        = [];
     var choices: GemChoice[>..] = [];
     var skipped = 0;
@@ -182,7 +182,6 @@ fn gem_export(client: GemBuild&, query: u8[:], effect: u8[:], target: u8[:], qui
     var plan = GemTablePlan { tables };
     var d = GemData { client.root, client.build, client.lang };
     if !plan.gem_catalogue(d, err) || !select_gems(d, query, effect, choices, skipped, err) { fail(err); }
-    if target != "-" { check_output(target); }
     var index = SkillIndex {};
     var files = storage::Index {};
     var book = game::Descriptions {};
@@ -190,7 +189,7 @@ fn gem_export(client: GemBuild&, query: u8[:], effect: u8[:], target: u8[:], qui
     let resources = GemResources { index, files, book, links };
     if !plan.prepare_gems(d, choices, resources, err) { fail(err); }
     let data = skill_data(d, index);
-    var drafts = Drafts { [], [] };
+    var variants: u8[>..] = [];
     var seen = dictionary<const u8[:], bool> {};
     if debug && !quiet {
         let base = gem_table(d, "BaseItemTypes");
@@ -211,9 +210,17 @@ fn gem_export(client: GemBuild&, query: u8[:], effect: u8[:], target: u8[:], qui
         if !audit.rendered(page, body, decoded, bytes, false) { fail(page.error); }
         if audit.failed { fail(str(label, ": ", audit.reasons)); }
         if seen.contains(variant) { fail(str("Unexpected or duplicate gem variant ", gem_repr(variant))); }
-        seen.insert(retain(drafts.text, variant), true);
-        page_review(drafts, "gem", wiki_gem(page), audit.reasons, label);
+        seen.insert(retain(variants, variant), true);
+        Visit(data,choice,page,audit,label);
     }
+}
+
+fn gem_export(client: GemBuild&, query: u8[:], effect: u8[:], target: u8[:], quiet: bool, debug: bool) {
+    if target != "-" { check_output(target); }
+    var drafts = Drafts { [], [] };
+    selected_gem_pages(client,query,effect,quiet,debug) { data,choice,page,audit,label =>
+        page_review(drafts, "gem", wiki_gem(page), audit.reasons, label);
+    };
     report_reviews(drafts, true);
     publish(drafts.pages[..], target, false, quiet) { p, label, draft => draft.append(p.body); };
 }

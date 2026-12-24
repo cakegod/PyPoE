@@ -106,3 +106,19 @@ fn test_monster_links(t: Test&) {
     t.truth(profiling::monster_link(rows, "monster", "weighted pack", "NULL", "pack"));
     t.equal(rows[..], "monster\tboss\tarea\tWorldAreas\n");
 }
+
+fn test_spectre_difference(t: Test&) {
+    var out = str("");
+    profiling::spectre_diff(out, "skills", "a,b", "b,c");
+    profiling::spectre_diff(out, "life", "100", "100");
+    t.equal(out[..], "skills: a,b -> b,c; ");
+    var text = str("");
+    t.truth(profiling::oracle(text, "{0}%", "", 0, 1500, true, true));
+    t.equal(text[..], "(1.5-30)%");
+}
+
+fn test_spectre_skills(t: Test&) {
+    t.equal(profiling::spectre_skills("a,b", "b,a"), "Order only");
+    t.equal(profiling::spectre_skills("a,b", "b,c"), "Changed");
+    t.equal(profiling::spectre_skills("a,b", "a,b"), "Same");
+}

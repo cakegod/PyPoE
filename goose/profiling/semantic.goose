@@ -68,3 +68,19 @@ fn damage_range(out: u8[>..]&, template: u8[:], low: i64[:], high: i64[:]) -> bo
     format(out, before, range, after);
     return true;
 }
+
+fn spectre_diff(out: u8[>..]&, label: u8[:], before: u8[:], after: u8[:]) {
+    if before != after { format(out, label, ": ", before, " -> ", after, "; "); }
+}
+
+fn spectre_skills(before: u8[:], after: u8[:]) -> const u8[:] {
+    if before == after { return "Same"; }
+    if before.len != after.len { return "Changed"; }
+    for id in split(before, ',') {
+        var balance = 0;
+        for entry in split(before, ',') { if entry == id { balance++; } }
+        for entry in split(after, ',') { if entry == id { balance--; } }
+        if balance != 0 { return "Changed"; }
+    }
+    return "Order only";
+}

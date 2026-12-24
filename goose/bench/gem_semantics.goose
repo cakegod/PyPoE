@@ -7,10 +7,11 @@ import source from "../source";
 import std;
 import os;
 
-struct Checks {
+root struct Checks {
     levels: i64 = 0, primary: i64 = 0, secondary: i64 = 0, quality: i64 = 0, independent: i64 = 0,
     missing: i64 = 0, alternate: i64 = 0, skipped: i64 = 0, drafts: i64 = 0,
     gate: const u8[:] = "AscendancyMercenary3Notable4",
+    groups: u8[>..] = [],
     edges: u8[>..] = [],
 }
 
@@ -59,6 +60,14 @@ fn audit_gem(c: Checks&, s: SkillData&, pick: GemChoice, book: game::Description
                     continue;
                 }
                 let line = links.keywords(expected[if strip { prefix.len } else { 0 }..], false);
+                if !q {
+                    let rendered = profiling::visible_quality(line);
+                    if find(rendered, "\n") < 0 && find(rendered, "\t") < 0 {
+                        format(c.groups, id, "\t", rendered, "\t", effect, "/", owner, ":");
+                        for name in group.ids { format(c.groups, " ", name); }
+                        c.groups.push('\n');
+                    }
+                }
                 if q {
                     quality_hits++;
                     var duplicate = false;
@@ -293,12 +302,47 @@ fn entity_sources(root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage:
     let overrides_raw = load("SpectreOverrides"); let overrides_schema = game::schema(2, patch, "SpectreOverrides");
     let overrides = game::open_dat(overrides_raw, overrides_schema, 8);
     if overrides.width == 0 { abort("SpectreOverrides"); }
+    var pairs = str("encountered\tspectre\tarea_refs\tencountered_skills_ms\tspectre_skills_ms\tskill_comparison\tchanged_columns\n");
+    fn refs(row: i64, column: u8[:]) -> u8[>..] {
+        let cells, ok = gem_list(monsters, row, column); if !ok { abort(column); }
+        var out = str("");
+        for i in cells.count {
+            if cells.missing(i) { continue; }
+            let ref_id = cells.integer(i);
+            if out.len > 0 { out.push(','); }
+            if column == "GrantedEffects" {
+                if ref_id < 0 || ref_id >= effects.count { abort(column); }
+                format(out, gem_text(effects, ref_id, "Id"), "@", gem_int(effects, ref_id, "CastTime"));
+            } else { format(out, ref_id); }
+        }
+        return out;
+    }
+    let area_end = locations.len;
     for row in overrides.count {
         let source = gem_ref(overrides, row, "Monster"); let target = gem_ref(overrides, row, "Spectre");
         if source < 0 || target < 0 { continue; }
         if target >= monsters.count { abort("SpectreOverrides.Spectre"); }
         link(source, "spectre override", gem_text(monsters, target, "Id"), "SpectreOverrides");
+        let a = gem_text(monsters, source, "Id"); let b = gem_text(monsters, target, "Id");
+        let before = refs(source, "GrantedEffects"); let after = refs(target, "GrantedEffects");
+        var changes = str("");
+        let comparison = profiling::spectre_skills(before, after);
+        if comparison == "Changed" { changes.append("GrantedEffects; "); }
+        for field in ["LifeMultiplier", "DamageMultiplier", "AttackSpeed", "MovementSpeed"] {
+            profiling::spectre_diff(changes, field, str(gem_int(monsters, source, field)), str(gem_int(monsters, target, field)));
+        }
+        for field in ["Mods", "Mods2", "Special_Mods", "Part1_Mods", "Part2_Mods", "Endgame_Mods"] {
+            profiling::spectre_diff(changes, field, refs(source, field), refs(target, field));
+        }
+        format(pairs, a, "\t", b, "\t");
+        for line in split(locations[..area_end], '\n') {
+            let id, rest, ok = split_once(line, '\t'); if !ok || id != a { continue; }
+            let kind, info, found = split_once(rest, '\t'); let area, via, valid = split_once(info, '\t');
+            if found && valid { format(pairs, area, " (", kind, "); "); }
+        }
+        format(pairs, "\t", before, "\t", after, "\t", comparison, "\t", changes, "\n");
     }
+    if !write_file(str(prefix, ".spectres.tsv"), pairs) { abort(prefix); }
     if !write_file(str(prefix, ".locations.tsv"), locations) { abort(prefix); }
     let w = load("Words"); let wc = game::schema(2, patch, "Words"); let words = game::open_dat(w, wc, 8);
     let u = load("UniqueStashLayout"); let uc = game::schema(2, patch, "UniqueStashLayout"); let layout = game::open_dat(u, uc, 8);
@@ -421,6 +465,7 @@ fn main() {
         }
     }
     if c.drafts == 0 { abort("no skill drafts"); }
+    if expand && !write_file(str(a[3], ".groups.tsv"), c.groups) { abort(a[3]); }
     if verified {
         let prefix = if a.len == 7 { a[5] } else { a[3] };
         if !write_file(str(prefix, ".routes.tsv"), routes) || !write_file(str(prefix, ".grants.wiki"), evidence.table) { abort(prefix); }

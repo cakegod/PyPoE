@@ -263,14 +263,11 @@ def _gem_export(task: CommandParser, *, package: bool) -> None:
         "Select one exact granted-effect ID (default: all matching variants)",
     )
     if package:
-        from pypoe.cli.commands.gem_package import export_gem_package
-
         add_output_dir(task, "Save wikitext and art in a new directory", required=True)
         add_read_language(task)
         add_flag(
             task, "--allow-download", "Download missing artwork bundles from the matching game CDN"
         )
-        task.set_defaults(func=export_gem_package, needs_config=True)
     else:
         add_destination(task, directory=True)
         task.set_defaults(allow_download=False)
@@ -315,8 +312,7 @@ def _gems(gem: CommandParser) -> None:
             description=summary,
             epilog=("Examples" if "\n" in example else "Example") + f":\n  pypoe gem {example}",
         )
-        if name != "package":
-            task.set_defaults(func=_native)
+        task.set_defaults(func=_native)
         if name != "check":
             selection = task.add_mutually_exclusive_group(required=True)
             register_argument(

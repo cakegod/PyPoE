@@ -79,7 +79,7 @@ fn gem_command(options: Selection&, g: GemArguments&, route: u8[:], target: u8[:
     if every && (!folder || g.effect.len > 0) { usage(route, "Use --all with --output-dir DIR and no --effect."); }
     if !package && !every && folder { usage(route, "--output-dir requires --all. For one gem, use -o FILE."); }
     if !package && !every && target != "-" && is_dir(target) { fail(str("Expected an output file, found a directory: ", target)); }
-    if every && destination_state(terminated(target), terminated("")) == 1 { fail(str("Gem output already exists: ", target)); }
+    if (every || package) && destination_state(terminated(target), terminated("")) == 1 { fail(str("Gem output already exists: ", target)); }
     var article: u8[>..] = [];
     if route == "gem inspect" {
         if g.revision.len > 0 {

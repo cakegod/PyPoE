@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import json
+from base64 import b64decode
 from collections import Counter
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
@@ -15,7 +16,7 @@ pytest.importorskip("textual")
 
 from pypoe.cli.frontend import main_cli
 from pypoe.game.source import manifest
-from pypoe.tui.calls import write_text
+from pypoe.tui.calls import write_bytes, write_text
 from pypoe.tui.choices import ActionMenu
 from pypoe.tui.controls import Confirm
 from pypoe.tui.review import Reports
@@ -46,7 +47,6 @@ if TYPE_CHECKING:
 
     from textual.pilot import Pilot
 
-    from pypoe.export.context import DataContext
     from pypoe.support.progress import Progress
     from pypoe.tui.review import ReviewScreen
     from pypoe.tui.shell import Shell
@@ -192,26 +192,28 @@ def _install_gem_preview_build(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
     return pages
 
 
-def _install_bulk_gem_projection(monkeypatch: pytest.MonkeyPatch, *, fail: bool) -> None:
-    from pypoe.cli.commands import gem_package
-
-    def digest(*_args: object) -> str:
-        return "b" * 64
-
-    monkeypatch.setattr(gem_package, "pinned_index_sha256", digest)
-    first, second = gem(0), gem(1)
-    first.update(name="Spark", status="review", findings=[{"check": "no_description"}])
-    second.update(name="Spark")
-    if fail:
-        second.update(status="error", findings=[{"check": "projection_failed"}])
-    records = [first, second]
-    texts = {(r["id"], r["variant"]): infobox(i) for i, r in enumerate(records)}
-
-    def project(context: DataContext, **_kwargs: object) -> GemBuild:
-        assert context.language == "French"
-        return GemBuild(records, texts, Counter(str(r.get("status", "")) for r in records), 0)
-
-    monkeypatch.setattr(release_inventory, "project_gems", project)
+def _bulk_gem_client(tmp_path: Path, *, fail: bool) -> Path:
+    # Exercise the native exporter with the same captured source used by CLI replay.
+    replay = Path(__file__).resolve().parents[3] / "goose/tests/fixtures/replay"
+    case = (
+        "gem_export_all_omits_siblings_of_failed_variants_and_publishes_the_failure"
+        if fail
+        else "gem_export_all_writes_one_audit_and_only_public_variants"
+    )
+    row = next(
+        line
+        for line in (replay / "cases.tsv").read_text().splitlines()
+        if line.startswith(case + "\t")
+    )
+    pool = (replay / "files.b64").read_bytes().splitlines()
+    for entry in b64decode(pool[int(row.split("\t")[1])]).decode().splitlines():
+        blob, path = entry.split("\t")
+        dest = tmp_path / path
+        if blob == "-":
+            dest.mkdir(exist_ok=True)
+        else:
+            write_bytes(dest, b64decode(pool[int(blob)]))
+    return tmp_path / "1.0.0.5.3"
 
 
 async def _drive_gem_review_navigation(
@@ -291,14 +293,15 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
 
 @pytest.mark.parametrize("fail", [False, True])
 async def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
-    editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, fail: bool
+    editor: EDITOR, tmp_path: Path, *, fail: bool
 ) -> None:
     from pypoe.tui.readout import Readout
 
     app, calls = editor
     app.session.offline = False
     output = tmp_path / "new drafts"
-    _install_bulk_gem_projection(monkeypatch, fail=fail)
+    client = _bulk_gem_client(tmp_path, fail=fail)
+    app.session.source = Source(2, client, client.name, "French")
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"wiki", "enter", *"draft", "enter", "enter")
@@ -327,9 +330,10 @@ async def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
         assert sum("Enter View report" in line.text for line in lines) == 1
         assert "Enter View report" in lines[-1].text
         drafts = sorted(output.glob("*.wiki"))
-        assert len(drafts) == (1 if fail else 2)
-        assert "review" in drafts[0].name
-        assert drafts[0].read_text().strip() == infobox(0)
+        assert argv[argv.index("--language") + 1] == "French"
+        assert len(drafts) == (1 if fail else 3)
+        assert any("Uncut Prism" in draft.read_text() for draft in drafts)
+        assert any("review" in draft.name for draft in drafts) is not fail
         assert (output / "gems.json").is_file()
         await pilot.press("enter")
         readout = screen_of(app.screen, Readout)

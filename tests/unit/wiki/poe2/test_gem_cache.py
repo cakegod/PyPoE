@@ -188,7 +188,7 @@ def test_gem_dependency_manifests_cover_exporter_imports() -> None:
     root = Path(gem_cache.__file__).resolve().parents[3]
     imported = _imported_modules(
         root,
-        ("cli/commands/gem_package.py",),
+        ("wiki/poe2/gem_projection.py",),
     )
     gem = gem_cache.gem_dependencies()
     bundled = gem_cache.bundled_dependencies()

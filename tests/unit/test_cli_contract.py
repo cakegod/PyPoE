@@ -3,7 +3,7 @@
 import argparse
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING, NoReturn, cast
+from typing import TYPE_CHECKING, cast
 lazy from collections.abc import Callable
 
 import pytest
@@ -696,11 +696,9 @@ def test_local_file_options_expand_home(tmp_path: Path, monkeypatch: pytest.Monk
 
 
 def test_existing_destinations_fail_before_export_work(
-    tmp_path: Path, exporter_cli: Callable[..., CliResult], monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, exporter_cli: Callable[..., CliResult]
 ) -> None:
-    from argparse import Namespace
-
-    from pypoe.cli.commands import gem_package, tables
+    from pypoe.cli.commands import tables
     from pypoe.table_export.plan import DatExportError
 
     parser = _parser
@@ -711,26 +709,22 @@ def test_existing_destinations_fail_before_export_work(
     assert result.returncode == 1
     assert "already exists" in result.stderr
 
-    def no_data(*_args: object, **_kwargs: object) -> NoReturn:
-        raise AssertionError("game data read before destination check")
-
     result = exporter_cli("gem", "check", "-o", existing)
     assert result.returncode == 1
     assert "already exists" in result.stderr
     existing_package = tmp_path / "existing package"
     existing_package.mkdir()
-    monkeypatch.setattr(gem_package, "gem_source", no_data)
-    with pytest.raises(ValueError, match="Gem output already exists"):
-        pytest.fail(
-            str(
-                gem_package.export_gem_package(
-                    cast(
-                        "gem_package.GemPackageArgs",
-                        cast("object", Namespace(output=None, output_dir=existing_package)),
-                    )
-                )
-            )
-        )
+    result = exporter_cli(
+        "gem",
+        "package",
+        "Ice Nova",
+        "--data-dir",
+        tmp_path / "missing",
+        "--output-dir",
+        existing_package,
+    )
+    assert result.returncode == 1
+    assert "already exists" in result.stderr
     fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/minimal_data"
     table = parser().parse_args(
         [

@@ -85,7 +85,6 @@ _BUNDLED_DEPENDENCIES = (
 
 _GEM_ONLY_DEPENDENCIES = (
     "cli/arguments.py",
-    "cli/commands/gem_package.py",
     "cli/data_paths.py",
     "cli/destinations.py",
     "export/__init__.py",

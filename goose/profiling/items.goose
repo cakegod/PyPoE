@@ -5,13 +5,13 @@ import std;
 
 // Native item, mod and gem or project Python passive export streams only.
 root struct ItemDrafts {
-    ids: const u8[:][>..] = [],
-    keys: u8[>..] = [],
+    ids:   const u8[:][>..]                     = [],
+    keys:  u8[>..]                              = [],
     pages: dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
 }
 
 root struct DraftFields {
-    names: const u8[:][>..] = [],
+    names:  const u8[:][>..]                     = [],
     values: dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
 }
 
@@ -144,4 +144,16 @@ fn source_column(topic: u8[:], field: u8[:]) -> u8[>..] {
         }
     }
     return [];
+}
+
+// A changed public stat slot is supporting evidence for changed prose, not
+// proof that the renderer selected a particular rule or used every slot.
+fn stat_text_input(old: DraftFields&, now: DraftFields&, slot: u8[:]) -> bool {
+    if !starts_with(slot, "stat") || slot.len < 8 || slot[4] < '1' || slot[4] > '8' { return false; }
+    let suffix = slot[5..];
+    if suffix != "_min" && suffix != "_max" && suffix != "_id" && suffix != "_value" { return false; }
+    let x = old.values.get(slot); let y = now.values.get(slot);
+    if (!x && !y) || (x && y && x == y) { return false; }
+    let a = old.values.get("stat_text"); let b = now.values.get("stat_text");
+    return (a || b) && !(a && b && a == b);
 }

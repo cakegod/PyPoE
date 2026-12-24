@@ -70,3 +70,13 @@ fn test_empty_render_field(t: Test&) {
     t.equal(value.len, 0);
     t.is_false(f.values.contains("name"));
 }
+
+fn test_derived_stat_inputs(t: Test&) {
+    var a = profiling::DraftFields {}; var b = profiling::DraftFields {};
+    t.truth(a.parse_fields("{{Mod\n|stat_text = Old\n|stat1_min = 5\n|stat1_max = 8\n}}"));
+    t.truth(b.parse_fields("{{Mod\n|stat_text = New\n|stat1_min = 7\n|stat1_max = 8\n}}"));
+    t.truth(profiling::stat_text_input(a, b, "stat1_min"));
+    t.is_false(profiling::stat_text_input(a, b, "stat1_max"));
+    t.is_false(profiling::stat_text_input(a, b, "name"));
+    t.is_false(profiling::stat_text_input(a, a, "stat1_min"));
+}

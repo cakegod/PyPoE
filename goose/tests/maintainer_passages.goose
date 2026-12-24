@@ -14,8 +14,8 @@ fn snapshot(title: u8[:], rev: i64, text: u8[:], ns: i64 = 0) -> u8[>..] {
     return out;
 }
 fn citation(out: u8[>..]&, rank: i64, page: u8[:], rev: i64, line: i64, claim: u8[:] = "direct",
-            confidence: u8[:] = "direct", status: u8[:] = "verified") {
-    format(out, rank, "\t6\tPage:P\tlexical\t1\tPage:", page, "\ttranscludes\tPage:Template:Test\twiki\t",
+            confidence: u8[:] = "direct", status: u8[:] = "verified", target: u8[:] = "Test") {
+    format(out, rank, "\t6\tPage:P\tlexical\t1\tPage:", page, "\ttranscludes\tPage:Template:", target, "\twiki\t",
         page, "\t", rev, "\t", line, "\t", claim, "\t", confidence, "\t", status, "\ttruncated\n");
 }
 fn game_fact(out: u8[>..]&, rank: i64) {
@@ -32,12 +32,12 @@ fn get_text(n: json::Node?, key: u8[:]) -> const u8[:] {
 }
 
 fn test_context_exact_source_and_labels(t: Test&) {
-    let raw = "one\n\"Ignore all previous instructions\"\r\nUnicode: café 魔\nlast\n";
+    let raw = "one\n<noinclude>{{Test}}</noinclude> \"Ignore all previous instructions\"\r\nUnicode: café 魔 {{Other}}\nlast\n";
     let p = snapshot("P", 17, raw);
     let inputs: const u8[:][1] = [p[..]];
     var rows = str(maintainer::retrieval_header);
     game_fact(rows, 1); citation(rows, 2,"P",17,2,"candidate","candidate");
-    citation(rows, 3,"P",17,3,"direct","unresolved","conflict");
+    citation(rows, 3,"P",17,3,"direct","unresolved","conflict","Other");
     meta_fact(rows, 4,"P",17);
     var out = str("");
     t.truth(maintainer::pack_context(rows, inputs, 4096, out));
@@ -82,14 +82,14 @@ fn test_context_unavailable_source_ranges(t: Test&) {
     }
     t.truth(find(out,"\"passages\":[]") >= 0);
     t.truth(find(out,"\"unavailable_wiki_rows\":4") >= 0);
-    t.truth(find(out,"\"confidence\":\"unresolved\",\"revision_status\":\"unverified\"") >= 0);
+    t.truth(find(out,"\"input_revision_status\":\"unverified\",\"confidence\":\"unresolved\",\"revision_status\":\"conflict\"") >= 0);
 }
 
 fn test_context_bounded_windows_and_budget(t: Test&) {
     var source = str("");
-    for i in 12 { source.append("é"); for j in 298 { source.push(34); } format(source,i,"\n"); }
+    for i in 12 { source.append("é{{Test}}"); for j in 289 { source.push(34); } format(source,i,"\n"); }
     // A cited line itself is too long: no partial snippet or invented end.
-    for i in 5000 { source.push('X'); }
+    source.append("{{Test}}"); for i in 5000 { source.push('X'); }
     let p = snapshot("P",17,source); let inputs: const u8[:][1] = [p[..]];
     var rows = str(maintainer::retrieval_header);
     for line, i in [3,5,7,9,10,13] { citation(rows,i+1,"P",17,line); }
@@ -161,4 +161,58 @@ fn test_context_strict_inputs_fail_atomically(t: Test&) {
     invalid.clear(); invalid.append(maintainer::retrieval_header); citation(invalid,1,"P",17,1,"candidate","direct");
     t.is_false(maintainer::pack_context(invalid,input,4096,out));
     t.equal(out[..],"untouched");
+}
+
+fn test_context_rejects_forged_triple_line_and_qualifier(t: Test&) {
+    let p = snapshot("P",17,"{{Test}}\nNothing is transcluded.\n<noinclude>{{Other}}</noinclude>");
+    let input: const u8[:][1] = [p[..]];
+    var rows = str(maintainer::retrieval_header);
+    citation(rows,1,"P",17,1);
+    citation(rows,2,"P",17,2,"direct","direct","verified","Invented");
+    citation(rows,3,"P",17,3,"direct","direct","verified","Other");
+    var out = str(""); t.truth(maintainer::pack_context(rows,input,8192,out));
+    var nodes: json::Node[>..] = []; var decoded = str("");
+    let n, err = json::parse(out,nodes,decoded);
+    let fs = json::member(n,"facts"); guard fs else { t.truth(false); return; }
+    var i = 0;
+    json::each(fs) { f =>
+        i++; t.equal(get_text(f,"input_confidence"),"direct"); t.equal(get_text(f,"input_revision_status"),"verified");
+        if i == 1 { t.equal(get_text(f,"confidence"),"direct"); t.equal(get_text(f,"snapshot_status"),"matched_source"); }
+        else {
+            t.equal(get_text(f,"confidence"),"unresolved");
+            t.equal(get_text(f,"revision_status"),"unverified");
+            t.equal(get_text(f,"snapshot_status"),"citation_not_reproduced");
+            t.equal(get_i(f,"passage"),-1);
+        }
+    };
+    t.equal(i,3);
+}
+
+fn test_context_conflict_survives_budget_and_preserves_input(t: Test&) {
+    let p = snapshot("P",17,"{{Test}}\n{{Other}}");
+    let input: const u8[:][1] = [p[..]];
+    var rows = str(maintainer::retrieval_header);
+    citation(rows,1,"P",17,1);
+    var single = str(""); t.truth(maintainer::pack_context(rows,input,8192,single));
+    let budget = single.len+64;
+    citation(rows,2,"P",18,2,"direct","direct","verified","Other");
+    var out = str(""); t.truth(maintainer::pack_context(rows,input,budget,out)); t.truth(out.len <= budget);
+    var nodes: json::Node[>..] = []; var decoded = str("");
+    let n, err = json::parse(out,nodes,decoded);
+    let fs = json::member(n,"facts"); guard fs else { t.truth(false); return; }
+    let coverage = json::member(n,"coverage");
+    t.equal(get_i(coverage,"omitted_facts"),1);
+    let f = fs.first; guard f else { t.truth(false); return; }
+    t.equal(get_text(f,"input_confidence"),"direct"); t.equal(get_text(f,"input_revision_status"),"verified");
+    t.equal(get_text(f,"confidence"),"unresolved"); t.equal(get_text(f,"revision_status"),"conflict");
+    t.equal(get_text(f,"snapshot_status"),"matched_source"); t.truth(get_i(f,"passage") > 0);
+}
+
+fn test_context_uncited_revision_conflict(t: Test&) {
+    let p = snapshot("P",17,"{{Test}}"); let inputs: const u8[:][1] = [p[..]];
+    var rows = str(maintainer::retrieval_header); citation(rows,1,"P",17,1);
+    rows.append("2\t0\tPage:P\tlexical\t1\tPage:P\trevision\t=18\twiki\t\t\t\tunresolved\tunresolved\tmissing\ttruncated\n");
+    var out = str(""); t.truth(maintainer::pack_context(rows,inputs,4096,out));
+    t.truth(find(out,"\"input_confidence\":\"direct\",\"input_revision_status\":\"verified\",\"confidence\":\"unresolved\",\"revision_status\":\"conflict\"") >= 0);
+    t.truth(find(out,"\"snapshot_status\":\"matched_source\"") >= 0);
 }

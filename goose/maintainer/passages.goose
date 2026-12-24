@@ -15,16 +15,19 @@ const passage_max_bytes = 4096;
 const passage_max_lines = 9;
 const passage_radius = 2;
 
-enum SourceStatus { Game, Uncited, Missing, Stale, Metadata, OutOfRange, Oversized, Present, Budget }
+enum SourceStatus { Game, Uncited, Missing, Stale, Metadata, OutOfRange, NotReproduced, Oversized, Present, Budget }
 struct PassageHit {
     row: const u8[:], page: const u8[:], revision: i64, line: i64,
     status: SourceStatus, next: i32 = -1, passage: i32 = -1,
+    confidence: u8 = 0, revision_status: u8 = 0,
 }
 struct Passage {
     page: const u8[:], revision: i64, first: i64, last: i64,
     offset: i64, size: i64, emitted: i64 = 0,
 }
 struct Window { first: i64, last: i64, passage: i32 }
+struct ReviewedClaim { confidence: u8 = 0, revision_status: u8 = 0 }
+struct ContextRevision { revision: i64, conflict: bool = false }
 struct PackCounts {
     facts: i64 = 0, passages: i64 = 0, source_rows: i64 = 0,
     metadata_rows: i64 = 0, unavailable: i64 = 0, budget: i64 = 0,
@@ -41,7 +44,8 @@ fn context_status(s: SourceStatus) -> const u8[:] {
     return match s {
         Game => "not_applicable", Uncited => "missing_citation", Missing => "missing_snapshot",
         Stale => "revision_mismatch", Metadata => "matched_metadata", OutOfRange => "line_out_of_range",
-        Oversized => "line_too_large", Present => "matched_source", Budget => "budget_omitted",
+        NotReproduced => "citation_not_reproduced", Oversized => "line_too_large",
+        Present => "matched_source", Budget => "budget_omitted",
     };
 }
 
@@ -79,11 +83,12 @@ fn context_hits(input: u8[:], hits: PassageHit[>..]&, by_page: dictionary<const 
             if claim < 0 || confidence < claim || !contains(revision_labels, fields[14]) ||
                ((fields[14] == "unverified" || fields[14] == "conflict") && confidence != 2) ||
                (fields[14] == "missing" && confidence == 0) { return false, ""; }
+            let metadata = starts_with(fields[5], "Page:") && fields[6] == "revision";
+            if metadata && (fields[7][0] != '=' || canonical_natural(fields[7][1..]) <= 0 || !context_title(fields[5][5..])) { return false, ""; }
             if cited {
                 revision = canonical_natural(fields[10]); line = canonical_natural(fields[11]);
                 if !context_title(page) || revision <= 0 || line < 0 ||
                    (confidence == 0 && starts_with(fields[5], "Page:") && fields[5][5..] != page) { return false, ""; }
-                let metadata = starts_with(fields[5], "Page:") && fields[6] == "revision";
                 if (line == 0 || metadata) && (!metadata || line != 0 || claim != 0 ||
                     fields[5][5..] != page || fields[7] != str("=", revision)) { return false, ""; }
                 let head: i32& = by_page.get_or_insert(page, -1);
@@ -100,7 +105,7 @@ fn context_hits(input: u8[:], hits: PassageHit[>..]&, by_page: dictionary<const 
 // Build a single line-offset index on demand for each cited source. Windows
 // are non-overlapping: merge neighbors when the bound allows; otherwise keep
 // the previous range and start after it. A long cited line is never clipped.
-fn context_page(hits: PassageHit[>..]&, head: i32, revision: i64, content: u8[:],
+fn context_page(hits: PassageHit[>..]&, head: i32, ns: i64, revision: i64, model: u8[:], content: u8[:],
                 passages: Passage[>..]&, bytes: u8[>..]&) {
     var relevant: i32[>..] = [];
     var at = head;
@@ -112,6 +117,33 @@ fn context_page(hits: PassageHit[>..]&, head: i32, revision: i64, content: u8[:]
         at = h.next;
     }
     if relevant.len == 0 { return; }
+    // Match the exact triple, page, revision, line and original qualifier
+    // using the same scanners as index. Index only the requested witnesses
+    // (not every source fact) and scan the freshly extracted proof once.
+    fn evidence_key(h: PassageHit) -> u8[>..] {
+        let f = split(h.row, '\t');
+        return str(f[5], "\t", f[6], "\t", f[7], "\t", f[9], "\t", f[10], "\t", f[11], "\t", f[12]);
+    }
+    var requested = dictionary<const u8[:], bool> {};
+    var keys = str("");
+    for i in relevant {
+        let key = evidence_key(hits[i]);
+        if !requested.contains(key) {
+            let at = keys.len; keys.append(key); requested.insert(keys[at..], false);
+        }
+    }
+    fn verify() {
+        var extracted = profiling::Facts {}; var evidence = str("");
+        let reproduced = extract_wiki_page(extracted, evidence, hits[head].page, ns, revision, model, content);
+        if reproduced {
+            var rest: const u8[:] = evidence[..];
+            while rest.len > 0 {
+                let row, tail, more = split_once(rest, '\n'); rest = tail;
+                let found = requested.get(row); if found { found = true; }
+            }
+        }
+    }
+    verify();
     sort(relevant) { a, b => hits[a].line < hits[b].line };
     var offsets: i32[>..] = [];
     offsets.push(0);
@@ -123,6 +155,10 @@ fn context_page(hits: PassageHit[>..]&, head: i32, revision: i64, content: u8[:]
     for i in relevant {
         let h = &hits[i];
         if h.line > count { h.status = SourceStatus.OutOfRange; continue; }
+        let matched = requested.get(evidence_key(h));
+        if matched {
+            if !matched { h.status = SourceStatus.NotReproduced; continue; }
+        } else { h.status = SourceStatus.NotReproduced; continue; }
         let line = h.line - 1;
         if size(line, line) > passage_max_bytes { h.status = SourceStatus.Oversized; continue; }
         var first = line; var last = line;
@@ -155,6 +191,55 @@ fn context_page(hits: PassageHit[>..]&, head: i32, revision: i64, content: u8[:]
     }
 }
 
+// Every row is reviewed before output budgeting: a competing revision or
+// weaker witness must not disappear because its row did not fit the pack.
+// The original claim labels survive separately in the JSON as input data.
+fn review_context(hits: PassageHit[>..]&) {
+    var revisions = dictionary<const u8[:], ContextRevision> {};
+    var owners = dictionary<i64, const u8[:]> {};
+    fn observe(page: u8[:], revision: i64) {
+        let own: ContextRevision& = revisions.get_or_insert(page, ContextRevision { revision });
+        if own.revision != revision { own.conflict = true; }
+        let owner = owners.get_or_insert(revision, page);
+        if owner != page {
+            own.conflict = true;
+            let previous = revisions.get(owner); if previous { previous.conflict = true; }
+        }
+    }
+    for h in hits {
+        if h.status == SourceStatus.Game { continue; }
+        if h.page.len > 0 { observe(h.page, h.revision); }
+        let f = split(h.row, '\t');
+        if starts_with(f[5], "Page:") && f[6] == "revision" { observe(f[5][5..], canonical_natural(f[7][1..])); }
+    }
+    var claims = dictionary<const u8[:], ReviewedClaim> {};
+    fn triple(row: u8[:], f: const u8[:][:]) -> const u8[:] {
+        var start = 0; for i in 5 { start += f[i].len+1; }
+        return row[start..start+f[5].len+f[6].len+f[7].len+2];
+    }
+    for &h in hits {
+        if h.status == SourceStatus.Game { continue; }
+        let f = split(h.row, '\t');
+        h.confidence = context_claim(f[13]) as u8;
+        for label, i in revision_labels { if f[14] == label { h.revision_status = i as u8; } }
+        let owner = if h.page.len > 0 { h.page } else if starts_with(f[5], "Page:") { f[5][5..] } else { "" };
+        let observed = revisions.get(owner);
+        if observed && observed.conflict { h.revision_status = 3; h.confidence = 2; }
+        if h.status != SourceStatus.Present && h.status != SourceStatus.Metadata && h.status != SourceStatus.Oversized {
+            h.confidence = 2;
+            if h.status != SourceStatus.Uncited { h.revision_status = max(h.revision_status, 2); }
+        }
+        let claim: ReviewedClaim& = claims.get_or_insert(triple(h.row, f), ReviewedClaim {});
+        claim.confidence = max(claim.confidence, h.confidence); claim.revision_status = max(claim.revision_status, h.revision_status);
+    }
+    for &h in hits {
+        if h.status == SourceStatus.Game { continue; }
+        let f = split(h.row, '\t');
+        let claim = claims.get(triple(h.row, f)); guard claim else { abort("lost reviewed claim"); }
+        h.confidence = claim.confidence; h.revision_status = claim.revision_status;
+    }
+}
+
 fn context_field(out: u8[>..]&, name: u8[:], value: u8[:]) {
     out.push(','); json::format_key(out, name); json::format_string(out, value);
 }
@@ -169,7 +254,10 @@ fn context_fact(out: u8[>..]&, h: PassageHit, passage: i64, status: SourceStatus
     out.append(",\"page\":");
     if h.page.len == 0 { out.append("null,\"revision\":null,\"line\":null"); }
     else { json::format_string(out, h.page); format(out, ",\"revision\":", h.revision, ",\"line\":", h.line); }
-    context_field(out, "claim_confidence", f[12]); context_field(out, "confidence", f[13]); context_field(out, "revision_status", f[14]);
+    context_field(out, "claim_confidence", f[12]);
+    context_field(out, "input_confidence", f[13]); context_field(out, "input_revision_status", f[14]);
+    context_field(out, "confidence", if h.status == SourceStatus.Game { "game_fact" } else { confidence_labels[h.confidence] });
+    context_field(out, "revision_status", if h.status == SourceStatus.Game { "not_applicable" } else { revision_labels[h.revision_status] });
     context_field(out, "snapshot_status", context_status(status));
     out.append(",\"passage\":");
     if passage > 0 { format(out, passage); } else { out.append("null"); }
@@ -225,11 +313,12 @@ fn pack_context(retrieval_tsv: u8[:], snapshots: const u8[:][:], limit_bytes: i6
                 let at = titles.len; titles.append(canonical);
                 seen.insert(titles[at..], true); revisions.insert(revision, true);
                 let found = by_page.get(canonical);
-                if found { context_page(hits, found, revision, content, passages, bytes); }
+                if found { context_page(hits, found, ns, revision, model, content, passages, bytes); }
             }
         };
         if !parsed || !accepted { return false; }
     }
+    review_context(hits);
     var facts_json = str(""); var passages_json = str(""); var footer = str("");
     let prefix = str("{\"format\":\"maintainer.context.v1\",\"untrusted_data\":true,\"byte_limit\":", limit_bytes,
                      ",\"retrieval_coverage\":\"", coverage, "\",\"facts\":[");

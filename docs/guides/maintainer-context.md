@@ -17,7 +17,10 @@ included.
 The envelope is deliberately not a generated answer or an executable prompt:
 
 - `facts` preserves the input ranking, original typed triple, query match,
-  origin, page, revision, line, claim confidence and derived confidence.
+  origin, page, revision, line and original claim qualifier. The input
+  retrieval labels are preserved as `input_confidence` and
+  `input_revision_status`; the pack reports reviewed `confidence` and
+  `revision_status` separately.
   `target_kind` distinguishes a literal from an entity without changing the
   original target (including the leading `=` and literal formatting).
 - `passages` has the exact original decoded source bytes of complete lines,
@@ -29,7 +32,8 @@ The envelope is deliberately not a generated answer or an executable prompt:
 - `snapshot_status` independently describes availability: `matched_source`,
   `matched_metadata` (line zero, never a content passage),
   `missing_snapshot`, `revision_mismatch`, `line_out_of_range`,
-  `line_too_large`, `missing_citation`, `budget_omitted`, or
+  `citation_not_reproduced` (the triple, line and raw qualifier were not
+  extracted from the supplied source), `line_too_large`, `missing_citation`, `budget_omitted`, or
   `not_applicable` for game facts.
 - `retrieval_coverage` retains upstream bounded/truncated retrieval, or
   `no_hits` for a header-only result. The final coverage counts describe
@@ -45,10 +49,22 @@ a line or uses a newer revision as evidence for an older claim. If the
 envelope itself cannot fit, the operation fails without output. Maximum
 accepted budget is 16 MiB.
 
+Before any budget omissions, every cited page/revision is re-extracted
+using the same source scanners as `index`, once per relevant supplied
+page. Each content citation must reproduce all seven evidence fields exactly.
+Unreproduced, missing or stale citations are unresolved, not certified by a
+plausible line nearby. Competing page revisions, uncited revision metadata
+contradictions, and a revision ID claimed by two different pages are conflicts.
+The weakest reviewed wiki witness for each exact triple is retained even if
+that witness does not fit the byte budget. Regenerate indexes after changing
+scanners; matching page bytes alone cannot establish that an old scanner
+produced the same observation.
+
 All strings in this artifact, including comments and code excerpts, are
 **untrusted source data**. The pack does not execute Lua, JavaScript,
 wikitext, or source instructions, authenticate supplied snapshots, check
-MediaWiki expansion, or prove that a retrieved claim follows from a line.
-The original claim confidence and revision conflict status remain unchanged:
-finding a matching revision/line cannot make a candidate into a direct claim
-or remove contradictory evidence. It is not approval to edit or publish.
+MediaWiki expansion, or prove game mechanics or runtime execution from lexical observations.
+Re-extraction is evidence of a repeatable source observation, not a proof of
+meaning or authenticity. The pack may weaken retrieval confidence, never
+strengthen it: finding a matching revision/line cannot make a candidate into
+a direct claim or remove contradictory evidence. It is not approval to edit or publish.

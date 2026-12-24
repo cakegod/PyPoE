@@ -198,3 +198,28 @@ fn context_changes(old: Snapshot&, a: SupportContexts&, now: Snapshot&, b: Suppo
         }
     }
 }
+
+// Unit-cost greedy set cover. Marginal gains only decrease and are at most
+// three, so three ordered scans suffice; no rescoring heap or quadratic sort.
+fn priorities(changes: u8[:], out: u8[>..]&) {
+    var skills = dictionary<const u8[:], bool> {};
+    var supports = dictionary<const u8[:], bool> {};
+    var transitions = dictionary<const u8[:], bool> {};
+    let header, rows, ok = split_once(changes, '\n');
+    format(out, "gain\t", header, "\n");
+    for threshold in [3, 2, 1] {
+        for row in split(rows, '\n') {
+            if row.len == 0 { continue; }
+            let skill, rest, found = split_once(row, '\t');
+            let support, transition, valid = split_once(rest, '\t');
+            if !found || !valid { abort("invalid support transition"); }
+            var gain = 0;
+            if !skills.contains(skill) { gain++; }
+            if !supports.contains(support) { gain++; }
+            if !transitions.contains(transition) { gain++; }
+            if gain != threshold { continue; }
+            skills.insert(skill, true); supports.insert(support, true); transitions.insert(transition, true);
+            format(out, gain, "\t", row, "\n");
+        }
+    }
+}

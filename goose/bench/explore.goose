@@ -106,6 +106,7 @@ fn main() {
         save(".integrity.tsv", integrity.view(reports));
         save(".context-changes.tsv", transitions.view(reports)); save(".editor.tsv", editorial.view(reports));
         save(".playtest.tsv", plan.view(reports)); save(".observations.tsv", observations.view(reports));
+        block { var shortlist = str(""); profiling::priorities(transitions.view(reports), shortlist); save(".priorities.tsv", shortlist); }
         save(".supports-old.tsv", old_matrix.view(reports));
         block { var contexts = str(""); actors.context_matrix(now, contexts); save(".contexts.tsv", contexts); }
         save(".supports-new.tsv", matrix.view(reports));

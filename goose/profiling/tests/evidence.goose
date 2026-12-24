@@ -140,3 +140,9 @@ fn test_review_queue(t: Test&) {
     t.truth(find(queue, "third\tUnknown\tUnknown\n") >= 0);
     t.truth(find(queue, "archived") < 0);
 }
+
+fn test_experiment_coverage(t: Test&) {
+    let rows = "active\tsupport\tprevious\tcurrent\tactor\nA\tX\tP\tN\teffect\nA\tY\tP\tN\teffect\nB\tY\tN\tP\tminion\nB\tY\tN\tP\tminion\n";
+    var result = str(""); profiling::priorities(rows, result);
+    t.equal(result[..], "gain\tactive\tsupport\tprevious\tcurrent\tactor\n3\tA\tX\tP\tN\teffect\n3\tB\tY\tN\tP\tminion\n");
+}

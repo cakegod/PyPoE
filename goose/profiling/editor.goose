@@ -17,19 +17,21 @@ root struct EditorIndex {
 }
 fn index_editor(index: EditorIndex&, s: Snapshot&) {
     for row in s.records {
-        let id_text, v, named = split_once(row, "\tname\t=");
-        if named && (starts_with(id_text, "Gem:") || starts_with(id_text, "Skill:")) {
-            let id = id_text;
-            let gem = s.node_id(id); index.names.insert(gem, if index.names.contains(gem) { "" } else { v });
-            if starts_with(id, "Skill:") { continue; }
-            let skill = s.single_edge(gem, "primary"); if skill < 0 || !s.flag(skill, "IsSupport") { continue; }
+        let gem = starts_with(row, "Gem:"); let skill = starts_with(row, "Skill:");
+        if !gem && !skill && !starts_with(row, "StatSet:") { continue; }
+        let source, property, valid = split_once(row, '\t');
+        if (gem || skill) && starts_with(property, "name\t=") {
+            let v = property["name\t=".len..]; let id = s.node_id(source);
+            index.names.insert(id, if index.names.contains(id) { "" } else { v });
+            if !gem { continue; }
+            let primary = s.single_edge(id, "primary"); if primary < 0 || !s.flag(primary, "IsSupport") { continue; }
             let prev = index.supports.get(v);
-            if !prev || prev == skill { index.supports.insert(v, skill); } else { index.supports.insert(v, -1); }
-        } else if starts_with(row, "Skill:") || starts_with(row, "StatSet:") {
-            let key = if starts_with(row, "Skill:") { "\tCooldown\t=" } else { "\tBaseMultiplier\t=" };
-            let name, value, found = split_once(row, key); if !found { continue; }
-            let id = s.node_id(name); let count = s.counts.get(row);
-            if count { index.series.insert(id, if count != 1 || index.series.contains(id) { "" } else { value }); }
+            if !prev || prev == primary { index.supports.insert(v, primary); } else { index.supports.insert(v, -1); }
+        } else if !gem {
+            let key = if skill { "Cooldown\t=" } else { "BaseMultiplier\t=" };
+            if !starts_with(property, key) { continue; }
+            let id = s.node_id(source); let count = s.counts.get(row);
+            if count { index.series.insert(id, if count != 1 || index.series.contains(id) { "" } else { property[key.len..] }); }
         }
     }
 }

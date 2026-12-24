@@ -28,6 +28,10 @@ fn seconds_ms(text: u8[:]) -> i64 {
 // historical assertions. Preserve the observed line, including wiki markup.
 fn editor_statements(body: u8[:], offset: i64, title: u8[:], revision: i64, draft: u8[:], hold: u8[:], name: u8[:], patch: u8[:], out: u8[>..]&) {
     let prefix = str(title, "\t", revision, "\t", draft, "\t", hold, "\t");
+    let linked = str("[[", title, "]]");
+    let no_damage = str(linked, " deals no damage. It also cannot apply [[exposure]], as it does not [[hit]].");
+    let no_hit = str(title, " does not [[hit]].");
+    let triggered = str("The triggered ", title, " skill has a default ");
     var version = str(""); var lead = true; var history = false; var recommended = false;
     var skip = str(""); var depth = 0;
     for raw, i in split(body, '\n') {
@@ -84,14 +88,14 @@ fn editor_statements(body: u8[:], offset: i64, title: u8[:], revision: i64, draf
             }
         }
         // A behaviour statement is not a negative skill-type assertion.
-        if find(line, str("[[", title, "]] deals no damage. It also cannot apply [[exposure]], as it does not [[hit]].")) >= 0 || line == str(title, " does not [[hit]].") {
+        if find(line, no_damage) >= 0 || line == no_hit {
             emit("Behaviour", "Hit", "does not hit");
         }
         fn duration(phrase: u8[:], role: u8[:]) {
             let seconds, tail, ok = split_once(phrase, " seconds.");
             if ok { let ms = seconds_ms(seconds); if ms >= 0 { emit("Cooldown", str(ms), role); } }
         }
-        if starts_with(line, str("The triggered ", title, " skill has a default ")) {
+        if starts_with(line, triggered) {
             let prefix_text, seconds, ok = split_once(line, "a default [[cooldown]] of ");
             if ok { duration(seconds, "additional effect"); }
         }
@@ -105,11 +109,11 @@ fn editor_statements(body: u8[:], offset: i64, title: u8[:], revision: i64, draf
             }
         }
         let text = if starts_with(line, "* ") { line[2..] } else { line };
-        let first, tail, stopped = split_once(text, ". ");
-        let statement = if stopped && !ends_with(first, "(e.g") { first } else if ends_with(text, ".") { text[..text.len-1] } else { text[..0] };
-        let linked = str("[[", title, "]]");
         for who in ["This skill", "The skill", title, linked[..]] {
-            if !starts_with(statement, who) { continue; }
+            if !starts_with(text, who) { continue; }
+            let first, tail, stopped = split_once(text, ". ");
+            let statement = if stopped && !ends_with(first, "(e.g") { first } else if ends_with(text, ".") { text[..text.len-1] } else { text[..0] };
+            if statement.len < who.len { continue; }
             let rest = statement[who.len..];
             for verb, j in [" can be supported by ", " cannot be supported by "] {
                 if starts_with(rest, verb) { emit(if j == 0 { "Can support" } else { "Cannot support" }, named_support(rest[verb.len..])); }

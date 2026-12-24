@@ -47,7 +47,7 @@ class RefreshTarget:
     timestamp: str
 
 
-def _object(value: object) -> dict[str, object]:
+def capture_object(value: object) -> dict[str, object]:
     if not isinstance(value, dict):
         invalid("Expected object")
     result = cast("dict[str, object]", value)
@@ -56,20 +56,20 @@ def _object(value: object) -> dict[str, object]:
     return result
 
 
-def _list(value: object) -> list[object]:
+def capture_list(value: object) -> list[object]:
     if not isinstance(value, list):
         invalid("Expected array")
     return cast("list[object]", value)
 
 
-def _positive(row: dict[str, object], key: str) -> int:
+def positive_id(row: dict[str, object], key: str) -> int:
     result = integer_field(row, key)
     if not 0 < result < 2**63:
         raise ValueError(f"Invalid positive ID: {key}")
     return result
 
 
-def _stamp(value: object) -> str:
+def capture_timestamp(value: object) -> str:
     if (
         not isinstance(value, str)
         or re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", value) is None
@@ -79,7 +79,7 @@ def _stamp(value: object) -> str:
     return value
 
 
-def _read(path: Path, limit: int) -> bytes:
+def read_bounded(path: Path, limit: int) -> bytes:
     with path.open("rb") as f:
         raw = f.read(limit + 1)
     if not raw or len(raw) > limit:
@@ -108,20 +108,20 @@ def _plan_scope(p: dict[str, object]) -> tuple[_Window, list[object]]:
     for key, value in fixed.items():
         if type(p.get(key)) is not type(value) or p[key] != value:
             raise ValueError(f"Refresh plan held: {key}")
-    start = _stamp(p.get("window_start"))
-    end = _stamp(p.get("window_end"))
-    prior = _object(p.get("prior_cursor"))
-    nxt = _object(p.get("next_cursor"))
-    through = _stamp(prior.get("through"))
+    start = capture_timestamp(p.get("window_start"))
+    end = capture_timestamp(p.get("window_end"))
+    prior = capture_object(p.get("prior_cursor"))
+    nxt = capture_object(p.get("next_cursor"))
+    through = capture_timestamp(prior.get("through"))
     prev_rcid = integer_field(prior, "rcid")
     next_rcid = integer_field(nxt, "rcid")
     if not start <= through <= end or nxt.get("through") != end or not 0 <= prev_rcid <= next_rcid:
         raise ValueError("Inconsistent refresh cursors")
-    pins = [sha_pin(pin) for pin in _list(p.get("capture_sha256"))]
+    pins = [sha_pin(pin) for pin in capture_list(p.get("capture_sha256"))]
     if not 1 <= len(pins) <= MAX_SHARDS or len(pins) != len(set(pins)):
         raise ValueError("Invalid discovery pins")
-    coverage = _object(p.get("coverage"))
-    rows = _list(p.get("tasks"))
+    coverage = capture_object(p.get("coverage"))
+    rows = capture_list(p.get("tasks"))
     if (
         coverage.get("terminal_response") is not True
         or integer_field(coverage, "omitted_tasks") != 0
@@ -142,9 +142,9 @@ def _prior_revision(row: dict[str, object], t: RefreshTarget) -> int:
     )
     if all(key in row and row[key] is None for key in keys):
         return 0
-    old_revision = _positive(row, "prior_revision")
+    old_revision = positive_id(row, "prior_revision")
     if (
-        _positive(row, "prior_pageid") != t.pageid
+        positive_id(row, "prior_pageid") != t.pageid
         or integer_field(row, "prior_namespace") != t.namespace
         or string_field(row, "prior_title") != t.title
     ):
@@ -154,21 +154,21 @@ def _prior_revision(row: dict[str, object], t: RefreshTarget) -> int:
 
 
 def _task_time(row: dict[str, object], scope: _Window, when: str) -> None:
-    first = _stamp(row.get("first_observed_timestamp"))
-    last = _stamp(row.get("last_observed_timestamp"))
-    low_id = _positive(row, "first_rcid")
-    high_id = _positive(row, "last_rcid")
+    first = capture_timestamp(row.get("first_observed_timestamp"))
+    last = capture_timestamp(row.get("last_observed_timestamp"))
+    low_id = positive_id(row, "first_rcid")
+    high_id = positive_id(row, "last_rcid")
     if not scope.start <= first <= when <= last <= scope.end or not low_id <= high_id <= scope.rcid:
         raise ValueError("Held or conflicting refresh task")
 
 
 def _task_target(row: dict[str, object], scope: _Window) -> tuple[RefreshTarget, bool]:
     t = RefreshTarget(
-        _positive(row, "pageid"),
+        positive_id(row, "pageid"),
         string_field(row, "last_observed_title"),
         integer_field(row, "last_observed_namespace"),
-        _positive(row, "highest_observed_revision"),
-        _stamp(row.get("highest_revision_timestamp")),
+        positive_id(row, "highest_observed_revision"),
+        capture_timestamp(row.get("highest_revision_timestamp")),
     )
     if (
         not valid_title(t.title, t.namespace)
@@ -181,7 +181,7 @@ def _task_target(row: dict[str, object], scope: _Window) -> tuple[RefreshTarget,
     ):
         raise ValueError("Held or conflicting refresh task")
     _task_time(row, scope, t.timestamp)
-    kinds = _list(row.get("event_kinds"))
+    kinds = capture_list(row.get("event_kinds"))
     allowed = {"edit", "new"}
     if (
         not kinds
@@ -213,13 +213,13 @@ def _task_target(row: dict[str, object], scope: _Window) -> tuple[RefreshTarget,
 def plan_targets(raw: bytes) -> list[RefreshTarget]:
     if len(raw) > PLAN_MAX:
         raise ValueError("Plan exceeds byte limit")
-    scope, rows = _plan_scope(_object(strict_object(raw)))
+    scope, rows = _plan_scope(capture_object(strict_object(raw)))
     ids: set[int] = set()
     revisions: set[int] = set()
     titles: set[str] = set()
     result: list[RefreshTarget] = []
     for item in rows:
-        target, capture = _task_target(_object(item), scope)
+        target, capture = _task_target(capture_object(item), scope)
         if target.pageid in ids or target.title in titles or target.revision in revisions:
             raise ValueError("Held or conflicting refresh task")
         ids.add(target.pageid)
@@ -232,11 +232,11 @@ def plan_targets(raw: bytes) -> list[RefreshTarget]:
     return result
 
 
-def revision_request(targets: list[RefreshTarget]) -> dict[str, str | int]:
+def read_request(selector: str, values: str) -> dict[str, str | int]:
     return {
         "action": "query",
         "prop": "info|revisions",
-        "revids": "|".join(str(t.revision) for t in targets),
+        selector: values,
         "rvprop": "ids|content|contentmodel|timestamp",
         "rvslots": "main",
         "curtimestamp": 1,
@@ -246,51 +246,75 @@ def revision_request(targets: list[RefreshTarget]) -> dict[str, str | int]:
     }
 
 
+def revision_request(targets: list[RefreshTarget]) -> dict[str, str | int]:
+    return read_request("revids", "|".join(str(t.revision) for t in targets))
+
+
+@dataclass(frozen=True, slots=True)
+class CapturedRevision:
+    target: RefreshTarget
+    model: str
+    content_sha256: str
+
+
+def current_revision(page: dict[str, object], server: str) -> CapturedRevision:
+    title = string_field(page, "title")
+    ns = integer_field(page, "ns")
+    if not valid_title(title, ns):
+        raise ValueError("Invalid current captured title or namespace")
+    pid = positive_id(page, "pageid")
+    revisions = capture_list(page.get("revisions"))
+    if len(revisions) != 1:
+        raise ValueError("Expected one exact visible revision")
+    rev = capture_object(revisions[0])
+    revid = positive_id(rev, "revid")
+    when = capture_timestamp(rev.get("timestamp"))
+    if positive_id(page, "lastrevid") != revid or when > server:
+        raise ValueError("Revision timestamp or ID differs from plan")
+    main = capture_object(capture_object(rev.get("slots")).get("main"))
+    model = string_field(main, "contentmodel")
+    text = string_field(main, "content").encode("utf-8")
+    if (
+        not valid_model(model)
+        or len(text) > MAX_PAGE
+        or ("contentmodel" in page and page["contentmodel"] != model)
+    ):
+        raise ValueError("Invalid captured model or content bound")
+    return CapturedRevision(
+        RefreshTarget(pid, title, ns, revid, when), model, hashlib.sha256(text).hexdigest()
+    )
+
+
 def _validate_page(page: dict[str, object], target: RefreshTarget, server: str) -> None:
     if (
         page.get("title") != target.title
         or integer_field(page, "ns") != target.namespace
-        or _positive(page, "lastrevid") != target.revision
+        or positive_id(page, "lastrevid") != target.revision
     ):
         raise ValueError("Revision is stale, moved or ahead of the plan")
-    revisions = _list(page.get("revisions"))
-    if len(revisions) != 1:
-        raise ValueError("Expected one exact visible revision")
-    revision = _object(revisions[0])
-    if (
-        _positive(revision, "revid") != target.revision
-        or _stamp(revision.get("timestamp")) != target.timestamp
-        or target.timestamp > server
-    ):
+    if current_revision(page, server).target != target:
         raise ValueError("Revision timestamp or ID differs from plan")
-    slots = _object(revision.get("slots"))
-    main = _object(slots.get("main"))
-    model = string_field(main, "contentmodel")
-    text = string_field(main, "content")
-    if (
-        not valid_model(model)
-        or len(text.encode("utf-8")) > MAX_PAGE
-        or ("contentmodel" in page and page["contentmodel"] != model)
-    ):
-        raise ValueError("Invalid captured model or content bound")
 
 
-def validate_response(raw: bytes, targets: list[RefreshTarget]) -> None:
+def response_query(raw: bytes) -> tuple[str, dict[str, object]]:
     if not raw or len(raw) > MAX_SHARD:
         raise ValueError("Invalid bounded API response")
-    root = _object(strict_object(raw))
+    root = capture_object(strict_object(raw))
     if root.get("batchcomplete") is not True or any(
         key in root for key in ("continue", "error", "errors", "warning", "warnings")
     ):
         raise ValueError("Incomplete or failed API capture")
-    server = _stamp(root.get("curtimestamp"))
-    query = _object(root.get("query"))
+    return capture_timestamp(root.get("curtimestamp")), capture_object(root.get("query"))
+
+
+def validate_response(raw: bytes, targets: list[RefreshTarget]) -> None:
+    server, query = response_query(raw)
     if any(key in query for key in ("badrevids", "normalized", "redirects", "converted")):
         raise ValueError("Unexpected revision identity remapping")
     expected = {target.pageid: target for target in targets}
-    for value in _list(query.get("pages")):
-        page = _object(value)
-        target = expected.pop(_positive(page, "pageid"), None)
+    for value in capture_list(query.get("pages")):
+        page = capture_object(value)
+        target = expected.pop(positive_id(page, "pageid"), None)
         if target is None:
             raise ValueError("Extra or repeated page in capture")
         _validate_page(page, target, server)
@@ -299,7 +323,7 @@ def validate_response(raw: bytes, targets: list[RefreshTarget]) -> None:
 
 
 def _replay_entries(replay: Path, plan_sha: str, count: int) -> list[object]:
-    old = _object(strict_object(_read(replay, PLAN_MAX)))
+    old = capture_object(strict_object(read_bounded(replay, PLAN_MAX)))
     if (
         old.get("format") != CAPTURE_FORMAT
         or old.get("site") != SITE
@@ -307,22 +331,22 @@ def _replay_entries(replay: Path, plan_sha: str, count: int) -> list[object]:
         or old.get("publish_authorized") is not False
     ):
         raise ValueError("Replay does not match exact declared plan")
-    entries = _list(old.get("requests"))
+    entries = capture_list(old.get("requests"))
     if len(entries) != count:
         raise ValueError("Incomplete replay requests")
     return entries
 
 
-def _replay_response(replay: Path, value: object, params: dict[str, str | int]) -> bytes:
-    entry = _object(value)
+def replay_response(replay: Path, value: object, params: dict[str, str | int]) -> bytes:
+    entry = capture_object(value)
     digest = sha_pin(entry.get("sha256"))
     name = f"{digest}.api.json"
     if entry.get("request") != params or entry.get("response") != name:
         raise ValueError("Replay request does not match plan")
     path = replay.parent / name
-    if path.is_symlink():
+    if path.is_symlink() or not path.is_file():
         raise ValueError("Replay source must be a regular immutable file")
-    raw = _read(path, MAX_SHARD)
+    raw = read_bounded(path, MAX_SHARD)
     if integer_field(entry, "bytes") != len(raw) or hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("Replay bytes differ from pinned response")
     return raw
@@ -385,7 +409,7 @@ def capture_refresh(
 ) -> Path:
     if (transport is None) == (replay is None):
         raise ValueError("Choose exact replay or explicit read transport")
-    plan_raw = _read(plan, PLAN_MAX)
+    plan_raw = read_bounded(plan, PLAN_MAX)
     targets = plan_targets(plan_raw)
     plan_sha = hashlib.sha256(plan_raw).hexdigest()
     batches = [targets[i : i + BATCH_PAGES] for i in range(0, len(targets), BATCH_PAGES)]
@@ -396,7 +420,7 @@ def capture_refresh(
         path = replay
 
         def replay_transport(values: dict[str, str | int]) -> bytes:
-            return _replay_response(path, next(entries), values)
+            return replay_response(path, next(entries), values)
 
         transport = replay_transport
     if transport is None:

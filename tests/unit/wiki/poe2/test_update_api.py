@@ -252,6 +252,46 @@ def test_raw_revision_capture_reuses_read_retry_and_preserves_wire_bytes(
 
 
 @pytest.mark.parametrize(
+    ("selector", "keys"), [("titles", "Article|Template:Example"), ("pageids", "101|102")]
+)
+def test_raw_dependency_capture_is_fixed_anonymous_get(
+    monkeypatch: pytest.MonkeyPatch, selector: str, keys: str
+) -> None:
+    api = WikiAPI()
+    api.session.trust_env = False
+    raw = b'{ "batchcomplete": true, "query": {"pages": []} }\n'
+    reply = response()
+    reply.raw = BytesIO(raw)
+    request = Mock(return_value=reply)
+    monkeypatch.setattr(api.session, "request", request)
+    values: dict[str, str | int] = {
+        "action": "query",
+        "prop": "info|revisions",
+        selector: keys,
+        "rvprop": "ids|content|contentmodel|timestamp",
+        "rvslots": "main",
+        "curtimestamp": 1,
+        "format": "json",
+        "formatversion": "2",
+        "maxlag": 5,
+    }
+    assert api.capture_dependency_bytes(values) == raw
+    request.assert_called_once_with(
+        "GET",
+        API_URL,
+        params=values,
+        data=None,
+        files=None,
+        timeout=(10, 60),
+        allow_redirects=False,
+        stream=True,
+    )
+    with pytest.raises(ValueError, match="anonymous fixed-site"):
+        expect_result(api.capture_dependency_bytes({**values, "list": "allpages"}))
+    assert request.call_count == 1
+
+
+@pytest.mark.parametrize(
     ("base", "bot", "target"),
     [
         pytest.param(

@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 API_URL = POE2.api
 MAX_TITLES = 50
 MAX_CAPTURE_REVISIONS = 20
+MAX_CAPTURE_TITLE_BYTES = 512
 MAX_CAPTURE_BYTES = 64 * 1024**2
 MAX_URL_LENGTH = 6000
 MAX_ATTEMPTS = 4
@@ -732,6 +733,15 @@ def _snapshot_parameters(
     return params
 
 
+def _capture_title(title: str) -> bool:
+    return (
+        bool(title)
+        and len(title.encode("utf-8")) <= MAX_CAPTURE_TITLE_BYTES
+        and title == title.strip()
+        and not re.search(r"[\x00-\x1f\x7f#<>\[\]{}|_]", title)
+    )
+
+
 def _read_capture(response: requests.Response) -> bytes:
     with response:
         raw = bytearray()
@@ -843,21 +853,22 @@ class WikiAPI:
             request.handle_error(error_value, attempt, delay)
         raise AssertionError("unreachable")
 
-    def _revision_capture_request(self, values: dict[str, str | int]) -> _SendRequest:
-        revids = values.get("revids")
-        if not isinstance(revids, str):
-            invalid("Expected exact revision IDs")
-        ids = revids.split("|")
-        if (
-            not 1 <= len(ids) <= MAX_CAPTURE_REVISIONS
-            or len(ids) != len(set(ids))
-            or any(not re.fullmatch(r"[1-9][0-9]{0,18}", rid) for rid in ids)
-        ):
+    def _raw_capture_request(self, values: dict[str, str | int], selector: str) -> _SendRequest:
+        selected = values.get(selector)
+        if not isinstance(selected, str):
+            invalid("Expected exact capture targets")
+        keys = selected.split("|")
+        if not 1 <= len(keys) <= MAX_CAPTURE_REVISIONS or len(keys) != len(set(keys)):
+            raise ValueError("Invalid capture target count")
+        if selector == "titles":
+            if any(not _capture_title(key) for key in keys):
+                raise ValueError("Invalid exact capture title")
+        elif any(not re.fullmatch(r"[1-9][0-9]{0,18}", key) for key in keys):
             raise ValueError("Invalid revision IDs")
         expected: dict[str, str | int] = {
             "action": "query",
             "prop": "info|revisions",
-            "revids": revids,
+            selector: selected,
             "rvprop": "ids|content|contentmodel|timestamp",
             "rvslots": "main",
             "curtimestamp": 1,
@@ -893,11 +904,20 @@ class WikiAPI:
         Returns:
             Unmodified response body bytes.
 
-        Raises:
-            ValueError: Invalid request or response, interrupted or exhausted read.
-            AssertionError: Unreachable retry loop exit.
         """
-        request = self._revision_capture_request(values)
+        return self._capture_bytes(values, "revids")
+
+    def capture_dependency_bytes(self, values: dict[str, str | int]) -> bytes:
+        """Anonymous exact title/pageid GET preserving bounded response bytes.
+
+        Returns:
+            Unmodified response body bytes.
+        """
+        selector = "titles" if "titles" in values else "pageids"
+        return self._capture_bytes(values, selector)
+
+    def _capture_bytes(self, values: dict[str, str | int], selector: str) -> bytes:
+        request = self._raw_capture_request(values, selector)
         for attempt in range(MAX_ATTEMPTS):
             delay = float(5 << attempt)
             try:

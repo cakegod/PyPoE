@@ -11,6 +11,77 @@ import std;
 import os;
 import dictionary;
 
+// Key-to-row chains borrow the input, without materializing per-key lists.
+// Build in reverse so a lookup visits rows in their original order.
+struct RowLink { row: i32, next: i32 }
+root struct RowIndex {
+    heads: dictionary<const u8[:], i32> = dictionary<const u8[:], i32> {},
+    links: RowLink[>..] = [],
+}
+fn index_row(index: RowIndex&, key: u8[:], row: i64) {
+    if row < 0 || row > 2147483647 || index.links.len >= 2147483647 { abort("catalogue index limit"); }
+    let head = index.heads.get(key);
+    index.links.push(RowLink { row as i32, if head { head } else { -1 } });
+    index.heads.insert(key, (index.links.len-1) as i32);
+}
+fn each_row<F>(index: RowIndex&, key: u8[:]) {
+    let head = index.heads.get(key); guard head else { return; }
+    var i = head;
+    while i >= 0 { let link = index.links[i]; F(link.row); i = link.next; }
+}
+struct SourceRow { line: const u8[:], target: const u8[:], kind: const u8[:], source_id: const u8[:], via: const u8[:] }
+root struct CatalogueInputs {
+    variants: RowIndex&,
+    routes: RowIndex&, route_rows: const u8[:][>..] = [],
+    sources: RowIndex&, source_rows: SourceRow[>..] = [],
+}
+fn index_inputs(input: CatalogueInputs&, drafts: profiling::ItemDrafts&, routes: u8[:], sources: u8[:]) {
+    for j in drafts.ids.len {
+        let i = drafts.ids.len-1-j;
+        let item, variant, ok = split_once(drafts.ids[i], '#');
+        if ok { input.variants.index_row(item, i); }
+    }
+    let acquisition = split(routes, '\n');
+    for j in acquisition.len {
+        let line = acquisition[acquisition.len-1-j];
+        let label, values, ok = split_once(line, '\t'); if !ok { continue; }
+        let gem, rest, valid = split_once(values, '\t'); if !valid { continue; }
+        let name, info, found = split_once(rest, '\t'); if !found { continue; }
+        let route, extra, present = split_once(info, '\t');
+        input.routes.index_row(gem, input.route_rows.len); input.route_rows.push(route);
+    }
+    let links = split(sources, '\n');
+    for j in links.len {
+        let i = links.len-1-j; let line = links[i];
+        let target, info, ok = split_once(line, '\t'); if !ok { continue; }
+        let kind, rest, valid = split_once(info, '\t'); if !valid { continue; }
+        let source_id, via, more = split_once(rest, '\t');
+        let row = input.source_rows.len;
+        input.source_rows.push(SourceRow { line, target, kind, source_id, via });
+        for k, n in [target, source_id, via] {
+            if n == 1 && source_id == target { continue; }
+            if n == 2 && (via == target || via == source_id) { continue; }
+            input.sources.index_row(k, row);
+        }
+    }
+}
+// The same row can match multiple axes. Collect the union in stream order,
+// including monster rows for a commanded effect. The caller still verifies
+// membership and the command-before-monster ordering of each row.
+fn collect_sources(input: CatalogueInputs&, key: u8[:], skill: u8[:], metadata: u8[:], selected: i32[>..]&) {
+    let keys: const u8[:][3] = [key, skill, metadata];
+    for k in keys { input.sources.each_row(k) { row => selected.push(row); }; }
+    let direct = selected.len; var commands: const u8[:][>..] = [];
+    for i in direct {
+        let row = input.source_rows[selected[i]];
+        if row.source_id == key && row.kind == "minion command" && !contains(commands, row.target) {
+            commands.push(row.target);
+            input.sources.each_row(row.target) { hit => selected.push(hit); };
+        }
+    }
+    sort(selected) { a, b => a > b };
+}
+
 // Resolve a snapshot by explicit metadata and skill ID, never by display name.
 root struct Catalogue {
     groups: dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
@@ -26,7 +97,7 @@ root struct Catalogue {
     total: i64 = 0, compared: i64 = 0, changes: i64 = 0, reordered: i64 = 0,
 }
 
-fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::ItemDrafts&, title: u8[:], rev: i64, raw: u8[:], patch: u8[:], routes: u8[:], sources: u8[:]) {
+fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::ItemDrafts&, title: u8[:], rev: i64, raw: u8[:], patch: u8[:], inputs: CatalogueInputs&) {
     c.total++;
     fn status(label: u8[:]) { format(c.log, title, "\t", rev, "\t", label, "\n"); }
     if rev == 0 { status("missing or outside main namespace"); return; }
@@ -51,16 +122,22 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
     let skill = gem_value(live, "skill_id"); let variant = gem_value(live, "gem_effect_id");
     if (id.len == 0) == (base.len == 0) || skill.len == 0 || !skill_gem_class(gem_value(live, "class_id")) { status("identity missing"); return; }
     let metadata = if id.len > 0 { id } else { base };
-    var selected = -1;
-    for key, i in index.ids {
-        let item, effect, ok = split_once(key, '#');
-        if !ok || item != metadata || (variant.len > 0 && effect != variant) { continue; }
-        let page = index.pages.get(key); guard page else { abort(key); }
-        var f = profiling::DraftFields {}; if !f.parse_fields(page) { abort(key); }
-        let granted = f.values.get("skill_id"); if !granted || granted[..] != skill { continue; }
-        if selected >= 0 { status("ambiguous variant"); return; }
-        selected = i;
-    }
+    var selected = -1; var ambiguous = false;
+    inputs.variants.each_row(metadata) { i =>
+        if !ambiguous {
+            let key = index.ids[i];
+            let item, effect, ok = split_once(key, '#');
+            if variant.len == 0 || effect == variant {
+                let page = index.pages.get(key); guard page else { abort(key); }
+                var f = profiling::DraftFields {}; if !f.parse_fields(page) { abort(key); }
+                let granted = f.values.get("skill_id");
+                if granted && granted[..] == skill {
+                    if selected >= 0 { ambiguous = true; } else { selected = i; }
+                }
+            }
+        }
+    };
+    if ambiguous { status("ambiguous variant"); return; }
     if selected < 0 { status("no matching variant"); return; }
     let key = index.ids[selected]; let draft = index.pages.get(key); guard draft else { abort(key); }
     var fresh: GemField[>..] = [];
@@ -197,20 +274,18 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
         format(c.grants, title, "\t", rev, "\t", skill, "\t", name, "\t", evidence, "\t", hold, "\n");
         format(c.html, evidence, ": "); patch_report::escape(c.html, name); c.html.push('\n');
     };
-    for line in split(routes, '\n') {
-        let label, values, ok = split_once(line, '\t'); if !ok || !starts_with(values, key) { continue; }
-        let gem, rest, valid = split_once(values, '\t'); if !valid || key != gem { continue; }
-        let name, info, found = split_once(rest, '\t'); if !found { continue; }
-        let route, extra, present = split_once(info, '\t'); c.html.append("Acquisition evidence: "); patch_report::escape(c.html, route); c.html.push('\n');
-    }
+    inputs.routes.each_row(key) { row =>
+        c.html.append("Acquisition evidence: "); patch_report::escape(c.html, inputs.route_rows[row]); c.html.push('\n');
+    };
     // Source rows precede the monster overlay. Join through the commanded
     // effect, not the player skill that issued the command.
-    var timing = str("");
-    var commands: const u8[:][>..] = [];
-    for line in split(sources, '\n') {
-        let target, info, ok = split_once(line, '\t'); if !ok { continue; }
-        let kind, rest, valid = split_once(info, '\t'); if !valid { continue; }
-        let source_id, via, more = split_once(rest, '\t');
+    var timing = str(""); var commands: const u8[:][>..] = [];
+    var relevant: i32[>..] = []; inputs.collect_sources(key, skill, metadata, relevant);
+    var last: i32 = -1;
+    for id in relevant {
+        if id == last { continue; } last = id;
+        let row = inputs.source_rows[id];
+        let target = row.target; let kind = row.kind; let source_id = row.source_id; let via = row.via;
         if source_id == key && kind == "minion command" {
             commands.push(target);
             let cast = gem_value(live, "cast_time"); let result = actor_time(via, cast);
@@ -219,7 +294,7 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
             format(c.html, "Wiki cast time matches: ", result, "\n");
         }
         let commanded = kind == "monster use" && (any(commands) { it == target });
-        if commanded || target == skill || source_id == key || via == metadata { patch_report::escape(c.html, line); c.html.push('\n'); }
+        if commanded || target == skill || source_id == key || via == metadata { patch_report::escape(c.html, row.line); c.html.push('\n'); }
     }
     let cast = gem_value(live, "cast_time"); let current_cast = gem_value(fresh, "cast_time");
     let previous_cast = old.values.get("cast_time"); let prior_skill = old.values.get("skill_id");
@@ -234,6 +309,8 @@ fn main() {
     let a = args(); if a.len < 6 { abort("catalogue PATCH NUMBERED_GEMS PREFIX PRIOR_GEMS_OR_DASH SNAPSHOT_JSON ..."); }
     var index = profiling::ItemDrafts {}; var c = Catalogue {}; var drafts = str(""); var routes = str(""); var sources = str("");
     if !read_file(a[2], drafts) || !index.index_items(drafts, "gem") || !read_file(str(a[2], ".routes.tsv"), routes) || !read_file(str(a[2], ".sources.tsv"), sources) { abort(a[2]); }
+    var variants = RowIndex {}; var routes_index = RowIndex {}; var sources_index = RowIndex {};
+    var inputs = CatalogueInputs { variants: variants, routes: routes_index, sources: sources_index }; inputs.index_inputs(index, routes, sources);
     var names = str("");
     var mapping = str("");
     let path_groups = str(a[2], ".groups.tsv");
@@ -274,7 +351,7 @@ fn main() {
     patch_report::escape(c.html, a[1]); c.html.append("</h1><p>Prior client = wiki agrees with the supplied older draft. Differences are not verdicts. Preserve wiki-only text. Acquisition evidence does not establish live availability. A client unique name confirms the item name, not the wiki grant. Source rows show skill, relation, source and link.</p><label><input id=num type=checkbox> Show only pages with numeric review (excludes holds)</label> <label><input id=hide type=checkbox> Hide protected articles</label>");
     for path in a[5..] {
         var raw = str(""); if !read_file(path, raw) { abort(path); }
-        let valid = profiling::wiki_snapshot(raw) { title, revision, content => c.compare_page(index, prior, title, revision, content, a[1], routes, sources); };
+        let valid = profiling::wiki_snapshot(raw) { title, revision, content => c.compare_page(index, prior, title, revision, content, a[1], inputs); };
         if !valid { abort(path); }
     }
     var unmatched = str(""); for id, i in index.ids { if !c.seen[i] { format(unmatched, id, "\n"); } }

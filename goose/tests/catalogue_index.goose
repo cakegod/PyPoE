@@ -1,0 +1,44 @@
+import formats from "../formats";
+import release from "../release";
+import source from "../source";
+import main from "..";
+import gems from "../gems";
+import game from "../game";
+import storage from "../storage";
+import patch_report from "../patch_report";
+import main.bench.catalogue;
+import profiling from "../profiling";
+import testing from "../../tools/vendor/goose-test/testing";
+import std;
+
+fn test_catalogue_index(t: Test&) {
+    let a = "{{Item\n|metadata_id=Metadata/Items/Gems/A\n|gem_effect_id=One\n|skill_id=X\n|class_id=Active Skill Gem\n|gem_format=1\n|cast_time=0.5\n}}";
+    let b = "{{Item\n|metadata_id=Metadata/Items/Gems/A\n|gem_effect_id=Two\n|skill_id=X\n|class_id=Active Skill Gem\n|gem_format=1\n|cast_time=0.5\n}}";
+    let c = "{{Item\n|metadata_id=Metadata/Items/Gems/A\n|gem_effect_id=Three\n|skill_id=Y\n|class_id=Active Skill Gem\n|gem_format=1\n|cast_time=0.5\n}}";
+    let no_variant = "{{Item\n|metadata_id=Metadata/Items/Gems/A\n|skill_id=X\n|class_id=Active Skill Gem\n|gem_format=1\n|cast_time=0.5\n}}";
+    let drafts = str(a, "\n\n", b, "\n\n", c);
+    let held = str(a[..a.len - 2], "|is_in_game=false\n}}");
+    let wrong_class = "{{Item\n|metadata_id=Metadata/Items/Gems/A\n|gem_effect_id=One\n|skill_id=X\n|class_id=Support Skill Gem\n|gem_format=1\n}}";
+    let wrong_format = "{{Item\n|metadata_id=Metadata/Items/Gems/A\n|gem_effect_id=One\n|skill_id=X\n|class_id=Active Skill Gem\n|gem_format=2\n}}";
+    let routes = "kind\tMetadata/Items/Gems/A#One\tTitle\tfirst\nkind\tMetadata/Items/Gems/A#One\tTitle\tfirst\nkind\tMetadata/Items/Gems/A#Two\tTitle\twrong\nkind\tMetadata/Items/Gems/A#One\tTitle\tsecond\n";
+    let sources = "C\tmonster use\tBefore\tignored\nX\tordinary\tSomething\tNamed\nC\tminion command\tMetadata/Items/Gems/A#One\tprimary cast 500 ms; commanded effect 600 ms\nX\tmonster use\tDirect\talways\nC\tmonster use\tAfter\tjoined\nC\tmonster use\tAfter\tjoined\nC\tother\tDoesNotMatch\tignored\nOther\tordinary\tNo\tMetadata/Items/Gems/A\nX\tordinary\tMetadata/Items/Gems/A#One\tMetadata/Items/Gems/A\n";
+    var index = profiling::ItemDrafts {}; var prior = profiling::ItemDrafts {};
+    t.truth(index.index_items(drafts, "gem"));
+    var variants = RowIndex {}; var routes_index = RowIndex {}; var sources_index = RowIndex {};
+    var inputs = CatalogueInputs { variants: variants, routes: routes_index, sources: sources_index };
+    inputs.index_inputs(index, routes, sources);
+    var cat = Catalogue {}; cat.seen.resize(index.ids.len, false);
+    cat.compare_page(index, prior, "Ambiguous", 1, no_variant, "1.0", inputs);
+    cat.compare_page(index, prior, "Matched", 2, a, "1.0", inputs);
+    cat.compare_page(index, prior, "Held", 3, held, "1.0", inputs);
+    cat.compare_page(index, prior, "Missing", 4, "{{Item\n|metadata_id=Metadata/Items/Gems/A\n|gem_effect_id=Missing\n|skill_id=X\n|class_id=Active Skill Gem\n}}", "1.0", inputs);
+    cat.compare_page(index, prior, "Class", 5, wrong_class, "1.0", inputs);
+    cat.compare_page(index, prior, "Format", 6, wrong_format, "1.0", inputs);
+    t.equal(cat.total, 6); t.equal(cat.compared, 2);
+    t.equal(cat.log[..], "Ambiguous\t1\tambiguous variant\nMatched\t2\tmatch\nHeld\t3\tHistorical\nMissing\t4\tno matching variant\nClass\t5\tclass mismatch\nFormat\t6\tdifferent progression format\n");
+    t.equal(cat.articles[..], "Matched\t2\tMetadata/Items/Gems/A#One\t\nHeld\t3\tMetadata/Items/Gems/A#One\tHistorical\n");
+    t.equal(cat.seen[..], [true, false, false]);
+    let exact = "Acquisition evidence: first\nAcquisition evidence: first\nAcquisition evidence: second\nX\tordinary\tSomething\tNamed\nWiki cast time matches: Primary\nC\tminion command\tMetadata/Items/Gems/A#One\tprimary cast 500 ms; commanded effect 600 ms\nX\tmonster use\tDirect\talways\nC\tmonster use\tAfter\tjoined\nC\tmonster use\tAfter\tjoined\nOther\tordinary\tNo\tMetadata/Items/Gems/A\nX\tordinary\tMetadata/Items/Gems/A#One\tMetadata/Items/Gems/A\n";
+    t.equal(split(cat.html, exact).len, 3);
+    t.truth(find(cat.html, "DoesNotMatch") < 0 && find(cat.html, "Before") < 0 && find(cat.html, "wrong") < 0);
+}

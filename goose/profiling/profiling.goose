@@ -17,6 +17,7 @@ import .claims;
 import .prose;
 import .supports;
 import .contexts;
+import .editor;
 import .revisions;
 import game from "../game";
 import dictionary;

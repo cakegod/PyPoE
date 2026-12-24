@@ -1,0 +1,134 @@
+namespace profiling;
+import std;
+import dictionary;
+
+fn single_edge(s: Snapshot&, id: i32, key: u8[:]) -> i32 {
+    if id < 0 { return -1; }
+    var result: i32 = -1; var n = 0;
+    s.graph.each(id, false) { e => if s.edge_field(e) == key { result = e.dst; n++; } };
+    return if n == 1 { result } else { -1 };
+}
+// Do not infer roman numerals, follow approximate name matches, or let a
+// renamed support select a different effect in the previous snapshot.
+root struct EditorIndex {
+    supports: dictionary<const u8[:], i32> = dictionary<const u8[:], i32> {},
+    names: dictionary<i32, const u8[:]> = dictionary<i32, const u8[:]> {},
+    series: dictionary<i32, const u8[:]> = dictionary<i32, const u8[:]> {},
+}
+fn index_editor(index: EditorIndex&, s: Snapshot&) {
+    for row in s.records {
+        if starts_with(row, "Gem:") {
+            let id, v, ok = split_once(row, "\tname\t="); if !ok { continue; }
+            let gem = s.node_id(id); index.names.insert(gem, if index.names.contains(gem) { "" } else { v });
+            let skill = s.single_edge(gem, "primary"); if skill < 0 || !s.flag(skill, "IsSupport") { continue; }
+            let prev = index.supports.get(v);
+            if !prev || prev == skill { index.supports.insert(v, skill); } else { index.supports.insert(v, -1); }
+        } else if starts_with(row, "Skill:") || starts_with(row, "StatSet:") {
+            let key = if starts_with(row, "Skill:") { "\tCooldown\t=" } else { "\tBaseMultiplier\t=" };
+            let name, value, found = split_once(row, key); if !found { continue; }
+            let id = s.node_id(name); let count = s.counts.get(row);
+            if count { index.series.insert(id, if count != 1 || index.series.contains(id) { "" } else { value }); }
+        }
+    }
+}
+fn skill_role(key: u8[:]) -> bool { return key == "primary" || key == "additional effect" || key == "minion command"; }
+fn check_actors(s: Snapshot&, c: SupportContexts&, gem: i32, sup: i32, evidence: u8[>..]&) -> u8 {
+    if gem < 0 || sup < 0 || c.column[sup] < 0 { return '?'; }
+    var passes = false; var unknown = false; var seen = false;
+    s.graph.each(gem, false) { e =>
+        let role = s.edge_field(e);
+        if skill_role(role) && starts_with(s.names[e.dst], "Skill:") && !s.flag(e.dst, "IsSupport") {
+            for minion in [false, true] {
+                let actor = c.actor_row(e.dst, minion);
+                if actor < 0 { if !minion { unknown = true; } continue; }
+                let code = c.codes[actor*c.support.len + c.column[sup]];
+                if seen { evidence.append("; "); }
+                format(evidence, role, " ", s.names[e.dst], if minion { " minion=" } else { "=" }); evidence.push(code);
+                if code == 'X' && c.gates[c.column[sup]].exclude.n == 1 {
+                    let token = c.gates[c.column[sup]].exclude.tokens[0];
+                    if token > 0 { format(evidence, " [", s.names[token-1], "]"); }
+                }
+                if code == 'P' { passes = true; } if contains("WQM?", code) { unknown = true; } seen = true;
+            }
+        }
+    };
+    return if passes { 'P' } else if unknown || !seen { '?' } else { 'N' };
+}
+fn numeric_reading(index: EditorIndex&, id: i32, level: i64) -> i64 {
+    let raw = index.series.get(id); guard raw else { return -1; }
+    var runs: SpanValue[>..] = []; if !read_runs(raw, runs) { return -1; }
+    for run in runs {
+        if run.value < -10000 || run.value > 100000000 { return -1; }
+        if level == 0 && runs.len == 1 && run.first == 1 { return run.value; }
+        if level > 0 && run.first <= level && level <= run.last { return 10000 + run.value; }
+    }
+    return -1;
+}
+fn editor_checks(old: Snapshot&, before: SupportContexts&, now: Snapshot&, current: SupportContexts&, articles: u8[:], prose: u8[:], out: u8[>..]&) -> bool {
+    out.append("article\trevision\tdraft\thold\tline\tkind\tvalue\tdetail\tresult\tentity\tprevious\tcurrent\tquote\n");
+    if prose.len == 0 { return true; }
+    if !starts_with(prose, evidence_header()) { return false; }
+    var revisions = 0; var linked = dictionary<const u8[:], bool> {};
+    for row, i in split(articles, '\n') { if i > 0 && row.len > 0 { linked.insert(row, false); } }
+    var index = EditorIndex {}; index.index_editor(now);
+    for line, i in split(prose, '\n') {
+        if i == 0 || line.len == 0 { continue; }
+        let f = split(line, '\t'); if f.len != 9 { return false; }
+        let key = line[..f[0].len+f[1].len+f[2].len+f[3].len+3];
+        let marker = linked.get(key); guard marker else { return false; } if marker != false { return false; }
+        let title = f[0]; let kind = f[5]; let text = f[6]; let detail = f[7];
+        if kind == "Revision" { marker = true; revisions++; continue; }
+        let gem_name = str("Gem:", f[2]); let gem = now.node_id(gem_name); let skill = now.single_edge(gem, "primary");
+        var entity = gem; var result: const u8[:] = "Unresolved"; var prior = str(""); var reason = str("");
+        fn compare_claim(same: bool) { result = if same { "Consistent" } else { "Review" }; }
+        if kind == "Lead" {
+            let client = index.names.get(gem);
+            if client && client.len > 0 {
+                reason.append(client);
+                if client == detail { compare_claim(text == client); }
+            }
+        } else if kind == "Behaviour" && text == "Hit" {
+            entity = skill;
+            if skill >= 0 && now.has_type(now.names[skill], "ActiveSkillTypes", "Mechanic:Hit") {
+                result = "Context"; reason.append("Hit is a support type, not proof of an in-game hit");
+            }
+        } else if kind == "Weapon" {
+            entity = skill;
+            if skill >= 0 {
+                var matched = false; var n = 0;
+                now.graph.each(skill, false) { e =>
+                    if now.edge_field(e) == "WieldableClasses" {
+                        if n > 0 { reason.append(", "); } reason.append(now.names[e.dst]); n++;
+                        if now.names[e.dst] == str("WeaponClass:", text) { matched = true; }
+                    }
+                };
+                if n > 0 { compare_claim(matched && n == 1); }
+            }
+        } else if kind == "Damage" || kind == "Cooldown" {
+            let damage = kind == "Damage"; let level = if damage { note_number(detail) } else { 0 };
+            if damage && level < 1 { return false; }
+            entity = if damage { now.claim_target(NoteCheck { line, title, title, ClaimKind.Damage, level, 0, 0 }) } else { skill };
+            let value = index.numeric_reading(entity, level);
+            if value >= 0 {
+                if damage { decimal(reason, value, 100, 2, false); reason.push('%'); }
+                else { format(reason, value, " ms"); }
+                compare_claim(value == note_number(text)*(if damage { 100 } else { 1 }));
+            }
+        } else if kind == "Recommended" || kind == "Can support" || kind == "Cannot support" {
+            let support = index.supports.get(text); entity = -1;
+            if support && support >= 0 {
+                entity = support;
+                let code = now.check_actors(current, gem, entity, reason);
+                let prev = old.check_actors(before, old.node_id(gem_name), old.node_id(now.names[entity]), prior);
+                if code != '?' {
+                    compare_claim((code == 'P') == (kind != "Cannot support"));
+                    if result == "Review" && prev != '?' && prev != code { result = "New conflict"; }
+                }
+            }
+        } else { return false; }
+        if f[3].len > 0 { result = "Held"; }
+        format(out, line[..line.len-f[8].len], result, "\t"); if entity >= 0 { out.append(now.names[entity]); }
+        format(out, "\t", prior, "\t", reason, "\t", f[8], "\n");
+    }
+    return linked.count > 0 && revisions == linked.count;
+}

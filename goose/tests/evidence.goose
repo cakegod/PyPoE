@@ -58,3 +58,31 @@ fn test_gameplay_evidence(t: Test&) {
     var plan = str(""); profiling::playtest_plan("1.0", "active\tsupport\tprevious\tcurrent\nSkill:S\tSkill:A\tN\tP\n", plan);
     var empty = str(""); t.truth(c.observations(s, "1.0", plan, empty)); t.truth(find(empty, "Skill:S") < 0);
 }
+
+fn test_review_evidence(t: Test&) {
+    let rows = "Gem:Metadata/T#T\tname\t=Throw\nGem:Metadata/T#T\tprimary\tSkill:T\nGem:Metadata/T#T\tadditional effect\tSkill:B\nSkill:T\tname\t=Throw\nSkill:T\tCooldown\t=1-20:1250\nSkill:T\tWieldableClasses\tWeaponClass:Bow\nSkill:T\tActiveSkillTypes 1\tMechanic:ThrowsTrap\nSkill:B\tname\t=Throw\nSkill:B\tprimary\tStatSet:B\nStatSet:B\tBaseMultiplier\t=20:4500\nSkill:B\tActiveSkillTypes 1\tMechanic:Attack\nSkill:B\tActiveSkillTypes 2\tMechanic:Hit\nGem:S\tprimary\tSkill:S\nGem:S\tname\t=Power\nSkill:S\tIsSupport\t=true\nSkill:S\tAllowedActiveSkillTypes 1\tMechanic:Hit\nArticle:Throw\tdraft\tGem:Metadata/T#T\n";
+    var g = profiling::Graph {}; var s = profiling::Snapshot { g }; t.truth(s.load_facts(rows));
+    let body = "'''Other''' is a skill which requires a [[crossbow]].\nThrow cannot be supported by [[Power]].\nThrow deals 145% of Attack Damage at gem level 20.\nThrow has a 1.5 second cooldown.\n{{Recommended support gems\n|t1_1 = {{il|Power}}\n|t2_1 = {{il|Power II}}\n}}";
+    var c = profiling::SupportContexts {}; c.index_contexts(s);
+    for hold in ["", "Archived"] {
+        let articles = str("article\trevision\tdraft\thold\nThrow\t88\tMetadata/T#T\t", hold, "\n");
+        var prose = str(profiling::evidence_header()); profiling::editor_statements(body, 3, "Throw", 88, "Metadata/T#T", hold, "Throw", "1.0", prose);
+        var checks = str("");
+        t.truth(profiling::editor_checks(s, c, s, c, articles, prose, checks));
+        if hold.len == 0 {
+            for k in ["\tLead\tOther\tThrow\tReview\t", "\tWeapon\tCrossbow\t\tReview\t", "\tCannot support\tPower\t\tReview\t", "\tRecommended\tPower\tt1_1\tConsistent\t", "\tRecommended\tPower II\tt2_1\tUnresolved\t", "\tDamage\t145\t20\tConsistent\t", "\tCooldown\t1500\t\tReview\t", "additional effect Skill:B=P"] { t.truth(find(checks, k) >= 0); }
+        } else { t.truth(find(checks, "\tReview\t") < 0 && find(checks, "\tHeld\t") >= 0); }
+        t.truth(!profiling::editor_checks(s, c, s, c, "article\trevision\tdraft\thold\nThrow\t89\tMetadata/T#T\t\n", prose, checks));
+    }
+}
+
+fn test_minion_comparison(t: Test&) {
+    let rows = "Gem:T\tprimary\tSkill:T\nSkill:T\tActiveSkillTypes 1\tMechanic:CreatesMinion\nSkill:T\tMinionActiveSkillTypes 1\tMechanic:Strike\nGem:S\tprimary\tSkill:S\nSkill:S\tIsSupport\t=true\nSkill:S\tAllowedActiveSkillTypes 1\tMechanic:CreatesMinion\nSkill:S\tExcludedActiveSkillTypes 1\tMechanic:Immune\nGem:A\tprimary\tSkill:A\nSkill:A\tIsSupport\t=true\nSkill:A\tAllowedActiveSkillTypes 1\tMechanic:CreatesMinion\nSkill:A\tAllowedActiveSkillTypes 2\tMechanic:Strike\nSkill:A\tAllowedActiveSkillTypes 3\tMechanic:AND\nGem:B\tprimary\tSkill:B\nSkill:B\tActiveSkillTypes 1\tMechanic:Minion\n";
+    let extra = str(rows, "Skill:T\tActiveSkillTypes 2\tMechanic:Immune\n");
+    var g = profiling::Graph {}; var old = profiling::Snapshot { g }; t.truth(old.load_facts(rows));
+    var h = profiling::Graph {}; var now = profiling::Snapshot { h }; t.truth(now.load_facts(extra));
+    var a = profiling::SupportContexts {}; a.index_contexts(old); var b = profiling::SupportContexts {}; b.index_contexts(now);
+    t.equal(a.codes[..], "PNNMMM"); t.equal(b.codes[..], "XNNMMM");
+    var changes = str(""); profiling::context_changes(old, a, now, b, changes);
+    t.truth(find(changes, "Skill:T\tSkill:S\tP\tX\teffect\n") >= 0);
+}

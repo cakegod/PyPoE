@@ -8,7 +8,7 @@ import std;
 
 fn main() {
     let a = args();
-    if a.len < 6 || a.len > 9 { abort("explore OLD_PATCH OLD_FACTS NEW_PATCH NEW_FACTS OUTPUT_PREFIX [ARTICLES_TSV [VERSION_SNAPSHOT_JSON [OBSERVATIONS_TSV]]] (use - to omit optional inputs)"); }
+    if a.len < 6 || a.len > 10 { abort("explore OLD_PATCH OLD_FACTS NEW_PATCH NEW_FACTS OUTPUT_PREFIX [ARTICLES_TSV [VERSION_SNAPSHOT_JSON [OBSERVATIONS_TSV [PROSE_TSV]]]] (use - to omit optional inputs)"); }
     var left = str(""); var right = str("");
     var g = profiling::Graph {}; var h = profiling::Graph {};
     var old = profiling::Snapshot { g }; var now = profiling::Snapshot { h };
@@ -38,14 +38,22 @@ fn main() {
     before.build_matrix(old); current.build_matrix(now);
     var pairs = str(""); var roster = str(""); profiling::support_changes(old, before, now, current, pairs, roster);
     var actors = profiling::SupportContexts {}; actors.index_contexts(now);
-    var plan = str(""); profiling::playtest_plan(a[3], pairs, plan);
+    var previous = profiling::SupportContexts {}; previous.index_contexts(old);
+    var transitions = str(""); profiling::context_changes(old, previous, now, actors, transitions);
+    var plan = str(""); profiling::playtest_plan(a[3], transitions, plan);
     var tests = str(""); var observations = str("");
     if a.len >= 9 && a[8] != "-" && (!read_file(a[8], tests) || tests.len == 0) { abort(a[8]); }
     if !actors.observations(now, a[3], tests, observations) { abort("Invalid observations: check patch, skill and support IDs, context and evidence"); }
+    var prose = str(""); var editorial = str("");
+    if a.len >= 10 && a[9] != "-" {
+        if !read_file(a[9], prose) || prose.len == 0 { abort(a[9]); }
+    }
+    if !profiling::editor_checks(old, previous, now, actors, articles, prose, editorial) { abort("Invalid prose or mismatched wiki revision"); }
     var matrix = str(""); before.matrix_tsv(old, matrix);
     fn save(suffix: u8[:], contents: u8[:]) {
         if !write_file(str(a[5], suffix), contents) { abort(suffix); }
     }
+    save(".context-changes.tsv", transitions); save(".editor.tsv", editorial);
     save(".playtest.tsv", plan); save(".observations.tsv", observations);
     save(".supports-old.tsv", matrix);
     matrix.clear(); actors.context_matrix(now, matrix); save(".contexts.tsv", matrix);

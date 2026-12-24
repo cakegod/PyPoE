@@ -30,13 +30,29 @@ fn prepare(c: SupportContexts&, s: Snapshot&, a: Actor, quality: u8[:], linked: 
             if role == (if a.minion { "AddedMinionActiveSkillTypes" } else { "AddedActiveSkillTypes" }) { add(e.dst); }
         };
     }
+    // A binding skill may produce a different gem. Its own type list does
+    // not describe the captured monster's attacks.
+    base.minion = !a.minion && c.actor_row(a.skill, true) < 0 && s.has_type(s.names[a.skill], "ActiveSkillTypes", "Mechanic:Minion") && !s.has_type(s.names[a.skill], "ActiveSkillTypes", "Mechanic:CreatesMinion");
     return base;
 }
 fn context_code(c: SupportContexts&, s: Snapshot&, base: BaseTypes, minion: bool, j: i64, origin: u8[:], weapon: i32) -> u8 {
     let rule = &c.gates[j];
     if minion && rule.ignores_minions { return 'I'; }
     if weapon >= 0 && c.weapons.len > 0 && !contains(c.weapons, weapon) { return 'D'; }
-    let result = support_code(rule, base, c.present);
+    var local = base; local.minion = false;
+    let result = support_code(rule, local, c.present);
+    if result == 'N' && !rule.ignores_minions {
+        if base.minion { return 'M'; }
+        // A conjunction may need both the summoner's CreatesMinion and the
+        // minion's own type. Flag the ambiguity rather than invent a pass.
+        if minion && rule.allow.n > 1 {
+            let creates = s.nodes.get("Mechanic:CreatesMinion");
+            if creates && !c.present[creates] && contains(rule.allow.tokens[..rule.allow.n], creates+1) {
+                c.present[creates] = true; let mixed, valid = rule.allow.accepts(c.present); c.present[creates] = false;
+                if valid && mixed { return 'M'; }
+            }
+        }
+    }
     if result != 'W' && result != 'P' { return result; }
     if rule.gems_only && origin != "gem" { return if origin == "" { '?' } else { 'G' }; }
     if result != 'W' { return result; }
@@ -107,7 +123,7 @@ fn playtest_plan(patch: u8[:], changes: u8[:], plan: u8[>..]&) {
     plan.append(observation_header());
     for line, i in split(changes, '\n') {
         if i == 0 || line.len == 0 { continue; }
-        let fields = split(line, '\t'); format(plan, patch, "\t", fields[0], "\t", fields[1], "\teffect\t\t\t\t\t\t\n");
+        let fields = split(line, '\t'); format(plan, patch, "\t", fields[0], "\t", fields[1], "\t", if fields.len > 4 { fields[4] } else { "effect" }, "\t\t\t\t\t\t\n");
     }
 }
 fn node_id(s: Snapshot&, name: u8[:]) -> i32 {
@@ -130,8 +146,25 @@ fn observations(c: SupportContexts&, s: Snapshot&, patch: u8[:], text: u8[:], ou
         if f[7].len > 0 && (linked < 0 || c.column[linked] < 0 || linked == sup) { return false; }
         let without = c.predict(s, id, sup, f[3] == "minion", f[4], f[5], f[6], -1);
         let code = if linked < 0 { without } else { c.predict(s, id, sup, f[3] == "minion", f[4], f[5], f[6], linked) };
-        let result = if contains("?WQ", code) { "Unresolved" } else if (code == 'P') == (f[8] == "pass") { "Consistent" } else { "Review" };
+        let result = if contains("?WQM", code) { "Unresolved" } else if (code == 'P') == (f[8] == "pass") { "Consistent" } else { "Review" };
         format(out, row, "\t"); out.push(without); out.push('\t'); out.push(code); format(out, "\t", result, "\n");
     }
     return true;
+}
+
+fn context_changes(old: Snapshot&, a: SupportContexts&, now: Snapshot&, b: SupportContexts&, out: u8[>..]&) {
+    out.append("active\tsupport\tprevious\tcurrent\tactor\n");
+    var previous: i32[>..] = [];
+    for id in b.support { let n = old.node_id(now.names[id]); previous.push(if n < 0 { -1 } else { a.column[n] }); }
+    for actor, i in b.actors {
+        let n = old.node_id(now.names[actor.skill]); if n < 0 { continue; }
+        let r = a.actor_row(n, actor.minion); if r < 0 { continue; }
+        for p, j in previous {
+            if p < 0 { continue; }
+            let before = a.codes[r*a.support.len+p]; let after = b.codes[i*b.support.len+j];
+            if (before == 'P') == (after == 'P') || !contains("PXNDBSG", before) || !contains("PXNDBSG", after) { continue; }
+            format(out, now.names[actor.skill], "\t", now.names[b.support[j]], "\t"); out.push(before); out.push('\t'); out.push(after);
+            out.append(if actor.minion { "\tminion\n" } else { "\teffect\n" });
+        }
+    }
 }

@@ -585,23 +585,7 @@ fn test_digest_adapter(t: Test&) {
     t.equal(content_digest(""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 }
 
-fn test_browser_drafts(t: Test&) {
-    var data: u8[>..] = [];
-    browser_string(data, "</script>\n\"θ\"");
-    t.equal(data[..], "\"\\u003c/script>\\n\\\"θ\\\"\"");
-    let page = browser_page();
-    t.contains(page, "{{Item\\n|name = Widowhail\\n");
-    t.contains(page, "The Dancing Mirage");
-    t.contains(page, "Vow of Naoma");
-    t.contains(page, "Review before publishing");
-}
-
-fn test_browser_sources(t: Test&) {
-    var data: u8[>..] = [];
-    browser_row(data, "Ice Nova", "Active Skill Gem", "Nova", "Check <level>", "{{Item}}", "Ice Nova - review.wiki");
-    t.contains(data, "Check \\u003clevel>");
-    t.contains(data, "{{Item}}\\n");
-    t.contains(data, "Ice Nova - review.wiki");
+fn test_failed_gem_projection_has_no_jobs(t: Test&) {
     var batch = GemBatch {};
     projection_failed(batch, "Failed", "ID", "Gem", "bad");
     var jobs: GemFile[>..] = [];

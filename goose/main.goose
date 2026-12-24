@@ -32,7 +32,7 @@ import dictionary;
 import names;
 import drafts;
 import snapshot;
-import browser;
+import browser.browser;
 import guide;
 import .tables.tables;
 import pinned;

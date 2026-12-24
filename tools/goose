@@ -26,4 +26,29 @@ if [[ ${1:-} == compiler-path ]]; then
     command -v "$compiler"
     exit
 fi
+# Goose v2026.6's TinyCC JIT can reject a root-linked test harness when its
+# exit symbol collides. Retry only that compiler failure before any test ran;
+# other failures retain their original status and output.
+if [[ ${1:-} == run && -n ${GT_BUILD:-} && ${2:-} == "$GT_BUILD/main.goose" &&
+      ${3:-} == --offline && ${4:-} == --debug && ${5:-} == -- &&
+      ( ${6:-} == run || ${6:-} == verify ) && $# -ge 16 ]] &&
+   grep -q '^namespace goose_test_runner;' "$2" && grep -q '^import main from ' "$2"; then
+    scratch=$(mktemp -d "$TMPDIR/checked-native.XXXXXXXX")
+    trap 'rm -rf -- "$scratch"' EXIT
+    rc=0
+    "$compiler" "$@" >"$scratch/out" 2>"$scratch/err" || rc=$?
+    cat "$scratch/err" >&2
+    if (( rc == 1 )) && [[ ! -s $scratch/out && ! -e ${13} ]] &&
+       grep -Fxq 'libtcc: compiling the generated C failed' "$scratch/err" &&
+       grep -Fxq "tcc: error: link symbol 'exit' defined twice" "$scratch/err"; then
+        echo 'TinyCC duplicate exit: running checked-native (--debug -O0), not JIT' >&2
+        "$compiler" build "$2" --offline --debug -O0 -o "$scratch/tests" >&2
+        shift 5
+        GT_LABEL=checked-native "$scratch/tests" "$@"
+    else
+        cat "$scratch/out"
+        exit "$rc"
+    fi
+    exit
+fi
 exec "$compiler" "$@"

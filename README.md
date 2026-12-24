@@ -108,6 +108,9 @@ path for setup and subsequent commands, e.g. `make GOOSE_BIN=/opt/goose/goose se
 - `make test-framework` runs the [goose-test](tools/vendor/goose-test/README.md) regression suite, including the migration feedback checks in `tools/vendor/goose-test/tests/feedback.sh`.
 - `make verify` runs linting, both tool suites and `make test`.
 - `make test` checks, builds and runs native tests in debug and compiled modes.
+  If TinyCC rejects a root-linked test harness with its duplicate `exit`
+  symbol error before any test runs, the wrapper retries with native runtime
+  checks (`--debug -O0`) and labels the result `checked-native`, not JIT.
 - `make reference` installs the optional Python parity environment using uv.
 - `make package-native` builds and smoke-tests `.cache/goose/pypoe-linux-x86_64.tar.gz`. Extract it and run `./pypoe-linux-x86_64/pypoe --offline unique find hail` without Python or Goose. The archive is for compatible Linux x86-64 systems: its `runtime-libraries.txt` lists the required shared-library ABIs. It excludes game data and the optional Parquet plugin.
 - For optional Parquet export, install the Arrow and Parquet C++ development

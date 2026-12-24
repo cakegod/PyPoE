@@ -6,6 +6,7 @@ if [[ -n ${PYPOE_DATA_DIR:-} && -z ${PYPOE_TEST_CLIENT:-} ]]; then
     export PYPOE_TEST_CLIENT="$(realpath -- "$PYPOE_DATA_DIR")"
 fi
 mkdir -p .cache/goose
+bash tools/ci/goose-link-fallback-test.sh
 bash tools/ci/goose-download.sh
 tools/goose build goose/tests/support/arguments_cli.goose --offline -o .cache/goose/arguments
 # Every current suite has mandatory cases, including those with optional rows.

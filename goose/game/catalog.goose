@@ -15,7 +15,7 @@ fn each_layout<F>(game_id: i64, patch: u8[:]) {
 fn schema(game_id: i64, patch: u8[:], name: u8[:], word: i64 = 8) -> Column[>..] {
     var selected: const u8[:] = "";
     each_layout(game_id, patch) { table, description => if table == name { selected = description; } };
-    return layout(selected, word);
+    return layout(selected, word, name);
 }
 
 struct TableSpec { name: const u8[:], header: i64, description: const u8[:] }

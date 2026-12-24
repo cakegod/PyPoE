@@ -37,7 +37,7 @@ fn scalar(kind: u8[:], word: i64) -> Kind, i64 {
     return Kind.Invalid, 0;
 }
 
-fn layout(description: u8[:], word: i64) -> Column[>..] {
+fn checked_layout(description: u8[:], word: i64, table: u8[:]) -> Column[>..], u8[>..] {
     var result: Column[>..] = [];
     var offset = 0;
     for token in words(description) {
@@ -45,11 +45,21 @@ fn layout(description: u8[:], word: i64) -> Column[>..] {
         let many = starts_with(kind, "ref|list|");
         let field, size = scalar(if many { kind[9..] } else { kind }, word);
         let width = if many { word * 2 } else { size };
-        if !ok || size == 0 || (many && field == Kind.IntPointer) { abort("unknown schema encoding"); }
+        if !ok || size == 0 || (many && field == Kind.IntPointer) {
+            result.clear();
+            let prefix = if table.len > 0 { str(table, ".", name, ": ") } else { str(name, ": ") };
+            return result, str(prefix, "Unknown or unsupported DAT field type '", kind, "'");
+        }
         result.push(Column { name, kind, offset, width, size, field, many });
         offset += width;
     }
-    return result;
+    return result, str("");
+}
+
+fn layout(description: u8[:], word: i64, table: u8[:] = "") -> Column[>..] {
+    let columns, error = checked_layout(description, word, table);
+    if error.len != 0 { abort(error); }
+    return columns;
 }
 
 fn at_least(patch: u8[:], version: u8[:]) -> bool {

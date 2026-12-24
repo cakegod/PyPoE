@@ -414,3 +414,16 @@ fn test_string_index(t: Test&) {
         t.equal(reader.lookup("Café").count, 0);
     }
 }
+
+fn test_invalid_layout_diagnostic(t: Test&) {
+    for word in [4, 8] {
+        let fields, error = game::checked_layout("Valid:int Level:invalid", word, "PropertyTest.dat");
+        t.equal(fields.len, 0);
+        t.equal(error, "PropertyTest.dat.Level: Unknown or unsupported DAT field type 'invalid'");
+        let valid, good = game::checked_layout("Level:int Text:ref|string", word, "PropertyTest.dat");
+        t.equal(good, "");
+        t.equal(valid.len, 2);
+        t.equal(valid[1].offset, 4);
+        t.equal(valid[1].size, word);
+    }
+}

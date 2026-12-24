@@ -128,6 +128,7 @@ def test_unterminated_string_fails_and_releases_raw_bytes() -> None:
     assert cast("object", vars(reader)["_file_raw"]) == b""
 
 
+@pytest.mark.ported("readers.goose")
 def test_invalid_cast_names_the_table_and_column() -> None:
     spec = Specification(1, {_TABLE: TableSpec([Field("invalid", name="Level")])})
     with pytest.raises(ValueError, match=r"PropertyTest\.dat\.Level.*invalid"):

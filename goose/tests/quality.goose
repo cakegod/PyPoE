@@ -27,9 +27,13 @@ fn test_quality_lines(t: Test&) {
     quality_lines(page, book, 0, [game::Stat { "small", 0, 1 }], [], tiny);
     check_text(t, tiny.joined(), "(0.001-0.02) seconds");
     if !book.index_text("time", "description\n1 delay\n1\n# gem_quality \"{0} seconds\" milliseconds_to_seconds_2dp_if_required 1", "English") { t.fail("time"); }
+    if !book.index_text("radius", "description\n1 radius\n1\n# gem_quality \"{0} metres\" locations_to_metres_1dp_if_required 1", "English") { t.fail("metres"); }
+    var metres = SkillLines {};
+    quality_lines(page, book, 2, [game::Stat { "radius", 0, 200 }], [], metres);
+    check_text(t, metres.joined(), "(0.02-0.4) metres");
     var negative = SkillLines {};
     quality_lines(page, book, 1, [game::Stat { "delay", 0, -5000 }], [], negative);
-    check_text(t, negative.joined(), "-(0.01-0.1) seconds");
+    check_text(t, negative.joined(), "-(0.005-0.1) seconds");
 }
 
 fn test_quality_fallbacks(t: Test&) {

@@ -53,7 +53,7 @@ fn oracle(out: u8[>..]&, template: u8[:], modifiers: u8[:], low: i64, high: i64,
     if a == b { decimal(out, a, den, digits, fixed); }
     else {
         if b < 0 { out.push('-'); a = -a; b = -b; }
-        out.push('('); decimal(out, a, den, digits, fixed); out.push('-'); decimal(out, b, den, digits, fixed); out.push(')');
+        out.push('('); decimal(out, a, den, if standard && !fixed { 5 } else { digits }, fixed); out.push('-'); decimal(out, b, den, digits, fixed); out.push(')');
     }
     format_replaced(out, after, "%%", "%");
     return true;

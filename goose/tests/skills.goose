@@ -49,6 +49,10 @@ fn local_client<T>(t: T&, root: u8[:]) {
         if !audit.rendered(page, gem_format_fields(page.fields), decoded, bytes) || audit.failed {
             t.fail(str(gem_text(effects, choice.effect, "Id"), " ", audit.reasons, ": ", page.error));
         }
+        if gem_text(effects, choice.effect, "Id") == "FireballPlayer" {
+            t.equal(gem_value(page.fields, "gem_min_level"), "3");
+            t.truth(find(page.summary, "Deals (9-266) to (13-399)") >= 0);
+        }
         if levels.fixed > 1 { fixed++; }
         visible += levels.visible;
         if audit.internal.len > 0 { internal++; }

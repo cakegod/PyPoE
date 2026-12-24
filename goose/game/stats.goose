@@ -34,7 +34,7 @@ fn accepts(rule: u8[:], value) -> bool { return compile_bound(rule).rating(value
 
 struct StatNumber { value: f64, places: i64 = -1, fixed: bool = false }
 
-fn scale_stat(n: StatNumber&, name: u8[:]) -> bool {
+fn scale_stat(n: StatNumber&, name: u8[:], per_point: bool = false) -> bool {
     var base = name;
     if ends_with(name, "_2dp_if_required") || ends_with(name, "_1dp_if_required") {
         n.places = name[name.len - "2dp_if_required".len] - '0';
@@ -84,7 +84,7 @@ fn scale_stat(n: StatNumber&, name: u8[:]) -> bool {
         if !seconds && n.places < 0 { n.places = 1; }
         let divisor: f64 = if seconds { 1000.0 } else { 60.0 };
         // Scale before division to keep decimal ties exact for integral client values.
-        if n.places > 0 {
+        if n.places > 0 && (!per_point || n.fixed) {
             let scale: f64 = if n.places == 1 { 10.0 } else { 100.0 };
             n.value = round(n.value * scale / divisor) / scale;
         } else { n.value /= divisor; }
@@ -119,7 +119,7 @@ fn quantify(modifiers: u8[:], values: i64[:], numbers: StatNumber[>..]&, quality
         if name == "canonical_stat" || name == "weapon_tree_unique_base_type_name" || name == "pelagic_pearl_slot" { continue; }
         if name == "negate" { numbers[i].value = -numbers[i].value; }
         else if name == "divide_by_one_thousand" { numbers[i].value /= 1000; }
-        else if !scale_stat(numbers[i], name) { return false; }
+        else if !scale_stat(numbers[i], name, per_point.len > 0 && quality_slot(quality_mask, i)) { return false; }
     }
     return true;
 }
@@ -186,7 +186,10 @@ fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:], upper: i64[:] 
         else {
             if last < 0 { out.push('-'); }
             out.push('(');
-            stat_number(out, n, if last < 0 { -n.value } else { n.value });
+            // Wiki per-point quality can be smaller than the client display step (0.02 m).
+            var start = n;
+            if standard_quality && quality_slot(quality_mask, slot) && !start.fixed && start.places >= 0 { start.places = 5; }
+            stat_number(out, start, if last < 0 { -n.value } else { n.value });
             out.push('-');
             stat_number(out, n, if last < 0 { -last } else { last });
             out.push(')');

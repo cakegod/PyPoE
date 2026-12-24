@@ -8,7 +8,7 @@ import os;
 import std;
 import json;
 
-struct Rule { table: i64, col: game::Column, scale: i64, element: i64 }
+struct Rule { table: i64, col: game::Column, scale: i64, element: i64, bonus: i64 = 0 }
 
 fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:][:]) {
     var paths: u8[][>..] = [];
@@ -29,7 +29,7 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
         tables.push(t);
         if i == 0 { if !ids.build(t, t.column("Id")) { abort(name); } }
         else if name == "GrantedEffects" { if !skills.build(t, t.column("Id")) { abort(name); } }
-        else if name != "BuffTemplates" {
+        else if topic == "item" || name == "SkillGems" {
             let start = owners.len; owners.resize(start + tables[0].count, -1);
             let key = t.column("BaseItemType");
             if key.encoding != "ref|out" { abort(name); }
@@ -86,6 +86,27 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
         register("flask_duration", "RecoveryTime", 5, 10);
     }
 
+    var timing = dictionary<u64, i32> {}; var stats = dictionary<u64, i32> {}; var xp = dictionary<u64, i32> {};
+    var progression = dictionary<const u8[:], Rule> {};
+    var skipped = 0;
+    if topic == "gem" {
+        fn axis(i: i64, owner: u8[:], level: u8[:], rows: dictionary<u64, i32>&) {
+            let t = tables[i]; let a = t.column(owner); let b = t.column(level);
+            if a.encoding != "ref|out" || b.encoding != "int" || !profiling::pair_index(t, a, b, 2147483648, 2147483648, rows) { abort(names[i]); }
+        }
+        axis(3, "GrantedEffect", "Level", timing);
+        axis(4, "StatSet", "GemLevel", stats);
+        axis(5, "ItemExperienceType", "ItemCurrentLevel", xp);
+        fn property(key: const u8[:], i: i64, column: u8[:], scale: i64 = 1, bonus: i64 = 0) {
+            let col = tables[i].column(column);
+            if col.encoding != (if key == "cost_amounts" { "ref|list|int" } else { "int" }) { abort(column); }
+            progression.insert(key, Rule { i, col, scale, 0, bonus });
+        }
+        property("cost_amounts", 3, "CostAmounts"); property("cooldown", 3, "Cooldown", 1000);
+        property("stored_uses", 3, "StoredUses"); property("cost_multiplier", 3, "CostMultiplier");
+        property("spirit_reservation_flat", 3, "Reservation"); property("attack_speed_multiplier", 3, "AttackSpeedMultiplier", 1, 100);
+        property("damage_multiplier", 4, "BaseMultiplier", 100, 10000); property("level_requirement", 5, "Level");
+    }
     var text: u8[>..] = []; var drafts = profiling::ItemDrafts {};
     if !read_file(path, text) || !drafts.index_items(text, topic) { abort(path); }
     var passed = 0; var failed = 0; var missing = 0; var covered = 0;
@@ -131,8 +152,42 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
             print(if absent { "no_source" } else { "disagreement" }, "\t", topic, "\t", key, "\t", encoded, "\t", names[i], "\t", row, "\t", rule.col.name,
                   "\t", rule.element, "\t", if absent { str("-") } else { str(xs.integer(rule.element)) }, "\t", rule.scale);
         }
+        let levels = f.values.get("gem_levels");
+        if topic == "gem" && levels {
+            let skill = f.values.get("skill_id"); let effect = if skill { skills.lookup(skill) } else { -1 };
+            let gem = if base >= 0 { owners[base] as i64 } else { -1 };
+            let set = tables[2].cells(effect, tables[2].column("StatSet"));
+            let experience = tables[1].cells(gem, tables[1].column("ItemExperienceType"));
+            for line, j in split(levels, '\n') {
+                let parts = split(line, ';'); if parts.len != 3 { abort(id); }
+                let key = trim(parts[1]); let value = trim(parts[2]);
+                if j == 0 {
+                    if trim(parts[0]) != "level" || key != "field" || value != "value" { abort(id); }
+                    continue;
+                }
+                let level, valid = parse_int(trim(parts[0])); if !valid || level < 1 || level > 2147483647 { abort(id); }
+                let rule = progression.get(key); guard rule else { skipped++; continue; }
+                let i = rule.table;
+                var owner = effect;
+                if i == 4 { owner = if set.missing(0) { -1 } else { set.integer(0) }; }
+                if i == 5 { owner = if experience.missing(0) { -1 } else { experience.integer(0) }; }
+                var row = -1;
+                if owner >= 0 && owner <= 2147483647 {
+                    let pair = ((owner as u64) << 32) | (level as u64);
+                    let hit = if i == 3 { timing.get(pair) } else if i == 4 { stats.get(pair) } else { xp.get(pair) };
+                    if hit { row = hit; }
+                }
+                let cells, ok = tables[i].values(row, rule.col);
+                if ok && profiling::level_numbers(value, cells, rule.scale, rule.bonus) { passed++; continue; }
+                if !ok { missing++; } else { failed++; }
+                var encoded: u8[>..] = []; json::format_string(encoded, id); encoded.push('\t'); json::format_string(encoded, value);
+                print(if ok { "level_disagreement" } else { "level_no_source" }, "\tgem\t", key, "\t", encoded,
+                      "\t", names[i], "\t", row, "\t", rule.col.name, "\t", level);
+            }
+        }
         if prior != passed + failed + missing { covered++; }
     }
+    if topic == "gem" { print("unchecked_level_fields\t", skipped); }
     print("audit_summary\t", topic, "\tdrafts\t", drafts.ids.len, "\tcovered\t", covered, "\tmatched\t", passed, "\tdisagreed\t", failed, "\tno_source\t", missing);
 }
 
@@ -144,5 +199,5 @@ fn main() {
     audit(a[1], a[2], "item", a[3], ["BaseItemTypes", "AttributeRequirements", "WeaponTypes", "ArmourTypes", "ShieldTypes", "Flasks"]);
     audit(a[1], a[2], "mod", a[4], ["Mods"]);
     audit(a[1], a[2], "passive", a[5], ["PassiveSkills", "BuffTemplates"]);
-    audit(a[1], a[2], "gem", a[6], ["BaseItemTypes", "SkillGems", "GrantedEffects"]);
+    audit(a[1], a[2], "gem", a[6], ["BaseItemTypes", "SkillGems", "GrantedEffects", "GrantedEffectsPerLevel", "GrantedEffectStatSetsPerLevel", "ItemExperiencePerLevel"]);
 }

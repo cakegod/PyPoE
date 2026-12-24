@@ -11,18 +11,22 @@ if [[ -n $(git status --porcelain --untracked-files=normal) ]]; then echo 'Use a
 git rev-parse HEAD > "$out/revision"
 tools/goose build goose/bench/dat_profile.goose --offline -o "$out/profile"
 tools/goose build goose/bench/item_diff.goose --offline -o "$out/compare"
+tools/goose build goose/bench/export_audit.goose --offline -o "$out/audit"
 tools/goose build goose/bench/patch_report.goose --offline -o "$out/report"
 tools/goose build goose/main.goose --offline -o "$out/pypoe"
 "$out/profile" 2 "$3" "$new" diff "$1" "$old" > "$out/predictions.tsv"
 for side in old new; do
     args=(--offline --quiet)
     root=${!side}
+    patch=$1; if [[ $side == new ]]; then patch=$3; fi
     for kind in item mod; do
         "$out/pypoe" "${args[@]}" "$kind" export --data-dir "$root" --all > "$out/$side.$kind"
     done
     .venv/bin/python -m pypoe "${args[@]}" passive export --data-dir "$root" --all > "$out/$side.passive"
     "$out/pypoe" "${args[@]}" gem export --data-dir "$root" --all --output-dir "$out/$side.gems"
     awk 'FNR==1 && NR>1 {print ""} {print}' "$out/$side.gems/"*.wiki > "$out/$side.gem"
+    "$out/audit" "$patch" "$root" "$out/$side.item" "$out/$side.mod" "$out/$side.passive" "$out/$side.gem" > "$out/$side.audit.tsv"
+    grep '^audit_summary' "$out/$side.audit.tsv"
 done
 for kind in item mod passive gem; do
     "$out/compare" "$out/predictions.tsv" "$out/old.$kind" "$out/new.$kind" "$kind" > "$out/$kind.tsv"

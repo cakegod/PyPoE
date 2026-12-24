@@ -46,3 +46,12 @@ fn buff_slot(passives: game::Table&, buffs: game::Table&, row: i64, slot: i64) -
     }
     return -1, 0;
 }
+
+fn level_numbers(text: u8[:], cells: game::Cells&, scale: i64, bonus: i64) -> bool {
+    let values = split(text, ',');
+    if cells.count != values.len || cells.count == 0 { return false; }
+    for v, i in values {
+        if cells.missing(i) || !matches_number(trim(v), cells.integer(i) + bonus, scale) { return false; }
+    }
+    return true;
+}

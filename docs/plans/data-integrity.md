@@ -549,3 +549,24 @@ Native `measure.c` single runs: original profiler 5.18 s / 431,272 KiB, expanded
 - **Related skill edits** follows variant → granted skill → active skill or stat set. `level_change` gives level table, current owner, level, column, old/new rows and JSON values for changed matched cells. Level membership still only flags the owner. Related edits are draft context, not proven field attribution: command redirects, section selection and translation rules can differ. The unlinked-field filter retains its previous meaning.
 
 Replay 1.0.0.5.3 → 1.0.1.1 using saved full exports: 16,938 reference occurrences, 1,003 level changes, 78 ownership paths across 56 gem drafts. Chrome showed 328 edit previews and 422 draft dependency buttons; checked navigation, search, topic, missed and reset. All four comparison TSVs matched byte-for-byte; pre-existing profiler records matched excluding graph timing. Native profiler single runs 5.63 → 6.10 s, peak 420,612 → 410,680 KiB; HTML generation median of three 11.11 → 23.33 ms, max peak 5,572 → 14,836 KiB. HTML 1.6 → 3.1 MiB. Native `graph`, `render_inputs`, `patch_report`: 13 tests, 88 assertions; no Python inventory reclassification.
+
+## Phase 3.17: numerical export audit (PoE 2, English)
+
+`tools/ci/goose-patch.sh` now writes `old.audit.tsv` and `new.audit.tsv` independently of change prediction. To check a single build against saved complete drafts:
+
+```bash
+tools/goose build goose/bench/export_audit.goose --offline -o .cache/goose/export-audit
+.cache/goose/export-audit "$patch" "$client" "$out/new.item" "$out/new.mod" "$out/new.passive" "$out/new.gem"
+```
+
+This is a consistency check, **not** an independent gameplay oracle. The reader shares the schema, DAT decoding and draft parser but does not invoke renderers or consume prediction results. Supply the correct exports for the build. Only present, mapped fields count. `covered` counts drafts with at least one attempted check, not fully verified drafts. Require four `audit_summary` rows and successful exit. Review `disagreement` or `no_source` rows (topic, field, JSON ID and value, table, row, column, list element, raw number, scale; -1 scale means reciprocal attack interval), and `level_disagreement` / `level_no_source` (same through column, then gem level). Findings are advisory. A list of costs counts as one ordered comparison.
+
+- Base dimensions and drop level, equipment component values by BaseItemType, mod level/domain/generation type, stat ranges and positional weights. Passive values follow direct Stats then BuffTemplates.Buff_StatValues: Thaumaturgic Generator's 5000 and Primal Bounty's 3 are not the unused zeroes in Stat2Value.
+- Gem size, crafting level, normalized weights and cast time. The export contract uses CraftingLevel, **not** Tier (727 differences on 1.0.1.1); this does not establish UI semantics. `weight_total` flags Sevira's Wrath: raw strength 50 of total 50 → 100%. For `gem_levels`, independently join by effect, primary stat set or experience type and exact level. Check cost amounts/multiplier, cooldown, stored uses, flat spirit reservation, attack speed and damage multipliers, and level requirement. `unchecked_level_fields` counts other progression entries (10,531 calculated attribute requirements and 400 durations on the new build). Static properties, omitted values, text, slot identities and the choice of exported skill ID aren't validated here.
+
+| Build | Item | Mod | Passive | Gem | Total matched | Disagreements / missing sources |
+|---|---:|---:|---:|---:|---:|---:|
+| 1.0.0.5.3 | 9,111 | 131,041 | 10,263 | 28,723 | 179,138 | 0 / 0 |
+| 1.0.1.1 | 9,132 | 131,450 | 10,302 | 28,731 | 179,615 | 0 / 0 |
+
+Native `measure.c` single runs, header/component checks → with progression: old 567 ms / 62,672 KiB → 646 ms / 77,728 KiB; new 563 ms / 62,636 KiB → 627 ms / 79,824 KiB. Original counts preserved plus 22,768 progression checks each. Mutating size_x, stat1_min, passive stat1_value, cast_time and a level cost to 99999 in scratch copies detected all five. Native `export_audit`: four tests, 24 assertions, no Python inventory reclassification. Next: verify identities and omissions from source to draft; separately test derived requirements and translations against independent observations.

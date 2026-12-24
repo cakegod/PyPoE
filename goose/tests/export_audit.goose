@@ -37,3 +37,16 @@ fn test_buff_slot(t: Test&) {
     let missing, unused = profiling::buff_slot(p, b, 0, 2);
     t.equal(missing, -1);
 }
+
+fn test_level_values(t: Test&) {
+    var f = Fake {}; f.fake_init(16); f.fake_row();
+    f.fake_ref(0, 0, 2); f.fake_ref(0, 8, 8);
+    for i in [3, 5] { f.payload.push(i as u8); for j in 3 { f.payload.push(0); } }
+    f.fake_finish();
+    let cols = game::layout("CostAmounts:ref|list|int", 8);
+    let table = game::open_dat(f.data, cols, 8);
+    let cells, ok = table.list(0, cols[0]); t.truth(ok);
+    t.truth(profiling::level_numbers("3,5", cells, 1, 0));
+    for bad in ["5,3", "3", "3,5,0"] { t.is_false(profiling::level_numbers(bad, cells, 1, 0)); }
+    t.truth(profiling::level_numbers("100.03,100.05", cells, 100, 10000));
+}

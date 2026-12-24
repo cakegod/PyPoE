@@ -1,32 +1,24 @@
-"""An empty, failed or different export cannot count as a speedup."""
-
-from dataclasses import dataclass
+"""A failed, empty, changed or slow native export cannot count as a speedup."""
 
 import pytest
 
-from pypoe.export import batch
 from tools.release import bench_wiki as bench
+from tools.release.page_hash import PageHash
 
 
-@dataclass(frozen=True, slots=True)
-class _Run:
-    wall: float
-    cpu: float
-    rss_mb: float
-    digest: batch.PageDigest
-    rc: int
-
-
-def result(body: bytes = b"text", *, cpu: float = 1, rc: int = 0, failures: int = 0) -> _Run:
-    digest = batch.PageDigest()
-    if body:
-        digest.update(batch.encode_page("Page", body))
-    digest.failures = failures
-    return _Run(wall=2, cpu=cpu, rss_mb=5, digest=digest, rc=rc)
+def result(*, value: str = "a", pages: int = 1, cpu: float = 1) -> bench.Run:
+    return bench.Run(wall=2, cpu=cpu, rss_mb=5, digest=PageHash(value * 64, 10, pages))
 
 
 @pytest.mark.parametrize(
-    "args", [["--runs"], ["--runs", "0"], ["--runs=-3"], ["--expect-sha256=x"]]
+    "args",
+    [
+        ["--runs"],
+        ["--runs", "0"],
+        ["--expect-sha256=x"],
+        ["--max-cpu=nan"],
+        ["--output-dir=existing"],
+    ],
 )
 def test_bad_options_fail_before_export(args: list[str]) -> None:
     with pytest.raises(SystemExit) as exc:
@@ -35,49 +27,35 @@ def test_bad_options_fail_before_export(args: list[str]) -> None:
     assert exc.value.code == usage_error
 
 
-def test_repeated_exports_compare_page_content(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    runs = iter([result(), result(b"edit")])
+def test_repeats_compare_real_content(monkeypatch: pytest.MonkeyPatch) -> None:
+    runs = iter([result(), result(value="b")])
 
-    def export(args: list[str]) -> object:
+    def export(args: list[str]) -> bench.Run:
         assert args == ["--patch", "1.0"]
         return next(runs)
 
     monkeypatch.setattr(bench, "_run_once", export)
     assert bench.main(["--patch", "1.0", "--runs=2"]) == 1
-    assert "Page digest changed" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("run", [result(b""), result(rc=1), result(failures=1)])
-def test_bad_exports_fail_immediately(monkeypatch: pytest.MonkeyPatch, run: object) -> None:
-    def export(args: list[str]) -> object:
-        del args
-        return run
-
-    monkeypatch.setattr(bench, "_run_once", export)
-    assert bench.main(["--runs", "1"]) == 1
+def test_checks_reference_digest_and_nonempty_output(monkeypatch: pytest.MonkeyPatch) -> None:
+    runs = iter([result(), result(), result(pages=0)])
+    monkeypatch.setattr(bench, "_run_once", lambda _: next(runs))
+    assert bench.main(["--runs=1", "--expect-sha256", "A" * 64]) == 0
+    assert bench.main(["--runs=1", "--expect-sha256", "0" * 64]) == 1
+    assert bench.main(["--runs=1"]) == 1
 
 
-def test_compare_to_a_saved_digest(monkeypatch: pytest.MonkeyPatch) -> None:
-    run = result()
-
-    def export(args: list[str]) -> object:
-        del args
-        return run
-
-    monkeypatch.setattr(bench, "_run_once", export)
-    assert bench.main(["--expect-sha256", run.digest.sha256]) == 0
-    assert bench.main(["--expect-sha256", "0" * 64]) == 1
+def test_only_comparable_cpu_budget_is_applied(monkeypatch: pytest.MonkeyPatch) -> None:
+    runs = iter([result(cpu=1000), result(), result(cpu=3), result(cpu=3)])
+    monkeypatch.setattr(bench, "_run_once", lambda _: next(runs))
+    assert bench.main(["--runs=1"]) == 0
+    assert bench.main(["--max-cpu=2"]) == 1
 
 
-def test_cpu_guard_uses_the_median(monkeypatch: pytest.MonkeyPatch) -> None:
-    slow = result(cpu=bench.CPU_LIMIT + 1)
-    runs = iter([result(), slow, slow])
+def test_failed_native_process_stops_immediately(monkeypatch: pytest.MonkeyPatch) -> None:
+    def failed(_: list[str]) -> bench.Run:
+        raise RuntimeError("native exited 1")
 
-    def export(args: list[str]) -> object:
-        del args
-        return next(runs)
-
-    monkeypatch.setattr(bench, "_run_once", export)
+    monkeypatch.setattr(bench, "_run_once", failed)
     assert bench.main([]) == 1

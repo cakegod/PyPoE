@@ -2,13 +2,32 @@
 
 Branch `refactor/goose` starts at `38c7f01b` (`fix/survey`). Target:
 [aardappel Goose](https://aardappel.github.io/goose/), not Go or the Goose AI agent.
-The end state is a standalone Goose application and test suite, with no Python source, tests or build dependencies. Python remains the shipped application
-and executable reference until replacement behavior is demonstrated. The native CLI searches local catalogues and exports tables and selected wiki
-drafts without running Python. The native build embeds versioned data from `goose/data/`. Only the optional
-reference checks use the locked Python environment for
-schema and rule comparison and the original tests.
+The goal is a standalone Goose application and test suite without Python.
+Python remains the shipped application and reference until replacement behavior
+is demonstrated. Native executables embed versioned data from `goose/data/`.
+The [community Goose skill](https://github.com/immutex/goose-language/tree/063e5ce97ccc785588a6f71f18fa69eaa6ff409d)
+is MIT licensed; pinned compiler documentation takes precedence.
 
-The [community Goose skill](https://github.com/immutex/goose-language/tree/063e5ce97ccc785588a6f71f18fa69eaa6ff409d) is MIT licensed; the pinned compiler documentation takes precedence.
+## Current engine boundary
+
+The native `goose/main.goose` dispatch implements offline `unique find/export`,
+`item find/export`, PoE 2 `gem find/export/check/inspect`, `config`, local
+`build verify`, `schema generate SOURCE`, `table find/export/catalog`, and
+selected `mod`, `area`, `mastery`, `map`, `ascendancy` and `module` exports.
+Game and item-class support varies; the phase evidence below is not universal
+parity. `start unique/item` can write drafts; `start gem` currently prints a
+Python fallback command, although direct native `gem export` works.
+
+Keep the shipped Python app for downloads, upstream schema acquisition, gem
+packages with artwork, general batch export, full passive/skill/monster and
+other unported exporters, the Textual browser and `wiki`/`site` workflows.
+Native help mirrors Python terminology and is not proof of dispatch support.
+The separate [native maintainer](../guides/maintainer.md) reviews saved source
+and game data, including [table tasks](../guides/maintainer-task.md); it is not a
+replacement for the Python live publisher.
+
+The measurements and exact-cache comparisons in the phases below are historical
+verification observations, not current-HEAD or full-client speed guarantees.
 
 ## Local setup (Linux x86-64)
 
@@ -48,17 +67,11 @@ For upgrades review the release notes, update version and digest together, and
 re-run from a clean cache. Use the bundled `docs/` for version-specific examples;
 the [online reference](https://aardappel.github.io/goose/docs/reference.html) may differ.
 
-CI checks formatting and runs each `goose/tests/*.goose` suite through
-goose-test type checking, debug execution and a native build. The table suite
-runs the native CLI export itself and checks known fixture values without
-consulting Python. CI separately runs the Python comparison suites. Python quality jobs remain required.
-The test framework prerequisites, commands, environment contract, migration
-snapshot (52 suite files, 184 test functions; 33 cloud-runnable suites yield
-928 passed, 0 failed, 4 skipped, 833 iterations per backend) and cloud blockers
-are documented in [goose-test.md](goose-test.md). `make check` uses
-`tools/goose-test check`, which validates the native compile/link and fails
-with exit 3 when ICU/Brotli headers are missing; it no longer reports green
-while native C suites cannot link.
+The [CI workflow](../../.github/workflows/pr.yml) runs native format/check,
+debug and compiled suites, separate parity checks and Python quality jobs.
+See [goose-test.md](goose-test.md) for the test runner, prerequisites, compile/link
+failures and environment gates, and [the generated inventory](goose-tests.md)
+for current migration assignments.
 
 `goose-lint` has a focused fact layer in flat parallel arrays keyed by node and binding id: `lint/syntax.goose` defines the shared tree and arrays with a cheap non-owning `const u8[:]` source slice, `lint/literals.goose` owns the single `decode_literal()` decoder, `lint/type_parse.goose` parses types and implements equality/PlainOf/load, `lint/type_resolve.goose` resolves declarations and type names, `lint/type_layout.goose` owns sizes/padding/classes/element properties, `lint/roots.goose` owns root path primitives and alias canonicalisation, `lint/facts_shared.goose` holds `binding_init_node` for mutation and expression facts, `lint/mutation.goose` marks mutated or escaped slice slots, and `lint/expr_facts.goose` owns `binding_root`, unary facts and demand-driven evaluation. `prepare_facts` is the single owner of init, type resolution and mutation marking; the production import graph is acyclic (`expr_facts` no longer reaches itself through `roots` or `mutation`), and each test owns a local `Program`. Each expression gets an explicit tri-state or unknown answer for resolved type, array kind/capacity/receiver mask (`BR_*`; `BF_WRITE` is the separate writability fact), size when known, writability, element linear/self-relative/byte-string properties, storage root/alias and checked-bounds (`f_bce`, always `BCE_UNKNOWN` because the compiler's line-level BCE output has no exact source-expression map). The `push-loop-append` rule fires only when every precondition is known: one unused `out.push(x)` body, plain `for x in xs` loop variable with no escape, writable grow-only or grow-shrink destination, exactly equal fixed-size element types, no linear or self-relative elements, and known non-aliasing roots. Cross-file, call-result, dynamic-capacity, generic and untyped facts stay silent. The firing sites in `goose/` were migrated to `append` (nine sites: the seven original matches plus two array-literal loops in `goose/tests/tables.goose`); the rule keeps zero findings on the tree.
 
@@ -173,10 +186,8 @@ CustomAddModCurrency, EndgamePlayerHideoutRewards, HideoutDoodads and MapDevices
 Absent tables are counted separately. The test only probes schema names, so it
 does not detect new client files missing from the schema.
 PoE 1 data is exposed through the reader, not the PoE 2 name-search commands.
-Keep Python for full wiki rendering, CSD include resolution and
-data-dependent quantifiers, other specialist formats, sparse clients, non-Linux
-installation detection, and the remaining game-data functionality. Unsupported
-numeric modifiers return no translation rather than an invented result.
+Full format/quantifier parity, sparse clients and non-Linux discovery remain
+incomplete; unsupported numeric modifiers return no translation.
 
 ### Profiles
 
@@ -408,7 +419,7 @@ convert images or compose overlays. Draft and image destinations are published
 separately, not as one atomic transaction. The numeric stat formatter supports
 signed ranges, repeated fields and negated intervals.
 
-### Handoff — incomplete Goose migration
+### Additional native wiki draft coverage
 
 `goose/modifiers.goose` implements offline `mod export` for both games.
 The release comparison covers all 18,698 PoE 2 modifiers and five PoE 1
@@ -520,9 +531,8 @@ Use `--base-revision N` to record the revision. The native reader handles
 nested templates, links, comments and literal spans in the Item parameters.
 General MediaWiki parsing and article editing remain outside this reader.
 
-**Incomplete.** `gem package` still requires Python. Keep checking other
-builds, sparse clients and independent source validation before cutover. `goose/formats/` ports keyvalues, IDL, MAT and
-table path parsing with native tests.
+`goose/formats/` ports keyvalues, IDL, MAT and table path parsing with native tests.
+Keep checking sparse clients and independent source validation before cutover.
 
 Selection errors now match Python argparse messages for `--id`, `--rows`
 and `--all` conflicts, blank `--filter-id`, repeated single-use options,
@@ -544,8 +554,8 @@ take about 560 ms CPU and 130 MiB RSS (same CPU as baseline, byte-identical
 output); full PoE 2 area export takes about 830 ms wall and 53 MiB; full
 PoE 1 mastery export takes about 480 ms wall and 84 MiB. Wall times vary
 with host load. The test inventory still marks most cases pending; continue
-with full gem progression, the remaining topics and commands before switching
-launchers.
+with additional gem progression cases, remaining topics and commands before
+switching launchers.
 
 `goose/equipment.goose` joins PoE 1 and 2
 base rows to equipment and recovery flask components for wikitext and Lua. It
@@ -571,11 +581,12 @@ and Faridun Lua exports (plus four modifier directory comparisons). Shared pytes
 fixtures, localized tags, Lua escaping and selection errors. The discovery script
 checks guide cancellation, stdout and no-clobber behavior.
 
-Use Python for full skill-gem progression and translated stats, specialist item
-classes such as utility flasks, passives, skills, monsters, incursions, other
-Lua modules, batch jobs and non-DDS image formats. Generic equipment
-output is not proof of parity for every class or `--all`. Name filters use
-Goose regex syntax with simple start/end boundary checks, not Python `re`.
+Generic equipment output is not proof of parity for every class or `--all`.
+Specialist item classes (including utility flasks), remaining topics, non-DDS
+image formats and unverified gem/stat cases still need the Python reference.
+Name filters use Goose regex syntax with simple start/end boundary checks,
+not Python `re`. Native gem progression and translated stats are implemented
+in the supported paths described above.
 
 ## Migration checklist
 
@@ -649,34 +660,11 @@ DAT rows, raw Kraken blocks, bundle indexes and GGPK archives in Goose.
 `bash tools/ci/goose-fixtures.sh` independently checks the shared text vectors
 against Python during migration. It is not a prerequisite for `make test`.
 
-`goose/tests/cli.goose` and `goose/tests/local_client.goose` exercise the CLI
-through the goose-test `process` API in temporary directories. Cases marked
-`@parse` invoke the compiled helper `goose/tests/support/arguments_cli.goose`
-to stop before command dispatch. Run these through `make test`, which builds
-that helper to `.cache/goose/arguments` first (the standalone command is
-`tools/goose build goose/tests/support/arguments_cli.goose --offline -o .cache/goose/arguments`).
-Process failures include argv, cwd, env mode, stdout and stderr; long streams
-use an explicit omitted-byte marker instead of silent truncation.
-
-`goose/tests/workflows.goose` and `goose/tests/validation.goose` use the same
-framework process and sandbox APIs, with isolated working and home directories,
-scripted stdin, and output-file assertions. Set `PYPOE_TEST_CLIENT` to a PoE 1
-client directory when running `make test` to include the 45 real item exports;
-`tools/ci/goose-tests.sh` accepts `PYPOE_DATA_DIR` only as a PoE 1 alias when
-`PYPOE_TEST_CLIENT` is unset. Without a root that test skips with a reason
-naming the variable; a skipped-only selection exits 4 unless `--allow-skipped`
-is passed, and `--fail-on-skipped` rejects skips. Set
-`PYPOE_TEST_POE2_CLIENT` to one or more newline-separated PoE 2 client
-directories for the optional skills and uncut-source external checks, and
-`PYPOE_ARGUMENT_TOPICS` to newline-separated topics for indexed argument
-selection. `PYPOE_DECIMAL_FORMAT=1` enables the legacy decimal case as pending
-(`xfail`), never as a pass. The complete variable table and skip contract are
-in [goose-test.md](goose-test.md#environment-gates-m17).
-
-`goose/tests/validation.goose` covers offline input validation and source-file
-protection. It creates links inside temporary homes and verifies that aliases
-still identify the same file. For narrow help, it passes terminal output to
-`goose/tests/support/arguments_cli.goose --examples`, which parses each
-displayed command with dispatch disabled.
+The process and sandbox suites (`cli`, `local_client`, `workflows`, `validation`)
+exercise isolated working/home directories, scripted stdin, output files,
+source-file protection and parsed help examples. Their `@parse` cases use
+`goose/tests/support/arguments_cli.goose` to stop before dispatch. The
+[project test plan](goose-test.md#commands-from-the-repository-root) provides
+runner commands, helper build, opt-in client gates and diagnostics.
 
 See the [data integrity and relationship discovery plan](data-integrity.md) for whole-catalog profiling and validation.

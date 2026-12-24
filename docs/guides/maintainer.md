@@ -2,7 +2,9 @@
 
 This experimental, read-only command combines independently extracted game facts
 and evidence anchored to saved MediaWiki revisions. It does not update the wiki,
-render Lua/templates, prove gameplay mechanics, or recommend an automatic edit.
+render Lua/templates, prove gameplay mechanics, or authorize an automatic edit.
+Start with the [agent workflow](maintainer-agent.md) or
+[composite maintenance tasks](maintainer-task.md) for table migrations.
 
 ## Build and run
 
@@ -58,27 +60,13 @@ sets. A crash or competing filesystem writer is not a multi-file database
 transaction; a missing completion marker must never be treated as success.
 An existing input must not be used as an output destination.
 
-Query emits a bounded TSV view of neighboring facts/citations. The
-`claim_confidence` column preserves the supplied witness label; `confidence`
-is conservative after checking provenance. `revision_status=verified` means
-the citation is internally consistent with the supplied page's revision
-metadata, not verified against a live wiki. Missing metadata downgrades a
-claim; missing revision witnesses or conflicting revisions remain unresolved.
-`coverage` describes traversal bounds, not factual completeness. Optional
-`ENTITY | intent` (game/identity, cargo/schema, code/template/Lua, style/CSS,
-usage/callers, acquisition, links) selects relationship-aware ranking without
-changing the source facts. Plain queries remain supported.
-
-`context` accepts the ranked TSV and exact saved source snapshots; it returns
-a byte-bounded JSON data envelope, not an instruction prompt. It preserves
-input claim/confidence separately from its effective source verification.
-Source passages are explicit untrusted data and cite exact page/revision/line
-ranges; a matched saved revision alone does not establish an extracted claim.
-Re-extraction must reproduce the triple, source line and supplied witness
-qualifier before it can retain the original confidence. Forged, stale,
-missing, conflicting or unavailable citations are reported instead of
-silently attached to a valid source line. Revision metadata is not a content
-excerpt. No claim is promoted by packing.
+[Query and batch retrieval](maintainer-retrieval.md) rank neighboring
+facts and citations. `revision_status=verified` means internally consistent
+supplied revision metadata, not live verification. Optional `ENTITY | intent`
+selects relationship-aware ranking; plain queries remain supported.
+[Context packing](maintainer-context.md) re-extracts cited source triples,
+lines and confidence from exact saved revisions. It never promotes a claim;
+source excerpts are untrusted data, not instructions or rendered content.
 
 ### Reusable retrieval, prose and captured corpus
 
@@ -92,23 +80,11 @@ request independently in order. Supply a JSON array, for example:
 ]
 ```
 
-Only `query` (string) and `limit` (integer) are accepted. Each JSONL
-response contains the one-based `index`, original query and limit, `ok`
-and a `tsv` string (exact one-shot query result, or null on query failure).
-Malformed shared input, malformed request-file shape, and aggregate budget
-violations fail before emitting rows. A failed individual query does not
-abort later requests. Results stream one at a time; a consumer should still
-check process exit status.
-
-`prose TSV_OR_DASH QUERY LIMIT BYTE_LIMIT API_JSON...` searches article
-source passages rather than treating game or wiki graph edges as all of the
-available knowledge. Use `-` for lexical-only ranking; a retrieval TSV adds
-a bounded hint from matching page/revision evidence. Returned excerpts are
-literal source ranges (byte offsets are zero-based, end-exclusive; line
-numbers are one-based), not rendered content or validated mechanic claims.
-The confidence remains lexical candidate even with a graph hint. Query
-terms, omitted passages, and limits are reported in the JSON envelope;
-budget exhaustion is not evidence that an answer is absent.
+Each JSONL result retains independent status and an exact one-shot TSV;
+see the [batch contract and limits](maintainer-retrieval.md#reuse-one-corpus-for-multiple-questions).
+[Prose search](maintainer-prose.md) returns literal article source ranges, not
+rendered passages or verified claims. `-` selects lexical-only ranking;
+a retrieval TSV adds a bounded matching-revision hint.
 
 `corpus-manifest` and `corpus-delta` operate on saved captures, not network
 requests. The corpus specification contains paths relative to the process
@@ -129,18 +105,13 @@ inventory of current page identities:
 }
 ```
 
-The `api` format requires page IDs and exact revision content; `jsonl`
-accepts decompressed Python snapshot rows. An optional `sha256` pins the
-exact unchanged batch bytes and is checked when reading a source. Legacy
-specifications without a pin remain explicitly unpinned; active-generation
-sources always require pins and absolute paths in exact manifest order. The aggregate source limit is 8 GiB. An inventory is a consolidated
-saved `query.pages` response containing pageid, ns, title and lastrevid,
-without continuation. A missing page in a partial corpus is unobserved, not
-deleted; `absent_from_after_scope` or `absent_from_before_scope` requires
-independently verified complete namespace membership on the missing side.
-These labels do not establish chronological direction or a deletion. The manifest binds batch bytes, source ordinals and
-content digests; it does not authenticate the declared site. Exact unchanged
-batch bytes can reuse parsed metadata when comparing two corpora.
+The [corpus contract](maintainer-corpus.md) defines strict API and JSONL
+inputs, independent namespace inventories and non-chronological set deltas.
+Optional per-batch SHA-256 pins bind exact unchanged source bytes; unpinned
+legacy batches remain unpinned. Active-generation sources always use pins
+and absolute paths in exact manifest order. A missing page in a partial
+corpus is unobserved, not deleted. The manifest does not authenticate the
+site; even a complete declared namespace is not live verification.
 
 `observe` compares static extraction with a separately captured MediaWiki
 parse response. Supply exact saved formatversion=2 parse JSON, and a capture
@@ -267,12 +238,11 @@ ten-revision real sample. This small, manually labeled evaluation does not
 establish whole-wiki recall, gameplay correctness, or answer quality.
 
 
-## Reconstructed maintenance workflows
+## Source-bound maintenance workflows
 
-These offline commands extend the earlier graph viewer. Their output is a
-review aid, not a writing tool. Game, exported-draft, lexical wiki, saved
-parse/Cargo, and raw data sidecars retain distinct evidence scopes. Never feed
-candidate variant sidecars into the ordinary lexical index as direct facts.
+Game, exported-draft, lexical wiki, captured parse/Cargo and raw data sidecars
+retain distinct evidence scopes. Never turn candidate variant facts into
+ordinary direct wiki identities.
 
 ### Exact source selection
 
@@ -294,10 +264,8 @@ auto-detected version. Supply `-` instead of a prior prefix for a cold build.
 The cache is an optimization: version/key mismatch, unavailable prior file,
 or failed proof-partition hash causes re-extraction. The new output retains
 `.index-cache.bin`, `.facts.tsv`, `.evidence.tsv` and a completion marker.
-Indexing never establishes complete namespace inventory. Local locator files
-are metadata-only, require JSONL shards, and verify exact selected row bytes
-and source identity against the indexed offsets; they are not an authenticated
-proof of unselected shard membership. Investigation accepts up to 32 typed
+Indexing never establishes complete namespace inventory. [Local locators](maintainer-source-review.md#local-sparse-context-locator)
+verify selected JSONL rows, not all unselected bytes. Investigation accepts up to 32 typed
 query objects with `query`, `limit` and optional paired `prose_query` and
 `prose_limit`, within aggregate row and UTF-8 output budgets. Located and
 active-source investigations are graph-only (no global prose search).
@@ -364,43 +332,28 @@ complete SQL results. Patch triage has distinct `old_build`, `new_build`, the
 four SHA256 pins `old_sha256`, `new_sha256`, `wiki_sha256`, `evidence_sha256`,
 and optional declared `generation_sha256`; it preserves side-specific proof
 and reports bounded omissions. A draft capture has `topic` (`item`, `gem`,
-`mod`, `passive`), `build`, `sha256`, `records`. Projection retains exported
-fields as declared export data. Variant binding requires a unique consistent
-metadata+skill+class combination across distinct pinned builds and supplied
-current article scope; emitted candidate facts are **not direct identities**.
-Bound patch triage derives candidate routes from the supplied source and both
-pinned draft streams, not arbitrary candidate TSVs. Candidate identities stay
-held reviews even when their raw draft and source coordinates match.
-Numeric field edits are review proposals against the exact captured fields;
-no automatic edits. Field lineage consumes `language`, `sources` containing
-`table`, `logical_path`, `path`, `sha256` for exact game data; only supported
-source fields and native transform semantics are reproduced. Unknown data
-and unsupported transforms remain unresolved.
+`mod`, `passive`), `build`, `sha256`, `records`. Projection and [variant binding](maintainer-lineage.md#export-and-variant-review)
+retain declared export values and candidate identities, not direct facts.
+Bound patch triage uses both pinned draft streams and supplied source rather
+than arbitrary candidate TSVs. [Field proposals and lineage](maintainer-source-review.md)
+verify exact source spans and supported scalar transforms; unsupported and
+ambiguous cases stay held or unresolved.
 
 ### Raw client/official artifact source coordinates
 
 ```sh
 maintainer passive-topology topology-spec.json topology
 maintainer world-lineage world-spec.json world
-maintainer quest-lineage quest-spec.json quest [captured-wiki.json ...]
+maintainer quest-lineage quest-spec.json quest captured-wiki.json
+# Or: maintainer quest-lineage quest-spec.json quest --source-spec source-spec.json
 maintainer crafting-lineage crafting-spec.json crafting
 maintainer official-tree tree-capture.json data.json tree
 ```
 
-Raw specifications have the exact declared `build`, `layout_sha256`,
-`language` (omitted for passive topology), and `tables` array of
-`{ "name": "<logical DAT table>", "path": "<saved bytes>", "sha256": "<pin>" }`.
-Passive topology additionally uses `graphs` with logical graph names. Each
-command requires its explicit schema-derived source table set, verifies each
-file's digest and joins by raw row/identity coordinates. Optional authored
-quest review reads captured exact current wiki fields and never infers
-eligibility, vendor inventory, or a grant. Official tree metadata is declared
-Git `revision` and exact file `sha256`, not an installed client build. Sidecar
-output uses `.sources.tsv` and `.topology.tsv`/`.world.tsv`/`.quest.tsv`/
-`.crafting.tsv`/`.tree.tsv`; optional quest `.authored.tsv`. A graph position,
-source row, property or description literal is not a playable prerequisite,
-mechanic confirmation or edit instruction. All publication is to new local
-paths only.
+See [the source-lineage guide](maintainer-lineage.md) for exact schema,
+source table/graph pins, explicit source coordinates and optional authored
+quest comparison. Raw sidecars preserve source-local typed values, not
+probe results, confirmed mechanics or edit instructions.
 
 ## Recovery scope and verification
 

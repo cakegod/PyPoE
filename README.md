@@ -137,48 +137,17 @@ path for setup and subsequent commands, e.g. `make GOOSE_BIN=/opt/goose/goose se
 
 ### Running a focused native test
 
-After `make setup`, `make test` prepares the CLI and parser used by integration
-tests. For suites that import `testing`, use the checked-in wrapper directly:
+After `make setup` and `make test` have prepared the CLI and parser helper:
 
 ```sh
-tools/goose-test list goose/tests/description.goose
 tools/goose-test list goose/tests/description.goose --rows
-tools/goose-test check goose/tests/description.goose
 tools/goose-test run goose/tests/description.goose --debug --case 0
 tools/goose-test verify goose/tests/description.goose --jobs 2 --quiet
-tools/goose-test verify-many goose/tests/description.goose goose/tests/table_paths.goose --jobs 2 --quiet
-tools/goose-test run goose/tests/local_client.goose --filter lookup --json .cache/goose/lookup.jsonl
 ```
 
-`verify` runs the same selection first in debug mode, then compiled with
-contained workers, labels both runs `[debug]`/`[native]`, and keeps both
-backends in JSONL/JUnit reports. `verify-many` preserves per-suite boundaries
-and prints one aggregate line. `list` lists `test_*` functions; `list --rows`
-lists emitted row outcomes with canonical row IDs. `GOOSE_TEST_JOBS` controls
-the compiled worker count in `make test` (default 2). `tools/goose-test` sets
-`GOOSE_WRAPPER`, `PYPOE_TEST_REPO` and `PYPOE_TEST_PARQUET` and changes to the
-repository root. Counts separate `functions`, `iterations`, `assertions` and
-emitted outcomes (`passed`/`failed`/`skipped`/`pending`), not the original
-pytest cases tracked in the migration inventory. See the
-[project test plan](docs/plans/goose-test.md) for prerequisites, commands,
-environment gates, the embed rule, migration counts and cloud limits; see the
-[framework plan](tools/vendor/goose-test/docs/plan.md) for design, verification notes and measured boundaries.
-
-Game-data checks are opt-in and skip with a reason naming the game and variable
-when unset. `PYPOE_TEST_CLIENT` selects a PoE 1 client for the workflow and
-modifier checks; `tools/ci/goose-tests.sh` also accepts `PYPOE_DATA_DIR` as a
-PoE 1-only alias. `PYPOE_TEST_POE2_CLIENT` accepts one or more
-newline-separated PoE 2 client roots for the skills and uncut-source checks.
-`PYPOE_ARGUMENT_TOPICS` accepts newline-separated topic names for indexed
-selection checks. External client validation uses `PYPOE_CLIENT_ROOT`,
-`PYPOE_CLIENT_GAME`, `PYPOE_CLIENT_PATCH` and optional `PYPOE_CLIENT_CORE=1`;
-other opt-in modes use `PYPOE_GEM_FORMAT_PATHS` and
-`PYPOE_TRANSLATION_PATHS` (newline-separated paths) and
-`PYPOE_DECIMAL_FORMAT=1` (legacy decimal mode, reported as pending, never
-passed). A skipped-only or pending-only selection exits 4 unless
-`--allow-skipped` is given; `--fail-on-skipped` rejects them. `make test` builds
-the parser helper with `tools/goose build goose/tests/support/arguments_cli.goose
---offline -o .cache/goose/arguments`.
+See the [project test plan](docs/plans/goose-test.md) for all runner commands,
+results, environment gates, native prerequisites and migration inventory.
+Client-data checks are opt-in and skipped or pending cases are not passes.
 
 ### Updating vendored tools (maintainers only)
 
@@ -199,6 +168,10 @@ To export changes made here for upstream review, use
 that branch to the linter repository. Neither operation is needed for normal builds.
 
 ## Go further
+
+- [Native engine coverage and remaining Python-only workflows](docs/plans/goose.md#current-engine-boundary).
+- [Offline native wiki maintainer](docs/guides/maintainer-agent.md) for captured-source
+  investigation, patch review and [table migration tasks](docs/guides/maintainer-task.md).
 
 - [Export from the command line](docs/guides/export.md) covers installation,
   searching, files, artwork, tables, builds and common problems.

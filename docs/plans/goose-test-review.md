@@ -1,6 +1,15 @@
 # Goose-test adversarial review — 2026-12-22
 
-Reviewed standalone `goose-test` at `f703071`, vendored in PyPoE-C at `4c2ab44d`, Goose v2026.6. **Findings, not completed fixes.** Pause bulk migration into named cases until the false successes and quadratic lookup are resolved.
+Historical review of standalone `goose-test` at `f703071`, vendored at
+`4c2ab44d` with Goose v2026.6. The four correctness failures below were
+addressed in `7281fa1abedb297c3ebc6e0a52747c9812c7782a`; subsequent exact-row
+identity and replay fixes include `a85b4b57b5f05663ca31ad60a8d7223da3a740c0`.
+The current `tools/vendor/goose-test/tests/guards.goose` and `hostile.sh`
+exercise all four failures in debug and native, including partial retry
+history, positive JSON controls and separate process status. Current API and
+follow-up results are in [goose-test.md](goose-test.md) and
+[the feedback log](goose-test-feedback.md). The historical baseline is not a
+current performance result.
 
 ## P0: reproducible incorrect results
 
@@ -9,7 +18,11 @@ Reviewed standalone `goose-test` at `f703071`, vendored in PyPoE-C at `4c2ab44d`
 3. `testing/testing.goose` (`same_json`): `json_equal("9223372036854775808", "9223372036854775809")` passed on both backends. `json::Value.Num` rounds via f64. Preserve number tokens before rounding, validate original JSON, distinguish strings and numbers, define `1` vs `1.0` vs `1e0` semantics. Test reordered objects, escaped strings, large unsigned integers, adjacent decimals, invalid input and duplicate keys. Approximation must be explicit.
 4. `process/spawn.c` + `process/process.goose`: `expect(["/bin/sh", "-c", "kill -TERM $$"], Command {}, 143)` passed. Shell status 128+signal is not a normal exit. Distinguish exited/signaled/timeout/output limit/spawn error internally; preserve compatibility only at low-level command boundary. Pair with a real `exit 143` positive test.
 
-## Performance baseline and follow-up
+## Historical performance baseline and recommendations
+
+These findings describe the reviewed revision. Current label/retry indexes
+and bounded runner fixes supersede the original quadratic lookup and
+queue/replay recommendations; remeasure using the same workloads.
 
 Native microbenchmark: identical cheap assertion/checksum per iteration. Generated cases omit independent reports. Full runner medians: three quiet runs, build excluded.
 
@@ -24,16 +37,10 @@ Native microbenchmark: identical cheap assertion/checksum per iteration. Generat
 - P1/P2: `runner/parallel.inc` joins before draining an unbounded queue; repeated aborts rebuild remaining stripes. Drain incrementally, bound batches, preserve deterministic ordering, fail-fast and exactly-once crash accounting. Never block producers on a bounded queue while joining before draining.
 - Benchmark named/indexed/generated scaling, failed lookups, worker success and crash loads, large JSON/binary failures, tiny process output vs capture buffers, cold/warm builds and real PyPoE-C suites. Compare native time, peak RSS and identical reports/history before keeping optimizations. Binary catalogs only if measured worthwhile.
 
-## Interrupted work and restart
+## Superseded recovery handoff
 
-Uncommitted draft **only in sibling `../goose-test`**, not in this subtree or available to cloud clones. Inspect `git status` there, including new `tests/guards.goose` and appended `tests/hostile.sh`. Draft touches testing, process and common runner. It does **not compile**. Last debug attempt:
-
-- `testing/testing.goose:104`: cannot index variable-size `Row[>..]` with `t.rows[t.rows.len-1]`. Check pinned docs for push reference binding or use separate stable owned label storage. Verify lifetime and duplicate handling.
-- `:226`: JSON nodes contain relative references; use `for &node in nodes` instead of copying.
-- `:43`: compiler also reported `return from execute: no enclosing call` via generated property. Recheck after first two errors. Check generated dispatch and keep assertion calls inside an `execute` boundary.
-
-From PyPoE-C: `export GOOSE_BIN=$(tools/goose compiler-path); cd ../goose-test`. Run `./goose-test run tests/guards.goose --debug --strict` and `--native --strict`: require four specific behavioral failures, not compiler errors. Verify partial replay and positive controls, then `make test` and expanded `make bench`. Commit tested fixes there before `git subtree pull --prefix=tools/vendor/goose-test ../goose-test main --squash` from PyPoE-C. Recheck vendored integration. Do not mark draft changes as verified.
-
-## Cloud checkout
-
-The complete uncompiled sibling draft is saved as `docs/plans/goose-test-draft.patch`. From the repository root run `git apply --directory=tools/vendor/goose-test docs/plans/goose-test-draft.patch` once, then `export GOOSE_BIN=$(tools/goose compiler-path); cd tools/vendor/goose-test` to resume without the sibling checkout. Install the pinned compiler first with `tools/goose install` if needed.
+The original report is recoverable with `git show 670670ffd3b88bbcb860512771d6608a94207b81:docs/plans/goose-test-review.md`.
+The uncompiled sibling-checkout draft was archived at `0f387a1266b4a14c2500d04d127678449bcd3bab:docs/plans/goose-test-draft.patch`.
+It is superseded by the compiled, tested subtree fixes; do not apply it to the
+current checkout. Preserve the test and benchmark workloads when evaluating
+future changes; run the vendored suite rather than restarting that draft.

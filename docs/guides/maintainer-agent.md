@@ -12,6 +12,7 @@ limits and output contracts.
 | Compare game builds and prioritize wiki review | `patch-triage`, then `project-drafts`/`patch-triage-bound` for missing gem variants | `investigate`, exact-source `field-edits`; `field-lineage` where supported |
 | Investigate template/Lua/Cargo or layout changes | `wiki-impact`, `query` with `code`, `cargo` or `style` | `coverage-verified`, captured `observe`/`cargo-observed`; static source is not executed |
 | Refresh saved sources | `generation-base`, `recent-changes`, `recent-changes-generation`, `tools.wiki_refresh`, `generation-apply` | `index-generation`; inspect held changes, use active generation only |
+| Replace a handwritten table with reusable row rendering | [maintenance-task](maintainer-task.md) with declared keys, columns and pinned source adapters | `table-review` and actual render comparison; preserve authored values unless reviewed |
 | Check precise client/official artifact fields | `official-tree`, `passive-topology`, `world-lineage`, `quest-lineage`, `crafting-lineage` | Exact sidecar columns and pinned raw artifact/locator replay |
 
 ## 1. Answer a question from source

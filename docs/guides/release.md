@@ -1,5 +1,9 @@
 # Updating PoE2Wiki
 
+These live comparison, approval and publishing workflows use the shipped
+Python CLI/TUI. The [native offline maintainer](maintainer-agent.md) reviews
+captured sources but cannot publish.
+
 Start with **Wiki → Compare pages** in `pypoe tui`. Pick the topic and check
 the build. Comparing saves a local report. Publishing requires a separate
 decision about exactly which changes to send.

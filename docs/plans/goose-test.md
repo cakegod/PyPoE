@@ -154,8 +154,7 @@ path works without a newline. Do not put multiple roots in one colon/comma path.
 | `PYPOE_REPLAY`, `PYPOE_PARITY` | Replay parity target | Used by `make parity` with `goose/tests/replay.goose` and `goose/tests/fixtures/replay/parity.tsv`. |
 | `GOOSE_BIN`, `GOOSE_CC`, `GOOSE_TEST_CACHE`, `GOOSE_TEST_JOBS`, `GOOSE_TEST_LABEL_OVERRIDE` | Runner/compiler | Compiler override, native object cache bypass, cache toggle, worker count, and report label override. |
 
-Example opt-in invocations (blocked in the cloud workspace until the C headers
-and compiled CLI exist; see below):
+Example opt-in invocations (prepare the C headers and compiled CLI first):
 
 ```sh
 PYPOE_TEST_CLIENT=/games/poe1 tools/goose-test run goose/tests/workflows.goose --filter test_local_items
@@ -195,66 +194,23 @@ when moved (`embed_file("../../data/default-build")`).
 
 ## Historical migration snapshot and feedback verification
 
-- Suite files: 52 under `goose/tests/`; test functions: 184.
-- Runnable in the cloud workspace: 33 suites, 117 functions, both debug and
-  native backends: **928 passed, 0 failed, 4 skipped, 833 iterations per
-  backend**. Three skips are opt-in env gates:
-  `gem_format::test_roundtrip_paths`, `translation_cases::test_decimal_format`,
-  `translations::test_external_paths`; the fourth is
-  `catalog_client::test_catalog_client` (needs the native CLI).
-- Catalog pending case: `tests/unit/wiki/poe2/test_catalog.py::test_lua_query_uses_real_shards_and_preserves_null_zero_and_false` remains unported because this cloud workspace has no `lua` executable; all catalog builder cases are ported.
-- Environment-blocked, compile-checked only:
-  - 12 C-linked suites / 36 functions (`arguments`, `articles`, `client`, `gems`,
-    `item_rules`, `reader_properties`, `removals`, `review`, `skills`,
-    `stat_render`, `storage`, `uncut_source`): `/usr/include/unicode/ustring.h`
-    and `/usr/include/brotli/decode.h` are absent (exact sources:
-    `goose/unicode.c`, `goose/gems/gems.c`, `goose/storage/codec.cpp`).
-  - 7 process-dependent suites / 31 functions (`cli`, `local_client`, `replay`,
-    `tables`, `unique`, `validation`, `workflows`): require the built
-    `.cache/goose/pypoe`; `make build` fails on the missing headers. `cli`
-    `@parse` rows and validation narrow help also need `.cache/goose/arguments`.
-- `make check` now truthfully fails in this cloud workspace on the C-linked
-  suites' native link/compile checks (exit 3 with an explicit
-  `Native compile/link failed` message), instead of passing while `list`/`verify`
-  fail later. With the documented prerequisites installed, it checks all 48
-  suites plus `support/arguments_cli.goose`.
-- Framework regression coverage lives in
-  `tools/vendor/goose-test/tests/feedback.sh` and fixtures under
-  `tools/vendor/goose-test/tests/feedback/`; each block names B1-B4, M1-M17 or
-  m1-m7. m8-m9 are open API limitations logged during the catalog-builder
-  port. The framework `make test` runs `check.sh`, `hostile.sh`, `cache.sh`
-  and `feedback.sh`.
-- Feedback point map (B1-B4, M1-M17 and m1-m7 fixed in the framework or
-  documented contract; m8-m9 open):
-  - B1 `process.goose` collision wrapper + `feedback/process.goose`; B2-B4
-    `feedback/imports.goose` and `feedback/lib/lib.goose`.
-  - M1 `tests/feedback/args.goose`; M2 `failcount.goose`; M3
-    `messages.goose`; M4/M5 `assertions.goose`, `assertions_fail.goose`,
-    `fixtures.goose`; M6 `env.goose`; M7 `diagnostics.goose`; M8
-    `labels.goose`, `labels_fail.goose`; M9 `counts.goose`; M10/M11/M14/M16
-    in `feedback.sh`; M12/M17 `env_gate.goose`; M13 `fixtures.goose` and the
-    embed probe above; M15 `properties.goose`, `shrink_fail.goose`.
-  - m1 `cases.goose`; m2 `snapshot.goose` (`--approve` diff/approval history);
-    m3 `assertions.goose`/`assertions_fail.goose`; m4 `row_return.goose`; m5
-    `bench/rows.goose`, `bench/split.goose` and `tools/benchmark.sh`; m6
-    `verify-many` and benchmark measurements; m7 `pending.goose`, `xpass.goose`
-    and `goose/tests/translation_cases.goose`.
+The [feedback log](goose-test-feedback.md) preserves the original 52-suite
+migration, the 2026-12-23 missing-header/CLI blockers, later successful
+reruns, benchmark measurements, reproductions and fix commits. Those dated
+results do not describe the current workspace or certify the current branch.
+Check the current toolchain and actual suite results. Original Python-case
+assignments are tracked separately in [the generated inventory](goose-tests.md).
+The unported catalog Lua shard query (`test_lua_query_uses_real_shards_and_preserves_null_zero_and_false`)
+was blocked by missing Lua in the original cloud run; it remains pending in
+the inventory.
 
-## Cloud verification limits
-
-This workspace has no `/usr/include/unicode/ustring.h` or
-`/usr/include/brotli/decode.h`, so `make build` and the 12 C-linked suites
-cannot link, and the 7 process-dependent suites cannot run because
-`.cache/goose/pypoe` is absent. Any environment-gated command that depends on
-those suites or on real game roots is reported as not verified in the cloud; the
-synthetic `env_gate.goose` and `translation_cases` checks cover the framework
-and legacy pending contract without game data. Attempts on 2026-12-23:
-`workflows` with `PYPOE_TEST_CLIENT` failed at process launch (missing
-`.cache/goose/pypoe`), `skills` and `arguments` failed native compile for the
-missing headers, `local_client` failed at process launch, the helper build
-failed for `unicode/ustring.h`, and `make verify` passed lint/test-lint/
-test-framework then stopped at `make check` in `make test` on the 12 native
-link failures.
+Framework regression coverage lives in `tools/vendor/goose-test/tests/`
+(`check.sh`, `hostile.sh`, `cache.sh`, `feedback.sh` and portable/runner checks).
+The feedback log maps the issue IDs to individual fixtures and commits.
+`make check` must fail when requirements for native compile/link are absent;
+`make test` also needs the built CLI and parser helper. Real client checks
+remain opt-in and report skips explicitly. Missing client data or a blocked
+build is not a passing native run.
 
 ## Using the standalone project interface
 

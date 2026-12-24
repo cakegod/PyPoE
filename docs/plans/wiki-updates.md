@@ -1,6 +1,6 @@
 # Plan: keep the PoE wikis up to date
 
-**Current priority.** This rollout comes before the [complete client export master plan](complete-client-export.md), which remains the long-term goal.
+This is the Python wiki-update rollout and complements the [complete client export master plan](complete-client-export.md). For captured-source native review, see the [maintainer guide](../guides/maintainer-agent.md); it never publishes.
 
 **Goal:** after a patch, an editor can turn the right game data into wiki-ready
 wikitext or Lua, see what would change, and verify the update. Start with one
@@ -17,7 +17,7 @@ counts are historical observations and cannot be reproduced here.
 - [x] **Both games:** select local data in the TUI and use the [CLI exporters](../guides/export.md#search-and-save) for supported items, modifiers, passives, other pages and Lua modules. Support varies by game.
 - [x] **PoE 2:** preview and save individual item, gem and unique drafts in the TUI. `batch export` writes local drafts; it does not edit the wiki.
 - [x] **PoE2Wiki:** [preview a release](../guides/release.md#review-a-release) by topic against live pages or an audit snapshot. Existing reports contain diffs, failures and page decisions.
-- [x] **PoE2Wiki:** publish eligible changes with revision checks, edit limits and save verification. Specific base items also have a separate [saved-plan workflow](../guides/release.md#review-specific-base-items).
+- [x] **PoE2Wiki:** publish eligible changes with revision checks, edit limits and save verification. Base items support [page and field selection](../guides/release.md#from-the-command-line) in the shared review workflow.
 
 ## Implementation plan: backend → CLI → TUI, one resource at a time
 
@@ -57,7 +57,7 @@ file.
 
 ### Reviewed batches and remaining work
 
-The [shared workflow](../guides/release.md#select-and-publish-from-the-tui)
+The [shared workflow](../guides/release.md#review-a-release)
 covers gems, items, modifiers, passives, areas and ascendancies. The TUI
 saves selected preview rows. A separate live confirmation invokes the same
 release CLI with an edit limit and the selection's SHA-256. Each new patch
@@ -114,7 +114,7 @@ instead of an unsafe proposal.
 
 - [ ] Run the same fixtures through the existing command. Add missing selectors, single or bulk export, filters and file or directory destinations only where editors need them.
 - [ ] Pass the selected game, build and data source explicitly where supported. Report mismatched builds or missing files without switching sources or downloading silently. Require explicit live access; test comparisons with an [offline snapshot](../guides/release.md#compare-against-a-saved-wiki) or fake wiki.
-- [ ] Expose the operation through a validated [CLI invocation](../../pypoe/cli/contract.py). Make outputs, failure status and any partial reports identifiable without parsing human console messages.
+- [ ] Expose the operation through a validated [CLI invocation](../../pypoe/wiki/contract.py). Make outputs, failure status and any partial reports identifiable without parsing human console messages.
 
 **Pass:** the CLI reproduces backend output and decisions independently of the
 TUI. Test a successful run and a failure. No automated test makes live edits.
@@ -131,15 +131,15 @@ credentials or live writes are required.
 
 ## First resource: PoE 2 gems
 
-1. **Backend:** follow a changed gem, an unchanged gem and an ambiguous variant through the [gem projection](../../pypoe/wiki/poe2/gems/projection.py), [release inventory](../../pypoe/cli/release_inventory.py) and [page comparison](../../pypoe/wiki/poe2/publishing/release/compare.py). Check English values against the client and extend the [release tests](../../tests/unit/wiki/poe2/test_wiki_release.py) for gaps.
-2. **CLI:** validate [release preview](../../pypoe/cli/commands/wiki_release.py) using the same build and snapshot. Ensure two runs sharing `--state-dir` can each locate their own [reports](../../pypoe/wiki/poe2/publishing/release/log.py), even on partial failure. Never guess the newest directory.
+1. **Backend:** follow a changed gem, an unchanged gem and an ambiguous variant through the [gem projection](../../pypoe/wiki/poe2/gem_projection.py), [release inventory](../../pypoe/wiki/inventory.py) and [page comparison](../../pypoe/wiki/release/compare.py). Check English values against the client and extend the [release tests](../../tests/unit/wiki/poe2/test_wiki_release.py) for gaps.
+2. **CLI:** validate [wiki comparison](../../pypoe/cli/commands/wiki.py) using the same build and snapshot. Ensure two runs sharing `--state-dir` can each locate their own [reports](../../pypoe/wiki/release/log.py), even on partial failure. Never guess the newest directory.
 3. **TUI:** use **Wiki → Compare pages → Gems**. Show live versus snapshot mode, `report.json` totals and completion, `todos.jsonl` problems first, and a selected title's `plan.jsonl` before/after diff. Link to `coverage.jsonl` and `gems.json`. An incomplete snapshot can make pages look missing; completion is not approval.
 
 For a live comparison with the matching build cached, replace `BUILD` with the
 exact client version. This reads the wiki and writes local reports only:
 
 ```sh
-pypoe release preview --live --patch BUILD --topic gem --state-dir releases
+pypoe wiki compare --live --patch BUILD --topic gem --state-dir releases
 ```
 
 Reuse this flow for later topics. For `data`, inspect `tables.json` for
@@ -149,7 +149,7 @@ client export. Use `todo` for editor follow-up.
 ## How an editor finishes the update
 
 1. Review the diff and flagged records. Check changed gem values and [wiki readers](../guides/poe2-skill-rendering.md). Fix incorrect exports or schema mismatches before publishing; leave ambiguous edits for manual review.
-2. For PoE2Wiki, follow the [publishing guide](../guides/release.md#publish-a-reviewed-selection) from the CLI. Keep the same build, source, topic and state directory. Start with `--limit 1` and leave article creation and reader installation off unless explicitly reviewed. **Release publishing compares live pages again.** Use `--reviewed` to narrow the comparison to exact approved article changes. Specific base items also support `wiki preview --save-plan` and `wiki apply`.
+2. For PoE2Wiki, follow the [publishing guide](../guides/release.md#publish-a-reviewed-selection) from the CLI. Keep the same build, source, topic and state directory. Approve only reviewed changes with `wiki review RUN --approve TITLE` (or saved review marks), then use the exact `wiki publish APPROVAL --sha256 HASH` command printed by review. Use `--limit 1` for a pilot if the approved selection fits. Publishing rechecks live state; leave creation and reader installation off unless separately reviewed.
 3. Check the saved revision, rendered page and affected lists or Cargo rows. Increase the limit only after the pilot looks right. Preview again to find remaining changes. If interrupted, retain the baseline and edit journal and [check live history before retrying](../guides/release.md#credentials-and-recovery).
 4. For PoE 1, use local wikitext or Lua exports and review changes in the target wiki editor. Do not send PoE 1 content through the PoE2Wiki publisher.
 

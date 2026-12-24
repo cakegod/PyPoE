@@ -25,7 +25,7 @@ raw rows, report 256 MiB.
   Blight ingredients/results. Repeated raw occurrences and mismatched array
   shapes remain visible. Parallel slots are paired only when declared and
   checked. They are not probabilities, recipe eligibility or guaranteed grants.
-- `quest-lineage SPEC PREFIX [WIKI_SPEC]`: fourteen pinned sources, raw
+- `quest-lineage SPEC PREFIX [API_JSON...]` (or `--source-spec WIKI_SPEC`): fourteen pinned sources, raw
   display rewards, concrete rewards, flags, states, NPC talk and static reward
   stat slots. A concrete reward-to-offer-to-quest row chain is a candidate.
   Optional authored review compares explicit currently captured item/quest IDs

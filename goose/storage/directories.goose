@@ -5,12 +5,12 @@ import std;
 // The directory stream is itself a chunked bundle inside the index. Only
 // full-cache operations request it. Individual table lookups remain sparse.
 root struct DirectoryScan {
-    game_id: i64,
-    data:    u8[>..]          = [],
-    paths:   const u8[:][>..] = [],
-    bytes:   i64              = 0,
-    matched: i64              = 0,
-    tables_only: bool         = false,
+    game_id:     i64,
+    data:        u8[>..]          = [],
+    paths:       const u8[:][>..] = [],
+    bytes:       i64              = 0,
+    matched:     i64              = 0,
+    tables_only: bool             = false,
 }
 
 fn collect_directory(scan: DirectoryScan&, raw: u8[:]) -> bool {
@@ -68,8 +68,8 @@ fn collect_directory(scan: DirectoryScan&, raw: u8[:]) -> bool {
 // Two page readers reuse scratch across the nested bundle. Every chunk is
 // validated, even if directory descriptors omit it or are out of file order.
 root struct DirectoryPages {
-    size: i64, current: i64 = -1,
-    bytes: u8[>..] = [], seen: bool[>..] = [],
+    size:  i64, current: i64 = -1,
+    bytes: u8[>..]           = [], seen: bool[>..] = [],
 }
 
 fn page<Read>(p: DirectoryPages&, id: i64) -> bool {

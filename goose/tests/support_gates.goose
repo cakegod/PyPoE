@@ -62,7 +62,7 @@ fn test_dense_types_cross_word_boundaries(t: Test&) {
     var rows = str("Gem:A\tprimary\tSkill:A\nSkill:A\tActiveSkillTypes 1\tMechanic:T63\nSkill:A\tActiveSkillTypes 2\tMechanic:T64\nSkill:A\tActiveSkillTypes 3\tMechanic:T127\nSkill:A\tActiveSkillTypes 4\tMechanic:T128\n");
     for i in 145 { format(rows, "Gem:S", i, "\tprimary\tSkill:S", i, "\nSkill:S", i, "\tIsSupport\t=true\nSkill:S", i, "\tAllowedActiveSkillTypes 1\tMechanic:T", i, "\n"); }
     for i in 2 {
-        format(rows, "Gem:Mix", i, "\tprimary\tSkill:Mix", i, "\nSkill:Mix", i, "\tIsSupport\t=true\nSkill:Mix", i, "\tAllowedActiveSkillTypes 1\tMechanic:T", 127+i, "\nSkill:Mix", i, "\tAllowedActiveSkillTypes 2\tMechanic:T64\nSkill:Mix", i, "\tAllowedActiveSkillTypes 3\tMechanic:AND\nSkill:Mix", i, "\tExcludedActiveSkillTypes 1\tMechanic:T", 144-i*16, "\n");
+        format(rows, "Gem:Mix", i, "\tprimary\tSkill:Mix", i, "\nSkill:Mix", i, "\tIsSupport\t=true\nSkill:Mix", i, "\tAllowedActiveSkillTypes 1\tMechanic:T", 127 + i, "\nSkill:Mix", i, "\tAllowedActiveSkillTypes 2\tMechanic:T64\nSkill:Mix", i, "\tAllowedActiveSkillTypes 3\tMechanic:AND\nSkill:Mix", i, "\tExcludedActiveSkillTypes 1\tMechanic:T", 144 - i * 16, "\n");
     }
     var graph = profiling::Graph {}; var s = profiling::Snapshot { graph }; t.truth(s.load_facts(rows));
     var m = profiling::SupportMatrix {}; m.build_matrix(s);

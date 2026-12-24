@@ -21,7 +21,7 @@ fn test_context_gates(t: Test&) {
     let rows = "Gem:T\tprimary\tSkill:T\nGem:T\tadditional effect\tSkill:Blast\nSkill:T\tActiveSkillTypes 1\tMechanic:ThrowsTrap\nSkill:T\tMinionActiveSkillTypes 1\tMechanic:Hit\nSkill:Blast\tActiveSkillTypes 1\tMechanic:Hit\nSkill:Blast\tActiveSkillTypes 2\tMechanic:Triggered\nSkill:Blast\tWieldableClasses\tWeaponClass:Bow\nSkill:Blast\tWieldableClasses\tWeaponClass:Crossbow\nGem:A\tprimary\tSkill:A\nSkill:A\tIsSupport\t=true\nSkill:A\tAllowedActiveSkillTypes 1\tMechanic:Hit\nGem:B\tprimary\tSkill:B\nSkill:B\tIsSupport\t=true\nSkill:B\tAllowedActiveSkillTypes 1\tMechanic:Hit\nSkill:B\tExcludedActiveSkillTypes 1\tMechanic:Triggered\nSkill:B\tIgnoreMinionTypes\t=true\n";
     var g = profiling::Graph {}; var s = profiling::Snapshot { g }; t.truth(s.load_facts(rows));
     var ctx = profiling::SupportContexts {}; ctx.index_contexts(s);
-    for i in 3 { t.equal(profiling::code_row(ctx.codes, ctx.offsets, i, 2), "NNPIPX"[2*i..2*i+2]); }
+    for i in 3 { t.equal(profiling::code_row(ctx.codes, ctx.offsets, i, 2), "NNPIPX"[2 * i..2 * i + 2]); }
     let extra = "Skill:A\tSupportWeaponRestrictions\tWeaponClass:Bow\nSkill:A\tSupportsGemsOnly\t=true\n";
     let data = str(rows, extra); var h = profiling::Graph {}; var b = profiling::Snapshot { h }; t.truth(b.load_facts(data));
     var c = profiling::SupportContexts {}; c.index_contexts(b);
@@ -82,7 +82,7 @@ fn test_minion_comparison(t: Test&) {
     var g = profiling::Graph {}; var old = profiling::Snapshot { g }; t.truth(old.load_facts(rows));
     var h = profiling::Graph {}; var now = profiling::Snapshot { h }; t.truth(now.load_facts(extra));
     var a = profiling::SupportContexts {}; a.index_contexts(old); var b = profiling::SupportContexts {}; b.index_contexts(now);
-    for i in 3 { t.equal(profiling::code_row(a.codes, a.offsets, i, 2), "PNNMMM"[2*i..2*i+2]); t.equal(profiling::code_row(b.codes, b.offsets, i, 2), "XNNMMM"[2*i..2*i+2]); }
+    for i in 3 { t.equal(profiling::code_row(a.codes, a.offsets, i, 2), "PNNMMM"[2 * i..2 * i + 2]); t.equal(profiling::code_row(b.codes, b.offsets, i, 2), "XNNMMM"[2 * i..2 * i + 2]); }
     var changes = str(""); profiling::context_changes(old, a, now, b, changes);
     t.truth(find(changes, "Skill:T\tSkill:S\tP\tX\teffect\n") >= 0);
 }

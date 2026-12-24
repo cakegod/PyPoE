@@ -1,7 +1,7 @@
 # Move PyPoE to Goose
 
-Replace complete user workflows, not the Python architecture. Keep the Python
-app runnable as a reference until the replacements work independently.
+Replace complete user workflows, not the Python architecture. Delete the old
+implementation at each cutover, not at the end of the migration.
 The [wiki graph](../guides/maintainer.md) is frozen.
 
 ## Current engine boundary
@@ -24,8 +24,7 @@ live wiki updates. Shared help text isn't proof of native support.
 
 Compare output, time and peak memory on the same inputs. Test fresh installs,
 upgrades, offline use, settings, credentials and existing drafts on Linux,
-macOS and Windows. Switch launchers separately with a tested rollback.
-Remove Python only when building, testing and releasing work without it.
+macOS and Windows. Switch launchers with the workflows they start.
 
 The [test inventory](goose-tests.md) tracks collected cases, not passes or
 feature completion. Run `bash tools/ci/goose-inventory.sh` after `make reference`.

@@ -255,3 +255,8 @@ fn mark_keys(ids: Identities&, valid: bool[:], base: i64, rows: i64) {
         else { seen.insert(key, node); valid[node] = true; }
     }
 }
+
+fn append_key(ids: Identities&, out: u8[>..]&, scope: u8[:], kind: u8[:], node: i64, row: i64, keyed: bool) {
+    if keyed { format(out, kind, ":", ids.identity(node)); }
+    else { format(out, scope, "/", kind, ":", row); }
+}

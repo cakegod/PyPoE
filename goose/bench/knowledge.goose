@@ -283,7 +283,7 @@ fn series(a: u8[:][:]) {
 
 // Columns 2-4 are explorer triples. The remaining fields locate this exact
 // occurrence; keep unkeyed rows available through #ROW, never as stable IDs.
-fn export_facts(v: View&) {
+fn export_facts(v: View&, scope: u8[:]) {
     var valid: bool[>..] = []; valid.resize(v.g.heads.len, false);
     for input, i in v.inputs {
         if input.rows > 0 { v.ids.mark_keys(valid, v.g.bases[i], input.rows); }
@@ -330,8 +330,13 @@ fn export_facts(v: View&) {
         let fields = words(v.specs[rel.source].description);
         let column, encoding, ok = split_once(fields[rel.column], ':');
         for e in v.g.edges[dep.first..dep.first + dep.occurrences] {
-            if !valid[e.src] || !valid[e.dst] { skipped++; continue; }
-            format(buffer, "fact\t", src, ":", v.ids.identity(e.src), "\t", column, "\t", dst, ":", v.ids.identity(e.dst), "\tvalidated\t", e.src - v.g.bases[rel.source], "\t", rel.column, "\t", e.element, "\t", e.dst - v.g.bases[rel.target], "\n");
+            if scope.len == 0 && (!valid[e.src] || !valid[e.dst]) { skipped++; continue; }
+            let source = e.src - v.g.bases[rel.source]; let target = e.dst - v.g.bases[rel.target];
+            buffer.append("fact\t");
+            v.ids.append_key(buffer, scope, src, e.src, source, valid[e.src]);
+            format(buffer, "\t", column, "\t");
+            v.ids.append_key(buffer, scope, dst, e.dst, target, valid[e.dst]);
+            format(buffer, "\tvalidated\t", source, "\t", rel.column, "\t", e.element, "\t", target, "\n");
             links++;
             if buffer.len >= 262144 { flush(); }
         }

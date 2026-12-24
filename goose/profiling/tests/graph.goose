@@ -290,3 +290,12 @@ fn test_export_keys(t: Test&) {
     t.is_false(keys[0]); t.truth(keys[1]); t.is_false(keys[2]);
     t.is_false(keys[3]); t.is_false(keys[4]); t.truth(keys[5]);
 }
+
+fn test_build_scoped_keys(t: Test&) {
+    var ids = profiling::Identities {}; ids.record("ok"); ids.record("");
+    var text = str("");
+    ids.append_key(text, "2@1.2", "Item", 0, 0, true);
+    t.equal(text[..], "Item:ok"); text.clear();
+    ids.append_key(text, "2@1.2", "Item", 1, 1, false);
+    t.equal(text[..], "2@1.2/Item:1");
+}

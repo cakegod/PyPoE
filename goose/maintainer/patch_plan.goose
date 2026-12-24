@@ -20,6 +20,9 @@ fn plan_node(text: u8[:]) -> bool {
 fn plan_wiki_entity(text: u8[:]) -> bool {
     return starts_with(text, "Page:") || starts_with(text, "CargoTable:") || starts_with(text, "CargoField:");
 }
+fn plan_wiki_only(text: u8[:]) -> bool {
+    return plan_wiki_entity(text) || starts_with(text, "CSSClass:") || starts_with(text, "CSSId:") || starts_with(text, "ResourceLoader:") || starts_with(text, "Article:");
+}
 fn plan_triple(row: u8[:]) -> const u8[:], const u8[:], const u8[:], bool {
     let entity, remaining, first = split_once(row, '\t');
     let relation, target, second = split_once(remaining, '\t');
@@ -33,7 +36,7 @@ fn plan_game(text: u8[:]) -> bool {
     while remaining.len > 0 {
         let row, tail, found = split_once(remaining, '\n'); remaining = tail;
         let entity, relation, target, valid = plan_triple(row);
-        if !valid || plan_wiki_entity(entity) || plan_wiki_entity(target) { return false; }
+        if !valid || plan_wiki_only(entity) || plan_wiki_only(target) { return false; }
     }
     return true;
 }
@@ -54,6 +57,8 @@ root struct PlanWiki {
     held: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
     revisions: dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
     conflicts: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
+    unverified: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
+    confirmed: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
 }
 fn plan_load_wiki(w: PlanWiki&, wiki: u8[:], evidence: u8[:]) -> bool {
     if !plan_text(wiki, false) || !plan_text(evidence, false) { return false; }
@@ -61,6 +66,11 @@ fn plan_load_wiki(w: PlanWiki&, wiki: u8[:], evidence: u8[:]) -> bool {
     while remaining.len > 0 {
         let row, tail, found = split_once(remaining, '\n'); remaining = tail;
         let src, role, dst, valid = plan_triple(row); if !valid { return false; }
+        if starts_with(src, "Page:") && role == "revision" {
+            if dst[0] != '=' { return false; }
+            let revision = plan_natural(dst[1..]);
+            if revision <= 0 || dst != str("=", revision) { return false; }
+        }
         let existing = w.index.get(row);
         if existing { w.facts[existing].count++; continue; }
         if w.facts.len >= 2147483647 { return false; }
@@ -82,9 +92,13 @@ fn plan_load_wiki(w: PlanWiki&, wiki: u8[:], evidence: u8[:]) -> bool {
         let index = w.index.get(key); guard index else { return false; }
         let page = fields[3]; let revision = plan_natural(fields[4]); let line = plan_natural(fields[5]);
         if page.len == 0 || trim(page) != page || revision <= 0 || line < 0 { return false; }
-        // Line zero denotes page metadata, never a content assertion.
-        if line == 0 && (!starts_with(fields[0], "Page:") || fields[0][5..] != page || fields[1] != "revision" || fields[2] != str("=", revision)) { return false; }
         let kind = if fields[6] == "direct" { PlanEvidenceKind.Direct } else if fields[6] == "candidate" { PlanEvidenceKind.Candidate } else if fields[6] == "unresolved" { PlanEvidenceKind.Unresolved } else { return false; };
+        // Line zero denotes direct page metadata only, never a content
+        // assertion. Metadata and its witness must agree exactly.
+        let metadata = starts_with(fields[0], "Page:") && fields[1] == "revision";
+        if line == 0 || metadata {
+            if !metadata || line != 0 || kind != PlanEvidenceKind.Direct || fields[0][5..] != page || fields[2] != str("=", revision) { return false; }
+        }
         if w.evidence.len >= 2147483647 { return false; }
         let earlier = w.revisions.get_or_insert(page, revision);
         if earlier != revision { w.conflicts.get_or_insert(page, true); }
@@ -93,6 +107,20 @@ fn plan_load_wiki(w: PlanWiki&, wiki: u8[:], evidence: u8[:]) -> bool {
         if starts_with(fields[0], "Page:") && fields[1] == "game identity" && kind == PlanEvidenceKind.Unresolved {
             w.held.get_or_insert(fields[0], true);
         }
+    }
+    // A revision literal is an independent observed constraint, even if its
+    // evidence was omitted. Do not silently use newer direct content evidence
+    // to override a stale or unverified revision metadata fact.
+    var declared = dictionary<const u8[:], i64> {};
+    for fact in w.facts {
+        let src, role, dst, valid = plan_triple(fact.row);
+        if !starts_with(src, "Page:") || role != "revision" { continue; }
+        let page = src[5..]; let revision = plan_natural(dst[1..]);
+        let earlier = declared.get_or_insert(page, revision);
+        let observed = w.revisions.get(page);
+        if earlier != revision || (observed && observed != revision) { w.conflicts.get_or_insert(page, true); }
+        if fact.evidence < 0 { w.unverified.get_or_insert(page, true); }
+        else { w.confirmed.get_or_insert(page, true); }
     }
     return true;
 }
@@ -115,6 +143,7 @@ fn plan_write_evidence(out: u8[>..]&, w: PlanWiki&, fact: i32) {
         format(out, ",\"revision\":", e.revision, ",\"line\":", e.line, ",\"confidence\":");
         json::format_string(out, plan_kind(e.kind));
         if w.conflicts.contains(e.page) { out.append(",\"revision_conflict\":true"); }
+        if w.unverified.contains(e.page) { out.append(",\"revision_unverified\":true"); }
         out.push('}'); cursor = e.next;
     }
     out.push(']');
@@ -127,23 +156,25 @@ fn plan_edge_kind(w: PlanWiki&, fact: i32, origin: u8[:]) -> PlanEvidenceKind {
     var result = PlanEvidenceKind.Direct;
     while cursor >= 0 {
         let e = &w.evidence[cursor];
-        if e.kind == PlanEvidenceKind.Unresolved || w.conflicts.contains(e.page) { return PlanEvidenceKind.Unresolved; }
-        if e.kind == PlanEvidenceKind.Candidate || (origin.len > 0 && e.page != origin) { result = PlanEvidenceKind.Candidate; }
+        if e.kind == PlanEvidenceKind.Unresolved || w.conflicts.contains(e.page) || w.unverified.contains(e.page) { return PlanEvidenceKind.Unresolved; }
+        if e.kind == PlanEvidenceKind.Candidate || !w.confirmed.contains(e.page) || (origin.len > 0 && e.page != origin) { result = PlanEvidenceKind.Candidate; }
         cursor = e.next;
     }
     return result;
 }
 fn plan_page_hold(w: PlanWiki&, page: u8[:]) -> bool {
     let identities = w.identities.get(page);
-    return w.held.contains(page) || (identities && identities > 1) || (starts_with(page, "Page:") && w.conflicts.contains(page[5..]));
+    return w.held.contains(page) || (identities && identities > 1) || (starts_with(page, "Page:") && (w.conflicts.contains(page[5..]) || w.unverified.contains(page[5..])));
 }
 
 fn plan_write_page(out: u8[>..]&, w: PlanWiki&, entity: u8[:]) {
     if !starts_with(entity, "Page:") { return; }
     let title = entity[5..]; let revision = w.revisions.get(title);
     out.append(",\"page_revision\":");
-    if revision && !w.conflicts.contains(title) { format(out, revision); } else { out.append("null"); }
+    if revision && w.confirmed.contains(title) && !w.conflicts.contains(title) && !w.unverified.contains(title) { format(out, revision); } else { out.append("null"); }
     if w.conflicts.contains(title) { out.append(",\"page_revision_conflict\":true"); }
+    if w.unverified.contains(title) { out.append(",\"page_revision_unverified\":true"); }
+    if revision && !w.confirmed.contains(title) && !w.unverified.contains(title) { format(out, ",\"observed_revision\":", revision, ",\"page_revision_unconfirmed\":true"); }
     if !plan_page_hold(w, entity) { return; }
     let identities = w.identities.get(entity);
     out.append(",\"identity_observation_count\":"); format(out, if identities { identities as i64 } else { 0 });

@@ -96,8 +96,8 @@ fn test_plan_path_depth_and_invalid_inputs(t: Test&) {
 fn test_plan_conflicting_revision_and_direct_witness(t: Test&) {
     let old = "Stat:Core\tvalue\t=old\" value\nSkill:Impact\tuses\tStat:Core\nSkill:Peer\tname\t=Old\n";
     let now = "Stat:Core\tvalue\t=new é\nSkill:Impact\tuses\tStat:Core\nSkill:Peer\tname\t=New\n";
-    let wiki = "Page:Indirect\tgame identity\tSkill:Impact\nPage:Mixed\tlink\tStat:Core\nPage:Mixed\tgame dependency skill_id\tSkill:Peer\nPage:Conflict\tgame identity\tSkill:Peer\nPage:Conflict\trevision\t=41\n";
-    let evidence = "Page:Indirect\tgame identity\tSkill:Impact\tIndirect\t5\t2\tdirect\nPage:Mixed\tlink\tStat:Core\tMixed\t6\t3\tdirect\nPage:Mixed\tgame dependency skill_id\tSkill:Peer\tMixed\t6\t4\tdirect\nPage:Conflict\tgame identity\tSkill:Peer\tConflict\t42\t4\tdirect\nPage:Conflict\trevision\t=41\tConflict\t41\t0\tdirect\n";
+    let wiki = "Page:Indirect\tgame identity\tSkill:Impact\nPage:Mixed\tlink\tStat:Core\nPage:Mixed\tgame dependency skill_id\tSkill:Peer\nPage:Mixed\trevision\t=6\nPage:Conflict\tgame identity\tSkill:Peer\nPage:Conflict\trevision\t=41\n";
+    let evidence = "Page:Indirect\tgame identity\tSkill:Impact\tIndirect\t5\t2\tdirect\nPage:Mixed\tlink\tStat:Core\tMixed\t6\t3\tdirect\nPage:Mixed\tgame dependency skill_id\tSkill:Peer\tMixed\t6\t4\tdirect\nPage:Mixed\trevision\t=6\tMixed\t6\t0\tdirect\nPage:Conflict\tgame identity\tSkill:Peer\tConflict\t42\t4\tdirect\nPage:Conflict\trevision\t=41\tConflict\t41\t0\tdirect\n";
     var result = str("");
     t.truth(maintainer::plan_patch(old, now, wiki, evidence, 12, result));
     t.truth(find(result, "\"entity\":\"Page:Mixed\",\"changed_source\":\"Skill:Peer\",\"hops\":1,\"confidence\":\"direct\"") >= 0);
@@ -114,4 +114,46 @@ fn test_plan_conflicting_revision_and_direct_witness(t: Test&) {
     let reordered = "Skill:Peer\tname\t=Old\nSkill:Impact\tuses\tStat:Core\nStat:Core\tvalue\t=old\" value\n";
     var again = str(""); t.truth(maintainer::plan_patch(reordered, now, wiki, evidence, 12, again));
     t.equal(again[..], result[..]);
+}
+
+fn test_plan_unverified_revision_and_wiki_only_game_nodes(t: Test&) {
+    let old = "Skill:A\tvalue\t=1\n"; let now = "Skill:A\tvalue\t=2\n";
+    let link = "Page:P\tgame identity\tSkill:A\n";
+    let direct = "Page:P\tgame identity\tSkill:A\tP\t42\t7\tdirect\n";
+    var result = str("");
+    t.truth(maintainer::plan_patch(old, now, link, direct, 5, result));
+    t.truth(find(result, "\"confidence\":\"candidate\"") >= 0);
+    t.truth(find(result, "\"page_revision\":null,\"observed_revision\":42,\"page_revision_unconfirmed\":true") >= 0);
+    result.clear();
+    for revision in ["41", "42"] {
+        var checked = str("");
+        let wiki = str(link, "Page:P\trevision\t=", revision, "\n");
+        t.truth(maintainer::plan_patch(old, now, wiki, direct, 5, checked));
+        t.truth(find(checked, "\"confidence\":\"unresolved\"") >= 0);
+        t.truth(find(checked, "\"page_revision\":null") >= 0);
+        t.truth(find(checked, "\"page_revision_unverified\":true") >= 0);
+        t.equal(find(checked, "\"page_revision_conflict\":true") >= 0, revision == "41");
+        t.truth(find(checked, "\"hold_evidence\":[") >= 0);
+    }
+    for fact in ["Page:P\trevision\t=no\n", "Page:P\trevision\t=0\n", "Page:P\trevision\t=042\n", "Page:P\trevision\tSkill:A\n"] {
+        t.truth(!maintainer::plan_patch(old, now, fact, "", 5, result));
+        t.equal(result.len, 0);
+    }
+    let wiki = str(link, "Page:P\trevision\t=42\n");
+    for certainty in ["candidate", "unresolved"] {
+        let weak = str(direct, "Page:P\trevision\t=42\tP\t42\t0\t", certainty, "\n");
+        t.truth(!maintainer::plan_patch(old, now, wiki, weak, 5, result));
+    }
+    let metadata = str(direct, "Page:P\trevision\t=42\tP\t42\t0\tdirect\n");
+    t.truth(maintainer::plan_patch(old, now, wiki, metadata, 5, result));
+    t.truth(find(result, "\"confidence\":\"direct\"") >= 0);
+    t.truth(find(result, "\"page_revision\":42") >= 0);
+    result.clear();
+    for kind in ["Page", "CargoTable", "CargoField", "CSSClass", "CSSId", "ResourceLoader", "Article"] {
+        let src = str(kind, ":X\tname\t=x\n"); let dst = str("Skill:A\tdepends\t", kind, ":X\n");
+        t.truth(!maintainer::plan_patch(src, now, "", "", 5, result));
+        t.truth(!maintainer::plan_patch(old, dst, "", "", 5, result));
+    }
+    t.equal(result.len, 0);
+    t.truth(maintainer::plan_patch("Skill:A\tvalue\t=Page:X\n", now, "", "", 5, result));
 }

@@ -139,14 +139,18 @@ fn check_slots(counts: StatCoverage&, topic: u8[:], tables: game::Table[:], row:
         else if topic == "mod" && book && links {
             let input = inputs[slot - 1];
             let flag = stats.cells(n, public);
-            if (input.low != 0 || input.high != 0) && flag.integer(0) != 0 && !buff_linked(source, tables[1], row, n) {
+            if (input.low != 0 || input.high != 0) && !buff_linked(source, tables[1], row, n) {
                 var details: u8[>..] = [];
                 let status = rule_status(book, file, expected, inputs, details, links, text);
-                counts.checked++;
-                if status == "matching_rule" { counts.lines++; }
-                else {
+                if status == "matching_rule" { counts.checked++; counts.lines++; }
+                else if flag.integer(0) != 0 || status == "line_not_found" {
+                    counts.checked++;
                     let path = if file >= 0 { book.files[file].name } else { "-" };
-                    print("partial_rule\t", id, "\t", slot, "\t", expected, "\t", input.low, "\t", input.high, "\t", path, "\t", status, "\t", details);
+                    var draft: u8[>..] = [];
+                    if status == "line_not_found" || status == "unmatched_conditions" || status == "empty_template" {
+                        for c in text { draft.push(if c == '\t' || c == '\n' || c == '\r' { ' ' } else { c }); }
+                    }
+                    print("partial_rule\t", id, "\t", slot, "\t", expected, "\t", input.low, "\t", input.high, "\t", path, "\t", status, "\t", details, "\t", draft);
                 }
             }
         }
@@ -314,7 +318,10 @@ fn level_properties(f: DraftFields&, out: LevelProperty[>..]&) -> bool {
     return true;
 }
 
-fn has_description_line(text: u8[:], expected: u8[:]) -> bool {
+fn has_description_line(text: u8[:], raw: u8[:]) -> bool {
+    // The wiki keeps the visible rune label but not the client icon.
+    let icon, label, closed = split_once(raw, ">> ");
+    let expected = if closed && starts_with(icon, "<<ExpedRune") && !contains(icon, ' ') { label } else { raw };
     if find(str("<br>", text, "<br>"), str("<br>", expected, "<br>")) >= 0 { return true; }
     for line in split(text, "<br>") {
         if starts_with(line, "<span class=\"tooltip\" title=\"") && ends_with(line, str("\">", expected, "</span>")) { return true; }

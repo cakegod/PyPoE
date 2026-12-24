@@ -139,6 +139,8 @@ fn test_partial_description(t: Test&) {
 }
 
 fn test_visible_description(t: Test&) {
+    t.truth(profiling::has_description_line("[[Fire Rune]]", "<<ExpedRuneFire>> [[Fire Rune]]"));
+    t.is_false(profiling::has_description_line("[[Cold Rune]]", "<<ExpedRuneFire>> [[Fire Rune]]"));
     let tooltip = "<span class=\"tooltip\" title=\"Hidden\">Visible</span>";
     t.truth(profiling::has_description_line(tooltip, "Visible"));
     t.is_false(profiling::has_description_line(tooltip, "Hidden"));

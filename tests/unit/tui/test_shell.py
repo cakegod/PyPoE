@@ -3,6 +3,7 @@
 import asyncio
 import io
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -239,6 +240,7 @@ async def test_verify_is_immediate_download_requires_confirmation(ui: UI) -> Non
     from pypoe.tui.manage import Manage
 
     app, calls = ui
+    app.session.source = replace(app.session.source, game=1)
 
     async with app.run_test(size=(120, 36)) as p:
         await p.press(*"build", "enter")
@@ -284,6 +286,7 @@ async def test_version_lookup_does_not_authorize_download(
     from pypoe.tui.manage import Manage
 
     app, calls = ui
+    app.session.source = replace(app.session.source, game=1)
     lookups: list[int] = []
 
     def latest(game: int) -> PatchVersion:
@@ -327,6 +330,7 @@ async def test_first_run_and_source_change_return_to_search(ui: UI, tmp_path: Pa
         assert not calls
         manage = screen_of(app.screen, Manage)
         assert manage.actions.has_focus
+        assert not {"latest", "specific"}.intersection(o.id for o in manage.actions.options)
         await p.press("enter")
         await settle(app, p)
         browser = screen_of(app.screen, Browser)

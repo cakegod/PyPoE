@@ -139,7 +139,8 @@ Choose a cached build to switch immediately, or **Verify active build**
 to check its required files against the local manifest. You can also check
 specific tables. **Esc** cancels a check. Neither check repairs files.
 
-**Check latest build online…** asks before contacting the version service. You can also enter a specific version. Review the build and
+For PoE 2, use **Game data** in the [native browser](../../README.md#browse-without-python-linux).
+For PoE 1, **Check latest build online…** asks before contacting the version service. You can also enter a specific version. Review the build and
 cache destination, then select **Download build** to fetch missing or damaged files.
 `pypoe --offline tui` disables both network actions. No wiki changes are made.
 

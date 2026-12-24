@@ -122,3 +122,8 @@ extern "C" int32_t arrow_event(Bytes op, int64_t column, Bytes text, int64_t val
     }
     return write(nullptr, std::string(op.data, op.len).c_str(), column, text.data, text.len, value, number);
 }
+
+extern "C" int32_t staging_path(Bytes out) {
+    if (stage.empty() || stage.native().size() > size_t(out.len)) return 0;
+    return stage.native().copy(out.data, out.len);
+}

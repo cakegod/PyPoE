@@ -607,3 +607,10 @@ fn test_browser_sources(t: Test&) {
     var jobs: GemFile[>..] = [];
     t.truth(gem_jobs(batch, jobs) == 0 && jobs.len == 0);
 }
+
+fn test_workspace_sources(t: Test&) {
+    for value in ["1", "1.2/3", "../4", "1..2", "1.2.", ".1.2", "1.2?", "2.0%00"] { t.truth(!workspace_build(value)); }
+    t.truth(workspace_build("1.0.0.5.3"));
+    t.truth(bundle_path_ok("Folders/data/00/balance.datc64"));
+    for value in ["../escape", "/absolute", "dir/../bad", "x?url", "x%2f", "foo\\bar"] { t.truth(!bundle_path_ok(value)); }
+}

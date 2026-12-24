@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Find, review and save Path of Exile 2 wiki drafts from local data.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>PoE 2 wiki drafts | PyPoE</title>
 <style>
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: Console (deal 2/3, seed poe-wiki-editors-local-20c5·76c1b9db·2026-12-24·r0)
@@ -62,6 +62,13 @@ footer { min-height:56px; border-top:1px solid var(--line) }
   #items { flex:none; height:10rem } article { margin-top:20px }
   pre { flex:none; max-height:65dvh; padding:12px } select,button,a { font-size:1rem; min-height:44px }
 }
+dialog { width:min(30rem,94vw); background:var(--paper); color:var(--ink); border:1px solid var(--edge); border-radius:var(--radius); padding:22px }
+dialog::backdrop { background:var(--code); opacity:.78 }
+dialog section { gap:14px }
+dialog select { width:100% }
+dialog h3 { margin:8px 0 0; padding-top:16px; border-top:1px solid var(--line); font-size:1rem }
+#message { color:var(--amber); min-height:1.5em }
+#open { color:var(--code); background:var(--amber) }
 </style>
 <header>
 <h1>PyPoE / PoE 2 wiki drafts</h1>
@@ -70,7 +77,22 @@ footer { min-height:56px; border-top:1px solid var(--line) }
 <button type="button" value="bases" hidden>Base items</button>
 <button type="button" value="gems" hidden>Gems</button>
 </nav>
+<button id="manage" hidden>Game data</button>
 </header>
+<dialog id="manager" aria-labelledby="managerTitle">
+<section>
+<div class="heading"><h2 id="managerTitle">PoE 2 game data</h2><button id="close">Close</button></div>
+<small>Installed builds in .cache/pypoe2</small>
+<select id="builds" aria-label="Installed build"></select>
+<small id="empty" hidden>No local builds found. Download one to browse base items and gems.</small>
+<div class="tools"><button id="open">Open build</button><label><input id="remember" type="checkbox">Remember this build</label></div>
+<h3>Download game data</h3>
+<small>Check data.exiledata.dev for the latest version or enter a build number. Downloads require confirmation.</small>
+<input id="version" aria-label="Build number" placeholder="Build number" maxlength="64" autocomplete="off">
+<div class="tools"><button id="check">Check for updates</button><button id="install">Download…</button></div>
+<small id="message" role="status"></small>
+</section>
+</dialog>
 <noscript>Enable JavaScript to search, or use the PyPoE command line to export a draft.</noscript>
 <main>
 <section aria-label="Find drafts">
@@ -98,9 +120,10 @@ const data = JSON.parse(el('data').textContent);
 const tabs = document.querySelectorAll('nav button');
 let group, items;
 const fold = text => text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
-for (const tab of tabs) {
+for (const tab of tabs) prepare(tab);
+function prepare(tab) {
   const rows = data[tab.value];
-  if (!rows) continue;
+  if (!rows) return;
   tab.hidden = false;
   for (const [i,item] of rows.entries()) {
     item.search = fold(`${item.name} ${item.base_item}`);
@@ -188,5 +211,80 @@ function restore() {
 }
 window.onhashchange = restore;
 restore();
+if (data.workspace) {
+  const dialog = el('manager'), builds = el('builds'), manage = el('manage');
+  const message = el('message'), remember = el('remember'), version = el('version');
+  const controls = dialog.querySelectorAll('button:not(#close),input,select');
+  const updateLabel = () => { manage.textContent = data.build ? `Game data · ${data.build}` : 'Game data'; };
+  updateLabel();
+  manage.hidden = false;
+  manage.onclick = () => dialog.showModal();
+  el('close').onclick = () => dialog.close();
+  async function request(action) {
+    const response = await fetch('/data/'+action, {method:'POST', headers:{'X-PyPoE':'workspace'}});
+    if (!response.ok) throw new Error(action);
+    return response.json();
+  }
+  async function run(text, task) {
+    message.textContent = text;
+    for (const control of controls) control.disabled = true;
+    try { await task(); }
+    catch (err) {
+      message.textContent = err.message === 'latest' ? 'Cannot check for updates. Check your connection.' :
+        err.message.startsWith('install/') ? 'Installation failed. Check free space and the build number. Existing builds are unchanged.' :
+        err.message.startsWith('save/') ? 'Build opened but could not be remembered.' :
+        'Cannot load game data. Check the local server and build files.';
+      if (!dialog.open) dialog.showModal();
+    } finally {
+      for (const control of controls) control.disabled = false;
+      builds.disabled = el('open').disabled = !builds.length;
+    }
+  }
+  async function refresh() {
+    const result = await request('list');
+    result.builds.sort((a,b) => b.localeCompare(a,'en',{numeric:true}));
+    builds.replaceChildren(...result.builds.map(n => new Option(n,n)));
+    if (result.builds.includes(data.build)) builds.value = data.build;
+    el('empty').hidden = !!builds.length;
+    builds.hidden = !builds.length;
+    remember.checked = !!result.saved;
+    return result.saved;
+  }
+  async function load(build, persist) {
+    message.textContent = `Preparing drafts for ${build}…`;
+    const next = await request('open/'+build);
+    Object.assign(data,next);
+    for (const tab of tabs) if (tab.value !== 'items') prepare(tab);
+    openGroup(group === 'gems' ? 'gems' : 'bases');
+    builds.value = build;
+    updateLabel();
+    if (persist) await request(remember.checked ? 'save/'+build : 'forget');
+    message.textContent = '';
+    dialog.close();
+  }
+  el('open').onclick = () => run('', () => load(builds.value,true));
+  el('check').onclick = () => run('Checking the latest PoE 2 version…', async () => {
+    const latest = await request('latest');
+    version.value = latest;
+    message.textContent = `Latest build: ${latest}.` + ([...builds.options].some(o => o.value === latest) ? ' Already installed.' : ' Ready to download.');
+  });
+  el('install').onclick = () => {
+    const n = version.value.trim();
+    if (!/^\d+(\.\d+)+$/.test(n)) { message.textContent = 'Enter a build number such as 1.0.0.5.3.'; return; }
+    if ([...builds.options].some(o => o.value === n)) { builds.value = n; message.textContent = 'Already installed. Choose Open build.'; return; }
+    if (!confirm(`Download PoE 2 ${n} from the game CDN to .cache/pypoe2/${n}? Allow up to 2 GiB. Existing builds will not be replaced.`)) return;
+    run(`Downloading and verifying ${n}. Keep the server running…`, async () => {
+      await request('install/'+n);
+      await refresh();
+      builds.value = n;
+      message.textContent = `Installed ${n}. Choose Open build to use it.`;
+    });
+  };
+  run('Looking for installed builds…', async () => {
+    const saved = await refresh();
+    message.textContent = '';
+    if (saved && !data.build) { manage.textContent = `Loading ${saved}…`; try { await load(saved,false); } finally { updateLabel(); } }
+  });
+}
 </script>
 </html>

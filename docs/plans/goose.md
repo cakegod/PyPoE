@@ -7,8 +7,8 @@ The [wiki graph](../guides/maintainer.md) is frozen.
 ## Current engine boundary
 
 Use the [native build](../../README.md#build-the-experimental-native-cli-linux-x86-64)
-for offline work. Keep using Python for downloads, the terminal interface and
-live wiki updates. Shared help text isn't proof of native support.
+for offline work and new PoE 2 builds. Keep using Python for cache repairs,
+PoE 1 downloads, the terminal interface and live wiki updates.
 
 ## Direction
 

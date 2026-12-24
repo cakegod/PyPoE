@@ -630,3 +630,32 @@ fn test_guided_gem(t: Test&) {
     t.equal(draft, expected);
     t.equal(load(t, str(dir, "/draft.wiki")), "Keep this");
 }
+
+fn test_workspace(t: Test&) {
+    let repo = project_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    s.setup(".cache/pypoe2/1.0.2/Bundles2/_.index.bin", "index");
+    s.setup(".cache/pypoe2/1.0.3/manifest.json", "{}");
+    s.setup(".cache/pypoe2/.workspace", "1.0.2");
+    let builds, err = s.run("web-worker|list");
+    t.contains(builds, "\"1.0.2\"");
+    t.truth(find(builds, "1.0.3") < 0);
+    t.contains(builds, "\"saved\":\"1.0.2\"");
+    s.setup(".cache/pypoe2/1.0.2/Bundles2/_.index.bin", "index");
+    let saved = str(s.folder(), "/.cache/pypoe2/.workspace");
+    let written, save_error = s.run("web-worker|save/1.0.2");
+    t.equal(load(t, saved)[..], "1.0.2");
+    s.setup(".cache/pypoe2/.workspace", "1.0.2");
+    let preference = str(s.folder(), "/.cache/pypoe2/.workspace");
+    let cleared, clear_error = s.run("web-worker|forget");
+    t.truth(!file_exists(preference));
+    for action in ["open/../3", "open/1.2", "install/1.2#", "install/1..2", "save/1.0.3"] {
+        let empty, error = s.run(str("web-worker|", action), 1);
+        t.empty(empty);
+    }
+    s.setup(".cache/pypoe2/1.2/test", "original");
+    let path = str(s.folder(), "/.cache/pypoe2/1.2/test");
+    let empty, error = s.run("web-worker|install/1.2", 1);
+    t.contains(error, "already exists");
+    t.equal(load(t, path)[..], "original");
+}

@@ -1,5 +1,6 @@
 import commands;
 import cache_verify;
+import workspace;
 import schema_import;
 import quantifiers;
 import modifiers;
@@ -76,6 +77,7 @@ struct ParsedCommand {
 
 fn main() {
     let input = args();
+    if input.len == 3 && input[1] == "web-worker" { workspace(input[2]); return; }
     if input.len == 1 && browser_desktop() != 0 { browser_command(input[1..]); return; }
     if input.len > 1 && input[1] == "web" { browser_command(input[2..]); return; }
     run_cli(input) { request => true };

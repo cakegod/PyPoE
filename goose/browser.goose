@@ -54,7 +54,7 @@ fn browser_local(out: u8[>..]&, folder: u8[:], patch: u8[:], language: u8[:]) {
     out.push(']');
 }
 
-fn browser_page(folder: u8[:] = "", patch: u8[:] = "", language: u8[:] = "") -> u8[>..] {
+fn browser_page(folder: u8[:] = "", patch: u8[:] = "", language: u8[:] = "", live: bool = false) -> u8[>..] {
     let template = embed_file("browser.html");
     let marker = "<!--catalog-->";
     let at = find(template, marker);
@@ -76,6 +76,7 @@ fn browser_page(folder: u8[:] = "", patch: u8[:] = "", language: u8[:] = "") -> 
         }
         out.push(']');
     };
+    if live { out.append(",\"workspace\":true"); }
     if folder.len > 0 { browser_local(out, folder, patch, language); }
     out.push('}');
     out.append(template[at + marker.len..]);
@@ -102,7 +103,7 @@ fn browser_command(options: u8[:][:]) {
         i++;
     }
     if patch.len + language.len > 0 && folder.len == 0 { write_stderr(help); exit(2); }
-    let page = browser_page(folder, patch, language);
+    let page = browser_page(folder, patch, language, mode != "--html");
     if mode == "--html" { write_stdout(page); return; }
     if browser_serve(page, if mode == "--no-open" { 0 } else { 1 }) != 0 { fail("Cannot start the local browser. Try: pypoe web --html > items.html"); }
 }

@@ -1,2 +1,2 @@
-c_sources = ["unicode.c", "files.c", "browser.c", "table_io.cpp"];
-c_libs = ["icuuc", "stdc++", "dl", "pthread", "event"];
+c_sources = ["unicode.c", "files.c", "browser.c", "fetch.c", "table_io.cpp"];
+c_libs = ["icuuc", "stdc++", "dl", "pthread", "event", "curl"];

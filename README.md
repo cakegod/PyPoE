@@ -10,7 +10,11 @@ your computer. **It never publishes a wiki edit.**
 `.cache/goose/pypoe web`. Search the included PoE 2 uniques, check any
 review note and copy or save the draft. Press Ctrl+C to stop the local server.
 
-For base items and gems too, point the browser at a local PoE 2 build:
+Choose **Game data** to open a cached PoE 2 build or download a new one.
+Select **Remember this build** to reopen it next time. Use **Check for updates**
+to look up the latest version without downloading it.
+
+To open a build outside the cache:
 
 ```sh
 .cache/goose/pypoe web --data-dir /path/to/build
@@ -73,7 +77,7 @@ The native build does not require Python or uv. Install the
 build prerequisites. On Ubuntu, for example:
 
 ```sh
-sudo apt install git build-essential curl libicu-dev libbrotli-dev libssl-dev libevent-dev
+sudo apt install git build-essential curl libicu-dev libbrotli-dev libssl-dev libevent-dev libcurl4-openssl-dev
 ```
 
 From a fresh checkout:

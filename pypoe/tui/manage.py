@@ -396,7 +396,7 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
                 )
             )
         options.append(command_option("switch", f"Switch to PoE {3 - source.game}"))
-        if not self.session.offline:
+        if source.game != _POE2 and not self.session.offline:
             options.append(None)
             options.extend(
                 (
@@ -554,14 +554,9 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
         self.pending = build
         self.mode = "confirm"
         self.actions.display = self.field.display = False
-        size = (
-            "About 710 MiB for the default PoE 2 build. Actual size varies."
-            if self.session.source.game == _POE2
-            else "Size varies by build and is not known in advance."
-        )
         self.info.update(
             plain_text(
-                f"Download PoE {self.session.source.game} build {build} from poecdn.com?\n{size}\nMissing files will be added and damaged files may be replaced.\n\n{self.session.cache / build}"
+                f"Download PoE {self.session.source.game} build {build} from poecdn.com?\nSize varies by build.\nMissing files will be added and damaged files may be replaced.\n\n{self.session.cache / build}"
             )
         )
         require_scheduled(self.add_class("confirming"), "class update")

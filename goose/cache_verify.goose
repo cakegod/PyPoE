@@ -83,10 +83,23 @@ fn check_cache(root: u8[:], request: CacheRequest&) -> i64 {
     guard files else { return 0; }
     if !verified_file(root, files, "Bundles2/_.index.bin") { return 0; }
 
-    let full = request.tables.len == 0;
     var plan = CachePaths {};
     var index = storage::Index {};
     var scan = storage::DirectoryScan { request.game_id };
+    var bundles: bool[>..] = [];
+    if select_bundles(root, request, plan, index, scan, bundles) == 0 { return 0; }
+    var count = 1;
+    for needed, i in bundles {
+        if !needed { continue; }
+        let name = index.bundle_name(i);
+        if name.len == 0 || !verified_file(root, files, str("Bundles2/", name, ".bundle.bin")) { return 0; }
+        count++;
+    }
+    return count;
+}
+
+fn select_bundles(root: u8[:], request: CacheRequest&, plan: CachePaths&, index: storage::Index&, scan: storage::DirectoryScan&, bundles: bool[>..]&) -> i64 {
+    let full = request.tables.len == 0;
     if full {
         // Hash-only entries have no directory listing. Check the installed
         // layouts too, then merge the actual files discovered by the index.
@@ -101,7 +114,6 @@ fn check_cache(root: u8[:], request: CacheRequest&) -> i64 {
         for table in request.tables { if !plan.add_table(request.game_id, table) { return 0; } }
         if !storage::index_data(root, plan.paths, index) { return 0; }
     }
-    var bundles: bool[>..] = [];
     bundles.resize(index.offsets.len, false);
     var at = 0;
     var tables = 0;
@@ -131,15 +143,7 @@ fn check_cache(root: u8[:], request: CacheRequest&) -> i64 {
             bundles[number] = true;
         }
     }
-    if tables == 0 { return 0; }
-    var count = 1;
-    for needed, i in bundles {
-        if !needed { continue; }
-        let name = index.bundle_name(i);
-        if name.len == 0 || !verified_file(root, files, str("Bundles2/", name, ".bundle.bin")) { return 0; }
-        count++;
-    }
-    return count;
+    return tables;
 }
 
 fn verify_cache(request: CacheRequest&) {

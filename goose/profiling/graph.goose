@@ -89,25 +89,34 @@ fn impact<F>(g: Graph&, start: i64, hops: i64) {
 }
 
 fn impact_many<F>(g: Graph&, starts: i32[:], hops: i64) {
+    if starts.len == 0 { return; }
     var seen: bool[>..] = [];
     seen.resize(g.heads.len, false);
-    var queue: i32[>..] = [];
+    var first:  i32[>..] = [];
+    var second: i32[>..] = [];
     for start in starts {
-        if !seen[start] { seen[start] = true; queue.push(start); }
+        if !seen[start] { seen[start] = true; first.push(start); }
     }
-    var at = 0;
-    for depth in hops {
-        let end = queue.len;
-        if at == end { break; }
-        while at < end {
-            let current = queue[at]; at++;
+    // A visited row need not remain in the queue after its layer. Reuse
+    // both frontiers and retain only the visitation flags.
+    fn advance(from: i32[:], to: i32[>..]&, depth: i64) {
+        for current in from {
             g.each(current, true) { e =>
                 if !seen[e.src] {
                     seen[e.src] = true;
-                    queue.push(e.src);
-                    F(e.src as i64, depth + 1, current as i64);
+                    to.push(e.src);
+                    F(e.src as i64, depth, current as i64);
                 }
             };
+        }
+    }
+    for depth in hops {
+        if depth % 2 == 0 {
+            if first.len == 0 { break; }
+            advance(first[..], second, depth + 1); first.clear();
+        } else {
+            if second.len == 0 { break; }
+            advance(second[..], first, depth + 1); second.clear();
         }
     }
 }

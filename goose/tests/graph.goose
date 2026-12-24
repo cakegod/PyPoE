@@ -67,6 +67,27 @@ fn test_graph_checks_both_indexes(t: Test&) {
     g.relations[0].source = 0; t.truth(g.valid());
 }
 
+fn test_impact_frontier_order(t: Test&) {
+    var g = profiling::Graph {};
+    g.table(10); g.relation(0, 0, 0);
+    for link in [
+        [2, 0], [3, 0], [2, 0], [4, 1], [3, 1],
+        [5, 2], [6, 2], [1, 2], [6, 3], [7, 3], [7, 4], [0, 4],
+        [8, 6], [9, 5], [8, 7], [2, 9],
+    ] { g.add(link[0], link[1], 0); }
+    t.truth(g.valid());
+    let roots: i32[3] = [0, 0, 1];
+    var reached = str("");
+    g.impact_many(roots, 9) { node, depth, via => format(reached, node, ":", depth, ":", via, ";"); };
+    t.equal(reached[..], "2:1:0;3:1:0;4:1:1;6:2:2;5:2:2;7:2:3;8:3:6;9:3:5;");
+    reached.clear();
+    g.impact_many(roots, 2) { node, depth, via => format(reached, node, ":", depth, ":", via, ";"); };
+    t.equal(reached[..], "2:1:0;3:1:0;4:1:1;6:2:2;5:2:2;7:2:3;");
+    g.impact_many(roots, 0) { node, depth, via => t.fail("zero hops"); };
+    let empty: i32[0] = [];
+    g.impact_many(empty, 9) { node, depth, via => t.fail("empty roots"); };
+}
+
 fn test_review_dependencies(t: Test&) {
     var g = profiling::Graph {};
     g.table(3); g.table(0); g.table(2);

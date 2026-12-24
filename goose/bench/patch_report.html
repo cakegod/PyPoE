@@ -11,16 +11,100 @@ section:not([hidden]){display:flex;flex-direction:column;gap:.45rem;margin-top:1
 details{border:1px solid var(--line);border-radius:.5rem;padding:.7rem 1rem;background:#192432}details[open]{border-color:#637990}summary:hover{color:white;text-decoration:underline}summary span{display:inline-block;width:4rem;font-size:.86rem}mark{background:#ffbf91}
 article{margin:1rem 0;border-top:1px solid var(--line)}article p{font-size:.92rem}.unknown{color:#efbca9}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}pre{white-space:pre-wrap;padding:.75rem;margin:.5rem 0;background:#241f29;border-left:3px solid #e39797;font:14px/1.55 ui-monospace,monospace}pre+pre{background:#162e2c;border-color:#79d3b3}pre b{display:block;color:var(--muted);margin-bottom:.35rem}
 @media(max-width:46rem){.pair{grid-template-columns:1fr}nav{position:static}details{padding:.55rem}}
+.preview{display:block;color:var(--muted);margin-left:4rem}dialog{background:#192432;color:inherit;width:min(95%,58rem);border:1px solid var(--line)}dialog::backdrop{background:#0009}dialog select{max-width:80%}dialog div button{display:block;margin:.3rem 0;text-align:left;overflow-wrap:anywhere}
 </style>
 <body><main><nav hidden><input type="search" aria-label="Search drafts" placeholder="Name, ID, text or source…"><select aria-label="Topic"><option value="">All topics</option></select><select aria-label="Changes"><option value="">All changes</option><option>added</option><option>edited</option><option>removed</option><option>missed</option><option>unlinked fields</option></select><button>Reset</button><output aria-live="polite"></output></nav>
 <header><p>Path of Exile 2 · Generated wiki drafts, not live pages or official patch notes.</p>
 <details><summary>How to read this review</summary><p>Expand a draft to compare fields and inspect the complete wiki markup. Direct = a mapped DAT cell changed. Supporting = a related input changed. Context = a linked translation rule or graph node changed, not proof of the exact cause. Rows are zero-based in each build.</p><p>Missed = a new or edited draft the prediction did not flag. Predicted but unchanged IDs are listed separately. Section totals are for the full comparison.</p></details>
 <!--report-->
 </main>
+<dialog aria-label="Dependencies"><form method="dialog"><button>Close</button> <select aria-label="Review row"></select></form><p>Current build · one hop around review rows and their granted skills, not the full graph. → references · ← referenced by · [element]. Only selected gem edits are shown.</p><div></div></dialog>
 <script>
 const nav=document.querySelector('nav'), [topic,mode]=nav.querySelectorAll('select'), query=nav.querySelector('input');
 const sections=[...document.querySelectorAll('section')];
 for(const section of sections) topic.add(new Option(section.querySelector('h2').textContent));
+// Use rendered lines, not raw stat signs, to summarize gameplay changes.
+function summarize(card){
+  const changes=[];
+  for(const field of card.querySelectorAll('article')){
+    const name=field.querySelector('h3').textContent;
+    if(!/^(stat_text|skill_section\d+_text|quality_type1_stat_text|cast_time|gem_description|gem_tags|name|tags)$/.test(name))continue;
+    const [a,b]=[...field.querySelectorAll('pre')].map(p=>p.textContent.slice(p.firstChild.textContent.length).split('\n'));
+    // Cancel unchanged occurrences, including duplicate lines.
+    for(let i=a.length-1;i>=0;i--){const j=b.indexOf(a[i]);if(j>=0){a.splice(i,1);b.splice(j,1)}}
+    if(a.length||b.length)changes.push(`${name}: ${a.join(' / ')||'—'} → ${b.join(' / ')||'—'}`);
+  }
+  if(!changes.length){
+    const names=[...card.querySelectorAll('h3')].map(h=>h.textContent);
+    if(!names.length)return;
+    changes.push('Changed fields: '+names.join(', '));
+  }
+  const p=document.createElement('small');p.className='preview';
+  const text=changes.join(' · ');p.textContent=text.length>240?text.slice(0,240)+'…':text;
+  card.querySelector('summary').append(p);
+}
+function explore(data){
+  const links=new Map(), ids=new Map(), labels=new Map(), edits=new Map();
+  function add(map,key,value){if(!map.has(key))map.set(key,[]);map.get(key).push(value)}
+  for(const line of data.textContent.split('\n')){
+    const [kind,t,r,c,i,u,s,a,b]=line.split('\t');
+    if(kind==='review_link'){
+      const x=`${t} ${r}`,y=`${u} ${s}`;
+      add(links,x,{target:y,column:c,index:i,out:true});add(links,y,{target:x,column:c,index:i,out:false});
+    }else if(kind==='review_source'||kind==='review_item'){
+      const item=kind==='review_item',table=item?'BaseItemTypes.dat':t,node=`${table} ${item?r:c}`;
+      const id=JSON.parse(item?c:i);ids.set(`${table} ${id}`,node);labels.set(node,id);
+    }else if(kind==='level_change'){
+      add(edits,`${t.replace('PerLevel','')} ${r}`,`${t}.${i} · level ${c} · rows ${u} → ${s} · ${a} → ${b}`);
+    }else if(kind==='change')add(edits,`${t} ${i}`,`${t}.${r} · rows ${c} → ${i} · ${a} → ${b}`);
+  }
+  const label=node=>labels.has(node)?`${node} · ${labels.get(node)}`:node;
+  const dialog=document.querySelector('dialog'),body=dialog.querySelector('div'),select=dialog.querySelector('select');
+  for(const node of [...labels.keys()].sort())select.add(new Option(label(node),node));
+  function button(text,action){const el=document.createElement('button');el.textContent=text;el.onclick=action;return el}
+  function show(node){
+    body.replaceChildren();select.value=node;
+    const title=document.createElement('h3');title.textContent=label(node);body.append(title);
+    for(const text of edits.get(node)||[]){const p=document.createElement('p');p.textContent=text;body.append(p)}
+    for(const e of links.get(node)||[]){
+      body.append(button(`${e.out?'→':'←'} ${e.column}[${e.index}] · ${label(e.target)}`,()=>show(e.target)));
+    }
+    if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
+  }
+  select.onchange=()=>show(select.value);
+  if(select.length)document.querySelector('nav').append(button('Dependencies',()=>show(select.value||select.options[0].value)));
+  for(const card of document.querySelectorAll('.card')){
+    const summary=card.querySelector('summary');if(summary.querySelector('span').textContent==='removed')continue;
+    const topic=card.parentElement.querySelector('h2').textContent;
+    const table={Items:'BaseItemTypes.dat',Modifiers:'Mods.dat',Passives:'PassiveSkills.dat',Gems:'GemEffects.dat'}[topic];
+    const wiki=[...card.querySelectorAll('pre')].at(-1)?.textContent;
+    const id=topic==='Gems'?wiki?.match(/^\|gem_effect_id = (.+)$/m)?.[1]:summary.lastChild.textContent.trim();
+    const root=ids.get(`${table} ${id}`);if(!root)continue;
+    summary.after(button('Dependencies · '+root,()=>show(root)));
+    if(topic!=='Gems')continue;
+    const traces=new Map();
+    for(const skill of links.get(root)||[]){
+      if(!skill.out||!['GrantedEffect','AdditionalGrantedEffects'].includes(skill.column))continue;
+      const path=`${skill.column}[${skill.index}] → ${label(skill.target)}`;
+      if(edits.has(skill.target))add(traces,skill.target,path);
+      for(const src of links.get(skill.target)||[]){
+        if(!src.out||!['StatSet','AdditionalStatSets','ActiveSkill'].includes(src.column))continue;
+        if(edits.has(src.target))add(traces,src.target,`${path} · ${src.column}[${src.index}] → ${label(src.target)}`);
+      }
+    }
+    if(traces.size){
+      const group=document.createElement('details'),head=document.createElement('summary');
+      head.textContent='Related skill edits · context, not proof of cause';group.append(head);
+      for(const [node,paths] of traces){
+        for(const path of paths)group.append(button(path,()=>show(node)));
+        for(const text of edits.get(node)){const p=document.createElement('p');p.textContent=text;group.append(p)}
+      }
+      summary.nextElementSibling.after(group);
+    }
+  }
+}
+const references=document.querySelector('#references');if(references)explore(references);
+for(const card of document.querySelectorAll('.card'))summarize(card);
 const cards=[...document.querySelectorAll('.card')].map(card=>({card, text:card.textContent.toLowerCase(), kind:card.querySelector('span').textContent}));
 function filter(){
   const term=query.value.toLowerCase().trim(); let n=0;

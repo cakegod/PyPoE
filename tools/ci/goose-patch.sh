@@ -28,6 +28,6 @@ for kind in item mod passive gem; do
     "$out/compare" "$out/predictions.tsv" "$out/old.$kind" "$out/new.$kind" "$kind" > "$out/$kind.tsv"
     printf '%s\t' "$kind"; tail -1 "$out/$kind.tsv"
 done
-"$out/report" "$1" "$3" "$out/item.tsv" "$out/mod.tsv" "$out/passive.tsv" "$out/gem.tsv" > "$out/review.tmp"
+"$out/report" "$1" "$3" "$out/item.tsv" "$out/mod.tsv" "$out/passive.tsv" "$out/gem.tsv" "$out/predictions.tsv" > "$out/review.tmp"
 mv "$out/review.tmp" "$out/review.html"
 echo "Editor report: $out/review.html"

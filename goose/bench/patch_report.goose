@@ -6,7 +6,7 @@ import json;
 
 fn main() {
     let a = args();
-    if a.len != 7 { abort("expected OLD_PATCH NEW_PATCH ITEM_TSV MOD_TSV PASSIVE_TSV GEM_TSV"); }
+    if a.len != 7 && a.len != 8 { abort("expected OLD_PATCH NEW_PATCH ITEM_TSV MOD_TSV PASSIVE_TSV GEM_TSV [PREDICTIONS_TSV]"); }
     let head, tail, found = split_once(embed_file("patch_report.html"), "<!--report-->");
     if !found { abort("missing report template marker"); }
     var page: u8[>..] = [];
@@ -15,6 +15,10 @@ fn main() {
     for topic, i in ["Items", "Modifiers", "Passives", "Gems"] {
         var text: u8[>..] = [];
         if !read_file(a[3 + i], text) || !patch_report::section(page, topic, text) { abort(str("Invalid or incomplete comparison: ", a[3 + i])); }
+    }
+    if a.len == 8 {
+        var text: u8[>..] = [];
+        if !read_file(a[7], text) || !patch_report::explorer(page, text) { abort("Invalid review graph"); }
     }
     page.append(tail);
     print(page);

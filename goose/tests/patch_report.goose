@@ -26,3 +26,12 @@ fn test_membership(t: Test&) {
     t.is_false(patch_report::section(html, "Items", str(rows, summary, rows)));
     t.is_false(patch_report::section(html, "Items", str("field\t\"A\"\tname\tnull\t\"New\"\tunresolved\n", rows, summary)));
 }
+
+fn test_explorer(t: Test&) {
+    var html: u8[>..] = [];
+    let link = "review_link\tA.dat\t0\t<ref>\t1\tB.dat\t2\n";
+    t.truth(patch_report::explorer(html, str(link, "diff_summary\tadded\t1\n")));
+    t.truth(find(html, "&lt;ref&gt;") >= 0);
+    t.is_false(patch_report::explorer(html, link));
+    t.is_false(patch_report::explorer(html, "review_link\tbroken\ndiff_summary\tadded\t1\n"));
+}

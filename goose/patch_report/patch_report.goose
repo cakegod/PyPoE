@@ -136,3 +136,24 @@ fn section(out: u8[>..]&, topic: u8[:], text: u8[:]) -> bool {
     out.append("</section>\n");
     return true;
 }
+
+// Keep TSV in escaped text, not executable JS. Only retain the gem-specific
+// edits used by the trace, not every changed cell in the installation.
+fn explorer(out: u8[>..]&, text: u8[:]) -> bool {
+    out.append("<div hidden id=references>");
+    var done = false;
+    for line in split(text, '\n') {
+        let kind, rest, ok = split_once(line, '\t');
+        if kind == "diff_summary" { done = true; continue; }
+        var size = 0;
+        if kind == "review_link" { size = 7; }
+        else if kind == "review_source" || kind == "review_item" { size = 5; }
+        else if kind == "level_change" { size = 9; }
+        else if kind == "change" && (starts_with(rest, "ActiveSkills.dat\t") || starts_with(rest, "GrantedEffectStatSets.dat\t")) { size = 9; }
+        else { continue; }
+        if done || split(line, '\t').len != size { return false; }
+        escape(out, line); out.push('\n');
+    }
+    out.append("</div>");
+    return done;
+}

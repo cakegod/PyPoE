@@ -4,6 +4,7 @@ import .view;
 import .generation;
 import .reason;
 import .history;
+import .derive;
 import .inspector;
 import std;
 import os;
@@ -17,6 +18,7 @@ Usage: pypoe knowledge build STORE GAME PATCH CLIENT
   inspect ENTITY | sources ENTITY | explain ENTITY COLUMN | via ENTITY TABLE
   path ENTITY ENTITY | impact ENTITY HOPS | proof ENTITY TABLE [WITHDRAWN_ENTITY]
   motifs TABLE TABLE | rank ENTITY TABLE
+  derive RULE_FILE [WITHDRAW_EDGE] | recheck RUN_ID (experimental)
 Use KIND:ID or TABLE.dat:#ROW. Rows belong to one generation only.
 """;
 fn command(args: u8[:][:]) {
@@ -25,6 +27,7 @@ fn command(args: u8[:][:]) {
         build_store(args[1], if args[2] == "1" { 1 } else { 2 }, args[3], args[4]); return;
     }
     if args.len == 2 && args[0] == "generations" { generations(args[1]); return; }
+    if args.len == 3 && args[0] == "recheck" { recheck(args[1], args[2]); return; }
     if args.len >= 5 && args[0] == "history" { intervals(args[1], args[2], args[3..]); return; }
     let mode = args[0]; let pinned = args.len >= 4 && args[args.len - 2] == "--at";
     let a = args[..if pinned { args.len - 2 } else { args.len }];
@@ -36,7 +39,7 @@ fn command(args: u8[:][:]) {
     }
     let metadata = contains(["status", "coverage", "unresolved", "investigate", "diff"], mode);
     if (pinned && id.len != 64) || a.len < 2 || a[1].len == 0 || !((a.len == 2 && ((metadata && mode != "diff") || contains(["verify", "facts", "snapshot"], mode))) ||
-        (a.len == 3 && contains(["inspect", "sources", "diff"], mode)) || (a.len == 4 && contains(["rank", "via", "path", "impact", "explain", "motifs"], mode)) ||
+        (a.len == 3 && contains(["inspect", "sources", "diff", "derive"], mode)) || (a.len == 4 && contains(["rank", "via", "path", "impact", "explain", "motifs", "derive"], mode)) ||
         ((a.len == 4 || a.len == 5) && mode == "proof")) { write_stderr(help); exit(2); }
     with_generation(a[1], id, !metadata) { v, h =>
         print("generation\t1\t", h.generation);
@@ -44,6 +47,7 @@ fn command(args: u8[:][:]) {
         print(h.summary);
         if mode == "verify" { v.verify(h); }
         else if mode == "diff" { v.difference(h, a[2]); }
+        else if mode == "derive" { v.derive(h, a[2], if a.len == 4 { a[3] } else { "-1" }); }
         else if metadata {
             if mode != "status" {
                 var coverage = str(""); if !read_object(v.root, h.coverage, coverage) { abort("invalid knowledge coverage"); }

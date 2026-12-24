@@ -83,6 +83,7 @@ fn with_table<F>(v: View&, i: i64) {
 }
 fn investigate_entity(v: View&, a: u8[:][:]) {
     let mode = a[5];
+    if mode == "motifs" { v.motif_report(v.required_table(a[6]), v.required_table(a[7])); return; }
     let node = v.entity(a[6], mode == "history" || mode == "compare"); if node < 0 { return; }
     let table = v.g.owner(node);
     print("entity\t", v.label(node), "\t", v.inputs[table].path);
@@ -114,6 +115,22 @@ fn investigate_entity(v: View&, a: u8[:][:]) {
         return;
     }
     if mode == "sources" { v.g.each(node, true, edge); return; }
+    if mode == "proof" {
+        let target = v.required_table(a[7]);
+        let withdrawn: i32 = if a.len == 9 { v.entity(a[8]) } else { -1 };
+        var all: i64[>..] = []; var live: i64[>..] = [];
+        all.resize(v.inputs[target].rows, 0); live.resize(all.len, 0);
+        v.g.compose(node, target, withdrawn) { first, second, kept =>
+            let hit = v.g.edges[second].dst - v.g.bases[target];
+            all[hit]++; if kept { live[hit]++; }
+            print("term\t", first, "\t", second, "\t", if kept { "present" } else { "withdrawn" });
+            edge(v.g.edges[first]); edge(v.g.edges[second]);
+        };
+        for count, i in all {
+            if count > 0 { print("support\t", v.label(v.g.bases[target] + i as i32), "\t", count, "\t", live[i]); }
+        }
+        return;
+    }
     fn details(t: game::Table&, owner: i64, current: i32) {
         let row = current - v.g.bases[owner];
         var selected = -1;
@@ -413,4 +430,16 @@ fn mine(root: u8[:], specs: game::TableSpec[:], id: i64, a: u8[:][:]) {
         abort("table unavailable");
     }
     abort("unknown table");
+}
+
+fn motif_report(v: View&, source: i64, target: i64) {
+    let rows = v.inputs[source].rows;
+    let patterns = v.g.motifs(source, rows, target);
+    for p in patterns {
+        let x = v.g.relations[p.left]; let y = v.g.relations[p.right];
+        let first = words(v.specs[source].description); let second = words(v.specs[x.target].description);
+        let a, _, found = split_once(first[x.column], ':'); let b, encoding, good = split_once(second[y.column], ':');
+        print("motif\t", v.specs[source].name, "\t", a, "\t", v.specs[x.target].name, "\t", b, "\t", v.specs[target].name,
+            "\t", p.sources, "\t", rows, "\t", p.paths, "\t", p.first - v.g.bases[source], "\t", if p.gap < 0 { -1 } else { (p.gap - v.g.bases[source]) as i64 });
+    }
 }

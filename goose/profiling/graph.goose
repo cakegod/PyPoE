@@ -260,3 +260,40 @@ fn append_key(ids: Identities&, out: u8[>..]&, scope: u8[:], kind: u8[:], node: 
     if keyed { format(out, kind, ":", ids.identity(node)); }
     else { format(out, scope, "/", kind, ":", row); }
 }
+
+// Each edge pair is a conjunction; different pairs reaching the same node are
+// alternative proofs. A withdrawn middle record deactivates just its terms.
+fn compose<F>(g: Graph&, root: i32, target: i64, withdrawn: i32) {
+    var a = g.heads[root].outgoing;
+    while a >= 0 {
+        let first = g.edges[a]; var b = g.heads[first.dst].outgoing;
+        while b >= 0 {
+            let second = g.edges[b];
+            if g.relations[second.rel].target == target { F(a, b, first.dst != withdrawn); }
+            b = second.next;
+        }
+        a = first.next;
+    }
+}
+struct Motif { left: i32, right: i32, first: i32, last: i32, gap: i32, paths: i64 = 0, sources: i64 = 0 }
+fn motifs(g: Graph&, source: i64, rows: i64, target: i64) -> Motif[>..] {
+    var patterns: Motif[>..] = []; var seen = dictionary<u64, i64> {};
+    let base = g.bases[source];
+    for row in rows {
+        let node = base + row as i32;
+        g.compose(node, target, -1) { a, b, kept =>
+            let x = g.edges[a].rel; let y = g.edges[b].rel;
+            let key = ((x as u64) << 32) | (y as u64);
+            seen.update(key, patterns.len) { index =>
+                if index == patterns.len { patterns.push(Motif { x, y, node, base - 1, -1 }); }
+                let m = &patterns[index]; m.paths++;
+                if node != m.last {
+                    if m.gap < 0 && node > m.last + 1 { m.gap = m.last + 1; }
+                    m.last = node; m.sources++;
+                }
+            };
+        };
+    }
+    for m, i in patterns { if m.gap < 0 && m.last + 1 < base + rows { patterns[i].gap = m.last + 1; } }
+    return patterns;
+}

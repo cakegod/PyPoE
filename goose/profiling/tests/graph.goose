@@ -299,3 +299,19 @@ fn test_build_scoped_keys(t: Test&) {
     ids.append_key(text, "2@1.2", "Item", 1, 1, false);
     t.equal(text[..], "2@1.2/Item:1");
 }
+
+fn test_alternative_proofs(t: Test&) {
+    var g = profiling::Graph {}; g.table(2); g.table(2); g.table(2);
+    g.relation(0, 1, 1); g.add(0, 0, 0); g.add(0, 0, 1); g.add(0, 1, 2);
+    g.relation(1, 2, 2); g.add(0, 0, 0); g.add(1, 0, 0); g.add(1, 1, 1);
+    var results: i32[>..] = [];
+    var paths = 0;
+    g.compose(0, 2, 3) { a, b, kept =>
+        t.equal(g.edges[a].dst, g.edges[b].src); paths++;
+        if kept { results.push(g.edges[b].dst); }
+    };
+    t.equal(paths, 4); t.equal(results.len, 2); t.equal(results[0], 4); t.equal(results[1], 4);
+    let rules = g.motifs(0, 2, 2);
+    t.equal(rules.len, 1); t.equal(rules[0].paths, 4); t.equal(rules[0].sources, 1);
+    t.equal(rules[0].first, 0); t.equal(rules[0].gap, 1);
+}

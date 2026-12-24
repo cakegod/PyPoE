@@ -45,6 +45,10 @@ fn inference(a: u8[:][:]) {
     var memo: i64[>..] = []; memo.resize(db.rows.len, 0);
     for row, i in db.rows {
         let k = row.key;
+        if db.symbols[k.p][0] == '!' {
+            let predicate = db.symbols[k.p][1..];
+            print("review\t", i, "\t", db.lookup(predicate, db.symbols[k.a], db.symbols[k.b]), "\t", db.verdict(predicate, db.symbols[k.a], db.symbols[k.b]));
+        }
         print("tuple\t", i, "\t", db.symbols[k.a], "\t", db.symbols[k.p], "\t", db.symbols[k.b], "\t", row.base, "\t", initial[i], "\t", row.live, "\t", db.count_ways(i as i32, memo, 0));
         if plans.len > 0 && plans[i].cost >= 0 { print("plan\t", i, "\t", plans[i].cost, "\t", plans[i].term); }
     }
@@ -57,14 +61,14 @@ fn inference(a: u8[:][:]) {
 }
 fn main() {
     let a = args();
-    if (a.len == 5 && a[1] == "community") || (a.len == 7 && a[1] == "learn") { learning(a); return; }
+    if (a.len == 5 && (a[1] == "community" || a[1] == "embed")) || (a.len == 7 && a[1] == "learn") { learning(a); return; }
     if a.len == 4 && a[1] == "equal" {
         let result = profiling::equivalent(a[2], a[3]); if result < 0 { abort("invalid exact expression"); }
         print(if result == 1 { "equivalent" } else { "unproven" }); return;
     }
     if a.len == 3 && a[1] == "solve" { solve_file(a[2]); return; }
     if (a.len == 4 || a.len == 5) && (a[1] == "infer" || (a[1] == "plan" && a.len == 5)) { inference(a); return; }
-    abort("learn OLD NEW KIND FIELD TARGET | community FACTS KIND FIELD | equal LEFT RIGHT | solve CNF | infer FACTS RULES [SIGNED_UPDATES] | plan FACTS RULES COSTS");
+    abort("learn OLD NEW KIND FIELD TARGET | embed FACTS KIND FIELD | community FACTS KIND FIELD | equal LEFT RIGHT | solve CNF | infer FACTS RULES [SIGNED_UPDATES] | plan FACTS RULES COSTS");
 }
 fn solve_file(path: u8[:]) {
     let text = input(path); var conditions = profiling::Conditions {};
@@ -86,8 +90,16 @@ fn outcome(m: Confusion&, guess: bool, positive: bool) {
 fn metrics(m: Confusion&, name: u8[:]) { print("held_out\t", name, "\t", m.tp, "\t", m.fp, "\t", m.fn_count, "\t", m.tn); }
 fn learning(a: u8[:][:]) {
     var p = profiling::Panel {};
-    if a[1] == "community" {
+    if a[1] == "community" || a[1] == "embed" {
         block { let text = input(a[2]); if !p.sample(text, a[3], "", "", false, a[4]) { abort("invalid projection"); } }
+        if a[1] == "embed" {
+            let vectors = p.embed();
+            for vector, i in vectors {
+                var line = str("embedding\t", p.entities[i].key);
+                for x in vector.x { format(line, "\t", x); } print(line);
+            }
+            print("end\t", vectors.len); return;
+        }
         let groups = p.communities();
         for id, i in groups { print("group\t", id, "\t", p.entities[i].key); }
         print("end\t", p.entities.len, "\t", p.features.len, "\t", p.contacts.len); return;

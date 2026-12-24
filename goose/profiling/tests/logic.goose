@@ -46,3 +46,12 @@ fn test_recipe_plan(t: Test&) {
     db.change(2, -1); let other = db.cheapest(costs); t.equal(other[target].cost, 9);
     db.change(target, -1); let none = db.cheapest(costs); t.equal(none[target].cost, -1);
 }
+
+fn test_truth_maintenance(t: Test&) {
+    var db = profiling::Logic {}; t.truth(db.program("can ?a ?b client ?a ?b"));
+    t.truth(db.ingest("I:a\tclient\tI:b\nI:a\t!can\tI:b\n")); db.close_rules();
+    t.equal(db.verdict("can", "I:a", "I:b"), "conflicting");
+    db.change(db.lookup("client", "I:a", "I:b"), -1); t.equal(db.verdict("can", "I:a", "I:b"), "refuted");
+    db.change(db.lookup("!can", "I:a", "I:b"), -1); t.equal(db.verdict("can", "I:a", "I:b"), "unknown");
+    db.change(db.lookup("client", "I:a", "I:b"), 1); t.equal(db.verdict("can", "I:a", "I:b"), "supported");
+}

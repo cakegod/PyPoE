@@ -36,6 +36,9 @@ fn program(db: Logic&, text: u8[:]) -> bool {
         for i in fields.len / 3 {
             let name = fields[3 * i]; if starts_with(name, "?") { return false; }
             let p = db.symbol(name); db.predicates.insert(db.symbols[p], p);
+            if name == "!" || starts_with(name, "!!") { return false; }
+            let opposite = if name[0] == '!' { db.symbol(name[1..]) } else { db.symbol(str("!", name)) };
+            db.predicates.insert(db.symbols[opposite], opposite);
             var args: i32[2] = [0; 2];
             for k in 2 {
                 let field = fields[3 * i + k + 1];
@@ -231,4 +234,14 @@ fn cheapest(db: Logic&, costs: i64[:]) -> RouteCost[>..] {
         if !changed { break; }
     }
     return best;
+}
+
+// Explicit negative evidence is independent, not negation by absence.
+fn verdict(db: Logic&, predicate: u8[:], subject: u8[:], object: u8[:]) -> const u8[:] {
+    let yes = db.lookup(predicate, subject, object); let no = db.lookup(str("!", predicate), subject, object);
+    let supports = yes >= 0 && db.rows[yes].live; let rejects = no >= 0 && db.rows[no].live;
+    if supports && rejects { return "conflicting"; }
+    if supports { return "supported"; }
+    if rejects { return "refuted"; }
+    return "unknown";
 }

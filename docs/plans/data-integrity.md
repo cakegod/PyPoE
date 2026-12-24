@@ -65,3 +65,25 @@ awk -F '\t' '$1=="fact" {print $2 "\t" $3 "\t" $4}' "$out/evidence.tsv" > "$out/
 ```
 
 `facts` requires nonempty, unambiguous IDs. `snapshot` also includes anonymous endpoints scoped to game and patch; use it for **one build only**. `identity` maps kinds to client files and reports keyed row counts. `fact` appends evidence type, source row, column, list element and target row to each triple. Literal properties are selected DAT cells encoded as JSON, not calculated mechanics. `projection` counts properties, emitted references and omitted references. Keep the build and layout header with the evidence.
+
+## Research queries
+
+Use the same `kg` helper. Results are hypotheses or observations, never exporter rules.
+
+```bash
+kg mine GrantedEffectsPerLevel.dat GrantedEffect
+kg motifs BaseItemTypes.dat Stats.dat
+kg proof Item:Metadata/Items/Rings/RingDemigods1 Stats.dat Modifier:AllAttributesImplicitDemigodRing1
+kg rank Stat:fire_damage_+% Mods.dat
+kg align Mods.dat 1.0.0.5.3 .cache/pypoe2/1.0.0.5.3
+kg replay Stat:fire_damage_+% 1.0.0.5.3 .cache/pypoe2/1.0.0.5.3 15 20
+```
+
+- `mine` compares a field with every other field, using list lengths and excluding missing values pairwise. After column index/name and feature type: paired rows, distinct left/right/pairs, complete composite key candidate, right entropy, mutual information, BIC gain in bits, first two rows contradicting each dependency direction (`-1` if none). A unique determinant trivially predicts anything. Prefer repeatable gains on held-out builds.
+- `motifs` counts typed two-edge paths, distinct source rows, and a first example and gap. `proof` lists each supporting edge pair and counts paths before and after optionally withdrawing one intermediate row. Paths are not independent observations or proof of gameplay.
+- `rank` returns up to 20 related records by personalized PageRank divided by occurrence degree. The walk follows both directions and restarts at the seed. Scores are not confidence estimates.
+- `route` marks interior nodes unavoidable even by longer detours within that tree. `history` appends observed intervals for scalar/list properties and independently keyed references; a gap breaks the interval. Require `series_end`.
+- `align` hides source IDs, excludes self-table links and matches unique outgoing signatures. `shape_summary` gives table, old/new rows, predictions, predictions with comparable IDs, agreements and abstentions. Review disagreements; do not infer a rename automatically.
+- `replay` shows old rule/old input, old rule/new input, new rule/old input and new rule/new input. Supply nonzero signed 32-bit test values. Only direct, unambiguous single-stat English rules are evaluated; this is not a full article replay.
+
+For temporal recovery use `profile GAME PATCH ROOT suggest OLD_PATCH OLD_ROOT`. `control` checks distinct unchanged ordinals against the predicted destination: stationary, moved, unknown, first mismatch and expected ordinal. It does not change predictions. The separate `explore` tool writes `.priorities.tsv` beside the full playtest plan; gain counts newly covered skills, supports and actor-specific transition types.

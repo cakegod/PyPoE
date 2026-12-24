@@ -247,3 +247,42 @@ fn numbered_stat(fields: GemField[:], key: u8[:]) -> const u8[:] {
     if !ends_with(key, "_value") || find(key, "_stat") < 0 { return ""; }
     return gem_value(fields, str(key[..key.len-6], "_id"));
 }
+
+// A non-droppable gem can still be granted by a passive. An old disable
+// notice warrants editorial review, not a claim about current availability.
+fn article_hold(fields: GemField[:], raw: u8[:], title: u8[:]) -> const u8[:] {
+    if gem_value(fields, "removal_version").len > 0 || folded(gem_value(fields, "is_in_game")) == "false" { return "Historical"; }
+    if find(folded(gem_value(fields, "drop_text")), "only acquired in early access standard league") >= 0 { return "Legacy trade"; }
+    if find(raw, str("Disabled the ", title, " Support Gem.")) >= 0 { return "Disable notice"; }
+    return "";
+}
+
+// Compare visible text. Only mask unsigned magnitudes: signs, units and
+// section names must still match. Lower-bound changes must preserve every max.
+fn text_delta(before: u8[:], after: u8[:]) -> const u8[:] {
+    if before == after { return "Presentation"; }
+    if before.len == 0 { return "Client only"; }
+    if after.len == 0 { return "Wiki only"; }
+    fn shape(text: u8[:], ranges: bool) -> u8[>..] {
+        var out = str(""); var i = 0;
+        while i < text.len {
+            if !digit(text[i]) { out.push(text[i]); i++; continue; }
+            let start = i;
+            while i < text.len && digit(text[i]) { i++; }
+            if i+1 < text.len && text[i] == '.' && digit(text[i+1]) {
+                i++; while i < text.len && digit(text[i]) { i++; }
+            }
+            if !ranges { out.push(0); }
+            else if start > 0 && text[start-1] == '(' && i+1 < text.len && text[i] == '-' && digit(text[i+1]) { out.push('0'); }
+            else { out.append(text[start..i]); }
+        }
+        return out;
+    }
+    if shape(before, true) == after { return "Zero lower bound"; }
+    if shape(before, false) == shape(after, false) { return "Numbers"; }
+    var lines = 0;
+    for line in split(before, "<br>") { lines--; }
+    for line in split(after, "<br>") { lines++; }
+    if lines != 0 { return if lines > 0 { "More client lines" } else { "More wiki lines" }; }
+    return "Wording or effect";
+}

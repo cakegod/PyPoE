@@ -66,3 +66,21 @@ fn test_catalogue_fields(t: Test&) {
     t.equal(review_kind("drop_text", "edited", ""), "Preserve");
     t.equal(review_kind("level7_cost", "10", "11"), "Number");
 }
+
+fn test_review_evidence(t: Test&) {
+    var f: GemField[>..] = [];
+    t.equal(project_item_article("{{Item|drop_enabled=false}}", f), "");
+    t.equal(article_hold(f, "", "Example"), "");
+    t.equal(article_hold(f, "* Disabled the Example Support Gem.", "Example"), "Disable notice");
+    t.equal(article_hold(f, "* Disabled the Other Support Gem.", "Example"), "");
+    f = [];
+    t.equal(project_item_article("{{Item|removal_version=1.0.0}}", f), "");
+    t.equal(article_hold(f, "", "Example"), "Historical");
+    t.equal(text_delta("(1.5-30)% speed", "(0-30)% speed"), "Zero lower bound");
+    t.equal(text_delta("(1-30)% speed", "(0-31)% speed"), "Numbers");
+    t.equal(text_delta("1.5 seconds", "1.6 seconds"), "Numbers");
+    t.equal(text_delta("+5% speed", "-5% speed"), "Wording or effect");
+    t.equal(text_delta("1 more", "1 more<br>2 less"), "More client lines");
+    t.equal(text_delta("1 more", ""), "Wiki only");
+    t.equal(text_delta("1 more", "1 more"), "Presentation");
+}

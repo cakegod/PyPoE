@@ -14,6 +14,7 @@ import dictionary;
 // Resolve a snapshot by explicit metadata and skill ID, never by display name.
 root struct Catalogue {
     seen: bool[>..] = [],
+    text: u8[>..] = [], holds: u8[>..] = [],
     numbers: u8[>..] = [], tables: u8[>..] = [],
     html: u8[>..] = [], log: u8[>..] = [], fields: u8[>..] = [],
     total: i64 = 0, compared: i64 = 0, changes: i64 = 0, reordered: i64 = 0,
@@ -66,6 +67,8 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
         let saved = prior.pages.get(key);
         if saved && !old.parse_fields(saved) { abort(key); }
     }
+    let hold = article_hold(live, raw, title);
+    if hold.len > 0 { format(c.holds, title, "\t", rev, "\t", key, "\t", hold, "\n"); }
     var numeric = 0; var body = str(""); var changes = 0; var order = false;
     let equivalent = equivalent_static(live, fresh);
     fn cell(value: u8[:]) { body.append("<td>"); patch_report::escape(body, value); body.append("</td>"); }
@@ -73,13 +76,17 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
         if before == after { return; }
         if equivalent && starts_with(field, "static_stat") { order = true; return; }
         var kind = str(review_kind(field, before, after));
-        if before.len > 0 && after.len > 0 && (kind == "Description" || kind == "Quality" || kind == "Gemling") && profiling::visible_quality(before) == profiling::visible_quality(after) { kind = str("Presentation"); }
+        if kind == "Description" || kind == "Quality" || kind == "Gemling" {
+            let delta = text_delta(profiling::visible_quality(before), profiling::visible_quality(after));
+            format(c.text, title, "\t", rev, "\t", key, "\t", field, "\t", kind, "\t", delta, "\t", hold, "\n");
+            format(kind, " · ", delta);
+        }
         if field == "gem_effect_id" && before.len == 0 { kind = str("Identity"); }
         if kind == "Number" {
             let old_id = numbered_stat(live, field); let current = numbered_stat(fresh, field);
             if ends_with(field, "_value") && (old_id.len == 0 || old_id != current) { kind = str("Stat association"); }
             else {
-                numeric++;
+                if hold.len == 0 { numeric++; }
                 let prev = old.values.get(field);
                 let same_skill = old.values.get("skill_id");
                 var comparable = prev && same_skill && same_skill[..] == skill;
@@ -88,6 +95,7 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
                     if !stat || stat[..] != current { comparable = false; }
                 }
                 if comparable && prev && prev[..] == before { kind = str("Prior client"); }
+                if hold.len > 0 { kind = str("Hold: ", hold); }
                 format(c.numbers, title, "\t", rev, "\t", field, "\t", current, "\t", before, "\t", after, "\t", key, "\t", kind, "\t");
                 if comparable && prev { c.numbers.append(prev[..]); }
                 c.numbers.push('\n');
@@ -100,8 +108,9 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
     for f in fresh { change(f.key, gem_value(live, f.key), f.value); }
     for f in live { if !(any(fresh) { it.key == f.key }) { change(f.key, f.value, ""); } }
     if order { c.reordered++; }
-    status(if changes > 0 { "review" } else if order { "reordered" } else { "match" });
-    if numeric > 0 { c.html.append("<details class=number><summary>Numeric review · "); } else { c.html.append("<details><summary>"); } patch_report::escape(c.html, title);
+    status(if hold.len > 0 { hold } else if changes > 0 { "review" } else if order { "reordered" } else { "match" });
+    if hold.len > 0 { format(c.html, "<details class=hold><summary>Preserve · ", hold, " · "); }
+    else if numeric > 0 { c.html.append("<details class=number><summary>Numeric review · "); } else { c.html.append("<details><summary>"); } patch_report::escape(c.html, title);
     format(c.html, " · ", changes, " differences", if order { " · equivalent stat order change" } else { "" }, "</summary><p><a href='https://www.poe2wiki.net/index.php?oldid=", rev, "'>Wiki revision ", rev, "</a> · ");
     patch_report::escape(c.html, key); c.html.append("</p><pre>");
     for line in split(routes, '\n') {
@@ -126,11 +135,13 @@ fn main() {
     var prior = profiling::ItemDrafts {}; var previous = str("");
     if a[4] != "-" && (!read_file(a[4], previous) || !prior.index_items(previous, "gem")) { abort(a[4]); }
     c.seen.resize(index.ids.len, false);
+    c.holds.append("article\trevision\tdraft\treason\n");
+    c.text.append("article\trevision\tdraft\tfield\tcategory\tdifference\thold\n");
     c.numbers.append("article\trevision\tfield\tstat_id\twiki\tclient\tdraft\tcategory\tprevious\n");
     c.tables.append("article\trevision\trows\theader\n");
     c.log.append("article\trevision\tstatus\n"); c.fields.append("article\trevision\tdraft\tcategory\tfield\n");
-    c.html.append("<!doctype html><meta charset=utf-8><title>Gem review</title><style>body{font:16px system-ui;margin:3%}details{border-bottom:1px solid #ccc;padding:.4em}summary{cursor:pointer;color:#064775}table{width:100%;table-layout:fixed}td,th{overflow-wrap:anywhere;vertical-align:top;padding:.4em;text-align:left}tr:nth-child(even){background:#eff6fa}.number summary{color:#9e3b18;font-weight:bold}body:has(#num:checked) details:not(.number){display:none}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>Gem comparison · ");
-    patch_report::escape(c.html, a[1]); c.html.append("</h1><p>Prior client = wiki agrees with the supplied older draft. Differences are not verdicts. Preserve wiki-only text. Acquisition evidence does not establish live availability. Source rows show skill, relation, source and link.</p><label><input id=num type=checkbox> Show only pages with numeric review</label>");
+    c.html.append("<!doctype html><meta charset=utf-8><title>Gem review</title><style>body{font:16px system-ui;margin:3%}details{border-bottom:1px solid #ccc;padding:.4em}summary{cursor:pointer;color:#064775}table{width:100%;table-layout:fixed}td,th{overflow-wrap:anywhere;vertical-align:top;padding:.4em;text-align:left}tr:nth-child(even){background:#eff6fa}.number summary{color:#9e3b18;font-weight:bold}body:has(#num:checked) details:not(.number),body:has(#hide:checked) .hold{display:none}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>Gem comparison · ");
+    patch_report::escape(c.html, a[1]); c.html.append("</h1><p>Prior client = wiki agrees with the supplied older draft. Differences are not verdicts. Preserve wiki-only text. Acquisition evidence does not establish live availability. Source rows show skill, relation, source and link.</p><label><input id=num type=checkbox> Show only pages with numeric review (excludes holds)</label> <label><input id=hide type=checkbox> Hide protected articles</label>");
     for path in a[5..] {
         var raw = str(""); if !read_file(path, raw) { abort(path); }
         let valid = profiling::wiki_snapshot(raw) { title, revision, content => c.compare_page(index, prior, title, revision, content, routes, sources); };
@@ -138,6 +149,7 @@ fn main() {
     }
     var unmatched = str(""); for id, i in index.ids { if !c.seen[i] { format(unmatched, id, "\n"); } }
     fn save(ext: u8[:], data: u8[:]) { if !write_file(str(a[3], ext), data) { abort(ext); } }
+    save(".holds.tsv", c.holds); save(".descriptions.tsv", c.text);
     save(".numbers.tsv", c.numbers); save(".tables.tsv", c.tables);
     save(".html", c.html); save(".pages.tsv", c.log); save(".fields.tsv", c.fields); save(".unmatched.txt", unmatched);
     print("titles ", c.total, " compared ", c.compared, " differences ", c.changes, " reordered ", c.reordered);

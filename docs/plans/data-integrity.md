@@ -831,3 +831,76 @@ entity reports and all prior catalogue outputs matched byte-for-byte, as did old
 snapshot deltas/impacts and two runs of the four new reports. Firefox rendered
 the Fire Trap paths. Native-only tests: graph (9/56), semantic (13/69), articles
 (46/406) cases/assertions in debug and compiled modes; no Python cases reassigned.
+
+## Phase 3.31 — Repeated changes, support checks and numeric evidence
+
+Use the Phase 3.30 `--explore` command. The new reports are offline and
+read-only. Open `graph.html` in a browser; the overview links to groups and
+mechanic topics. **Support changes** searches both ends of a changed pair.
+Open a primary `Skill` (not a `Gem` draft) to see its current checks. Select
+**Numeric note checks** for claims with linked subjects, or use the overview
+for the full list, including unresolved subjects.
+
+- `graph.patterns.tsv`: at least two distinct existing skills or stat sets share
+  a type addition/removal or direction of numeric change. Type positions do not
+  matter; active, minion and support-added roles are labelled separately.
+  Curves require identical level coverage. A larger stored number is not
+  necessarily a buff, and a group is not evidence that the notes omitted it.
+- `graph.supports-old.tsv` / `graph.supports-new.tsv`: primary effect IDs,
+  not article titles. Read numbered allowed/excluded rules as postfix AND,
+  OR and NOT, with unjoined alternatives ORed. `P` passes base types only;
+  `N` lacks the required types, `X` matches an exclusion, `B` cannot be
+  supported, `S` has a no-sockets marker. `M` needs minion context, `W` a
+  weapon check, `Q` quality context, `?` missing/invalid evidence (including
+  sparse or over-32-token rules). This doesn't simulate secondary effects,
+  supports changing other skills' types, actual equipment or gameplay benefit.
+- `graph.supports.tsv`: changed checks for pairs present on **both** axes in
+  both patches. `graph.supports-roster.tsv`: passing pairs where a primary
+  skill or support is present on only one side. Absence isn't a failed rule.
+- `graph.claims.tsv`: requires the optional saved article and version inputs.
+  A narrow grammar checks attack-damage endpoints, a channelled movement
+  penalty and removal of a support cost multiplier. Resolve article → exact
+  variant → named effect and role before reading the property. Ambiguous,
+  missing or different identities do not get a verdict. Approximate crossbow
+  reductions are level-20 samples only. Other wording is not audited. The
+  saved version page is the wiki's copy, not an independent official source.
+- `goose/data/mechanic-topics.tsv`: one exact stat or type ID per row; only
+  IDs present in that client get links. The 22 topic pages show related
+  changed records, including modifiers and exclusions, not an exhaustive
+  list of skills that can cause a mechanic.
+
+### Replay: 1.0.0.5.3 → 1.0.1.1, wiki revision 155351
+
+95 topic links per client, 68,508 current IDs and 206,547 links. 22 groups
+across 74 distinct records. All eight trap throws gained `UsableWhileMoving`;
+Weaver's Trap gained it as an added type. Each throw already had
+`can_perform_skill_while_moving` and a −70% movement modifier on both builds.
+Test Mobility and Deliberation first, rather than inferring a movement buff.
+
+636 primary skills × 698 then 700 supports. All 157 changed checks went
+from `N` to `P`: 16 for trap throws and 141 for Heart of Ice after gaining
+`Hit`. The notes describe a Heart of Ice damage-support fix, not a guarantee
+that each pairing is useful. Toxic Residue (7) and Scattered Fragments (4)
+add 11 separate passing pairs. Detonate gained `Spell` but has no sockets.
+Six exact checks matched across Fire Trap, Shadow Extraction's Backstab,
+Blade Vortex and Streamlined Rounds. All six crossbow samples were lower.
+
+Native `measure.c`, median time and maximum peak RSS of three paired runs,
+with the same article order: current entity extraction 1.995 → 2.019 s
+(237 → 237 MiB), previous extraction 1.956 → 1.981 s (235 → 234 MiB),
+comparison and HTML generation 1.077 → 1.087 s (230 → 233 MiB). These are
+local measurements, not a speedup claim. All non-topic facts and the existing
+change, impact and article reports matched byte-for-byte for the same inputs.
+The full offline wrapper completed through the original nine files; the final
+explorer was replayed on those raw outputs after adding the separate roster.
+All ten files reproduced. Different shell glob orders affected article order,
+not revision identities or paths (`LC_ALL=C` in the wrapper). Without wiki
+inputs, article and claim TSVs were header-only; group and support reports
+were unchanged. Firefox displayed the overview, Fire Trap checks, movement
+topic and Toxic Residue's seven candidate pairings.
+
+Native-only inventory: `goose/tests/patterns.goose` (9 cases / 59 assertions)
+covers series validation, membership vs. ordering, postfix gates, matrix and
+roster alignment, claim grammar, ambiguity, discrepancies and topic IDs.
+`tools/goose-test verify-many goose/tests/{patterns,graph,semantic,articles}.goose`
+passed 77 cases and 590 assertions per backend. No Python cases reclassified.

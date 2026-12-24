@@ -57,9 +57,13 @@ fn inference(a: u8[:][:]) {
 }
 fn main() {
     let a = args();
+    if a.len == 4 && a[1] == "equal" {
+        let result = profiling::equivalent(a[2], a[3]); if result < 0 { abort("invalid exact expression"); }
+        print(if result == 1 { "equivalent" } else { "unproven" }); return;
+    }
     if a.len == 3 && a[1] == "solve" { solve_file(a[2]); return; }
     if (a.len == 4 || a.len == 5) && (a[1] == "infer" || (a[1] == "plan" && a.len == 5)) { inference(a); return; }
-    abort("solve CNF | infer FACTS RULES [SIGNED_UPDATES] | plan FACTS RULES COSTS");
+    abort("equal LEFT RIGHT | solve CNF | infer FACTS RULES [SIGNED_UPDATES] | plan FACTS RULES COSTS");
 }
 fn solve_file(path: u8[:]) {
     let text = input(path); var conditions = profiling::Conditions {};

@@ -174,7 +174,7 @@ fn batch_project(root: u8[:], build: u8[:], lang: u8[:], name: u8[:], job: Batch
     var rows = RowOptions {};
     if name == "uniques" { batch_uniques(job); return; }
     if name == "area" || name == "areas" { area_batch(root, build, lang, job.game, job); return; }
-    if !first && name == "mods" { mod_export(root, build, lang, r, rows, false, out, true, job); return; }
+    if name == "mods" { mod_export(root, build, lang, r, rows, false, out, true, job); return; }
     if !first && (name == "passive" || name == "alternate passive") {
         // Standalone --all includes both tables. Batch owns two separate jobs.
         r.every = false; rows.alternate = name == "alternate passive";

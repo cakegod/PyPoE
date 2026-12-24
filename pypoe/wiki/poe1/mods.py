@@ -38,7 +38,7 @@ class ModParser(ModBuilder, parser.BaseParser):
                 data.base_path,
                 data.patch.value if data.patch else "",
                 data.language,
-                parsed_args.format,
+                "lua" if parsed_args.format == "module" else parsed_args.format,
                 *(str(row.rowid) for row in group),
             )
             if result.returncode:

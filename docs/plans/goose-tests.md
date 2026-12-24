@@ -89,7 +89,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe1/test_destinations.py | 0 | 0 | 0 | 5 |
 | tests/unit/wiki/poe1/test_inventory.py | 0 | 0 | 0 | 6 |
 | tests/unit/wiki/poe1/test_maps.py | 0 | 0 | 0 | 20 |
-| tests/unit/wiki/poe1/test_native_mods.py | 0 | 0 | 0 | 4 |
+| tests/unit/wiki/poe1/test_native_mods.py | 0 | 0 | 0 | 5 |
 | tests/unit/wiki/poe1/test_poe1_artwork.py | 0 | 0 | 0 | 21 |
 | tests/unit/wiki/poe1/test_poe1_audit.py | 0 | 0 | 0 | 10 |
 | tests/unit/wiki/poe1/test_poe1_items.py | 0 | 45 | 0 | 7 |
@@ -150,4 +150,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 13 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 34 | 3079 | 1 | 1907 |
+| Total | 34 | 3079 | 1 | 1908 |

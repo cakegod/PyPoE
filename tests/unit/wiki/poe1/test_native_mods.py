@@ -86,3 +86,13 @@ def test_native_modifier_worker_fails_closed(response: SimpleNamespace, error: s
         pytest.raises(RuntimeError, match=error),
     ):
         _source().export(BuilderOptions(game=1), [cast("Row", cast("object", FakeRow(0)))])
+
+
+def test_native_modifier_translates_legacy_module_format() -> None:
+    with patch("pypoe.wiki.poe1.mods.native.run", side_effect=_reply) as worker:
+        pages = _source().export(
+            BuilderOptions(game=1, format="module"),
+            [cast("Row", cast("object", FakeRow(0)))],
+        )
+    assert worker.call_args.args[4] == "lua"
+    assert pages[0].internal_name == "Mod0"

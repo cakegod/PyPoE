@@ -26,7 +26,6 @@ from pypoe.export.catalog import BuilderCommand
 from pypoe.export.options import BuilderOptions
 from pypoe.game.formats.dat import DatRecord, RelationalReader
 from pypoe.game.source.cdn_filesystem import CdnFileSystem
-from pypoe.game.source.fetch import FetchGame
 from pypoe.game.source.manifest import pinned_index_sha256
 from pypoe.support.diagnostics import console, review
 from pypoe.wiki.game_id import game_id
@@ -155,7 +154,7 @@ def _workspace(
         context.file_system = CdnFileSystem(
             setup.root,
             Path(temp) / "bundles",
-            FetchGame.POE2.cdn_url(setup.patch) if args.allow_download else None,
+            (2, setup.patch.value) if args.allow_download else None,
         )
         yield Path(temp)
 

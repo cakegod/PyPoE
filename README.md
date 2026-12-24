@@ -10,9 +10,9 @@ your computer. **It never publishes a wiki edit.**
 `.cache/goose/pypoe web`. Search the included PoE 2 uniques, check any
 review note and copy or save the draft. Press Ctrl+C to stop the local server.
 
-Choose **Game data** to open a cached PoE 2 build or download a new one.
-Select **Remember this build** to reopen it next time. Use **Check for updates**
-to look up the latest version without downloading it.
+Choose **Game data**, then select a game to download, verify or repair a build.
+Leave the table field blank for the whole build. For PoE 2, select **Open build**
+to browse drafts and **Remember this build** to reopen it next time.
 
 To open a build outside the cache:
 
@@ -50,8 +50,8 @@ In **2**, try `two stone` to choose a ring by its resistances.
 
 Press **Enter** to accept the suggested file, type `-` to print the text,
 or type `q` to quit. For choices
-2 and 3, PyPoE asks before downloading the game data if you need it
-(about 710 MiB for the default build). Keep the folder to reuse the download.
+2 and 3, downloading game data requires the [native app](#build-the-experimental-native-cli-linux-x86-64).
+PyPoE asks before downloading.
 
 Prefer repeatable commands? Use `pypoe unique find hail` and
 `pypoe unique export Widowhail` to print the same draft offline. See the
@@ -70,8 +70,8 @@ Choose **Show preview** to check the result before saving anything on the wiki.
 
 ## Build the experimental native CLI (Linux x86-64)
 
-You **do not need Goose** for the Python app above. The native CLI is still
-[being ported](docs/plans/goose.md) and does not yet replace the full app.
+The Python app calls this executable for game downloads, cache verification and
+missing artwork. If installed elsewhere, set `PYPOE_NATIVE` to its full path.
 
 The native build does not require Python or uv. Install the
 build prerequisites. On Ubuntu, for example:

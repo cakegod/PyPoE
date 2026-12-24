@@ -46,7 +46,6 @@ _BUNDLED_DEPENDENCIES = (
     "game/schemas/poe2.py",
     "game/schemas/shared.py",
     "game/source/builds.py",
-    "game/source/fetch.py",
     "game/source/manifest.py",
     "game/storage/__init__.py",
     "game/storage/bundle.py",

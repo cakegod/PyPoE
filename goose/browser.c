@@ -64,7 +64,7 @@ static void serve(struct evhttp_request *req, void *arg) {
         const char *origin = evhttp_find_header(input, "Origin");
         const char *marker = evhttp_find_header(input, "X-PyPoE");
         if (!origin || strncmp(origin, "http://", 7) || strcmp(origin + 7, host) ||
-            !marker || strcmp(marker, "workspace") || strlen(uri) > 85) {
+            !marker || strcmp(marker, "workspace") || strlen(uri) > 340) {
             evhttp_send_error(req, 403, NULL);
             return;
         }

@@ -18,7 +18,6 @@ from pypoe.export.draft import ItemKey
 from pypoe.game.formats.identity import Language
 from pypoe.game.source.builds import PatchVersion
 from pypoe.game.source.cdn_filesystem import CdnFileSystem
-from pypoe.game.source.fetch import FetchGame
 from pypoe.game.source.manifest import pinned_index_sha256
 from pypoe.game.source.steam import matching_steam_client
 from pypoe.game.storage.common import ParserError
@@ -837,7 +836,7 @@ def stage_assets(
         context.file_system = CdnFileSystem(
             root,
             Path(temp),
-            FetchGame(site.game).cdn_url(patch) if settings.allow_download else None,
+            (site.game, patch.value) if settings.allow_download else None,
             fallback=matching_steam_client(root, site.game, digest),
         )
         texts = [(p.title, p.text) for p in pages]

@@ -16,7 +16,7 @@ from pypoe.export.options import BuilderOptions
 from pypoe.export.page_stream import PageDigest, encode_page, write_page_list
 from pypoe.game.formats.identity import Language
 from pypoe.game.source.discovery import resolve_data_root
-from pypoe.game.source.fetch import FetchGame, latest_build
+from pypoe.game.source.native import latest_build
 from pypoe.support.settings import config
 
 if TYPE_CHECKING:
@@ -77,7 +77,7 @@ def _register_draft(
 def main(argv: Sequence[str] | None = None) -> int:
     parser, options = _parse_options(argv)
     config.load(None)
-    patch = None if options.data_dir else options.patch or latest_build(FetchGame.POE1)
+    patch = None if options.data_dir else options.patch or latest_build(1)
     root = resolve_data_root(
         poe2=False, data_dir=str(options.data_dir) if options.data_dir else None, patch=patch
     )

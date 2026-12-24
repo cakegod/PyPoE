@@ -1,7 +1,6 @@
 """Commands for acquiring and locating game data, and generating schemas."""
 
 import argparse
-import sys
 from typing import Protocol, cast
 lazy from collections.abc import Callable
 lazy from pathlib import Path
@@ -23,12 +22,10 @@ from pypoe.cli.data_paths import add_data_arguments, add_read_language, parse_pa
 from pypoe.export.options import BuilderOptions
 from pypoe.export.resources import NAMES
 from pypoe.game.schemas.generator import import_schema
-from pypoe.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1, DEFAULT_BUILDS, PatchVersion
+from pypoe.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1, PatchVersion
 from pypoe.game.source.discovery import resolve_data_root
 from pypoe.support.names import checked_local_name, matching_names
 lazy from pypoe.game.formats.identity import Language
-
-_POE2 = 2
 
 
 def add_game(parser: argparse.ArgumentParser, *, default: int = 2) -> None:
@@ -81,33 +78,20 @@ def add_patch_option(parser: ParserTarget) -> None:
 
 
 def _download(args: DownloadArgs) -> int:
-    from pypoe.game.source import fetch
+    from pypoe.game.source import native
 
-    game = fetch.FetchGame(args.game)
-    mode = (
-        fetch.FetchMode.CHECK
-        if args.check
-        else fetch.FetchMode.FORCE
-        if args.force
-        else fetch.FetchMode.REUSE
-    )
-    patch = fetch.latest_build(game) if args.latest else args.patch or DEFAULT_BUILDS[args.game]
-    request = fetch.FetchRequest(
-        game,
-        patch,
-        (args.cache or game.cache_root).expanduser().absolute(),
-        tuple(args.table) if args.table else None,
-        mode,
-    )
-    result = fetch.fetch(request)
-    if not result and args.game == _POE2 and not args.table and not args.check:
-        from pypoe.wiki.release.client_index import prepare_client
-
-        try:
-            prepare_client(request.cache, patch)
-        except (OSError, ValueError, RuntimeError, TypeError, KeyError) as exc:
-            print(f"Build index skipped: {exc}", file=sys.stderr)
-    return result
+    action = "verify" if args.check else "download"
+    argv = ["build", action, "--game", str(args.game)]
+    if args.patch:
+        argv.extend(("--patch", args.patch.value))
+    if args.cache:
+        argv.extend(("--cache-dir", str(args.cache.expanduser().absolute())))
+    if args.latest:
+        argv.append("--latest")
+    if args.force:
+        argv.append("--force")
+    argv.extend(f"--table={table}" for table in args.table or ())
+    return native.run(*argv, report=True).returncode
 
 
 def available_names(kind: str, args: NameSearchArgs) -> set[str]:

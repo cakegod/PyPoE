@@ -23,7 +23,7 @@ from pypoe.game.formats.translations import DuplicateIdentifierWarning, PartialT
 from pypoe.game.schemas import load_for_poe2_patch
 from pypoe.game.schemas.errors import SpecificationWarning
 from pypoe.game.simulation.mods import get_mod_translation_file
-from pypoe.game.source import fetch
+from pypoe.game.source import native
 from pypoe.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1, PatchVersion
 from pypoe.wiki.monsters import MonsterPages
 from pypoe.wiki.parser_base import WikiParser
@@ -37,7 +37,6 @@ if TYPE_CHECKING:
 
     from pypoe.cli.arguments import CommandParser
     from pypoe.cli.commands.export import ExportArgs
-    from pypoe.game.source.fetch import FetchRequest
     from pypoe.wiki.selection import Row
 
 
@@ -364,8 +363,10 @@ def test_bulk_page_exports_require_explicit_selection(kind: str) -> None:
 
 
 def test_default_download_matches_preview(monkeypatch: pytest.MonkeyPatch) -> None:
-    requests: list[FetchRequest] = []
-    monkeypatch.setattr(fetch, "fetch", requests.append)
+    from unittest.mock import Mock
+
+    call = Mock(return_value=Mock(returncode=0))
+    monkeypatch.setattr(native, "run", call)
     previews: list[Comparison] = []
     monkeypatch.setattr("pypoe.wiki.workflow.compare", previews.append)
     for action, flags, expected in (
@@ -374,9 +375,9 @@ def test_default_download_matches_preview(monkeypatch: pytest.MonkeyPatch) -> No
     ):
         assert main_cli(["build", action, *flags]) == 0
         assert main_cli(["wiki", "compare", "--live", "--page", "Short Bow", *flags]) == 0
-        assert requests[-1].patch == previews[-1].build == expected
+        assert previews[-1].build == expected
         assert Comparison(game=previews[-1].game).build == expected
-        assert requests[-1].game.value == previews[-1].game
+        call.assert_called_with("build", action, "--game", str(previews[-1].game), report=True)
 
 
 _POE2 = 2

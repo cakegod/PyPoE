@@ -1,49 +1,11 @@
-import urllib.request
-from typing import NoReturn, Self
 lazy from pathlib import Path
 
 import pytest
 
-from pypoe.game.source import builds, discovery, fetch
+from pypoe.game.source import builds, discovery
 from pypoe.game.storage.bundle import Index
 from pypoe.support.settings import Settings
 from tests.conftest import write_text
-
-
-def test_latest_build_reads_current_json(monkeypatch: pytest.MonkeyPatch) -> None:
-    class Response:
-        def __enter__(self) -> Self:
-            return self
-
-        def __exit__(self, *_exc: object) -> bool:
-            return False
-
-        @staticmethod
-        def read() -> bytes:
-            return b'{"games": {"poe1": "3.30.0.9", "poe2": "1.0.0.2.5"}}'
-
-    def read_version(request: urllib.request.Request, **_kwargs: object) -> Response:
-        assert request.full_url == fetch.CURRENT_URL
-        agent = request.get_header("User-agent")
-        assert isinstance(agent, str)
-        assert agent.startswith("PyPoE/")
-        return Response()
-
-    monkeypatch.setattr(urllib.request, "urlopen", read_version)
-    assert fetch.latest_build(fetch.FetchGame.POE2).value == "1.0.0.2.5"
-    assert fetch.latest_build(fetch.FetchGame.POE1).value == "3.30.0.9"
-
-
-def test_explicit_latest_does_not_substitute_a_different_build(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def offline(*_args: object, **_kwargs: object) -> NoReturn:
-        raise OSError("offline")
-
-    monkeypatch.setattr(urllib.request, "urlopen", offline)
-    for game in fetch.FetchGame:
-        with pytest.raises(RuntimeError, match=r"offline.*--patch BUILD"):
-            pytest.fail(str(fetch.latest_build(game)))
 
 
 def test_poe2_cache_uses_default_build_not_highest_version(

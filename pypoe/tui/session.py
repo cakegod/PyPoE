@@ -619,9 +619,7 @@ class Session:
                 None,
             )
             if not root:
-                self.source_warning = (
-                    "No game data found. Open Game data to add a folder or download a build."
-                )
+                self.source_warning = "No game data found. Add a folder in Game data or download a build in the browser."
                 if pending_language is not None:
                     self.source = replace(
                         self.source,

@@ -181,6 +181,13 @@ fn guide(s: Suite&) {
         if !clean { s.test.fail(dir); }
         s.test.truth(clean);
     }
+    {
+        s.setup(".cache/pypoe2/1.2/Bundles2/_.index.bin", "index");
+        s.setup(".cache/pypoe2/1.2/manifest.json", "{\"patch\":\"1.2\",\"files\":{},\"tables\":{},\"partial\":true}");
+        let out, err = s.run("start|--patch|1.2", 0, "3\nn\nq\n");
+        s.test.contains(err, "Download skipped");
+        s.test.empty(out);
+    }
     for ambiguous in 2 {
         let dir = s.folder();
         s.setup("uniques.json", snapshot(if ambiguous == 1 { "Widowhail|Spinehail" } else { "Widowhail|Andvarius" }));
@@ -639,7 +646,7 @@ fn test_workspace(t: Test&) {
     s.setup(".cache/pypoe2/.workspace", "1.0.2");
     let builds, err = s.run("web-worker|list");
     t.contains(builds, "\"1.0.2\"");
-    t.truth(find(builds, "1.0.3") < 0);
+    t.contains(builds, "\"1.0.3\""); // Manifest-only builds must be selectable for repair.
     t.contains(builds, "\"saved\":\"1.0.2\"");
     s.setup(".cache/pypoe2/1.0.2/Bundles2/_.index.bin", "index");
     let saved = str(s.folder(), "/.cache/pypoe2/.workspace");
@@ -658,4 +665,25 @@ fn test_workspace(t: Test&) {
     let empty, error = s.run("web-worker|install/1.2", 1);
     t.contains(error, "already exists");
     t.equal(load(t, path)[..], "original");
+}
+
+fn test_build_management(t: Test&) {
+    let repo = project_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    for options in ["--force|--offline", "--latest|--patch|1.2", "--force=false", "--latest=false", "--table| ", "--patch|../1.2", "extra"] {
+        let out, err = s.run(str("build|download|", options), 2);
+        t.empty(out);
+    }
+    s.setup(".cache/pypoe/3.2/manifest.json", "{}");
+    s.setup(".cache/pypoe2/1.2/Bundles2/_.index.bin", "index");
+    let listing, err = s.run("web-worker|1/list");
+    t.contains(listing, "\"3.2\"");
+    t.truth(find(listing, "1.2") < 0);
+    for action in ["1/open/3.2", "1/save/3.2", "3/list", "1/repair/../1", "1/repair/3.2", "1/install/3.2/.."] {
+        let empty, error = s.run(str("web-worker|", action), 1);
+        t.empty(empty);
+    }
+    s.setup(".cache/pypoe/3.2/manifest.json", "{}");
+    let incomplete, error = s.run("web-worker|1/verify/3.2");
+    t.equal(trim(incomplete), "0");
 }

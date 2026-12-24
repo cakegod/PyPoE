@@ -68,7 +68,7 @@ def test_game_and_gem_libraries_do_not_load_cli_or_publisher() -> None:
             "-c",
             textwrap.dedent("""\
                 import sys
-                from pypoe.game.source import builds, discovery, fetch, manifest
+                from pypoe.game.source import builds, discovery, native, manifest
                 from pypoe.table_export import json, parquet, plan
                 from pypoe.wiki.poe2 import gem_projection
                 from pypoe.wiki.poe2.gems import checks, comparison, source

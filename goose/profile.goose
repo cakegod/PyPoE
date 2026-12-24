@@ -27,7 +27,7 @@ fn source_folder(directory: u8[:], profile: Profile&, patch: u8[:], optional: bo
     if directory.len > 0 { return local_path(directory); }
     if patch.len > 0 {
         let path = str(".cache/pypoe2/", patch);
-        if !is_dir(str(path, "/Data/Balance")) && !file_exists(str(path, "/Bundles2/_.index.bin")) {
+        if !optional && !is_dir(str(path, "/Data/Balance")) && !file_exists(str(path, "/Bundles2/_.index.bin")) {
             fail(str("Patch ", patch, " not found in .cache/pypoe2. Run: pypoe build download --patch ", patch, " (or use --data-dir DIR for a custom cache)."));
         }
         return path;

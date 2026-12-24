@@ -46,15 +46,18 @@ class _PreviewArticle:
 
 
 def _cached_patch(patch: PatchVersion, game: int = 2) -> Path:
-    from pypoe.game.source import fetch
+    from pypoe.game.source import native
+    from pypoe.game.source.builds import DEFAULT_CACHE_POE1, DEFAULT_CACHE_POE2
 
-    client = fetch.FetchGame(game)
-    request = fetch.FetchRequest(
-        client, patch, client.cache_root.absolute(), None, fetch.FetchMode.CHECK
+    root = (DEFAULT_CACHE_POE2 if game == POE2.game else DEFAULT_CACHE_POE1).absolute()
+    result = native.run(
+        "build", "verify", "--game", str(game), "--patch", patch.value, "--cache-dir", str(root)
     )
-    if fetch.fetch(request, report=console) != 0:
-        raise ValueError(f"Game data could not be verified for build {patch.value}.")
-    return request.cache
+    if result.returncode:
+        raise ValueError(
+            f"Game data could not be verified for build {patch.value}. {result.stderr.strip()}"
+        )
+    return root / patch.value
 
 
 def _site(writer: ReleaseWriter, assets: tuple[Asset, ...] = GEM_ASSETS) -> bool:

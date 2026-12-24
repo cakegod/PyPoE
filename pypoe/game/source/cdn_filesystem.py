@@ -4,8 +4,8 @@ import struct
 from pathlib import Path
 from typing import override
 
-from pypoe.game.source.fetch import download
 from pypoe.game.source.manifest import bundle_path
+from pypoe.game.source.native import download
 from pypoe.game.storage.filesystem import FileSystem
 lazy from pypoe.game.storage.bundle import FileRecord
 
@@ -24,11 +24,11 @@ class CdnFileSystem(FileSystem):
     """Use local files first; fetch only needed bundles into temporary storage."""
 
     temp: Path
-    cdn: str | None
+    cdn: tuple[int, str] | None
     fallback: Path | None
 
     def __init__(
-        self, root: Path, temp: Path, cdn: str | None, *, fallback: Path | None = None
+        self, root: Path, temp: Path, cdn: tuple[int, str] | None, *, fallback: Path | None = None
     ) -> None:
         super().__init__(root_path=str(root), sparse_lookup=True)
         self.temp = temp
@@ -47,7 +47,7 @@ class CdnFileSystem(FileSystem):
             )
         local.unlink(missing_ok=True)
         local.parent.mkdir(parents=True, exist_ok=True)
-        download(self.cdn + "/" + relative, local)
+        download(self.cdn, relative, local)
         try:
             record.bundle.read(str(local), decompress=False)
         except OSError, ValueError, struct.error:

@@ -81,11 +81,14 @@ dialog h3 { margin:8px 0 0; padding-top:16px; border-top:1px solid var(--line); 
 </header>
 <dialog id="manager" aria-labelledby="managerTitle">
 <section>
-<div class="heading"><h2 id="managerTitle">PoE 2 game data</h2><button id="close">Close</button></div>
-<small>Installed builds in .cache/pypoe2</small>
+<div class="heading"><h2 id="managerTitle">Game data</h2><button id="close">Close</button></div>
+<select id="game" aria-label="Game"><option value="2">Path of Exile 2</option><option value="1">Path of Exile 1</option></select>
+<small id="location"></small>
 <select id="builds" aria-label="Installed build"></select>
-<small id="empty" hidden>No local builds found. Download one to browse base items and gems.</small>
-<div class="tools"><button id="open">Open build</button><label><input id="remember" type="checkbox">Remember this build</label></div>
+<small id="empty" hidden>No local builds found.</small>
+<div class="tools" id="draftOptions"><button id="open">Open build</button><label><input id="remember" type="checkbox">Remember this build</label></div>
+<input id="scope" aria-label="Tables to verify or download" placeholder="All tables, or names separated by commas" maxlength="256" autocomplete="off">
+<div class="tools" id="maintenance"><button id="verify">Verify files</button><button id="repair">Repair…</button></div>
 <h3>Download game data</h3>
 <small>Check data.exiledata.dev for the latest version or enter a build number. Downloads require confirmation.</small>
 <input id="version" aria-label="Build number" placeholder="Build number" maxlength="64" autocomplete="off">
@@ -214,6 +217,8 @@ restore();
 if (data.workspace) {
   const dialog = el('manager'), builds = el('builds'), manage = el('manage');
   const message = el('message'), remember = el('remember'), version = el('version');
+  const game = el('game'), scope = el('scope');
+  const cache = () => game.value === '2' ? '.cache/pypoe2' : '.cache/pypoe';
   const controls = dialog.querySelectorAll('button:not(#close),input,select');
   const updateLabel = () => { manage.textContent = data.build ? `Game data · ${data.build}` : 'Game data'; };
   updateLabel();
@@ -221,7 +226,7 @@ if (data.workspace) {
   manage.onclick = () => dialog.showModal();
   el('close').onclick = () => dialog.close();
   async function request(action) {
-    const response = await fetch('/data/'+action, {method:'POST', headers:{'X-PyPoE':'workspace'}});
+    const response = await fetch('/data/'+(game.value === '1' ? '1/' : '')+action, {method:'POST', headers:{'X-PyPoE':'workspace'}});
     if (!response.ok) throw new Error(action);
     return response.json();
   }
@@ -232,6 +237,7 @@ if (data.workspace) {
     catch (err) {
       message.textContent = err.message === 'latest' ? 'Cannot check for updates. Check your connection.' :
         err.message.startsWith('install/') ? 'Installation failed. Check free space and the build number. Existing builds are unchanged.' :
+        err.message.startsWith('repair/') ? 'Repair failed. Check the table names, build number and free space.' :
         err.message.startsWith('save/') ? 'Build opened but could not be remembered.' :
         'Cannot load game data. Check the local server and build files.';
       if (!dialog.open) dialog.showModal();
@@ -244,7 +250,11 @@ if (data.workspace) {
     const result = await request('list');
     result.builds.sort((a,b) => b.localeCompare(a,'en',{numeric:true}));
     builds.replaceChildren(...result.builds.map(n => new Option(n,n)));
-    if (result.builds.includes(data.build)) builds.value = data.build;
+    const drafts = game.value === '2';
+    el('location').textContent = `Installed builds in ${cache()}` + (drafts ? '' : '. PoE 1 drafts use the CLI.');
+    el('draftOptions').hidden = !drafts || !builds.length;
+    el('maintenance').hidden = !builds.length;
+    if (drafts && result.builds.includes(data.build)) builds.value = data.build;
     el('empty').hidden = !!builds.length;
     builds.hidden = !builds.length;
     remember.checked = !!result.saved;
@@ -263,23 +273,43 @@ if (data.workspace) {
     dialog.close();
   }
   el('open').onclick = () => run('', () => load(builds.value,true));
-  el('check').onclick = () => run('Checking the latest PoE 2 version…', async () => {
+  game.onchange = () => {
+    version.value = scope.value = '';
+    builds.replaceChildren();
+    el('draftOptions').hidden = el('maintenance').hidden = true;
+    run('', refresh);
+  };
+  el('check').onclick = () => run(`Checking the latest PoE ${game.value} version…`, async () => {
     const latest = await request('latest');
     version.value = latest;
     message.textContent = `Latest build: ${latest}.` + ([...builds.options].some(o => o.value === latest) ? ' Already installed.' : ' Ready to download.');
   });
-  el('install').onclick = () => {
-    const n = version.value.trim();
+  function files(action) {
+    const n = action === 'install' ? version.value.trim() : builds.value;
     if (!/^\d+(\.\d+)+$/.test(n)) { message.textContent = 'Enter a build number such as 1.0.0.5.3.'; return; }
-    if ([...builds.options].some(o => o.value === n)) { builds.value = n; message.textContent = 'Already installed. Choose Open build.'; return; }
-    if (!confirm(`Download PoE 2 ${n} from the game CDN to .cache/pypoe2/${n}? Allow up to 2 GiB. Existing builds will not be replaced.`)) return;
+    if (action === 'install' && [...builds.options].some(o => o.value === n)) {
+      builds.value = n;
+      message.textContent = 'Already installed. Choose Repair to fetch missing files.';
+      return;
+    }
+    const names = scope.value.trim() ? scope.value.split(',').map(s => s.trim()) : [];
+    if (names.some(s => !/^[a-zA-Z0-9_]+$/.test(s))) { message.textContent = 'Enter table names such as ItemClasses, Stats.'; return; }
+    const path = `${action}/${n}` + (names.length ? '/'+names.join(',') : '');
+    const label = names.length ? `Tables: ${names.join(', ')}` : 'Full build';
+    if (action === 'verify') return run(`Checking ${n}…`, async () => {
+      const count = await request(path);
+      message.textContent = count ? `${label} verified. ${count} files checked.` : 'Incomplete or unknown selection. Check the names or choose Repair.';
+    });
+    const verb = action === 'repair' ? 'Repair' : 'Download';
+    if (!confirm(`${verb} PoE ${game.value} ${n} from the game CDN?\n${label} in ${cache()}/${n}. Allow up to 2 GiB.` + (action === 'repair' ? ' Missing or damaged files will be replaced.' : ''))) return;
     run(`Downloading and verifying ${n}. Keep the server running…`, async () => {
-      await request('install/'+n);
+      await request(path);
       await refresh();
       builds.value = n;
-      message.textContent = `Installed ${n}. Choose Open build to use it.`;
+      message.textContent = `${action === 'repair' ? 'Repaired' : 'Installed'} ${n}.` + (names.length ? ' Selected tables only.' : game.value === '2' ? ' Choose Open build to use it.' : '');
     });
-  };
+  }
+  for (const action of ['install','verify','repair']) el(action).onclick = () => files(action);
   run('Looking for installed builds…', async () => {
     const saved = await refresh();
     message.textContent = '';

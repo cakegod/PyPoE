@@ -9,7 +9,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/integration/test_cached_tables.py | 0 | 5 | 0 | 1 |
 | tests/integration/test_dat_export.py | 1 | 54 | 0 | 2 |
 | tests/integration/test_export_parity.py | 1 | 2 | 0 | 3 |
-| tests/integration/test_fetch_cli.py | 6 | 42 | 0 | 40 |
+| tests/integration/test_fetch_cli.py | 6 | 33 | 0 | 9 |
 | tests/integration/test_gem_check.py | 0 | 9 | 0 | 0 |
 | tests/integration/test_gem_export.py | 0 | 13 | 0 | 0 |
 | tests/integration/test_gem_inspect.py | 3 | 18 | 0 | 0 |
@@ -58,7 +58,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/test_cli_contract.py | 0 | 62 | 0 | 93 |
 | tests/unit/test_cli_help.py | 0 | 179 | 0 | 4 |
 | tests/unit/test_console.py | 0 | 0 | 0 | 6 |
-| tests/unit/test_data_paths.py | 0 | 0 | 0 | 8 |
+| tests/unit/test_data_paths.py | 0 | 0 | 0 | 6 |
 | tests/unit/test_guide.py | 0 | 20 | 0 | 6 |
 | tests/unit/test_keyword_contracts.py | 0 | 0 | 0 | 13 |
 | tests/unit/test_settings.py | 1 | 15 | 0 | 5 |
@@ -74,7 +74,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/tools/test_wiki_dependencies.py | 0 | 0 | 0 | 15 |
 | tests/unit/tools/test_wiki_refresh.py | 0 | 0 | 0 | 5 |
 | tests/unit/tui/test_assets.py | 0 | 0 | 0 | 20 |
-| tests/unit/tui/test_feedback.py | 0 | 0 | 0 | 56 |
+| tests/unit/tui/test_feedback.py | 0 | 0 | 0 | 55 |
 | tests/unit/tui/test_gem_card.py | 0 | 0 | 0 | 5 |
 | tests/unit/tui/test_infobox.py | 0 | 0 | 0 | 9 |
 | tests/unit/tui/test_local_discovery.py | 0 | 0 | 0 | 2 |
@@ -82,7 +82,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/tui/test_review.py | 0 | 0 | 0 | 110 |
 | tests/unit/tui/test_runner.py | 0 | 0 | 0 | 11 |
 | tests/unit/tui/test_save.py | 0 | 0 | 0 | 3 |
-| tests/unit/tui/test_shell.py | 0 | 0 | 0 | 40 |
+| tests/unit/tui/test_shell.py | 0 | 0 | 0 | 39 |
 | tests/unit/tui/test_tables.py | 0 | 0 | 0 | 18 |
 | tests/unit/tui/test_wiki_session.py | 0 | 0 | 0 | 22 |
 | tests/unit/tui/test_wiki_updates_tui.py | 0 | 0 | 0 | 57 |
@@ -152,4 +152,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 39 | 3101 | 1 | 2008 |
+| Total | 39 | 3092 | 1 | 1973 |

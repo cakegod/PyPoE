@@ -4,6 +4,7 @@ import io
 import json
 import sys
 from pathlib import Path
+from subprocess import CompletedProcess  # ruff: ignore[suspicious-subprocess-import] - result type only
 from typing import TYPE_CHECKING, NamedTuple, NoReturn, Protocol, cast
 lazy import argparse
 
@@ -12,7 +13,7 @@ import pytest
 from pypoe.cli import guide
 from pypoe.cli.commands import data
 from pypoe.cli.frontend import main_cli
-from pypoe.game.source import fetch
+from pypoe.game.source import native
 from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.support.paths import DEFAULT_CACHE_POE2
 from tests.conftest import CliResult, write_bytes, write_text
@@ -191,8 +192,8 @@ def test_explicit_download_pins_search_and_gem_export(
         calls.append(args)
         return 0
 
-    def fake_fetch(request: fetch.FetchRequest, **_: object) -> int:
-        return execute(request)
+    def fake_fetch(*args: str) -> CompletedProcess[str]:
+        return CompletedProcess(args, execute(args), "ready", "")
 
     def search(kind: str, args: argparse.Namespace) -> set[str]:
         assert kind == "gems"
@@ -200,19 +201,20 @@ def test_explicit_download_pins_search_and_gem_export(
         return {"Ice Nova"}
 
     monkeypatch.setattr(guide, "resolve_data_root", missing)
-    monkeypatch.setattr(fetch, "fetch", fake_fetch)
+    monkeypatch.setattr(native, "run", fake_fetch)
     monkeypatch.setattr("pypoe.cli.frontend.main_cli", execute)
     monkeypatch.setattr(data, "available_names", search)
     assert start("3\nyes\nice\n\n") is not None
     expected_calls = 2
     assert len(calls) == expected_calls
     download, export = calls
-    assert download == fetch.FetchRequest(
-        fetch.FetchGame.POE2,
-        DEFAULT_BUILD,
-        DEFAULT_CACHE_POE2.absolute(),
-        None,
-        fetch.FetchMode.REUSE,
+    assert download == (
+        "build",
+        "download",
+        "--patch",
+        DEFAULT_BUILD.value,
+        "--cache-dir",
+        str(DEFAULT_CACHE_POE2.absolute()),
     )
     assert isinstance(export, list)
     assert export[:4] == ["gem", "export", "--patch", DEFAULT_BUILD.value]
@@ -231,22 +233,27 @@ def test_an_interrupted_download_offers_to_resume_before_search(
         calls.append(args)
         return 0
 
-    def fake_fetch(request: fetch.FetchRequest, **_: object) -> int:
-        return execute(request)
+    def fake_fetch(*args: str) -> CompletedProcess[str]:
+        return CompletedProcess(args, execute(args), "ready", "")
 
     def names(*args: object) -> set[str]:
         del args
         return {"Crude Bow"}
 
-    monkeypatch.setattr(fetch, "fetch", fake_fetch)
+    monkeypatch.setattr(native, "run", fake_fetch)
     monkeypatch.setattr("pypoe.cli.frontend.main_cli", execute)
     monkeypatch.setattr(data, "available_names", names)
     assert "Resume downloading" in start("2\nn\nq\n").err
     assert not calls
     assert start("2\ny\n\n-\n") is not None
-    assert isinstance(calls[0], fetch.FetchRequest)
-    assert calls[0].patch == DEFAULT_BUILD
-    assert calls[0].mode == fetch.FetchMode.REUSE
+    assert calls[0] == (
+        "build",
+        "download",
+        "--patch",
+        DEFAULT_BUILD.value,
+        "--cache-dir",
+        str(DEFAULT_CACHE_POE2.absolute()),
+    )
     assert isinstance(calls[1], list)
     assert calls[1][:2] == ["item", "export"]
 
@@ -268,14 +275,14 @@ def test_checkout_relative_partial_cache_offers_resume(
         calls.append(args)
         return 0
 
-    def fake_fetch(request: fetch.FetchRequest, **_: object) -> int:
-        return execute(request)
+    def fake_fetch(*args: str) -> CompletedProcess[str]:
+        return CompletedProcess(args, execute(args), "ready", "")
 
     def names(*args: object) -> set[str]:
         del args
         return {"Crude Bow"}
 
-    monkeypatch.setattr(fetch, "fetch", fake_fetch)
+    monkeypatch.setattr(native, "run", fake_fetch)
     monkeypatch.setattr("pypoe.cli.frontend.main_cli", execute)
     monkeypatch.setattr(data, "available_names", names)
     result = start("2\nn\nq\n")
@@ -312,7 +319,7 @@ def test_offline_guide_never_offers_or_starts_download(
         pytest.fail("unexpected download")
 
     monkeypatch.setattr(guide, "resolve_data_root", missing)
-    monkeypatch.setattr(fetch, "fetch", unexpected)
+    monkeypatch.setattr(native, "run", unexpected)
     result = start("3\nq\n", "--offline")
     assert "disabled by --offline" in result.err
     assert "[y/N]" not in result.err

@@ -424,8 +424,7 @@ def test_blank_path_rejected_before_any_effect(
     for name in (
         "pypoe.wiki.workflow.ReleaseLog",
         "pypoe.wiki.api.WikiAPI",
-        "pypoe.game.source.fetch.latest_build",
-        "pypoe.game.source.fetch.fetch",
+        "pypoe.game.source.native.run",
     ):
         monkeypatch.setattr(name, effect)
     output = exporter_cli(*words, option, blank)

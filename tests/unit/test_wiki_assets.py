@@ -767,7 +767,6 @@ def test_poe1_mapped_art_uses_its_own_client_cdn_and_review(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from pypoe.game.source.builds import DEFAULT_BUILD_POE1
-    from pypoe.game.source.fetch import FetchGame
     from pypoe.wiki.release.review import Review
 
     context = Mock()
@@ -793,7 +792,7 @@ def test_poe1_mapped_art_uses_its_own_client_cdn_and_review(
         api, tmp_path, DEFAULT_BUILD_POE1, folder, [], mappings=[mapping], allow_download=True
     )
     assert context.call_args.kwargs["game"] == 1
-    assert bundles.call_args.args[-1] == FetchGame.POE1.cdn_url(DEFAULT_BUILD_POE1)
+    assert bundles.call_args.args[-1] == (1, DEFAULT_BUILD_POE1.value)
     assert plan["wiki"] == POE1.api
     assert plan["files"][0]["status"] == "missing"
     saved = Review(folder, report={"game": 1})

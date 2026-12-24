@@ -204,8 +204,16 @@ def _raise_missing_bundle(
     )
     # A full cache check covers default tables, not localized data or a GGPK.
     if plan.language == "English" and file_system.ggpk is None:
-        from pypoe.game.source.fetch import FetchGame, cache_check_command
+        import shlex
 
-        if check := cache_check_command(FetchGame(plan.specification.sequel), data_root):
-            hint += f"\nCheck this cache offline:\n  {check}"
+        from pypoe.game.source.manifest import load_manifest
+        from pypoe.game.storage.bundle import Index
+
+        manifest = load_manifest(data_root / "manifest.json")
+        if manifest and manifest.patch.value == data_root.name and Index.PATH in manifest.files:
+            argv = ["pypoe", "build", "verify", "--patch", data_root.name]
+            if plan.specification.sequel == 1:
+                argv.extend(("--game", "1"))
+            argv.extend(("--cache-dir", str(data_root.parent)))
+            hint += f"\nCheck this cache offline:\n  {shlex.join(argv)}"
     raise DatExportError(f"{exc}. {hint}") from exc

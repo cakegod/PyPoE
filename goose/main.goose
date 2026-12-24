@@ -1,5 +1,6 @@
 import commands;
 import cache_verify;
+import download;
 import workspace;
 import schema_import;
 import quantifiers;
@@ -77,6 +78,7 @@ struct ParsedCommand {
 
 fn main() {
     let input = args();
+    if input.len == 6 && input[1] == "bundle-worker" { artwork_download(input[2], input[3], input[4], input[5]); return; }
     if input.len == 3 && input[1] == "web-worker" { workspace(input[2]); return; }
     if input.len == 1 && browser_desktop() != 0 { browser_command(input[1..]); return; }
     if input.len > 1 && input[1] == "web" { browser_command(input[2..]); return; }
@@ -91,10 +93,12 @@ fn run_cli<Dispatch>(input) {
     var english_links = true;
     var state: const u8[:] = argv[0][..0];
     var latest = false;
+    var force = false;
     var topic_gem = false;
     var command = command_info("pypoe");
     var help = false;
     var offline = false;
+    var resolved_build: u8[>..] = [];
     var cache = CacheRequest {};
     var live = false;
     var upstream = false;
@@ -220,7 +224,12 @@ fn run_cli<Dispatch>(input) {
         let guide_option = route == "start" && (option == "--language" || option == "--unique-snapshot");
         if !short && !guide_option && !command_word(command.options, option) { unknown_option(command, arg); }
         if option == "--no-english-file-links" { single(option, route); english_links = false; continue; }
-        if option == "--latest" { single(option, route); latest = true; continue; }
+        if option == "--latest" || option == "--force" {
+            single(option, route);
+            if eq { usage(route, str("argument ", option, ": ignored explicit argument")); }
+            if option == "--latest" { latest = true; } else { force = true; }
+            continue;
+        }
         if option == "--live" { single(option, route); live = true; continue; }
         let remote = starts_with(route, "wiki ") || route == "site export";
         let rule = if remote { command.option_rule(option) } else { OptionRule { false, "", "", "" } };
@@ -438,7 +447,7 @@ fn run_cli<Dispatch>(input) {
         command_error(command, str("missing ", command.required));
     }
     if wiki == "item" && patch_opt.len > 0 && folder_opt.len > 0 { usage(route, "use --patch or --data-dir"); }
-    if route == "build verify" {
+    if route == "build verify" || route == "build download" {
         if operands.len > 2 { command_error(command, "Unexpected build operand."); }
         cache.game_id = opts.game_id;
     }
@@ -457,6 +466,14 @@ fn run_cli<Dispatch>(input) {
     }
     if wiki == "gem" || route == "gem inspect" || route == "gem package" { let query = gem.gem_query(route); }
     if !Dispatch(ParsedCommand { command.program, operands[..], ids[..], quiet, route == "wiki publish", english_links, folder_opt, raw_target, state, cache.directory, gem, wiki, opts.game_id, rows, every, patch_opt }) { return; }
+    if route == "build download" {
+        resolved_build = if latest { current_patch(cache.game_id) } else { str(cache.build_patch()) };
+        cache.patch = resolved_build[..];
+        let root = cache.cache_root();
+        download_build(root, cache, force, false);
+        write_stdout(str("cache ready: ", root, "\n"));
+        return;
+    }
     if route == "build verify" { verify_cache(cache); return; }
     if route == "tui" || route == "tui table" {
         if folder_opt.len > 0 && !is_dir(local_path(folder_opt)) { fail(str("Cannot read data directory: ", folder_opt)); }
@@ -482,7 +499,7 @@ fn run_cli<Dispatch>(input) {
         }
         schema_generate(opts.game_id, operands[2], local_path(raw_target)); return;
     }
-    if route == "build download" || route == "batch export" || route == "gem package" || route == "site export" || starts_with(route, "wiki ") {
+    if route == "batch export" || route == "gem package" || route == "site export" || starts_with(route, "wiki ") {
         fail(str(command.program, " is unavailable in this native build."));
     }
     if route == "config" { config_command(operands[1..], profile); return; }

@@ -614,3 +614,13 @@ fn test_workspace_sources(t: Test&) {
     t.truth(bundle_path_ok("Folders/data/00/balance.datc64"));
     for value in ["../escape", "/absolute", "dir/../bad", "x?url", "x%2f", "foo\\bar"] { t.truth(!bundle_path_ok(value)); }
 }
+
+fn test_download_plan(t: Test&) {
+    t.truth(bundle_path_ok("Folders/items with spaces.bundle.bin"));
+    t.equal(bundle_url(1, "3.2", "a b.bundle.bin")[..], "https://patch.poecdn.com/3.2/Bundles2/a%20b.bundle.bin");
+    t.equal(bundle_url(2, "1.2", "_.index.bin")[..], "https://patch-poe2.poecdn.com/1.2/Bundles2/_.index.bin");
+    let feed = "{\"games\":{\"poe1\":\"3.2\",\"poe2\":\"1.2\"}}";
+    t.equal(feed_patch(1, feed)[..], "3.2");
+    t.equal(feed_patch(2, feed)[..], "1.2");
+    for bad in ["{}", "{\"games\":{\"poe2\":\"1.2/3\"}}", "{\"games\":{\"poe1\":\"3.2\"}}", "not json"] { t.empty(feed_patch(2, bad)); }
+}

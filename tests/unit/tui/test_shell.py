@@ -30,7 +30,6 @@ if TYPE_CHECKING:
     from textual.pilot import Pilot
     from textual.widgets import OptionList
 
-    from pypoe.game.source.builds import PatchVersion
     from pypoe.tui.browser import Browser
     from pypoe.tui.feedback import StatusLine
     from pypoe.tui.shell import Shell
@@ -132,8 +131,6 @@ def ui(session: Session) -> UI:
                 "bundle_index_sha256": "b" * 64,
             }
             return Result(0, json.dumps(report, ensure_ascii=False, indent=2).encode(), b"")
-        if argv[:2] == ("build", "download"):
-            (Path(argv[-1]) / argv[argv.index("--patch") + 1]).mkdir(parents=True, exist_ok=True)
         if "--output" in argv:
             write_text(Path(argv[argv.index("--output") + 1]), "draft", encoding="utf-8")
             return Result(0, b"", b"")
@@ -236,7 +233,7 @@ async def test_home_global_search_and_language_switch(ui: UI) -> None:
         assert "German" in calls[-1][0]
 
 
-async def test_verify_is_immediate_download_requires_confirmation(ui: UI) -> None:
+async def test_verify_is_immediate_and_downloads_are_not_offered(ui: UI) -> None:
     from pypoe.tui.manage import Manage
 
     app, calls = ui
@@ -253,65 +250,7 @@ async def test_verify_is_immediate_download_requires_confirmation(ui: UI) -> Non
         assert argv[:3] == ("build", "verify", "--offline")
         assert "1.2.3" in argv
         await p.press("escape")
-        data.actions.highlighted = data.actions.get_option_index("specific")
-        await p.press("enter")
-        data.field.value = "1.3.0"
-        await p.press("enter")
-        assert data.mode == "confirm"
-        assert not calls
-        await p.press("up", "enter")
-        assert data.mode == "menu"
-        assert not calls
-        data.actions.highlighted = data.actions.get_option_index("specific")
-        await p.press("enter")
-        data.field.value = "1.3.0"
-        await p.press("enter", "down", "enter")
-        await settle(app, p)
-        argv, durable = calls.pop()
-        assert durable
-        assert argv[:2] == ("build", "download")
-        assert app.session.source.build == "1.3.0"
-        await p.press("escape", "escape")
-        app.session.offline = True
-        await p.press(*"build", "enter")
-        offline_menu = screen_of(app.screen, Manage)
-        assert not {"latest", "specific"}.intersection(o.id for o in offline_menu.actions.options)
-
-
-async def test_version_lookup_does_not_authorize_download(
-    ui: UI, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from pypoe.game.source import fetch
-    from pypoe.game.source.builds import PatchVersion
-    from pypoe.tui.manage import Manage
-
-    app, calls = ui
-    app.session.source = replace(app.session.source, game=1)
-    lookups: list[int] = []
-
-    def latest(game: int) -> PatchVersion:
-        lookups.append(game)
-        return PatchVersion("1.3.0")
-
-    monkeypatch.setattr(fetch, "latest_build", latest)
-
-    async with app.run_test(size=(102, 30)) as pilot:
-        await pilot.press(*"build", "enter")
-        data = screen_of(app.screen, Manage)
-        data.actions.highlighted = data.actions.get_option_index("latest")
-        await pilot.press("enter", "up", "enter")
-        assert app.screen is data
-        assert not lookups
-        assert not calls
-        await pilot.press("enter", "down", "enter")
-        await settle(app, pilot)
-        assert len(lookups) == 1
-        assert not calls
-        assert data.mode == "confirm"
-        assert highlighted_id(data.confirmation) == "cancel"
-        await pilot.press("enter")
-        assert not calls
-        assert data.mode == "menu"
+        assert not {"latest", "specific"}.intersection(o.id for o in data.actions.options)
 
 
 async def test_first_run_and_source_change_return_to_search(ui: UI, tmp_path: Path) -> None:
@@ -1172,12 +1111,13 @@ async def test_game_data_prompts_return_to_the_same_action_and_use_the_entered_f
     write_text(folder / "manifest.json", json.dumps({"patch": "1.0.2", "files": {}, "tables": {}}))
 
     async with app.run_test(size=(102, 30)) as pilot:
-        await pilot.press(*"game data", "enter", "end", "enter")
+        await pilot.press(*"game data", "enter")
         menu = screen_of(app.screen, Manage)
+        menu.actions.restore("folder")
+        await pilot.press("enter")
         assert menu.field.has_focus
-        assert "Review download" in str(menu.keys.content)
         await pilot.press("escape")
-        assert menu.actions.highlighted_option is menu.actions.get_option("specific")
+        assert menu.actions.highlighted_option is menu.actions.get_option("folder")
         menu.actions.restore("folder")
         await pilot.press("enter")
         assert str(menu.field.border_title) == "Game or build folder"

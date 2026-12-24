@@ -146,10 +146,19 @@ fn select_bundles(root: u8[:], request: CacheRequest&, plan: CachePaths&, index:
     return tables;
 }
 
-fn verify_cache(request: CacheRequest&) {
-    if request.patch.len == 0 { request.patch = if request.game_id == 2 { embed_file("data/default-build") } else { embed_file("data/default-build1") }; }
+fn build_patch(request: CacheRequest&) -> const u8[:] {
+    if request.patch.len > 0 { return request.patch; }
+    return if request.game_id == 2 { embed_file("data/default-build") } else { embed_file("data/default-build1") };
+}
+
+fn cache_root(request: CacheRequest&) -> u8[>..] {
     let directory = if request.directory.len > 0 { request.directory } else { default_cache(request.game_id) };
-    let root = local_path(str(directory, "/", request.patch));
+    return local_path(str(directory, "/", request.patch));
+}
+
+fn verify_cache(request: CacheRequest&) {
+    request.patch = request.build_patch();
+    let root = request.cache_root();
     let count = check_cache(root, request);
     if count == 0 {
         write_stderr(str("cache incomplete: ", root, "\nRepair this build:\n  ", cache_command(request, false), "\n"));

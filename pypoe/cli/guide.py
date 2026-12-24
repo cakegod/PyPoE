@@ -159,15 +159,16 @@ def _local_data(args: _GuideArgs, *, needs_build: bool) -> bool:
         )
         if _ask(prompt).casefold() not in {"y", "yes"}:
             return False
-        from pypoe.game.source import fetch
+        from pypoe.game.source import native
 
-        # A standalone download prints its result. In the guide stdout belongs
-        # exclusively to the requested draft, even if the user later cancels.
-        request = fetch.FetchRequest(
-            fetch.FetchGame.POE2, patch, root.parent, None, fetch.FetchMode.REUSE
+        result = native.run(
+            "build", "download", "--patch", patch.value, "--cache-dir", str(root.parent)
         )
-        if fetch.fetch(request, report=_show):
-            raise RuntimeError("The download stopped. Run pypoe start again to retry.") from None
+        if result.returncode:
+            raise RuntimeError(
+                result.stderr.strip() or "Download stopped. Run pypoe start again to retry."
+            )
+        _show(result.stdout.strip())
     args.patch = poe2_build(root, args.patch)
     if args.patch is None:
         if needs_build:

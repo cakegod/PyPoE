@@ -1,8 +1,7 @@
-"""Local source selection, verification and explicit downloads."""
+"""Local source selection, verification and settings."""
 
 from __future__ import annotations
 
-import asyncio
 import shlex
 from dataclasses import replace
 from functools import partial
@@ -21,7 +20,7 @@ from pypoe.tui.apptypes import app_node, app_of
 from pypoe.tui.calls import cancel_workers, require_scheduled, stop_event
 from pypoe.tui.choices import ActionMenu
 from pypoe.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, navigation_label
-from pypoe.tui.controls import Confirm, Confirmation, Matches, SingleInput, command_option
+from pypoe.tui.controls import Matches, SingleInput, command_option
 from pypoe.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from pypoe.tui.preview import literal
 from pypoe.tui.reader_login import ReaderSetup
@@ -117,7 +116,7 @@ class _ManageInteractionMixin:
 
     def action_help(self) -> None:
         owner = _owner(self)
-        if owner.mode not in {"busy", "download"}:
+        if owner.mode != "busy":
             app_of(owner).action_context_help()
 
     def on_resize(self) -> None:
@@ -144,9 +143,6 @@ class _ManageInteractionMixin:
 
     def update_row_actions(self) -> None:
         owner = _owner(self)
-        if owner.mode == "confirm":
-            owner.row_actions.update(Confirmation.ROW)
-            return
         if owner.mode != "menu":
             owner.row_actions.update("")
             return
@@ -183,7 +179,6 @@ class _ManageInteractionMixin:
         verb = {
             "folder": "Use folder",
             "identify": "Use build",
-            "specific": "Review download",
             "tables": "Verify tables",
         }[mode]
         owner.keys.update(f"Enter {verb}  Esc Cancel  F1 Help  Ctrl+Q Quit")
@@ -208,7 +203,6 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
     actions: Matches
     info: Static
     summary: VerticalScroll
-    confirmation: Confirmation
     field: SingleInput
     message: StatusLine
     row_actions: RowActions
@@ -229,13 +223,12 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
     Manage.compact #summary { max-height: 2; }
     Manage #status { max-height: 5; }
     Manage.compact #status { max-height: 2; }
-    Manage.confirming #summary { height: 1fr; max-height: 100%; }
     Manage #summary:focus { border-left: solid $accent; }
     Manage #status.working { max-height: 5; }
     """
     help_text = (
         "Choose a cached build or add a local folder. Identifying a build does not verify its files. "
-        "Verification checks the local manifest. Review the destination before confirming a download. "
+        "Verification checks the local manifest. Use the browser for downloads and repairs. "
         "Your game and folder selection apply to this session."
     )
 
@@ -252,13 +245,11 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
                 "CLI reference is read-only."
             )
         self.mode = "menu"
-        self.pending = ""
         self.saved = False
         self.save_error = ""
 
         self.actions = Matches(markup=False)
         self.column = 0
-        self.confirmation = Confirmation()
         self.field = SingleInput()
         self.header = HeaderLine("", "")
         self.info = Static(markup=False)
@@ -283,10 +274,6 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
         self.info = Static(markup=False, id="info")
         self.summary = VerticalScroll(self.info, id="summary", can_focus=False)
         yield self.summary
-        self.confirmation = Confirmation(markup=False)
-        self.confirmation.display = False
-        self.confirmation.details = self.summary
-        yield self.confirmation
         self.field = SingleInput(select_on_focus=True)
         self.field.display = False
         yield self.field
@@ -315,10 +302,8 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
 
     def refresh_menu(self, message: str = "", kind: str = "info", *, selected: str = "") -> None:
         self.save_error = ""
-        require_scheduled(self.remove_class("confirming"), "class update")
         self.mode = "menu"
         self.summary.scroll_home(animate=False)
-        self.confirmation.display = False
         self.actions.display = True
         self.field.display = False
         source = self.session.source
@@ -382,7 +367,8 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
             )
         return options, selected
 
-    def _source_action_options(self, source: Source) -> list[Option | None]:
+    @staticmethod
+    def _source_action_options(source: Source) -> list[Option | None]:
         options: list[Option | None] = [
             command_option("folder", "Add game or build folder…", "edit")
         ]
@@ -396,14 +382,6 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
                 )
             )
         options.append(command_option("switch", f"Switch to PoE {3 - source.game}"))
-        if source.game != _POE2 and not self.session.offline:
-            options.append(None)
-            options.extend(
-                (
-                    command_option("latest", "Check latest build online…", "live"),
-                    command_option("specific", "Download specific build…", "download"),
-                )
-            )
         return options
 
     def _source_menu_options(
@@ -453,20 +431,6 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
             )
         elif action == "verify":
             self.verify(())
-        elif action == "latest":
-            require_scheduled(
-                app_of(self).push_screen(
-                    Confirm(
-                        "Check latest build?",
-                        f"Ask data.exiledata.dev for the latest PoE {source.game} version. Downloading files requires separate approval.",
-                        "Check version online",
-                    ),
-                    self.check_latest,
-                ),
-                "screen change",
-            )
-        elif action == "specific":
-            self.prompt(action, "Build number", self.session.default)
         elif action == "folder":
             self.prompt(action, "Game or build folder")
         elif action == "identify":
@@ -481,12 +445,6 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
             self._perform_source_action(action, option_index)
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if self.mode == "confirm" and self.confirmation.accepts(event):
-            if event.option_id == "confirm":
-                self.action_download()
-            else:
-                self.action_back()
-            return
         if self.mode != "menu" or not self.actions.accepts(event):
             return
         action = event.option.id or ""
@@ -514,8 +472,6 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
         elif self.mode == "identify":
             self.session.select(str(self.session.source.directory()), PatchVersion(value).value)
             require_scheduled(self.dismiss(), "screen dismissal")
-        elif self.mode == "specific":
-            self.confirm(PatchVersion(value).value)
         elif self.mode == "tables":
             self.verify(tuple(part.strip() for part in value.split(",")))
 
@@ -535,88 +491,20 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
             "background worker",
         )
 
-    def check_latest(self, approved: CallbackFlag | None) -> None:
-        if approved and self.is_active and not self.session.offline:
-            self.busy("Looking up the live build…")
-            require_scheduled(self.run_worker(self.latest, group="check"), "background worker")
-
-    async def latest(self) -> None:
-        from pypoe.game.source.fetch import FetchGame, latest_build
-
-        try:
-            with self.message.activity("Looking up the live build", keys=self.keys):
-                patch = await asyncio.to_thread(latest_build, FetchGame(self.session.source.game))
-            self.confirm(patch.value)
-        except (RuntimeError, ValueError, OSError) as exc:
-            self.refresh_menu(str(exc), "error")
-
-    def confirm(self, build: str) -> None:
-        self.pending = build
-        self.mode = "confirm"
-        self.actions.display = self.field.display = False
-        self.info.update(
-            plain_text(
-                f"Download PoE {self.session.source.game} build {build} from poecdn.com?\nSize varies by build.\nMissing files will be added and damaged files may be replaced.\n\n{self.session.cache / build}"
-            )
-        )
-        require_scheduled(self.add_class("confirming"), "class update")
-        self.summary.can_focus = False
-        self.confirmation.display = True
-        self.confirmation.offer("Download build")
-        self.summary.scroll_home(animate=False)
-        self.message.show("")
-        self.row_actions.update(Confirmation.ROW)
-        self.keys.update(Confirmation.HINT)
-
-    def action_download(self) -> None:
-        if self.mode != "confirm" or self.session.offline or not self.is_active:
-            return
-        self.mode = "download"
-        self.confirmation.display = False
-        require_scheduled(self.remove_class("confirming"), "class update")
-        self.info.update(
-            f"PoE {self.session.source.game} · Installing {self.pending}\nDownload missing files and verify integrity"
-        )
-        self.summary.scroll_home(animate=False)
-        self.row_actions.update("")
-        self.keys.update("Writing files. Back and quit locked.")
-        argv = (
-            "build",
-            "download",
-            "--game",
-            str(self.session.source.game),
-            "--patch",
-            self.pending,
-            "--cache-dir",
-            str(self.session.cache),
-        )
-        app_of(self).write_task = asyncio.create_task(self.run_build(argv, download=True))
-
-    async def _build_result(self, argv: tuple[str, ...], *, download: bool) -> tuple[str, str]:
-        with self.message.activity(
-            "Resolving build" if download else "Checking manifest", keys=self.keys
-        ):
-            result = await app_of(self).runner(argv, durable=download)
+    async def _build_result(self, argv: tuple[str, ...]) -> tuple[str, str]:
+        with self.message.activity("Checking manifest", keys=self.keys):
+            result = await app_of(self).runner(argv)
         text = literal(result.stdout) + "\n" + literal(result.stderr)
         if result.returncode or not result.stdout.strip():
             return "No successful result", text
-        if download:
-            self.session.select(str(self.session.cache / self.pending))
-            self.session.names.clear()
-            return "Download complete", text
         return "Checked against the local manifest", text
 
-    async def run_build(
-        self, argv: tuple[str, ...], *, download: bool = False, retry_tables: str = ""
-    ) -> None:
+    async def run_build(self, argv: tuple[str, ...], *, retry_tables: str = "") -> None:
         try:
-            title, text = await self._build_result(argv, download=download)
+            title, text = await self._build_result(argv)
         except (RuntimeError, ValueError, OSError) as exc:
             title, text = "Could not finish", str(exc) or "Timed out"
-        finally:
-            if download:
-                app_of(self).write_task = None
-        success = title in {"Download complete", "Checked against the local manifest"}
+        success = title == "Checked against the local manifest"
         if retry_tables and not success:
             self.prompt("tables", "Comma-separated table names", retry_tables)
         else:
@@ -736,7 +624,7 @@ class Manage(_ManageInteractionMixin, ModalScreen[None]):
                 )
                 app_of(self).theme = self.session.theme
             require_scheduled(self.dismiss(), "screen dismissal")
-        elif self.mode != "download":
+        else:
             cancel_workers(self, "check")
             previous = self.actions.highlighted_option
             self.refresh_menu(selected=previous.id if previous and previous.id else "")

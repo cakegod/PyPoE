@@ -75,11 +75,12 @@ def test_art_downloads_each_indexed_bundle_once_and_follows_alias(
     )
     fetched: list[str] = []
 
-    def download(url: str, _path: str) -> None:
-        fetched.append(url)
+    def download(source: tuple[int, str], name: str, _path: Path) -> None:
+        assert source == cdn
+        fetched.append(name)
 
     monkeypatch.setattr(command, "download", download)
-    cdn = "https://patch-poe2.poecdn.com/1.0.0.1/Bundles2"
+    cdn = (2, "1.0.0.1")
     fs = object.__new__(command.CdnFileSystem)
     fs.fallback = None
     fs.index = cast("Index", cast("object", records))
@@ -100,4 +101,4 @@ def test_art_downloads_each_indexed_bundle_once_and_follows_alias(
     assert not fs.temp.exists()
     fs.cdn = cdn
     assert fs.dds("alias.dds") == b"DDS example"
-    assert fetched == [cdn + "/Streaming/UI.bundle.bin"]
+    assert fetched == ["Streaming/UI.bundle.bin"]

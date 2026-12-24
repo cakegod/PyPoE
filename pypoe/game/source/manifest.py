@@ -1,7 +1,6 @@
-"""Read and validate cached builds, and record verified downloads atomically."""
+"""Read and validate cached builds, for unmigrated exporters."""
 
 import hashlib
-import json
 import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -9,12 +8,10 @@ from typing import TYPE_CHECKING, cast
 
 from pypoe.game.source.builds import PatchVersion
 from pypoe.game.storage.bundle import Index
-from pypoe.support.atomic import atomic_output
-from pypoe.support.progress import report_progress
 from pypoe.support.strict_json import loads as strict_loads
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Mapping
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,46 +176,6 @@ def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
     return digest
 
 
-def save_manifest(path: Path, manifest: CacheManifest) -> CacheManifest:
-    previous = load_manifest(path)
-    if (
-        previous
-        and previous.patch == manifest.patch
-        and previous.files.get(Index.PATH) == manifest.files[Index.PATH]
-    ):
-        manifest = CacheManifest(
-            manifest.patch,
-            previous.files | manifest.files,
-            previous.tables | manifest.tables,
-            previous.partial and manifest.partial,
-        )
-    data: dict[str, object] = {
-        "patch": manifest.patch.value,
-        "files": {
-            name: {"size": entry.size, "sha256": entry.sha256}
-            for name, entry in manifest.files.items()
-        },
-        "tables": manifest.tables,
-    }
-    if manifest.partial:
-        data["partial"] = True
-    path.parent.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(data, indent=2, sort_keys=True) + "\n"
-    with atomic_output(path) as temporary:
-        if temporary.write_text(text, encoding="utf-8") != len(text):
-            raise OSError(f"Short write for {path}")
-    return manifest
-
-
-def file_matches(path: Path, expected: FileDigest | None) -> bool:
-    return (
-        expected is not None
-        and path.is_file()
-        and path.stat().st_size == expected.size
-        and sha256(path) == expected.sha256
-    )
-
-
 def _cache_file_name(name: str) -> str | None:
     """Return a safe normalized cache key, or None for a malformed name.
 
@@ -266,38 +223,3 @@ def download_needed(cache: Path) -> bool:
         if entry is None or not _size_matches(cache, path, entry):
             return True
     return False
-
-
-def cache_is_valid(
-    manifest: CacheManifest | None,
-    cache: Path,
-    tables: Iterable[str],
-    extra_files: Iterable[str] = (),
-    *,
-    retry: bool = False,
-) -> bool:
-    if manifest is None or manifest.patch.value != cache.name:
-        return False
-    entries = manifest.tables
-    files = {Index.PATH, *extra_files}
-    for table in tables:
-        bundle = entries.get(table)
-        if not bundle:
-            return False
-        try:
-            path = f"Bundles2/{bundle_path(bundle)}"
-        except ValueError:
-            return False
-        files.add(path)
-    for done, path in enumerate(files):
-        if _cache_file_name(path) is None:
-            return False
-        report_progress("Verifying cache", done, len(files), "files", detail=path)
-        expected = manifest.files.get(path)
-        # A concurrent download may have finished. Retry only this file.
-        if not file_matches(cache / path, expected) and not (
-            retry and file_matches(cache / path, expected)
-        ):
-            return False
-    report_progress("Verified cache", len(files), len(files), "files")
-    return True

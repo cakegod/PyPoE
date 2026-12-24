@@ -44,7 +44,6 @@ if TYPE_CHECKING:
     from pypoe.tui.session import ReaderLogin
 
 
-_MAX_MESSAGE_WIDTH = 96
 _NERD_FONT_MIN = 0xF0000
 _NERD_FONT_MAX = 0xFFFFD
 _UNICODE_ICON_LIMIT = 0xE000
@@ -159,56 +158,6 @@ async def test_compact_search_scope_and_failed_preview() -> None:
         assert "Scroll" not in text
         assert "Retry preview" in text
         assert "Technical details" in text
-
-
-async def test_transfer_feedback_is_visible_during_protected_write() -> None:
-    from pypoe.tui.runner import Result, progress_listener
-
-    finish = asyncio.Event()
-
-    async def runner(argv: tuple[str, ...], *, durable: bool = False) -> Result:
-        del argv
-        assert durable
-        report = progress_listener.get()
-        assert report is not None
-        report(Progress("Requesting bundle", 2, 5, "files"))
-        report(Progress("Downloading", 2048, 4096, "bytes", "index.bin", 1024))
-        assert await finish.wait()
-        return Result(1, b"", b"Test interrupted transfer")
-
-    app = Shell(session=Session(), runner=runner)
-    async with app.run_test(size=(102, 30)) as pilot:
-        try:
-            await pilot.press(*"build", "enter", "end", "enter", "enter", "down", "enter")
-            await pilot.pause()
-            text = screen_text(app)
-            for label in (
-                "Downloading file 3/5",
-                "50%",
-                "index.bin",
-                "KiB/s",
-                "ETA 2s",
-                "quit locked",
-            ):
-                assert label in text, text
-            assert text.count("quit locked") == 1
-            assert "Not started" not in text
-            assert "quit locked" in next(
-                line for line in text.splitlines() if "Downloading file" in line
-            )
-            await pilot.resize_terminal(250, 48)
-            await pilot.pause(0.35)
-            assert "[#####-----]" in screen_text(app)
-            assert isinstance(app.screen, Manage)
-            assert app.screen.message.region.width <= _MAX_MESSAGE_WIDTH
-            line = next(
-                line for line in screen_text(app).splitlines() if "Downloading file" in line
-            )
-            assert line.index("quit locked") < _MAX_MESSAGE_WIDTH
-        finally:
-            finish.set()
-            await pilot.pause()
-        assert "Test interrupted transfer" in screen_text(app)
 
 
 async def test_topic_badges_match_home_in_wiki_tools() -> None:
@@ -623,7 +572,7 @@ async def test_first_run_actions_and_context_help_at_minimum_size(
 
     session = Session(tmp_path / "empty.conf", offline=True)
     session.source_warning = (
-        "No game data found. Open Game data to add a folder or download a build."
+        "No game data found. Add a folder in Game data or download a build in the browser."
     )
     app = Shell(session=session)
     async with app.run_test(size=(102, 30)) as pilot:

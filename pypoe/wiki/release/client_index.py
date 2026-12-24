@@ -3,19 +3,15 @@
 import os
 from dataclasses import replace
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
 import msgspec
 
-from pypoe.export import context as export_context
-from pypoe.game.formats.identity import Language
-from pypoe.game.source.manifest import checked_manifest, pinned_index_sha256
+from pypoe.game.source.manifest import checked_manifest
 from pypoe.game.storage.bundle import Index
 from pypoe.game.storage.common import ParserError
 from pypoe.support.file_version import file_version
-from pypoe.support.progress import report_progress
-from pypoe.wiki.inventory import Inventory, build_inventory
+from pypoe.wiki.inventory import Inventory
 from pypoe.wiki.poe2.article import comparison_fields, prepared_drafts
 from pypoe.wiki.poe2.assets import item_art
 from pypoe.wiki.poe2.publishing.article_review import require_editable_article
@@ -155,16 +151,3 @@ def store_items(
             key[0],
             GameItems(key[1], drafts, inventory.skipped, fields, icons, audit=inventory.audit),
         )
-
-
-def prepare_client(root: Path, patch: PatchVersion) -> None:
-    key = client_key(root, patch)
-    if not key or read_items(patch, key):
-        return
-    report_progress("Indexing base items")
-    digest = pinned_index_sha256(root, patch)
-    context = export_context.DataContext(str(root), Language("English"), patch)
-    with TemporaryDirectory() as output:
-        inventory = build_inventory(context, {"items"}, Path(output), digest)
-    if key[1] == digest:
-        store_items(context, patch, key, inventory)

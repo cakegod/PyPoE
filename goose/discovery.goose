@@ -269,18 +269,20 @@ fn discover(options: Selection&, resource: u8[:], query: u8[:], interactive: boo
     if options.config.len > 0 || options.language.len == 0 || options.root.len == 0 { config = load_profile(options.config, document); }
     let saved = setting(config, "language");
     let locale = language_name(if language.len == 0 { saved } else { language });
-    let folder = source_folder(root, config, requested, interactive);
-    if folder.len == 0 {
+    var folder = source_folder(root, config, requested, interactive);
+    let preferred = setting(config, "build2");
+    let build = if requested.len > 0 { requested } else if build_number(preferred) { preferred } else { embed_file("data/default-build") };
+    let cached = str(default_cache(2), "/", build);
+    if interactive && root.len == 0 && (folder.len == 0 || (folder == cached && needs_download(folder))) {
         write_stderr("No local PoE 2 data found. ");
-        if offline { write_stderr("Downloading is disabled by --offline.\n"); }
-        else {
-            let build = embed_file("data/default-build");
-            let answer = folded(ask(str("Download game data now for ", build, "? [y/N]")));
-            if answer == "yes" || answer == "y" { write_stderr(str("Use pypoe build download --patch ", build, " to download the data.\n")); }
-            else { write_stderr("Download skipped.\n"); }
-        }
-        return false;
+        if offline { write_stderr("Downloading is disabled by --offline.\n"); return false; }
+        let answer = folded(ask(str("Download game data now for ", build, "? [y/N]")));
+        if answer != "yes" && answer != "y" { write_stderr("Download skipped.\n"); return false; }
+        var request = CacheRequest { 2, build };
+        download_build(cached, request, false, false);
+        folder = str(cached);
     }
+    if folder.len == 0 { return false; }
     let parts = split(folder, '/');
     let hint = if requested.len == 0 { parts[parts.len - 1] } else { requested };
     if interactive && resource == "gem" && !build_number(hint) { fail("Unknown PoE 2 build. Use --patch BUILD to select the data version."); }

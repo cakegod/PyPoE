@@ -139,17 +139,8 @@ Choose a cached build to switch immediately, or **Verify active build**
 to check its required files against the local manifest. You can also check
 specific tables. **Esc** cancels a check. Neither check repairs files.
 
-For PoE 2, use **Game data** in the [native browser](../../README.md#browse-without-python-linux).
-For PoE 1, **Check latest build online…** asks before contacting the version service. You can also enter a specific version. Review the build and
-cache destination, then select **Download build** to fetch missing or damaged files.
-`pypoe --offline tui` disables both network actions. No wiki changes are made.
-
-**Operation feedback.** Watch the activity line for the current phase and
-elapsed time. File and page counts refer to the current phase. A download's
-byte count, speed and ETA refer to the **current file**, not the whole build.
-A percentage appears only when the total is known. “No update” reports the
-age of the last progress message; it does not mean the operation failed.
-Read-only checks can be cancelled with **Esc**. Wait for writes to finish.
+For downloads and repairs in either game, use **Game data** in the
+[native browser](../../README.md#browse-without-python-linux).
 
 **Settings.** Choose **Language** or **High contrast**, then **Save changes**.
 **Esc** restores the previous display and language. This does

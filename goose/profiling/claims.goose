@@ -6,7 +6,7 @@ import dictionary;
 // A crossbow percentage has no level in the notes; show a sample, not a verdict.
 enum ClaimKind { Damage, Penalty, Multiplier, Mana }
 struct NoteCheck {
-    line: const u8[:], title: const u8[:], effect: const u8[:], kind: ClaimKind,
+    line:  const u8[:], title: const u8[:], effect: const u8[:], kind: ClaimKind,
     level: i64, previous: i64, current: i64,
 }
 fn note_number(text: u8[:]) -> i64 {
@@ -16,7 +16,7 @@ fn note_number(text: u8[:]) -> i64 {
 fn note_range(text: u8[:], percent: bool) -> i64, i64 {
     let a, b, pair = split_once(text, '-');
     if !pair { return -1, -1; }
-    let first = if percent && ends_with(a, "%") { a[..a.len-1] } else { a };
+    let first = if percent && ends_with(a, "%") { a[..a.len - 1] } else { a };
     return note_number(first), note_number(b);
 }
 fn parse_notes(notes: u8[:], checks: NoteCheck[>..]&) {
@@ -30,12 +30,12 @@ fn parse_notes(notes: u8[:], checks: NoteCheck[>..]&) {
         if !closed || title.len == 0 || contains(title, '|') || contains(line, '\t') || contains(line, '\r') { continue; }
         let reduction = " reduced by approximately ";
         if child && costs && starts_with(rest, reduction) && ends_with(rest, "%.") {
-            let amount = note_number(rest[reduction.len..rest.len-2]);
+            let amount = note_number(rest[reduction.len..rest.len - 2]);
             if amount >= 0 && amount <= 100 { checks.push(NoteCheck { line, title, title, ClaimKind.Mana, 20, 0, amount }); }
             continue;
         }
         if child || !ends_with(rest, "%).") { continue; }
-        let body = rest[..rest.len-3];
+        let body = rest[..rest.len - 3];
         let neutral = " Support no longer has a Mana Cost Multiplier (previously ";
         if starts_with(body, neutral) {
             let before = note_number(body[neutral.len..]);
@@ -45,7 +45,7 @@ fn parse_notes(notes: u8[:], checks: NoteCheck[>..]&) {
         let possessive = if starts_with(body, "’s ") { "’s ".len } else if starts_with(body, "'s ") { 3 } else { 0 };
         let penalty = "Movement Speed Penalty while channeling is now ";
         if possessive > 0 && starts_with(body[possessive..], penalty) {
-            let now, old, found = split_once(body[possessive+penalty.len..], "% (from ");
+            let now, old, found = split_once(body[possessive + penalty.len..], "% (from ");
             let before = note_number(old); let after = note_number(now);
             if found && before >= 0 && after >= 0 { checks.push(NoteCheck { line, title, title, ClaimKind.Penalty, 0, before, after }); }
             continue;
@@ -57,7 +57,7 @@ fn parse_notes(notes: u8[:], checks: NoteCheck[>..]&) {
         let levels, old, c = split_once(tail, " (previously ");
         if !b || !c { continue; }
         let first, last = note_range(levels, false); let x, y = note_range(old, true); let u, v = note_range(now, true);
-        if first < 1 || last <= first || min(min(x,y), min(u,v)) < 0 { continue; }
+        if first < 1 || last <= first || min(min(x, y), min(u, v)) < 0 { continue; }
         checks.push(NoteCheck { line, title, effect, ClaimKind.Damage, first, x, u });
         checks.push(NoteCheck { line, title, effect, ClaimKind.Damage, last, y, v });
     }
@@ -152,8 +152,8 @@ fn note_checks(old: Snapshot&, now: Snapshot&, notes: u8[:], revision: i64, out:
         out.push('\t');
         let same = a[i] >= 0 && b[i] >= 0 && old.names[a[i]] == now.names[b[i]];
         if !same || left[i] < 0 || right[i] < 0 || (mana && left[i] == 0) { out.append("Unresolved"); }
-        else if mana { out.append("Sample only: "); decimal(out, (right[i]-left[i])*100, left[i], 2, false); out.push('%'); }
-        else if check.previous*scale == left[i] && check.current*scale == right[i] { out.append("Match"); }
+        else if mana { out.append("Sample only: "); decimal(out, (right[i] - left[i]) * 100, left[i], 2, false); out.push('%'); }
+        else if check.previous * scale == left[i] && check.current * scale == right[i] { out.append("Match"); }
         else { out.append("Discrepancy"); }
         out.push('\t'); if same { out.append(now.names[b[i]]); } format(out, "\t", check.line, "\n");
     }

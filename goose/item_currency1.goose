@@ -5,11 +5,11 @@ import module_harvest;
 // First-game currency, card and quest relations have distinct schema keys and
 // markup. Index by BaseItemTypes row; do not identify items by localized name.
 root struct ItemCurrency1 {
-    links_ready:bool=false,
-    bytes:    u8[>..]              = [], columns: game::Column[>..] = [], tables: game::Table[>..] = [],
-    currency: dictionary<i64, i64> = dictionary<i64, i64> {}, quest: dictionary<i64, i64> = dictionary<i64, i64> {},
-    card:     dictionary<i64, i64> = dictionary<i64, i64> {}, fragment: dictionary<i64, i64> = dictionary<i64, i64> {},
-    oil:      dictionary<i64, i64> = dictionary<i64, i64> {},
+    links_ready: bool                 = false,
+    bytes:       u8[>..]              = [], columns: game::Column[>..] = [], tables: game::Table[>..] = [],
+    currency:    dictionary<i64, i64> = dictionary<i64, i64> {}, quest: dictionary<i64, i64> = dictionary<i64, i64> {},
+    card:        dictionary<i64, i64> = dictionary<i64, i64> {}, fragment: dictionary<i64, i64> = dictionary<i64, i64> {},
+    oil:         dictionary<i64, i64> = dictionary<i64, i64> {},
 }
 
 fn item1_currency_kind(kind: u8[:]) -> bool {

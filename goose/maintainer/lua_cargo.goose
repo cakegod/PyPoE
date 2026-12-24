@@ -210,16 +210,16 @@ fn object_key(text: u8[:], ts: CodeToken[:], r: CodeRange, eq: i64) -> const u8[
     return if eq == r.first + 1 { code_raw(text, ts[r.first]) } else if eq == r.first + 3 { code_literal(text, ts[r.first + 1]) } else { text[..0] };
 }
 fn code_value(text: u8[:], ts: CodeToken[:], r: CodeRange, name: u8[:]) -> CodeRange {
-    if r.end < r.first + 2 || !token_is(text, ts, r.first, "{") || ts[r.first].mate != r.end - 1 { return CodeRange {-1, -1}; }
-    var result = CodeRange {-1, -1};
+    if r.end < r.first + 2 || !token_is(text, ts, r.first, "{") || ts[r.first].mate != r.end - 1 { return CodeRange { -1, -1 }; }
+    var result = CodeRange { -1, -1 };
     for arg in code_args(text, ts, r.first + 1, r.end - 1) {
         let eq = object_key_end(text, ts, arg);
         if eq >= 0 && object_key(text, ts, arg, eq) == name {
-            if result.first >= 0 { return CodeRange {-1, -1}; }
+            if result.first >= 0 { return CodeRange { -1, -1 }; }
             result = CodeRange { eq + 1, arg.end };
         } else if eq < 0 && token_is(text, ts, arg.first, "[") {
             // A computed table key may overwrite the requested member.
-            return CodeRange {-1, -1};
+            return CodeRange { -1, -1 };
         }
     }
     return result;
@@ -347,7 +347,7 @@ fn field_list(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, tables: QueryTab
 // Recognize only a unique literal assignment to a static dotted path.
 // This is candidate evidence, not execution or a proof of Lua dataflow.
 root struct CodeDefs {
-    names: u8[>..] = [],
+    names:  u8[>..]                            = [],
     values: dictionary<const u8[:], CodeRange> = dictionary<const u8[:], CodeRange> {},
 }
 fn literal_definitions(text: u8[:], ts: CodeToken[:], defs: CodeDefs&, locals: LuaLocals&) {
@@ -358,14 +358,14 @@ fn literal_definitions(text: u8[:], ts: CodeToken[:], defs: CodeDefs&, locals: L
         while end + 1 < ts.len && token_is(text, ts, end, ".") && ts[end + 1].kind == CodeTokenKind.Word { end += 2; }
         let assignment = lhs_assignment(text, ts, i, end);
         if assignment >= 0 && assignment + 1 < ts.len {
-            let path = dotted_path(text, ts, CodeRange {i, end});
+            let path = dotted_path(text, ts, CodeRange { i, end });
             let value = assignment + 1;
             let good = assignment == end && !token_is(text, ts, i - 1, ",") && locals.valid && locals.owner[i] == 0 && token_is(text, ts, value, "{") && ts[value].mate > value;
             let hit = defs.values.get(path);
             if hit { hit.first = -1; hit.end = -1; }
             else {
                 let key = defs.names.len; defs.names.append(path);
-                defs.values.insert(defs.names[key..], if good { CodeRange { value, ts[value].mate + 1 } } else { CodeRange {-1, -1} });
+                defs.values.insert(defs.names[key..], if good { CodeRange { value, ts[value].mate + 1 } } else { CodeRange { -1, -1 } });
             }
         }
         i = end;
@@ -380,12 +380,12 @@ fn config_ancestors(defs: CodeDefs&, path: u8[:]) -> bool {
     return true;
 }
 fn resolve_object(text: u8[:], ts: CodeToken[:], defs: CodeDefs&, r: CodeRange) -> CodeRange {
-    if r.first < 0 || r.end <= r.first { return CodeRange {-1, -1}; }
+    if r.first < 0 || r.end <= r.first { return CodeRange { -1, -1 }; }
     if token_is(text, ts, r.first, "{") && ts[r.first].mate == r.end - 1 { return r; }
     let path = dotted_path(text, ts, r);
     let hit = defs.values.get(path);
     if hit && hit.first >= 0 && config_ancestors(defs, path) { return hit; }
-    return CodeRange {-1, -1};
+    return CodeRange { -1, -1 };
 }
 fn resolved_table(text: u8[:], ts: CodeToken[:], defs: CodeDefs&, locals: LuaLocals&, r: CodeRange) -> const u8[:] {
     let literal = literal_expr(text, ts, r);
@@ -404,7 +404,7 @@ fn schema_fields(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], 
     for field in code_args(text, ts, fields.first + 1, fields.end - 1) {
         if field.end < field.first + 3 || !token_is(text, ts, field.first + 1, "=") { continue; }
         if factory {
-            let name = code_value(text, ts, CodeRange {field.first + 2, field.end}, "field");
+            let name = code_value(text, ts, CodeRange { field.first + 2, field.end }, "field");
             if name.first >= 0 {
                 owned_field(f, e, s, ts[name.first].line, table, literal_expr(text, ts, name), certainty);
             }
@@ -420,7 +420,7 @@ fn lua_schema(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts:
         let data = code_value(text, ts, args[0], "data");
         let root = if data.first >= 0 { binding_at(locals, text, ts, data.first) } else { -1 };
         let scoped = literal_object(text, ts, locals, data);
-        let object = if scoped.first >= 0 { scoped } else if root < 0 || locals.bindings[root].scope == 0 && data.end > data.first + 1 { resolve_object(text, ts, defs, data) } else { CodeRange {-1, -1} };
+        let object = if scoped.first >= 0 { scoped } else if root < 0 || locals.bindings[root].scope == 0 && data.end > data.first + 1 { resolve_object(text, ts, defs, data) } else { CodeRange { -1, -1 } };
         let table_field = code_value(text, ts, object, "table");
         let name = literal_expr(text, ts, table_field);
         if !cidentifier(name) { code_unknown(f, e, s, line, "cargo_declare", code_expression(text, ts, args[0])); return; }
@@ -438,8 +438,8 @@ fn lua_schema(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts:
 }
 fn lua_query(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: CodeToken[:], defs: CodeDefs&, locals: LuaLocals&, args: CodeRange[:], line: i64, certainty: u8[:]) {
     if args.len == 0 { return; }
-    var tables: QueryTable[>..] = [];
-    var additions: CodeRange[>..] = [];
+    var tables:    QueryTable[>..] = [];
+    var additions: CodeRange[>..]  = [];
     let resolved = local_source(locals, text, ts, args[0], additions);
     let source = if resolved.first >= 0 { resolved } else { args[0] };
     let source_status = if resolved.first >= 0 { "candidate" } else { certainty };
@@ -551,7 +551,6 @@ fn lua_store(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: 
         // evidence, not proof of a populated Cargo row.
         populated_field(f, e, s, ts[field.first].line, table, key, "candidate");
     }
-
 }
 
 fn code_call(text: u8[:], ts: CodeToken[:], i: i64, lua: bool) -> CodeRange[>..] {
@@ -561,7 +560,7 @@ fn code_call(text: u8[:], ts: CodeToken[:], i: i64, lua: bool) -> CodeRange[>..]
         return code_args(text, ts, i + 1, ts[i].mate);
     }
     if lua && (token_is(text, ts, i, "{") && ts[i].mate > i || ts[i].kind == CodeTokenKind.String) {
-        args.push(CodeRange {i, if ts[i].kind == CodeTokenKind.String { i + 1 } else { ts[i].mate + 1 }});
+        args.push(CodeRange { i, if ts[i].kind == CodeTokenKind.String { i + 1 } else { ts[i].mate + 1 } });
     }
     return args;
 }
@@ -937,7 +936,7 @@ fn cargo_literal_end(text: u8[:], at: i64) -> i64 {
 fn cargo_parts(text: u8[:], at: i64, first: i64) -> WikiPart[>..] {
     var line = first;
     var parts: WikiPart[>..] = [];
-    var stack: u8[>..<] = [];
+    var stack: u8[>..<]      = [];
     var start = at; var first_line = line; var p = at;
     while p < text.len {
         let ch = text[p];
@@ -970,14 +969,14 @@ fn cargo_parts(text: u8[:], at: i64, first: i64) -> WikiPart[>..] {
     return parts;
 }
 fn cargo_parameter(text: u8[:], parts: WikiPart[:], key: u8[:]) -> WikiPart {
-    var result = WikiPart {-1, -1, 0};
+    var result = WikiPart { -1, -1, 0 };
     for part in parts {
         let label, value, ok = split_once(text[part.start..part.end], '=');
         if ok && code_fold(trim(label)) == key {
             // Duplicate parameters are ambiguous source evidence, so do not
             // promote a guessed winner to a dependency.
-            if result.line != 0 { return WikiPart {-1, -1, -1}; }
-            result = WikiPart {part.start + label.len + 1, part.end, part.line};
+            if result.line != 0 { return WikiPart { -1, -1, -1 }; }
+            result = WikiPart { part.start + label.len + 1, part.end, part.line };
         }
     }
     return result;

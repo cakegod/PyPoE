@@ -83,9 +83,9 @@ fn test_keystone_identity(t: Test&) {
             let low = [[1, 5, 2, 0], [1, 5, 2, 1], [2, 5, 2, 0], [1, 5, 1, 0]][i];
             var high = low;
             if i == 3 { high[2] = 3; }
-            var labels: game::StatLabel[>..] = [];
-            var bytes: u8[>..] = [];
-            var numeric: u8[>..] = [];
+            var labels:  game::StatLabel[>..] = [];
+            var bytes:   u8[>..]              = [];
+            var numeric: u8[>..]              = [];
             t.equal(q.lookup_slots("double 1 alternate_tree_version_keystone 3 1 4", low, high, labels, bytes, numeric), "");
             let text, ok = game::render_stat("{0}: {2}", numeric, low, high, false, 0, false, labels);
             t.truth(ok);
@@ -95,9 +95,9 @@ fn test_keystone_identity(t: Test&) {
 }
 
 fn check_lookup<T>(t: T&, q: Quantifiers&, template: u8[:], modifiers: u8[:], values: i64[:], expected: u8[:], upper: i64[:] = []) {
-    var labels: game::StatLabel[>..] = [];
-    var bytes: u8[>..] = [];
-    var numeric: u8[>..] = [];
+    var labels:  game::StatLabel[>..] = [];
+    var bytes:   u8[>..]              = [];
+    var numeric: u8[>..]              = [];
     let high = if upper.len > 0 { upper } else { values };
     t.equal(q.lookup_slots(modifiers, values, high, labels, bytes, numeric), "");
     let text, ok = game::render_stat(template, numeric, values, upper, false, 0, false, labels);
@@ -163,9 +163,9 @@ fn test_one_based_class(t: Test&) {
 }
 
 fn check_lookup_error<T>(t: T&, q: Quantifiers&, modifiers: u8[:], value: i64, reason: u8[:]) {
-    var labels: game::StatLabel[>..] = [];
-    var bytes: u8[>..] = [];
-    var numeric: u8[>..] = [];
+    var labels:  game::StatLabel[>..] = [];
+    var bytes:   u8[>..]              = [];
+    var numeric: u8[>..]              = [];
     let error = q.lookup_slots(modifiers, [value], [value], labels, bytes, numeric);
     t.contains(error, reason);
     t.equal(labels.len, 0);

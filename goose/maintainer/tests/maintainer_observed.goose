@@ -13,7 +13,7 @@ let page_facts = "Page:Fireball\trevision\t=150406\nPage:Fireball\ttranscludes\t
 let page_evidence = "Page:Fireball\trevision\t=150406\tFireball\t150406\t0\tdirect\nPage:Fireball\ttranscludes\tPage:Template:Item\tFireball\t150406\t3\tdirect\nPage:Fireball\ttranscludes\tPage:Template:Unlisted\tFireball\t150406\t4\tdirect\nPage:Fireball\tlinks\tPage:Skill gem\tFireball\t150406\t5\tdirect\nPage:Fireball\tlinks\tPage:Category:Fire skills\tFireball\t150406\t6\tcandidate\nPage:Fireball\tlinks\tPage:Unlisted link\tFireball\t150406\t7\tcandidate\nPage:Fireball\tloads_module\tResourceLoader:ext.example\tFireball\t150406\t8\tcandidate\n";
 
 fn capture_for(digest: u8[:]) -> maintainer::ParseCapture {
-    return maintainer::ParseCapture {"Fireball", 0, 6214, 150406, "2026-12-24T06:49:00Z", digest, "https://www.poe2wiki.net"};
+    return maintainer::ParseCapture { "Fireball", 0, 6214, 150406, "2026-12-24T06:49:00Z", digest, "https://www.poe2wiki.net" };
 }
 fn compare_fixture(raw: u8[:], facts: u8[:], evidence: u8[:], observed_rows: u8[>..]&, coverage: u8[>..]&, comparison: u8[>..]&) -> bool {
     let digest = source::sha256_hex(raw);
@@ -115,26 +115,26 @@ fn test_mixed_static_revisions(t: Test&) {
     let raw = str(base_start, base_end);
     reject(t, raw, page_facts, "");
     reject(t, raw, "", page_evidence);
-    reject(t, raw, page_facts, str(page_evidence,"Page:Fireball\tlinks\tPage:Wrong\tFireball\t99\t2\tdirect\n"));
-    reject(t, raw, str(page_facts,"Page:Fireball\trevision\t=4\n"), page_evidence);
-    reject(t, raw, page_facts, str(page_evidence,"Page:Fireball\tlinks\tPage:Wrong\tFireball\t150406\t3\tdirect\n"));
+    reject(t, raw, page_facts, str(page_evidence, "Page:Fireball\tlinks\tPage:Wrong\tFireball\t99\t2\tdirect\n"));
+    reject(t, raw, str(page_facts, "Page:Fireball\trevision\t=4\n"), page_evidence);
+    reject(t, raw, page_facts, str(page_evidence, "Page:Fireball\tlinks\tPage:Wrong\tFireball\t150406\t3\tdirect\n"));
     reject(t, raw, page_facts, "Page:Fireball\trevision\t=150406\tFireball\t150406\t0\tdirect\n");
-    reject(t, raw, page_facts, str(page_evidence,"Page:Fireball\trevision\t=150406\tFireball\t150406\t0\tdirect\n"));
+    reject(t, raw, page_facts, str(page_evidence, "Page:Fireball\trevision\t=150406\tFireball\t150406\t0\tdirect\n"));
 }
 fn test_capture_guards(t: Test&) {
     let raw = str(base_start, base_end);
     let hash = source::sha256_hex(raw);
     var obs = str("untouched"); var cov = str("untouched"); var cmp = str("untouched");
     for date in ["bad", "2026-02-29T00:00:00Z", "2026-12-24T24:00:00Z", "2026-12-24T00:00:00+00:00"] {
-        let c = maintainer::ParseCapture {"Fireball", 0, 6214, 150406, date, hash, "https://www.poe2wiki.net"};
-        t.is_false(maintainer::compare_observed(raw,c,"","",obs,cov,cmp,source::sha256_hex));
+        let c = maintainer::ParseCapture { "Fireball", 0, 6214, 150406, date, hash, "https://www.poe2wiki.net" };
+        t.is_false(maintainer::compare_observed(raw, c, "", "", obs, cov, cmp, source::sha256_hex));
     }
     let different = str(raw, " ");
     let c = capture_for(hash);
-    t.is_false(maintainer::compare_observed(different,c,"","",obs,cov,cmp,source::sha256_hex));
-    let wrong = maintainer::ParseCapture {"Fireball", 0, 6214, 150406, c.captured_at, hash, "https://unverified.invalid"};
-    t.is_false(maintainer::compare_observed(raw,wrong,"","",obs,cov,cmp,source::sha256_hex));
-    t.equal(obs[..],"untouched"); t.equal(cov[..],"untouched"); t.equal(cmp[..],"untouched");
+    t.is_false(maintainer::compare_observed(different, c, "", "", obs, cov, cmp, source::sha256_hex));
+    let wrong = maintainer::ParseCapture { "Fireball", 0, 6214, 150406, c.captured_at, hash, "https://unverified.invalid" };
+    t.is_false(maintainer::compare_observed(raw, wrong, "", "", obs, cov, cmp, source::sha256_hex));
+    t.equal(obs[..], "untouched"); t.equal(cov[..], "untouched"); t.equal(cmp[..], "untouched");
 }
 
 fn test_observed_nested_warnings_and_visibility(t: Test&) {
@@ -148,8 +148,8 @@ fn test_observed_nested_warnings_and_visibility(t: Test&) {
         t.truth(compare_fixture(empty, page_facts, page_evidence, obs, cov, cmp));
         t.truth(find(cmp, "\tPage:Template:Unlisted\tstatic_only\t") >= 0);
     }
-    for key in ["missing","invalid","suppressed","titlehidden","revidhidden","actionhidden","loghidden","texthidden","contenthidden"] {
-        for value in ["true","false"] {
+    for key in ["missing", "invalid", "suppressed", "titlehidden", "revidhidden", "actionhidden", "loghidden", "texthidden", "contenthidden"] {
+        for value in ["true", "false"] {
             let raw = str(base_start, ",\"", key, "\":", value, base_end);
             var obs = str("untouched"); var cov = str(""); var cmp = str("");
             t.is_false(compare_fixture(raw, "", "", obs, cov, cmp));

@@ -63,8 +63,8 @@ fn game_metadata(value: u8[:]) -> bool {
     return true;
 }
 fn game_numbered(key: u8[:], prefix: u8[:], suffix: u8[:]) -> bool {
-    if !starts_with(key, prefix) || !ends_with(key, suffix) || key.len <= prefix.len+suffix.len { return false; }
-    let digits = key[prefix.len..key.len-suffix.len];
+    if !starts_with(key, prefix) || !ends_with(key, suffix) || key.len <= prefix.len + suffix.len { return false; }
+    let digits = key[prefix.len..key.len - suffix.len];
     if digits[0] == '0' { return false; }
     for c in digits { if !ascii::is_digit(c) { return false; } }
     return true;
@@ -84,7 +84,7 @@ fn game_internal_effect(skill: u8[:], description: u8[:]) -> bool {
 // Field-level evidence is a literal source observation, not a proof of
 // availability, a match against a particular client build, or an edit permit.
 fn game_provenance(f: profiling::Facts&, evidence: u8[>..]&, offset: i64, title: u8[:], rev: i64, line: i64, certainty: u8[:]) {
-    format(evidence, f.rows[offset..f.rows.len-1], "\t", title, "\t", rev, "\t", line, "\t", certainty, "\n");
+    format(evidence, f.rows[offset..f.rows.len - 1], "\t", title, "\t", rev, "\t", line, "\t", certainty, "\n");
 }
 fn scan_game_page(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revision: i64, text: u8[:], draft: bool = false) -> bool {
     if title.len == 0 || revision <= 0 { return false; }
@@ -149,7 +149,7 @@ fn scan_game_page(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revisi
         let key = trim(text[argument.key_start..argument.key_end]);
         let raw = text[argument.value_start..argument.value_end];
         let value = trim(raw);
-        let line = argument.line + wiki_lines(text[argument.start..argument.value_start]) + wiki_lines(raw[..raw.len-trim_start(raw).len]);
+        let line = argument.line + wiki_lines(text[argument.start..argument.value_start]) + wiki_lines(raw[..raw.len - trim_start(raw).len]);
         if !argument.named || key.len == 0 { valid = false; }
         for c in key { if !ascii::is_alnum(c) && c != '_' && c != '-' && c != ' ' { valid = false; } }
         if valid {
@@ -209,7 +209,7 @@ fn scan_game_page(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revisi
         if game_legacy_metadata(id.value) { hold("legacy metadata alias requires reviewed migration", id.line); }
         if gem && game_internal_effect(skill.value, param_value("gem_description")) { hold("internal or placeholder skill", skill.line); }
         let disabled = find(text, str("Disabled the ", title, " Support Gem."));
-        if gem && disabled >= 0 { hold("disable notice", 1+wiki_lines(text[..disabled])); }
+        if gem && disabled >= 0 { hold("disable notice", 1 + wiki_lines(text[..disabled])); }
         if (keys.contains("rarity_id") && param_value("rarity_id") != "normal") || (!gem && param_value("base_item").len > 0) {
             unresolved("non-normal or unique article is not an ordinary base item", field("rarity_id").line);
             // base_item_id on a unique proves a base dependency, not that

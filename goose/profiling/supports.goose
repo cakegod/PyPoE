@@ -7,9 +7,9 @@ struct RuleBuffer { tokens: i32[32] = [0; 32], n: i32 = 0, invalid: bool = false
 fn set_token(r: RuleBuffer&, index: u8[:], node: i32, name: u8[:]) {
     let pos, ok = parse_int(index);
     if !starts_with(name, "Mechanic:") { r.invalid = true; return; }
-    if !ok || pos < 1 || pos > r.tokens.len || r.tokens[pos-1] != 0 { r.invalid = true; return; }
+    if !ok || pos < 1 || pos > r.tokens.len || r.tokens[pos - 1] != 0 { r.invalid = true; return; }
     r.n = max(r.n, pos as i32);
-    r.tokens[pos-1] = if name == "Mechanic:AND" { -1 } else if name == "Mechanic:OR" { -2 } else if name == "Mechanic:NOT" { -3 } else { node+1 };
+    r.tokens[pos - 1] = if name == "Mechanic:AND" { -1 } else if name == "Mechanic:OR" { -2 } else if name == "Mechanic:NOT" { -3 } else { node + 1 };
 }
 // The expression shape is fixed for the whole support column. Validate it once,
 // then evaluate common lists of alternatives without building a postfix stack.
@@ -20,9 +20,9 @@ fn finish(r: RuleBuffer&, storage: i32[>..]&, domain: dictionary<i32, i32>&) -> 
     let raw = storage[at..]; let compiled = storage.len;
     for t in raw {
         if t > 0 {
-            let slot: i32& = domain.get_or_insert(t-1, -1);
-            if slot < 0 { slot = (domain.count-1) as i32; }
-            storage.push(slot+1);
+            let slot: i32& = domain.get_or_insert(t - 1, -1);
+            if slot < 0 { slot = (domain.count - 1) as i32; }
+            storage.push(slot + 1);
         } else { storage.push(t); }
     }
     var rule = TypeRule { tokens: raw, compiled: storage[compiled..], n: r.n, invalid: r.invalid };
@@ -34,7 +34,7 @@ fn finish(r: RuleBuffer&, storage: i32[>..]&, domain: dictionary<i32, i32>&) -> 
             // Rules reaching outside the two-word fast path still use the
             // complete dense postfix stream, never truncate membership.
             if t > 128 { any = false; all = false; }
-            else { rule.mask[(t-1)/64] |= (1 as u64) << ((t-1)%64); }
+            else { rule.mask[(t - 1) / 64] |= (1 as u64) << ((t - 1) % 64); }
             continue;
         }
         any = any && t == -2; all = all && t == -1;
@@ -46,17 +46,17 @@ fn finish(r: RuleBuffer&, storage: i32[>..]&, domain: dictionary<i32, i32>&) -> 
     else if all && depth == 1 { rule.form = RuleForm.All; }
     return rule;
 }
-fn type_present(types: u64[:], slot: i32) -> bool { return (types[slot/64] & ((1 as u64) << (slot%64))) != 0; }
+fn type_present(types: u64[:], slot: i32) -> bool { return (types[slot / 64] & ((1 as u64) << (slot % 64))) != 0; }
 fn set_type(types: u64[:], slot: i32, enabled: bool) {
-    let mask = (1 as u64) << (slot%64);
-    if enabled { types[slot/64] |= mask; } else { types[slot/64] &= ~mask; }
+    let mask = (1 as u64) << (slot % 64);
+    if enabled { types[slot / 64] |= mask; } else { types[slot / 64] &= ~mask; }
 }
 fn accepts(r: TypeRule&, types: u64[:]) -> bool {
     if r.form == RuleForm.Any { return ((types[0] & r.mask[0]) | (types[1] & r.mask[1])) != 0; }
     if r.form == RuleForm.All { return (types[0] & r.mask[0]) == r.mask[0] && (types[1] & r.mask[1]) == r.mask[1]; }
     var stack: u32 = 0;
     for t in r.compiled {
-        if t > 0 { stack = (stack << 1) | (if type_present(types, t-1) { 1 } else { 0 }); }
+        if t > 0 { stack = (stack << 1) | (if type_present(types, t - 1) { 1 } else { 0 }); }
         else if t == -3 { stack ^= 1; }
         else {
             let top = stack & 1; stack >>= 1;
@@ -67,7 +67,7 @@ fn accepts(r: TypeRule&, types: u64[:]) -> bool {
     return stack != 0;
 }
 struct SupportGate {
-    allow: TypeRule, exclude: TypeRule,
+    allow:  TypeRule, exclude: TypeRule,
     weapon: bool = false, gems_only: bool = false, ignores_minions: bool = false,
 }
 fn flag(s: Snapshot&, id: i32, key: u8[:]) -> bool {
@@ -104,7 +104,7 @@ fn support_code(r: SupportGate&, base: BaseTypes, types: u64[:]) -> u8 {
 // Evaluate each distinct actor profile once. The dense membership bitset,
 // sorted weapon multiset and flags form a lossless, collision-checked key.
 root struct Rows {
-    keys: u8[>..] = [], index: dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+    keys:    u8[>..] = [], index: dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
     scratch: u8[>..] = [],
 }
 fn profile(r: Rows&, offset: i64, base: BaseTypes, minion: bool, types: u64[:], weapons: i32[:] = [0; 0]) -> i64 {
@@ -132,7 +132,7 @@ fn remember(r: Rows&, offset: i64, key: u8[:]) -> i64 {
 // Keep logical row identity separate from physical storage. Reports still
 // iterate every actor, in source order, while identical profiles share bytes.
 fn code_row(codes: u8[:], offsets: i64[:], row: i64, width: i64) -> const u8[:] {
-    let at = offsets[row]; return codes[at..at+width];
+    let at = offsets[row]; return codes[at..at + width];
 }
 fn lookup_index(index: dictionary<i32, i32>&, id: i32) -> i32 {
     let value = index.get(id); return if value { value } else { -1 };

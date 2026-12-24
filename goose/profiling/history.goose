@@ -177,7 +177,7 @@ fn compare_cell(old: game::Table&, row: i64, before: game::Column, now: game::Ta
                (!b.missing(i) && (y < 0 || y >= target.current)) { return Delta.Unknown; }
             if a.missing(i) != b.missing(i) || (!a.missing(i) && target.map[x] != y) { result = Delta.Changed; }
         } else if a.missing(i) != b.missing(i) || (!a.missing(i) &&
-            a.data[i*a.size..(i+1)*a.size] != b.data[i*b.size..(i+1)*b.size]) { result = Delta.Changed; }
+            a.data[i * a.size..(i + 1) * a.size] != b.data[i * b.size..(i + 1) * b.size]) { result = Delta.Changed; }
     }
     return result;
 }

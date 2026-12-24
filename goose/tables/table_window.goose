@@ -32,9 +32,9 @@ fn page_at(cache: DatPages&, fd: i32, size: i64, at: i64, chunk: i64) -> const u
 // Fixed records, lists and strings can advance independently. In particular,
 // decoding a list of strings must not invalidate the borrowed list of offsets.
 root struct WindowDat {
-    fd: i32, size: i64, columns: game::Column[:], word: i64, budget: i64,
-    width: i64 = 0, count: i64 = 0, base: i64 = 0,
-    rows: DatPage = DatPage {}, lists: DatPages = DatPages {}, strings: DatPages = DatPages {},
+    fd:         i32, size: i64, columns: game::Column[:], word: i64, budget: i64,
+    width:      i64     = 0, count: i64 = 0, base: i64 = 0,
+    rows:       DatPage = DatPage {}, lists: DatPages = DatPages {}, strings: DatPages = DatPages {},
     list_spill: DatPage = DatPage {}, text_spill: DatPage = DatPage {},
 }
 

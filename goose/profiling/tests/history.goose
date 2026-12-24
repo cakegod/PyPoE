@@ -117,10 +117,10 @@ fn test_patch_lists(t: Test&) {
     let fields = game::layout("Refs:ref|list|ref|out", 8);
     var f = Fake {}; f.fake_init(16);
     for count, i in [2, 2, 1, 0] {
-        f.fake_row(); f.fake_ref(i, 0, count); f.fake_ref(i, 8, 8 + 32*i);
+        f.fake_row(); f.fake_ref(i, 0, count); f.fake_ref(i, 8, 8 + 32 * i);
     }
     f.payload.resize(104, 0);
-    for n, i in [0, 1, 1, 0, 7] { put_u64(f.payload[..], 8 + 16*i, n); }
+    for n, i in [0, 1, 1, 0, 7] { put_u64(f.payload[..], 8 + 16 * i, n); }
     f.fake_finish();
     let data = game::open_dat(f.data, fields, 8);
     let mapping: i32[2] = [1, 0];

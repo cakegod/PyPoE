@@ -46,7 +46,7 @@ fn test_base_support_gates(t: Test&) {
         "Skill:Fire\tAddTypes 1\tMechanic:Hit\n",
         "Skill:Fire\tprimary\tStatSet:Fire\nStatSet:Fire\tImplicitStats\tStat:display_no_sockets\n",
         "Skill:A\tAllowedActiveSkillTypes 1\tMechanic:Cold\n",
-        "Skill:A\tAllowedActiveSkillTypes 33\tMechanic:Cold\n"
+        "Skill:A\tAllowedActiveSkillTypes 33\tMechanic:Cold\n",
     ] {
         let other_data = str(data, suffix);
         var h = profiling::Graph {}; var other = profiling::Snapshot { h }; t.truth(other.load_facts(other_data));

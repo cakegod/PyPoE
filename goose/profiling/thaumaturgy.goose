@@ -11,7 +11,7 @@ fn quality_target(index: i64, primary: i64, extra: i64[:]) -> i64 {
 
 fn quality_title(cell: u8[:]) -> const u8[:] {
     if !starts_with(cell, "{{sl|") || !ends_with(cell, "}}") { return cell; }
-    let name, alias, found = split_once(cell[5..cell.len-2], '|');
+    let name, alias, found = split_once(cell[5..cell.len - 2], '|');
     return name;
 }
 
@@ -60,7 +60,7 @@ fn quality_table(rows: QualityRow[>..]&, article: u8[:], table: u8[>..]&, diff: 
         if !ok || effect.len == 0 { return false; }
         let title, alias, named = split_once(cell, "|name=");
         if named && !ends_with(alias, "}}") { return false; }
-        let name = if named { alias[..alias.len-2] } else if cell == "Companion: <Name><br>''(Tamed Beast)''" { "Companion" } else { quality_title(cell) };
+        let name = if named { alias[..alias.len - 2] } else if cell == "Companion: <Name><br>''(Tamed Beast)''" { "Companion" } else { quality_title(cell) };
         if (any(old) { it.name == name }) { return false; }
         old.push(QualityRow { name, effect }); cells.push(cell);
     }
@@ -69,8 +69,8 @@ fn quality_table(rows: QualityRow[>..]&, article: u8[:], table: u8[>..]&, diff: 
     diff.append("status\tskill\twiki\tclient\n");
     sort(rows) { a, b => compare(a.name, b.name) < 0 };
     for row, i in rows {
-        if i > 0 && rows[i-1].name == row.name {
-            if rows[i-1].text != row.text { return false; }
+        if i > 0 && rows[i - 1].name == row.name {
+            if rows[i - 1].text != row.text { return false; }
             continue;
         }
         var index = -1;
@@ -103,10 +103,10 @@ fn availability(internal: bool, tier: i64, categories: i64, granted: bool) -> co
 
 let THAUMATURGY_STAT = "ascendancy_gemling_enable_thaumaturgy_quality_stats";
 root struct PassiveEvidence {
-    gate: u8[>..] = [],
-    keys: u8[>..] = [],
+    gate:   u8[>..]                       = [],
+    keys:   u8[>..]                       = [],
     grants: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
-    table: u8[>..] = [],
+    table:  u8[>..]                       = [],
 }
 
 fn collect_passives(result: PassiveEvidence&, text: u8[:]) -> bool {
@@ -120,7 +120,7 @@ fn collect_passives(result: PassiveEvidence&, text: u8[:]) -> bool {
             if !starts_with(key, "stat") || !ends_with(key, "_id") { continue; }
             let stat = fields.values.get(key);
             if stat && stat[..] == THAUMATURGY_STAT {
-                let value = fields.values.get(str(key[..key.len-3], "_value"));
+                let value = fields.values.get(str(key[..key.len - 3], "_value"));
                 if !value || value[..] != "1" || result.gate.len > 0 { return false; }
                 result.gate.append(id);
             }

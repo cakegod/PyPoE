@@ -79,7 +79,7 @@ fn amount_status(fields: DraftFields&, slot: i64, suffix: u8[:], expected: i64) 
 
 struct StatCoverage {
     checked: i64 = 0, lines: i64 = 0,
-    slots: i64 = 0, matched: i64 = 0, missing: i64 = 0, wrong: i64 = 0,
+    slots:   i64 = 0, matched: i64 = 0, missing: i64 = 0, wrong: i64 = 0,
     present: i64 = 0, zeros: i64 = 0, gaps: i64 = 0, extra: i64 = 0, no_text: i64 = 0,
 }
 

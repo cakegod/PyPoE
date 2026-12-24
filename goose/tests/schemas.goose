@@ -58,8 +58,8 @@ fn check_keys<T>(t: T&, patch: u8[:], name: u8[:], keys: const u8[:][:], target:
     let raw = header_for(patch, name, game_id);
     let headers = split(raw, 0);
     t.truth(headers.len >= 3);
-    var nodes: json::Node[>..] = [];
-    var decoded: u8[>..] = [];
+    var nodes:   json::Node[>..] = [];
+    var decoded: u8[>..]         = [];
     let root, err = json::parse(headers[2], nodes, decoded);
     t.is_some(root, err);
     for key in keys {
@@ -184,8 +184,8 @@ fn bundled_table<T>(t: T&, spec: game::TableSpec, game_id: i64, layouts: diction
     t.truth(columns.len > 0);
     let raw = storage::headers(spec.header);
     let headers = split(raw, 0);
-    var nodes: json::Node[>..] = [];
-    var decoded: u8[>..] = [];
+    var nodes:   json::Node[>..] = [];
+    var decoded: u8[>..]         = [];
     let physical, error = json::parse(headers[0], nodes, decoded);
     guard physical else { t.fail(error); return; }
     var i = 0;

@@ -10,7 +10,7 @@ import source from "../source";
 // match authenticates the supplied bytes against the supplied digest, not
 // their server origin. Parsing oldid does NOT pin transcluded revisions.
 struct ParseCapture {
-    title: const u8[:], ns: i64, pageid: i64, revid: i64,
+    title:       const u8[:], ns: i64, pageid: i64, revid: i64,
     captured_at: const u8[:], sha256: const u8[:], site: const u8[:],
 }
 let observed_header = "site\tpage\tnamespace\tpageid\tpage_revision\tcaptured_at\tresponse_sha256\tproperty\ttarget\texistence\toccurrences\n";
@@ -71,11 +71,11 @@ fn observed_existence(state: ObservedExistence) -> const u8[:] {
 struct Observation { property: i32, target: const u8[:], state: ObservedExistence, count: i64 = 1 }
 struct ObservedCoverage { provided: bool = false, listed: i64 = 0, unique: i64 = 0 }
 root struct ObservedSet {
-    arena: u8[>..] = [],
-    rows: Observation[>..] = [],
-    coverage: ObservedCoverage[6] = [ObservedCoverage {}; 6],
-    warned: bool = false,
-    continued: bool = false,
+    arena:     u8[>..]             = [],
+    rows:      Observation[>..]    = [],
+    coverage:  ObservedCoverage[6] = [ObservedCoverage {}; 6],
+    warned:    bool                = false,
+    continued: bool                = false,
 }
 fn collect_observation(o: ObservedSet&, ix: dictionary<const u8[:], i64>&, property: i64, target: u8[:], state: ObservedExistence) -> bool {
     o.coverage[property].listed++;
@@ -202,11 +202,11 @@ fn static_group(relation: u8[:], target: u8[:]) -> ObservationGroup {
 }
 struct CompareObservation { group: ObservationGroup, target: const u8[:], direct: i64 = 0, candidate: i64 = 0, seen: i64 = 0, properties: u8 = 0 }
 root struct ObservedComparison {
-    arena: u8[>..] = [],
-    rows: CompareObservation[>..] = [],
-    ids: dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
-    static_available: bool = false,
-    static_partial: bool = false,
+    arena:            u8[>..]                      = [],
+    rows:             CompareObservation[>..]      = [],
+    ids:              dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+    static_available: bool                         = false,
+    static_partial:   bool                         = false,
 }
 fn compare_group(g: ObservedComparison&, group: ObservationGroup, target: u8[:]) -> i64 {
     let key = str(observed_group_name(group), "\t", target);

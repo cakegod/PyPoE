@@ -12,8 +12,8 @@ fn single_edge(s: Snapshot&, id: i32, key: u8[:]) -> i32 {
 // renamed support select a different effect in the previous snapshot.
 root struct EditorIndex {
     supports: dictionary<const u8[:], i32> = dictionary<const u8[:], i32> {},
-    names: dictionary<i32, const u8[:]> = dictionary<i32, const u8[:]> {},
-    series: dictionary<i32, const u8[:]> = dictionary<i32, const u8[:]> {},
+    names:    dictionary<i32, const u8[:]> = dictionary<i32, const u8[:]> {},
+    series:   dictionary<i32, const u8[:]> = dictionary<i32, const u8[:]> {},
 }
 fn index_editor(index: EditorIndex&, s: Snapshot&) {
     for row in s.records {
@@ -51,7 +51,7 @@ fn check_actors(s: Snapshot&, c: SupportContexts&, gem: i32, sup: i32, evidence:
                 format(evidence, role, " ", s.names[e.dst], if minion { " minion=" } else { "=" }); evidence.push(code);
                 if code == 'X' && c.gates[column].exclude.n == 1 {
                     let token = c.gates[column].exclude.tokens[0];
-                    if token > 0 { format(evidence, " [", s.names[token-1], "]"); }
+                    if token > 0 { format(evidence, " [", s.names[token - 1], "]"); }
                 }
                 if code == 'P' { passes = true; } if contains("WQM?", code) { unknown = true; } seen = true;
             }
@@ -79,7 +79,7 @@ fn editor_checks(old: Snapshot&, before: SupportContexts&, now: Snapshot&, curre
     for line, i in split(prose, '\n') {
         if i == 0 || line.len == 0 { continue; }
         let f = split(line, '\t'); if f.len != 9 { return false; }
-        let key = line[..f[0].len+f[1].len+f[2].len+f[3].len+3];
+        let key = line[..f[0].len + f[1].len + f[2].len + f[3].len + 3];
         let marker = linked.get(key); guard marker else { return false; } if marker != false { return false; }
         let title = f[0]; let kind = f[5]; let text = f[6]; let detail = f[7];
         if kind == "Revision" { marker = true; revisions++; continue; }
@@ -125,7 +125,7 @@ fn editor_checks(old: Snapshot&, before: SupportContexts&, now: Snapshot&, curre
             if value >= 0 {
                 if damage { decimal(reason, value, 100, 2, false); reason.push('%'); }
                 else { format(reason, value, " ms"); }
-                compare_claim(value == note_number(text)*(if damage { 100 } else { 1 }));
+                compare_claim(value == note_number(text) * (if damage { 100 } else { 1 }));
             }
         } else if kind == "Recommended" || kind == "Can support" || kind == "Cannot support" {
             let support = index.supports.get(text); entity = -1;
@@ -140,7 +140,7 @@ fn editor_checks(old: Snapshot&, before: SupportContexts&, now: Snapshot&, curre
             }
         } else { return false; }
         if f[3].len > 0 { result = "Held"; }
-        format(out, line[..line.len-f[8].len], result, "\t"); if entity >= 0 { out.append(now.names[entity]); }
+        format(out, line[..line.len - f[8].len], result, "\t"); if entity >= 0 { out.append(now.names[entity]); }
         format(out, "\t", prior, "\t", reason, "\t", f[8], "\n");
     }
     return linked.count > 0 && revisions == linked.count;
@@ -170,7 +170,7 @@ fn client_checks(s: Snapshot&, c: SupportContexts&, patch: u8[:], source: u8[:],
 // A missing whole list, or an unresolved entry on it, is not a removal.
 root struct Suggestions {
     complete: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
-    listed: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
+    listed:   dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
 }
 fn index_list(index: Suggestions&, report: u8[:]) {
     for row, i in split(report, '\n') {
@@ -179,7 +179,7 @@ fn index_list(index: Suggestions&, report: u8[:]) {
         if f[4].len == 0 { index.complete.insert(gem, false); continue; }
         if !index.complete.contains(gem) { index.complete.insert(gem, true); }
         let pos = f[0].len + f[1].len + f[2].len + 3;
-        index.listed.insert(row[pos..pos+gem.len+1+f[4].len], true);
+        index.listed.insert(row[pos..pos + gem.len + 1 + f[4].len], true);
     }
 }
 fn membership(index: Suggestions&, gem: u8[:], pair: u8[:]) -> const u8[:] {

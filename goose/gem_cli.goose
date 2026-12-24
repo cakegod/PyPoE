@@ -56,7 +56,7 @@ fn gem_query(g: GemArguments&, route: u8[:]) -> const u8[:] {
         All => { return ""; },
         Unset => {
             if route == "gem package" {
-                usage(route,"Give a gem name or --id Metadata/….");
+                usage(route, "Give a gem name or --id Metadata/….");
             } else if route == "gem inspect" {
                 write_stderr("pypoe gem inspect: one of the arguments NAME --id is required\nExample: pypoe gem inspect \"Ice Nova\"\n");
             } else {
@@ -75,7 +75,7 @@ fn gem_command(options: Selection&, g: GemArguments&, route: u8[:], target: u8[:
     let query = g.gem_query(route);
     let every = query.len == 0;
     let package = route == "gem package";
-    if package && (every || !folder) { usage(route,"Choose one gem and --output-dir DIR."); }
+    if package && (every || !folder) { usage(route, "Choose one gem and --output-dir DIR."); }
     if every && (!folder || g.effect.len > 0) { usage(route, "Use --all with --output-dir DIR and no --effect."); }
     if !package && !every && folder { usage(route, "--output-dir requires --all. For one gem, use -o FILE."); }
     if !package && !every && target != "-" && is_dir(target) { fail(str("Expected an output file, found a directory: ", target)); }
@@ -106,7 +106,7 @@ fn gem_command(options: Selection&, g: GemArguments&, route: u8[:], target: u8[:
     let build = pinned_build(root, options.patch, digest);
     let language = language_name(if options.language.len > 0 { options.language } else { setting(config, "language") });
     let client = GemBuild { root, build, language, digest };
-    if package { gem_package(client,query,g.effect,target,quiet,options.debug,download); }
+    if package { gem_package(client, query, g.effect, target, quiet, options.debug, download); }
     else if route == "gem inspect" { gem_inspect(client, query, g, article, target, quiet); }
     else if every { export_all_gems(client, target, quiet, options.debug); }
     else { gem_export(client, query, g.effect, target, quiet, options.debug); }

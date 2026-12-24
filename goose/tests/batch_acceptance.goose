@@ -27,8 +27,8 @@ fn test_failed_builder_never_becomes_a_success_or_an_omitted_job(t: Test&) {
     let _, _ = capture_at(t, dir, "--offline|batch|export|--game|2|--data-dir|client|--output-dir|drafts|--fail-fast", 1);
     var raw: u8[>..] = [];
     t.truth(read_file(str(dir, "/drafts/report.json"), raw));
-    var nodes: json::Node[>..] = [];
-    var decoded: u8[>..] = [];
+    var nodes:   json::Node[>..] = [];
+    var decoded: u8[>..]         = [];
     let report, error = json::parse(raw, nodes, decoded);
     guard report else { t.fail(error); }
     for key in ["execution_complete", "coverage_complete"] {

@@ -211,14 +211,14 @@ fn selected_gem_pages<Visit>(client: GemBuild&, query: u8[:], effect: u8[:], qui
         if audit.failed { fail(str(label, ": ", audit.reasons)); }
         if seen.contains(variant) { fail(str("Unexpected or duplicate gem variant ", gem_repr(variant))); }
         seen.insert(retain(variants, variant), true);
-        Visit(data,choice,page,audit,label);
+        Visit(data, choice, page, audit, label);
     }
 }
 
 fn gem_export(client: GemBuild&, query: u8[:], effect: u8[:], target: u8[:], quiet: bool, debug: bool) {
     if target != "-" { check_output(target); }
     var drafts = Drafts { [], [] };
-    selected_gem_pages(client,query,effect,quiet,debug) { data,choice,page,audit,label =>
+    selected_gem_pages(client, query, effect, quiet, debug) { data, choice, page, audit, label =>
         page_review(drafts, "gem", wiki_gem(page), audit.reasons, label);
     };
     report_reviews(drafts, true);

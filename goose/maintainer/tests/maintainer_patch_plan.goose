@@ -76,7 +76,7 @@ fn test_plan_hold_and_limit(t: Test&) {
 fn test_plan_path_depth_and_invalid_inputs(t: Test&) {
     let old = "Skill:A\tvalue\t=1\n"; let now = "Skill:A\tvalue\t=2\n";
     var wiki = str("Page:P0\tgame identity\tSkill:A\n");
-    for i in 12 { format(wiki, "Page:P", i+1, "\tlink\tPage:P", i, "\n"); }
+    for i in 12 { format(wiki, "Page:P", i + 1, "\tlink\tPage:P", i, "\n"); }
     wiki.append("Page:P0\tlink\tPage:P12\n");
     var result = str("");
     t.truth(maintainer::plan_patch(old, now, wiki, "", 100, result));
@@ -187,7 +187,7 @@ fn test_plan_recipient_pairs_and_guards(t: Test&) {
         "Passive:P\tgrants\tSkill:X", "Modifier:M\tgrants\tSkill:X", "Gem:G\tprimary\tSkill:X",
         "Gem:G\tadditional effect\tSkill:X", "Gem:G\tminion command\tSkill:X", "Monster:M\tuses\tSkill:X",
         "Monster:M\tspectre\tMonster:X", "Item:I\timplicit\tModifier:X", "Item:I\tvariant\tGem:X",
-        "Recipe:R\treward\tItem:X", "Area:A\tboss\tMonster:X", "Area:A\tweighted pack\tMonster:X"
+        "Recipe:R\treward\tItem:X", "Area:A\tboss\tMonster:X", "Area:A\tweighted pack\tMonster:X",
     ] {
         let src, role, target, valid = maintainer::plan_triple(pair);
         t.truth(valid && maintainer::plan_recipient(src, role, target));
@@ -367,8 +367,8 @@ fn test_surviving_typed_symbol_and_reference_dedup(t: Test&) {
         let other = str("Page:Caller\t", other_role, "\t", symbol, "\n");
         let old = str(declaration, ref, other, "Page:Owner\trevision\t=1\nPage:Caller\trevision\t=5\n");
         let now = str(ref, other, "Page:Owner\trevision\t=2\nPage:Caller\trevision\t=6\n");
-        let old_e = str(declaration[..declaration.len-1], "\tOwner\t1\t2\tdirect\nPage:Owner\trevision\t=1\tOwner\t1\t0\tdirect\n");
-        let new_e = str(ref[..ref.len-1], "\tCaller\t6\t3\tdirect\n", other[..other.len-1], "\tCaller\t6\t4\tdirect\nPage:Caller\trevision\t=6\tCaller\t6\t0\tdirect\nPage:Owner\trevision\t=2\tOwner\t2\t0\tdirect\n");
+        let old_e = str(declaration[..declaration.len - 1], "\tOwner\t1\t2\tdirect\nPage:Owner\trevision\t=1\tOwner\t1\t0\tdirect\n");
+        let new_e = str(ref[..ref.len - 1], "\tCaller\t6\t3\tdirect\n", other[..other.len - 1], "\tCaller\t6\t4\tdirect\nPage:Caller\trevision\t=6\tCaller\t6\t0\tdirect\nPage:Owner\trevision\t=2\tOwner\t2\t0\tdirect\n");
         var result = str(""); t.truth(maintainer::plan_wiki_change(old, old_e, now, new_e, 20, result));
         t.truth(find(result, "\"unit\":\"page_symbol_pairs\",\"total\":1,\"emitted\":1") >= 0);
         t.truth(find(result, str("\"symbol\":\"", symbol, "\"")) >= 0);

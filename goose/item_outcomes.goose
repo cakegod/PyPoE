@@ -7,9 +7,9 @@ struct OutcomeText { body: const u8[:], issue: const u8[:] }
 root struct ItemOutcomes {
     bytes: u8[>..] = [], columns: game::Column[>..] = [], tables: game::Table[>..] = [],
     // Each of the first six source tables is keyed by BaseItemType. Keep duplicates visible.
-    rows: i32[>..] = [], counts: i32[>..] = [],
-    rendered: bool = false, descriptions: u8[>..] = [],
-    essence: OutcomeText[>..] = [], ordinary: OutcomeText[>..] = [], fractured: OutcomeText[>..] = [],
+    rows:     i32[>..]         = [], counts: i32[>..] = [],
+    rendered: bool             = false, descriptions: u8[>..] = [],
+    essence:  OutcomeText[>..] = [], ordinary: OutcomeText[>..] = [], fractured: OutcomeText[>..] = [],
 }
 
 fn load_item_outcomes(s: ItemOutcomes&, root: u8[:], build: u8[:], lang: u8[:], count: i64) {
@@ -17,10 +17,10 @@ fn load_item_outcomes(s: ItemOutcomes&, root: u8[:], build: u8[:], lang: u8[:], 
     let names = ["TieredCurrency", "Essences", "BlightCraftingItems", "AbyssBenchTicketTypes", "ConquerorsCurrencyTypes", "LiquidEmotionOutcomes",
                  "EssenceMods", "EssenceTargetItemCategories", "Mods", "ModType", "Stats", "ClientStrings", "KeywordPopups"];
     wiki_tables(root, build, lang, 2, names, 0, s.bytes, s.columns, s.tables);
-    for pos in count*6 { s.rows.push(-1); s.counts.push(0); }
+    for pos in count * 6 { s.rows.push(-1); s.counts.push(0); }
     for n in 6 { let t = s.tables[n];
         for row in t.count { let owner = reference(t, row, "BaseItemType");
-            if owner >= 0 && owner < count { let at = owner*6+n; s.rows[at] = row as i32; s.counts[at]++; }
+            if owner >= 0 && owner < count { let at = owner * 6 + n; s.rows[at] = row as i32; s.counts[at]++; }
         }
     }
 }
@@ -36,7 +36,7 @@ fn outcome_pair_groups(pairs: i64[:]) -> i64 {
 fn outcome_mod_text(s: ItemOutcomes&, ctx: StatContext&, file: i64, row: i64, liquid: bool, issue: u8[>..]&) -> u8[>..] {
     let mods = s.tables[8]; let types = s.tables[9]; let stats = s.tables[10];
     if row < 0 || row >= mods.count { return str(""); }
-    var values: game::Stat[>..] = []; var names: u8[>..] = []; var ordered: i64[>..] = [];
+    var values:   game::Stat[>..]  = []; var names: u8[>..] = []; var ordered: i64[>..] = [];
     var retained: const u8[:][>..] = [];
     if liquid { retained.push("local_jewel_effect_base_radius"); }
     let mid = text_at(mods, row, "Id");
@@ -72,7 +72,7 @@ fn outcome_mod_text(s: ItemOutcomes&, ctx: StatContext&, file: i64, row: i64, li
     let code = reference(mods, row, "Domain");
     var selected = file;
     if code > 0 && code <= domains.len {
-        let csd = game::mod_csd(false, domains[code-1], reference(mods, row, "GenerationType"));
+        let csd = game::mod_csd(false, domains[code - 1], reference(mods, row, "GenerationType"));
         if csd != "stat_descriptions.csd" {
             let path = csd_path(false, csd); selected = ctx.book.source(path);
             if selected < 0 {
@@ -101,17 +101,17 @@ fn outcome_liquid(s: ItemOutcomes&, ctx: StatContext&, file: i64, row: i64, frac
     let heads = ["LiquidEmotionStr", "LiquidEmotionInt", "LiquidEmotionDex", "LiquidEmotionDiamond"];
     let affixes = ["Prefix", "Suffix"];
     var refs: i64[8] = [-1; 8];
-    for j in 4 { for a in 2 { refs[2*j+a] = reference(t, row, str(jewels[j], affixes[a])); } }
+    for j in 4 { for a in 2 { refs[2 * j + a] = reference(t, row, str(jewels[j], affixes[a])); } }
     let groups = outcome_pair_groups(refs[..]); var lines = str("");
     for j in groups {
         var shown = false;
         for a in 2 {
-            let n = refs[2*j+a]; if n < 0 { continue; }
+            let n = refs[2 * j + a]; if n < 0 { continue; }
             if n >= mods.count { add_issue(problem, "invalid jewel modifier reference"); return str(""); }
             var mod_issue = str("");
             let words = outcome_mod_text(s, ctx, file, n, true, mod_issue);
             if mod_issue.len > 0 { add_issue(problem, mod_issue); }
-            if words.len == 0 { add_issue(problem, str("no text for ", text_at(mods,n,"Id"))); return str(""); }
+            if words.len == 0 { add_issue(problem, str("no text for ", text_at(mods, n, "Id"))); return str(""); }
             let radius = reference(mods, n, "RadiusJewelType");
             var rendered = str("");
             if radius == 1 || radius == 2 {
@@ -144,7 +144,7 @@ fn prepare_outcome_text(s: ItemOutcomes&, root: u8[:], build: u8[:], lang: u8[:]
         for row in essence.count {
             var lines = str(""); var issue = str("");
             by_essence.rows(row) { choice =>
-                let target, have = area_text_opt(targets, reference(choices,choice,"TargetItemCategory"), "Text");
+                let target, have = area_text_opt(targets, reference(choices, choice, "TargetItemCategory"), "Text");
                 let name = ctx.links.keywords(target, false);
                 let explicit, ok = area_text_opt(choices, choice, "Text");
                 var effect = str("");
@@ -174,10 +174,10 @@ fn prepare_outcome_text(s: ItemOutcomes&, root: u8[:], build: u8[:], lang: u8[:]
 fn item_outcome_fields<Put>(s: ItemOutcomes&, root: u8[:], build: u8[:], lang: u8[:], base: game::Table&, item: i64, currency: game::Table&, currency_row: i64, description: u8[:], hold: u8[>..]&) {
     load_item_outcomes(s, root, build, lang, base.count);
     fn row(n: i64) -> i64 {
-        let pos = item*6+n;
+        let pos = item * 6 + n;
         if s.counts[pos] > 1 {
-            let names = ["TieredCurrency","Essences","BlightCraftingItems","AbyssBenchTicketTypes","ConquerorsCurrencyTypes"];
-            fail(str("Multiple ",names[n],".dat64 matches found for ",text_at(base,item,"Id")));
+            let names = ["TieredCurrency", "Essences", "BlightCraftingItems", "AbyssBenchTicketTypes", "ConquerorsCurrencyTypes"];
+            fail(str("Multiple ", names[n], ".dat64 matches found for ", text_at(base, item, "Id")));
         }
         return if s.counts[pos] == 1 { s.rows[pos] as i64 } else { -1 };
     }
@@ -188,33 +188,33 @@ fn item_outcome_fields<Put>(s: ItemOutcomes&, root: u8[:], build: u8[:], lang: u
     let action, action_ok = area_text_opt(currency, currency_row, "Action");
     if starts_with(action, "conquerors_reforge_") {
         let r = row(4);
-        if r >= 0 { nonzero(4,r,"MinimumModLevel","crafting_mod_level_min"); nonzero(4,r,"MaximumItemLevel","crafting_item_level_max"); }
-        else { add_issue(hold,"No matching ConquerorsCurrencyTypes.dat64 record"); }
+        if r >= 0 { nonzero(4, r, "MinimumModLevel", "crafting_mod_level_min"); nonzero(4, r, "MaximumItemLevel", "crafting_item_level_max"); }
+        else { add_issue(hold, "No matching ConquerorsCurrencyTypes.dat64 record"); }
     }
-    let basic = row(0); if basic >= 0 { nonzero(0,basic,"MinimumModLevel","crafting_mod_level_min"); }
+    let basic = row(0); if basic >= 0 { nonzero(0, basic, "MinimumModLevel", "crafting_mod_level_min"); }
     let essence = row(1);
     if essence >= 0 {
-        let id, ok = area_ref_id(s.tables[1],essence,"MonsterMod",s.tables[8]);
-        if ok && id.len > 0 { Put("essence_monster_modifier_ids",id); }
+        let id, ok = area_ref_id(s.tables[1], essence, "MonsterMod", s.tables[8]);
+        if ok && id.len > 0 { Put("essence_monster_modifier_ids", id); }
         prepare_outcome_text(s, root, build, lang);
         let text = s.essence[essence];
-        if text.body.len > 0 { var lines = str(description); if lines.len > 0 { lines.append("<br>"); } lines.append(text.body); Put("description",lines); }
-        if text.issue.len > 0 { add_issue(hold,text.issue); }
+        if text.body.len > 0 { var lines = str(description); if lines.len > 0 { lines.append("<br>"); } lines.append(text.body); Put("description", lines); }
+        if text.issue.len > 0 { add_issue(hold, text.issue); }
     }
     let liquid = action == "use_liquid_emotion" || action == "use_liquid_emotion_then_fracture";
     if liquid {
-        let count = s.counts[item*6+5]; let found = s.rows[item*6+5];
-        if count != 1 { add_issue(hold,str("Incomplete liquid emotion outcomes: expected one LiquidEmotionOutcomes row, found ",count)); }
+        let count = s.counts[item * 6 + 5]; let found = s.rows[item * 6 + 5];
+        if count != 1 { add_issue(hold, str("Incomplete liquid emotion outcomes: expected one LiquidEmotionOutcomes row, found ", count)); }
         else {
-            prepare_outcome_text(s,root,build,lang);
+            prepare_outcome_text(s, root, build, lang);
             let text = if action == "use_liquid_emotion" { s.ordinary[found] } else { s.fractured[found] };
-            if text.issue.len > 0 { if text.body.len == 0 { add_issue(hold,str("Incomplete liquid emotion outcomes: ",text.issue)); } else { add_issue(hold,text.issue); } }
-            if text.body.len > 0 { var lines = str(description); if lines.len > 0 { lines.append("<br><br>"); } lines.append(text.body); Put("description",lines); }
+            if text.issue.len > 0 { if text.body.len == 0 { add_issue(hold, str("Incomplete liquid emotion outcomes: ", text.issue)); } else { add_issue(hold, text.issue); } }
+            if text.body.len > 0 { var lines = str(description); if lines.len > 0 { lines.append("<br><br>"); } lines.append(text.body); Put("description", lines); }
         }
     }
     let blight = row(2); if blight >= 0 {
-        let value, ok = area_int(s.tables[2],blight,"Tier"); if ok { Put("liquid_emotion_tier",str(value)); }
-        let id, has = area_ref_id(s.tables[2],blight,"EnchantedMod",s.tables[8]); if has && id.len > 0 { Put("liquid_emotion_mod",id); }
+        let value, ok = area_int(s.tables[2], blight, "Tier"); if ok { Put("liquid_emotion_tier", str(value)); }
+        let id, has = area_ref_id(s.tables[2], blight, "EnchantedMod", s.tables[8]); if has && id.len > 0 { Put("liquid_emotion_mod", id); }
     }
-    let abyss = row(3); if abyss >= 0 { nonzero(3,abyss,"MinimumModLevel","crafting_mod_level_min"); nonzero(3,abyss,"MaximumItemLevel","crafting_item_level_max"); }
+    let abyss = row(3); if abyss >= 0 { nonzero(3, abyss, "MinimumModLevel", "crafting_mod_level_min"); nonzero(3, abyss, "MaximumItemLevel", "crafting_item_level_max"); }
 }

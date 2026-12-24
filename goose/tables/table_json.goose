@@ -80,7 +80,7 @@ fn write_json_table<T>(t: T&, name: u8[:], header: u8[:], virtual_header: u8[:],
     let row_indent = if opts.compact { "" } else { "\n            " };
     let field_indent = if opts.compact { "" } else { "\n                " };
     let element = if opts.compact { "," } else { ",\n                    " };
-    var keys: u8[>..] = [];
+    var keys:     u8[>..]    = [];
     var prefixes: u8[:][>..] = [];
     if t.count > 0 {
         for c, i in t.columns {

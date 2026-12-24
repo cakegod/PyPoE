@@ -30,8 +30,8 @@ fn snapshot_object(n: json::Node?) -> bool {
 // when a malformed producer also supplied visible content or false flags.
 fn snapshot_visible(n: json::Node?) -> bool {
     if !snapshot_object(n) { return false; }
-    for key in ["missing","invalid","suppressed","titlehidden","revidhidden","actionhidden","loghidden","texthidden","contenthidden"] {
-        if json::member(n,key) { return false; }
+    for key in ["missing", "invalid", "suppressed", "titlehidden", "revidhidden", "actionhidden", "loghidden", "texthidden", "contenthidden"] {
+        if json::member(n, key) { return false; }
     }
     return true;
 }
@@ -49,13 +49,13 @@ fn wiki_snapshot_pages_ids<F>(text: u8[:], all_namespaces: bool) -> bool {
     let query = json::member(root, "query");
     let pages = json::member(query, "pages"); guard pages else { return false; }
     if all_namespaces && (!snapshot_visible(root) || !snapshot_visible(query) || !snapshot_array(pages) ||
-        json::member(root,"errors") || json::member(root,"warning")) { return false; }
+        json::member(root, "errors") || json::member(root, "warning")) { return false; }
     var valid = true; var count = 0;
     json::each(pages) { page =>
         let title, ok = json::as_string(json::member(page, "title"));
         let ns, present = json::as_i64(json::member(page, "ns"));
         let revisions = json::member(page, "revisions");
-        let page_id_node = json::member(page,"pageid");
+        let page_id_node = json::member(page, "pageid");
         let page_id, pid_ok = json::as_i64(page_id_node);
         let observed_id = if !page_id_node { 0 } else if pid_ok && page_id > 0 { page_id } else { -1 };
         let latest_node = json::member(page, "lastrevid");

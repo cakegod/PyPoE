@@ -209,8 +209,8 @@ fn equivalent_static(left: GemField[:], right: GemField[:]) -> bool {
             if ends_with(f.key, "_id") {
                 n++; var count = 0;
                 for g in fields { if starts_with(g.key, "static_stat") && ends_with(g.key, "_id") && f.value == g.value { count++; } }
-                if count != 1 || gem_value(fields, str(f.key[..f.key.len-3], "_value")).len == 0 { return -1; }
-            } else if !ends_with(f.key, "_value") || gem_value(fields, str(f.key[..f.key.len-6], "_id")).len == 0 { return -1; }
+                if count != 1 || gem_value(fields, str(f.key[..f.key.len - 3], "_value")).len == 0 { return -1; }
+            } else if !ends_with(f.key, "_value") || gem_value(fields, str(f.key[..f.key.len - 6], "_id")).len == 0 { return -1; }
         }
         return n;
     }
@@ -220,7 +220,7 @@ fn equivalent_static(left: GemField[:], right: GemField[:]) -> bool {
         var found = false;
         for g in right {
             if starts_with(g.key, "static_stat") && ends_with(g.key, "_id") && g.value == f.value {
-                if gem_value(left, str(f.key[..f.key.len-3], "_value")) != gem_value(right, str(g.key[..g.key.len-3], "_value")) { return false; }
+                if gem_value(left, str(f.key[..f.key.len - 3], "_value")) != gem_value(right, str(g.key[..g.key.len - 3], "_value")) { return false; }
                 found = true; break;
             }
         }
@@ -247,7 +247,7 @@ fn review_kind(key: u8[:], before: u8[:], after: u8[:]) -> const u8[:] {
 // A value difference at a reused slot is not evidence of a balance change.
 fn numbered_stat(fields: GemField[:], key: u8[:]) -> const u8[:] {
     if !ends_with(key, "_value") || find(key, "_stat") < 0 { return ""; }
-    return gem_value(fields, str(key[..key.len-6], "_id"));
+    return gem_value(fields, str(key[..key.len - 6], "_id"));
 }
 
 // A non-droppable gem can still be granted by a passive. An old disable
@@ -271,11 +271,11 @@ fn text_delta(before: u8[:], after: u8[:]) -> const u8[:] {
             if !digit(text[i]) { out.push(text[i]); i++; continue; }
             let start = i;
             while i < text.len && digit(text[i]) { i++; }
-            if i+1 < text.len && text[i] == '.' && digit(text[i+1]) {
+            if i + 1 < text.len && text[i] == '.' && digit(text[i + 1]) {
                 i++; while i < text.len && digit(text[i]) { i++; }
             }
             if !ranges { out.push(0); }
-            else if start > 0 && text[start-1] == '(' && i+1 < text.len && text[i] == '-' && digit(text[i+1]) { out.push('0'); }
+            else if start > 0 && text[start - 1] == '(' && i + 1 < text.len && text[i] == '-' && digit(text[i + 1]) { out.push('0'); }
             else { out.append(text[start..i]); }
         }
         return out;
@@ -323,7 +323,7 @@ fn queue_edit(field: u8[:], before: u8[:], after: u8[:]) -> bool {
             if rest[0] == '&' || size == 0 {
                 let close = if rest[0] == '&' { ';' } else { '>' };
                 size = 1;
-                while size < rest.len && rest[size-1] != close { size++; }
+                while size < rest.len && rest[size - 1] != close { size++; }
             }
             out.append(rest[..size]); pos += size;
         }

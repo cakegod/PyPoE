@@ -5,10 +5,10 @@ import std;
 // that neither effect satisfies. Reuse a dense membership bitset per build.
 struct Actor { skill: i32, minion: bool }
 root struct SupportContexts {
-    support: i32[>..] = [], gates: SupportGate[>..] = [], storage: i32[>..] = [], domain: dictionary<i32, i32> = dictionary<i32, i32> {}, column: dictionary<i32, i32> = dictionary<i32, i32> {},
-    restrictions: i32[>..] = [], restriction_start: i32[>..] = [], summons: i32 = -1, creates: i32 = -1, creates_slot: i32 = -1,
-    actors: Actor[>..] = [], row: dictionary<i32, i32> = dictionary<i32, i32> {}, codes: u8[>..] = [], offsets: i64[>..] = [],
-    present: u64[>..] = [], weapons: i32[>..] = [],
+    support:      i32[>..]   = [], gates: SupportGate[>..] = [], storage: i32[>..] = [], domain: dictionary<i32, i32> = dictionary<i32, i32> {}, column: dictionary<i32, i32> = dictionary<i32, i32> {},
+    restrictions: i32[>..]   = [], restriction_start: i32[>..] = [], summons: i32 = -1, creates: i32 = -1, creates_slot: i32 = -1,
+    actors:       Actor[>..] = [], row: dictionary<i32, i32> = dictionary<i32, i32> {}, codes: u8[>..] = [], offsets: i64[>..] = [],
+    present:      u64[>..]   = [], weapons: i32[>..] = [],
 }
 fn prepare(c: SupportContexts&, s: Snapshot&, a: Actor, quality: u8[:], linked: i32 = -1, legacy: bool = false) -> BaseTypes {
     for i in c.present.len { c.present[i] = 0; }
@@ -54,7 +54,7 @@ fn context_code(c: SupportContexts&, base: BaseTypes, minion: bool, j: i64, orig
         // minion's own type. Flag the ambiguity rather than invent a pass.
         if minion && rule.allow.n > 1 {
             let creates = c.creates_slot;
-            if creates >= 0 && !type_present(c.present, creates) && contains(rule.allow.tokens, c.creates+1) {
+            if creates >= 0 && !type_present(c.present, creates) && contains(rule.allow.tokens, c.creates + 1) {
                 set_type(c.present, creates, true); let mixed = rule.allow.accepts(c.present); set_type(c.present, creates, false);
                 if mixed { return 'M'; }
             }
@@ -65,7 +65,7 @@ fn context_code(c: SupportContexts&, base: BaseTypes, minion: bool, j: i64, orig
     if result != 'W' { return result; }
     if weapon < 0 && c.weapons.len == 0 { return 'W'; }
     var overlap = 0;
-    for w in c.restrictions[c.restriction_start[j]..c.restriction_start[j+1]] {
+    for w in c.restrictions[c.restriction_start[j]..c.restriction_start[j + 1]] {
         if (weapon >= 0 && weapon == w) || (weapon < 0 && contains(c.weapons, w)) { overlap++; }
     }
     if overlap == 0 { return 'D'; }
@@ -99,7 +99,7 @@ fn index_roster(c: SupportContexts&, s: Snapshot&, primary: SupportMatrix? = nul
         }
     }
     c.creates_slot = lookup_index(c.domain, c.creates);
-    c.present.resize(max(2, (c.domain.count+63)/64), 0);
+    c.present.resize(max(2, (c.domain.count + 63) / 64), 0);
     if primary { primary.supports.append(c.support); }
 }
 fn context_codes(c: SupportContexts&, s: Snapshot&) {
@@ -115,12 +115,12 @@ fn context_codes(c: SupportContexts&, s: Snapshot&) {
     }
 }
 fn support_column(c: SupportContexts&, id: i32) -> i32 { return lookup_index(c.column, id); }
-fn code_at(c: SupportContexts&, row: i64, column: i64) -> u8 { return c.codes[c.offsets[row]+column]; }
+fn code_at(c: SupportContexts&, row: i64, column: i64) -> u8 { return c.codes[c.offsets[row] + column]; }
 fn actor_row(c: SupportContexts&, id: i32, minion: bool) -> i64 {
     let r = lookup_index(c.row, id) as i64;
     if !minion { return r; }
-    if r < 0 || r+1 >= c.actors.len || c.actors[r+1].skill != id { return -1; }
-    return r+1;
+    if r < 0 || r + 1 >= c.actors.len || c.actors[r + 1].skill != id { return -1; }
+    return r + 1;
 }
 fn predict(c: SupportContexts&, s: Snapshot&, id: i32, support: i32, minion: bool, origin: u8[:], weapon: u8[:], quality: u8[:], linked: i32) -> u8 {
     if id < 0 || support < 0 || support == linked || c.actor_row(id, minion) < 0 { return '?'; }
@@ -159,7 +159,7 @@ fn node_id(s: Snapshot&, name: u8[:]) -> i32 {
     let id = s.nodes.get(name); if id { return id; } return -1;
 }
 fn observations(c: SupportContexts&, s: Snapshot&, patch: u8[:], text: u8[:], out: u8[>..]&) -> bool {
-    let header = observation_header(); format(out, header[..header.len-1], "\twithout_link\tpredicted\tresult\n");
+    let header = observation_header(); format(out, header[..header.len - 1], "\twithout_link\tpredicted\tresult\n");
     if text.len == 0 { return true; }
     if !starts_with(text, header) { return false; }
     for row in split(text[header.len..], '\n') {

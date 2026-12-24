@@ -7,12 +7,12 @@ import release from "./release";
 extern fn batch_create(path: const u8[:], body: const u8[:]) -> i32;
 
 root struct BatchPages {
-    directory: const u8[:], offset: i64,
-    pages:     i64     = 0, skipped: i64 = 0, held: i64 = 0, local: i64 = 0,
-    manifest:  u8[>..] = [], stream: u8[>..] = [],
-    game: i64 = 2, blocked: i64 = 0, created: i64 = 0, updated: i64 = 0, failures: i64 = 0,
-    manifest_fd: i32 = -1, stream_fd: i32 = -1, capture: bool = true,
-    titles: dictionary<const u8[:], bool>? = null,
+    directory:   const u8[:], offset: i64,
+    pages:       i64                            = 0, skipped: i64 = 0, held: i64 = 0, local: i64 = 0,
+    manifest:    u8[>..]                        = [], stream: u8[>..] = [],
+    game:        i64                            = 2, blocked: i64 = 0, created: i64 = 0, updated: i64 = 0, failures: i64 = 0,
+    manifest_fd: i32                            = -1, stream_fd: i32 = -1, capture: bool = true,
+    titles:      dictionary<const u8[:], bool>? = null,
 }
 
 // Keep underscores distinct from spaces without creating wiki signatures.
@@ -94,7 +94,6 @@ fn add_batch_entry(job: BatchPages&, title: u8[:], body: u8[:], hold: u8[:], loc
     }
 }
 
-
 extern fn batch_write(fd: i32, body: const u8[:]) -> i32;
 extern fn batch_spawn() -> i32;
 extern fn batch_done(values: const i64[:]);
@@ -152,7 +151,7 @@ fn batch_key(raw: u8[:], game_id: i64) -> u8[>..] {
     each_utf8(local) { cp =>
         if first {
             first = false;
-            var points: i32[16] = [0;16];
+            var points: i32[16] = [0; 16];
             let count = title_upper_point(cp as i32, points[..]);
             if count < 0 { fail("Unicode title normalization failed."); }
             for i in count { out.push_utf8(points[i]); }
@@ -162,8 +161,8 @@ fn batch_key(raw: u8[:], game_id: i64) -> u8[>..] {
 }
 
 fn batch_families(game_id: i64) -> const u8[:][>..] {
-    if game_id == 2 { return ["items","uniques","mods","passive","alternate passive","area","lua ot","lua minimap","lua monster","lua packs","lua keywords","lua tags","lua gemtags","ascendancy"]; }
-    return ["items","skills","mods","passives","alt-passives","areas","monsters","masteries","incursion","maps","map-series","atlas-nodes","lua-ot","lua-minimap","lua-monster","lua-packs","lua-bestiary","lua-blight","lua-crafting-bench","lua-delve","lua-harvest","lua-heist","lua-pantheon","lua-synthesis","lua-mercenaries"];
+    if game_id == 2 { return ["items", "uniques", "mods", "passive", "alternate passive", "area", "lua ot", "lua minimap", "lua monster", "lua packs", "lua keywords", "lua tags", "lua gemtags", "ascendancy"]; }
+    return ["items", "skills", "mods", "passives", "alt-passives", "areas", "monsters", "masteries", "incursion", "maps", "map-series", "atlas-nodes", "lua-ot", "lua-minimap", "lua-monster", "lua-packs", "lua-bestiary", "lua-blight", "lua-crafting-bench", "lua-delve", "lua-harvest", "lua-heist", "lua-pantheon", "lua-synthesis", "lua-mercenaries"];
 }
 
 fn batch_project(root: u8[:], build: u8[:], lang: u8[:], name: u8[:], job: BatchPages&) {
@@ -248,39 +247,39 @@ fn batch_family(root: u8[:], build: u8[:], lang: u8[:], game_id: i64, name: u8[:
 }
 
 fn batch_export(root: u8[:], build: u8[:], lang: u8[:], game_id: i64, target: u8[:], titles: u8[:], fast: bool, quiet: bool) -> i32 {
-    var keys: u8[>..] = []; var known = dictionary<const u8[:], bool> {};
+    var keys:     u8[>..]                        = []; var known = dictionary<const u8[:], bool> {};
     var snapshot: dictionary<const u8[:], bool>? = null;
     if titles.len > 0 { batch_snapshot(titles, game_id, keys, known); snapshot .= known; }
     var manifest: i32 = -1; var stream: i32 = -1;
     if target.len > 0 {
         var listing: u8[>..] = [];
         if !release::ensure_directory(target) || !list_dir(target, listing) || listing.len > 0 { fail(str("Output directory is not empty or writable: ", target)); }
-        manifest = batch_open(terminated(str(target,"/pages.jsonl"))); stream = batch_open(terminated(str(target,"/pages.stream")));
+        manifest = batch_open(terminated(str(target, "/pages.jsonl"))); stream = batch_open(terminated(str(target, "/pages.stream")));
         if manifest < 0 || stream < 0 { fail("Cannot create native batch output."); }
     }
     var notes = str("");
     var total: i64[8] = [0; 8]; var results = str(""); var failed = false; var complete = game_id != 2;
-    let labels = ["pages","created","updated","blocked","failures","local_drafts","held","skipped"];
+    let labels = ["pages", "created", "updated", "blocked", "failures", "local_drafts", "held", "skipped"];
     write_stdout(str("PoE ", game_id, " builder summary\nBuilder  Pages  New  Update  Blocked  Failures\n"));
     let names = batch_families(game_id);
-    for name,i in names {
+    for name, i in names {
         let stopped = fast && failed;
         var counts: i64[8] = [0; 8]; let started = clock_ns();
         if !stopped {
-            if !quiet { write_stderr(str("[",i+1,"/",names.len,"] Building ",name,"…\n")); }
-            if !batch_family(root,build,lang,game_id,name,target,total[0],manifest,stream,snapshot,counts[..]) { counts[4] = 1; }
+            if !quiet { write_stderr(str("[", i + 1, "/", names.len, "] Building ", name, "…\n")); }
+            if !batch_family(root, build, lang, game_id, name, target, total[0], manifest, stream, snapshot, counts[..]) { counts[4] = 1; }
         }
         if counts[4] > 0 { failed = true; }
-        for n,j in counts { total[j] += n; if j >= 3 && n > 0 { complete = false; } }
+        for n, j in counts { total[j] += n; if j >= 3 && n > 0 { complete = false; } }
         if stopped { complete = false; format(notes, "Not run: ", name, " (stopped after failure)\n"); }
         if counts[5] + counts[6] + counts[7] > 0 { format(notes, name, ": ", counts[5], " local only, ", counts[6], " held, ", counts[7], " skipped\n"); }
         if i > 0 { results.append(","); }
-        format(results, "{\"name\":"); json::format_string(results,name); results.append(",\"counts\":{");
-        for label,j in labels { if j > 0 { results.append(","); } format(results,"\"",label,"\":",counts[j]); }
-        format(results,"},\"elapsed\":",(clock_ns()-started)/1000000000.0,",\"not_run\":",if stopped { "\"stopped after failure\"" } else { "null" },"}");
-        write_stdout(str(name,"  ",counts[0],"  ",if snapshot { str(counts[1]) } else { str("-") },"  ",if snapshot { str(counts[2]) } else { str("-") },"  ",counts[3],"  ",counts[4],if stopped { "  (not run)" } else { "" },"\n"));
+        format(results, "{\"name\":"); json::format_string(results, name); results.append(",\"counts\":{");
+        for label, j in labels { if j > 0 { results.append(","); } format(results, "\"", label, "\":", counts[j]); }
+        format(results, "},\"elapsed\":", (clock_ns() - started) / 1000000000.0, ",\"not_run\":", if stopped { "\"stopped after failure\"" } else { "null" }, "}");
+        write_stdout(str(name, "  ", counts[0], "  ", if snapshot { str(counts[1]) } else { str("-") }, "  ", if snapshot { str(counts[2]) } else { str("-") }, "  ", counts[3], "  ", counts[4], if stopped { "  (not run)" } else { "" }, "\n"));
     }
-    write_stdout(str("TOTAL  ",total[0]," pages, ",total[4]," failures\n"));
+    write_stdout(str("TOTAL  ", total[0], " pages, ", total[4], " failures\n"));
     if notes.len > 0 { write_stdout(notes); }
     if game_id == 2 { write_stdout("For PoE 2 gems use pypoe gem export --all --output-dir gems.\n"); }
     if !snapshot { write_stdout("Created and updated are '-' because no --wiki-titles snapshot was supplied.\n"); }
@@ -288,10 +287,10 @@ fn batch_export(root: u8[:], build: u8[:], lang: u8[:], game_id: i64, target: u8
     if target.len > 0 {
         let bytes = batch_position(stream); let finish_manifest = batch_close(manifest); let finish_stream = batch_close(stream);
         if bytes < 0 || finish_manifest == 0 || finish_stream == 0 { fail("Cannot finish native batch output."); }
-        let report = str("{\"execution_complete\":",if failed { "false" } else { "true" },",\"coverage_complete\":",if complete { "true" } else { "false" },",\"excluded\":",if game_id == 2 { "[\"skill gems\"]" } else { "[]" },",\"jobs\":[",results,"]}\n");
-        let digest = index_digest(str(target,"/pages.stream"));
-        if !write_file_atomic(str(target,"/report.json"),report) { fail("Cannot publish native batch report."); }
-        write_stdout(str(if failed { "INCOMPLETE" } else { "WROTE" }," ",total[0]," pages STREAM_BYTES ",bytes," SHA256 ",digest," in ",target,"\n"));
+        let report = str("{\"execution_complete\":", if failed { "false" } else { "true" }, ",\"coverage_complete\":", if complete { "true" } else { "false" }, ",\"excluded\":", if game_id == 2 { "[\"skill gems\"]" } else { "[]" }, ",\"jobs\":[", results, "]}\n");
+        let digest = index_digest(str(target, "/pages.stream"));
+        if !write_file_atomic(str(target, "/report.json"), report) { fail("Cannot publish native batch report."); }
+        write_stdout(str(if failed { "INCOMPLETE" } else { "WROTE" }, " ", total[0], " pages STREAM_BYTES ", bytes, " SHA256 ", digest, " in ", target, "\n"));
     }
     return if failed { 1 } else { 0 };
 }

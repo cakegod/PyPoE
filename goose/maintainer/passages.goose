@@ -17,19 +17,19 @@ const passage_radius = 2;
 
 enum SourceStatus { Game, Uncited, Missing, Stale, Metadata, OutOfRange, NotReproduced, Oversized, Present, Budget }
 struct PassageHit {
-    row: const u8[:], page: const u8[:], revision: i64, line: i64,
-    status: SourceStatus, next: i32 = -1, passage: i32 = -1,
-    confidence: u8 = 0, revision_status: u8 = 0,
+    row:        const u8[:], page: const u8[:], revision: i64, line: i64,
+    status:     SourceStatus, next: i32 = -1, passage: i32 = -1,
+    confidence: u8                      = 0, revision_status: u8 = 0,
 }
 struct Passage {
-    page: const u8[:], revision: i64, first: i64, last: i64,
+    page:   const u8[:], revision: i64, first: i64, last: i64,
     offset: i64, size: i64, emitted: i64 = 0,
 }
 struct Window { first: i64, last: i64, passage: i32 }
 struct ReviewedClaim { confidence: u8 = 0, revision_status: u8 = 0 }
 struct ContextRevision { revision: i64, conflict: bool = false }
 struct PackCounts {
-    facts: i64 = 0, passages: i64 = 0, source_rows: i64 = 0,
+    facts:         i64 = 0, passages: i64 = 0, source_rows: i64 = 0,
     metadata_rows: i64 = 0, unavailable: i64 = 0, budget: i64 = 0,
 }
 
@@ -60,7 +60,7 @@ fn context_hits(input: u8[:], hits: PassageHit[>..]&, by_page: dictionary<const 
         if fields.len != 16 { return false, ""; }
         for field in fields { if field.len > 0 && !clean_field(field) { return false, ""; } }
         let distance = canonical_natural(fields[1]);
-        if canonical_natural(fields[0]) != hits.len+1 || distance < 0 || distance > 6 ||
+        if canonical_natural(fields[0]) != hits.len + 1 || distance < 0 || distance > 6 ||
            !entity_id(fields[2]) || !contains(["exact_id", "exact_label", "lexical"], fields[3]) ||
            canonical_natural(fields[4]) <= 0 || !entity_id(fields[5]) || !clean_field(fields[6]) ||
            trim(fields[6]) != fields[6] || fields[7].len < 2 ||
@@ -147,10 +147,10 @@ fn context_page(hits: PassageHit[>..]&, head: i32, ns: i64, revision: i64, model
     sort(relevant) { a, b => hits[a].line < hits[b].line };
     var offsets: i32[>..] = [];
     offsets.push(0);
-    for c, i in content { if c == '\n' { offsets.push((i+1) as i32); } }
+    for c, i in content { if c == '\n' { offsets.push((i + 1) as i32); } }
     let count = offsets.len;
     offsets.push(content.len as i32);
-    fn size(first: i64, last: i64) -> i64 { return offsets[last+1] - offsets[first]; }
+    fn size(first: i64, last: i64) -> i64 { return offsets[last + 1] - offsets[first]; }
     var windows: Window[>..] = [];
     for i in relevant {
         let h = &hits[i];
@@ -163,17 +163,17 @@ fn context_page(hits: PassageHit[>..]&, head: i32, ns: i64, revision: i64, model
         if size(line, line) > passage_max_bytes { h.status = SourceStatus.Oversized; continue; }
         var first = line; var last = line;
         for j in passage_radius {
-            if first > 0 && size(first-1, last) <= passage_max_bytes { first--; }
-            if last+1 < count && size(first, last+1) <= passage_max_bytes { last++; }
+            if first > 0 && size(first - 1, last) <= passage_max_bytes { first--; }
+            if last + 1 < count && size(first, last + 1) <= passage_max_bytes { last++; }
         }
         if windows.len > 0 {
-            let prev = &windows[windows.len-1];
+            let prev = &windows[windows.len - 1];
             if first <= prev.last + 1 {
                 let merged = max(last, prev.last);
-                if merged-prev.first+1 <= passage_max_lines && size(prev.first, merged) <= passage_max_bytes {
+                if merged - prev.first + 1 <= passage_max_lines && size(prev.first, merged) <= passage_max_bytes {
                     prev.last = merged; h.passage = prev.passage;
                 } else if line <= prev.last { h.passage = prev.passage; }
-                else { first = max(first, prev.last+1); }
+                else { first = max(first, prev.last + 1); }
             }
         }
         if h.passage < 0 {
@@ -185,9 +185,9 @@ fn context_page(hits: PassageHit[>..]&, head: i32, ns: i64, revision: i64, model
     // Hold only selected source slices, not copies of entire wiki pages.
     for window in windows {
         let offset = bytes.len;
-        let span = content[(offsets[window.first] as i64)..(offsets[window.last+1] as i64)];
+        let span = content[(offsets[window.first] as i64)..(offsets[window.last + 1] as i64)];
         bytes.append(span);
-        passages.push(Passage { hits[head].page, revision, window.first+1, window.last+1, offset, span.len });
+        passages.push(Passage { hits[head].page, revision, window.first + 1, window.last + 1, offset, span.len });
     }
 }
 
@@ -214,8 +214,8 @@ fn review_context(hits: PassageHit[>..]&) {
     }
     var claims = dictionary<const u8[:], ReviewedClaim> {};
     fn triple(row: u8[:], f: const u8[:][:]) -> const u8[:] {
-        var start = 0; for i in 5 { start += f[i].len+1; }
-        return row[start..start+f[5].len+f[6].len+f[7].len+2];
+        var start = 0; for i in 5 { start += f[i].len + 1; }
+        return row[start..start + f[5].len + f[6].len + f[7].len + 2];
     }
     for &h in hits {
         if h.status == SourceStatus.Game { continue; }
@@ -248,10 +248,10 @@ fn context_fact(out: u8[>..]&, h: PassageHit, passage: i64, status: SourceStatus
     format(out, "{\"rank\":", f[0], ",\"distance\":", f[1]);
     context_field(out, "matched_entity", f[2]); context_field(out, "match_kind", f[3]);
     format(out, ",\"match_count\":", f[4]);
-    context_fact_fields(out,h,passage,status);
+    context_fact_fields(out, h, passage, status);
 }
-fn context_fact_fields(out:u8[>..]&,h:PassageHit,passage:i64,status:SourceStatus) {
-    let f = split(h.row,'\t');
+fn context_fact_fields(out: u8[>..]&, h: PassageHit, passage: i64, status: SourceStatus) {
+    let f = split(h.row, '\t');
     context_field(out, "source", f[5]); context_field(out, "predicate", f[6]); context_field(out, "target", f[7]);
     context_field(out, "target_kind", if f[7][0] == '=' { "literal" } else { "entity" });
     context_field(out, "origin", f[8]);
@@ -272,12 +272,12 @@ fn context_passage(out: u8[>..]&, p: Passage, bytes: u8[:], id: i64) {
     context_field(out, "page", p.page);
     format(out, ",\"revision\":", p.revision, ",\"first_line\":", p.first, ",\"last_line\":", p.last,
         ",\"untrusted_data\":true,\"text\":");
-    json::format_string(out, bytes[p.offset..p.offset+p.size]);
+    json::format_string(out, bytes[p.offset..p.offset + p.size]);
     out.push('}');
 }
 fn context_footer(out: u8[>..]&, total: i64, c: PackCounts) {
     format(out, "],\"coverage\":{\"input_facts\":", total, ",\"included_facts\":", c.facts,
-        ",\"omitted_facts\":", total-c.facts, ",\"passages\":", c.passages,
+        ",\"omitted_facts\":", total - c.facts, ",\"passages\":", c.passages,
         ",\"source_rows\":", c.source_rows, ",\"metadata_rows\":", c.metadata_rows,
         ",\"unavailable_wiki_rows\":", c.unavailable, ",\"budget_omitted_source_rows\":", c.budget, "}}\n");
 }
@@ -289,7 +289,7 @@ fn context_counts(c: PackCounts, status: SourceStatus, new_passage: bool) -> Pac
         Metadata => { next.metadata_rows++; },
         Budget => { next.budget++; },
         Game => {},
-        _ => { next.unavailable++; }
+        _ => { next.unavailable++; },
     }
     return next;
 }
@@ -324,8 +324,8 @@ fn prepare_context(hits: PassageHit[>..]&, by_page: dictionary<const u8[:], i32>
 }
 
 fn pack_context(retrieval_tsv: u8[:], snapshots: const u8[:][:], limit_bytes: i64, out: u8[>..]&) -> bool {
-    return pack_context_with(retrieval_tsv,limit_bytes,out) { hits,pages,passages,bytes =>
-        prepare_context(hits,pages,snapshots,passages,bytes)
+    return pack_context_with(retrieval_tsv, limit_bytes, out) { hits, pages, passages, bytes =>
+        prepare_context(hits, pages, snapshots, passages, bytes)
     };
 }
 
@@ -335,7 +335,7 @@ fn pack_context_with<F>(retrieval_tsv: u8[:], limit_bytes: i64, out: u8[>..]&) -
     var by_page = dictionary<const u8[:], i32> {};
     let valid, coverage = context_hits(retrieval_tsv, hits, by_page); if !valid { return false; }
     var passages: Passage[>..] = []; var bytes = str("");
-    if !F(hits,by_page,passages,bytes) { return false; }
+    if !F(hits, by_page, passages, bytes) { return false; }
     var facts_json = str(""); var passages_json = str(""); var footer = str("");
     let prefix = str("{\"format\":\"maintainer.context.v1\",\"untrusted_data\":true,\"byte_limit\":", limit_bytes,
                      ",\"retrieval_coverage\":\"", coverage, "\",\"facts\":[");
@@ -350,7 +350,7 @@ fn pack_context_with<F>(retrieval_tsv: u8[:], limit_bytes: i64, out: u8[>..]&) -
         if status == SourceStatus.Present {
             let p = passages[h.passage];
             id = p.emitted;
-            if id == 0 { id = counts.passages+1; context_passage(quote, p, bytes, id); }
+            if id == 0 { id = counts.passages + 1; context_passage(quote, p, bytes, id); }
         }
         context_fact(row, h, id, status);
         var next = context_counts(counts, status, quote.len > 0);

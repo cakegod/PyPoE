@@ -122,7 +122,7 @@ fn prepare_art(root: u8[:], imgs: Drafts&, target: u8[:], format: u8[:]) -> u8[>
         let err = formats::decode_dds(tex, raw); if err.len > 0 { fail(str(err, ": ", image.body)); }
         let mode = image.out;
         var transformed = formats::Texture {}; var result: formats::Texture& = tex;
-        if mode == "atlas" { transformed.w=78; transformed.h=78; crop_art(tex, transformed); result .= transformed; }
+        if mode == "atlas" { transformed.w = 78; transformed.h = 78; crop_art(tex, transformed); result .= transformed; }
         else if mode == "flask1" || mode == "flask2" {
             transformed.w = if mode == "flask1" { 78 } else { 105 };
             transformed.h = if mode == "flask1" { 156 } else { 212 };

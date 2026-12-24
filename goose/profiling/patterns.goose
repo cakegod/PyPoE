@@ -10,7 +10,7 @@ fn read_runs(text: u8[:], rows: SpanValue[>..]&) -> bool {
         let low, high, range = split_once(levels, '-');
         let first, a = parse_int(low); let last, b = parse_int(if range { high } else { low });
         let value, c = parse_int(v);
-        if !ok || !a || !b || !c || first < 0 || last < first || last > 2147483647 || (rows.len > 0 && rows[rows.len-1].last >= first) { return false; }
+        if !ok || !a || !b || !c || first < 0 || last < first || last > 2147483647 || (rows.len > 0 && rows[rows.len - 1].last >= first) { return false; }
         rows.push(SpanValue { first, last, value });
     }
     return rows.len > 0;
@@ -74,7 +74,7 @@ fn change_groups(old: Snapshot&, now: Snapshot&, delta: u8[:], out: u8[>..]&) {
         let start = at; let a = scalars[at];
         while at < scalars.len && scalars[at].entity == a.entity && scalars[at].field == a.field { at++; }
         if at != start + 2 { continue; }
-        let b = scalars[start+1]; if a.added == b.added { continue; }
+        let b = scalars[start + 1]; if a.added == b.added { continue; }
         let low = if a.added { b.value } else { a.value }; let high = if a.added { a.value } else { b.value };
         let x, valid = parse_int(low); let y, ok = parse_int(high);
         let kind = if valid && ok { if x < y { "increased" } else { "decreased" } } else { curve_change(low, high) };
@@ -87,7 +87,7 @@ fn change_groups(old: Snapshot&, now: Snapshot&, delta: u8[:], out: u8[>..]&) {
     while at < ops.len {
         let start = at; let a = ops[at]; var n = 0;
         while at < ops.len && ops[at].key == a.key && ops[at].kind == a.kind {
-            if at == start || ops[at].entity != ops[at-1].entity { n++; }
+            if at == start || ops[at].entity != ops[at - 1].entity { n++; }
             at++;
         }
         if n < 2 { continue; }
@@ -98,7 +98,7 @@ fn change_groups(old: Snapshot&, now: Snapshot&, delta: u8[:], out: u8[>..]&) {
 // A reviewed topic is a navigation aid, not proof of infliction or support.
 // Link only identifiers that actually occur in this client's source tables.
 root struct TopicRules {
-    stats: dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
+    stats:     dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
     mechanics: dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
 }
 fn load_topics(t: TopicRules&) {

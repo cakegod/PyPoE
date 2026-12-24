@@ -65,7 +65,7 @@ fn skill_facts(f: profiling::Facts&, s: SkillData&) {
             for i in list.count {
                 if list.missing(i) { continue; }
                 let name = gem_text(types, list.integer(i), "Id");
-                f.fact_link("Skill", id, str(field, " ", i+1), "Mechanic", name);
+                f.fact_link("Skill", id, str(field, " ", i + 1), "Mechanic", name);
             }
         }
         fn restriction(t: game::Table&, row: i64, field: u8[:]) {
@@ -95,7 +95,7 @@ fn skill_facts(f: profiling::Facts&, s: SkillData&) {
         if primary >= 0 { f.fact_link("Skill", id, "primary", "StatSet", gem_text(s.sets, primary, "Id")); }
         let extra = refs_at(s.effects, effect, "AdditionalStatSets");
         for i in extra.count {
-            if !extra.missing(i) { f.fact_link("Skill", id, str("secondary ", i+1), "StatSet", gem_text(s.sets, extra.integer(i), "Id")); }
+            if !extra.missing(i) { f.fact_link("Skill", id, str("secondary ", i + 1), "StatSet", gem_text(s.sets, extra.integer(i), "Id")); }
         }
         s.index.qualities.rows(effect) { row =>
             pairs("Skill", id, s.quality, row, "Stats", "StatsValuesPermille");

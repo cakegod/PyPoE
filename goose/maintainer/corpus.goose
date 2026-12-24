@@ -107,7 +107,7 @@ fn corpus_json_lines_at<F>(raw: u8[:]) -> bool {
         if !title_ok || !id_ok || !ns_ok || !rev_ok || !model_ok || !content_ok || !time_ok || time.len == 0 {
             return false;
         }
-        F(title, ns, id, 0, rev, model, content, offset, row.len+1);
+        F(title, ns, id, 0, rev, model, content, offset, row.len + 1);
     }
     return true;
 }
@@ -115,33 +115,33 @@ fn corpus_json_lines_at<F>(raw: u8[:]) -> bool {
 // Strict bounded source decoder. JSONL coordinates include the newline;
 // API pages have no independently decodable row coordinates. Consumers
 // must stage output until true and enforce cross-row uniqueness as needed.
-fn corpus_json_lines<F>(raw:u8[:])->bool {
-    return corpus_json_lines_at(raw) { title,ns,id,latest,revision,model,content,offset,length =>
-        F(title,ns,id,latest,revision,model,content);
+fn corpus_json_lines<F>(raw: u8[:]) -> bool {
+    return corpus_json_lines_at(raw) { title, ns, id, latest, revision, model, content, offset, length =>
+        F(title, ns, id, latest, revision, model, content);
     };
 }
-fn corpus_visit<F>(raw:u8[:],format:CorpusFormat)->bool {
-    if format==CorpusFormat.JsonLines { return corpus_json_lines_at(raw,F); }
-    return profiling::wiki_snapshot_pages_ids(raw,true) { title,ns,id,latest,revision,model,content =>
-        F(title,ns,id,latest,revision,model,content,-1,0);
+fn corpus_visit<F>(raw: u8[:], format: CorpusFormat) -> bool {
+    if format == CorpusFormat.JsonLines { return corpus_json_lines_at(raw, F); }
+    return profiling::wiki_snapshot_pages_ids(raw, true) { title, ns, id, latest, revision, model, content =>
+        F(title, ns, id, latest, revision, model, content, -1, 0);
     };
 }
-fn corpus_page_status(title:u8[:],ns:i64,id:i64,latest:i64,revision:i64,model:u8[:],content:u8[:])->CorpusResult {
-    if content.len>corpus_max_page { return CorpusResult.Limit; }
-    return if !corpus_identity(title,ns,id,revision) || !corpus_model_valid(model) || !source::valid_utf8(content) ||
-        latest<0 || (latest>0 && latest<revision) { CorpusResult.Invalid } else { CorpusResult.Added };
+fn corpus_page_status(title: u8[:], ns: i64, id: i64, latest: i64, revision: i64, model: u8[:], content: u8[:]) -> CorpusResult {
+    if content.len > corpus_max_page { return CorpusResult.Limit; }
+    return if !corpus_identity(title, ns, id, revision) || !corpus_model_valid(model) || !source::valid_utf8(content) ||
+        latest < 0 || (latest > 0 && latest < revision) { CorpusResult.Invalid } else { CorpusResult.Added };
 }
-fn corpus_pages<F>(raw:u8[:],format:CorpusFormat)->bool {
-    if raw.len==0 || raw.len>corpus_max_batch || !source::valid_utf8(raw) { return false; }
-    var accepted=true; var count=0;
-    fn accept(title:u8[:],ns:i64,id:i64,latest:i64,revision:i64,model:u8[:],content:u8[:],offset:i64,length:i64) {
+fn corpus_pages<F>(raw: u8[:], format: CorpusFormat) -> bool {
+    if raw.len == 0 || raw.len > corpus_max_batch || !source::valid_utf8(raw) { return false; }
+    var accepted = true; var count = 0;
+    fn accept(title: u8[:], ns: i64, id: i64, latest: i64, revision: i64, model: u8[:], content: u8[:], offset: i64, length: i64) {
         if !accepted { return; }
-        if count>=corpus_max_pages || corpus_page_status(title,ns,id,latest,revision,model,content)!=CorpusResult.Added {
-            accepted=false; return;
+        if count >= corpus_max_pages || corpus_page_status(title, ns, id, latest, revision, model, content) != CorpusResult.Added {
+            accepted = false; return;
         }
-        count++; F(title,ns,id,latest,revision,model,content,offset,length);
+        count++; F(title, ns, id, latest, revision, model, content, offset, length);
     }
-    return corpus_visit(raw,format,accept) && accepted && count>0;
+    return corpus_visit(raw, format, accept) && accepted && count > 0;
 }
 
 // Add one disjoint immutable source batch. A verified in-memory prior
@@ -185,19 +185,19 @@ fn corpus_add(c: Corpus&, site: u8[:], raw: u8[:], format: CorpusFormat = Corpus
     // input leaves the committed corpus, including its coverage, untouched.
     var stage = Corpus {};
     var result = CorpusResult.Added;
-    fn record(title:u8[:],ns:i64,id:i64,latest:i64,rev:i64,model:u8[:],content:u8[:],offset:i64,length:i64) {
+    fn record(title: u8[:], ns: i64, id: i64, latest: i64, rev: i64, model: u8[:], content: u8[:], offset: i64, length: i64) {
         if result != CorpusResult.Added { return; }
-        if c.pages.len+stage.pages.len>=corpus_max_pages { result=CorpusResult.Limit; return; }
-        result=corpus_page_status(title,ns,id,latest,rev,model,content);
-        if result!=CorpusResult.Added { return; }
+        if c.pages.len + stage.pages.len >= corpus_max_pages { result = CorpusResult.Limit; return; }
+        result = corpus_page_status(title, ns, id, latest, rev, model, content);
+        if result != CorpusResult.Added { return; }
         let p = CorpusPage { id: id, revision: rev, latest: latest, ns: ns as i32, batch: 0,
-            ordinal: stage.pages.len as i32, bytes: content.len as i32, lines:(1+wiki_lines(content)) as i32, digest: source::sha256_bytes(content) };
+            ordinal: stage.pages.len as i32, bytes: content.len as i32, lines: (1 + wiki_lines(content)) as i32, digest: source::sha256_bytes(content) };
         result = c.corpus_check_page(p, title, model);
         if result != CorpusResult.Added { return; }
         result = stage.corpus_check_page(p, title, model);
         if result == CorpusResult.Added { stage.corpus_store(p, title, model, 0); }
     }
-    let valid = corpus_visit(raw,format,record);
+    let valid = corpus_visit(raw, format, record);
     if !valid { return CorpusResult.Invalid; }
     if result != CorpusResult.Added { return result; }
     if stage.pages.len == 0 { return CorpusResult.Invalid; }
@@ -226,7 +226,7 @@ fn corpus_verify_inventory(c: Corpus&, site: u8[:], raw: u8[:], complete_namespa
     let root, error = json::parse(raw, nodes, decoded);
     let query = json::member(root, "query"); let pages = json::member(query, "pages");
     if !profiling::snapshot_visible(root) || !profiling::snapshot_visible(query) || !profiling::snapshot_array(pages) ||
-        json::member(root, "error") || json::member(root,"errors") || json::member(root,"warning") || json::member(root, "warnings") || json::member(root, "continue") { return CorpusResult.Invalid; }
+        json::member(root, "error") || json::member(root, "errors") || json::member(root, "warning") || json::member(root, "warnings") || json::member(root, "continue") { return CorpusResult.Invalid; }
     guard pages else { return CorpusResult.Invalid; }
     var ids = dictionary<i64, bool> {};
     var titles = dictionary<const u8[:], bool> {};
@@ -337,7 +337,7 @@ fn corpus_manifest(c: Corpus&, out: u8[>..]&) {
         format(out, ",\"revision\":", p.revision, ",\"observed_latest\":");
         if p.latest > 0 { format(out, p.latest); } else { out.append("null"); }
         out.append(",\"model\":"); json::format_string(out, c.corpus_model(p));
-        format(out, ",\"content_bytes\":", p.bytes, ",\"content_lines\":",p.lines,",\"content_sha256\":"); corpus_json_digest(out, p.digest);
+        format(out, ",\"content_bytes\":", p.bytes, ",\"content_lines\":", p.lines, ",\"content_sha256\":"); corpus_json_digest(out, p.digest);
         format(out, ",\"batch\":", rank[p.batch], ",\"source_ordinal\":", p.ordinal, "}");
     }
     out.append("]}\n");

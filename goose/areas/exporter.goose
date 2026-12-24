@@ -753,7 +753,6 @@ fn area_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Ro
     }
 }
 
-
 fn area_batch(root: u8[:], build: u8[:], lang: u8[:], game_id: i64, job: BatchPages&) {
     var none: const u8[:][>..] = [];
     var r = WikiRequest { "area", game_id, none[..], none[..], none[..], none[..], "", true };

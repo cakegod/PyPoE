@@ -14,7 +14,7 @@ fn escape(out: u8[>..]&, text: u8[:]) {
         else {
             let next = find_any(text[i..], HTML_SPECIAL);
             if next < 0 { out.append(text[i..]); return; }
-            out.append(text[i..i+next]); i += next; continue;
+            out.append(text[i..i + next]); i += next; continue;
         }
         i++;
     }
@@ -195,8 +195,8 @@ fn correctness(out: u8[>..]&, patch: u8[:], text: u8[:]) -> bool {
             out.append(" numerical matches · "); escape(out, f[9]); out.append(" differences · "); escape(out, f[11]); out.append(" without source</div>");
             continue;
         }
-        var title: const u8[:] = "";
-        var evidence: u8[>..] = [];
+        var title:    const u8[:] = "";
+        var evidence: u8[>..]     = [];
         if kind == "partial_rule" || kind == "blank_rule" {
             if f.len != 9 && !(kind == "partial_rule" && f.len == 10) { return false; }
             if (f[4] == "0" && f[5] == "0") || (f[7] != "unmatched_conditions" && f[7] != "empty_template" && f[7] != "line_not_found" && f[7] != "matching_rule") { continue; }
@@ -267,8 +267,8 @@ fn semantics(out: u8[>..]&, patch: u8[:], text: u8[:]) -> bool {
             out.append(" · "); escape(out, f[5]); out.append(" · "); escape(out, f[6]); out.append(" calculation</p><pre>Expected: "); escape(out, f[7]); out.append("</pre></details>");
         } else if f[0] == "semantic_summary" && f.len == 19 {
             for key, i in ["drafts", "primary", "secondary", "quality", "integer", "missing", "alt_drafts", "skipped", "levels"] {
-                let n, ok = parse_int(f[2*i+2]);
-                if !ok || n < 0 || f[2*i+1] != key || (key == "missing" && n != gaps) || (key == "alt_drafts" && n != alternate) { return false; }
+                let n, ok = parse_int(f[2 * i + 2]);
+                if !ok || n < 0 || f[2 * i + 1] != key || (key == "missing" && n != gaps) || (key == "alt_drafts" && n != alternate) { return false; }
             }
             format(out, "<div class=totals>", gaps, " description or target gaps · ", alternate, " drafts with Gemling text in standard quality · ");
             escape(out, f[10]); out.append(" checks with independent arithmetic · "); escape(out, f[16]); out.append(" candidates skipped</div>");

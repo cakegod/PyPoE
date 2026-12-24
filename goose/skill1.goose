@@ -12,8 +12,8 @@ root struct Skill1Axes { effect: game::RowLinks = game::RowLinks {}, stats: game
 fn skill1_join(e: Skill1Point[:], s: Skill1Point[:], out: Skill1Level[>..]&) -> bool {
     if e.len == 0 || s.len == 0 { return false; }
     fn ordered(values: Skill1Point[:]) -> bool {
-        sort(values) { a,b => a.number < b.number };
-        for v,i in values { if i > 0 && values[i-1].number == v.number { return false; } }
+        sort(values) { a, b => a.number < b.number };
+        for v, i in values { if i > 0 && values[i - 1].number == v.number { return false; } }
         return true;
     }
     if !ordered(e) || !ordered(s) || e[0].number != s[0].number { return false; }
@@ -36,12 +36,12 @@ fn skill1_levels(idx: Skill1Axes&, effect: i64, set: i64, levels: game::Table&, 
     fn collect(links: game::RowLinks&, owner: i64, t: game::Table&, col: u8[:], axis: Skill1Point[>..]&) -> bool {
         let k = t.column(col); var good = true;
         links.rows(owner) { i =>
-            let n = t.cells(i,k);
+            let n = t.cells(i, k);
             if n.count != 1 || n.missing(0) { good = false; }
-            else { axis.push(Skill1Point { n.integer(0),i }); }
+            else { axis.push(Skill1Point { n.integer(0), i }); }
         };
         return good;
     }
     var a: Skill1Point[>..] = []; var b: Skill1Point[>..] = [];
-    return collect(idx.effect,effect,levels,"Level",a) && collect(idx.stats,set,stats,"GemLevel",b) && skill1_join(a[..],b[..],out);
+    return collect(idx.effect, effect, levels, "Level", a) && collect(idx.stats, set, stats, "GemLevel", b) && skill1_join(a[..], b[..], out);
 }

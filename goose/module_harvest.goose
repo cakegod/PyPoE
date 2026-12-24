@@ -2,10 +2,10 @@ import std;
 import dictionary;
 
 root struct HarvestLinks {
-    base: dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+    base:       dictionary<const u8[:], i64>  = dictionary<const u8[:], i64> {},
     categories: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
-    words: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
-    keys: u8[>..] = [],
+    words:      dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
+    keys:       u8[>..]                       = [],
 }
 
 fn init_item_text_links(links: HarvestLinks&, base: game::Table&, words: game::Table&, categories: game::Table&) {
@@ -72,7 +72,7 @@ fn harvest_tags(text: u8[:], links: HarvestLinks&, craft: bool = true) -> u8[>..
 
 fn harvest_module(t: game::Table[:], out: Drafts&) {
     var links = HarvestLinks {};
-    init_item_text_links(links,t[1],t[2],t[3]);
+    init_item_text_links(links, t[1], t[2], t[3]);
     let table = t[0]; var options = rows(true);
     for i in table.count {
         begin_row(options); string_field(options, "id", text_at(table, i, "Id"));

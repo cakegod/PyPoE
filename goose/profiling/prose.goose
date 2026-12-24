@@ -7,9 +7,9 @@ fn evidence_header() -> const u8[:] { return "article\trevision\tdraft\thold\tli
 fn named_support(text: u8[:]) -> const u8[:] {
     var target: const u8[:] = text;
     if (starts_with(text, "{{il|") || starts_with(text, "{{sl|")) && ends_with(text, "}}") {
-        let title, alias, ok = split_once(text[5..text.len-2], '|'); target = trim(title);
+        let title, alias, ok = split_once(text[5..text.len - 2], '|'); target = trim(title);
     } else if starts_with(text, "[[") && ends_with(text, "]]") {
-        let title, alias, ok = split_once(text[2..text.len-2], '|'); target = trim(title);
+        let title, alias, ok = split_once(text[2..text.len - 2], '|'); target = trim(title);
     }
     for ch in target { if contains("[]{}|<>.,:;#=\t", ch) { return ""; } }
     return target;
@@ -21,7 +21,7 @@ fn seconds_ms(text: u8[:]) -> i64 {
     for part in [whole, fraction] {
         for c in part { if c < '0' || c > '9' { return -1; } value = value * 10 + (c - '0'); }
     }
-    for i in 3-fraction.len { value *= 10; }
+    for i in 3 - fraction.len { value *= 10; }
     return value;
 }
 // Start after the parsed Item. Ignore examples, comments, other templates and
@@ -67,7 +67,7 @@ fn editor_statements(body: u8[:], offset: i64, title: u8[:], revision: i64, draf
         }
         if history { continue; }
         fn emit(kind: u8[:], value: u8[:], detail: u8[:] = "") {
-            if value.len > 0 { format(out, prefix, offset+i+1, "\t", kind, "\t", value, "\t", detail, "\t", line, "\n"); }
+            if value.len > 0 { format(out, prefix, offset + i + 1, "\t", kind, "\t", value, "\t", detail, "\t", line, "\n"); }
         }
         if recommended && starts_with(line, "|t") {
             let slot, link, ok = split_once(line[1..], '='); let key = trim(slot);
@@ -112,7 +112,7 @@ fn editor_statements(body: u8[:], offset: i64, title: u8[:], revision: i64, draf
         for who in ["This skill", "The skill", title, linked[..]] {
             if !starts_with(text, who) { continue; }
             let first, tail, stopped = split_once(text, ". ");
-            let statement = if stopped && !ends_with(first, "(e.g") { first } else if ends_with(text, ".") { text[..text.len-1] } else { text[..0] };
+            let statement = if stopped && !ends_with(first, "(e.g") { first } else if ends_with(text, ".") { text[..text.len - 1] } else { text[..0] };
             if statement.len < who.len { continue; }
             let rest = statement[who.len..];
             for verb, j in [" can be supported by ", " cannot be supported by "] {
@@ -120,12 +120,12 @@ fn editor_statements(body: u8[:], offset: i64, title: u8[:], revision: i64, draf
             }
             for verb in [" is not compatible with effects which consume ", " is not compatible with effects that consume "] {
                 if starts_with(rest, verb) && ends_with(rest, ")") {
-                    let reason, example, ok = split_once(rest[..rest.len-1], " (e.g. ");
+                    let reason, example, ok = split_once(rest[..rest.len - 1], " (e.g. ");
                     if ok { emit("Cannot support", named_support(example), reason); }
                 }
             }
             if starts_with(rest, " has a ") && rest.len > 23 && ends_with(rest, " second cooldown") {
-                let ms = seconds_ms(rest[7..rest.len-" second cooldown".len]);
+                let ms = seconds_ms(rest[7..rest.len - " second cooldown".len]);
                 if ms >= 0 { emit("Cooldown", str(ms)); }
             }
             if starts_with(rest, " deals ") {

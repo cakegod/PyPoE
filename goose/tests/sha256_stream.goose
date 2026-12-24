@@ -2,8 +2,8 @@ import game from "../game";
 import source from "../source";
 import std;
 import testing from "../../tools/vendor/goose-test/testing";
-struct Vector { size:i64, digest:const u8[:] }
-fn test_sha256_boundaries(t:Test&) {
+struct Vector { size: i64, digest: const u8[:] }
+fn test_sha256_boundaries(t: Test&) {
     for vector in [
         Vector { 0, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" },
         Vector { 1, "e7cf46a078fed4fafd0b5e3aff144802b853f8ae459a4f0c14add3314b7cc3a6" },
@@ -44,6 +44,6 @@ fn test_sha256_boundaries(t:Test&) {
         Vector { 512, "08ac48e649b513d133de8324a7c75f166f3347490afcbe447e8df6debf09208b" },
         Vector { 513, "e35cd430689e2ecbee05fe150b03307cf9c28520b4137e29f60229dee702deb1" },
         Vector { 4097, "042a02b55ba342cdd30322331816b6e4bca073f33bdb80149dc74a6f949802f4" },
-        Vector { 1048579, "6c193945001535a236c79ce70fae7e6a7ad4ba24c7ac6c79cebc134b0c2359d2" }
-    ] { var raw:u8[>..]=[]; for i in vector.size { raw.push(((i*37+11)%256) as u8); } t.equal(source::sha256_hex(raw),vector.digest); }
+        Vector { 1048579, "6c193945001535a236c79ce70fae7e6a7ad4ba24c7ac6c79cebc134b0c2359d2" },
+    ] { var raw: u8[>..] = []; for i in vector.size { raw.push(((i * 37 + 11) % 256) as u8); } t.equal(source::sha256_hex(raw), vector.digest); }
 }

@@ -8,7 +8,7 @@ struct PassiveEdge { tree: i64, target: i64 }
 // Overrides and variants can occupy an existing node without owning its edges.
 fn passive_replacements(t: game::Table[:], present: bool[:]) -> bool[>..] {
     var anchors: bool[>..] = []; anchors.resize(present.len, false);
-    var result: bool[>..] = []; result.resize(present.len, false);
+    var result:  bool[>..] = []; result.resize(present.len, false);
     var types = dictionary<i64, bool> {};
     for seen, row in present {
         if !seen || !area_visible(gem_text(t[0], row, "Name")) || gem_text(t[0], row, "Id").len == 0 { continue; }
@@ -17,7 +17,7 @@ fn passive_replacements(t: game::Table[:], present: bool[:]) -> bool[>..] {
         if kind >= 0 { types.insert(kind, true); }
     }
     for owner, i in ["CharacterToOverrideFor", "AscendancyToOverrideFor"] {
-        let table = &t[16+i]; let owners = &t[if i == 0 { 15 } else { 4 }];
+        let table = &t[16 + i]; let owners = &t[if i == 0 { 15 } else { 4 }];
         for row in table.count {
             let src = gem_ref(table, row, "SkillToOverride");
             let dest = gem_ref(table, row, "Override");
@@ -41,7 +41,7 @@ fn passive_graph_index(root: u8[:], passives: game::Table&, graphs: game::Table&
     var present: bool[>..] = []; present.resize(passives.count, false);
     var genesis = false;
     var edges: PassiveEdge[>..] = []; var owners: i64[>..] = [];
-    var files: u8[][>..] = [];
+    var files: u8[][>..]        = [];
     for row in graphs.count { files.push(str(gem_text(graphs, row, "PassiveSkillGraph"), ".psg")); }
     var trees = storage::Index {}; if !storage::index_data(root, files[..], trees) { fail(root); }
     for file, j in files {
@@ -65,10 +65,10 @@ fn passive_graph_index(root: u8[:], passives: game::Table&, graphs: game::Table&
             }
         }
     }
-    var starts: i64[>..] = []; var order: i64[>..] = []; starts.resize(passives.count+1, 0); order.resize(edges.len, 0);
+    var starts: i64[>..] = []; var order: i64[>..] = []; starts.resize(passives.count + 1, 0); order.resize(edges.len, 0);
     for row in owners { starts[row]++; }
-    for j in 1..starts.len { starts[j] += starts[j-1]; }
-    for j in edges.len { let k = edges.len-1-j; starts[owners[k]]--; order[starts[owners[k]]] = k; }
+    for j in 1..starts.len { starts[j] += starts[j - 1]; }
+    for j in edges.len { let k = edges.len - 1 - j; starts[owners[k]]--; order[starts[owners[k]]] = k; }
     return present, edges, starts, order, genesis;
 }
 
@@ -212,14 +212,14 @@ fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
             for i in slots.count {
                 let at = keys.len; keys.append(gem_text(t[3], slots.integer(i), "Id")); let key = keys[at..];
                 if key.len == 0 { fail(id); }
-                let lo = num(str("Stat", i+1, if alt { "Min" } else { "Value" })); let hi = if alt { num(str("Stat", i+1,"Max")) } else { lo };
-                field(str("stat", i+1, "_id"), key); field(str("stat", i+1, if alt { "_min" } else { "_value" }), str(lo));
-                if alt { field(str("stat", i+1, "_max"), str(hi)); }
+                let lo = num(str("Stat", i + 1, if alt { "Min" } else { "Value" })); let hi = if alt { num(str("Stat", i + 1, "Max")) } else { lo };
+                field(str("stat", i + 1, "_id"), key); field(str("stat", i + 1, if alt { "_min" } else { "_value" }), str(lo));
+                if alt { field(str("stat", i + 1, "_max"), str(hi)); }
                 stats.push(game::Stat { key, lo, hi });
             }
             if !alt {
                 for i in slots.count..7 {
-                    let key = str("Stat", i+1, "Value"); let value = num(key);
+                    let key = str("Stat", i + 1, "Value"); let value = num(key);
                     if value != 0 { add_issue(issues, str(key, " is ", value, " but has no stat ID")); }
                 }
             }

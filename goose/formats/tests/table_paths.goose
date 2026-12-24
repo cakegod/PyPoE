@@ -64,9 +64,9 @@ fn test_unlocalized_fallback(t: Test&) {
             let path = str("Data/Balance/TestSpec", suffix);
             let raw: u8[16] = [1, 0, 0, 0, 42, 0, 0, 0, 187, 187, 187, 187, 187, 187, 187, 187];
             t.write_fixture(root, path, raw);
-            var arena: u8[>..] = [];
+            var arena: u8[>..]          = [];
             var tried: const u8[:][>..] = [];
-            var bytes: u8[>..] = [];
+            var bytes: u8[>..]          = [];
             let found = formats::find_table("TestSpec.dat", 2, "French", -1, arena, tried) { p => read_file(str(root, "/", p), bytes) };
             t.equal(found, path);
             t.equal(tried[0], "Data/Balance/French/TestSpec.datc64");
@@ -89,9 +89,9 @@ fn test_localized_corruption(t: Test&) {
     t.write_fixture(root, "Data/TestSpec.datc64", empty);
     let columns = game::layout("Value:int", 8);
     for lang in ["English", "French"] {
-        var arena: u8[>..] = [];
+        var arena: u8[>..]          = [];
         var tried: const u8[:][>..] = [];
-        var bytes: u8[>..] = [];
+        var bytes: u8[>..]          = [];
         let found = formats::find_table("TestSpec.dat64", 1, lang, -1, arena, tried) { p => read_file(str(root, "/", p), bytes) };
         let table = game::open_dat(bytes, columns, 8);
         if lang == "French" {

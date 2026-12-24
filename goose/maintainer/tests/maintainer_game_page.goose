@@ -13,8 +13,8 @@ fn test_explicit_game_projection(t: Test&) {
     var facts = profiling::Facts {}; var ev = str("");
     let raw = "{{Item\n|class_id=Active Skill Gem\n|metadata_id=Metadata/Items/Gem/SkillGemFireball\n|skill_id=FireballPlayer\n|gem_effect_id=FireballVariant\n|static_stat1_id=damage_+%\n|level1_stat1_id=fire\n|level2_stat1_id=fire\n}}";
     t.truth(maintainer::scan_game_page(facts, ev, "Fireball", 150406, raw));
-    t.truth(find(facts.rows,"Page:Fireball\tgame identity\tGem:Metadata/Items/Gem/SkillGemFireball#FireballVariant\n") >= 0);
-    t.truth(find(ev,"Page:Fireball\tgame identity\tGem:Metadata/Items/Gem/SkillGemFireball#FireballVariant\tFireball\t150406\t5\tdirect\n") >= 0);
+    t.truth(find(facts.rows, "Page:Fireball\tgame identity\tGem:Metadata/Items/Gem/SkillGemFireball#FireballVariant\n") >= 0);
+    t.truth(find(ev, "Page:Fireball\tgame identity\tGem:Metadata/Items/Gem/SkillGemFireball#FireballVariant\tFireball\t150406\t5\tdirect\n") >= 0);
 }
 
 fn test_identity_requires_variant_not_matching_skill_name(t: Test&) {
@@ -76,9 +76,9 @@ fn test_release_family_examples(t: Test&) {
     let raws = ["{{Mod|id=Strong|stat1_id=damage_+%|granted_skill=A, B}}", "{{Passive skill|id=Power|stat1_id=damage|stat1_value=12}}", "{{Area|id=Lake|connection_ids=Hall, Cave|boss_monster_ids=Metadata/Monsters/Boss}}", "{{MonsterBox|metadata_id=Metadata/Monsters/Boss|name=Candlemass|skill_ids=Hit}}", "{{Ascendancy class|name=Deadeye|id=Ranger1}}"];
     let ids = ["Modifier:Strong", "Passive:Power", "Area:Lake", "Monster:Metadata/Monsters/Boss", "Ascendancy:Ranger1"];
     var facts = profiling::Facts {}; var ev = str("");
-    for raw,i in raws {
-        t.truth(maintainer::scan_game_page(facts, ev, titles[i], i+1, raw));
-        t.truth(find(ev, str("Page:", titles[i], "\tgame identity\t", ids[i], "\t", titles[i], "\t", i+1, "\t1\tdirect\n")) >= 0);
+    for raw, i in raws {
+        t.truth(maintainer::scan_game_page(facts, ev, titles[i], i + 1, raw));
+        t.truth(find(ev, str("Page:", titles[i], "\tgame identity\t", ids[i], "\t", titles[i], "\t", i + 1, "\t1\tdirect\n")) >= 0);
     }
     for link in ["Page:Modifier:Strong\tgame dependency granted_skill\tSkill:A\n", "Page:Modifier:Strong\tgame dependency stat1_id\tStat:damage_+%\n", "Page:Area:Lake\tgame dependency connection_ids\tArea:Cave\n", "Page:Area:Lake\tgame dependency boss_monster_ids\tMonster:Metadata/Monsters/Boss\n"] { t.truth(find(facts.rows, link) >= 0); }
     t.truth(maintainer::scan_game_page(facts, ev, "Titan", 7, "{{Ascendancy class|name=Titan}}"));
@@ -89,9 +89,9 @@ fn test_release_family_examples(t: Test&) {
     var n = 0;
     for row in split(ev, '\n') {
         if row.len == 0 { continue; }
-        let cols = split(row,'\t'); t.equal(cols.len,7);
-        let prefix = row[..cols[0].len+cols[1].len+cols[2].len+2];
-        t.truth(find(facts.rows, str(prefix,"\n")) >= 0);
+        let cols = split(row, '\t'); t.equal(cols.len, 7);
+        let prefix = row[..cols[0].len + cols[1].len + cols[2].len + 2];
+        t.truth(find(facts.rows, str(prefix, "\n")) >= 0);
         n++;
     }
     t.truth(n > 5);

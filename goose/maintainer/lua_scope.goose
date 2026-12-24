@@ -10,22 +10,22 @@ enum LuaScopeKind { Root, Function, Branch, Loop, Block, Repeat }
 struct LuaScope { parent: i32, fn_scope: i32, kind: LuaScopeKind, pending: bool = false, ended: i32 = -1 }
 struct LuaBinding { prev: i32, scope: i32, visible: i32, name_token: i32, init: CodeRange }
 root struct LuaLocals {
-    scopes: LuaScope[>..] = [],
-    owner: i32[>..] = [],
-    names: dictionary<const u8[:], i32> = dictionary<const u8[:], i32> {},
-    bindings: LuaBinding[>..] = [],
-    reads: bool[>..] = [],
-    declarations: bool[>..] = [],
-    uncertain: bool[>..] = [],
-    inserts: i32[>..] = [],
-    valid: bool = true,
+    scopes:       LuaScope[>..]                = [],
+    owner:        i32[>..]                     = [],
+    names:        dictionary<const u8[:], i32> = dictionary<const u8[:], i32> {},
+    bindings:     LuaBinding[>..]              = [],
+    reads:        bool[>..]                    = [],
+    declarations: bool[>..]                    = [],
+    uncertain:    bool[>..]                    = [],
+    inserts:      i32[>..]                     = [],
+    valid:        bool                         = true,
 }
 fn lua_open(a: LuaLocals&, parent: i32, kind: LuaScopeKind, pending: bool = false) -> i32 {
     let id = a.scopes.len as i32;
     a.scopes.push(LuaScope { parent, if kind == LuaScopeKind.Function { id } else { a.scopes[parent].fn_scope }, kind, pending });
     return id;
 }
-fn lua_bind(a: LuaLocals&, text: u8[:], ts: CodeToken[:], i: i64, scope: i32, visible: i64, init: CodeRange = CodeRange {-1, -1}) {
+fn lua_bind(a: LuaLocals&, text: u8[:], ts: CodeToken[:], i: i64, scope: i32, visible: i64, init: CodeRange = CodeRange { -1, -1 }) {
     a.declarations[i] = true;
     let name = code_raw(text, ts[i]);
     let prev = a.names.get(name);
@@ -34,13 +34,13 @@ fn lua_bind(a: LuaLocals&, text: u8[:], ts: CodeToken[:], i: i64, scope: i32, vi
     a.names.insert(name, id);
 }
 fn literal_initializer(text: u8[:], ts: CodeToken[:], i: i64) -> CodeRange {
-    if i >= ts.len { return CodeRange {-1, -1}; }
+    if i >= ts.len { return CodeRange { -1, -1 }; }
     let end = if token_is(text, ts, i, "{") && ts[i].mate > i { ts[i].mate + 1 as i64 }
               else if ts[i].kind == CodeTokenKind.String { i + 1 } else { -1 };
-    return if end > i && expression_end(text, ts, end) { CodeRange {i, end} } else { CodeRange {-1, -1} };
+    return if end > i && expression_end(text, ts, end) { CodeRange { i, end } } else { CodeRange { -1, -1 } };
 }
 fn index_lua_locals(a: LuaLocals&, text: u8[:], ts: CodeToken[:]) {
-    a.scopes.push(LuaScope {-1, 0, LuaScopeKind.Root, false});
+    a.scopes.push(LuaScope { -1, 0, LuaScopeKind.Root, false });
     a.declarations.resize(ts.len, false);
     a.uncertain.resize(ts.len, false);
     var scope: i32 = 0;
@@ -204,7 +204,7 @@ fn local_unchanged(a: LuaLocals&, text: u8[:], ts: CodeToken[:], id: i32, at: i6
         }
         if allow_inserts && a.inserts[i] >= 0 && scope_contains(a, a.owner[i], a.owner[at]) {
             let value = a.inserts[i];
-            additions.push(CodeRange {value, value + 1});
+            additions.push(CodeRange { value, value + 1 });
             continue;
         }
         return false;
@@ -213,15 +213,15 @@ fn local_unchanged(a: LuaLocals&, text: u8[:], ts: CodeToken[:], id: i32, at: i6
 }
 fn local_value(a: LuaLocals&, text: u8[:], ts: CodeToken[:], r: CodeRange, key: u8[:] = "", immediate_store: bool = false) -> CodeRange {
     let id = local_id(a, text, ts, r);
-    if id < 0 { return CodeRange {-1, -1}; }
+    if id < 0 { return CodeRange { -1, -1 }; }
     var ignored: CodeRange[>..] = [];
-    if !local_unchanged(a, text, ts, id, r.first, key, false, ignored, immediate_store) { return CodeRange {-1, -1}; }
+    if !local_unchanged(a, text, ts, id, r.first, key, false, ignored, immediate_store) { return CodeRange { -1, -1 }; }
     return a.bindings[id].init;
 }
 fn local_source(a: LuaLocals&, text: u8[:], ts: CodeToken[:], r: CodeRange, additions: CodeRange[>..]&) -> CodeRange {
     let id = local_id(a, text, ts, r);
     if id < 0 || !local_unchanged(a, text, ts, id, r.first, "", true, additions) {
-        additions.clear(); return CodeRange {-1, -1};
+        additions.clear(); return CodeRange { -1, -1 };
     }
     return a.bindings[id].init;
 }
@@ -234,7 +234,7 @@ fn export_record(rows: dictionary<const u8[:], LuaExport>&, names: const u8[:][>
     if !cidentifier(field) { return; }
     let old = rows.get(field);
     if old { old.function_value = false; return; }
-    rows.insert(field, LuaExport {line, function_value});
+    rows.insert(field, LuaExport { line, function_value });
     names.push(field);
 }
 fn scan_lua_exports(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: CodeToken[:], a: LuaLocals&) {

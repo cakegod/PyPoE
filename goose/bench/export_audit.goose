@@ -16,7 +16,7 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
     for name in names { paths.push(str("Data/Balance/", name, ".datc64")); }
     var index = storage::Index {};
     if !storage::index_data(root, paths[..], index) { abort("bad client index"); }
-    var data: u8[>..] = []; var fields: game::Column[>..] = [];
+    var data:   u8[>..]          = []; var fields: game::Column[>..] = [];
     var tables: game::Table[>..] = []; var ids = game::RowIndex {}; var skills = game::RowIndex {};
     var alternate = game::RowIndex {};
     var owners: i32[>..] = [];
@@ -240,8 +240,8 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
                 }
             }
             if count == 0 { abort(id); }
-            var durations: i64[21] = [0; 21];
-            var fixed: profiling::StatSum[>..] = [];
+            var durations: i64[21]                 = [0; 21];
+            var fixed:     profiling::StatSum[>..] = [];
             gems.add_vector(fixed, tables[6], set.integer(0), "ImplicitStats", "", id);
             gems.add_vector(fixed, tables[6], set.integer(0), "ConstantStats", "ConstantStatsValues", id);
             for i in count {

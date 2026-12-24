@@ -23,7 +23,7 @@ fn duration_issue(fields: GemField[:], quality: u8[:], summary: u8[:]) -> const 
     for f, idx in fields {
         if !starts_with(f.key, "level1_stat") || !ends_with(f.key, "_id") || !ends_with(f.value, "_duration_ms") { continue; }
         if id >= 0 { return ""; }
-        let ms, ok = parse_int(gem_value(fields, str(f.key[..f.key.len-3], "_value")));
+        let ms, ok = parse_int(gem_value(fields, str(f.key[..f.key.len - 3], "_value")));
         if !ok || ms <= 0 || ms % 1000 != 0 { return ""; }
         id = idx; seconds = ms / 1000;
     }
@@ -42,7 +42,7 @@ fn actor_time(via: u8[:], seconds: u8[:]) -> const u8[:] {
     let label, values, start = split_once(via, "primary cast ");
     let first, rest, mid = split_once(values, " ms; commanded effect ");
     if !start || label.len != 0 || !mid || !ends_with(rest, " ms") { return "Unknown"; }
-    let a, valid = parse_int(first); let b, ok = parse_int(rest[..rest.len-3]);
+    let a, valid = parse_int(first); let b, ok = parse_int(rest[..rest.len - 3]);
     let value, number = parse_flt(seconds);
     if !valid || !ok || !number { return "Unknown"; }
     if value == (a as f64) / 1000 { return if a == b { "Both" } else { "Primary" }; }
@@ -60,7 +60,7 @@ fn half_step(fields: GemField[:], field: u8[:], before: u8[:], after: u8[:]) -> 
             if !starts_with(f.key, prefix) || !ends_with(f.key, "_id") { continue; }
             let ms = f.value == "base_active_skill_buff_stack_gain_frequency_ms" || f.value == "blood_boil_application_interval_ms";
             if !ms && find(f.value, "_per_minute") < 0 { continue; }
-            let n, ok = parse_int(gem_value(fields, str(f.key[..f.key.len-3], "_value")));
+            let n, ok = parse_int(gem_value(fields, str(f.key[..f.key.len - 3], "_value")));
             let unit = if ms { 10 } else { 6 };
             if !ok || n <= 0 || n > 2147483647 || n % unit != unit / 2 { continue; }
             let scale = if ms { 100 } else { 10 };
@@ -70,7 +70,7 @@ fn half_step(fields: GemField[:], field: u8[:], before: u8[:], after: u8[:]) -> 
     }
     fn next(text: u8[:], pos: i64) -> i64 {
         var j = pos; while j < text.len && digit(text[j]) { j++; }
-        if j+1 < text.len && text[j] == '.' && digit(text[j+1]) { j++; while j < text.len && digit(text[j]) { j++; } }
+        if j + 1 < text.len && text[j] == '.' && digit(text[j + 1]) { j++; while j < text.len && digit(text[j]) { j++; } }
         return j;
     }
     var i = 0; var j = 0; var changed = false;

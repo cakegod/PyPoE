@@ -5,11 +5,11 @@ import item_stat_text;
 // Stored fields and review reasons are keyed by BaseItemTypes row, not localized
 // names. Only the derived strings survive after all DAT/CSD inputs are released.
 struct SoulCoreFields {
-    level: i64, type_id: const u8[:], type_name: const u8[:], limit: const u8[:],
+    level:    i64, type_id: const u8[:], type_name: const u8[:], limit: const u8[:],
     ordinary: const u8[:], bonded: const u8[:], help: const u8[:], review: const u8[:], currency_optional: bool,
 }
 root struct ItemSoulcores {
-    ready: bool = false, text: u8[>..] = [],
+    ready: bool                            = false, text: u8[>..] = [],
     items: dictionary<i64, SoulCoreFields> = dictionary<i64, SoulCoreFields> {},
 }
 
@@ -31,7 +31,7 @@ fn soulcore_lines(ctx: StatContext&, file: i64, stats: game::Table&, effects: ga
             add_issue(issues, str("Augment ", field, " missing or duplicate stat ID at slot ", i, ": '", id, "'")); return str("");
         }
         let amount = amounts.integer(i);
-        values.push(game::Stat { retain(buf,id), amount, amount });
+        values.push(game::Stat { retain(buf, id), amount, amount });
     }
     if values.len == 0 { return str(""); }
     if values.len == 2 && values[0].low == 1 && values[1].low == 1
@@ -103,8 +103,8 @@ fn load_item_soulcores(s: ItemSoulcores&, root: u8[:], build: u8[:], lang: u8[:]
                 if raw.len > 0 { append_stat(ordinary, str(label, ": ", raw)); }
                 if extra.len > 0 { append_stat(bonded, str(label, ": ", extra)); }
             };
-            let entry = SoulCoreFields { reference(cores, i, "RequiredLevel"), retain(s.text,type_id), retain(s.text,name),
-                retain(s.text,limit), retain(s.text,ordinary), retain(s.text,bonded), retain(s.text,help), retain(s.text,issues), optional };
+            let entry = SoulCoreFields { reference(cores, i, "RequiredLevel"), retain(s.text, type_id), retain(s.text, name),
+                retain(s.text, limit), retain(s.text, ordinary), retain(s.text, bonded), retain(s.text, help), retain(s.text, issues), optional };
             s.items.insert(item, entry);
         }
     };
@@ -112,7 +112,7 @@ fn load_item_soulcores(s: ItemSoulcores&, root: u8[:], build: u8[:], lang: u8[:]
 }
 
 fn item_soulcore_fields<Put>(s: ItemSoulcores&, root: u8[:], build: u8[:], lang: u8[:], base: game::Table&, item: i64) -> u8[>..] {
-    load_item_soulcores(s,root,build,lang,base);
+    load_item_soulcores(s, root, build, lang, base);
     let entry = s.items.get(item);
     guard entry else { return str("Missing SoulCore data for ", text_at(base, item, "Id")); }
     if entry.level > 0 { Put("required_level", str(entry.level)); }

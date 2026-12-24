@@ -85,12 +85,12 @@ fn test_code_css_js(t: Test&) {
     for name in ["CSSClass:a", "CSSId:head", "CSSClass:b", "CSSClass:nest"] {
         t.truth(find(f.rows, str(name, "\tstyled_by\tPage:MediaWiki:Common.css")) >= 0, name);
     }
-    for name in ["CSSClass:fake","CSSClass:bad","CSSId:fff","CSSClass:wrong"] { t.truth(find(f.rows, name) < 0); }
+    for name in ["CSSClass:fake", "CSSClass:bad", "CSSId:fff", "CSSClass:wrong"] { t.truth(find(f.rows, name) < 0); }
     observed(t, f, e, "MediaWiki:Common.css", 24);
     f.rows.clear(); e.clear();
     let js = "// mw.loader.using('ext.gadget.fake');\nlet r = /mw.loader.using('fake.regex')/;\nlet s = \"mw.loader.using('fake.string')\";\nmw.loader.using(['ext.gadget.Tool','mediawiki.util']);\nmw.loader.load(base + suffix);\ndocument.querySelector('.a');\n$('#head');";
     t.truth(maintainer::scan_code(f, e, "MediaWiki:Common.js", 25, js, "javascript"));
-    for name in ["ResourceLoader:ext.gadget.Tool","ResourceLoader:mediawiki.util","CSSClass:a","CSSId:head"] { t.truth(find(f.rows, name) >= 0, name); }
+    for name in ["ResourceLoader:ext.gadget.Tool", "ResourceLoader:mediawiki.util", "CSSClass:a", "CSSId:head"] { t.truth(find(f.rows, name) >= 0, name); }
     t.truth(find(f.rows, "loads_module_unresolved\t=base + suffix") >= 0);
     t.truth(find(f.rows, "fake") < 0);
     observed(t, f, e, "MediaWiki:Common.js", 25);

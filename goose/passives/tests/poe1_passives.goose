@@ -39,7 +39,7 @@ fn selected_passives<T>(t: T&) {
         let rows = RowOptions { alternate: alt }; var out = Drafts { [], [] }; var art = Drafts { [], [] };
         passive1_export(root, "3.30.0.9.2", "English", r, rows, alt, out, null, art);
         t.equal(out.pages.len, 1); t.equal(art.pages.len, 1);
-        t.equal(out.pages[0].label, str("passive_skill_",id,if alt { ".lua" } else { ".txt" })[..]);
+        t.equal(out.pages[0].label, str("passive_skill_", id, if alt { ".lua" } else { ".txt" })[..]);
         let hash = if alt { "d67344ee05fdb5cd4419430552608d49a975d3ed04521ba81357d1d7349efef7" } else { "cc9d2580e5826c5983ea9dee19e9ab5408b9206637a5437a88c6e474ae01988f" };
         t.equal(source::sha256_hex(out.pages[0].body)[..], hash);
         t.equal(art.pages[0].label, if alt { "DivineFlesh passive skill icon.dds" } else { "lavalash passive skill icon.dds" });

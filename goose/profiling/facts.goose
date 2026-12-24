@@ -23,7 +23,7 @@ fn attributes(f: Facts&, kind: u8[:], id: u8[:], fields: DraftFields&) {
     for key in fields.names {
         let v = fields.values.get(key); guard v else { abort(key); }
         if starts_with(key, "stat") && ends_with(key, "_id") {
-            f.fact_link(kind, id, key[..key.len-3], "Stat", v);
+            f.fact_link(kind, id, key[..key.len - 3], "Stat", v);
         } else if key == "name" || key == "stat_text" || (starts_with(key, "stat") && (ends_with(key, "_min") || ends_with(key, "_max") || ends_with(key, "_value"))) {
             f.note(kind, id, key, v);
         } else if key == "granted_skill" {
@@ -34,12 +34,12 @@ fn attributes(f: Facts&, kind: u8[:], id: u8[:], fields: DraftFields&) {
 
 // Own the indexes only. All slices refer to an immutable snapshot buffer.
 root struct Snapshot {
-    graph: Graph&,
-    nodes: fact_index::TextIndex = fact_index::TextIndex {},
-    names: const u8[:][>..] = [],
-    counts: fact_index::FactIndex = fact_index::FactIndex {},
-    records: const u8[:][>..] = [],
-    occurrences: i64[>..] = [],
+    graph:       Graph&,
+    nodes:       fact_index::TextIndex = fact_index::TextIndex {},
+    names:       const u8[:][>..]      = [],
+    counts:      fact_index::FactIndex = fact_index::FactIndex {},
+    records:     const u8[:][>..]      = [],
+    occurrences: i64[>..]              = [],
 }
 fn intern(s: Snapshot&, name: u8[:]) -> i32 {
     let id, fresh = s.nodes.intern(s.names, name);
@@ -156,7 +156,7 @@ fn mentions(line: u8[:], title: u8[:]) -> bool {
     while start < line.len {
         let at = find(line[start..], title); if at < 0 { break; }
         let first = start + at; let end = first + title.len;
-        if (first == 0 || !word_char(line[first-1])) && (end == line.len || !word_char(line[end])) { return true; }
+        if (first == 0 || !word_char(line[first - 1])) && (end == line.len || !word_char(line[end])) { return true; }
         start = end;
     }
     return false;

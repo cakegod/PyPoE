@@ -10,12 +10,12 @@ import std;
 import os;
 
 root struct Checks {
-    levels: i64 = 0, primary: i64 = 0, secondary: i64 = 0, quality: i64 = 0, independent: i64 = 0,
-    missing: i64 = 0, alternate: i64 = 0, skipped: i64 = 0, drafts: i64 = 0,
-    gate: const u8[:] = "AscendancyMercenary3Notable4",
-    record_groups: bool = false,
-    groups: u8[>..] = [],
-    edges: u8[>..] = [],
+    levels:        i64         = 0, primary: i64 = 0, secondary: i64 = 0, quality: i64 = 0, independent: i64 = 0,
+    missing:       i64         = 0, alternate: i64 = 0, skipped: i64 = 0, drafts: i64 = 0,
+    gate:          const u8[:] = "AscendancyMercenary3Notable4",
+    record_groups: bool        = false,
+    groups:        u8[>..]     = [],
+    edges:         u8[>..]     = [],
 }
 
 fn audit_gem(c: Checks&, s: SkillData&, pick: GemChoice, book: game::Descriptions&, links: game::Links&, id: u8[:], fields: profiling::DraftFields&) {
@@ -135,12 +135,12 @@ fn audit_gem(c: Checks&, s: SkillData&, pick: GemChoice, book: game::Description
         if !parent.collect(s.index.levels, s.rows, owner, "GemLevel", err) { abort(err); }
         var selected: i64[>..] = [];
         if levels.support && gem_int(s.effects, effect, "IsSupport") == 0 && gem_ref(s.effects, effect, "ActiveSkill") >= 0 {
-            for i in min(20, parent.consecutive()) { selected.push(i+1); }
+            for i in min(20, parent.consecutive()) { selected.push(i + 1); }
         }
         if selected.len <= 1 { selected.clear(); selected.append(keys); }
         for i in sets.count + 1 {
-            if i > 0 && sets.missing(i-1) { continue; }
-            let set = if i == 0 { owner } else { sets.integer(i-1) };
+            if i > 0 && sets.missing(i - 1) { continue; }
+            let set = if i == 0 { owner } else { sets.integer(i - 1) };
             if i > 0 && hidden_set(s, set) { continue; }
             var axis = GemAxis {};
             if !axis.collect(s.index.levels, s.rows, set, "GemLevel", err) { abort(err); }
@@ -535,7 +535,7 @@ fn main() {
     var passive = str(""); var evidence = profiling::PassiveEvidence {};
     var routes = str("name\tgem\tskill\troute\ttier\tcrafting_types\treason\tthaumaturgy\n");
     if verified {
-        let path = a[if expand { 5 } else { a.len-1 }];
+        let path = a[if expand { 5 } else { a.len - 1 }];
         if !read_file(path, passive) || !evidence.collect_passives(passive) { abort("Invalid passive export or absent/ambiguous Advanced Thaumaturgy gate"); }
         c.gate = evidence.gate[..];
     }

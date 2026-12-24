@@ -26,10 +26,10 @@ import std;
 import binary;
 
 struct Profile {
-    values: i64 = 0, nulls: i64 = 0, distinct: i64 = 0, empty_lists: i64 = 0,
-    malformed: i64 = 0, checked: i64 = 0, invalid: i64 = 0,
-    blank: i64 = 0, normal_f32: i64 = 0,
-    low: i64 = 0, high: i64 = 0, peak: i64 = 0, zeros: i64 = 0, minus_ones: i64 = 0,
+    values:        i64 = 0, nulls: i64 = 0, distinct: i64 = 0, empty_lists: i64 = 0,
+    malformed:     i64 = 0, checked: i64 = 0, invalid: i64 = 0,
+    blank:         i64 = 0, normal_f32: i64 = 0,
+    low:           i64 = 0, high: i64 = 0, peak: i64 = 0, zeros: i64 = 0, minus_ones: i64 = 0,
     first_invalid: i64 = -1, first_element: i64 = -1, first_value: i64 = -1,
 }
 

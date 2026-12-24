@@ -218,7 +218,7 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
     }
     var book = game::Descriptions {};
     var clients = game::RowIndex {};
-    var extra:  GrantedSkill[>..] = [];
+    var extra: GrantedSkill[>..] = [];
     var prices = ModPrices {}; var currency = game::RowIndex {};
     if first { for i in t[11].count { prices.spans.push(PriceSpan {}); } }
     else { extra.append(extra_skills(t[..])); }

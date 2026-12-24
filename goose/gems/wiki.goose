@@ -22,9 +22,9 @@ fn wiki_gem(page: SkillPage&) -> u8[>..] {
         sorted.push(GemOrderedField { f, gem_field_order(f.key) });
     }
     sort(sorted) { a, b => gem_order_less(a.order, b.order) };
-    var fields: GemField[>..] = [];
-    var bytes: u8[>..] = [];
-    var summary: u8[>..] = [];
+    var fields:  GemField[>..] = [];
+    var bytes:   u8[>..]       = [];
+    var summary: u8[>..]       = [];
     var heading = -1;
     let multi = gem_value(page.fields, "skill_section2_text").len > 0;
     for entry, i in sorted {

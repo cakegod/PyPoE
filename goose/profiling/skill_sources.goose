@@ -4,11 +4,11 @@ import dictionary;
 
 // A loose modifier may be disabled or monster-only. Never equate it with an item.
 root struct SkillSources {
-    mods: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
-    items: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
+    mods:   dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
+    items:  dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
     linked: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
-    keys: u8[>..] = [],
-    edges: u8[>..] = [], table: u8[>..] = [],
+    keys:   u8[>..]                       = [],
+    edges:  u8[>..]                       = [], table: u8[>..] = [],
 }
 
 fn source_kind(g: SkillSources&, skill: u8[:]) -> const u8[:] {

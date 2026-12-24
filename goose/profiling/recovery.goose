@@ -5,7 +5,7 @@ import std;
 // nodes, target bounds or per-source declarations enter predict().
 struct Example {
     source: i64, column: i64, target: i64, local: bool,
-    low: i64, high: i64, distinct: i64, malformed: i64,
+    low:    i64, high: i64, distinct: i64, malformed: i64,
 }
 struct Prior { incoming: i64 = 0, reciprocal: bool = false }
 
@@ -60,7 +60,7 @@ fn hit(g: Guess&, target: i64, k: i64) -> bool {
 }
 
 struct Metrics {
-    skipped: i64 = 0, tested: i64 = 0, baseline: i64 = 0, first: i64 = 0, five: i64 = 0,
+    skipped:  i64 = 0, tested: i64 = 0, baseline: i64 = 0, first: i64 = 0, five: i64 = 0,
     accepted: i64 = 0, wrong: i64 = 0,
 }
 

@@ -201,12 +201,12 @@ fn wiki_walk<F, S>(text: u8[:], locate_redirect: bool, identity_only: bool, malf
             // draft parsing opts in; never reinterpret wiki HTML identity.
             if draft && starts_with(rest, "<<") {
                 var end = at + 2;
-                while end < text.len && (ascii::is_alnum(text[end]) || text[end]==' ' || text[end]=='-' || text[end]=='_') { end++; }
-                if end==at+2 || end+2>text.len || text[end..end+2]!=">>" || (end+2<text.len && text[end+2]=='>') {
-                    malformed_line=line; return false;
+                while end < text.len && (ascii::is_alnum(text[end]) || text[end] == ' ' || text[end] == '-' || text[end] == '_') { end++; }
+                if end == at + 2 || end + 2 > text.len || text[end..end + 2] != ">>" || (end + 2 < text.len && text[end + 2] == '>') {
+                    malformed_line = line; return false;
                 }
-                if frames.len>0 && frames[frames.len-1].head_end<0 { frames[frames.len-1].dynamic=true; }
-                skip_region(end+2,false); continue;
+                if frames.len > 0 && frames[frames.len - 1].head_end < 0 { frames[frames.len - 1].dynamic = true; }
+                skip_region(end + 2, false); continue;
             }
             let end = wiki_opaque(text, at, identity_only);
             if end > text.len { malformed_line = if frames.len > 0 { frames[0].line } else { line }; return false; }

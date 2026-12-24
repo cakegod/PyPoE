@@ -9,13 +9,13 @@ import source;
 // export or a partial last line as a legitimate mass deletion.
 fn plan_text(text: u8[:], required: bool) -> bool {
     if text.len == 0 { return !required; }
-    if text[text.len-1] != '\n' || !source::valid_utf8(text) { return false; }
+    if text[text.len - 1] != '\n' || !source::valid_utf8(text) { return false; }
     for ch in text { if ch < 32 && ch != '\t' && ch != '\n' { return false; } }
     return true;
 }
 fn plan_node(text: u8[:]) -> bool {
     let colon = find(text, ":");
-    return colon > 0 && colon < text.len-1 && text[0] != '=' && trim(text) == text;
+    return colon > 0 && colon < text.len - 1 && text[0] != '=' && trim(text) == text;
 }
 fn plan_wiki_entity(text: u8[:]) -> bool {
     return starts_with(text, "Page:") || starts_with(text, "CargoTable:") || starts_with(text, "CargoField:");
@@ -64,12 +64,12 @@ enum PlanEvidenceKind { Direct, Candidate, Unresolved }
 struct PlanEvidence { page: const u8[:], revision: i64, line: i64, kind: PlanEvidenceKind, next: i32 }
 struct PlanWikiFact { row: const u8[:], count: i64 = 1, evidence: i32 = -1, next_identity: i32 = -1 }
 root struct PlanWiki {
-    index: dictionary<const u8[:], i32> = dictionary<const u8[:], i32> {},
-    facts: PlanWikiFact[>..] = [], evidence: PlanEvidence[>..] = [],
-    identity_heads: dictionary<const u8[:], i32> = dictionary<const u8[:], i32> {},
-    identities: dictionary<const u8[:], i32> = dictionary<const u8[:], i32> {},
-    held: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
-    revisions: dictionary<const u8[:], PageRevision> = dictionary<const u8[:], PageRevision> {},
+    index:          dictionary<const u8[:], i32>          = dictionary<const u8[:], i32> {},
+    facts:          PlanWikiFact[>..]                     = [], evidence: PlanEvidence[>..] = [],
+    identity_heads: dictionary<const u8[:], i32>          = dictionary<const u8[:], i32> {},
+    identities:     dictionary<const u8[:], i32>          = dictionary<const u8[:], i32> {},
+    held:           dictionary<const u8[:], bool>         = dictionary<const u8[:], bool> {},
+    revisions:      dictionary<const u8[:], PageRevision> = dictionary<const u8[:], PageRevision> {},
 }
 fn revision_at(w: PlanWiki&, page: u8[:]) -> PageRevision {
     let found = w.revisions.get(page); return if found { found } else { PageRevision {} };
@@ -93,7 +93,7 @@ fn plan_load_wiki(w: PlanWiki&, wiki: u8[:], evidence: u8[:]) -> bool {
         if starts_with(src, "Page:") {
             if role == "game identity" || role == "game identity unresolved" || role == "revision" {
                 let head: i32& = w.identity_heads.get_or_insert(src, -1);
-                w.facts[w.facts.len-1].next_identity = head; head = (w.facts.len-1) as i32;
+                w.facts[w.facts.len - 1].next_identity = head; head = (w.facts.len - 1) as i32;
             }
             if role == "game identity" && dst[0] != '=' { let count: i32& = w.identities.get_or_insert(src, 0); count++; }
             if role == "game identity unresolved" { w.held.get_or_insert(src, true); }
@@ -103,7 +103,7 @@ fn plan_load_wiki(w: PlanWiki&, wiki: u8[:], evidence: u8[:]) -> bool {
     while evidence_rest.len > 0 {
         let row, tail, found = split_once(evidence_rest, '\n'); evidence_rest = tail;
         let fields = split(row, '\t'); if fields.len != 7 { return false; }
-        let key = row[..fields[0].len+fields[1].len+fields[2].len+2];
+        let key = row[..fields[0].len + fields[1].len + fields[2].len + 2];
         let index = w.index.get(key); guard index else { return false; }
         let page = fields[3]; let revision = plan_natural(fields[4]); let line = plan_natural(fields[5]);
         if page.len == 0 || trim(page) != page || revision <= 0 || line < 0 { return false; }
@@ -118,7 +118,7 @@ fn plan_load_wiki(w: PlanWiki&, wiki: u8[:], evidence: u8[:]) -> bool {
         let claim: PageRevision& = revision_claim(w.revisions, page, revision, false);
         if metadata && w.facts[index].evidence < 0 { claim.pending--; claim.witnessed = true; }
         w.evidence.push(PlanEvidence { page, revision, line, kind, w.facts[index].evidence });
-        w.facts[index].evidence = (w.evidence.len-1) as i32;
+        w.facts[index].evidence = (w.evidence.len - 1) as i32;
         if starts_with(fields[0], "Page:") && fields[1] == "game identity" && kind == PlanEvidenceKind.Unresolved {
             w.held.get_or_insert(fields[0], true);
         }
@@ -210,32 +210,32 @@ fn plan_provenance(out: u8[>..]&, s: profiling::Snapshot&, w: PlanWiki&, fact: i
         out.append(",\"edge_confidence\":"); json::format_string(out, plan_kind(kind));
     }
 }
-fn plan_collect_changes(s:profiling::Snapshot&,other:profiling::Snapshot&,roots:PlanSeed[>..]&,wiki_change:bool=false)->PlanChanges {
-    var totals=PlanChanges {}; var changed:i32[>..]=[];
-    for row,i in s.records {
+fn plan_collect_changes(s: profiling::Snapshot&, other: profiling::Snapshot&, roots: PlanSeed[>..]&, wiki_change: bool = false) -> PlanChanges {
+    var totals = PlanChanges {}; var changed: i32[>..] = [];
+    for row, i in s.records {
         if wiki_change && plan_revision_fact(row) { continue; }
-        let matching=other.counts.get(row); var count=s.occurrences[i];
-        if matching { count-=matching; }
-        if count<=0 { continue; }
-        changed.push(i as i32); totals.records++; totals.occurrences+=count;
+        let matching = other.counts.get(row); var count = s.occurrences[i];
+        if matching { count -= matching; }
+        if count <= 0 { continue; }
+        changed.push(i as i32); totals.records++; totals.occurrences += count;
     }
-    sort(changed) { a,b=>compare(s.records[a],s.records[b])<0 };
+    sort(changed) { a, b => compare(s.records[a], s.records[b]) < 0 };
     for index in changed {
-        let row=s.records[index]; let src,role,target,valid=plan_triple(row);
-        let matching=other.counts.get(row); var count=s.occurrences[index]; if matching { count-=matching; }
-        let id=s.nodes.get(src); guard id else { abort("missing changed source"); }
-        roots.push(PlanSeed {id,index,count});
+        let row = s.records[index]; let src, role, target, valid = plan_triple(row);
+        let matching = other.counts.get(row); var count = s.occurrences[index]; if matching { count -= matching; }
+        let id = s.nodes.get(src); guard id else { abort("missing changed source"); }
+        roots.push(PlanSeed { id, index, count });
     }
     return totals;
 }
-fn plan_changes(s:profiling::Snapshot&,other:profiling::Snapshot&,side:u8[:],roots:PlanSeed[>..]&,out:u8[>..]&,first:bool&,wiki:PlanWiki&,wiki_change:bool=false)->PlanChanges {
-    let at=roots.len; let totals=plan_collect_changes(s,other,roots,wiki_change);
+fn plan_changes(s: profiling::Snapshot&, other: profiling::Snapshot&, side: u8[:], roots: PlanSeed[>..]&, out: u8[>..]&, first: bool&, wiki: PlanWiki&, wiki_change: bool = false) -> PlanChanges {
+    let at = roots.len; let totals = plan_collect_changes(s, other, roots, wiki_change);
     for seed in roots[at..] {
-        let row=s.records[seed.fact]; let count=seed.count;
-        if !first { out.push(','); } first=false;
-        out.append("{\"side\":"); json::format_string(out,side);
-        format(out,",\"count\":",count,","); plan_write_triple(out,row);
-        if wiki_change { plan_provenance(out,s,wiki,seed.fact,side,true); }
+        let row = s.records[seed.fact]; let count = seed.count;
+        if !first { out.push(','); } first = false;
+        out.append("{\"side\":"); json::format_string(out, side);
+        format(out, ",\"count\":", count, ","); plan_write_triple(out, row);
+        if wiki_change { plan_provenance(out, s, wiki, seed.fact, side, true); }
         out.push('}');
     }
     return totals;
@@ -337,7 +337,7 @@ fn plan_chain_edges(s: profiling::Snapshot&, other: profiling::Snapshot&, w: Pla
     }
     s.graph.each(node, false) { e => consider(e); };
     sort(out[..]) { a, b => compare(s.records[a.fact], s.records[b.fact]) < 0 };
-    return total-out.len;
+    return total - out.len;
 }
 fn plan_chain_reviews(s: profiling::Snapshot&, other: profiling::Snapshot&, w: PlanWiki&, roots: PlanSeed[:], paths: PlanPath[:], editorial: dictionary<i32, EditorialWitness>&, reviewed: dictionary<i32, bool>&) -> i64 {
     var queue: EditorialWitness[>..] = []; var seen = dictionary<i32, bool> {};
@@ -369,15 +369,15 @@ fn plan_chain_reviews(s: profiling::Snapshot&, other: profiling::Snapshot&, w: P
 // a separate, bounded branch: no propagation through unrelated consumers
 // of the acquired/granted entity, and no union across patch sides.
 struct PlanWitness {
-    id:i32,root:i32,trigger:PlanSeed,hops:i32,kind:PlanEvidenceKind,
-    reason:const u8[:],relationship:const u8[:],editorial:bool=false,
-    proof:i32[2]=[-1;2],proofs:i32=0,path:i32[plan_max_hops]=[-1;plan_max_hops],path_len:i32=0,
+    id:     i32, root: i32, trigger: PlanSeed, hops: i32, kind: PlanEvidenceKind,
+    reason: const u8[:], relationship: const u8[:], editorial: bool = false,
+    proof:  i32[2]                                                  = [-1; 2], proofs: i32 = 0, path: i32[plan_max_hops] = [-1; plan_max_hops], path_len: i32 = 0,
 }
-fn plan_visit_candidates<F>(s: profiling::Snapshot&, other: profiling::Snapshot&, w: PlanWiki&, roots: PlanSeed[:], limit: i64, wiki_change: bool = false, extra:dictionary<const u8[:],i32>?=null) -> PlanCandidates {
+fn plan_visit_candidates<F>(s: profiling::Snapshot&, other: profiling::Snapshot&, w: PlanWiki&, roots: PlanSeed[:], limit: i64, wiki_change: bool = false, extra: dictionary<const u8[:], i32>? = null) -> PlanCandidates {
     var totals = PlanCandidates {};
     if roots.len == 0 { return totals; }
-    var paths: PlanPath[>..] = []; paths.resize(s.names.len, PlanPath {});
-    var queue: i32[>..] = [];
+    var paths:      PlanPath[>..]   = []; paths.resize(s.names.len, PlanPath {});
+    var queue:      i32[>..]        = [];
     var candidates: ReviewNode[>..] = [];
     for seed, at in roots {
         if paths[seed.node].depth < 0 {
@@ -399,10 +399,10 @@ fn plan_visit_candidates<F>(s: profiling::Snapshot&, other: profiling::Snapshot&
         let depth = paths[current].depth;
         s.graph.each(current, true) { e =>
             if paths[e.src].depth < 0 {
-                paths[e.src] = PlanPath { depth+1, current, e.element };
+                paths[e.src] = PlanPath { depth + 1, current, e.element };
                 queue.push(e.src);
-                if plan_candidate_entity(s.names[e.src], wiki_change) || (extra && extra.contains(s.names[e.src])) { candidates.push(ReviewNode { e.src, depth+1 }); }
-            } else if paths[e.src].depth == depth+1 {
+                if plan_candidate_entity(s.names[e.src], wiki_change) || (extra && extra.contains(s.names[e.src])) { candidates.push(ReviewNode { e.src, depth + 1 }); }
+            } else if paths[e.src].depth == depth + 1 {
                 let edge = s.records[e.element]; let prior_edge = s.records[paths[e.src].fact];
                 var prefer = compare(edge, prior_edge) < 0;
                 if depth == 0 && starts_with(s.names[e.src], "Page:") {
@@ -415,7 +415,7 @@ fn plan_visit_candidates<F>(s: profiling::Snapshot&, other: profiling::Snapshot&
                     let was_direct = prior && prior_explicit && plan_edge_kind(w, prior, src[5..]) == PlanEvidenceKind.Direct;
                     if direct != was_direct { prefer = direct; }
                 }
-                if prefer { paths[e.src] = PlanPath { depth+1, current, e.element }; }
+                if prefer { paths[e.src] = PlanPath { depth + 1, current, e.element }; }
             }
         };
     }
@@ -452,8 +452,8 @@ fn plan_visit_candidates<F>(s: profiling::Snapshot&, other: profiling::Snapshot&
         totals.emitted++;
         let entity = s.names[id];
         var root = id; var unresolved = plan_page_hold(w, entity); var all_direct = true;
-        var seed_index: i32 = -1; var mapping: i32 = -1;
-        var proof: i32[2] = [-1; 2]; var proofs: i32 = 0;
+        var seed_index: i32    = -1; var mapping: i32 = -1;
+        var proof:      i32[2] = [-1; 2]; var proofs: i32 = 0;
         if candidate.editorial {
             let item = editorial.get(id); guard item else { abort("missing editorial witness"); }
             root = item.target; seed_index = item.seed; mapping = item.mapping; proof = item.proof; proofs = item.proofs;
@@ -485,59 +485,59 @@ fn plan_visit_candidates<F>(s: profiling::Snapshot&, other: profiling::Snapshot&
             (if wiki_change { hops == 0 || (hops == 1 && plan_explicit_wiki(changed_role)) } else { starts_with(entity, "Page:") && hops == 1 && plan_explicit_mapping(changed_role) });
         let confidence = if unresolved { "unresolved" } else if explicit { "direct" } else { "candidate" };
         let reason = if candidate.editorial { if wiki_change { "declared_symbol_owner_review" } else if proofs > 0 { "derived_relationship_target_review" } else { "relationship_target_review" } } else if unresolved { "held_or_ambiguous_evidence" } else if wiki_change && hops == 0 { "changed_wiki_fact" } else if explicit { if wiki_change { "explicit_wiki_dependency" } else { "explicit_identity_or_dependency" } } else { "reverse_dependency_witness" };
-        var path:i32[plan_max_hops]=[-1;plan_max_hops]; var path_len:i32=0;
+        var path: i32[plan_max_hops] = [-1; plan_max_hops]; var path_len: i32 = 0;
         if candidate.editorial {
-            if mapping>=0 { path[0]=mapping; path_len=1; }
+            if mapping >= 0 { path[0] = mapping; path_len = 1; }
         } else {
-            var node=id;
-            while paths[node].via>=0 {
-                let p=paths[node]; path[path_len]=p.fact; path_len++; node=p.via;
+            var node = id;
+            while paths[node].via >= 0 {
+                let p = paths[node]; path[path_len] = p.fact; path_len++; node = p.via;
             }
         }
-        let relationship=if candidate.editorial { "target_review" } else if explicit && !wiki_change && changed_role=="game identity" { "identity_observation" } else if explicit && wiki_change && hops==0 { "semantic_fact_observation" } else if explicit { "explicit_dependency" } else { "indirect_or_candidate" };
-        F(PlanWitness { id:id,root:root,trigger:trigger,hops:hops,kind:if unresolved {PlanEvidenceKind.Unresolved}else if explicit {PlanEvidenceKind.Direct}else{PlanEvidenceKind.Candidate},
-            reason:reason,relationship:relationship,editorial:candidate.editorial,proof:proof,proofs:proofs,path:path,path_len:path_len });
+        let relationship = if candidate.editorial { "target_review" } else if explicit && !wiki_change && changed_role == "game identity" { "identity_observation" } else if explicit && wiki_change && hops == 0 { "semantic_fact_observation" } else if explicit { "explicit_dependency" } else { "indirect_or_candidate" };
+        F(PlanWitness { id: id, root: root, trigger: trigger, hops: hops, kind: if unresolved { PlanEvidenceKind.Unresolved } else if explicit { PlanEvidenceKind.Direct } else { PlanEvidenceKind.Candidate },
+            reason: reason, relationship: relationship, editorial: candidate.editorial, proof: proof, proofs: proofs, path: path, path_len: path_len });
     }
     return totals;
 }
 
-fn plan_candidates(s:profiling::Snapshot&,other:profiling::Snapshot&,w:PlanWiki&,roots:PlanSeed[:],side:u8[:],limit:i64,out:u8[>..]&,first:bool&,wiki_change:bool=false)->PlanCandidates {
-    return plan_visit_candidates(s,other,w,roots,limit,wiki_change) { c =>
-        let entity=s.names[c.id]; let trigger=c.trigger;
-        if !first { out.push(','); } first=false;
-        out.append("{\"side\":"); json::format_string(out,side);
-        out.append(",\"entity\":"); json::format_string(out,entity);
-        out.append(",\"changed_source\":"); json::format_string(out,s.names[trigger.node]);
-        format(out,",\"hops\":",c.hops,",\"confidence\":"); json::format_string(out,plan_kind(c.kind));
-        out.append(",\"reason\":"); json::format_string(out,c.reason);
-        out.append(",\"relationship\":"); json::format_string(out,c.relationship);
-        plan_write_page(out,w,entity);
+fn plan_candidates(s: profiling::Snapshot&, other: profiling::Snapshot&, w: PlanWiki&, roots: PlanSeed[:], side: u8[:], limit: i64, out: u8[>..]&, first: bool&, wiki_change: bool = false) -> PlanCandidates {
+    return plan_visit_candidates(s, other, w, roots, limit, wiki_change) { c =>
+        let entity = s.names[c.id]; let trigger = c.trigger;
+        if !first { out.push(','); } first = false;
+        out.append("{\"side\":"); json::format_string(out, side);
+        out.append(",\"entity\":"); json::format_string(out, entity);
+        out.append(",\"changed_source\":"); json::format_string(out, s.names[trigger.node]);
+        format(out, ",\"hops\":", c.hops, ",\"confidence\":"); json::format_string(out, plan_kind(c.kind));
+        out.append(",\"reason\":"); json::format_string(out, c.reason);
+        out.append(",\"relationship\":"); json::format_string(out, c.relationship);
+        plan_write_page(out, w, entity);
         if c.editorial {
-            out.append(",\"impact_seed\":"); json::format_string(out,s.names[c.root]);
-            if c.kind==PlanEvidenceKind.Unresolved { out.append(",\"review_hold\":\"held_or_ambiguous_evidence\""); }
+            out.append(",\"impact_seed\":"); json::format_string(out, s.names[c.root]);
+            if c.kind == PlanEvidenceKind.Unresolved { out.append(",\"review_hold\":\"held_or_ambiguous_evidence\""); }
         }
-        out.append(",\"trigger\":{"); format(out,"\"count\":",trigger.count,","); plan_write_triple(out,s.records[trigger.fact]); plan_provenance(out,s,w,trigger.fact,side,wiki_change); out.push('}');
-        if c.proofs>0 {
+        out.append(",\"trigger\":{"); format(out, "\"count\":", trigger.count, ","); plan_write_triple(out, s.records[trigger.fact]); plan_provenance(out, s, w, trigger.fact, side, wiki_change); out.push('}');
+        if c.proofs > 0 {
             out.append(",\"relationship_proof\":[");
             for index in c.proofs {
-                if index>0 { out.push(','); }
-                out.push('{'); plan_write_triple(out,s.records[c.proof[index]]); plan_provenance(out,s,w,c.proof[index],side,false);
+                if index > 0 { out.push(','); }
+                out.push('{'); plan_write_triple(out, s.records[c.proof[index]]); plan_provenance(out, s, w, c.proof[index], side, false);
                 out.append(",\"unchanged_across_inputs\":true}");
             }
             out.push(']');
         }
         out.append(",\"disposition\":\"review_only\",\"witness\":[");
         for i in c.path_len {
-            if i>0 { out.push(','); }
-            let fact=c.path[i]; out.push('{'); plan_write_triple(out,s.records[fact]); plan_provenance(out,s,w,fact,side,wiki_change); out.push('}');
+            if i > 0 { out.push(','); }
+            let fact = c.path[i]; out.push('{'); plan_write_triple(out, s.records[fact]); plan_provenance(out, s, w, fact, side, wiki_change); out.push('}');
         }
         out.append("]}");
     };
 }
 
 fn plan_report_counts(a: PlanCandidates, b: PlanCandidates, out: u8[>..]&) {
-    let omitted = a.limit_withheld+b.limit_withheld; let deep = a.depth_withheld+b.depth_withheld; let chain = a.chain_edges_withheld+b.chain_edges_withheld;
-    format(out, "],\"candidate_counts\":{\"total\":", a.total+b.total, ",\"emitted\":", a.emitted+b.emitted,
+    let omitted = a.limit_withheld + b.limit_withheld; let deep = a.depth_withheld + b.depth_withheld; let chain = a.chain_edges_withheld + b.chain_edges_withheld;
+    format(out, "],\"candidate_counts\":{\"total\":", a.total + b.total, ",\"emitted\":", a.emitted + b.emitted,
         ",\"withheld_by_limit\":", omitted, ",\"withheld_by_depth\":", deep, ",\"complete\":", if omitted == 0 && deep == 0 && chain == 0 { "true" } else { "false" },
         ",\"unit\":\"entity_side_pairs\",\"removed_total\":", a.total, ",\"removed_emitted\":", a.emitted, ",\"added_total\":", b.total, ",\"added_emitted\":", b.emitted, ",\"chain_fanout_limit\":", plan_chain_fanout, ",\"max_chain_proof_hops\":2",
         ",\"withheld_chain_edges\":", chain, ",\"total_is_lower_bound\":", if chain > 0 { "true" } else { "false" }, "}");
@@ -554,7 +554,7 @@ fn plan_write_holds(wiki: PlanWiki&, limit: i64, out: u8[>..]&, counts_name: u8[
         out.append(",\"wiki_evidence\":"); plan_write_evidence(out, wiki, index as i32); out.push('}');
     }
     out.append("],"); json::format_key(out, counts_name);
-    format(out, "{\"total\":", holds, ",\"emitted\":", shown, ",\"withheld\":", holds-shown, "}");
+    format(out, "{\"total\":", holds, ",\"emitted\":", shown, ",\"withheld\":", holds - shown, "}");
 }
 
 fn plan_patch(old_facts: u8[:], new_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], limit: i64, out: u8[>..]&) -> bool {
@@ -575,7 +575,7 @@ fn plan_patch(old_facts: u8[:], new_facts: u8[:], wiki_facts: u8[:], evidence: u
         ",\"added_records\":", after.records, ",\"added_occurrences\":", after.occurrences, "},\"review_candidates\":[");
     first = true;
     let a = plan_candidates(old, now, wiki, removed, "removed", limit, out, first);
-    let b = plan_candidates(now, old, wiki, added, "added", limit-a.emitted, out, first);
+    let b = plan_candidates(now, old, wiki, added, "added", limit - a.emitted, out, first);
     plan_report_counts(a, b, out);
     out.append(",\"wiki_holds\":["); plan_write_holds(wiki, limit, out);
     out.append(",\"witness_policy\":\"one_shortest_causal_path_or_bounded_target_mapping_per_entity_per_side_not_exhaustive\",\"render_status\":\"not_evaluated\"}\n");
@@ -620,7 +620,7 @@ fn plan_surviving_refs(old: profiling::Snapshot&, now: profiling::Snapshot&, pre
             if starts_with(page, "Page:") && plan_symbol_reference(relation, dst) && old.counts.contains(ref) {
                 let observation = current.index.get(ref);
                 let witnessed = observation && current.facts[observation].evidence >= 0;
-                let candidate: SurvivingReference& = references.get_or_insert(e.src, SurvivingReference {e.element, witnessed});
+                let candidate: SurvivingReference& = references.get_or_insert(e.src, SurvivingReference { e.element, witnessed });
                 if (witnessed && !candidate.witnessed) || (witnessed == candidate.witnessed && compare(ref, now.records[candidate.fact]) < 0) {
                     candidate.fact = e.element; candidate.witnessed = witnessed;
                 }
@@ -679,9 +679,9 @@ fn plan_wiki_change(old_wiki: u8[:], old_evidence: u8[:], new_wiki: u8[:], new_e
         ",\"added_records\":", after.records, ",\"added_occurrences\":", after.occurrences, "},\"review_candidates\":[");
     first = true;
     let a = plan_candidates(old, now, old_sources, removed, "removed", limit, out, first, true);
-    let b = plan_candidates(now, old, new_sources, added, "added", limit-a.emitted, out, first, true);
+    let b = plan_candidates(now, old, new_sources, added, "added", limit - a.emitted, out, first, true);
     plan_report_counts(a, b, out);
-    plan_surviving_refs(old, now, old_sources, new_sources, removed, limit-a.emitted-b.emitted, out);
+    plan_surviving_refs(old, now, old_sources, new_sources, removed, limit - a.emitted - b.emitted, out);
     out.append(",\"old_wiki_holds\":["); plan_write_holds(old_sources, limit, out, "old_hold_counts");
     out.append(",\"new_wiki_holds\":["); plan_write_holds(new_sources, limit, out, "new_hold_counts");
     out.append(",\"witness_policy\":\"one_shortest_causal_path_or_bounded_target_mapping_per_entity_per_side_not_exhaustive\",\"render_status\":\"not_evaluated\"}\n");

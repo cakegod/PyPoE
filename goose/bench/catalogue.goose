@@ -16,13 +16,13 @@ import dictionary;
 struct RowLink { row: i32, next: i32 }
 root struct RowIndex {
     heads: dictionary<const u8[:], i32> = dictionary<const u8[:], i32> {},
-    links: RowLink[>..] = [],
+    links: RowLink[>..]                 = [],
 }
 fn index_row(index: RowIndex&, key: u8[:], row: i64) {
     if row < 0 || row > 2147483647 || index.links.len >= 2147483647 { abort("catalogue index limit"); }
     let head = index.heads.get(key);
     index.links.push(RowLink { row as i32, if head { head } else { -1 } });
-    index.heads.insert(key, (index.links.len-1) as i32);
+    index.heads.insert(key, (index.links.len - 1) as i32);
 }
 fn each_row<F>(index: RowIndex&, key: u8[:]) {
     let head = index.heads.get(key); guard head else { return; }
@@ -32,18 +32,18 @@ fn each_row<F>(index: RowIndex&, key: u8[:]) {
 struct SourceRow { line: const u8[:], target: const u8[:], kind: const u8[:], source_id: const u8[:], via: const u8[:] }
 root struct CatalogueInputs {
     variants: RowIndex&,
-    routes: RowIndex&, route_rows: const u8[:][>..] = [],
-    sources: RowIndex&, source_rows: SourceRow[>..] = [],
+    routes:   RowIndex&, route_rows: const u8[:][>..] = [],
+    sources:  RowIndex&, source_rows: SourceRow[>..]  = [],
 }
 fn index_inputs(input: CatalogueInputs&, drafts: profiling::ItemDrafts&, routes: u8[:], sources: u8[:]) {
     for j in drafts.ids.len {
-        let i = drafts.ids.len-1-j;
+        let i = drafts.ids.len - 1 - j;
         let item, variant, ok = split_once(drafts.ids[i], '#');
         if ok { input.variants.index_row(item, i); }
     }
     let acquisition = split(routes, '\n');
     for j in acquisition.len {
-        let line = acquisition[acquisition.len-1-j];
+        let line = acquisition[acquisition.len - 1 - j];
         let label, values, ok = split_once(line, '\t'); if !ok { continue; }
         let gem, rest, valid = split_once(values, '\t'); if !valid { continue; }
         let name, info, found = split_once(rest, '\t'); if !found { continue; }
@@ -52,7 +52,7 @@ fn index_inputs(input: CatalogueInputs&, drafts: profiling::ItemDrafts&, routes:
     }
     let links = split(sources, '\n');
     for j in links.len {
-        let i = links.len-1-j; let line = links[i];
+        let i = links.len - 1 - j; let line = links[i];
         let target, info, ok = split_once(line, '\t'); if !ok { continue; }
         let kind, rest, valid = split_once(info, '\t'); if !valid { continue; }
         let source_id, via, more = split_once(rest, '\t');
@@ -84,17 +84,17 @@ fn collect_sources(input: CatalogueInputs&, key: u8[:], skill: u8[:], metadata: 
 
 // Resolve a snapshot by explicit metadata and skill ID, never by display name.
 root struct Catalogue {
-    groups: dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
-    queue: u8[>..] = [], cards: u8[>..] = [], effects: u8[>..] = [],
-    uniques: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
-    internal: u8[>..] = [], actors: u8[>..] = [],
-    grants: u8[>..] = [],
-    articles: u8[>..] = [], prose: u8[>..] = [],
-    seen: bool[>..] = [],
-    text: u8[>..] = [], holds: u8[>..] = [],
-    numbers: u8[>..] = [], tables: u8[>..] = [],
-    html: u8[>..] = [], log: u8[>..] = [], fields: u8[>..] = [],
-    total: i64 = 0, compared: i64 = 0, changes: i64 = 0, reordered: i64 = 0,
+    groups:   dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
+    queue:    u8[>..]                              = [], cards: u8[>..] = [], effects: u8[>..] = [],
+    uniques:  dictionary<const u8[:], bool>        = dictionary<const u8[:], bool> {},
+    internal: u8[>..]                              = [], actors: u8[>..] = [],
+    grants:   u8[>..]                              = [],
+    articles: u8[>..]                              = [], prose: u8[>..] = [],
+    seen:     bool[>..]                            = [],
+    text:     u8[>..]                              = [], holds: u8[>..] = [],
+    numbers:  u8[>..]                              = [], tables: u8[>..] = [],
+    html:     u8[>..]                              = [], log: u8[>..] = [], fields: u8[>..] = [],
+    total:    i64                                  = 0, compared: i64 = 0, changes: i64 = 0, reordered: i64 = 0,
 }
 
 fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::ItemDrafts&, title: u8[:], rev: i64, raw: u8[:], patch: u8[:], inputs: CatalogueInputs&) {
@@ -241,7 +241,7 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
                 let same_skill = old.values.get("skill_id");
                 var comparable = prev && same_skill && same_skill[..] == skill;
                 if current.len > 0 {
-                    let stat = old.values.get(str(field[..field.len-6], "_id"));
+                    let stat = old.values.get(str(field[..field.len - 6], "_id"));
                     if !stat || stat[..] != current { comparable = false; }
                 }
                 if comparable && prev && prev[..] == before { kind = str("Prior client"); }
@@ -281,7 +281,7 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
     // effect, not the player skill that issued the command.
     var timing = str(""); var commands: const u8[:][>..] = [];
     var relevant: i32[>..] = []; inputs.collect_sources(key, skill, metadata, relevant);
-    var last: i32 = -1;
+    var last:     i32      = -1;
     for id in relevant {
         if id == last { continue; } last = id;
         let row = inputs.source_rows[id];

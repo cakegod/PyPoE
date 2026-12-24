@@ -47,11 +47,10 @@ root struct SkillSamples {
 }
 
 fn base_stats(s: SkillData&, stat_set: i64, base: game::Stat[>..]&, ignored: const u8[:][>..]&, err: u8[>..]&, evidence: StatEvidence? = null) -> bool {
-    return base_stat_rows(s.sets,s.index.stats[..],stat_set,base,ignored,err,evidence,true);
+    return base_stat_rows(s.sets, s.index.stats[..], stat_set, base, ignored, err, evidence, true);
 }
 
 fn base_stat_rows(sets: game::Table&, names: const u8[:][:], stat_set: i64, base: game::Stat[>..]&, ignored: const u8[:][>..]&, err: u8[>..]&, evidence: StatEvidence?, ignored_column: bool) -> bool {
-
     let row = StatWindow { base, 0 };
     for key in ["ImplicitStats", "IgnoredStats"] {
         if key == "IgnoredStats" && !ignored_column { continue; }
@@ -80,13 +79,12 @@ fn sample_stats(s: SkillData&, levels: GemLevels&, samples: SkillSamples&, evide
 }
 
 fn sample_rows(s: SkillData&, stat_set: i64, rows: i64[:], samples: SkillSamples&, err: u8[>..]&, evidence: StatEvidence? = null, visible: i64 = 0) -> bool {
-    return sample_stat_rows(s.sets,s.rows,s.index.stats[..],stat_set,rows,samples,err,evidence,visible,true);
+    return sample_stat_rows(s.sets, s.rows, s.index.stats[..], stat_set, rows, samples, err, evidence, visible, true);
 }
 
 fn sample_stat_rows(sets: game::Table&, values: game::Table&, names: const u8[:][:], stat_set: i64, rows: i64[:], samples: SkillSamples&, err: u8[>..]&, evidence: StatEvidence?, visible: i64, ignored_column: bool) -> bool {
-
     var base: game::Stat[>..] = [];
-    if !base_stat_rows(sets,names,stat_set,base,samples.ignored,err,evidence,ignored_column) { return false; }
+    if !base_stat_rows(sets, names, stat_set, base, samples.ignored, err, evidence, ignored_column) { return false; }
     let floating = values.column("FloatStats");
     let resolved = values.column("BaseResolvedValues");
     let extra = values.column("AdditionalStats");

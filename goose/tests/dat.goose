@@ -27,7 +27,7 @@ fn test_utf16(t: Test&) {
 fn test_utf16_ascii_boundary(t: Test&) {
     // Exercise every lane of a four-unit block, including unaligned DAT offsets.
     for i in 8 {
-        var raw: u8[>..] = [255];
+        var raw:    u8[>..] = [255];
         var prefix: u8[>..] = [];
         for j in i {
             binary::write_u16le(raw, 'A' + (j as u16));

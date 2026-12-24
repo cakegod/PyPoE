@@ -3,26 +3,45 @@ import std;
 
 // Expressions are numbered postfix tokens. Unjoined top-level alternatives
 // are ORed. A malformed, sparse or oversized expression is unknown, not true.
-struct TypeRule { tokens: i32[32] = [0; 32], n: i64 = 0, invalid: bool = false }
+struct TypeRule { tokens: i32[32] = [0; 32], n: i32 = 0, invalid: bool = false, alternatives: bool = true, malformed: bool = false }
 fn set_token(r: TypeRule&, index: u8[:], node: i32, name: u8[:]) {
     let pos, ok = parse_int(index);
     if !starts_with(name, "Mechanic:") { r.invalid = true; return; }
     if !ok || pos < 1 || pos > r.tokens.len || r.tokens[pos-1] != 0 { r.invalid = true; return; }
-    r.n = max(r.n, pos);
+    r.n = max(r.n, pos as i32);
     r.tokens[pos-1] = if name == "Mechanic:AND" { -1 } else if name == "Mechanic:OR" { -2 } else if name == "Mechanic:NOT" { -3 } else { node+1 };
 }
-fn accepts(r: TypeRule&, types: bool[:]) -> bool, bool {
-    if r.invalid { return false, false; }
-    var stack: bool[32] = [false; 32]; var n = 0;
-    for token in r.tokens[..r.n] {
-        if token > 0 { stack[n] = types[token-1]; n++; }
-        else if token == -3 && n > 0 { stack[n-1] = !stack[n-1]; }
-        else if token < 0 && token != -3 && n > 1 {
-            n--; stack[n-1] = if token == -1 { stack[n-1] && stack[n] } else { stack[n-1] || stack[n] };
-        } else { return false, false; }
+// The expression shape is fixed for the whole support column. Validate it once,
+// then evaluate common lists of alternatives without building a postfix stack.
+fn finish(r: TypeRule&) {
+    // Reports distinguish invalid source edges from a malformed postfix stack.
+    if r.invalid { r.malformed = true; return; }
+    var depth = 0;
+    for t in r.tokens[..r.n] {
+        if t > 0 { depth++; continue; }
+        r.alternatives = false;
+        if t == -3 && depth > 0 { continue; }
+        if (t == -1 || t == -2) && depth >= 2 { depth--; continue; }
+        r.malformed = true; return;
     }
-    for i in n { if stack[i] { return true, true; } }
-    return false, true;
+}
+fn accepts(r: TypeRule&, types: bool[:]) -> bool {
+    if r.alternatives {
+        for t in r.tokens[..r.n] { if types[t-1] { return true; } }
+        return false;
+    }
+    // A validated rule has at most 32 operands; push/pop a bit, not an array.
+    var stack: u32 = 0;
+    for t in r.tokens[..r.n] {
+        if t > 0 { stack = (stack << 1) | (if types[t-1] { 1 } else { 0 }); }
+        else if t == -3 { stack ^= 1; }
+        else {
+            let top = stack & 1; stack >>= 1;
+            if t == -2 { stack |= top; }
+            else if top == 0 { stack &= ~(1 as u32); }
+        }
+    }
+    return stack != 0;
 }
 struct SupportGate {
     allow: TypeRule = TypeRule {}, exclude: TypeRule = TypeRule {},
@@ -31,14 +50,18 @@ struct SupportGate {
 fn flag(s: Snapshot&, id: i32, key: u8[:]) -> bool {
     return s.counts.contains(str(s.names[id], "\t", key, "\t=true"));
 }
-fn gate(s: Snapshot&, id: i32) -> SupportGate {
+fn gate(s: Snapshot&, id: i32, restrictions: i32[>..]? = null) -> SupportGate {
     var r = SupportGate { gems_only: s.flag(id, "SupportsGemsOnly"), ignores_minions: s.flag(id, "IgnoreMinionTypes") };
     s.graph.each(id, false) { e =>
-        let key, pos, numbered = split_once(s.edge_field(e), ' ');
-        if key == "SupportWeaponRestrictions" { r.weapon = true; }
+        let field = s.edge_field(e); let key, pos, numbered = split_once(field, ' ');
+        if key == "SupportWeaponRestrictions" {
+            r.weapon = true;
+            if restrictions && field == key { restrictions.push(e.dst); }
+        }
         if key == "AllowedActiveSkillTypes" { r.allow.set_token(pos, e.dst, s.names[e.dst]); }
         if key == "ExcludedActiveSkillTypes" { r.exclude.set_token(pos, e.dst, s.names[e.dst]); }
     };
+    r.allow.finish(); r.exclude.finish();
     return r;
 }
 // Primary gem effects, evaluated in isolation. P only means the type rules
@@ -50,11 +73,10 @@ fn support_code(r: SupportGate&, base: BaseTypes, types: bool[:]) -> u8 {
     if base.count == 0 { return '?'; }
     if base.conditional { return 'Q'; }
     if base.minion && !r.ignores_minions { return 'M'; }
-    let blocked, ok = r.exclude.accepts(types); if !ok { return '?'; }
-    if blocked { return 'X'; }
-    let allowed, valid = r.allow.accepts(types);
-    if !valid || r.allow.n == 0 { return '?'; }
-    if !allowed { return 'N'; }
+    if r.exclude.malformed { return '?'; }
+    if r.exclude.n > 0 && r.exclude.accepts(types) { return 'X'; }
+    if r.allow.malformed || r.allow.n == 0 { return '?'; }
+    if !r.allow.accepts(types) { return 'N'; }
     return if r.weapon { 'W' } else { 'P' };
 }
 root struct SupportMatrix { active: i32[>..] = [], supports: i32[>..] = [], cells: u8[>..] = [] }

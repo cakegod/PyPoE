@@ -6,6 +6,7 @@ import std;
 struct Actor { skill: i32, minion: bool }
 root struct SupportContexts {
     support: i32[>..] = [], gates: SupportGate[>..] = [], column: i32[>..] = [],
+    restrictions: i32[>..] = [], restriction_start: i32[>..] = [], summons: i32 = -1, creates: i32 = -1,
     actors: Actor[>..] = [], row: i32[>..] = [], codes: u8[>..] = [],
     present: bool[>..] = [], touched: i32[>..] = [], weapons: i32[>..] = [],
 }
@@ -13,12 +14,17 @@ fn prepare(c: SupportContexts&, s: Snapshot&, a: Actor, quality: u8[:], linked: 
     for id in c.touched { c.present[id] = false; }
     c.touched.clear(); c.weapons.clear();
     var base = BaseTypes { blocked: s.flag(a.skill, "CannotBeSupported") };
+    var summons = false; var creates = false;
     fn add(t: i32) { if !c.present[t] { c.touched.push(t); c.present[t] = true; } }
     s.graph.each(a.skill, false) { e =>
         let role, pos, ok = split_once(s.edge_field(e), ' ');
         if role == "primary" && s.counts.contains(str(s.names[e.dst], "\tImplicitStats\tStat:display_no_sockets")) { base.socketless = true; }
         if role == "WieldableClasses" { c.weapons.push(e.dst); }
-        if role == (if a.minion { "MinionActiveSkillTypes" } else { "ActiveSkillTypes" }) { add(e.dst); base.count++; }
+        if role == (if a.minion { "MinionActiveSkillTypes" } else { "ActiveSkillTypes" }) {
+            add(e.dst); base.count++;
+            if e.dst == c.summons { summons = true; }
+            if e.dst == c.creates { creates = true; }
+        }
         if role == (if a.minion { "AddMinionTypes" } else { "AddTypes" }) {
             if quality == "on" { add(e.dst); }
             else if quality != "off" { base.conditional = true; }
@@ -32,10 +38,10 @@ fn prepare(c: SupportContexts&, s: Snapshot&, a: Actor, quality: u8[:], linked: 
     }
     // A binding skill may produce a different gem. Its own type list does
     // not describe the captured monster's attacks.
-    base.minion = !a.minion && c.actor_row(a.skill, true) < 0 && s.has_type(s.names[a.skill], "ActiveSkillTypes", "Mechanic:Minion") && !s.has_type(s.names[a.skill], "ActiveSkillTypes", "Mechanic:CreatesMinion");
+    base.minion = !a.minion && summons && !creates && c.actor_row(a.skill, true) < 0;
     return base;
 }
-fn context_code(c: SupportContexts&, s: Snapshot&, base: BaseTypes, minion: bool, j: i64, origin: u8[:], weapon: i32) -> u8 {
+fn context_code(c: SupportContexts&, base: BaseTypes, minion: bool, j: i64, origin: u8[:], weapon: i32) -> u8 {
     let rule = &c.gates[j];
     if minion && rule.ignores_minions { return 'I'; }
     if weapon >= 0 && c.weapons.len > 0 && !contains(c.weapons, weapon) { return 'D'; }
@@ -46,10 +52,10 @@ fn context_code(c: SupportContexts&, s: Snapshot&, base: BaseTypes, minion: bool
         // A conjunction may need both the summoner's CreatesMinion and the
         // minion's own type. Flag the ambiguity rather than invent a pass.
         if minion && rule.allow.n > 1 {
-            let creates = s.nodes.get("Mechanic:CreatesMinion");
-            if creates && !c.present[creates] && contains(rule.allow.tokens[..rule.allow.n], creates+1) {
-                c.present[creates] = true; let mixed, valid = rule.allow.accepts(c.present); c.present[creates] = false;
-                if valid && mixed { return 'M'; }
+            let creates = c.creates;
+            if creates >= 0 && !c.present[creates] && contains(rule.allow.tokens[..rule.allow.n], creates+1) {
+                c.present[creates] = true; let mixed = rule.allow.accepts(c.present); c.present[creates] = false;
+                if mixed { return 'M'; }
             }
         }
     }
@@ -58,23 +64,24 @@ fn context_code(c: SupportContexts&, s: Snapshot&, base: BaseTypes, minion: bool
     if result != 'W' { return result; }
     if weapon < 0 && c.weapons.len == 0 { return 'W'; }
     var overlap = 0;
-    s.graph.each(c.support[j], false) { e =>
-        if s.edge_field(e) == "SupportWeaponRestrictions" {
-            if (weapon >= 0 && weapon == e.dst) || (weapon < 0 && contains(c.weapons, e.dst)) { overlap++; }
-        }
-    };
+    for w in c.restrictions[c.restriction_start[j]..c.restriction_start[j+1]] {
+        if (weapon >= 0 && weapon == w) || (weapon < 0 && contains(c.weapons, w)) { overlap++; }
+    }
     if overlap == 0 { return 'D'; }
     return if weapon >= 0 || overlap == c.weapons.len { 'P' } else { 'W' };
 }
 fn index_contexts(c: SupportContexts&, s: Snapshot&) {
     c.column.resize(s.names.len, -1); c.row.resize(s.names.len, -1); c.present.resize(s.names.len, false);
+    c.summons = s.node_id("Mechanic:Minion"); c.creates = s.node_id("Mechanic:CreatesMinion");
+    c.restriction_start.push(0);
     for e in s.graph.edges {
         if !starts_with(s.names[e.dst], "Skill:") { continue; }
         let role = s.edge_field(e);
         if role != "grants" && !(starts_with(s.names[e.src], "Gem:") && (role == "primary" || role == "additional effect" || role == "minion command")) { continue; }
         if s.flag(e.dst, "IsSupport") {
             if role == "primary" && c.column[e.dst] < 0 {
-                c.column[e.dst] = c.support.len as i32; c.support.push(e.dst); c.gates.push(s.gate(e.dst));
+                c.column[e.dst] = c.support.len as i32; c.support.push(e.dst); c.gates.push(s.gate(e.dst, c.restrictions));
+                c.restriction_start.push(c.restrictions.len as i32);
             }
         } else if c.row[e.dst] < 0 {
             c.row[e.dst] = c.actors.len as i32; c.actors.push(Actor { e.dst, false });
@@ -85,7 +92,7 @@ fn index_contexts(c: SupportContexts&, s: Snapshot&) {
     }
     for actor in c.actors {
         let base = c.prepare(s, actor, "");
-        for j in c.support.len { c.codes.push(c.context_code(s, base, actor.minion, j, "", -1)); }
+        for j in c.support.len { c.codes.push(c.context_code(base, actor.minion, j, "", -1)); }
     }
 }
 fn actor_row(c: SupportContexts&, id: i32, minion: bool) -> i64 {
@@ -103,10 +110,10 @@ fn predict(c: SupportContexts&, s: Snapshot&, id: i32, support: i32, minion: boo
         // A linked support cannot bootstrap itself. Minion type additions
         // come from the summoner; active additions stay on the tested actor.
         let plain = c.prepare(s, Actor { id, false }, quality);
-        if c.context_code(s, plain, false, c.column[linked], origin, weapon_id) != 'P' { return '?'; }
+        if c.context_code(plain, false, c.column[linked], origin, weapon_id) != 'P' { return '?'; }
     }
     let base = c.prepare(s, Actor { id, minion }, quality, linked);
-    return c.context_code(s, base, minion, c.column[support], origin, weapon_id);
+    return c.context_code(base, minion, c.column[support], origin, weapon_id);
 }
 fn context_matrix(c: SupportContexts&, s: Snapshot&, out: u8[>..]&) {
     out.append("effect\tactor"); for id in c.support { format(out, "\t", s.names[id]); } out.push('\n');

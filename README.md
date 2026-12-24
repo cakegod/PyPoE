@@ -42,46 +42,7 @@ resource-first syntax and how to migrate scripts.
 
 ## Browse in the terminal
 
-Use a terminal at least **102 columns wide and 30 rows tall**. The selected
-row shows its shortcuts; press **F1** for the full list of controls.
-
-To preview without saving a draft, run
-`uv run --locked --no-dev --extra tui pypoe tui` in the extracted folder.
-Select **Browse → Unique items** and type `Widowhail` to preview the item.
-Press **Enter** to see its actions beside the preview. Choose **Save as…**
-to create a local draft or **View wikitext** to read it.
-**Esc** goes back and **Ctrl+Q** quits. For gems and base items, PyPoE looks
-for local game data automatically. Choose **Game data** to switch builds,
-add a folder or review a download. Browsing and filtering are local. On Sixel or Kitty graphics terminals,
-cached and missing cards load automatically. Loading a card manually still asks
-before fetching it. Use `pypoe --offline tui` to disable live operations entirely.
-
-To [save local drafts](docs/guides/export.md#export-a-whole-topic), choose
-**Export** on Home and pick a topic. You can also type `draft gems`
-on Home. Check the build, language and new folder, then press **Enter**.
-The export runs offline.
-
-To check a patch, select a PoE 2 build and choose **Wiki → Compare pages → Areas** (or type
-`areas` on Home). Choose a live or offline **Source** on the form. Live comparisons include
-[missing artwork](docs/guides/release.md#check-and-upload-artwork) for supported
-articles. Comparing saves a local report without editing pages or uploading files. **Wiki → Review history** reopens [comparisons and saved reviews](docs/guides/release.md#review-a-release).
-Use **Settings → Wiki account** to sign in. If you remember the login in the OS
-keyring, PyPoE signs in automatically on future online launches. Use
-`pypoe --offline tui` to skip sign-in and all other network access.
-Set article matching, new pages and the
-reports folder on each Compare form. Publishing requires a separate confirmation.
-Press **F1** for help and **F2** for Settings.
-
-The [optional terminal browser](docs/guides/export.md#terminal-browser)
-can also show rows from a local game table. Try it with the small PoE 1
-fixture included in the checkout:
-
-```sh
-uv run --locked --no-dev --extra tui pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data
-```
-
-Search for `ItemClasses`, preview it, then use **←** and **→** to move
-between the 105 rows. No game download or wiki login is needed.
+For the existing Python interface, see the [terminal browser guide](docs/guides/export.md#terminal-browser).
 
 ## Review a draft
 
@@ -145,9 +106,6 @@ tools/goose-test run goose/tests/description.goose --debug --case 0
 tools/goose-test verify goose/tests/description.goose --jobs 2 --quiet
 ```
 
-See the [project test plan](docs/plans/goose-test.md) for all runner commands,
-results, environment gates, native prerequisites and migration inventory.
-Client-data checks are opt-in and skipped or pending cases are not passes.
 
 ### Updating vendored tools (maintainers only)
 
@@ -180,8 +138,4 @@ that branch to the linter repository. Neither operation is needed for normal bui
 - [Check and upload artwork](docs/guides/release.md#check-and-upload-artwork) for live pages or local drafts.
 - [Review or publish wiki changes](docs/guides/release.md) explains live previews,
   saved plans and recovery.
-- **Current priority:** [Wiki update plan](docs/plans/wiki-updates.md) — review
-  patch changes and export wiki drafts.
-- **Long-term goal:** [Complete client export master plan](docs/plans/complete-client-export.md)
-  — preserve and verify client data for both games.
 - [Contribute and test](CONTRIBUTING.md) · [License](LICENSE)

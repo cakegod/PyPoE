@@ -211,5 +211,4 @@ checkouts. Keep the subprocess backend until that discrepancy is resolved. Check
 
 ## Goose migration
 
-See the [migration plan](docs/plans/goose.md) for HDD-local setup, offline
-comparison tests and the implementation checklist. Python remains the default.
+See the [migration plan](docs/plans/goose.md) for cutover criteria.

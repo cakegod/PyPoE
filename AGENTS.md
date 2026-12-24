@@ -1,5 +1,6 @@
 # Agent instructions
 
+- Keep documentation minimal and direct. Explain decisions and user tasks, not what the code already says. Avoid details that need manual updates whenever the code changes.
 - Commit each significant change with a conventional commit message.
 - Keep installs, caches and builds on the HDD under `.cache/goose/`.
 - Use the [Goose skill](.agents/skills/goose/SKILL.md) and `tools/goose`. Bundled v2026.6 docs override skill examples.

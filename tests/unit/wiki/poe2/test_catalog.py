@@ -1,5 +1,4 @@
 import struct
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -21,19 +20,17 @@ from pypoe.wiki.poe2.catalog import (
     referenced_shards,
 )
 from pypoe.wiki.wikitext import content_digest
-from tests._process import run_process
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
-from ._io import write_text as _write_text
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from pathlib import Path
 
     from pypoe.game.formats.dat import DatCell
 
 
-SIX = 6
 TWO = 2
 PAGE_BYTES = 1600
 ROW_COUNT = 120
@@ -78,30 +75,6 @@ def records(override: int = 0) -> Table:
         for n in range(ROW_COUNT)
     ]
     return table(fields, rows)
-
-
-def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(
-    tmp_path: Path, lua: str
-) -> None:
-    catalog = Catalog(tmp_path, "1.2.3.4", page_bytes=PAGE_BYTES)
-    expect_result(catalog.add("Records", records()))
-    expect_result(
-        catalog.add(
-            "Lookup",
-            table(
-                [Field(name=k, type="ref|string") for k in ("Id", "Name")],
-                [["duplicate", "Flame"], ["duplicate", "Water"], ["", "Earth"]],
-            ),
-        )
-    )
-    expect_result(catalog.add("Anonymous", table([Field(name="Cost", type="int")], [[0], [7]])))
-    assert len(catalog.shards) > SIX
-    _write_text(tmp_path / "catalog.lua", catalog.manifest(), encoding="utf-8")
-    module = Path(__file__).resolve().parents[4] / "pypoe/wiki/poe2/site/PyPoE.lua"
-    fixture = Path(__file__).with_name("fixtures") / "catalog.lua"
-    expect_result(
-        run_process([lua, str(fixture), str(module), str(tmp_path)], check=True, timeout=10)
-    )
 
 
 @pytest.mark.ported("catalog.goose")

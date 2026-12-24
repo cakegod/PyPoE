@@ -35,5 +35,18 @@ fn build_client_catalog(input: BuildInput&, out: Catalog&) -> u8[>..] {
     var entries:         TableFile[>..] = [];
     var discovery_arena: u8[>..]        = [];
     discover_tables(specs[..], scan.paths[..], discovery_arena, entries) { path => indexed_present(index, path) };
-    return build_catalog_with(input, entries[..], out) { path, raw => storage::load(input.root, path, index, raw) };
+    return build_catalog_with(input, entries[..], out) { path, raw, failure =>
+        let ok = storage::load(input.root, path, index, raw);
+        if !ok {
+            let name = index.bundle_name(index.bundle_number(path));
+            if name.len > 0 {
+                let file = str(name, ".bundle.bin");
+                var region = storage::Region { 0, 0 };
+                if storage::bundle_source(input.root, file, region) == 0 {
+                    failure.append(str("MissingBundleError: Bundle \"Bundles2/", file, "\" for \"", path, "\" is missing"));
+                }
+            }
+        }
+        ok
+    };
 }

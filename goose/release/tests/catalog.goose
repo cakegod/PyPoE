@@ -1,11 +1,12 @@
-import release from "../release";
-import game from "../game";
-import formats from "../formats";
-import storage from "../storage";
+import release from "..";
+import game from "../../game";
+import formats from "../../formats";
+import storage from "../../storage";
 import binary;
 import json;
 import std;
-import testing from "../../tools/vendor/goose-test/testing";
+import process from "../../../tools/vendor/goose-test/process";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn test_catalog_references(t: Test&) {
     var tests = 0;
@@ -107,8 +108,9 @@ fn add_records<T>(t: T&, cat: release::Catalog&, data: RecordsData&, override: i
     make_records(data, override);
     let fields: const u8[:][] = ["Id", "Value", "Nullable", "Text", "Visible", "Target", "Tags"];
     let types:  const u8[:][] = ["ref|string", "int", "int", "ref|string", "bool", "ref|out", "ref|list|ref|out"];
+    let links = [release::ColumnLink { "Target", "Lookup", 0, "" }, release::ColumnLink { "Tags", "Lookup", 0, "" }];
     var ds = release::Dataset {};
-    let err = release::add_rows(cat, name, fields[..], types[..], "Id", data.cells[..], expected, &ds);
+    let err = release::add_rows(cat, name, fields[..], types[..], "Id", data.cells[..], expected, &ds, links[..]);
     t.equal(err, "");
     return ds;
 }
@@ -139,6 +141,33 @@ fn join_lines(a: u8[:], b: u8[:], c: u8[:]) -> u8[>..] {
 
 fn rehashed_manifest(body: u8[:]) -> u8[>..] {
     return str("-- PyPoE ", release::catalog_digest(body), "\n", body);
+}
+
+fn test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(t: Test&) {
+    var lua: const u8[:] = "";
+    for executable in ["lua5.1", "luajit", "lua", "texlua"] {
+        let status, _, _ = t.command([executable, "-v"]);
+        if status == 0 { lua = executable; break; }
+    }
+    if lua.len == 0 { t.skip("requires a Lua interpreter for the packaged Scribunto reader"); }
+    let root = t.sandbox();
+    let none: const u8[:][] = [];
+    var catalog = release::Catalog {};
+    release::init(catalog, root, "1.2.3.4", 1600, none[..], "");
+    var records = RecordsData {};
+    let projected = add_records(t, catalog, records, 0);
+    t.equal(projected.count, 120);
+    var ds = release::Dataset {};
+    let lookup = [release::text_cell("duplicate"), release::text_cell("Flame"), release::text_cell("duplicate"), release::text_cell("Water"),
+                  release::text_cell(""), release::text_cell("Earth")];
+    t.equal(release::add_rows(&catalog, "Lookup", ["Id", "Name"], ["ref|string", "ref|string"], "Id", lookup[..], 3, &ds), "");
+    t.equal(release::add_rows(&catalog, "Anonymous", ["Cost"], ["int"], "", [release::int_cell(0), release::int_cell(7)], 2, &ds), "");
+    t.truth(catalog.shards.len > 6);
+    var previous = release::Manifest {};
+    t.write_fixture(root, "catalog.lua", release::manifest(&catalog, &previous));
+    let script = t.repo_path("goose/release/tests/fixtures/catalog.lua");
+    let reader = t.repo_path("pypoe/wiki/poe2/site/PyPoE.lua");
+    let _, _ = t.expect([lua, script[..], reader[..], root[..]], ProcessOptions {});
 }
 
 fn test_patch_changes_only_one_shard_and_its_directory(t: Test&) {
@@ -766,16 +795,16 @@ fn test_builder_rejects_unpinned_or_unindexed_clients(t: Test&) {
     let bad_build = release::BuildInput { root: root, output: root, build: "not-a-patch", game_id: 2, language: "English", indexed: true };
     let wrong_language = release::BuildInput { root: root, output: root, build: "1.0.0.4.3", game_id: 2, language: "French", indexed: true };
     let no_index = release::BuildInput { root: root, output: root, build: "1.0.0.4.3", game_id: 2, language: "English", indexed: false };
-    t.equal(release::build_catalog_with(wrong_game, entries[..], &catalog) { path, raw => path.len < 0 }, pinned);
-    t.equal(release::build_catalog_with(missing_build, entries[..], &catalog) { path, raw => path.len < 0 }, pinned);
-    t.equal(release::build_catalog_with(bad_build, entries[..], &catalog) { path, raw => path.len < 0 }, pinned);
-    t.equal(release::build_catalog_with(wrong_language, entries[..], &catalog) { path, raw => path.len < 0 }, pinned);
-    t.equal(release::build_catalog_with(no_index, entries[..], &catalog) { path, raw => path.len < 0 }, unindexed);
+    t.equal(release::build_catalog_with(wrong_game, entries[..], &catalog) { path, raw, failure => path.len < 0 }, pinned);
+    t.equal(release::build_catalog_with(missing_build, entries[..], &catalog) { path, raw, failure => path.len < 0 }, pinned);
+    t.equal(release::build_catalog_with(bad_build, entries[..], &catalog) { path, raw, failure => path.len < 0 }, pinned);
+    t.equal(release::build_catalog_with(wrong_language, entries[..], &catalog) { path, raw, failure => path.len < 0 }, pinned);
+    t.equal(release::build_catalog_with(no_index, entries[..], &catalog) { path, raw, failure => path.len < 0 }, unindexed);
     let valid = release::BuildInput { root: root, output: root, build: "1.0.0.4.3", game_id: 2, language: "English", indexed: true };
-    let err = release::build_catalog_with(valid, entries[..], &catalog) { path, raw => path.len < 0 };
+    let err = release::build_catalog_with(valid, entries[..], &catalog) { path, raw, failure => path.len < 0 };
     t.equal(err, "");
     t.equal(catalog.outcomes.len, 0);
-    let reuse = release::build_catalog_with(valid, entries[..], &catalog) { path, raw => path.len < 0 };
+    let reuse = release::build_catalog_with(valid, entries[..], &catalog) { path, raw, failure => path.len < 0 };
     t.equal(reuse, "Catalog must be empty before building");
     t.equal(catalog.outcomes.len, 0);
     t.equal(builder_file(t, str(root, "/tables.json")), "{}\n");
@@ -842,7 +871,7 @@ fn test_builder_materializes_inline_languages_mat_table_empty_and_unknown(t: Tes
     entries.push(release::TableFile { "Missing.dat", "", true });
     var catalog = release::Catalog {};
     let input = release::BuildInput { root: root, output: root, build: "1.0.0.4.3", game_id: 2, language: "English", indexed: true };
-    let err = release::build_catalog_with(input, entries[..], &catalog) { path, raw =>
+    let err = release::build_catalog_with(input, entries[..], &catalog) { path, raw, failure =>
         read_file(str(root, "/", path), raw)
     };
     t.equal(err, "");
@@ -995,11 +1024,12 @@ fn test_builder_decodes_known_tables_and_writes_outputs(t: Test&) {
     entries.push(release::TableFile { "GoldRespecPrices.dat", "Data/Balance/GoldRespecPrices.dat64", true });
     var catalog = release::Catalog {};
     let input = release::BuildInput { root: root, output: root, build: "1.0.0.4.3", game_id: 2, language: "English", indexed: true };
-    let err = release::build_catalog_with(input, entries[..], &catalog) { path, raw =>
+    let err = release::build_catalog_with(input, entries[..], &catalog) { path, raw, failure =>
         read_file(str(root, "/", path), raw)
     };
     t.equal(err, "");
-    t.equal(catalog.layout_digest[..], AUDIT_043_LAYOUT);
+    // The current schema for that client is not the previously audited publication layout.
+    t.equal(catalog.layout_digest[..], "41f77312c67ebe43f928c2cbf92e6b5222ab9d2aca753adcc40b41685037b11e");
     let ballistic_at = outcome_at(t, &catalog, "BallisticBounceBehaviour");
     let village_at = outcome_at(t, &catalog, "VillageRecruitBalancePerTier");
     let gold_at = outcome_at(t, &catalog, "GoldRespecPrices");
@@ -1071,7 +1101,7 @@ fn test_builder_decodes_known_tables_and_writes_outputs(t: Test&) {
     exact_entries.push(release::TableFile { "Missing.dat", "", true });
     var exact_catalog = release::Catalog {};
     let exact_input = release::BuildInput { root: exact, output: exact, build: "1.0.0.4.3", game_id: 2, language: "English", indexed: true };
-    let exact_err = release::build_catalog_with(exact_input, exact_entries[..], &exact_catalog) { path, raw =>
+    let exact_err = release::build_catalog_with(exact_input, exact_entries[..], &exact_catalog) { path, raw, failure =>
         read_file(str(exact, "/", path), raw)
     };
     t.equal(exact_err, "");
@@ -1127,7 +1157,7 @@ fn test_late_decode_failure_discards_only_the_incomplete_table(t: Test&) {
     entries.push(release::TableFile { "mat_table.dat", "Data/mat_table.dat", false });
     var catalog = release::Catalog {};
     let input = release::BuildInput { root: root, output: root, build: "1.0.0.4.3", game_id: 2, language: "English", indexed: true };
-    let err = release::build_catalog_with(input, entries[..], &catalog) { path, raw =>
+    let err = release::build_catalog_with(input, entries[..], &catalog) { path, raw, failure =>
         read_file(str(root, "/", path), raw)
     };
     t.equal(err, "");

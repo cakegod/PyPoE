@@ -66,7 +66,6 @@ _JSON_OPTIONS = {
 
 
 _POE2 = 2
-_HEX_DIGEST_LENGTH = 64
 
 
 class ExportArgs(Protocol):
@@ -302,6 +301,8 @@ def add_export(actions: CommandGroup, kind: str) -> None:
     elif kind == "map":
         _add_map(actions)
     elif kind == "table":
+        from pypoe.cli.commands import _native
+
         _add_table(actions)
         catalog = actions.add_parser(
             "catalog",
@@ -311,7 +312,7 @@ def add_export(actions: CommandGroup, kind: str) -> None:
         )
         add_data_arguments(catalog)
         add_output_dir(catalog, "New folder for the catalog and modules", required=True)
-        catalog.set_defaults(func=_catalog)
+        catalog.set_defaults(func=_native)
     elif kind == "batch":
         register_command(
             actions,
@@ -416,32 +417,6 @@ def _lua(lua: argparse.ArgumentParser) -> None:
     add_data_arguments(lua)
     add_read_language(lua)
     lua.set_defaults(func=_pages, needs_config=True, kind="module")
-
-
-def _catalog(args: ExportArgs) -> int:
-    from pypoe.cli.data_paths import gem_source
-    from pypoe.export.context import DataContext
-    from pypoe.game.formats.identity import Language
-    from pypoe.game.source.manifest import pinned_index_sha256
-    from pypoe.wiki.poe2.catalog_builder import build_catalog
-
-    if args.output_dir is None:
-        raise UsageError("Choose --output-dir DIR for the catalog.")
-    Destination(args.output_dir).check()
-    root, patch = gem_source(args)
-    if len(pinned_index_sha256(root, patch)) != _HEX_DIGEST_LENGTH:
-        raise ValueError("Unexpected index digest length.")
-    with new_directory(args.output_dir) as folder:
-        catalog, _ = build_catalog(DataContext(str(root), Language("English"), patch), folder)
-    console(f"Saved {len(catalog.tables):,} tables to {args.output_dir}")
-    if catalog.unindexed:
-        console(
-            f"Check tables.json for ambiguous or missing keys in {len(catalog.unindexed)} tables."
-        )
-    if catalog.failures or not catalog.tables:
-        console(f"Check {args.output_dir / 'tables.json'} for unreadable or missing tables.")
-        return 1
-    return 0
 
 
 def _batch(parser: argparse.ArgumentParser) -> None:

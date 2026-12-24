@@ -2,6 +2,8 @@ namespace release;
 import std;
 import os;
 import dictionary;
+import json;
+import storage from "../storage";
 import game from "../game";
 import formats from "../formats";
 
@@ -9,9 +11,10 @@ const BUILDER_PAGE_BYTES:    i64         = 192 * 1024;
 const UNKNOWN_LAYOUT_REASON: const u8[:] = "_UnknownLayoutError: ";
 
 struct TableFile {
-    key:   const u8[:] = "",
-    path:  const u8[:] = "",
-    known: bool        = false,
+    key:    const u8[:] = "",
+    path:   const u8[:] = "",
+    known:  bool        = false,
+    header: i64         = -1,
 }
 
 struct BuildInput {
@@ -66,9 +69,9 @@ fn lowercase_arena(arena: u8[>..]&, text: u8[:]) -> const u8[:] {
 
 fn discover_tables<Exists>(specs: const game::TableSpec[:], directories: const u8[:][:], arena: u8[>..]&, out: TableFile[>..]&) {
     out.clear();
-    var keys:   const u8[:][>..] = [];
-    var lowers: const u8[:][>..] = [];
-    var knowns: bool[>..]        = [];
+    var keys:    const u8[:][>..] = [];
+    var lowers:  const u8[:][>..] = [];
+    var headers: i64[>..]         = [];
     var index = dictionary<const u8[:], i64> {};
     for spec in specs {
         if !ends_with(spec.name, ".dat") { continue; }
@@ -76,12 +79,12 @@ fn discover_tables<Exists>(specs: const game::TableSpec[:], directories: const u
         let lower = lowercase_arena(arena, key);
         let at = index.get(lower);
         if at {
-            keys[at] = key;
+            keys[at] = key; headers[at] = spec.header;
         } else {
             index.insert(lower, keys.len);
             keys.push(key);
             lowers.push(lower);
-            knowns.push(true);
+            headers.push(spec.header);
         }
     }
     for pass in 2 {
@@ -100,7 +103,7 @@ fn discover_tables<Exists>(specs: const game::TableSpec[:], directories: const u
             index.insert(lower, keys.len);
             keys.push(key);
             lowers.push(lower);
-            knowns.push(false);
+            headers.push(-1);
         }
     }
     var order: i64[>..] = [];
@@ -114,12 +117,12 @@ fn discover_tables<Exists>(specs: const game::TableSpec[:], directories: const u
         for path in candidates {
             if Exists(path) {
                 let owned = str(path);
-                out.push(TableFile { key, arena_text(arena, owned[..]), knowns[idx] });
+                out.push(TableFile { key, arena_text(arena, owned[..]), headers[idx] >= 0, headers[idx] });
                 present = true;
                 break;
             }
         }
-        if !present { out.push(TableFile { key, "", knowns[idx] }); }
+        if !present { out.push(TableFile { key, "", headers[idx] >= 0, headers[idx] }); }
     }
 }
 
@@ -366,6 +369,30 @@ fn table_cells(t: game::Table&, table: u8[:], arena: u8[>..]&, cells: Cell[>..]&
     return str("");
 }
 
+fn header_links(header: i64, fields: const u8[:][:], arena: u8[>..]&, links: ColumnLink[>..]&) -> bool {
+    if header < 0 { return true; }
+    let bytes = storage::headers(header);
+    let text, _, found = split_once(bytes, 0);
+    if !found { return false; }
+    var nodes:   json::Node[>..] = [];
+    var decoded: u8[>..]         = [];
+    let root, err = json::parse(text, nodes, decoded);
+    guard root else { return false; }
+    var valid = true; var i = 0;
+    json::each(root) { column =>
+        let field = string_field(column, "name");
+        if i >= fields.len || field != fields[i] { valid = false; }
+        let target = string_field(column, "key");
+        if target.len > 0 {
+            let offset, ok = json::as_i64(json::member(column, "key_offset"));
+            if !ok { valid = false; }
+            links.push(ColumnLink { arena_text(arena, field), arena_text(arena, table_name(target)), offset, arena_text(arena, string_field(column, "key_id")) });
+        }
+        i++;
+    };
+    return valid && i == fields.len;
+}
+
 fn add_known_table(cat: Catalog&, name: u8[:], raw: u8[:], entry: TableFile, input: BuildInput&, row: JsonObj&, ds: Dataset&) -> u8[>..] {
     let word: i64 = if formats::table_is_64bit(entry.path) { 8 } else { 4 };
     let columns = game::schema(2, input.build, name, word);
@@ -386,7 +413,9 @@ fn add_known_table(cat: Catalog&, name: u8[:], raw: u8[:], entry: TableFile, inp
     var cells: Cell[>..] = [];
     let failed = table_cells(table, name, arena, cells);
     if failed.len > 0 { return str("ValueError: ", failed); }
-    let err = add_rows(cat, name, fields[..], types[..], key, cells[..], table.count, &ds);
+    var links: ColumnLink[>..] = [];
+    if !header_links(entry.header, fields[..], arena, links) { return str("ValueError: Catalog column metadata mismatch"); }
+    let err = add_rows(cat, name, fields[..], types[..], key, cells[..], table.count, &ds, links[..]);
     if err.len > 0 { return str("ValueError: ", err); }
     return str("");
 }
@@ -557,8 +586,8 @@ fn build_catalog_with<Read>(input: BuildInput&, entries: const TableFile[:], cat
             json_prop_string(&row, "status", "absent");
         } else {
             var raw: u8[>..] = [];
-            if !Read(entry.path, raw) {
-                failure = str("OSError: Specified file '", entry.path, "' can not be found in the Index, content.ggpk or disk");
+            if !Read(entry.path, raw, failure) {
+                if failure.len == 0 { failure = str("OSError: Specified file '", entry.path, "' can not be found in the Index, content.ggpk or disk"); }
             } else {
                 var ds = Dataset {};
                 failure = add_table(input, cat, entry, raw[..], name, &row, ds);

@@ -1,10 +1,10 @@
 import std;
 import os;
 import binary;
-import testing from "../../tools/vendor/goose-test/testing";
-import process from "../../tools/vendor/goose-test/process";
-import storage from "../storage";
-import fixtures_dat from "./fixtures_dat";
+import testing from "../../../tools/vendor/goose-test/testing";
+import process from "../../../tools/vendor/goose-test/process";
+import storage from "../../storage";
+import fixtures_dat from "../../tests/fixtures_dat";
 
 const SEED:  u64         = 0x07e47507b4a92e53;
 const TABLE: const u8[:] = "Data/ItemClasses.datc64";
@@ -89,6 +89,12 @@ fn test_catalog_client(t: Test&) {
     var names: u8[>..] = [];
     t.truth(list_dir(str(out, "/data"), names));
     t.equal(names.len, 64 + 5);
+    let shard_name, _, _ = split_once(names, '\n');
+    var shard: u8[>..] = [];
+    t.truth(read_file(str(out, "/data/", shard_name), shard));
+    // These are both physical foreign-key fields in the pinned ItemClasses layout.
+    t.contains(shard, "[\"ItemClassCategory\"]={\"ItemClassCategories\",0,\"\"}");
+    t.contains(shard, "[\"IdentifyAchievements\"]={\"AchievementItems\",0,\"\"}");
     var tables: u8[>..] = [];
     t.truth(read_file(str(out, "/tables.json"), tables));
     t.contains(tables[..], "\"ItemClasses\": {");
@@ -115,5 +121,5 @@ fn test_catalog_client(t: Test&) {
     var broken_tables: u8[>..] = [];
     t.truth(read_file(str(broken_out, "/tables.json"), broken_tables));
     t.contains(broken_tables[..], "\"status\": \"error\"");
-    t.contains(broken_tables[..], "can not be found in the Index");
+    t.contains(broken_tables[..], "MissingBundleError: Bundle \\\"Bundles2/test.bundle.bin\\\" for \\\"Data/ItemClasses.datc64\\\" is missing");
 }

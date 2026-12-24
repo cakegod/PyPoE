@@ -194,7 +194,7 @@ with io.StringIO() as out:
     (root/'json-batches.br').write_bytes(len(raw).to_bytes(4, 'little') + brotli.compress(raw, quality=5))
 PYTHON
 
-for fixture in goose/tests/fixtures/json-batches.br goose/tests/fixtures/{articles,catalog,gem-fields,removals,reports,review}.jsonl \
+for fixture in goose/tests/fixtures/json-batches.br goose/release/tests/fixtures/catalog.jsonl goose/tests/fixtures/{articles,gem-fields,removals,reports,review}.jsonl \
                goose/tests/fixtures/{descriptions,guide-cases,item-selection,route-cases,translations}.tsv; do
     cmp "$fixture" ".cache/goose/${fixture##*/}"
 done

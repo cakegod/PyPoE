@@ -697,13 +697,21 @@ fn groups_literal(groups: AddGroups&) -> u8[>..] {
     return out;
 }
 
-fn directory_literal(fields: const u8[:][:], types: const u8[:][:], key: u8[:], count: i64, groups: AddGroups&, has_groups: bool, parts: Part[:], has_parts: bool) -> u8[>..] {
+struct ColumnLink { field: const u8[:], table: const u8[:], offset: i64, key_id: const u8[:] }
+
+fn directory_literal(fields: const u8[:][:], types: const u8[:][:], key: u8[:], count: i64, groups: AddGroups&, has_groups: bool, parts: Part[:], has_parts: bool, links: const ColumnLink[:]) -> u8[>..] {
     var out: u8[>..] = [];
     out.append("{[\"fields\"]="); fields_literal(out, fields);
     out.append(",[\"types\"]="); fields_literal(out, types);
     out.append(",[\"key\"]="); lua_quote(out, key);
     out.append(",[\"count\"]="); append_i64(out, count);
-    out.append(",[\"links\"]={}");
+    out.append(",[\"links\"]={");
+    for link, i in links {
+        if i > 0 { out.push(','); }
+        out.push('['); lua_quote(out, link.field); out.append("]={"); lua_quote(out, link.table);
+        out.push(','); append_i64(out, link.offset); out.push(','); lua_quote(out, link.key_id); out.push('}');
+    }
+    out.push('}');
     if has_groups {
         out.append(",[\"unindexed\"]="); out.append(groups_literal(groups));
     }
@@ -739,7 +747,7 @@ fn row_line(cells: Cell[:]) -> u8[>..] {
     return out;
 }
 
-fn add_rows(cat: Catalog&, name: u8[:], fields: const u8[:][:], types: const u8[:][:], key: u8[:], flat: Cell[:], expected: i64, out: Dataset&) -> u8[>..] {
+fn add_rows(cat: Catalog&, name: u8[:], fields: const u8[:][:], types: const u8[:][:], key: u8[:], flat: Cell[:], expected: i64, out: Dataset&, links: const ColumnLink[:] = []) -> u8[>..] {
     var key_column: i64 = -1;
     if key.len > 0 {
         for field, i in fields { if field == key { key_column = i; break; } }
@@ -776,7 +784,7 @@ fn add_rows(cat: Catalog&, name: u8[:], fields: const u8[:][:], types: const u8[
     }
     if expected >= 0 && count != expected { return str(name, ": decoded row count differs from the DAT header"); }
     let has_groups = groups.keys.len > 0;
-    var directory = directory_literal(fields, types, key, count, groups, has_groups, parts[..], false);
+    var directory = directory_literal(fields, types, key, count, groups, has_groups, parts[..], false, links);
     var inline: u8[>..] = [];
     if size < cat.page_bytes {
         var body: u8[>..] = [];
@@ -821,7 +829,7 @@ fn add_rows(cat: Catalog&, name: u8[:], fields: const u8[:][:], types: const u8[
         var key_error: u8[>..] = [];
         emit_parts(cat, key_entries[..], PART_KEY, parts, key_error);
         if key_error.len > 0 { return key_error; }
-        directory = directory_literal(fields, types, key, count, groups, has_groups, parts[..], true);
+        directory = directory_literal(fields, types, key, count, groups, has_groups, parts[..], true, links);
         let err2 = store(cat, directory[..], digest);
         if err2.len > 0 { return err2; }
     }

@@ -1,4 +1,4 @@
--- Run the packaged data reader against real Lua payloads built by Python.
+-- Run the packaged data reader against real Lua payloads built by the native exporter.
 local dir = arg[2] .. '/'
 mw = {
     text = { nowiki = function(v) return v end },

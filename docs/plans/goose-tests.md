@@ -70,6 +70,9 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/tools/test_imports.py | 0 | 0 | 0 | 1 |
 | tests/unit/tools/test_page_hash.py | 0 | 0 | 0 | 8 |
 | tests/unit/tools/test_poe1_hash.py | 0 | 0 | 0 | 1 |
+| tests/unit/tools/test_wiki_archive.py | 0 | 0 | 0 | 4 |
+| tests/unit/tools/test_wiki_dependencies.py | 0 | 0 | 0 | 15 |
+| tests/unit/tools/test_wiki_refresh.py | 0 | 0 | 0 | 5 |
 | tests/unit/tui/test_assets.py | 0 | 0 | 0 | 20 |
 | tests/unit/tui/test_feedback.py | 0 | 0 | 0 | 56 |
 | tests/unit/tui/test_gem_card.py | 0 | 0 | 0 | 5 |
@@ -132,7 +135,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_skill_stat_sections.py | 0 | 24 | 0 | 18 |
 | tests/unit/wiki/poe2/test_tag_handler.py | 0 | 2 | 0 | 1 |
 | tests/unit/wiki/poe2/test_unique_refresh.py | 0 | 9 | 0 | 58 |
-| tests/unit/wiki/poe2/test_update_api.py | 0 | 0 | 0 | 70 |
+| tests/unit/wiki/poe2/test_update_api.py | 0 | 0 | 0 | 73 |
 | tests/unit/wiki/poe2/test_wiki_preview_indexes.py | 0 | 0 | 0 | 8 |
 | tests/unit/wiki/poe2/test_wiki_release.py | 0 | 0 | 0 | 241 |
 | tests/unit/wiki/poe2/test_wiki_site.py | 0 | 0 | 0 | 7 |
@@ -149,4 +152,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 39 | 3101 | 1 | 1982 |
+| Total | 39 | 3101 | 1 | 2009 |

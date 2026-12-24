@@ -33,7 +33,7 @@ fn snapshot_array(n: json::Node?) -> bool {
 
 // The complete snapshot mode exposes namespace and content model and requires
 // every page to have exactly one revision with a visible main slot.
-fn wiki_snapshot_pages<F>(text: u8[:], all_namespaces: bool) -> bool {
+fn wiki_snapshot_pages_ids<F>(text: u8[:], all_namespaces: bool) -> bool {
     var nodes: json::Node[>..] = []; var decoded = str("");
     let root, error = json::parse(text, nodes, decoded);
     if !root || json::member(root, "error") || json::member(root, "continue") || json::member(root, "warnings") { return false; }
@@ -45,8 +45,12 @@ fn wiki_snapshot_pages<F>(text: u8[:], all_namespaces: bool) -> bool {
         let title, ok = json::as_string(json::member(page, "title"));
         let ns, present = json::as_i64(json::member(page, "ns"));
         let revisions = json::member(page, "revisions");
+        let page_id, pid_ok = json::as_i64(json::member(page, "pageid"));
+        let latest_node = json::member(page, "lastrevid");
+        let latest, latest_ok = json::as_i64(latest_node);
+        let observed_latest = if !latest_node { 0 } else if latest_ok && latest > 0 { latest } else { -1 };
         if !ok || !present || title.len == 0 || contains(title, '\t') || contains(title, '\n') { valid = false; }
-        else if !all_namespaces && (ns != 0 || json::member(page, "missing")) { F(title, ns, 0, "", ""); count++; }
+        else if !all_namespaces && (ns != 0 || json::member(page, "missing")) { F(title, ns, 0, 0, 0, "", ""); count++; }
         else if revisions {
             let rev = revisions.first;
             if !rev || rev.next { valid = false; }
@@ -63,10 +67,18 @@ fn wiki_snapshot_pages<F>(text: u8[:], all_namespaces: bool) -> bool {
                 !snapshot_object(slots) || !snapshot_object(slot) ||
                 json::member(rev, "texthidden") || json::member(slot, "texthidden") || json::member(slot, "contenthidden")
             ) { valid = false; }
-            else { F(title, ns, id, model, content); count++; }
+            else { F(title, ns, if pid_ok { page_id } else { 0 }, observed_latest, id, model, content); count++; }
         } else { valid = false; }
     };
     return valid && count > 0;
+}
+
+// The original API intentionally tolerates snapshots without a page ID.
+// Corpus callers use the ID-aware variant and require positive identities.
+fn wiki_snapshot_pages<F>(text: u8[:], all_namespaces: bool) -> bool {
+    return wiki_snapshot_pages_ids(text, all_namespaces) { title, ns, pageid, latest, revision, model, content =>
+        F(title, ns, revision, model, content);
+    };
 }
 
 // Existing draft comparison sees only main-namespace content (including

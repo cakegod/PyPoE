@@ -290,7 +290,7 @@ fn mastery_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
                     let label = mastery_icon_file(icon);
                     var exists = false;
                     for p in art.pages { if p.label == label { exists = true; break; } }
-                    if !exists { page(art, label, dds(root, path)); }
+                    if !exists { page(art, label, path); }
                 }
             }
         }

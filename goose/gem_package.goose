@@ -94,23 +94,13 @@ fn package_bytes(pkg: GemPackage&, path: u8[:], index: storage::Index&, raw: u8[
         || !storage::read_span(file, b, entry.offset, entry.size, raw) { fail(str("Unreadable bundle ", name, " for ", path)); }
 }
 fn package_dds(pkg: GemPackage&, initial: u8[:], first: storage::Index&) -> u8[>..] {
-    var seen = dictionary<const u8[:], bool> {}; var names: u8[>..] = []; var path = str(initial);
-    for depth in 64 {
-        if seen.contains(path[..]) { fail(str("Cyclic DDS alias: ", path)); }
-        seen.insert(retain(names, path), true);
-        var raw: u8[>..] = [];
+    return resolve_dds(initial) { path, depth, raw =>
         if depth == 0 { pkg.package_bytes(path, first, raw); } else {
             var next = storage::Index {};
-            if !storage::index_data(pkg.client.root, [path[..]], next) { fail("Cannot read gem artwork index."); }
+            if !storage::index_data(pkg.client.root, [path], next) { fail("Cannot read gem artwork index."); }
             pkg.package_bytes(path, next, raw);
         }
-        if starts_with(raw, "*") { path.clear(); path.append(raw[1..]); continue; }
-        if starts_with(raw, "DDS ") { return raw; }
-        var expanded: u8[>..] = []; let size, ok = binary::read_u32le(raw, 0);
-        if !ok || !storage::brotli(raw[4..], size, expanded) || !starts_with(expanded, "DDS ") { fail(str("Invalid brotli DDS: ", path)); }
-        return expanded;
-    }
-    fail("Too many DDS aliases."); return str("");
+    };
 }
 fn nullable_art_text(out: u8[>..]&, value: u8[:]) {
     if value.len > 0 { json::format_string(out, value); } else { out.append("null"); }

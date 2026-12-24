@@ -3,8 +3,9 @@ import std;
 import dictionary;
 import binary;
 import batch;
+import export_artwork;
 
-struct MapOptions { kind: const u8[:] = "item", series: const u8[:] = "", by_id: bool = false, images: const u8[:] = "" }
+struct MapOptions { kind: const u8[:] = "item", series: const u8[:] = "", by_id: bool = false, images: const u8[:] = "", image_format: const u8[:] = "" }
 struct MapItem { base: i64, tier: i64, level: i64, area: const u8[:], unique: const u8[:], series: const u8[:] }
 struct AtlasArea { order: i64, id: const u8[:], tier: i64 }
 fn off_atlas(id: u8[:]) -> bool {
@@ -118,22 +119,6 @@ fn map_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, m: MapOpt
         equipment(root, build, lang, r, lua, out, items[..], m.images.len > 0, art, unfiltered, unfiltered);
     }
 }
-fn dds(root: u8[:], source: u8[:]) -> u8[>..] {
-    var path = str(source); var seen = dictionary<const u8[:], bool> {}; var paths: u8[>..] = [];
-    for depth in 64 {
-        if !storage::safe(path) { fail("Invalid DDS path."); }
-        if seen.contains(path) { fail(str("Cyclic DDS alias: ", path)); }
-        seen.insert(retain(paths, path), true);
-        var raw: u8[>..] = [];
-        if !storage::extract(root, path, raw) { fail(str("Cannot read ", path)); }
-        if starts_with(raw, "*") { path.clear(); path.append(raw[1..]); continue; }
-        if starts_with(raw, "DDS ") { return raw; }
-        var decoded: u8[>..] = []; let size, ok = binary::read_u32le(raw, 0);
-        if !ok || !storage::brotli(raw[4..], size, decoded) || !starts_with(decoded, "DDS ") { fail(str("Invalid brotli DDS: ", path)); }
-        return decoded;
-    }
-    fail("Too many DDS aliases."); return str("");
-}
 fn map_label(id: u8[:], name: u8[:]) -> u8[>..] {
     let labels = ["Low Tier", "Mid Tier", "High Tier", "Max Tier"];
     for suffix, i in ["HarbingerLow", "HarbingerMid", "HarbingerHigh", "HarbingerUber"] { if ends_with(id, suffix) { return str(name, " (", labels[i], ")"); } }
@@ -165,7 +150,7 @@ fn current_atlas(root: u8[:], build: u8[:], lang: u8[:], id: u8[:], base: game::
         atlas_links(list, "div_cards", list_at(nodes, i, "DivCards"), base);
         let region = reference(nodes, i, "Region"); if region >= 0 { string_field(list, "region_id", text_at(loaded[1], region, "Id")); }
         string_field(list, "series_id", id); end_row(list);
-        if images { let path = text_at(nodes, i, "Node_DDSFile"); if path.len > 0 { page(art, str(filename(key), ".dds"), dds(root, path)); } }
+        if images { let path = text_at(nodes, i, "Node_DDSFile"); if path.len > 0 { page_review(art, str(filename(key), ".dds"), path, "", "atlas"); } }
     }
     map_data_page(list, out, str("atlas_nodes_", filename(id)), str("Atlas/nodes_", id));
 }

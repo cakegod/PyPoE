@@ -254,8 +254,8 @@ fn run_cli<Dispatch>(input) {
         if option == "--allow-download" { allow_download = true; continue; }
         let dest = short || option == "--output" || option == "--output-dir";
         let format_option = exporting && option == "--format" && wiki != "gem";
-        let image_option = (wiki == "map" || wiki == "item" || wiki == "mastery" || wiki == "module") && (option == "--images-dir" || option == "--image-format");
-        let map_option = wiki == "map" && (option == "--images-dir" || option == "--image-format" || option == "--kind" || option == "--series" || option == "--series-id");
+        let image_option = (wiki == "map" || wiki == "item" || wiki == "mastery" || wiki == "module" || wiki == "passive") && (option == "--images-dir" || option == "--image-format");
+        let map_option = wiki == "map" && (option == "--kind" || option == "--series" || option == "--series-id");
         let rows_option = (wiki == "mod" || wiki == "monster" || wiki == "area" || wiki == "passive" || wiki == "mastery") && option == "--rows";
         if rows_option {
             if eq || i + 1 >= argv.len { usage(route, "argument --rows: expected 2 arguments"); }
@@ -338,7 +338,8 @@ fn run_cli<Dispatch>(input) {
             if trim(value).len == 0 { usage(route, str("argument ", option, ": expected a non-blank value")); }
             single(option, route);
             if option == "--images-dir" { map_opts.images = value; }
-            else if value != "dds" { usage(route, "Only DDS output is supported."); }
+            else if value == "dds" || value == "png" || value == "md5sum" { map_opts.image_format = value; }
+            else { usage(route, "Choose an image format: dds, png or md5sum."); }
             continue;
         }
         if map_option {
@@ -346,9 +347,7 @@ fn run_cli<Dispatch>(input) {
             if option == "--kind" {
                 if value != "item" && value != "atlas" && value != "series" { usage(route, "Expected item, atlas or series"); }
                 map_opts.kind = value;
-            } else if option == "--images-dir" { map_opts.images = value; }
-            else if option == "--image-format" { if value != "dds" { usage(route, "Only DDS output is supported."); } }
-            else {
+            } else {
                 if map_opts.series.len > 0 {
                     let previous = if map_opts.by_id { "--series-id" } else { "--series" };
                     if option != previous { usage(route, str("argument ", option, ": not allowed with argument ", previous)); }
@@ -474,6 +473,7 @@ fn run_cli<Dispatch>(input) {
     if every && topic_gem { command_error(command, "Choose individual gem pages instead of --all."); }
     if latest && cache.patch.len > 0 { command_error(command, "Choose --latest or --patch."); }
     if route == "tui table" && folder_opt.len == 0 { command_error(command, "missing --data-dir"); }
+    if map_opts.image_format.len > 0 && map_opts.images.len == 0 { usage(route, "--image-format requires --images-dir DIR"); }
     if route == "gem package" && !folder { command_error(command, "missing --output-dir"); }
     if route == "table catalog" {
         if operands.len > 2 { usage("table catalog", str("unrecognized arguments: ", operands[2])); }

@@ -54,6 +54,7 @@ static struct {
     __typeof__(&EVP_MD_CTX_new) EVP_MD_CTX_new;
     __typeof__(&EVP_MD_CTX_free) EVP_MD_CTX_free;
     __typeof__(&EVP_sha256) EVP_sha256;
+    __typeof__(&EVP_md5) EVP_md5;
     __typeof__(&EVP_DigestInit_ex) EVP_DigestInit_ex;
     __typeof__(&EVP_DigestUpdate) EVP_DigestUpdate;
     __typeof__(&EVP_DigestFinal_ex) EVP_DigestFinal_ex;
@@ -70,6 +71,7 @@ static void load_crypto(void) {
     LOAD(EVP_MD_CTX_new);
     LOAD(EVP_MD_CTX_free);
     LOAD(EVP_sha256);
+    crypto.EVP_md5=dlsym(lib, "EVP_md5"); /* Optional non-security legacy file checksum. */
     LOAD(EVP_DigestInit_ex);
     LOAD(EVP_DigestUpdate);
     LOAD(EVP_DigestFinal_ex);
@@ -106,11 +108,18 @@ int32_t file_sha256(Bytes path, Bytes out, int64_t expected) {
     return ok;
 }
 
-// Hash the exact UTF-8 document before it is indented in an outer report.
+static int32_t content_digest(Bytes bytes, Bytes out, const EVP_MD *algorithm, unsigned size) {
+    unsigned length = 0;
+    return algorithm && out.len == size && crypto.EVP_Digest(bytes.data, bytes.len, (unsigned char *)out.data,
+                                      &length, algorithm, NULL) && length == size;
+}
+
 int32_t content_sha256(Bytes bytes, Bytes out) {
-    unsigned int length = 0;
-    return out.len == 32 && crypto_ready() && crypto.EVP_Digest(bytes.data, bytes.len, (unsigned char *)out.data,
-                                      &length, crypto.EVP_sha256(), NULL) && length == 32;
+    return crypto_ready() && content_digest(bytes, out, crypto.EVP_sha256(), 32);
+}
+
+int32_t content_md5(Bytes bytes, Bytes out) {
+    return crypto_ready() && crypto.EVP_md5 && content_digest(bytes, out, crypto.EVP_md5(), 16);
 }
 
 // Keep one descriptor across all DAT windows. A replaced pathname cannot mix

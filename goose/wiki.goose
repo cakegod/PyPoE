@@ -178,7 +178,6 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     else if r.topic == "passive" || r.topic == "mastery" { validate_selection(r, rows, false, r.filter.len > 0); }
     else if r.topic == "item" { validate_selection(r, rows, r.classes.len + r.class_ids.len + r.filter.len + r.id_filter.len > 0, false); }
     else if r.topic == "ascendancy" { validate_selection(r, rows, false, false); }
-    if r.topic == "passive" && r.game_id != 2 { fail("Native passive export requires PoE 2."); }
     var document: u8[>..] = [];
     var config = Profile {};
     if options.config.len > 0 || options.language.len == 0 || options.root.len == 0 { config = load_profile(options.config, document); }
@@ -188,7 +187,11 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     var out = Drafts { [], [] };
     var art = Drafts { [], [] };
     var no_maps: MapItem[>..] = [];
-    if r.topic == "passive" { passive_export(root, build, language, r, rows, lua, out); }
+    if r.topic == "passive" {
+        var images: Drafts? = null; if m.images.len > 0 { images .= art; }
+        if r.game_id == 1 { passive1_export(root, build, language, r, rows, lua, out, null, images); }
+        else { passive_export(root, build, language, r, rows, lua, out, false, null, images); }
+    }
     else if r.topic == "mod" { mod_export(root, build, language, r, rows, lua, out); }
     else if r.topic == "monster" { monster_export(root, build, language, r, rows, lua, out); }
     else if r.topic == "area" { area_export(root, build, language, r, rows, lua, out, quiet, options.debug); }
@@ -216,15 +219,17 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     if (module || lua) && !folder && out.pages.len > 1 { fail("This export produces multiple Lua modules. Use --output-dir DIR."); }
     if folder || target != "-" { check_output(target); }
     let images = local_path(m.images);
+    var staged_art: u8[>..] = [];
     if art.pages.len > 0 {
         if (folder || target != "-") && (images == target || starts_with(images, str(target, "/")) || starts_with(target, str(images, "/"))) { fail("Choose separate draft and image destinations."); }
         check_output(images);
+        staged_art = prepare_art(root, art, images, if m.image_format.len == 0 { "dds" } else { m.image_format });
     }
     publish(out.pages[..], target, folder, quiet) { p, label, draft =>
         if p.hold.len > 0 { label.append(review_filename(p.label)); } else { label.append(p.label); }
         draft.append(p.body);
     };
-    if art.pages.len > 0 { publish(art.pages[..], images, true, quiet) { p, label, draft => label.append(p.label); draft.append(p.body); }; }
+    if staged_art.len > 0 { publish_art(staged_art, images, art.pages.len, quiet); }
     if folder && !quiet && held > 0 { write_stderr(str("Check the ", count_text(held), " files marked 'review' for incomplete data.\n")); }
 }
 

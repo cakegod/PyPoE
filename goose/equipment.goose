@@ -600,7 +600,12 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                 if path.len > 0 {
                     var label = str(name);
                     if mapping { label.clear(); label.append(map_icon(id, name, maps[pos].series)); }
-                    page(art, str(filename(label), " inventory icon.dds"), dds(root, path));
+                    let comp = cell_int(loaded[10], visual, loaded[10].column("Composition"), -1);
+                    let mode = if mapping || comp < 0 { "composed" }
+                        else if comp == 1 { if r.game_id == 1 { "flask1" } else { "flask2" } }
+                        else if r.game_id == 1 && (kind == "Active Skill Gem" || kind == "Support Skill Gem") { "composed" }
+                        else if r.game_id == 1 { "item1" } else { "item2" };
+                    page_review(art, str(filename(label), " inventory icon.dds"), path, "", mode);
                 }
             }
             if range_issue.len > 0 { issue(range_issue); }

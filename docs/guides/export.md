@@ -29,6 +29,15 @@ separate artwork. Use fresh destinations. Progress and errors go to stderr.
 Repeat a filter like `--id` or `--class` for multiple values, not a scalar
 like `--game`. Exit status 2 means invalid syntax; 1 means the task failed.
 
+**Native artwork:** `--images-dir icons` saves resolved DDS textures unchanged.
+Use `--image-format md5sum` for checksums of the original client files, or
+`--image-format png` for PNGs. PNG needs the ImageMagick 7 MagickWand library.
+Mastery, passive and mercenary icons, atlas crops, three-layer flasks, and
+ordinary inventory icons at their final size are supported. Oversized
+inventory icons and specialized PoE 1 gem/map compositions currently require
+DDS or a checksum. The native exporter reports an error instead of silently
+saving an incorrect PNG. Use fresh, separate artwork and draft destinations.
+
 **Upgrading scripts:** the old command groups are not aliases. Replace
 `data uniques`, `data items`, `data tables` and `data gems` with the singular
 resource and `find`. Reverse `export RESOURCE`; use `module export` for Lua

@@ -9,7 +9,7 @@ fn merc_icon(root: u8[:], art: Drafts&, images: bool, rows: Rows&, path: u8[:], 
     if !images { return; }
     let file = str(name, " mercenary ", kind, " icon.dds");
     for p in art.pages { if p.label == file { return; } }
-    page(art, file, dds(root, path));
+    page(art, file, path);
 }
 
 fn merc_row_ids(rows: Rows&, key: u8[:], refs: game::Cells&, target: const game::Table&) {

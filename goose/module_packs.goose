@@ -2,10 +2,10 @@ import std;
 import dictionary;
 
 // PoE 1 Lua uses double quotes, and does not indent sequences of scalars.
-fn first_quote(text: u8[:], br: bool = false) -> u8[>..] {
+fn first_quote(text: u8[:], br: bool = false, key: bool = false) -> u8[>..] {
     var out = str("\"");
     for c in text {
-        if c == '\r' { continue; }
+        if c == '\r' { if key { out.append("\\r"); } continue; }
         if c == '\n' { out.append(if br { "<br>" } else { "\\n" }); continue; }
         if c == '"' || c == '\\' { out.push('\\'); }
         out.push(c);
@@ -14,7 +14,7 @@ fn first_quote(text: u8[:], br: bool = false) -> u8[>..] {
 }
 fn first_key(id: u8[:]) -> u8[>..] {
     let name = lua_key(id); if !starts_with(name, "[") { return name; }
-    return str("[", first_quote(id), "]");
+    return str("[", first_quote(id, false, true), "]");
 }
 fn keyed_start(data: u8[>..]&, key: u8[:]) { format(data, "\t", first_key(key), " = \t{\n"); }
 fn keyed_end(data: u8[>..]&) { data.append("\t}, \n"); }

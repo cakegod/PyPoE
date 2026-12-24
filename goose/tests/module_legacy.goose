@@ -8,6 +8,7 @@ import main from "..";
 import fixtures_dat from "./fixtures_dat";
 import testing from "../../tools/vendor/goose-test/testing";
 import std;
+import os;
 
 fn test_harvest_tags_are_nested_and_linked_based_on_game_records(t: Test&) {
     var links = HarvestLinks {};
@@ -43,4 +44,22 @@ fn test_poe1_quoted_values_and_pack_descriptions(t: Test&) {
     t.equal(first_quote("a\r\nb"), "\"a\\nb\"");
     t.equal(pack_markup("<White>{top}\n<Red>{A\nB}"), "{{c|white|top}}\n{{c|red|A}}\n{{c|red|B}}");
     t.equal(first_key("return"), "[\"return\"]");
+    t.equal(first_key("a\r\nb"), "[\"a\\r\\nb\"]");
+}
+
+fn test_pinned_poe1_league_modules_match_retained_outputs(t: Test&) {
+    let build = "3.30.0.9.2"; var root = str("");
+    if !env("PYPOE_TEST_CLIENT", root) || table_build(root, "") != build { t.skip("set PYPOE_TEST_CLIENT to the matching PoE 1 cache"); }
+    let hash = [
+        "b56597bc28f9e2b35d8790817efbac99e64737e07ef38fa0307e8a965789708e", "6dd402e1728388a5fcb810e7e63cc361ac966ed7295b913a057a75f9e922cd02", "5159421a4c3b29428d8b4176a750692043858f5272fdc7eeaf19fb449a8e9d8f",
+        "a272143fa68e4e17c4b9cf6082b4ad1d77ef2faf16f84b333afdcec8aadd97ef", "debd6ea227b252e987207952e39912022f8e222fff77905ea0b493bee7774b8a",
+        "bcc542e3e9abcbdc994d42d4e066de48a5e84e60f53a1a798d489ecab9d7ba1f", "7c8e6267275ad1f2c02bb778af4490c1018cc3d0844ce3417fafdccb77658bc3", "d306df71bf9da355a4abceac1965c28d88e20efe1da5f96edbdef11264f15bbc",
+    ];
+    var idx = 0;
+    for topic in ["packs", "synthesis", "blight"] {
+        var out = Drafts { [], [] };
+        t.equal(module_drafts(root, build, "English", 1, topic, out), 0);
+        for p in out.pages { t.equal(source::sha256_hex(p.body)[..], hash[idx]); idx++; }
+    }
+    t.equal(idx, hash.len);
 }

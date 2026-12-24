@@ -1065,3 +1065,52 @@ cover malformed and colliding borrowed keys, overlays, path order, dense
 mechanic domains above 128, exact source rows and overlapping/corrupt nested
 archive descriptors. No Python cases reclassified; the installed-game
 end-to-end benchmark remains pending.
+
+## Phase 3.35 — Offline wiki-maintainer graph, wave 1
+
+The separate native `goose/bench/maintainer.goose` command indexes pinned
+MediaWiki snapshots and their source evidence, retrieves bounded neighboring
+facts, and plans review-only candidates from two game snapshots. See
+[the maintainer guide](../guides/maintainer.md). It neither renders wiki code
+nor publishes. An explicit source identity/dependency is evidence of the
+saved source, not a proof of runtime behavior or an instruction to edit.
+Missing/ambiguous identities, dynamic sources, stale revision provenance, and
+traversal limits remain visible. Game facts and wiki facts stay distinct.
+
+Exact native gate on `7d394ef`: 75 native suite files / 397 test functions
+(was 70 / 360). The five new suites passed 74 debug/native executions and
+4,224 assertions; the existing snapshot compatibility case additionally
+passed on both backends (20 assertions). The offline CLI acceptance exercised
+30 distinct synthetic facts/citations, provenance conflicts, game-origin
+boundary checks, known custom namespaces, and malformed/incomplete inputs.
+
+A read-only sample of ten actual PoE2Wiki revisions (Fireball, modules,
+templates, and site CSS/JS) yielded 2,100 fact occurrences and citations /
+1,054 distinct triples: 119 direct, 1,947 candidate, 34 unresolved. Nine
+exact-output native index reruns gave median 23.980 ms and 7,748 KiB peak RSS.
+Fireball's explicit item/skill dependencies survived; the absent explicit
+gem variant stayed unresolved. A synthetic cast-ms change gave two
+side-specific Fireball review candidates, not an observed live-game patch.
+
+Worker synthetic timing for the new planner (pre-final provenance hardening,
+no prior implementation baseline): both 278,764/278,778-row game
+snapshots (~9.81 MB each, ~70.9k entities and 210.6k links) plus 4,308 wiki
+overlay facts and citations produced a 300,559-byte report with 333 removed
+and 347 added occurrences and 350 Page/Cargo entity-side candidates. Five
+fresh runs had median 382.55 ms elapsed (312–625 ms under concurrent-worker
+load) and 60,048 KiB peak RSS.
+
+Worker retrieval provenance hardening on 273,877 game rows plus 3,636
+wiki facts and matching citations measured median 131.47 / 157.47 ms and
+32,896 / 33,920 KiB (before / after hardening). Doubling the game input to
+542,778 rows measured 280.69 / 324.89 ms and 63,744 / 65,920 KiB. These
+grouped concurrent-worker timings are indicative only, comparing revisions
+of the new retriever rather than a prior product. Hardening rejects wiki-only
+IDs in game inputs and distinguishes internally verified revision provenance
+from missing or conflicting evidence.
+
+The sample is not a full-wiki crawl, an installed-client parity benchmark,
+or an evaluation of LLM answer quality. Lexical extraction and bounded
+retrieval omit unknown/dynamic behavior; CSS relationships are candidates,
+not a resolved cascade. No SOTA or comprehensive coverage claim. No Python
+cases reclassified.

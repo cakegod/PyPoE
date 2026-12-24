@@ -130,8 +130,9 @@ The `api` format requires page IDs and exact revision content; `jsonl`
 accepts decompressed Python snapshot rows. An inventory is a consolidated
 saved `query.pages` response containing pageid, ns, title and lastrevid,
 without continuation. A missing page in a partial corpus is unobserved, not
-removed; removal from scope requires independently verified complete
-namespace membership. The manifest binds batch bytes, source ordinals and
+deleted; `absent_from_after_scope` or `absent_from_before_scope` requires
+independently verified complete namespace membership on the missing side.
+These labels do not establish chronological direction or a deletion. The manifest binds batch bytes, source ordinals and
 content digests; it does not authenticate the declared site. Exact unchanged
 batch bytes can reuse parsed metadata when comparing two corpora.
 

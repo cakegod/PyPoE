@@ -395,7 +395,7 @@ def delta(spec_after):
     return {int(row["pageid"]): row["change"] for row in csv.DictReader(
         run("corpus-delta", spec, spec_after).decode().splitlines(), delimiter="\t")}
 assert delta(corpus_spec("incomplete-spec.json", [new_batch])) == {1: "revision_only", 2: "unobserved"}
-assert delta(corpus_spec("complete-spec.json", [new_batch], new_inventory)) == {1: "revision_only", 2: "removed_from_scope"}
+assert delta(corpus_spec("complete-spec.json", [new_batch], new_inventory)) == {1: "revision_only", 2: "absent_from_after_scope"}
 assert delta(corpus_spec("moved-spec.json", [moved_batch, beta_batch])) == {1: "moved"}
 assert json.loads(run("corpus-manifest", corpus_spec("unmatched-spec.json", [new_batch], old_inventory)))["complete_namespaces"] == []
 run("corpus-manifest", corpus_spec("wrong-site.json", [new_batch], site="https://www.poewiki.net/api.php"), success=False)

@@ -124,11 +124,11 @@ fn test_corpus_delta_scope_and_conflict(t: Test&) {
     var delta = str(""); before.corpus_delta(after, delta);
     t.truth(find(delta, "moved\t1\tAlpha\t0\t10\twikitext\t") >= 0);
     t.truth(find(delta, "unobserved\t2\tBeta\t0\t11\twikitext\t") >= 0);
-    t.truth(find(delta, "removed_from_scope") < 0);
+    t.truth(find(delta, "absent_from_after_scope") < 0);
     var listing = str("{\"query\":{\"pages\":["); append_inventory(listing, 1, "Alpha moved", 0, 10); listing.append("]}}");
     t.equal(after.corpus_verify_inventory(maintainer::corpus_site, listing, [0]), maintainer::CorpusResult.Complete);
     delta.clear(); before.corpus_delta(after, delta);
-    t.truth(find(delta, "removed_from_scope\t2") >= 0);
+    t.truth(find(delta, "absent_from_after_scope\t2") >= 0);
     var conflict = maintainer::Corpus {};
     t.equal(conflict.corpus_add(maintainer::corpus_site, api_page(17, "New", 0, 10, "wikitext", "fraudulent identity")), maintainer::CorpusResult.Added);
     delta.clear(); before.corpus_delta(conflict, delta);
@@ -165,11 +165,18 @@ fn test_corpus_jsonl_and_atomic_rejection(t: Test&) {
 
 fn test_corpus_inventory_ambiguity_and_legacy_parser(t: Test&) {
     var c = maintainer::Corpus {};
-    let page = api_page(1, "Alpha", 0, 10, "wikitext", "content");
+    let page = api_page(1, "Alpha", 0, 10, "wikitext", "content", 10);
     t.equal(c.corpus_add(maintainer::corpus_site, page), maintainer::CorpusResult.Added);
     let list = "{\"query\":{\"pages\":[{\"pageid\":1,\"ns\":0,\"title\":\"Alpha\",\"lastrevid\":10}]}}";
     t.equal(c.corpus_verify_inventory(maintainer::corpus_site, list, [0]), maintainer::CorpusResult.Complete);
     let digest = c.inventory_digest;
+    // The content capture itself (including a reserialized copy) is not an
+    // independent namespace inventory, regardless of its lastrevid fields.
+    t.equal(c.corpus_verify_inventory(maintainer::corpus_site, page, [0]), maintainer::CorpusResult.Invalid);
+    t.equal(c.corpus_verify_inventory(maintainer::corpus_site, str("\n", page), [0]), maintainer::CorpusResult.Invalid);
+    let content_bearing = "{\"query\":{\"pages\":[{\"pageid\":1,\"ns\":0,\"title\":\"Alpha\",\"lastrevid\":10,\"slots\":{}}]}}";
+    t.equal(c.corpus_verify_inventory(maintainer::corpus_site, content_bearing, [0]), maintainer::CorpusResult.Invalid);
+    t.equal(c.inventory_digest, digest);
     t.equal(c.corpus_add(maintainer::corpus_site, page, maintainer::CorpusFormat.JsonLines), maintainer::CorpusResult.Conflict);
     t.equal(c.corpus_add(maintainer::corpus_site, api_page(1, "Alpha", 0, 11, "wikitext", "changed")), maintainer::CorpusResult.Conflict);
     t.truth(c.corpus_complete_ns(0)); t.equal(c.inventory_digest, digest);
@@ -197,8 +204,29 @@ fn test_corpus_delta_observed_changes(t: Test&) {
     t.truth(find(d, "changed\t1\tAlpha") >= 0); t.truth(find(d, "newly_observed\t2") >= 0);
     let listing = "{\"query\":{\"pages\":[{\"pageid\":1,\"ns\":0,\"title\":\"Alpha\",\"lastrevid\":10}]}}";
     t.equal(old.corpus_verify_inventory(maintainer::corpus_site, listing, [0]), maintainer::CorpusResult.Complete);
-    d.clear(); old.corpus_delta(now, d); t.truth(find(d, "added_to_scope\t2") >= 0);
+    d.clear(); old.corpus_delta(now, d); t.truth(find(d, "absent_from_before_scope\t2") >= 0);
     var forged = maintainer::Corpus {};
     t.equal(forged.corpus_add(maintainer::corpus_site, api_page(1, "Alpha", 0, 10, "wikitext", "different content same revision")), maintainer::CorpusResult.Added);
     d.clear(); old.corpus_delta(forged, d); t.truth(find(d, "conflict\t1") >= 0);
+}
+
+fn test_corpus_delta_historical_scopes(t: Test&) {
+    var later = maintainer::Corpus {}; var earlier = maintainer::Corpus {};
+    t.equal(later.corpus_add(maintainer::corpus_site, api_page(1, "Alpha", 0, 20, "wikitext", "later", 20)), maintainer::CorpusResult.Added);
+    t.equal(later.corpus_add(maintainer::corpus_site, api_page(2, "Beta", 0, 21, "wikitext", "beta", 21)), maintainer::CorpusResult.Added);
+    var listing = str("{\"query\":{\"pages\":[");
+    append_inventory(listing, 1, "Alpha", 0, 20); append_inventory(listing, 2, "Beta", 0, 21, true);
+    listing.append("]}}");
+    t.equal(later.corpus_verify_inventory(maintainer::corpus_site, listing, [0]), maintainer::CorpusResult.Complete);
+    t.equal(earlier.corpus_add(maintainer::corpus_site, api_page(1, "Alpha", 0, 10, "wikitext", "earlier", 20)), maintainer::CorpusResult.Added);
+    let older_listing = "{\"query\":{\"pages\":[{\"pageid\":1,\"ns\":0,\"title\":\"Alpha\",\"lastrevid\":10}]}}";
+    t.equal(earlier.corpus_verify_inventory(maintainer::corpus_site, older_listing, [0]), maintainer::CorpusResult.Complete);
+    t.equal(earlier.coverage[0].historical, 1);
+    var d = str(""); later.corpus_delta(earlier, d);
+    t.truth(find(d, "stale\t1\tAlpha\t0\t20") >= 0);
+    t.truth(find(d, "absent_from_after_scope\t2") >= 0);
+    t.truth(find(d, "removed_from_scope") < 0);
+    d.clear(); earlier.corpus_delta(later, d);
+    t.truth(find(d, "absent_from_before_scope\t2") >= 0);
+    t.truth(find(d, "added_to_scope") < 0);
 }

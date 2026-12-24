@@ -174,16 +174,17 @@ fn corpus_add(c: Corpus&, site: u8[:], raw: u8[:], format: CorpusFormat = Corpus
     return CorpusResult.Added;
 }
 
-// The caller supplies an independent consolidated allpages/info listing and
+// The caller declares a separately collected consolidated allpages/info listing and
 // explicitly declares its complete namespace scopes. A raw continuation
 // response or a scope inferred from downloaded pages is never sufficient.
-// This verifies revision-pin coverage, not an authenticated/live-time claim.
+// This checks revision-pin correspondence, not source independence or time.
 fn corpus_verify_inventory(c: Corpus&, site: u8[:], raw: u8[:], complete_namespaces: i64[:]) -> CorpusResult {
     if site != corpus_site { return CorpusResult.WrongSite; }
     if raw.len == 0 || raw.len > corpus_max_batch || complete_namespaces.len == 0 || complete_namespaces.len > 64 {
         return CorpusResult.Limit;
     }
-    if !source::valid_utf8(raw) { return CorpusResult.Invalid; }
+    let digest = source::sha256_bytes(raw);
+    if c.corpus_batch_at(digest) >= 0 || !source::valid_utf8(raw) { return CorpusResult.Invalid; }
     var scopes: CorpusCoverage[>..] = [];
     var namespace_index = dictionary<i64, i32> {};
     for ns in complete_namespaces {
@@ -210,7 +211,8 @@ fn corpus_verify_inventory(c: Corpus&, site: u8[:], raw: u8[:], complete_namespa
         let title, title_ok = json::as_string(json::member(row, "title"));
         let scope = namespace_index.get(ns);
         if !profiling::snapshot_object(row) || !id_ok || !ns_ok || !rev_ok || !title_ok || !scope ||
-            json::member(row, "missing") || json::member(row, "invalid") || !corpus_identity(title, ns, id, rev) ||
+            json::member(row, "missing") || json::member(row, "invalid") || json::member(row, "revisions") ||
+            json::member(row, "slots") || json::member(row, "content") || json::member(row, "*") || !corpus_identity(title, ns, id, rev) ||
             ids.contains(id) || titles.contains(title) || revisions.contains(rev) {
             result = CorpusResult.Invalid; return;
         }
@@ -239,7 +241,7 @@ fn corpus_verify_inventory(c: Corpus&, site: u8[:], raw: u8[:], complete_namespa
     sort(scopes) { a, b => a.ns < b.ns };
     for s in scopes { if !corpus_complete(s) { result = CorpusResult.Incomplete; } }
     c.coverage.clear(); c.coverage.append(scopes);
-    c.inventory_digest = source::sha256_bytes(raw); c.has_inventory = true;
+    c.inventory_digest = digest; c.has_inventory = true;
     return result;
 }
 
@@ -318,9 +320,9 @@ fn corpus_delta_fields(c: Corpus&, found: i32?, out: u8[>..]&) {
     } else { out.append("\t\t\t\t\t"); }
 }
 
-// An unseen page in a partial capture is not deleted. A missing page in a
-// verified complete namespace is removed from that scope, not necessarily
-// from the live wiki (it could have moved to an unobserved namespace).
+// A complete declared scope permits a set difference, not a directional
+// addition/removal: supplied snapshots can even be in reverse time order.
+// A missing page in a partial capture or in another scope proves less.
 fn corpus_delta(before: Corpus&, after: Corpus&, out: u8[>..]&) {
     out.append("change\tpageid\told_title\told_ns\told_revision\told_model\told_sha256\tnew_title\tnew_ns\tnew_revision\tnew_model\tnew_sha256\n");
     var ids: i64[>..] = [];
@@ -345,11 +347,11 @@ fn corpus_delta(before: Corpus&, after: Corpus&, out: u8[>..]&) {
         } else if a {
             let old = before.pages[a];
             let other = after.revisions.get(old.revision);
-            status = if other { "conflict" } else if after.corpus_complete_ns(old.ns) { "removed_from_scope" } else { "unobserved" };
+            status = if other { "conflict" } else if after.corpus_complete_ns(old.ns) { "absent_from_after_scope" } else { "unobserved" };
         } else if b {
             let now = after.pages[b];
             let other = before.revisions.get(now.revision);
-            status = if other { "conflict" } else if before.corpus_complete_ns(now.ns) { "added_to_scope" } else { "newly_observed" };
+            status = if other { "conflict" } else if before.corpus_complete_ns(now.ns) { "absent_from_before_scope" } else { "newly_observed" };
         }
         if status.len == 0 { continue; }
         format(out, status, "\t", id);

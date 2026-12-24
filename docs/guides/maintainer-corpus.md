@@ -40,13 +40,15 @@ different content for an already-known revision, or wrong declared site
 does not silently replace records. A successful new batch invalidates any
 previous coverage check.
 
-To assert completeness for particular namespaces, supply an independently
+To declare completeness for particular namespaces, supply a separately
 captured, consolidated `query.pages` inventory containing `pageid`, `ns`,
 canonical `title`, and `lastrevid`, with explicit complete namespace IDs
-and no continuation. The caller must have finished collecting the listing;
-the offline helper checks its unique identities and exact revision
-correspondence to captured pages, not whether the server was actually
-queried exhaustively. Missing, stale, ahead, mismatched and unexpected
+and no continuation. A capture batch cannot double as an inventory: its
+raw-byte digest must differ and inventory rows must not carry revisions,
+slots or content. The caller must have finished collecting the listing;
+the offline helper checks unique identities and exact revision correspondence
+to captured pages, not whether collection was independent, exhaustive or
+chronologically ordered. Missing, stale, ahead, mismatched and unexpected
 pages prevent a requested scope being complete. Namespaces not explicitly
 listed remain unknown, even when the corpus has many pages from them.
 An explicitly complete empty namespace is valid. The manifest hashes the
@@ -78,10 +80,14 @@ revision or content changes, and scope differences:
 - `stale`: the later-supplied capture contains an older revision ID.
 - `conflict`: the same revision ID is associated with different page IDs,
   or its content/model differs. Do not treat this as an ordinary update.
-- `added_to_scope` / `removed_from_scope`: observed set differences
-  backed by an explicit verified inventory for the relevant namespace in
-  the corresponding comparison side. These are **not claims of global
-  page creation or deletion**; a page can move into or out of a scope.
+- `absent_from_before_scope` / `absent_from_after_scope`: observed set
+  differences backed by a verified declared inventory for the relevant
+  namespace on the named comparison side. These labels identify which
+  supplied set lacks a page, **not temporal addition or removal**, even if
+  the caller calls the snapshots before and after. A complete inventory
+  with historical pins can represent an earlier time than the other
+  capture; its `historical` count is preserved. Neither absence establishes
+  global deletion or creation. A page may also be outside the supplied scope.
 - `newly_observed` / `unobserved`: the other capture lacks the page but
   has no verified complete inventory for the corresponding namespace.
 

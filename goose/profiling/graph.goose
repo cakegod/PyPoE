@@ -135,3 +135,14 @@ fn dependencies(g: Graph&) -> Dependency[>..] {
     }
     return result;
 }
+
+// Unique roots. Emit every occurrence once, including self links and repeated
+// list entries. The source root owns an edge between two roots.
+fn neighborhood<F>(g: Graph&, roots: i32[:]) {
+    var selected: bool[>..] = []; selected.resize(g.heads.len, false);
+    for node in roots { selected[node] = true; }
+    for node in roots {
+        g.each(node, false) { e => F(e); };
+        g.each(node, true) { e => if !selected[e.src] { F(e); } };
+    }
+}

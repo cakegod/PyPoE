@@ -39,7 +39,10 @@ fn test_level_owners(t: Test&) {
     t.is_false(changed[0]); t.is_false(changed[1]); t.is_false(changed[2]);
     let moved: i32[3] = [1, 0, -1];
     changed.clear();
-    t.truth(profiling::level_owners(table, table, profiling::Anchor { moved, 3 }, changed));
+    var edits: profiling::ComponentEdit[>..] = [];
+    t.truth(profiling::level_owners(table, table, profiling::Anchor { moved, 3 }, changed, false, edits));
+    t.equal(edits.len, 2); t.equal(edits[0].owner, 1); t.equal(edits[0].before, 0);
+    t.equal(edits[0].after, 1); t.equal(edits[0].field, 2);
     t.truth(changed[0]); t.truth(changed[1]); t.truth(changed[2]);
 }
 

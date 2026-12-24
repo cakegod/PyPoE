@@ -59,3 +59,15 @@ fn test_review_dependencies(t: Test&) {
     t.equal(evidence[1].sources, 0);
     t.equal(evidence[2].first, 3);
 }
+
+fn test_review_neighborhood(t: Test&) {
+    var g = profiling::Graph {};
+    g.table(4); g.relation(0, 0, 0);
+    g.add(0, 1, 0); g.add(0, 1, 1); g.add(1, 1, 0); g.add(2, 0, 0); g.add(2, 3, 0);
+    let roots: i32[2] = [0, 1];
+    var count = 0;
+    g.neighborhood(roots) { edge =>
+        t.is_false(edge.dst == 3); count++;
+    };
+    t.equal(count, 4);
+}

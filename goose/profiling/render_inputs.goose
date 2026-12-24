@@ -79,7 +79,7 @@ fn connections(t: Tree&, id: u32) -> u32[>..] {
 
 // Translate owners before comparing levels. Added and removed levels matter
 // even if no surviving level changed. Never compare raw foreign row numbers.
-fn level_owners(old: game::Table&, now: game::Table&, anchor: Anchor, changed: bool[>..]&, sets: bool = false) -> bool {
+fn level_owners(old: game::Table&, now: game::Table&, anchor: Anchor, changed: bool[>..]&, sets: bool = false, edits: ComponentEdit[>..]? = null) -> bool {
     changed.resize(anchor.current, false);
     let owner = now.column(if sets { "StatSet" } else { "GrantedEffect" });
     let level = if sets { "GemLevel" } else { "Level" };
@@ -95,7 +95,7 @@ fn level_owners(old: game::Table&, now: game::Table&, anchor: Anchor, changed: b
     for found, row in matched {
         if !found { let cell = now.cells(row, owner); changed[cell.integer(0)] = true; }
     }
-    for c in now.columns {
+    for c, i in now.columns {
         if c.kind == game::Kind.Ref || c.name == level || placeholder(c.name) { continue; }
         let before = old.column(c.name);
         if before.encoding != c.encoding { return false; }
@@ -103,7 +103,10 @@ fn level_owners(old: game::Table&, now: game::Table&, anchor: Anchor, changed: b
             if hit < 0 { continue; }
             let delta = compare_cell(old, row, before, now, hit, c, null);
             if delta == Delta.Unknown { return false; }
-            if delta == Delta.Changed { let cell = now.cells(hit, owner); changed[cell.integer(0)] = true; }
+            if delta == Delta.Changed {
+                let cell = now.cells(hit, owner); changed[cell.integer(0)] = true;
+                if edits { edits.push(ComponentEdit { cell.integer(0) as i32, row as i32, hit, i as i32 }); }
+            }
         }
     }
     return true;

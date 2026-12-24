@@ -399,6 +399,7 @@ fn review(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: In
         for node in p.quality { if depth[node] < 0 { depth[node] = 1; } }
         level_inputs(p, g, specs, inputs, depth);
     }
+    var roots: i32[>..] = [];
     for spec, i in specs {
         let items = spec.name == "BaseItemTypes.dat";
         if inputs[i].rows < 0 || (!items && spec.name != "PassiveSkills.dat" && spec.name != "Mods.dat" &&
@@ -421,7 +422,7 @@ fn review(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: In
                         print("tree_source\t", row, "\t", cell.integer(0));
                     }
                 }
-                if d >= 0 { print("review_source\t", spec.name, "\t", d, "\t", row, "\t", cell_json(t, row, key)); }
+                if d >= 0 { roots.push(g.bases[i] + row as i32); print("review_source\t", spec.name, "\t", d, "\t", row, "\t", cell_json(t, row, key)); }
             }
             continue;
         }
@@ -431,9 +432,10 @@ fn review(p: Patch&, g: profiling::Graph&, specs: game::TableSpec[:], inputs: In
         }
         for row in t.count {
             let d = depth[g.bases[i] + row];
-            if d >= 0 { print("review_item\t", d, "\t", row, "\t", cell_json(t, row, t.column("Id")), "\t", cell_json(t, row, t.column("Name"))); }
+            if d >= 0 { roots.push(g.bases[i] + row as i32); print("review_item\t", d, "\t", row, "\t", cell_json(t, row, t.column("Id")), "\t", cell_json(t, row, t.column("Name"))); }
         }
     }
+    if p.poe2 { review_links(g, specs, roots); }
     print("diff_summary\tadded\t", p.added, "\tremoved\t", p.removed, "\tedited\t", p.edited, "\tmoved\t", p.moved,
         "\tvalues\t", p.values, "\tlinks\t", p.links, "\topaque\t", p.opaque, "\tunresolved_columns\t", p.skipped, "\taffected\t", reached);
 }
@@ -533,8 +535,17 @@ fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input,
                     for c, i in now.columns {
                         if c.name != field || right[i].target != owner { continue; }
                         let base = profiling::Anchor { anchors.mapping[anchors.anchor_start(owner)..anchors.ends[owner]], inputs[owner].rows };
-                        if sets { valid = profiling::level_owners(old, now, base, patch.sets, true); }
-                        else { valid = profiling::level_owners(old, now, base, patch.levels); }
+                        var edits: profiling::ComponentEdit[>..] = [];
+                        if sets { valid = profiling::level_owners(old, now, base, patch.sets, true, edits); }
+                        else { valid = profiling::level_owners(old, now, base, patch.levels, false, edits); }
+                        if valid {
+                            let level = now.column(if sets { "GemLevel" } else { "Level" });
+                            for e in edits {
+                                let c = now.columns[e.field]; let n = now.cells(e.after, level);
+                                print("level_change\t", spec.name, "\t", e.owner, "\t", n.integer(0), "\t", c.name, "\t", e.before, "\t", e.after,
+                                      "\t", cell_json(old, e.before, old.column(c.name)), "\t", cell_json(now, e.after, c));
+                            }
+                        }
                     }
                 }
                 if !valid { if sets { patch.sets.clear(); } else { patch.levels.clear(); } print("unresolved_input\t", spec.name); }
@@ -1098,4 +1109,28 @@ fn quality_inputs(p: Patch&, h: History&, specs: game::TableSpec[:], inputs: Inp
         print("quality_change\t", e.owner, "\t", e.before, "\t", e.after, "\t", c.name, "\t", cell_json(old, e.before, old.column(c.name)), "\t", cell_json(now, e.after, c));
     }
     return true;
+}
+
+fn review_links(g: profiling::Graph&, specs: game::TableSpec[:], roots: i32[>..]&) {
+    // Include secondary skills even when only their parent variant was seeded.
+    var seen = dictionary<i32, bool> {};
+    for node in roots { seen.insert(node, true); }
+    for i in roots.len {
+        let node = roots[i];
+        if specs[g.owner(node)].name != "GemEffects.dat" { continue; }
+        g.each(node, false) { e =>
+            if specs[g.relations[e.rel].target].name == "GrantedEffects.dat" && seen.insert(e.dst, true) { roots.push(e.dst); }
+        };
+    }
+    var names: const u8[:][>..] = [];
+    for r in g.relations {
+        let fields = words(specs[r.source].description);
+        let column, rest, ok = split_once(fields[r.column], ':');
+        names.push(column);
+    }
+    g.neighborhood(roots) { e =>
+        let r = g.relations[e.rel];
+        print("review_link\t", specs[r.source].name, "\t", e.src - g.bases[r.source], "\t", names[e.rel], "\t", e.element,
+              "\t", specs[r.target].name, "\t", e.dst - g.bases[r.target]);
+    };
 }

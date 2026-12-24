@@ -934,8 +934,227 @@ fn task_retrieve_cli(args:u8[:][:]) {
     }
     write_stdout(out);
 }
+fn with_captured_cargo<F>(capture_path:u8[:],request_path:u8[:],response_path:u8[:]) {
+    var spec=str("");var decoded=str("");var nodes:json::Node[>..]=[];let root .= parse_document(capture_path,64*1024,spec,nodes,decoded);
+    if !json_fields(root,["site","captured_at","request_sha256","response_sha256"],4) {abort("Invalid Cargo capture metadata");}
+    let c=maintainer::CargoCapture {json_string(root,"site"),json_string(root,"captured_at"),read_pin(root,"request_sha256"),read_pin(root,"response_sha256")};
+    var request=str("");var response=str("");read_bounded(request_path,64*1024,request);read_bounded(response_path,16*1024*1024,response);
+    if !maintainer::cargo_capture_valid(c,request,response) {abort("Cargo capture pin mismatch");}
+    F(c,request[..],response[..]);
+}
+fn with_official_capture<F>(capture_path:u8[:],data_path:u8[:]) {
+    var spec=str("");var decoded=str("");var nodes:json::Node[>..]=[];let root .= parse_document(capture_path,64*1024,spec,nodes,decoded);
+    if !json_fields(root,["revision","sha256"],2) {abort("Invalid official capture metadata");}
+    let c=maintainer::OfficialTreeCapture {json_string(root,"revision"),read_pin(root,"sha256")};var raw=str("");read_bounded(data_path,maintainer::official_tree_max,raw);F(c,raw[..]);
+}
+fn optional_string(row:json::Node&,key:u8[:]) -> const u8[:] {return if json::member(row,key) {json_string(row,key)}else{""};}
+fn cargo_plan_cli(args:u8[:][:]) {
+    var c=maintainer::Corpus {};load_corpus(c,args[0]);var wiki=str("");var evidence=str("");var intent=str("");var out=str("");
+    read_bounded(args[1],MAX_TSV,wiki);read_bounded(args[2],MAX_TSV,evidence);read_bounded(args[3],256*1024,intent);
+    if args.len==7 {with_captured_cargo(args[4],args[5],args[6]) {cap,request,response=>if !maintainer::plan_cargo_query(c,intent,wiki,evidence,out,cap,request,response) {abort("Invalid Cargo plan/capture");}};}
+    else if !maintainer::plan_cargo_query(c,intent,wiki,evidence,out) {abort("Invalid Cargo plan");}
+    write_stdout(out);
+}
+fn dependency_task(spec:u8[:],request_path:u8[:],depth:i64,limit:i64,bytes:i64,out:u8[>..]&) {
+    var index=maintainer::DependencyIndex {};
+    if spec!="-" {
+        with_source_spec(spec) {batches,inventory,namespaces=>
+            if inventory.len>0 {abort("Dependency planning requires exact captured source batches, not inventory");}
+            var total=0;
+            for b in batches {
+                if b.digest.len==0 {abort("Dependency planning requires explicit source SHA256 pins");}
+                var raw=str("");read_batch(b,raw);total+=raw.len;if total>8*1024*1024*1024 {abort("Dependency source budget exceeded");}
+                var valid=true;let parsed=maintainer::corpus_pages(raw,b.kind) {title,ns,id,latest,revision,model,content,offset,length=>
+                    if valid && !maintainer::dependency_page(index,title,ns,id,latest,revision,model,content,b.digest) {valid=false;}
+                };
+                if !parsed || !valid {abort(str("Invalid dependency source: ",b.path));}
+            }
+        };
+    }
+    var raw=str("");var decoded=str("");var nodes:json::Node[>..]=[];let root .= parse_document(request_path,256*1024,raw,nodes,decoded);
+    let rows:json::Node?=if profiling::snapshot_array(root) {root}else{json::member(root,"requests")};
+    if !profiling::snapshot_array(rows) || (!profiling::snapshot_array(root) && !json_fields(root,["requests","excluded"],1)) {abort("Invalid dependency request list");}
+    guard rows else {abort("Missing dependency requests");}
+    var requests:maintainer::DependencyQuery[>..]=[];var excluded:const u8[:][>..]=[];
+    json::each(rows) {row=>
+        if requests.len>=32 || !json_fields(row,["entity","intent","first_line","last_line","revision","content_sha256"],2) {abort("Invalid dependency query");}
+        let ranged=json::member(row,"first_line");let last=json::member(row,"last_line");let rev=json::member(row,"revision");let pin=json::member(row,"content_sha256");
+        if (ranged && (!last || !rev || !pin)) || (!ranged && (last || rev || pin)) {abort("Dependency source scope requires paired exact range, revision and content digest");}
+        requests.push(maintainer::DependencyQuery{entity:json_string(row,"entity"),intent:json_string(row,"intent"),first_line:if ranged {json_int(row,"first_line")}else{0},last_line:if last {json_int(row,"last_line")}else{0},revision:if rev {json_int(row,"revision")}else{0},content_sha256:if pin {read_pin(row,"content_sha256")}else{""}});
+    };
+    let omit=json::member(root,"excluded");if omit {if !profiling::snapshot_array(omit) {abort("Invalid dependency exclusions");}json::each(omit) {v=>let x,ok=json::as_string(v);if !ok || excluded.len>=10000 {abort("Invalid excluded target");}excluded.push(x);};}
+    if !maintainer::plan_dependencies(index,requests,depth,limit,bytes,out,excluded) {abort("Invalid dependency plan or exceeded budget");}
+}
+fn dependency_plan_cli(args:u8[:][:]) {
+    var out=str("");dependency_task(args[0],args[1],bounded_number(args[2],0,6),bounded_number(args[3],1,100),bounded_number(args[4],1024,16*1024*1024),out);write_stdout(out);
+}
+struct TaskCaptureWitness {revision:i64,title:const u8[:],digest:u8[32]}
+fn add_wiki_identity(ix:maintainer::IdentityIndex&,scope:u8[:],spec:u8[:],table_snapshot:u8[:]="") {
+    var pinned=dictionary<i64,TaskCaptureWitness>{};var names=str("");
+    if table_snapshot.len>0 {
+        var entries:TaskCaptureWitness[>..]=[];
+        let parsed=profiling::wiki_snapshot_pages_ids(table_snapshot,true) {title,ns,id,latest,revision,model,content=>
+            if entries.len>=10000 {abort("Too many table-snapshot pages");}let digest=source::sha256_bytes(content);let at=names.len;names.append(title);entries.push(TaskCaptureWitness {revision,names[at..],digest});
+        };
+        if !parsed {abort("Invalid pinned table snapshot");}
+        for entry in entries {if !pinned.insert(entry.revision,entry) {abort("Repeated revision in table snapshot");}}
+    }
+    with_source_spec(spec) {batches,inventory,namespaces=>
+        var total=0;for b in batches {
+            if b.digest.len==0 {abort("Identity join requires explicit source pins");}var raw=str("");read_batch(b,raw);total+=raw.len;
+            if total>8*1024*1024*1024 {abort("Wiki identity source budget exceeded");}
+            if table_snapshot.len>0 {
+                let valid=maintainer::corpus_pages(raw,b.kind) {title,ns,id,latest,revision,model,content,offset,length=>
+                    let same=pinned.get(revision);if same && (same.title!=title || same.digest!=source::sha256_bytes(content)) {abort("Contradictory bytes/title at a shared captured wiki revision");}
+                };if !valid {abort(str("Invalid wiki source: ",b.path));}
+            }
+            if !maintainer::identity_wiki(ix,scope,b.path,b.digest,raw,b.kind) {abort(str("Invalid wiki identity source: ",b.path));}
+        }
+    };
+}
+
+fn identity_status(s:maintainer::IdentityStatus)->const u8[:] {return match s {Unique=>"unique",Missing=>"missing_in_supplied_scope",Ambiguous=>"ambiguous",Held=>"held",Invalid=>"invalid_scope_or_key"};}
+fn identity_owner_status(s:maintainer::IdentityOwnerStatus)->const u8[:] {return match s {Agreement=>"agreement",Conflict=>"conflict",DistinctNamespaces=>"distinct_namespaces",Unavailable=>"unavailable",Invalid=>"invalid"};}
+fn identity_result(out:u8[>..]&,ix:maintainer::IdentityIndex&,key:u8[:],scopes:const u8[:][:],record_limit:i64=32) {
+    out.append("{\"key\":");json::format_string(out,key);out.append(",\"scopes\":[");var unique:i32[..32]=[];
+    for scope,i in scopes {
+        if i>0 {out.push(',');}let m=maintainer::identity_lookup(ix,scope,key);out.append("{\"scope\":");json::format_string(out,scope);
+        maintainer::context_field(out,"status",identity_status(m.status));format(out,",\"count\":",m.count,",\"records\":[");var emitted=0;
+        let ok=maintainer::identity_records(ix,scope,key) {at=>
+            if emitted<record_limit {
+                if emitted>0 {out.push(',');}emitted++;let r=ix.records[at];let src=ix.sources[r.source];out.append("{\"record\":");json::format_string(out,r.record);
+                maintainer::context_field(out,"owner",r.owner);maintainer::context_field(out,"artifact",src.artifact);maintainer::context_field(out,"sha256",src.sha256);format(out,",\"ordinal\":",r.ordinal,",\"held\":",if r.held {"true"}else{"false"},",\"locators\":[");var n=0;
+                let found=maintainer::identity_evidence(ix,at) {w=>if n<32 {if n>0 {out.push(',');}json::format_string(out,w.locator);n++;}};
+                if !found {abort("Invalid identity evidence chain");}out.append("]}");
+            }
+        };
+        if !ok && m.status!=maintainer::IdentityStatus.Missing && m.status!=maintainer::IdentityStatus.Invalid {abort("Invalid identity match chain");}
+        format(out,"],\"omitted_records\":",m.count-emitted,"}");unique.push(if m.status==maintainer::IdentityStatus.Unique {m.record}else{-1});
+    }
+    out.append("],\"owner_comparisons\":[");var n=0;for a,i in unique {for j in i+1..unique.len {if a>=0 && unique[j]>=0 {if n>0 {out.push(',');}n++;out.append("{\"left\":");json::format_string(out,scopes[i]);maintainer::context_field(out,"right",scopes[j]);maintainer::context_field(out,"status",identity_owner_status(maintainer::identity_compare(ix,a,unique[j])));out.push('}');}}}out.append("]}");
+}
+fn identity_join_cli(args:u8[:][:]) {
+    var spec=str("");var decoded=str("");var nodes:json::Node[>..]=[];let root .= parse_document(args[0],4*1024*1024,spec,nodes,decoded);
+    if !json_fields(root,["sources","keys","scopes","limit","byte_limit"],5) {abort("Invalid identity join specification");}
+    let limit=json_int(root,"limit");let budget=json_int(root,"byte_limit");if limit<1 || limit>1000 || budget<1024 || budget>16*1024*1024 {abort("Invalid identity output budget");}
+    var ix=maintainer::IdentityIndex{};let sources=json::member(root,"sources");guard sources else {abort("Missing identity sources");}if !profiling::snapshot_array(sources) {abort("Invalid identity sources");}
+    var count=0;
+    json::each(sources) {row=>
+        count++;if count>128 || !json_fields(row,["kind","scope","artifact","source_spec","capture","data","request","response","key_kind","key_field","map"],2) {abort("Invalid identity source");}
+        let kind=json_string(row,"kind");let scope=json_string(row,"scope");
+        if kind=="wiki" {add_wiki_identity(ix,scope,json_string(row,"source_spec"));}
+        else if kind=="official_tree" {with_official_capture(json_string(row,"capture"),json_string(row,"data")) {cap,raw=>if !maintainer::identity_official(ix,scope,json_string(row,"artifact"),cap,raw,json_string(row,"key_kind"),if json::member(row,"map") {json_string(row,"map")}else{"nodes"}) {abort("Invalid official identity source");}};}
+        else if kind=="cargo" {with_captured_cargo(json_string(row,"capture"),json_string(row,"request"),json_string(row,"response")) {cap,request,response=>if !maintainer::identity_cargo(ix,scope,json_string(row,"artifact"),request,response,cap,json_string(row,"key_field"),json_string(row,"key_kind")) {abort("Invalid Cargo identity source");}};}
+        else {abort("Unsupported identity source kind");}
+    };
+    let keys=json::member(root,"keys");let scope_list=json::member(root,"scopes");guard keys && scope_list else {abort("Missing identity keys/scopes");}
+    if !profiling::snapshot_array(keys) || !profiling::snapshot_array(scope_list) {abort("Invalid identity keys/scopes");}
+    var scopes:const u8[:][>..]=[];json::each(scope_list) {n=>let v,ok=json::as_string(n);if !ok || scopes.len>=32 || !ix.scopes.contains(v) || contains(scopes,v) {abort("Unknown or repeated identity scope");}scopes.push(v);};
+    if scopes.len==0 {abort("Expected at least one identity scope");}
+    var out=str("{\"format\":\"maintainer.identity_join.v1\",\"policy\":\"review_only\",\"keys\":[");var total=0;var included=0;
+    json::each(keys) {n=>let key,ok=json::as_string(n);if !ok || !maintainer::identity_key_valid(key) || total>=10000 {abort("Invalid identity key");}total++;
+        if included<limit {var row=str("");identity_result(row,ix,key,scopes);if out.len+row.len+128<budget {if included>0 {out.push(',');}out.append(row);included++;}}
+    };
+    format(out,"],\"keys_seen\":",total,",\"included\":",included,",\"omitted\":",total-included,"}\n");if out.len>budget {abort("Identity output budget exceeded");}write_stdout(out);
+}
+fn lineage_predicate(node:json::Node?)->maintainer::LineagePredicate {
+    if !node {return maintainer::LineagePredicate {"",""};}
+    if !json_fields(node,["relation","value"],2) {abort("Invalid lineage predicate");}
+    return maintainer::LineagePredicate {json_string(node,"relation"),json_string(node,"value")};
+}
+fn task_cargo_binding(row:json::Node&,binding:maintainer::TaskBindings&,ix:maintainer::IdentityIndex&) {
+    if !json_fields(row,["scope","artifact","capture","request","response","key_kind","key_field","columns","edge_field","root_field","root_true","root_false"],8) {abort("Invalid task Cargo binding");}
+    let cols=json::member(row,"columns");guard cols else {abort("Missing Cargo columns");}if !profiling::snapshot_array(cols) {abort("Invalid Cargo columns");}
+    var mappings:maintainer::TaskCargoColumn[>..]=[];json::each(cols) {col=>if mappings.len>=128 || !json_fields(col,["column","field"],2) {abort("Invalid Cargo column mapping");}mappings.push(maintainer::TaskCargoColumn {json_string(col,"column"),json_string(col,"field")});};
+    with_captured_cargo(json_string(row,"capture"),json_string(row,"request"),json_string(row,"response")) {cap,request,response=>
+        if !maintainer::task_bind_cargo(binding,ix,json_string(row,"scope"),json_string(row,"artifact"),cap,request,response,json_string(row,"key_kind"),json_string(row,"key_field"),mappings,optional_string(row,"edge_field"),optional_string(row,"root_field"),optional_string(row,"root_true"),optional_string(row,"root_false")) {abort("Invalid Cargo binding source or requested fields");}
+    };
+}
+fn task_official_binding(row:json::Node&,binding:maintainer::TaskBindings&,ix:maintainer::IdentityIndex&) {
+    if !json_fields(row,["scope","artifact","capture","data","key_kind","selector","label_relation","columns"],8) {abort("Invalid official graph binding");}
+    let select=json::member(row,"selector");guard select else {abort("Missing graph selector");}
+    if !json_fields(select,["source","kind","membership","root","mark","edge","mode","reverse"],6) {abort("Invalid graph selector");}
+    let mode=json_string(select,"mode");let reverse=json::member(select,"reverse");let rev,ok=json::as_bool(reverse);if reverse && !ok {abort("Invalid reverse graph selector");}
+    let selector=maintainer::DeriveLineageSelector {source:json_int(select,"source"),kind:json_string(select,"kind"),membership:lineage_predicate(json::member(select,"membership")),root:lineage_predicate(json::member(select,"root")),mark:lineage_predicate(json::member(select,"mark")),edge:json_string(select,"edge"),mode:if mode=="directed" {maintainer::DeriveMode.Directed}else if mode=="undirected" {maintainer::DeriveMode.Undirected}else{abort("Expected directed/undirected graph mode");},reverse:if reverse {rev}else{false}};
+    let cols=json::member(row,"columns");guard cols else {abort("Missing graph columns");}if !profiling::snapshot_array(cols) {abort("Invalid graph columns");}
+    var mappings:maintainer::TaskGraphColumn[>..]=[];json::each(cols) {col=>if mappings.len>=32 || !json_fields(col,["column","mode","render","empty"],3) {abort("Invalid graph column mapping");}mappings.push(maintainer::TaskGraphColumn {json_string(col,"column"),json_string(col,"mode"),json_string(col,"render"),optional_string(col,"empty")});};
+    with_official_capture(json_string(row,"capture"),json_string(row,"data")) {cap,raw=>
+        if !maintainer::task_bind_official(binding,ix,json_string(row,"scope"),json_string(row,"artifact"),cap,raw,json_string(row,"key_kind"),selector,json_string(row,"label_relation"),mappings) {abort("Invalid official graph source or declared derivation");}
+    };
+}
+fn table_review_cli(args:u8[:][:]) {
+    let limit=bounded_number(args[2],1,1000);let bytes=bounded_number(args[3],256,16*1024*1024);
+    var source_bytes=str("");var request=str("");var out=str("");read_bounded(args[0],MAX_SNAPSHOT,source_bytes);read_bounded(args[1],4*1024*1024,request);
+    if !maintainer::review_tables(source_bytes,request,limit,bytes,out) {abort("Invalid table review source or request");}write_stdout(out);
+}
+fn maintenance_task(args:u8[:][:]) {
+    var spec=str("");var decoded=str("");var nodes:json::Node[>..]=[];let root .= parse_document(args[0],4*1024*1024,spec,nodes,decoded);
+    if !json_fields(root,["table","source_spec","wiki_scope","cargo","official","retrieval","dependencies","cargo_plan","byte_limit","identity_limit"],2) {abort("Invalid maintenance task specification");}
+    let budget=json_int(root,"byte_limit");if budget<4096 || budget>16*1024*1024 {abort("Invalid task byte budget");}
+    let table=json::member(root,"table");guard table else {abort("Expected a table review task");}
+    if !json_fields(table,["snapshot","request","limit","byte_limit"],4) {abort("Invalid table review task");}
+    let spec_path=optional_string(root,"source_spec");let wiki_scope=optional_string(root,"wiki_scope");
+    if (spec_path.len>0)!=(wiki_scope.len>0) {abort("Pair source_spec with its declared wiki_scope");}
+    var ix=maintainer::IdentityIndex{};var bindings=maintainer::TaskBindings{};
+    var snapshot=str("");var request=str("");var report=str("");read_bounded(json_string(table,"snapshot"),MAX_SNAPSHOT,snapshot);read_bounded(json_string(table,"request"),4*1024*1024,request);
+    let cargo=json::member(root,"cargo");let official=json::member(root,"official");
+    let cargo_scope=if cargo {json_string(cargo,"scope")}else{""};let official_scope=if official {json_string(official,"scope")}else{""};
+    if (cargo_scope.len>0 && cargo_scope==wiki_scope) || (official_scope.len>0 && (official_scope==wiki_scope || official_scope==cargo_scope)) {abort("Task roles require distinct identity scopes");}
+    if spec_path.len>0 {add_wiki_identity(ix,wiki_scope,spec_path,snapshot);}
+    if cargo {task_cargo_binding(cargo,bindings,ix);}
+    if official {task_official_binding(official,bindings,ix);}
+    var owner_conflicts=0;
+    if wiki_scope.len>0 && cargo_scope.len>0 {
+        for &cell in bindings.cells {
+            if !cell.observed {continue;}
+            let a=maintainer::identity_lookup(ix,wiki_scope,cell.key);let b=maintainer::identity_lookup(ix,cargo_scope,cell.key);
+            if a.status==maintainer::IdentityStatus.Unique && b.status==maintainer::IdentityStatus.Unique && maintainer::identity_compare(ix,a.record,b.record)==maintainer::IdentityOwnerStatus.Conflict {cell.held=true;cell.hold_reason="conflicting_exact_wiki_cargo_page_owner";owner_conflicts++;}
+        }
+    }
+    if !maintainer::review_tables(snapshot,request,json_int(table,"limit"),json_int(table,"byte_limit"),report,bindings.cells) {abort("Invalid table source, contract, candidate or binding");}
+    var out=str("{\"format\":\"maintainer.maintenance_task.v1\",\"policy\":\"review_only\",\"publish_authorized\":false,\"untrusted_data\":true,\"table\":",trim(report));
+    format(out,",\"cargo_owner_conflict_cells_held\":",owner_conflicts);
+    out.append(",\"graph\":");out.append(if bindings.graph_report.len>0 {bindings.graph_report[..]}else{"null"});
+    out.append(",\"identities\":[");var identity_keys=dictionary<const u8[:],bool>{};var scopes:const u8[:][>..]=[];
+    if wiki_scope.len>0 {scopes.push(wiki_scope);}if cargo {scopes.push(json_string(cargo,"scope"));}if official {scopes.push(json_string(official,"scope"));}
+    let identity_limit=if json::member(root,"identity_limit") {json_int(root,"identity_limit")}else{100};if identity_limit<0 || identity_limit>1000 {abort("Invalid identity review limit");}
+    var identity_count=0;var identity_seen=0;
+    for cell in bindings.cells {
+        if identity_keys.insert(cell.key,true) {identity_seen++;if identity_count<identity_limit {if identity_count>0 {out.push(',');}identity_result(out,ix,cell.key,scopes);identity_count++;}}
+        if out.len>budget {abort("Task identity report exceeds byte budget");}
+    }
+    format(out,"],\"identity_keys_seen\":",identity_seen,",\"identity_keys_omitted\":",identity_seen-identity_count);
+    let deps=json::member(root,"dependencies");if deps {
+        if spec_path.len==0 || !json_fields(deps,["requests","depth","page_limit","byte_limit"],4) {abort("Invalid task dependency configuration");}
+        var plan=str("");dependency_task(spec_path,json_string(deps,"requests"),json_int(deps,"depth"),json_int(deps,"page_limit"),json_int(deps,"byte_limit"),plan);out.append(",\"dependencies\":");out.append(trim(plan));
+    }
+    let retrieval=json::member(root,"retrieval");if retrieval {
+        if spec_path.len==0 || !json_fields(retrieval,["game_facts","wiki_facts","evidence","requests","rows","byte_limit"],6) {abort("Invalid task retrieval configuration");}
+        var game=str("");var wiki=str("");var evidence=str("");read_bounded(json_string(retrieval,"game_facts"),maintainer::max_fact_bytes,game);read_bounded(json_string(retrieval,"wiki_facts"),maintainer::max_fact_bytes-game.len,wiki);read_bounded(json_string(retrieval,"evidence"),maintainer::max_fact_bytes,evidence);
+        var q=str("");var qdecoded=str("");var qnodes:json::Node[>..]=[];let qr .= parse_document(json_string(retrieval,"requests"),256*1024,q,qnodes,qdecoded);
+        var steps:maintainer::TaskStep[>..]=[];var requests:maintainer::TaskRequirement[>..]=[];parse_task_requirements(qr,steps,requests);
+        var plan=str("");with_source_spec(spec_path) {batches,inventory,namespaces=>
+            var raw=str("");var snapshots:const u8[:][>..]=[];
+            for b in batches {if b.kind!=maintainer::CorpusFormat.Api || b.digest.len==0 {abort("Task retrieval source replay requires pinned API snapshots");}let at=raw.len;read_batch(b,raw);if raw.len>MAX_BATCH {abort("Task retrieval source budget exceeded");}snapshots.push(raw[at..]);}
+            if !maintainer::task_retrieve(game,wiki,evidence,snapshots,requests,json_int(retrieval,"rows"),json_int(retrieval,"byte_limit"),plan) {abort("Invalid task retrieval");}
+        };out.append(",\"retrieval\":");out.append(trim(plan));
+    }
+    let planned=json::member(root,"cargo_plan");if planned {
+        if spec_path.len==0 || !json_fields(planned,["intent","wiki_facts","evidence"],3) {abort("Invalid task Cargo plan configuration");}
+        var c=maintainer::Corpus{};load_corpus(c,spec_path);var intent=str("");var wiki=str("");var evidence=str("");var plan=str("");read_bounded(json_string(planned,"intent"),256*1024,intent);read_bounded(json_string(planned,"wiki_facts"),MAX_TSV,wiki);read_bounded(json_string(planned,"evidence"),MAX_TSV,evidence);
+        if cargo {with_captured_cargo(json_string(cargo,"capture"),json_string(cargo,"request"),json_string(cargo,"response")) {cap,raw,response=>if !maintainer::plan_cargo_query(c,intent,wiki,evidence,plan,cap,raw,response) {abort("Invalid task Cargo plan");}};}
+        else if !maintainer::plan_cargo_query(c,intent,wiki,evidence,plan) {abort("Invalid task Cargo plan");}
+        out.append(",\"cargo_plan\":");out.append(trim(plan));
+    }
+    out.append("}\n");if out.len>budget {abort("Task packet exceeds byte budget");}write_stdout(out);
+}
 fn main() {
     let a = args();
+    if a.len==3 && a[1]=="maintenance-task" {maintenance_task(a[2..]);return;}
+    if a.len==3 && a[1]=="identity-join" {identity_join_cli(a[2..]);return;}
+    if a.len==6 && a[1]=="table-review" {table_review_cli(a[2..]);return;}
+    if (a.len==6||a.len==9) && a[1]=="cargo-plan" {cargo_plan_cli(a[2..]);return;}
+    if a.len==7 && a[1]=="dependency-plan" {dependency_plan_cli(a[2..]);return;}
     if a.len >= 8 && a[1] == "task-retrieve" { task_retrieve_cli(a[2..]); return; }
     if a.len >= 4 && a[1] == "index" { index(a[2..]); return; }
     if a.len == 4 && (a[1] == "index-source" || a[1] == "index-spec") { source_index(a[2],"uncached","-",a[3..],false,true); return; }

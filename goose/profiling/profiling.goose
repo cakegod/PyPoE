@@ -12,6 +12,7 @@ import .semantic;
 import .thaumaturgy;
 import .skill_sources;
 import .facts;
+import .patterns;
 import .revisions;
 import game from "../game";
 import dictionary;

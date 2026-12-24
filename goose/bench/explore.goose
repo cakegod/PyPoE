@@ -25,6 +25,8 @@ fn main() {
     var focus = str("");
     old.differences(now, "removed", delta, impact, focus);
     now.differences(old, "added", delta, impact, focus);
+    var patterns = str(""); profiling::change_groups(old, now, delta, patterns);
+    if !write_file(str(a[5], ".patterns.tsv"), patterns) { abort(a[5]); }
     var bullets = str(""); var rev: i64 = 0;
     if a.len == 8 {
         var raw = str(""); if !read_file(a[7], raw) { abort(a[7]); }
@@ -40,6 +42,7 @@ fn main() {
     html.append("</pre><pre hidden id=delta>"); patch_report::escape(html, delta);
     html.append("</pre><pre hidden id=impact>"); patch_report::escape(html, impact);
     html.append("</pre><pre hidden id=articles>"); patch_report::escape(html, report);
+    html.append("</pre><pre hidden id=patterns>"); patch_report::escape(html, patterns);
     html.append("</pre>"); html.append(tail);
     if !write_file(str(a[5], ".changes.tsv"), delta) || !write_file(str(a[5], ".impact.tsv"), impact) || !write_file(str(a[5], ".html"), html) { abort(a[5]); }
     print("prior nodes ", old.names.len, " links ", g.edges.len, "; current nodes ", now.names.len, " links ", h.edges.len);

@@ -1,13 +1,13 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>PoE 2 · Relationship explorer</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#11191e;color:#efeee5;font:16px/1.5 system-ui;overflow-wrap:anywhere}header{background:#1b2b31;border-bottom:1px solid #405057;padding:1rem 3vw;display:flex;flex-wrap:wrap;justify-content:space-between}main{display:grid;grid-template-columns: minmax(18rem,30%) 1fr;gap:3vw;padding:2rem 3vw}aside,article{min-width:0}input,select,button{padding:.6rem;background:#1e3037;color:inherit;font:inherit;border:1px solid #52717b;border-radius:.3rem;margin-bottom:.6rem;max-width:100%}input{width:100%}button{cursor:pointer}a{color:#82ded0;text-decoration:none}a:hover{text-decoration:underline}small,aside p,span{display:block;color:#b1c2c8}h1,h2{color:#ebc580;margin:1rem 0 .25rem}h2{font-size:1.05rem}p{margin:.5rem 0 1rem}li{list-style:none;padding:.55rem 0;border-bottom:1px solid #30434a}ul{padding:0;margin:0}b{color:#efc991}pre{white-space:pre-wrap}@media(max-width:750px){main{display:block}#results{max-height:30vh;overflow:auto}}
+*{box-sizing:border-box}body{margin:0;background:#11191e;color:#efeee5;font:16px/1.5 system-ui;overflow-wrap:anywhere}header{background:#1b2b31;border-bottom:1px solid #405057;padding:1rem 3vw;display:flex;flex-wrap:wrap;justify-content:space-between}main{display:grid;grid-template-columns: minmax(18rem,30%) 1fr;gap:3vw;padding:2rem 3vw}aside,article{min-width:0}input,select,button{padding:.6rem;background:#1e3037;color:inherit;font:inherit;border:1px solid #52717b;border-radius:.3rem;margin-bottom:.6rem;max-width:100%}input{width:100%}button,summary{cursor:pointer}summary{color:#82ded0;padding:.3rem 0}a{color:#82ded0;text-decoration:none}a:hover{text-decoration:underline}small,aside p,span{display:block;color:#b1c2c8}h1,h2{color:#ebc580;margin:1rem 0 .25rem}h2{font-size:1.05rem}p{margin:.5rem 0 1rem}li{list-style:none;padding:.55rem 0;border-bottom:1px solid #30434a}ul{padding:0;margin:0}b{color:#efc991}pre{white-space:pre-wrap}@media(max-width:750px){main{display:block}#results{max-height:30vh;overflow:auto}}
 </style>
 <header><strong>PoE 2 / Relationship explorer</strong><span><!--graph-->
 <main><aside>
 <input id=q type=search aria-label="Search by name or ID" placeholder="Name or game ID">
 <select id=kind aria-label="Entity type"><option value="">All types</option></select>
-<select id=status aria-label="Patch filter"><option value="">All records</option><option value=direct>Direct changes</option><option value=via>Possible impact</option><option value=candidate>Review articles</option></select>
+<select id=status aria-label="Patch filter"><option value="">All records</option><option value=direct>Direct changes</option><option value=via>Possible impact</option><option value=candidate>Review articles</option><option value=pattern>Repeated changes</option></select>
 <small id=count></small><ul id=results></ul></aside>
 <article id=detail></article></main>
 <script>
@@ -43,6 +43,18 @@ rows('articles',1,(title,revision,hold,previous,current,source,evidence,quote)=>
   n.review={previous,current,source,evidence,quote};
   if(!hold) n.candidate=[title];
 });
+const groups=new Map();
+rows('patterns',1,(n,op,key,id,role,old,now)=>{
+  const label=op+' · '+key;
+  if(!groups.has(label))groups.set(label,{label,n,entries:[]});
+  const group=groups.get(label);
+  group.entries.push([id,role]);
+  (get(id).pattern??=[]).push(group);
+});
+function pattern(parent,g){
+  const d=add(parent,'details','');add(d,'summary',g.label+' · '+g.n+' records');
+  list(add(d,'ul',''),g.entries,(li,[id,role])=>{link(li,get(id));if(role!=='value')add(li,'small',role)});
+}
 function add(parent,tag,text){const item=document.createElement(tag);item.textContent=text;parent.append(item);return item}
 for(const type of [...types].sort()) add(el('kind'),'option',type);
 function link(parent,n){
@@ -76,6 +88,11 @@ function show(){
     add(panel,'h1',id?'Unknown record':'Trace a change');
     add(panel,'p','Search for an entity or choose a patch filter. Follow links in either direction. Your browser’s Back button retraces your steps.');
     add(panel,'p','Direct changes compare stored values and relationship counts. Possible impacts follow references, not proof of gameplay or wiki changes. Each patch shows one shortest path to a changed record.');
+    if(!id&&groups.size){
+      add(panel,'h2','Repeated skill changes');
+      add(panel,'p','Existing records grouped by type membership or direction of numeric change. Different roles can share a type. Groups are leads, not proof of undocumented changes.');
+      for(const g of [...groups.values()].sort((a,b)=>b.n-a.n))pattern(panel,g);
+    }
     return;
   }
   add(panel,'a','← Overview').href='#';add(panel,'h1',n.name||n.id);if(n.name)add(panel,'small',n.id);
@@ -109,6 +126,7 @@ function show(){
       if(value.startsWith('='))add(li,'span',value.slice(1));else link(li,nodes.get(value));
     });
   }
+  for(const g of new Set(n.pattern))pattern(panel,g);
   section('Direct changes',n.direct);section('Possible impact',n.via);
   add(panel,'p','Current patch only below. Repetitions count references, not stacking. Area and Spectre links do not establish availability.');
   section('Properties',n.props);section('References',n.out);section('Referenced by',n.incoming);

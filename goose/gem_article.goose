@@ -163,20 +163,23 @@ fn compare_item(j: ReportJson&, article: u8[:], revision: u8[:], page: SkillPage
     var fresh = GemProgression {};
     article_progression(before, old);
     article_progression(page.fields, fresh);
-    let generated = gem_format_fields(page.fields);
+    let generated = wiki_gem(page);
+    var current_fields: GemField[>..] = [];
+    if gem_value(before, "gem_format").len == 0 { read_item_article(generated, current_fields); }
+    else { current_fields.append(page.fields); }
     sort(before) { a, b => compare(a.key, b.key) < 0 };
-    sort(page.fields) { a, b => compare(a.key, b.key) < 0 };
+    sort(current_fields) { a, b => compare(a.key, b.key) < 0 };
     j.object() {
         if revision.len == 0 { j.slot("base_revision"); j.out.append("null"); }
         else { let n, valid = parse_int(revision); j.prop("base_revision", n); }
         j.array("field_differences") {
             var a = 0;
             var b = 0;
-            while a < before.len || b < page.fields.len {
-                let order = if a == before.len { 1 } else if b == page.fields.len { -1 } else { compare(before[a].key, page.fields[b].key) };
-                let key = if order <= 0 { before[a].key } else { page.fields[b].key };
+            while a < before.len || b < current_fields.len {
+                let order = if a == before.len { 1 } else if b == current_fields.len { -1 } else { compare(before[a].key, current_fields[b].key) };
+                let key = if order <= 0 { before[a].key } else { current_fields[b].key };
                 let previous = if order <= 0 { before[a].value } else { "" };
-                let current = if order >= 0 { trim(page.fields[b].value) } else { "" };
+                let current = if order >= 0 { trim(current_fields[b].value) } else { "" };
                 if order <= 0 { a++; }
                 if order >= 0 { b++; }
                 if order == 0 && (previous == current || (gem_table_field(key) && matching_rows(old, fresh, key))) { continue; }

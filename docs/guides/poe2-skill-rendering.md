@@ -81,7 +81,20 @@ you explicitly add `--allow-download` to fetch it from GGG's CDN. Use
 navigation, release information, quality metadata and icon overrides when
 merging an infobox. For batch review, use the [release workflow](release.md).
 
-## Edit a compact infobox
+## Wiki drafts
+
+`gem export` and `gem package` write the wiki's numbered `{{Item}}` arguments.
+Read `level1 = 11` as “first row, game level 11”; its costs and stats still
+start with `level1_`. Never add `max_level`: Module:Skill counts rows itself.
+`static_` values apply to every level. Keep each numbered `_id` and `_value`
+pair together, including zeroes. `quality_type1_stat1_id` names the first
+quality stat. Additional skill sections share `stat_text` with the primary
+skill, separated by `<br><br>` and headed by `<big>{{c|gem|…}}</big>`.
+
+The audit JSON keeps separate sections and semantic level addresses for
+comparison. It is not the text to paste on the wiki.
+
+## Reading older compact drafts
 
 In `{{Item}}` with `gem_format = 1`, keep descriptions and translated quality
 as named arguments. Give each populated table its header. Omit absent fields

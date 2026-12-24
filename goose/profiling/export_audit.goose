@@ -204,3 +204,34 @@ fn buff_linked(mods: game::Table&, buffs: game::Table&, row: i64, stat: i64) -> 
     }
     return false;
 }
+
+struct LevelProperty { level: i64, key: const u8[:], value: const u8[:] }
+
+// Read archived compact exports and current numbered wiki arguments independently
+// of the renderer. The ordinal is not necessarily the actual game level.
+fn level_properties(f: DraftFields&, out: LevelProperty[>..]&) -> bool {
+    let levels = f.values.get("gem_levels");
+    if levels {
+        for line, j in split(levels, '\n') {
+            let parts = split(line, ';'); if parts.len != 3 { return false; }
+            let key = trim(parts[1]); let value = trim(parts[2]);
+            if j == 0 {
+                if trim(parts[0]) != "level" || key != "field" || value != "value" { return false; }
+                continue;
+            }
+            let level, valid = parse_int(trim(parts[0])); if !valid || level < 1 || level > 2147483647 { return false; }
+            out.push(LevelProperty { level, key, value });
+        }
+        return true;
+    }
+    for name in f.names {
+        if !starts_with(name, "level") { continue; }
+        let prefix, key, has = split_once(name, '_');
+        if !has || starts_with(key, "stat") { continue; }
+        let raw = f.values.get(prefix); guard raw else { return false; }
+        let level, valid = parse_int(raw); if !valid || level < 1 || level > 2147483647 { return false; }
+        let value = f.values.get(name); guard value else { return false; }
+        out.push(LevelProperty { level, key, value });
+    }
+    return true;
+}

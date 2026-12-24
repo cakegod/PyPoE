@@ -27,7 +27,7 @@ from pypoe.wiki.contract import bulk_export, gem_export
 from pypoe.wiki.poe2 import items
 from pypoe.wiki.poe2.article import article_fields
 from pypoe.wiki.poe2.gems import cache as gem_cache
-from pypoe.wiki.poe2.gems.infobox import compact_gem, gem_table_rows
+from pypoe.wiki.poe2.gems.infobox import compact_gem
 from tests.unit.wiki._binary import write_client
 lazy from tests.conftest import CliResult
 
@@ -448,9 +448,9 @@ def _pages(text: str) -> dict[str, dict[str, str]]:
 
 def _row_values(page: Mapping[str, str], field: str) -> list[tuple[int, str]]:
     return [
-        (int(level), value)
-        for level, name, value in gem_table_rows("gem_levels", page["gem_levels"])[1:]
-        if name == field
+        (level, page[f"level{level}_{field}"])
+        for level in range(1, 4)
+        if f"level{level}_{field}" in page
     ]
 
 
@@ -489,7 +489,7 @@ def test_gem_export_preserves_sparse_secondary_cost_slots(
     )
 
     assert result.returncode == 0, result.stderr
-    pulse = _pages(result.stdout)["PrismHot"]["skill_section2_text"]
+    pulse = _pages(result.stdout)["PrismHot"]["stat_text"]
     assert "Cost: (7-11) Life" in pulse
     assert "99 Life" not in pulse
 
@@ -644,25 +644,24 @@ def test_export_routes_variants_by_identity_and_progression_by_level(
     )
     assert hot["additional_skill_ids"] == "PulsePlayer"
     assert "additional_skill_ids" not in cold
-    assert hot["skill_section1_text"] == "hot power (12-16)"
-    assert [line.strip() for line in hot["skill_section2_text"].splitlines()] == [
-        "Creates a pulse.",
-        "pulse power (2-4)",
-    ]
-    assert cold["skill_section1_text"] == "cold power (34-55)"
-    assert "skill_section2_text" not in cold
-    assert gem_table_rows("gem_quality_stats", hot["gem_quality_stats"])[1:] == [
-        ["1", "1", "250", "test_prism_quality"]
-    ]
+    assert "hot power (12-16)<br><br><big>{{c|gem|" in hot["stat_text"]
+    assert hot["stat_text"].endswith("Creates a pulse.<br>pulse power (2-4)")
+    assert cold["stat_text"] == "cold power (34-55)"
+    assert not any(key.startswith("skill_section") for key in hot)
+    assert hot["quality_type1_stat1_id"] == "test_prism_quality"
+    assert hot["quality_type1_stat1_value"] == "250"
+    assert "gem_format" not in hot
+    assert "gem_levels" not in hot
     assert [float(value) for value in hot["quality_type1_breakpoints"].split(",")] == [4]
     assert "(0-2)% pulse speed" in hot["quality_type1_stat_text"]
     assert "(0-5)% bonus damage" in hot["quality_type1_stat_text"]
     assert "(0-10)% bonus pulse damage" in hot["quality_type1_stat_text"]
-    assert "gem_quality_stats" not in cold
+    assert "quality_type1_stat1_id" not in cold
     assert "quality_type1_stat_text" not in cold
     for page in (hot, cold):
         assert page["gem_min_level"] == "2"
-        assert page["gem_level_count"] == "3"
+        assert "max_level" not in page
+        assert [page[f"level{i}"] for i in range(1, 4)] == ["1", "2", "3"]
         assert _row_values(page, "level_requirement") == [(1, "0"), (2, "13"), (3, "21")]
     assert _row_values(hot, "cost_amounts") == [(1, "0,3"), (2, "11,7"), (3, "16,9")]
     assert _row_values(cold, "cost_amounts") == [(1, "5,1"), (2, "9,2"), (3, "13,4")]
@@ -711,7 +710,7 @@ def test_fixed_gem_with_engraving_tier_can_be_checked_and_exported(
     pages = _pages(exported.stdout)
     assert set(pages) == {"PrismHot", "PrismCold"}
     for page in pages.values():
-        assert page["gem_fixed_level"] == "2"
+        assert page["level1"] == "2"
         assert "gem_min_level" not in page
 
 
@@ -744,7 +743,7 @@ def test_quiet_selected_drafts_preserve_review_after_audit_and_repeated_exports(
             assert "Missing secondary levels (PulseStats): 3" in output.stderr
             assert "PrismCold" not in output.stderr
             assert "Review " not in output.stdout
-            assert "pulse power (30-0)" in _pages(output.stdout)["PrismHot"]["skill_section2_text"]
+            assert "pulse power (30-0)" in _pages(output.stdout)["PrismHot"]["stat_text"]
     assert cached("Prism") is None
     assert cached(BASE_ID, "HotPrismPlayer") is None
     clean = exporter_cli("gem", "export", "--quiet", "Cold Prism")

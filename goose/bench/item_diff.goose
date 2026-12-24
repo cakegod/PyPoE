@@ -23,10 +23,11 @@ fn primary(topic: u8[:]) -> const u8[:] {
 }
 
 fn gem_key(page: u8[:], field: u8[:]) -> u8[>..] {
-    let prefix, rest, found = split_once(page, str("\n|", field, " = "));
+    let prefix, rest, found = split_once(page, str("\n|", field, " "));
     if !found { return []; }
-    let value, tail, ok = split_once(rest, '\n');
-    return quoted(value);
+    let value, tail, ok = split_once(trim_start(rest), '\n');
+    if !starts_with(value, "=") { return []; }
+    return quoted(trim(value[1..]));
 }
 
 fn field_diff(topic: u8[:], key: u8[:], old: u8[:], now: u8[:], facts: Fact[:], context: Context[:], row: const u8[:]?, skills: dictionary<const u8[:], const u8[:]>&) {
@@ -46,7 +47,7 @@ fn field_diff(topic: u8[:], key: u8[:], old: u8[:], now: u8[:], facts: Fact[:], 
             let right = if y { quoted(y) } else { str("null") };
             let column = profiling::source_column(topic, name);
             var traced = false;
-            if topic == "gem" && owner && (name == "gem_quality_stats" || name == "quality_type1_stat_text") {
+            if topic == "gem" && owner && (name == "gem_quality_stats" || starts_with(name, "quality_type1_stat")) {
                 for f in facts {
                     if f.table == "GrantedEffectQualityStats.dat" && f.key == owner && (f.column == "Stats" || f.column == "StatsValuesPermille") {
                         evidence(name, "skill_id", f);

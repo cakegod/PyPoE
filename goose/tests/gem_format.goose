@@ -229,12 +229,17 @@ fn roundtrip<T>(t: T&, path: u8[:]) {
     var output: GemField[>..] = [];
     var store:  u8[>..]       = [];
     for part in split(text[8..text.len - 3], "\n|") {
-        let key, raw_value, ok = split_once(part, " =");
+        let name, raw_value, ok = split_once(part, '=');
+        let key = trim_end(name);
         if !ok { t.fail(path); }
         let value = if starts_with(raw_value, " ") { raw_value[1..] } else { raw_value };
         let f = GemField { key, value };
         input.push(f);
         if !gem_table_field(key) && key != "gem_level_count" && key != "gem_fixed_level" && key != "gem_format" { output.push(f); }
+    }
+    if gem_value(input, "gem_format").len == 0 {
+        t.bytes_equal(wiki_item(input), text);
+        return;
     }
     var p = GemProgression {};
     let reason = decode_gem(input, p);
@@ -256,4 +261,38 @@ fn test_roundtrip_paths(t: Test&) {
     for line in split(list, '\n') { if line.len > 0 { paths.push(line); } }
     if paths.len == 0 { t.skip("no external .wiki roundtrip paths in PYPOE_GEM_FORMAT_PATHS"); }
     t.cases(paths.len) { i => roundtrip(t, paths[i]); };
+}
+
+fn test_wiki_gem(t: Test&) {
+    var page = SkillPage {};
+    page.field("name", "Example");
+    page.field("skill_section1_text", "[[Fire|Flame]]\nBurns");
+    page.progression.count = 1;
+    page.progression.fixed = 11;
+    page.progression.rows.push(GemRow { "gem_levels", 11, 0, "cost_amounts", "0,2" });
+    page.progression.rows.push(GemRow { "gem_stats", 11, 1, "damage", "-3" });
+    t.truth(page.pack());
+    let body = wiki_gem(page);
+    t.truth(find(body, "|name                                    = Example\n") >= 0);
+    t.truth(find(body, "|stat_text                               = [[Fire|Flame]]<br>Burns\n") >= 0);
+    t.truth(find(body, "|level1                                  = 11\n") >= 0);
+    t.truth(find(body, "|level1_cost_amounts                     = 0,2\n") >= 0);
+    t.truth(find(body, "|level1_stat1_id                         = damage\n") >= 0);
+    t.truth(find(body, "|level1_stat1_value                      = -3\n") >= 0);
+    t.is_false(find(body, "|gem_") >= 0);
+}
+
+fn test_wiki_sections(t: Test&) {
+    var page = SkillPage {};
+    page.field("active_skill_name", "Prism");
+    page.field("skill_section1_text", "Hot");
+    page.field("skill_section2_name", "Pulse");
+    page.field("skill_section2_text", "Cold\nWave");
+    page.progression.count = 2;
+    t.truth(page.pack());
+    let body = wiki_gem(page);
+    t.truth(find(body, "<big>{{c|gem|Prism}}</big><br>Hot<br><br><big>{{c|gem|Pulse}}</big><br>Cold<br>Wave") >= 0);
+    t.equal(find(body, "skill_section"), -1);
+    t.equal(find(body, "max_level"), -1);
+    t.truth(find(body, "|level2                                  = 2\n") >= 0);
 }

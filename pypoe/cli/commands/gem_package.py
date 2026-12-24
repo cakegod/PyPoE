@@ -31,12 +31,11 @@ from pypoe.game.source.manifest import pinned_index_sha256
 from pypoe.support.diagnostics import console, review
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.images import decode_dds
+from pypoe.wiki.item_infobox import format_wiki_gem
 from pypoe.wiki.poe2.card_art import asset_stem, card_images
 from pypoe.wiki.poe2.gem_projection import build_gem_drafts
 from pypoe.wiki.poe2.gems import cache as gem_cache
-from pypoe.wiki.poe2.gems.infobox import GEM_FORMAT
 from pypoe.wiki.poe2.gems.source import RowLike, gem_variants
-from pypoe.wiki.poe2.item_infobox import format_item_infobox
 lazy from pypoe.export.context import DataContext
 lazy from pypoe.export.draft import Draft
 lazy from pypoe.game.formats.identity import Language
@@ -339,7 +338,7 @@ class _PackageWriter:
         variant = self._variant(data, skill_id)
         if variant is not None:
             images.extend(self._variant_images(data, stem, variant))
-        page_text = format_item_infobox(data) + "\n"
+        page_text = format_wiki_gem(data) + "\n"
         if (self.package / filename).write_text(page_text, encoding="utf-8") != len(page_text):
             raise OSError(f"Short write for {filename}")
         self.manifest.append(
@@ -359,7 +358,7 @@ class _PackageWriter:
                     "build": build,
                     "bundle_index_sha256": digest,
                     "metadata_id": game_id(self.base_record),
-                    "gem_format": GEM_FORMAT,
+                    "gem_format": "numbered",
                     "variants": self.manifest,
                 },
                 ensure_ascii=False,

@@ -33,7 +33,7 @@ fn collect_variant(batch: GemBatch&, pending: GemRecord[>..]&, data: SkillData&,
     let checks = batch.strings[at..];
     let missing = batch.strings.len;
     for stat in page.missing { batch.strings.push(retain(batch.bytes, stat)); }
-    let text = if keep_drafts && status != "internal" && status != "error" { retain(batch.bytes, body) } else { "" };
+    let text = if keep_drafts && status != "internal" && status != "error" { retain(batch.bytes, wiki_gem(page)) } else { "" };
     pending.push(GemRecord { name, id, effect, variant, kind, fields, findings, checks,
         batch.strings[missing..], retain(batch.bytes, audit.internal), status,
         if audit.failed { retain(batch.bytes, audit.reasons) } else { "" }, text });
@@ -207,7 +207,7 @@ fn gem_export(client: GemBuild&, query: u8[:], effect: u8[:], target: u8[:], qui
         if audit.failed { fail(str(label, ": ", audit.reasons)); }
         if seen.contains(variant) { fail(str("Unexpected or duplicate gem variant ", gem_repr(variant))); }
         seen.insert(retain(drafts.text, variant), true);
-        page_review(drafts, "gem", body, audit.reasons, label);
+        page_review(drafts, "gem", wiki_gem(page), audit.reasons, label);
     }
     report_reviews(drafts, true);
     publish(drafts.pages[..], target, false, quiet) { p, label, draft => draft.append(p.body); };

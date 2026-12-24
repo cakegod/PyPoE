@@ -85,9 +85,69 @@ def format_item_infobox(data: Mapping[str, object]) -> str:
             formatted[key] = "\n" + value.lstrip("\n")
         # A bare pipe is an argument separator even when the same value also
         # contains a piped link or nested template. Escape only outer text.
-        if "|" in value and ("[[" in value or "{{" in value):
-            formatted[key] = "".join(
-                str(node).replace("|", "{{!}}") if isinstance(node, Text) else str(node)
-                for node in parse(str(formatted[key])).nodes
-            )
+        formatted[key] = _escape_outer_pipes(formatted[key])
     return format_template(formatted, "Item", 0)
+
+
+def _escape_outer_pipes(value: object) -> object:
+    if not isinstance(value, str) or "|" not in value or ("[[" not in value and "{{" not in value):
+        return value
+    return "".join(
+        str(node).replace("|", "{{!}}") if isinstance(node, Text) else str(node)
+        for node in parse(value).nodes
+    )
+
+
+def _wiki_gem_header(data: Mapping[str, object]) -> dict[str, object]:
+    fields: dict[str, object] = {}
+    sections: list[str] = []
+    for key in sorted(data, key=_order):
+        if key in GEM_TABLES or key in {"gem_format", "gem_level_count", "gem_fixed_level"}:
+            continue
+        if key.startswith("skill_section"):
+            if key.endswith("_text"):
+                label = data.get(key.removesuffix("text") + "name")
+                if not sections and not label and data.get("skill_section2_text"):
+                    label = data.get("active_skill_name")
+                heading = f"<big>{{{{c|gem|{label}}}}}</big><br>" if label else ""
+                sections.append(heading + str(data[key]).replace("\n", "<br>"))
+            continue
+        fields[key] = data[key]
+    if sections:
+        fields["stat_text"] = "<br><br>".join(sections)
+    return fields
+
+
+def format_wiki_gem(data: Mapping[str, object]) -> str:
+    """Expand validated progression into the wiki's numbered Item arguments.
+
+    Returns:
+        The padded Item template, without a trailing newline.
+    """
+    fields = _wiki_gem_header(data)
+    # Module:Skill counts rows itself and fails if max_level is supplied.
+    count = int(str(data.get("gem_level_count", 0)))
+    levels = {str(data.get("gem_fixed_level", i)): i for i in range(1, count + 1)}
+    groups: dict[str, dict[str, object]] = {"quality": {}, "static": {}}
+    for level, i in levels.items():
+        groups[level] = {f"level{i}": level}
+    for table in ("gem_static", "gem_levels", "gem_level_text", "gem_quality_stats", "gem_stats"):
+        if table not in data:
+            continue
+        for row in gem_table_rows(table, str(data[table]))[1:]:
+            if table == "gem_quality_stats":
+                group, prefix = "quality", f"quality_type{row[0]}"
+            else:
+                group = "static" if table == "gem_static" else row[0]
+                prefix = "static" if group == "static" else f"level{levels[group]}"
+            target = groups[group]
+            if table in {"gem_stats", "gem_quality_stats"}:
+                target[f"{prefix}_stat{row[1]}_id"] = row[3]
+                target[f"{prefix}_stat{row[1]}_value"] = row[2]
+            elif table == "gem_level_text":
+                target[f"{prefix}_stat_text"] = row[1]
+            else:
+                target[f"{prefix}_{row[-2]}"] = row[-1]
+    for values in groups.values():
+        fields.update(values)
+    return format_template({k: _escape_outer_pipes(v) for k, v in fields.items()}, "Item", 40)

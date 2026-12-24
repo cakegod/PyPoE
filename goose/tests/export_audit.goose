@@ -93,3 +93,17 @@ fn test_primary_rule(t: Test&) {
     t.equal(profiling::rule_status(book, 0, "other", values), "no_rule");
     t.equal(profiling::rule_status(book, -1, "hidden", values), "unchecked");
 }
+
+fn test_numbered_properties(t: Test&) {
+    var f = profiling::DraftFields {};
+    t.truth(f.parse_fields("{{Item\n|level1    = 11\n|level1_cost_amounts = 0,7\n|level1_stat1_id = damage\n|level1_stat_text = Burns\n}}"));
+    var cells: profiling::LevelProperty[>..] = [];
+    t.truth(f.level_properties(cells));
+    t.equal(cells.len, 1);
+    t.equal(cells[0].level, 11);
+    t.equal(cells[0].key, "cost_amounts");
+    t.equal(cells[0].value, "0,7");
+    var broken = profiling::DraftFields {};
+    t.truth(broken.parse_fields("{{Item\n|level1_cost_amounts = 12\n}}"));
+    t.is_false(broken.level_properties(cells));
+}

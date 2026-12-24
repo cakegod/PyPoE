@@ -139,10 +139,16 @@ def review(args: GemReviewArgs) -> int:
         raise ValueError(
             "Expected one supported Item export for this gem; source-only review is available"
         )
+    from pypoe.wiki.item_infobox import format_wiki_gem
+    from pypoe.wiki.poe2.article import article_fields
+
+    generated = format_wiki_gem(candidates[0].fields)
     report["article"] = _article_comparison(
         article,
-        candidates[0].text,
-        candidates[0].fields,
+        generated,
+        candidates[0].fields
+        if "gem_format" in article_fields(article)
+        else article_fields(generated),
         item_id,
         args.base_revision,
     )

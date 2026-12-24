@@ -14,6 +14,7 @@ from pypoe.support.options import validate_options
 from pypoe.wiki.columns import is_mapping
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.item_fields import gem_effects
+from pypoe.wiki.item_infobox import format_wiki_gem
 from pypoe.wiki.poe2.article import comparison_fields
 from pypoe.wiki.poe2.gems.checks import (
     finding_label,
@@ -141,7 +142,6 @@ class _PageHead:
     cls: str
     name: str
     packed: Mapping[str, object]
-    rendered_text: str
     arguments: dict[str, str]
     parsed: CompactGem
     effect: str | None
@@ -155,7 +155,6 @@ def _read_page_head(base: DatRecord, page: Draft) -> _PageHead:
     if page.topic != "gems" or page.fields is None:
         raise ValueError("Expected an Item infobox")
     text = page.text
-    rendered_text = text.rstrip()
     arguments = comparison_fields(text, generated=True)
     parsed = CompactGem.parse(arguments)
     if not arguments.get("name"):
@@ -165,7 +164,6 @@ def _read_page_head(base: DatRecord, page: Draft) -> _PageHead:
         cls=cls,
         name=name,
         packed=page.fields,
-        rendered_text=rendered_text,
         arguments=arguments,
         parsed=parsed,
         effect=parsed.key.skill or None,
@@ -250,7 +248,7 @@ def check_gem_page(
     variant_id, internal, checks = _variant_details(source, head, variants, section_sources)
     findings.extend(checks)
     record = _gem_record(head, variant_id, internal, findings, section_sources)
-    return record, head.rendered_text
+    return record, format_wiki_gem(head.packed)
 
 
 class _ProjectionOptions(TypedDict, total=False):
@@ -494,12 +492,12 @@ class _DraftCollector:
         raw_key = page.fields.get("gem_effect_id")
         if isinstance(raw_key, str) and raw_key in self.variants and raw_key not in self.expected:
             return
-        record, _ = check_gem_page(self.gem_source, self.base, self.variants, page, evidence)
+        record, text = check_gem_page(self.gem_source, self.base, self.variants, page, evidence)
         key = record["variant"]
         if key in self.seen or key not in self.expected:
             raise ValueError(f"Unexpected or duplicate gem variant {key!r}")
         self.seen.add(key)
-        self.selected.append(self._reviewed_page(page, record))
+        self.selected.append(self._reviewed_page(replace(page, text=text), record))
 
     def _reviewed_page(self, page: Draft, record: Record) -> Draft:
         key = record["variant"]

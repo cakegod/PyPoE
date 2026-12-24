@@ -196,20 +196,15 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
             print(if absent { "no_source" } else { "disagreement" }, "\t", topic, "\t", key, "\t", encoded, "\t", names[i], "\t", row, "\t", rule.col.name,
                   "\t", rule.element, "\t", if absent { str("-") } else { str(xs.integer(rule.element)) }, "\t", rule.scale);
         }
-        let levels = f.values.get("gem_levels");
-        if topic == "gem" && levels {
+        var levels: profiling::LevelProperty[>..] = [];
+        if topic == "gem" && !f.level_properties(levels) { abort(id); }
+        if levels.len > 0 {
             let skill = f.values.get("skill_id"); let effect = if skill { skills.lookup(skill) } else { -1 };
             let gem = if base >= 0 { owners[base] as i64 } else { -1 };
             let set = tables[2].cells(effect, tables[2].column("StatSet"));
             let experience = tables[1].cells(gem, tables[1].column("ItemExperienceType"));
-            for line, j in split(levels, '\n') {
-                let parts = split(line, ';'); if parts.len != 3 { abort(id); }
-                let key = trim(parts[1]); let value = trim(parts[2]);
-                if j == 0 {
-                    if trim(parts[0]) != "level" || key != "field" || value != "value" { abort(id); }
-                    continue;
-                }
-                let level, valid = parse_int(trim(parts[0])); if !valid || level < 1 || level > 2147483647 { abort(id); }
+            for cell in levels {
+                let level = cell.level; let key = cell.key; let value = cell.value;
                 let rule = progression.get(key); guard rule else { skipped++; continue; }
                 let i = rule.table;
                 var owner = effect;

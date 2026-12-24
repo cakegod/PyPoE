@@ -100,7 +100,15 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
     var timing = dictionary<u64, i32> {}; var stats = dictionary<u64, i32> {}; var xp = dictionary<u64, i32> {};
     var progression = dictionary<const u8[:], Rule> {};
     var skipped = 0;
+    var qualities = game::RowLinks {}; var gems = profiling::GemCoverage {};
+    var stat_ids: const u8[:][>..] = []; var stat_bytes: u8[>..] = [];
     if topic == "gem" {
+        qualities.build(tables[2].count, tables[7], "GrantedEffect");
+        let key = tables[8].column("Id");
+        for row in tables[8].count {
+            let name, ok = tables[8].text(row, key); if !ok { abort("Stats.Id"); }
+            let start = stat_bytes.len; stat_bytes.append(name); stat_ids.push(stat_bytes[start..]);
+        }
         fn axis(i: i64, owner: u8[:], level: u8[:], rows: dictionary<u64, i32>&) {
             let t = tables[i]; let a = t.column(owner); let b = t.column(level);
             if a.encoding != "ref|out" || b.encoding != "int" || !profiling::pair_index(t, a, b, 2147483648, 2147483648, rows) { abort(names[i]); }
@@ -202,13 +210,82 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
         }
         var levels: profiling::LevelProperty[>..] = [];
         if topic == "gem" && !f.level_properties(levels) { abort(id); }
-        if levels.len > 0 {
+        let category = f.values.get("class_id");
+        let uncut = category && starts_with(category, "Uncut") && !f.values.contains("skill_id");
+        if topic == "gem" && !uncut {
             let skill = f.values.get("skill_id"); let effect = if skill { skills.lookup(skill) } else { -1 };
             let gem = if base >= 0 { owners[base] as i64 } else { -1 };
             let set = tables[2].cells(effect, tables[2].column("StatSet"));
             let experience = tables[1].cells(gem, tables[1].column("ItemExperienceType"));
+            var slots: profiling::LevelProperty[>..] = [];
+            if !f.gem_slots(slots) || set.missing(0) { abort(id); }
+            var quality: profiling::StatSum[>..] = [];
+            qualities.rows(effect) { r => gems.add_vector(quality, tables[7], r, "Stats", "StatsValuesPermille", id); };
+            gems.verify_sums(quality, stat_ids, slots, id, -1);
+            let owner_key = (set.integer(0) as u64) << 32;
+            let support = tables[2].cells(effect, tables[2].column("IsSupport"));
+            var count = 0;
+            while count < 20 && stats.contains(owner_key | ((count + 1) as u64)) { count++; }
+            if support.integer(0) != 0 && count < 20 { count = min(count, 1); }
+            var first = 1;
+            var placeholder = false;
+            if support.integer(0) == 0 && !experience.missing(0) {
+                let kind, ok = tables[9].text(experience.integer(0), tables[9].column("Id")); if !ok { abort(id); }
+                if kind == "GemProgressionSingleLevel" { count = min(count, 1); }
+                if starts_with(kind, "FixedLevel") {
+                    let n, valid = parse_int(kind[10..]);
+                    if !valid || n < 1 || n > 20 || !xp.contains(((experience.integer(0) as u64) << 32) | (n as u64)) { abort(id); }
+                    first = n; count = 1;
+                    placeholder = !stats.contains(owner_key | (n as u64));
+                }
+            }
+            if count == 0 { abort(id); }
+            var durations: i64[21] = [0; 21];
+            var fixed: profiling::StatSum[>..] = [];
+            gems.add_vector(fixed, tables[6], set.integer(0), "ImplicitStats", "", id);
+            gems.add_vector(fixed, tables[6], set.integer(0), "ConstantStats", "ConstantStatsValues", id);
+            for i in count {
+                let n = first + i;
+                let r = stats.get(owner_key | ((if placeholder { 1 } else { n }) as u64)); guard r else { abort(id); }
+                if placeholder && !empty_gem_level(tables[4], r) { abort(id); }
+                var sums: profiling::StatSum[>..] = []; sums.append(fixed);
+                gems.add_vector(sums, tables[4], r, "FloatStats", "BaseResolvedValues", id);
+                gems.add_vector(sums, tables[4], r, "AdditionalStats", "AdditionalStatsValues", id);
+                durations[n] = gems.verify_sums(sums, stat_ids, slots, id, n);
+            }
+            let static_duration = f.values.get("static_duration");
+            if static_duration { levels.push(profiling::LevelProperty { 0, "duration", static_duration }); }
+            let compact = f.values.get("gem_static");
+            if compact {
+                for line in split(compact, '\n') {
+                    let key, value, ok = split_once(line, ';');
+                    if ok && trim(key) == "duration" { levels.push(profiling::LevelProperty { 0, "duration", trim(value) }); }
+                }
+            }
             for cell in levels {
                 let level = cell.level; let key = cell.key; let value = cell.value;
+                if key == "duration" {
+                    let valid = count > 0 && (level == 0 || (level >= first && level < first + count));
+                    let expected = if valid { durations[if level == 0 { first } else { level }] } else { 0 };
+                    if valid && profiling::matches_number(value, expected, 1000) && (level != 0 || all(durations[first..first + count]) { it == expected }) { passed++; continue; }
+                    if valid { failed++; } else { missing++; }
+                    print("calculation_gap\t", id, "\t", level, "\t", key, "\t", value, "\t", expected, "\tms"); continue;
+                }
+                var attribute = false;
+                for attr, j in ["strength_requirement", "dexterity_requirement", "intelligence_requirement"] {
+                    if key != attr { continue; }
+                    attribute = true;
+                    let col = ["StrengthRequirementPercent", "DexterityRequirementPercent", "IntelligenceRequirementPercent"][j];
+                    let weight = tables[1].cells(gem, tables[1].column(col));
+                    let row = xp.get(((experience.integer(0) as u64) << 32) | (level as u64));
+                    let need = tables[5].cells(if row { row as i64 } else { -1 }, tables[5].column("Level"));
+                    let expected = profiling::attribute_need(need.integer(0), weight.integer(0));
+                    if experience.missing(0) || need.missing(0) || weight.missing(0) || expected < 0 { missing++; }
+                    else if profiling::matches_number(value, expected, 1) { passed++; continue; }
+                    else { failed++; }
+                    print("calculation_gap\t", id, "\t", level, "\t", key, "\t", value, "\t", expected, "\t", col);
+                }
+                if attribute { continue; }
                 let rule = progression.get(key); guard rule else { skipped++; continue; }
                 let i = rule.table;
                 var owner = effect;
@@ -249,7 +326,10 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
               "\tslots\t", counts.slots, "\tmatched_ids\t", counts.matched, "\tmissing_ids\t", counts.missing, "\twrong_ids\t", counts.wrong,
               "\textra_ids\t", counts.extra, "\tpresent_values\t", counts.present, "\tomitted_zeroes\t", counts.zeros, "\tmissing_values\t", counts.gaps, "\tpublic_without_text\t", counts.no_text);
     }
-    if topic == "gem" { print("unchecked_level_fields\t", skipped); }
+    if topic == "gem" {
+        print("gem_stat_summary\tprimary_level_matches\t", gems.primary, "\tquality_matches\t", gems.quality, "\tgaps\t", gems.gaps, "\tvector_gaps\t", gems.vectors);
+        print("unchecked_level_fields\t", skipped);
+    }
     print("audit_summary\t", topic, "\tdrafts\t", drafts.ids.len, "\tcovered\t", covered, "\tmatched\t", passed, "\tdisagreed\t", failed, "\tno_source\t", missing);
 }
 
@@ -261,5 +341,5 @@ fn main() {
     audit(a[1], a[2], "item", a[3], ["BaseItemTypes", "AttributeRequirements", "WeaponTypes", "ArmourTypes", "ShieldTypes", "Flasks"]);
     audit(a[1], a[2], "mod", a[4], ["Mods", "BuffTemplates", "KeywordPopups", "Stats"]);
     audit(a[1], a[2], "passive", a[5], ["PassiveSkills", "BuffTemplates", "BuffDefinitions", "AlternatePassiveSkills", "Stats"]);
-    audit(a[1], a[2], "gem", a[6], ["BaseItemTypes", "SkillGems", "GrantedEffects", "GrantedEffectsPerLevel", "GrantedEffectStatSetsPerLevel", "ItemExperiencePerLevel"]);
+    audit(a[1], a[2], "gem", a[6], ["BaseItemTypes", "SkillGems", "GrantedEffects", "GrantedEffectsPerLevel", "GrantedEffectStatSetsPerLevel", "ItemExperiencePerLevel", "GrantedEffectStatSets", "GrantedEffectQualityStats", "Stats", "ItemExperienceTypes"]);
 }

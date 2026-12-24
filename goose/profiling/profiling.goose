@@ -7,6 +7,7 @@ import .history;
 import .items;
 import .render_inputs;
 import .export_audit;
+import .gem_audit;
 import game from "../game";
 import dictionary;
 import std;

@@ -144,3 +144,31 @@ fn test_visible_description(t: Test&) {
     t.is_false(profiling::has_description_line(tooltip, "Hidden"));
     t.truth(profiling::has_description_line("a{{!}}b", "a|b"));
 }
+
+fn test_gem_calculations(t: Test&) {
+    t.equal(profiling::attribute_need(0, 100), 0);
+    t.equal(profiling::attribute_need(3, 100), 9);
+    t.equal(profiling::attribute_need(8, 100), 18);
+    t.equal(profiling::attribute_need(3, 50), 0);
+    t.equal(profiling::attribute_need(10, 50), 13);
+}
+
+fn test_reverse_gem(t: Test&) {
+    var f = profiling::DraftFields {};
+    t.truth(f.parse_fields("{{Item\n|static_stat1_id = fixed\n|static_stat1_value = 10\n|level1 = 11\n|level1_stat1_id = hit\n|level1_stat1_value = 4\n|quality_type1_stat1_id = hit\n|quality_type1_stat1_value = 200\n}}"));
+    var slots: profiling::LevelProperty[>..] = [];
+    t.truth(f.gem_slots(slots));
+    t.equal(profiling::slot_result(slots, 11, "fixed", 10), "matched");
+    t.equal(profiling::slot_result(slots, 11, "hit", 4), "matched");
+    t.equal(profiling::slot_result(slots, 1, "hit", 4), "missing");
+    t.equal(profiling::slot_result(slots, -1, "hit", 200), "matched");
+    t.equal(profiling::slot_result(slots, -1, "hit", 4), "wrong");
+}
+
+fn test_missing_gem_amount(t: Test&) {
+    var f = profiling::DraftFields {};
+    t.truth(f.parse_fields("{{Item\n|static_stat1_id = fixed\n}}"));
+    var slots: profiling::LevelProperty[>..] = [];
+    t.truth(f.gem_slots(slots));
+    t.equal(profiling::slot_result(slots, 1, "fixed", 10), "missing");
+}

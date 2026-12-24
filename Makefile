@@ -45,7 +45,8 @@ run: build
 
 check: prepare
 	@status=0; tools/goose format --check goose || status=1; \
-	for program in goose/main.goose goose/bench/*.goose goose/tests/*.goose goose/tests/support/*.goose; do \
+	suites=$$(tools/goose-test suites) || exit 1; \
+	for program in goose/main.goose goose/bench/*.goose $$suites goose/tests/support/*.goose; do \
 	    echo "Checking $$program"; \
 	    if grep -q '^import testing from' "$$program"; then tools/goose-test check "$$program" || status=1; \
 	    else tools/goose check "$$program" --offline || status=1; fi; \

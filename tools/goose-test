@@ -4,4 +4,5 @@ cd "$(dirname "$0")/.."
 export GOOSE_WRAPPER="$PWD/tools/goose" PYPOE_TEST_REPO="$PWD" PYPOE_TEST_PARQUET="$PWD/.cache/goose/pypoe-parquet.so"
 # storage.build uses codec sources relative to the project root.
 if [[ -d .cache/goose/ooz ]]; then export GOOSE_TEST_CACHE_INPUT=ooz; fi
+if [[ ${1:-} == suites ]]; then shift; exec bash tools/ci/goose-suite-inventory.sh "$@"; fi
 exec tools/vendor/goose-test/goose-test "$@"

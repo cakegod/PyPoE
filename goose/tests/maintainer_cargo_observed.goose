@@ -43,3 +43,13 @@ fn test_audit_rejects_numeric_join_mismatch_even_at_zero_limit(t:Test&) {
     t.truth(maintainer::audit_cargo_capture(c,request,good,confirmed,"","",0,out));
     t.truth(find(out,"\"matching_rows\":1,\"unobservable_rows\":0")>=0);
 }
+
+fn test_row_decoder_without_stats_still_checks_numeric_joins(t:Test&) {
+    let tables=[maintainer::CargoAlias {"a","a"},maintainer::CargoAlias {"b","b"}];
+    let columns=[maintainer::CargoColumn {0,"_pageID","left"},maintainer::CargoColumn {1,"_pageID","right"}];
+    let joins=[maintainer::CargoJoin {0,"_pageID",1,"_pageID"}];
+    let raw="{\"cargoquery\":[{\"title\":{\"left\":1,\"right\":2}}]}";
+    var consumed=0;
+    let valid,rows,warned,continued=maintainer::cargo_capture_rows(raw,tables,columns,2,joins){ordinal,values,arena,pids=>consumed++;true};
+    t.is_false(valid);t.equal(consumed,0);
+}

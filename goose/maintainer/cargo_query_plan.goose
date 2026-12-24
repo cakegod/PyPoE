@@ -327,7 +327,7 @@ fn cargo_sample_observe(p:CargoIntent&,db:CargoCatalog&,capture:CargoCapture,req
     }
     var keys=dictionary<const u8[:],bool>{};var key_arena=str("");
     var join_stats:CargoJoinObservation[32]=[CargoJoinObservation {};32];
-    let valid,count,warned,continued=cargo_capture_rows(response,tables,columns,requested,joins,join_stats[..joins.len]) {ordinal,values,arena,pids=>
+    let valid,count,warned,continued=cargo_capture_rows_stats(response,tables,columns,requested,joins,join_stats[..joins.len]) {ordinal,values,arena,pids=>
         var check:i32=1;
         for f,i in p.filters{
             let at=filter_fields[i];let state=if at<0{-1}else{cargo_filter_consistency(f,values[at],arena)};

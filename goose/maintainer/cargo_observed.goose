@@ -185,8 +185,8 @@ fn cargo_numeric_join_state(pair:CargoJoinColumns,values:CargoValue[:],arena:u8[
 }
 // Stream validated scalar rows once; caller stages results until success.
 // Every selected label must occur exactly once, including rows above UI cap.
-fn cargo_capture_rows<F>(response:u8[:],tables:CargoAlias[:],columns:CargoColumn[:],requested:i64,
-    joins:CargoJoin[:] = [], join_stats:CargoJoinObservation[:] = [])->bool,i64,bool,bool {
+fn cargo_capture_rows_stats<F>(response:u8[:],tables:CargoAlias[:],columns:CargoColumn[:],requested:i64,
+    joins:CargoJoin[:], join_stats:CargoJoinObservation[:])->bool,i64,bool,bool {
     if response.len==0 || response.len>16*1024*1024 || !source::valid_utf8(response) || tables.len==0 || tables.len>16 ||
        columns.len==0 || columns.len>32 || requested<=0 || requested>10000 { return false,0,false,false; }
     for col in columns {if col.owner<0 || col.owner>=tables.len{return false,0,false,false;}}
@@ -256,6 +256,11 @@ fn cargo_capture_rows<F>(response:u8[:],tables:CargoAlias[:],columns:CargoColumn
     return seen && json::finish(reader),total,warned,continued;
 }
 
+fn cargo_capture_rows<F>(response:u8[:],tables:CargoAlias[:],columns:CargoColumn[:],requested:i64,
+    joins:CargoJoin[:] = [])->bool,i64,bool,bool {
+    var no_stats:CargoJoinObservation[0]=[];
+    return cargo_capture_rows_stats(response,tables,columns,requested,joins,no_stats[..],F);
+}
 fn audit_cargo_capture(c:Corpus&,request:u8[:],response:u8[:],capture:CargoCapture,wiki_facts:u8[:],evidence:u8[:],limit:i64,out:u8[>..]&)->bool {
     if !cargo_capture_valid(capture,request,response)||limit<0||limit>10000||!coverage_inputs(wiki_facts,evidence){return false;}
     var nodes:json::Node[>..]=[];var decoded=str("");let root,error=json::parse(request,nodes,decoded);
@@ -289,7 +294,7 @@ fn audit_cargo_capture(c:Corpus&,request:u8[:],response:u8[:],capture:CargoCaptu
     }
     stage.append("],\"rows\":[");
     var emitted=0;var join_stats:CargoJoinObservation[32]=[CargoJoinObservation {};32];
-    let valid,total,warned,continued=cargo_capture_rows(response,tables,columns,requested,joins,join_stats[..joins.len]) {ordinal,values,arena,pids=>
+    let valid,total,warned,continued=cargo_capture_rows_stats(response,tables,columns,requested,joins,join_stats[..joins.len]) {ordinal,values,arena,pids=>
         if emitted<limit {
             if emitted>0{stage.push(',');}emitted++;
             cargo_write_row(stage,c,w,tables,columns,values,arena,heads,claims,ordinal,pids);

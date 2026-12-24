@@ -837,7 +837,7 @@ async def test_held_preview_cannot_be_forwarded_as_unheld_artwork(
             display(current, Result(0, draft, diagnostics), None)
             assert reason in menu.review_warning
             keys = {action.key for action in menu.available_actions()}
-            assert {"draft", "save"} <= keys
+            assert keys.isdisjoint({"draft", "save"})
             assert "artwork" not in keys
             menu.action_artwork()
             assert app.screen is menu
@@ -870,7 +870,7 @@ async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(
         await app.push_screen(menu)
         await pilot.press("enter")
         await wait_workers(app)
-        await pilot.press("down", "down", "f2")
+        await pilot.press("f2")
         settings = screen_of(app.screen, Manage)
         ids = [
             row.id
@@ -1019,7 +1019,7 @@ async def test_browser_hides_artwork_action_without_local_build(
         assert screen.ready
         assert screen.draft
         ids = {option.id for option in screen.actions.options if option.id}
-        assert "draft" in ids
+        assert ids.isdisjoint({"draft", "save"})
         assert "artwork" not in ids
 
 

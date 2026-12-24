@@ -148,13 +148,10 @@ async def settle(app: Shell, pilot: Pilot[None]) -> None:
 
 
 @pytest.mark.parametrize("size", [(102, 30), (140, 38)])
-async def test_home_search_inspect_export_and_resume(
-    ui: UI, size: tuple[int, int], tmp_path: Path
-) -> None:
+async def test_home_search_inspect_and_resume(ui: UI, size: tuple[int, int]) -> None:
     app, calls = ui
     async with app.run_test(size=size) as p:
         await _inspect_home_flow(app, calls, p)
-        await _save_home_flow(app, calls, p, tmp_path)
 
 
 async def _inspect_home_flow(
@@ -195,30 +192,6 @@ async def _inspect_home_flow(
     readout = screen_of(app.screen, Readout)
     assert isinstance(readout.data, str)
     assert readout.data.count("pypoe gem inspect") == 1
-    await p.press("escape", "home", "down", "enter")
-    readout = screen_of(app.screen, Readout)
-    assert isinstance(readout.data, str)
-    assert "{{Item" in readout.data
-
-
-async def _save_home_flow(
-    app: Shell,
-    calls: list[tuple[tuple[str, ...], bool]],
-    p: Pilot[None],
-    tmp_path: Path,
-) -> None:
-    from pypoe.tui.browser import Browser
-    from pypoe.tui.save import SaveNew
-
-    await p.press("escape", "home", "enter")
-    dialog = screen_of(app.screen, SaveNew)
-    target = tmp_path / "draft.wiki"
-    dialog.destination.value = str(target)
-    await p.press("enter")
-    assert not target.exists()
-    await p.press("down", "enter")
-    assert calls[-1][1]
-    assert target.read_text() == "draft"
     await p.press("escape", "escape", "escape")
     browser = screen_of(app.screen, Browser)
     assert not browser.search.value
@@ -523,7 +496,6 @@ async def _check_published_card(
 
 async def _check_preview_toggle(app: Shell, pilot: Pilot[None], titles: list[str]) -> None:
     from pypoe.tui.browser import Browser
-    from pypoe.tui.readout import Readout
 
     view = screen_of(app.screen, Browser)
     assert view.picture is not None
@@ -535,12 +507,8 @@ async def _check_preview_toggle(app: Shell, pilot: Pilot[None], titles: list[str
     await pilot.press(*"card", "enter")
     await settle(app, pilot)
     assert view.picture.display
-    await pilot.press(*"wikitext", "enter")
-    assert titles == ["Ice Nova"]
-    report = screen_of(app.screen, Readout)
-    assert isinstance(report.data, str)
-    assert "{{Item" in report.data
-    await pilot.press("escape", "escape", "slash", "x")
+    assert "{{Item" in view.draft
+    await pilot.press("escape", "slash", "x")
     assert not view.picture.display
     assert view.picture.image is None
 
@@ -1091,48 +1059,6 @@ async def test_resource_search_matches_cli_ranking_and_preserves_spelling(ui: UI
             assert [name for _, name in view.filtered] == matching_names(names, query, "gem")
 
 
-async def test_save_suggests_unused_file_and_preserves_focus(ui: UI, tmp_path: Path) -> None:
-    from pypoe.tui.browser import Browser
-    from pypoe.tui.save import SaveNew
-
-    app, calls = ui
-    app.initial = "gem"
-    original = tmp_path / "Ice Nova.wiki"
-    write_text(original, "manual edits")
-
-    async with app.run_test(size=(102, 30)) as pilot:
-        await settle(app, pilot)
-        browser = screen_of(app.screen, Browser)
-        await pilot.press(*"nova", "enter")
-        await settle(app, pilot)
-        await pilot.press("enter")
-        dialog = screen_of(app.screen, SaveNew)
-        assert dialog.destination.value == "Ice Nova (2).wiki"
-        assert "Enter Review" in str(dialog.keys.content)
-        await pilot.press("tab")
-        assert dialog.messages.has_focus
-        assert "Enter Review" not in str(dialog.keys.content)
-        await pilot.press("tab", "enter", "tab")
-        assert dialog.messages.has_focus
-        assert dialog.confirmation.highlighted == 0
-        assert "Tab Actions" in str(dialog.keys.content)
-        await pilot.press("tab")
-        assert dialog.confirmation.has_focus
-        assert not any(durable for _, durable in calls)
-        await pilot.press("down", "enter")
-        await settle(app, pilot)
-        assert (tmp_path / "Ice Nova (2).wiki").read_text() == "draft"
-        await pilot.press("escape")
-        assert browser.actions.has_focus
-        assert browser.search.value == "nova"
-        await pilot.press("enter", *"custom.wiki")
-        custom_dialog = screen_of(app.screen, SaveNew)
-        assert custom_dialog.destination.value == "custom.wiki"
-        await pilot.press("escape")
-        assert browser.actions.has_focus
-        assert original.read_text() == "manual edits"
-
-
 async def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatch(
     ui: UI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1185,7 +1111,6 @@ async def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatc
 
 async def test_settings_change_reloads_the_search_and_replaces_stale_actions(ui: UI) -> None:
     from pypoe.tui.browser import Browser
-    from pypoe.tui.save import SaveNew
 
     app, calls = ui
 
@@ -1209,9 +1134,7 @@ async def test_settings_change_reloads_the_search_and_replaces_stale_actions(ui:
         await settle(app, pilot)
         assert browser.ready
         assert "German" in calls[-1][0]
-        await pilot.press("enter")
-        dialog = screen_of(app.screen, SaveNew)
-        assert "German" in str(dialog.spec)
+        assert browser.source.language == "German"
         assert not any(durable for _, durable in calls)
 
 
@@ -1368,27 +1291,23 @@ async def test_browser_panes_stay_fixed_and_actions_keep_the_preview(
         await pilot.press("enter")
         assert view.actions.has_focus
         assert initial == _browser_pane_borders(view)
-        assert (
-            _browser_pane_visible(view).count("Save as…")
-            == _browser_pane_visible(view).count("Ice Nova")
-            == 1
-        )
+        assert _browser_pane_visible(view).count("Ice Nova") == 1
+        assert "Save as…" not in _browser_pane_visible(view)
         assert _browser_pane_visible(view).count("Enter") == 1
-        await pilot.press("down", "down")
         assert app.post_message(events.Paste("not an action"))
         await pilot.pause()
         assert initial == _browser_pane_borders(view)
         assert "Enter" not in _browser_pane_visible(view)
         await pilot.press("escape")
         assert highlighted_id(view.actions) == "artwork"
-        assert app.post_message(events.Paste("wiki text"))
+        assert app.post_message(events.Paste("technical"))
         await pilot.pause()
-        assert _browser_pane_visible(view).count("View wikitext") == 1
+        assert _browser_pane_visible(view).count("Technical details") == 1
         assert initial == _browser_pane_borders(view)
         await pilot.press("enter")
         text_view = screen_of(app.screen, Readout)
         assert isinstance(text_view.data, str)
-        assert "{{Item" in text_view.data
+        assert "gem export" in text_view.data
         await pilot.press("escape", "escape")
         assert view.matches.has_focus
         assert view.search.value == "ice"

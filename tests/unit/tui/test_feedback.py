@@ -12,12 +12,11 @@ from textual.widgets import OptionList
 
 from pypoe.support.progress import Progress
 from pypoe.tui.browser import Browser
-from pypoe.tui.calls import write_bytes, write_text
+from pypoe.tui.calls import write_text
 from pypoe.tui.feedback import activity_text
 from pypoe.tui.icons import ICONS, icon, icon_slot
 from pypoe.tui.manage import Manage
 from pypoe.tui.readout import Readout
-from pypoe.tui.save import SaveNew
 from pypoe.tui.session import Session
 from pypoe.tui.shell import Shell
 from pypoe.tui.wiki_updates import WikiTask
@@ -881,7 +880,7 @@ async def test_footer_stays_fixed_and_help_groups_selected_actions(
         assert "Global\nF1 Help\nF2 Settings\nCtrl+Q Quit" in help_text
 
 
-async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion(
+async def test_corrected_query_and_held_draft_warn_in_preview(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from textual import events
@@ -895,11 +894,8 @@ async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion
         await asyncio.sleep(0)
         if "find" in argv:
             return Result(0, "Other Mjölner\nMjölner\n".encode(), b"")
-        if durable:
-            assert "Mjölner" in argv
-            write_bytes(tmp_path / "saved.wiki", draft)
-        issue = "Rechecked" if durable else "Unverified"
-        return Result(0, b"" if durable else draft, f"Review Mjölner · {issue}".encode())
+        assert not durable
+        return Result(0, draft, "Review Mjölner · Unverified".encode())
 
     app = Shell(session=Session(offline=True), initial="unique", runner=run)
     async with app.run_test(size=(102, 30)) as pilot:
@@ -915,13 +911,6 @@ async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion
         assert browser.current == ("unique", "Mjölner")
         assert "Needs review" in screen_text(app)
         assert "Unverified" in screen_text(app)
-        await pilot.press("enter")
-        save = screen_of(app.screen, SaveNew)
-        save.destination.value = "saved.wiki"
-        await pilot.press("enter", "down", "enter")
-        assert "Needs review" in screen_text(app)
-        assert "Rechecked" in screen_text(app)
-        assert (tmp_path / "saved.wiki").read_bytes() == draft
 
 
 async def test_settings_theme_change_refreshes_choices_headers(tmp_path: Path) -> None:

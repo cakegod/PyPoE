@@ -626,14 +626,6 @@ class _BrowserViewMixin:
 
             require_scheduled(app_of(owner).push_screen(report, remember), "screen change")
 
-    def action_draft(self) -> None:
-        owner = _owner(self)
-        if owner.draft:
-            require_scheduled(
-                app_of(owner).push_screen(Readout("Wiki draft", owner.draft, kind="draft")),
-                "screen change",
-            )
-
     def action_save_new(self) -> None:
         owner = _owner(self)
         if not owner.current or not owner.ready or not owner.is_active or owner.submitted:
@@ -647,19 +639,14 @@ class _BrowserViewMixin:
             return
         kind, name = owner.current
         source = owner.source
-        info = "Included unique item database" if kind == "unique" else source.label
-        if owner.review_warning:
-            info = f"Needs review: {owner.review_warning}\n{info}"
+        if kind != "table":
+            return
         spec = SaveSpec(
             RESOURCES[kind],
-            plain_text(f"{name}\n{info}"),
-            "Export all rows." if kind == "table" else "Export the complete local wiki draft.",
-            ".json" if kind == "table" else "",
-            name.removesuffix(".dat")
-            if kind == "table"
-            else name.rsplit("/", 1)[-1]
-            if name.startswith("Metadata/")
-            else name,
+            plain_text(f"{name}\n{source.label}"),
+            "Export all rows.",
+            ".json",
+            name.removesuffix(".dat"),
         )
 
         selected = owner.matches.highlighted_option
@@ -1199,17 +1186,15 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
             return
         if self.preview_failed:
             yield ResourceAction("preview", "Retry preview", self.retry_preview, "refresh")
-        if self.ready:
+        if self.ready and self.table is not None:
             yield ResourceAction("save", "Save as…", self.action_save_new, "export")
-        if self.draft:
-            yield ResourceAction("draft", "View wikitext", self.action_draft, "draft")
-            if self._can_check_artwork():
-                yield ResourceAction(
-                    "artwork",
-                    app_of(self).session.artwork_action,
-                    self.action_artwork,
-                    "assets images icons",
-                )
+        if self._can_check_artwork():
+            yield ResourceAction(
+                "artwork",
+                app_of(self).session.artwork_action,
+                self.action_artwork,
+                "assets images icons",
+            )
         if self.current and self.current[0] == "gem" and self.source.build:
             yield ResourceAction("report", "View gem JSON", self.action_report, "source")
         if self.wiki_title():
@@ -1351,9 +1336,7 @@ class Browser(_BrowserSearchMixin, _BrowserActionMixin, _BrowserViewMixin, Appea
         self.picture.display = True
         self.body.display = False
         self.details.scroll_home(animate=False, immediate=True)
-        self._card_status(
-            "Gem card" if illustrated else "Published card · Saves use the local draft"
-        )
+        self._card_status("Gem card" if illustrated else "Published card")
         self.refresh_actions()
         if illustrated:
             self.diagnostics += "\n\nLocal draft · PoE2DB artwork · PoE2Wiki Fontin fonts"

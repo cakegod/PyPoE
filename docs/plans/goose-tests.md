@@ -82,7 +82,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/tui/test_review.py | 0 | 0 | 0 | 110 |
 | tests/unit/tui/test_runner.py | 0 | 0 | 0 | 11 |
 | tests/unit/tui/test_save.py | 0 | 0 | 0 | 3 |
-| tests/unit/tui/test_shell.py | 0 | 0 | 0 | 41 |
+| tests/unit/tui/test_shell.py | 0 | 0 | 0 | 40 |
 | tests/unit/tui/test_tables.py | 0 | 0 | 0 | 18 |
 | tests/unit/tui/test_wiki_session.py | 0 | 0 | 0 | 22 |
 | tests/unit/tui/test_wiki_updates_tui.py | 0 | 0 | 0 | 57 |
@@ -152,4 +152,4 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 39 | 3101 | 1 | 2009 |
+| Total | 39 | 3101 | 1 | 2008 |

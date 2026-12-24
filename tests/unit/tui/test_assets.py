@@ -646,7 +646,7 @@ def _theme_colors(screen: Browser) -> tuple[str, str]:
 
     return (
         rendered_color(screen, "All resources", icon_slot("all")),
-        rendered_color(screen, "Save as…", "Save as…"),
+        rendered_color(screen, "Technical details", "Technical details"),
     )
 
 
@@ -698,7 +698,7 @@ async def test_settings_theme_change_refreshes_browser_header_and_actions(
         assert screen.current == ("gem", "Ice Crash")
 
         before = _theme_colors(screen)
-        assert before == (semantic_color("all"), semantic_color("save"))
+        assert before == (semantic_color("all"), semantic_color("info"))
         await toggle_setting(app, pilot, "theme")
         assert app.screen is screen
         assert session.theme == "contrast"
@@ -706,7 +706,7 @@ async def test_settings_theme_change_refreshes_browser_header_and_actions(
         assert screen.current == ("gem", "Ice Crash")
         assert screen.matches.highlighted == selected
         after = _theme_colors(screen)
-        assert after == (semantic_color("all"), semantic_color("save"))
+        assert after == (semantic_color("all"), semantic_color("info"))
         assert after != before
         await _check_theme_panel_state(pilot, screen, selected)
         row = next(line for line in compositor(screen).render_strips() if "Ice Crash" in line.text)

@@ -304,7 +304,7 @@ class _CardBuilder:
 
     def __init__(self, kind: str, fields: dict[str, str]) -> None:
         if not (name := fields.get("name", "")):
-            raise ValueError("Item template has no name. See View wikitext.")
+            raise ValueError("Item template has no name.")
         self.kind = kind
         self.fields = fields
         self.color = RESOURCE_COLORS[kind]
@@ -400,7 +400,7 @@ def render_infobox(kind: str, draft: str, *, selected_name: str = "") -> Content
         if t.name.matches(("Item", "Template:Item"))
     ]
     if not cards:
-        raise ValueError("No complete Item template. See View wikitext.")
+        raise ValueError("No complete Item template.")
     if len(cards) == 1 and selected_name and str(cards[0]).partition("\n")[0] == selected_name:
         card = cards[0]
         body = str(card)[len(selected_name) :].lstrip("\n")

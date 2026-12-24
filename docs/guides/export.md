@@ -99,8 +99,7 @@ the same search and selection. Choose **Technical details** for paths and
 diagnostics.
 
 - Unique items use the included PoE 2 unique item database. Gems and base items use local PoE 2
-  files. Paste an exact `Metadata/…` ID to select by ID. **View wikitext** shows the
-  local draft. **View gem JSON** opens the gem source (up to 4 MiB;
+  files. Paste an exact `Metadata/…` ID to select by ID. **View gem JSON** opens the gem source (up to 4 MiB;
   **←→** changes pages). Gem details require a known build and a local index.
 - **Illustrated cards.** On Sixel or Kitty graphics terminals, active gems use
   the selected build's draft with a top-left skill icon, right-hand cover,
@@ -112,7 +111,7 @@ diagnostics.
   Cached and missing cards load automatically. You can still choose **Load online
   card…** from Actions; manual loading asks before fetching. Opening a website
   requires separate approval.
-  **Save as…** always exports the local draft. Multiple-variant
+  Multiple-variant
   drafts without a single title and unavailable cards stay in text mode.
 - The image renderer needs Chrome or Chromium. To install Playwright's browser
   explicitly, run `uv run --locked --extra tui playwright install chromium`.
@@ -164,9 +163,9 @@ Press **Enter** to cycle between styles, then choose **Save changes**.
 All styles keep the same text columns. Text labels and the focus bar remain
 visible without color. **High contrast** switches to a higher contrast theme.
 
-**Save as…** exports the local draft or all rows of a table, including when
-the preview shows a sample. Enter a new local file name (`.json` for tables)
-and press **Enter** to review.
+Use the [native browser](../../README.md#browse-without-python-linux) to view
+and save individual drafts. For tables, **Save as…** exports all rows, even
+when the preview shows a sample. Enter a new `.json` file name and press **Enter** to review.
 Select **Create file** to create the file and missing folders without overwriting
 existing files. PyPoE exports again, so changes since preview are included.
 If the header or a

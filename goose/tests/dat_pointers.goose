@@ -115,3 +115,24 @@ fn test_pointer_kinds(t: Test&) {
     var empty: game::Column[>..] = [];
     t.equal(game::open_dat("\x01\x00\x00\x00\xbb\xbb\xbb\xbb\xbb\xbb\xbb\xbb", empty, 4).width, 0);
 }
+
+fn test_unterminated_strings(t: Test&) {
+    for word in [4, 8] {
+        let fields = game::layout("Description:ref|string", word);
+        // Python's malformed fixture has one missing terminator byte.
+        for invalid in ["a\x00\x00\x00\x00", "a\x00\x00\x00", "a\x00", "\x00\xd8\x00\x00\x00\x00", "\x00\xdc\x00\x00\x00\x00", "a\x00\x00\x00\x00\x00"] {
+            var data: u8[>..] = [];
+            binary::write_u32le(data, 1);
+            pointer(data, word, 8);
+            data.push_n(0xbb, 8);
+            data.append(invalid);
+            let table = game::open_dat(data, fields, word);
+            t.equal(table.count, 1);
+            let expected = invalid == "a\x00\x00\x00\x00\x00";
+            t.equal(table.valid(0, fields[0]), expected);
+            let label, readable = table.text(0, fields[0]);
+            t.equal(readable, expected);
+            if expected { t.equal(label, "a"); }
+        }
+    }
+}

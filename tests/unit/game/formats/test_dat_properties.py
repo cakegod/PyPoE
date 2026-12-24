@@ -115,6 +115,7 @@ def test_string_list_uses_offsets_and_aligned_terminators(
         assert [child.data_start_offset for child in cell.children] == offsets
 
 
+@pytest.mark.ported("dat_pointers.goose")
 def test_unterminated_string_fails_and_releases_raw_bytes() -> None:
     spec = Specification(1, {_TABLE: TableSpec([Field("ref|string", name="Description")])})
     reader = Table(_TABLE, specification=spec)

@@ -9,6 +9,7 @@ import modifiers.worker;
 import records;
 import batch;
 import skill1;
+import skill1_projector;
 import monsters.exporter;
 import monsters.worker;
 import incursion.incursion;

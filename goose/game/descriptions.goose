@@ -119,7 +119,16 @@ fn index_groups(book: Descriptions&, text: u8[:], language: u8[:]) -> bool {
             book.paths.push(book.save(token[9..token.len - 1]));
             token = line(); continue;
         }
-        if token == "no_description" || token == "no_identifiers" { token = line(); continue; }
+        if token == "no_description" || token == "no_identifiers" || token == "has_identifiers" { token = line(); continue; }
+        // The legacy translator recognizes ordinary descriptions, not
+        // handed combat popup rows. Skip their body as a distinct block.
+        if starts_with(token, "handed_description ") {
+            token = line();
+            while token.len > 0 && token != "description" && !starts_with(token, "description ") &&
+                  !starts_with(token, "handed_description ") && !starts_with(token, "include ") &&
+                  !starts_with(token, "no_description ") { token = line(); }
+            continue;
+        }
         if starts_with(token, "no_description ") {
             let id = book.save(trim(token[15..]));
             book.link(file, id, -1);
@@ -279,7 +288,7 @@ fn match_groups(book: Descriptions&, file: i64, stats: Stat[:], quality: bool, h
     }
 }
 
-fn select_rule(group: StatGroup, stats: Stat[:], quality: bool, low: i64[>..]&, high: i64[>..]&, quality_mask: u64 = 0) -> StatRule, u64 {
+fn select_rule(group: StatGroup, stats: Stat[:], quality: bool, low: i64[>..]&, high: i64[>..]&, quality_mask: u64 = 0, quality_divisor: f64 = 50) -> StatRule, u64 {
     var missing: u64 = 0;
     for id, i in group.ids {
         var index = -1;
@@ -296,7 +305,7 @@ fn select_rule(group: StatGroup, stats: Stat[:], quality: bool, low: i64[>..]&, 
         var score = if rule.quality { cap } else { 0 };
         for bound, i in rule.bounds {
             let amount = if high[i] == 0 { low[i] } else { high[i] };
-            let value = if quality_slot(quality_mask, i) { bound.rating(amount / 50.0) } else { bound.rating(amount) };
+            let value = if quality_slot(quality_mask, i) { bound.rating(amount / quality_divisor) } else { bound.rating(amount) };
             if value <= 0 { score = -1; break; }
             score += value;
         }

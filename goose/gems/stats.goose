@@ -47,10 +47,15 @@ root struct SkillSamples {
 }
 
 fn base_stats(s: SkillData&, stat_set: i64, base: game::Stat[>..]&, ignored: const u8[:][>..]&, err: u8[>..]&, evidence: StatEvidence? = null) -> bool {
-    let names = s.index.stats[..];
+    return base_stat_rows(s.sets,s.index.stats[..],stat_set,base,ignored,err,evidence,true);
+}
+
+fn base_stat_rows(sets: game::Table&, names: const u8[:][:], stat_set: i64, base: game::Stat[>..]&, ignored: const u8[:][>..]&, err: u8[>..]&, evidence: StatEvidence?, ignored_column: bool) -> bool {
+
     let row = StatWindow { base, 0 };
     for key in ["ImplicitStats", "IgnoredStats"] {
-        let ids, ok = gem_list(s.sets, stat_set, key);
+        if key == "IgnoredStats" && !ignored_column { continue; }
+        let ids, ok = gem_list(sets, stat_set, key);
         if !ok { format(err, "Invalid ", key); return false; }
         for i in ids.count {
             if ids.missing(i) { continue; }
@@ -62,8 +67,8 @@ fn base_stats(s: SkillData&, stat_set: i64, base: game::Stat[>..]&, ignored: con
             }
         }
     }
-    let ids, good = gem_list(s.sets, stat_set, "ConstantStats");
-    let values, ok = gem_list(s.sets, stat_set, "ConstantStatsValues");
+    let ids, good = gem_list(sets, stat_set, "ConstantStats");
+    let values, ok = gem_list(sets, stat_set, "ConstantStatsValues");
     if !good || !ok || !row.skill_pairs("ConstantStats", ids, values, names, evidence) { err.append("Invalid constant stat slots."); return false; }
     return true;
 }
@@ -75,21 +80,25 @@ fn sample_stats(s: SkillData&, levels: GemLevels&, samples: SkillSamples&, evide
 }
 
 fn sample_rows(s: SkillData&, stat_set: i64, rows: i64[:], samples: SkillSamples&, err: u8[>..]&, evidence: StatEvidence? = null, visible: i64 = 0) -> bool {
-    let names = s.index.stats[..];
+    return sample_stat_rows(s.sets,s.rows,s.index.stats[..],stat_set,rows,samples,err,evidence,visible,true);
+}
+
+fn sample_stat_rows(sets: game::Table&, values: game::Table&, names: const u8[:][:], stat_set: i64, rows: i64[:], samples: SkillSamples&, err: u8[>..]&, evidence: StatEvidence?, visible: i64, ignored_column: bool) -> bool {
+
     var base: game::Stat[>..] = [];
-    if !base_stats(s, stat_set, base, samples.ignored, err, evidence) { return false; }
-    let floating = s.rows.column("FloatStats");
-    let resolved = s.rows.column("BaseResolvedValues");
-    let extra = s.rows.column("AdditionalStats");
-    let amounts = s.rows.column("AdditionalStatsValues");
+    if !base_stat_rows(sets,names,stat_set,base,samples.ignored,err,evidence,ignored_column) { return false; }
+    let floating = values.column("FloatStats");
+    let resolved = values.column("BaseResolvedValues");
+    let extra = values.column("AdditionalStats");
+    let amounts = values.column("AdditionalStatsValues");
     for row, i in rows {
         let target = StatWindow { samples.values, samples.values.len };
         samples.values.append(base);
         if row >= 0 {
-            let a, a_ok = s.rows.list(row, floating);
-            let b, b_ok = s.rows.list(row, resolved);
-            let c, c_ok = s.rows.list(row, extra);
-            let d, d_ok = s.rows.list(row, amounts);
+            let a, a_ok = values.list(row, floating);
+            let b, b_ok = values.list(row, resolved);
+            let c, c_ok = values.list(row, extra);
+            let d, d_ok = values.list(row, amounts);
             var review: StatEvidence? = null;
             if i < visible { review .= evidence; }
             if !a_ok || !b_ok || !c_ok || !d_ok || !target.skill_pairs("FloatStats", a, b, names, review) || !target.skill_pairs("AdditionalStats", c, d, names, review) {

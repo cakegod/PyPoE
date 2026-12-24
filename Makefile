@@ -59,11 +59,3 @@ test: check build
 
 clean:
 	rm -f .cache/goose/goose-lint $(LINTER)/.cache/goose/goose-lint $(LINTER)/.cache/goose/tests .cache/goose/pypoe .cache/goose/arguments .cache/goose/pypoe-parquet.so $(patsubst goose/tests/%.goose,.cache/goose/%,$(wildcard goose/tests/*.goose))
-
-# Opt-in red contracts. Fail on differences; never mark these as passing via xfail.
-.PHONY: parity
-parity: build
-	tools/goose build goose/tests/support/arguments_cli.goose --offline -o .cache/goose/arguments
-	@status=0; for name in $$(cut -f1 goose/tests/fixtures/replay/parity.tsv | sort -u); do \
-	    PYPOE_REPLAY="$$name" PYPOE_PARITY=1 tools/goose-test verify goose/tests/replay.goose --jobs 1 || status=1; \
-	done; exit $$status

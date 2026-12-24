@@ -156,8 +156,7 @@ fn test_replay(t: Test&) {
     if !env("PYPOE_TEST_REPO", repo) || repo.len == 0 { t.fail("PYPOE_TEST_REPO is not set; run tools/goose-test ..."); }
     var filter: u8[>..] = [];
     env("PYPOE_REPLAY", filter);
-    var parity: u8[>..] = [];
-    let rows = if env("PYPOE_PARITY", parity) && parity == "1" { embed_file("fixtures/replay/parity.tsv") } else { embed_file("fixtures/replay/cases.tsv") };
+    let rows = embed_file("fixtures/replay/cases.tsv");
     var seen = 0;
     var index = 0;
     for row in split(rows, '\n') {

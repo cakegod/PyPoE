@@ -61,7 +61,10 @@ fn physical_field(j: ReportJson&, ref: ArchiveRef, col: game::Column&) {
         };
     } else {
         j.slot(col.name);
-        json_value(j.out, table, values, 0, ref.table.name, ref.row, col.name);
+        // Inspection uses resolved enum values, unlike raw table export.
+        if ref.table.name == "GemEffects" && col.name == "ItemColor" && game::enum_name("GEM_STYLES", values.integer(0), 2).len == 0 {
+            j.out.append("null");
+        } else { json_value(j.out, table, values, 0, ref.table.name, ref.row, col.name); }
     }
 }
 

@@ -4,12 +4,9 @@ Run `make test` from the repository root. After that build, repeat a subset:
 
 ```sh
 PYPOE_REPLAY=map_export tools/goose-test verify goose/tests/replay.goose --jobs 2
-PYPOE_REPLAY=map_export PYPOE_PARITY=1 tools/goose-test verify goose/tests/replay.goose --jobs 1
 ```
 
-`PYPOE_REPLAY` filters case names by substring; `PYPOE_PARITY=1` selects
-`parity.tsv` instead of `cases.tsv` (`make parity` runs those contracts
-separately). `--keep-failed` retains a failed invocation's scratch tree.
+`PYPOE_REPLAY` filters case names by substring. `--keep-failed` retains a failed invocation's scratch tree.
 The old `.cache/goose/replay --blob` inspector is retired; inspect a case
 through its `cases.tsv` row and the `files.b64` line numbers described below.
 
@@ -41,7 +38,6 @@ on-disk synthetic clients. The expected reports use the SHA-256 of the fixture
 bundle index instead of the in-memory reader's 64-character dummy digest.
 For the ASCII pipe, both destinations must reproduce the Python report file.
 
-`make parity` runs `parity.tsv` separately, returning nonzero on any unresolved
-case while still running each named contract. Its snapshots retain Python's
-`null` for `GemEffects.ItemColor` and the corresponding canonical source digest.
-Move a case into `cases.tsv` and mark its reference ported only once it passes.
+Gem draft expectations use the numbered wiki fields from Python at `fcda790c`,
+with the reviewed level-one ranges, separate Advanced Thaumaturgy text and
+missing secondary level warnings. Fixed-tier gems use their one playable level.

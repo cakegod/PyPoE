@@ -1,3 +1,4 @@
+import gems from "../gems";
 import game from "../game";
 import storage from "../storage";
 import profiling from "../profiling";
@@ -81,6 +82,11 @@ fn investigate_entity(v: View&, a: u8[:][:]) {
     let mode = a[5];
     let node = v.entity(a[6]); let table = v.g.owner(node); let row = node - v.g.bases[table];
     print("entity\t", v.label(node), "\t", v.inputs[table].path);
+    if mode == "candidates" {
+        let level, valid = parse_int(a[7]); if !valid { abort("invalid item level"); }
+        v.candidates(node, level, a[1] == "1"); return;
+    }
+    if mode == "inspect" && v.specs[table].name == "Stats.dat" { v.descriptions(node); }
     if mode == "impact" {
         let hops, ok = parse_int(a[7]); if !ok || hops < 1 { abort("expected positive hop count"); }
         v.g.impact_many([node], hops) { hit, depth, via => print("impact\t", depth, "\t", v.label(hit as i32), "\t", v.label(via as i32)); };
@@ -117,5 +123,92 @@ fn investigate_entity(v: View&, a: u8[:][:]) {
             let fields = words(v.specs[table].description);
             let name, encoding, ok = split_once(fields[r.column], ':'); if name == a[7] { edge(e); }
         } else { edge(e); }
+    };
+}
+
+fn descriptions(v: View&, node: i32) {
+    let id = game::stat_alias(v.ids.identity(node));
+    for path in rule_paths() {
+        var book = game::Descriptions {};
+        if !read_rules(v.root, path, v.index, book) { print("unavailable\t", path); continue; }
+        var link = book.head(id);
+        while link >= 0 {
+            let entry = book.links[link]; link = entry.next;
+            if entry.group < 0 { print("suppressed\t", path, "\t", quoted(id)); continue; }
+            let group = book.groups[entry.group];
+            for rule, n in group.rules {
+                var args = str("");
+                for key, i in group.ids {
+                    let b = rule.bounds[i];
+                    format(args, "\t", quoted(key), "\t", b.low, "\t", b.high);
+                }
+                print("rule\t", path, "\t", entry.group, "\t", n, "\t", rule.quality, "\t", quoted(rule.template), "\t", quoted(rule.modifiers), args);
+            }
+        }
+    }
+}
+
+fn required_table(v: View&, name: u8[:]) -> i64 {
+    for spec, i in v.specs { if spec.name == name && v.inputs[i].rows >= 0 { return i; } }
+    abort(name);
+}
+fn required(t: game::Table&, field: u8[:]) -> game::Column {
+    let c = t.column(field); if c.size == 0 { abort(field); } return c;
+}
+fn scalar_at(t: game::Table&, row: i64, c: game::Column) -> i64 {
+    let x = t.cells(row, c); if x.missing(0) { abort(c.name); } return x.integer(0);
+}
+
+// Evaluate base, inherited and default tags. Special crafting
+// methods can change the tag set, domain, weights and available families.
+fn candidates(v: View&, node: i32, level: i64, first: bool) {
+    let base = v.required_table("BaseItemTypes.dat"); let mods = v.required_table("Mods.dat"); let tags = v.required_table("Tags.dat");
+    if v.g.owner(node) != base || level < 1 { abort("expected Item and positive item level"); }
+    let row = node - v.g.bases[base];
+    var active: bool[>..] = []; active.resize(v.inputs[tags].rows, false);
+    let fallback = v.ids.resolve(v.g.bases[tags], active.len, "default");
+    if fallback < 0 { abort("missing or ambiguous default tag"); }
+    active[fallback - v.g.bases[tags]] = true;
+    var domain = -1;
+    v.with_table(base) { t =>
+        domain = scalar_at(t, row, required(t, "ModDomain"));
+        let parent, good = t.text(row, required(t, "InheritsFrom"));
+        if !good { abort("invalid item parent"); }
+        var inherited = str(""); var help = str(""); var err = str("");
+        if !gem_it_chain(v.root, v.index, v.ids.identity(node), inherited, help, false, err) ||
+           !gem_it_chain(v.root, v.index, parent, inherited, help, true, err) { abort(err); }
+        for entry in split(inherited, ',') {
+            let tag = trim(entry); if tag.len == 0 { continue; }
+            let hit = v.ids.resolve(v.g.bases[tags], active.len, tag);
+            if hit < 0 { abort(str("unknown inherited tag: ", tag)); }
+            active[hit - v.g.bases[tags]] = true;
+            print("inherited\t", quoted(parent), "\t", v.label(hit as i32));
+        }
+        let refs, ok = t.list(row, required(t, if first { "TagsKeys" } else { "Tags" }));
+        if !ok { abort("invalid item tags"); }
+        for i in refs.count {
+            let tag = refs.integer(i);
+            if refs.missing(i) || tag < 0 || tag >= active.len { abort("invalid item tag"); }
+            active[tag] = true;
+        }
+    };
+    v.with_table(mods) { t =>
+        let gen = required(t, "GenerationType"); let dom = required(t, "Domain");
+        let min_level = required(t, "Level"); let max_level = required(t, "MaxLevel");
+        let spawn = required(t, if first { "SpawnWeight_TagsKeys" } else { "SpawnWeight_Tags" });
+        let values = t.column("SpawnWeight_Values");
+        if values.size == 0 { abort("no declared SpawnWeight_Values for this build"); }
+        for r in t.count {
+            let code = scalar_at(t, r, gen);
+            if (code != 1 && code != 2) || scalar_at(t, r, dom) != domain { continue; }
+            let low = scalar_at(t, r, min_level); let high = scalar_at(t, r, max_level);
+            if level < low || level > high { continue; }
+            let keys, valid = t.list(r, spawn); let weights, ok = t.list(r, values);
+            let slot = if valid && ok { profiling::spawn_slot(keys, weights, active) } else { -2 };
+            let mod = v.g.bases[mods] + r as i32;
+            if slot == -2 { print("unresolved\t", v.label(mod), "\tspawn weights"); }
+            if slot < 0 || weights.integer(slot) <= 0 { continue; }
+            print("candidate\t", v.label(mod), "\t", if code == 1 { "prefix" } else { "suffix" }, "\t", low, "\t", high, "\t", v.inputs[mods].path, "\t", spawn.name, "\t", slot, "\t", v.label(v.g.bases[tags] + keys.integer(slot) as i32), "\t", weights.integer(slot));
+        }
     };
 }

@@ -1,4 +1,5 @@
 namespace profiling;
+import game from "../game";
 import std;
 
 // One occurrence, two linked indexes. IDs are local to the reported build
@@ -211,6 +212,18 @@ fn resolve(ids: Identities&, base: i64, rows: i64, key: u8[:]) -> i64 {
         if ids.identity(base + row) != key { continue; }
         if hit >= 0 { return -2; }
         hit = base + row;
+    }
+    return hit;
+}
+
+// A zero-weight match blocks fallback. A broken pair is not "no matching tag".
+fn spawn_slot(tags: game::Cells, weights: game::Cells, active: bool[:]) -> i64 {
+    if tags.count != weights.count { return -2; }
+    var hit = -1;
+    for i in tags.count {
+        let id = tags.integer(i);
+        if tags.missing(i) || weights.missing(i) || id < 0 || id >= active.len { return -2; }
+        if hit < 0 && active[id] { hit = i; }
     }
     return hit;
 }

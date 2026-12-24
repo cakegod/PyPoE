@@ -1,4 +1,5 @@
 import .knowledge;
+import gems from "../gems";
 // Offline developer tool. See docs/plans/data-integrity.md for the report contract.
 import formats from "../formats";
 import game from "../game";
@@ -876,11 +877,11 @@ fn main() {
     let kg = a.len >= 6 && a[4] == "kg";
     let report = if kg { a[5] } else { "" };
     let summary = report == "coverage" || report == "unresolved";
-    let knowledge = kg && ((summary && a.len == 6) || (a.len == 7 && (report == "inspect" || report == "sources")) || (a.len == 8 && (report == "path" || report == "impact" || report == "explain")));
+    let knowledge = kg && ((summary && a.len == 6) || (a.len == 7 && (report == "inspect" || report == "sources")) || (a.len == 8 && (report == "candidates" || report == "path" || report == "impact" || report == "explain")));
     let mode_ok = knowledge || payload || historical || a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover" || a[4] == "suggest")) ||
         (a.len == 7 && a[4] == "references") || (a.len == 8 && a[4] == "impact");
     if !mode_ok || (a[1] != "1" && a[1] != "2") || !source::valid_patch(a[2]) || !is_dir(a[3]) {
-        abort("expected GAME (1 or 2), PATCH and existing client directory [kg coverage|kg unresolved|kg inspect ENTITY|kg sources ENTITY|kg path ENTITY ENTITY|kg explain ENTITY COLUMN|kg impact ENTITY HOPS|payload|graph|edges|recover|evolve OLD_PATCH OLD_ROOT|trace OLD_PATCH OLD_ROOT OLD_ROW NEW_ROW|diff OLD_PATCH OLD_ROOT|investigate OLD_PATCH OLD_ROOT|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
+        abort("expected GAME (1 or 2), PATCH and existing client directory [kg coverage|kg unresolved|kg inspect ENTITY|kg sources ENTITY|kg candidates ITEM LEVEL|kg path ENTITY ENTITY|kg explain ENTITY COLUMN|kg impact ENTITY HOPS|payload|graph|edges|recover|evolve OLD_PATCH OLD_ROOT|trace OLD_PATCH OLD_ROOT OLD_ROW NEW_ROW|diff OLD_PATCH OLD_ROOT|investigate OLD_PATCH OLD_ROOT|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
     }
     let id = if a[1] == "1" { 1 } else { 2 };
     let root = a[3];
@@ -904,7 +905,7 @@ fn main() {
         ends.push(paths.len);
     }
     var index = storage::Index {};
-    if diff && id == 2 { paths.append(rule_paths()); }
+    if (diff && id == 2) || report == "inspect" { paths.append(rule_paths()); }
     if kg {
         if !storage::index_data(root, paths, index) { abort("invalid bundle index"); }
         print("build\t", id, "\t", a[2], "\t", game::layout_digest_for(id, a[2]));

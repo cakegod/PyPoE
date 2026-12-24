@@ -259,3 +259,15 @@ fn test_entity_lookup(t: Test&) {
     t.equal(ids.resolve(4, 1, "foo"), 4);
     t.equal(ids.resolve(0, 4, "absent"), -1);
 }
+
+fn test_first_spawn_weight(t: Test&) {
+    let refs: u8[3] = [2, 1, 0]; let values: u8[3] = [0, 7, 9];
+    let tags = game::Cells { refs, game::Kind.Unsigned, 3, 1, 4 };
+    let weights = game::Cells { values, game::Kind.Unsigned, 3, 1, 4 };
+    let short = game::Cells { values[..1], game::Kind.Unsigned, 1, 1, 4 };
+    t.equal(profiling::spawn_slot(tags, weights, [true, true, true]), 0);
+    t.equal(profiling::spawn_slot(tags, weights, [true, true, false]), 1);
+    t.equal(profiling::spawn_slot(tags, weights, [false, false, false]), -1);
+    t.equal(profiling::spawn_slot(tags, short, [true, true, true]), -2);
+    t.equal(profiling::spawn_slot(tags, weights, [true]), -2);
+}

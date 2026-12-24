@@ -599,3 +599,24 @@ fn test_local_items(t: Test&) {
     var s = Suite { test: t, repo: repo[..] };
     local_items(s, client);
 }
+
+fn test_guided_gem(t: Test&) {
+    var roots: u8[>..] = [];
+    if !env("PYPOE_TEST_POE2_CLIENT", roots) || roots.len == 0 {
+        t.skip("set PYPOE_TEST_POE2_CLIENT to a local English build for guided gem export");
+        return;
+    }
+    let repo = project_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    let lines = split(roots, '\n');
+    let client = trim(lines[0]);
+    let opts = str("|--data-dir|", client, "|Ice Nova");
+    let expected, log = s.run(str("--offline|gem|export", opts));
+    s.setup("draft.wiki", "Keep this");
+    let dir = s.folder();
+    let draft, err = s.run(str("--offline|start|gem", opts), 0, "draft.wiki\n-\n");
+    t.contains(err, "already exists");
+    t.contains(draft, "Ice Nova");
+    t.equal(draft, expected);
+    t.equal(load(t, str(dir, "/draft.wiki")), "Keep this");
+}

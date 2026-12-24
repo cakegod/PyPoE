@@ -311,18 +311,19 @@ fn discover(options: Selection&, resource: u8[:], query: u8[:], interactive: boo
         let index = pick(choices, choices.len, query, example, resource);
         if index < 0 { return false; }
         let name = choices[index].name;
-        if resource == "item" {
-            let terms: const u8[:][]    = [name];
-            let none:  const u8[:][>..] = [];
-            let req = WikiRequest { "item", 2, terms[..], none[..], none[..], none[..], "", false };
-            let selected = Selection { folder, locale, patch, profile, false };
-            let done = destination(name, "item") { path => wiki_export(selected, req, path, false, true, false, MapOptions {}); };
-            return done;
-        }
-        write_stderr(str("\nSelected ", name, "\nNo draft saved. Render with Python:\npython -m pypoe --offline ", resource, " export --data-dir ", quoted(folder), " --language ", quoted(locale)));
-        if requested.len > 0 { write_stderr(str(" --patch ", quoted(requested))); }
-        write_stderr(str(" -- ", quoted(name), "\n"));
-        return true;
+        let selected = Selection { folder, locale, patch, profile, options.debug };
+        let done = destination(name, resource) { path =>
+            if resource == "gem" {
+                var gem = GemArguments { GemSelector.Name { name } };
+                gem_command(selected, gem, "gem export", path, false, true);
+            } else {
+                let terms: const u8[:][]    = [name];
+                let none:  const u8[:][>..] = [];
+                let req = WikiRequest { "item", 2, terms[..], none[..], none[..], none[..], "", false };
+                wiki_export(selected, req, path, false, true, false, MapOptions {});
+            }
+        };
+        return done;
     }
     let hits = search(choices, choices.len, query);
     for hit in hits { print(choices[hit.index].name); }

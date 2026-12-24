@@ -182,6 +182,7 @@ def _execute(argv: Sequence[str]) -> int:
         task.print_help()
         return 0
 
+    args.argv = argv
     _validate_task(task, typed)
     if typed.task == "gem":
         _validate_gem(task, typed)

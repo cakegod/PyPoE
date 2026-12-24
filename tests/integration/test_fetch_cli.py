@@ -491,9 +491,6 @@ async def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
                 "pypoe.cli.commands.export.TemporaryDirectory",
                 "pypoe.cli.commands.gem_package.TemporaryDirectory",
                 "pypoe.cli.commands.gem_package.CdnFileSystem",
-                "pypoe.wiki.poe2.gems.cache.fingerprint",
-                "pypoe.wiki.poe2.gems.cache.read",
-                "pypoe.wiki.poe2.gems.cache.store",
             ):
                 guard.setattr(symbol, unexpected)
             assert exporter_cli(*named.argv) == baseline

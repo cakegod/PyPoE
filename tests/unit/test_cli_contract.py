@@ -700,7 +700,7 @@ def test_existing_destinations_fail_before_export_work(
 ) -> None:
     from argparse import Namespace
 
-    from pypoe.cli.commands import gem_audit, gem_package, gem_review, tables
+    from pypoe.cli.commands import gem_package, tables
     from pypoe.table_export.plan import DatExportError
 
     parser = _parser
@@ -714,10 +714,9 @@ def test_existing_destinations_fail_before_export_work(
     def no_data(*_args: object, **_kwargs: object) -> NoReturn:
         raise AssertionError("game data read before destination check")
 
-    monkeypatch.setattr(gem_audit, "gem_source", no_data)
-    args = Namespace(output=existing, format="json", baseline=None, fail_on_change=False)
-    with pytest.raises(ValueError, match="already exists"):
-        pytest.fail(str(gem_audit.audit(cast("gem_audit.GemAuditArgs", cast("object", args)))))
+    result = exporter_cli("gem", "check", "-o", existing)
+    assert result.returncode == 1
+    assert "already exists" in result.stderr
     existing_package = tmp_path / "existing package"
     existing_package.mkdir()
     monkeypatch.setattr(gem_package, "gem_source", no_data)
@@ -732,10 +731,6 @@ def test_existing_destinations_fail_before_export_work(
                 )
             )
         )
-    monkeypatch.setattr(gem_review, "gem_source", no_data)
-    args = parser().parse_args(["gem", "inspect", "Ice Nova", "-o", str(existing)])
-    with pytest.raises(ValueError, match="already exists"):
-        pytest.fail(str(gem_review.review(cast("gem_review.GemReviewArgs", cast("object", args)))))
     fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/minimal_data"
     table = parser().parse_args(
         [

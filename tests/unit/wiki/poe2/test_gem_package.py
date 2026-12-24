@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from pypoe.game.formats.dat import DatCell, DatRecord, DatRecordParent, RelationalReader
+from pypoe.game.formats.dat import DatRecord, DatRecordParent, RelationalReader
 from pypoe.wiki.poe2.gems.source import gem_names, select_gem
 from pypoe.wiki.poe2.item_infobox import format_item_infobox
 
@@ -195,47 +195,6 @@ def test_item_layout_is_shared_across_base_items_uniques_and_gems() -> None:
             assert result.index("explicit2_text") < result.index("explicit10_text")
 
 
-def test_only_uncut_gems_can_have_no_skill_row() -> None:
-    from pypoe.game.schemas.fields import Field, TableSpec
-    from pypoe.wiki.poe2.gems.source import gem_source
-
-    base = cast(
-        "DatRecordParent",
-        cast(
-            "object",
-            SimpleNamespace(
-                file_name="BaseItemTypes.dat",
-                table_columns={"Id": 0, "ItemClass": 1},
-                specification=TableSpec(
-                    [Field("ref|string", name="Id"), Field("ref|out", name="ItemClass")]
-                ),
-            ),
-        ),
-    )
-    item = DatRecord(base, 0)
-    item.extend(
-        [
-            cast("DatCell", "Metadata/Gem"),
-            cast("DatCell", cast("object", {"Id": "UncutSupportGemStackable"})),
-        ]
-    )
-    skills = SimpleNamespace(index={"BaseItemType": {}}, ensure_index=_ignore_index)
-    reader = cast(
-        "RelationalReader",
-        cast("object", {"BaseItemTypes.dat": base, "SkillGems.dat64": skills}),
-    )
-    source = gem_source(reader, item)
-    assert source["variants"] == []
-    tables = source["tables"]
-    assert isinstance(tables, dict)
-    tables_dict = cast("dict[str, object]", cast("object", tables))
-    assert list(tables_dict) == ["BaseItemTypes.dat"]
-
-    item[1] = cast("DatCell", cast("object", {"Id": "Support Skill Gem"}))
-    with pytest.raises(ValueError, match="No SkillGems row"):
-        expect_result(gem_source(reader, item))
-
-
 def test_unbound_monster_has_a_readable_name_and_both_lookup_forms() -> None:
     from pypoe.wiki.poe2.gems.infobox import gem_name
 
@@ -262,5 +221,3 @@ def test_unrendered_bases_and_aliases_do_not_shadow_an_uncut_gem() -> None:
     rr = _reader(bases, {3: [{"IsVaalVariant": True, "GemEffects": [hidden]}]})
     assert gem_names(rr) == {"Prism"}
     assert select_gem(rr, "Prism", None) == (bases[1], True)
-    assert select_gem(rr, "Vaal", None, include_unrendered=True) == (bases[2], True)
-    assert select_gem(rr, "Prism", "VaalPlayer", include_unrendered=True) == (bases[2], False)

@@ -5,22 +5,25 @@ from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 from typing import cast
-lazy from collections.abc import Callable
+lazy from collections.abc import Callable, Sequence
 
 from pypoe import __version__
 from pypoe.cli.arguments import (
     CommandGroup,
     CommandParser,
     Completion,
+    add_destination,
+    add_file,
     add_flag,
     add_output_dir,
     add_text,
     add_wiki_source,
     nonblank,
+    nonblank_path,
     register_argument,
     register_command,
 )
-from pypoe.cli.data_paths import add_data_arguments
+from pypoe.cli.data_paths import add_data_arguments, add_read_language
 from pypoe.export.catalog import RESOURCES as CATALOG
 from pypoe.export.catalog import SELECTORS
 from pypoe.export.resources import DRAFT_EXAMPLES, RESOURCES
@@ -203,20 +206,78 @@ def _local(kind: str, resource: CommandParser) -> None:
     )
 
 
-def _gem_check(task: CommandParser) -> None:
-    from pypoe.cli.commands.gem_audit import add_arguments
+def _native(args: argparse.Namespace) -> int:
+    from pypoe.game.source import native
 
-    add_arguments(task)
+    # The console runner already applied --mem to this process and its children.
+    words = iter(cast("Sequence[str]", args.argv))
+    command: list[str] = []
+    for word in words:
+        if word == "--":
+            command.extend((word, *words))
+            break
+        if word == "--mem":
+            _ = next(words)
+        elif not word.startswith("--mem="):
+            command.append(word)
+    return native.run(*command, report=True).returncode
+
+
+def _gem_check(parser: CommandParser) -> None:
+    add_destination(parser)
+    register_argument(
+        parser,
+        "--format",
+        choices=("summary", "json"),
+        default="summary",
+        help="Output format (default: summary)",
+    )
+    register_argument(
+        parser,
+        "--baseline",
+        type=nonblank_path,
+        metavar="REPORT.json",
+        help="Compare with a previous error-free gem audit",
+    )
+    add_flag(parser, "--fail-on-change", "Exit nonzero on any difference from --baseline")
+
+
+def _gem_inspect(command: CommandParser) -> None:
+    add_destination(command)
+    add_read_language(command)
+    add_file(command, "--article", "Unmodified UTF-8 article wikitext")
+    register_argument(
+        command,
+        "--base-revision",
+        type=int,
+        metavar="ID",
+        help="Wiki revision of the article snapshot",
+    )
 
 
 def _gem_export(task: CommandParser, *, package: bool) -> None:
-    from pypoe.cli.commands.gem_package import add_arguments
+    add_text(
+        task,
+        "--effect",
+        "ID",
+        "Select one exact granted-effect ID (default: all matching variants)",
+    )
+    if package:
+        from pypoe.cli.commands.gem_package import export_gem_package
 
-    add_arguments(task, package=package)
+        add_output_dir(task, "Save wikitext and art in a new directory", required=True)
+        add_read_language(task)
+        add_flag(
+            task, "--allow-download", "Download missing artwork bundles from the matching game CDN"
+        )
+        task.set_defaults(func=export_gem_package, needs_config=True)
+    else:
+        add_destination(task, directory=True)
+        task.set_defaults(allow_download=False)
+        add_read_language(task)
 
 
 def _gems(gem: CommandParser) -> None:
-    from pypoe.cli.commands import gem_review
     from pypoe.cli.commands.data import add_find
 
     actions = gem.commands("action")
@@ -230,7 +291,7 @@ def _gems(gem: CommandParser) -> None:
         ),
         (
             "inspect",
-            gem_review.add_arguments,
+            _gem_inspect,
             "Read raw game records as JSON",
             'inspect "Ice Nova"',
         ),
@@ -254,6 +315,8 @@ def _gems(gem: CommandParser) -> None:
             description=summary,
             epilog=("Examples" if "\n" in example else "Example") + f":\n  pypoe gem {example}",
         )
+        if name != "package":
+            task.set_defaults(func=_native)
         if name != "check":
             selection = task.add_mutually_exclusive_group(required=True)
             register_argument(

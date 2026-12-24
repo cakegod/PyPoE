@@ -18,9 +18,7 @@ pypoe gem export "Ice Nova" --patch BUILD
 
 Add `--data-dir DIR` to the gem commands to use a local client. Verify its
 build independently if it has no cache manifest. Keep the build, index hash,
-language and exporter revision with the review. For verified downloaded builds,
-`gem export` and `gem check` can update a disposable `gem-exports.sqlite3`
-cache alongside the manifest. An explicit `--data-dir` skips this cache.
+language and exporter revision with the review.
 
 ## Compare patches
 

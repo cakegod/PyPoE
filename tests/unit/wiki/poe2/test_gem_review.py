@@ -10,7 +10,6 @@ from pypoe.wiki.poe2.gems.infobox import compact_gem
 from pypoe.wiki.poe2.item_infobox import format_item_infobox
 from pypoe.wiki.poe2.publishing.article_review import editable_field, merge_gem, review_article
 
-from ._access import get_attribute
 from ._checks import expect_result
 
 if TYPE_CHECKING:
@@ -64,31 +63,6 @@ def test_falling_thunder_legacy_round_trip_and_selective_update() -> None:
         "stat_text",
     }
     assert "-Manually maintained prose." not in result.diff
-
-
-def test_inspect_article_report_has_differences_but_no_edit_proposal() -> None:
-    from pypoe.cli.commands import gem_review
-
-    original = FIXTURE.read_text(encoding="utf-8")
-    generated = candidate(original) | {"stat_text": "Changed"}
-    compare = cast(
-        "Callable[..., dict[str, object]]", get_attribute(gem_review, "_article_comparison")
-    )
-    report = compare(original, "generated text", generated, FALLING_THUNDER, 123)
-    assert set(report) == {
-        "base_revision",
-        "source_sha256",
-        "generated_sha256",
-        "field_differences",
-    }
-    assert report["base_revision"] == BASE_REVISION
-    raw = report["field_differences"]
-    assert isinstance(raw, list)
-    differences = cast("list[object]", raw)
-    assert any(
-        isinstance(row, dict) and cast("dict[str, object]", row).get("field") == "stat_text"
-        for row in differences
-    )
 
 
 def _append_template(text: str) -> str:

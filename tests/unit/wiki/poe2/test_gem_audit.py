@@ -2,11 +2,9 @@ from collections import UserDict
 from collections.abc import Callable, Iterator, Mapping
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast, override
-lazy from pathlib import Path
 
 import pytest
 
-from pypoe.cli.commands import gem_audit
 from pypoe.export.result import ExporterResult
 from pypoe.wiki.model import POE2, Record
 from pypoe.wiki.poe2 import gem_projection as projection
@@ -497,38 +495,6 @@ def test_implicit_flag_is_presence_only_even_if_repeated_in_the_source() -> None
     assert check_stats(fields, owner, {1: level}, []) == [
         {"severity": "review", "check": "repeated_implicit_flags", "stats": ["never_freeze"]}
     ]
-
-
-def test_audit_can_pipe_json_and_still_signal_errors(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    import json
-    from collections import Counter
-
-    from pypoe.cli.frontend import main_cli
-
-    def fake_pin(*_args: object) -> str:
-        return "a" * 64
-
-    build = projection.GemBuild([], {}, Counter(error=1), 0)
-
-    def fake_project(*_args: object, **options: object) -> projection.GemBuild:
-        assert options["retain_text"] is False
-        return build
-
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(gem_audit, "pinned_index_sha256", fake_pin)
-    monkeypatch.setattr(gem_audit, "project_gems", fake_project)
-    assert (
-        main_cli(
-            ["gem", "check", "--data-dir", ".", "--patch", "1.0.0.1", "--format", "json", "-o", "-"]
-        )
-        == 1
-    )
-    out, err = capsys.readouterr()
-    assert json.loads(out)["counts"] == {"error": 1}
-    assert "Checking PoE 2 gems" in err
-    assert not (tmp_path / "-").exists()
 
 
 @pytest.mark.ported("gem_audit.goose")

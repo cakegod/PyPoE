@@ -1,20 +1,12 @@
-"""Disposable, local wikitext index. Never used for verification or artwork."""
+"""Fingerprint game data and renderer dependencies for terminal previews."""
 
 import hashlib
-import json
-import sqlite3
-from collections import Counter
-from contextlib import closing
 from pathlib import Path
-from typing import cast
 
 from pypoe import DIR, __version__
 from pypoe.game.source.manifest import load_manifest
 from pypoe.game.storage.bundle import Index
 from pypoe.support.fingerprint import fingerprint_paths, fingerprint_tree
-from pypoe.wiki.poe2.gems.infobox import gem_name
-
-_ALIAS_COLLISION_LIMIT = 2
 
 # Explicit runtime dependency manifests for gem exports and TUI previews.
 # Include every production module and resource that can change rendered output,
@@ -93,9 +85,7 @@ _BUNDLED_DEPENDENCIES = (
 
 _GEM_ONLY_DEPENDENCIES = (
     "cli/arguments.py",
-    "cli/commands/gem_audit.py",
     "cli/commands/gem_package.py",
-    "cli/commands/gem_review.py",
     "cli/data_paths.py",
     "cli/destinations.py",
     "export/__init__.py",
@@ -109,6 +99,7 @@ _GEM_ONLY_DEPENDENCIES = (
     "game/simulation/poe2_formulas.py",
     "game/source/cdn_filesystem.py",
     "game/source/discovery.py",
+    "game/source/native.py",
     "game/text.py",
     "resources/__init__.py",
     "support/arguments.py",
@@ -230,83 +221,3 @@ def fingerprint(root: Path, build: str, language: str) -> str | None:
         return _manifest_fingerprint(root, build, language)
     except OSError:
         return None
-
-
-def query_key(name: str, effect: str | None = None) -> str:
-    if not name.casefold().startswith("metadata/"):
-        name = name.casefold()
-    return json.dumps([name, effect])
-
-
-def read(root: Path, version: str | None, query: str) -> str | None:
-    path = root / "gem-exports.sqlite3"
-    if not version or not path.is_file():
-        return None
-    try:
-        with closing(
-            sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=0)
-        ) as db:
-            row = cast(
-                "tuple[object, object] | None",
-                db.execute(
-                    "SELECT text, digest FROM exports WHERE version=? AND query=?",
-                    (version, query),
-                ).fetchone(),
-            )
-            if row is not None:
-                text, digest = row
-                if (
-                    isinstance(text, str)
-                    and isinstance(digest, str)
-                    and hashlib.sha256(text.encode()).hexdigest() == digest
-                ):
-                    return text
-    except sqlite3.Error, OSError:
-        pass
-    return None
-
-
-def store(root: Path, version: str | None, entries: dict[str, str]) -> None:
-    if not version or not entries:
-        return
-    try:
-        with closing(sqlite3.connect(root / "gem-exports.sqlite3", timeout=0)) as db, db:
-            db.execute(
-                "CREATE TABLE IF NOT EXISTS exports (query TEXT PRIMARY KEY, version TEXT, text TEXT, digest TEXT)"
-            ).close()
-            db.executemany(
-                "INSERT OR REPLACE INTO exports VALUES (?,?,?,?)",
-                (
-                    (query, version, text, hashlib.sha256(text.encode()).hexdigest())
-                    for query, text in entries.items()
-                ),
-            ).close()
-    except sqlite3.Error, OSError:
-        pass  # Read-only or busy cache: the client export still succeeds.
-
-
-class AuditCache:
-    """Stage successful renders until the full audit is known to be error-free."""
-
-    def __init__(self) -> None:
-        self.exports: dict[str, str] = {}
-        self.aliases: Counter[str] = Counter()
-
-    def collect(self, metadata: str, name: str, aliases: set[str], text: str | None) -> None:
-        # A held draft still makes another base's matching alias ambiguous.
-        self.aliases.update(query_key(alias) for alias in aliases)
-        if text is None:
-            return
-        for key in (metadata, name, gem_name(name)):
-            self.exports[query_key(key)] = text
-
-    def save(self, root: Path, version: str) -> None:
-        store(
-            root,
-            version,
-            {
-                key: text
-                for key, text in self.exports.items()
-                if self.aliases[key] < _ALIAS_COLLISION_LIMIT
-            },
-        )

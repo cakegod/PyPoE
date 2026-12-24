@@ -1,25 +1,12 @@
 """Build a local, editable PoE 2 gem package without accessing the wiki."""
 
 import json
-from collections.abc import Generator, Mapping, Sequence
-from contextlib import contextmanager
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Protocol, cast, final
-lazy import argparse
 
-from pypoe.cli.arguments import (
-    add_destination,
-    add_flag,
-    add_output_dir,
-    add_text,
-    file_or_stdout,
-    new_directory,
-    page_filename,
-    write_output,
-)
-from pypoe.cli.data_paths import add_read_language, gem_source, read_language
+from pypoe.cli.data_paths import gem_source, read_language
 from pypoe.cli.destinations import Destination
 from pypoe.export import context as export_context
 from pypoe.export.catalog import BuilderCommand
@@ -33,7 +20,6 @@ from pypoe.wiki.images import decode_dds
 from pypoe.wiki.item_infobox import format_wiki_gem
 from pypoe.wiki.poe2.card_art import asset_stem, card_images
 from pypoe.wiki.poe2.gem_projection import build_gem_drafts
-from pypoe.wiki.poe2.gems import cache as gem_cache
 from pypoe.wiki.poe2.gems.source import RowLike, gem_variants
 lazy from pypoe.export.context import DataContext
 lazy from pypoe.export.draft import Draft
@@ -45,64 +31,14 @@ lazy from pypoe.game.storage.bundle import Index
 class GemPackageArgs(Protocol):
     """Typed values produced by argparse for gem package exports."""
 
-    all: bool
     allow_download: bool
     data_dir: str | None
     debug: bool
     effect: str | None
     gem: str
     language: Language | None
-    output: Path | None
-    output_dir: Path | None
+    output_dir: Path
     patch: PatchVersion | None
-
-
-def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
-    add_text(
-        parser,
-        "--effect",
-        "ID",
-        "Select one exact granted-effect ID (default: all matching variants)",
-    )
-    if package:
-        add_output_dir(parser, "Save wikitext and art in a new directory", required=True)
-        add_read_language(parser)
-        add_flag(
-            parser,
-            "--allow-download",
-            "Download missing artwork bundles from the matching game CDN",
-        )
-        parser.set_defaults(output=None)
-    else:
-        add_destination(parser, directory=True)
-        add_read_language(parser)
-        parser.set_defaults(allow_download=False)
-    parser.set_defaults(func=export_gem_package, needs_config=True)
-
-
-def _export_all(context: DataContext, output: Path, digest: str, *, debug: bool) -> int:
-    from pypoe.wiki.inventory import build_inventory
-
-    with new_directory(output) as folder:
-        inventory = build_inventory(context, {"gems"}, folder, digest, debug=debug)
-        pages = inventory.pages["gems"]
-        for index, page in enumerate(pages, 1):
-            # Display names repeat even when the underlying variants are distinct.
-            name = page_filename(page.title, "Gem")[:55].rstrip(" .")
-            flag = " - review" if page.hold else ""
-            with (folder / f"{name} ({index:04d}){flag}.wiki").open("x", encoding="utf-8") as file:
-                line = page.text.rstrip() + "\n"
-                if file.write(line) != len(line):
-                    raise OSError(f"Short write for {name}")
-    if held := sum(bool(page.hold) for page in pages):
-        review(
-            f"needed: {held:,} of {len(pages):,} gem drafts. Check {output / 'gems.json'} for details."
-        )
-    console(f"Saved {len(pages):,} gem drafts in {output}. Check gems.json before publishing.")
-    if inventory.failures or not pages:
-        console(f"Incomplete export. Check {output / 'gems.json'} for missing gems.")
-        return 1
-    return 0
 
 
 class _RowLike(Protocol):
@@ -115,53 +51,9 @@ def _record(value: object, field: str) -> _RowLike:
     return cast("_RowLike", value)
 
 
-@dataclass(slots=True)
-class _ExportSetup:
-    target: Path | None
-    output: Path | None
-    package_destination: Destination
-    destination: Destination
-    root: Path
-    patch: PatchVersion
-    language: Language
-
-
-def _prepare_export(args: GemPackageArgs) -> _ExportSetup:
-    target = file_or_stdout(args.output)
-    output = args.output_dir
-    package_destination = Destination(
-        output, kind="directory", message="Gem output already exists: {path}"
-    )
-    package_destination.check()
-    destination = Destination(target)
-    if target and getattr(args, "all", False):
-        destination.check()
-    root, patch = gem_source(args)
-    args.patch = patch
-    language = read_language(args)
-    return _ExportSetup(target, output, package_destination, destination, root, patch, language)
-
-
-@contextmanager
-def _workspace(
-    args: GemPackageArgs, setup: _ExportSetup, context: DataContext
-) -> Generator[Path | None]:
-    if setup.output is None:
-        yield None
-        return
-    setup.output.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix="pypoe-gem-", dir=setup.output.parent) as temp:
-        context.file_system = CdnFileSystem(
-            setup.root,
-            Path(temp) / "bundles",
-            (2, setup.patch.value) if args.allow_download else None,
-        )
-        yield Path(temp)
-
-
 def _build_drafts(
     context: DataContext, args: GemPackageArgs, destination: Destination
-) -> tuple[RelationalReader, DatRecord, list[Draft], bool]:
+) -> tuple[RelationalReader, DatRecord, list[Draft]]:
     from pypoe.wiki.poe2.items import ItemsParser
 
     options = BuilderOptions(
@@ -185,7 +77,7 @@ def _build_drafts(
     )
     for message in reviews:
         review(message)
-    return source.rr, base, selected, bool(reviews)
+    return source.rr, base, selected
 
 
 @final
@@ -387,37 +279,22 @@ def _build_package(
 
 
 def export_gem_package(args: GemPackageArgs) -> int:
-    setup = _prepare_export(args)
-    version = query = None
-    if not (setup.output or args.data_dir or args.debug):
-        query = gem_cache.query_key(args.gem, args.effect)
-        version = gem_cache.fingerprint(setup.root, setup.patch.value, setup.language)
-        if cached := gem_cache.read(setup.root, version, query):
-            setup.destination.check()
-            write_output(cached, setup.target, overwrite=False)
-            return 0
-    digest = pinned_index_sha256(setup.root, setup.patch)
-    context = export_context.DataContext(str(setup.root), setup.language, setup.patch)
-    if getattr(args, "all", False):
-        if setup.output is None:
-            raise ValueError("Choose --output-dir DIR for --all.")
-        return _export_all(context, setup.output, digest, debug=args.debug)
-    with _workspace(args, setup, context) as temp:
-        rr, base, selected, reviewed = _build_drafts(context, args, setup.destination)
-        if temp is None:
-            text = "\n\n".join(page.text.rstrip() for page in selected)
-            if version and query and not reviewed:
-                gem_cache.store(setup.root, version, {query: text})
-            write_output(text, setup.target, overwrite=False)
-            return 0
-        variants = gem_variants(rr, base)
-        writer = _build_package(context, temp, variants, base, selected)
-        writer.write_manifest(setup.patch.value, digest)
-        setup.package_destination.check()
-        if setup.output is None:
-            raise ValueError("Choose --output-dir DIR for a gem package.")
-        renamed = writer.package.rename(setup.output)
-        if renamed != setup.output:
+    output = args.output_dir
+    destination = Destination(output, kind="directory", message="Gem output already exists: {path}")
+    destination.check()
+    root, patch = gem_source(args)
+    digest = pinned_index_sha256(root, patch)
+    context = export_context.DataContext(str(root), read_language(args), patch)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix="pypoe-gem-", dir=output.parent) as temp:
+        context.file_system = CdnFileSystem(
+            root, Path(temp) / "bundles", (2, patch.value) if args.allow_download else None
+        )
+        rr, base, selected = _build_drafts(context, args, destination)
+        writer = _build_package(context, Path(temp), gem_variants(rr, base), base, selected)
+        writer.write_manifest(patch.value, digest)
+        destination.check()
+        if writer.package.rename(output) != output:
             raise OSError("Could not publish gem package")
-    console(f"Gem package: {setup.output}")
+    console(f"Gem package: {output}")
     return 0

@@ -1,7 +1,5 @@
 import ast
 import json
-import sqlite3
-from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -12,23 +10,6 @@ from pypoe.wiki.poe2.gems import cache as gem_cache
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
-
-_EXPECTED_BUNDLED_DEPENDENCY_COUNT = 69
-
-
-def test_cached_exports_are_scoped_and_disposable(tmp_path: Path) -> None:
-    key = gem_cache.query_key("Ice Nova")
-    gem_cache.store(tmp_path, "a", {key: "text"})
-    assert gem_cache.read(tmp_path, "a", gem_cache.query_key("ICE NOVA")) == "text"
-    assert gem_cache.read(tmp_path, "b", key) is None
-    assert gem_cache.read(tmp_path, "a", gem_cache.query_key("Ice Nova", "other")) is None
-    path = tmp_path / "gem-exports.sqlite3"
-    with closing(sqlite3.connect(path)) as db, db:
-        expect_result(db.execute("UPDATE exports SET text = 'broken'"))
-    assert gem_cache.read(tmp_path, "a", key) is None
-    _write_bytes(path, b"bad database")
-    assert gem_cache.read(tmp_path, "a", key) is None
-    gem_cache.store(tmp_path, "a", {key: "text"})
 
 
 def test_fingerprint_tracks_client_and_exporter(
@@ -207,65 +188,12 @@ def test_gem_dependency_manifests_cover_exporter_imports() -> None:
     root = Path(gem_cache.__file__).resolve().parents[3]
     imported = _imported_modules(
         root,
-        (
-            "cli/commands/gem_audit.py",
-            "cli/commands/gem_package.py",
-            "cli/commands/gem_review.py",
-        ),
+        ("cli/commands/gem_package.py",),
     )
     gem = gem_cache.gem_dependencies()
     bundled = gem_cache.bundled_dependencies()
     assert imported
     assert imported <= set(gem)
     assert set(bundled) < set(gem)
-    assert len(bundled) == _EXPECTED_BUNDLED_DEPENDENCY_COUNT
+    assert all((root / path).is_file() for path in bundled)
     assert len(set(gem)) == len(gem)
-
-
-def test_offline_text_export_matches_printed_gem(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    from pypoe.cli.commands import gem_package
-    from pypoe.cli.frontend import main_cli
-    from pypoe.game.source.builds import DEFAULT_BUILD, PatchVersion
-
-    def fake_source(_args: object) -> tuple[Path, PatchVersion]:
-        return tmp_path, DEFAULT_BUILD
-
-    def fake_fingerprint(*_args: object) -> str:
-        return "test"
-
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("APPDATA", str(tmp_path))
-    monkeypatch.setattr(gem_package, "gem_source", fake_source)
-    monkeypatch.setattr(gem_cache, "fingerprint", fake_fingerprint)
-    gem_cache.store(tmp_path, "test", {gem_cache.query_key("Ice Nova"): "{{Item|name=Ice Nova}}"})
-    destination = tmp_path / "my drafts" / "Ice Nova.wiki"
-    assert main_cli(["gem", "export", "Ice Nova"]) == 0
-    printed = capsys.readouterr().out
-    assert printed == "{{Item|name=Ice Nova}}\n"
-    assert main_cli(["gem", "export", "Ice Nova", "-o", str(destination)]) == 0
-    result = capsys.readouterr()
-    assert not result.out
-    assert str(destination) in result.err
-    assert destination.read_text(encoding="utf-8") == printed
-
-
-def test_audit_cache_keeps_ids_but_not_ambiguous_names(tmp_path: Path) -> None:
-    cache = gem_cache.AuditCache()
-    cache.collect("Metadata/A", "Frost", {"frost"}, "base")
-    cache.collect("Metadata/B", "Nova", {"nova", "frost"}, "variant")
-    cache.collect("Metadata/C", "Sun", {"sun"}, "sun")
-    cache.collect("Metadata/D", "Moon", {"moon", "sun"}, None)
-    cache.save(tmp_path, "build")
-
-    def get(name: str) -> str | None:
-        return gem_cache.read(tmp_path, "build", gem_cache.query_key(name))
-
-    assert get("Frost") is None
-    assert get("Metadata/A") == "base"
-    assert get("Nova") == get("Metadata/B") == "variant"
-    assert get("Sun") is None
-    assert get("Metadata/C") == "sun"
-    assert get("Moon") is None
-    assert get("Metadata/D") is None

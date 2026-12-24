@@ -38,3 +38,38 @@ fn test_weapon_gate_slices(t: Test&) {
     t.equal(c.predict(s, a, bow, false, "gem", "Bow", "", -1), 'P');
     t.equal(c.predict(s, a, bow, false, "gem", "Axe", "", -1), 'D');
 }
+
+fn test_profile_interning(t: Test&) {
+    let source = "Gem:A\tprimary\tSkill:A\nSkill:A\tActiveSkillTypes 1\tMechanic:Hit\nSkill:A\tActiveSkillTypes 2\tMechanic:Attack\nSkill:A\tWieldableClasses\tWeaponClass:Bow\nSkill:A\tWieldableClasses\tWeaponClass:Axe\nGem:B\tprimary\tSkill:B\nSkill:B\tActiveSkillTypes 2\tMechanic:Hit\nSkill:B\tActiveSkillTypes 1\tMechanic:Attack\nSkill:B\tWieldableClasses\tWeaponClass:Axe\nSkill:B\tWieldableClasses\tWeaponClass:Bow\nGem:C\tprimary\tSkill:C\nSkill:C\tActiveSkillTypes 1\tMechanic:Hit\nSkill:C\tActiveSkillTypes 2\tMechanic:Attack\nSkill:C\tWieldableClasses\tWeaponClass:Bow\nGem:D\tprimary\tSkill:D\nSkill:D\tActiveSkillTypes 1\tMechanic:Hit\nSkill:D\tActiveSkillTypes 2\tMechanic:Attack\nSkill:D\tAddTypes 1\tMechanic:Hit\nGem:E\tprimary\tSkill:E\nSkill:E\tActiveSkillTypes 1\tMechanic:Hit\nSkill:E\tActiveSkillTypes 2\tMechanic:Attack\nSkill:E\tWieldableClasses\tWeaponClass:Bow\nSkill:E\tWieldableClasses 1\tWeaponClass:Bow\nGem:S\tprimary\tSkill:S\nSkill:S\tIsSupport\t=true\nSkill:S\tAllowedActiveSkillTypes 1\tMechanic:Hit\nSkill:S\tSupportWeaponRestrictions\tWeaponClass:Bow\n";
+    var graph = profiling::Graph {}; var s = profiling::Snapshot { graph }; t.truth(s.load_facts(source));
+    var m = profiling::SupportMatrix {}; m.build_matrix(s);
+    t.equal(m.cells.len, 2); t.equal(m.offsets.len, 5);
+    var c = profiling::SupportContexts {}; c.index_contexts(s);
+    t.equal(c.offsets.len, 5);
+    t.equal(c.offsets[0], c.offsets[1]); t.truth(c.offsets[2] != c.offsets[0]);
+    for code, i in "WWPQW" { t.equal(c.code_at(i, 0), code); }
+    // A profile cached for the contextless matrix must not apply to a
+    // concrete weapon choice, linked support or quality switch.
+    let support = s.node_id("Skill:S");
+    t.equal(c.predict(s, s.node_id("Skill:A"), support, false, "gem", "Bow", "", -1), 'P');
+    t.equal(c.predict(s, s.node_id("Skill:B"), support, false, "gem", "Axe", "", -1), 'D');
+    t.equal(c.predict(s, s.node_id("Skill:D"), support, false, "gem", "Bow", "on", -1), 'P');
+    var matrix = str(""); c.context_matrix(s, matrix);
+    t.equal(matrix[..], "effect\tactor\tSkill:S\nSkill:A\teffect\tW\nSkill:B\teffect\tW\nSkill:C\teffect\tP\nSkill:D\teffect\tQ\nSkill:E\teffect\tW\n");
+}
+
+fn test_dense_types_cross_word_boundaries(t: Test&) {
+    var rows = str("Gem:A\tprimary\tSkill:A\nSkill:A\tActiveSkillTypes 1\tMechanic:T63\nSkill:A\tActiveSkillTypes 2\tMechanic:T64\nSkill:A\tActiveSkillTypes 3\tMechanic:T127\nSkill:A\tActiveSkillTypes 4\tMechanic:T128\n");
+    for i in 145 { format(rows, "Gem:S", i, "\tprimary\tSkill:S", i, "\nSkill:S", i, "\tIsSupport\t=true\nSkill:S", i, "\tAllowedActiveSkillTypes 1\tMechanic:T", i, "\n"); }
+    for i in 2 {
+        format(rows, "Gem:Mix", i, "\tprimary\tSkill:Mix", i, "\nSkill:Mix", i, "\tIsSupport\t=true\nSkill:Mix", i, "\tAllowedActiveSkillTypes 1\tMechanic:T", 127+i, "\nSkill:Mix", i, "\tAllowedActiveSkillTypes 2\tMechanic:T64\nSkill:Mix", i, "\tAllowedActiveSkillTypes 3\tMechanic:AND\nSkill:Mix", i, "\tExcludedActiveSkillTypes 1\tMechanic:T", 144-i*16, "\n");
+    }
+    var graph = profiling::Graph {}; var s = profiling::Snapshot { graph }; t.truth(s.load_facts(rows));
+    var m = profiling::SupportMatrix {}; m.build_matrix(s);
+    var c = profiling::SupportContexts {}; c.index_contexts(s);
+    t.equal(c.domain.count, 145); t.equal(c.present.len, 3);
+    for code, i in m.cells {
+        let expected = if i == 146 { 'X' } else if contains([63, 64, 127, 128, 145], i) { 'P' } else { 'N' };
+        t.equal(code, expected); t.equal(c.code_at(0, i), expected);
+    }
+}

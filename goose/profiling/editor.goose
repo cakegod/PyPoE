@@ -37,7 +37,8 @@ fn index_editor(index: EditorIndex&, s: Snapshot&) {
 }
 fn skill_role(key: u8[:]) -> bool { return key == "primary" || key == "additional effect" || key == "minion command"; }
 fn check_actors(s: Snapshot&, c: SupportContexts&, gem: i32, sup: i32, evidence: u8[>..]&) -> u8 {
-    if gem < 0 || sup < 0 || c.column[sup] < 0 { return '?'; }
+    if gem < 0 || sup < 0 { return '?'; }
+    let column = c.support_column(sup); if column < 0 { return '?'; }
     var passes = false; var unknown = false; var seen = false;
     s.graph.each(gem, false) { e =>
         let role = s.edge_field(e);
@@ -45,11 +46,11 @@ fn check_actors(s: Snapshot&, c: SupportContexts&, gem: i32, sup: i32, evidence:
             for minion in [false, true] {
                 let actor = c.actor_row(e.dst, minion);
                 if actor < 0 { if !minion { unknown = true; } continue; }
-                let code = c.codes[actor*c.support.len + c.column[sup]];
+                let code = c.code_at(actor, column);
                 if seen { evidence.append("; "); }
                 format(evidence, role, " ", s.names[e.dst], if minion { " minion=" } else { "=" }); evidence.push(code);
-                if code == 'X' && c.gates[c.column[sup]].exclude.n == 1 {
-                    let token = c.gates[c.column[sup]].exclude.tokens[0];
+                if code == 'X' && c.gates[column].exclude.n == 1 {
+                    let token = c.gates[column].exclude.tokens[0];
                     if token > 0 { format(evidence, " [", s.names[token-1], "]"); }
                 }
                 if code == 'P' { passes = true; } if contains("WQM?", code) { unknown = true; } seen = true;

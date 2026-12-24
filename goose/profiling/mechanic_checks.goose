@@ -26,7 +26,7 @@ fn mechanic_checks(old: Snapshot&, now: Snapshot&, c: SupportContexts&, changes:
         let gate = &c.gates[j]; if gate.allow.n == 0 || gate.allow.invalid || gate.exclude.invalid || c.actors.len == 0 { continue; }
         var passes = false; var failed = 0; var unknown = 0;
         for i in c.actors.len {
-            let code = c.codes[i*c.support.len + j];
+            let code = c.code_at(i, j);
             if code == 'P' { passes = true; break; }
             if contains("NXD", code) { failed++; } else if contains("?QMW", code) { unknown++; }
         }
@@ -45,7 +45,7 @@ fn mechanic_checks(old: Snapshot&, now: Snapshot&, c: SupportContexts&, changes:
             var mechanic = str("Mechanic:", element); mechanic[9] -= 32;
             now.graph.each(node, true) { e =>
                 let skill = now.names[e.src]; let before = old.node_id(skill);
-                if c.row[e.src] >= 0 && before >= 0 && set_role(now.edge_field(e)) && !old.uses_stat(before, old.node_id(f[4])) && !now.has_type(skill, "ActiveSkillTypes", mechanic) {
+                if c.actor_row(e.src, false) >= 0 && before >= 0 && set_role(now.edge_field(e)) && !old.uses_stat(before, old.node_id(f[4])) && !now.has_type(skill, "ActiveSkillTypes", mechanic) {
                     format(out, "New damage\t", skill, "\t", f[2], "\t\t\t", f[4], " added without ", mechanic, "\n");
                 }
             };
@@ -68,7 +68,7 @@ fn mechanic_checks(old: Snapshot&, now: Snapshot&, c: SupportContexts&, changes:
         let penalty, valid = parse_int(amount); if !valid || penalty >= 0 { continue; }
         now.graph.each(now.node_id(set), true) { e =>
             let name = now.names[e.src];
-            if c.row[e.src] >= 0 && set_role(now.edge_field(e)) {
+            if c.actor_row(e.src, false) >= 0 && set_role(now.edge_field(e)) {
                 let flag = now.has_type(name, "ActiveSkillTypes", "Mechanic:UsableWhileMoving");
                 let stat = now.uses_stat(e.src, now.node_id("Stat:can_perform_skill_while_moving"));
                 if !flag || !stat {
@@ -85,7 +85,7 @@ fn mechanic_checks(old: Snapshot&, now: Snapshot&, c: SupportContexts&, changes:
         let gem = now.node_id(str("Gem:", f[2])); if gem < 0 { continue; }
         now.graph.each(gem, false) { e =>
             let role = now.edge_field(e);
-            if skill_role(role) && c.row[e.dst] >= 0 {
+            if skill_role(role) && c.actor_row(e.dst, false) >= 0 {
                 fn signal(dependency: i32) {
                     format(out, "Secondary history\t", now.names[e.dst], "\t", now.names[dependency], "\t", f[0], "\t", f[1], "\t", if role == "primary" { "secondary stat set" } else { role }, " changed; no matching patch history row found\n");
                 }

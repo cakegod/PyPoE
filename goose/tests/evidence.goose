@@ -129,3 +129,14 @@ fn test_client_list(t: Test&) {
     t.truth(find(report, "\tUnresolved\t") >= 0);
     t.truth(!profiling::client_checks(s, c, "1.1", source, report));
 }
+
+fn test_review_queue(t: Test&) {
+    let rows = "article\trevision\tdraft\thold\tline\tkind\tvalue\tdetail\tresult\tentity\tprevious\tcurrent\tquote\nA\t1\tA\t\t8\tRecommended\tPower\tt1_1\tNew conflict\tSkill:S\tP\tX\tfirst\nB\t2\tB\t\t3\tRecommended\tPower\tt1_1\tReview\tSkill:S\tX\tX\tsecond\nC\t3\tC\t\t4\tRecommended\tPower\tt1_1\tReview\tSkill:S\tX\tX\tthird\nD\t4\tD\tOld\t1\tRecommended\tPower\tt1_1\tHeld\tSkill:S\tP\tX\tarchived\n";
+    let previous = "header\n1\tx\ty\tGem:A\tSkill:S\tConsistent\tP\n";
+    let current = "header\n2\tx\tz\tGem:A\tSkill:T\tConsistent\tP\n2\tb\ty\tGem:B\tSkill:S\tReview\tX\n2\tc\tq\tGem:C\t\tUnresolved\t\n";
+    var queue = str(""); profiling::review_queue(rows, previous, current, queue);
+    t.truth(find(queue, "first\tListed\tNot listed\n") >= 0);
+    t.truth(find(queue, "second\tUnknown\tListed\n") >= 0);
+    t.truth(find(queue, "third\tUnknown\tUnknown\n") >= 0);
+    t.truth(find(queue, "archived") < 0);
+}

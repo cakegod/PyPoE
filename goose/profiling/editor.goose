@@ -163,3 +163,36 @@ fn client_checks(s: Snapshot&, c: SupportContexts&, patch: u8[:], source: u8[:],
     }
     return true;
 }
+
+// A missing whole list, or an unresolved entry on it, is not a removal.
+root struct Suggestions {
+    complete: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
+    listed: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
+}
+fn index_list(index: Suggestions&, report: u8[:]) {
+    for row, i in split(report, '\n') {
+        if i == 0 || row.len == 0 { continue; }
+        let f = split(row, '\t'); let gem = f[3]; if gem.len == 0 { continue; }
+        if f[4].len == 0 { index.complete.insert(gem, false); continue; }
+        if !index.complete.contains(gem) { index.complete.insert(gem, true); }
+        let pos = f[0].len + f[1].len + f[2].len + 3;
+        index.listed.insert(row[pos..pos+gem.len+1+f[4].len], true);
+    }
+}
+fn membership(index: Suggestions&, gem: u8[:], pair: u8[:]) -> const u8[:] {
+    if index.listed.contains(pair) { return "Listed"; }
+    let full = index.complete.get(gem); if full && full == true { return "Not listed"; }
+    return "Unknown";
+}
+fn review_queue(editor: u8[:], previous: u8[:], current: u8[:], out: u8[>..]&) {
+    var a = Suggestions {}; var b = Suggestions {}; a.index_list(previous); b.index_list(current);
+    for line, i in split(editor, '\n') {
+        if i == 0 { format(out, line, "\tprevious_suggestions\tcurrent_suggestions\n"); continue; }
+        if line.len == 0 { continue; }
+        let f = split(line, '\t'); if f[8] != "Review" && f[8] != "New conflict" { continue; }
+        if f[5] == "Recommended" {
+            let gem = str("Gem:", f[2]); let pair = str(gem, "\t", f[9]);
+            format(out, line, "\t", a.membership(gem, pair), "\t", b.membership(gem, pair), "\n");
+        } else { format(out, line, "\t\t\n"); }
+    }
+}

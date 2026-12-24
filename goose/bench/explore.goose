@@ -54,15 +54,16 @@ fn main() {
     fn save(suffix: u8[:], contents: u8[:]) {
         if !write_file(str(a[5], suffix), contents) { abort(suffix); }
     }
-    var suggested = str("");
+    var prior_list = str(""); var suggested = str("");
     if a.len == 12 {
         var source = str("");
-        if !read_file(a[10], source) || !profiling::client_checks(old, previous, a[1], source, suggested) { abort(a[10]); }
-        save(".client-old.tsv", suggested);
-        source.clear(); suggested.clear();
+        if !read_file(a[10], source) || !profiling::client_checks(old, previous, a[1], source, prior_list) { abort(a[10]); }
+        source.clear();
         if !read_file(a[11], source) || !profiling::client_checks(now, actors, a[3], source, suggested) { abort(a[11]); }
-        save(".client-new.tsv", suggested);
+        save(".client-old.tsv", prior_list); save(".client-new.tsv", suggested);
     }
+    var queue = str(""); profiling::review_queue(editorial, prior_list, suggested, queue);
+    save(".review.tsv", queue);
     save(".integrity.tsv", integrity);
     save(".context-changes.tsv", transitions); save(".editor.tsv", editorial);
     save(".playtest.tsv", plan); save(".observations.tsv", observations);
@@ -84,7 +85,11 @@ fn main() {
     html.append("</pre><pre hidden id=matrix>"); patch_report::escape(html, matrix);
     html.append("</pre><pre hidden id=pairs>"); patch_report::escape(html, pairs);
     html.append("</pre><pre hidden id=roster>"); patch_report::escape(html, roster);
-    html.append("</pre><pre hidden id=client>"); patch_report::escape(html, suggested);
+    html.append("</pre><pre hidden id=queue>"); patch_report::escape(html, queue);
+    html.append("</pre><pre hidden id=client>");
+    for row in split(suggested, '\n') {
+        if find(row, "\tReview\t") >= 0 { patch_report::escape(html, row); html.push('\n'); }
+    }
     html.append("</pre><pre hidden id=editorial>"); patch_report::escape(html, editorial);
     html.append("</pre><pre hidden id=signals>"); patch_report::escape(html, integrity);
     html.append("</pre><pre hidden id=contexts>"); patch_report::escape(html, transitions);

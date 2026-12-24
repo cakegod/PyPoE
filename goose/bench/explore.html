@@ -7,7 +7,7 @@
 <main><aside>
 <input id=q type=search aria-label="Search by name or ID" placeholder="Name or game ID">
 <select id=kind aria-label="Entity type"><option value="">All types</option></select>
-<select id=status aria-label="Patch filter"><option value="">All records</option><option value=direct>Direct changes</option><option value=via>Possible impact</option><option value=candidate>Review articles</option><option value=conflicts>Wiki conflicts</option><option value=regressions>New wiki conflicts</option><option value=signals>Mechanic and history checks</option><option value=contexts>Effect and minion changes</option><option value=observed>Recorded playtests</option><option value=pattern>Repeated changes</option><option value=pairs>Support changes</option><option value=roster>New / removed support pairs</option><option value=checks>Numeric note checks</option></select>
+<select id=status aria-label="Patch filter"><option value="">All records</option><option value=direct>Direct changes</option><option value=via>Possible impact</option><option value=candidate>Review articles</option><option value=conflicts>Wiki conflicts</option><option value=regressions>New wiki conflicts</option><option value=clientIssues>Client suggestions to test</option><option value=signals>Mechanic and history checks</option><option value=contexts>Effect and minion changes</option><option value=observed>Recorded playtests</option><option value=pattern>Repeated changes</option><option value=pairs>Support changes</option><option value=roster>New / removed support pairs</option><option value=checks>Numeric note checks</option></select>
 <small id=count></small><ul id=results></ul></aside>
 <article id=detail></article></main>
 <script>
@@ -66,6 +66,16 @@ function evidence(panel,items){
   });
 }
 const reasons={D:'Weapon not allowed',G:'Requires a gem',I:'Ignores minion types',P:'Passes base type rules',B:'Cannot be supported',S:'No sockets',X:'Explicitly excluded',N:'Required types not met',M:'Minion context needed',W:'Check weapon',Q:'Quality may change types','?':'Missing or invalid rule'};
+const clientIssues=[];
+rows('client',0,(patch,base,support,gem,effect,result,evidence)=>{
+  const row={gem,effect,evidence};clientIssues.push(row);
+  for(const id of [gem,effect])(get(id).clientIssues??=[]).push(row);
+});
+function showClient(parent,issues){
+  add(parent,'p','The client suggests these pairs, but no modeled effect passed. Check for missing rules or test in game before changing the wiki.');
+  list(add(parent,'ul',''),issues,(li,r)=>{link(li,get(r.gem));li.append(' → ');link(li,get(r.effect));add(li,'span',r.evidence)});
+  codeKey(parent);
+}
 const editorIssues=[], signals=[], contextPairs=[], gameTests=[];
 let statements=0, recommendations=0, unresolved=0;
 rows('editorial',1,(title,revision,draft,hold,line,kind,value,detail,result,entity,previous,current,quote)=>{
@@ -79,6 +89,13 @@ rows('editorial',1,(title,revision,draft,hold,line,kind,value,detail,result,enti
     editorIssues.push(row);(article.conflicts??=[]).push(row);
     if(result==='New conflict')(article.regressions??=[]).push(row);
   }
+});
+rows('queue',1,(title,revision,draft,hold,line,kind,value,detail,result,entity,previous,current,quote,oldList,newList)=>{
+  if(kind!=='Recommended')return;
+  const row=get('Article:'+title).conflicts.find(r=>r.line===line&&r.kind===kind);
+  row.suggestions='Client suggestions: '+oldList+' → '+newList;
+  if(newList==='Listed')row.suggestions+=' · The client also recommends it. Test the model before editing.';
+  else if(oldList==='Listed'&&newList==='Not listed')row.suggestions+=' · Removed from the client list.';
 });
 editorIssues.sort((a,b)=>a.result.localeCompare(b.result));
 rows('signals',1,(rule,entity,target,title,revision,note)=>{
@@ -98,6 +115,7 @@ function showStatements(parent,items){
     add(li,'b',r.result+' · '+r.kind+' · ');link(li,r.article);
     add(li,'small','Revision '+r.revision+' · line '+r.line);
     add(li,'p',r.quote);
+    if(r.suggestions)add(li,'b',r.suggestions);
     if(r.entity)link(li,get(r.entity));
     if(r.previous)add(li,'span','Previous: '+r.previous);
     add(li,'span','Current: '+(r.current||'No unique comparison'));
@@ -222,6 +240,7 @@ function show(){
     }
     if(!id&&(matrix.size&&columns.length||introduced||retired)){
       add(panel,'h2','Support checks');
+      drawer(panel,'Client recommendations that need a gameplay check',clientIssues,showClient);
       add(panel,'p',contextPairs.length+' changed effect or minion checks (includes primary effects) · '+gameTests.length+' recorded playtests.');
       add(panel,'p',matrix.size+' primary skills × '+columns.length+' supports · '+transitions+' changed checks. Filter by Support changes or open a primary Skill to see its current type rules.');
       if(introduced||retired)add(panel,'p','Passing pairs with a skill or support present in only one patch: '+introduced+' new, '+retired+' removed. These are separate from changed checks.');
@@ -287,6 +306,7 @@ function show(){
     drawer(panel,'Other statements',n.statements.filter(r=>!['Context','New conflict','Review'].includes(r.result)&&!(r.kind==='Cooldown'&&r.result==='Consistent')),showStatements);
     codeKey(panel);
   }
+  if(n.clientIssues)showClient(panel,n.clientIssues);
   if(n.signals){add(panel,'h2','Mechanic or history leads · not confirmed errors');showSignals(panel,n.signals)}
   evidence(panel,n.checks);
   if(n.type==='Skill')supports(panel,n);

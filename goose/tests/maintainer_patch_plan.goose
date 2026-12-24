@@ -252,3 +252,122 @@ fn test_wiki_unknown_fact_never_certifies_runtime(t: Test&) {
     t.truth(find(result, "\"edge_confidence\":\"direct\"") < 0);
     t.truth(find(result, "\"confidence\":\"unresolved\",\"reason\":\"held_or_ambiguous_evidence\"") >= 0);
 }
+
+fn test_plan_unchanged_acquisition_chain(t: Test&) {
+    let common = "Modifier:M\tgrants\tSkill:S\nModifier:M\tgrants\tSkill:S\nModifier:N\tgrants\tSkill:T\nSkill:S\tname\t=Stable S\nSkill:T\tname\t=Stable T\nItem:Peer\timplicit\tModifier:M\nModifier:M\tother\tSkill:Unrelated\nSkill:S\tcycle\tModifier:M\n";
+    let old = str(common, "Item:Changed\timplicit\tModifier:M\n");
+    let now = str(common, "Item:Changed\timplicit\tModifier:N\n");
+    let wiki = "Page:S\tgame identity\tSkill:S\nPage:T\tgame identity\tSkill:T\nPage:M\tgame identity\tModifier:M\nPage:N\tgame identity\tModifier:N\nPage:Peer\tgame identity\tItem:Peer\nPage:Generic\tlinks\tSkill:S\nPage:Unrelated\tgame identity\tSkill:Unrelated\n";
+    var result = str(""); t.truth(maintainer::plan_patch(old, now, wiki, "", 12, result));
+    t.truth(find(result, "\"side\":\"removed\",\"entity\":\"Page:S\",\"changed_source\":\"Item:Changed\",\"hops\":2,\"confidence\":\"candidate\",\"reason\":\"derived_relationship_target_review\"") >= 0);
+    t.truth(find(result, "\"side\":\"added\",\"entity\":\"Page:T\",\"changed_source\":\"Item:Changed\",\"hops\":2,\"confidence\":\"candidate\",\"reason\":\"derived_relationship_target_review\"") >= 0);
+    t.truth(find(result, "\"impact_seed\":\"Skill:S\",\"trigger\":{\"count\":1,\"source\":\"Item:Changed\",\"relation\":\"implicit\",\"target\":\"Modifier:M\",\"game_snapshot\":\"old\"}") >= 0);
+    t.truth(find(result, "\"relationship_proof\":[{\"source\":\"Modifier:M\",\"relation\":\"grants\",\"target\":\"Skill:S\",\"game_snapshot\":\"old\",\"unchanged_across_inputs\":true}]") >= 0);
+    t.truth(find(result, "\"relationship_proof\":[{\"source\":\"Modifier:N\",\"relation\":\"grants\",\"target\":\"Skill:T\",\"game_snapshot\":\"new\",\"unchanged_across_inputs\":true}]") >= 0);
+    for none in ["Page:Peer", "Page:Generic", "Page:Unrelated"] { t.truth(find(result, none) < 0); }
+    t.truth(find(result, "\"side\":\"removed\",\"entity\":\"Page:T\"") < 0);
+    t.truth(find(result, "\"side\":\"added\",\"entity\":\"Page:S\"") < 0);
+    t.truth(find(result, "\"total\":4,\"emitted\":4") >= 0);
+    // Reordering and duplicate occurrences don't change the exact proof.
+    let reorder = str("Item:Changed\timplicit\tModifier:M\n", common);
+    var again = str(""); t.truth(maintainer::plan_patch(reorder, now, wiki, "", 12, again)); t.equal(again[..], result[..]);
+    // A changed grant itself gets its own direct target review, never a
+    // mislabeled unchanged support link.
+    let changed = "Modifier:M\tgrants\tSkill:T\nSkill:S\tname\t=Stable S\nSkill:T\tname\t=Stable T\nItem:Changed\timplicit\tModifier:N\n";
+    var independent = str(""); t.truth(maintainer::plan_patch(old, changed, wiki, "", 12, independent));
+    t.truth(find(independent, "\"relationship_proof\":[{\"source\":\"Modifier:M\"") < 0);
+}
+
+fn test_plan_recipe_chain_and_held_target(t: Test&) {
+    let common = "Item:I\tvariant\tGem:G\nGem:G\tprimary\tSkill:S\nGem:G\tadditional effect\tSkill:T\nSkill:S\tname\t=Stable\nSkill:T\tname\t=Stable extra\n";
+    let old = str(common, "Recipe:R\treward\tItem:I\n");
+    let now = common;
+    let wiki = "Page:I\tgame identity\tItem:I\nPage:G\tgame identity\tGem:G\nPage:S\tgame identity\tSkill:S\nPage:T\tgame identity\tSkill:T\nPage:T\tgame identity unresolved\t=variant ambiguity\n";
+    var result = str(""); t.truth(maintainer::plan_patch(old, now, wiki, "", 10, result));
+    t.truth(find(result, "\"entity\":\"Page:G\",\"changed_source\":\"Recipe:R\",\"hops\":2") >= 0);
+    t.truth(find(result, "\"entity\":\"Page:S\",\"changed_source\":\"Recipe:R\",\"hops\":3,\"confidence\":\"candidate\"") >= 0);
+    t.truth(find(result, "\"entity\":\"Page:T\",\"changed_source\":\"Recipe:R\",\"hops\":3,\"confidence\":\"unresolved\",\"reason\":\"derived_relationship_target_review\"") >= 0);
+    t.truth(find(result, "\"relationship_proof\":[{\"source\":\"Item:I\",\"relation\":\"variant\",\"target\":\"Gem:G\",\"game_snapshot\":\"old\",\"unchanged_across_inputs\":true},{\"source\":\"Gem:G\",\"relation\":\"primary\",\"target\":\"Skill:S\",\"game_snapshot\":\"old\",\"unchanged_across_inputs\":true}]") >= 0);
+    t.truth(find(result, "\"total\":4,\"emitted\":4") >= 0);
+    // A supporting edge fabricated in a wiki overlay must not become an
+    // actual game proof even if it is present in both combined graphs.
+    let game_old = "Recipe:R\treward\tItem:I\nItem:I\tname\t=I\n";
+    let game_now = "Item:I\tname\t=I\n";
+    let forged = str(wiki, "Item:I\tvariant\tGem:G\nGem:G\tprimary\tSkill:S\n");
+    var overlay = str(""); t.truth(maintainer::plan_patch(game_old, game_now, forged, "", 10, overlay));
+    t.truth(find(overlay, "\"entity\":\"Page:G\"") < 0);
+    t.truth(find(overlay, "\"entity\":\"Page:S\"") < 0);
+    t.truth(find(overlay, "\"total\":1,\"emitted\":1") >= 0);
+}
+
+fn test_plan_chain_fanout_limit(t: Test&) {
+    var facts = str(""); var wiki = str("");
+    for i in 66 {
+        format(facts, "Modifier:M\tgrants\tSkill:S", i, "\n");
+        format(wiki, "Page:P", i, "\tgame identity\tSkill:S", i, "\n");
+    }
+    let old = str(facts, "Item:I\timplicit\tModifier:M\n");
+    var result = str(""); t.truth(maintainer::plan_patch(old, facts, wiki, "", 100, result));
+    t.truth(find(result, "\"total\":64,\"emitted\":64") >= 0);
+    t.truth(find(result, "\"withheld_chain_edges\":2,\"total_is_lower_bound\":true") >= 0);
+    t.truth(find(result, "\"complete\":false") >= 0);
+    var capped = str(""); t.truth(maintainer::plan_patch(old, facts, wiki, "", 1, capped));
+    t.truth(find(capped, "\"total\":64,\"emitted\":1,\"withheld_by_limit\":63") >= 0);
+    t.truth(find(capped, "\"withheld_chain_edges\":2,\"total_is_lower_bound\":true") >= 0);
+}
+
+fn test_surviving_removed_wiki_symbol(t: Test&) {
+    let old = "Page:Module:M\trevision\t=10\nLuaFunction:Module:M#old\tdeclared_by\tPage:Module:M\nPage:Caller\tcalls function\tLuaFunction:Module:M#old\nPage:Caller\trevision\t=20\n";
+    let now = "Page:Module:M\trevision\t=11\nLuaFunction:Module:M#new\tdeclared_by\tPage:Module:M\nPage:Caller\tcalls function\tLuaFunction:Module:M#old\nPage:Caller\trevision\t=21\n";
+    let old_e = "Page:Module:M\trevision\t=10\tModule:M\t10\t0\tdirect\nLuaFunction:Module:M#old\tdeclared_by\tPage:Module:M\tModule:M\t10\t5\tdirect\nPage:Caller\tcalls function\tLuaFunction:Module:M#old\tCaller\t20\t2\tdirect\nPage:Caller\trevision\t=20\tCaller\t20\t0\tdirect\n";
+    let now_e = "Page:Module:M\trevision\t=11\tModule:M\t11\t0\tdirect\nLuaFunction:Module:M#new\tdeclared_by\tPage:Module:M\tModule:M\t11\t6\tdirect\nPage:Caller\tcalls function\tLuaFunction:Module:M#old\tCaller\t21\t3\tdirect\nPage:Caller\trevision\t=21\tCaller\t21\t0\tdirect\n";
+    var result = str(""); t.truth(maintainer::plan_wiki_change(old, old_e, now, now_e, 20, result));
+    t.truth(find(result, "\"surviving_reference_reviews\":[{\"reason\":\"still_references_removed_symbol\",\"disposition\":\"review_only\",\"declaration_status\":\"not_observed_in_new_input_not_global_deletion\",\"entity\":\"Page:Caller\",\"symbol\":\"LuaFunction:Module:M#old\",\"confidence\":\"candidate\",\"new_owner_coverage\":\"confirmed_revision\",\"new_owner_revision\":11,\"page_revision\":21") >= 0);
+    t.truth(find(result, "\"old_declaration\":{\"source\":\"LuaFunction:Module:M#old\",\"relation\":\"declared_by\",\"target\":\"Page:Module:M\",\"wiki_evidence\":[{\"page\":\"Module:M\",\"revision\":10,\"line\":5") >= 0);
+    t.truth(find(result, "\"new_reference\":{\"source\":\"Page:Caller\",\"relation\":\"calls function\",\"target\":\"LuaFunction:Module:M#old\",\"wiki_evidence\":[{\"page\":\"Caller\",\"revision\":21,\"line\":3") >= 0);
+    t.truth(find(result, "\"unit\":\"page_symbol_pairs\",\"total\":1,\"emitted\":1,\"withheld_by_limit\":0") >= 0);
+    var capped = str(""); t.truth(maintainer::plan_wiki_change(old, old_e, now, now_e, 0, capped));
+    t.truth(find(capped, "\"unit\":\"page_symbol_pairs\",\"total\":1,\"emitted\":0,\"withheld_by_limit\":1") >= 0);
+    var same = str(""); t.truth(maintainer::plan_wiki_change(old, old_e, old, old_e, 20, same));
+    t.truth(find(same, "\"surviving_reference_reviews\":[]") >= 0);
+    let relocated = str(now, "LuaFunction:Module:M#old\tdeclared_by\tPage:Module:Other\n");
+    var moved = str(""); t.truth(maintainer::plan_wiki_change(old, old_e, relocated, now_e, 20, moved));
+    t.truth(find(moved, "\"surviving_reference_reviews\":[]") >= 0);
+    let partial = "Page:Caller\tcalls function\tLuaFunction:Module:M#old\nPage:Caller\trevision\t=21\n";
+    let partial_e = "Page:Caller\tcalls function\tLuaFunction:Module:M#old\tCaller\t21\t3\tdirect\nPage:Caller\trevision\t=21\tCaller\t21\t0\tdirect\n";
+    var unknown = str(""); t.truth(maintainer::plan_wiki_change(old, old_e, partial, partial_e, 20, unknown));
+    t.truth(find(unknown, "\"new_owner_coverage\":\"not_observed\",\"new_owner_revision\":null") >= 0);
+    let same_owner = str(partial, "Page:Module:M\trevision\t=10\n");
+    let same_owner_e = str(partial_e, "Page:Module:M\trevision\t=10\tModule:M\t10\t0\tdirect\n");
+    var gap = str(""); t.truth(maintainer::plan_wiki_change(old, old_e, same_owner, same_owner_e, 20, gap));
+    t.truth(find(gap, "\"new_owner_coverage\":\"same_revision_observation_gap\"") >= 0);
+    t.truth(find(gap, "\"symbol\":\"LuaFunction:Module:M#old\",\"confidence\":\"unresolved\"") >= 0);
+    let renamed = "Page:Caller\tcalls function\tLuaFunction:Module:M#new\nPage:Caller\trevision\t=21\n";
+    var updated = str(""); t.truth(maintainer::plan_wiki_change(old, old_e, renamed, "", 20, updated));
+    t.truth(find(updated, "\"surviving_reference_reviews\":[]") >= 0);
+    var weak = str(""); t.truth(maintainer::plan_wiki_change(old, "", partial, partial_e, 20, weak));
+    t.truth(find(weak, "\"surviving_reference_reviews\":[]") >= 0);
+    t.truth(find(weak, "\"unconfirmed_old_declaration_facts\":1") >= 0);
+    var unwitnessed = str(""); t.truth(maintainer::plan_wiki_change(old, old_e, partial, "", 20, unwitnessed));
+    t.truth(find(unwitnessed, "\"withheld_by_missing_evidence\":1") >= 0);
+    let conflict = str(partial, "Page:Caller\trevision\t=22\n");
+    var held = str(""); t.truth(maintainer::plan_wiki_change(old, old_e, conflict, partial_e, 20, held));
+    t.truth(find(held, "\"symbol\":\"LuaFunction:Module:M#old\",\"confidence\":\"unresolved\"") >= 0);
+}
+
+fn test_surviving_typed_symbol_and_reference_dedup(t: Test&) {
+    for symbol in ["TemplateParam:Template:A#foo", "CargoField:Skill.old"] {
+        let role = if starts_with(symbol, "TemplateParam:") { "passes parameter" } else { "reads_field" };
+        let other_role = if starts_with(symbol, "TemplateParam:") { "uses parameter" } else { "writes_field" };
+        let declaration = str(symbol, "\tdeclared_by\tPage:Owner\n");
+        let ref = str("Page:Caller\t", role, "\t", symbol, "\n");
+        let other = str("Page:Caller\t", other_role, "\t", symbol, "\n");
+        let old = str(declaration, ref, other, "Page:Owner\trevision\t=1\nPage:Caller\trevision\t=5\n");
+        let now = str(ref, other, "Page:Owner\trevision\t=2\nPage:Caller\trevision\t=6\n");
+        let old_e = str(declaration[..declaration.len-1], "\tOwner\t1\t2\tdirect\nPage:Owner\trevision\t=1\tOwner\t1\t0\tdirect\n");
+        let new_e = str(ref[..ref.len-1], "\tCaller\t6\t3\tdirect\n", other[..other.len-1], "\tCaller\t6\t4\tdirect\nPage:Caller\trevision\t=6\tCaller\t6\t0\tdirect\nPage:Owner\trevision\t=2\tOwner\t2\t0\tdirect\n");
+        var result = str(""); t.truth(maintainer::plan_wiki_change(old, old_e, now, new_e, 20, result));
+        t.truth(find(result, "\"unit\":\"page_symbol_pairs\",\"total\":1,\"emitted\":1") >= 0);
+        t.truth(find(result, str("\"symbol\":\"", symbol, "\"")) >= 0);
+    }
+}

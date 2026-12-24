@@ -17,9 +17,11 @@ root struct EditorIndex {
 }
 fn index_editor(index: EditorIndex&, s: Snapshot&) {
     for row in s.records {
-        if starts_with(row, "Gem:") {
-            let id, v, ok = split_once(row, "\tname\t="); if !ok { continue; }
+        let id_text, v, named = split_once(row, "\tname\t=");
+        if named && (starts_with(id_text, "Gem:") || starts_with(id_text, "Skill:")) {
+            let id = id_text;
             let gem = s.node_id(id); index.names.insert(gem, if index.names.contains(gem) { "" } else { v });
+            if starts_with(id, "Skill:") { continue; }
             let skill = s.single_edge(gem, "primary"); if skill < 0 || !s.flag(skill, "IsSupport") { continue; }
             let prev = index.supports.get(v);
             if !prev || prev == skill { index.supports.insert(v, skill); } else { index.supports.insert(v, -1); }
@@ -104,10 +106,18 @@ fn editor_checks(old: Snapshot&, before: SupportContexts&, now: Snapshot&, curre
                 };
                 if n > 0 { compare_claim(matched && n == 1); }
             }
+        } else if kind == "Command" {
+            entity = now.single_edge(gem, "minion command");
+            let label = index.names.get(entity);
+            if label && label.len > 0 { reason.append(label); compare_claim(label == text); }
         } else if kind == "Damage" || kind == "Cooldown" {
             let damage = kind == "Damage"; let level = if damage { note_number(detail) } else { 0 };
             if damage && level < 1 { return false; }
             entity = if damage { now.claim_target(NoteCheck { line, title, title, ClaimKind.Damage, level, 0, 0 }) } else { skill };
+            if !damage && detail.len > 0 {
+                entity = now.single_edge(gem, detail);
+                if detail == "additional effect" && entity >= 0 && (!now.has_type(now.names[entity], "ActiveSkillTypes", "Mechanic:Triggered") || !now.counts.contains(str(now.names[entity], "\tname\t=", title))) { entity = -1; }
+            }
             let value = index.numeric_reading(entity, level);
             if value >= 0 {
                 if damage { decimal(reason, value, 100, 2, false); reason.push('%'); }

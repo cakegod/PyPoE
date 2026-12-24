@@ -87,6 +87,23 @@ fn editor_statements(body: u8[:], offset: i64, title: u8[:], revision: i64, draf
         if find(line, str("[[", title, "]] deals no damage. It also cannot apply [[exposure]], as it does not [[hit]].")) >= 0 || line == str(title, " does not [[hit]].") {
             emit("Behaviour", "Hit", "does not hit");
         }
+        fn duration(phrase: u8[:], role: u8[:]) {
+            let seconds, tail, ok = split_once(phrase, " seconds.");
+            if ok { let ms = seconds_ms(seconds); if ms >= 0 { emit("Cooldown", str(ms), role); } }
+        }
+        if starts_with(line, str("The triggered ", title, " skill has a default ")) {
+            let prefix_text, seconds, ok = split_once(line, "a default [[cooldown]] of ");
+            if ok { duration(seconds, "additional effect"); }
+        }
+        let command = "This skill grants a [[Command]] skill, \"";
+        if starts_with(line, command) {
+            let command_name, desc, ok = split_once(line[command.len..], "\", ");
+            if ok && named_support(command_name) == command_name {
+                emit("Command", command_name);
+                let desc_first, seconds, valid = split_once(desc, ". It has a cooldown of ");
+                if valid && find(desc_first, ". ") < 0 { duration(seconds, "minion command"); }
+            }
+        }
         let text = if starts_with(line, "* ") { line[2..] } else { line };
         let first, tail, stopped = split_once(text, ". ");
         let statement = if stopped && !ends_with(first, "(e.g") { first } else if ends_with(text, ".") { text[..text.len-1] } else { text[..0] };

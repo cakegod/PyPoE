@@ -106,3 +106,14 @@ fn test_mechanic_signals(t: Test&) {
     profiling::mechanic_checks(old, next, ctx, changes, "", ok);
     t.equal(split(trim(ok), '\n').len, 1);
 }
+
+fn test_trigger_and_command(t: Test&) {
+    let rows = "Gem:Metadata/T#T\tprimary\tSkill:T\nSkill:T\tCooldown\t=1-20:0\nGem:Metadata/T#T\tadditional effect\tSkill:B\nSkill:B\tname\t=Blast\nSkill:B\tActiveSkillTypes 1\tMechanic:Triggered\nSkill:B\tCooldown\t=1-20:150\nGem:Metadata/T#T\tminion command\tSkill:C\nSkill:C\tname\t=Bombard\nSkill:C\tCooldown\t=1:12000\n";
+    var g = profiling::Graph {}; var s = profiling::Snapshot { g }; t.truth(s.load_facts(rows));
+    let body = "The triggered Blast skill has a default [[cooldown]] of 0.15 seconds. Next.\nThis skill grants a [[Command]] skill, \"Old Name\", which deals damage. It has a cooldown of 12 seconds.\n";
+    var c = profiling::SupportContexts {}; c.index_contexts(s);
+    var prose = str(profiling::evidence_header()); profiling::editor_statements(body, 3, "Blast", 88, "Metadata/T#T", "", "Blast", "1.0", prose);
+    var checks = str("");
+    t.truth(profiling::editor_checks(s, c, s, c, "article\trevision\tdraft\thold\nBlast\t88\tMetadata/T#T\t\n", prose, checks));
+    for key in ["Cooldown\t150\tadditional effect\tConsistent\tSkill:B", "Cooldown\t12000\tminion command\tConsistent\tSkill:C", "Command\tOld Name\t\tReview\tSkill:C\t\tBombard"] { t.truth(find(checks, key) >= 0); }
+}

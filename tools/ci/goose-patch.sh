@@ -11,6 +11,7 @@ if [[ -n $(git status --porcelain --untracked-files=normal) ]]; then echo 'Use a
 git rev-parse HEAD > "$out/revision"
 tools/goose build goose/bench/dat_profile.goose --offline -o "$out/profile"
 tools/goose build goose/bench/item_diff.goose --offline -o "$out/compare"
+tools/goose build goose/bench/patch_report.goose --offline -o "$out/report"
 tools/goose build goose/main.goose --offline -o "$out/pypoe"
 "$out/profile" 2 "$3" "$new" diff "$1" "$old" > "$out/predictions.tsv"
 for side in old new; do
@@ -27,3 +28,6 @@ for kind in item mod passive gem; do
     "$out/compare" "$out/predictions.tsv" "$out/old.$kind" "$out/new.$kind" "$kind" > "$out/$kind.tsv"
     printf '%s\t' "$kind"; tail -1 "$out/$kind.tsv"
 done
+"$out/report" "$1" "$3" "$out/item.tsv" "$out/mod.tsv" "$out/passive.tsv" "$out/gem.tsv" > "$out/review.tmp"
+mv "$out/review.tmp" "$out/review.html"
+echo "Editor report: $out/review.html"

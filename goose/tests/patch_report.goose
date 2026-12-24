@@ -1,0 +1,28 @@
+import patch_report from "../patch_report";
+import json;
+import std;
+import testing from "../../tools/vendor/goose-test/testing";
+
+fn test_editor_report(t: Test&) {
+    let rows = "field_input\t\"A\"\tstat_text\tstat1_min\tMods.dat\tStat1Min\t5\t6\t10\t20\nfield\t\"A\"\tstat_text\tnull\t\"<script>&\\nnext\"\tunresolved\ndraft\tedited\tmissed\t\"A\"\t\"old\"\t\"new\"\nunchanged\t\"B\"\n";
+    let summary = "render_summary\told\t2\tnew\t2\tadded\t0\tedited\t1\tremoved\t0\tmissed\t1\tpredicted_unchanged\t1\tnot_rendered\t0\n";
+    var html: u8[>..] = [];
+    t.truth(patch_report::section(html, "Modifiers", str(rows, summary)));
+    t.truth(find(html, "&lt;script&gt;&amp;\nnext") >= 0);
+    t.truth(find(html, "Mods.dat.Stat1Min") >= 0);
+    t.truth(find(html, "Supporting") >= 0);
+    t.truth(find(html, "Absent") >= 0);
+    t.is_false(patch_report::section(html, "Modifiers", rows));
+    t.is_false(patch_report::section(html, "Modifiers", summary));
+    t.is_false(patch_report::section(html, "Modifiers", str("field\tbroken\n", rows, summary)));
+}
+
+fn test_membership(t: Test&) {
+    let rows = "draft\tadded\tpredicted\t\"A\"\tnull\t\"{{Item\\n|name = A & B\\n}}\"\ndraft\tremoved\t-\t\"C\"\t\"Old\"\tnull\n";
+    let summary = "render_summary\told\t1\tnew\t1\tadded\t1\tedited\t0\tremoved\t1\tmissed\t0\tpredicted_unchanged\t0\tnot_rendered\t0\n";
+    var html: u8[>..] = [];
+    t.truth(patch_report::section(html, "Items", str(rows, summary)));
+    t.truth(find(html, "A &amp; B") >= 0);
+    t.is_false(patch_report::section(html, "Items", str(rows, summary, rows)));
+    t.is_false(patch_report::section(html, "Items", str("field\t\"A\"\tname\tnull\t\"New\"\tunresolved\n", rows, summary)));
+}

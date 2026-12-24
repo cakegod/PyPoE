@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PoE 2 · Wiki draft review</title>
+<style>
+:root{color-scheme:dark;--ink:#ebeff5;--muted:#a9bbce;--accent:#f4cd8a;--line:#344458}
+*{box-sizing:border-box}body{margin:auto;max-width:76rem;padding:1rem;background:#111822;color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+header{display:flex;flex-direction:column}h1,h2,h3,p{margin:.45rem 0}h1{order:-1;font-size:clamp(1.6rem,5vw,2.4rem)}h1,h3,summary span{color:var(--accent)}
+nav:not([hidden]){position:sticky;top:0;background:#111822;display:flex;gap:.5rem;align-items:center;padding:.7rem 0;flex-wrap:wrap;border-bottom:1px solid var(--line);z-index:1}
+input,select,button{padding:.5rem;font:inherit;background:#233246;color:inherit;border:1px solid #53667c;border-radius:.35rem}input{flex:1;min-width:9rem}button,select,summary{cursor:pointer}
+section:not([hidden]){display:flex;flex-direction:column;gap:.45rem;margin-top:1.6rem}h2{order:-2}.totals{order:-1}p,.totals,.unchanged,output{color:var(--muted)}
+details{border:1px solid var(--line);border-radius:.5rem;padding:.7rem 1rem;background:#192432}details[open]{border-color:#637990}summary:hover{color:white;text-decoration:underline}summary span{display:inline-block;width:4rem;font-size:.86rem}mark{background:#ffbf91}
+article{margin:1rem 0;border-top:1px solid var(--line)}article p{font-size:.92rem}.unknown{color:#efbca9}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}pre{white-space:pre-wrap;padding:.75rem;margin:.5rem 0;background:#241f29;border-left:3px solid #e39797;font:14px/1.55 ui-monospace,monospace}pre+pre{background:#162e2c;border-color:#79d3b3}pre b{display:block;color:var(--muted);margin-bottom:.35rem}
+@media(max-width:46rem){.pair{grid-template-columns:1fr}nav{position:static}details{padding:.55rem}}
+</style>
+<body><main><nav hidden><input type="search" aria-label="Search drafts" placeholder="Name, ID, text or source…"><select aria-label="Topic"><option value="">All topics</option></select><select aria-label="Changes"><option value="">All changes</option><option>added</option><option>edited</option><option>removed</option><option>missed</option><option>unlinked fields</option></select><button>Reset</button><output aria-live="polite"></output></nav>
+<header><p>Path of Exile 2 · Generated wiki drafts, not live pages or official patch notes.</p>
+<details><summary>How to read this review</summary><p>Expand a draft to compare fields and inspect the complete wiki markup. Direct = a mapped DAT cell changed. Supporting = a related input changed. Context = a linked translation rule or graph node changed, not proof of the exact cause. Rows are zero-based in each build.</p><p>Missed = a new or edited draft the prediction did not flag. Predicted but unchanged IDs are listed separately. Section totals are for the full comparison.</p></details>
+<!--report-->
+</main>
+<script>
+const nav=document.querySelector('nav'), [topic,mode]=nav.querySelectorAll('select'), query=nav.querySelector('input');
+const sections=[...document.querySelectorAll('section')];
+for(const section of sections) topic.add(new Option(section.querySelector('h2').textContent));
+const cards=[...document.querySelectorAll('.card')].map(card=>({card, text:card.textContent.toLowerCase(), kind:card.querySelector('span').textContent}));
+function filter(){
+  const term=query.value.toLowerCase().trim(); let n=0;
+  for(const s of sections) s.hidden=!!topic.value && s.querySelector('h2').textContent!==topic.value;
+  for(const {card,text,kind} of cards){
+    const matches=!mode.value || mode.value===kind || (mode.value==='missed' && card.querySelector('mark')) || (mode.value==='unlinked fields' && card.querySelector('.unknown'));
+    card.hidden=!matches || !text.includes(term); if(!card.hidden&&!card.parentElement.hidden)n++;
+  }
+  nav.querySelector('output').value=`${n} / ${cards.length} drafts`;
+}
+nav.oninput=filter; nav.querySelector('button').onclick=()=>{query.value=topic.value=mode.value='';filter()};nav.hidden=false;filter();
+</script></body></html>

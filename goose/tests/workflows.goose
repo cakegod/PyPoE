@@ -688,6 +688,27 @@ fn test_build_management(t: Test&) {
     t.equal(trim(incomplete), "0");
 }
 
+fn test_modifier_drafts(t: Test&) {
+    var roots = str("");
+    if !env("PYPOE_TEST_POE2_CLIENT", roots) || roots.len == 0 { t.skip("Set PYPOE_TEST_POE2_CLIENT to a local PoE 2 build"); return; }
+    let repo = project_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    for root in split(roots, '\n') {
+        if root.len == 0 { continue; }
+        let cmd = str("--offline|mod|export|--language|English|--data-dir|", root, "|");
+        let draft, review = s.run(str(cmd, "--id|LocalIncreasedPhysicalDamagePercent1|--id|BucklerImplicitDisplayParry1",
+            "|--id|DarkshrineDrop5RareClaws|--id|MapAbyssPackUnionofSouls|--id|ExpeditionMonsterModRuneArcane|--id|Strength1"));
+        t.contains(draft, "(40-49)% increased [[Physical]] Damage");
+        t.contains(draft, "= ParryPlayer");
+        t.contains(draft, "5 additional Rare Claws (Hidden)");
+        t.contains(draft, "22% more Pack size");
+        t.contains(draft, "20% more [[Waystone]]s");
+        t.contains(draft, "= archnemesis_arcane_enchanted");
+        t.contains(draft, "+(5-8) to [[Strength]]");
+        t.truth(find(review, "Review ") < 0);
+    }
+}
+
 fn test_passive_drafts(t: Test&) {
     var roots = str("");
     if !env("PYPOE_TEST_POE2_CLIENT", roots) || roots.len == 0 { t.skip("Set PYPOE_TEST_POE2_CLIENT to a local PoE 2 build"); return; }

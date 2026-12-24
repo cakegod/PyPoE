@@ -42,7 +42,6 @@ _EXPECTED_EMOTIONS = 26
 _EXPECTED_FEAR_MENTIONS = 3
 _EXPECTED_RINGS = 3
 _EXPECTED_UNMATCHED_METADATA = 2
-_EXPECTED_MODS = 18697
 _EXPECTED_LOCAL_ONLY_MODS = 17
 _EXPECTED_PLACEHOLDER_NAMES = 107
 _EXPECTED_INACTIVE = 76
@@ -503,7 +502,7 @@ def _mod_inventory(
     inventory = build_inventory(context, {"mods"}, tmp_path, digest)
     assert not inventory.failures
     mods = {p.internal_name: p for p in inventory.pages["mods"]}
-    assert len(mods) == _EXPECTED_MODS
+    assert len(mods) == len(inventory.pages["mods"]) == context.rr["Mods.dat"].table_rows
     assert not {p.title: p.hold for p in mods.values() if p.hold}
     assert sum(bool(p.local_only) for p in mods.values()) == _EXPECTED_LOCAL_ONLY_MODS
     assert (

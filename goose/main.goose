@@ -79,7 +79,7 @@ struct ParsedCommand {
 
 fn main() {
     let input = args();
-    if input.len == 7 && input[1] == "passive-worker" { passive_worker(input[2], input[3], input[4], input[5], input[6]); return; }
+    if input.len == 7 && input[1] == "draft-worker" { draft_worker(input[2], input[3], input[4], input[5], input[6]); return; }
     if input.len == 6 && input[1] == "bundle-worker" { artwork_download(input[2], input[3], input[4], input[5]); return; }
     if input.len == 3 && input[1] == "web-worker" { workspace(input[2]); return; }
     if input.len == 1 && browser_desktop() != 0 { browser_command(input[1..]); return; }

@@ -87,7 +87,7 @@ class ModBuilder(TableSelection, WikiParser):
         add_weights(fields, "spawn", tags, _integers(mod["SpawnWeight_Values"]))
 
     @override
-    def export(self, parsed_args: BuilderOptions, mods: Sequence[Row]) -> ExporterResult:
+    def export(self, parsed_args: BuilderOptions, mods: Sequence[Row], /) -> ExporterResult:
         pages = ExporterResult()
         if not mods:
             console("No modifiers found.", msg=Msg.warning)

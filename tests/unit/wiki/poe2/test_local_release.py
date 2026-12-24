@@ -1,8 +1,7 @@
 """Exercise offline commands with real table layouts and tiny client records."""
 
 import json
-import struct
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, cast
 
@@ -13,7 +12,6 @@ from pypoe.game.formats.identity import Language
 from pypoe.game.source.builds import PatchVersion
 from pypoe.wiki.api import Snapshot
 from pypoe.wiki.contract import bulk_export, release_preview
-from pypoe.wiki.poe2.article import ArticleTemplate
 lazy from pypoe.game.formats.dat import Table
 lazy from tests.conftest import CliResult
 
@@ -173,105 +171,6 @@ def test_module_export_matches_offline_preview(
     missing = exporter_cli(*bad)
     assert missing.returncode != 0
     assert "MinimapIcons" in missing.stderr
-
-
-@dataclass(frozen=True, slots=True)
-class PassiveExportData:
-    tables: _TableReader
-    drafts: Callable[..., dict[str, str] | str]
-    preview: Callable[..., Path]
-    tmp_path: Path
-
-
-@pytest.fixture
-def passive_export_data(
-    tables: _TableReader,
-    drafts: Callable[..., dict[str, str] | str],
-    preview: Callable[..., Path],
-    tmp_path: Path,
-) -> PassiveExportData:
-    return PassiveExportData(tables, drafts, preview, tmp_path)
-
-
-def test_passive_export_and_preview_cover_regular_and_alternate_trees(
-    passive_export_data: PassiveExportData,
-    exporter_cli: Callable[..., CliResult],
-) -> None:
-    tables = passive_export_data.tables
-    drafts = passive_export_data.drafts
-    preview = passive_export_data.preview
-    tmp_path = passive_export_data.tmp_path
-    folder = tmp_path / "Data" / "StatDescriptions"
-    folder.mkdir(parents=True)
-    for name, stat in (
-        ("atlas", "maps"),
-        ("atlas_variant", "water"),
-        ("passive_skill", "resistance"),
-    ):
-        _write_text(
-            folder / f"{name}_stat_descriptions.csd",
-            f'description\n 1 {stat}\n 1\n # "{{0}} {stat}"\n',
-            encoding="utf-16",
-        )
-    tables["PassiveSkillTrees.dat64"] = [{"Id": "Atlas", "PassiveSkillGraph": "Atlas"}]
-    expect_result(
-        (tmp_path / "Atlas.psg").write_bytes(
-            bytes(3)
-            + struct.pack("<IIffIIbI", 0, 1, 0.0, 0.0, 0, 0, 0, 1)
-            + struct.pack("<IIII", 1, 0, 0, 0)
-        )
-    )
-    tables["PassiveSkills.dat"] = tables.add(
-        "PassiveSkills.datc64",
-        {
-            "Id": "Red",
-            "Name": "Water",
-            "Icon_DDSFile": "Water.dds",
-            "Stats": [{"Id": "water"}],
-            "Stat1Value": 8,
-            "SkillPointsGranted": 0,
-            "WeaponPointsGranted": 0,
-            "SkillType": 1,
-            "PassiveSkillGraphId": 1,
-            "PassiveSkillBuffs": [],
-        },
-    )
-    tables["AlternatePassiveSkills.dat"] = tables.add(
-        "AlternatePassiveSkills.datc64",
-        {
-            "Id": "abyss",
-            "Name": "Resilient",
-            "DDSIcon": "A.dds",
-            "Stats": [{"Id": "resistance"}],
-            "Stat1Min": 2,
-            "RandomMin": 0,
-            "RandomMax": 1,
-            "Stat1Max": 2,
-            "PassiveType": [],
-        },
-    )
-    files = _draft_files(drafts("passive"))
-    regular = files["passive_skill_Red.txt"]
-    alternate = files["passive_skill_abyss.txt"]
-    assert "8 water" in regular
-    assert "2 resistance" in alternate
-    stats = ArticleTemplate.read(alternate, "Passive skill").fields
-    assert (stats["random_stats_min"], stats["random_stats_max"]) == ("0", "1")
-    args = ("passive", "export", "--data-dir", tmp_path, "--patch", BUILD, "--language", "English")
-    assert exporter_cli(*args, "--alternate", "--id", "abyss").stdout.strip() == alternate.strip()
-    expected = regular.rstrip() + "\nHistory."
-    folder = preview(
-        "passive",
-        Snapshot("Passive Skill:Red", 1, 21, expected.replace("8 water", "5 water"), "now", 10002),
-        Snapshot("Passive Skill:abyss", 2, 22, alternate, "now", 10002),
-    )
-    assert json.loads((folder / "plan.jsonl").read_bytes())["after"] == expected
-    assert json.loads((folder / "report.json").read_bytes())["counts"]["passives"] == {
-        "update": 1,
-        "current": 1,
-    }
-    del tables["AlternatePassiveSkills.datc64"]
-    assert "AlternatePassiveSkills" in drafts("passive", success=False)
 
 
 def test_area_exports_keep_the_area_pin_and_ignore_quest_text(

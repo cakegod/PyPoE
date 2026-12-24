@@ -1,4 +1,6 @@
 import std;
+import os;
+import json;
 import regex;
 
 struct RowOptions {
@@ -123,8 +125,40 @@ fn has_issue(issues: u8[>..]&, reason: u8[:]) -> bool {
 }
 
 fn finish(b: Infobox&, out: Drafts&, prefix: u8[:], id: u8[:], hold: u8[:] = "", unused: bool = false) {
-    b.body.append(if b.lua { "}" } else { "\n}}" });
+    b.close_box();
     let suffix = if unused { " - unused" } else { "" };
     let label = str(prefix, "_", filename(id), suffix, if b.lua { ".lua" } else { ".txt" });
     page_review(out, label, b.body, hold, str(prefix, "_", id, suffix, ".txt"));
+}
+
+fn close_box(b: Infobox&) {
+    b.body.append(if b.lua { "}" } else { "\n}}" });
+}
+
+// Batch and wiki consumers select by DAT row, not by a possibly duplicated name.
+fn draft_worker(root: u8[:], patch: u8[:], language: u8[:], table: u8[:], kind: u8[:]) {
+    let mods = table == "Mods.datc64";
+    if !mods && table != "PassiveSkills.datc64" && table != "AlternatePassiveSkills.datc64" { fail("Invalid draft table."); }
+    if kind != "lua" && kind != "template" { fail("Invalid draft format."); }
+    var none: const u8[:][>..] = [];
+    var r = WikiRequest { if mods { "mod" } else { "passive" }, 2, none[..], none[..], none[..], none[..], "", false };
+    var rows = RowOptions { alternate: starts_with(table, "Alternate") };
+    var out = Drafts { [], [] };
+    let build = table_build(root, patch); let lang = language_name(language);
+    if mods { mod_export(root, build, lang, r, rows, kind == "lua", out, true); }
+    else { passive_export(root, build, lang, r, rows, kind == "lua", out, true); }
+}
+
+fn draft_record(row: i64, id: u8[:], text: u8[:], reason: u8[:], unused: bool = false, placeholder: bool = false, ranges: const Inactive[:] = []) {
+    var line = str("[", row, ",");
+    json::format_string(line, id); line.push(',');
+    json::format_string(line, text); line.push(',');
+    json::format_string(line, reason);
+    format(line, ",", if unused { "true" } else { "false" }, ",", if placeholder { "true" } else { "false" }, ",[");
+    for slot, i in ranges {
+        if i > 0 { line.push(','); }
+        format(line, "[", slot.index, ",", slot.low, ",", slot.high, "]");
+    }
+    line.append("]]\n");
+    write_stdout(line);
 }

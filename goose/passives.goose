@@ -1,6 +1,4 @@
 import std;
-import os;
-import json;
 import dictionary;
 
 struct PassiveEdge { tree: i64, target: i64 }
@@ -33,25 +31,6 @@ fn passive_replacements(t: game::Table[:], present: bool[:]) -> bool[>..] {
         if dest >= 0 && dest < result.len && types.contains(gem_ref(t[18], row, "Type")) { result[dest] = true; }
     }
     return result;
-}
-
-// Batch and wiki consumers select by DAT row, not by a possibly duplicated name.
-fn passive_worker(root: u8[:], patch: u8[:], language: u8[:], table: u8[:], kind: u8[:]) {
-    if table != "PassiveSkills.datc64" && table != "AlternatePassiveSkills.datc64" { fail("Invalid passive table."); }
-    if kind != "lua" && kind != "template" { fail("Invalid passive format."); }
-    var none: const u8[:][>..] = [];
-    var r = WikiRequest { "passive", 2, none[..], none[..], none[..], none[..], "", false };
-    var rows = RowOptions { alternate: starts_with(table, "Alternate") };
-    var out = Drafts { [], [] };
-    passive_export(root, table_build(root, patch), language_name(language), r, rows, kind == "lua", out, true);
-}
-
-fn passive_record(row: i64, id: u8[:], text: u8[:], reason: u8[:]) {
-    var line = str("[", row, ",");
-    json::format_string(line, id); line.push(',');
-    json::format_string(line, text); line.push(',');
-    json::format_string(line, reason); line.append("]\n");
-    write_stdout(line);
 }
 
 fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false) {
@@ -115,7 +94,7 @@ fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
         for row in selected {
             let id = gem_text(p, row, "Id"); let name = gem_text(p, row, "Name");
             if id.len == 0 || name.len == 0 {
-                if stream { passive_record(row, if id.len > 0 { id } else { "?" }, "", "Missing passive ID or name"); }
+                if stream { draft_record(row, if id.len > 0 { id } else { "?" }, "", "Missing passive ID or name"); }
                 continue;
             }
             if starts_with(name, "[DNT") || starts_with(name, "[UNUSED") { continue; }
@@ -260,8 +239,8 @@ fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
             if unfinished { add_issue(issues, "Client marks passive flavour_text as unfinished or unused"); }
             if !structural && grant.len == 0 { add_issue(issues, "No passive description in the client"); }
             if stream {
-                b.body.append(if lua { "}" } else { "\n}}" });
-                passive_record(row, id, b.body, issues);
+                b.close_box();
+                draft_record(row, id, b.body, issues);
             } else { b.finish(out, "passive_skill", id, issues); }
         }
     }

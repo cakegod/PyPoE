@@ -42,6 +42,31 @@ fn test_graph(t: Test&) {
     t.is_false(g.valid());
 }
 
+fn test_graph_checks_both_indexes(t: Test&) {
+    var g = profiling::Graph {};
+    g.table(2); g.table(0); g.table(2);
+    g.relation(0, 2, 0);
+    g.add(0, 0, 0); g.add(1, 0, 0); g.add(0, 1, 0); g.add(0, 0, 1);
+    // Edge 3 follows edge 2 at its source, but edge 1 at its destination.
+    let e = g.edges[3];
+    for wrong in [-2, -1, 0, 1, 3, 4] {
+        g.edges[3].next = wrong as i32;
+        t.is_false(g.valid());
+    }
+    g.edges[3] = e;
+    for wrong in [-2, -1, 0, 2, 3, 4] {
+        g.edges[3].prev = wrong as i32;
+        t.is_false(g.valid());
+    }
+    g.edges[3] = e;
+    g.edges[3].src = 2; t.is_false(g.valid());
+    g.edges[3] = e;
+    g.edges[3].dst = -1; t.is_false(g.valid());
+    g.edges[3] = e;
+    g.relations[0].source = 1; t.is_false(g.valid());  // empty table
+    g.relations[0].source = 0; t.truth(g.valid());
+}
+
 fn test_review_dependencies(t: Test&) {
     var g = profiling::Graph {};
     g.table(3); g.table(0); g.table(2);

@@ -7,7 +7,7 @@ struct Heads { outgoing: i32 = -1, incoming: i32 = -1 }
 struct Relation { source: i32, target: i32, column: i32 }
 struct Edge { src: i32, dst: i32, rel: i32, element: i32, next: i32, prev: i32 }
 root struct Graph {
-    bases: i32[>..] = [], heads: Heads[>..] = [],
+    bases:     i32[>..]      = [], heads: Heads[>..] = [],
     relations: Relation[>..] = [], edges: Edge[>..] = [],
 }
 
@@ -46,31 +46,30 @@ fn add(g: Graph&, row: i64, target: i64, element: i64) {
     g.heads[dst].incoming = id;
 }
 
-// Strict descent and correct ownership preclude cycles and repeated IDs.
-// Matching the total in each direction then proves no occurrence is absent.
+// Replay links in insertion order. Each predecessor and final head must
+// match exactly, proving both indexes contain every occurrence once.
 fn valid(g: Graph&) -> bool {
-    for reverse in [false, true] {
-        var count = 0;
-        var table_id = 0;
-        for h, node in g.heads {
-            while table_id + 1 < g.bases.len && g.bases[table_id + 1] <= node { table_id++; }
-            var id = if reverse { h.incoming } else { h.outgoing };
-            var limit = g.edges.len;
-            while id != -1 {
-                if id < 0 || id >= limit { return false; }
-                let e = g.edges[id];
-                if (if reverse { e.dst } else { e.src }) != node { return false; }
-                if e.rel < 0 || e.rel >= g.relations.len || e.element < 0 { return false; }
-                let r = g.relations[e.rel];
-                if (if reverse { r.target } else { r.source }) != table_id { return false; }
-                limit = id;
-                id = if reverse { e.prev } else { e.next };
-                count++;
-            }
-        }
-        if count != g.edges.len { return false; }
+    var heads: Heads[>..] = [];
+    heads.push_n(Heads {}, g.heads.len);
+    let bases = g.bases[..];
+    var last = 0;
+    for start in bases {
+        if start < last || start > heads.len { return false; }
+        last = start;
     }
-    return true;
+    fn owns(table: i32, node: i32) -> bool {
+        return table >= 0 && table < bases.len && node >= bases[table]
+            && node < (if table + 1 < bases.len { bases[table + 1] as i64 } else { heads.len });
+    }
+    for e, i in g.edges {
+        if e.rel < 0 || e.rel >= g.relations.len || e.element < 0 { return false; }
+        let r = g.relations[e.rel];
+        if !owns(r.source, e.src) || !owns(r.target, e.dst) { return false; }
+        if heads[e.src].outgoing != e.next || heads[e.dst].incoming != e.prev { return false; }
+        heads[e.src].outgoing = i as i32;
+        heads[e.dst].incoming = i as i32;
+    }
+    return heads[..] == g.heads[..];
 }
 
 fn each<F>(g: Graph&, node: i64, reverse: bool) {

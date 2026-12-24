@@ -171,3 +171,46 @@ fn neighborhood<F>(g: Graph&, roots: i32[:]) {
         g.each(node, true) { e => if !selected[e.src] { F(e); } };
     }
 }
+
+// Keep edge IDs, not just parents: two references to the same target may
+// come from different columns or list positions.
+fn witness(g: Graph&, start: i32, goal: i32) -> i32[>..], bool {
+    var result: i32[>..] = [];
+    if start == goal { return result, true; }
+    var via:   i32[>..] = []; via.resize(g.heads.len, -1);
+    var queue: i32[>..] = []; queue.push(start);
+    var next = 0;
+    while next < queue.len && via[goal] < 0 {
+        var edge = g.heads[queue[next]].outgoing; next++;
+        while edge >= 0 {
+            let e = g.edges[edge];
+            if e.dst != start && via[e.dst] < 0 { via[e.dst] = edge; queue.push(e.dst); }
+            edge = e.next;
+        }
+    }
+    if via[goal] < 0 { return result, false; }
+    var node = goal;
+    while node != start { result.push(via[node]); node = g.edges[via[node]].src; }
+    for i in result.len / 2 { let j = result.len - 1 - i; let tmp = result[i]; result[i] = result[j]; result[j] = tmp; }
+    return result, true;
+}
+
+// Offsets into one byte arena; node order follows the profiler's table bases.
+root struct Identities { text: u8[>..] = [], ends: i32[>..] = [] }
+fn record(ids: Identities&, key: u8[:]) {
+    ids.text.append(key); ids.ends.push(ids.text.len as i32);
+}
+fn identity(ids: Identities&, node: i64) -> const u8[:] {
+    let at = if node == 0 { 0 } else { ids.ends[node - 1] as i64 };
+    return ids.text[at..ids.ends[node]];
+}
+fn resolve(ids: Identities&, base: i64, rows: i64, key: u8[:]) -> i64 {
+    var hit = -1;
+    if key.len == 0 { return hit; }
+    for row in rows {
+        if ids.identity(base + row) != key { continue; }
+        if hit >= 0 { return -2; }
+        hit = base + row;
+    }
+    return hit;
+}

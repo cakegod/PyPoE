@@ -237,3 +237,25 @@ fn test_skill_path_beats_rendered_text(t: Test&) {
     profiling::article_paths("header\nTrap\t12\tT\t\n", old, now, previous, focused, "", 0, report);
     t.truth(find(report, "Gem:T → Skill:S → StatSet:F") >= 0);
 }
+
+fn test_directed_witness(t: Test&) {
+    var g = profiling::Graph {};
+    g.table(5); g.relation(0, 0, 3);
+    g.add(0, 1, 0); g.add(0, 1, 2); g.add(0, 2, 0);
+    g.add(2, 3, 0); g.add(3, 4, 0); g.add(1, 4, 1); g.add(4, 1, 0);
+    let path, found = g.witness(0, 4);
+    t.truth(found); t.equal(path.len, 2);
+    t.equal(g.edges[path[0]].element, 2); t.equal(g.edges[path[1]].dst, 4);
+    let empty, same = g.witness(1, 1); t.truth(same); t.equal(empty.len, 0);
+    let missing, reached = g.witness(4, 0); t.is_false(reached);
+}
+
+fn test_entity_lookup(t: Test&) {
+    var ids = profiling::Identities {};
+    ids.record("foo"); ids.record("foo"); ids.record(""); ids.record("a:b"); ids.record("foo");
+    t.equal(ids.resolve(0, 4, "foo"), -2);
+    t.equal(ids.resolve(0, 4, ""), -1);
+    t.equal(ids.resolve(0, 4, "a:b"), 3);
+    t.equal(ids.resolve(4, 1, "foo"), 4);
+    t.equal(ids.resolve(0, 4, "absent"), -1);
+}

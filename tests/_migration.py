@@ -5,10 +5,12 @@ from pathlib import Path
 
 import pytest
 
+from tests._process import run_process
+
 _STATUSES = ("shared", "ported", "obsolete", "pending")
 
 
-def _status(item: pytest.Item) -> tuple[str, str]:
+def _status(item: pytest.Item, suite_names: set[str]) -> tuple[str, str]:
     marks = [
         mark for mark in item.iter_markers() if mark.name in {"shared_cli", "ported", "obsolete"}
     ]
@@ -27,9 +29,7 @@ def _status(item: pytest.Item) -> tuple[str, str]:
     if len(mark.args) != 1 or not isinstance(mark.args[0], str) or not mark.args[0].strip():
         raise pytest.UsageError(f"Expected a native test or reason: {item.nodeid}")
     detail = mark.args[0]
-    if mark.name == "ported" and detail not in {
-        p.name for p in Path("goose/tests").glob("*.goose") if p.is_file()
-    }:
+    if mark.name == "ported" and detail not in suite_names:
         raise pytest.UsageError(f"Missing native test {detail}: {item.nodeid}")
     return mark.name, detail
 
@@ -37,8 +37,12 @@ def _status(item: pytest.Item) -> tuple[str, str]:
 def pytest_collection_finish(session: pytest.Session) -> None:
     counts: dict[str, Counter[str]] = defaultdict(Counter)
     cases = ["status\tevidence\tpytest_id"]
+    suites = run_process(["tools/goose-test", "suites"], capture_output=True)
+    if suites.returncode:
+        raise pytest.UsageError(f"Native suite discovery failed: {suites.stderr.strip()}")
+    suite_names = {Path(path).name for path in suites.stdout.splitlines()}
     for item in session.items:
-        status, evidence = _status(item)
+        status, evidence = _status(item, suite_names)
         counts[item.nodeid.partition("::")[0]][status] += 1
         cases.append(f"{status}\t{evidence}\t{item.nodeid}")
     lines = [

@@ -92,3 +92,45 @@ fn test_named_item_grants(t: Test&) {
     item_grants("Granted as a skill from {{il|id=Ambiguous}}.") { name => names.append(name); };
     t.equal(names, "Acrid Wand;Corpsewade;");
 }
+
+fn test_internal_evidence(t: Test&) {
+    var f: GemField[>..] = [];
+    t.equal(project_item_article("{{Item|level1_stat1_id=heal_duration_ms|level1_stat1_value=4000|level1_stat_text=Recovers 10% over 4 seconds|quality_type1_stat_text=Recovers (1-20)% over 0 seconds|stat_text=Recovers (10-30)% over 4 seconds}}", f), "");
+    t.equal(duration_issue(f, "recovers (1-20)% over 0 seconds", "recovers (10-30)% over 4 seconds"), "heal_duration_ms");
+    t.equal(duration_issue(f, "other effect over 0 seconds", "recovers (10-30)% over 4 seconds"), "");
+    t.equal(duration_issue(f, "recovers (1-20)% over 4 seconds", "recovers (10-30)% over 4 seconds"), "");
+    t.equal(range_end("deals (1-31) to (20-585) damage", false)[..], "deals 1 to 20 damage");
+    t.equal(range_end("deals (1-31) to (20-585) damage", true)[..], "deals 31 to 585 damage");
+    t.equal(range_end("(non-hit) (3-1.5)", false)[..], "(non-hit) 3");
+    t.equal(actor_time("primary cast 400 ms; commanded effect 1000 ms", "1.0"), "Commanded effect");
+    t.equal(actor_time("primary cast 400 ms; commanded effect 1000 ms", "0.4"), "Primary");
+    t.equal(actor_time("primary cast 400 ms; commanded effect 400 ms", "0.4"), "Both");
+    t.equal(actor_time("", "1.0"), "Unknown");
+}
+
+fn test_rounding_evidence(t: Test&) {
+    var f: GemField[>..] = [];
+    t.equal(project_item_article("{{Item|level18_stat1_id=base_fire_damage_to_deal_per_minute|level18_stat1_value=2703}}", f), "");
+    t.truth(half_step(f, "level18_stat_text", "deals 45 damage", "deals 45.1 damage"));
+    t.is_false(half_step(f, "level18_stat_text", "deals 54 damage", "deals 54.1 damage"));
+    t.is_false(half_step(f, "level17_stat_text", "deals 45 damage", "deals 45.1 damage"));
+    t.is_false(half_step(f, "level18_stat_text", "45 to 90", "45.1 to 92"));
+}
+
+fn test_verified_tier(t: Test&) {
+    t.truth(tier_explains("deals (9-266) damage", "deals (16-266) damage", "deals 9 damage", "deals 16 damage"));
+    t.is_false(tier_explains("deals (9-266) damage", "deals (16-267) damage", "deals 9 damage", "deals 16 damage"));
+    t.is_false(tier_explains("deals (9-266) damage", "deals (16-266) damage", "deals 9 damage", "deals 17 damage"));
+    t.equal(range_match("deals (9-266) damage", "deals 9 damage<br>deals 12 damage", false), "Ambiguous");
+    t.equal(range_match("deals (9-266) damage", "deals 265 damage", true), "Mismatch");
+}
+
+fn test_primary_and_quality(t: Test&) {
+    t.equal(primary_summary("<big>stab</big><br>deals (1-3)<br><br><big>blast</big><br>deals (2-5)"), "<big>stab</big><br>deals (1-3)");
+    var f: GemField[>..] = [];
+    t.equal(project_item_article("{{Item|quality_type1_stat1_id=damage_+%|quality_type1_stat1_value=1500}}", f), "");
+    t.equal(quality_percent(f, "(1.5-30)% increased damage"), "Match");
+    t.equal(quality_percent(f, "(0-30)% increased damage"), "Match");
+    t.equal(quality_percent(f, "(0-15)% increased damage"), "Review scaling");
+    t.equal(quality_percent(f, "(0-15) metres"), "");
+}

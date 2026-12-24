@@ -1,3 +1,4 @@
+import gem_consistency;
 import std;
 import os;
 import dictionary;

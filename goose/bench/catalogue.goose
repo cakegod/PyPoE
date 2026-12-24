@@ -14,6 +14,7 @@ import dictionary;
 // Resolve a snapshot by explicit metadata and skill ID, never by display name.
 root struct Catalogue {
     uniques: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
+    internal: u8[>..] = [], actors: u8[>..] = [],
     grants: u8[>..] = [],
     seen: bool[>..] = [],
     text: u8[>..] = [], holds: u8[>..] = [],
@@ -70,6 +71,24 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
         if saved && !old.parse_fields(saved) { abort(key); }
     }
     let hold = article_hold(live, raw, title);
+    var evidence = str("");
+    let summary = profiling::visible_quality(gem_value(live, "stat_text"));
+    let first = profiling::visible_quality(gem_value(live, "level1_stat_text"));
+    let last = profiling::visible_quality(gem_value(live, "level20_stat_text"));
+    fn check(rule: u8[:], result: u8[:], detail: u8[:]) {
+        if result.len == 0 { return; }
+        format(c.internal, title, "\t", rev, "\t", rule, "\t", result, "\t", hold, "\t");
+        for ch in detail { c.internal.push(if ch == '\n' || ch == '\t' || ch == '\r' { ' ' } else { ch }); }
+        c.internal.push('\n');
+        if result == "Mismatch" { format(evidence, "Wiki consistency · ", rule, ": ", detail, "\n"); }
+    }
+    for line in split(primary_summary(summary), "<br>") {
+        check("Level 1 endpoint", range_match(line, first, false), line);
+        check("Level 20 endpoint", range_match(line, last, true), line);
+    }
+    check("Direct quality percent", quality_percent(live, profiling::visible_quality(gem_value(live, "quality_type1_stat_text"))), gem_value(live, "quality_type1_stat1_id"));
+    let duration = duration_issue(live, profiling::visible_quality(gem_value(live, "quality_type1_stat_text")), summary);
+    if duration.len > 0 { check("Zero quality duration vs ordinary duration and level 1 ms", "Mismatch", duration); }
     if hold.len > 0 { format(c.holds, title, "\t", rev, "\t", key, "\t", hold, "\n"); }
     var numeric = 0; var body = str(""); var changes = 0; var order = false;
     let equivalent = equivalent_static(live, fresh);
@@ -79,9 +98,26 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
         if equivalent && starts_with(field, "static_stat") { order = true; return; }
         var kind = str(review_kind(field, before, after));
         if kind == "Description" || kind == "Quality" || kind == "Gemling" {
-            let delta = text_delta(profiling::visible_quality(before), profiling::visible_quality(after));
-            format(c.text, title, "\t", rev, "\t", key, "\t", field, "\t", kind, "\t", delta, "\t", hold, "\n");
+            let left = profiling::visible_quality(before); let right = profiling::visible_quality(after);
+            let delta = text_delta(left, right);
+            fn reason() -> const u8[:] {
+                if hold.len > 0 { return "Preserve"; }
+                let prev = old.values.get(field); let same = old.values.get("skill_id");
+                if prev && same && same[..] == skill && left != right && profiling::visible_quality(prev[..]) == left { return "Prior client"; }
+                if delta != "Numbers" { return ""; }
+                if field == "stat_text" {
+                    if half_step(live, "level20_stat_text", range_end(left, true), range_end(right, true)) { return if range_end(left, false) == range_end(right, false) { "Level 20 half-step" } else { "Level 20 half-step; review start" }; }
+                    let tier = gem_index(gem_value(fresh, "gem_tier"));
+                    if tier > 1 && tier <= 20 && tier_explains(left, right, first, profiling::visible_quality(gem_value(fresh, str("level", tier, "_stat_text")))) { return "Level 1 vs tier"; }
+                    if range_end(left, true) == range_end(right, true) { return "Lower bound only; review"; }
+                }
+                if half_step(live, field, left, right) { return "Exact half-step"; }
+                return "Review";
+            }
+            let why = reason();
+            format(c.text, title, "\t", rev, "\t", key, "\t", field, "\t", kind, "\t", delta, "\t", hold, "\t", why, "\n");
             format(kind, " · ", delta);
+            if why.len > 0 { format(kind, " · ", why); }
         }
         if field == "gem_effect_id" && before.len == 0 { kind = str("Identity"); }
         if kind == "Number" {
@@ -115,6 +151,7 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
     else if numeric > 0 { c.html.append("<details class=number><summary>Numeric review · "); } else { c.html.append("<details><summary>"); } patch_report::escape(c.html, title);
     format(c.html, " · ", changes, " differences", if order { " · equivalent stat order change" } else { "" }, "</summary><p><a href='https://www.poe2wiki.net/index.php?oldid=", rev, "'>Wiki revision ", rev, "</a> · ");
     patch_report::escape(c.html, key); c.html.append("</p><pre>");
+    patch_report::escape(c.html, evidence);
     item_grants(gem_value(live, "drop_text")) { name =>
         let evidence = if c.uniques.contains(name) { "Wiki grant; client unique name" } else { "Wiki grant" };
         format(c.grants, title, "\t", rev, "\t", skill, "\t", name, "\t", evidence, "\t", hold, "\n");
@@ -133,7 +170,12 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
         let target, info, ok = split_once(line, '\t'); if !ok { continue; }
         let kind, rest, valid = split_once(info, '\t'); if !valid { continue; }
         let source_id, via, more = split_once(rest, '\t');
-        if source_id == key && kind == "minion command" { commands.push(target); }
+        if source_id == key && kind == "minion command" {
+            commands.push(target);
+            let cast = gem_value(live, "cast_time"); let result = actor_time(via, cast);
+            format(c.actors, title, "\t", rev, "\t", skill, "\t", target, "\t", cast, "\t", via, "\t", result, "\t", hold, "\n");
+            format(c.html, "Wiki cast time matches: ", result, "\n");
+        }
         let commanded = kind == "monster use" && (any(commands) { it == target });
         if commanded || target == skill || source_id == key || via == metadata { patch_report::escape(c.html, line); c.html.push('\n'); }
     }
@@ -154,7 +196,8 @@ fn main() {
     if a[4] != "-" && (!read_file(a[4], previous) || !prior.index_items(previous, "gem")) { abort(a[4]); }
     c.seen.resize(index.ids.len, false);
     c.holds.append("article\trevision\tdraft\treason\n");
-    c.text.append("article\trevision\tdraft\tfield\tcategory\tdifference\thold\n");
+    c.internal.append("article\trevision\trule\tresult\thold\tevidence\n"); c.actors.append("article\trevision\tprimary\tcommanded\twiki_seconds\tclient_times\tmatch\thold\n");
+    c.text.append("article\trevision\tdraft\tfield\tcategory\tdifference\thold\tevidence\n");
     c.numbers.append("article\trevision\tfield\tstat_id\twiki\tclient\tdraft\tcategory\tprevious\n");
     c.tables.append("article\trevision\trows\theader\n");
     c.log.append("article\trevision\tstatus\n"); c.fields.append("article\trevision\tdraft\tcategory\tfield\n");
@@ -167,6 +210,7 @@ fn main() {
     }
     var unmatched = str(""); for id, i in index.ids { if !c.seen[i] { format(unmatched, id, "\n"); } }
     fn save(ext: u8[:], data: u8[:]) { if !write_file(str(a[3], ext), data) { abort(ext); } }
+    save(".internal.tsv", c.internal); save(".actors.tsv", c.actors);
     save(".grants.tsv", c.grants);
     save(".holds.tsv", c.holds); save(".descriptions.tsv", c.text);
     save(".numbers.tsv", c.numbers); save(".tables.tsv", c.tables);

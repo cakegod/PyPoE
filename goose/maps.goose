@@ -31,7 +31,14 @@ fn map_data_page(list: Rows&, out: Drafts&, file: u8[:], route: u8[:]) {
     close_rows(list); module_page(out, true, file, route, list.body);
 }
 
-fn map_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, m: MapOptions&, lua: bool, out: Drafts&, art: Drafts&) {
+fn map_item_batch(root: u8[:], build: u8[:], lang: u8[:], job: BatchPages&) {
+    let none: const u8[:][] = [];
+    var r = WikiRequest { "map", 1, none, none, none, none, "", true };
+    var m = MapOptions {}; var unused = Drafts { [], [] }; var art = Drafts { [], [] };
+    map_export(root, build, lang, r, m, false, unused, art, job);
+}
+
+fn map_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, m: MapOptions&, lua: bool, out: Drafts&, art: Drafts&, job: BatchPages? = null) {
     let catalogue = m.kind == "series"; let atlas = m.kind == "atlas";
     if catalogue && m.series.len > 0 { usage("map export", "--kind series does not take a series selector"); }
     if m.kind != "item" && (r.every || r.names.len > 0) { usage("map export", "Names and --all select map items only"); }
@@ -101,7 +108,15 @@ fn map_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, m: MapOpt
     }
     if items.len == 0 { fail(str("No matching map in series '", name, "'")); }
     let unfiltered = item_filter("", "");
-    equipment(root, build, lang, r, lua, out, items[..], m.images.len > 0, art, unfiltered, unfiltered);
+    if job {
+        equipment_rows(root, build, lang, r, false, items[..], false, art, unfiltered, unfiltered) { item, kind, item_id, body, hold, mapping =>
+            let label = map_label(item_id, item);
+            let title = if keys { str(label) } else { str("Map:", label, " (", name, ")") };
+            add_batch_entry(job, title, body, hold, false);
+        };
+    } else {
+        equipment(root, build, lang, r, lua, out, items[..], m.images.len > 0, art, unfiltered, unfiltered);
+    }
 }
 fn dds(root: u8[:], source: u8[:]) -> u8[>..] {
     var path = str(source); var seen = dictionary<const u8[:], bool> {}; var paths: u8[>..] = [];

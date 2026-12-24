@@ -62,8 +62,20 @@ root struct Reader {
     buckets:  dictionary<i64, Bucket>              = dictionary<i64, Bucket> {},
     ordinals: u32[>..<]                            = [],
     list_keys: i64[>..<]                           = [],
+    text_ids: dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+    text_keys: const u8[:][>..<] = [],
+    text_store: u8[>..] = [],
+    text_used: i64 = 0,
+    text_groups: Bucket[>..<] = [],
 }
 
+fn clear_text_index(reader: Reader&) {
+    reader.text_ids.clear();
+    reader.text_keys.resize(0);
+    // Reuse the arena up to its high-water mark without invalidating stable views.
+    reader.text_used = 0;
+    reader.text_groups.resize(0);
+}
 fn release_rows(reader: Reader&) {
     reader.epoch++;
     reader.decoded = 0;
@@ -73,6 +85,7 @@ fn release_rows(reader: Reader&) {
     reader.buckets.clear();
     reader.ordinals.resize(0);
     reader.list_keys.resize(0);
+    reader.clear_text_index();
 }
 
 fn load(reader: Reader&, table: Table) -> bool {
@@ -239,9 +252,50 @@ fn build_list_index(reader: Reader&, field: Column) {
     reader.indexed = true;
 }
 
+// Decode each distinct physical offset once; equal text from different offsets
+// belongs to one bucket. Keep the keys in first-row order, not hash order.
+fn build_text_index(reader: Reader&, column: i64) {
+    var offsets = dictionary<i64, i64> {};
+    for row in reader.table.count {
+        let off = reader.peek_int(reader.row(row), column);
+        let known = offsets.get(off);
+        if known { reader.text_groups[known].count++; continue; }
+        let text, ok = reader.table.string_at(off);
+        if !ok { reader.clear_text_index(); reader.ordinals.resize(0); return; }
+        let same = reader.text_ids.get(text);
+        var id = reader.text_keys.len;
+        if same { id = same; }
+        else {
+            let start = reader.text_used;
+            reader.text_used += text.len;
+            if reader.text_store.len < reader.text_used { reader.text_store.push_n(0, reader.text_used - reader.text_store.len); }
+            for byte, i in text { reader.text_store[start + i] = byte; }
+            let key = reader.text_store[start..reader.text_used];
+            reader.text_keys.push(key);
+            reader.text_ids.insert(key, id);
+            reader.text_groups.push(Bucket { 0, 0 });
+        }
+        offsets.insert(off, id);
+        reader.text_groups[id].count++;
+    }
+    var end = 0;
+    for &group in reader.text_groups { end += group.count; group.start = end; }
+    reader.ordinals.resize(reader.table.count, 0);
+    for i in reader.table.count {
+        let row = reader.table.count - 1 - i;
+        let id = offsets.get(reader.peek_int(reader.row(row), column));
+        guard id else { abort("missing text index entry"); }
+        let group = &reader.text_groups[id];
+        group.start--;
+        reader.ordinals[group.start] = row as u32;
+    }
+    reader.indexed = true;
+}
+
 fn build_index(reader: Reader&, column: i64, relation: bool = false) {
     reader.buckets.clear();
     reader.list_keys.resize(0);
+    reader.clear_text_index();
     reader.indexed = false;
     if column < 0 || column >= reader.table.columns.len { return; }
     reader.column = column;
@@ -251,6 +305,7 @@ fn build_index(reader: Reader&, column: i64, relation: bool = false) {
         reader.build_list_index(reader.table.columns[column]);
         return;
     }
+    if reader.table.columns[column].kind == Kind.Text { reader.build_text_index(column); return; }
     reader.ordinals.resize(reader.table.count, 0);
     reader.buckets.reserve(reader.table.count);
     for i in reader.table.count {
@@ -274,6 +329,14 @@ fn build_index(reader: Reader&, column: i64, relation: bool = false) {
 }
 fn ensure_index(reader: Reader&, column: i64, relation: bool = false) {
     if !reader.indexed || reader.column != column || reader.relation != relation { reader.build_index(column, relation); }
+}
+fn lookup(reader: Reader&, key: u8[:]) -> Matches {
+    let id = reader.text_ids.get(key);
+    if reader.indexed && id {
+        let group = reader.text_groups[id];
+        return Matches { reader, reader.epoch, reader.builds, group.start, group.count };
+    }
+    return Matches { reader, reader.epoch, reader.builds, 0, 0 };
 }
 fn lookup(reader: Reader&, key: i64) -> Matches {
     let hit = reader.buckets.get(if reader.indexed { reader.index_key(key) } else { key });

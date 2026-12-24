@@ -1009,6 +1009,7 @@ def test_reload_during_index_iteration_cannot_mix_tables(rr_temp_dir: str) -> No
 
 
 @pytest.mark.parametrize("x64", [False, True])
+@pytest.mark.ported("readers.goose")
 def test_lazy_string_index_respects_trailing_bytes_and_shared_offsets(*, x64: bool) -> None:
     spec = TableSpec([Field("ubyte", name="Kind"), Field("ref|string", name="Id", unique=True)])
     layout = struct.Struct("<BQ3x" if x64 else "<BI3x")

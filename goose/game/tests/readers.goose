@@ -367,3 +367,50 @@ fn test_list_index(t: Test&) {
     t.equal(malformed.list_keys.len, 0);
     t.equal(malformed.lookup(17).count, 0);
 }
+
+fn test_string_index(t: Test&) {
+    for word in [4, 8] {
+        let fields = game::layout("Kind:ubyte Id:ref|string", word);
+        var raw: u8[>..] = [];
+        binary::write_u32le(raw, 4);
+        for offset in [8, 20, 8, 24] {
+            raw.push(1);
+            if word == 4 { binary::write_u32le(raw, offset as u32); }
+            else { binary::write_u64le(raw, offset as u64); }
+            raw.push_n(0xaa, 3);
+        }
+        raw.push_n(0xbb, 8);
+        for unit in [67, 97, 102, 233, 0, 0, 0, 0, 67, 97, 102, 233, 0, 0] {
+            binary::write_u16le(raw, unit as u16);
+        }
+        let table, error = game::checked_dat(raw, fields, word, true);
+        let reader = game::Reader {};
+        t.equal(error, 0);
+        t.truth(reader.load(table));
+        reader.ensure_index(1);
+        t.truth(reader.indexed);
+        t.equal(reader.text_keys.len, 2);
+        t.equal(reader.text_keys[0], "Café");
+        t.equal(reader.text_keys[1], "");
+        let matches = reader.lookup("Café");
+        t.equal(matches.count, 3);
+        for ordinal, i in [0, 2, 3] { t.truth(matches.at(i) == reader.row(ordinal)); }
+        t.truth(reader.lookup("").only() == reader.row(1));
+        t.equal(reader.lookup("Cafe").count, 0);
+        t.equal(reader.decoded, 0);
+        reader.truncate(2);
+        t.is_false(reader.owns(matches));
+        reader.ensure_index(1);
+        t.truth(reader.lookup("Café").only() == reader.row(0));
+        reader.build_index(0);
+        t.equal(reader.lookup("").count, 0);
+        t.equal(reader.lookup(1).count, 2);
+        // Publishing a valid prefix would turn corrupt data into false misses.
+        raw[4 + (word + 4) + 1] = 0xff;
+        t.truth(reader.load(table));
+        reader.ensure_index(1);
+        t.is_false(reader.indexed);
+        t.equal(reader.text_keys.len, 0);
+        t.equal(reader.lookup("Café").count, 0);
+    }
+}

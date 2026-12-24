@@ -77,7 +77,7 @@ The native build does not require Python or uv. Install the
 build prerequisites. On Ubuntu, for example:
 
 ```sh
-sudo apt install git build-essential curl libicu-dev libbrotli-dev libssl-dev libevent-dev libcurl4-openssl-dev
+sudo apt install git build-essential curl libicu-dev libbrotli-dev libssl-dev libevent-dev libcurl4-openssl-dev libpcre2-dev
 ```
 
 From a fresh checkout:

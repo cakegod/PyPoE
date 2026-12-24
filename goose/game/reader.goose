@@ -61,6 +61,7 @@ root struct Reader {
     column:   i64                                  = -1,
     buckets:  dictionary<i64, Bucket>              = dictionary<i64, Bucket> {},
     ordinals: u32[>..<]                            = [],
+    list_keys: i64[>..<]                           = [],
 }
 
 fn release_rows(reader: Reader&) {
@@ -71,6 +72,7 @@ fn release_rows(reader: Reader&) {
     reader.indexed = false;
     reader.buckets.clear();
     reader.ordinals.resize(0);
+    reader.list_keys.resize(0);
 }
 
 fn load(reader: Reader&, table: Table) -> bool {
@@ -195,13 +197,60 @@ fn index_key(reader: Reader&, key: i64) -> i64 {
     if reader.relation && missing_integer(reader.table.columns[reader.column].kind, key) { return 0xfefefefe; }
     return key;
 }
+// A list row can repeat a key. Count each (key, row) pair once, then fill
+// packed buckets in row order without allocating a set for every list.
+fn build_list_index(reader: Reader&, field: Column) {
+    for row in reader.table.count {
+        let values, ok = reader.table.list(row, field);
+        if !ok {
+            reader.list_keys.resize(0);
+            reader.buckets.clear();
+            reader.ordinals.resize(0);
+            return;
+        }
+        for i in values.count {
+            let key = reader.index_key(values.integer(i));
+            reader.buckets.update(key, Bucket { -1, 0 }) { b =>
+                if b.count == 0 { reader.list_keys.push(key); }
+                if b.start != row { b.start = row; b.count++; }
+            };
+        }
+    }
+    var end = 0;
+    for key in reader.list_keys {
+        let b = reader.buckets.get(key);
+        guard b else { abort("missing list index entry"); }
+        b.start = end;
+        end += b.count;
+        b.count = 0;
+    }
+    reader.ordinals.resize(end, 0);
+    for row in reader.table.count {
+        let values, ok = reader.table.list(row, field);
+        for i in values.count {
+            let b = reader.buckets.get(reader.index_key(values.integer(i)));
+            guard b else { abort("missing list index entry"); }
+            let at = b.start + b.count;
+            if b.count > 0 && reader.ordinals[at - 1] == row { continue; }
+            reader.ordinals[at] = row as u32;
+            b.count++;
+        }
+    }
+    reader.indexed = true;
+}
+
 fn build_index(reader: Reader&, column: i64, relation: bool = false) {
     reader.buckets.clear();
+    reader.list_keys.resize(0);
     reader.indexed = false;
     if column < 0 || column >= reader.table.columns.len { return; }
     reader.column = column;
     reader.relation = relation;
     reader.builds++;
+    if reader.table.columns[column].many {
+        reader.build_list_index(reader.table.columns[column]);
+        return;
+    }
     reader.ordinals.resize(reader.table.count, 0);
     reader.buckets.reserve(reader.table.count);
     for i in reader.table.count {

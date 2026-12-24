@@ -1,7 +1,7 @@
 import std;
 import binary;
-import game from "../game";
-import testing from "../../tools/vendor/goose-test/testing";
+import game from "..";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn ints(columns: i64, data: i64[:]) -> u8[>..] {
     var raw: u8[>..] = [];
@@ -318,4 +318,52 @@ fn test_null_relation_order(t: Test&) {
     reader.ensure_index(0);
     t.is_false(reader.owns(missing));
     t.equal(reader.lookup(0xffffffff).count, 1);
+}
+
+fn test_list_index(t: Test&) {
+    let fields = game::layout("Values:ref|list|uint", 8);
+    var raw: u8[>..] = [];
+    binary::write_u32le(raw, 3);
+    for value in [4, 8, 0, 0, 3, 24] { binary::write_u64le(raw, value as u64); }
+    raw.push_n(0xbb, 8);
+    for value in [17, 0, 17, 0, 17, 42, 42] { binary::write_u32le(raw, value as u32); }
+    for warm in [false, true] {
+        let reader = game::Reader {};
+        t.truth(reader.load(game::open_dat(raw, fields, 8)));
+        if warm { for i in reader.table.count { reader.decode(reader.row(i)); } }
+        reader.ensure_index(0);
+        t.truth(reader.indexed);
+        t.equal(reader.list_keys.len, 3);
+        for key, i in [17, 0, 42] { t.equal(reader.list_keys[i], key); }
+        t.truth(reader.lookup(0).only() == reader.row(0));
+        t.truth(reader.lookup(42).only() == reader.row(2));
+        let matches = reader.lookup(17);
+        t.equal(matches.count, 2);
+        t.truth(matches.at(0) == reader.row(0));
+        t.truth(matches.at(1) == reader.row(2));
+        t.is_false(matches.only().valid);
+        let first, ok1 = reader.table.list(0, fields[0]);
+        let empty, ok2 = reader.table.list(1, fields[0]);
+        let last, ok3 = reader.table.list(2, fields[0]);
+        t.truth(ok1 && ok2 && ok3);
+        t.equal(first.count, 4);
+        t.equal(empty.count, 0);
+        t.equal(last.count, 3);
+        for value, i in [17, 0, 17, 0] { t.equal(first.integer(i), value); }
+        for value, i in [17, 42, 42] { t.equal(last.integer(i), value); }
+        reader.truncate(1);
+        t.is_false(reader.owns(matches));
+        reader.ensure_index(0);
+        t.equal(reader.list_keys.len, 2);
+        t.truth(reader.lookup(17).only() == reader.row(0));
+        t.is_false(reader.contains_key(42));
+    }
+    // A bad later row must not publish the prefix of a partially built index.
+    let malformed = game::Reader {};
+    raw[44] = 0xff;
+    t.truth(malformed.load(game::open_dat(raw, fields, 8)));
+    malformed.ensure_index(0);
+    t.is_false(malformed.indexed);
+    t.equal(malformed.list_keys.len, 0);
+    t.equal(malformed.lookup(17).count, 0);
 }

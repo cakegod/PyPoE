@@ -148,6 +148,7 @@ def test_alias_and_field_share_an_index_until_the_next_read() -> None:
 
 
 @pytest.mark.parametrize("policy", [True, "lazy"])
+@pytest.mark.ported("readers.goose")
 def test_list_index_returns_each_matching_row_once_without_changing_the_list(
     policy: IndexPolicy,
 ) -> None:

@@ -499,3 +499,23 @@ No draft removals. **359/422** changed drafts predicted; full rendering found th
 **359 → 422 of 422** predicted, with 191 → 193 unchanged drafts flagged. The 55 item candidates absent from public drafts remain separate. The final gem miss was a capitalization change in a shared description. This pair informed development. Do not skip full renders. Reused the complete 3.12 streams and comparator; verified all draft bodies and 693 field records unchanged, including the same 357 with column evidence. Graph records outside review, supplemental inputs and timing matched. No `unresolved_input` records on this pair.
 
 Native `measure.c` single runs for `diff` alone: baseline 4.44 s / 365,712 KiB; expanded 5.34 s / 460,932 KiB; releasing each UTF-16 buffer before reading the other side 5.26 s / 435,224 KiB with identical non-timing output. Native suites `render_inputs`, `graph`, `identity`, `history`, `item_diff`: 26 tests, 172 assertions. Next: measure on an unseen patch before tuning, then investigate the 180 unchanged gem predictions without losing changed drafts.
+
+## Phase 3.14: gem review precision and supporting field inputs
+
+No newer local snapshot was available. For the next unseen patch, run the 3.12 procedure on **both `9b95e3d7` and `fd0202f3`** before tuning, retaining separate outputs. The following replay used the saved complete 1.0.0.5.3 → 1.0.1.1 streams, not a holdout.
+
+The gem renderer reads `GemTags` names and IDs, not the stats referenced by a tag. A change to the category of `fire_skill_gem_level_+` reached 147 variants via one tag. `ignored_path` reports a GemEffects row where all shortest paths at depth two ran through indirectly affected tags. Direct changes, competing paths and supplemental ownership still count. This only filters review candidates, never the `affected` graph. Removing this path alone missed Living Bomb: its changed quality bonus had been predicted by coincidence.
+
+The profiler now checks `GrantedEffectQualityStats` by unique translated `GrantedEffect` on both sides, comparing ordered standard and alternate stat references through the Stats translation and their permille values directly. `quality_change` reports current effect row, old/new quality rows, column and JSON values. `quality_input` reports the owner and old/new rows for membership changes (−1 absent). An unavailable or ambiguous join emits `unresolved_input` and disables tag pruning. This check does not cover every quality-related column.
+
+| Retrospective metric | 3.13 | 3.14 |
+|---|---:|---:|
+| Changed drafts predicted | 422/422 | 422/422 |
+| Unchanged gem drafts flagged | 180 | 37 |
+| Unchanged drafts flagged, all topics | 193 | 50 |
+| Direct field evidence | 357/693 | 357/693 |
+| Additional fields with supporting inputs | — | 142/693 |
+
+`field_input` in the explicit-topic comparison gives the JSON draft key, derived field, related slot or `skill_id`, source table, column, old/new rows and old/new DAT values. For example `SpellDamage1.stat_text` has input `stat1_min` from `Mods.dat.Stat1Min` row 1427, 9 → 14. These are **supporting inputs**, not proof of rule selection or exclusive causality. Keep the original `field` status; count distinct draft/field pairs, not records. The 249 records cover 97 modifier, 41 passive and four gem fields. Gem evidence currently requires the primary skill and standard quality columns. 194 changed fields still have neither kind of evidence.
+
+All original draft bodies and field records matched byte-for-byte; each supporting record was checked against the direct slot evidence or the primary skill and changed quality cell. Native `measure.c` single runs: profiler 5.26 s / 435,224 KiB before, 5.18 s / 431,272 KiB after. Modifier comparison 128.38 → 135.07 ms (39,872 → 39,912 KiB), passive 51.28 → 55.25 ms (22,088 → 22,100 KiB). Five native suites (`graph`, `identity`, `history`, `render_inputs`, `item_diff`): 29 tests, 189 assertions. No original Python cases were reclassified.

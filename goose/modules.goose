@@ -246,12 +246,11 @@ fn module_drafts(root: u8[:], build: u8[:], lang: u8[:], id: i64, topic: u8[:], 
         wiki_tables(root, build, lang, id, names[..], names.len, data, fields, loaded);
         synthesis_module(loaded[..], out);
     } else if id == 1 && (topic == "heist" || topic == "pantheon" || topic == "mercenaries") {
-        var names: const u8[:][>..] = [];
-        if topic == "heist" { for k in ["HeistAreas", "WorldAreas", "HeistJobs", "BaseItemTypes", "HeistNPCs", "MonsterVarieties", "HeistNPCStats", "Stats", "ClientStrings"] { names.push(k); } }
-        else if topic == "pantheon" { for k in ["PantheonPanelLayout", "PantheonSouls", "WorldAreas", "MonsterVarieties", "BaseItemTypes", "Stats", "ClientStrings"] { names.push(k); } }
-        else { for k in ["MercenaryClasses", "MercenaryAttributes", "MercenaryBuilds", "MercenarySkills", "Tags", "MercenaryWieldableTypes", "ItemClasses", "MercenaryBuildExtraStats", "Stats", "MercenaryBuildStatsCategories", "GrantedEffects", "MercenarySupportCounts", "MercenarySupports", "MercenarySkillFamilies", "MercenarySupportFamilies", "ClientStrings"] { names.push(k); } }
-        wiki_tables(root, build, lang, id, names[..], names.len, data, fields, loaded);
-        translated_modules(root, build, lang, topic, names[..], loaded[..], out, art, images);
+        let heist = ["HeistAreas", "WorldAreas", "HeistJobs", "BaseItemTypes", "HeistNPCs", "MonsterVarieties", "HeistNPCStats", "Stats"];
+        let pantheon = ["PantheonPanelLayout", "PantheonSouls", "WorldAreas", "MonsterVarieties", "BaseItemTypes", "Stats"];
+        let mercenaries = ["MercenaryClasses", "MercenaryAttributes", "MercenaryBuilds", "MercenarySkills", "Tags", "MercenaryWieldableTypes", "ItemClasses", "MercenaryBuildExtraStats", "Stats", "MercenaryBuildStatsCategories", "GrantedEffects", "MercenarySupportCounts", "MercenarySupports", "MercenarySkillFamilies", "MercenarySupportFamilies"];
+        let names = if topic == "heist" { heist[..] } else if topic == "pantheon" { pantheon[..] } else { mercenaries[..] };
+        translated_modules(root, build, lang, topic, names, out, art, images);
     } else if id == 1 && topic == "harvest" {
         let names = ["HarvestCraftOptions", "BaseItemTypes", "Words", "ItemClassCategories"];
         wiki_tables(root, build, lang, id, names[..], names.len, data, fields, loaded);

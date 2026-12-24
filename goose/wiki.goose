@@ -244,6 +244,11 @@ fn wiki_tables(root: u8[:], build: u8[:], lang: u8[:], id: i64, tables, required
     if lang != "English" { for table in tables { paths.push(item_path(id, "English", table)); } }
     var index = storage::Index {};
     if !storage::index_data(root, paths[..], index, tables.len) { fail("Cannot read wiki index."); }
+    wiki_tables_from_index(root, build, lang, id, tables, required, index, data, fields, loaded);
+}
+
+// The caller can resolve DATs and other assets in one walk of the bundle index.
+fn wiki_tables_from_index(root: u8[:], build: u8[:], lang: u8[:], id: i64, tables, required: i64, index: storage::Index&, data: u8[>..]&, fields: game::Column[>..]&, loaded: game::Table[>..]&) {
     for table, j in tables {
         let start = fields.len;
         fields.append(game::schema(id, build, table));

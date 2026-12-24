@@ -98,20 +98,22 @@ fn pantheon_modules(t: const game::Table[:], ctx: StatContext&, file: i64, engli
     finish_rows(gods, out, "Pantheon", "pantheon"); finish_rows(souls, out, "Pantheon", "pantheon_souls"); finish_rows(stats, out, "Pantheon", "pantheon_stats");
 }
 
-fn translated_modules(root: u8[:], build: u8[:], lang: u8[:], topic: u8[:], names: const u8[:][:], t: const game::Table[:], out: Drafts&, art: Drafts&, images: bool) {
+fn translated_modules(root: u8[:], build: u8[:], lang: u8[:], topic: u8[:], names: const u8[:][:], out: Drafts&, art: Drafts&, images: bool) {
     let csd = csd_path(true, if topic == "mercenaries" { "mercenary_support_stat_descriptions.csd" } else { "stat_descriptions.csd" });
-    var paths: const u8[:][>..] = []; paths.push(csd);
+    var paths: const u8[:][>..] = []; var keys: u8[>..] = []; paths.push(csd);
+    for name in names { paths.push(retain(keys, item_path(1, lang, name))); }
     var index = storage::Index {}; var lookups = Quantifiers { root, build, lang, 1, index };
     lookups.register(paths);
-    if !storage::index_data(root, paths[..], index) { fail("Cannot read Lua module translation index."); }
+    let preferred = paths.len;
+    if lang != "English" { for name in names { paths.push(retain(keys, item_path(1, "English", name))); } }
+    if !storage::index_data(root, paths[..], index, preferred) { fail("Cannot read Lua module translation index."); }
+    var data: u8[>..] = []; var fields: game::Column[>..] = []; var tables: game::Table[>..] = [];
+    wiki_tables_from_index(root, build, lang, 1, names, names.len, index, data, fields, tables);
     var book = game::Descriptions {}; let file = load_csd(book, root, csd, lang, index); custom_descriptions(book, true, lang);
     var links = game::Links {}; if lang == "English" { links.init_links(true); }
     var clients = game::RowIndex {}; var issue: u8[>..] = []; let strings = lookups.table("ClientStrings", issue); if issue.len > 0 { fail(issue); }
     let ctx = StatContext { true, book, links, strings, clients, lookups };
-    // Own the small directory of immutable table views; their DAT bytes stay borrowed.
-    // These are table descriptors, not copies of the game data.
-    var views: game::Table[>..] = []; views.append(t);
-    if topic == "heist" { heist_modules(views[..], ctx, file, lang == "English", out); }
-    else if topic == "pantheon" { pantheon_modules(views[..], ctx, file, lang == "English", out); }
-    else { mercenary_modules(root, views[..], ctx, file, lang == "English", out, art, images); }
+    if topic == "heist" { heist_modules(tables[..], ctx, file, lang == "English", out); }
+    else if topic == "pantheon" { pantheon_modules(tables[..], ctx, file, lang == "English", out); }
+    else { mercenary_modules(root, tables[..], ctx, file, lang == "English", out, art, images); }
 }

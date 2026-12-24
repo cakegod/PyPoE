@@ -1,0 +1,2 @@
+c_sources = ["../source/digest.c"];
+c_libs = ["dl", "pthread"];

@@ -10,26 +10,25 @@ import std;
 import json;
 import dictionary;
 
-struct Input { path: const u8[:], rows: i64, status: const u8[:], object: const u8[:] = "" }
+struct Input { path: const u8[:], rows: i64, status: const u8[:], object: const u8[:] = "", block_id: const u8[:] = "", offset: i64 = 0, size: i64 = 0 }
 
 // Read one table at a time. Establish all bounds before checking links so
 // forward references, cycles and empty targets are independent of scan order.
-fn inspect(root: u8[:], paths: const u8[:][:], index: storage::Index&, spec: game::TableSpec, store: Store? = null) -> Input {
+fn inspect(root: u8[:], paths: const u8[:][:], index: storage::Index&, spec: game::TableSpec) -> Input, u8[>..] {
+    var bytes: u8[>..] = [];
     for path in paths {
-        var bytes: u8[>..] = [];
         var present = false;
         if !storage::load_checked(root, path, index, bytes, present) {
-            if present { return Input { path, -1, "unreadable" }; }
+            if present { return Input { path, -1, "unreadable" }, bytes; }
             continue;
         }
         let word = if ends_with(path, ".dat") { 4 } else { 8 };
         let fields = game::layout(spec.description, word);
         let t = game::open_dat(bytes, fields, word);
-        if t.width == 0 { return Input { path, -1, "bad_layout" }; }
-        if store { return Input { path, t.count, "ok", store.publish(bytes) }; }
-        return Input { path, t.count, "ok" };
+        if t.width == 0 { return Input { path, -1, "bad_layout" }, bytes; }
+        return Input { path, t.count, "ok" }, bytes;
     }
-    return Input { "-", -1, "missing" };
+    return Input { "-", -1, "missing" }, bytes;
 }
 
 fn prop(field: json::Node&, key: u8[:]) -> const u8[:] {
@@ -853,12 +852,10 @@ fn evolution(a: u8[:][:], specs: game::TableSpec[:], paths: const u8[:][:], ends
     if !storage::index_data(a[6], paths, prior) { abort("invalid historical index"); }
     var first = 0;
     for spec, i in specs {
-        let input = inspect(a[3], paths[first..ends[i]], index, spec);
+        let input, after = inspect(a[3], paths[first..ends[i]], index, spec);
         first = ends[i];
         if input.status != "bad_layout" { continue; }
         var before: u8[>..] = [];
-        var after:  u8[>..] = [];
-        if !storage::load(a[3], input.path, index, after) { abort(input.path); }
         let rows, width = profiling::shape(after);
         if !storage::load(a[6], input.path, prior, before) {
             print("unpaired\t", spec.name, "\t", width);
@@ -941,7 +938,7 @@ fn run_profile(a: u8[:][:], timeline: profiling::Timeline? = null, shapes: profi
     var positions = dictionary<const u8[:], i64> {};
     var start = 0;
     for spec, i in specs {
-        let input = inspect(root, paths[start..ends[i]], index, spec);
+        let input, data = inspect(root, paths[start..ends[i]], index, spec);
         inputs.push(input);
         positions.insert(spec.name, i);
         start = ends[i];

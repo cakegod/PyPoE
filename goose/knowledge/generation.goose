@@ -46,17 +46,25 @@ import source from "../source";
 
 // Only the small current pointer is mutable. Old manifests and all of their
 // objects remain addressable even when an update fails midway.
+extern fn content_sha256(bytes: const u8[:], out: u8[:]) -> i32;
+fn digest(data: u8[:]) -> u8[>..] {
+    var bytes: u8[32] = [0; 32];
+    if content_sha256(data, bytes[..]) == 0 { abort("cannot hash knowledge data"); }
+    let hex = "0123456789abcdef"; var result = str("");
+    for c in bytes { result.push(hex[c / 16]); result.push(hex[c % 16]); }
+    return result;
+}
 root struct Store {
-    root: const u8[:], arena: u8[>..] = [], reused: i64 = 0, written: i64 = 0,
+    root: const u8[:], reused: i64 = 0, written: i64 = 0,
 }
 fn read_object(root: u8[:], hash: u8[:], bytes: u8[>..]&) -> bool {
     if !source::valid_sha256(hash) { return false; }
     let n = read_file(str(root, "/", hash), 0, 268435457, bytes);
-    return n >= 0 && n <= 268435456 && source::sha256_hex(bytes) == hash;
+    return n >= 0 && n <= 268435456 && digest(bytes) == hash;
 }
-fn publish(s: Store&, data: u8[:]) -> const u8[:] {
+fn publish(s: Store&, data: u8[:]) -> u8[>..] {
     if data.len > 268435456 { abort("knowledge object exceeds 256 MiB"); }
-    let start = s.arena.len; s.arena.append(source::sha256_hex(data)); let id = s.arena[start..];
+    let id = digest(data);
     let path = str(s.root, "/", id);
     var old = str("");
     if file_exists(path) && read_file(path, 0, data.len + 1, old) == data.len && old[..] == data { s.reused++; }
@@ -68,7 +76,11 @@ fn publish(s: Store&, data: u8[:]) -> const u8[:] {
 }
 fn read_input(root: u8[:], input: Input, index: storage::Index&, bytes: u8[>..]&) -> bool {
     if input.object.len == 0 { return storage::load(root, input.path, index, bytes); }
-    return read_object(root, input.object, bytes);
+    return read_segment(root, input, bytes);
+}
+fn read_segment(root: u8[:], input: Input, bytes: u8[>..]&) -> bool {
+    if !source::valid_sha256(input.block_id) || input.offset < 0 || input.size < 0 || input.size > 268435456 - input.offset { return false; }
+    return read_file(str(root, "/", input.block_id), input.offset, input.size, bytes) == input.size && digest(bytes) == input.object;
 }
 fn summary(t: Totals&) -> u8[>..] {
     return str("summary\trecords\t", t.records, "\tcolumns\t", t.columns, "\tunknown\t", t.unknown,
@@ -92,7 +104,7 @@ fn build_store(root: u8[:], game_id: i64, patch: u8[:], client: u8[:]) {
     if !source::valid_patch(patch) || !source::valid_sha256(schema) || !is_dir(client) { abort("unsupported game build or missing client"); }
     let choice = source::client_build(client, patch); if choice.failed { abort(choice.text); }
     if !make_dir(root) { abort("cannot create knowledge directory"); }
-    var store = Store { root }; let specs = game::catalog(game_id, patch);
+    var store = Store { root: root }; let specs = game::catalog(game_id, patch);
     var index = storage::Index {}; var paths: const u8[:][>..] = []; var ends: i64[>..] = []; var names = str("");
     for spec in specs {
         for path in game::candidates(spec.name, spec.name, game_id, "English") {
@@ -102,18 +114,34 @@ fn build_store(root: u8[:], game_id: i64, patch: u8[:], client: u8[:]) {
     }
     paths.append(rule_paths());
     if !storage::index_data(client, paths, index) { abort("invalid client index"); }
-    var inputs: Input[>..] = []; var start = 0; var tables = str(""); var opened = 0;
-    for spec, i in specs {
-        let entry = inspect(client, paths[start..ends[i]], index, spec, store); start = ends[i];
-        if entry.status != "missing" && entry.status != "ok" { abort(str(entry.status, ": ", entry.path)); }
-        if entry.rows >= 0 { opened++; }
-        inputs.push(entry);
-        format(tables, "table\t", spec.name, "\t", entry.status, "\t", entry.path, "\t", entry.rows, "\t", entry.object, "\n");
+    var inputs: Input[>..] = []; var start = 0; var tables = str(""); var opened = 0; var hashes = str("");
+    while inputs.len < specs.len {
+        let first = inputs.len; var pending = str("");
+        for i in first..specs.len {
+            let spec = specs[i];
+            var entry, bytes = inspect(client, paths[start..ends[i]], index, spec); start = ends[i];
+            if entry.status != "missing" && entry.status != "ok" { abort(str(entry.status, ": ", entry.path)); }
+            if entry.rows >= 0 {
+                opened++; let at = hashes.len; hashes.append(digest(bytes)); entry.object = hashes[at..];
+                entry.offset = pending.len; entry.size = bytes.len; pending.append(bytes);
+            }
+            inputs.push(entry);
+            // Amortize durable writes without making an entity query read its neighbours.
+            if pending.len >= 8388608 || i % 128 == 127 { break; }
+        }
+        if pending.len > 0 {
+            let at = hashes.len; hashes.append(store.publish(pending)); let block_id = hashes[at..];
+            for j in first..inputs.len { if inputs[j].rows >= 0 { inputs[j].block_id = block_id; } }
+        }
+    }
+    for entry, i in inputs {
+        format(tables, "table\t", specs[i].name, "\t", entry.status, "\t", entry.path, "\t", entry.rows, "\t", entry.object,
+            "\t", entry.block_id, "\t", entry.offset, "\t", entry.size, "\n");
     }
     for path in rule_paths() {
         var data = str(""); var present = false; let ok = storage::load_checked(client, path, index, data, present);
         if !ok && present { abort(path); }
-        format(tables, "rules\t", path, "\t", if ok { store.publish(data) } else { "-" }, "\n");
+        format(tables, "rules\t", path, "\t", if ok { store.publish(data) } else { str("-") }, "\n");
     }
     var graph = profiling::Graph {}; var ids = profiling::Identities {}; var coverage = str("");
     let totals = reconstruct(root, specs, inputs, graph, ids, coverage);
@@ -152,14 +180,15 @@ fn with_generation<F>(root: u8[:], requested: u8[:], need_graph: bool) {
     var inputs: Input[>..] = []; var opened = 0;
     for spec, i in specs {
         let f = split(lines[2 + i], '\t');
-        if f.len != 6 || f[0] != "table" || f[1] != spec.name { abort("wrong table inventory"); }
-        let rows, ok = parse_int(f[4]);
+        if f.len != 9 || f[0] != "table" || f[1] != spec.name { abort("wrong table inventory"); }
+        let rows, ok = parse_int(f[4]); let offset, x = parse_int(f[7]); let size, y = parse_int(f[8]);
+        if !x || !y || offset < 0 || size < 0 || size > 268435456 - offset { abort("invalid object region"); }
         if !ok || rows < -1 || rows > 2147483647 { abort("invalid table size"); }
         if rows >= 0 {
-            if f[2] != "ok" || !source::valid_sha256(f[5]) || !contains(game::candidates(spec.name, spec.name, game_id, "English"), f[3]) { abort("invalid table binding"); }
+            if f[2] != "ok" || !source::valid_sha256(f[6]) || size == 0 || !source::valid_sha256(f[5]) || !contains(game::candidates(spec.name, spec.name, game_id, "English"), f[3]) { abort("invalid table binding"); }
             opened++;
-        } else if f[2] != "missing" || f[3] != "-" || f[5].len > 0 { abort("invalid missing table"); }
-        inputs.push(Input { f[3], rows, f[2], f[5] });
+        } else if f[2] != "missing" || f[3] != "-" || f[5].len > 0 || f[6].len > 0 || offset != 0 || size != 0 { abort("invalid missing table"); }
+        inputs.push(Input { f[3], rows, f[2], f[5], f[6], offset, size });
     }
     var rules: const u8[:][7] = [""; 7];
     for path, i in paths {
@@ -179,7 +208,7 @@ fn with_generation<F>(root: u8[:], requested: u8[:], need_graph: bool) {
 fn verify(v: View&, h: Header) {
     var fresh = profiling::Graph {}; var ids = profiling::Identities {}; var coverage = str("");
     let totals = reconstruct(v.root, v.specs, v.inputs, fresh, ids, coverage);
-    if summary(totals) != h.summary || source::sha256_hex(coverage) != h.coverage || source::sha256_hex(pack(fresh, ids)) != h.graph { abort("knowledge rebuild differs"); }
+    if summary(totals) != h.summary || digest(coverage) != h.coverage || digest(pack(fresh, ids)) != h.graph { abort("knowledge rebuild differs"); }
     var existing = str(""); if !read_object(v.root, h.coverage, existing) { abort("missing or corrupt coverage"); }
     for hash in v.rules {
         if hash == "-" { continue; }

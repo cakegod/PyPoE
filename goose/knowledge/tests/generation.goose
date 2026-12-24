@@ -28,3 +28,19 @@ fn test_generation_integrity(t: Test&) {
         t.truth(!knowledge::unpack(bytes[..i], bad, unused));
     }
 }
+
+import os;
+fn test_content_objects(t: Test&) {
+    let root = t.temp_dir(); var store = knowledge::Store { root };
+    let hash = store.publish("abcdef");
+    t.equal(hash, source::sha256_hex("abcdef"));
+    t.equal(store.publish("abcdef"), hash); t.equal(store.reused, 1);
+    let id = knowledge::digest("cd");
+    let segment = knowledge::Input { "A.dat", 1, "ok", id, hash, 2, 2 };
+    var read = str(""); t.truth(knowledge::read_segment(root, segment, read)); t.equal(read[..], "cd");
+    t.truth(write_file(str(root, "/", hash), "abc")); read.clear();
+    t.truth(!knowledge::read_segment(root, segment, read)); read.clear();
+    t.truth(!knowledge::read_object(root, hash, read));
+    t.equal(store.publish("abcdef"), hash); t.equal(store.written, 2);
+    t.truth(!knowledge::read_object(root, "../escape", read));
+}

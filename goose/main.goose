@@ -7,6 +7,7 @@ import quantifiers;
 import modifiers;
 import records;
 import batch;
+import skill1;
 import monsters;
 import incursion;
 import settings;

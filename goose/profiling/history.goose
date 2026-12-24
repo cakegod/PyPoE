@@ -58,7 +58,7 @@ fn align(old: game::Table&, now: game::Table&, mapping: i32[>..]&, name: u8[:] =
 
 // Match source rows by ID, never by ordinal. A changed list length makes
 // positions ambiguous. Repeated references cannot multiply the evidence.
-fn changes(old: game::Table&, now: game::Table&, c: game::Column, mapping: i32[:], moves: Move[>..]&) -> i64 {
+fn changes(old: game::Table&, now: game::Table&, c: game::Column, mapping: i32[:], moves: Move[>..]&, stable: i32[>..]? = null) -> i64 {
     let previous = old.column(c.name);
     if previous.encoding != c.encoding { return -1; }
     var same = 0;
@@ -71,7 +71,11 @@ fn changes(old: game::Table&, now: game::Table&, c: game::Column, mapping: i32[:
             if a.missing(i) || b.missing(i) { continue; }
             let m = Move { a.integer(i), b.integer(i) };
             if m.before < 0 || m.after < 0 { continue; }
-            if m.before == m.after { same++; continue; }
+            if m.before == m.after {
+                same++;
+                if stable && m.before <= 2147483647 && seen.insert(((m.before as u64) << 32) | (m.before as u64), true) { stable.push(m.before as i32); }
+                continue;
+            }
             if m.before > 0xffffffff || m.after > 0xffffffff { continue; }
             let pair = ((m.before as u64) << 32) | (m.after as u64);
             if seen.insert(pair, true) { moves.push(m); }
@@ -234,4 +238,20 @@ fn pair_join(old: game::Table&, now: game::Table&, a: game::Column, b: game::Col
         map.push(hit);
     }
     return true;
+}
+
+// A source that kept its ordinal despite a moved target is a counterexample
+// to the unchanged-identity hypothesis, not proof the declaration is wrong.
+struct Counterexamples { agree: i64 = 0, disagree: i64 = 0, unknown: i64 = 0, first: i32 = -1, expected: i32 = -1 }
+fn counterexamples(mapping: i32[:], stable: i32[:]) -> Counterexamples {
+    var result = Counterexamples {};
+    for id in stable {
+        if id < 0 || id >= mapping.len || mapping[id] < 0 { result.unknown++; }
+        else if mapping[id] == id { result.agree++; }
+        else {
+            if result.disagree == 0 { result.first = id; result.expected = mapping[id]; }
+            result.disagree++;
+        }
+    }
+    return result;
 }

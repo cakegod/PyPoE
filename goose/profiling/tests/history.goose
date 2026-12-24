@@ -24,8 +24,10 @@ fn test_align_ids(t: Test&) {
     t.equal(aligned.added, 1);
     t.equal(mapping[0], 2);
     t.equal(mapping[3], -1);
-    var moves: profiling::Move[>..] = [];
-    let same = profiling::changes(old, now, fields[1], mapping, moves);
+    var moves:  profiling::Move[>..] = [];
+    var stable: i32[>..]             = [];
+    let same = profiling::changes(old, now, fields[1], mapping, moves, stable);
+    t.equal(stable.len, 1); t.equal(stable[0], 1);
     t.equal(same, 1);
     t.equal(moves.len, 2);
     t.equal(moves[1].before, 2);
@@ -143,4 +145,12 @@ fn test_trace_row(t: Test&) {
     t.equal(profiling::trace_row(rows, 2, 2), "removed");
     t.equal(profiling::trace_row(rows, 4, 1), "outside");
     t.equal(profiling::trace_row(rows, -1, 1), "outside");
+}
+
+fn test_unmoved_counterexamples(t: Test&) {
+    let mapping: i32[5] = [0, 3, -1, 1, 4];
+    let stable:  i32[5] = [0, 1, 2, 4, 8];
+    let audit = profiling::counterexamples(mapping, stable);
+    t.equal(audit.agree, 2); t.equal(audit.unknown, 2); t.equal(audit.disagree, 1);
+    t.equal(audit.first, 1); t.equal(audit.expected, 3);
 }

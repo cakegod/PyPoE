@@ -160,10 +160,11 @@ fn unique_id(spec: game::TableSpec) -> bool {
     return unique;
 }
 
-struct Span { start: i64 = 0, end: i64 = 0, same: i64 = -1 }
+struct Span { start: i64 = 0, end: i64 = 0, same: i64 = -1, from: i64 = 0, until: i64 = 0 }
 root struct History {
     mapping: i32[>..]             = [], ends: i64[>..] = [],
     moves:   profiling::Move[>..] = [], spans: Span[>..] = [],
+    stable:  i32[>..]             = [],
 }
 
 // A negative target means a scalar (-1) or an unsupported key (-2).
@@ -606,8 +607,9 @@ fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input,
             let x = examples[i];
             if x.local || x.malformed != 0 || x.distinct == 0 || x.low < 0 { continue; }
             let first = h.moves.len;
-            let same = profiling::changes(old, now, fields[x.column], h.mapping[base..], h.moves);
-            h.spans[i] = Span { first, h.moves.len, same };
+            let from = h.stable.len;
+            let same = profiling::changes(old, now, fields[x.column], h.mapping[base..], h.moves, h.stable);
+            h.spans[i] = Span { first, h.moves.len, same, from, h.stable.len };
         }
         return "aligned";
     }
@@ -695,6 +697,14 @@ fn evaluate(examples: profiling::Example[:], specs: game::TableSpec[:], inputs: 
                 span = h.spans[at - 1];
                 if span.end > span.start {
                     e = profiling::movement(rows, h.ends, h.mapping, h.moves[span.start..span.end], source, x.high);
+                }
+            }
+            let candidate = if e.accept { e.id } else { g.top[0].id };
+            if candidate >= 0 && span.until > span.from {
+                let begin = h.anchor_start(candidate);
+                if h.ends[candidate] > begin {
+                    let audit = profiling::counterexamples(h.mapping[begin..h.ends[candidate]], h.stable[span.from..span.until]);
+                    print("control\t", specs[source].name, "\t", name, "\t", specs[candidate].name, "\t", audit.agree, "\t", audit.disagree, "\t", audit.unknown, "\t", audit.first, "\t", audit.expected);
                 }
             }
             var names: const u8[:][5] = ["-"; 5];

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Score the checked-out prediction rules against complete offline PoE 2 drafts.
 set -euo pipefail
-if [[ $# != 4 ]]; then echo 'usage: goose-patch.sh OLD_PATCH OLD_ROOT NEW_PATCH NEW_ROOT' >&2; exit 2; fi
+mode=--sources
+if [[ ${1:-} == --explore ]]; then mode=--entities; shift; fi
+if [[ $# != 4 ]]; then echo 'usage: goose-patch.sh [--explore] OLD_PATCH OLD_ROOT NEW_PATCH NEW_ROOT' >&2; exit 2; fi
 old=$(realpath "$2"); new=$(realpath "$4")
 mkdir -p .cache/goose
 out=$(mktemp -d "$PWD/.cache/goose/patch.XXXXXXXX")
@@ -28,7 +30,7 @@ for side in old new; do
     "$out/pypoe" "${args[@]}" gem export --data-dir "$root" --all --output-dir "$out/$side.gems"
     awk 'FNR==1 && NR>1 {print ""} {print}' "$out/$side.gems/"*.wiki > "$out/$side.gem"
     "$out/audit" "$patch" "$root" "$out/$side.item" "$out/$side.mod" "$out/$side.passive" "$out/$side.gem" > "$out/$side.audit.tsv"
-    "$out/semantics" "$patch" "$root" "$out/$side.gem" --sources "$out/$side.passive" "$out/$side.mod" "$out/$side.item" > "$out/$side.semantic.tsv"
+    "$out/semantics" "$patch" "$root" "$out/$side.gem" "$mode" "$out/$side.passive" "$out/$side.mod" "$out/$side.item" > "$out/$side.semantic.tsv"
     tail -1 "$out/$side.semantic.tsv"
     grep -E '^(audit|coverage)_summary' "$out/$side.audit.tsv"
 done
@@ -39,3 +41,8 @@ done
 "$out/report" "$1" "$3" "$out/item.tsv" "$out/mod.tsv" "$out/passive.tsv" "$out/gem.tsv" "$out/predictions.tsv" "$out/new.audit.tsv" "$out/new.semantic.tsv" > "$out/review.tmp"
 mv "$out/review.tmp" "$out/review.html"
 echo "Editor report: $out/review.html"
+if [[ $mode == --entities ]]; then
+    tools/goose build goose/bench/explore.goose --offline -o "$out/explore"
+    "$out/explore" "$1" "$out/old.gem.facts.tsv" "$3" "$out/new.gem.facts.tsv" "$out/graph"
+    echo "Relationship explorer: $out/graph.html"
+fi

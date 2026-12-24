@@ -753,3 +753,36 @@ Queue safety: `articles::test_queue_markup` covers raw numeric-only description 
 Run `gem_semantics` with `--entities` as in Phase 3.26. Open `<gems>.spectres.html` offline or read `<gems>.spectre-changes.tsv`. The two filters intersect; clear the skill filter to see every name change. Each row follows `SpectreOverrides.Monster` → `Spectre`, retaining the exact MonsterVarieties IDs even when multiple sources share one target. Skills are granted-effect IDs with raw cast ms; subtract occurrences, not just unique IDs. Area names come from explicit WorldAreas references on the **encountered** record. Show each area row once; `.locations.tsv` retains all pack and boss edges. These are not verified spawns, eligibility, Spirit costs, or AI usage. Modifier references are patch-local.
 
 1.0.1.1: 209 substitutions, 14 different display names, 125 with area references. 41 skill differences: 18 removal-only, 8 addition-only, 15 both. 1.0.0.5.3: 200 substitutions, 9 different names, 123 with area references and 39 skill differences. Warm before/after `--entities` on current client: 1.43/1.28 s and 178284/178656 KiB RSS; older client 1.49/1.30 s and 175484/175968 KiB. Indexed monster rows replace repeated scans of serialized area edges. All previous outputs byte-identical; repeat generation verified on both patches. Native inventory additions: `semantic::test_spectre_skill_delta` and `semantic::test_monster_areas`. No Python cases reclassified.
+
+## Phase 3.29 — Stable relationship explorer and patch impact
+
+From a clean checkout run `tools/ci/goose-patch.sh --explore OLD_PATCH OLD_ROOT NEW_PATCH NEW_ROOT`.
+Without `--explore`, the script still runs `--sources` and skips graph construction.
+To reuse two `gem_semantics --entities` outputs without reading clients again:
+
+```sh
+tools/goose build goose/bench/explore.goose --offline -o .cache/goose/explore-graph
+.cache/goose/explore-graph 1.0.0.5.3 "$out/old.gem.facts.tsv" 1.0.1.1 "$out/new.gem.facts.tsv" "$out/graph"
+```
+
+Open `graph.html` offline. Search by name or typed game ID, follow references in either direction,
+and use browser history to retrace a path. Current properties, links and reverse links are separate
+from the change history. Removed IDs can still appear in that history. `graph.changes.tsv` counts
+added/removed `(source, field, target or =literal)` occurrences, ignoring row and list order.
+`graph.impact.tsv` gives one shortest predecessor per **additional** dependent per side, not all
+paths. Removed facts propagate only through the old graph; additions only through the new graph.
+A reference is not proof of mechanics, availability, stacking, or an article needing an edit.
+Coverage is limited to exported facts: for example skill timing is CastTime, not all per-level data.
+Renamed IDs appear as removals/additions. Numeric draft values and translated text can both change.
+
+1.0.0.5.3 → 1.0.1.1: 54,561 → 54,872 IDs and 74,934 → 75,944 distinct labelled links;
+529 changed sources and 54 additional dependents across both sides. Search `ReflectionPlayer`:
+1,000 → 12,000 ms, linked to two modifiers and a gem whose base item is one more hop away.
+Six monster modifier columns gave 4,300 occurrences of 235 IDs; 70 had translated draft text.
+`Nothing` and `PinnacleAtlasBoss` had no exported details. No inferred stacking rules.
+
+Warm native current entity run: 1.38 s / 175 MiB before, 1.65 s / 215 MiB with facts;
+prior: 1.27 s / 168 MiB before, 1.64 s / 212 MiB after. Existing outputs matched byte-for-byte.
+Two native comparisons took 0.33–0.43 s / 115–116 MiB, all three outputs identical.
+Native-only coverage: `tools/goose-test verify goose/tests/graph.goose` (duplicate counts, ordering,
+invalid input, impact, stat joins) and `goose/tests/semantic.goose`; no Python migration assignments.

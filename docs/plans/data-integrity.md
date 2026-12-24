@@ -952,3 +952,50 @@ maximum RSS): catalogue 0.816 → 0.842 s, 29 → 30 MiB; explorer 1.180 →
 1.579 s, 233 → 246 MiB. All 32 graph and catalogue files checked reproduced
 byte-for-byte. Existing graph TSVs and catalogue TSVs matched the baseline;
 replaying the blank playtest sheet produced identical results.
+
+## Phase 3.33 — Bounded native indexes and report generation
+
+Optimize the implementation, not the evidence rules. The fact loader links
+unique occurrences as it interns rows and retains the original multiset;
+graph validation replays both head indexes in edge order. Support rules are
+validated once and evaluated with a bit stack or direct alternative lookup;
+weapon restrictions are indexed per column. Article, variant and source
+joins use narrow indexes; encounter areas use report-local dense stamps.
+Scalar byte diagnostics count the actual wire bytes, not normalized booleans.
+The HTML exporter escapes spans and writes bounded chunks rather than
+retaining a second full report in memory.
+
+Offline synthetic measurements, compiled v2026.6, starting revision
+`751041a2`, on the same cloud host (not the installed client):
+
+| Workload | Before / after median (ms) | Scope |
+|---|---:|---|
+| Explorer, 70,842/70,846 entities, 205,773/205,781 links, 1,212 articles, 7,272 statement rows | 596.50 / 511.82 | Entire explorer, nine alternating pairs after warm-up |
+| Catalogue, 1,303 titles, 1,418 drafts | 559.84 / 257.83 | Entire catalogue, after earlier editor optimization, nine pairs |
+| Fact ingestion, 263,001 records | 130.19 / 97.22 | Load only, 12 pairs |
+| Graph validation, 768k nodes, 3.072M edges | 127.36 / 27.09 | Validation only, five runs of 24 checks |
+| Support contexts, 976 actors × 700 supports | 528.83 / 203.16 | 20 builds per process, nine pairs |
+| Primary matrix, 636 × 700 | 116.55 / 89.35 | 20 builds per process, nine pairs |
+| Editor evidence, 1,212 revisions and 7,407 statements | 37.47 / 16.90 | Component, 10 paired runs |
+| Encounter area index, 204,800 edges | 79.75 / 9.18 | Ingestion and label traversal, 17 pairs |
+| Raw profiler, 105,000 PoE 1 fixture rows | 272.00 / 149.50 | Whole graph command, 12 pairs |
+| Raw profiler, 205,000 mixed PoE 2 fixture rows | 373.20 / 331.50 | Whole graph command, 12 pairs |
+
+Explorer fixture: 66,000 generic nodes with three labelled edges each,
+636 primary effects, 290 additional effects, 50 minion contexts, 698/700
+supports with postfix rules, and a synthetic article/prose overlay. The
+median process peak RSS was 121,236 / 101,544 KiB; all 17 outputs totalled
+25,479,040 bytes and were byte-identical across all runs. Timing varies on
+the shared host. Do not combine component ratios or extrapolate to the
+pinned full game exports. In the large graph-validation test the temporary
+replay increased RSS 6,016 KiB, proportional to eight bytes per node.
+Catalogue RSS grew from 14,880 to 15,528 KiB (maximum); all 16 outputs matched.
+The raw profiler preserved all 230,000 individually emitted mixed-fixture
+edges and diagnostic reports except timings. The shared-codec prototype was
+rejected after ablation; it is not part of this phase.
+
+Native-only coverage: `editor_index`, `catalogue_index` and `support_gates`
+(new suites) plus cases in `graph`, `semantic`, `patch_report`, `profiling`.
+The inventory is 68 native suite files and 350 `test_` functions, from
+65 and 343 respectively; no Python cases reclassified. Exact installed-game
+end-to-end parity and performance remain to be rerun.

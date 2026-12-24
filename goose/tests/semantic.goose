@@ -200,3 +200,29 @@ fn test_fact_index_growth_and_overlay(t: Test&) {
     s.differences(other,"removed",delta,impact); other.differences(s,"added",delta,impact);
     t.equal(delta[..],""); t.equal(impact[..],"");
 }
+
+fn test_fact_article_predecessors(t: Test&) {
+    let common = "Article:A\tdraft\tGem:Main\nArticle:Seed\tdraft\tGem:Main\nGem:Main\tprimary\tSkill:X\nGem:Main\tadditional effect\tSkill:Y\n";
+    let before = str(common, "Skill:X\tvalue\t=old\nSkill:Y\tvalue\t=old\nArticle:Seed\thold\t=old\nGem:Main\tname\t=old");
+    let after = str(common, "Skill:Y\tvalue\t=new\nSkill:X\tvalue\t=new\nArticle:Seed\thold\t=new\nGem:Main\tname\t=new");
+    var a = profiling::Graph {}; var b = profiling::Graph {};
+    var old = profiling::Snapshot { a }; var now = profiling::Snapshot { b };
+    t.truth(old.load_facts(before)); t.truth(now.load_facts(after));
+    var previous = profiling::Paths {}; var current = profiling::Paths {};
+    var delta = str(""); var impact = str("");
+    old.differences(now, "removed", delta, impact, previous); now.differences(old, "added", delta, impact, current);
+    let articles = "header\nA\t1\tA#A\thold\nSeed\t2\tS#S\thold\nA\t1\tA#A\thold\nMissing\t3\tM#M\t";
+    var report = str("");
+    profiling::article_paths(articles, old, now, previous, current, "", 0, report);
+    let line = "A\t1\thold\tGem:Main → Skill:X\tGem:Main → Skill:Y\t0\tNot checked\t\n";
+    t.equal(report[..], str("article\trevision\thold\tprevious_path\tcurrent_path\tnotes_revision\tname_evidence\tfirst_mention\n", line, line));
+    // Reused arrays must not preserve stale predecessors, absent articles
+    // must not require cached paths, and changed seeds remain excluded.
+    old.differences(old, "removed", delta, impact, previous);
+    now.differences(now, "added", delta, impact, current);
+    report.clear();
+    profiling::article_paths(articles, old, now, previous, current, "", 0, report);
+    t.equal(report[..], "article\trevision\thold\tprevious_path\tcurrent_path\tnotes_revision\tname_evidence\tfirst_mention\n");
+    report.clear(); profiling::article_paths("", old, now, previous, current, "", 0, report);
+    t.equal(report[..], "article\trevision\thold\tprevious_path\tcurrent_path\tnotes_revision\tname_evidence\tfirst_mention\n");
+}

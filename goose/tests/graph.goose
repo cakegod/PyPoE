@@ -163,7 +163,14 @@ fn test_article_paths(t: Test&) {
     t.equal(profiling::version_bullets(notes, "1.0.10", bullets), 0);
     t.equal(profiling::version_bullets(notes, "1.0.1.1", bullets), 7);
     var report = str("");
-    profiling::article_paths("header\nArc\t91\tA#Arc\tHistorical\n", "header\nremoved\t1\tArticle:Arc\tGem:A#Arc\nadded\t1\tGem:A#Arc\tSkill:S\n", bullets, 7, report);
+    var a = profiling::Graph {}; var b = profiling::Graph {};
+    var old = profiling::Snapshot { a }; var now = profiling::Snapshot { b };
+    t.truth(old.load_facts("Article:Arc\tdraft\tGem:A#Arc\nGem:A#Arc\tname\t=Arc"));
+    t.truth(now.load_facts("Article:Arc\tdraft\tGem:A#Arc"));
+    var previous = profiling::Paths {}; var current = profiling::Paths {};
+    var delta = str(""); var impact = str("");
+    old.differences(now, "removed", delta, impact, previous); now.differences(old, "added", delta, impact, current);
+    profiling::article_paths("header\nArc\t91\tA#Arc\tHistorical\n", old, now, previous, current, bullets, 7, report);
     t.truth(find(report, "Arc\t91\tHistorical\tGem:A#Arc\t\t7\tName mention\tArc costs more") >= 0);
 }
 
@@ -174,8 +181,8 @@ fn test_skill_path_beats_rendered_text(t: Test&) {
     let before = str(links, "Gem:T\ttext\t=old\nStatSet:F\tvalue\t=10\n");
     let after = str(links, "Gem:T\ttext\t=new\nStatSet:F\tvalue\t=20\n");
     t.truth(old.load_facts(before)); t.truth(now.load_facts(after));
-    var delta = str(""); var impact = str("header\n"); var focused = str(""); var report = str("");
+    var delta = str(""); var impact = str("header\n"); var focused = profiling::Paths {}; var previous = profiling::Paths {}; var report = str("");
     now.differences(old, "added", delta, impact, focused);
-    profiling::article_paths("header\nTrap\t12\tT\t\n", impact, "", 0, report, focused);
+    profiling::article_paths("header\nTrap\t12\tT\t\n", old, now, previous, focused, "", 0, report);
     t.truth(find(report, "Gem:T → Skill:S → StatSet:F") >= 0);
 }

@@ -71,9 +71,14 @@ fn load_facts(s: Snapshot&, text: u8[:], overlay: u8[:] = "") -> bool {
     return s.names.len > 0 && s.graph.valid();
 }
 
+// A predecessor is the node that first reached the dependent in BFS. Keep
+// IDs directly, not a second serialized traversal and four text maps.
+root struct Paths {
+    general: i32[>..] = [], skill: i32[>..] = [],
+}
 // Compare multisets rather than row positions. Walk each patch independently:
 // a removed dependency cannot form part of a path through a newly added edge.
-fn differences(s: Snapshot&, other: Snapshot&, side: u8[:], delta: u8[>..]&, impact: u8[>..]&, skill_paths: u8[>..]? = null) {
+fn differences(s: Snapshot&, other: Snapshot&, side: u8[:], delta: u8[>..]&, impact: u8[>..]&, paths: Paths? = null) {
     var roots: i32[>..] = [];
     for row, i in s.records {
         let match_count = other.counts.get(row);
@@ -84,17 +89,20 @@ fn differences(s: Snapshot&, other: Snapshot&, side: u8[:], delta: u8[>..]&, imp
     }
     // Do not stop an article path at a re-rendered gem when an underlying
     // skill or stat-set change is reachable. Keep the general BFS unchanged.
-    if skill_paths {
+    if paths {
+        paths.general.clear(); paths.skill.clear();
+        paths.general.resize(s.names.len, -1); paths.skill.resize(s.names.len, -1);
         var skills: i32[>..] = [];
         for root in roots {
             if starts_with(s.names[root], "Skill:") || starts_with(s.names[root], "StatSet:") { skills.push(root); }
         }
         s.graph.impact_many(skills, s.names.len) { node, depth, via =>
-            format(skill_paths, side, "\t", depth, "\t", s.names[node], "\t", s.names[via], "\n");
+            paths.skill[node] = via as i32;
         };
     }
     s.graph.impact_many(roots, s.names.len) { node, depth, via =>
         format(impact, side, "\t", depth, "\t", s.names[node], "\t", s.names[via], "\n");
+        if paths { paths.general[node] = via as i32; }
     };
 }
 
@@ -173,43 +181,33 @@ fn version_bullets(raw: u8[:], patch: u8[:], bullets: u8[>..]&) -> i64 {
     return if valid && count == 1 && bullets.len > 0 { revision } else { 0 };
 }
 
-fn article_paths(articles: u8[:], impact: u8[:], notes: u8[:], revision: i64, report: u8[>..]&, skill_paths: u8[:] = "") {
+fn article_paths(articles: u8[:], old: Snapshot&, now: Snapshot&, previous: Paths&, current: Paths&, notes: u8[:], revision: i64, report: u8[>..]&) {
     report.append("article\trevision\thold\tprevious_path\tcurrent_path\tnotes_revision\tname_evidence\tfirst_mention\n");
     if articles.len == 0 { return; }
-    var before = dictionary<const u8[:], const u8[:]> {};
-    var after = dictionary<const u8[:], const u8[:]> {};
-    var old_skills = dictionary<const u8[:], const u8[:]> {};
-    var new_skills = dictionary<const u8[:], const u8[:]> {};
-    for row in split(skill_paths, '\n') {
-        if row.len == 0 { continue; }
-        let fields = split(row, '\t');
-        if fields[0] == "removed" { old_skills.insert(fields[2], fields[3]); }
-        else { new_skills.insert(fields[2], fields[3]); }
+    fn parent(paths: Paths&, node: i32) -> i32 {
+        return if node >= 0 && node < paths.general.len { paths.general[node] } else { -1 };
     }
-    for row, i in split(impact, '\n') {
-        if i == 0 || row.len == 0 { continue; }
-        let fields = split(row, '\t');
-        if fields[0] == "removed" { before.insert(fields[2], fields[3]); }
-        else { after.insert(fields[2], fields[3]); }
-    }
-    fn trace(index: dictionary<const u8[:], const u8[:]> &, id: u8[:]) {
-        let start = index.get(id); guard start else { return; }
-        var key: const u8[:] = start[..]; report.append(key);
-        for i in index.count {
-            let parent = index.get(key); guard parent else { break; }
-            report.append(" → ");
-            report.append(parent); key = parent[..];
+    fn trace(s: Snapshot&, paths: Paths&, node: i32) {
+        if node < 0 || node >= paths.general.len { return; }
+        let predecessors = if paths.skill[node] >= 0 { paths.skill[..] } else { paths.general[..] };
+        var next = predecessors[node]; if next < 0 { return; }
+        report.append(s.names[next]);
+        for i in predecessors.len {
+            next = predecessors[next]; if next < 0 { break; }
+            format(report, " → ", s.names[next]);
         }
     }
     let lines = split(notes, '\n');
-    for row, i in split(articles, '\n') {
-        if i == 0 || row.len == 0 { continue; }
+    var tail: const u8[:] = articles;
+    let header, body, more = split_once(tail, '\n'); tail = body;
+    while tail.len > 0 {
+        let row, next, more = split_once(tail, '\n'); tail = next;
+        if row.len == 0 { continue; }
         let fields = split(row, '\t'); let title = fields[0]; let id = str("Article:", title);
-        if !before.contains(id) && !after.contains(id) { continue; }
+        let left = old.node_id(id); let right = now.node_id(id);
+        if parent(previous, left) < 0 && parent(current, right) < 0 { continue; }
         format(report, title, "\t", fields[1], "\t", fields[3], "\t");
-        if old_skills.contains(id) { trace(old_skills, id); } else { trace(before, id); }
-        report.push('\t');
-        if new_skills.contains(id) { trace(new_skills, id); } else { trace(after, id); }
+        trace(old, previous, left); report.push('\t'); trace(now, current, right);
         format(report, "\t", revision, "\t");
         var found = false;
         for line in lines {

@@ -1,3 +1,4 @@
+import source from "../source";
 import os;
 import gems from "../gems";
 import game from "../game";
@@ -498,4 +499,49 @@ fn observe_entity(v: View&, node: i32, timeline: profiling::Timeline&) {
             else { print("unresolved_history\t", c.name, "\t", e.element); }
         };
     };
+}
+
+// One round of typed neighbourhood refinement. Never include the source ID,
+// source row, scalar hashes or self-table edges in the structural signature.
+fn shapes(v: View&, table: i64, out: profiling::Shapes&) {
+    var keyed:   bool[>..] = []; keyed.resize(v.g.heads.len, false);
+    var checked: bool[>..] = []; checked.resize(v.inputs.len, false);
+    let fields = words(v.specs[table].description);
+    v.ids.mark_keys(keyed, v.g.bases[table], v.inputs[table].rows);
+    for row in v.inputs[table].rows {
+        let node = v.g.bases[table] + row as i32;
+        var bytes = str(""); var parts: const u8[:][>..] = [];
+        v.g.each(node, false) { e =>
+            let rel = v.g.relations[e.rel]; let target = rel.target;
+            if target != table {
+                if !checked[target] {
+                    v.ids.mark_keys(keyed, v.g.bases[target], v.inputs[target].rows); checked[target] = true;
+                }
+                if keyed[e.dst] {
+                    let at = bytes.len;
+                    format(bytes, fields[rel.column], "\t", e.element, "\t", v.specs[target].name, "\t", v.ids.identity(e.dst), "\n");
+                    parts.push(bytes[at..]);
+                }
+            }
+        };
+        sort(parts) { x, y => compare(x, y) < 0 };
+        var signature = str(""); for part in parts { signature.append(part); }
+        out.add_shape(if keyed[node] { v.ids.identity(node) } else { "" }, signature);
+    }
+}
+fn align_shapes(a: u8[:][:]) {
+    if !source::valid_patch(a[7]) || !game::at_least(a[2], a[7]) || game::at_least(a[7], a[2]) { abort("expected older patch and client directory"); }
+    var old = profiling::Shapes {}; var now = profiling::Shapes {};
+    var prior: u8[:][>..] = []; prior.append(a[..7]); prior[2] = a[7]; prior[3] = a[8];
+    run_profile(prior, null, old); run_profile(a[..7], null, now);
+    var predicted = 0; var verified = 0; var agree = 0;
+    for key, i in old.labels {
+        let hit = old.match_shape(i, now); if hit < 0 { continue; }
+        predicted++;
+        if key.len > 0 && now.labels[hit].len > 0 {
+            verified++; if key == now.labels[hit] { agree++; continue; }
+        }
+        print("structural_candidate\t", i, "\t", quoted(key), "\t", hit, "\t", quoted(now.labels[hit]));
+    }
+    print("shape_summary\t", a[6], "\t", old.labels.len, "\t", now.labels.len, "\t", predicted, "\t", verified, "\t", agree, "\t", old.labels.len - predicted);
 }

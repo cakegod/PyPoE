@@ -164,3 +164,11 @@ fn test_disjoint_intervals(t: Test&) {
     t.equal(s.runs[1].stop, 0); t.equal(s.runs[2].start, 1); t.equal(s.runs[3].start, 3);
     t.equal(s.runs[3].stop, 4); t.equal(s.runs[3].fact, "Level\t=4");
 }
+
+fn test_blind_neighborhoods(t: Test&) {
+    var a = profiling::Shapes {}; var b = profiling::Shapes {};
+    a.add_shape("one", "Stat1:X"); a.add_shape("two", "Stat1:Y"); a.add_shape("three", "Stat1:Z"); a.add_shape("no_features", "");
+    b.add_shape("three", "Stat1:Z"); b.add_shape("other", "Stat1:X"); b.add_shape("two", "Stat1:Y"); b.add_shape("duplicate", "Stat1:Y");
+    t.equal(a.match_shape(0, b), 1); t.equal(a.match_shape(1, b), -1); t.equal(a.match_shape(2, b), 0);
+    t.equal(a.match_shape(3, b), -1); t.equal(b.match_shape(2, a), -1); t.equal(b.match_shape(3, a), -1);
+}

@@ -275,3 +275,22 @@ fn observe(s: Timeline&, fact: u8[:]) {
         s.latest.insert(key, s.runs.len); s.runs.push(FactRun { key, s.build, s.build });
     }
 }
+
+// The labels are only used after prediction. Uninformative and repeated
+// signatures abstain on both sides, independently of encounter order.
+root struct Shapes {
+    bytes:  u8[>..]                      = [], signatures: const u8[:][>..] = [], labels: const u8[:][>..] = [],
+    owners: dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+}
+fn add_shape(s: Shapes&, label: u8[:], signature: u8[:]) {
+    let at = s.bytes.len; s.bytes.append(label); s.labels.push(s.bytes[at..]);
+    let start = s.bytes.len; s.bytes.append(signature); let key = s.bytes[start..];
+    if key.len > 0 { s.owners.insert(key, if s.owners.contains(key) { -1 } else { s.signatures.len }); }
+    s.signatures.push(key);
+}
+fn match_shape(s: Shapes&, row: i64, other: Shapes&) -> i64 {
+    let key = s.signatures[row]; let here = s.owners.get(key);
+    if !here || here < 0 { return -1; }
+    let there = other.owners.get(key); if there { return there; }
+    return -1;
+}

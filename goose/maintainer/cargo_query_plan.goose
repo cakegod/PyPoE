@@ -245,7 +245,7 @@ struct CargoSample {
     compatible_shape:bool=false, same_filter_expression:bool=false, requested_limit:i64=0, key_mapped:bool=false, distinct_keys:i64=0,
     duplicate_key_rows:i64=0, missing_key_rows:i64=0, mixed_key_types:bool=false,
     matching_filter_rows:i64=0, contradictory_filter_rows:i64=0, unobservable_filter_rows:i64=0,
-    join_observed:bool[32]=[false;32],
+    join_observed:bool[32]=[false;32], join_stats:CargoJoinObservation[32]=[CargoJoinObservation {};32],
 }
 fn cargo_observed_table(p:CargoAlias,observed:CargoAlias[:])->i64 {
     for t,i in observed{if t.table==p.table&&t.alias==p.alias{return i;}}
@@ -300,11 +300,12 @@ fn cargo_sample_observe(p:CargoIntent&,db:CargoCatalog&,capture:CargoCapture,req
         else if seen&(1 as u32<<at)!=0{same_shape=false;mapping[i]=-1;}
         else{seen|=1 as u32<<at;}
     }
+    var join_index:i32[32]=[-1;32];
     for j,i in p.joins{
         let a=mapping[j.lhs];let b=mapping[j.rhs];
         if a>=0&&b>=0{
             let mapped=CargoJoin {a,j.lhs_field,b,j.rhs_field};
-            for existing in joins{if cargo_plan_join_equal(mapped,existing){sample.join_observed[i]=true;break;}}
+            for existing,k in joins{if cargo_plan_join_equal(mapped,existing){sample.join_observed[i]=true;join_index[i]=k as i32;break;}}
         }
         if !sample.join_observed[i]{same_shape=false;}
     }
@@ -325,7 +326,8 @@ fn cargo_sample_observe(p:CargoIntent&,db:CargoCatalog&,capture:CargoCapture,req
         filter_fields[i]=cargo_observed_key(CargoColumn {f.owner,f.field,""},mapping[f.owner],columns) as i32;
     }
     var keys=dictionary<const u8[:],bool>{};var key_arena=str("");
-    let valid,count,warned,continued=cargo_capture_rows(response,tables,columns,requested) {ordinal,values,arena,pids=>
+    var join_stats:CargoJoinObservation[32]=[CargoJoinObservation {};32];
+    let valid,count,warned,continued=cargo_capture_rows(response,tables,columns,requested,joins,join_stats[..joins.len]) {ordinal,values,arena,pids=>
         var check:i32=1;
         for f,i in p.filters{
             let at=filter_fields[i];let state=if at<0{-1}else{cargo_filter_consistency(f,values[at],arena)};
@@ -337,11 +339,14 @@ fn cargo_sample_observe(p:CargoIntent&,db:CargoCatalog&,capture:CargoCapture,req
             for k,i in key_fields[..p.row_key.len]{
                 let value=values[k];
                 if value.kind==CargoValueKind.Null||(value.kind==CargoValueKind.Text&&value.len==0){available=false;break;}
-                let kind=if value.kind==CargoValueKind.True{CargoValueKind.False}else{value.kind};
-                // Mixed representation can't certify a stable raw key.
+                let system_id=columns[k].field=="_pageID"||columns[k].field=="_ID";
+                let kind=if system_id{CargoValueKind.Integer}else if value.kind==CargoValueKind.True{CargoValueKind.False}else{value.kind};
+                // Known system IDs share one canonical numeric key even
+                // when the response mixes integer and decimal-string forms.
                 if key_types[i]!=CargoValueKind.Null&&key_types[i]!=kind{sample.mixed_key_types=true;}
                 key_types[i]=kind;
-                cargo_value_json(key,value,arena);key.push('\n');
+                if system_id{format(key,cargo_id(value,arena));}else{cargo_value_json(key,value,arena);}
+                key.push('\n');
             }
             if !available{sample.missing_key_rows++;}
             else if keys.contains(key){sample.duplicate_key_rows++;}
@@ -353,6 +358,7 @@ fn cargo_sample_observe(p:CargoIntent&,db:CargoCatalog&,capture:CargoCapture,req
     };
     if !valid{return false;}
     sample.provided=true;sample.rows=count;sample.warned=warned;sample.continued=continued;sample.distinct_keys=keys.count;
+    for at,i in join_index[..p.joins.len] {if at>=0{sample.join_stats[i]=join_stats[at];}}
     // An empty result doesn't establish that any field was returned.
     if count==0 {
         for &observed in sample.join_observed{observed=false;}
@@ -459,12 +465,18 @@ fn plan_cargo_query(c:Corpus&,intent_json:u8[:],wiki_facts:u8[:],evidence:u8[:],
     }
     for f in p.filters{cargo_requirement(stage,db,w,p,f.owner,f.field,"filter",first,unknown);}
     for o in p.order{cargo_requirement(stage,db,w,p,o.owner,o.field,"order",first,unknown);}
-    stage.append("],\"joins\":[");var unknown_joins=0;
+    stage.append("],\"joins\":[");var unknown_joins=0;var join_operands_fully_observed=true;
     for j,i in p.joins{
         if i>0{stage.push(',');}
         stage.append("{\"left\":");json::format_string(stage,str(p.tables[j.lhs].alias,".",j.lhs_field));
         stage.append(",\"right\":");json::format_string(stage,str(p.tables[j.rhs].alias,".",j.rhs_field));
         stage.append(",\"status\":");json::format_string(stage,if sample.join_observed[i]{"paired_join_in_captured_request"}else{"unverified_join_pair"});
+        let stats=sample.join_stats[i];
+        let fully_observed=sample.join_observed[i]&&sample.rows>0&&stats.matching_rows==sample.rows&&stats.unobservable_rows==0;
+        format(stage,",\"raw_numeric_matching_rows\":",stats.matching_rows,",\"raw_numeric_unobservable_rows\":",
+            if sample.join_observed[i]{stats.unobservable_rows}else{sample.rows},
+            ",\"raw_numeric_equality_fully_observed\":");change_bool(stage,fully_observed);
+        if !fully_observed{join_operands_fully_observed=false;}
         stage.push('}');if !sample.join_observed[i]{unknown_joins++;}
     }
     stage.append("],\"row_key\":{\"columns\":[");
@@ -475,11 +487,12 @@ fn plan_cargo_query(c:Corpus&,intent_json:u8[:],wiki_facts:u8[:],evidence:u8[:],
         ",\"missing_key_rows\":",sample.missing_key_rows,",\"mixed_key_types\":");change_bool(stage,sample.mixed_key_types);stage.push('}');
     let discovery=p.select.len==0;
     let prepared=!discovery&&unknown==0&&unknown_joins==0;
-    let sample_valid=key_status=="unique_in_captured_sample_only"&&sample.same_filter_expression&&sample.contradictory_filter_rows==0&&!sample.warned&&!sample.continued;
+    let sample_valid=key_status=="unique_in_captured_sample_only"&&sample.same_filter_expression&&sample.contradictory_filter_rows==0&&join_operands_fully_observed&&!sample.warned&&!sample.continued;
     stage.append(",\"status\":");
     json::format_string(stage,if discovery{"schema_discovery"}else if !prepared{"hold_schema_or_join"}else if !sample_valid{"validation_request_row_key_unverified"}else{"validation_request_sample_key_checked"});
     format(stage,",\"unknown_requirements\":",unknown,",\"unverified_join_pairs\":",unknown_joins,
         ",\"sample_key_checked\":");change_bool(stage,sample_valid);
+    stage.append(",\"sample_join_operands_fully_observed\":");change_bool(stage,join_operands_fully_observed);
     stage.append(",\"request\":");
     if prepared{cargo_validation_request(stage,p);}else{stage.append("null");}
     stage.append(",\"request_executed\":false,\"future_row_uniqueness_asserted\":false}\n");

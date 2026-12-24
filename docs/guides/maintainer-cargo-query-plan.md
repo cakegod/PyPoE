@@ -32,6 +32,10 @@ Example typed intent:
   equality pairs: `{"left":"a._pageID","right":"b._pageID"}`. The pair is held
   unless it appears in the supplied, SHA-pinned captured query with positive
   returned rows. Independent field availability does not prove a valid join.
+  Projected canonical numeric operands must agree in every captured row;
+  unprojected, duplicated, null or other nonnumeric operands remain
+  unobservable. A paired query can be prepared for validation without
+  claiming that unobservable join equality was verified.
 - Filter operators are `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `is_null`,
   `not_null`. Equality accepts strings, integers, booleans. Ordered
   comparisons accept integers. Null predicates omit `value`. Strings
@@ -39,7 +43,9 @@ Example typed intent:
   fragments, grouping, aggregate functions, arbitrary operators, or
   wildcard projections are supported.
 - Keys name projected output aliases. Missing, null, empty, mixed-type or
-  duplicate key samples stay held. Key fields are appended as deterministic
+  duplicate key samples stay held. Known system page and row IDs use
+  canonical positive integers, so integer and decimal-string representations
+  cannot manufacture different identities. Key fields are appended as deterministic
   ordering tie-breakers when not already present. The row unit is the raw
   joined row; no implicit grouping or deduplication creates page-level
   records.
@@ -62,7 +68,8 @@ their exact SHA-256 values, site and timestamp. The same streaming scalar
 row decoder as observed Cargo audit validates all rows, including rows not
 displayed. A unique key is scoped to the captured sample alone. For query
 sample certification, the source/join shape must match and typed-filter
-expression text must match after an exact alias mapping. Observable selected
+expression text must match after an exact alias mapping, and projected
+numeric join equalities must be observable and consistent. Observable selected
 filter operands receive a raw scalar consistency check; contradictions
 hold the sample, and unobservable operands are counted. No SQL collation,
 coercion or unseen result coverage is asserted.

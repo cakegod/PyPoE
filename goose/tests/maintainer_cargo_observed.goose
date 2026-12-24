@@ -30,3 +30,16 @@ fn cargo_case()->bool {
     return true;
 }
 fn test_cargo_capture(t:Test&){t.truth(cargo_case());}
+
+fn test_audit_rejects_numeric_join_mismatch_even_at_zero_limit(t:Test&) {
+    var c=maintainer::Corpus {};var out=str("");
+    let request="{\"action\":\"cargoquery\",\"tables\":\"a,b\",\"fields\":\"a._pageID=left,b._pageID=right\",\"join_on\":\"a._pageID=b._pageID\",\"limit\":5}";
+    let query_sha=source::sha256_hex(request);
+    let response="{\"cargoquery\":[{\"title\":{\"left\":11,\"right\":\"11\"}},{\"title\":{\"left\":11,\"right\":\"12\"}}]}";
+    let pin=source::sha256_hex(response);let cap=maintainer::CargoCapture {maintainer::corpus_site,"2026-01-01T00:00:00Z",query_sha,pin};
+    t.is_false(maintainer::audit_cargo_capture(c,request,response,cap,"","",0,out));t.equal(out.len,0);
+    let good="{\"cargoquery\":[{\"title\":{\"left\":11,\"right\":\"11\"}}]}";
+    let good_sha=source::sha256_hex(good);let confirmed=maintainer::CargoCapture {cap.site,cap.captured_at,query_sha,good_sha};
+    t.truth(maintainer::audit_cargo_capture(c,request,good,confirmed,"","",0,out));
+    t.truth(find(out,"\"matching_rows\":1,\"unobservable_rows\":0")>=0);
+}

@@ -37,14 +37,15 @@ fn test_item_query_and_literal_safety(t:Test&) {
 }
 fn test_quest_join_observation_and_discovery(t:Test&) {
     let intent="{\"tables\":[{\"table\":\"quests\",\"alias\":\"q\"},{\"table\":\"rewards\",\"alias\":\"r\"}],\"select\":[{\"field\":\"q.id\",\"as\":\"quest\"},{\"field\":\"r.reward_id\",\"as\":\"reward\"}],\"joins\":[{\"left\":\"q._pageID\",\"right\":\"r._pageID\"}],\"row_key\":[\"quest\",\"reward\"]}";
-    let query="{\"action\":\"cargoquery\",\"tables\":\"quests=a,rewards=b\",\"fields\":\"a.id=q,b.reward_id=r\",\"join_on\":\"a._pageID=b._pageID\",\"limit\":5}";
-    let response="{\"cargoquery\":[{\"title\":{\"q\":\"Q1\",\"r\":\"R1\"}},{\"title\":{\"q\":\"Q1\",\"r\":\"R2\"}}]}";
+    let query="{\"action\":\"cargoquery\",\"tables\":\"quests=a,rewards=b\",\"fields\":\"a.id=q,b.reward_id=r,a._pageID=left_pid,b._pageID=right_pid\",\"join_on\":\"a._pageID=b._pageID\",\"limit\":5}";
+    let response="{\"cargoquery\":[{\"title\":{\"q\":\"Q1\",\"r\":\"R1\",\"left_pid\":11,\"right_pid\":\"11\"}},{\"title\":{\"q\":\"Q1\",\"r\":\"R2\",\"left_pid\":12,\"right_pid\":12}}]}";
     var c=maintainer::Corpus {};var out=str("");
     t.truth(query_observed(c,intent,query,response,out));
     t.truth(find(out,"\"status\":\"paired_join_in_captured_request\"")>=0);
     t.truth(find(out,"\"join_on\":\"q._pageID=r._pageID\"")>=0);
     t.truth(find(out,"\"sample_key_checked\":true")>=0);
-    let mismatched="{\"action\":\"cargoquery\",\"tables\":\"quests=a,rewards=b\",\"fields\":\"a.id=q,b.reward_id=r\",\"join_on\":\"a.id=b.quest_id\",\"limit\":5}";
+    t.truth(find(out,"\"raw_numeric_matching_rows\":2,\"raw_numeric_unobservable_rows\":0")>=0);
+    let mismatched="{\"action\":\"cargoquery\",\"tables\":\"quests=a,rewards=b\",\"fields\":\"a.id=q,b.reward_id=r,a._pageID=left_pid,b._pageID=right_pid\",\"join_on\":\"a.id=b.quest_id\",\"limit\":5}";
     out.clear();t.truth(query_observed(c,intent,mismatched,response,out));
     t.truth(find(out,"\"status\":\"unverified_join_pair\"")>=0);
     t.truth(find(out,"\"request\":null")>=0);
@@ -70,7 +71,7 @@ fn synthetic_variant_response(filtered:bool)->u8[>..] {
         format(out,"{\"title\":{\"pid\":",row.pageid,",\"metadata\":");
         if row.metadata==""{out.append("null");}else{json::format_string(out,row.metadata);}
         out.append(",\"base\":");json::format_string(out,row.base);
-        format(out,",\"ns\":",row.ns,",\"skill\":");json::format_string(out,row.skill);out.append("}}");
+        format(out,",\"ns\":",row.ns,",\"gem_pid\":",row.pageid,",\"skill_pid\":",row.pageid,",\"skill\":");json::format_string(out,row.skill);out.append("}}");
     }
     out.append("]}");return out;
 }
@@ -89,7 +90,7 @@ fn synthetic_variant_request(renamed:bool,filtered:bool)->u8[>..] {
     let metadata=if renamed{"meta"}else{"metadata_id"};let base=if renamed{"parent"}else{"base_item_id"};
     let ns=if renamed{"namespace"}else{"_pageNamespace"};let skill=if renamed{"sid"}else{"id"};
     var out=str("{\"action\":\"cargoquery\",\"tables\":\"",a,"=i,",g,"=g,",s,"=s\",\"fields\":\"i._pageID=pid,i.",metadata,
-        "=metadata,i.",base,"=base,i.",ns,"=ns,s.",skill,"=skill\",\"join_on\":\"i._pageID=g._pageID,g._pageID=s._pageID\",\"limit\":50");
+        "=metadata,i.",base,"=base,i.",ns,"=ns,s.",skill,"=skill,g._pageID=gem_pid,s._pageID=skill_pid\",\"join_on\":\"i._pageID=g._pageID,g._pageID=s._pageID\",\"limit\":50");
     if filtered {format(out,",\"where\":\"i.",metadata," IS NULL AND i.",base,"='Base-A' AND i.",ns,"=0\"");}
     out.push('}');return out;
 }
@@ -145,4 +146,27 @@ fn test_lexical_schema_not_live_claim(t:Test&) {
     t.truth(find(out,"\"fields\":\"i.key=key\"")>=0);
     let unknown="{\"tables\":[{\"table\":\"inventory\",\"alias\":\"i\"}],\"select\":[{\"field\":\"i.nonexistent\",\"as\":\"key\"}]}";
     out.clear();t.truth(maintainer::plan_cargo_query(c,unknown,f.rows,evidence,out));t.truth(find(out,"\"request\":null")>=0);
+}
+
+fn test_projected_numeric_join_and_canonical_system_keys(t:Test&) {
+    var c=maintainer::Corpus {};var out=str("");
+    let intent="{\"tables\":[{\"table\":\"a\",\"alias\":\"a\"},{\"table\":\"b\",\"alias\":\"b\"}],\"select\":[{\"field\":\"a._pageID\",\"as\":\"pid\"},{\"field\":\"b.id\",\"as\":\"id\"}],\"joins\":[{\"left\":\"a._pageID\",\"right\":\"b._pageID\"}],\"row_key\":[\"pid\",\"id\"]}";
+    let query="{\"action\":\"cargoquery\",\"tables\":\"a,b\",\"fields\":\"a._pageID=pid,b._pageID=right,b.id=id\",\"join_on\":\"a._pageID=b._pageID\",\"limit\":5}";
+    let contradictory="{\"cargoquery\":[{\"title\":{\"pid\":11,\"right\":\"12\",\"id\":\"Q\"}}]}";
+    t.is_false(query_observed(c,intent,query,contradictory,out));t.equal(out.len,0);
+    let good="{\"cargoquery\":[{\"title\":{\"pid\":11,\"right\":\"11\",\"id\":\"Q\"}}]}";
+    t.truth(query_observed(c,intent,query,good,out));t.truth(find(out,"\"sample_key_checked\":true")>=0);
+    let unknown_query="{\"action\":\"cargoquery\",\"tables\":\"a,b\",\"fields\":\"a._pageID=pid,b.id=id\",\"join_on\":\"a._pageID=b._pageID\",\"limit\":5}";
+    let unknown_rows="{\"cargoquery\":[{\"title\":{\"pid\":11,\"id\":\"Q\"}}]}";out.clear();
+    t.truth(query_observed(c,intent,unknown_query,unknown_rows,out));
+    t.truth(find(out,"\"raw_numeric_unobservable_rows\":1")>=0);
+    t.truth(find(out,"\"sample_key_checked\":false")>=0);
+    let sys_intent="{\"tables\":[{\"table\":\"a\",\"alias\":\"a\"}],\"select\":[{\"field\":\"a._pageID\",\"as\":\"pid\"}],\"row_key\":[\"pid\"]}";
+    let sys_query="{\"action\":\"cargoquery\",\"tables\":\"a\",\"fields\":\"a._pageID=pid\",\"limit\":5}";
+    let bad_id="{\"cargoquery\":[{\"title\":{\"pid\":\"01\"}},{\"title\":{\"pid\":\"1\"}}]}";out.clear();
+    t.is_false(query_observed(c,sys_intent,sys_query,bad_id,out));t.equal(out.len,0);
+    let same_id="{\"cargoquery\":[{\"title\":{\"pid\":1}},{\"title\":{\"pid\":\"1\"}}]}";
+    t.truth(query_observed(c,sys_intent,sys_query,same_id,out));
+    t.truth(find(out,"\"distinct_keys\":1,\"duplicate_key_rows\":1")>=0);
+    t.truth(find(out,"\"sample_key_checked\":false")>=0);
 }

@@ -96,7 +96,13 @@ fn cargo_value_json(out:u8[>..]&,v:CargoValue,arena:u8[:]) {
     };
 }
 fn cargo_id(v:CargoValue,arena:u8[:])->i64 {
-    return if v.kind==CargoValueKind.Integer{v.number}else if v.kind==CargoValueKind.Text{plan_natural(arena[v.at..v.at+v.len])}else{-1};
+    if v.kind==CargoValueKind.Integer{return v.number;}
+    if v.kind!=CargoValueKind.Text{return -1;}
+    let raw=arena[v.at..v.at+v.len];
+    // System row/page IDs are positive canonical decimal identities.
+    // "01" must not become a second textual key for page 1.
+    if raw.len==0||raw[0]=='0'{return -1;}
+    return plan_natural(raw);
 }
 struct CargoClaim { fact:i32,next:i32 }
 fn cargo_write_row(out:u8[>..]&,c:Corpus&,w:PlanWiki&,tables:CargoAlias[:],columns:CargoColumn[:],
@@ -148,12 +154,49 @@ fn cargo_capture_valid(capture:CargoCapture,request:u8[:],response:u8[:])->bool 
         source::valid_utf8(request) && source::sha256_hex(request)==capture.request_sha256 &&
         source::sha256_hex(response)==capture.response_sha256;
 }
+struct CargoJoinObservation { matching_rows:i64=0, unobservable_rows:i64=0 }
+struct CargoJoinColumns { left:i32=-1, right:i32=-1 }
+fn cargo_join_column(columns:CargoColumn[:],owner:i32,field:u8[:])->i32 {
+    var found:i32=-1;
+    for col,i in columns {
+        if col.owner==owner&&col.field==field {
+            if found>=0{return -1;}
+            found=i as i32;
+        }
+    }
+    return found;
+}
+fn cargo_numeric_join_value(value:CargoValue,arena:u8[:])->i64,bool {
+    if value.kind==CargoValueKind.Integer{return value.number,true;}
+    if value.kind==CargoValueKind.Text {
+        let raw=arena[value.at..value.at+value.len];let n,ok=parse_int(raw);
+        if ok&&str(n)==raw{return n,true;}
+    }
+    return 0,false;
+}
+fn cargo_numeric_join_state(pair:CargoJoinColumns,values:CargoValue[:],arena:u8[:])->i32 {
+    // Don't infer equality for text, nulls, ambiguous duplicate projections,
+    // implicit operands or DB-dependent coercion/collation. A projected
+    // canonical integer contradiction, however, cannot certify equality.
+    if pair.left<0||pair.right<0{return -1;}
+    let a,known_a=cargo_numeric_join_value(values[pair.left],arena);
+    let b,known_b=cargo_numeric_join_value(values[pair.right],arena);
+    return if !known_a||!known_b{-1}else if a==b{1}else{0};
+}
 // Stream validated scalar rows once; caller stages results until success.
 // Every selected label must occur exactly once, including rows above UI cap.
-fn cargo_capture_rows<F>(response:u8[:],tables:CargoAlias[:],columns:CargoColumn[:],requested:i64)->bool,i64,bool,bool {
+fn cargo_capture_rows<F>(response:u8[:],tables:CargoAlias[:],columns:CargoColumn[:],requested:i64,
+    joins:CargoJoin[:] = [], join_stats:CargoJoinObservation[:] = [])->bool,i64,bool,bool {
     if response.len==0 || response.len>16*1024*1024 || !source::valid_utf8(response) || tables.len==0 || tables.len>16 ||
        columns.len==0 || columns.len>32 || requested<=0 || requested>10000 { return false,0,false,false; }
     for col in columns {if col.owner<0 || col.owner>=tables.len{return false,0,false,false;}}
+    if joins.len>32||(join_stats.len>0&&join_stats.len!=joins.len){return false,0,false,false;}
+    var pairs:CargoJoinColumns[32]=[CargoJoinColumns {};32];
+    for j,i in joins {
+        if j.lhs<0||j.lhs>=tables.len||j.rhs<0||j.rhs>=tables.len||j.lhs==j.rhs{return false,0,false,false;}
+        pairs[i]=CargoJoinColumns {cargo_join_column(columns,j.lhs,j.lhs_field),cargo_join_column(columns,j.rhs,j.rhs_field)};
+        if join_stats.len>0{join_stats[i]=CargoJoinObservation {};}
+    }
     var reader=json::reader(response);var total=0;var seen=false;var continued=false;var warned=false;
     var arena=str("");var scratch=str("");var flags:u32=0;
     json::each_member(reader){key=>
@@ -191,6 +234,15 @@ fn cargo_capture_rows<F>(response:u8[:],tables:CargoAlias[:],columns:CargoColumn
                         }
                     }
                     total++;
+                    if reader.error.len==0{
+                        for pair,i in pairs[..joins.len]{
+                            let state=cargo_numeric_join_state(pair,values[..columns.len],arena);
+                            if state==0{json::fail(reader,"contradictory projected numeric Cargo join");break;}
+                            if join_stats.len>0 {
+                                if state==1{join_stats[i].matching_rows++;}else{join_stats[i].unobservable_rows++;}
+                            }
+                        }
+                    }
                     if reader.error.len==0 && !F(total-1,values[..columns.len],arena,pids[..tables.len]) {
                         json::fail(reader,"Cargo row rejected by consumer");
                     }
@@ -236,8 +288,8 @@ fn audit_cargo_capture(c:Corpus&,request:u8[:],response:u8[:],capture:CargoCaptu
         }
     }
     stage.append("],\"rows\":[");
-    var emitted=0;
-    let valid,total,warned,continued=cargo_capture_rows(response,tables,columns,requested) {ordinal,values,arena,pids=>
+    var emitted=0;var join_stats:CargoJoinObservation[32]=[CargoJoinObservation {};32];
+    let valid,total,warned,continued=cargo_capture_rows(response,tables,columns,requested,joins,join_stats[..joins.len]) {ordinal,values,arena,pids=>
         if emitted<limit {
             if emitted>0{stage.push(',');}emitted++;
             cargo_write_row(stage,c,w,tables,columns,values,arena,heads,claims,ordinal,pids);
@@ -247,5 +299,15 @@ fn audit_cargo_capture(c:Corpus&,request:u8[:],response:u8[:],capture:CargoCaptu
     if !valid{return false;}
     format(stage,"],\"counts\":{\"returned_rows\":",total,",\"emitted_rows\":",emitted,",\"withheld_rows\":",total-emitted,
         "},\"warned\":");change_bool(stage,warned);stage.append(",\"continued\":");change_bool(stage,continued);
+    if joins.len>0 {
+        stage.append(",\"raw_numeric_join_consistency\":[");
+        for j,i in joins{
+            if i>0{stage.push(',');}stage.append("{\"left\":");json::format_string(stage,str(tables[j.lhs].alias,".",j.lhs_field));
+            stage.append(",\"right\":");json::format_string(stage,str(tables[j.rhs].alias,".",j.rhs_field));
+            format(stage,",\"matching_rows\":",join_stats[i].matching_rows,",\"unobservable_rows\":",join_stats[i].unobservable_rows,
+                ",\"sql_semantics_asserted\":false}");
+        }
+        stage.push(']');
+    }
     stage.append("}\n");if stage.len>16*1024*1024{return false;}out.append(stage);return true;
 }

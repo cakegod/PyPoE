@@ -15,7 +15,7 @@ fn test_rule_inputs(t: Test&) {
 }
 
 fn test_reverse_connections(t: Test&) {
-    var tree = profiling::Tree {};
+    var tree = game::PassiveTree {};
     tree.connect(tree.node(7), 5);
     tree.connect(tree.node(5), 99);
     tree.connect(tree.node(3), 5);

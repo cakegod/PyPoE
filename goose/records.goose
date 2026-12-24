@@ -2,6 +2,7 @@ import std;
 import regex;
 
 struct RowOptions {
+    alternate: bool = false,
     start:  i64         = 0, stop: i64 = 0,
     domain: const u8[:] = "", generation: const u8[:] = "", mode: const u8[:] = "",
 }

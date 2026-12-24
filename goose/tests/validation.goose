@@ -728,3 +728,13 @@ fn test_find_and_exact_export(t: Test&) {
         s.failure(str("unique|export|", query, option), 1, "No matching export");
     }
 }
+
+fn test_passive_selection(t: Test&) {
+    let repo = project_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    s.failure("passive|export", 2, "Give a name");
+    s.failure("passive|export|--id|x|--rows|0|1", 2, "not allowed");
+    s.failure("passive|export|--alternate|--rows|2|2", 2, "START < STOP");
+    s.failure("passive|export|--filter-id|x|--all", 2, "remove --all");
+    s.failure("passive|export|--id|x|--game|1", 1, "PoE 2");
+}

@@ -86,10 +86,6 @@ class AlternatePassiveSkillParser(AlternatePassives, parser.BaseParser):
     _allow_unnamed: bool = True
     _stat_limit: int | None = 2
 
-    @override
-    def _translation_file(self, _key: str) -> str:
-        return get_translation_file(_key)
-
     _COPY_KEYS: ClassVar[ColumnMap] = (
         *IDENTITY,
         Column("AlternateTreeVersionsKey", "alternate_tree", game_id, when=bool),

@@ -971,7 +971,7 @@ fn main() {
     print("end\t", count, "\t", specs.len);
 }
 
-fn read_tree(t: profiling::Tree&, bytes: u8[:]) -> bool {
+fn read_tree(t: game::PassiveTree&, bytes: u8[:]) -> bool {
     var warnings: u8[>..] = [];
     fn group(id: i64, data: formats::PassiveGroup) {}
     let graph, error = formats::visit_passive_graph(bytes, warnings, group) { g, n =>
@@ -1007,7 +1007,7 @@ fn tree_inputs(p: Patch&, old: game::Table&, now: game::Table&, before: u8[:], a
     for hit, row in map {
         if hit < 0 { continue; }
         var x: u8[>..] = []; var y: u8[>..] = [];
-        var left = profiling::Tree {}; var right = profiling::Tree {};
+        var left = game::PassiveTree {}; var right = game::PassiveTree {};
         if !storage::load(before, a[row], prior, x) || !storage::load(after, b[hit], current, y) ||
            !read_tree(left, x) || !read_tree(right, y) {
             print("unresolved_input\tPassiveSkillTrees.dat\t", hit); continue;

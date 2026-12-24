@@ -687,3 +687,24 @@ fn test_build_management(t: Test&) {
     let incomplete, error = s.run("web-worker|1/verify/3.2");
     t.equal(trim(incomplete), "0");
 }
+
+fn test_passive_drafts(t: Test&) {
+    var roots = str("");
+    if !env("PYPOE_TEST_POE2_CLIENT", roots) || roots.len == 0 { t.skip("Set PYPOE_TEST_POE2_CLIENT to a local PoE 2 build"); return; }
+    let repo = project_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    for root in split(roots, '\n') {
+        if root.len == 0 { continue; }
+        let cmd = str("--offline|passive|export|--language|English|--data-dir|", root, "|");
+        let draft, review = s.run(str(cmd, "--id|attributes1|--id|attributes87|--id|buckler1|--id|duelist47|--id|generic_attribute_strength"));
+        t.contains(draft, "= attributes1\n");
+        t.contains(draft, "|tree1_connections");
+        t.contains(review, "Review passive_skill_attributes87.txt · Passive is absent");
+        t.contains(review, "but has no stat ID");
+        t.contains(review, "Linked to hidden passive");
+        t.truth(find(review, "passive_skill_generic_attribute_strength.txt") < 0);
+        let alt, ignored = s.run(str(cmd, "--alternate|--filter-id|^kalguur_keystone_1$"));
+        t.contains(alt, "= Kalguuran\n");
+        t.contains(alt, "|stat1_min");
+    }
+}

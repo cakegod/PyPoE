@@ -172,9 +172,10 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     if r.topic == "ascendancy" && r.game_id != 2 { fail("This draft requires the Python CLI."); }
     if r.topic == "mod" { check_rows(r, rows); }
     else if r.topic == "area" { validate_selection(r, rows, r.filter.len > 0, r.filter.len > 0); }
-    else if r.topic == "mastery" { validate_selection(r, rows, false, r.filter.len > 0); }
+    else if r.topic == "passive" || r.topic == "mastery" { validate_selection(r, rows, false, r.filter.len > 0); }
     else if r.topic == "item" { validate_selection(r, rows, r.classes.len + r.class_ids.len + r.filter.len + r.id_filter.len > 0, false); }
     else if r.topic == "ascendancy" { validate_selection(r, rows, false, false); }
+    if r.topic == "passive" && r.game_id != 2 { fail("Native passive export requires PoE 2."); }
     var document: u8[>..] = [];
     var config = Profile {};
     if options.config.len > 0 || options.language.len == 0 || options.root.len == 0 { config = load_profile(options.config, document); }
@@ -184,7 +185,8 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     var out = Drafts { [], [] };
     var art = Drafts { [], [] };
     var no_maps: MapItem[>..] = [];
-    if r.topic == "mod" { mod_export(root, build, language, r, rows, lua, out); }
+    if r.topic == "passive" { passive_export(root, build, language, r, rows, lua, out); }
+    else if r.topic == "mod" { mod_export(root, build, language, r, rows, lua, out); }
     else if r.topic == "area" { area_export(root, build, language, r, rows, lua, out, quiet, options.debug); }
     else if r.topic == "mastery" { mastery_export(root, build, language, r, rows, lua, out, art, m.images.len > 0, quiet); }
     else if r.topic == "map" { if r.game_id != 1 { usage("map export", "Maps require --game 1"); } map_export(root, build, language, r, m, lua, out, art); }

@@ -121,7 +121,7 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/poe2/test_local_release.py | 0 | 0 | 0 | 7 |
 | tests/unit/wiki/poe2/test_lua.py | 0 | 0 | 0 | 6 |
 | tests/unit/wiki/poe2/test_minion_commands.py | 0 | 4 | 0 | 3 |
-| tests/unit/wiki/poe2/test_passives.py | 0 | 0 | 0 | 8 |
+| tests/unit/wiki/poe2/test_passives.py | 0 | 0 | 0 | 2 |
 | tests/unit/wiki/poe2/test_poe2_batch.py | 0 | 0 | 0 | 15 |
 | tests/unit/wiki/poe2/test_poe2_builder_workflow.py | 0 | 2 | 0 | 103 |
 | tests/unit/wiki/poe2/test_poe2_mods_custom_hidden.py | 0 | 0 | 0 | 16 |
@@ -150,6 +150,6 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_item_model.py | 0 | 12 | 0 | 11 |
 | tests/unit/wiki/test_shared_renderers.py | 0 | 3 | 0 | 12 |
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
-| tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 15 |
+| tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 13 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 39 | 3070 | 1 | 1964 |
+| Total | 39 | 3070 | 1 | 1956 |

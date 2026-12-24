@@ -42,6 +42,7 @@ import gem_check;
 import gem_export;
 import areas;
 import masteries;
+import passives;
 import gems from "./gems";
 
 extern fn cleanup_tables();
@@ -78,6 +79,7 @@ struct ParsedCommand {
 
 fn main() {
     let input = args();
+    if input.len == 7 && input[1] == "passive-worker" { passive_worker(input[2], input[3], input[4], input[5], input[6]); return; }
     if input.len == 6 && input[1] == "bundle-worker" { artwork_download(input[2], input[3], input[4], input[5]); return; }
     if input.len == 3 && input[1] == "web-worker" { workspace(input[2]); return; }
     if input.len == 1 && browser_desktop() != 0 { browser_command(input[1..]); return; }
@@ -177,8 +179,8 @@ fn run_cli<Dispatch>(input) {
                 if operands[0] == "map" { opts.game_id = 1; wiki = "map"; }
                 if operands[0] == "area" { opts.game_id = 2; wiki = "area"; }
                 if operands[0] == "mastery" { opts.game_id = 1; wiki = "mastery"; }
-                if operands[0] == "mod" || operands[0] == "ascendancy" || operands[0] == "module" || operands[0] == "item" || operands[0] == "gem" { wiki = command.program[6..command.program.len - 7]; }
-                route = if wiki == "mod" { "mod export" } else if wiki == "map" { "map export" } else if wiki == "area" { "area export" } else if wiki == "mastery" { "mastery export" } else if wiki == "module" { "module export" } else if wiki == "item" { "item export" } else if wiki == "ascendancy" { "ascendancy export" } else if wiki == "gem" { "gem export" } else if route == "table find" { "table export" } else { "unique export" };
+                if operands[0] == "passive" || operands[0] == "mod" || operands[0] == "ascendancy" || operands[0] == "module" || operands[0] == "item" || operands[0] == "gem" { wiki = command.program[6..command.program.len - 7]; }
+                route = if wiki.len > 0 { command.program[6..] } else if route == "table find" { "table export" } else { "unique export" };
             }
             if command.program == "pypoe tui" { route = "tui"; }
             if operands.len == 1 && (operands[0] == "tui" || operands[0] == "build" || operands[0] == "schema" || operands[0] == "wiki" || operands[0] == "batch" || operands[0] == "site" || operands[0] == "skill" || command.program == "pypoe gem package") {
@@ -199,6 +201,7 @@ fn run_cli<Dispatch>(input) {
             if arg[2] != 'o' { unknown_option(command, str("-", arg[2..])); }
         }
         if route == "gem check" && arg == "--fail-on-change" { audit.fail_change = true; continue; }
+        if wiki == "passive" && arg == "--alternate" { single(arg, route); rows.alternate = true; continue; }
         if exporting && arg == "--all" {
             if wiki == "module" { usage(route, "unrecognized arguments: --all"); }
             if wiki == "gem" {
@@ -245,7 +248,7 @@ fn run_cli<Dispatch>(input) {
         let format_option = exporting && option == "--format" && wiki != "gem";
         let image_option = (wiki == "map" || wiki == "item" || wiki == "mastery") && (option == "--images-dir" || option == "--image-format");
         let map_option = wiki == "map" && (option == "--images-dir" || option == "--image-format" || option == "--kind" || option == "--series" || option == "--series-id");
-        let rows_option = (wiki == "mod" || wiki == "area" || wiki == "mastery") && option == "--rows";
+        let rows_option = (wiki == "mod" || wiki == "area" || wiki == "passive" || wiki == "mastery") && option == "--rows";
         if rows_option {
             if eq || i + 1 >= argv.len { usage(route, "argument --rows: expected 2 arguments"); }
             if select_flag.len > 0 && select_flag != "--rows" {
@@ -260,8 +263,8 @@ fn run_cli<Dispatch>(input) {
             rows.start = start; rows.stop = stop; select_flag = "--rows"; continue;
         }
         let row_option = (wiki == "mod" && (option == "--domain" || option == "--generation-type" || option == "--game-mode" || option == "--filter-id"))
-            || ((wiki == "area" || wiki == "mastery") && option == "--filter-id");
-        let id_option = (wiki == "mod" || wiki == "ascendancy" || wiki == "item" || wiki == "area" || wiki == "mastery") && option == "--id";
+            || ((wiki == "area" || wiki == "passive" || wiki == "mastery") && option == "--filter-id");
+        let id_option = (wiki == "mod" || wiki == "ascendancy" || wiki == "item" || wiki == "area" || wiki == "passive" || wiki == "mastery") && option == "--id";
         let inspect = route == "gem inspect";
         let package = route == "gem package";
         let build_action = route == "build verify" || route == "build download";
@@ -273,7 +276,7 @@ fn run_cli<Dispatch>(input) {
         let audit_option = ((inspect || route == "gem check") && (short || option == "--output"))
             || (route == "gem check" && (option == "--format" || option == "--baseline"));
         let table_option = (wiki.len > 0 || starts_with(route, "table ")) && option == "--patch";
-        let game_option = (route == "tui table" || build_action || schema || batch || wiki == "item" || wiki == "mod" || wiki == "area" || wiki == "module" || starts_with(route, "table ")) && option == "--game";
+        let game_option = (route == "tui table" || build_action || schema || batch || wiki == "passive" || wiki == "item" || wiki == "mod" || wiki == "area" || wiki == "module" || starts_with(route, "table ")) && option == "--game";
         let local = (route == "tui table" || batch || package || wiki.len > 0 || inspect || route == "gem check" || route == "table export" || route == "table catalog" || route == "start" || route == "item" || route == "gem")
             && (option == "--data-dir" || option == "--language" || option == "--patch")
             && !((wiki == "map" || wiki == "mastery" || route == "gem check") && option == "--language");
@@ -348,7 +351,7 @@ fn run_cli<Dispatch>(input) {
         }
         if trim(value).len == 0 {
             if route == "table export" && option == "--language" { fail("Invalid language ''."); }
-            if option == "--filter-id" && (wiki == "mod" || wiki == "area" || wiki == "mastery") {
+            if option == "--filter-id" && (wiki == "mod" || wiki == "area" || wiki == "passive" || wiki == "mastery") {
                 usage(route, "argument --filter-id: give a pattern, or use --all to select every row");
             }
             usage(route, str("argument ", if short || option == "--output" { "-o/--output" } else { option }, ": expected a non-blank value"));

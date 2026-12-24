@@ -53,3 +53,54 @@ fn passive_icon(path: u8[:]) -> u8[>..] {
     if starts_with(path, "Art/2DArt/SkillIcons/passives/") && folder != "passives" { return str(result, " (", folder, ")"); }
     return str(result);
 }
+
+struct Branch { id: u32, first: i64 = -1, last: i64 = -1 }
+struct Arc { target: u32, next: i64 = -1 }
+root struct PassiveTree {
+    rows: Branch[>..]          = [], arcs: Arc[>..] = [],
+    ids:  dictionary<u32, i64> = dictionary<u32, i64> {},
+}
+fn node(t: PassiveTree&, id: u32) -> i64 {
+    let row = t.ids.get(id);
+    if row { return row; }
+    t.ids.insert(id, t.rows.len);
+    t.rows.push(Branch { id });
+    return t.rows.len - 1;
+}
+fn connect(t: PassiveTree&, index: i64, id: u32, unique: bool = true) {
+    if unique {
+        var i = t.rows[index].first;
+        while i >= 0 {
+            if t.arcs[i].target == id { return; }
+            i = t.arcs[i].next;
+        }
+    }
+    let last = t.rows[index].last;
+    if last < 0 { t.rows[index].first = t.arcs.len; } else { t.arcs[last].next = t.arcs.len; }
+    t.rows[index].last = t.arcs.len;
+    t.arcs.push(Arc { id });
+}
+// Append implicit reverse edges in node order, after all explicit links.
+fn complete(t: PassiveTree&) {
+    for row in t.rows {
+        var i = row.first;
+        while i >= 0 {
+            let dest = t.ids.get(t.arcs[i].target);
+            if dest { t.connect(dest, row.id); }
+            i = t.arcs[i].next;
+        }
+    }
+}
+fn connections(t: PassiveTree&, id: u32) -> u32[>..] {
+    var result: u32[>..] = [];
+    let row = t.ids.get(id);
+    if row {
+        var i = t.rows[row].first;
+        while i >= 0 {
+            let arc = t.arcs[i];
+            if t.ids.contains(arc.target) { result.push(arc.target); }
+            i = arc.next;
+        }
+    }
+    return result;
+}

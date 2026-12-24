@@ -4,6 +4,7 @@ import regex;
 import os;
 import json;
 import wiki;
+import batch;
 import records;
 import drafts;
 import settings;
@@ -144,7 +145,14 @@ fn mastery_load(root: u8[:], build: u8[:], lang: u8[:], data: u8[>..]&, fields: 
     }
 }
 
-fn mastery_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, art: Drafts&, images: bool, quiet: bool = true) {
+fn mastery_batch(root: u8[:], build: u8[:], lang: u8[:], job: BatchPages&) {
+    var none: const u8[:][>..] = [];
+    var request = WikiRequest { "mastery", 1, none[..], none[..], none[..], none[..], "", true };
+    var options = RowOptions {}; var out = Drafts { [], [] }; var art = Drafts { [], [] };
+    mastery_export(root, build, lang, request, options, false, out, art, false, true, job);
+}
+
+fn mastery_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, art: Drafts&, images: bool, quiet: bool = true, job: BatchPages? = null) {
     let mode = mastery_mode(r, rows);
     var data:   u8[>..]           = [];
     var fields: game::Column[>..] = [];
@@ -242,7 +250,7 @@ fn mastery_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
     }
 
     if !quiet { write_stderr(str("Found ", selected.len, " masteries, processing...\n")); }
-    if selected.len == 0 {
+    if selected.len == 0 && !job {
         fail("No matching export. Check the in-game or snapshot spelling and your filters.");
     }
 
@@ -266,7 +274,7 @@ fn mastery_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
     let before = out.pages.len;
     for g in selected {
         let name = group_names.get(g);
-        guard name else { continue; }
+        guard name else { if job { job.skipped++; } continue; }
         let id = field_text(groups, g, group_id_col);
         var body: u8[>..] = [];
         if lua { body.append("return {\n"); } else { body.append("{{Mastery\n"); }
@@ -346,11 +354,12 @@ fn mastery_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
                 mastery_put(body, lua, str("effect", slot_index, "_stat_text"), text);
             }
         }
-        if !valid { continue; }
+        if !valid { if job { job.skipped++; } continue; }
         if lua { body.push('}'); } else { body.append("}}"); }
-        page(out, str("mastery_", filename(id), if lua { ".lua" } else { ".txt" }), body);
+        if job { job.add_batch_page("Mastery:", id, body, "", false); }
+        else { page(out, str("mastery_", filename(id), if lua { ".lua" } else { ".txt" }), body); }
     }
-    if out.pages.len == before {
+    if !job && out.pages.len == before {
         fail("No matching export. Check the in-game or snapshot spelling and your filters.");
     }
 }

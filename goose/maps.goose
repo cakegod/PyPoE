@@ -2,6 +2,7 @@ import json;
 import std;
 import dictionary;
 import binary;
+import batch;
 
 struct MapOptions { kind: const u8[:] = "item", series: const u8[:] = "", by_id: bool = false, images: const u8[:] = "" }
 struct MapItem { base: i64, tier: i64, level: i64, area: const u8[:], unique: const u8[:], series: const u8[:] }
@@ -17,6 +18,19 @@ fn map_column(id: u8[:]) -> u8[>..] {
     for key, i in ["Hellscape", "Lake", "Ancestral", "Mercenaries", "Faridun", "Deepwater"] { if id == key { return str(aliases[i], "Tier"); } }
     return str(id, "Tier");
 }
+fn map_metadata_batch(root: u8[:], build: u8[:], lang: u8[:], name: u8[:], job: BatchPages&) {
+    var none: const u8[:][>..] = [];
+    var request = WikiRequest { "map", 1, none[..], none[..], none[..], none[..], "", false };
+    var options = MapOptions { kind: if name == "atlas-nodes" { "atlas" } else { "series" } };
+    var drafts = Drafts { [], [] }; var art = Drafts { [], [] };
+    map_export(root, build, lang, request, options, false, drafts, art);
+    for draft in drafts.pages { job.add_batch_entry(draft.out, draft.body, draft.hold, false); }
+}
+
+fn map_data_page(list: Rows&, out: Drafts&, file: u8[:], route: u8[:]) {
+    close_rows(list); module_page(out, true, file, route, list.body);
+}
+
 fn map_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, m: MapOptions&, lua: bool, out: Drafts&, art: Drafts&) {
     let catalogue = m.kind == "series"; let atlas = m.kind == "atlas";
     if catalogue && m.series.len > 0 { usage("map export", "--kind series does not take a series selector"); }
@@ -36,7 +50,7 @@ fn map_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, m: MapOpt
         if m.series.len == 0 { selected = i; }
         else if m.series == (if m.by_id { id[..] } else { name[..] }) { comma(matches, id); selected = i; }
     }
-    if catalogue { finish_rows(list, out, "map_series"); return; }
+    if catalogue { map_data_page(list, out, "map_series", "Atlas/map series"); return; }
     if selected < 0 { fail(str("Unknown map series '", m.series, "'. List series with 'pypoe map export --kind series'.")); }
     if contains(matches, ',') { fail(str("Ambiguous map series '", m.series, "'. Choose a --series-id: ", matches)); }
     let id = text_at(series, selected, "Id"); let name = text_at(series, selected, "Name");
@@ -83,7 +97,7 @@ fn map_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, m: MapOpt
     if atlas {
         sort(nodes) { a, b => if a.id == b.id { a.order < b.order } else { compare(a.id, b.id) < 0 } };
         for node in nodes { begin_row(list); string_field(list, "series_id", id); string_field(list, "area_id", node.id); raw_field(list, "tier_0", str(node.tier)); end_row(list); }
-        finish_rows(list, out, str("atlas_nodes_", filename(id))); return;
+        map_data_page(list, out, str("atlas_nodes_", filename(id)), str("Atlas/nodes_", id)); return;
     }
     if items.len == 0 { fail(str("No matching map in series '", name, "'")); }
     let unfiltered = item_filter("", "");
@@ -138,5 +152,5 @@ fn current_atlas(root: u8[:], build: u8[:], lang: u8[:], id: u8[:], base: game::
         string_field(list, "series_id", id); end_row(list);
         if images { let path = text_at(nodes, i, "Node_DDSFile"); if path.len > 0 { page(art, str(filename(key), ".dds"), dds(root, path)); } }
     }
-    finish_rows(list, out, str("atlas_nodes_", filename(id)));
+    map_data_page(list, out, str("atlas_nodes_", filename(id)), str("Atlas/nodes_", id));
 }

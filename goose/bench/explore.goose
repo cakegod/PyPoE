@@ -73,28 +73,41 @@ fn main() {
     save(".supports.tsv", pairs); save(".patterns.tsv", patterns); save(".articles.tsv", report);
     save(".supports-roster.tsv", roster);
     save(".claims.tsv", claims);
+    save(".changes.tsv", delta); save(".impact.tsv", impact);
     let head, tail, found = split_once(embed_file("explore.html"), "<!--graph-->"); if !found { abort("template"); }
+    let path = str(a[5], ".html");
     var html = str(head);
     patch_report::escape(html, a[1]); html.append(" → "); patch_report::escape(html, a[3]);
-    html.append("</span></header><pre hidden id=facts>"); patch_report::escape(html, right);
-    html.append("</pre><pre hidden id=delta>"); patch_report::escape(html, delta);
-    html.append("</pre><pre hidden id=impact>"); patch_report::escape(html, impact);
-    html.append("</pre><pre hidden id=articles>"); patch_report::escape(html, report);
-    html.append("</pre><pre hidden id=claims>"); patch_report::escape(html, claims);
-    html.append("</pre><pre hidden id=patterns>"); patch_report::escape(html, patterns);
-    html.append("</pre><pre hidden id=matrix>"); patch_report::escape(html, matrix);
-    html.append("</pre><pre hidden id=pairs>"); patch_report::escape(html, pairs);
-    html.append("</pre><pre hidden id=roster>"); patch_report::escape(html, roster);
-    html.append("</pre><pre hidden id=queue>"); patch_report::escape(html, queue);
-    html.append("</pre><pre hidden id=client>");
-    for row in split(suggested, '\n') {
-        if find(row, "\tReview\t") >= 0 { patch_report::escape(html, row); html.push('\n'); }
+    html.append("</span></header>");
+    if !write_file(path, html) { abort(".html"); } html.clear();
+    fn flush() {
+        if !append_file(path, html) { abort(".html"); }
+        html.clear();
     }
-    html.append("</pre><pre hidden id=editorial>"); patch_report::escape(html, editorial);
-    html.append("</pre><pre hidden id=signals>"); patch_report::escape(html, integrity);
-    html.append("</pre><pre hidden id=contexts>"); patch_report::escape(html, transitions);
-    html.append("</pre><pre hidden id=observed>"); patch_report::escape(html, observations);
-    html.append("</pre>"); html.append(tail);
-    save(".changes.tsv", delta); save(".impact.tsv", impact); save(".html", html);
+    // Bound the escaping scratch even when one table is as large as the snapshot.
+    fn escaped(data: u8[:]) {
+        let chunk = 128 * 1024;
+        var offset = 0;
+        while offset < data.len {
+            let end = min(offset + chunk, data.len);
+            patch_report::escape(html, data[offset..end]);
+            if html.len >= chunk { flush(); }
+            offset = end;
+        }
+    }
+    fn section(id: u8[:], contents: u8[:]) {
+        format(html, "<pre hidden id=", id, ">");
+        escaped(contents); html.append("</pre>");
+    }
+    section("facts", right); section("delta", delta); section("impact", impact);
+    section("articles", report); section("claims", claims); section("patterns", patterns);
+    section("matrix", matrix); section("pairs", pairs); section("roster", roster); section("queue", queue);
+    html.append("<pre hidden id=client>");
+    each_split(suggested, '\n') { row =>
+        if find(row, "\tReview\t") >= 0 { escaped(row); html.push('\n'); }
+    };
+    html.append("</pre>");
+    section("editorial", editorial); section("signals", integrity); section("contexts", transitions); section("observed", observations);
+    html.append(tail); flush();
     print("prior nodes ", old.names.len, " links ", g.edges.len, "; current nodes ", now.names.len, " links ", h.edges.len);
 }

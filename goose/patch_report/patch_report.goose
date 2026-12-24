@@ -3,12 +3,20 @@ import std;
 import json;
 
 // Dynamic values are always text, never raw markup or attribute values.
+let HTML_SPECIAL = byte_set("&<>");
 fn escape(out: u8[>..]&, text: u8[:]) {
-    for c in text {
+    var i = 0;
+    while i < text.len {
+        let c = text[i];
         if c == '&' { out.append("&amp;"); }
         else if c == '<' { out.append("&lt;"); }
         else if c == '>' { out.append("&gt;"); }
-        else { out.push(c); }
+        else {
+            let next = find_any(text[i..], HTML_SPECIAL);
+            if next < 0 { out.append(text[i..]); return; }
+            out.append(text[i..i+next]); i += next; continue;
+        }
+        i++;
     }
 }
 

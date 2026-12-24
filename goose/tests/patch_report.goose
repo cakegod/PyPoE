@@ -4,6 +4,10 @@ import std;
 import testing from "../../tools/vendor/goose-test/testing";
 
 fn test_editor_report(t: Test&) {
+    var text = str("prefix:");
+    patch_report::escape(text, "&<>café/火 ' \" > &amp;");
+    patch_report::escape(text, "");
+    t.truth(text[..] == "prefix:&amp;&lt;&gt;café/火 ' \" &gt; &amp;amp;");
     let rows = "field_input\t\"A\"\tstat_text\tstat1_min\tMods.dat\tStat1Min\t5\t6\t10\t20\nfield\t\"A\"\tstat_text\tnull\t\"<script>&\\nnext\"\tunresolved\ndraft\tedited\tmissed\t\"A\"\t\"old\"\t\"new\"\nunchanged\t\"B\"\n";
     let summary = "render_summary\told\t2\tnew\t2\tadded\t0\tedited\t1\tremoved\t0\tmissed\t1\tpredicted_unchanged\t1\tnot_rendered\t0\n";
     var html: u8[>..] = [];

@@ -166,3 +166,32 @@ fn test_keyvalues_abstract(t: Test&) {
     t.equal(abstract_read.extends.len, 0);
     same_kv(t, abstract_read, abstract, "abstract content");
 }
+
+fn test_object_stats_effective(t: Test&) {
+    let header = "version 2\nextends \"base\"\nStats\n{\n";
+    var raw: u8[>..] = [];
+    formats::encode_utf16le(str(header, "same = 7\nzero = 0\nfloat = -1.25\nsame = 8\ntruth = true\nfalsehood = false\nzero_float = 0.0\ntext = word\n}\n"), raw, true);
+    var file = formats::KvFile {};
+    var calls = 0;
+    let ok = formats::read_object_stats(file, raw) { path, out =>
+        calls++;
+        if path == "base.ot" {
+            formats::encode_utf16le("version 2\nextends \"nothing\"\nStats\n{\nsame = 90\nparent = -15\nfloat = 3.5\nparent_float = 0.125\nzero = 10\n}\n", out, true);
+            true
+        } else { false }
+    };
+    t.truth(ok);
+    t.equal(calls, 1);
+    var n = 0;
+    formats::each_object_stat(file) { key, value =>
+        if n == 0 { t.equal(key, "same"); t.equal(value.int_value, 8); }
+        if n == 1 { t.equal(key, "float"); t.equal(value.float_value, -1.25); }
+        if n == 2 { t.equal(key, "parent"); t.equal(value.int_value, -15); }
+        if n == 3 { t.equal(key, "parent_float"); t.equal(value.float_value, 0.125); }
+        n++;
+    };
+    t.equal(n, 4);
+    var missing = formats::KvFile {};
+    t.is_false(formats::read_object_stats(missing, raw) { path, out => false });
+    t.contains(missing.error, "Cannot read parent base.ot");
+}

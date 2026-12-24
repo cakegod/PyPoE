@@ -312,7 +312,7 @@ fn kv_same_ci(a: u8[:], b: u8[:]) -> bool {
     return true;
 }
 
-fn read_kv(file: KvFile&, raw: u8[:], root: u8[:], rules: KvRules) -> bool {
+fn read_kv_with<Read>(file: KvFile&, raw: u8[:], allow_parent: bool, rules: KvRules) -> bool {
     file.sections.clear();
     file.fields.clear();
     file.values.clear();
@@ -359,16 +359,14 @@ fn read_kv(file: KvFile&, raw: u8[:], root: u8[:], rules: KvRules) -> bool {
             return false;
         }
         paths.push(path);
-        if root.len == 0 {
+        if !allow_parent {
             let es = file.text.len;
             format(file.text, "File extends \"", next_name, "\", but no parent was supplied.");
             file.error = file.text[es..];
             return false;
         }
-        var full: u8[>..] = [];
-        format(full, root, "/", path);
         var parent_raw: u8[>..] = [];
-        if !read_file(full, parent_raw) {
+        if !Read(path, parent_raw) {
             let es = file.text.len;
             format(file.text, "Cannot read parent ", path);
             file.error = file.text[es..];
@@ -426,6 +424,14 @@ fn read_kv(file: KvFile&, raw: u8[:], root: u8[:], rules: KvRules) -> bool {
         }
     }
     return true;
+}
+
+// Load inherited files through the same provider as the child. The filesystem
+// wrapper keeps the standalone format API available to tools and tests.
+fn read_kv(file: KvFile&, raw: u8[:], root: u8[:], rules: KvRules) -> bool {
+    return read_kv_with(file, raw, root.len > 0, rules) { path, out =>
+        read_file(str(root, "/", path), out)
+    };
 }
 
 fn merge_kv(child: KvFile&, parent: KvFile&, rules: KvRules) {

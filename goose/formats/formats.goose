@@ -6,6 +6,7 @@ import .idl;
 import .mat;
 import .passive_graph;
 import .keyvalues;
+import .object_stats;
 import .stat_filters;
 import .texture;
 

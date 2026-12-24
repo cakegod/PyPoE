@@ -129,7 +129,7 @@ fn merged_describes(book: game::Descriptions&, file: i64, id: u8[:], quality: bo
 }
 
 struct StatLine { id: i64, text: const u8[:] }
-fn stats_text(ctx: StatContext&, file: i64, stats: game::Stat[:], standalone: bool, issues: u8[>..]&, private: const u8[:][:], monster: i64 = -1, quality: bool = false) -> u8[>..] {
+fn stats_text(ctx: StatContext&, file: i64, stats: game::Stat[:], standalone: bool, issues: u8[>..]&, private: const u8[:][:], monster: i64 = -1, quality: bool = false, strip_keywords: bool = false) -> u8[>..] {
     var hits:            i64[>..]         = [];
     var missing:         const u8[:][>..] = [];
     var suppressed_keys: const u8[:][>..] = [];
@@ -229,5 +229,5 @@ fn stats_text(ctx: StatContext&, file: i64, stats: game::Stat[:], standalone: bo
         return out;
     }
     if ctx.first { return join_stats(); }
-    return ctx.links.keywords(clean_runes(join_stats()), false);
+    return ctx.links.keywords(clean_runes(join_stats()), false, strip_keywords);
 }

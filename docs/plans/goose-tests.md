@@ -146,8 +146,9 @@ See [the migration plan](goose.md) for definitions and the per-case report.
 | tests/unit/wiki/test_item_arguments.py | 0 | 0 | 0 | 2 |
 | tests/unit/wiki/test_item_families.py | 0 | 24 | 0 | 5 |
 | tests/unit/wiki/test_item_model.py | 0 | 12 | 0 | 11 |
+| tests/unit/wiki/test_native_monsters.py | 0 | 0 | 0 | 5 |
 | tests/unit/wiki/test_shared_renderers.py | 0 | 3 | 0 | 12 |
 | tests/unit/wiki/test_snapshot_refresh.py | 0 | 0 | 0 | 1 |
 | tests/unit/wiki/test_stat_lines.py | 0 | 13 | 0 | 13 |
 | tests/unit/wiki/test_wikitext_templates.py | 0 | 0 | 0 | 5 |
-| Total | 34 | 3071 | 1 | 1908 |
+| Total | 34 | 3071 | 1 | 1913 |

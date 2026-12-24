@@ -10,6 +10,7 @@ import records;
 import batch;
 import skill1;
 import monsters.exporter;
+import monsters.worker;
 import incursion.incursion;
 import settings;
 import maps.exporter;
@@ -86,6 +87,7 @@ fn main() {
     let input = args();
     if input.len == 5 && input[1] == "catalog-worker" { let selected = Selection { input[2], "English", input[3], "", false }; catalog_tables(selected, true, input[4], true); return; }
     if input.len >= 6 && input[1] == "mod-rows-worker" { mod_rows_worker(input[2], input[3], input[4], input[5], input[6..]); return; }
+    if input.len >= 7 && input[1] == "monster-rows-worker" { monster_rows_worker(input[2], input[3], input[4], input[5], input[6], input[7..]); return; }
     if input.len == 7 && input[1] == "draft-worker" { draft_worker(input[2], input[3], input[4], input[5], input[6]); return; }
     if input.len == 6 && input[1] == "bundle-worker" { artwork_download(input[2], input[3], input[4], input[5]); return; }
     if input.len == 3 && input[1] == "web-worker" { workspace(input[2]); return; }

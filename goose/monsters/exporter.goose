@@ -12,7 +12,7 @@ fn monster_number(body: u8[>..]&, lua: bool, key: u8[:], v: i64, scale: i64, omi
     else { area_emit(body, lua, key, str(buf[..len], ".0")); }
 }
 
-fn monster_page(t: game::Table[:], row: i64, first: bool, lua: bool, drafts: Drafts&, job: BatchPages?) {
+fn monster_page(t: game::Table[:], row: i64, first: bool, lua: bool, drafts: Drafts&, job: BatchPages?, stream: bool = false) {
     let source = t[0];
     let id, has_id = area_text_opt(source, row, "Id");
     if !has_id { fail(str("Missing MonsterVarieties.Id at row ", row)); }
@@ -84,15 +84,19 @@ fn monster_page(t: game::Table[:], row: i64, first: bool, lua: bool, drafts: Dra
     number("AttackSpeed", "attack_speed", 1000, !first);
     area_finish(body, lua);
     if job { add_batch_page(job, "Monster:", id, body, "", false); }
+    else if stream { draft_record(row, id, body, ""); }
     else { page(drafts, str("monster_", filename(id), if lua { ".lua" } else { ".txt" }), body); }
 }
 
-fn monster_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, job: BatchPages? = null) {
+fn monster_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, job: BatchPages? = null, stream: bool = false, explicit_rows: const i64[:] = []) {
     let first = r.game_id == 1;
     let names = ["MonsterVarieties", "MonsterTypes", "Tags", "GrantedEffects", if first { "Mods" } else { "MonsterCategories" }];
     var data: u8[>..] = []; var fields: game::Column[>..] = []; var t: game::Table[>..] = [];
     wiki_tables(root, build, lang, r.game_id, names[..], 1, data, fields, t);
-    if r.every {
+    if explicit_rows.len > 0 {
+        for row in explicit_rows { if row < 0 || row >= t[0].count { fail(str("Monster row out of range: ", row)); } }
+        for row in explicit_rows { monster_page(t[..], row, first, lua, out, job, stream); }
+    } else if r.every {
         for row in t[0].count { monster_page(t[..], row, first, lua, out, job); }
     } else {
         for row in select_rows(t[0], r, rows, build) { monster_page(t[..], row, first, lua, out, job); }

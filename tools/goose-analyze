@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Expand source directories safely; all parsing, metrics and clone matching are Goose.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd -P)
+options=() paths=() files=()
+while (($#)); do
+    case "$1" in
+        --help|-h) echo 'Usage: tools/goose-analyze [--top N] [FILE.goose|DIR]... (default: goose; 0 = all results)'; exit 0 ;;
+        --top) (( $# > 1 )) || { echo '--top needs a number' >&2; exit 2; }; options+=("$1" "$2"); shift 2 ;;
+        --) shift; paths+=("$@"); break ;;
+        -*) echo "Unknown option: $1" >&2; exit 2 ;;
+        *) paths+=("$1"); shift ;;
+    esac
+done
+if (("${#paths[@]}" == 0)); then paths=("$here/../goose"); fi
+mkdir -p "$here/../.cache/goose/tmp"
+list=$(mktemp "$here/../.cache/goose/tmp/analysis.XXXXXXXX")
+trap 'rm -f -- "$list"' EXIT
+for path in "${paths[@]}"; do
+    [[ -e "$path" ]] || { echo "Missing source: $path" >&2; exit 2; }
+    path=$(realpath --relative-to="$PWD" -- "$path")
+    if [[ -d "$path" ]]; then
+        find "$path" -type d \( -name '.*' ! -name '.' -o -name build \) -prune -o -type f -name '*.goose' -print0 >> "$list"
+    else printf '%s\0' "$path" >> "$list"; fi
+done
+mapfile -d '' -t files < "$list"
+if (("${#files[@]}" == 0)); then echo 'No .goose sources selected' >&2; exit 2; fi
+"$here/goose" run "$here/analysis/main.goose" --offline -- "${options[@]}" "${files[@]}"

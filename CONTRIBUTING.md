@@ -224,4 +224,4 @@ checkouts. Keep the subprocess backend until that discrepancy is resolved. Check
 
 ## Goose migration
 
-See the [migration plan](docs/plans/goose.md) for cutover criteria.
+See the [migration plan](docs/plans/goose.md) for cutover criteria. Run [`tools/goose-analyze`](tools/analysis/README.md) to find complex functions and repeated code before refactoring.

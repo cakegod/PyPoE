@@ -117,3 +117,15 @@ fn test_trigger_and_command(t: Test&) {
     t.truth(profiling::editor_checks(s, c, s, c, "article\trevision\tdraft\thold\nBlast\t88\tMetadata/T#T\t\n", prose, checks));
     for key in ["Cooldown\t150\tadditional effect\tConsistent\tSkill:B", "Cooldown\t12000\tminion command\tConsistent\tSkill:C", "Command\tOld Name\t\tReview\tSkill:C\t\tBombard"] { t.truth(find(checks, key) >= 0); }
 }
+
+fn test_client_list(t: Test&) {
+    let rows = "Item:Metadata/M\tvariant\tGem:Metadata/M#M\nGem:Metadata/M#M\tprimary\tSkill:M\nSkill:M\tActiveSkillTypes 1\tMechanic:Minion\nSkill:M\tActiveSkillTypes 2\tMechanic:Immune\nItem:Metadata/S\tvariant\tGem:Metadata/S#S\nGem:Metadata/S#S\tprimary\tSkill:S\nSkill:S\tIsSupport\t=true\nSkill:S\tAllowedActiveSkillTypes 1\tMechanic:Minion\nSkill:S\tExcludedActiveSkillTypes 1\tMechanic:Immune\nItem:Metadata/B\tvariant\tGem:Metadata/M#M\nItem:Metadata/B\tvariant\tGem:Metadata/S#S\n";
+    var g = profiling::Graph {}; var s = profiling::Snapshot { g }; t.truth(s.load_facts(rows));
+    var c = profiling::SupportContexts {}; c.index_contexts(s);
+    let source = "patch\tbase\tsupport\n1.0\tMetadata/M\tMetadata/S\n1.0\tMetadata/B\tMetadata/S\n";
+    var report = str("");
+    t.truth(profiling::client_checks(s, c, "1.0", source, report));
+    t.truth(find(report, "\tReview\tprimary Skill:M=X [Mechanic:Immune]") >= 0);
+    t.truth(find(report, "\tUnresolved\t") >= 0);
+    t.truth(!profiling::client_checks(s, c, "1.1", source, report));
+}

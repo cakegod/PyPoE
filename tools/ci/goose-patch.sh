@@ -51,6 +51,6 @@ if [[ $mode == --entities ]]; then
     elif [[ -n ${VERSION_SNAPSHOT:-} ]]; then
         echo 'VERSION_SNAPSHOT requires WIKI_SNAPSHOTS' >&2; exit 2
     fi
-    "$out/explore" "$1" "$out/old.gem.facts.tsv" "$3" "$out/new.gem.facts.tsv" "$out/graph" "$articles" "${VERSION_SNAPSHOT:--}" "${SUPPORT_OBSERVATIONS:--}" "$prose"
+    "$out/explore" "$1" "$out/old.gem.facts.tsv" "$3" "$out/new.gem.facts.tsv" "$out/graph" "$articles" "${VERSION_SNAPSHOT:--}" "${SUPPORT_OBSERVATIONS:--}" "$prose" "$out/old.gem.suggestions.tsv" "$out/new.gem.suggestions.tsv"
     echo "Relationship explorer: $out/graph.html"
 fi

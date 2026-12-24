@@ -142,3 +142,24 @@ fn editor_checks(old: Snapshot&, before: SupportContexts&, now: Snapshot&, curre
     }
     return linked.count > 0 && revisions == linked.count;
 }
+
+// Validate client suggestions independently. Membership is never an input
+// to the predictor, and absence from the list does not imply exclusion.
+fn client_checks(s: Snapshot&, c: SupportContexts&, patch: u8[:], source: u8[:], out: u8[>..]&) -> bool {
+    out.append("patch\tbase\tsupport\tgem\teffect\tresult\tevidence\n");
+    let header = "patch\tbase\tsupport\n";
+    if !starts_with(source, header) { return false; }
+    var evidence = str("");
+    for row in split(source[header.len..], '\n') {
+        if row.len == 0 { continue; }
+        let fields = split(row, '\t');
+        if fields.len != 3 || fields[0] != patch || fields[1].len == 0 || fields[2].len == 0 { return false; }
+        fn variant(key: u8[:]) -> i32 { return s.single_edge(s.node_id(str("Item:", key)), "variant"); }
+        let gem = variant(fields[1]); let sup = s.single_edge(variant(fields[2]), "primary");
+        evidence.clear(); let code = s.check_actors(c, gem, sup, evidence);
+        let result = if code == 'P' { "Consistent" } else if code == 'N' { "Review" } else { "Unresolved" };
+        format(out, row, "\t"); if gem >= 0 { out.append(s.names[gem]); } out.push('\t'); if sup >= 0 { out.append(s.names[sup]); }
+        format(out, "\t", result, "\t", evidence, "\n");
+    }
+    return true;
+}

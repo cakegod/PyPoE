@@ -8,7 +8,7 @@ import std;
 
 fn main() {
     let a = args();
-    if a.len < 6 || a.len > 10 { abort("explore OLD_PATCH OLD_FACTS NEW_PATCH NEW_FACTS OUTPUT_PREFIX [ARTICLES_TSV [VERSION_SNAPSHOT_JSON [OBSERVATIONS_TSV [PROSE_TSV]]]] (use - to omit optional inputs)"); }
+    if a.len < 6 || a.len > 12 || a.len == 11 { abort("explore OLD_PATCH OLD_FACTS NEW_PATCH NEW_FACTS OUTPUT_PREFIX [ARTICLES_TSV [VERSION_SNAPSHOT_JSON [OBSERVATIONS_TSV [PROSE_TSV [OLD_SUGGESTIONS NEW_SUGGESTIONS]]]]] (use - to omit optional inputs)"); }
     var left = str(""); var right = str("");
     var g = profiling::Graph {}; var h = profiling::Graph {};
     var old = profiling::Snapshot { g }; var now = profiling::Snapshot { h };
@@ -54,6 +54,15 @@ fn main() {
     fn save(suffix: u8[:], contents: u8[:]) {
         if !write_file(str(a[5], suffix), contents) { abort(suffix); }
     }
+    var suggested = str("");
+    if a.len == 12 {
+        var source = str("");
+        if !read_file(a[10], source) || !profiling::client_checks(old, previous, a[1], source, suggested) { abort(a[10]); }
+        save(".client-old.tsv", suggested);
+        source.clear(); suggested.clear();
+        if !read_file(a[11], source) || !profiling::client_checks(now, actors, a[3], source, suggested) { abort(a[11]); }
+        save(".client-new.tsv", suggested);
+    }
     save(".integrity.tsv", integrity);
     save(".context-changes.tsv", transitions); save(".editor.tsv", editorial);
     save(".playtest.tsv", plan); save(".observations.tsv", observations);
@@ -75,6 +84,7 @@ fn main() {
     html.append("</pre><pre hidden id=matrix>"); patch_report::escape(html, matrix);
     html.append("</pre><pre hidden id=pairs>"); patch_report::escape(html, pairs);
     html.append("</pre><pre hidden id=roster>"); patch_report::escape(html, roster);
+    html.append("</pre><pre hidden id=client>"); patch_report::escape(html, suggested);
     html.append("</pre><pre hidden id=editorial>"); patch_report::escape(html, editorial);
     html.append("</pre><pre hidden id=signals>"); patch_report::escape(html, integrity);
     html.append("</pre><pre hidden id=contexts>"); patch_report::escape(html, transitions);

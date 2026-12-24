@@ -448,7 +448,7 @@ fn main() {
         if !read_file(a[6], mod) || !read_file(a[7], item) || !graph.read_sources(mod, item) { abort("Invalid item or modifier stream"); }
         let path = "Data/Balance/Expedition2Recipes.datc64";
         var index = storage::Index {}; var raw = str("");
-        if !storage::index_data(a[2], [path, "Data/Balance/Mods.datc64", "Data/Balance/MonsterVarieties.datc64", "Data/Balance/Words.datc64", "Data/Balance/UniqueStashLayout.datc64", "Data/Balance/WorldAreas.datc64", "Data/Balance/MonsterPacks.datc64", "Data/Balance/MonsterPackEntries.datc64", "Data/Balance/SpectreOverrides.datc64", "Data/Balance/KeywordPopupItemReference.datc64"], index) || !storage::load(a[2], path, index, raw) { abort(path); }
+        if !storage::index_data(a[2], [path, "Data/Balance/Mods.datc64", "Data/Balance/MonsterVarieties.datc64", "Data/Balance/Words.datc64", "Data/Balance/UniqueStashLayout.datc64", "Data/Balance/WorldAreas.datc64", "Data/Balance/MonsterPacks.datc64", "Data/Balance/MonsterPackEntries.datc64", "Data/Balance/SpectreOverrides.datc64", "Data/Balance/KeywordPopupItemReference.datc64", "Data/Balance/SkillGemSupports.datc64"], index) || !storage::load(a[2], path, index, raw) { abort(path); }
         let cols = game::schema(2, a[1], "Expedition2Recipes");
         let recipes = game::open_dat(raw, cols, 8); if recipes.width == 0 { abort(path); }
         for row in recipes.count {
@@ -483,7 +483,12 @@ fn main() {
                 for effect in s.index.cleric { link(effect, "minion command"); }
             }
         }
-        if entities { skill_facts(facts, s); }
+        if entities {
+            skill_facts(facts, s);
+            var data = str(""); if !storage::load(a[2], "Data/Balance/SkillGemSupports.datc64", index, data) { abort("SkillGemSupports"); }
+            let layout = game::schema(2, a[1], "SkillGemSupports"); let table = game::open_dat(data, layout, 8);
+            client_supports(s.skills, base, table, a[1], a[3]);
+        }
         if a[4] == "--entities" { entity_sources(facts, a[2], a[1], a[3], index, s.effects, base, graph.edges); }
         else if file_exists(str(a[3], ".uniques.txt")) && !write_file(str(a[3], ".uniques.txt"), "") { abort(a[3]); }
         if !write_file(str(a[3], ".sources.tsv"), graph.edges) || !write_file(str(a[3], ".items.wiki"), graph.table) { abort(a[3]); }

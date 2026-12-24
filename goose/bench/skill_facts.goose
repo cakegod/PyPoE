@@ -165,3 +165,25 @@ fn skill_facts(f: profiling::Facts&, s: SkillData&) {
     }
 }
 struct LevelPoint { key: i64, level: i64, value: i64 }
+// A SkillGemSupports row points to base items, not a particular effect.
+// Keep suggestions separate from the graph: they must not influence the
+// predicted type rules or propagate unrelated support changes to an article.
+fn client_supports(skills: game::Table&, base: game::Table&, table: game::Table&, patch: u8[:], prefix: u8[:]) {
+    if table.width == 0 { abort("SkillGemSupports"); }
+    var names: u8[][>..] = []; var ids: const u8[:][>..] = [];
+    for i in skills.count {
+        let b = gem_ref(skills, i, "BaseItemType");
+        if b < 0 || b >= base.count { abort("SkillGems.BaseItemType"); }
+        ids.push(names.push(gem_text(base, b, "Id"))[..]);
+    }
+    var data = str("patch\tbase\tsupport\n");
+    for row in table.count {
+        let id = gem_ref(table, row, "SkillGem"); let list = refs_at(table, row, "Supports");
+        if id < 0 || id >= ids.len { abort("SkillGemSupports.SkillGem"); }
+        for i in list.count {
+            let target = list.integer(i); if list.missing(i) || target < 0 || target >= ids.len { abort("SkillGemSupports.Supports"); }
+            format(data, patch, "\t", ids[id], "\t", ids[target], "\n");
+        }
+    }
+    if !write_file(str(prefix, ".suggestions.tsv"), data) { abort(prefix); }
+}

@@ -13,6 +13,8 @@ import dictionary;
 
 // Resolve a snapshot by explicit metadata and skill ID, never by display name.
 root struct Catalogue {
+    groups: dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
+    queue: u8[>..] = [], cards: u8[>..] = [], effects: u8[>..] = [],
     uniques: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
     internal: u8[>..] = [], actors: u8[>..] = [],
     grants: u8[>..] = [],
@@ -71,6 +73,17 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
         if saved && !old.parse_fields(saved) { abort(key); }
     }
     let hold = article_hold(live, raw, title);
+    fn enqueue(priority: u8[:], field: u8[:], before: u8[:], after: u8[:], why: u8[:]) {
+        if priority.len == 0 || hold.len > 0 || before.len == 0 || after.len == 0 || before == after { return; }
+        let from = str("|", field, " = ", before); let to = str("|", field, " = ", after);
+        fn multiline(v: u8[:]) -> bool { return find(v, "\n") >= 0 || find(v, "\r") >= 0 || find(v, "\t") >= 0; }
+        if multiline(from) || multiline(to) || multiline(why) { return; }
+        format(c.queue, priority, "\t", title, "\t", rev, "\t", key, "\t", why, "\t", from, "\t", to, "\n");
+        format(c.cards, "<tr class=", priority, "><td>", priority, "<td><a href='https://www.poe2wiki.net/index.php?oldid=", rev, "'>");
+        patch_report::escape(c.cards, title); format(c.cards, " · ", rev, "</a><td>");
+        patch_report::escape(c.cards, why); c.cards.append("<td><code>"); patch_report::escape(c.cards, from);
+        c.cards.append("</code><td><code>"); patch_report::escape(c.cards, to); c.cards.append("</code></tr>");
+    }
     var evidence = str("");
     let summary = profiling::visible_quality(gem_value(live, "stat_text"));
     let first = profiling::visible_quality(gem_value(live, "level1_stat_text"));
@@ -115,6 +128,24 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
                 return "Review";
             }
             let why = reason();
+            if kind == "Description" && delta != "Presentation" {
+                effect_changes(left, right) { label, a, b, from_section, to_section =>
+                    let group = c.groups.get(str(key, "\t", b));
+                    format(c.effects, title, "\t", rev, "\t", field, "\t", label, "\t", hold, "\t", why, "\t");
+                    if group { c.effects.append(group[..]); }
+                    for part in [a, b, from_section, to_section] {
+                        c.effects.push('\t');
+                        for ch in part { c.effects.push(if ch == '\n' || ch == '\t' || ch == '\r' { ' ' } else { ch }); }
+                    }
+                    c.effects.push('\n');
+                };
+            }
+            if field == "quality_type1_stat_text" && duration.len > 0 {
+                enqueue("Conflict", field, before, after, str(duration, ": ordinary description and level 1 duration contradict zero seconds"));
+            }
+            if why == "Prior client" && field == "stat_text" && delta == "Numbers" {
+                enqueue("Patch", field, before, after, "Visible text matches prior client; only numbers changed");
+            }
             format(c.text, title, "\t", rev, "\t", key, "\t", field, "\t", kind, "\t", delta, "\t", hold, "\t", why, "\n");
             format(kind, " · ", delta);
             if why.len > 0 { format(kind, " · ", why); }
@@ -133,6 +164,11 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
                     if !stat || stat[..] != current { comparable = false; }
                 }
                 if comparable && prev && prev[..] == before { kind = str("Prior client"); }
+                if field != "cast_time" {
+                    var why = str(if comparable && prev && prev[..] == before { "Wiki matches previous client" } else if comparable && prev && prev[..] == after { "Both clients agree" } else { "Check current draft" });
+                    if current.len > 0 { format(why, ": ", current); }
+                    enqueue(queue_priority(hold, kind, false), field, before, after, why);
+                }
                 if hold.len > 0 { kind = str("Hold: ", hold); }
                 format(c.numbers, title, "\t", rev, "\t", field, "\t", current, "\t", before, "\t", after, "\t", key, "\t", kind, "\t");
                 if comparable && prev { c.numbers.append(prev[..]); }
@@ -165,6 +201,7 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
     }
     // Source rows precede the monster overlay. Join through the commanded
     // effect, not the player skill that issued the command.
+    var timing = str("");
     var commands: const u8[:][>..] = [];
     for line in split(sources, '\n') {
         let target, info, ok = split_once(line, '\t'); if !ok { continue; }
@@ -173,11 +210,18 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
         if source_id == key && kind == "minion command" {
             commands.push(target);
             let cast = gem_value(live, "cast_time"); let result = actor_time(via, cast);
+            if result == "Commanded effect" { format(timing, target, ": ", via, "; "); }
             format(c.actors, title, "\t", rev, "\t", skill, "\t", target, "\t", cast, "\t", via, "\t", result, "\t", hold, "\n");
             format(c.html, "Wiki cast time matches: ", result, "\n");
         }
         let commanded = kind == "monster use" && (any(commands) { it == target });
         if commanded || target == skill || source_id == key || via == metadata { patch_report::escape(c.html, line); c.html.push('\n'); }
+    }
+    let cast = gem_value(live, "cast_time"); let current_cast = gem_value(fresh, "cast_time");
+    let previous_cast = old.values.get("cast_time"); let prior_skill = old.values.get("skill_id");
+    let prior_match = previous_cast && previous_cast[..] == cast && prior_skill && prior_skill[..] == skill;
+    if review_kind("cast_time", cast, current_cast) == "Number" {
+        enqueue(queue_priority(hold, if prior_match { "Prior client" } else { "Number" }, timing.len > 0), "cast_time", cast, current_cast, if timing.len > 0 { timing[..] } else if prior_match { "Wiki matches previous client" } else { "Check primary cast time" });
     }
     c.html.append("</pre><table><tr><th>Review<th>Field<th>Wiki<th>Client draft</tr>"); c.html.append(body); c.html.append("</table></details>\n");
 }
@@ -187,6 +231,25 @@ fn main() {
     var index = profiling::ItemDrafts {}; var c = Catalogue {}; var drafts = str(""); var routes = str(""); var sources = str("");
     if !read_file(a[2], drafts) || !index.index_items(drafts, "gem") || !read_file(str(a[2], ".routes.tsv"), routes) || !read_file(str(a[2], ".sources.tsv"), sources) { abort(a[2]); }
     var names = str("");
+    var mapping = str("");
+    let path_groups = str(a[2], ".groups.tsv");
+    if file_exists(path_groups) {
+        if !read_file(path_groups, mapping) { abort(path_groups); }
+        for row in split(mapping, '\n') {
+            if row.len == 0 { continue; }
+            let id, rest, ok = split_once(row, '\t'); let line, source, valid = split_once(rest, '\t');
+            if !ok || !valid { abort(path_groups); }
+            let lookup = row[..id.len + 1 + line.len];
+            let existing = c.groups.get(lookup);
+            if existing { if existing[..] != source { c.groups.insert(lookup, "Ambiguous"); } }
+            else { c.groups.insert(lookup, source); }
+        }
+    }
+    c.queue.append("priority\tarticle\trevision\tdraft\tevidence\tcurrent\tproposed\n");
+    c.effects.append("article\trevision\tfield\tdifference\thold\tevidence\tclient_effect_row/stat_set: stats\twiki\tclient\twiki_section\tclient_section\n");
+    c.cards.append("<!doctype html><meta charset=utf-8><title>Editorial queue</title><style>body{font:16px system-ui;margin:3%}td,th{padding:.5em;vertical-align:top;overflow-wrap:anywhere;text-align:left}th{position:sticky;top:0;background:#164253;color:white}table{width:100%;table-layout:fixed}tr:nth-child(even){background:#eff6fa}tr.Conflict,tr.Actor{background:#ffefd2}body:has(input:checked) .Patch{display:none}</style><h1>Editorial review · ");
+    patch_report::escape(c.cards, a[1]);
+    c.cards.append("</h1><p>Check the linked revision against the latest article before editing. Replace only the named value. Conflict: article contradicts itself. Actor: check whose timing belongs here. Review: verify the source. Patch: likely older client data. Protected articles excluded.</p><label><input type=checkbox checked> Hide likely patch updates</label><table><tr><th>Reason<th>Article<th>Evidence<th>Current field<th>Proposed field</tr>");
     if file_exists(str(a[2], ".uniques.txt")) {
         if !read_file(str(a[2], ".uniques.txt"), names) { abort("Missing unique stash names"); }
         for name in split(names, '\n') { if name.len > 0 { c.uniques.insert(name, true); } }
@@ -210,6 +273,7 @@ fn main() {
     }
     var unmatched = str(""); for id, i in index.ids { if !c.seen[i] { format(unmatched, id, "\n"); } }
     fn save(ext: u8[:], data: u8[:]) { if !write_file(str(a[3], ext), data) { abort(ext); } }
+    c.cards.append("</table>"); save(".queue.html", c.cards); save(".queue.tsv", c.queue); save(".effects.tsv", c.effects);
     save(".internal.tsv", c.internal); save(".actors.tsv", c.actors);
     save(".grants.tsv", c.grants);
     save(".holds.tsv", c.holds); save(".descriptions.tsv", c.text);

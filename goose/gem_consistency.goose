@@ -140,3 +140,45 @@ fn quality_percent(fields: GemField[:], quality: u8[:]) -> const u8[:] {
     if (low == "0" || low == scaled_gem_number(value, 1000)) && high == scaled_gem_number(value, 50) { return "Match"; }
     return "Review scaling";
 }
+
+fn queue_priority(hold: u8[:], kind: u8[:], actor: bool) -> const u8[:] {
+    if hold.len > 0 { return ""; }
+    if actor { return "Actor"; }
+    if kind == "Prior client" { return "Patch"; }
+    if kind == "Number" { return "Review"; }
+    return "";
+}
+
+struct VisibleEffect { section: const u8[:], text: const u8[:], used: bool = false }
+
+// Consume each occurrence once, preferring exact matches in the same section.
+// A different sentence is not evidence that the underlying stat was removed.
+fn effect_changes<Emit>(wiki: u8[:], client: u8[:]) {
+    fn collect(text: u8[:], out: VisibleEffect[>..]&) {
+        var section: const u8[:] = text[..0];
+        for part in split(text, "<br>") {
+            let line = trim(part); if line.len == 0 { continue; }
+            if starts_with(line, "<big>") && ends_with(line, "</big>") { section = line; continue; }
+            out.push(VisibleEffect { section, line });
+        }
+    }
+    var a: VisibleEffect[>..] = []; var b: VisibleEffect[>..] = [];
+    collect(wiki, a); collect(client, b);
+    for pass in 3 {
+        for left, i in a {
+            if left.used { continue; }
+            for right, j in b {
+                if right.used || (pass != 2 && left.section != right.section) { continue; }
+                if pass == 1 {
+                    let delta = text_delta(left.text, right.text);
+                    if delta != "Numbers" && delta != "Zero lower bound" { continue; }
+                } else if left.text != right.text { continue; }
+                a[i].used = true; b[j].used = true;
+                if pass != 0 { Emit(if pass == 1 { "Different operands" } else { "Section changed" }, left.text, right.text, left.section, right.section); }
+                break;
+            }
+        }
+    }
+    for left in a { if !left.used { Emit("Wiki only", left.text, "", left.section, ""); } }
+    for right in b { if !right.used { Emit("Client only", "", right.text, "", right.section); } }
+}

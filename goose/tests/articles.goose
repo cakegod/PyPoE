@@ -134,3 +134,15 @@ fn test_primary_and_quality(t: Test&) {
     t.equal(quality_percent(f, "(0-15)% increased damage"), "Review scaling");
     t.equal(quality_percent(f, "(0-15) metres"), "");
 }
+
+fn test_effect_alignment(t: Test&) {
+    var result = str("");
+    effect_changes("a 1<br>b<br>b<br><big>blast</big><br>c", "a 2<br>b<br>c<br>d") { label, before, after, from_section, to_section =>
+        if label == "Section changed" { t.equal(from_section, "<big>blast</big>"); t.equal(to_section, ""); }
+        format(result, label, ":", before, "/", after, ";");
+    };
+    t.equal(result[..], "Different operands:a 1/a 2;Section changed:c/c;Wiki only:b/;Client only:/d;");
+    t.equal(queue_priority("Historical", "Number", false), "");
+    t.equal(queue_priority("", "Prior client", false), "Patch");
+    t.equal(queue_priority("", "Number", true), "Actor");
+}

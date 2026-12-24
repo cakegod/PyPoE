@@ -11,6 +11,7 @@ root struct Checks {
     levels: i64 = 0, primary: i64 = 0, secondary: i64 = 0, quality: i64 = 0, independent: i64 = 0,
     missing: i64 = 0, alternate: i64 = 0, skipped: i64 = 0, drafts: i64 = 0,
     gate: const u8[:] = "AscendancyMercenary3Notable4",
+    record_groups: bool = false,
     groups: u8[>..] = [],
     edges: u8[>..] = [],
 }
@@ -60,10 +61,12 @@ fn audit_gem(c: Checks&, s: SkillData&, pick: GemChoice, book: game::Description
                     continue;
                 }
                 let line = links.keywords(expected[if strip { prefix.len } else { 0 }..], false);
-                if !q {
+                if !q && c.record_groups {
                     let rendered = profiling::visible_quality(line);
-                    if find(rendered, "\n") < 0 && find(rendered, "\t") < 0 {
-                        format(c.groups, id, "\t", rendered, "\t", effect, "/", owner, ":");
+                    for part in split(rendered, "<br>") {
+                        let text = trim(part);
+                        if text.len == 0 || find(text, "\n") >= 0 || find(text, "\t") >= 0 { continue; }
+                        format(c.groups, id, "\t", text, "\t", effect, "/", owner, ":");
                         for name in group.ids { format(c.groups, " ", name); }
                         c.groups.push('\n');
                     }
@@ -384,6 +387,7 @@ fn main() {
     let s = skill_data(d, index); let base = gem_table(d, "BaseItemTypes"); var c = Checks {};
     let verified = a.len == 5 || a.len >= 7;
     let expand = a.len == 8;
+    c.record_groups = expand;
     var rewards = dictionary<const u8[:], bool> {};
     var graph = profiling::SkillSources {}; var mod = str(""); var item = str("");
     if expand {

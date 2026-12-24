@@ -101,7 +101,8 @@ fn area_emit(body: u8[>..]&, lua: bool, key: u8[:], value: u8[:]) {
 fn area_body(lua: bool) -> u8[>..] { return if lua { str("return {\n") } else { str("{{Area\n") }; }
 fn area_finish(body: u8[>..]&, lua: bool) { body.append(if lua { "}" } else { "}}" }); }
 
-fn area_add_page(out: Drafts&, id: u8[:], body: u8[>..]&, hold: u8[:], lua: bool) {
+fn area_add_page(out: Drafts&, id: u8[:], body: u8[>..]&, hold: u8[:], lua: bool, job: BatchPages? = null) {
+    if job { add_batch_page(job, "Area:", id, body, hold, false); return; }
     let name = area_filename(id);
     var label: u8[>..] = [];
     format(label, "area_", name, if lua { ".lua" } else { ".txt" });
@@ -334,7 +335,7 @@ fn area2_flavour(areas: game::Table&, pins: game::Table&, endgame: game::Table&,
 }
 
 fn area2_page(areas: game::Table&, tags: game::Table&, mods: game::Table&, monsters: game::Table&,
-               playable: bool[:], flavour: AreaFlavour&, row: i64, lua: bool, out: Drafts&, log: AreaLog&) {
+               playable: bool[:], flavour: AreaFlavour&, row: i64, lua: bool, out: Drafts&, job: BatchPages?) {
     var body = area_body(lua);
     var hold: u8[>..] = [];
     var id:   u8[>..] = [];
@@ -409,10 +410,10 @@ fn area2_page(areas: game::Table&, tags: game::Table&, mods: game::Table&, monst
         }
     }
     area_finish(body, lua);
-    area_add_page(out, id, body, hold, lua);
+    area_add_page(out, id, body, hold, lua, job);
 }
 
-fn area_export_poe2(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, log: AreaLog&, quiet: bool, debug: bool) {
+fn area_export_poe2(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, log: AreaLog&, quiet: bool, debug: bool, job: BatchPages?) {
     let names = ["WorldAreas", "MapPins", "EndgameMaps", "Tags", "Mods", "MonsterVarieties", "QuestFlags"];
     var data: u8[>..] = []; var fields: game::Column[>..] = []; var loaded: game::Table[>..] = [];
     wiki_tables(root, build, lang, 2, names[..], 3, data, fields, loaded);
@@ -467,7 +468,7 @@ fn area_export_poe2(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, row
             for row in matched {
                 var label: u8[>..] = []; var why: u8[>..] = [];
                 if area2_status(areas, playable[..], row, label, why) == 0 {
-                    area2_page(areas, tags, mods, monsters, playable[..], flavour, row, lua, out, log);
+                    area2_page(areas, tags, mods, monsters, playable[..], flavour, row, lua, out, job);
                 }
             }
         }
@@ -498,16 +499,17 @@ fn area_export_poe2(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, row
         var label: u8[>..] = []; var why: u8[>..] = [];
         let status = area2_status(areas, playable[..], row, label, why);
         if status == 1 {
+            if job { job.skipped++; continue; }
             log.skips++;
             let title = area_log_text(log, label);
             let reason = area_log_text(log, why);
             log.skipped.push(AreaSkip { title, reason });
         } else if status == 0 {
-            area2_page(areas, tags, mods, monsters, playable[..], flavour, row, lua, out, log);
+            area2_page(areas, tags, mods, monsters, playable[..], flavour, row, lua, out, job);
         }
     }
     area_report_skips(log, quiet, debug);
-    if out.pages.len == 0 { fail("No matching export. Check the in-game or snapshot spelling and your filters."); }
+    if !job && out.pages.len == 0 { fail("No matching export. Check the in-game or snapshot spelling and your filters."); }
 }
 
 fn area1_status(areas: game::Table&, row: i64) -> i64 {
@@ -543,7 +545,7 @@ fn area1_connections(areas: game::Table&, row: i64, out: u8[>..]&) -> bool {
 }
 fn area1_page(areas: game::Table&, atlas: game::Table&, pins: game::Table&, flavours: game::Table&,
               tags: game::Table&, mods: game::Table&, monsters: game::Table&, npcs: game::Table&, audio: game::Table&,
-              row: i64, lua: bool, out: Drafts&, log: AreaLog&) {
+              row: i64, lua: bool, out: Drafts&, job: BatchPages?) {
     var body = area_body(lua);
     let key, _ = area_text_opt(areas, row, "Id");
     area_emit(body, lua, "id", key);
@@ -668,10 +670,10 @@ fn area1_page(areas: game::Table&, atlas: game::Table&, pins: game::Table&, flav
     if has_flavour { area_emit(body, lua, "flavour_text", area_format_lines(flavour)); }
     area_finish(body, lua);
     let hold: u8[>..] = [];
-    area_add_page(out, key, body, hold, lua);
+    area_add_page(out, key, body, hold, lua, job);
 }
 
-fn area_export_poe1(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, log: AreaLog&, quiet: bool, debug: bool) {
+fn area_export_poe1(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, log: AreaLog&, quiet: bool, debug: bool, job: BatchPages?) {
     let names = ["WorldAreas", "AtlasNode", "MapPins", "FlavourText", "Tags", "Mods", "MonsterVarieties", "NPCs", "NPCTextAudio"];
     var data: u8[>..] = []; var fields: game::Column[>..] = []; var loaded: game::Table[>..] = [];
     wiki_tables(root, build, lang, 1, names[..], 3, data, fields, loaded);
@@ -734,19 +736,28 @@ fn area_export_poe1(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, row
     }
     for row in selected {
         if area1_status(areas, row) == 0 {
-            area1_page(areas, atlas, pins, flavours, tags, mods, monsters, npcs, audio, row, lua, out, log);
+            area1_page(areas, atlas, pins, flavours, tags, mods, monsters, npcs, audio, row, lua, out, job);
         }
     }
     area_report_skips(log, quiet, debug);
-    if out.pages.len == 0 { fail("No matching export. Check the in-game or snapshot spelling and your filters."); }
+    if !job && out.pages.len == 0 { fail("No matching export. Check the in-game or snapshot spelling and your filters."); }
 }
 
-fn area_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, quiet: bool = false, debug: bool = false) {
+fn area_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, quiet: bool = false, debug: bool = false, job: BatchPages? = null) {
     validate_selection(r, rows, r.filter.len > 0, r.filter.len > 0);
     var log = AreaLog {};
     if r.game_id == 1 {
-        area_export_poe1(root, build, lang, r, rows, lua, out, log, quiet, debug);
+        area_export_poe1(root, build, lang, r, rows, lua, out, log, quiet, debug, job);
     } else {
-        area_export_poe2(root, build, lang, r, rows, lua, out, log, quiet, debug);
+        area_export_poe2(root, build, lang, r, rows, lua, out, log, quiet, debug, job);
     }
+}
+
+
+fn area_batch(root: u8[:], build: u8[:], lang: u8[:], game_id: i64, job: BatchPages&) {
+    var none: const u8[:][>..] = [];
+    var r = WikiRequest { "area", game_id, none[..], none[..], none[..], none[..], "", true };
+    var out = Drafts { [], [] };
+    var rows = RowOptions {};
+    area_export(root, build, lang, r, rows, false, out, true, false, job);
 }

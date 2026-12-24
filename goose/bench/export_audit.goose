@@ -17,6 +17,7 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
     if !storage::index_data(root, paths[..], index) { abort("bad client index"); }
     var data: u8[>..] = []; var fields: game::Column[>..] = [];
     var tables: game::Table[>..] = []; var ids = game::RowIndex {}; var skills = game::RowIndex {};
+    var alternate = game::RowIndex {};
     var owners: i32[>..] = [];
     for file, i in paths {
         let name = names[i];
@@ -28,6 +29,7 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
         if t.width == 0 { abort(name); }
         tables.push(t);
         if i == 0 { if !ids.build(t, t.column("Id")) { abort(name); } }
+        else if name == "AlternatePassiveSkills" { if !alternate.build(t, t.column("Id")) { abort(name); } }
         else if name == "GrantedEffects" { if !skills.build(t, t.column("Id")) { abort(name); } }
         else if topic == "item" || name == "SkillGems" {
             let start = owners.len; owners.resize(start + tables[0].count, -1);
@@ -41,6 +43,9 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
             }
         }
     }
+    let reverse = topic == "mod" || topic == "passive";
+    var counts = profiling::StatCoverage {}; var extra = 0;
+    var seen: bool[>..] = []; if reverse { seen.resize(tables[0].count + alternate.count(), false); }
     var rules = dictionary<const u8[:], Rule> {}; var keys: u8[>..] = [];
     fn register(key: u8[:], column: u8[:], table: i64 = 0, scale: i64 = 1, element: i64 = 0) {
         let c = tables[table].column(column);
@@ -65,6 +70,11 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
             for i in max { register(str(if j == 0 { "spawn_weight" } else { "generation_weight" }, i + 1, "_value"), col, 0, 1, i); }
         }
     } else if topic == "passive" {
+        register("random_stats_min", "RandomMin", 3); register("random_stats_max", "RandomMax", 3);
+        for i in 1..7 {
+            register(str("stat", i, "_min"), str("Stat", i, "Min"), 3);
+            register(str("stat", i, "_max"), str("Stat", i, "Max"), 3);
+        }
         for i in 1..8 { register(str("stat", i, "_value"), str("Stat", i, "Value")); }
     } else if topic == "gem" {
         register("size_x", "Width"); register("size_y", "Height");
@@ -116,6 +126,13 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
         var base = -1;
         if topic == "gem" { let metadata = f.values.get("metadata_id"); if metadata { base = ids.lookup(metadata); } }
         else { base = ids.lookup(id); }
+        let alt = topic == "passive" && base < 0;
+        if alt { base = alternate.lookup(id); }
+        if reverse {
+            if base < 0 { extra++; print("extra_draft\t", topic, "\t", id); }
+            else if alt { seen[tables[0].count + base] = true; counts.check_slots("alternate", tables[3..], base, id, f); }
+            else { seen[base] = true; counts.check_slots(topic, tables, base, id, f); }
+        }
         let prior = passed + failed + missing;
         for key in f.names {
             let hit = rules.get(key); guard hit else { continue; }
@@ -123,12 +140,15 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
             let value = f.values.get(key); guard value else { abort(key); }
             var row = base;
             if topic == "passive" {
-                let links, valid = tables[0].list(base, tables[0].column("Stats"));
-                let slot = (key[4] - '1') as i64;
-                if !valid { row = -1; }
-                else if slot >= links.count {
-                    let buff, element = profiling::buff_slot(tables[0], tables[1], base, slot);
-                    row = buff; rule = Rule { 1, tables[1].column("Buff_StatValues"), 1, element };
+                if alt != (rule.table == 3) { row = -1; }
+                else if !alt {
+                    let links, valid = tables[0].list(base, tables[0].column("Stats"));
+                    let slot = (key[4] - '1') as i64;
+                    if !valid { row = -1; }
+                    else if slot >= links.count {
+                        let buff, element = profiling::buff_slot(tables[0], tables[1], base, slot);
+                        row = buff; rule = Rule { 1, tables[1].column("Buff_StatValues"), 1, element };
+                    }
                 }
             } else if topic == "gem" && rule.table == 2 {
                 let skill = f.values.get("skill_id"); row = if skill { skills.lookup(skill) } else { -1 };
@@ -187,6 +207,24 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
         }
         if prior != passed + failed + missing { covered++; }
     }
+    if reverse {
+        var excluded = 0; var absent = 0;
+        for found, node in seen {
+            if found { continue; }
+            let alt = node >= tables[0].count;
+            let row = if alt { node - tables[0].count } else { node };
+            let source = tables[if alt { 3 } else { 0 }];
+            let id, ok = source.text(row, source.column("Id")); if !ok { abort(topic); }
+            if topic == "passive" {
+                let name, read = source.text(row, source.column("Name")); if !read { abort(topic); }
+                if id.len == 0 || profiling::excluded_passive(name) || (alt && profiling::excluded_alternate(id)) { excluded++; continue; }
+            }
+            absent++; print("missing_draft\t", if alt { "alternate" } else { topic }, "\t", id, "\t", row);
+        }
+        print("coverage_summary\t", topic, "\tsource_rows\t", seen.len, "\texcluded\t", excluded, "\tmissing_drafts\t", absent, "\textra_drafts\t", extra,
+              "\tslots\t", counts.slots, "\tmatched_ids\t", counts.matched, "\tmissing_ids\t", counts.missing, "\twrong_ids\t", counts.wrong,
+              "\textra_ids\t", counts.extra, "\tpresent_values\t", counts.present, "\tomitted_zeroes\t", counts.zeros, "\tmissing_values\t", counts.gaps, "\tpublic_without_text\t", counts.no_text);
+    }
     if topic == "gem" { print("unchecked_level_fields\t", skipped); }
     print("audit_summary\t", topic, "\tdrafts\t", drafts.ids.len, "\tcovered\t", covered, "\tmatched\t", passed, "\tdisagreed\t", failed, "\tno_source\t", missing);
 }
@@ -197,7 +235,7 @@ fn main() {
     let build = source::client_build(a[2], a[1]); if build.failed { abort(build.text); }
     print("audit_build\t", a[1]);
     audit(a[1], a[2], "item", a[3], ["BaseItemTypes", "AttributeRequirements", "WeaponTypes", "ArmourTypes", "ShieldTypes", "Flasks"]);
-    audit(a[1], a[2], "mod", a[4], ["Mods"]);
-    audit(a[1], a[2], "passive", a[5], ["PassiveSkills", "BuffTemplates"]);
+    audit(a[1], a[2], "mod", a[4], ["Mods", "Stats"]);
+    audit(a[1], a[2], "passive", a[5], ["PassiveSkills", "BuffTemplates", "BuffDefinitions", "AlternatePassiveSkills", "Stats"]);
     audit(a[1], a[2], "gem", a[6], ["BaseItemTypes", "SkillGems", "GrantedEffects", "GrantedEffectsPerLevel", "GrantedEffectStatSetsPerLevel", "ItemExperiencePerLevel"]);
 }

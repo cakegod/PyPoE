@@ -26,7 +26,7 @@ for side in old new; do
     "$out/pypoe" "${args[@]}" gem export --data-dir "$root" --all --output-dir "$out/$side.gems"
     awk 'FNR==1 && NR>1 {print ""} {print}' "$out/$side.gems/"*.wiki > "$out/$side.gem"
     "$out/audit" "$patch" "$root" "$out/$side.item" "$out/$side.mod" "$out/$side.passive" "$out/$side.gem" > "$out/$side.audit.tsv"
-    grep '^audit_summary' "$out/$side.audit.tsv"
+    grep -E '^(audit|coverage)_summary' "$out/$side.audit.tsv"
 done
 for kind in item mod passive gem; do
     "$out/compare" "$out/predictions.tsv" "$out/old.$kind" "$out/new.$kind" "$kind" > "$out/$kind.tsv"

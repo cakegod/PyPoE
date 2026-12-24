@@ -55,3 +55,110 @@ fn level_numbers(text: u8[:], cells: game::Cells&, scale: i64, bonus: i64) -> bo
     }
     return true;
 }
+
+fn excluded_passive(name: u8[:]) -> bool {
+    return name.len == 0 || starts_with(name, "[DNT") || starts_with(name, "[UNUSED");
+}
+
+fn excluded_alternate(id: u8[:]) -> bool {
+    for prefix in ["vaal_", "karui_", "maraketh_", "templar_", "eternal_"] { if starts_with(id, prefix) { return true; } }
+    return false;
+}
+
+fn identity_status(fields: DraftFields&, slot: i64, expected: u8[:]) -> const u8[:] {
+    let actual = fields.values.get(str("stat", slot, "_id"));
+    if !actual { return "missing_stat"; }
+    return if actual == expected { "matched" } else { "wrong_stat" };
+}
+
+// Presence only. Numeric equivalence is checked separately by the forward pass.
+fn amount_status(fields: DraftFields&, slot: i64, suffix: u8[:], expected: i64) -> const u8[:] {
+    if fields.values.contains(str("stat", slot, suffix)) { return "present"; }
+    return if expected == 0 { "omitted_zero" } else { "missing_value" };
+}
+
+struct StatCoverage {
+    slots: i64 = 0, matched: i64 = 0, missing: i64 = 0, wrong: i64 = 0,
+    present: i64 = 0, zeros: i64 = 0, gaps: i64 = 0, extra: i64 = 0, no_text: i64 = 0,
+}
+
+// Iterate physical links, not draft fields. The wiki packs populated modifier
+// slots in order; buff definitions supply IDs, templates supply amounts.
+fn check_slots(counts: StatCoverage&, topic: u8[:], tables: game::Table[:], row: i64, id: u8[:], fields: DraftFields&) {
+    let source = tables[0]; let stats = tables[tables.len - 1];
+    let key = stats.column("Id"); var slot = 0;
+    let public = stats.column("IsPublic");
+    let text = fields.values.get("stat_text");
+    var unexplained = -1;
+    fn identity(n: i64) {
+        if n < 0 || n >= stats.count { abort(id); }
+        let expected, ok = stats.text(n, key); if !ok || expected.len == 0 { abort(id); }
+        slot++; counts.slots++;
+        if !text || text.len == 0 {
+            let flag = stats.cells(n, public);
+            if flag.count != 1 { abort(id); }
+            if flag.integer(0) != 0 && unexplained < 0 { unexplained = n; }
+        }
+        let status = identity_status(fields, slot, expected);
+        if status == "matched" { counts.matched++; return; }
+        if status == "missing_stat" { counts.missing++; } else { counts.wrong++; }
+        let actual = fields.values.get(str("stat", slot, "_id"));
+        print(status, "\t", topic, "\t", id, "\t", row, "\t", slot, "\t", n, "\t", expected, "\t", if actual { actual } else { "-" });
+    }
+    fn amount(suffix: u8[:], xs: game::Cells, i: i64) {
+        if xs.missing(i) { abort(id); }
+        let n = xs.integer(i); let status = amount_status(fields, slot, suffix, n);
+        if status == "present" { counts.present++; }
+        else if status == "omitted_zero" { counts.zeros++; }
+        else {
+            counts.gaps++;
+            print(status, "\t", topic, "\t", id, "\t", row, "\tstat", slot, suffix, "\t", n);
+        }
+    }
+    if topic == "mod" {
+        for i in 1..9 {
+            let link = source.cells(row, source.column(str("Stat", i)));
+            if link.count != 1 { abort(id); }
+            if link.missing(0) { continue; }
+            identity(link.integer(0));
+            amount("_min", source.cells(row, source.column(str("Stat", i, "Min"))), 0);
+            amount("_max", source.cells(row, source.column(str("Stat", i, "Max"))), 0);
+        }
+    } else if topic == "alternate" {
+        let links, ok = source.list(row, source.column("Stats")); if !ok { abort(id); }
+        for i in links.count {
+            identity(links.integer(i));
+            amount("_min", source.cells(row, source.column(str("Stat", i + 1, "Min"))), 0);
+            amount("_max", source.cells(row, source.column(str("Stat", i + 1, "Max"))), 0);
+        }
+    } else {
+        let direct, ok = source.list(row, source.column("Stats"));
+        let refs, valid = source.list(row, source.column("PassiveSkillBuffs"));
+        if !ok || !valid { abort(id); }
+        for i in direct.count {
+            identity(direct.integer(i));
+            amount("_value", source.cells(row, source.column(str("Stat", i + 1, "Value"))), 0);
+        }
+        let buffs = tables[1]; let definitions = tables[2];
+        for i in refs.count {
+            let buff = refs.integer(i);
+            let ref = buffs.cells(buff, buffs.column("BuffDefinition"));
+            if ref.missing(0) { abort(id); }
+            let links, found = definitions.list(ref.integer(0), definitions.column("Stats"));
+            let amounts, readable = buffs.list(buff, buffs.column("Buff_StatValues"));
+            if !found || !readable || amounts.count != links.count { abort(id); }
+            for j in links.count { identity(links.integer(j)); amount("_value", amounts, j); }
+        }
+    }
+    // A public flag alone does not establish a missing tooltip. Report one
+    // lead per draft rather than assuming a sentence per stat.
+    if unexplained >= 0 {
+        let stat, ok = stats.text(unexplained, key);
+        counts.no_text++; print("public_without_text\t", topic, "\t", id, "\t", row, "\t", stat);
+    }
+    for name in fields.names {
+        if !starts_with(name, "stat") || !ends_with(name, "_id") || name.len < 8 { continue; }
+        let n, ok = parse_int(name[4..name.len - 3]);
+        if ok && (n <= 0 || n > slot) { counts.extra++; print("extra_stat\t", topic, "\t", id, "\t", row, "\t", n); }
+    }
+}

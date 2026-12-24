@@ -50,3 +50,36 @@ fn test_level_values(t: Test&) {
     for bad in ["5,3", "3", "3,5,0"] { t.is_false(profiling::level_numbers(bad, cells, 1, 0)); }
     t.truth(profiling::level_numbers("100.03,100.05", cells, 100, 10000));
 }
+
+fn test_reverse_slots(t: Test&) {
+    var f = profiling::DraftFields {};
+    t.truth(f.parse_fields("{{Mod\n|stat1_id = damage\n|stat1_min = 1\n|stat1_max = 4\n|stat2_id = other\n}}"));
+    t.equal(profiling::identity_status(f, 1, "damage"), "matched");
+    t.equal(profiling::identity_status(f, 2, "damage"), "wrong_stat");
+    t.equal(profiling::identity_status(f, 3, "damage"), "missing_stat");
+    t.equal(profiling::amount_status(f, 1, "_min", 1), "present");
+    t.equal(profiling::amount_status(f, 2, "_max", 0), "omitted_zero");
+    t.equal(profiling::amount_status(f, 2, "_value", -5), "missing_value");
+    t.truth(profiling::excluded_passive("[DNT] Test"));
+    t.truth(profiling::excluded_passive(""));
+    t.is_false(profiling::excluded_passive("Primal Bounty"));
+}
+
+fn test_alternate_range(t: Test&) {
+    var f = Fake {}; f.fake_init(24); f.fake_row();
+    f.fake_ref(0, 0, 1); f.fake_ref(0, 8, 8);
+    for i in 16 { f.payload.push(0); }
+    f.fake_int(0, 16, 2); f.fake_int(0, 20, 4); f.fake_finish();
+    var s = Fake {}; s.fake_init(9); s.fake_row(); s.fake_text(0, 0, "damage"); s.data[12] = 1; s.fake_finish();
+    let links = game::layout("Stats:ref|list|ref|out Stat1Min:int Stat1Max:int", 8);
+    let names = game::layout("Id:ref|string IsPublic:bool", 8);
+    let tables = [game::open_dat(f.data, links, 8), game::open_dat(s.data, names, 8)];
+    var draft = profiling::DraftFields {};
+    t.truth(draft.parse_fields("{{Passive skill\n|stat1_id = damage\n|stat1_min = 2\n}}"));
+    var counts = profiling::StatCoverage {};
+    counts.check_slots("alternate", tables, 0, "test", draft);
+    t.equal(counts.matched, 1); t.equal(counts.present, 1); t.equal(counts.gaps, 1);
+    t.equal(counts.no_text, 1);
+    t.is_false(profiling::excluded_alternate("kalguur_notable1"));
+    t.truth(profiling::excluded_alternate("vaal_test"));
+}

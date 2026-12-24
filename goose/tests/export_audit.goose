@@ -1,0 +1,39 @@
+import profiling from "../profiling";
+import game from "../game";
+import fixtures_dat from "./fixtures_dat";
+import testing from "../../tools/vendor/goose-test/testing";
+
+fn test_exact_units(t: Test&) {
+    t.truth(profiling::matches_number("12.0", 12000, 1000));
+    t.truth(profiling::matches_number("-0.05", -5, 100));
+    t.is_false(profiling::matches_number("12.001", 12000, 1000));
+    t.is_false(profiling::matches_number("12000", 12000, 1000));
+    for bad in ["", "-", ".5", "1.", "0x1", "1.2.3", "999999999999999999999"] {
+        t.is_false(profiling::matches_number(bad, 1, 1));
+    }
+}
+
+fn test_source_cells(t: Test&) {
+    var f = Fake {}; f.fake_init(4); f.fake_row(); f.fake_int(0, 0, 700); f.fake_finish();
+    let cols = game::layout("Speed:int", 8); let table = game::open_dat(f.data, cols, 8);
+    t.truth(profiling::matches_cell("1.43", table, 0, cols[0], 0, -1));
+    t.is_false(profiling::matches_cell("1.42", table, 0, cols[0], 0, -1));
+    t.is_false(profiling::matches_cell("0", table, 1, cols[0], 0, 1));
+    t.is_false(profiling::matches_cell("0", table, 0, cols[0], 1, 1));
+}
+
+fn test_buff_slot(t: Test&) {
+    var f = Fake {}; f.fake_init(32); f.fake_row();
+    f.fake_ref(0, 0, 1); f.fake_ref(0, 8, 8);
+    f.fake_ref(0, 16, 1); f.fake_ref(0, 24, 8);
+    for i in 16 { f.payload.push(0); }
+    f.fake_finish();
+    let cols = game::layout("Stats:ref|list|ref|out PassiveSkillBuffs:ref|list|ref|out", 8);
+    let p = game::open_dat(f.data, cols, 8);
+    let bc = game::layout("Buff_StatValues:ref|list|int Other:ref|list|ref|out", 8);
+    let b = game::open_dat(f.data, bc, 8);
+    let owner, index = profiling::buff_slot(p, b, 0, 1);
+    t.equal(owner, 0); t.equal(index, 0);
+    let missing, unused = profiling::buff_slot(p, b, 0, 2);
+    t.equal(missing, -1);
+}

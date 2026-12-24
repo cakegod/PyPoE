@@ -1,0 +1,148 @@
+// Independent of the renderers and of patch predictions. English PoE 2 only.
+import game from "../game";
+import profiling from "../profiling";
+import storage from "../storage";
+import source from "../source";
+import dictionary;
+import os;
+import std;
+import json;
+
+struct Rule { table: i64, col: game::Column, scale: i64, element: i64 }
+
+fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:][:]) {
+    var paths: u8[][>..] = [];
+    for name in names { paths.push(str("Data/Balance/", name, ".datc64")); }
+    var index = storage::Index {};
+    if !storage::index_data(root, paths[..], index) { abort("bad client index"); }
+    var data: u8[>..] = []; var fields: game::Column[>..] = [];
+    var tables: game::Table[>..] = []; var ids = game::RowIndex {}; var skills = game::RowIndex {};
+    var owners: i32[>..] = [];
+    for file, i in paths {
+        let name = names[i];
+        var raw: u8[>..] = [];
+        if !storage::load(root, file, index, raw) { abort(name); }
+        let start_data = data.len; let start_cols = fields.len;
+        data.append(raw); fields.append(game::schema(2, build, name));
+        let t = game::open_dat(data[start_data..], fields[start_cols..], 8);
+        if t.width == 0 { abort(name); }
+        tables.push(t);
+        if i == 0 { if !ids.build(t, t.column("Id")) { abort(name); } }
+        else if name == "GrantedEffects" { if !skills.build(t, t.column("Id")) { abort(name); } }
+        else if name != "BuffTemplates" {
+            let start = owners.len; owners.resize(start + tables[0].count, -1);
+            let key = t.column("BaseItemType");
+            if key.encoding != "ref|out" { abort(name); }
+            for row in t.count {
+                let xs = t.cells(row, key); if xs.missing(0) { continue; }
+                let base = xs.integer(0);
+                if base < 0 || base >= tables[0].count || owners[start + base] != -1 { abort(name); }
+                owners[start + base] = row as i32;
+            }
+        }
+    }
+    var rules = dictionary<const u8[:], Rule> {}; var keys: u8[>..] = [];
+    fn register(key: u8[:], column: u8[:], table: i64 = 0, scale: i64 = 1, element: i64 = 0) {
+        let c = tables[table].column(column);
+        if c.encoding != (if c.many { "ref|list|int" } else { "int" }) { abort(column); }
+        let start = keys.len; keys.append(key);
+        if !rules.insert(keys[start..], Rule { table, c, scale, element }) { abort(key); }
+    }
+    if topic == "mod" {
+        register("required_level", "Level"); register("domain", "Domain"); register("generation_type", "GenerationType");
+        for i in 1..9 {
+            register(str("stat", i, "_min"), str("Stat", i, "Min"));
+            register(str("stat", i, "_max"), str("Stat", i, "Max"));
+        }
+        for j in 2 {
+            let col = if j == 0 { "SpawnWeight_Values" } else { "GenerationWeight_Values" };
+            let c = tables[0].column(col); var max = 0;
+            for row in tables[0].count {
+                let xs, ok = tables[0].list(row, c);
+                if !ok { abort(col); }
+                if xs.count > max { max = xs.count; }
+            }
+            for i in max { register(str(if j == 0 { "spawn_weight" } else { "generation_weight" }, i + 1, "_value"), col, 0, 1, i); }
+        }
+    } else if topic == "passive" {
+        for i in 1..8 { register(str("stat", i, "_value"), str("Stat", i, "Value")); }
+    } else if topic == "gem" {
+        register("size_x", "Width"); register("size_y", "Height");
+        register("gem_tier", "CraftingLevel", 1); register("strength_percent", "StrengthRequirementPercent", 1);
+        register("intelligence_percent", "IntelligenceRequirementPercent", 1); register("dexterity_percent", "DexterityRequirementPercent", 1);
+        register("cast_time", "CastTime", 2, 1000);
+    }
+    else {
+        register("size_x", "Width"); register("size_y", "Height"); register("drop_level", "DropLevel");
+        register("required_strength", "ReqStr", 1); register("required_dexterity", "ReqDex", 1); register("required_intelligence", "ReqInt", 1);
+        register("physical_damage_min", "DamageMin", 2); register("physical_damage_max", "DamageMax", 2);
+        register("weapon_range", "RangeMax", 2, 10); register("attack_speed", "Speed", 2, -1);
+        register("critical_strike_chance", "CritChance", 2, 100); register("reload_time", "ReloadTime", 2, 1000);
+        register("movement_speed", "IncreasedMovementSpeed", 3, 100);
+        for col, i in ["Armour", "Evasion", "EnergyShield", "Ward"] {
+            for suffix in ["_min", "_max"] { register(str(["armour", "evasion", "energy_shield", "ward"][i], suffix), col, 3); }
+        }
+        register("block", "Block", 4); register("flask_life", "LifePerUse", 5); register("flask_mana", "ManaPerUse", 5);
+        register("flask_duration", "RecoveryTime", 5, 10);
+    }
+
+    var text: u8[>..] = []; var drafts = profiling::ItemDrafts {};
+    if !read_file(path, text) || !drafts.index_items(text, topic) { abort(path); }
+    var passed = 0; var failed = 0; var missing = 0; var covered = 0;
+    for id in drafts.ids {
+        let page = drafts.pages.get(id); var f = profiling::DraftFields {};
+        if !page || !f.parse_fields(page) { abort(id); }
+        var base = -1;
+        if topic == "gem" { let metadata = f.values.get("metadata_id"); if metadata { base = ids.lookup(metadata); } }
+        else { base = ids.lookup(id); }
+        let prior = passed + failed + missing;
+        for key in f.names {
+            let hit = rules.get(key); guard hit else { continue; }
+            var rule = hit;
+            let value = f.values.get(key); guard value else { abort(key); }
+            var row = base;
+            if topic == "passive" {
+                let links, valid = tables[0].list(base, tables[0].column("Stats"));
+                let slot = (key[4] - '1') as i64;
+                if !valid { row = -1; }
+                else if slot >= links.count {
+                    let buff, element = profiling::buff_slot(tables[0], tables[1], base, slot);
+                    row = buff; rule = Rule { 1, tables[1].column("Buff_StatValues"), 1, element };
+                }
+            } else if topic == "gem" && rule.table == 2 {
+                let skill = f.values.get("skill_id"); row = if skill { skills.lookup(skill) } else { -1 };
+            } else if rule.table > 0 && base >= 0 { row = owners[(rule.table - 1) * tables[0].count + base]; }
+            let i = rule.table;
+            if topic == "gem" && i == 1 && ends_with(key, "_percent") && row >= 0 {
+                var total = 0;
+                for name in ["StrengthRequirementPercent", "DexterityRequirementPercent", "IntelligenceRequirementPercent"] {
+                    let weight = tables[i].cells(row, tables[i].column(name));
+                    if weight.missing(0) || weight.integer(0) < 0 { abort(name); }
+                    total += weight.integer(0);
+                }
+                let xs = tables[i].cells(row, rule.col);
+                if total != 100 { print("weight_total\t", id, "\t", total); }
+                if total > 0 && profiling::matches_number(value, xs.integer(0) * 100 / total, 1) { passed++; continue; }
+            } else if profiling::matches_cell(value, tables[i], row, rule.col, rule.element, rule.scale) { passed++; continue; }
+            let xs, ok = tables[i].values(row, rule.col);
+            let absent = !ok || xs.missing(rule.element);
+            if absent { missing++; } else { failed++; }
+            var encoded: u8[>..] = []; json::format_string(encoded, id); encoded.push('\t'); json::format_string(encoded, value);
+            print(if absent { "no_source" } else { "disagreement" }, "\t", topic, "\t", key, "\t", encoded, "\t", names[i], "\t", row, "\t", rule.col.name,
+                  "\t", rule.element, "\t", if absent { str("-") } else { str(xs.integer(rule.element)) }, "\t", rule.scale);
+        }
+        if prior != passed + failed + missing { covered++; }
+    }
+    print("audit_summary\t", topic, "\tdrafts\t", drafts.ids.len, "\tcovered\t", covered, "\tmatched\t", passed, "\tdisagreed\t", failed, "\tno_source\t", missing);
+}
+
+fn main() {
+    let a = args();
+    if a.len != 7 || !source::valid_patch(a[1]) { abort("expected PATCH CLIENT ITEM MOD PASSIVE GEM"); }
+    let build = source::client_build(a[2], a[1]); if build.failed { abort(build.text); }
+    print("audit_build\t", a[1]);
+    audit(a[1], a[2], "item", a[3], ["BaseItemTypes", "AttributeRequirements", "WeaponTypes", "ArmourTypes", "ShieldTypes", "Flasks"]);
+    audit(a[1], a[2], "mod", a[4], ["Mods"]);
+    audit(a[1], a[2], "passive", a[5], ["PassiveSkills", "BuffTemplates"]);
+    audit(a[1], a[2], "gem", a[6], ["BaseItemTypes", "SkillGems", "GrantedEffects"]);
+}

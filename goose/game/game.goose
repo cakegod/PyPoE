@@ -1,5 +1,6 @@
 namespace game;
 import .stats;
+import .stat_fractions;
 import .descriptions;
 import .links;
 import .mods;

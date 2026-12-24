@@ -160,3 +160,31 @@ fn test_decimal_format(t: Test&) {
     game::stat_number(result, truncated, 2.6);
     t.xfail("legacy decimal-format expectation: current implementation produces 3") { t.equal(result, "2"); };
 }
+
+fn test_fractional_object_stat(t: Test&) {
+    let source = "description\n2 damage companion\n3\n2 0 \"rounded {0}\"\n1|2 0 \"fractional {0:+d}, companion {1}\"\n# # \"fallback {0}\"\ndescription\n1 scale\n1\n# \"scaled {0}\" divide_by_one_hundred 1\n";
+    var book = game::Descriptions {};
+    t.truth(book.index_text("object.csd", source, "English"));
+    for amount in [1.25, 2.0, -0.5] {
+        var values: f64[>..] = [];
+        let rule, missing = game::select_fractional_rule(book.groups[0], "damage", amount, values);
+        t.equal(missing, 2);
+        t.equal(values[0], amount);
+        t.equal(values[1], 0.0);
+        let text, ok = game::render_fractional_stat(rule.template, rule.modifiers, values);
+        t.truth(ok);
+        if amount == 1.25 { t.equal(text, "fractional +1.25, companion 0"); }
+        if amount == 2.0 { t.equal(text, "rounded 2"); }
+        if amount == -0.5 { t.equal(text, "fallback -0.5"); }
+    }
+    var scaled: f64[>..] = [];
+    let rule, missing = game::select_fractional_rule(book.groups[1], "scale", 125.5, scaled);
+    t.equal(missing, 0);
+    let text, ok = game::render_fractional_stat(rule.template, rule.modifiers, scaled);
+    t.truth(ok);
+    t.equal(text, "scaled 1.255");
+    let _, too_large = game::render_fractional_stat("{0}", "", [1e19]);
+    t.is_false(too_large);
+    let _, scaled_overflow = game::render_fractional_stat("{0}", "multiply_by_one_hundred 1", [1e18]);
+    t.is_false(scaled_overflow);
+}

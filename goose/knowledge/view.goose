@@ -1,3 +1,4 @@
+namespace knowledge;
 import source from "../source";
 import os;
 import gems from "../gems";

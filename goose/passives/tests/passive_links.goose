@@ -73,19 +73,20 @@ fn test_exact_passive_selection_still_applies_id_filter(t: Test&) {
     dat.fake_finish(); let cols = game::layout("Id:ref|string Name:ref|string", 8);
     let table = game::open_dat(dat.data, cols, 8);
     var empty: const u8[:][>..] = [];
+    let options = RowOptions {};
     let names = ["Shared name"]; let ids = ["ice"];
     for game_id in [1, 2] {
         let request = WikiRequest { "passive", game_id, names[..], empty[..], empty[..], empty[..], "^lava2$", false };
-        let filtered = select_rows(table, request, RowOptions {}, "");
+        let filtered = select_rows(table, request, options, "");
         t.equal(filtered.len, 1); t.equal(filtered[0], 1);
         let excluded = WikiRequest { "passive", game_id, empty[..], ids[..], empty[..], empty[..], "^lava", false };
-        t.equal(select_rows(table, excluded, RowOptions {}, "").len, 0);
+        t.equal(select_rows(table, excluded, options, "").len, 0);
         let matched = WikiRequest { "passive", game_id, empty[..], ids[..], empty[..], empty[..], "ic", false };
-        t.equal(select_rows(table, matched, RowOptions {}, "").len, 1);
+        t.equal(select_rows(table, matched, options, "").len, 1);
     }
     // PoE 1 filters the combined result, whereas PoE 2 rejects a partial operand list.
     let mixed = ["ice", "lava2"];
     let first = WikiRequest { "passive", 1, empty[..], mixed[..], empty[..], empty[..], "^lava", false };
-    let allowed = select_rows(table, first, RowOptions {}, "");
+    let allowed = select_rows(table, first, options, "");
     t.equal(allowed.len, 1); t.equal(allowed[0], 1);
 }

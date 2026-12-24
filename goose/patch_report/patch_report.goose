@@ -229,3 +229,43 @@ fn correctness(out: u8[>..]&, patch: u8[:], text: u8[:]) -> bool {
     format(out, "<div class=totals>", count, " findings for review</div></section>");
     return done;
 }
+
+fn semantics(out: u8[>..]&, patch: u8[:], text: u8[:]) -> bool {
+    var started = false; var done = false; var gaps = 0; var alternate = 0;
+    var current: const u8[:] = text[..0];
+    out.append("<section><h2>Gem descriptions</h2><p>Review = an expected line was not found. Alternate = text from alternate quality data appears under standard quality. Check how it applies in game before editing.</p>");
+    for line in split(text, '\n') {
+        if line.len == 0 { continue; }
+        if done { return false; }
+        let f = split(line, '\t');
+        if !started {
+            if f.len != 2 || f[0] != "semantic_build" || f[1] != patch { return false; }
+            started = true; continue;
+        }
+        if current.len > 0 && (f[0] != "gem_alt_line" || f.len != 3 || current != f[1]) {
+            out.append("</pre></details>"); current = text[..0];
+        }
+        if f[0] == "gem_alt_line" && f.len == 3 && f[1].len > 0 {
+            if current.len == 0 {
+                current = f[1]; alternate++;
+                out.append("<details class=card><summary><span>alternate</span> "); escape(out, current);
+                out.append("</summary><p>GrantedEffectQualityStats · AltStats → quality_type1_stat_text</p><pre>");
+            }
+            escape(out, f[2]); out.push('\n');
+        } else if f[0] == "gem_line_gap" && f.len == 8 {
+            gaps++;
+            out.append("<details class=card><summary><span>review</span> "); escape(out, f[1]); out.append(" · "); escape(out, f[2]);
+            out.append("</summary><p>Granted effect row "); escape(out, f[3]); out.append(" · stat set "); escape(out, f[4]);
+            out.append(" · "); escape(out, f[5]); out.append(" · "); escape(out, f[6]); out.append(" calculation</p><pre>Expected: "); escape(out, f[7]); out.append("</pre></details>");
+        } else if f[0] == "semantic_summary" && f.len == 19 {
+            for key, i in ["drafts", "primary", "secondary", "quality", "integer", "missing", "alt_drafts", "skipped", "levels"] {
+                let n, ok = parse_int(f[2*i+2]);
+                if !ok || n < 0 || f[2*i+1] != key || (key == "missing" && n != gaps) || (key == "alt_drafts" && n != alternate) { return false; }
+            }
+            format(out, "<div class=totals>", gaps, " missing lines · ", alternate, " drafts with alternate wording · ");
+            escape(out, f[10]); out.append(" checks with independent arithmetic · "); escape(out, f[16]); out.append(" candidates skipped</div>");
+            done = true;
+        } else { return false; }
+    }
+    out.append("</section>"); return done;
+}

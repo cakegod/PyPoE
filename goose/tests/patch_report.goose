@@ -49,3 +49,15 @@ fn test_correctness(t: Test&) {
     t.is_false(patch_report::correctness(html, "1.2", rows));
     t.is_false(patch_report::correctness(html, "1.2", str(rows, "partial_rule\tbad\n", end)));
 }
+
+fn test_gem_semantics(t: Test&) {
+    var html: u8[>..] = [];
+    let rows = "semantic_build\t1.2\ngem_alt_line\tA\tExtra <line>\ngem_alt_line\tA\tOther\ngem_line_gap\tB\tlevel18\t1\t2\tdamage\tinteger\t45.1\n";
+    let end = "semantic_summary\tdrafts\t2\tprimary\t0\tsecondary\t0\tquality\t0\tinteger\t1\tmissing\t1\talt_drafts\t1\tskipped\t0\tlevels\t1\n";
+    t.truth(patch_report::semantics(html, "1.2", str(rows, end)));
+    t.truth(find(html, "Extra &lt;line&gt;") >= 0);
+    t.truth(find(html, "45.1") >= 0);
+    t.is_false(patch_report::semantics(html, "1.2", rows));
+    t.is_false(patch_report::semantics(html, "1.3", str(rows, end)));
+    t.is_false(patch_report::semantics(html, "1.2", str(rows, "gem_alt_line\tC\tMore\n", end)));
+}

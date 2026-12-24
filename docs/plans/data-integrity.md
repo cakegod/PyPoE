@@ -87,3 +87,32 @@ kg replay Stat:fire_damage_+% 1.0.0.5.3 .cache/pypoe2/1.0.0.5.3 15 20
 - `replay` shows old rule/old input, old rule/new input, new rule/old input and new rule/new input. Supply nonzero signed 32-bit test values. Only direct, unambiguous single-stat English rules are evaluated; this is not a full article replay.
 
 For temporal recovery use `profile GAME PATCH ROOT suggest OLD_PATCH OLD_ROOT`. `control` checks distinct unchanged ordinals against the predicted destination: stationary, moved, unknown, first mismatch and expected ordinal. It does not change predictions. The separate `explore` tool writes `.priorities.tsv` beside the full playtest plan; gain counts newly covered skills, supports and actor-specific transition types.
+
+## Offline reasoning experiments
+
+Build `tools/goose build goose/bench/reason.goose --offline -O2 -o .cache/goose/reason`. Use three-column `kg facts` triples as above. For anonymous junction rows use `kg snapshot` from **one build only**. Keep the evidence file; the exported triple joins back to its source occurrences. No predictions enter the exporters.
+
+```bash
+printf '%s\n' 'grant ?i ?s Implicit_Mods ?i ?m Stat1 ?m ?s' > "$out/rules"
+.cache/goose/reason infer "$out/facts.tsv" "$out/rules" > "$out/proofs.tsv"
+```
+
+Rules are positive binary Datalog, one whitespace-separated head then one or more body triples per line, **predicate first**. Variables are `?a` through `?z`; head variables must occur in the body. Constants are single tokens. The example follows the first modifier stat only. Joins can bind intermediate rows, repeat variables and recurse. `!p` is independent evidence against `p`, not negation by absence.
+
+- `infer FACTS RULES [UPDATES]` reads optional `+` or `-` and a fact triple separated by tabs. All update candidates are grounded up front, then support changes propagate locally. After deletions the affected closure is cleared and rederived. A `tuple` gives local ID, triple, final base multiplicity, initial/final truth and proof count (`-1` for cycles or counting limits). `and` lists term ID, head, zero-based rule and premises. Alternative terms are OR. Inactive proofs remain inspectable. `review` reports explicit negative evidence alongside its positive counterpart. Require success and `end`; resource limits abort rather than returning a partial closure.
+- `plan FACTS RULES COSTS` takes a nonnegative integer cost and a base triple per TSV row. Explicitly price prerequisites, including zero-cost conditions; unpriced inputs cannot seed a plan. `plan` gives tuple, minimum additive cost and selected term (`-1` for a base purchase). Each premise occurrence consumes its cost. This models independent inputs, not inventory reuse, random outcomes or server probabilities.
+- `solve FILE` takes one disjunction per line, e.g. `!Wand Weapon`. All lines are required. Output is a satisfying assignment (`0` means free) or an inclusion-minimal conflicting clause set. These are caller assertions, not discovered game rules.
+- `equal 'A 0 + B * neg neg' 'B A *'` compares exact symbolic postfix expressions under congruence, commutativity, neutral elements, zero multiplication, min/max idempotence, double negation and `ms_to_s` conversion. Division requires a positive integer literal. Other tokens are symbols. `unproven` is not inequality. Never use for rounded or floating-point game arithmetic.
+
+`community FACTS KIND FIELD` clusters entities by typed neighbourhood votes. `embed FACTS KIND FIELD` emits normalized signed feature vectors. Use `*` (quoted) for all outgoing external entity links. `learn OLD NEW Item ItemClass ItemClass:Boots` compares a one- or two-condition clause, a one-hop neural classifier and the majority label. The label relation, target type, within-kind edges and literals are masked; only unseen source IDs with unambiguous labels are scored. Use only a single-valued relation and disjoint builds of the same game. `held_out` reports true positives, false positives, false negatives and true negatives. Scores are not calibrated probabilities.
+
+`kg pareto PASSIVE PASSIVE IsNotable` minimizes edges and flagged entries, excluding the starting node. `kg connect PASSIVE PASSIVE ...` repeatedly connects the nearest remaining target to the growing tree. This is a shared-path heuristic, not an optimal allocation or an unlock check.
+
+### Full modifier draft replay
+
+```bash
+.cache/goose/pypoe replay-mod 2 1.0.0.5.3 .cache/pypoe2/1.0.0.5.3 \
+  1.0.1.2.2 .cache/pypoe2/1.0.1.2.2 SpellDamage1 Stat1Min Stat1Max
+```
+
+Re-render the English modifier draft for every subset of up to four selected `Level`, `MaxLevel` or `Stat1Min`…`Stat8Max` fields restored from the older client. Only private table bytes are changed. Each `trial` gives a bitmask (bit zero is the first field), exact match to the old and current drafts, body and review hold. `minimal` lists inclusion-minimal restorations reproducing the old draft, including label and output name. No match means these interventions were insufficient. The result concerns this exporter, not in-game causation.

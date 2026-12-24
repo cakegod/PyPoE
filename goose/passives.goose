@@ -80,21 +80,36 @@ fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
     var images = dictionary<const u8[:], const u8[:]> {};
     let names = ["PassiveSkills", "AlternatePassiveSkills", "PassiveSkillTrees", "Stats", "Ascendancy", "AtlasPassiveSkillSubTrees", "SkillGems", "GemEffects", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "AlternateTreeVersions", "KeywordPopups", "BaseItemTypes", "ClientStrings", "Characters", "ClassPassiveSkillOverrides", "AscendancyPassiveSkillOverrides", "PassiveSkillVariants"];
     var bytes: u8[>..] = []; var cols: game::Column[>..] = []; var t: game::Table[>..] = [];
-    wiki_tables(root, build, lang, 2, names, 16, bytes, cols, t);
+    if rows.alternate {
+        // Timeless passives have no regular nodes, edges, buffs, or skills.
+        // Keep the shared projection's table slots, but only load its inputs.
+        let slots = [1, 3, 11, 12, 14];
+        var required: const u8[:][>..] = [];
+        for slot in slots { required.push(names[slot]); }
+        var loaded: game::Table[>..] = [];
+        wiki_tables(root, build, lang, 2, required, required.len, bytes, cols, loaded);
+        t.resize(names.len, game::Table { "", cols[..0], 8, 0, 0, 0 });
+        for slot, i in slots { t[slot] = loaded[i]; }
+    } else { wiki_tables(root, build, lang, 2, names, 16, bytes, cols, t); }
     let paths = ["Data/StatDescriptions/passive_skill_stat_descriptions.csd", "Data/StatDescriptions/atlas_stat_descriptions.csd", "Data/StatDescriptions/passive_skill_variant_stat_descriptions.csd", "Data/StatDescriptions/atlas_variant_stat_descriptions.csd", "Data/StatDescriptions/passive_skill_aura_stat_descriptions.csd"];
     var index = storage::Index {};
-    if !storage::index_data(root, paths, index) { fail("Cannot read passive descriptions."); }
+    if !storage::index_data(root, paths[..if rows.alternate { 1 } else { paths.len }], index) { fail("Cannot read passive descriptions."); }
     var book = game::Descriptions {}; var links = game::Links {};
     links.init_links(false); links.keyword_terms(t[12]);
     let normal = load_csd(book, root, paths[0], lang, index);
-    let atlas = load_csd(book, root, paths[1], lang, index);
-    let variant = load_csd(book, root, paths[2], lang, index);
-    let region = load_csd(book, root, paths[3], lang, index);
-    let aura = load_csd(book, root, paths[4], lang, index);
+    fn regular_description(i: i64) -> i64 {
+        return if rows.alternate { -1 } else { load_csd(book, root, paths[i], lang, index) };
+    }
+    let atlas = regular_description(1); let variant = regular_description(2);
+    let region = regular_description(3); let aura = regular_description(4);
     var strings = game::RowIndex {};
     var lookups = Quantifiers { root, build, lang, 2, index };
     var ctx = StatContext { false, book, links, t[14], strings, lookups };
-    let present, edges, starts, order, genesis = passive_graph_index(root, t[0], t[2], true);
+    fn regular_graph() -> bool[>..], PassiveEdge[>..], i64[>..], i64[>..], bool {
+        if rows.alternate { return [], [], [], [], false; }
+        return passive_graph_index(root, t[0], t[2], true);
+    }
+    let present, edges, starts, order, genesis = regular_graph();
     let replacements = passive_replacements(t[..], present[..]);
     for which in 2 {
         let p = &t[which]; let alt = which == 1;

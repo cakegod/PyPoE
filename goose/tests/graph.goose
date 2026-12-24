@@ -85,6 +85,36 @@ fn test_review_dependencies(t: Test&) {
     t.equal(evidence[2].first, 3);
 }
 
+fn test_dependencies_unordered_occurrences(t: Test&) {
+    var g = profiling::Graph {};
+    g.table(4); g.table(0); g.table(2);
+    g.relation(0, 2, 1);
+    g.add(3, 0, 1); g.add(0, 0, 0); g.add(3, 1, 0);
+    g.add(1, 0, 0); g.add(0, 0, 1); g.add(3, 1, 2);
+    g.relation(0, 2, 2);
+    g.relation(2, 0, 3);
+    g.add(0, 0, 0); g.add(0, 1, 0); g.add(1, 3, 0);
+    g.relation(2, 0, 4);
+    g.add(1, 0, 0);
+    t.truth(g.valid());
+    let counts = g.dependencies();
+    t.equal(counts.len, 4);
+    t.equal(counts[0].first, 0);
+    t.equal(counts[0].occurrences, 6);
+    t.equal(counts[0].sources, 3);
+    t.equal(counts[1].first, -1);
+    t.equal(counts[1].occurrences, 0);
+    t.equal(counts[1].sources, 0);
+    t.equal(counts[2].first, 6);
+    t.equal(counts[2].occurrences, 3);
+    t.equal(counts[2].sources, 2);
+    t.equal(counts[3].first, 9);
+    t.equal(counts[3].sources, 1);
+    // Every link still has the right endpoints but relation order is broken.
+    g.edges[7].rel = 3;
+    t.is_false(g.valid());
+}
+
 fn test_review_neighborhood(t: Test&) {
     var g = profiling::Graph {};
     g.table(4); g.relation(0, 0, 0);

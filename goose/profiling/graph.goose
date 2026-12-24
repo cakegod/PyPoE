@@ -61,8 +61,10 @@ fn valid(g: Graph&) -> bool {
         return table >= 0 && table < bases.len && node >= bases[table]
             && node < (if table + 1 < bases.len { bases[table + 1] as i64 } else { heads.len });
     }
+    var relation: i32 = -1;
     for e, i in g.edges {
-        if e.rel < 0 || e.rel >= g.relations.len || e.element < 0 { return false; }
+        if e.rel < relation || e.rel < 0 || e.rel >= g.relations.len || e.element < 0 { return false; }
+        relation = e.rel;
         let r = g.relations[e.rel];
         if !owns(r.source, e.src) || !owns(r.target, e.dst) { return false; }
         if heads[e.src].outgoing != e.next || heads[e.dst].incoming != e.prev { return false; }
@@ -112,25 +114,40 @@ fn impact_many<F>(g: Graph&, starts: i32[:], hops: i64) {
 
 struct Dependency { first: i64 = -1, occurrences: i64 = 0, sources: i64 = 0 }
 
-// Iterate by source so repeated list elements never inflate the number of
-// affected rows, even when a row references several destinations.
+// Each relation is emitted as a contiguous run. Raw DAT source rows are
+// ordered, but an arbitrary-order snapshot can revisit a source later.
 fn dependencies(g: Graph&) -> Dependency[>..] {
     var result: Dependency[>..] = [];
     result.resize(g.relations.len, Dependency {});
-    var seen: i32[>..] = [];
-    seen.resize(g.relations.len, -1);
-    for head, row in g.heads {
-        var id = head.outgoing;
-        while id >= 0 {
-            let e = g.edges[id];
-            if seen[e.rel] != row {
-                result[e.rel].sources++;
-                seen[e.rel] = e.src;
-            }
-            result[e.rel].occurrences++;
-            if result[e.rel].first < 0 || id < result[e.rel].first { result[e.rel].first = id; }
-            id = e.next;
+    var start = 0;
+    while start < g.edges.len {
+        let rel = g.edges[start].rel;
+        var end = start;
+        var previous: i32 = -1;
+        var sources = 0;
+        var ordered = true;
+        while end < g.edges.len && g.edges[end].rel == rel {
+            let src = g.edges[end].src;
+            if src < previous { ordered = false; }
+            if src != previous { sources++; previous = src; }
+            end++;
         }
+        if !ordered {
+            // Only allocate for a nonmonotone run, bounded to its source
+            // table (not the whole graph).
+            let table = g.relations[rel].source;
+            let base = g.bases[table];
+            let after = if table + 1 < g.bases.len { g.bases[table + 1] as i64 } else { g.heads.len };
+            var seen: bool[>..] = [];
+            seen.resize(after - base, false);
+            sources = 0;
+            for e in g.edges[start..end] {
+                let row = e.src - base;
+                if !seen[row] { sources++; seen[row] = true; }
+            }
+        }
+        result[rel] = Dependency { start, end - start, sources };
+        start = end;
     }
     return result;
 }

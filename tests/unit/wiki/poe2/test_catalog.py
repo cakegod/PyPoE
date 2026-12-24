@@ -1,10 +1,8 @@
 import json
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 import pytest
 
-from pypoe.game.formats.dat import DatRecord, Table
-from pypoe.game.schemas.fields import Field, Specification, TableSpec
 from pypoe.wiki.poe2 import catalog_builder
 from pypoe.wiki.poe2.catalog import (
     Catalog,
@@ -21,76 +19,28 @@ from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
 
-if TYPE_CHECKING:
-    from collections.abc import Iterator
-    from pathlib import Path
-
-    from pypoe.game.formats.dat import DatCell
+_FIXTURES = Path(__file__).resolve().parents[4] / "goose/release/tests/fixtures"
+_SAMPLE_ROWS = 2
 
 
-TWO = 2
-PAGE_BYTES = 1600
-ROW_COUNT = 120
-
-
-def table(fields: list[Field], rows: list[list[DatCell]]) -> Table:
-    schema = Specification(2, {"Test.dat": TableSpec(fields), "Lookup.dat": TableSpec()})
-    result = Table("Test.dat", specification=schema, use_dat_value=False)
-    result.table_record_length = result.cast_size
-    result.table_rows = len(rows)
-    result.table_data.extend(DatRecord(result, i, row) for i, row in enumerate(rows))
-    return result
-
-
-def records(override: int = 0) -> Table:
-    fields = [
-        Field(name="Id", type="ref|string"),
-        Field(name="Value", type="int"),
-        Field(name="Nullable", type="int"),
-        Field(name="Text", type="ref|string"),
-        Field(name="Visible", type="bool"),
-        Field(name="Target", type="ref|out", key="Lookup.dat"),
-        Field(name="Tags", type="ref|list|ref|out", key="Lookup.dat"),
-    ]
-    examples = {111: 'a\nb\t"x"\\y ç 😀', 112: '"; error("x"); --'}
-    tags: dict[int, list[DatCell]] = {
-        11: [None, 1, None, 0, 1],
-        12: [],
-        13: [None, None],
-        14: [0, 99, 1],
-    }
-    rows: list[list[DatCell]] = [
-        [
-            f"Row{n:03}",
-            n - 2 + (override if n == 0 else 0),
-            None,
-            examples.get(n, "x"),
-            False,
-            0,
-            tags.get(n, [0, 1]),
-        ]
-        for n in range(ROW_COUNT)
-    ]
-    return table(fields, rows)
-
-
-@pytest.mark.ported("catalog.goose")
-def test_patch_changes_only_one_shard_and_its_directory(tmp_path: Path) -> None:
-    first = Catalog(tmp_path / "old", "1.0", 1600)
-    expect_result(first.add("Records", records()))
-    other = Catalog(tmp_path / "new", "1.1", PAGE_BYTES)
-    expect_result(other.add("Records", records(1)))
-    assert len(other.shards.keys() - first.shards.keys()) == TWO
-    assert first.shards.keys() & other.shards.keys()
-    for digest, path in other.shards.items():
-        assert path.stat().st_size <= PAGE_BYTES
-        assert content_digest(path.read_text(encoding="utf-8")) == digest
+def _seed(draft: Catalog, name: str, *, split: bool = False) -> Dataset:
+    # Consumer tests only need a complete set of fixed shards, never a DAT reader.
+    if split:
+        rows = draft.store('{{"a"},{"b"}}')
+        keys = draft.store('{["a"]=1,["b"]=2}')
+        digest = draft.store(literal({"parts": [[_SAMPLE_ROWS, rows]], "keyParts": [["b", keys]]}))
+        dataset = Dataset(name, digest, _SAMPLE_ROWS, "Id", draft.build)
+    else:
+        body = (_FIXTURES / "catalog-empty.lua").read_text().removeprefix("return ")
+        dataset = Dataset(name, draft.store(body), 0, "", draft.build)
+    draft.record(name, dataset)
+    return dataset
 
 
 @pytest.mark.ported("catalog.goose")
 def test_catalog_retains_failed_table_with_actual_build(tmp_path: Path) -> None:
     first = Catalog(tmp_path, "1.0")
-    expect_result(first.add("Records", records()))
+    expect_result(_seed(first, "Records", split=True))
     old = read_manifest(first.manifest())
     assert old == first.tables
     second = Catalog(tmp_path, "1.1")
@@ -100,106 +50,13 @@ def test_catalog_retains_failed_table_with_actual_build(tmp_path: Path) -> None:
         expect_result(read_manifest(first.manifest() + " -- changed"))
 
 
-@pytest.mark.ported("catalog.goose")
-def test_zero_is_an_id_and_never_the_blank_group(tmp_path: Path) -> None:
-    catalog = Catalog(tmp_path, "1.0")
-    spec = TableSpec([Field(name="Id", type="int")])
-    entry = catalog.add_rows("Numbers", spec, [[0], [None]])
-    assert catalog.unindexed == {"Numbers": {"": [1]}}
-    assert '["ids"]={["0"]=1}' in catalog.shards[entry.digest].read_text()
-    expect_result(catalog.add_rows("Repeated", spec, [[0], [0]]))
-    assert catalog.unindexed["Repeated"] == {"0": [0, 1]}
-
-
-@pytest.mark.ported("catalog.goose")
-def test_missing_and_duplicate_ids_report_exact_rows_without_changing_lua_keys(
-    tmp_path: Path,
-) -> None:
-    catalog = Catalog(tmp_path, "1.0")
-    data = table([Field(name="Id", type="ref|string")], [["dup"], [""], ["dup"], [None], ["dup"]])
-    entry = catalog.add("Lookup", data)
-    assert catalog.unindexed == {"Lookup": {"dup": [0, 2, 4], "": [1, 3]}}
-    assert '["ids"]={["dup"]=0}' in catalog.shards[entry.digest].read_text()
-
-
-@pytest.mark.ported("catalog.goose")
-def test_shards_flush_at_fixed_boundaries_without_losing_duplicate_ids(tmp_path: Path) -> None:
-    catalog = Catalog(tmp_path, "1.0", page_bytes=16384)
-    spec = TableSpec([Field(name="Id", type="ref|string")])
-    block = 2048
-
-    def rows() -> Iterator[list[str]]:
-        for i in range(2 * block + 1):
-            if i == block:
-                assert catalog.shards
-            yield ["duplicate" if i % block == 0 else f"Entry{i:04}"]
-
-    dataset = catalog.add_rows("Lookup", spec, rows())
-    assert dataset.count == 2 * block + 1
-    assert catalog.unindexed["Lookup"]["duplicate"] == [0, block, 2 * block]
-
-
-@pytest.mark.ported("catalog.goose")
-def test_utf8_rows_flush_as_soon_as_a_block_exceeds_the_byte_budget(tmp_path: Path) -> None:
-    catalog = Catalog(tmp_path, "1.0", page_bytes=16384)
-    spec = TableSpec([Field(name="Text", type="ref|string")])
-    block = 2048
-
-    def rows() -> Iterator[list[str]]:
-        for _ in range(block):
-            yield ["火"]
-        # This block fits as characters but exceeds the budget in UTF-8.
-        assert catalog.shards
-        yield ["end"]
-
-    dataset = catalog.add_rows("Text", spec, rows())
-    assert dataset.count == block + 1
-    directory = catalog.shards[dataset.digest].read_text()
-    assert referenced_shards(directory, dataset.count) == catalog.shards.keys() - {dataset.digest}
-
-
-@pytest.mark.ported("catalog.goose")
-def test_shards_split_only_above_the_exact_encoded_limit(tmp_path: Path) -> None:
-    text = "é" * 250
-    line = literal([text])
-    pair = f"return {{{line},\n{line}}}"
-    catalog = Catalog(tmp_path, "1.0", page_bytes=len(pair.encode()))
-    spec = TableSpec([Field(name="Text", type="ref|string")])
-    dataset = catalog.add_rows("Text", spec, [[text], [text], [text], [text + "!"]])
-    directory = catalog.shards[dataset.digest].read_text()
-    expected = [
-        (2, content_digest(pair)),
-        (3, content_digest("return " + literal([[text]]))),
-        (4, content_digest("return " + literal([[text + "!"]]))),
-    ]
-    assert '["parts"]=' + literal(expected) in directory
-    assert referenced_shards(directory, dataset.count) == {digest for _, digest in expected}
-
-
-@pytest.mark.ported("catalog.goose")
-def test_sorted_key_shards_retain_the_original_row_numbers_across_blocks(tmp_path: Path) -> None:
-    block = 2048
-    catalog = Catalog(tmp_path, "1.0", page_bytes=65536)
-    spec = TableSpec([Field(name="Id", type="ref|string"), Field(name="Text", type="ref|string")])
-    rows = ([f"Key{i:04}", "x" * 24] for i in range(block, -1, -1))
-    dataset = catalog.add_rows("Lookup", spec, rows)
-    directory = catalog.shards[dataset.digest].read_text()
-    first = ",\n".join(f'["Key{i:04}"]={block + 1 - i}' for i in range(block))
-    expected = [
-        ("Key2047", content_digest("return {" + first + "}")),
-        ("Key2048", content_digest('return {["Key2048"]=1}')),
-    ]
-    assert '["keyParts"]=' + literal(expected) in directory
-    assert all(digest in catalog.shards for _, digest in expected)
-
-
 def test_catalog_worker_contract(tmp_path: Path) -> None:
     build, index, layout = "0.0.0", "1" * 64, "2" * 64
     identity = (build, index, layout)
     paths: dict[str, str | None] = {"Empty": "Data/Empty.dat", "Missing": "Data/Missing.dat"}
     stage = tmp_path / "stage"
     seed = Catalog(stage / "data", build)
-    ds = seed.add_rows("Empty", TableSpec(), [])
+    ds = _seed(seed, "Empty")
     seed.record("Missing", TableIssue.ERROR)
     report: dict[str, dict[str, object]] = {
         "Empty": {
@@ -276,7 +133,7 @@ def test_catalog_worker_contract(tmp_path: Path) -> None:
 @pytest.mark.ported("catalog.goose")
 def test_manifest_rejects_rehashed_ambiguous_or_foreign_content(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0")
-    expect_result(catalog.add("Records", records()))
+    expect_result(_seed(catalog, "Records", split=True))
     _, header, entry, end = catalog.manifest().splitlines()
     for lines in (
         [header, entry, entry.replace("Records", "records"), end],
@@ -300,7 +157,7 @@ def test_lua_literals_are_data_and_large_ids_are_exact() -> None:
 @pytest.mark.ported("catalog.goose")
 def test_generated_directory_lists_every_physical_dependency(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0", 1600)
-    root = catalog.add("Records", records())
+    root = _seed(catalog, "Records", split=True)
     data = catalog.shards[root.digest].read_text()
     assert referenced_shards(data, root.count) == catalog.shards.keys() - {root.digest}
     with pytest.raises(ValueError, match="catalog"):
@@ -347,11 +204,9 @@ def test_directory_rejects_invalid_row_bounds(bounds: list[int | str]) -> None:
 
 
 @pytest.mark.ported("catalog.goose")
-def test_inline_ids_can_share_names_with_shard_directories(tmp_path: Path) -> None:
-    draft = Catalog(tmp_path, "1.0")
-    spec = TableSpec([Field(name="Id", type="ref|string")])
-    dataset = draft.add_rows("Lookup", spec, [["parts"], ["keyParts"], ["parts"]])
-    assert not referenced_shards(draft.shards[dataset.digest].read_text(), dataset.count)
+def test_inline_ids_can_share_names_with_shard_directories() -> None:
+    text = 'return {["fields"]={"Id"},["rows"]={{"parts"},{"keyParts"}},["ids"]={["parts"]=1,["keyParts"]=2}}'
+    assert not referenced_shards(text, _SAMPLE_ROWS)
 
 
 @pytest.mark.parametrize("separator", ["", ",,", ", ", ";"])
@@ -365,7 +220,7 @@ def test_directory_requires_exact_shard_separators(separator: str) -> None:
 @pytest.mark.ported("catalog.goose")
 def test_only_exhaustive_single_build_results_can_be_released(tmp_path: Path) -> None:
     draft = Catalog(tmp_path, "1.2", expected=frozenset({"Known", "Absent"}))
-    empty = draft.add_rows("Known", TableSpec(), [])
+    empty = _seed(draft, "Known")
     assert empty.count == 0
     with pytest.raises(ValueError, match="every discovered table"):
         expect_result(CatalogRelease(draft, {}, "1.2", "a" * 64))
@@ -385,13 +240,13 @@ def test_only_exhaustive_single_build_results_can_be_released(tmp_path: Path) ->
 @pytest.mark.ported("catalog.goose")
 def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path: Path) -> None:
     old = Catalog(tmp_path / "old", "1.0")
-    previous = old.add("Old", records())
+    previous = _seed(old, "Old", split=True)
     new = Catalog(tmp_path / "new", "1.1", expected=frozenset({"old", "Empty"}))
     new.record("old", TableIssue.ABSENT)
-    expect_result(new.add_rows("Empty", TableSpec(), []))
+    expect_result(_seed(new, "Empty"))
     release = CatalogRelease(new, old.tables, "1.1", "a" * 64)
     assert release.retained == {"Old": previous}
-    assert read_manifest(release.text)["Old"].count == ROW_COUNT
+    assert read_manifest(release.text)["Old"].count == _SAMPLE_ROWS
     assert read_manifest(release.text)["Empty"].count == 0
 
 
@@ -406,7 +261,7 @@ def test_incomplete_catalog_with_a_valid_current_index_cannot_be_activated(tmp_p
         expected=frozenset({"Stats"}),
         layout_digest="55b061030c262a27cb9f810198b6ede05e515ae45fe2905e025f2b0b6d72130a",
     )
-    expect_result(catalog.add_rows("Stats", TableSpec(), []))
+    expect_result(_seed(catalog, "Stats"))
     with pytest.raises(ValueError, match="Incomplete catalog"):
         expect_result(
             CatalogRelease(
@@ -421,7 +276,7 @@ def test_incomplete_catalog_with_a_valid_current_index_cannot_be_activated(tmp_p
 @pytest.mark.ported("catalog.goose")
 def test_matching_index_cannot_authorize_an_unreviewed_layout(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0.0.4.3", expected=frozenset({"Stats"}), layout_digest="0" * 64)
-    expect_result(catalog.add_rows("Stats", TableSpec(), []))
+    expect_result(_seed(catalog, "Stats"))
     with pytest.raises(ValueError, match="Physical schema"):
         expect_result(
             CatalogRelease(
@@ -439,7 +294,7 @@ def test_release_requires_exactly_the_reachable_verified_shards(
     tmp_path: Path, damage: str
 ) -> None:
     draft = Catalog(tmp_path, "1.2", 1600, expected=frozenset({"Records"}))
-    root = draft.add("Records", records())
+    root = _seed(draft, "Records", split=True)
     release = CatalogRelease(draft, {}, draft.build, "a" * 64)
     assert release.shards == draft.shards
     child = next(digest for digest in draft.shards if digest != root.digest)
@@ -453,11 +308,3 @@ def test_release_requires_exactly_the_reachable_verified_shards(
         draft.shards[child].unlink()
     with pytest.raises(ValueError, match="shard"):
         expect_result(CatalogRelease(draft, {}, draft.build, "a" * 64))
-
-
-@pytest.mark.ported("catalog.goose")
-def test_partial_table_cannot_claim_a_complete_dataset(tmp_path: Path) -> None:
-    source = records()
-    expect_result(source.table_data.pop())
-    with pytest.raises(ValueError, match="row count"):
-        expect_result(Catalog(tmp_path, "1.2").add("Records", source))

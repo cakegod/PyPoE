@@ -6,26 +6,21 @@ selects a release after all referenced data pages have been verified.
 
 import math
 import re
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from hashlib import sha256
-from itertools import batched
 from types import MappingProxyType
 from typing import TypeGuard
 lazy from pathlib import Path
 
 from pypoe.game.source.builds import PatchVersion
 from pypoe.wiki.wikitext import content_digest
-lazy from pypoe.game.formats.dat import Table
-lazy from pypoe.game.schemas.fields import TableSpec
 
 CATALOG = "Module:PyPoE/catalog"
 DATA_ROOT = "Module:PyPoE/data/"
 FORMAT = 1
 PAGE_BYTES = 192 * 1024
-_BLOCK_ROWS = 2048
-_RETURN = b"return "
 _ESCAPE = {n: f"\\{n:03}" for n in range(32)} | {34: '\\"', 92: "\\\\", 127: "\\127"}
 
 
@@ -35,21 +30,6 @@ def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
 
 def _is_mapping(value: object) -> TypeGuard[Mapping[object, object]]:
     return isinstance(value, Mapping)
-
-
-def _index_id(
-    ids: dict[str, int], unindexed: dict[str, list[int]], raw: object, number: int
-) -> None:
-    if type(raw) is not int and not (isinstance(raw, str) and raw):
-        unindexed.setdefault("", []).append(number - 1)
-        return
-    key = str(raw)
-    if key in ids:
-        # Zero suppresses an ambiguous Lua lookup. Report every zero-based DAT row.
-        unindexed.setdefault(key, [ids[key] - 1]).append(number - 1)
-        ids[key] = 0
-    else:
-        ids[key] = number
 
 
 def literal(value: object) -> str:
@@ -81,12 +61,6 @@ def literal(value: object) -> str:
     else:
         raise ValueError(f"Unrepresentable field value: {value!r}")
     return "{" + ",".join(items) + "}"
-
-
-def _inline_table(directory: dict[str, object], rows: list[bytes], ids: dict[str, int]) -> bytes:
-    header = (literal(directory)[:-1] + ',["rows"]={').encode()
-    footer = ('},["ids"]=' + literal(ids) + "}").encode()
-    return header + b",\n".join(rows) + footer
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,10 +127,7 @@ class Catalog:
         return {k for k, v in self._outcomes.items() if v in {TableIssue.ERROR, TableIssue.UNKNOWN}}
 
     def store(self, body: str) -> str:
-        return self._store(body.encode())
-
-    def _store(self, body: bytes) -> str:
-        data = _RETURN + body
+        data = b"return " + body.encode()
         if len(data) > self.page_bytes:
             raise ValueError("A single row or table directory exceeds the module size budget")
         digest = sha256(data).hexdigest()
@@ -167,108 +138,6 @@ class Catalog:
                 raise OSError(f"Incomplete catalog shard write: {path}")
             self.shards[digest] = path
         return digest
-
-    def _parts(self, entries: Iterable[tuple[str | int, bytes]]) -> Iterator[tuple[str | int, str]]:
-        """Split fixed row ranges so one changed cell cannot move every later shard.
-
-        Yields:
-            Each shard's inclusive upper bound and content digest.
-        """
-        for block in batched(entries, _BLOCK_ROWS, strict=False):
-            end, _ = block[-1]
-            # The two braces replace the final comma and newline.
-            size = len(_RETURN) + sum(len(line) + 2 for _, line in block)
-            if size > self.page_bytes and len(block) > 1:
-                mid = len(block) // 2
-                yield from self._parts(block[:mid])
-                yield from self._parts(block[mid:])
-            else:
-                body = b"{" + b",\n".join(line for _, line in block) + b"}"
-                yield end, self._store(body)
-
-    def add(self, name: str, table: Table) -> Dataset:
-        """
-        Publish all physical columns in client order, including zero and false.
-
-        Returns:
-            The computed value.
-
-        Raises:
-            ValueError: If the input is invalid.
-        """
-        if table.table_rows and table.cast_size != table.table_record_length:
-            raise ValueError(
-                f"Row layout mismatch: schema {table.cast_size}, client {table.table_record_length}"
-            )
-        return self.add_rows(
-            name, table.specification, table.iter_values(), expected=table.table_rows
-        )
-
-    def add_rows(
-        self,
-        name: str,
-        spec: TableSpec,
-        records: Iterable[Sequence[object]],
-        *,
-        expected: int | None = None,
-    ) -> Dataset:
-        fields: list[str] = list(spec.fields)
-        key = "Id" if "Id" in fields else next(iter(spec.columns_unique), "")
-        ids: dict[str, int] = {}
-        unindexed: dict[str, list[int]] = {}
-        parts: list[tuple[str | int, str]] = []
-        rows: list[bytes] = []
-        size = count = 0
-
-        def flush(end: int) -> None:
-            parts.extend(self._parts(enumerate(rows, end - len(rows) + 1)))
-            rows.clear()
-
-        # Keep small tables inline. Once that is impossible, flush complete
-        # blocks at the same boundaries regardless of the encoded cell sizes.
-        column = fields.index(key) if key else None
-        for count, values in enumerate(records, 1):
-            if len(values) != len(fields):
-                raise ValueError(f"Unexpected field count in row {count - 1}")
-            if column is not None:
-                _index_id(ids, unindexed, values[column], count)
-            line = ("{" + ",".join(map(literal, values)) + "}").encode()
-            rows.append(line)
-            size += len(line) + 2
-            if count % _BLOCK_ROWS == 0 and size >= self.page_bytes:
-                flush(count)
-        if expected is not None and count != expected:
-            raise ValueError(f"{name}: decoded row count differs from the DAT header")
-        directory: dict[str, object] = {
-            "fields": fields,
-            "types": [f.type for f in spec.fields.values()],
-            "key": key,
-            "count": count,
-            "links": {
-                k: [f.key.removesuffix(".dat"), f.key_offset, f.key_id or ""]
-                for k, f in spec.fields.items()
-                if f.key
-            },
-        }
-        # Keep singular lookup fail-closed, but expose every ambiguous row to
-        # callers that explicitly request matches (including the blank group).
-        if unindexed:
-            directory["unindexed"] = unindexed
-        inline = _inline_table(directory, rows, ids) if size < self.page_bytes else b""
-        if inline and len(_RETURN) + len(inline) <= self.page_bytes:
-            digest = self._store(inline)
-        else:
-            flush(count)
-            directory["parts"] = parts
-            directory["keyParts"] = list(
-                self._parts((k, f"[{literal(k)}]={ids[k]}".encode()) for k in sorted(ids))
-            )
-            digest = self.store(literal(directory))
-        dataset = Dataset(name, digest, count, key, self.build)
-        self.record(name, dataset)
-        if unindexed:
-            self.unindexed[name] = unindexed
-        return dataset
 
     def manifest(self, previous: Mapping[str, Dataset] | None = None) -> str:
         # Keep the last readable version of a failed table, labelled with its own build.
@@ -469,7 +338,7 @@ def read_manifest(text: str) -> dict[str, Dataset]:
     return result
 
 
-# Directory modules are generated by Catalog.add; payloads are never executed.
+# Parse only the directory syntax emitted by Goose; never execute Lua payloads.
 # A quoted key can contain commas, braces and escaped double quotes.
 _PART = re.compile(r'\{([1-9][0-9]*|"(?:[^"\\]|\\.)*"),"([0-9a-f]{64})"\}(?:\Z|,(?=\{))')
 _UNESCAPE = {escaped: chr(code) for code, escaped in _ESCAPE.items()}

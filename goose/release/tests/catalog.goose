@@ -1107,6 +1107,7 @@ fn test_builder_decodes_known_tables_and_writes_outputs(t: Test&) {
     t.equal(exact_err, "");
     let exact_empty_at = outcome_at(t, &exact_catalog, "Empty");
     let exact_empty_ds = exact_catalog.outcomes[exact_empty_at].dataset;
+    t.equal(builder_file(t, str(exact, "/data/", exact_empty_ds.digest, ".lua")), embed_file("fixtures/catalog-empty.lua"));
     var expected_json: u8[>..] = [];
     expected_json.append("{\n  \"Empty\": {\n    \"path\": \"Empty.dat\",\n    \"sha256\": \"");
     expected_json.append(release::catalog_digest(exact_empty_raw[..]));

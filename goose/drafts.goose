@@ -105,6 +105,15 @@ fn render(row: json::Node&, lua: bool) -> u8[>..] {
     return out;
 }
 
+// Aliases are lookup keys; the batch emits one article per canonical source row.
+fn batch_uniques(job: BatchPages&, snapshot: u8[:] = "") {
+    with_uniques(if snapshot.len == 0 { "embedded uniques" } else { snapshot }, snapshot.len > 0) { root, records, choices, lookup =>
+        for row in records {
+            add_batch_entry(job, field(row, "name"), render(row, false), trim(field(row, "review_note")), false);
+        }
+    };
+}
+
 fn review(name: u8[:], note: u8[:]) {
     var line = str("Review unique_", filename(name), ".txt · ");
     for c in note {

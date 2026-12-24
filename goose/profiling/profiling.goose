@@ -2,6 +2,7 @@ namespace profiling;
 import .graph;
 import .routes;
 import .logic;
+import .learning;
 import .constraints;
 import .equality;
 import .payload;

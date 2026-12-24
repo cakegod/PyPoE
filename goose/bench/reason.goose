@@ -57,13 +57,14 @@ fn inference(a: u8[:][:]) {
 }
 fn main() {
     let a = args();
+    if (a.len == 5 && a[1] == "community") || (a.len == 7 && a[1] == "learn") { learning(a); return; }
     if a.len == 4 && a[1] == "equal" {
         let result = profiling::equivalent(a[2], a[3]); if result < 0 { abort("invalid exact expression"); }
         print(if result == 1 { "equivalent" } else { "unproven" }); return;
     }
     if a.len == 3 && a[1] == "solve" { solve_file(a[2]); return; }
     if (a.len == 4 || a.len == 5) && (a[1] == "infer" || (a[1] == "plan" && a.len == 5)) { inference(a); return; }
-    abort("equal LEFT RIGHT | solve CNF | infer FACTS RULES [SIGNED_UPDATES] | plan FACTS RULES COSTS");
+    abort("learn OLD NEW KIND FIELD TARGET | community FACTS KIND FIELD | equal LEFT RIGHT | solve CNF | infer FACTS RULES [SIGNED_UPDATES] | plan FACTS RULES COSTS");
 }
 fn solve_file(path: u8[:]) {
     let text = input(path); var conditions = profiling::Conditions {};
@@ -75,4 +76,41 @@ fn solve_file(path: u8[:]) {
         conditions.minimize(); print("incompatible");
         for active, i in conditions.active { if active { print("core\t", i + 1, "\t", conditions.clauses[i]); } }
     }
+}
+
+struct Confusion { tp: i64 = 0, fp: i64 = 0, fn_count: i64 = 0, tn: i64 = 0 }
+fn outcome(m: Confusion&, guess: bool, positive: bool) {
+    if guess { if positive { m.tp++; } else { m.fp++; } }
+    else if positive { m.fn_count++; } else { m.tn++; }
+}
+fn metrics(m: Confusion&, name: u8[:]) { print("held_out\t", name, "\t", m.tp, "\t", m.fp, "\t", m.fn_count, "\t", m.tn); }
+fn learning(a: u8[:][:]) {
+    var p = profiling::Panel {};
+    if a[1] == "community" {
+        block { let text = input(a[2]); if !p.sample(text, a[3], "", "", false, a[4]) { abort("invalid projection"); } }
+        let groups = p.communities();
+        for id, i in groups { print("group\t", id, "\t", p.entities[i].key); }
+        print("end\t", p.entities.len, "\t", p.features.len, "\t", p.contacts.len); return;
+    }
+    block { let text = input(a[2]); if !p.sample(text, a[4], a[5], a[6], false) { abort("invalid training facts"); } }
+    block { let text = input(a[3]); if !p.sample(text, a[4], a[5], a[6], true) { abort("invalid test facts"); } }
+    let rule = p.learn(); let vectors = p.embed(); let model = p.fit(vectors);
+    if rule.a >= 0 {
+        print("candidate\t", a[5], "\t", a[6], "\t", rule.positive, "\t", rule.negative);
+        print("requires\t", p.features[rule.a].name);
+        if rule.a != rule.b { print("requires\t", p.features[rule.b].name); }
+    } else { print("no_clause"); }
+    var neural = Confusion {}; var baseline = Confusion {}; var clause = Confusion {};
+    var pos = 0; var neg = 0;
+    for item in p.entities { if !item.held && item.label == 1 { pos++; } else if !item.held && item.label == 0 { neg++; } }
+    var evaluated = 0;
+    for item, i in p.entities {
+        if !item.held { continue; }
+        let score = model.score(vectors[i]); let prediction = p.matches(rule, i as i32);
+        print("prediction\t", item.key, "\t", score, "\t", prediction, "\t", item.label);
+        if item.label < 0 { continue; }
+        evaluated++; baseline.outcome(pos > neg, item.label == 1); neural.outcome(score >= 0.5, item.label == 1); clause.outcome(prediction, item.label == 1);
+    }
+    baseline.metrics("majority"); if rule.a >= 0 { clause.metrics("clause"); } neural.metrics("neural");
+    print("end\t", pos, "\t", neg, "\t", evaluated);
 }

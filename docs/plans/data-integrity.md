@@ -999,3 +999,69 @@ Native-only coverage: `editor_index`, `catalogue_index` and `support_gates`
 The inventory is 68 native suite files and 350 `test_` functions, from
 65 and 343 respectively; no Python cases reclassified. Exact installed-game
 end-to-end parity and performance remain to be rerun.
+
+## Phase 3.34 — Compact snapshots, bounded directory decoding and memory reuse
+
+Replace general-purpose graph fact dictionaries with collision-checked
+compact slots containing a dense row ID and a hash tag. The original bytes
+remain the identity; hash tags are only a rejection shortcut. Counts are
+stored by row. Record predecessor IDs directly during BFS, retaining only
+live queues; article paths no longer serialize and reparse a second traversal.
+The explorer borrows the same article overlay for both snapshots and keeps
+report ranges in one append-only arena, releases completed phases, and trims
+unused data-stack pages before rendering. Dense type domains and compact
+support result rows avoid graph-sized maps and duplicate actor computations.
+Source drafts are parsed through reusable fields and entity labels replace
+retained large DAT buffers. The raw directory scanner walks both compression
+layers through reusable pages; its visit budget preserves arbitrary descriptor
+order by falling back to materializing only the inner payload when necessary.
+The profiler counts and validates excluded paths but does not retain them.
+
+Paired synthetic measurements against `238c0bd8`, native v2026.6:
+
+| Workload | Median wall ms (before / after) | Median peak RSS KiB |
+|---|---:|---:|
+| Repeated-profile explorer, 70,842/70,846 nodes, 205,773/205,781 links | 527.59 / 347.59 | 101,540 / 66,152 |
+| Diverse-profile explorer, 70,939/70,943 nodes, 210,600/210,610 links | 480.99 / 345.21 | 102,440 / 68,966 |
+| Doubled diverse explorer, 136,939/136,943 nodes, 408,600/408,610 links | 1436.42 / 740.65 | 195,112 / 127,440 |
+| Raw profiler, 111.8 MB nested index and 205k rows / 230k graph edges (worker paired benchmark) | 600.90 / 383.60 | 208,064 / 32,940 |
+| Raw directory index only, 1,272,005 file records (worker paired benchmark) | 311.40 / 107.60 | 194,006 / 13,568 |
+| Schema-valid entity extraction, 12,500 monsters / 42,000 mods / 9,000 effects | 134.97 / 102.47 | 65,516 / 52,460 (maximum) |
+| Numbered source extraction, 30k mods / 6,500 items / 9,582 passives (process CPU ms) | 236.62 / 158.03 | 41,088 / 36,736 (maximum) |
+
+Explorer comparisons use nine alternating pairs after warm-up, one pinned
+CPU, and exact file hashes. The diverse retest used 12 randomized-order pairs
+with a short pause and a different CPU; the initial pair series was noisy and
+did not establish a time win. Final integrated raw rerun gave 742.00 / 727.09 ms
+and 208,060 / 32,968 KiB, so the strong peak reduction is reproduced while
+latency varies substantially. These are fixture measurements rather than
+installed-client results. All 17 explorer files matched on all three scales;
+raw graph, references, impact, recover, payload and suggest reports matched
+apart from timings, including all 230,000 individually emitted links. The
+historical investigation command failed identically with the same-build input
+on both sides, not a passing investigation run. Nine entity and three source
+report streams also matched byte-for-byte in their focused tests.
+
+Component-only observations: the compact index reduced the full repeated
+fixture from 488.13 to 358.63 ms and RSS 101,544 to 81,194 KiB; direct path
+arrays further reduced the compact-only peak from 81,240 to 71,186 KiB.
+Repeated actor profiles store only 44,800/445,200 primary and 71,400/683,200
+context result bytes; diverse profiles retain 426,300/445,200 and
+655,200/683,200. Diverse matrix timings were only 2.5–4% faster in longer
+paired trials, not a universal dedup speedup. Contiguous raw-relation summary
+runs are roughly 8% faster ordered and 7.8× faster shuffled on a 3.072M-edge
+fixture. Reusable BFS frontiers reduce RSS by about 3.9 MiB on a million-node
+chain. Narrow edge layout, CSR and bitpacked visitation trials were rejected
+because of weaker throughput or insufficient whole-program benefit. Goose
+uses virtual data-stack reservations; instrumented allocation count decreased
+from 77 to 66 mmap calls in the final integrated explorer (62 before
+adding the compact support-domain machinery), but the huge reserved virtual
+sizes are not physical allocation measurements. Do not equate
+these counts with per-record heap allocation or add component speedups.
+
+Native-only inventory: 70 suite files and 360 test functions (was 68/350),
+including new `source_stream` and `entity_labels` suites. Existing cases
+cover malformed and colliding borrowed keys, overlays, path order, dense
+mechanic domains above 128, exact source rows and overlapping/corrupt nested
+archive descriptors. No Python cases reclassified; the installed-game
+end-to-end benchmark remains pending.

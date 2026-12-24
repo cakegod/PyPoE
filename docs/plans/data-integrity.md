@@ -656,3 +656,31 @@ The table is a review draft, not a publication command. Preserve wiki link alias
 1.0.0.5.3 and 1.0.1.1: 325 drafts, 338 checked Gemling lines, 343 graph edges, 319 distinct names. Replaying pre-fix drafts detected all 338 missing dedicated lines and 325 contaminated drafts; fresh exports have zero of either. Other numbered fields on 1.0.1.1 were byte-identical. Revision 137584: 143 normalized matches, 110 changed descriptions, 66 client-only and two wiki-only names (Galvanic Shards and Shockburst Rounds). The 1.0.1.1 semantic pass went from 0.95 s / 144,432 KiB to 1.12 s / 144,368 KiB including table and overlay output. Export timings varied with disk load (before 2.29–4.83 s, after 2.75–7.17 s, peak 392,620 vs 394,068 KiB); no speed claim.
 
 Native-only test inventory: `skills::test_local_client` (Ice Nova split), `semantic::test_thaumaturgy` (normalization, IDs, target bounds), `semantic::test_thaumaturgy_table` (aliases, deduplication and conflict rejection). No existing pytest cases reclassified.
+
+## Phase 3.23 — Native patch drafts, acquisition evidence and wiki snapshots
+
+Supersedes 3.22's Python requirement. `tools/ci/goose-patch.sh` now renders all four numbered draft streams in Goose. The new `goose/bench/passives.goose PATCH ROOT OUTPUT` entry point is the English PoE 2 patch renderer, **not** a port of image extraction, publishing or every historical layout. Native drafts matched the saved Python streams byte for byte: 9,569 on 1.0.0.5.3 (715 ms / 101,436 KiB) and 9,582 on 1.0.1.1 (732 ms / 100,840 KiB). Timing excludes compilation. The previous renderer was not retimed.
+
+For standalone table review, use the commands in 3.22 with the following replacement for the last command:
+
+```sh
+tools/goose build goose/bench/passives.goose --offline -o "$out/passives"
+"$out/passives" "$PATCH" "$CLIENT" "$out/all.passive"
+"$out/check" "$PATCH" "$CLIENT" "$out/all.gem" "$ARTICLE" "$out/thaumaturgy" "$out/all.passive" > "$out/audit.tsv"
+```
+
+Passives enable the lookup of a unique active Gemling gate by stat ID and value rather than the 3.22 fallback ID. Missing, disabled or duplicate gates stop verification. The graph overlay matched the previous 343 links exactly. Patch mode writes `SIDE.gem.routes.tsv` and `SIDE.gem.grants.wiki` even without an article. The second file is a derived table of 96 ascendancy passive-to-skill links, not a list of independent gems. Extended review ran in 0.90 s / 147,928 KiB and 0.98 s / 150,524 KiB respectively.
+
+Routes are variant-specific evidence. `crafting` requires a positive crafting level and at least one crafting type; `passive` requires a matching granted effect ID. Neither proves live availability or eligibility for quality. `unresolved` is not a removal recommendation. Among 64 client-only Gemling names, 57 have at least one crafting candidate, three have passive evidence and four have neither: Spectre, Summon Companion, Sulphite Grenade and Voltaic Barrier. Check variants separately for Rending Dash and Fragments Of The Past. After resolving the wiki redirects in revisions 148949 and 148944 against ammunition skill IDs, all 255 entries map to a client skill: 144 normalized matches and 111 differences. No publication step.
+
+Read-only review (Bash, curl transport, Goose parsing and comparison; no Python):
+
+```sh
+snapshot=.cache/goose/arc-snapshot
+tools/ci/goose-wiki-review.sh "$CLIENT" "$snapshot" Arc 'Galvanic Rounds'
+tools/ci/goose-wiki-review.sh "$CLIENT" "$snapshot"  # offline replay
+```
+
+Use a new snapshot directory for each fetch. Ten titles per batch, two-second delay between batches, bounded retries and maxlag. `PYPOE_GOOSE_BIN` optionally selects an existing native executable. The printed review directory contains `pages.tsv`, revision-keyed source and inspection JSON, `unmatched.tsv` for missing, redirected or ambiguous articles and `failed.tsv` on inspection failure. The fetcher does not follow redirects or write to the wiki. Twelve saved articles replayed successfully; fresh checks on Arc and both ammunition skills used revisions 150255, 151280 and 151301. A field difference can be editorial or formatting only.
+
+Native inventory: `passive_graph::test_passive_icons`, `semantic::test_wiki_snapshot`, `semantic::test_availability`. No Python tests reclassified. A mutated copy with the gate removed was rejected. Both extended and patch-mode semantic results agreed on 1.0.1.1.

@@ -10,6 +10,7 @@ import os;
 struct Checks {
     levels: i64 = 0, primary: i64 = 0, secondary: i64 = 0, quality: i64 = 0, independent: i64 = 0,
     missing: i64 = 0, alternate: i64 = 0, skipped: i64 = 0, drafts: i64 = 0,
+    gate: const u8[:] = "AscendancyMercenary3Notable4",
     edges: u8[>..] = [],
 }
 
@@ -171,7 +172,7 @@ fn audit_gem(c: Checks&, s: SkillData&, pick: GemChoice, book: game::Description
                             }
                         }
                         for stat in stats {
-                            format(c.edges, "AscendancyMercenary3Notable4\tascendancy_gemling_enable_thaumaturgy_quality_stats\t", id, "\t", effect, "\t", row, "\t", set, "\t", stat.id, "\t", stat.high, "\n");
+                            format(c.edges, c.gate, "\t", profiling::THAUMATURGY_STAT, "\t", id, "\t", effect, "\t", row, "\t", set, "\t", stat.id, "\t", stat.high, "\n");
                         }
                     }
                 }
@@ -214,7 +215,7 @@ fn audit_gem(c: Checks&, s: SkillData&, pick: GemChoice, book: game::Description
 }
 
 fn main() {
-    let a = args(); if (a.len != 4 && a.len != 6) || !source::valid_patch(a[1]) { abort("expected PATCH ROOT NUMBERED_GEMS [RAW_WIKI OUTPUT_PREFIX]"); }
+    let a = args(); if (a.len < 4 || a.len > 7) || !source::valid_patch(a[1]) { abort("expected PATCH ROOT NUMBERED_GEMS [RAW_WIKI OUTPUT_PREFIX] [NUMBERED_PASSIVES]"); }
     let build = source::client_build(a[2], a[1]); if build.failed { abort(build.text); }
     var text: u8[>..] = []; var drafts = profiling::ItemDrafts {};
     if !read_file(a[3], text) || !drafts.index_items(text, "gem") { abort(a[3]); }
@@ -227,6 +228,14 @@ fn main() {
     let resources = GemResources { index, files, book, links };
     if !plan.prepare_gems(d, choices, resources, err) { abort(err); }
     let s = skill_data(d, index); let base = gem_table(d, "BaseItemTypes"); var c = Checks {};
+    let verified = a.len == 5 || a.len == 7;
+    var passive = str(""); var evidence = profiling::PassiveEvidence {};
+    var routes = str("name\tgem\tskill\troute\ttier\tcrafting_types\treason\tthaumaturgy\n");
+    if verified {
+        let path = a[a.len-1];
+        if !read_file(path, passive) || !evidence.collect_passives(passive) { abort("Invalid passive export or absent/ambiguous Advanced Thaumaturgy gate"); }
+        c.gate = evidence.gate[..];
+    }
     var rows: profiling::QualityRow[>..] = [];
     c.edges.append("passive_id\tgate_stat\tgem\teffect_row\tquality_row\tstat_set_row\tstat_id\tpermille\n");
     print("semantic_build\t", a[1]);
@@ -236,7 +245,18 @@ fn main() {
         let page = drafts.pages.get(id); guard page else { continue; }
         var f = profiling::DraftFields {}; if !f.parse_fields(page) || !f.values.contains("level1") { abort(id); }
         c.drafts++; c.audit_gem(s, pick, book, links, id, f);
-        if a.len == 6 {
+        if verified {
+            let skill = gem_text(s.effects, pick.effect, "Id");
+            let active = gem_ref(s.effects, pick.effect, "ActiveSkill");
+            let description = if active >= 0 { gem_text(s.active, active, "Description") } else { gem_text(s.variants, pick.variant, "SupportText") };
+            let tier = gem_int(s.skills, pick.gem, "CraftingLevel");
+            let types, valid = gem_list(s.skills, pick.gem, "CraftingTypes"); if !valid { abort(id); }
+            let reason = internal_gem(skill, description);
+            let route = profiling::availability(reason.len > 0, tier, types.count, evidence.grants.contains(skill));
+            let name = f.values.get("name"); guard name else { abort(id); }
+            format(routes, name[..], "\t", id, "\t", skill, "\t", route, "\t", tier, "\t", types.count, "\t", reason, "\t", f.values.contains("advanced_thaumaturgy_stat_text"), "\n");
+        }
+        if a.len >= 6 {
             let bonus = f.values.get("advanced_thaumaturgy_stat_text");
             let name = f.values.get("name");
             let skill = f.values.get("skill_id");
@@ -244,7 +264,11 @@ fn main() {
         }
     }
     if c.drafts == 0 { abort("no skill drafts"); }
-    if a.len == 6 {
+    if verified {
+        let prefix = if a.len == 7 { a[5] } else { a[3] };
+        if !write_file(str(prefix, ".routes.tsv"), routes) || !write_file(str(prefix, ".grants.wiki"), evidence.table) { abort(prefix); }
+    }
+    if a.len >= 6 {
         var wiki = str(""); var table = str(""); var diff = str("");
         if !read_file(a[4], wiki) || !profiling::quality_table(rows, wiki, table, diff) { abort("Invalid effects table or conflicting gem names"); }
         if !write_file(str(a[5], ".edges.tsv"), c.edges) || !write_file(str(a[5], ".review.tsv"), diff) || !write_file(str(a[5], ".wiki"), table) { abort(a[5]); }

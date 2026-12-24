@@ -60,3 +60,21 @@ fn test_wiki_snapshot(t: Test&) {
     t.is_false(profiling::wiki_snapshot("{\"error\":{}}") { title, revision, text => });
     t.equal(profiling::wiki_metadata("|metadata_id=Metadata/Items/A\n|base_item_id=Metadata/Items/B"), "");
 }
+
+fn test_availability(t: Test&) {
+    t.truth(profiling::renamed_ammo("Galvanic Shards", "ShockburstShardsAmmoPlayer"));
+    t.is_false(profiling::renamed_ammo("Galvanic Shards", "GalvanicRoundsAmmoPlayer"));
+    t.equal(profiling::availability(true, 5, 2, true), "internal");
+    t.equal(profiling::availability(false, 5, 2, true), "crafting+passive");
+    t.equal(profiling::availability(false, 5, 0, true), "passive");
+    t.equal(profiling::availability(false, 0, 3, false), "unresolved");
+    t.equal(profiling::availability(false, 5, 3, false), "crafting");
+    let source = "{{Passive skill\n|id=Notable\n|name=Example\n|ascendancy_class=Class\n|granted_skill=SkillPlayer\n|stat_text=Grants Skill: [[Skill]]<br>Extra\n}}\n\n{{Passive skill\n|id=Gate\n|name=Advanced Thaumaturgy\n|stat1_id=ascendancy_gemling_enable_thaumaturgy_quality_stats\n|stat1_value=1\n}}\n";
+    var result = profiling::PassiveEvidence {};
+    t.truth(result.collect_passives(source));
+    t.equal(result.gate, "Gate");
+    t.truth(result.grants.contains("SkillPlayer"));
+    t.truth(find(result.table, "[[Class]] || [[Example]] || [[Skill]]") >= 0);
+    var bad = profiling::PassiveEvidence {};
+    t.is_false(bad.collect_passives("{{Passive skill\n|id=Gate\n|stat1_id=ascendancy_gemling_enable_thaumaturgy_quality_stats\n|stat1_value=0\n}}\n"));
+}

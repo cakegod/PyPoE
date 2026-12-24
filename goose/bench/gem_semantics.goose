@@ -1,0 +1,212 @@
+// Audit actual numbered drafts, not the renderer’s intermediate representation.
+import gems from "../gems";
+import game from "../game";
+import profiling from "../profiling";
+import storage from "../storage";
+import source from "../source";
+import std;
+import os;
+
+struct Checks {
+    levels: i64 = 0, primary: i64 = 0, secondary: i64 = 0, quality: i64 = 0, independent: i64 = 0,
+    missing: i64 = 0, alternate: i64 = 0, skipped: i64 = 0, drafts: i64 = 0,
+}
+
+fn audit_gem(c: Checks&, s: SkillData&, pick: GemChoice, book: game::Descriptions&, links: game::Links&, id: u8[:], fields: profiling::DraftFields&) {
+    var err: u8[>..] = []; var levels = GemLevels {};
+    if !levels.join(s, pick, err) || levels.visible == 0 { abort(id); }
+    let body = fields.values.get("stat_text"); let bonus = fields.values.get("quality_type1_stat_text");
+    let summary = if body { body[..] } else { "" };
+    let quality = if bonus { bonus[..] } else { "" };
+    var standard: u8[][>..] = []; var alternate: u8[][>..] = [];
+    var quality_hits = 0;
+    fn lines(file: i64, ranges: game::Stat[:], local: i64, effect: i64, owner: i64, kind: u8[:], ordinal: i64 = 0, group_id: i64 = -1) {
+        if file < 0 { c.skipped++; return; }
+        let q = kind == "quality" || kind == "alternate";
+        var seen: i64[>..] = [];
+        for stat in ranges[..local] {
+            var hits: i64[>..] = [];
+            if ordinal > 0 { hits.push(group_id); } else { book.lookup_groups(file, game::stat_alias(stat.id), q, hits); }
+            for hit in hits {
+                if contains(seen, hit) { continue; }
+                seen.push(hit);
+                let group = book.groups[hit];
+                var low: i64[>..] = []; var high: i64[>..] = [];
+                let mask = if q { 0xffffffffffffffff as u64 } else { 0 as u64 };
+                let rule, missing = game::select_rule(group, ranges, q, low, high, mask);
+                if rule.bounds.len == 0 || rule.template.len == 0 || (missing != 0 && kind != "alternate") { c.skipped++; continue; }
+                var expected: u8[>..] = [];
+                let independent = if low.len == 1 { profiling::oracle(expected, rule.template, rule.modifiers, low[0], high[0], q) }
+                    else { !q && rule.modifiers.len == 0 && profiling::damage_range(expected, rule.template, low, high) };
+                if !independent {
+                    let rendered, ok = game::render_stat(rule.template, rule.modifiers, low, high, false, 0, true, [], mask);
+                    if !ok || rendered.len == 0 { c.skipped++; continue; }
+                    expected.append(rendered);
+                }
+                let prefix = "[DNT-UNUSED] ";
+                let strip = starts_with(expected, prefix) && gem_text(s.effects, effect, "Id") == "SupportManaFlareTwoPlayer";
+                if ordinal > 0 {
+                    let line = links.keywords(expected, false, true);
+                    var visible: u8[>..] = []; format_replaced(visible, line, "\n", "<br>");
+                    let actual = fields.values.get(str("level", ordinal, "_stat_text"));
+                    c.levels++; if independent { c.independent++; }
+                    if actual && profiling::has_description_line(actual, visible) { continue; }
+                    c.missing++;
+                    print("gem_line_gap\t", id, "\tlevel", ordinal, "\t", effect, "\t", owner, "\t", group.ids[0], "\t", if independent { "integer" } else { "shared" }, "\t", visible);
+                    continue;
+                }
+                let line = links.keywords(expected[if strip { prefix.len } else { 0 }..], false);
+                if q {
+                    quality_hits++;
+                    var duplicate = false;
+                    if kind == "alternate" {
+                        for other in alternate { if other == line { duplicate = true; break; } }
+                        if !duplicate { alternate.push(str(line)); }
+                        continue;
+                    }
+                    for other in standard { if other == line { duplicate = true; break; } }
+                    if duplicate { continue; }
+                }
+                if independent { c.independent++; }
+                if q { standard.push(str(line)); c.quality++; }
+                else if kind == "primary" { c.primary++; } else { c.secondary++; }
+                if profiling::has_description_line(if q { quality } else { summary }, line) { continue; }
+                c.missing++;
+                print("gem_line_gap\t", id, "\t", kind, "\t", effect, "\t", owner, "\t", stat.id, "\t", if independent { "integer" } else { "shared" }, "\t", line);
+            }
+        }
+    }
+    {
+        var all_levels = SkillSamples {}; var evidence = StatEvidence {};
+        if !sample_stats(s, levels, all_levels, evidence, err) { abort(err); }
+        var groups = SkillGroups {};
+        let file = skill_file(s, pick.effect, book);
+        skill_groups(book, file, all_levels.rows, groups);
+        for group in groups.items {
+            if group.entry < 0 || !group.changing { continue; }
+            for i in levels.visible {
+                let row = all_levels.rows[i];
+                if !(any(group.ids) { skill_value(row, it) != 0 }) { continue; }
+                lines(file, row, 1, pick.effect, levels.stat_set, "level", i + 1, group.entry);
+            }
+        }
+    }
+    var keys: i64[>..] = [];
+    for i in levels.first - 1..levels.visible {
+        keys.push(gem_int(s.rows, levels.primary.get(levels.gem_level(i)), "GemLevel"));
+    }
+    var visited: i64[>..] = [];
+    fn trace(effect: i64, kind: u8[:]) {
+        if effect < 0 || contains(visited, effect) { return; }
+        visited.push(effect);
+        let owner = gem_ref(s.effects, effect, "StatSet"); if owner < 0 { return; }
+        let active = gem_ref(s.effects, effect, "ActiveSkill") >= 0;
+        let meta = book.source("Data/StatDescriptions/meta_gem_stat_descriptions.csd");
+        var file = skill_file(s, effect, book);
+        if kind == "granted" {
+            if !active { file = skill_file(s, pick.effect, book); }
+            if gem_int(s.effects, effect, "IsSupport") != 0 && gem_int(s.skills, pick.gem, "GemType") == 2 { file = meta; }
+        }
+        let sets, valid = gem_list(s.effects, effect, "AdditionalStatSets"); if !valid { abort(id); }
+        var parent = GemAxis {}; var evidence = StatEvidence {};
+        if !parent.collect(s.index.levels, s.rows, owner, "GemLevel", err) { abort(err); }
+        var selected: i64[>..] = [];
+        if levels.support && gem_int(s.effects, effect, "IsSupport") == 0 && gem_ref(s.effects, effect, "ActiveSkill") >= 0 {
+            for i in min(20, parent.consecutive()) { selected.push(i+1); }
+        }
+        if selected.len <= 1 { selected.clear(); selected.append(keys); }
+        for i in sets.count + 1 {
+            if i > 0 && sets.missing(i-1) { continue; }
+            let set = if i == 0 { owner } else { sets.integer(i-1) };
+            if i > 0 && hidden_set(s, set) { continue; }
+            var axis = GemAxis {};
+            if !axis.collect(s.index.levels, s.rows, set, "GemLevel", err) { abort(err); }
+            var rows: i64[>..] = []; var parents: i64[>..] = [];
+            if kind == "command" {
+                let start = if axis.get(keys[0]) >= 0 { keys[0] } else { 1 };
+                for n in start..21 {
+                    if axis.get(n) < 0 { continue; }
+                    rows.push(axis.get(n)); parents.push(parent.get(n));
+                }
+            } else {
+                for n in selected { rows.push(axis.get(n)); parents.push(parent.get(n)); }
+            }
+            if rows.len == 0 || hidden_set(s, set) { continue; }
+            var samples = SkillSamples {}; var inherited = SkillSamples {};
+            if !sample_rows(s, set, rows, samples, err, evidence, rows.len) { abort(err); }
+            if i > 0 && !sample_rows(s, owner, parents, inherited, err, evidence, rows.len) { abort(err); }
+            var ranges: game::Stat[>..] = [];
+            let local = section_ranges(samples.rows, inherited.rows, samples.ignored, ranges);
+            let local_file = if i == 0 || !active { file } else { skill_file(s, effect, book, i) };
+            lines(local_file, ranges, local, effect, set, if i == 0 { kind } else { "child" });
+        }
+        s.index.qualities.rows(effect) { row =>
+            for key, i in ["Stats", "AltStats"] {
+                let ids, ok = gem_list(s.quality, row, key);
+                let values, valid = gem_list(s.quality, row, if i == 0 { "StatsValuesPermille" } else { "AltStatValuesPermille" });
+                var stats: game::Stat[>..] = [];
+                if !ok || !valid || quality_pairs(ids, values, s.index.stats, stats).len != 0 { abort(id); }
+                if stats.len == 0 { continue; }
+                let qfile = if !active && kind != "primary" { meta } else { skill_file(s, effect, book) };
+                let label = if i == 0 { "quality" } else { "alternate" };
+                let before = quality_hits;
+                lines(qfile, stats, stats.len, effect, owner, label);
+                if active {
+                    for j in sets.count {
+                        if sets.missing(j) || hidden_set(s, sets.integer(j)) { continue; }
+                        let local = skill_file(s, effect, book, j + 1);
+                        if local != qfile { lines(local, stats, stats.len, effect, sets.integer(j), label); }
+                    }
+                    if quality_hits == before {
+                        lines(book.source("Data/StatDescriptions/gem_stat_descriptions.csd"), stats, stats.len, effect, owner, label);
+                    }
+                }
+            }
+        };
+    }
+    trace(pick.effect, "primary"); trace(command_target(s, pick.effect), "command");
+    let extra, ok = gem_list(s.variants, pick.variant, "AdditionalGrantedEffects"); if !ok { abort(id); }
+    for i in extra.count {
+        if extra.missing(i) { continue; }
+        let effect = extra.integer(i); trace(effect, "granted"); trace(command_target(s, effect), "command");
+    }
+    if gem_text(s.effects, pick.effect, "Id") == "SummonSkeletalClericsPlayer" {
+        for effect in s.index.cleric { trace(effect, "command"); }
+    }
+    var reported = false;
+    for line in alternate {
+        if !profiling::has_description_line(quality, line) { continue; }
+        var shared = false;
+        for other in standard { if other == line { shared = true; break; } }
+        if !shared {
+            if !reported { c.alternate++; reported = true; }
+            print("gem_alt_line\t", id, "\t", line);
+        }
+    }
+}
+
+fn main() {
+    let a = args(); if a.len != 4 || !source::valid_patch(a[1]) { abort("expected PATCH ROOT NUMBERED_GEMS"); }
+    let build = source::client_build(a[2], a[1]); if build.failed { abort(build.text); }
+    var text: u8[>..] = []; var drafts = profiling::ItemDrafts {};
+    if !read_file(a[3], text) || !drafts.index_items(text, "gem") { abort(a[3]); }
+    var tables = storage::Index {}; var plan = GemTablePlan { tables };
+    var d = GemData { a[2], a[1], "English" }; var err: u8[>..] = [];
+    var choices: GemChoice[>..] = []; var skipped = 0;
+    if !plan.gem_catalogue(d, err) || !select_gems(d, "", "", choices, skipped, err) { abort(err); }
+    var index = SkillIndex {}; var cache = storage::BlockCache { root: d.root };
+    var files = storage::Index { cache: cache }; var book = game::Descriptions {}; var links = game::Links {};
+    let resources = GemResources { index, files, book, links };
+    if !plan.prepare_gems(d, choices, resources, err) { abort(err); }
+    let s = skill_data(d, index); let base = gem_table(d, "BaseItemTypes"); var c = Checks {};
+    print("semantic_build\t", a[1]);
+    for pick in choices {
+        if pick.gem < 0 { continue; }
+        let id = str(gem_text(base, pick.base, "Id"), "#", gem_text(s.variants, pick.variant, "Id"));
+        let page = drafts.pages.get(id); guard page else { continue; }
+        var f = profiling::DraftFields {}; if !f.parse_fields(page) || !f.values.contains("level1") { abort(id); }
+        c.drafts++; c.audit_gem(s, pick, book, links, id, f);
+    }
+    if c.drafts == 0 { abort("no skill drafts"); }
+    print("semantic_summary\tdrafts\t", c.drafts, "\tprimary\t", c.primary, "\tsecondary\t", c.secondary, "\tquality\t", c.quality, "\tinteger\t", c.independent, "\tmissing\t", c.missing, "\talt_drafts\t", c.alternate, "\tskipped\t", c.skipped, "\tlevels\t", c.levels);
+}

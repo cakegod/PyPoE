@@ -8,6 +8,15 @@ root struct HarvestLinks {
     keys: u8[>..] = [],
 }
 
+fn init_item_text_links(links: HarvestLinks&, base: game::Table&, words: game::Table&, categories: game::Table&) {
+    for i in base.count { let name = text_at(base, i, "Name"); let key = retain(links.keys, name); links.base.update(key, 0) { it++; }; }
+    for i in words.count {
+        let name = text_at(words, i, "Text");
+        if !links.words.contains(name) { links.words.insert(retain(links.keys, name), integer_at(words, i, "Wordlist") == 6); }
+    }
+    for i in categories.count { let key = retain(links.keys, text_at(categories, i, "Text")); links.categories.insert(key, true); }
+}
+
 fn harvest_link(links: HarvestLinks&, name: u8[:], unique: bool = false) -> u8[>..] {
     let count = links.base.get(name);
     if unique {
@@ -28,16 +37,16 @@ fn harvest_link(links: HarvestLinks&, name: u8[:], unique: bool = false) -> u8[>
     return str(name);
 }
 
-fn harvest_tags(text: u8[:], links: HarvestLinks&) -> u8[>..] {
+fn harvest_tags(text: u8[:], links: HarvestLinks&, craft: bool = true) -> u8[>..] {
     var nodes: game::Tag[>..] = []; let error = game::description(text, nodes);
     if error.len > 0 { fail(error); }
     fn wrap(tag: u8[:], body: u8[:]) -> u8[>..] {
         if tag.len == 0 || tag == "size" || tag == "smaller" { return str(body); }
         for plain in ["white", "rare", "enchanted", "craftingfire", "craftingcold", "craftinglightning", "craftingphysical", "craftinglife", "craftingdefences", "craftingchaos", "craftingattack", "craftingcaster", "craftingspeed", "craftingcrit"] {
-            if tag == plain { return str("{{c|", tag, "|", body, "}}"); }
+            if craft && tag == plain { return str("{{c|", tag, "|", body, "}}"); }
         }
-        let tags = ["normal", "default", "augmented", "divination", "whiteitem", "magicitem", "rareitem", "gemitem", "uniqueitem", "currencyitem", "corrupted", "fractured", "brequelmutated", "legiondivergent"];
-        let colours = ["normal", "default", "augmented", "divination", "white", "magic", "rare", "gem", "unique", "currency", "corrupted", "fractured", "foulborn", "vestigial"];
+        let tags = ["enchanted", "normal", "default", "augmented", "divination", "whiteitem", "magicitem", "rareitem", "gemitem", "uniqueitem", "currencyitem", "corrupted", "fractured", "brequelmutated", "legiondivergent"];
+        let colours = ["enchanted", "normal", "default", "augmented", "divination", "white", "magic", "rare", "gem", "unique", "currency", "corrupted", "fractured", "foulborn", "vestigial"];
         for key, n in tags {
             if key != tag { continue; }
             let colour = colours[n];
@@ -63,9 +72,7 @@ fn harvest_tags(text: u8[:], links: HarvestLinks&) -> u8[>..] {
 
 fn harvest_module(t: game::Table[:], out: Drafts&) {
     var links = HarvestLinks {};
-    for i in t[1].count { let name = text_at(t[1], i, "Name"); let key = retain(links.keys, name); links.base.update(key, 0) { it++; }; }
-    for i in t[2].count { let name = text_at(t[2], i, "Text"); let key = retain(links.keys, name); links.words.insert(key, integer_at(t[2], i, "Wordlist") == 6); }
-    for i in t[3].count { let key = retain(links.keys, text_at(t[3], i, "Text")); links.categories.insert(key, true); }
+    init_item_text_links(links,t[1],t[2],t[3]);
     let table = t[0]; var options = rows(true);
     for i in table.count {
         begin_row(options); string_field(options, "id", text_at(table, i, "Id"));

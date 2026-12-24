@@ -2,6 +2,7 @@ import std;
 import regex;
 import dictionary;
 import item_components;
+import item_currency1;
 import item_titles;
 import item_soulcores;
 import item_outcomes;
@@ -136,7 +137,8 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
     let class_col = base.column(if first { "ItemClassesKey" } else { "ItemClass" });
     let id_col = base.column("Id"); let name_col = base.column("Name");
     let class_id = classes.column("Id"); let class_name = classes.column("Name");
-    var hidden_tag_row = -1;
+    var hidden_tag_row = -1; var scarab_tag = -1;
+    if first { for row in tags.count { if field_text(tags,row,tags.column("Id")) == "scarab" { scarab_tag = row; break; } } }
     if !first {
         for row in tags.count { if field_text(tags, row, tags.column("Id")) == "demigods" { hidden_tag_row = row; break; } }
     }
@@ -220,6 +222,8 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
         }
     }
     var item_links = game::Links {};
+    var old_currency = ItemCurrency1 {}; var old_rich = HarvestLinks {};
+    if first { item_links.init_links(true); }
     var mod_data: u8[>..] = [];
     let mod_columns = game::schema(r.game_id, build, "Mods");
     var grants = ItemGrants {};
@@ -277,6 +281,19 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             let kind = field_text(classes, cls, class_id);
             if first && !mapping && excluded_item(kind, id, false, excluded, patterns) { continue; }
             if !first && excluded_item(kind, id, linked(base, i, domain) == 1, excluded, patterns) { continue; }
+            let first_components = first && !mapping && (item1_currency_kind(kind) || kind == "QuestItem");
+            if first_components {
+                init_item_currency1(old_currency,old_rich,root,build,lang,base);
+                if kind=="StackableCurrency" {
+                    let row = old_currency.currency.get(i);
+                    if row && text_at(old_currency.tables[0],row,"Action") == "corrupt_relic" { continue; }
+                }
+                if kind=="MapFragment" && scarab_tag >= 0 {
+                    let src_tags=list_at(base,i,"TagsKeys"); var scarab=false;
+                    for k in src_tags.count { if !src_tags.missing(k) && src_tags.integer(k)==scarab_tag { scarab=true; break; } }
+                    if scarab { continue; }
+                }
+            }
             let currency_kind = !first && item_currency_kind(kind);
             let quest_kind = !first && kind == "QuestItem";
             let spirit_kind = !first && kind == "Sceptre";
@@ -310,7 +327,7 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                 body.append(" = ");
             }
             fn put(key: u8[:], value: u8[:]) {
-                if !first { set_item_field(projected, projection_bytes, key, value); }
+                if !first || first_components { set_item_field(projected, projection_bytes, key, value); }
                 else if lua { lua_field(body, key, value); }
                 else { prefix(key); body.append(value); }
             }
@@ -333,7 +350,7 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             var help: u8[>..] = [];
             let parent = field_text(base, i, base.column("InheritsFrom"));
             var function_text = str(""); var is_quest = false; var inherited = str("");
-            if !first { inherit_item(root, id, defs, definition_index, inherited, rarities, help, function_text, is_quest); }
+            if !first || first_components { inherit_item(root, id, defs, definition_index, inherited, rarities, help, function_text, is_quest); }
             if parent.len > 0 && (file_exists(str(root, "/", parent, ".it")) || starts_with(parent, "Metadata/")) {
                 inherit_item(root, parent, defs, definition_index, inherited, rarities, help, function_text, is_quest);
             }
@@ -411,11 +428,12 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             }
             var level = linked(base, i, base.column("DropLevel"));
             if mapping && kind != "MapKey" { level = if maps[pos].tier == 1 { 58 } else { 66 + maps[pos].tier }; }
-            if first || kind != "InstanceLocalItem" { number("drop_level", level); }
+            if kind != "InstanceLocalItem" { number("drop_level", level); }
             if ordered {
                 if rarities.len > 0 { put("drop_rarities_ids", rarities); }
                 put("tags", labels);
                 put("metadata_id", id);
+                if first_components { inherited_text(function_text, "description"); }
                 inherited_text(help, "help_text");
                 implicit_fields();
             }
@@ -537,6 +555,10 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                 if map.unique.len > 0 { put("unique_map_area_id", map.unique); number("unique_map_area_level", map.level); }
                 put("map_series", map.series); put(if precomposed(id) { "inventory_icon" } else { "map_series_icon" }, map_icon(id, name, map.series));
             }
+            if first_components {
+                let why=item1_currency_fields(old_currency,old_rich,item_links,kind,i) { key,value=>put(key,value); };
+                if why.len>0 { issue(why); }
+            }
             var article = str(""); var local = false;
             if !first {
                 if !currency && kind == "StackableCurrency" { issue("No matching CurrencyItems.dat64 record"); }
@@ -591,7 +613,12 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                     put("inventory_icon",plain);
                 }
             }
-            if !first && lua { for field in projected { lua_field(body, field.key, field.value); } }
+            if first_components || (!first && lua) {
+                for field in projected {
+                    if lua { lua_field(body,field.key,field.value); }
+                    else { prefix(field.key); body.append(field.value); }
+                }
+            }
             if ordered { body.append(if lua { "}" } else { "\n}}" }); }
             else { body.clear(); body.append(gem_format_fields(projected[..])); }
             if images {

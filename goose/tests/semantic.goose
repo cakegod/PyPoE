@@ -78,3 +78,15 @@ fn test_availability(t: Test&) {
     var bad = profiling::PassiveEvidence {};
     t.is_false(bad.collect_passives("{{Passive skill\n|id=Gate\n|stat1_id=ascendancy_gemling_enable_thaumaturgy_quality_stats\n|stat1_value=0\n}}\n"));
 }
+
+fn test_skill_sources(t: Test&) {
+    var graph = profiling::SkillSources {};
+    let mods = "{{Mod\n|id=Grant\n|granted_skill=Alpha, Beta\n}}\n\n{{Mod\n|id=Loose\n|granted_skill=Gamma\n}}\n";
+    let items = "{{Item\n|name=Example\n|metadata_id=Metadata/Items/Base\n|implicit1=Grant\n}}\n";
+    t.truth(graph.read_sources(mods, items));
+    t.equal(graph.source_kind("Alpha"), "item implicit");
+    t.equal(graph.source_kind("Beta"), "item implicit");
+    t.equal(graph.source_kind("Gamma"), "modifier only");
+    t.equal(graph.source_kind("Delta"), "unresolved");
+    t.truth(find(graph.table, "[[Example]] || {{sl|id=Beta}}") >= 0);
+}

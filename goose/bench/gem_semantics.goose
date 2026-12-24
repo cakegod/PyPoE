@@ -215,7 +215,7 @@ fn audit_gem(c: Checks&, s: SkillData&, pick: GemChoice, book: game::Description
 }
 
 fn main() {
-    let a = args(); if (a.len < 4 || a.len > 7) || !source::valid_patch(a[1]) { abort("expected PATCH ROOT NUMBERED_GEMS [RAW_WIKI OUTPUT_PREFIX] [NUMBERED_PASSIVES]"); }
+    let a = args(); if (a.len < 4 || a.len > 8 || (a.len == 8 && a[4] != "--sources")) || !source::valid_patch(a[1]) { abort("expected PATCH ROOT NUMBERED_GEMS [RAW_WIKI OUTPUT_PREFIX] [NUMBERED_PASSIVES] or --sources PASSIVES MODS ITEMS"); }
     let build = source::client_build(a[2], a[1]); if build.failed { abort(build.text); }
     var text: u8[>..] = []; var drafts = profiling::ItemDrafts {};
     if !read_file(a[3], text) || !drafts.index_items(text, "gem") { abort(a[3]); }
@@ -228,11 +228,52 @@ fn main() {
     let resources = GemResources { index, files, book, links };
     if !plan.prepare_gems(d, choices, resources, err) { abort(err); }
     let s = skill_data(d, index); let base = gem_table(d, "BaseItemTypes"); var c = Checks {};
-    let verified = a.len == 5 || a.len == 7;
+    let verified = a.len == 5 || a.len >= 7;
+    let expand = a.len == 8;
+    var rewards = dictionary<const u8[:], bool> {};
+    var graph = profiling::SkillSources {}; var mod = str(""); var item = str("");
+    if expand {
+        if !read_file(a[6], mod) || !read_file(a[7], item) || !graph.read_sources(mod, item) { abort("Invalid item or modifier stream"); }
+        let path = "Data/Balance/Expedition2Recipes.datc64";
+        var index = storage::Index {}; var raw = str("");
+        if !storage::index_data(a[2], [path], index) || !storage::load(a[2], path, index, raw) { abort(path); }
+        let cols = game::schema(2, a[1], "Expedition2Recipes");
+        let recipes = game::open_dat(raw, cols, 8); if recipes.width == 0 { abort(path); }
+        for row in recipes.count {
+            let reward = gem_ref(recipes, row, "Reward"); if reward < 0 { continue; }
+            if reward >= base.count { abort(path); }
+            let item_id = gem_text(base, reward, "Id");
+            if !starts_with(item_id, "Metadata/Items/Gem") { continue; }
+            let recipe = gem_text(recipes, row, "Id");
+            let disabled = gem_ref(recipes, row, "DisabledText") >= 0;
+            let offset = graph.keys.len; graph.keys.append(item_id);
+            if !disabled { rewards.insert(graph.keys[offset..], true); }
+            format(graph.edges, "\t", if disabled { "recipe with disabled text" } else { "recipe" }, "\t", recipe, "\t", item_id, "\n");
+        }
+        for pick in choices {
+            if pick.gem < 0 { continue; }
+            let id = str(gem_text(base, pick.base, "Id"), "#", gem_text(s.variants, pick.variant, "Id"));
+            if !drafts.pages.contains(id) { continue; }
+            fn link(effect: i64, kind: u8[:]) {
+                if effect < 0 || effect == pick.effect { return; }
+                graph.related_skill(id, gem_text(s.effects, effect, "Id"), kind);
+            }
+            link(command_target(s, pick.effect), "minion command");
+            let extra, ok = gem_list(s.variants, pick.variant, "AdditionalGrantedEffects"); if !ok { abort(id); }
+            for i in extra.count {
+                if extra.missing(i) { continue; }
+                let effect = extra.integer(i); link(effect, "additional effect"); link(command_target(s, effect), "minion command");
+            }
+            if gem_text(s.effects, pick.effect, "Id") == "SummonSkeletalClericsPlayer" {
+                for effect in s.index.cleric { link(effect, "minion command"); }
+            }
+        }
+        if !write_file(str(a[3], ".sources.tsv"), graph.edges) || !write_file(str(a[3], ".items.wiki"), graph.table) { abort(a[3]); }
+    }
     var passive = str(""); var evidence = profiling::PassiveEvidence {};
     var routes = str("name\tgem\tskill\troute\ttier\tcrafting_types\treason\tthaumaturgy\n");
     if verified {
-        let path = a[a.len-1];
+        let path = a[if expand { 5 } else { a.len-1 }];
         if !read_file(path, passive) || !evidence.collect_passives(passive) { abort("Invalid passive export or absent/ambiguous Advanced Thaumaturgy gate"); }
         c.gate = evidence.gate[..];
     }
@@ -252,11 +293,12 @@ fn main() {
             let tier = gem_int(s.skills, pick.gem, "CraftingLevel");
             let types, valid = gem_list(s.skills, pick.gem, "CraftingTypes"); if !valid { abort(id); }
             let reason = internal_gem(skill, description);
-            let route = profiling::availability(reason.len > 0, tier, types.count, evidence.grants.contains(skill));
+            let direct = profiling::availability(reason.len > 0, tier, types.count, evidence.grants.contains(skill));
+            let route = if direct != "unresolved" { direct } else if rewards.contains(gem_text(base, pick.base, "Id")) { "expedition recipe" } else { graph.source_kind(skill) };
             let name = f.values.get("name"); guard name else { abort(id); }
             format(routes, name[..], "\t", id, "\t", skill, "\t", route, "\t", tier, "\t", types.count, "\t", reason, "\t", f.values.contains("advanced_thaumaturgy_stat_text"), "\n");
         }
-        if a.len >= 6 {
+        if a.len >= 6 && !expand {
             let bonus = f.values.get("advanced_thaumaturgy_stat_text");
             let name = f.values.get("name");
             let skill = f.values.get("skill_id");
@@ -268,7 +310,7 @@ fn main() {
         let prefix = if a.len == 7 { a[5] } else { a[3] };
         if !write_file(str(prefix, ".routes.tsv"), routes) || !write_file(str(prefix, ".grants.wiki"), evidence.table) { abort(prefix); }
     }
-    if a.len >= 6 {
+    if a.len >= 6 && !expand {
         var wiki = str(""); var table = str(""); var diff = str("");
         if !read_file(a[4], wiki) || !profiling::quality_table(rows, wiki, table, diff) { abort("Invalid effects table or conflicting gem names"); }
         if !write_file(str(a[5], ".edges.tsv"), c.edges) || !write_file(str(a[5], ".review.tsv"), diff) || !write_file(str(a[5], ".wiki"), table) { abort(a[5]); }

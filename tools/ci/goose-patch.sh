@@ -28,7 +28,7 @@ for side in old new; do
     "$out/pypoe" "${args[@]}" gem export --data-dir "$root" --all --output-dir "$out/$side.gems"
     awk 'FNR==1 && NR>1 {print ""} {print}' "$out/$side.gems/"*.wiki > "$out/$side.gem"
     "$out/audit" "$patch" "$root" "$out/$side.item" "$out/$side.mod" "$out/$side.passive" "$out/$side.gem" > "$out/$side.audit.tsv"
-    "$out/semantics" "$patch" "$root" "$out/$side.gem" "$out/$side.passive" > "$out/$side.semantic.tsv"
+    "$out/semantics" "$patch" "$root" "$out/$side.gem" --sources "$out/$side.passive" "$out/$side.mod" "$out/$side.item" > "$out/$side.semantic.tsv"
     tail -1 "$out/$side.semantic.tsv"
     grep -E '^(audit|coverage)_summary' "$out/$side.audit.tsv"
 done

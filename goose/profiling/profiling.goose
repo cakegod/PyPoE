@@ -10,6 +10,7 @@ import .export_audit;
 import .gem_audit;
 import .semantic;
 import .thaumaturgy;
+import .skill_sources;
 import .revisions;
 import game from "../game";
 import dictionary;

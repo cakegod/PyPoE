@@ -23,32 +23,6 @@ fn row_limit(raw: u8[:]) -> i64 {
     if !ok || n <= 0 || n > 1000 { abort("Expected a decimal LIMIT from 1 to 1000"); }
     return n;
 }
-fn clean_title(title: u8[:]) -> bool {
-    if title.len == 0 || title.len > 512 { return false; }
-    for ch in title { if ch < 0x20 || ch == 0x7f || contains("#<>[]|{}", ch) { return false; } }
-    return true;
-}
-fn namespace_title(ns: i64, title: u8[:]) -> bool {
-    let prefix, rest, named = split_once(title, ':');
-    if !named { return ns == 0; }
-    // English MediaWiki titles and PoE2Wiki's repository-configured data
-    // namespaces (pypoe/support/sites.py). Unknown namespace numbers require
-    // site-specific metadata rather than guessing from a prefix.
-    let standard = ["", "Talk", "User", "User talk", "Path of Exile 2 Wiki", "",
-                    "File", "File talk", "MediaWiki", "MediaWiki talk", "Template", "Template talk",
-                    "Help", "Help talk", "Category", "Category talk"];
-    for name, id in standard {
-        if name.len > 0 && prefix == name { return ns == id && rest.len > 0; }
-    }
-    let custom = ["Buff", "Passive Skill", "Modifier", "Monster", "Stat", "Skill", "Area", "Guide", "Map"];
-    for name, offset in custom {
-        if prefix == name { return ns == 10000 + 2 * offset && rest.len > 0; }
-    }
-    if prefix == "Widget" { return ns == 274 && rest.len > 0; }
-    if prefix == "Module" { return ns == 828 && rest.len > 0; }
-    if prefix == "Module talk" { return ns == 829 && rest.len > 0; }
-    return ns == 0;
-}
 fn game_namespace(ns: i64) -> bool {
     return ns == 0 || ns == 10002 || ns == 10004 || ns == 10006 || ns == 10012;
 }
@@ -100,7 +74,7 @@ fn index(args: u8[:][:]) {
         total += raw.len; if total > MAX_BATCH { abort("Snapshot batch exceeds 512 MiB"); }
         let valid = profiling::wiki_snapshot_pages(raw, true) { title, ns, revision, model, content =>
             let canonical = maintainer::wiki_title(title);
-            if !clean_title(title) || !clean_title(canonical) || !namespace_title(ns, canonical) ||
+            if !maintainer::wiki_api_title_chars(title) || !maintainer::wiki_api_title(ns, canonical) ||
                content.len > MAX_PAGE || seen.contains(canonical) || revisions.contains(revision) {
                 abort(str("Invalid or repeated page/revision: ", title));
             }

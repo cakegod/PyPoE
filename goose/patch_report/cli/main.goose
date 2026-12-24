@@ -1,5 +1,5 @@
 // Build the complete page before writing anything: reject incomplete replays.
-import patch_report from "../patch_report";
+import patch_report from "..";
 import os;
 import std;
 import json;

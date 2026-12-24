@@ -15,7 +15,7 @@ tools/goose build goose/bench/dat_profile.goose --offline -o "$out/profile"
 tools/goose build goose/bench/item_diff.goose --offline -o "$out/compare"
 tools/goose build goose/bench/export_audit.goose --offline -o "$out/audit"
 tools/goose build goose/bench/gem_semantics.goose --offline -o "$out/semantics"
-tools/goose build goose/bench/patch_report.goose --offline -o "$out/report"
+tools/goose build goose/patch_report/cli/main.goose --offline -o "$out/report"
 tools/goose build goose/main.goose --offline -o "$out/pypoe"
 "$out/profile" 2 "$3" "$new" diff "$1" "$old" > "$out/predictions.tsv"
 for side in old new; do

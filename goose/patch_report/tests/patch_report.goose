@@ -1,7 +1,7 @@
-import patch_report from "../patch_report";
+import patch_report from "..";
 import json;
 import std;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn test_editor_report(t: Test&) {
     var text = str("prefix:");

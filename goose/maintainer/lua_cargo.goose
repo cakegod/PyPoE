@@ -459,7 +459,7 @@ fn lua_store(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: 
     if args.len == 0 { return; }
     var object = resolve_object(text, ts, defs, args[0]);
     var table = literal_expr(text, ts, args[0]);
-    var status = certainty;
+    var status: const u8[:] = certainty;
     if object.first >= 0 {
         table = resolved_table(text, ts, defs, code_value(text, ts, object, "_table"));
         status = "candidate";
